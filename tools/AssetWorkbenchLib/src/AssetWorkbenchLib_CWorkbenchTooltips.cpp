@@ -179,6 +179,7 @@ const STooltip g_tooltips[] =
     { "OpenPackPresentation", "When on, a pack that is opened shows what it is without more clicks: the portrait of a character, an effect in four views, the scene of the pack or a showcase of its models" },
     { "OpenPacksInResourceView", "When on, a pack that is opened starts in the resource view of the content browser: its resources by function (scenes, characters, models, effects, textures, ...) with a count, not the folders of the pack. The switch Files or Resources of the content browser takes you to the other view at any time" },
     { "PreferCookedOutput", "When on, a model, scene or pack that has current cooked Ogre output (the gucef-ogre3d files of its conversion) shows that output. Off, or when none exists or it is stale, the quick look loads the original files through the Assimp codec" },
+    { "ConvertTargets", "The engines a conversion makes files for, besides the engine of this window, which is always among them" },
     { "AutomaticThumbnails", "When on, a worthwhile render of a pack or a model is kept as its thumbnail for the next time; a thumbnail of the content itself always comes first" },
     { "ClearAutomaticThumbnails", "Deletes the automatic thumbnails; the thumbnails of the content stay" },
     { "StoreEnabled", "Whether the store shows in the sources tab" },

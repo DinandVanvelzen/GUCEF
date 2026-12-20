@@ -108,7 +108,6 @@ const UInt32 ColourOffset = 12;
 const UInt32 BlendIndexOffset = 16;
 const UInt32 BlendWeightOffset = 20;
 
-const UInt32 NoVertex = 0xFFFFFFFF;
 
 UInt32
 NextDisplaySerial( void )
@@ -124,28 +123,6 @@ ToByte( Float32 value )
     return (UInt8) ( clamped * 255.0f + 0.5f );
 }
 
-/** A position as the key of a map: the bits of its three numbers */
-class CPositionKey
-{
-    public:
-
-    CPositionKey( const Float32* p )
-    {
-        ::memcpy( &m_bits[ 0 ], p, 3 * sizeof( UInt32 ) );
-    }
-
-    bool operator<( const CPositionKey& other ) const
-    {
-        for ( UInt32 i=0; i<3; ++i )
-            if ( m_bits[ i ] != other.m_bits[ i ] )
-                return m_bits[ i ] < other.m_bits[ i ];
-        return false;
-    }
-
-    private:
-
-    UInt32 m_bits[ 3 ];
-};
 
 }
 
@@ -156,37 +133,15 @@ class CPositionKey
 //-------------------------------------------------------------------------*/
 
 COgreNextSkinWeightDisplay::COgreNextSkinWeightDisplay( void )
-    : CIStageSkinWeightDisplay()
+    : CStageSkinWeightDisplay()
     , m_sceneManager( GUCEF_NULL )
     , m_node( GUCEF_NULL )
     , m_item( GUCEF_NULL )
     , m_boneMatrices()
     , m_mesh()
-    , m_setFirst()
-    , m_setCount()
     , m_setBuffer()
-    , m_setDirtyFirst()
-    , m_setDirtyLast()
-    , m_setDirty()
-    , m_positions()
-    , m_bones()
-    , m_weights()
-    , m_dirtyVertex()
-    , m_dirtyList()
-    , m_dirtyCount( 0 )
     , m_upload()
-    , m_boneNames()
-    , m_shownNames()
-    , m_shownBone()
-    , m_highlighted()
-    , m_highlightedCount( 0 )
-    , m_highlightsShown( false )
     , m_dominantColours( false )
-    , m_bound( false )
-    , m_boundMesh( 0 )
-    , m_jointBones()
-    , m_sceneStart()
-    , m_sceneVertices()
 {GUCEF_TRACE;
 
 }
@@ -226,7 +181,7 @@ COgreNextSkinWeightDisplay::Attach( Ogre::SceneManager& sceneManager, Ogre::Scen
     }
     m_item->setVisible( source.getVisible() );
     m_boneMatrices.clear();
-    SetShownBones( m_shownNames );
+    SetShownBones( CORE::CString::StringVector( GetShownBones() ) );
     return true;
 }
 
@@ -258,15 +213,14 @@ COgreNextSkinWeightDisplay::MakeStandIn( Ogre::Item& source, CORE::CString& prob
         problem = "the skeleton of the model has no bones or more than " + CORE::UInt32ToString( (UInt32) MaxBones );
         return false;
     }
-    m_boneNames.clear();
+    CORE::CString::StringVector boneNames;
     for ( UInt32 b=0; b<boneCount; ++b )
-        m_boneNames.push_back( CORE::CString( bones[ b ].name.c_str() ) );
+        boneNames.push_back( CORE::CString( bones[ b ].name.c_str() ) );
 
     // what the vertices hold, per sub mesh
     const UInt32 subMeshCount = (UInt32) sourceMesh->getNumSubMeshes();
     GUCEF::vector< SSubMeshGeometry > geometry( subMeshCount );
     GUCEF::vector< CStageBoneAssignments > assignments( subMeshCount );
-    UInt32 total = 0;
     bool anySkin = false;
     for ( UInt32 i=0; i<subMeshCount; ++i )
     {
@@ -276,7 +230,6 @@ COgreNextSkinWeightDisplay::MakeStandIn( Ogre::Item& source, CORE::CString& prob
             return false;
         }
         anySkin = COgreNextMeshInspector::ReadBoneAssignments( sourceMesh, i, assignments[ i ] ) || anySkin;
-        total += geometry[ i ].vertexCount;
     }
     if ( !anySkin )
     {
@@ -284,54 +237,18 @@ COgreNextSkinWeightDisplay::MakeStandIn( Ogre::Item& source, CORE::CString& prob
         return false;
     }
 
-    m_positions.assign( (size_t) total * 3, 0.0f );
-    m_bones.assign( (size_t) total * Influences, 0 );
-    m_weights.assign( (size_t) total * Influences, 0.0f );
-    m_dirtyVertex.assign( total, 0 );
-    m_dirtyList.assign( total, 0 );
-    m_dirtyCount = 0;
-    m_highlighted.assign( total, 0 );
-    m_highlightedCount = 0;
-    m_shownBone.assign( boneCount, 0 );
-    m_setFirst.clear();
-    m_setCount.clear();
+    SetBoneNames( boneNames );
     UInt32 maxCount = 0;
-    UInt32 first = 0;
     for ( UInt32 i=0; i<subMeshCount; ++i )
     {
         const SSubMeshGeometry& sub = geometry[ i ];
-        m_setFirst.push_back( first );
-        m_setCount.push_back( sub.vertexCount );
+        const UInt32 first = AddVertexRange( &sub.positions[ 0 ], sub.vertexCount );
         maxCount = sub.vertexCount > maxCount ? sub.vertexCount : maxCount;
+
         const CStageBoneAssignments& skin = assignments[ i ];
-        for ( UInt32 v=0; v<sub.vertexCount; ++v )
-        {
-            const size_t at = (size_t) ( first + v );
-            ::memcpy( &m_positions[ at * 3 ], &sub.positions[ (size_t) v * 3 ], 3 * sizeof( Float32 ) );
-            if ( v >= skin.GetVertexCount() )
-                continue;
-            // the strongest influences first
+        for ( UInt32 v=0; v<sub.vertexCount && v<skin.GetVertexCount(); ++v )
             for ( UInt32 k=0; k<skin.GetInfluencesPerVertex(); ++k )
-            {
-                Float32 weight = skin.GetWeight( v, k );
-                UInt16 bone = skin.GetJoint( v, k );
-                if ( !( weight > 0.0f ) || bone >= boneCount )
-                    continue;
-                for ( UInt32 slot=0; slot<(UInt32) Influences; ++slot )
-                {
-                    if ( weight > m_weights[ at * Influences + slot ] )
-                    {
-                        const Float32 keptWeight = m_weights[ at * Influences + slot ];
-                        const UInt16 keptBone = m_bones[ at * Influences + slot ];
-                        m_weights[ at * Influences + slot ] = weight;
-                        m_bones[ at * Influences + slot ] = bone;
-                        weight = keptWeight;
-                        bone = keptBone;
-                    }
-                }
-            }
-        }
-        first += sub.vertexCount;
+                AddInfluence( first + v, skin.GetJoint( v, k ), skin.GetWeight( v, k ) );
     }
     m_upload.assign( (size_t) maxCount * VertexStride, 0 );
 
@@ -386,10 +303,6 @@ COgreNextSkinWeightDisplay::MakeStandIn( Ogre::Item& source, CORE::CString& prob
         subMesh->mVao[ Ogre::VpShadow ].push_back( vao );
         m_setBuffer.push_back( vertexBuffer );
     }
-    m_setDirtyFirst.assign( subMeshCount, 0 );
-    m_setDirtyLast.assign( subMeshCount, 0 );
-    m_setDirty.assign( subMeshCount, 0 );
-
     m_mesh->_setBounds( sourceMesh->getAabb(), false );
     m_mesh->_setBoundingSphereRadius( sourceMesh->getBoundingSphereRadius() );
     m_item = m_sceneManager->createItem( m_mesh, Ogre::SCENE_DYNAMIC );
@@ -440,26 +353,8 @@ COgreNextSkinWeightDisplay::Detach( void )
     DestroyStandIn();
     m_sceneManager = GUCEF_NULL;
     m_node = GUCEF_NULL;
-    m_setFirst.clear();
-    m_setCount.clear();
-    m_setDirtyFirst.clear();
-    m_setDirtyLast.clear();
-    m_setDirty.clear();
-    m_positions.clear();
-    m_bones.clear();
-    m_weights.clear();
-    m_dirtyVertex.clear();
-    m_dirtyList.clear();
-    m_dirtyCount = 0;
     m_upload.clear();
-    m_boneNames.clear();
-    m_shownBone.clear();
-    m_highlighted.clear();
-    m_highlightedCount = 0;
-    m_bound = false;
-    m_jointBones.clear();
-    m_sceneStart.clear();
-    m_sceneVertices.clear();
+    ClearVertices();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -561,49 +456,6 @@ COgreNextSkinWeightDisplay::ReadVertexBlend( UInt32 vertex, UInt8* indices, Floa
 
 /*-------------------------------------------------------------------------*/
 
-UInt32
-COgreNextSkinWeightDisplay::GetVertexCount( void ) const
-{GUCEF_TRACE;
-
-    return (UInt32) m_dirtyVertex.size();
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-COgreNextSkinWeightDisplay::GetSetOf( UInt32 vertex ) const
-{GUCEF_TRACE;
-
-    UInt32 set = 0;
-    while ( set + 1 < (UInt32) m_setFirst.size() && vertex >= m_setFirst[ set + 1 ] )
-        ++set;
-    return set;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::MarkDirty( UInt32 vertex )
-{GUCEF_TRACE;
-
-    if ( 0 != m_dirtyVertex[ vertex ] )
-        return;
-    m_dirtyVertex[ vertex ] = 1;
-    m_dirtyList[ m_dirtyCount++ ] = vertex;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::MarkAllDirty( void )
-{GUCEF_TRACE;
-
-    for ( UInt32 v=0; v<(UInt32) m_dirtyVertex.size(); ++v )
-        MarkDirty( v );
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 COgreNextSkinWeightDisplay::WriteVertex( UInt32 vertex, UInt8* record ) const
 {GUCEF_TRACE;
@@ -640,243 +492,27 @@ COgreNextSkinWeightDisplay::WriteVertex( UInt32 vertex, UInt8* record ) const
         ::memcpy( record, skinned, 3 * sizeof( Float32 ) );
     }
 
-    UInt32 strongest = 0;
-    Float32 shown = 0.0f;
-    UInt8 indices[ Influences ];
+    UInt16 bones[ Influences ];
     Float32 weights[ Influences ];
-    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-    {
-        weights[ k ] = m_weights[ at + k ];
-        // an unused slot names the first bone of the vertex: its weight is 0
-        indices[ k ] = (UInt8) ( weights[ k ] > 0.0f ? m_bones[ at + k ] : m_bones[ at ] );
-        if ( weights[ k ] > m_weights[ at + strongest ] )
-            strongest = k;
-        if ( weights[ k ] > 0.0f && m_bones[ at + k ] < m_shownBone.size() && 0 != m_shownBone[ m_bones[ at + k ] ] )
-            shown += weights[ k ];
-    }
-    if ( !( weights[ strongest ] > 0.0f ) )
-    {
-        // a vertex without weights follows the first bone: nothing collapses
-        for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-            indices[ k ] = 0;
-        weights[ 0 ] = 1.0f;
-    }
-
+    const UInt32 strongest = GetDrawnInfluences( vertex, bones, weights );
     Float32 r = 0.3f, g = 0.3f, b = 0.3f;
     if ( m_dominantColours )
     {
-        if ( m_weights[ at + strongest ] > 0.0f )
-            GetBoneColour( m_bones[ at + strongest ], r, g, b );
+        if ( NoBone != strongest )
+            GetBoneColour( strongest, r, g, b );
     }
     else
     {
-        if ( m_highlightsShown )
-            shown = 0 != m_highlighted[ vertex ] ? 1.0f : 0.0f;
-        GetHeatColour( shown > 1.0f ? 1.0f : shown, r, g, b );
+        GetHeatColour( GetHeat( vertex ), r, g, b );
     }
     // the surface of the stage encodes what the shader writes
     record[ ColourOffset ] = ToByte( MATH::SrgbToLinear( r ) );
     record[ ColourOffset + 1 ] = ToByte( MATH::SrgbToLinear( g ) );
     record[ ColourOffset + 2 ] = ToByte( MATH::SrgbToLinear( b ) );
     record[ ColourOffset + 3 ] = 255;
-    ::memcpy( record + BlendIndexOffset, indices, Influences );
+    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
+        record[ BlendIndexOffset + k ] = (UInt8) bones[ k ];
     ::memcpy( record + BlendWeightOffset, weights, sizeof( weights ) );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::SetInfluences( UInt32 vertex, const UInt16* bones, const Float32* weights )
-{GUCEF_TRACE;
-
-    if ( vertex >= (UInt32) m_dirtyVertex.size() )
-        return;
-    const size_t at = (size_t) vertex * Influences;
-    bool differs = false;
-    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-        differs = differs || m_bones[ at + k ] != bones[ k ] || m_weights[ at + k ] != weights[ k ];
-    if ( !differs )
-        return;
-    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-    {
-        m_bones[ at + k ] = bones[ k ];
-        m_weights[ at + k ] = weights[ k ];
-    }
-    MarkDirty( vertex );
-}
-
-/*-------------------------------------------------------------------------*/
-
-const UInt16*
-COgreNextSkinWeightDisplay::GetBones( UInt32 vertex ) const
-{GUCEF_TRACE;
-
-    return vertex < (UInt32) m_dirtyVertex.size() ? &m_bones[ (size_t) vertex * Influences ] : GUCEF_NULL;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const Float32*
-COgreNextSkinWeightDisplay::GetWeights( UInt32 vertex ) const
-{GUCEF_TRACE;
-
-    return vertex < (UInt32) m_dirtyVertex.size() ? &m_weights[ (size_t) vertex * Influences ] : GUCEF_NULL;
-}
-
-/*-------------------------------------------------------------------------*/
-
-Float32
-COgreNextSkinWeightDisplay::GetShownWeight( UInt32 vertex ) const
-{GUCEF_TRACE;
-
-    if ( vertex >= GetVertexCount() )
-        return 0.0f;
-    const size_t at = (size_t) vertex * Influences;
-    Float32 weight = 0.0f;
-    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-        if ( m_weights[ at + k ] > 0.0f && m_bones[ at + k ] < m_shownBone.size() && 0 != m_shownBone[ m_bones[ at + k ] ] )
-            weight += m_weights[ at + k ];
-    return weight > 1.0f ? 1.0f : weight;
-}
-
-/*-------------------------------------------------------------------------*/
-
-Float32
-COgreNextSkinWeightDisplay::GetHeat( UInt32 vertex ) const
-{GUCEF_TRACE;
-
-    if ( vertex >= (UInt32) m_highlighted.size() )
-        return 0.0f;
-    if ( m_highlightsShown )
-        return 0 != m_highlighted[ vertex ] ? 1.0f : 0.0f;
-    return GetShownWeight( vertex );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::SetHighlighted( UInt32 vertex, bool highlighted )
-{GUCEF_TRACE;
-
-    if ( vertex >= (UInt32) m_highlighted.size() || ( 0 != m_highlighted[ vertex ] ) == highlighted )
-        return;
-    m_highlighted[ vertex ] = highlighted ? 1 : 0;
-    if ( highlighted )
-        ++m_highlightedCount;
-    else
-        --m_highlightedCount;
-    if ( m_highlightsShown )
-        MarkDirty( vertex );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreNextSkinWeightDisplay::IsHighlighted( UInt32 vertex ) const
-{GUCEF_TRACE;
-
-    return vertex < (UInt32) m_highlighted.size() && 0 != m_highlighted[ vertex ];
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::SetSceneVertexHighlighted( UInt32 sceneVertex, bool highlighted )
-{GUCEF_TRACE;
-
-    if ( !m_bound || (size_t) sceneVertex + 1 >= m_sceneStart.size() )
-        return;
-    for ( UInt32 i=m_sceneStart[ sceneVertex ]; i<m_sceneStart[ sceneVertex + 1 ]; ++i )
-        SetHighlighted( m_sceneVertices[ i ], highlighted );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::ClearHighlights( void )
-{GUCEF_TRACE;
-
-    for ( UInt32 v=0; v<(UInt32) m_highlighted.size() && m_highlightedCount > 0; ++v )
-        SetHighlighted( v, false );
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-COgreNextSkinWeightDisplay::GetHighlightedCount( void ) const
-{GUCEF_TRACE;
-
-    return m_highlightedCount;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::SetHighlightsShown( bool shown )
-{GUCEF_TRACE;
-
-    if ( shown == m_highlightsShown )
-        return;
-    m_highlightsShown = shown;
-    MarkAllDirty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreNextSkinWeightDisplay::AreHighlightsShown( void ) const
-{GUCEF_TRACE;
-
-    return m_highlightsShown;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreNextSkinWeightDisplay::FindNearestVertex( Float32 x, Float32 y, Float32 z, UInt32& vertex ) const
-{GUCEF_TRACE;
-
-    Float32 best = -1.0f;
-    for ( UInt32 v=0; v<GetVertexCount(); ++v )
-    {
-        const Float32 dx = m_positions[ (size_t) v * 3 ] - x, dy = m_positions[ (size_t) v * 3 + 1 ] - y, dz = m_positions[ (size_t) v * 3 + 2 ] - z;
-        const Float32 squared = dx*dx + dy*dy + dz*dz;
-        if ( best < 0.0f || squared < best )
-        {
-            best = squared;
-            vertex = v;
-        }
-    }
-    return best >= 0.0f;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::SetShownBones( const CORE::CString::StringVector& names )
-{GUCEF_TRACE;
-
-    m_shownNames = names;
-    if ( !IsAttached() )
-        return;
-    GUCEF::vector< UInt8 > shown( m_boneNames.size(), 0 );
-    for ( size_t i=0; i<names.size(); ++i )
-        for ( size_t b=0; b<m_boneNames.size(); ++b )
-            if ( m_boneNames[ b ] == names[ i ] )
-                shown[ b ] = 1;
-    if ( shown == m_shownBone )
-        return;
-    m_shownBone = shown;
-    MarkAllDirty();
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CORE::CString::StringVector&
-COgreNextSkinWeightDisplay::GetShownBones( void ) const
-{GUCEF_TRACE;
-
-    return m_shownNames;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -885,29 +521,8 @@ UInt32
 COgreNextSkinWeightDisplay::Flush( void )
 {GUCEF_TRACE;
 
-    if ( 0 == m_dirtyCount || !IsAttached() )
+    if ( !IsAttached() || !FindDirtyRanges() )
         return 0;
-    // the range of every set of vertices that changed
-    for ( size_t s=0; s<m_setDirty.size(); ++s )
-        m_setDirty[ s ] = 0;
-    for ( UInt32 i=0; i<m_dirtyCount; ++i )
-    {
-        const UInt32 v = m_dirtyList[ i ];
-        const UInt32 set = GetSetOf( v );
-        const UInt32 local = v - m_setFirst[ set ];
-        if ( 0 == m_setDirty[ set ] )
-        {
-            m_setDirty[ set ] = 1;
-            m_setDirtyFirst[ set ] = local;
-            m_setDirtyLast[ set ] = local;
-        }
-        else
-        if ( local < m_setDirtyFirst[ set ] )
-            m_setDirtyFirst[ set ] = local;
-        else
-        if ( local > m_setDirtyLast[ set ] )
-            m_setDirtyLast[ set ] = local;
-    }
     try
     {
         PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
@@ -926,207 +541,11 @@ COgreNextSkinWeightDisplay::Flush( void )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextSkinWeightDisplay: The skin weights cannot be written: " << e.getDescription() );
     }
-    const UInt32 written = m_dirtyCount;
-    for ( UInt32 i=0; i<m_dirtyCount; ++i )
-        m_dirtyVertex[ m_dirtyList[ i ] ] = 0;
-    m_dirtyCount = 0;
-    return written;
+    return ClearDirty();
 }
 
 /*-------------------------------------------------------------------------*/
 
-bool
-COgreNextSkinWeightDisplay::BindScene( const ASSETCONVERTER::CAssetScene& scene, UInt32 mesh, UInt32 skin, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    m_bound = false;
-    if ( !IsAttached() || mesh >= (UInt32) scene.meshes.size() || skin >= (UInt32) scene.skins.size() )
-    {
-        problem = "the scene does not have the mesh that is shown";
-        return false;
-    }
-    // the joints of the skin to the bones by name
-    const ASSETCONVERTER::CAssetSkin& source = scene.skins[ skin ];
-    m_jointBones.assign( source.joints.size(), 0 );
-    for ( size_t j=0; j<source.joints.size(); ++j )
-    {
-        bool found = false;
-        if ( source.joints[ j ] < scene.nodes.size() )
-        {
-            const CORE::CString& name = scene.nodes[ source.joints[ j ] ].name;
-            for ( size_t b=0; b<m_boneNames.size() && !found; ++b )
-            {
-                if ( m_boneNames[ b ] == name )
-                {
-                    m_jointBones[ j ] = (UInt16) b;
-                    found = true;
-                }
-            }
-        }
-        if ( !found && j < m_boneNames.size() )
-            m_jointBones[ j ] = (UInt16) j;
-    }
-
-    // the vertices: the cooker keeps their order and puts whole submeshes one after another, so a run of the display is a submesh
-    // of the scene; what does not match that way is found by its position
-    const ASSETCONVERTER::CAssetMesh& meshSource = scene.meshes[ mesh ];
-    GUCEF::vector< UInt32 > starts;
-    UInt32 sceneCount = 0;
-    for ( size_t s=0; s<meshSource.subMeshes.size(); ++s )
-    {
-        starts.push_back( sceneCount );
-        sceneCount += meshSource.subMeshes[ s ].GetVertexCount();
-    }
-    const UInt32 displayCount = GetVertexCount();
-    GUCEF::vector< UInt32 > sceneOf( displayCount, NoVertex );
-    GUCEF::vector< UInt8 > used( meshSource.subMeshes.size(), 0 );
-    GUCEF::map< CPositionKey, UInt32 > byPosition;
-    for ( size_t set=0; set<m_setFirst.size(); ++set )
-    {
-        UInt32 offset = 0;
-        while ( offset < m_setCount[ set ] )
-        {
-            const UInt32 at = m_setFirst[ set ] + offset;
-            bool found = false;
-            for ( size_t s=0; s<meshSource.subMeshes.size() && !found; ++s )
-            {
-                const ASSETCONVERTER::CAssetSubMesh& subMesh = meshSource.subMeshes[ s ];
-                const UInt32 count = subMesh.GetVertexCount();
-                if ( 0 != used[ s ] || 0 == count || count > m_setCount[ set ] - offset )
-                    continue;
-                if ( 0 != ::memcmp( &subMesh.positions[ 0 ], &m_positions[ (size_t) at * 3 ], (size_t) count * 3 * sizeof( Float32 ) ) )
-                    continue;
-                for ( UInt32 v=0; v<count; ++v )
-                    sceneOf[ at + v ] = starts[ s ] + v;
-                used[ s ] = 1;
-                offset += count;
-                found = true;
-            }
-            if ( !found )
-                break;
-        }
-        for ( ; offset<m_setCount[ set ]; ++offset )
-        {
-            if ( byPosition.empty() )
-            {
-                for ( size_t s=0; s<meshSource.subMeshes.size(); ++s )
-                    for ( UInt32 v=0; v<meshSource.subMeshes[ s ].GetVertexCount(); ++v )
-                        byPosition[ CPositionKey( &meshSource.subMeshes[ s ].positions[ (size_t) v * 3 ] ) ] = starts[ s ] + v;
-            }
-            const UInt32 at = m_setFirst[ set ] + offset;
-            GUCEF::map< CPositionKey, UInt32 >::const_iterator i = byPosition.find( CPositionKey( &m_positions[ (size_t) at * 3 ] ) );
-            if ( i == byPosition.end() )
-            {
-                problem = "the vertices of the shown model are not those of the rig edit scene";
-                return false;
-            }
-            sceneOf[ at ] = i->second;
-        }
-    }
-    m_sceneStart.assign( (size_t) sceneCount + 1, 0 );
-    for ( UInt32 v=0; v<displayCount; ++v )
-        ++m_sceneStart[ sceneOf[ v ] + 1 ];
-    for ( UInt32 v=0; v<sceneCount; ++v )
-        m_sceneStart[ v + 1 ] += m_sceneStart[ v ];
-    m_sceneVertices.assign( displayCount, 0 );
-    GUCEF::vector< UInt32 > fill( m_sceneStart.begin(), m_sceneStart.end() - 1 );
-    for ( UInt32 v=0; v<displayCount; ++v )
-        m_sceneVertices[ fill[ sceneOf[ v ] ]++ ] = v;
-    m_boundMesh = mesh;
-    m_bound = true;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreNextSkinWeightDisplay::IsBound( void ) const
-{GUCEF_TRACE;
-
-    return m_bound;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::SetSceneVertex( UInt32 sceneVertex, const UInt16* joints, const Float32* weights )
-{GUCEF_TRACE;
-
-    if ( !m_bound || (size_t) sceneVertex + 1 >= m_sceneStart.size() )
-        return;
-    UInt16 bones[ Influences ];
-    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-        bones[ k ] = weights[ k ] > 0.0f && joints[ k ] < m_jointBones.size() ? m_jointBones[ joints[ k ] ] : 0;
-    for ( UInt32 i=m_sceneStart[ sceneVertex ]; i<m_sceneStart[ sceneVertex + 1 ]; ++i )
-        SetInfluences( m_sceneVertices[ i ], bones, weights );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-COgreNextSkinWeightDisplay::ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UInt16* bones, Float32* weights ) const
-{GUCEF_TRACE;
-
-    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-    {
-        bones[ k ] = 0;
-        weights[ k ] = 0.0f;
-    }
-    const UInt32 n = subMesh.influencesPerVertex;
-    for ( UInt32 i=0; i<n; ++i )
-    {
-        const size_t at = (size_t) vertex * n + i;
-        if ( at >= subMesh.weights.size() || at >= subMesh.joints.size() || !( subMesh.weights[ at ] > 0.0f ) )
-            continue;
-        Float32 weight = subMesh.weights[ at ];
-        UInt16 joint = (UInt16) subMesh.joints[ at ];
-        for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-        {
-            if ( weight > weights[ k ] )
-            {
-                const Float32 w = weights[ k ];
-                const UInt16 j = bones[ k ];
-                weights[ k ] = weight;
-                bones[ k ] = joint;
-                weight = w;
-                joint = j;
-            }
-        }
-    }
-    Float32 sum = 0.0f;
-    for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-        sum += weights[ k ];
-    if ( sum > 0.0f && ( sum < 0.999999f || sum > 1.000001f ) )
-        for ( UInt32 k=0; k<(UInt32) Influences; ++k )
-            weights[ k ] /= sum;
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-COgreNextSkinWeightDisplay::SyncFromScene( const ASSETCONVERTER::CAssetScene& scene )
-{GUCEF_TRACE;
-
-    if ( !m_bound || m_boundMesh >= (UInt32) scene.meshes.size() )
-        return 0;
-    const UInt32 before = m_dirtyCount;
-    UInt32 sceneVertex = 0;
-    const ASSETCONVERTER::CAssetMesh& mesh = scene.meshes[ m_boundMesh ];
-    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-    {
-        const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v, ++sceneVertex )
-        {
-            if ( !subMesh.IsSkinned() )
-                continue;
-            UInt16 joints[ Influences ];
-            Float32 weights[ Influences ];
-            ReadSceneVertex( subMesh, v, joints, weights );
-            SetSceneVertex( sceneVertex, joints, weights );
-        }
-    }
-    return m_dirtyCount - before;
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

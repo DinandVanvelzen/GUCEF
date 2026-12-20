@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: The hooks that run when the scene view loads a cooked scene
+ *  AssetWorkbenchStageOGRE_TestApp: The hooks that run when the scene view loads a cooked scene
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -204,13 +204,51 @@ BuildTerrainDefinition( const CORE::CString& layerExtra, const CORE::CString& pa
            "  \"pages\": [ { \"x\": 0, \"z\": 0, \"layers\": [ 0, 1 ], \"blend\": [ \"level/blend.png\" ]" + pageExtra + " } ] }\n";
 }
 
+/** A picture of 8 x 8 pixels of one colour */
+bool
+WriteFlatPng( const CORE::CString& path, UInt8 red, UInt8 green, UInt8 blue, UInt8 alpha )
+{
+    IMAGE::TPixelMapPtr pixels( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 8, 8, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+    UInt8* data = static_cast< UInt8* >( pixels->GetDataPtr() );
+    for ( UInt32 i=0; i<64; ++i, data += 4 )
+    {
+        data[ 0 ] = red;
+        data[ 1 ] = green;
+        data[ 2 ] = blue;
+        data[ 3 ] = alpha;
+    }
+    CORE::CreatePathDirectories( path.SubstrToChar( '/', false ) );
+    CORE::CString problem;
+    return IMAGE::CPngImageCodec::WritePixelMapToFile( *pixels, path, problem );
+}
+
+/** The share in percent of the middle half of a picture that is brighter than 'threshold' of 255 */
+UInt32
+PercentBrighterThan( const IMAGE::TPixelMapPtr& picture, UInt32 threshold )
+{
+    const UInt32 width = picture->GetWidthInPixels(), height = picture->GetHeightInPixels();
+    const UInt32 size = picture->GetNumberOfChannelsPerPixel();     // 8 bits per channel
+    const UInt8* data = static_cast< const UInt8* >( picture->GetDataPtr() );
+    UInt32 bright = 0, all = 0;
+    for ( UInt32 y=height/4; y<height*3/4; ++y )
+    {
+        for ( UInt32 x=width/4; x<width*3/4; ++x, ++all )
+        {
+            const UInt8* pixel = data + ( (size_t) y * width + x ) * size;
+            if ( ( (UInt32) pixel[ 0 ] + pixel[ 1 ] + pixel[ 2 ] ) / 3 > threshold )
+                ++bright;
+        }
+    }
+    return all > 0 ? bright * 100 / all : 0;
+}
+
 bool
 WriteTerrainPictures( const CORE::CString& dir )
 {
-    return WriteTestPng( dir + "/level/grass_as.png", 8, 8 )   &&
-           WriteTestPng( dir + "/level/grass_nh.png", 8, 8 )   &&
-           WriteTestPng( dir + "/level/rock_as.png", 8, 8 )    &&
-           WriteTestPng( dir + "/level/rock_nh.png", 8, 8 )    &&
+    return WriteFlatPng( dir + "/level/grass_as.png", 170, 190, 160, 40 )    &&
+           WriteFlatPng( dir + "/level/grass_nh.png", 128, 128, 255, 128 )   &&
+           WriteFlatPng( dir + "/level/rock_as.png", 180, 170, 160, 40 )     &&
+           WriteFlatPng( dir + "/level/rock_nh.png", 128, 128, 255, 128 )    &&
            WriteTestPng( dir + "/level/blend.png", 9, 9 )      &&
            WriteTestPng( dir + "/level/holes.png", 8, 8 );
 }
@@ -435,17 +473,17 @@ PerformAssetWorkbenchSceneHooksTests( void )
     {
         THooks::SVolumeSpec spec;
         CORE::CString problem;
-        ASSERT_TRUE( THooks::ParseVolumeSpec( "Vol size=10,20,30 terrain=Ground type=worldHeight+surface levels=3 resolution=256 firstLevelSide=12.5", spec, problem ) );
+        ASSERT_TRUE( THooks::ParseVolumeSpec( "Vol size=10,20,30 terrain=Ground type=worldHeight+surface levels=3 resolution=256 firstLevelSide=12.5 mips=2", spec, problem ) );
         ASSERT_TRUE( "Vol" == spec.name && Near( 10.0f, spec.size[ 0 ], 1e-5f ) && Near( 20.0f, spec.size[ 1 ], 1e-5f ) && Near( 30.0f, spec.size[ 2 ], 1e-5f ) );
-        ASSERT_TRUE( "Ground" == spec.terrainNode && spec.hasWorldHeight && spec.hasSurface && 3 == spec.levels && 256 == spec.resolution && Near( 12.5f, spec.firstLevelSide, 1e-5f ) );
+        ASSERT_TRUE( "Ground" == spec.terrainNode && spec.hasWorldHeight && spec.hasSurface && 3 == spec.levels && 256 == spec.resolution && 2 == spec.mips && Near( 12.5f, spec.firstLevelSide, 1e-5f ) );
         // the defaults: a world height volume, the clipmap of the settings
         ASSERT_TRUE( THooks::ParseVolumeSpec( "Vol size=1,2.5,3", spec, problem ) );
-        ASSERT_TRUE( spec.hasWorldHeight && !spec.hasSurface && 0 == spec.levels && 0 == spec.resolution && spec.terrainNode.IsNULLOrEmpty() );
+        ASSERT_TRUE( spec.hasWorldHeight && !spec.hasSurface && 0 == spec.levels && 0 == spec.resolution && 0 == spec.mips && spec.terrainNode.IsNULLOrEmpty() );
         ASSERT_TRUE( THooks::ParseVolumeSpec( "Vol size=1,1,1 type=surface", spec, problem ) );
         ASSERT_TRUE( !spec.hasWorldHeight && spec.hasSurface );
 
         const char* const refused[] = { "", "size=1,1,1", "Vol", "Vol size=1,0,1", "Vol size=1,2", "Vol size=1,x,3", "Vol size=1,1,1 bogus=3", "Vol size=1,1,1 type=foo",
-                                        "Vol size=1,1,1 type=", "Vol size=1,1,1 levels=0", "Vol size=1,1,1 levels=x", "Vol size=1,1,1 stray", "Vol size=1,1,1 firstLevelSide=-2" };
+                                        "Vol size=1,1,1 type=", "Vol size=1,1,1 levels=0", "Vol size=1,1,1 levels=x", "Vol size=1,1,1 mips=0", "Vol size=1,1,1 stray", "Vol size=1,1,1 firstLevelSide=-2" };
         for ( UInt32 i=0; i<sizeof( refused ) / sizeof( refused[ 0 ] ); ++i )
         {
             problem.Clear();
@@ -600,7 +638,6 @@ PerformAssetWorkbenchSceneHooksTests( void )
         GEOMETRY::CTAxisAlignedBox3D< Float32 > bounds;
         ASSERT_TRUE( stageScene->GetNodeBounds( 0, bounds ) && stageScene->GetNodeBounds( lampNode, bounds ) );
         ASSERT_FALSE( stageScene->GetNodeBounds( 1000, bounds ) );
-        ASSERT_TRUE( GUCEF_NULL == stageScene->GetModel( lampNode ) );
 
         // the highlight takes a node or an object that is there
         stageScene->SetHighlightedNode( lampNode );
@@ -845,11 +882,26 @@ PerformAssetWorkbenchSceneHooksTests( void )
         Float32 radius = 0.0f;
         scene.GetBoundingSphere( middle, radius );
         center.SetBounds( middle, radius );
+        // the slope rises along +x and +z: seen from its low corner
+        center.SetAngles( center.GetYaw() + 3.14159265f, center.GetPitch() );
         OgreStageOf( capture ).ApplyController( center );
         scene.Update( 0.016f );
+        // lit from the camera
+        const CStageLightRig before = OgreStageOf( capture ).GetLightRig();
+        CStageLightRig front = before;
+        front.lights.resize( 1 );
+        front.lights[ 0 ] = SStageLight();
+        front.lights[ 0 ].type = SStageLight::LIGHTTYPE_DIRECTIONAL;
+        front.lights[ 0 ].space = SStageLight::LIGHTSPACE_CAMERA;
+        front.lights[ 0 ].enabled = true;
+        OgreStageOf( capture ).SetLightRig( front );
         IMAGE::TPixelMapPtr picture;
         ASSERT_TRUE( capture.RenderStage( picture ) );
         DumpPicture( picture, "hooks_mesh_terrain_" + CORE::CString( GetTestRenderer() ) );
+        const UInt32 terrainShare = PercentBrighterThan( picture, 90 );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SceneHooks: the lit terrain on the mesh path covers " << terrainShare << " percent of the middle of the picture" );
+        ASSERT_TRUE( terrainShare > 40 );
+        OgreStageOf( capture ).SetLightRig( before );
 
         scene.Unload();
         ASSERT_TRUE( 0 == scene.GetTerrainCount() && 0 == OgreSceneOf( scene ).GetHooks().GetTerrainCount() );

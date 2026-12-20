@@ -41,7 +41,7 @@ enum EStageDisplayMode
     STAGEDISPLAYMODE_WIREFRAME      ,
     STAGEDISPLAYMODE_UV_CHECKER     ,   /**< a checker picture on the texture coordinates */
     STAGEDISPLAYMODE_VERTEX_COLOURS ,   /**< the colours the vertices have */
-    STAGEDISPLAYMODE_WEIGHT_COLOURS ,   /**< the colours CIStageModel::SetWeightColours() gave */
+    STAGEDISPLAYMODE_WEIGHT_COLOURS ,   /**< the colours of the skin weight display (CIStageModel::GetWeightDisplay()) */
     STAGEDISPLAYMODE_COUNT
 };
 

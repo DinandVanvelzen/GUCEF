@@ -29,10 +29,10 @@
 #define ASSETCONVERTERLIB_CASSETSCENE_H
 #endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CISTAGESKINWEIGHTDISPLAY_H
-#include "AssetWorkbenchLib_CIStageSkinWeightDisplay.h"
-#define ASSETWORKBENCHLIB_CISTAGESKINWEIGHTDISPLAY_H
-#endif /* ASSETWORKBENCHLIB_CISTAGESKINWEIGHTDISPLAY_H ? */
+#ifndef ASSETWORKBENCHLIB_CSTAGESKINWEIGHTDISPLAY_H
+#include "AssetWorkbenchLib_CStageSkinWeightDisplay.h"
+#define ASSETWORKBENCHLIB_CSTAGESKINWEIGHTDISPLAY_H
+#endif /* ASSETWORKBENCHLIB_CSTAGESKINWEIGHTDISPLAY_H ? */
 
 #ifndef GUCEF_MATH_CTMATRIX4D_H
 #include "gucefMATH_CTMatrix4D.h"
@@ -84,7 +84,7 @@ namespace ASSETWORKBENCHSTAGEOGRENEXT {
  *  Changes are written to the buffers by Flush(). After Attach() nothing of SetInfluences(), SetSceneVertex(), the highlight functions
  *  and Flush() allocates. Use it on the thread of the renderer.
  */
-class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextSkinWeightDisplay : public ASSETWORKBENCH::CIStageSkinWeightDisplay
+class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextSkinWeightDisplay : public ASSETWORKBENCH::CStageSkinWeightDisplay
 {
     public:
 
@@ -129,49 +129,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextSkinWeightDisplay : public
 
     virtual bool IsAttached( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    virtual UInt32 GetVertexCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    /** The influences of a vertex: Influences bone indices and weights */
-    virtual void SetInfluences( UInt32 vertex, const UInt16* bones, const Float32* weights ) GUCEF_VIRTUAL_OVERRIDE;
-
-    /** NULL: there is no vertex */
-    virtual const UInt16* GetBones( UInt32 vertex ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    /** NULL: there is no vertex */
-    virtual const Float32* GetWeights( UInt32 vertex ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual Float32 GetShownWeight( UInt32 vertex ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual Float32 GetHeat( UInt32 vertex ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual void SetHighlighted( UInt32 vertex, bool highlighted ) GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool IsHighlighted( UInt32 vertex ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual void SetSceneVertexHighlighted( UInt32 sceneVertex, bool highlighted ) GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual void ClearHighlights( void ) GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual UInt32 GetHighlightedCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual void SetHighlightsShown( bool shown ) GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool AreHighlightsShown( void ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool FindNearestVertex( Float32 x, Float32 y, Float32 z, UInt32& vertex ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual void SetShownBones( const CORE::CString::StringVector& names ) GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual const CORE::CString::StringVector& GetShownBones( void ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool BindScene( const ASSETCONVERTER::CAssetScene& scene, UInt32 mesh, UInt32 skin, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool IsBound( void ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual void SetSceneVertex( UInt32 sceneVertex, const UInt16* joints, const Float32* weights ) GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual UInt32 SyncFromScene( const ASSETCONVERTER::CAssetScene& scene ) GUCEF_VIRTUAL_OVERRIDE;
-
     virtual UInt32 Flush( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
@@ -185,15 +142,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextSkinWeightDisplay : public
     /** Writes the vertex record of a vertex into 'record' (the stride of the vertex buffer) */
     void WriteVertex( UInt32 vertex, UInt8* record ) const;
 
-    /** The index of the set of vertices the vertex is in */
-    UInt32 GetSetOf( UInt32 vertex ) const;
-
-    void MarkDirty( UInt32 vertex );
-
-    void MarkAllDirty( void );
-
-    void ReadSceneVertex( const ASSETCONVERTER::CAssetSubMesh& subMesh, UInt32 vertex, UInt16* bones, Float32* weights ) const;
-
     void DestroyStandIn( void );
 
     private:
@@ -203,32 +151,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextSkinWeightDisplay : public
     Ogre::Item* m_item;
     GUCEF::vector< MATH::CTMatrix4D< Float32 > > m_boneMatrices;   /**< per bone: bind pose to pose; empty while the bind pose is shown */
     Ogre::MeshPtr m_mesh;
-    GUCEF::vector< UInt32 > m_setFirst;             /**< per set of vertices (one per sub mesh): its first vertex among those of the display */
-    GUCEF::vector< UInt32 > m_setCount;
-    GUCEF::vector< Ogre::VertexBufferPacked* > m_setBuffer;
-    GUCEF::vector< UInt32 > m_setDirtyFirst;        /**< per set: the range of vertices that changed, local to the set */
-    GUCEF::vector< UInt32 > m_setDirtyLast;
-    GUCEF::vector< UInt8 > m_setDirty;
-    GUCEF::vector< Float32 > m_positions;           /**< x, y, z per vertex */
-    GUCEF::vector< UInt16 > m_bones;                /**< Influences per vertex: bone indices */
-    GUCEF::vector< Float32 > m_weights;
-    GUCEF::vector< UInt8 > m_dirtyVertex;
-    GUCEF::vector< UInt32 > m_dirtyList;
-    UInt32 m_dirtyCount;
+    GUCEF::vector< Ogre::VertexBufferPacked* > m_setBuffer;        /**< per range of vertices (one per sub mesh) */
     GUCEF::vector< UInt8 > m_upload;                /**< the records of the range that Flush() writes */
-    CORE::CString::StringVector m_boneNames;        /**< per bone of the skeleton definition */
-    CORE::CString::StringVector m_shownNames;
-    GUCEF::vector< UInt8 > m_shownBone;             /**< per bone */
-    GUCEF::vector< UInt8 > m_highlighted;           /**< per vertex */
-    UInt32 m_highlightedCount;
-    bool m_highlightsShown;
     bool m_dominantColours;
-    // the binding to a scene
-    bool m_bound;
-    UInt32 m_boundMesh;
-    GUCEF::vector< UInt16 > m_jointBones;           /**< per joint of the skin: the bone index */
-    GUCEF::vector< UInt32 > m_sceneStart;           /**< per scene vertex: where its display vertices start in m_sceneVertices (count + 1) */
-    GUCEF::vector< UInt32 > m_sceneVertices;
 };
 
 /*-------------------------------------------------------------------------//

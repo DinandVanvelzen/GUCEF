@@ -51,6 +51,8 @@ namespace Ogre
 {
     class Camera;
     class CompositorWorkspace;
+    struct HlmsMacroblock;
+    class HlmsDatablock;
     class Light;
     class SceneManager;
     class SceneNode;
@@ -149,6 +151,15 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
 
     /** Turns the lights that follow the camera to a camera of this orientation; the capture target calls it before its scene pass draws */
     void TurnCameraLights( const Ogre::Quaternion& orientation );
+
+    /**
+     *  Called when a workspace of the stage is about to draw: in wireframe the datablocks of the content have a macroblock that draws
+     *  lines until OnWorkspaceDrawn(). The datablocks are shared by the stages of the process, so they have it for that long only.
+     */
+    void OnWorkspaceDrawing( void );
+
+    /** Called when a workspace of the stage has drawn */
+    void OnWorkspaceDrawn( void );
 
     /** The line set of the grid, NULL before Initialize() */
     COgreNextStageLineSet* GetGridLineSet( void ) const;
@@ -289,6 +300,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
 
     virtual Float32 GetGridUnit( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Draws everything below the content node, and the static part of the scenes, as lines in the views and in the captures */
     virtual void SetWireframe( bool wireframe ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool IsWireframe( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -354,6 +366,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
     typedef GUCEF::map< CORE::CString, COgreNextStageLineSet* > TLineSetMap;
     typedef GUCEF::vector< COgreNextStageDebugOverlay* > TDebugOverlayVector;
     typedef GUCEF::map< Ogre::ParticleSystem*, Float32 > TFrozenParticleMap;
+    typedef GUCEF::map< Ogre::HlmsDatablock*, const Ogre::HlmsMacroblock* > TMacroblockMap;
 
     COgreNextWorkbenchStage( const COgreNextWorkbenchStage& src );
     COgreNextWorkbenchStage& operator=( const COgreNextWorkbenchStage& src );
@@ -413,6 +426,12 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
 
     void ReleaseParticles( void );
 
+    /** Gives the datablocks of the objects at and below a node a macroblock that draws lines, and remembers the ones they had */
+    void DrawAsLines( Ogre::SceneNode& node );
+
+    /** Puts the static part of the scenes where the content node is */
+    void PlaceStaticScenes( void );
+
     private:
 
     COgreNextStageBackend& m_backend;
@@ -452,6 +471,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchStage : public AS
     bool m_axesVisible;
     Float32 m_gridUnit;
     bool m_wireframe;
+    TMacroblockMap m_shadedMacroblocks;     /**< while a workspace draws in wireframe: what the datablocks have outside of it */
     UInt32 m_captureFreezes;
     COgreNextStageCaptureTarget* m_captureTarget;   /**< made by GetCaptureTarget() */
     CORE::CString m_lineDatablockName;

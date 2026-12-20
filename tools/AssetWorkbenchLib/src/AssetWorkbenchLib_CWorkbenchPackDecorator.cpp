@@ -1374,14 +1374,14 @@ CWorkbenchPackDecorator::GetModelJobCount( void ) const
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CWorkbenchPackDecorator::GetModelBadgeText( const TModelInfo& info )
+CWorkbenchPackDecorator::GetModelBadgeText( const TModelInfo& info, const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
     switch ( info.state )
     {
         case MODELSTATE_NOT_CONVERTED:  return "Not converted";
-        case MODELSTATE_CURRENT:        return "Ogre";
-        case MODELSTATE_CURRENT_CACHED: return "Ogre, cached";
+        case MODELSTATE_CURRENT:        return CCookedOutputResolver::GetCookTargetEngineName( cookTarget );
+        case MODELSTATE_CURRENT_CACHED: return CCookedOutputResolver::GetCookTargetEngineName( cookTarget ) + ", cached";
         case MODELSTATE_OUTDATED:
         {
             const CORE::CString why = CCookedOutputResolver::GetStaleReasonText( info.reason );
@@ -1396,25 +1396,26 @@ CWorkbenchPackDecorator::GetModelBadgeText( const TModelInfo& info )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CWorkbenchPackDecorator::GetModelTooltip( const TModelInfo& info )
+CWorkbenchPackDecorator::GetModelTooltip( const TModelInfo& info, const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
+    const CORE::CString engine = CCookedOutputResolver::GetCookTargetEngineName( cookTarget );
     CORE::CString text;
     switch ( info.state )
     {
         case MODELSTATE_NOT_CONVERTED:
         {
-            text = info.remote ? CORE::CString( "Not converted for Ogre: double-click to convert it on the server and show it" ) : CORE::CString( "Not converted for Ogre: double-click to convert it and show it" );
+            text = info.remote ? "Not converted for " + engine + ": double-click to convert it on the server and show it" : "Not converted for " + engine + ": double-click to convert it and show it";
             break;
         }
         case MODELSTATE_CURRENT:
         {
-            text = info.remote ? CORE::CString( "Converted for Ogre, current on the server: double-click to fetch the converted files and show them" ) : CORE::CString( "Converted for Ogre and current: double-click to show it" );
+            text = info.remote ? "Converted for " + engine + ", current on the server: double-click to fetch the converted files and show them" : "Converted for " + engine + " and current: double-click to show it";
             break;
         }
         case MODELSTATE_CURRENT_CACHED:
         {
-            text = "Converted for Ogre, current and complete in the cache of this computer: double-click to show it";
+            text = "Converted for " + engine + ", current and complete in the cache of this computer: double-click to show it";
             break;
         }
         case MODELSTATE_OUTDATED:
@@ -1425,7 +1426,7 @@ CWorkbenchPackDecorator::GetModelTooltip( const TModelInfo& info )
         }
         case MODELSTATE_CONVERTING:
         {
-            text = info.remote ? CORE::CString( "Converting for Ogre on the server" ) : CORE::CString( "Converting for Ogre" );
+            text = info.remote ? "Converting for " + engine + " on the server" : "Converting for " + engine;
             break;
         }
         case MODELSTATE_FAILED:
@@ -1560,8 +1561,8 @@ CWorkbenchPackDecorator::DecorateItems( const CORE::CString& folderPath, TDecora
                 default:
                     continue;
             }
-            item.badgeText = GetModelBadgeText( model );
-            item.statusText = GetModelTooltip( model );
+            item.badgeText = GetModelBadgeText( model, m_cookTarget );
+            item.statusText = GetModelTooltip( model, m_cookTarget );
             continue;
         }
 

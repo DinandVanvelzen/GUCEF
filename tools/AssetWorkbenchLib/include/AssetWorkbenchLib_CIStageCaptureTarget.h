@@ -88,6 +88,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageCaptureTarget
 
     virtual void SetFrustumExtents( Float32 left, Float32 right, Float32 top, Float32 bottom ) = 0;
 
+    /**
+     *  The extents of the whole picture, for a tile that is a part of it: what is fitted to the view (the shadow maps) is fitted to
+     *  the whole picture then, so that the tiles meet without a seam. Without it the extents of the tile count.
+     *  CopyMainCamera() and ResetFrustumExtents() take it back
+     */
+    virtual void SetPictureExtents( Float32 left, Float32 right, Float32 top, Float32 bottom ) = 0;
+
     virtual void ResetFrustumExtents( void ) = 0;
 
     virtual void SetClearColour( Float32 red, Float32 green, Float32 blue ) = 0;

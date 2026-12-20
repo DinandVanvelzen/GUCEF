@@ -23,6 +23,8 @@
 //-------------------------------------------------------------------------*/
 
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -72,6 +74,11 @@
 #include "AssetWorkbenchLib_CPhotoBackgroundCompositor.h"
 #define ASSETWORKBENCHLIB_CPHOTOBACKGROUNDCOMPOSITOR_H
 #endif /* ASSETWORKBENCHLIB_CPHOTOBACKGROUNDCOMPOSITOR_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
 
 #include "AssetWorkbenchLib_CPhotoboothForm.h"
 
@@ -257,6 +264,7 @@ CPhotoboothForm::CPhotoboothForm( GUI::CIGUIContext* context )
     , m_imageField( GUCEF_NULL )
     , m_folderField( GUCEF_NULL )
     , m_lightRigForm( GUCEF_NULL )
+    , m_cookTargets()
     , m_defaultFolder()
     , m_status()
     , m_orthoHeight( 1.0f )
@@ -358,6 +366,8 @@ CPhotoboothForm::Build( GUI::CWidget* placeholder )
     AddCheck( *animation, "SheetContact", "Contact sheet", "the first, the middle and the last frame of every direction, and the seam of the loop" );
 
     CORE::CDataNode* output = bodies[ SECTION_OUTPUT ];
+    widget = AddField( *output, "CookTargetRow", "Engine", "Combobox", "CookTarget", "the engine that draws the photo: that of the window, or another one that can draw the converted model" );
+    Set( widget, GUI::EWidgetProperty_Items, CookTargetItems() );
     AddCheck( *output, "Png", "PNG picture", "the photo as <name>.png" );
     AddCheck( *output, "Mask", "Separate mask file", "the coverage of the model as <name>_mask.png" );
     AddCheck( *output, "Dilate", "Dilate edge colour", "transparent pixels get the colour of the nearest covered pixel, which avoids dark fringes in engines" );
@@ -448,7 +458,7 @@ CPhotoboothForm::OnPostLayoutLoad( void )
     const char* const values[] = { "BackgroundType", "Transparent", "Fit", "Projection", "FieldOfView", "OrthoHeight", "RotationX", "RotationY", "RotationZ",
                                    "OffsetX", "OffsetY", "OffsetZ", "Scale", "SizePreset", "Width", "Height", "LockAspect", "Supersample", "Png", "Mask", "Dilate",
                                    "Glow", "Overlays", "Sidecar", "Mips", "MipPng", "MipGupImg", "MipDds", "MipKtx2", "MipFilter", "AlphaCoverage", "MinimumSize", "DdsHeader",
-                                   "Motion", "Frames", "Directions", "SheetSizes", "SheetGupImg", "SheetAtlas", "SheetContact" };
+                                   "Motion", "Frames", "Directions", "SheetSizes", "SheetGupImg", "SheetAtlas", "SheetContact", "CookTarget" };
     TEventCallback valueCallback( this, &CPhotoboothForm::OnValueChanged );
     for ( UInt32 i=0; i<sizeof( values ) / sizeof( values[ 0 ] ); ++i )
     {
@@ -852,6 +862,16 @@ CPhotoboothForm::ShowOutput( void )
 
     const bool wasShowing = m_showing;
     m_showing = true;
+    if ( !m_settings.cookTarget.IsNULLOrEmpty() && std::find( m_cookTargets.begin(), m_cookTargets.end(), m_settings.cookTarget ) == m_cookTargets.end() )
+    {
+        // the settings can name an engine that is not loaded: it stays visible, the photo says what is missing
+        m_cookTargets.push_back( m_settings.cookTarget );
+        GUI::CWidget* choice = GetWidget( "CookTarget" );
+        if ( GUCEF_NULL != choice )
+            choice->SetProperty( GUI::EWidgetProperty_Items, CookTargetItems() );
+    }
+    SetShown( "CookTargetRow", !m_cookTargets.empty() );
+    SetSelected( "CookTarget", (Int32) ( std::find( m_cookTargets.begin(), m_cookTargets.end(), m_settings.cookTarget ) - m_cookTargets.begin() + 1 ) % (Int32) ( m_cookTargets.size() + 1 ) );
     SetChecked( "Png", m_settings.png );
     SetChecked( "Mask", m_settings.separateMask );
     SetChecked( "Dilate", m_settings.dilateColour );
@@ -955,6 +975,36 @@ CPhotoboothForm::SetDefaultOutputFolder( const CORE::CString& folder )
 
     m_defaultFolder = folder;
     ShowOutput();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPhotoboothForm::SetCookTargets( const CORE::CString::StringVector& targets )
+{GUCEF_TRACE;
+
+    m_cookTargets = targets;
+    GUI::CWidget* choice = GetWidget( "CookTarget" );
+    if ( GUCEF_NULL != choice )
+    {
+        const bool wasShowing = m_showing;
+        m_showing = true;
+        choice->SetProperty( GUI::EWidgetProperty_Items, CookTargetItems() );
+        m_showing = wasShowing;
+    }
+    ShowOutput();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPhotoboothForm::CookTargetItems( void ) const
+{GUCEF_TRACE;
+
+    CORE::CString items = "As the window";
+    for ( size_t t=0; t<m_cookTargets.size(); ++t )
+        items += "\n" + CCookedOutputResolver::GetCookTargetEngineName( m_cookTargets[ t ] );
+    return items;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1294,6 +1344,12 @@ CPhotoboothForm::ReadWidget( const CORE::CString& name )
         m_settings.supersample = 2 == index ? 4 : ( 1 == index ? 2 : 1 );
         ShowEstimate( CORE::CString::Empty );
         return CHANGE_SIZE;
+    }
+    if ( name == "CookTarget" )
+    {
+        const Int32 choice = GetSelected( "CookTarget" );
+        m_settings.cookTarget = choice > 0 && choice <= (Int32) m_cookTargets.size() ? m_cookTargets[ (size_t) ( choice - 1 ) ] : CORE::CString::Empty;
+        return CHANGE_OUTPUT;
     }
     if ( name == "MipFilter" )
     {

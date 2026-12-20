@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the engine neutral part of the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageConformance_TestApp: tests that the stages of the asset workbench behave the same on every engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -211,9 +211,10 @@ GUCEF_OSMAIN_BEGIN
             // the suites run once for every cook target that has a backend: the one that is not usable here is reported and skipped
             CORE::CString::StringVector targets;
             GetRegisteredTestTargets( targets );
-            // GUCEF_TEST_ONLY_RENDERCOMPARISON=1 runs only the comparison of the lines
+            // GUCEF_TEST_ONLY_RENDERCOMPARISON=1 runs only the comparison of the lines, GUCEF_TEST_ONLY_CROSSTARGET=1 only the cases of several targets (after the suites that are named)
             const bool onlyComparison = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_RENDERCOMPARISON" ).empty();
-            if ( onlyComparison )
+            const bool onlyCrossTarget = !GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_ONLY_CROSSTARGET" ).empty();
+            if ( onlyComparison || ( onlyCrossTarget && selected.empty() ) )
                 targets.clear();
             for ( UInt32 t=0; t<targets.size(); ++t )
             {
@@ -269,9 +270,12 @@ GUCEF_OSMAIN_BEGIN
                 }
             }
             // the cases that need the backends of all targets in one process
-            if ( selected.empty() && !onlyComparison )
-                PerformAssetWorkbenchCrossTargetTests();
-            if ( selected.empty() )
+            if ( onlyCrossTarget || ( selected.empty() && !onlyComparison ) )
+            {
+                for ( UInt32 repeat=0; repeat<( onlyCrossTarget ? repeats : 1 ); ++repeat )
+                    PerformAssetWorkbenchCrossTargetTests();
+            }
+            if ( onlyComparison || ( selected.empty() && !onlyCrossTarget ) )
                 PerformAssetWorkbenchRenderComparisonTests();
         }
         TearDownWorkbenchTests();

@@ -26,6 +26,10 @@
 #include "gucefVFS_CVFS.h"
 #include "gucefVFS_CVfsGlobal.h"
 #include "AssetConverterLib_CRigEditDocument.h"
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
 #include "AssetWorkbenchLib_CRigEditOperations.h"
 #include "AssetWorkbenchLib_CRigEditSession.h"
 
@@ -1018,7 +1022,7 @@ CRigEditSession::StartCook( void )
 
     if ( !CanCook() )
     {
-        m_problem = "The workbench does not convert this model itself: use Convert for Ogre of its pack";
+        m_problem = "The workbench does not convert this model itself: use " + CCookedOutputResolver::GetConvertCommandText( m_place.cookRequest.cookTarget ) + " of its pack";
         return false;
     }
     if ( IsBusy() )

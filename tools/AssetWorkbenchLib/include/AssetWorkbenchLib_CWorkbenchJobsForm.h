@@ -71,7 +71,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The jobs page of the workbench (the jobs overview of the investment services, on the asset store service): one list of the jobs of
+ *  The jobs page of the workbench (on the asset store service): one list of the jobs of
  *  the service the workbench works with, in this process or remote (resumable by id: the jobs are the server's), and of the long
  *  operations of the workbench itself, with the columns kind, scope, state, progress, started, ended, duration and result; the
  *  filters state and kind (the state group "finished" is the run history); the buttons Cancel, Resume, Retry and Remove, which apply

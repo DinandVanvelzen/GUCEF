@@ -308,7 +308,7 @@ CPackPresentationJob::NoteCooked( const CCookedOutputResolver::SCookedOutput& co
 
     if ( m_cookedResult )
         return;
-    m_presentation.cookedNote = CCookedOutputResolver::Describe( cooked ) + ( cooked.IsCurrent() ? CORE::CString::Empty : CORE::CString( ", use Convert for Ogre" ) );
+    m_presentation.cookedNote = CCookedOutputResolver::Describe( cooked ) + ( cooked.IsCurrent() ? CORE::CString::Empty : ", use " + CCookedOutputResolver::GetConvertCommandText( m_presentation.cookTarget ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -455,7 +455,7 @@ CPackPresentationJob::NoteCookedModels( UInt32 cooked, UInt32 prepared )
         if ( m_models[ i ].ok )
         {
             const CCookedOutputResolver::SCookedOutput& first = m_models[ i ].cooked;
-            m_presentation.cookedNote = CCookedOutputResolver::Describe( first ) + ( "store" == first.origin ? CORE::CString( ", use Convert for Ogre" ) : CORE::CString::Empty );
+            m_presentation.cookedNote = CCookedOutputResolver::Describe( first ) + ( "store" == first.origin ? ", use " + CCookedOutputResolver::GetConvertCommandText( m_presentation.cookTarget ) : CORE::CString::Empty );
             return;
         }
     }

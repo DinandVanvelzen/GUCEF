@@ -128,6 +128,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageLightRig
      */
     bool TurnCameraRig( Float32 x, Float32 y, Float32 z, Float32 w );
 
+    /** Whether the rig has a point or spot light that is on and turns with the camera: the scene manager culls those by where they are */
+    bool HasLocalCameraLight( void ) const;
+
     private:
 
     COgreNextStageLightRig( const COgreNextStageLightRig& src );

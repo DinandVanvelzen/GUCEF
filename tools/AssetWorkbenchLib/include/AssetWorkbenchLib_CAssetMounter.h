@@ -54,6 +54,8 @@
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
+class CIWorkbenchStageBackend;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      CLASSES                                                            //
@@ -211,9 +213,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
     /**
      *  Makes a resource group that this mounter made (of a mount or of an archive file in it) known to the resource locations of another
      *  stage backend, with the same locations, when that backend does not have the group yet; false when the group is not one of this
-     *  mounter or the backend cannot do it
+     *  mounter or the backend cannot do it. The group goes from that backend when it goes from the backend of the mounter: the backend is
+     *  looked up by its cook target in the registry of the backends then
      */
-    bool EnsureGroupIn( CIStageResourceLocations& locations, const CORE::CString& groupName );
+    bool EnsureGroupIn( CIWorkbenchStageBackend& backend, const CORE::CString& groupName );
 
     /**
      *  Makes the places the engine holds for the folders at and below a VFS path, and for the folders that hold it, list their files again at their next
@@ -238,6 +241,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
 
     void DropResourceGroup( SMount& mount );
 
+    /** Takes a resource group out of the backend of the mounter and out of the others it was made known to */
+    void RemoveGroupEverywhere( const CORE::CString& groupName );
+
+    /** The resource locations of a backend that groups were made known to; NULL when it is gone, or is the one of the mounter */
+    CIStageResourceLocations* FindOtherLocations( const CORE::CString& cookTarget ) const;
+
     static CORE::CString MakeGroupName( const CORE::CString& folder );
 
     /** Adds the folder as a place of the group (names relative to it) and, with 'withFolders', every folder below it that holds assets; 'folderCount' is the number of those. False when a place cannot be added */
@@ -253,6 +262,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetMounter
 
     TMountVector m_mounts;
     CIStageResourceLocations* m_locations;
+    CORE::CString::StringSet m_otherTargets;        /**< the cook targets of the backends that EnsureGroupIn() made groups in */
 };
 
 /*-------------------------------------------------------------------------//

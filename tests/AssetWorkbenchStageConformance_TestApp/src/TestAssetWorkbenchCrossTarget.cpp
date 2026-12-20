@@ -36,10 +36,34 @@
 #define GUCEF_CORE_DVCPPFILEUTILS_H
 #endif /* GUCEF_CORE_DVCPPFILEUTILS_H ? */
 
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CPLUGINCONTROL_H
+#include "CPluginControl.h"
+#define GUCEF_CORE_CPLUGINCONTROL_H
+#endif /* GUCEF_CORE_CPLUGINCONTROL_H ? */
+
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
 #ifndef GUCEF_CORE_CDYNAMICBUFFER_H
 #include "CDynamicBuffer.h"
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#include "gucefASSETSTORE.h"
+#include "AssetConverterLib.h"
+#include "AssetStoreConverterHook.h"
 
 #include "AssetWorkbenchLib.h"
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
@@ -56,9 +80,12 @@
 #include "AssetWorkbenchLib_CThumbnailProvider.h"
 #include "AssetWorkbenchLib_CPhotoboothCommandLine.h"
 #include "AssetWorkbenchLib_CPhotoboothSettings.h"
+#include "AssetWorkbenchLib_CAssetTypeResolver.h"
 #include "AssetWorkbenchLib_CPhotoboothFiles.h"
 #include "AssetWorkbenchLib_CPhotoboothLimits.h"
 #include "AssetWorkbenchLib_CWorkbenchPreferences.h"
+#include "AssetWorkbenchLib_CWorkbenchStageView.h"
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
 
 #include "TestAssetWorkbenchSupport.h"
 #include "TestAssetWorkbenchConformanceHost.h"
@@ -172,7 +199,6 @@ SamePicture( const IMAGE::TPixelMapPtr& a, const IMAGE::TPixelMapPtr& b )
 
     if ( a.IsNULL() || b.IsNULL() || a->GetWidthInPixels() != b->GetWidthInPixels() || a->GetHeightInPixels() != b->GetHeightInPixels() )
         return false;
-    // a window that is made again draws the edges of its model with a few bytes of difference (a few hundred of two million): the same picture is the one within 0.05 percent
     const UInt8* x = static_cast< const UInt8* >( a->GetDataPtr() );
     const UInt8* y = static_cast< const UInt8* >( b->GetDataPtr() );
     const size_t total = (size_t) a->GetPixelCount() * 4;
@@ -180,7 +206,9 @@ SamePicture( const IMAGE::TPixelMapPtr& a, const IMAGE::TPixelMapPtr& b )
     for ( size_t i=0; i<total; ++i )
         if ( x[ i ] != y[ i ] )
             ++different;
-    return different * 2000 <= total;
+    if ( 0 != different )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "SamePicture: " << (UInt64) different << " of " << (UInt64) total << " bytes differ" );
+    return 0 == different;
 }
 
 bool
@@ -530,15 +558,13 @@ TestTargetWindowToggle( void )
         window->GetController().SetDistance( 7.5f );
         window->SetDisplayMode( CModelView::DISPLAYMODE_WIREFRAME );
         const COrbitController::SCameraState camera = window->GetController().GetState();
-        // the window is made twice more on the same target: the engine settles what it keeps of an asset over the first uses, and the picture to compare with is that of a window made from the state of a camera, as the one after the other target is
-        ASSERT_TRUE( window->SwitchTarget( first, problem ) && window->SwitchTarget( first, problem ) && 3 == window->GetBuildCount() && first == window->GetCookTarget() );
         ASSERT_TRUE( DrawTargetFrames( *window, 12 ) );
         IMAGE::TPixelMapPtr before;
         ASSERT_TRUE( window->GetStage()->ReadPixels( before ) && !before.IsNULL() );
 
         // the other line: the same window state on its own platform window
         ASSERT_TRUE( window->SwitchTarget( second, problem ) );
-        ASSERT_TRUE( window->IsOpen() && second == window->GetCookTarget() && 4 == window->GetBuildCount() && 1 == windows.GetCount() );
+        ASSERT_TRUE( window->IsOpen() && second == window->GetCookTarget() && 2 == window->GetBuildCount() && 1 == windows.GetCount() );
         ASSERT_TRUE( "xtw/model.gltf" == window->GetShownPath() && CModelView::DISPLAYMODE_WIREFRAME == window->GetDisplayMode() );
         ASSERT_TRUE( SameCamera( camera, window->GetController().GetState() ) || !window->IsAssetLoaded() );
         ASSERT_TRUE( DrawTargetFrames( *window, 4 ) );
@@ -548,7 +574,7 @@ TestTargetWindowToggle( void )
 
         // and back
         ASSERT_TRUE( window->SwitchTarget( first, problem ) );
-        ASSERT_TRUE( first == window->GetCookTarget() && 5 == window->GetBuildCount() && "xtw/model.gltf" == window->GetShownPath() );
+        ASSERT_TRUE( first == window->GetCookTarget() && 3 == window->GetBuildCount() && "xtw/model.gltf" == window->GetShownPath() );
         ASSERT_TRUE( window->IsAssetLoaded() == loadedOnFirst && CModelView::DISPLAYMODE_WIREFRAME == window->GetDisplayMode() );
         if ( loadedOnFirst )
             ASSERT_TRUE( SameCamera( camera, window->GetController().GetState() ) );
@@ -566,6 +592,290 @@ TestTargetWindowToggle( void )
         ASSERT_TRUE( 0 == windows.Update() && 1 == windows.GetCount() );
         windows.CloseAll();
         ASSERT_TRUE( 0 == windows.GetCount() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+namespace {
+
+/** Gives the tests the event of a window context that its platform window sends when the user closes the window */
+class CWindowCloseButton : public GUI::CWindowContext
+{
+    public:
+
+    static void Press( GUI::CWindowContext& window )
+    {GUCEF_TRACE;
+
+        bool ( CORE::CNotifier::*notify )( const CORE::CEvent&, CORE::CICloneable* ) const = &CWindowCloseButton::NotifyObservers;
+        ( window.*notify )( GUI::CWindowContext::WindowContextCloseRequestEvent, GUCEF_NULL );
+    }
+};
+
+/**
+ *  A store location with one pack whose model is cooked by the cookers of both lines, each into the cooked area of its target,
+ *  mounted writable and enabled for both targets while an object lives. The plugins of the conversion are gone after Cook()
+ */
+class CCookedStoreFixture
+{
+    public:
+
+    CCookedStoreFixture( void )
+        : m_mounted( false )
+        , m_configured( false )
+    {GUCEF_TRACE;}
+
+    ~CCookedStoreFixture()
+    {GUCEF_TRACE;
+
+        CORE::CString problem;
+        if ( m_configured )
+            ASSETSTORE::CAssetStoreGlobal::Instance()->ApplyRevisionConfiguration( CORE::CDataNode(), problem );
+        if ( m_mounted )
+            VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( ArchiveName() );
+    }
+
+    static CORE::CString ModelPath( void ) { return "xtwstore/original/disk/Props/box.gltf"; }
+
+    bool Cook( CORE::CString& problem )
+    {GUCEF_TRACE;
+
+        const CORE::CString dir = MakeCleanTestDir( "xtw_store" );
+        m_mounted = WriteTestFile( dir + "/original/disk/Props/box.gltf", BuildTestGltf() ) &&
+                    WriteTestPng( dir + "/original/disk/Props/checker.png", 16, 16 ) &&
+                    VFS::CVfsGlobal::Instance()->GetVfs().MountArchive( ArchiveName(), dir, VFS::CVFS::FileSystemArchiveTypeName, "xtwstore", true, false, dir );
+        if ( !m_mounted )
+        {
+            problem = "the store cannot be mounted";
+            return false;
+        }
+
+        CORE::CDataNode configuration( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* row = configuration.AddChild( "targets", GUCEF_DATATYPE_ARRAY )->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        row->SetAttribute( "targetId", "ogrenext" );
+        row->SetAttribute( "enabled", true );
+        m_configured = ASSETSTORE::CAssetStoreGlobal::Instance()->ApplyRevisionConfiguration( configuration, problem );
+        if ( !m_configured )
+            return false;
+
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        const char* const plugins[ 3 ] = { "assetpluginGLTF", "assetcookerOGRE", "assetcookerOGRENEXT" };
+        bool loaded = true;
+        for ( UInt32 p=0; p<3; ++p )
+            loaded = ( pluginControl.AddPluginFromDir( CORE::CString( "$MODULEDIR$/" ) + plugins[ p ] + "_d", "crosstargetcook", true ) ||
+                       pluginControl.AddPluginFromDir( CORE::CString( "$MODULEDIR$/" ) + plugins[ p ], "crosstargetcook", true )           ) && loaded;
+        const bool cooked = loaded && Convert( problem );
+        if ( !loaded )
+            problem = "the plugins of the conversion are not there";
+        pluginControl.UnloadPluginGroup( "crosstargetcook" );
+        pluginControl.ClearMetaDataFromGroup( "crosstargetcook" );
+        return cooked;
+    }
+
+    private:
+
+    static CORE::CString ArchiveName( void ) { return "crosstarget/store"; }
+
+    static bool Convert( CORE::CString& problem )
+    {GUCEF_TRACE;
+
+        ASSETSTORECONVERTER::CPipelineConverterHook hook;
+        ASSETSTORECONVERTER::CConverterHookSettings settings = hook.GetSettings();
+        settings.cookTargets.clear();
+        settings.cookTargets.push_back( "ogre" );
+        settings.cookTargets.push_back( "ogrenext" );
+        hook.SetSettings( settings );
+
+        ASSETSTORE::CAssetConversionRequest request;
+        request.pack.packId = "Props";
+        request.pack.sourceId = "disk";
+        request.pack.title = "Props";
+        request.pack.licence.licenceClass = "attribution";
+        request.pack.licence.name = "CC BY 4.0";
+        request.sourceVfsPath = "xtwstore/original/disk/Props";
+        request.convertedVfsFolder = "xtwstore/intermediate/disk/Props";
+        request.convertedPathPrefix = "intermediate/disk/Props";
+        request.cookedVfsFolder = "xtwstore/gucef-ogre3d/disk/Props";
+        request.cookedPathPrefix = "gucef-ogre3d";
+        request.cookedResourcePath = "disk/Props";
+        request.targetEntries.push_back( ASSETSTORE::CAssetConversionTargetEntry( "ogre", request.cookedVfsFolder, "gucef-ogre3d", "disk/Props" ) );
+        request.targetEntries.push_back( ASSETSTORE::CAssetConversionTargetEntry( "ogrenext", "xtwstore/gucef-ogrenext/disk/Props", "gucef-ogrenext", "disk/Props" ) );
+
+        ASSETSTORE::TAssetRecordVector assets;
+        ASSETSTORE::CAssetRecord asset;
+        asset.assetId = "asCrossTargetBox";
+        asset.packId = "Props";
+        asset.name = "box";
+        asset.kind = "model";
+        asset.sourceFormat = "gltf";
+        asset.originalPath = "box.gltf";
+        assets.push_back( asset );
+        ASSETSTORE::CAssetConversionOutcome outcome;
+        if ( ASSETSTORE::ASSETSTORE_STATUS_OK == hook.ConvertPack( request, assets, outcome ) && 0 == outcome.record.failedCount )
+            return true;
+        problem = "the conversion failed: " + outcome.message;
+        return false;
+    }
+
+    bool m_mounted;
+    bool m_configured;
+
+    private:
+
+    CCookedStoreFixture( const CCookedStoreFixture& src );                /**< not implemented */
+    CCookedStoreFixture& operator=( const CCookedStoreFixture& src );     /**< not implemented */
+};
+
+/** The part, in 1/1000, of the pixels in the middle half of the pictures whose colours differ visibly */
+UInt32
+GetDifferentShare( const IMAGE::TPixelMapPtr& a, const IMAGE::TPixelMapPtr& b )
+{GUCEF_TRACE;
+
+    if ( a.IsNULL() || b.IsNULL() || a->GetWidthInPixels() != b->GetWidthInPixels() || a->GetHeightInPixels() != b->GetHeightInPixels() || a->GetWidthInPixels() < 4 || a->GetHeightInPixels() < 4 )
+        return 0;
+    const UInt8* x = static_cast< const UInt8* >( a->GetDataPtr() );
+    const UInt8* y = static_cast< const UInt8* >( b->GetDataPtr() );
+    const UInt32 width = a->GetWidthInPixels();
+    const UInt32 height = a->GetHeightInPixels();
+    size_t different = 0;
+    size_t total = 0;
+    for ( UInt32 v=height/4; v<height*3/4; ++v )
+        for ( UInt32 u=width/4; u<width*3/4; ++u )
+        {
+            const size_t at = ( (size_t) v * width + u ) * 4;
+            int difference = 0;
+            for ( int c=0; c<3; ++c )
+                difference += x[ at + c ] > y[ at + c ] ? x[ at + c ] - y[ at + c ] : y[ at + c ] - x[ at + c ];
+            ++total;
+            if ( difference > 24 )
+                ++different;
+        }
+    return (UInt32) ( different * 1000 / total );
+}
+
+/** The picture of the stage of a target window after a few frames */
+bool
+ReadTargetPicture( CWorkbenchTargetWindow& window, IMAGE::TPixelMapPtr& picture )
+{GUCEF_TRACE;
+
+    return DrawTargetFrames( window, 8 ) && window.GetStage()->ReadPixels( picture ) && !picture.IsNULL();
+}
+
+/** Uses the toggle of the target in the tool bar of the window, as the user does */
+bool
+PickTarget( CWorkbenchTargetWindow& window, const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    GUI::CViewportForm* viewport = GUCEF_NULL != window.GetStageView() ? window.GetStageView()->GetViewport() : GUCEF_NULL;
+    if ( GUCEF_NULL == viewport )
+        return false;
+    CIWorkbenchStageBackend* backend = CWorkbenchGlobal::Instance()->GetStageBackendRegistry().TryGet( cookTarget );
+    if ( GUCEF_NULL == backend )
+        return false;
+    const GUI::CViewportForm::TToggleVector& toggles = viewport->GetToggles();
+    for ( size_t t=0; t<toggles.size(); ++t )
+        if ( CWorkbenchTargetWindow::ToggleTarget == toggles[ t ].id )
+            for ( size_t c=0; c<toggles[ t ].choices.size(); ++c )
+                if ( backend->GetDisplayName() == toggles[ t ].choices[ c ] )
+                    return viewport->SetToggleChoice( CWorkbenchTargetWindow::ToggleTarget, (Int32) c );
+    return false;
+}
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestCookedModelInBothTargets( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Cross target: a model of a store that both cookers cooked is shown from the cooked mesh of its own target in a window of each target, the target toggle of the tool bar remakes a window on the other line with the model of that line, the choice taken back does nothing, and the close button closes the window" )
+    try
+    {
+        CTargetWindowFixture fixture( "xtw_cooked" );
+        ASSERT_TRUE( fixture.mounted );
+        if ( GetTestWindowMode() == TESTWINDOWMODE_NONE )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        if ( fixture.targets.size() < 2 )
+            GUCEF_TESTFW_SKIP( "fewer than two cook targets can make windows" );
+
+        CORE::CString problem;
+        CCookedStoreFixture store;
+        const bool cooked = store.Cook( problem );
+        if ( !cooked )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "TestCookedModelInBothTargets: " << problem );
+        ASSERT_TRUE( cooked );
+        ASSERT_TRUE( fixture.mounter.AdoptStoreLocation( "xtwstore" ) );
+
+        CWorkbenchTargetWindowSet windows( fixture.registry, fixture.mounter );
+        fixture.Settings( windows );
+        CWorkbenchTargetWindow* shown[ 2 ] = { GUCEF_NULL, GUCEF_NULL };
+        IMAGE::TPixelMapPtr empty[ 2 ];
+        IMAGE::TPixelMapPtr pictures[ 2 ];
+        for ( UInt32 t=0; t<2; ++t )
+        {
+            const CORE::CString& target = fixture.targets[ t ];
+
+            // the source stands for the cooked output of the area of the target
+            CORE::CString group, relative;
+            ASSERT_TRUE( CAssetCapture::ResolveModelSource( fixture.mounter, *fixture.registry.TryGet( target ), CCookedStoreFixture::ModelPath(), target, true, true, group, relative ) );
+            // the model has two meshes: its cooked output is a scene, and what takes no scene gets the source
+            ASSERT_TRUE( CAssetTypeResolver::IsCookedScene( relative ) );
+            CORE::CString meshRelative;
+            ASSERT_TRUE( CAssetCapture::ResolveModelSource( fixture.mounter, *fixture.registry.TryGet( target ), CCookedStoreFixture::ModelPath(), target, true, false, group, meshRelative ) && meshRelative.EndsWith( ".gltf" ) );
+            CCookedOutputResolver::SOptions options;
+            options.cookTarget = target;
+            CCookedOutputResolver::SCookedOutput output;
+            CCookedOutputResolver::ResolveInStore( CCookedStoreFixture::ModelPath(), CORE::CString::Empty, options, output );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestCookedModelInBothTargets: the source of " << target << " is " << relative << ", the cooked file " << output.mainFile << " " << output.reason );
+            ASSERT_TRUE( output.IsCurrent() && 0 <= output.mainFile.HasSubstr( "/" + CCookedOutputResolver::GetKnownArea( target ) + "/", true ) );
+
+            shown[ t ] = windows.Show( target, CORE::CString::Empty, problem );
+            ASSERT_TRUE( GUCEF_NULL != shown[ t ] );
+            if ( GUCEF_NULL == shown[ t ] )
+                return;
+            ASSERT_TRUE( ReadTargetPicture( *shown[ t ], empty[ t ] ) );
+            ASSERT_TRUE( shown[ t ]->ShowAsset( CCookedStoreFixture::ModelPath(), problem ) && shown[ t ]->IsAssetLoaded() );
+        }
+        for ( UInt32 t=0; t<2; ++t )
+        {
+            ASSERT_TRUE( ReadTargetPicture( *shown[ t ], pictures[ t ] ) );
+            const UInt32 share = GetDifferentShare( empty[ t ], pictures[ t ] );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestCookedModelInBothTargets: The cooked model covers " << share << " of 1000 pixels in the middle of the window of " << fixture.targets[ t ] );
+            ASSERT_TRUE( share > 50 );
+        }
+
+        // a choice that is taken back before it is applied leaves the window as it is
+        CWorkbenchTargetWindow& window = *shown[ 0 ];
+        const UInt32 builds = window.GetBuildCount();
+        ASSERT_TRUE( PickTarget( window, fixture.targets[ 1 ] ) && fixture.targets[ 1 ] == window.GetPendingTarget() );
+        ASSERT_TRUE( PickTarget( window, fixture.targets[ 0 ] ) && window.GetPendingTarget().IsNULLOrEmpty() );
+        ASSERT_TRUE( 0 == windows.Update() && builds == window.GetBuildCount() );
+
+        // the toggle of the tool bar: applied by the next Update(), with the model as the other cooker cooked it
+        ASSERT_TRUE( PickTarget( window, fixture.targets[ 1 ] ) && fixture.targets[ 0 ] == window.GetCookTarget() );
+        ASSERT_TRUE( 1 == windows.Update() && fixture.targets[ 1 ] == window.GetCookTarget() && builds + 1 == window.GetBuildCount() );
+        ASSERT_TRUE( window.GetPendingTarget().IsNULLOrEmpty() && window.IsAssetLoaded() && CCookedStoreFixture::ModelPath() == window.GetShownPath() );
+        IMAGE::TPixelMapPtr switched;
+        ASSERT_TRUE( ReadTargetPicture( window, switched ) );
+        ASSERT_TRUE( GetDifferentShare( empty[ 1 ], switched ) > 50 && GetDifferentShare( pictures[ 1 ], switched ) < 20 );
+
+        // the close button: the window goes with the next Update(), the other one stays
+        ASSERT_TRUE( 2 == windows.GetCount() && !window.IsCloseRequested() );
+        CWindowCloseButton::Press( *window.GetWindow() );
+        ASSERT_TRUE( window.IsCloseRequested() && 2 == windows.GetCount() );
+        ASSERT_TRUE( 1 == windows.Update() && 1 == windows.GetCount() && shown[ 1 ] == windows.GetWindow( 0 ) );
+        ASSERT_TRUE( DrawTargetFrames( *shown[ 1 ], 2 ) );
+        windows.CloseAll();
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {
@@ -796,7 +1106,7 @@ static void
 TestCapturesAlternate( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Cross target: captures of every target that can capture alternate in one process, each draws with the backend of its own target on a hidden window that is released after its pass, and the sheets of one picture show it on both" )
+    GUCEF_TESTFW_TESTCASE( "Cross target: captures of every target that can capture alternate in one process, each draws with the backend of its own target on a hidden window that is released after its pass, the sheets of one picture show it on both, and a second pass of each target draws the same sheet" )
     try
     {
         CCaptureTargetFixture fixture( "xcp_alternate" );
@@ -812,6 +1122,12 @@ TestCapturesAlternate( void )
         CORE::CString::StringVector order;
         for ( UInt32 i=0; i<fixture.targets.size(); ++i )
             order.push_back( fixture.targets[ fixture.targets.size() - 1 - i ] );
+
+        // every target twice: the second pass makes the hidden window again after the first one, the only window of the line in some runs, has gone
+        const size_t targetCount = order.size();
+        for ( size_t i=0; i<targetCount; ++i )
+            order.push_back( order[ i ] );
+        GUCEF::vector< IMAGE::TPixelMapPtr > firstSheets;
 
         UInt32 sheetWidth = 0;
         for ( UInt32 i=0; i<order.size(); ++i )
@@ -831,6 +1147,10 @@ TestCapturesAlternate( void )
             IMAGE::TPixelMapPtr sheet;
             ASSERT_TRUE( pass.GetCapture()->CaptureContactSheet( fixture.mounter, "xcp/picture.png", sheet ) );
             ASSERT_TRUE( ShowsTestPicture( sheet ) );
+            if ( i < targetCount )
+                firstSheets.push_back( sheet );
+            else
+                ASSERT_TRUE( SamePicture( firstSheets[ i - targetCount ], sheet ) );
             if ( 0 == sheetWidth )
                 sheetWidth = sheet->GetWidthInPixels();
             ASSERT_TRUE( sheetWidth == sheet->GetWidthInPixels() );
@@ -1084,11 +1404,13 @@ PerformAssetWorkbenchCrossTargetTests( void )
     TestUnusableTargetIsNotOffered();
     TestCapabilitiesDecideModesAndTools();
     TestTargetWindowToggle();
+    TestCookedModelInBothTargets();
     TestTargetWindowsBothLines();
+    // the captures after it draw with the windows of both targets gone
+    TestTargetWindowsEnd();
     TestCapturesAlternate();
     TestThumbnailsOfBothTargets();
     TestPhotoOfOtherTarget();
-    TestTargetWindowsEnd();
 }
 
 /*-------------------------------------------------------------------------*/

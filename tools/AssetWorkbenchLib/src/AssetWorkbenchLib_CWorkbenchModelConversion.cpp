@@ -47,6 +47,16 @@
 #define GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H
 #endif /* GUCEF_ASSETSTORE_CASSETPIPELINEOPERATIONS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#include "gucefASSETSTORE_CAssetTargetTable.h"
+#define GUCEF_ASSETSTORE_CASSETTARGETTABLE_H
+#endif /* GUCEF_ASSETSTORE_CASSETTARGETTABLE_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchModelConversion.h"
 
 /*-------------------------------------------------------------------------//
@@ -114,6 +124,7 @@ CWorkbenchModelConversion::CWorkbenchModelConversion( GUI::CActivityService* act
     , m_endedJobs()
     , m_commandCounter( 0 )
     , m_startCount( 0 )
+    , m_cookTarget( ASSETSTORE::CAssetTargetTable::DefaultTargetId )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -129,6 +140,16 @@ CWorkbenchModelConversion::~CWorkbenchModelConversion()
         for ( TConversionMap::iterator i = m_conversions.begin(); i != m_conversions.end(); ++i )
             if ( 0 != (*i).second.activityId )
                 m_activity->End( (*i).second.activityId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchModelConversion::SetCookTarget( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    if ( !cookTarget.IsNULLOrEmpty() )
+        m_cookTarget = cookTarget;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -177,7 +198,7 @@ CWorkbenchModelConversion::Begin( ASSETSTORE::CIAssetStoreService& service, cons
     {
         const Int32 slash = clientPath.HasChar( '/', false );
         const CORE::CString name = slash < 0 ? clientPath : clientPath.SubstrFromRange( (UInt32) slash + 1, clientPath.Length() );
-        conversion.activityId = m_activity->Begin( service.IsInProcess() ? "Converting " + name + " for Ogre" : "Converting " + name + " for Ogre on the server" );
+        conversion.activityId = m_activity->Begin( "Converting " + name + " for " + CCookedOutputResolver::GetCookTargetEngineName( m_cookTarget ) + ( service.IsInProcess() ? "" : " on the server" ) );
     }
     StartNow( clientPath );
     return true;
@@ -198,7 +219,7 @@ CWorkbenchModelConversion::StartNow( const CORE::CString& clientPath )
     request.operation = ASSETSTORE::CAssetPipelineOperations::ConvertFile;
     request.sourcePath = conversion.servicePath;
     const CORE::CString commandId = "model-" + CORE::UInt64ToString( MT::PrecisionTickCount() ) + "-" + CORE::UInt32ToString( ++m_commandCounter );
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchModelConversion: Converting " << conversion.servicePath << " for Ogre" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchModelConversion: Converting " << conversion.servicePath << " for " << CCookedOutputResolver::GetCookTargetEngineName( m_cookTarget ) );
 
     if ( !service.IsInProcess() )
     {

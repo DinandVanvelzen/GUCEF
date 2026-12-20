@@ -22,8 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <stdio.h>
-
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -111,9 +109,7 @@ AddButton( CORE::CDataNode& parent, const char* name, const char* text, const ch
 CORE::CString
 FloatText( Float32 value )
 {
-    char buffer[ 40 ];
-    snprintf( buffer, sizeof( buffer ), "%.6g", (double) value );
-    return buffer;
+    return CORE::Float64ToSignificantDigitsString( value );
 }
 
 CORE::CString

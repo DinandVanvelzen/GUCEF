@@ -42,6 +42,7 @@ namespace ASSETWORKBENCH {
 CStageBoneAssignments::CStageBoneAssignments( void )
     : m_vertexCount( 0 )
     , m_influencesPerVertex( 0 )
+    , m_sharedVertices( false )
     , m_joints()
     , m_weights()
 {GUCEF_TRACE;
@@ -56,6 +57,7 @@ CStageBoneAssignments::Reset( UInt32 vertexCount, UInt32 influencesPerVertex )
 
     m_vertexCount = vertexCount;
     m_influencesPerVertex = influencesPerVertex;
+    m_sharedVertices = false;
     const size_t total = (size_t) vertexCount * (size_t) influencesPerVertex;
     m_joints.assign( total, 0 );
     m_weights.assign( total, 0.0f );
@@ -68,6 +70,24 @@ CStageBoneAssignments::GetVertexCount( void ) const
 {GUCEF_TRACE;
 
     return m_vertexCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CStageBoneAssignments::SetSharedVertices( bool shared )
+{GUCEF_TRACE;
+
+    m_sharedVertices = shared;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStageBoneAssignments::HasSharedVertices( void ) const
+{GUCEF_TRACE;
+
+    return m_sharedVertices;
 }
 
 /*-------------------------------------------------------------------------*/

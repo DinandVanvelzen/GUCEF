@@ -143,6 +143,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothForm : public GUI::CFormEx
     /** The folder the field shows while the settings name none */
     void SetDefaultOutputFolder( const CORE::CString& folder );
 
+    /** The cook targets besides that of the window that can draw a photo; the choice of the engine shows when there is one */
+    void SetCookTargets( const CORE::CString::StringVector& targets );
+
     /** While a photo is taken the settings cannot be changed, Cancel is offered and the progress (0 to 1) shown */
     void SetBusy( bool busy, Float32 progress );
 
@@ -196,6 +199,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothForm : public GUI::CFormEx
     void ShowAnimation( void );
     void ShowOutput( void );
     void ShowSections( void );
+    CORE::CString CookTargetItems( void ) const;
     void ShowBusy( void );
     void ShowEstimate( const CORE::CString& problem );
     void UpdateMetrics( void );
@@ -220,6 +224,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothForm : public GUI::CFormEx
     GUI::CPathFieldForm* m_imageField;
     GUI::CPathFieldForm* m_folderField;
     GUI::CLightRigForm* m_lightRigForm;
+    CORE::CString::StringVector m_cookTargets;     /**< the choices of CookTarget after the first, which is the window */
     CORE::CString m_defaultFolder;
     CORE::CString m_status;
     Float32 m_orthoHeight;

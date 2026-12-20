@@ -90,13 +90,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextWorkbenchDatablocks
     /** A datablock of the unlit HLMS that draws the colour stream of the vertices (linear light) as it is, made once; NULL without the unlit HLMS */
     static Ogre::HlmsDatablock* EnsureVertexColour( void );
 
-    /**
-     *  A copy of a datablock under a new name whose polygons are drawn as lines. NULL when the copy cannot be made (a datablock
-     *  of that name exists, or the HLMS of 'source' cannot clone). The caller removes it with Destroy()
-     */
-    static Ogre::HlmsDatablock* MakeWireframeCopy( const Ogre::HlmsDatablock& source, const CORE::CString& name );
-
-    /** Removes a datablock made by MakeWireframeCopy(); the caller has no renderable that uses it any more */
+    /** Removes a datablock by its name; the caller has no renderable that uses it any more */
     static void Destroy( const CORE::CString& name );
 
     /**

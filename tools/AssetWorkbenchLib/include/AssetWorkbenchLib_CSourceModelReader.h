@@ -56,8 +56,8 @@ class CIWorkbenchStageBackend;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Reads a model file (a source or an intermediate) into a scene with the importers of the converter, without a conversion and
- *  without writing a file: for the rig edit session, and for a stage whose engine does not load source formats itself, which shows
+ *  Reads a model file (a source or an intermediate) into a scene with the importers of the converter, without a conversion. The
+ *  only files written are the pictures that are inside the model file, in a folder of this process (CSourceModelFolder): for the rig edit session, and for a stage whose engine does not load source formats itself, which shows
  *  the scene with CIStageModel::LoadBuilt(). A model view shows one mesh, so Read() gives a scene with one mesh of everything in it.
  *  The functions keep no state and may be called on any thread.
  */
@@ -81,8 +81,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSourceModelReader
     static bool Read( const CORE::CString& vfsPath, const CORE::CString& cookTarget, CAssetLoadControl* control, ASSETCONVERTER::CAssetScene& scene, CORE::CString& problem );
 
     /**
-     *  Makes one mesh on one node of all meshes the nodes show, at the places they have at rest. Of the levels of detail the first one
-     *  stays; the morph targets go. With a skin the mesh is skinned by the skin that most vertices use: the vertices of other skins move
+     *  Makes one mesh on one node of all meshes the nodes show, at the places they have at rest; with groups of levels of
+     *  detail one mesh per level, whose nodes are the one group of the scene afterwards. The morph targets go. With a skin the mesh is skinned by the skin that most vertices use: the vertices of other skins move
      *  with the same joints, and a mesh without a skin moves with the joint above its node. Static geometry is merged by material.
      */
     static void MakeOneMesh( ASSETCONVERTER::CAssetScene& scene );

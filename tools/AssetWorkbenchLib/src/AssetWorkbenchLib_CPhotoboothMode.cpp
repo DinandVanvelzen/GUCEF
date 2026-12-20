@@ -87,6 +87,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHCAPTUREPASS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
@@ -367,6 +372,9 @@ CPhotoboothMode::Enter( void )
     kept.lightRigName = stage.GetLightRig().name;
     kept.hasInlineLightRig = false;
     kept.cameraFieldOfView = m_savedFieldOfView;
+    CORE::CString::StringVector targets;
+    GetOtherTargets( targets );
+    m_form->SetCookTargets( targets );
     m_form->SetSettings( kept );
     m_sceneDirty = true;
     ApplyScene();
@@ -681,6 +689,28 @@ CPhotoboothMode::IsOtherTarget( const CPhotoboothSettings& settings ) const
 
     CIWorkbenchStageBackend* backend = m_shell.GetBackend();
     return !settings.cookTarget.IsNULLOrEmpty() && ( GUCEF_NULL == backend || settings.cookTarget.Lowercase() != backend->GetCookTarget().Lowercase() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPhotoboothMode::GetOtherTargets( CORE::CString::StringVector& targets ) const
+{GUCEF_TRACE;
+
+    targets.clear();
+    CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+    if ( GUCEF_NULL == global )
+        return;
+    CWorkbenchStageBackendRegistry& registry = global->GetStageBackendRegistry();
+    CORE::CString::StringVector registered;
+    registry.GetTargets( registered );
+    for ( size_t t=0; t<registered.size(); ++t )
+    {
+        CIWorkbenchStageBackend* backend = registry.TryGet( registered[ t ] );
+        CORE::CString reason;
+        if ( GUCEF_NULL != backend && backend != m_shell.GetBackend() && backend->CheckUsable( STAGEUSE_CAPTURES, reason ) )
+            targets.push_back( registered[ t ] );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

@@ -409,14 +409,16 @@ DumpPicture( const IMAGE::TPixelMapPtr& pixels, const CORE::CString& name )
     const char* folder = ::getenv( "GUCEF_TEST_DUMP_DIR" );
     if ( GUCEF_NULL != folder && '\0' != folder[ 0 ] )
     {
-        CORE::CreatePathDirectories( CORE::CString( folder ) + "/" );
+        const CORE::CString targetFolder = CORE::CString( folder ) + "/" + GetTestTarget() + "/";
+        CORE::CreatePathDirectories( targetFolder );
         CORE::CString problem;
-        IMAGE::CPngImageCodec::WritePixelMapToFile( *pixels, CORE::CString( folder ) + "/" + name + ".png", problem );
+        IMAGE::CPngImageCodec::WritePixelMapToFile( *pixels, targetFolder + name + ".png", problem );
     }
 
-    const char* baselineFolder = ::getenv( "GUCEF_TEST_BASELINE_DIR" );
-    if ( GUCEF_NULL == baselineFolder || '\0' == baselineFolder[ 0 ] )
+    const char* baselineRoot = ::getenv( "GUCEF_TEST_BASELINE_DIR" );
+    if ( GUCEF_NULL == baselineRoot || '\0' == baselineRoot[ 0 ] )
         return;
+    const CORE::CString baselineFolder = CORE::CString( baselineRoot ) + "/" + GetTestTarget();
 
     const char* toleranceText = ::getenv( "GUCEF_TEST_BASELINE_TOLERANCE" );
     const char* allowedText = ::getenv( "GUCEF_TEST_BASELINE_MAX_DIFF_PIXELS" );
@@ -425,7 +427,7 @@ DumpPicture( const IMAGE::TPixelMapPtr& pixels, const CORE::CString& name )
     const UInt32 allowed = GetBaselineAllowedDifferingPixels( baselineFolder, name, defaultAllowed );
 
     CORE::CString report;
-    if ( !ComparePictureWithBaseline( pixels, CORE::CString( baselineFolder ) + "/" + name + ".png", tolerance, allowed, report ) )
+    if ( !ComparePictureWithBaseline( pixels, baselineFolder + "/" + name + ".png", tolerance, allowed, report ) )
     {
         const CORE::CString message = "picture '" + name + "': " + report;
         TESTFW::CTestContext::Instance().RecordFailure( message.C_String(), __FILE__, __LINE__ );
@@ -595,6 +597,60 @@ SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::ECapability capabilit
         return;
     const CORE::CString reason = "the cook target " + GetTestTarget() + " lacks the capability " + ASSETWORKBENCH::CStageCapabilities::GetName( capability );
     GUCEF_TESTFW_SKIP( reason.C_String() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTestSourceModels::CTestSourceModels( void )
+    : m_usable( TestTargetHasCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT ) )
+    , m_converter( false )
+{GUCEF_TRACE;
+
+    if ( m_usable )
+        return;
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    const CORE::CString plugins[] = { "assetpluginGLTF", "assetcooker" + GetTestTarget().Uppercase() };
+    m_converter = true;
+    m_usable = true;
+    for ( UInt32 p=0; p<2; ++p )
+    {
+        if ( !pluginControl.AddPluginFromDir( "$MODULEDIR$/" + plugins[ p ] + "_d", "testsourcemodels", true ) &&
+             !pluginControl.AddPluginFromDir( "$MODULEDIR$/" + plugins[ p ], "testsourcemodels", true )          )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CTestSourceModels: The plugin " << plugins[ p ] << " cannot be loaded" );
+            m_usable = false;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTestSourceModels::~CTestSourceModels()
+{GUCEF_TRACE;
+
+    if ( !m_converter )
+        return;
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    pluginControl.UnloadPluginGroup( "testsourcemodels" );
+    pluginControl.ClearMetaDataFromGroup( "testsourcemodels" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTestSourceModels::IsUsable( void ) const
+{GUCEF_TRACE;
+
+    return m_usable;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTestSourceModels::HasConverter( void ) const
+{GUCEF_TRACE;
+
+    return m_converter;
 }
 
 /*-------------------------------------------------------------------------*/

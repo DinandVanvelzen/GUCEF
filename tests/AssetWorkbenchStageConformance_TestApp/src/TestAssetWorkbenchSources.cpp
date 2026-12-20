@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: tests of the AssetWorkbenchLib module
+ *  AssetWorkbenchStageConformance_TestApp: tests that the stages of the asset workbench behave the same on every engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -500,9 +500,10 @@ TestSourcesPrimaryStore( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Sources: a pack from the disk is ingested, found with the search form, shown in the inspector with its licence and opened in the views" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CSourcesFixture fixture( "src_primary", true );
@@ -937,9 +938,10 @@ TestSourcesConvert( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Sources: Convert on a selected result converts its pack with the converter of the store, shows the progress in the transfer queue and the converted file opens in the views" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CSourcesFixture fixture( "src_convert", true );

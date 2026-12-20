@@ -119,6 +119,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchModelConversion : public CORE::CObs
      */
     bool Begin( ASSETSTORE::CIAssetStoreService& service, const CORE::CString& clientPath, const CORE::CString& servicePath );
 
+    /** The cook target of the window, for what the activity says of a conversion; "ogre" when it was not set */
+    void SetCookTarget( const CORE::CString& cookTarget );
+
     /** Takes the answers of a service that is not in process: call it between two frames */
     void Update( void );
 
@@ -180,6 +183,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchModelConversion : public CORE::CObs
     GUCEF::map< CORE::CString, ASSETSTORE::CAssetJobEntry > m_endedJobs;     /**< jobs that ended before their id was taken, by id */
     UInt32 m_commandCounter;
     UInt32 m_startCount;
+    CORE::CString m_cookTarget;
 };
 
 /*-------------------------------------------------------------------------//

@@ -960,6 +960,7 @@ COgreStageModel::ReadBoneAssignments( UInt32 subMeshIndex, CStageBoneAssignments
             return false;
         const UInt32 influences = skin.GetInfluenceCount();
         assignments.Reset( skin.GetVertexCount(), influences );
+        assignments.SetSharedVertices( subMesh->useSharedVertices );
         for ( UInt32 v=0; v<skin.GetVertexCount(); ++v )
             for ( UInt32 k=0; k<influences; ++k )
                 if ( skin.GetWeight( v, k ) > 0.0f )
@@ -980,6 +981,7 @@ COgreStageModel::ReadBoneAssignments( UInt32 subMeshIndex, CStageBoneAssignments
         }
     }
     assignments.Reset( (UInt32) vertices->vertexCount, most );
+    assignments.SetSharedVertices( subMesh->useSharedVertices );
     UInt32 run = 0;
     size_t last = (size_t) -1;
     for ( Ogre::Mesh::VertexBoneAssignmentList::const_iterator i = list.begin(); i != list.end(); ++i )
@@ -1183,18 +1185,6 @@ COgreStageModel::SetDisplayMode( EStageDisplayMode mode, CORE::CString& problem 
     m_stage.SetWireframe( STAGEDISPLAYMODE_WIREFRAME == mode );
     ApplyMaterials();
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreStageModel::SetWeightColours( const CStageVertexColours& colours, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
-
-    problem = "the weight display of the Ogre 1.x stage computes its colours itself from the weights of the skin";
-    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1692,17 +1682,6 @@ COgreStageModel::GetSkinningMatrices( GUCEF::vector< MATH::CTMatrix4D< Float32 >
                 offsets[ j ]( row, column ) = offset[ row ][ column ];
     }
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreStageModel::AttachToJoint( const CORE::CString& joint, CIStageObject& object, const MATH::CTTransform3D< Float32 >& offset )
-{GUCEF_TRACE;
-
-    PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
-
-    return false;
 }
 
 /*-------------------------------------------------------------------------*/

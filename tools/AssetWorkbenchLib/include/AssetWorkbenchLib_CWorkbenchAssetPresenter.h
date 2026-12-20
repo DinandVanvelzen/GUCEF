@@ -92,6 +92,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
     /** Ends the asset that is being opened: nothing of it is shown, the previous asset stays */
     void CancelOpening( void );
 
+    /** What is shown stays: something else that is still loading (the presentation of its pack) is not shown when it is ready */
+    void KeepShown( void );
+
     /** Takes what is shown away */
     void CloseAsset( void );
 

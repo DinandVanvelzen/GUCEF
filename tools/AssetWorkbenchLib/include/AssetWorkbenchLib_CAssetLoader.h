@@ -143,6 +143,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetLoader : public CORE::CObservingNotifie
     /** Ends the request in flight: its result is dropped; LoadFinishedEvent follows with OUTCOME_CANCELLED */
     void Cancel( void );
 
+    /** As Cancel(), for something else that is shown without a request of this loader: the outcome says what Begin() says to the request it replaces */
+    void Supersede( void );
+
     /** On the thread of the renderer: reaps what ended, and makes the pieces of the job in flight within the budget (in milliseconds) */
     void Update( UInt32 sliceBudgetInMs = (UInt32) DefaultSliceBudgetInMs );
 

@@ -1,5 +1,5 @@
 /*
- *  pluginglueOGRE: The sub render state of the per instance record of a mesh particle
+ *  AssetWorkbenchStageOGRE: The sub render state of the per instance record of a mesh particle
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

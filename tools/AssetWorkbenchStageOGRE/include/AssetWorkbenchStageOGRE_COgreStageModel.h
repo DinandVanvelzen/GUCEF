@@ -208,9 +208,6 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageModel : public ASSETWORKBENCH
      */
     virtual bool SetDisplayMode( ASSETWORKBENCH::EStageDisplayMode mode, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Not made: the weight display of Ogre 1.x computes its colours itself (GetWeightDisplay()); answers false with the reason */
-    virtual bool SetWeightColours( const ASSETWORKBENCH::CStageVertexColours& colours, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
-
     virtual UInt32 GetLodLevelCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void SetForcedLod( Int32 level ) GUCEF_VIRTUAL_OVERRIDE;
@@ -244,9 +241,6 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageModel : public ASSETWORKBENCH
 
     /** The offsets of the bones of Ogre */
     virtual bool GetSkinningMatrices( GUCEF::vector< MATH::CTMatrix4D< Float32 > >& offsets ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    /** Not made: the sockets of the effects follow the bones through GetAnimatedEntity(); answers false */
-    virtual bool AttachToJoint( const CORE::CString& joint, ASSETWORKBENCH::CIStageObject& object, const MATH::CTTransform3D< Float32 >& offset ) GUCEF_VIRTUAL_OVERRIDE;
 
     /*
      *  The Ogre objects, for what is still driven on them directly: the morph weights and the sockets of the effects

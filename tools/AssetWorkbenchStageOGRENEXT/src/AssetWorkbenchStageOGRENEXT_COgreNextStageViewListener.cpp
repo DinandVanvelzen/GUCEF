@@ -61,6 +61,24 @@ COgreNextStageViewListener::~COgreNextStageViewListener()
 /*-------------------------------------------------------------------------*/
 
 void
+COgreNextStageViewListener::workspacePreUpdate( Ogre::CompositorWorkspace* workspace )
+{GUCEF_TRACE;
+
+    m_stage.OnWorkspaceDrawing();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageViewListener::workspacePosUpdate( Ogre::CompositorWorkspace* workspace )
+{GUCEF_TRACE;
+
+    m_stage.OnWorkspaceDrawn();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreNextStageViewListener::passPreExecute( Ogre::CompositorPass* pass )
 {GUCEF_TRACE;
 

@@ -179,6 +179,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CCookedOutputResolver
     /** The name of the engine for a sentence ("Convert for Ogre"): "Ogre" for "ogre", "OgreNext" for "ogrenext", the name itself for another */
     static CORE::CString GetCookTargetEngineName( const CORE::CString& cookTarget );
 
+    /** What the menus and the messages call the conversion for a cook target: "Convert for Ogre", "Convert for OgreNext" */
+    static CORE::CString GetConvertCommandText( const CORE::CString& cookTarget );
+
     /** The area of the cook target as the options name it: the area of the options, else the area of the enabled target in the target table; empty for a target that is not enabled */
     static CORE::CString GetCookedArea( const SOptions& options );
 

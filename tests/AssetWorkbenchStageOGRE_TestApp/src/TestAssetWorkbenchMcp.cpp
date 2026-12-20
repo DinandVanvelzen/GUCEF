@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -73,6 +73,10 @@
 #include "AssetWorkbenchLib_CWorkbenchToolCommand.h"
 #include "AssetWorkbenchLib_CWorkbenchChangesController.h"
 #include "AssetWorkbenchLib_CWorkbenchHeadlessHost.h"
+#include "AssetWorkbenchLib_CWorkbenchGlobal.h"
+#include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
+#include "AssetWorkbenchLib_CWorkbenchTargetWindow.h"
+#include "AssetWorkbenchLib_CWorkbenchTargetWindowSet.h"
 #include "AssetWorkbenchLib_CWorkbenchPackDecorator.h"
 #include "AssetConverterLib_CAuthoredClips.h"
 #include "AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h"
@@ -698,6 +702,28 @@ TestMcpSessionTools( void )
         ASSERT_TRUE( fixture.Call( "session_info", "{\"detail\":\"normal\"}", response ) && "true" == Member( response, "asset/hasSkeleton" ) );
         ASSERT_TRUE( "pk1" == Member( response, "session/openAsset/storePackId" ) && "rigging" == Member( response, "session/mode" ) );
 
+        // a window of a cook target next to the main one: made with the asset, refused with the reason for a target without a backend and for a workbench without target windows
+        ASSERT_TRUE( fixture.Call( "asset_open", "{\"storeAssetId\":\"a1\",\"showInTarget\":\"ogre\"}", response ) && !TRig::IsToolError( response ) );
+        ASSERT_TRUE( "false" == Attr( response, "targetWindow" ) && !Attr( response, "targetProblem" ).IsNULLOrEmpty() );
+        {
+            CWorkbenchTargetWindowSet windows( CWorkbenchGlobal::Instance()->GetStageBackendRegistry(), fixture.mounter );
+            GUI::CVideoSettings settings;
+            settings.SetResolution( 320, 240, 32 );
+            settings.SetFullscreenState( false );
+            settings.SetVSyncState( false );
+            settings.SetRenderer( GetTestRenderer() );
+            windows.SetWindowSettings( settings, TESTWINDOWMODE_OFFSCREEN == GetTestWindowMode() );
+            windows.SetInputEnabled( false );
+            fixture.shell->SetTargetWindows( &windows );
+            ASSERT_TRUE( fixture.Call( "asset_open", "{\"storeAssetId\":\"a1\",\"showInTarget\":\"ogre\"}", response ) && !TRig::IsToolError( response ) );
+            ASSERT_TRUE( "true" == Attr( response, "targetWindow" ) && 1 == windows.GetCount() );
+            ASSERT_TRUE( "ogre" == windows.GetWindow( 0 )->GetCookTarget() && windows.GetWindow( 0 )->IsAssetLoaded() );
+            const CORE::CString shownPath = windows.GetWindow( 0 )->GetShownPath();
+            ASSERT_TRUE( McpPath( "model.gltf" ) == shownPath || McpPath( "model.gltf" ) == "/" + shownPath );
+            ASSERT_TRUE( fixture.Call( "asset_open", "{\"storeAssetId\":\"a1\",\"showInTarget\":\"ogrenext\"}", response ) && !TRig::IsToolError( response ) );
+            ASSERT_TRUE( "false" == Attr( response, "targetWindow" ) && !Attr( response, "targetProblem" ).IsNULLOrEmpty() && 1 == windows.GetCount() );
+            fixture.shell->SetTargetWindows( GUCEF_NULL );
+        }
         ASSERT_TRUE( fixture.Call( "mode_set", "{\"mode\":\"animator\"}", response ) && "animator" == Member( response, "session/mode" ) );
         ASSERT_TRUE( fixture.Call( "mode_set", "{\"mode\":\"nosuchmode\"}", response ) && ( -32602 == TRig::GetErrorCode( response ) || TRig::IsToolError( response ) ) );
         ASSERT_TRUE( fixture.Call( "mode_set", "{\"mode\":\"rigging\"}", response ) && !TRig::IsToolError( response ) );

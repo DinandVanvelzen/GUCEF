@@ -433,7 +433,7 @@ static void
 TestModelAsOneMesh( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "A scene as one mesh: static meshes are merged per material at their places, the skin with the most vertices moves the mesh, what another skin or a joint moves follows the joints of that skin, and only the first level of detail is kept" )
+    GUCEF_TESTFW_TESTCASE( "A scene as one mesh: static meshes are merged per material at their places, the skin with the most vertices moves the mesh, what another skin or a joint moves follows the joints of that skin, and there is a mesh per level of detail" )
     try
     {
         ASSETCONVERTER::CAssetScene still;
@@ -473,7 +473,10 @@ TestModelAsOneMesh( void )
         rigged.lodGroups.push_back( levels );
         rigged.nodes[ hat ].lodGroup = 0;
         CSourceModelReader::MakeOneMesh( rigged );
-        ASSERT_TRUE( 1 == rigged.meshes.size() && 3 == rigged.meshes[ 0 ].subMeshes.size() && rigged.lodGroups.empty() );
+        ASSERT_TRUE( 2 == rigged.meshes.size() && 3 == rigged.meshes[ 0 ].subMeshes.size() && 1 == rigged.lodGroups.size() && 2 == rigged.lodGroups[ 0 ].levels.size() );
+        ASSERT_TRUE( Near( rigged.lodGroups[ 0 ].levels[ 1 ].screenRelativeHeight, 0.1, 1e-5 ) && 1 == rigged.nodes[ rigged.lodGroups[ 0 ].levels[ 1 ].node ].mesh );
+        // what is in no group is in each level
+        ASSERT_TRUE( 3 == rigged.meshes[ 1 ].subMeshes.size() && 9 == rigged.meshes[ 1 ].subMeshes[ 1 ].GetVertexCount() && 15 == rigged.meshes[ 1 ].subMeshes[ 2 ].GetVertexCount() );
         const Int32 node = rigged.FindNode( "Model" );
         ASSERT_TRUE( node >= 0 && 0 == rigged.nodes[ node ].skin );
         const ASSETCONVERTER::CAssetSubMesh& gloves = rigged.meshes[ 0 ].subMeshes[ 0 ];
@@ -486,7 +489,7 @@ TestModelAsOneMesh( void )
         size_t shown = 0;
         for ( size_t n=0; n<rigged.nodes.size(); ++n )
             shown += rigged.nodes[ n ].mesh >= 0 ? 1 : 0;
-        ASSERT_TRUE( 1 == shown );
+        ASSERT_TRUE( 2 == shown );
 
         ASSETCONVERTER::CAssetScene empty;
         CSourceModelReader::MakeOneMesh( empty );

@@ -165,31 +165,6 @@ COgreNextWorkbenchDatablocks::EnsureVertexColour( void )
 
 /*-------------------------------------------------------------------------*/
 
-Ogre::HlmsDatablock*
-COgreNextWorkbenchDatablocks::MakeWireframeCopy( const Ogre::HlmsDatablock& source, const CORE::CString& name )
-{GUCEF_TRACE;
-
-    if ( GUCEF_NULL != Find( name ) )
-        return GUCEF_NULL;
-    try
-    {
-        Ogre::HlmsDatablock* copy = source.clone( name.STL_String() );
-        if ( GUCEF_NULL == copy )
-            return GUCEF_NULL;
-        Ogre::HlmsMacroblock macroblock( *copy->getMacroblock() );
-        macroblock.mPolygonMode = Ogre::PM_WIREFRAME;
-        copy->setMacroblock( macroblock );
-        return copy;
-    }
-    catch ( const Ogre::Exception& e )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextWorkbenchDatablocks: The wireframe copy " << name << " cannot be made: " << e.getDescription() );
-        return GUCEF_NULL;
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 COgreNextWorkbenchDatablocks::Destroy( const CORE::CString& name )
 {GUCEF_TRACE;

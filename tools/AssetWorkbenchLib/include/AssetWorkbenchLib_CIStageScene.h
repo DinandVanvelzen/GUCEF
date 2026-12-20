@@ -116,9 +116,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageScene : public CIStageObject
      */
     virtual void WriteInspectorData( UInt32 nodeId, Int32 objectIndex, CORE::CDataNode& root ) const = 0;
 
-    /** A model view of an entity of the scene, for the model tools; NULL when the node has none. It belongs to the scene */
-    virtual CIStageModel* GetModel( UInt32 nodeId ) = 0;
-
     /** The mesh of the scene when it is one entity with a skeleton and no other entity; false otherwise */
     virtual bool GetSingleSkinnedMesh( CORE::CString& meshName ) const = 0;
 

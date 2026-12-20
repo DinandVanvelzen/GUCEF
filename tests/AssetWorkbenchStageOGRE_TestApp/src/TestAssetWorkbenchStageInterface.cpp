@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -650,6 +650,19 @@ TestContentInfoAndFreeze( void )
         // a call to end that has no begin changes nothing
         stage.EndCaptureFreeze();
         ASSERT_FALSE( stage.IsCaptureFrozen() && Near( 0.0f, controllers.getTimeFactor() ) );
+        ASSERT_TRUE( Near( 0.75f, controllers.getTimeFactor() ) );
+
+        // the time is that of the process: with two stages frozen it runs again when the last of them is released, in any order, also when a frozen stage goes
+        {
+            COgreWorkbenchStage second( "FreezeSecond" );
+            stage.BeginCaptureFreeze();
+            second.BeginCaptureFreeze();
+            stage.EndCaptureFreeze();
+            ASSERT_TRUE( Near( 0.0f, controllers.getTimeFactor() ) );
+            second.EndCaptureFreeze();
+            ASSERT_TRUE( Near( 0.75f, controllers.getTimeFactor() ) );
+            second.BeginCaptureFreeze();
+        }
         ASSERT_TRUE( Near( 0.75f, controllers.getTimeFactor() ) );
         controllers.setTimeFactor( timeFactor );
 

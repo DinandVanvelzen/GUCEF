@@ -170,6 +170,9 @@ const UInt32 GridHalfCells = 8;
 
 // the format of the shadow textures of every stage: depth, compared in the sampler (the shader generator's standard path)
 Ogre::PixelFormat g_shadowTextureFormat = Ogre::PF_DEPTH16;
+// the stages of the process that are frozen for a capture, and the time factor of the controllers before the first of them was
+UInt32 g_timeFreezes = 0;
+Ogre::Real g_frozenTimeFactor = 1.0f;
 // the depth bias of the shadow casters
 Float32 g_shadowCasterConstantBias = -1.0f;
 Float32 g_shadowCasterSlopeBias = -4.0f;
@@ -271,7 +274,6 @@ COgreWorkbenchStage::COgreWorkbenchStage( const CORE::CString& name )
     , m_frameAspect( 0.0f )
     , m_captureTarget( GUCEF_NULL )
     , m_captureScopes( 0 )
-    , m_frozenTimeFactor( 1.0f )
     , m_frozenParticles()
     , m_frozenEntities()
     , m_backdropNode( GUCEF_NULL )
@@ -304,6 +306,9 @@ COgreWorkbenchStage::~COgreWorkbenchStage()
 
     PLUGINGLUE::OGRE::COgreRenderContextScope contextScope;
 
+    // a freeze that nobody ended does not hold the time of the other stages
+    while ( m_captureScopes > 0 )
+        EndCaptureFreeze();
     ReleaseMaterialPreviews();
     ReleaseModels();
     ReleaseScenes();
@@ -358,6 +363,9 @@ COgreWorkbenchStage::Initialize( UInt32 width, UInt32 height )
         m_axes->setVisibilityFlags( VisibilityAxes );
         m_grid->setCastShadows( false );
         m_axes->setCastShadows( false );
+        // before the model, so that the model wins where its edges lie on a line. Among passes with equal keys Ogre draws in the order of their addresses
+        m_grid->setRenderQueueGroupAndPriority( Ogre::RENDER_QUEUE_MAIN, OGRE_RENDERABLE_DEFAULT_PRIORITY - 2 );
+        m_axes->setRenderQueueGroupAndPriority( Ogre::RENDER_QUEUE_MAIN, OGRE_RENDERABLE_DEFAULT_PRIORITY - 1 );
         m_sceneManager->getRootSceneNode()->createChildSceneNode()->attachObject( m_grid );
         m_sceneManager->getRootSceneNode()->createChildSceneNode()->attachObject( m_axes );
         RebuildGrid();
@@ -2811,9 +2819,11 @@ COgreWorkbenchStage::BeginCaptureFreeze( void )
         return;
     try
     {
-        if ( GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
+        // the controllers are those of the process: the first stage that freezes stops them, the last one that ends its freeze starts them
+        ++g_timeFreezes;
+        if ( 1 == g_timeFreezes && GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
         {
-            m_frozenTimeFactor = Ogre::ControllerManager::getSingleton().getTimeFactor();
+            g_frozenTimeFactor = Ogre::ControllerManager::getSingleton().getTimeFactor();
             Ogre::ControllerManager::getSingleton().setTimeFactor( 0.0f );
         }
         CollectFrozen( m_contentNode );
@@ -2845,8 +2855,10 @@ COgreWorkbenchStage::EndCaptureFreeze( void )
         return;
     try
     {
-        if ( GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
-            Ogre::ControllerManager::getSingleton().setTimeFactor( m_frozenTimeFactor );
+        if ( g_timeFreezes > 0 )
+            --g_timeFreezes;
+        if ( 0 == g_timeFreezes && GUCEF_NULL != Ogre::ControllerManager::getSingletonPtr() )
+            Ogre::ControllerManager::getSingleton().setTimeFactor( g_frozenTimeFactor );
         for ( size_t i=0; i<m_frozenParticles.size(); ++i )
             m_frozenParticles[ i ].GetSystem()->setSpeedFactor( m_frozenParticles[ i ].GetSpeedFactor() );
         for ( size_t i=0; i<m_frozenEntities.size(); ++i )

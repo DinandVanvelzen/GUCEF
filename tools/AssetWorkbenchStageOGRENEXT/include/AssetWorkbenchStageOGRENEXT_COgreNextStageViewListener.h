@@ -61,6 +61,12 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageViewListener : public
 
     virtual ~COgreNextStageViewListener();
 
+    /** Called when the workspace is about to draw: a stage in wireframe draws its content as lines from here on */
+    virtual void workspacePreUpdate( Ogre::CompositorWorkspace* workspace ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Called when the workspace has drawn: the content has its own macroblocks again */
+    virtual void workspacePosUpdate( Ogre::CompositorWorkspace* workspace ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** Called when a pass is about to execute, before it collects what it draws */
     virtual void passPreExecute( Ogre::CompositorPass* pass ) GUCEF_VIRTUAL_OVERRIDE;
 

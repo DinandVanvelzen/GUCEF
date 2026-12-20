@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -753,6 +753,9 @@ TestAnimatedPhoto( void )
             MT::PrecisionDelay( 5 );
         }
         ASSERT_TRUE( FilesOf( fixture.outputDir ).IsNULLOrEmpty() );
+        // asking the stage brings the kept transforms of the nodes below the moved node up to date
+        MATH::CTTransform3D< Float32 > contentToWorld;
+        stage.GetContentToWorld( contentToWorld );
         ASSERT_TRUE( placed.positionEquals( stage.GetContentNode()->_getDerivedPosition(), 1e-3f ) && turned.equals( stage.GetContentNode()->_getDerivedOrientation(), Ogre::Radian( 1e-2f ) ) );
 
         Float32 highest = 0.0f;
@@ -762,6 +765,7 @@ TestAnimatedPhoto( void )
         ASSERT_TRUE( result.success && monotone && 1.0f == job.GetProgress() && 2 == taken.count && !stage.IsCaptureFrozen() );
         // two clips, a sheet and a sidecar per size and the contact sheet
         ASSERT_TRUE( 9 == result.files.size() && CORE::FileExists( CORE::CombinePath( fixture.outputDir, result.sidecarFile ) ) );
+        stage.GetContentToWorld( contentToWorld );
         ASSERT_TRUE( placed.positionEquals( stage.GetContentNode()->_getDerivedPosition(), 1e-3f ) && turned.equals( stage.GetContentNode()->_getDerivedOrientation(), Ogre::Radian( 1e-2f ) ) );
 
         const UInt32 sides[ 2 ] = { 96, 48 };

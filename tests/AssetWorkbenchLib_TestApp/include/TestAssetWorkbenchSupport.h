@@ -106,6 +106,34 @@ bool TestTargetHasCapability( GUCEF::ASSETWORKBENCH::CStageCapabilities::ECapabi
 /** Skips the running case, with the target and the capability in the reason, when the target of GetTestBackend() lacks the capability */
 void SkipWithoutCapability( GUCEF::ASSETWORKBENCH::CStageCapabilities::ECapability capability );
 
+/**
+ *  Makes source models viewable for a case on every cook target: a target that does not import source formats itself builds
+ *  them in memory with the cooker of its line, whose plugin and the one of the glTF importer are loaded while an object lives.
+ *  Declared before the objects that show models.
+ */
+class CTestSourceModels
+{
+    public:
+
+    CTestSourceModels( void );
+
+    ~CTestSourceModels();
+
+    /** Whether the target shows source models: it imports them itself or its plugins are loaded */
+    bool IsUsable( void ) const;
+
+    /** Whether the plugins of a cooker are loaded for the target, so also what needs a converter works */
+    bool HasConverter( void ) const;
+
+    private:
+
+    CTestSourceModels( const CTestSourceModels& src );                /**< not implemented */
+    CTestSourceModels& operator=( const CTestSourceModels& src );     /**< not implemented */
+
+    bool m_usable;
+    bool m_converter;
+};
+
 /** Skips the running case when the target of GetTestBackend() does not offer the workspace (mode) with this id */
 void SkipWithoutWorkspace( const GUCEF::CORE::CString& workspaceId );
 
@@ -139,13 +167,14 @@ bool PixelIs( const GUCEF::IMAGE::TPixelMapPtr& pixels, GUCEF::Int32 x, GUCEF::I
 bool PixelsDiffer( const GUCEF::IMAGE::TPixelMapPtr& pixels, GUCEF::Int32 x1, GUCEF::Int32 y1, GUCEF::Int32 x2, GUCEF::Int32 y2, GUCEF::Int32 tolerance = 12 );
 
 /**
- *  Writes a picture as PNG when GUCEF_TEST_DUMP_DIR names a folder, for the eyes of the person who runs the tests.
+ *  Writes a picture as PNG when GUCEF_TEST_DUMP_DIR names a folder, for the eyes of the person who runs the tests. The
+ *  pictures of each cook target are in a folder of its name below it, as the same case makes one for every target.
  *
  *  When GUCEF_TEST_BASELINE_DIR names a folder, the picture is also compared with the PNG of the same name there (the folder
  *  of an earlier run with GUCEF_TEST_DUMP_DIR, of the same renderer): a missing or different baseline picture fails the case
  *  that is running. A pixel differs when a channel differs by more than GUCEF_TEST_BASELINE_TOLERANCE (default 0). A picture
  *  may have that many differing pixels: GUCEF_TEST_BASELINE_MAX_DIFF_PIXELS (default 0), or the number that the line
- *  "<picture name> <pixels>" of the file allowed_differences.txt in the baseline folder gives for that picture, for pictures
+ *  "<picture name> <pixels>" of the file allowed_differences.txt in the baseline folder of the target gives for that picture, for pictures
  *  with content that changes from run to run (counters, times).
  *  The failure is logged as an error, which the workbench shows in its message count: the pictures that follow the first
  *  difference of a run can differ by that count alone.

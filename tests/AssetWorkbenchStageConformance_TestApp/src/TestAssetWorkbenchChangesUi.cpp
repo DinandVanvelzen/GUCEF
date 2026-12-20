@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: tests of the AssetWorkbenchLib module
+ *  AssetWorkbenchStageConformance_TestApp: tests that the stages of the asset workbench behave the same on every engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -992,9 +992,10 @@ TestChangesInterface( void )
                            "dialog needs notes, previews, publishes to adjusted r1; the History tab lists the revisions with their author and notes, opens a revision "
                            "and makes revision 0 current again; a conflict is rebased and published; a service too old for revisions, no service and a licence that "
                            "refuses say so; the console and the automation do the same; the layout lint is clean at 1280 x 720 to 3440 x 1440; pictures of each" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CImporterScope importer;
@@ -1344,9 +1345,10 @@ TestIntermediatePlace( void )
 
     GUCEF_TESTFW_TESTCASE( "ChangesUi: a converted file of a store asset shown in the place of its original (asset_open of the intermediate stage) edits the rig of the "
                            "original asset in its working copy, not a quick look; a file of the intermediate area with an original at the same path is found without it" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         const CORE::CString dir = MakeCleanTestDir( "changesui_intermediate" );

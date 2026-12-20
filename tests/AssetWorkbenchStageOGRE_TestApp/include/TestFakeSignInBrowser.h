@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: tests of the AssetWorkbenchLib module
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

@@ -541,6 +541,9 @@ CWorkbenchAssetPresenter::OpenAsset( const CORE::CString& vfsPath )
         m_shell.m_modelPath.Clear();
         m_shell.m_modelPhase = CWorkbenchShell::MODELPHASE_NONE;
     }
+    // what is still loading (the presentation of a pack, another asset) does not take the view when it is ready
+    m_presentationSummaryLoader.Cancel();
+    m_shell.m_loader.Supersede();
     UnloadViews();
 
     bool shown = false;
@@ -936,6 +939,17 @@ CWorkbenchAssetPresenter::CancelOpening( void )
 
     m_presentationSummaryLoader.Cancel();
     m_shell.m_loader.Cancel();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchAssetPresenter::KeepShown( void )
+{GUCEF_TRACE;
+
+    m_presentationSummaryLoader.Cancel();
+    if ( m_openingPath != m_shell.m_assetContext.GetShownPath() )
+        m_shell.m_loader.Supersede();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1817,7 +1831,7 @@ CWorkbenchAssetPresenter::NoteSource( const CORE::CString& vfsPath, const CCooke
         return;
     }
     const bool convertible = "store" == cooked.origin && !cooked.IsCurrent();
-    m_sourceText = base + "; " + CCookedOutputResolver::Describe( cooked ) + ( convertible ? CORE::CString( ", use Convert for Ogre" ) : CORE::CString::Empty );
+    m_sourceText = base + "; " + CCookedOutputResolver::Describe( cooked ) + ( convertible ? ", use " + CCookedOutputResolver::GetConvertCommandText( m_shell.GetCookTarget() ) : CORE::CString::Empty );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1878,7 +1892,7 @@ CWorkbenchAssetPresenter::OnBulkNotification( CORE::CNotifier* notifier, const C
     m_cookPending = false;
     const CORE::CString path = m_cookPendingPath;
     m_cookPendingPath.Clear();
-    m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path, "Convert for Ogre finished", GUCEF_NULL != text ? text->GetData() : CORE::CString::Empty );
+    m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path, CCookedOutputResolver::GetConvertCommandText( m_shell.GetCookTarget() ) + " finished", GUCEF_NULL != text ? text->GetData() : CORE::CString::Empty );
     // the view switches to the cooked output when it is there and current; else it shows what it shows (the report has the job)
     ReopenShown( path );
 }
@@ -1892,10 +1906,11 @@ CWorkbenchAssetPresenter::ConvertForOgre( const CORE::CString& cookTarget )
     if ( !m_shell.m_initialized )
         return false;
     const CORE::CString engine = cookTarget.IsNULLOrEmpty() ? m_shell.GetCookTarget() : cookTarget;
+    const CORE::CString command = CCookedOutputResolver::GetConvertCommandText( engine );
     const CORE::CString target = m_hasPresentation ? m_packRoot : m_shell.m_assetContext.GetShownPath();
     if ( target.IsNULLOrEmpty() )
     {
-        m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, CORE::CString::Empty, "Convert for Ogre: nothing is shown", "Open a model, scene or pack first" );
+        m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, CORE::CString::Empty, command + ": nothing is shown", "Open a model, scene or pack first" );
         return false;
     }
     CORE::CString root, packFolder, relative;
@@ -1908,7 +1923,7 @@ CWorkbenchAssetPresenter::ConvertForOgre( const CORE::CString& cookTarget )
         if ( GUCEF_NULL == service || GUCEF_NULL == m_shell.m_bulkController || packId.IsNULLOrEmpty() ||
              ASSETSTORE::ASSETSTORE_STATUS_OK != service->GetPack( packId, pack ) || ASSETSTORE::CPackStorageLayout( pack.rootPath ).GetPackFolder() != packFolder )
         {
-            m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for Ogre: the pack is not known", "Select the pack in the Sources tab: the conversion is a job of the asset store service" );
+            m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, command + ": the pack is not known", "Select the pack in the Sources tab: the conversion is a job of the asset store service" );
             return false;
         }
         CBulkConversionSettings settings;
@@ -1922,12 +1937,12 @@ CWorkbenchAssetPresenter::ConvertForOgre( const CORE::CString& cookTarget )
         settings.cookProfile = CCookedOutputResolver::SOptions().profile;
         if ( !m_shell.m_bulkController->RequestPlan( settings ) || !m_shell.m_bulkController->CanStart() || 0 == m_shell.m_bulkController->Start() )
         {
-            m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for Ogre was not started", m_shell.m_bulkController->GetProblem() );
+            m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, command + " was not started", m_shell.m_bulkController->GetProblem() );
             return false;
         }
         m_cookPending = true;
         m_cookPendingPath = target;
-        GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Convert for Ogre: the job of the pack " << packId << " is started, the view switches to the cooked output when it is done" );
+        GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << command << ": the job of the pack " << packId << " is started, the view switches to the cooked output when it is done" );
         return true;
     }
     // a pack of a local source with an importer: converted into the cache folder, shown when it is done
@@ -1935,15 +1950,15 @@ CWorkbenchAssetPresenter::ConvertForOgre( const CORE::CString& cookTarget )
     {
         if ( engine != m_shell.GetCookTarget() )
         {
-            m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for " + CCookedOutputResolver::GetCookTargetEngineName( engine ) + " is not possible here", "A pack of a local source is converted for the cook target of the window only (" + m_shell.GetCookTarget() + ")" );
+            m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, command + " is not possible here", "A pack of a local source is converted for the cook target of the window only (" + m_shell.GetCookTarget() + ")" );
             return false;
         }
         m_cookForPresentation = true;
-        GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: Convert for Ogre: converting " << target << " with the " << m_presentation.converter << " converter" );
+        GUCEF_USER_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << command << ": converting " << target << " with the " << m_presentation.converter << " converter" );
         const CORE::CString kind = CPackPresentation::GetKindId( m_presentation.kind );
         return StartPackPresentation( target, kind, false, CPackPresentation::KIND_SUMMARY, CORE::CString::Empty );
     }
-    m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, "Convert for Ogre is not possible here", "The asset is not in a pack of the primary store and no converter plugin reads its pack" );
+    m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, target, command + " is not possible here", "The asset is not in a pack of the primary store and no converter plugin reads its pack" );
     return false;
 }
 
@@ -2197,7 +2212,8 @@ CWorkbenchAssetPresenter::ApplyPackIndex( const CORE::CString& vfsFolder, ASSETC
     m_shell.m_resourceViewPack = vfsFolder;
     m_shell.m_hasSelectedResource = false;
     m_shell.m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, vfsFolder, "Pack index", result.ToSummaryText() );
-    if ( m_indexAutoSwitch && m_shell.IsOpenPacksInResourceView() && !wasShown )
+    // what the user selected in the folders while the index was made is not taken away by the other view
+    if ( m_indexAutoSwitch && m_shell.IsOpenPacksInResourceView() && !wasShown && m_shell.m_browser->GetSelectedPaths().empty() )
         m_shell.m_browser->SetAlternateViewActive( true );
     else
     if ( wasShown )

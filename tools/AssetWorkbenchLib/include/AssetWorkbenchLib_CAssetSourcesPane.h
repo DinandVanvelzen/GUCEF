@@ -649,6 +649,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     void UpdateRemote( void );
     void FinishRemoteOpen( const CORE::CString& problem, bool failure = true );
     void BeginRemoteOpenFetch( const ASSETSTORE::CAssetFileSet& files );
+
+    /** Lists the folders between the folder of the pack and 'folders' (of this computer) */
+    void AddFolderListings( ASSETSTORE::TRemoteFileTransferPtr& transfer, const CORE::CString& clientPackFolder, const CORE::CString::StringVector& folders ) const;
+
+    /** Whether the lists of the folders of the open were forgotten while its files were fetched and are read again: the open goes on when they are in */
+    bool RelistRemoteOpen( void );
     bool StartTransferJob( ASSETSTORE::TRemoteFileTransferPtr transfer, const CORE::CString& kind, const CORE::CString& label, CORE::CString& message );
     void OnFetchJobEnded( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnRemoteFilesArrived( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -733,6 +739,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
         UInt64 finishedTicks;                    /**< when the files of the last open were all in: a miss of the views soon after is fetched */
         CORE::CString packFolder;                /**< the folder of the pack that the resource group is made of when the files are in (the lists of its folders are known then) */
         CORE::CString::StringVector folders;     /**< the folders of the files of the pack */
+        UInt32 forgetCount;                      /**< CRemoteAssetShares::GetForgetCount() when the transfer started: the lists it read are forgotten when it is another one */
+        UInt32 relistings;                       /**< how often the lists were read again because they were forgotten during the transfer */
         SRemoteOpen( void );
     };
 

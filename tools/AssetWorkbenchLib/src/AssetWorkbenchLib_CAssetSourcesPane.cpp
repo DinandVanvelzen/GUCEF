@@ -2845,7 +2845,7 @@ CAssetSourcesPane::SwitchService( const ASSETSTORE::TAssetStoreServicePtr& servi
 //-------------------------------------------------------------------------*/
 
 CAssetSourcesPane::SRemoteOpen::SRemoteOpen( void )
-    : active( false ), key(), assetId(), name(), converted( false ), future( CORE::TASKSTATUS_UNDEFINED ), awaitingFuture( false ), jobId( 0 ), openPath(), folderPath(), retries( 0 ), pack( false ), ticket( 0 ), finishedTicks( 0 )
+    : active( false ), key(), assetId(), name(), converted( false ), future( CORE::TASKSTATUS_UNDEFINED ), awaitingFuture( false ), jobId( 0 ), openPath(), folderPath(), retries( 0 ), pack( false ), ticket( 0 ), finishedTicks( 0 ), forgetCount( 0 ), relistings( 0 )
 {GUCEF_TRACE;
 
 }
@@ -3283,6 +3283,7 @@ CAssetSourcesPane::UpdateRemote( void )
             m_open.ticket = ticket;
             m_open.openPath = path;
             m_open.name = name;
+            m_open.forgetCount = m_remoteFiles->GetForgetCount();
             m_open.jobId = m_fetchJobs->Start( transfer, "open", "Fetching the rest of " + name, path );
             m_remoteOpenText = "Fetching the rest of " + name + "...";
             if ( 0 == m_open.jobId )
@@ -3423,20 +3424,10 @@ CAssetSourcesPane::BeginRemoteOpenFetch( const ASSETSTORE::CAssetFileSet& files 
         AddPackListings( transfer, packFolder );
         // and of every folder between the pack and the folders of the files: a resource group of Ogre finds a file by listing the folders down to it, and a pack
         // with many folders (older generations of the intermediate files) is listed to a depth only
+        CORE::CString::StringVector folderList;
         for ( GUCEF::set< CORE::CString >::const_iterator i = folders.begin(); i != folders.end(); ++i )
-        {
-            CORE::CString folder = *i;
-            while ( folder.Length() > packFolder.Length() && 0 == folder.HasSubstr( packFolder + "/", true ) )
-            {
-                CORE::CString servicePath;
-                if ( m_remoteFiles->ToServicePath( folder, servicePath ) )
-                    transfer->AddListing( servicePath );
-                const Int32 up = folder.HasChar( '/', false );
-                if ( up <= 0 )
-                    break;
-                folder = folder.SubstrFromRange( 0, (UInt32) up );
-            }
-        }
+            folderList.push_back( *i );
+        AddFolderListings( transfer, packFolder, folderList );
     }
 
     // the resource group of the pack is made when the files are in (Ogre reads the lists of the folders when a group is made): the folders are kept for then
@@ -3470,10 +3461,66 @@ CAssetSourcesPane::BeginRemoteOpenFetch( const ASSETSTORE::CAssetFileSet& files 
 
     const CORE::CString label = "Fetching " + m_open.name;
     m_remoteOpenText = label + "...";
+    m_open.forgetCount = m_remoteFiles->GetForgetCount();
     m_open.jobId = GUCEF_NULL != m_fetchJobs ? m_fetchJobs->Start( transfer, "open", label, clientPath, total > 0 ? 1500 : 0 ) : 0;
     if ( 0 == m_open.jobId )
         FinishRemoteOpen( m_open.name + " cannot be fetched: the transfer did not start" );
     ShowStatus();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSourcesPane::AddFolderListings( ASSETSTORE::TRemoteFileTransferPtr& transfer, const CORE::CString& clientPackFolder, const CORE::CString::StringVector& folders ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<folders.size(); ++i )
+    {
+        CORE::CString folder = folders[ i ];
+        while ( folder.Length() > clientPackFolder.Length() && 0 == folder.HasSubstr( clientPackFolder + "/", true ) )
+        {
+            CORE::CString servicePath;
+            if ( m_remoteFiles->ToServicePath( folder, servicePath ) )
+                transfer->AddListing( servicePath );
+            const Int32 up = folder.HasChar( '/', false );
+            if ( up <= 0 )
+                break;
+            folder = folder.SubstrFromRange( 0, (UInt32) up );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSourcesPane::RelistRemoteOpen( void )
+{GUCEF_TRACE;
+
+    // a change of the catalogue (a pack that comes or goes, a publication) forgets the lists: the resource group and the views, which do not wait,
+    // would find no files. A catalogue that changes all the time does not hold the open up for ever
+    static const UInt32 maxRelistings = 5;
+    if ( GUCEF_NULL == m_remoteFiles || GUCEF_NULL == m_fetchJobs || m_open.relistings >= maxRelistings || m_open.forgetCount == m_remoteFiles->GetForgetCount() )
+        return false;
+    const CORE::CString packFolder = GetPackFolderOfClientPath( m_open.openPath );
+    if ( packFolder.IsNULLOrEmpty() )
+        return false;
+    ASSETSTORE::TRemoteFileTransferPtr transfer( GUCEF_NEW ASSETSTORE::CRemoteFileTransfer( ASSETSTORE::CRemoteFileTransfer::MODE_PREFETCH, m_open.name ) );
+    AddPackListings( transfer, packFolder );
+    AddFolderListings( transfer, packFolder, m_open.folders );
+    for ( size_t i=0; i<m_open.folders.size(); ++i )
+    {
+        // the originals of a converted file lie in another area of the pack
+        const CORE::CString own = GetPackFolderOfClientPath( m_open.folders[ i ] + "/." );
+        if ( !own.IsNULLOrEmpty() && own != packFolder )
+            AddFolderListings( transfer, own, m_open.folders );
+    }
+    m_open.forgetCount = m_remoteFiles->GetForgetCount();
+    const UInt32 jobId = m_fetchJobs->Start( transfer, "open", "Fetching " + m_open.name, m_open.openPath, 0 );
+    if ( 0 == jobId )
+        return false;
+    ++m_open.relistings;
+    m_open.jobId = jobId;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3540,6 +3587,7 @@ CAssetSourcesPane::ReopenRemotePath( const CORE::CString& clientPath )
     m_open.name = name;
     m_open.openPath = path;
     m_remoteOpenText = "Fetching " + name + "...";
+    m_open.forgetCount = m_remoteFiles->GetForgetCount();
     m_open.jobId = m_fetchJobs->Start( transfer, "open", "Fetching " + name, path, 0 );
     if ( 0 == m_open.jobId )
     {
@@ -3641,6 +3689,8 @@ CAssetSourcesPane::OnFetchJobEnded( CORE::CNotifier* notifier, const CORE::CEven
         FinishRemoteOpen( ended.cancelled ? "Fetching " + m_open.name + " was cancelled" : m_open.name + " cannot be opened: " + ended.message );
         return;
     }
+    if ( RelistRemoteOpen() )
+        return;
     const CORE::CString path = m_open.openPath;
     const CORE::CString cookedOf = m_open.cookedOf;
     const UInt32 retries = m_open.retries;

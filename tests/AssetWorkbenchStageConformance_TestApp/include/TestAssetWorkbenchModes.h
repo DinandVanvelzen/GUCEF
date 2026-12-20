@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageConformance_TestApp: tests that the stages of the asset workbench behave the same on every engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

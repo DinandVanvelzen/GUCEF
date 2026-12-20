@@ -537,6 +537,14 @@ COgreStageCaptureTarget::SetFrustumExtents( Float32 left, Float32 right, Float32
 /*-------------------------------------------------------------------------*/
 
 void
+COgreStageCaptureTarget::SetPictureExtents( Float32 /* left */, Float32 /* right */, Float32 /* top */, Float32 /* bottom */ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreStageCaptureTarget::ResetFrustumExtents( void )
 {GUCEF_TRACE;
 

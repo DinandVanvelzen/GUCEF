@@ -1038,15 +1038,6 @@ COgreStageScene::GetStatistics( SMeshStatistics& statistics ) const
 
 /*-------------------------------------------------------------------------*/
 
-CIStageModel*
-COgreStageScene::GetModel( UInt32 nodeId )
-{GUCEF_TRACE;
-
-    return GUCEF_NULL;
-}
-
-/*-------------------------------------------------------------------------*/
-
 void
 COgreStageScene::WriteInspectorData( UInt32 nodeId, Int32 objectIndex, CORE::CDataNode& root ) const
 {GUCEF_TRACE;

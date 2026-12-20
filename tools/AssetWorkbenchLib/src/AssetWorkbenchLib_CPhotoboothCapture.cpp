@@ -106,6 +106,8 @@ namespace ASSETWORKBENCH {
 
 namespace {
 
+const UInt32 BloomReach = 128;      /**< render pixels that the bloom of a stage spreads light over: its widest level is a sixty-fourth of the picture */
+
 /** Draws the capture target of the stage when the frame starts */
 class CCaptureFrameListener : public CIStageFrameCallback
 {
@@ -251,7 +253,9 @@ CPhotoboothCapture::Begin( CPhotoboothShot& shot )
         result.problem = "The render system makes no render texture for photos";
         return false;
     }
-    if ( !shot.plan.Plan( settings.width, settings.height, settings.supersample, renderTile, reason ) )
+    // the bloom of a pixel comes from its wide surroundings: the tiles overlap by its reach, else they do not meet. A small render tile, which would be mostly overlap, keeps the band of the filters
+    const UInt32 bloomGuard = m_stage.IsBloomEnabled() && renderTile >= 4 * BloomReach ? BloomReach / ( settings.supersample > 0 ? settings.supersample : 1 ) : 0;
+    if ( !shot.plan.Plan( settings.width, settings.height, settings.supersample, renderTile, bloomGuard > CPhotoTilePlan::DefaultGuard ? bloomGuard : (UInt32) CPhotoTilePlan::DefaultGuard, reason ) )
     {
         result.problem = "The photo cannot be cut into render tiles: " + reason;
         return false;
@@ -323,6 +327,7 @@ CPhotoboothCapture::RenderTile( CPhotoboothShot& shot, UInt32 tileIndex, IMAGE::
         shot.result.problem = "The viewport of render tile " + CORE::UInt32ToString( tileIndex ) + " cannot be set";
         return false;
     }
+    target->SetPictureExtents( -m_fullRight, m_fullRight, m_fullTop, -m_fullTop );
     target->SetFrustumExtents( left, right, top, bottom );
 
     const UInt64 start = NowMs();

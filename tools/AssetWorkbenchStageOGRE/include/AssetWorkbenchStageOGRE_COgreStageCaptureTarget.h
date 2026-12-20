@@ -157,6 +157,9 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageCaptureTarget : public ASSETW
     /** The off-centre frustum at the near plane, in eye space (Ogre::Frustum::setFrustumExtents()) */
     virtual void SetFrustumExtents( Float32 left, Float32 right, Float32 top, Float32 bottom ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Nothing to do: the shadow maps are fitted to the bounds of the content (COgreBoundsShadowCameraSetup), not to the view */
+    virtual void SetPictureExtents( Float32 left, Float32 right, Float32 top, Float32 bottom ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void ResetFrustumExtents( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The clear colour of the viewport, alpha 1 */

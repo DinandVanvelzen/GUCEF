@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: tests of the AssetWorkbenchLib module
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -1282,6 +1282,13 @@ TestRemoteFilesOpen( void )
         ASSERT_TRUE( form->OpenResult( modelKey ) );
         ASSERT_TRUE( pane.IsRemoteOpenBusy() && pane.GetRemoteOpenText().HasSubstr( "Fetching sword_model" ) == 0 );
         ASSERT_TRUE( pane.GetStoreStatusText().HasSubstr( "Fetching sword_model" ) == 0 );
+        // a change of the catalogue forgets the lists of the folders between the end of the transfer and the frame that takes it: they are read again first
+        ASSETSTORE::TRemoteFileTransferPtr transfer;
+        ASSERT_TRUE( fixture.WaitFor( [&]() { for ( UInt32 id=1; id<1000 && transfer.IsNULL(); ++id ) transfer = pane.GetFetchJobs()->GetTransfer( id ); return !transfer.IsNULL() || opened.count > 0; } ) );
+        for ( UInt32 i=0; i<2000 && !transfer.IsNULL() && !transfer->IsEnded(); ++i )
+            MT::PrecisionDelay( 5 );
+        ASSERT_TRUE( !transfer.IsNULL() && transfer->IsEnded() && 0 == opened.count );
+        files->ForgetMetadata();
         ASSERT_TRUE( fixture.WaitFor( [&]() { return 1 == opened.count; } ) );
         ASSERT_TRUE( opened.last.HasSubstr( "client/avstore/remote_wbfiles/original/" ) == 0 && opened.last.HasSubstr( "sword_model.gltf" ) > 0 && !pane.IsRemoteOpenBusy() && pane.GetRemoteOpenText().IsNULLOrEmpty() );
         ASSERT_TRUE( fixture.WaitFor( [&]() { return ASSETKIND_MODEL == fixture.shell->GetShownKind(); } ) );

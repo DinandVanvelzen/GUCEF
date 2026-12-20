@@ -208,6 +208,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPhotoboothMode : public CORE::CObservingNoti
     bool CanPhotograph( CORE::CString& problem ) const;
     bool IsOtherTarget( const CPhotoboothSettings& settings ) const;
     bool TakePictureOnOtherTarget( const CPhotoboothSettings& settings );
+    /** The cook targets besides that of the window whose backend can draw captures now */
+    void GetOtherTargets( CORE::CString::StringVector& targets ) const;
     bool PhotographOnOtherTarget( const CPhotoboothSettings& settings, CPhotoboothResult& result );
     void ShowResult( const CPhotoboothResult& result, bool cancelled );
     void AskRig( EDialog dialog, const CORE::CString& title, const CORE::CString& text, const CORE::CString* input );

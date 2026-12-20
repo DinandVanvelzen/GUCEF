@@ -306,6 +306,7 @@ COrbitController::SetBoundsBox( const SVector3& minimum, const SVector3& maximum
 /*-------------------------------------------------------------------------*/
 
 void COrbitController::SetMinimumFarClip( Float32 distance ) { m_minimumFar = distance > 0.0f ? distance : 0.0f; m_changed = true; }
+Float32 COrbitController::GetMinimumFarClip( void ) const { return m_minimumFar; }
 bool COrbitController::HasBoundsBox( void ) const { return m_hasBox; }
 bool COrbitController::IsBoxCentredOnCovered( void ) const { return m_hasBox && m_centreCovered; }
 const COrbitController::SVector3& COrbitController::GetBoundsMinimum( void ) const { return m_boundsMinimum; }

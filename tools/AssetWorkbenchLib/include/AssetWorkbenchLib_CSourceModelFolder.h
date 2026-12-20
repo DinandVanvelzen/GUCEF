@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib: the colours of the vertices of the sub meshes of a model
+ *  AssetWorkbenchLib: the files that go with source models that are shown without a conversion
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -16,8 +16,8 @@
  *  limitations under the License.
  */
 
-#ifndef ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H
-#define ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H
+#ifndef ASSETWORKBENCHLIB_CSOURCEMODELFOLDER_H
+#define ASSETWORKBENCHLIB_CSOURCEMODELFOLDER_H
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -26,7 +26,7 @@
 //-------------------------------------------------------------------------*/
 
 #ifndef GUCEF_CORE_CSTRING_H
-#include "gucefCORE_CString.h"
+#include "CString.h"
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
@@ -50,39 +50,31 @@ namespace ASSETWORKBENCH {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** An RGBA colour per vertex per sub mesh, as the weight displays hand them to a stage model */
-class ASSETWORKBENCHLIB_PUBLIC_CPP CStageVertexColours
+/**
+ *  The folder of this process for the files that go with source models that are shown without a conversion: the pictures that are
+ *  inside a model file, and the textures that the cooker makes for the model. It is a folder of its own in the folder for temporary
+ *  files, mounted in the VFS with write access at the first use, and removed when the process ends.
+ *  The functions may be called on any thread.
+ */
+class ASSETWORKBENCHLIB_PUBLIC_CPP CSourceModelFolder
 {
     public:
 
-    typedef GUCEF::vector< Float32 > TColourVector;
+    /**
+     *  The VFS folder for the pictures inside the models of a folder of the VFS: the same one for the same folder.
+     *  Empty when there is no place to write
+     */
+    static CORE::CString GetPictureFolder( const CORE::CString& sourceVfsFolder );
 
-    CStageVertexColours( void );
+    /** The VFS folder that has a folder with textures per built model, named as the model. Empty when there is no place to write */
+    static CORE::CString GetTextureRoot( void );
 
-    void Clear( void );
-
-    /** Makes room for this many sub meshes; the colours of the ones that stay are kept */
-    void SetSubMeshCount( UInt32 count );
-
-    UInt32 GetSubMeshCount( void ) const;
-
-    /** Four values (red, green, blue, alpha) per vertex of a sub mesh; false for a sub mesh that is not there or a size that is not a multiple of four */
-    bool SetColours( UInt32 subMeshIndex, const TColourVector& rgba );
-
-    /** The colours of a sub mesh; NULL for a sub mesh that is not there */
-    const TColourVector* GetColours( UInt32 subMeshIndex ) const;
-
-    /** The vertices a sub mesh has colours for */
-    UInt32 GetVertexCount( UInt32 subMeshIndex ) const;
-
-    bool operator==( const CStageVertexColours& other ) const;
-    bool operator!=( const CStageVertexColours& other ) const;
+    /** Removes the textures of the built model with this name */
+    static void RemoveTextures( const CORE::CString& builtName );
 
     private:
 
-    typedef GUCEF::vector< TColourVector > TSubMeshVector;
-
-    TSubMeshVector m_subMeshes;
+    CSourceModelFolder( void );     /**< not implemented */
 };
 
 /*-------------------------------------------------------------------------//
@@ -96,4 +88,4 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageVertexColours
 
 /*-------------------------------------------------------------------------*/
 
-#endif /* ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H ? */
+#endif /* ASSETWORKBENCHLIB_CSOURCEMODELFOLDER_H ? */

@@ -87,6 +87,11 @@
 #define ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H
 #endif /* ASSETCONVERTERLIB_CWEIGHTCHANNELSAMPLER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSOURCEMODELFOLDER_H
+#include "AssetWorkbenchLib_CSourceModelFolder.h"
+#define ASSETWORKBENCHLIB_CSOURCEMODELFOLDER_H
+#endif /* ASSETWORKBENCHLIB_CSOURCEMODELFOLDER_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
 #include "AssetWorkbenchLib_CSourceModelReader.h"
 #define ASSETWORKBENCHLIB_CSOURCEMODELREADER_H
@@ -159,6 +164,11 @@ using namespace ASSETWORKBENCH;
 //-------------------------------------------------------------------------*/
 
 namespace {
+
+/** The resource group of the textures of the models that the cooker builds in memory */
+const char* const BuiltTextureGroup = "AssetWorkbench/built-textures";
+
+/*-------------------------------------------------------------------------*/
 
 /** Shows a datablock on a sub item; the default datablock of the physically based HLMS when the vertices lack what the datablock needs */
 void
@@ -318,14 +328,6 @@ ToBox( const Ogre::Aabb& box )
     return GEOMETRY::CTAxisAlignedBox3D< Float32 >( MATH::CTPoint3D< Float32 >( low.x, low.y, low.z ), MATH::CTPoint3D< Float32 >( high.x, high.y, high.z ) );
 }
 
-/** Makes the names of the wireframe copies of the datablocks unique over the models of the process */
-UInt32
-NextCopySerial( void )
-{
-    static UInt32 serial = 0;
-    return ++serial;
-}
-
 /** The values of the levels of detail of an object, which OgreNext compares with those of its mesh to find the level that is drawn */
 class CObjectLodValues : public Ogre::MovableObject
 {
@@ -454,7 +456,6 @@ COgreNextStageModel::COgreNextStageModel( COgreNextWorkbenchStage& stage )
     , m_baseMaterials()
     , m_materialChosen()
     , m_subMeshVisible()
-    , m_wireframeCopies()
     , m_meshIsManual( false )
     , m_meshIsBuilt( false )
     , m_built()
@@ -829,10 +830,22 @@ COgreNextStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const 
         return false;
     }
 
+    // the textures of the materials of the scene and its levels of detail
+    const CORE::CString builtName = options.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+    CORE::CDataNode buildOptions( options );
+    buildOptions.SetAttribute( "levels", true );
+    const CORE::CString textureRoot = CSourceModelFolder::GetTextureRoot();
+    if ( !textureRoot.IsNULLOrEmpty() && COgreNextStageResourceLocations::GetDefault().AddLocation( BuiltTextureGroup, textureRoot, false ) )
+    {
+        buildOptions.SetAttribute( "textureRoot", textureRoot );
+        buildOptions.SetAttribute( "textureGroup", CORE::CString( BuiltTextureGroup ) );
+    }
+
     CORE::CDataNode built;
     ASSETCONVERTER::CConversionReport report;
     report.SelectAsset( scene.name );
-    const bool ok = cooker->BuildInMemory( scene, options, built, report );
+    const bool ok = cooker->BuildInMemory( scene, buildOptions, built, report );
+    built.SetAttribute( "name", builtName );
     CORE::CString meshName;
     Int32 meshIndex = -1;
     for ( const CORE::CDataNode* entry = built.GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
@@ -860,6 +873,24 @@ COgreNextStageModel::LoadBuilt( const ASSETCONVERTER::CAssetScene& scene, const 
         ReleaseBuilt( built );
         return false;
     }
+    // what the cooker left out (a picture that is not there) is seen in the view: the log says why
+    const ASSETCONVERTER::CConversionReport::TEntryVector& entries = report.GetEntries();
+    for ( size_t e=0; e<entries.size(); ++e )
+    {
+        for ( size_t i=0; i<entries[ e ].items.size(); ++i )
+        {
+            const ASSETCONVERTER::CConversionReportItem& item = entries[ e ].items[ i ];
+            if ( ASSETCONVERTER::REPORTITEM_WARNING == item.kind || ASSETCONVERTER::REPORTITEM_ERROR == item.kind )
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: " << scene.name << ": " << item.subject << ": " << item.message );
+            }
+            else
+            if ( ASSETCONVERTER::REPORTITEM_APPROXIMATION == item.kind )
+            {
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: " << scene.name << ": " << item.subject << ": " << item.message );
+            }
+        }
+    }
     m_built = built;
     m_meshIsBuilt = true;
     if ( meshIndex >= 0 )
@@ -879,6 +910,7 @@ COgreNextStageModel::ReleaseBuilt( CORE::CDataNode& built )
         cooker->ReleaseInMemory( built );
     else
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextStageModel: The OgreNext cooker plugin is gone: what it built in memory stays until OgreNext ends" );
+    CSourceModelFolder::RemoveTextures( built.GetAttributeValue( "name" ).AsString( CORE::CString::Empty, true ) );
     built.Clear();
 }
 
@@ -934,18 +966,6 @@ COgreNextStageModel::ReleaseHeld( void )
 /*-------------------------------------------------------------------------*/
 
 void
-COgreNextStageModel::DestroyWireframeCopies( void )
-{GUCEF_TRACE;
-
-    for ( size_t i=0; i<m_wireframeCopies.size(); ++i )
-        if ( !m_wireframeCopies[ i ].IsNULLOrEmpty() )
-            COgreNextWorkbenchDatablocks::Destroy( m_wireframeCopies[ i ] );
-    m_wireframeCopies.clear();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
 COgreNextStageModel::DestroyItem( void )
 {GUCEF_TRACE;
 
@@ -970,7 +990,6 @@ COgreNextStageModel::DestroyItem( void )
             }
             if ( GUCEF_NULL != m_node && GUCEF_NULL != m_stage.GetContentNode() )
                 m_stage.GetContentNode()->removeAndDestroyChild( m_node );
-            DestroyWireframeCopies();
 
             // what is shown next starts from the coordinates of the stage
             if ( GUCEF_NULL != m_stage.GetContentNode() )
@@ -1373,11 +1392,7 @@ COgreNextStageModel::ApplyMaterials( void )
     try
     {
         PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope contextScope;
-        const bool wireframe = STAGEDISPLAYMODE_WIREFRAME == m_displayMode;
         const size_t count = m_item->getNumSubItems();
-        // the copies of the last call are not in use after this one
-        CORE::CString::StringVector oldCopies;
-        oldCopies.swap( m_wireframeCopies );
         Ogre::HlmsDatablock* hidden = GUCEF_NULL;
         const COgreNextStageDeformedSurface::TUInt32Vector& covered = m_surface.GetSubMeshes();
         for ( UInt32 i=0; i<(UInt32) count; ++i )
@@ -1389,17 +1404,6 @@ COgreNextStageModel::ApplyMaterials( void )
                     hidden = COgreNextWorkbenchDatablocks::EnsureHidden();
                 if ( GUCEF_NULL != hidden )
                     shown = hidden;
-            }
-            else
-            if ( wireframe && GUCEF_NULL != shown )
-            {
-                const CORE::CString copyName = "AssetWorkbench/Wireframe/" + CORE::ToString( NextCopySerial() );
-                Ogre::HlmsDatablock* copy = COgreNextWorkbenchDatablocks::MakeWireframeCopy( *shown, copyName );
-                if ( GUCEF_NULL != copy )
-                {
-                    m_wireframeCopies.push_back( copyName );
-                    shown = copy;
-                }
             }
             // a sub mesh that the deformed surface has a copy of is shown by that copy
             size_t copy = 0;
@@ -1417,8 +1421,6 @@ COgreNextStageModel::ApplyMaterials( void )
         }
         if ( m_surface.IsAttached() )
             m_surface.GetItem()->setVisible( m_visible && !m_weights.IsAttached() );
-        for ( size_t i=0; i<oldCopies.size(); ++i )
-            COgreNextWorkbenchDatablocks::Destroy( oldCopies[ i ] );
     }
     catch ( const Ogre::Exception& e )
     {
@@ -1445,18 +1447,7 @@ COgreNextStageModel::SetDisplayMode( EStageDisplayMode mode, CORE::CString& prob
     }
     m_displayMode = mode;
     m_stage.SetWireframe( STAGEDISPLAYMODE_WIREFRAME == mode );
-    ApplyMaterials();
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreNextStageModel::SetWeightColours( const CStageVertexColours& colours, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    problem = "the weight display of the cook target ogrenext computes its colours itself from the skin weights";
-    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2005,15 +1996,6 @@ COgreNextStageModel::GetSkinningMatrices( GUCEF::vector< MATH::CTMatrix4D< Float
         offsets[ j ] = models[ j ].ToMatrix() * definition->GetBone( j ).inverseBind;
     }
     return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-COgreNextStageModel::AttachToJoint( const CORE::CString& joint, CIStageObject& object, const MATH::CTTransform3D< Float32 >& offset )
-{GUCEF_TRACE;
-
-    return false;
 }
 
 /*-------------------------------------------------------------------------*/

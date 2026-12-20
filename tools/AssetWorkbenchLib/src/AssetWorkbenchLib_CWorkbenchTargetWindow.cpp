@@ -82,6 +82,16 @@
 #define ASSETWORKBENCHLIB_CASSETCAPTURE_H
 #endif /* ASSETWORKBENCHLIB_CASSETCAPTURE_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#include "AssetWorkbenchLib_CAssetTypeResolver.h"
+#define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSCENEVIEW_H
+#include "AssetWorkbenchLib_CSceneView.h"
+#define ASSETWORKBENCHLIB_CSCENEVIEW_H
+#endif /* ASSETWORKBENCHLIB_CSCENEVIEW_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchTargetWindow.h"
 
 /*-------------------------------------------------------------------------//
@@ -164,6 +174,7 @@ CWorkbenchTargetWindow::CWorkbenchTargetWindow( CWorkbenchStageBackendRegistry& 
     , m_stageOwner( GUCEF_NULL )
     , m_stageView( GUCEF_NULL )
     , m_model( GUCEF_NULL )
+    , m_scene( GUCEF_NULL )
     , m_input( GUCEF_NULL )
     , m_frameListener( GUCEF_NULL )
     , m_root( GUCEF_NULL )
@@ -305,6 +316,7 @@ CWorkbenchTargetWindow::BuildLine( const CORE::CString& cookTarget, UInt32 width
     SubscribeTo( m_window.GetPointerAlways(), GUI::CWindowContext::WindowContextCloseRequestEvent, closeCallback );
 
     m_model = GUCEF_NEW CModelView( *stage );
+    m_scene = GUCEF_NEW CSceneView( *stage );
     m_frameListener = GUCEF_NEW CTargetWindowFrameListener( *this );
     backend->AddFrameCallback( m_frameListener );
 
@@ -341,6 +353,12 @@ CWorkbenchTargetWindow::DestroyLine( void )
         m_backend->RemoveFrameCallback( m_frameListener );
     GUCEF_DELETE m_frameListener;
     m_frameListener = GUCEF_NULL;
+    if ( GUCEF_NULL != m_scene )
+    {
+        m_scene->Unload();
+        GUCEF_DELETE m_scene;
+        m_scene = GUCEF_NULL;
+    }
     if ( GUCEF_NULL != m_model )
     {
         m_model->Unload();
@@ -455,8 +473,7 @@ CWorkbenchTargetWindow::RestoreCamera( const COrbitController::SCameraState& cam
     m_controller.SetAngles( camera.yaw, camera.pitch );
     m_controller.SetDistance( camera.distance );
     m_viewPreset.Update( m_controller );
-    if ( IsAssetLoaded() )
-        m_model->Update( m_controller );
+    UpdateAsset();
     GetStage()->ApplyController( m_controller );
     GetStage()->MarkDirty();
     ShowViewPresetLabel();
@@ -526,28 +543,53 @@ CWorkbenchTargetWindow::LoadAsset( CORE::CString& problem )
         return false;
     }
     CORE::CString group, relative;
-    if ( !CAssetCapture::ResolveModelSource( m_mounter, *m_backend, m_shownPath, m_cookTarget, GUCEF_NULL == m_preferCooked || *m_preferCooked, group, relative ) )
+    if ( !CAssetCapture::ResolveModelSource( m_mounter, *m_backend, m_shownPath, m_cookTarget, GUCEF_NULL == m_preferCooked || *m_preferCooked, true, group, relative ) )
     {
         problem = m_shownPath + " is not in a mount";
         return false;
     }
-    if ( !m_mounter.EnsureGroupIn( m_backend->GetResourceLocations(), group ) )
+    if ( !m_mounter.EnsureGroupIn( *m_backend, group ) )
     {
         problem = "The cook target " + m_cookTarget + " has no resource group for " + m_shownPath;
         return false;
     }
     m_model->Unload();
-    CORE::CString reason;
-    if ( !CAssetCapture::LoadModelSource( *m_model, *m_backend, m_shownPath, group, relative, reason ) )
+    m_scene->Unload();
+    GetStage()->SetWireframe( false );
+    if ( CAssetTypeResolver::IsCookedScene( relative ) )
     {
-        problem = "The cook target " + m_cookTarget + " cannot show " + m_shownPath + ": " + reason;
-        return false;
+        if ( !m_scene->Load( group, relative ) )
+        {
+            problem = "The cook target " + m_cookTarget + " cannot show the cooked scene of " + m_shownPath;
+            return false;
+        }
+        COrbitController::SVector3 low, high;
+        if ( m_scene->GetBoundingBox( low, high ) )
+            m_controller.SetBoundsBox( low, high );
+        else
+        {
+            COrbitController::SVector3 center;
+            Float32 radius = 1.0f;
+            m_scene->GetBoundingSphere( center, radius );
+            m_controller.SetBounds( center, radius );
+        }
+        m_controller.SetMinimumFarClip( 1.5f * m_scene->GetReach() );
+        GetStage()->SetWireframe( CModelView::DISPLAYMODE_WIREFRAME == m_displayMode );
     }
-    m_model->FrameInController( m_controller );
-    m_model->SetDisplayMode( m_displayMode );
+    else
+    {
+        CORE::CString reason;
+        if ( !CAssetCapture::LoadModelSource( *m_model, *m_backend, m_shownPath, group, relative, reason ) )
+        {
+            problem = "The cook target " + m_cookTarget + " cannot show " + m_shownPath + ": " + reason;
+            return false;
+        }
+        m_model->FrameInController( m_controller );
+        m_model->SetDisplayMode( m_displayMode );
+    }
     m_viewPreset.Apply( m_viewPreset.IsFourViews() ? CViewPresetTracker::PRESET_FOUR_VIEWS : CViewPresetTracker::PRESET_FRAME, m_controller );
     ApplyViewLayout();
-    m_model->Update( m_controller );
+    UpdateAsset();
     GetStage()->ApplyController( m_controller );
     GetStage()->MarkDirty();
     ShowViewPresetLabel();
@@ -585,7 +627,20 @@ bool
 CWorkbenchTargetWindow::IsAssetLoaded( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != m_model && m_model->IsLoaded();
+    return ( GUCEF_NULL != m_model && m_model->IsLoaded() ) || ( GUCEF_NULL != m_scene && m_scene->IsLoaded() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchTargetWindow::UpdateAsset( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_model && m_model->IsLoaded() )
+        m_model->Update( m_controller );
+    else
+    if ( GUCEF_NULL != m_scene && m_scene->IsLoaded() )
+        m_scene->Update();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -647,8 +702,7 @@ CWorkbenchTargetWindow::FollowCameraSource( void )
     if ( IsOpen() )
     {
         m_viewPreset.Update( m_controller );
-        if ( IsAssetLoaded() )
-            m_model->Update( m_controller );
+        UpdateAsset();
         GetStage()->ApplyController( m_controller );
         GetStage()->MarkDirty();
     }
@@ -695,6 +749,9 @@ CWorkbenchTargetWindow::SetDisplayMode( CModelView::EDisplayMode mode )
         }
         if ( GUCEF_NULL != m_model )
             m_model->SetDisplayMode( mode );
+        // a model view sets the wireframe of the stage itself
+        if ( GUCEF_NULL != m_scene && m_scene->IsLoaded() )
+            GetStage()->SetWireframe( CModelView::DISPLAYMODE_WIREFRAME == mode );
         GetStage()->MarkDirty();
     }
     m_displayMode = mode;
@@ -840,8 +897,7 @@ CWorkbenchTargetWindow::OnStageFrameStarted( UInt32 deltaInMs )
         m_controller.SetAspectRatio( (Float32) surfaceWidth / (Float32) surfaceHeight );
     if ( m_controller.ConsumeChanged() )
     {
-        if ( m_model->IsLoaded() )
-            m_model->Update( m_controller );
+        UpdateAsset();
         stage->ApplyController( m_controller );
         if ( m_viewPreset.Update( m_controller ) )
             ShowViewPresetLabel();
@@ -952,8 +1008,9 @@ CWorkbenchTargetWindow::OnToggleChanged( CORE::CNotifier* notifier, const CORE::
     const GUI::CViewportForm::TToggleChange& toggle = change->GetData();
     if ( ToggleTarget == toggle.id )
     {
-        if ( toggle.choice >= 0 && (size_t) toggle.choice < m_targetChoices.size() && m_targetChoices[ toggle.choice ] != m_cookTarget )
-            m_pendingTarget = m_targetChoices[ toggle.choice ];
+        // the target of the window takes back a choice that is not applied yet
+        if ( toggle.choice >= 0 && (size_t) toggle.choice < m_targetChoices.size() )
+            m_pendingTarget = m_targetChoices[ toggle.choice ] != m_cookTarget ? m_targetChoices[ toggle.choice ] : CORE::CString::Empty;
     }
     else
     if ( ToggleLinkCamera == toggle.id )

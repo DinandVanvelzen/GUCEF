@@ -114,6 +114,14 @@ CReportLogger::ClassifyMessage( const CORE::CString& logMessage, CORE::CString& 
         name = open >= 0 && close > open + 12 ? logMessage.SubstrFromRange( (UInt32) open + 12, (UInt32) close ) : CORE::CString::Empty;
         return FOLD_FILE_NOT_IN_PACK;
     }
+    // "...the file x.png of the texture is not there: the material is cooked without it": the same, for a model that is built in memory
+    const Int32 cooked = logMessage.HasSubstr( CORE::CString( " of the texture is not there: the material is cooked without it" ) );
+    if ( cooked >= 0 )
+    {
+        const Int32 open = logMessage.HasSubstr( CORE::CString( "the file " ) );
+        name = open >= 0 && cooked > open + 9 ? logMessage.SubstrFromRange( (UInt32) open + 9, (UInt32) cooked ) : CORE::CString::Empty;
+        return FOLD_FILE_NOT_IN_PACK;
+    }
     static const char* const skipping = "Skipping '";
     const Int32 skip = logMessage.HasSubstr( skipping );
     if ( skip >= 0 && logMessage.HasSubstr( CORE::CString( "' because it already exists in resource group" ) ) > skip )

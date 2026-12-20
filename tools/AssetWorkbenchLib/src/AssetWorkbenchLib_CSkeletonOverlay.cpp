@@ -644,11 +644,19 @@ CSkeletonOverlay::CountInfluences( void )
 {GUCEF_TRACE;
 
     m_hasWeights = false;
+    bool sharedCounted = false;
     for ( UInt32 s=0; s<m_model->GetSubMeshCount(); ++s )
     {
         CStageBoneAssignments assignments;
         if ( !m_model->ReadBoneAssignments( s, assignments ) )
             continue;
+        // the vertices that several sub meshes share are counted once
+        if ( assignments.HasSharedVertices() )
+        {
+            if ( sharedCounted )
+                continue;
+            sharedCounted = true;
+        }
         const UInt32 influences = assignments.GetInfluencesPerVertex();
         for ( UInt32 v=0; v<assignments.GetVertexCount(); ++v )
         {

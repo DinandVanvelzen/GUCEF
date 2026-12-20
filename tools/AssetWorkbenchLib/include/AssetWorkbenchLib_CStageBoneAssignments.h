@@ -72,6 +72,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageBoneAssignments
 
     Float32 GetWeight( UInt32 vertex, UInt32 influence ) const;
 
+    /** Whether the vertices are the ones that every sub mesh with this mark has: they are the same vertices, not copies */
+    void SetSharedVertices( bool shared );
+
+    bool HasSharedVertices( void ) const;
+
     /** The joints and the weights as arrays of vertexCount * influencesPerVertex values, the influences of a vertex together */
     const GUCEF::vector< UInt16 >& GetJoints( void ) const;
     const GUCEF::vector< Float32 >& GetWeights( void ) const;
@@ -83,6 +88,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CStageBoneAssignments
 
     UInt32 m_vertexCount;
     UInt32 m_influencesPerVertex;
+    bool m_sharedVertices;
     GUCEF::vector< UInt16 > m_joints;
     GUCEF::vector< Float32 > m_weights;
 };

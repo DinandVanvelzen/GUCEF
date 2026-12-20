@@ -167,7 +167,7 @@ void
 CWorkbenchAutomationCommand::Complete( const CWorkbenchAutomationResult& result )
 {GUCEF_TRACE;
 
-    m_completion.Complete( result.Clone(), true );
+    m_completion.Complete( result );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageConformance_TestApp: tests that the stages of the asset workbench behave the same on every engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -227,9 +227,10 @@ TestLayoutBaseline( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the share of the 3D view and the layout lint of the window per situation (empty, a model in the Catalog as the window starts, the drawer, photobooth) at 1280 x 720 to 3440 x 1440, with a picture of each" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLayoutFixture fixture( "layout_baseline" );
@@ -285,9 +286,10 @@ TestLayoutCatalog( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Asset Catalog, in the grid with the preview of a model and in the viewer, at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share and the target share, the lint, a picture of each" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLayoutFixture fixture( "layout_catalog" );
@@ -360,9 +362,10 @@ TestLayoutPhotobooth( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Photobooth mode with a model, before and after its first picture (the shots strip), at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share and the target share, the lint, a picture of each" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLayoutFixture fixture( "layout_photobooth" );
@@ -503,9 +506,10 @@ TestLayoutRigging( void )
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Rigging mode with a model on its tabs Joint, Tool, Weights and Mapping at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share and the target share, the lint, a picture of each" )
     SkipWithoutWorkspace( CRiggingWorkspace::WorkspaceId );
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLayoutFixture fixture( "layout_rigging" );
@@ -568,9 +572,10 @@ TestLayoutAnimator( void )
 
     GUCEF_TESTFW_TESTCASE( "Layout: the Animator mode with a model playing a graph (tab Graph) and authoring a clip with key tracks (tab Clip) at 1280 x 720 to 3440 x 1440: the share of the 3D view against the recorded reference share, the lint, a picture of each" )
     SkipWithoutWorkspace( CAnimatorWorkspace::WorkspaceId );
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLayoutFixture fixture( "layout_animator" );
@@ -765,9 +770,10 @@ TestLayoutAnimatorTemplates( void )
 
     GUCEF_TESTFW_LONG_TESTCASE( "Layout: the page Templates of the clip library side of Animator: the rig templates and candidates of the store, the decisions through the console, the harvest started in Import and Conversion; the lint at 1280 x 720 to 3440 x 1440, a picture of each" )
     SkipWithoutWorkspace( CAnimatorWorkspace::WorkspaceId );
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLayoutFixture fixture( "layout_templates" );

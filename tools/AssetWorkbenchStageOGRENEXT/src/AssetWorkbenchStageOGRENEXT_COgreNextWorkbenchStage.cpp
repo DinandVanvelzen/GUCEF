@@ -184,6 +184,7 @@ COgreNextWorkbenchStage::COgreNextWorkbenchStage( COgreNextStageBackend& backend
     , m_axesVisible( true )
     , m_gridUnit( 0.2f )
     , m_wireframe( false )
+    , m_shadedMacroblocks()
     , m_captureFreezes( 0 )
     , m_captureTarget( GUCEF_NULL )
     , m_lineDatablockName()
@@ -215,6 +216,9 @@ COgreNextWorkbenchStage::COgreNextWorkbenchStage( COgreNextStageBackend& backend
 COgreNextWorkbenchStage::~COgreNextWorkbenchStage()
 {GUCEF_TRACE;
 
+    // a freeze that nobody ended does not hold the time of the other stages
+    while ( m_captureFreezes > 0 )
+        EndCaptureFreeze();
     // the previews hold models and the scenes hold nodes: they go first, and what was not given back leaves the scene manager while it is there
     for ( size_t i=0; i<m_materialPreviews.size(); ++i )
         GUCEF_DELETE m_materialPreviews[ i ];
@@ -953,6 +957,7 @@ COgreNextWorkbenchStage::SetContentTransform( const Float32 rotationDegrees[ 3 ]
     m_transformNode->setOrientation( orientation );
     m_transformNode->setScale( scale, scale, scale );
     m_transformNode->setPosition( about + Ogre::Vector3( offset[ 0 ], offset[ 1 ], offset[ 2 ] ) - orientation * ( about * scale ) );
+    PlaceStaticScenes();
     m_dirty = true;
 }
 
@@ -967,7 +972,18 @@ COgreNextWorkbenchStage::ResetContentTransform( void )
     m_transformNode->setOrientation( Ogre::Quaternion::IDENTITY );
     m_transformNode->setScale( Ogre::Vector3::UNIT_SCALE );
     m_transformNode->setPosition( Ogre::Vector3::ZERO );
+    PlaceStaticScenes();
     m_dirty = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWorkbenchStage::PlaceStaticScenes( void )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_scenes.size(); ++i )
+        m_scenes[ i ]->PlaceStaticPart();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1144,18 +1160,23 @@ void
 COgreNextWorkbenchStage::RememberController( const COrbitController& controller )
 {GUCEF_TRACE;
 
+    // the remembered one is applied again after a change of the layout: the bounds would frame it anew while it is read
+    if ( &controller == m_lastController )
+        return;
     if ( GUCEF_NULL == m_lastController )
         m_lastController = GUCEF_NEW COrbitController();
     COrbitController& copy = *m_lastController;
+    // the bounds frame the view and reset the far clip plane: they go first
     copy.SetFieldOfView( controller.GetFieldOfView() );
-    copy.SetTarget( controller.GetTarget() );
-    copy.SetAngles( controller.GetYaw(), controller.GetPitch() );
-    copy.SetDistance( controller.GetDistance() );
     copy.SetAspectRatio( controller.GetAspectRatio() );
     if ( controller.HasBoundsBox() )
         copy.SetBoundsBox( controller.GetBoundsMinimum(), controller.GetBoundsMaximum(), controller.GetFillFraction(), controller.IsBoxCentredOnCovered() );
     else
         copy.SetBounds( controller.GetBoundsCenter(), controller.GetBoundsRadius() );
+    copy.SetMinimumFarClip( controller.GetMinimumFarClip() );
+    copy.SetAngles( controller.GetYaw(), controller.GetPitch() );
+    copy.SetDistance( controller.GetDistance() );
+    copy.SetTarget( controller.GetTarget() );
     m_hasController = true;
 }
 
@@ -1670,6 +1691,64 @@ COgreNextWorkbenchStage::IsWireframe( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreNextWorkbenchStage::DrawAsLines( Ogre::SceneNode& node )
+{GUCEF_TRACE;
+
+    for ( size_t o=0; o<node.numAttachedObjects(); ++o )
+    {
+        const Ogre::RenderableArray& renderables = node.getAttachedObject( o )->mRenderables;
+        for ( size_t r=0; r<renderables.size(); ++r )
+        {
+            Ogre::HlmsDatablock* datablock = renderables[ r ]->getDatablock();
+            if ( GUCEF_NULL == datablock || m_shadedMacroblocks.end() != m_shadedMacroblocks.find( datablock ) )
+                continue;
+            const Ogre::HlmsMacroblock* shaded = datablock->getMacroblock();
+            if ( GUCEF_NULL == shaded || Ogre::PM_SOLID != shaded->mPolygonMode )
+                continue;
+            Ogre::HlmsMacroblock lines( *shaded );
+            lines.mPolygonMode = Ogre::PM_WIREFRAME;
+            // the reference keeps the macroblock alive while the datablock has the other one
+            datablock->getCreator()->getHlmsManager()->addReference( shaded );
+            m_shadedMacroblocks[ datablock ] = shaded;
+            datablock->setMacroblock( lines );
+        }
+    }
+    for ( size_t c=0; c<node.numChildren(); ++c )
+        DrawAsLines( *static_cast< Ogre::SceneNode* >( node.getChild( c ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWorkbenchStage::OnWorkspaceDrawing( void )
+{GUCEF_TRACE;
+
+    if ( !m_wireframe || GUCEF_NULL == m_contentNode )
+        return;
+    DrawAsLines( *m_contentNode );
+    for ( size_t i=0; i<m_scenes.size(); ++i )
+        if ( GUCEF_NULL != m_scenes[ i ]->GetStaticRoot() )
+            DrawAsLines( *m_scenes[ i ]->GetStaticRoot() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextWorkbenchStage::OnWorkspaceDrawn( void )
+{GUCEF_TRACE;
+
+    for ( TMacroblockMap::iterator i=m_shadedMacroblocks.begin(); i!=m_shadedMacroblocks.end(); ++i )
+    {
+        Ogre::HlmsDatablock* datablock = (*i).first;
+        datablock->setMacroblock( (*i).second );
+        datablock->getCreator()->getHlmsManager()->destroyMacroblock( (*i).second );
+    }
+    m_shadedMacroblocks.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
 CIStageModel*
 COgreNextWorkbenchStage::CreateModel( void )
 {GUCEF_TRACE;
@@ -1940,7 +2019,7 @@ COgreNextWorkbenchStage::OnViewPassStarting( UInt32 viewIndex )
     if ( GUCEF_NULL == m_lights || viewIndex >= (UInt32) m_slots.size() )
         return;
     const Ogre::Quaternion orientation = m_slots[ viewIndex ]->GetNode()->getOrientation();
-    m_lights->TurnCameraRig( orientation.x, orientation.y, orientation.z, orientation.w );
+    TurnCameraLights( orientation );
     const Ogre::Vector3 position = m_slots[ viewIndex ]->GetNode()->_getDerivedPosition();
     const Float32 cameraPosition[ 3 ] = { position.x, position.y, position.z };
     FitShadowsToCamera( cameraPosition );
@@ -1952,8 +2031,9 @@ void
 COgreNextWorkbenchStage::TurnCameraLights( const Ogre::Quaternion& orientation )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != m_lights )
-        m_lights->TurnCameraRig( orientation.x, orientation.y, orientation.z, orientation.w );
+    // the scene manager culled the lights for where they were when the workspace began: one that moves has to be listed again
+    if ( GUCEF_NULL != m_lights && m_lights->TurnCameraRig( orientation.x, orientation.y, orientation.z, orientation.w ) && m_lights->HasLocalCameraLight() )
+        m_sceneManager->updateSceneGraph();
 }
 
 /*-------------------------------------------------------------------------*/

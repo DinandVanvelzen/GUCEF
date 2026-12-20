@@ -64,17 +64,17 @@ class COgreNextWorkbenchStage;
  *  items, lights and decals hang below one node of the content node of a COgreNextWorkbenchStage.
  *
  *  The file is read through the resource group and given to the importer of OgreNext as a string. The importer looks the meshes and
- *  textures of the scene up in the fixed resource group "SceneFormatImporter"; this class fills that group with the folder of the
+ *  textures of the scene up in a resource group of this scene, "SceneFormatImporter" for the first; this class fills that group with the folder of the
  *  scene file and its "v2", "v1" and "textures" folders (the same places as the importer of OgreNext uses for a scene folder, but
  *  over the VFS) and with the roots of the locations of the resource group of the file, as a cooked scene names its meshes from the
- *  folder above its pack; it initialises the group, and removes it again with the scene. The group name is shared by the whole process, so one scene
- *  of this kind is open at a time: a second Load() while another scene (of any stage) is loaded fails and names the stage that holds it.
+ *  folder above its pack; it initialises the group, and removes it again with the scene. Every open scene has a group of its own, so scenes
+ *  with files of the same names can be open next to each other, on one stage or on several; datablocks have one name for the whole process.
  *
  *  The nodes get the ids of their place in a walk of the tree that starts at the node the scene hangs on (id 0); the nodes
  *  of the static part of the scene are listed below it. The ids stay valid until the scene is unloaded. Items and lights are listed with their objects; the
  *  scene settings (ambient light, sky, shadows) of the file, instant radiosity and probes are not imported, as the stage owns the lighting.
  *  A scene with decals turns the clustered Forward+ of the scene manager on. All decals share the textures of the scene; decals of a prefab
- *  with other textures are left out.
+ *  with other textures are left out, and so are those of a second scene on the same stage.
  *  The static nodes of a scene are not moved by SetTransform().
  *
  *  The document that the cooker writes beside a scene is applied by PLUGINGLUE::OGRENEXT::COgreNextSceneExtras: meshes with morph
@@ -89,7 +89,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
 {
     public:
 
-    /** The name of the resource group that the importer of OgreNext reads the meshes and textures of a scene from */
+    /** The name of the resource group that the importer of OgreNext reads the meshes and textures of the first scene from; others get a number behind it */
     static const CORE::CString ImporterGroupName;
 
     explicit COgreNextStageScene( COgreNextWorkbenchStage& stage );
@@ -99,8 +99,11 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
     /** The scene of the line; NULL for another kind */
     static COgreNextStageScene* From( ASSETWORKBENCH::CIStageScene* scene );
 
-    /** The stage that holds the scene which is open now, NULL when none is */
-    static const COgreNextWorkbenchStage* GetOpenSceneStage( void );
+    /** How many scenes are open in the process, on all stages */
+    static UInt32 GetOpenSceneCount( void );
+
+    /** The resource group that the importer reads the meshes and textures of this scene from; empty while nothing is loaded */
+    const CORE::CString& GetImporterGroup( void ) const;
 
     /** Takes the scene out of the scene manager while it is still there: called before the stage destroys its scene manager */
     void OnStageShutdown( void );
@@ -143,9 +146,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
 
     virtual void WriteInspectorData( UInt32 nodeId, Int32 objectIndex, CORE::CDataNode& root ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** The stage makes no model views of the items of a scene: always NULL */
-    virtual ASSETWORKBENCH::CIStageModel* GetModel( UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE;
-
     virtual bool GetSingleSkinnedMesh( CORE::CString& meshName ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** A SceneFormat scene has no terrains: zero */
@@ -166,6 +166,12 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
 
     /** The node the scene hangs on; NULL when nothing is loaded */
     Ogre::SceneNode* GetRoot( void ) const;
+
+    /** The node that the static part of the scene hangs on; NULL when nothing is loaded */
+    Ogre::SceneNode* GetStaticRoot( void ) const;
+
+    /** Gives the static part of the scene the transform of the content node: a static node cannot be a child of it */
+    void PlaceStaticPart( void );
 
     /** What the document beside the scene gave it: the morph targets, the levels of detail and the instances of prefabs */
     PLUGINGLUE::OGRENEXT::COgreNextSceneExtras& GetExtras( void );
@@ -191,6 +197,15 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
     /** Draws the box of a node or object in the line set "Selection" of the stage; an empty box takes the highlight away */
     void ShowBox( const GEOMETRY::CTAxisAlignedBox3D< Float32 >& box );
 
+    /** Takes the first importer group that no open scene has */
+    void OpenImporterGroup( void );
+
+    /** Drops the importer group with its resources */
+    void CloseImporterGroup( void );
+
+    /** Whether no other open scene draws its decals with the scene manager of this one */
+    bool OwnsDecalTextures( void ) const;
+
     /** Adds the locations of the scene folder and the roots of the locations of its group to the group of the importer; false with the reason */
     bool AddSceneLocations( const CORE::CString& group, const CORE::CString& fileName, CORE::CString& problem );
 
@@ -198,11 +213,13 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
 
     COgreNextWorkbenchStage& m_stage;
     Ogre::SceneNode* m_root;                /**< the dynamic root of the scene, a child of the content node */
-    Ogre::SceneNode* m_staticRoot;          /**< the static root of the scene, a child of the static root of the scene manager */
+    Ogre::SceneNode* m_staticPlace;         /**< has the transform of the content node, a child of the static root of the scene manager */
+    Ogre::SceneNode* m_staticRoot;          /**< the static root of the scene, a child of 'm_staticPlace' */
     CORE::CString m_sceneName;
     GUCEF::vector< Ogre::SceneNode* > m_nodes;      /**< the nodes of the tree as they were when it was made, by id */
     ASSETWORKBENCH::CStageSceneTree m_tree;         /**< what GetTree() answers */
     CORE::CString::StringVector m_meshNames;        /**< the meshes of the items, taken out of the mesh manager with the scene */
+    CORE::CString m_importerGroup;                  /**< the resource group of the importer for this scene, empty while nothing is loaded */
     CORE::CString::StringVector m_noProblems;
     PLUGINGLUE::OGRENEXT::COgreNextSceneBinder m_binder;    /**< what the document beside the scene and the files that it names add to it */
     bool m_visible;

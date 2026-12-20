@@ -180,7 +180,9 @@ COgreNextStageCaptureTarget::COgreNextStageCaptureTarget( COgreNextWorkbenchStag
     , m_stage( stage )
     , m_backend( backend )
     , m_camera( GUCEF_NULL )
+    , m_pictureCamera( GUCEF_NULL )
     , m_cameraNode( GUCEF_NULL )
+    , m_hasPictureExtents( false )
     , m_texture( GUCEF_NULL )
     , m_workspace( GUCEF_NULL )
     , m_workspaceName()
@@ -275,6 +277,12 @@ COgreNextStageCaptureTarget::MakeCamera( void )
     m_cameraNode->attachObject( m_camera );
     m_camera->setNearClipDistance( 0.1f );
     m_camera->setFarClipDistance( 1000.0f );
+    m_pictureCamera = sceneManager->createCamera( "CapturePictureCamera" );
+    m_pictureCamera->setAutoAspectRatio( false );
+    m_pictureCamera->detachFromParent();
+    m_cameraNode->attachObject( m_pictureCamera );
+    m_pictureCamera->setNearClipDistance( 0.1f );
+    m_pictureCamera->setFarClipDistance( 1000.0f );
     return true;
 }
 
@@ -423,6 +431,9 @@ COgreNextStageCaptureTarget::MakeWorkspace( void )
         scenePass->mVpRect[ 0 ].mVpScissorWidth = relativeWidth;
         scenePass->mVpRect[ 0 ].mVpScissorHeight = relativeHeight;
         scenePass->mCameraName = Ogre::IdString( "CaptureCamera" );
+        // the shadow maps are fitted to the culling camera: the one of the whole picture, the same for all its tiles
+        scenePass->mCullCameraName = Ogre::IdString( "CapturePictureCamera" );
+        scenePass->mLodCameraName = Ogre::IdString( "CaptureCamera" );
         m_appliedMask = m_visibilityMask & ~(UInt32) COgreNextStageBackdrop::ViewFillVisibilityFlag;
         scenePass->setVisibilityMask( m_appliedMask );
         m_appliedShadowNode = m_stage.GetShadowNodeName();
@@ -506,6 +517,8 @@ COgreNextStageCaptureTarget::Release( void )
         {
             m_cameraNode->detachObject( m_camera );
             sceneManager->destroyCamera( m_camera );
+            m_cameraNode->detachObject( m_pictureCamera );
+            sceneManager->destroyCamera( m_pictureCamera );
             sceneManager->destroySceneNode( m_cameraNode );
         }
         catch ( const Ogre::Exception& e )
@@ -514,6 +527,8 @@ COgreNextStageCaptureTarget::Release( void )
         }
     }
     m_camera = GUCEF_NULL;
+    m_pictureCamera = GUCEF_NULL;
+    m_hasPictureExtents = false;
     m_cameraNode = GUCEF_NULL;
 }
 
@@ -614,19 +629,23 @@ COgreNextStageCaptureTarget::CopyMainCamera( CWorkbenchViewLayout::EProjection p
         m_cameraNode->setPosition( mainNode->getPosition() );
         m_cameraNode->setOrientation( mainNode->getOrientation() );
     }
-    m_camera->resetFrustumExtents();
-    m_camera->setFOVy( main->getFOVy() );
-    m_camera->setNearClipDistance( main->getNearClipDistance() );
-    m_camera->setFarClipDistance( main->getFarClipDistance() );
-    m_camera->setAspectRatio( main->getAspectRatio() );
-    if ( CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC == projection )
+    ResetFrustumExtents();
+    Ogre::Camera* const cameras[ 2 ] = { m_camera, m_pictureCamera };
+    for ( UInt32 c=0; c<2; ++c )
     {
-        m_camera->setProjectionType( Ogre::PT_ORTHOGRAPHIC );
-        m_camera->setOrthoWindowHeight( m_stage.GetMainOrthoHeight() );
-    }
-    else
-    {
-        m_camera->setProjectionType( Ogre::PT_PERSPECTIVE );
+        cameras[ c ]->setFOVy( main->getFOVy() );
+        cameras[ c ]->setNearClipDistance( main->getNearClipDistance() );
+        cameras[ c ]->setFarClipDistance( main->getFarClipDistance() );
+        cameras[ c ]->setAspectRatio( main->getAspectRatio() );
+        if ( CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC == projection )
+        {
+            cameras[ c ]->setProjectionType( Ogre::PT_ORTHOGRAPHIC );
+            cameras[ c ]->setOrthoWindowHeight( m_stage.GetMainOrthoHeight() );
+        }
+        else
+        {
+            cameras[ c ]->setProjectionType( Ogre::PT_PERSPECTIVE );
+        }
     }
 }
 
@@ -690,8 +709,23 @@ void
 COgreNextStageCaptureTarget::SetFrustumExtents( Float32 left, Float32 right, Float32 top, Float32 bottom )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != m_camera )
-        m_camera->setFrustumExtents( left, right, top, bottom );
+    if ( GUCEF_NULL == m_camera )
+        return;
+    m_camera->setFrustumExtents( left, right, top, bottom );
+    if ( !m_hasPictureExtents )
+        m_pictureCamera->setFrustumExtents( left, right, top, bottom );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageCaptureTarget::SetPictureExtents( Float32 left, Float32 right, Float32 top, Float32 bottom )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_pictureCamera )
+        return;
+    m_pictureCamera->setFrustumExtents( left, right, top, bottom );
+    m_hasPictureExtents = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -700,8 +734,11 @@ void
 COgreNextStageCaptureTarget::ResetFrustumExtents( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != m_camera )
-        m_camera->resetFrustumExtents();
+    if ( GUCEF_NULL == m_camera )
+        return;
+    m_camera->resetFrustumExtents();
+    m_pictureCamera->resetFrustumExtents();
+    m_hasPictureExtents = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -752,6 +789,24 @@ COgreNextStageCaptureTarget::Render( void )
 /*-------------------------------------------------------------------------*/
 
 void
+COgreNextStageCaptureTarget::workspacePreUpdate( Ogre::CompositorWorkspace* workspace )
+{GUCEF_TRACE;
+
+    m_stage.OnWorkspaceDrawing();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextStageCaptureTarget::workspacePosUpdate( Ogre::CompositorWorkspace* workspace )
+{GUCEF_TRACE;
+
+    m_stage.OnWorkspaceDrawn();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreNextStageCaptureTarget::passPreExecute( Ogre::CompositorPass* pass )
 {GUCEF_TRACE;
 
@@ -784,24 +839,20 @@ COgreNextStageCaptureTarget::Read( IMAGE::TPixelMapPtr& pixels )
 
     try
     {
-        Ogre::Image2 image;
-        image.convertFromTexture( m_texture, 0, 0 );
         const UInt32 width = m_tileWidth;
         const UInt32 height = m_tileHeight;
-        if ( image.getWidth() < width || image.getHeight() < height )
+        if ( m_texture->getWidth() < width || m_texture->getHeight() < height )
         {
             pixels.Unlink();
             return false;
         }
         pixels = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, width, height, IMAGE::PSF_RGBA, static_cast< TBuildinDataType >( GUCEF_DATATYPE_FLOAT32 ) ) );
 
-        // the tile is the top left corner of the texture: the rows of the tile are the first rows of the data
-        Ogre::TextureBox source = image.getData( 0 );
-        source.width = width;
-        source.height = height;
+        // the tile is the top left corner of the texture: only that part comes back from the GPU
+        const Ogre::TextureBox source( width, height, 1, 1, 0, 0, 0 );
         Ogre::TextureBox destination( width, height, 1, 1, 16, width * 16, (size_t) width * height * 16 );
         destination.data = pixels->GetDataPtr();
-        Ogre::PixelFormatGpuUtils::bulkPixelConversion( source, image.getPixelFormat(), destination, Ogre::PFG_RGBA32_FLOAT, false );
+        Ogre::Image2::copyContentsToMemory( m_texture, source, destination, Ogre::PFG_RGBA32_FLOAT );
 
         // the texture holds linear light: the picture has the values of the display, as the surface of the stage
         Float32* values = static_cast< Float32* >( pixels->GetDataPtr() );

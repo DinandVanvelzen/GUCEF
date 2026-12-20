@@ -248,8 +248,7 @@ CORE::CFutureResult
 CAssetLoader::Begin( const TAssetLoadJobPtr& job, const CORE::CString& label, UInt32 expectedDurationInMs )
 {GUCEF_TRACE;
 
-    if ( m_hasCurrent )
-        Finish( OUTCOME_CANCELLED, "Another asset was opened" );
+    Supersede();
 
     m_current = SRequest();
     m_current.id = m_nextRequestId++;
@@ -384,6 +383,15 @@ CAssetLoader::Cancel( void )
 {GUCEF_TRACE;
 
     Finish( OUTCOME_CANCELLED, "Cancelled" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetLoader::Supersede( void )
+{GUCEF_TRACE;
+
+    Finish( OUTCOME_CANCELLED, "Another asset was opened" );
 }
 
 /*-------------------------------------------------------------------------*/

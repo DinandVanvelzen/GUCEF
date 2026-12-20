@@ -209,9 +209,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
 
     virtual bool SetDisplayMode( ASSETWORKBENCH::EStageDisplayMode mode, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** False with the reason: the weight colours are those the weight display computes from the skin weights itself */
-    virtual bool SetWeightColours( const ASSETWORKBENCH::CStageVertexColours& colours, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
-
     virtual UInt32 GetLodLevelCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Every view draws the level, the last one for a level that is not there; -1 lets OgreNext choose */
@@ -242,8 +239,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
     virtual void RefreshJoints( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool GetSkinningMatrices( GUCEF::vector< MATH::CTMatrix4D< Float32 > >& offsets ) const GUCEF_VIRTUAL_OVERRIDE;
-
-    virtual bool AttachToJoint( const CORE::CString& joint, ASSETWORKBENCH::CIStageObject& object, const MATH::CTTransform3D< Float32 >& offset ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void SetOwnTransform( const MATH::CTTransform3D< Float32 >& transform, Float32 scale ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -303,7 +298,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
     /** Gives the skeleton instance of the weight display the bones of the item, while the display is attached */
     void CopyBonesToWeightDisplay( void );
 
-    /** Takes the item, its node and the datablock copies out of the scene; the mesh stays */
+    /** Takes the item and its node out of the scene; the mesh stays */
     void DestroyItem( void );
 
     /** Lets go of the mesh (and the v1 mesh it was imported from) unless another model shows it; held ones wait for ReleaseHeld() */
@@ -312,13 +307,11 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
     /** Gives what the cooker built in memory back to it; the mesh is not used any more */
     static void ReleaseBuilt( CORE::CDataNode& built );
 
-    /** Gives every sub item the datablock it shows: that of its material, the hidden one, or the wireframe copy of its material */
+    /** Gives every sub item the datablock it shows: that of its material, or the hidden one */
     void ApplyMaterials( void );
 
-    /** The datablock a sub mesh shows without hiding and wireframe: the one of its material name, or the default one of the physically based HLMS */
+    /** The datablock a sub mesh shows without hiding: the one of its material name, or the default one of the physically based HLMS */
     Ogre::HlmsDatablock* ResolveDatablock( UInt32 index ) const;
-
-    void DestroyWireframeCopies( void );
 
     private:
 
@@ -334,7 +327,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageModel : public ASSETW
     GUCEF::vector< CORE::CString > m_baseMaterials;     /**< per sub mesh: the name of its datablock, as the mesh names it or as it was set */
     GUCEF::vector< bool > m_materialChosen;             /**< per sub mesh: the datablock was set with SetSubMeshMaterial() */
     GUCEF::vector< bool > m_subMeshVisible;
-    CORE::CString::StringVector m_wireframeCopies;      /**< the names of the datablock copies of the wireframe display, per sub mesh while the mode is on */
     bool m_meshIsManual;
     bool m_meshIsBuilt;                     /**< the cooker made the mesh in memory, 'm_built' is its record of that */
     CORE::CDataNode m_built;

@@ -233,6 +233,15 @@ CCookedOutputResolver::GetCookTargetEngineName( const CORE::CString& cookTarget 
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+CCookedOutputResolver::GetConvertCommandText( const CORE::CString& cookTarget )
+{GUCEF_TRACE;
+
+    return "Convert for " + GetCookTargetEngineName( cookTarget );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 CCookedOutputResolver::GetCookedLabel( const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
@@ -396,7 +405,8 @@ CCookedOutputResolver::LocateInFolders( const CORE::CString& intermediateFolder,
     for ( size_t f=0; f<entry.files.size(); ++f )
     {
         const ASSETCONVERTER::CConversionReportFile& file = entry.files[ f ];
-        if ( !file.IsCooked() )
+        // the entry has the files of every target the asset was cooked for
+        if ( !file.IsCooked() || ( !file.target.IsNULLOrEmpty() && !options.cookTarget.IsNULLOrEmpty() && !file.target.Equals( options.cookTarget, false ) ) )
             continue;
         if ( file.profile != options.profile )
         {

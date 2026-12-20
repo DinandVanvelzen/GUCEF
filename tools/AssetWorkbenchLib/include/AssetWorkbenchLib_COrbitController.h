@@ -30,6 +30,11 @@
 #define GUCEF_GUI_CIVIEWPORTCONTROLLER_H
 #endif /* GUCEF_GUI_CIVIEWPORTCONTROLLER_H ? */
 
+#ifndef GUCEF_GEOMETRY_MACROS_H
+#include "gucefGEOMETRY_macros.h"
+#define GUCEF_GEOMETRY_MACROS_H
+#endif /* GUCEF_GEOMETRY_MACROS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -43,7 +48,7 @@
 
 namespace GUCEF {
 namespace GEOMETRY {
-template < typename T > class CTRay3D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTRay3D;
 }
 namespace ASSETWORKBENCH {
 
@@ -199,6 +204,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP COrbitController : public GUI::CIViewportCont
 
     /** The far clip plane is at least this far from the camera (0 for no minimum): background that is left out of the bounds, a sky, stays in view */
     void SetMinimumFarClip( Float32 distance );
+
+    Float32 GetMinimumFarClip( void ) const;
 
     /** The clip planes that suit the bounds as they are framed now */
     Float32 GetNearClipDistance( void ) const;

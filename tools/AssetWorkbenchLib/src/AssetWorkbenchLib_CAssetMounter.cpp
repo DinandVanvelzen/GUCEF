@@ -62,6 +62,16 @@
 #define ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H
 #endif /* ASSETWORKBENCHLIB_CNULLSTAGERESOURCELOCATIONS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#include "AssetWorkbenchLib_CIWorkbenchStageBackend.h"
+#define ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H
+#endif /* ASSETWORKBENCHLIB_CIWORKBENCHSTAGEBACKEND_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#include "AssetWorkbenchLib_CWorkbenchStageBackendRegistry.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSTAGEBACKENDREGISTRY_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
@@ -135,6 +145,7 @@ CAssetMounter::SMount::SMount( void )
 CAssetMounter::CAssetMounter( void )
     : m_mounts()
     , m_locations( GUCEF_NULL )
+    , m_otherTargets()
 {GUCEF_TRACE;
 
 }
@@ -144,6 +155,7 @@ CAssetMounter::CAssetMounter( void )
 CAssetMounter::CAssetMounter( CIStageResourceLocations& locations )
     : m_mounts()
     , m_locations( &locations )
+    , m_otherTargets()
 {GUCEF_TRACE;
 
 }
@@ -626,12 +638,39 @@ CAssetMounter::DropResourceGroup( SMount& mount )
 {GUCEF_TRACE;
 
     for ( size_t a=0; a<mount.archiveFolders.size(); ++a )
-        GetResourceLocations().RemoveGroup( MakeGroupName( mount.archiveFolders[ a ] ) );
+        RemoveGroupEverywhere( MakeGroupName( mount.archiveFolders[ a ] ) );
     mount.archiveFolders.clear();
     if ( !mount.groupReady )
         return;
     mount.groupReady = false;
-    GetResourceLocations().RemoveGroup( mount.groupName );
+    RemoveGroupEverywhere( mount.groupName );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetMounter::RemoveGroupEverywhere( const CORE::CString& groupName )
+{GUCEF_TRACE;
+
+    GetResourceLocations().RemoveGroup( groupName );
+    for ( CORE::CString::StringSet::const_iterator t=m_otherTargets.begin(); t!=m_otherTargets.end(); ++t )
+    {
+        CIStageResourceLocations* locations = FindOtherLocations( *t );
+        if ( GUCEF_NULL != locations && locations->GroupExists( groupName ) )
+            locations->RemoveGroup( groupName );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIStageResourceLocations*
+CAssetMounter::FindOtherLocations( const CORE::CString& cookTarget ) const
+{GUCEF_TRACE;
+
+    CWorkbenchGlobal* global = CWorkbenchGlobal::Instance();
+    CIWorkbenchStageBackend* backend = GUCEF_NULL != global ? global->GetStageBackendRegistry().TryGet( cookTarget ) : GUCEF_NULL;
+    CIStageResourceLocations* locations = GUCEF_NULL != backend ? &backend->GetResourceLocations() : GUCEF_NULL;
+    return locations != &GetResourceLocations() ? locations : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -729,13 +768,16 @@ CAssetMounter::EnsureResourceGroup( const CORE::CString& mountPoint )
 /*-------------------------------------------------------------------------*/
 
 bool
-CAssetMounter::EnsureGroupIn( CIStageResourceLocations& locations, const CORE::CString& groupName )
+CAssetMounter::EnsureGroupIn( CIWorkbenchStageBackend& backend, const CORE::CString& groupName )
 {GUCEF_TRACE;
 
+    CIStageResourceLocations& locations = backend.GetResourceLocations();
     if ( !locations.IsAvailable() )
         return false;
     if ( locations.GroupExists( groupName ) )
         return true;
+    if ( &locations != &GetResourceLocations() )
+        m_otherTargets.insert( backend.GetCookTarget() );
     UInt32 folders = 0;
     for ( size_t i=0; i<m_mounts.size(); ++i )
     {
@@ -845,7 +887,7 @@ CAssetMounter::EnsureArchiveGroup( const CORE::CString& mountPoint, const CORE::
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CAssetMounter: The content of " << archiveFolder << " is not there (yet)" );
         return CORE::CString::Empty;
     }
-    GetResourceLocations().RemoveGroup( groupName );
+    RemoveGroupEverywhere( groupName );
     InvalidateArchiveListings( archiveFolder );
     if ( !known )
         mount->archiveFolders.push_back( archiveFolder );
@@ -865,7 +907,14 @@ UInt32
 CAssetMounter::InvalidateArchiveListings( const CORE::CString& vfsPath )
 {GUCEF_TRACE;
 
-    return GetResourceLocations().InvalidateListings( vfsPath );
+    UInt32 told = GetResourceLocations().InvalidateListings( vfsPath );
+    for ( CORE::CString::StringSet::const_iterator t=m_otherTargets.begin(); t!=m_otherTargets.end(); ++t )
+    {
+        CIStageResourceLocations* locations = FindOtherLocations( *t );
+        if ( GUCEF_NULL != locations )
+            told += locations->InvalidateListings( vfsPath );
+    }
+    return told;
 }
 
 /*-------------------------------------------------------------------------*/

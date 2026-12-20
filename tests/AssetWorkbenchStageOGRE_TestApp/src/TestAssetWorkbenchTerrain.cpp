@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: The terrain of a scene in the scene view
+ *  AssetWorkbenchStageOGRE_TestApp: The terrain of a scene in the scene view
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

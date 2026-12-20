@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -827,6 +827,7 @@ TestReportLoggerFolds( void )
         ASSERT_TRUE( CReportLogger::FOLD_FILE_NOT_IN_PACK == CReportLogger::ClassifyMessage( "Vfs: Unable to locate a mount which can provide the file: /pack/Textures/T_A.uasset", name ) && "/pack/Textures/T_A.uasset" == name );
         ASSERT_TRUE( CReportLogger::FOLD_FILE_NOT_IN_PACK == CReportLogger::ClassifyMessage( "Ogre: Error: preparing texture 'Signs_01.psd'. Texture layer will be blank: Cannot locate resource Signs_01.psd in resource group g", name ) && "Signs_01.psd" == name );
         ASSERT_TRUE( CReportLogger::FOLD_FILE_NOT_IN_PACK == CReportLogger::ClassifyMessage( "CModelView: The picture Signs_01.psd of material Signs is not in the mount: the material is shown without it", name ) && "Signs_01.psd" == name );
+        ASSERT_TRUE( CReportLogger::FOLD_FILE_NOT_IN_PACK == CReportLogger::ClassifyMessage( "COgreNextStageModel: sign: T_A: the file pack/T_A.png of the texture is not there: the material is cooked without it", name ) && "pack/T_A.png" == name );
         ASSERT_TRUE( CReportLogger::FOLD_NAME_IN_MORE_FOLDERS == CReportLogger::ClassifyMessage( "Ogre: Warning: Skipping 'FX.meta' because it already exists in resource group 'pack'", name ) && "FX.meta" == name );
         ASSERT_TRUE( CReportLogger::FOLD_WEIGHTS_REDUCED == CReportLogger::ClassifyMessage( "Ogre: Warning: the mesh 'intermediate/Hero.gltf' includes vertices with more than 4 bone assignments. The lowest weighted assignments", name ) && "intermediate/Hero.gltf" == name );
         ASSERT_TRUE( CReportLogger::FOLD_NONE == CReportLogger::ClassifyMessage( "CModelView: The model x cannot be loaded: bad", name ) );

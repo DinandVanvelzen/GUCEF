@@ -72,7 +72,6 @@
 #include "AssetWorkbenchLib_CStageContentInfo.h"
 #include "AssetWorkbenchLib_CStageSceneTree.h"
 #include "AssetWorkbenchLib_CStageDecodedImage.h"
-#include "AssetWorkbenchLib_CStageVertexColours.h"
 #include "AssetWorkbenchLib_CStageBoneAssignments.h"
 #include "AssetWorkbenchLib_CStageLineBuilder.h"
 #include "AssetWorkbenchLib_CStageVisibilityMask.h"

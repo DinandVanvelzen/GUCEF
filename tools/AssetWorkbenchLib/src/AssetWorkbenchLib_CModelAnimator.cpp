@@ -273,6 +273,7 @@ CModelAnimator::CModelAnimator( void )
     , m_companionPose()
     , m_effects( GUCEF_NULL )
     , m_socketSet()
+    , m_socketSetIsDefault( true )
     , m_clipEvents()
 {GUCEF_TRACE;
 
@@ -1624,10 +1625,11 @@ CModelAnimator::GetEffectTarget( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CModelAnimator::SetSocketSet( const ANIMATION::CSocketSet& sockets )
+CModelAnimator::SetSocketSet( const ANIMATION::CSocketSet& sockets, bool isDefault )
 {GUCEF_TRACE;
 
     m_socketSet = sockets;
+    m_socketSetIsDefault = isDefault;
     BindEffects();
 }
 
@@ -1661,6 +1663,18 @@ CModelAnimator::BindEffects( void )
     CIStageSocketAttachment& attachment = m_model->GetSocketAttachment();
     attachment.SetEffects( m_effects );
     const bool poseKnown = m_poseBound && m_hasTime && !m_skeleton.IsNULL() && m_pose.GetBoneCount() == m_skeleton->GetBoneCount();
+    if ( m_socketSetIsDefault && m_poseBound && !m_skeleton.IsNULL() )
+    {
+        // nobody asked for the default sockets on this skeleton: those that it has no bone for are not a problem to report
+        ANIMATION::CSocketSet::TResolvedSocketVector resolved;
+        m_socketSet.Resolve( *m_skeleton, m_mapping.GetPointer(), 1.0f, resolved );
+        ANIMATION::CSocketSet fitting( m_socketSet );
+        fitting.sockets.clear();
+        for ( size_t i=0; i<resolved.size(); ++i )
+            fitting.SetSocket( *m_socketSet.FindSocket( resolved[ i ].name ) );
+        attachment.Bind( fitting, m_mapping.GetPointer(), true, poseKnown ? &m_pose : GUCEF_NULL );
+        return;
+    }
     attachment.Bind( m_socketSet, m_mapping.GetPointer(), m_poseBound, poseKnown ? &m_pose : GUCEF_NULL );
 }
 

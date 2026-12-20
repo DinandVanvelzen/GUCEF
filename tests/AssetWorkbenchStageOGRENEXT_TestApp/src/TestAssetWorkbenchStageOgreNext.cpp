@@ -45,6 +45,10 @@
 #include <OgreSkeleton.h>
 #include <OgreOldSkeletonManager.h>
 #include <OgreOldBone.h>
+#include <OgreKeyFrame.h>
+#include <OgreAnimationTrack.h>
+#include <OgrePose.h>
+#include <OgreAnimation.h>
 #include <OgreMesh2Serializer.h>
 #include <OgreHardwareBufferManager.h>
 #include <OgreVertexIndexData.h>
@@ -117,6 +121,8 @@
 #include "AssetWorkbenchLib_CStageLineBuilder.h"
 #include "gucefGEOMETRY_CDebugDrawList.h"
 #include "AssetWorkbenchLib_CIStageModel.h"
+#include "AssetWorkbenchLib_CIStageMorphWeights.h"
+#include "AssetWorkbenchLib_CIStageSocketAttachment.h"
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
 #define GUCEF_CORE_DVCPPOSWRAP_H
@@ -161,7 +167,6 @@
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageMaterialPreview.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextSkinWeightDisplay.h"
 #include "AssetWorkbenchLib_CStageBoneAssignments.h"
-#include "AssetWorkbenchLib_CStageVertexColours.h"
 #include "gucefANIMATION.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageLineSet.h"
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageCaptureTarget.h"
@@ -1811,6 +1816,15 @@ TestViewsOnRealWindow( const char* rendererName, const char* renderSystemPlugin 
 
             CStageCameraState state;
             ASSERT_TRUE( stage.GetViewCamera( 0, state ) && CWorkbenchViewLayout::PROJECTION_PERSPECTIVE == state.GetProjection() );
+
+            // the view and its far clip plane stay when the layout changes and nothing moves the controller
+            controller.SetMinimumFarClip( 5000.0f );
+            stage.ApplyController( controller );
+            CStageCameraState before;
+            ASSERT_TRUE( stage.GetViewCamera( 0, before ) && Near( 5000.0f, before.GetFarClip(), 0.5f ) );
+            ASSERT_TRUE( stage.SetViewLayout( CWorkbenchViewLayout::MakeSingle() ) && stage.SetViewLayout( layout ) );
+            ASSERT_TRUE( stage.GetViewCamera( 0, state ) && Near( 5000.0f, state.GetFarClip(), 0.5f ) );
+            ASSERT_TRUE( Near( before.GetPosition().x, state.GetPosition().x, 1e-3f ) && Near( before.GetPosition().y, state.GetPosition().y, 1e-3f ) && Near( before.GetPosition().z, state.GetPosition().z, 1e-3f ) );
             ASSERT_TRUE( Near( 45.0f, state.GetFieldOfViewDegrees(), 1e-3f ) );
             ASSERT_TRUE( stage.GetViewCamera( 1, state ) && CWorkbenchViewLayout::PROJECTION_ORTHOGRAPHIC == state.GetProjection() );
             ASSERT_TRUE( state.GetOrthoHeight() > 1.0f && state.GetFarClip() > state.GetNearClip() );
@@ -1944,6 +1958,35 @@ TestLightsPerViewOnRealWindow( const char* rendererName, const char* renderSyste
                 // both are as bright as the plane seen from the front, the small rest is the view angle in the lighting model
                 ASSERT_TRUE( abs( BrightnessOf( pixels, 39, 60 ) - BrightnessOf( pixels, 120, 60 ) ) <= 10 );
                 ASSERT_TRUE( abs( BrightnessOf( pixels, 39, 60 ) - frontAlone ) <= 10 && abs( BrightnessOf( pixels, 120, 60 ) - frontAlone ) <= 10 );
+
+                // a point light of the camera with a short range lights what is near it in every view, also where the other view has it far away
+                CStageLightRig pointRig = rig;
+                pointRig.lights[ 0 ].type = SStageLight::LIGHTTYPE_POINT;
+                pointRig.lights[ 0 ].azimuthDegrees = 60.0f;
+                pointRig.lights[ 0 ].distance = 5.0f;
+                pointRig.lights[ 0 ].range = 4.0f;
+                stage.SetLightRig( pointRig );
+                Float32 fromX = 0.0f, fromY = 0.0f, fromZ = 0.0f;
+                pointRig.lights[ 0 ].GetFromVector( fromX, fromY, fromZ );
+                const Float32 noRotation[ 3 ] = { 0.0f, 0.0f, 0.0f };
+                const Float32 besides[ 3 ] = { 5.0f * fromX, 0.0f, 0.0f };
+                const Float32 pivot[ 3 ] = { 0.0f, 0.0f, 0.0f };
+                stage.SetContentTransform( noRotation, besides, 1.0f, pivot );
+                ASSERT_TRUE( stage.SetViewLayout( CWorkbenchViewLayout::MakeSingle() ) );
+                stage.GetCamera()->getParentSceneNode()->setOrientation( Ogre::Quaternion::IDENTITY );
+                stage.GetCamera()->getParentSceneNode()->setPosition( besides[ 0 ], 0.0f, 6.0f );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                const Int32 nearAlone = BrightnessOf( pixels, 80, 60 );
+                ASSERT_TRUE( nearAlone > 40 );
+                ASSERT_TRUE( stage.SetViewLayout( two ) );
+                PlaceCameraOnCircle( stage.GetViewCamera( 0 ), 180.0f, 6.0f );
+                stage.GetViewCamera( 1 )->getParentSceneNode()->setOrientation( Ogre::Quaternion::IDENTITY );
+                stage.GetViewCamera( 1 )->getParentSceneNode()->setPosition( besides[ 0 ], 0.0f, 6.0f );
+                ASSERT_TRUE( window.Capture( pixels ) );
+                const Int32 nearInTwo = BrightnessOf( pixels, 120, 60 );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext lights per view: with a point light the plane is " << nearAlone << " alone and " << nearInTwo << " in the second view" );
+                ASSERT_TRUE( abs( nearInTwo - nearAlone ) <= 4 );
+                stage.ResetContentTransform();
                 stage.DestroyObject( model );
             }
         }
@@ -2188,12 +2231,19 @@ TestModelsOfMeshFiles( void )
                     offersRed = offersRed || ModelTestRed == choices[ i ];
                 ASSERT_TRUE( offersRed );
 
-                // wireframe is a copy of the datablock with the polygon mode of lines
+                // wireframe is a state of the stage: a datablock draws lines only while a workspace of the stage draws
                 ASSERT_TRUE( model.SetDisplayMode( STAGEDISPLAYMODE_WIREFRAME, problem ) );
-                ASSERT_TRUE( GUCEF_NULL != GetSubItemDatablock( model, 0 ) && Ogre::PM_WIREFRAME == GetSubItemDatablock( model, 0 )->getMacroblock()->mPolygonMode );
-                ASSERT_TRUE( green != GetSubItemDatablock( model, 0 ) );
+                ASSERT_TRUE( stage->IsWireframe() && green == GetSubItemDatablock( model, 0 ) && Ogre::PM_SOLID == green->getMacroblock()->mPolygonMode );
+                {
+                    ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* wireStage = static_cast< ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* >( stage );
+                    const Ogre::HlmsMacroblock* shaded = green->getMacroblock();
+                    wireStage->OnWorkspaceDrawing();
+                    ASSERT_TRUE( Ogre::PM_WIREFRAME == green->getMacroblock()->mPolygonMode );
+                    wireStage->OnWorkspaceDrawn();
+                    ASSERT_TRUE( shaded == green->getMacroblock() && Ogre::PM_SOLID == shaded->mPolygonMode );
+                }
                 ASSERT_TRUE( model.SetDisplayMode( STAGEDISPLAYMODE_SHADED, problem ) );
-                ASSERT_TRUE( green == GetSubItemDatablock( model, 0 ) );
+                ASSERT_TRUE( !stage->IsWireframe() && green == GetSubItemDatablock( model, 0 ) );
                 ASSERT_FALSE( model.SetDisplayMode( STAGEDISPLAYMODE_WEIGHT_COLOURS, problem ) );
                 ASSERT_FALSE( problem.IsNULLOrEmpty() );
 
@@ -2306,6 +2356,22 @@ WriteRiggedTestFiles( const CORE::CString& dir )
         v1Serializer.exportMesh( mesh.get(), ( dir + "/rigged.mesh" ).STL_String(), Ogre::v1::MESH_VERSION_1_10 );
         mesh.reset();
         Ogre::v1::MeshManager::getSingleton().remove( "RiggedTestSourceV1" );
+
+        // the triangle without the skeleton, with two morph targets and a clip of a second that brings the first one up
+        mesh = Ogre::v1::MeshManager::getSingleton().createManual( "MorphTestSourceV1", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME );
+        AddV1TestSubMesh( *mesh, "morph", ModelTestRed.C_String(), vertices, 3, indices, 3 );
+        mesh->_setBounds( Ogre::AxisAlignedBox( 0.0f, 0.0f, -0.5f, 2.0f, 3.0f, 0.5f ), true );
+        mesh->_setBoundingSphereRadius( 4.0f );
+        Ogre::v1::Pose* raise = mesh->createPose( 1, "Raise" );
+        for ( size_t v=0; v<3; ++v )
+            raise->addVertex( v, Ogre::Vector3( 0.0f, 2.0f, 0.0f ) );
+        mesh->createPose( 1, "Stretch" )->addVertex( 1, Ogre::Vector3( 1.0f, 0.0f, 0.0f ) );
+        Ogre::v1::VertexAnimationTrack* track = mesh->createAnimation( "Lift", 1.0f )->createVertexTrack( 1, Ogre::v1::VAT_POSE );
+        track->createVertexPoseKeyFrame( 0.0f )->addPoseReference( 0, 0.0f );
+        track->createVertexPoseKeyFrame( 1.0f )->addPoseReference( 0, 1.0f );
+        v1Serializer.exportMesh( mesh.get(), ( dir + "/morph.mesh" ).STL_String(), Ogre::v1::MESH_VERSION_1_10 );
+        mesh.reset();
+        Ogre::v1::MeshManager::getSingleton().remove( "MorphTestSourceV1" );
         skeleton.reset();
         Ogre::v1::OldSkeletonManager::getSingleton().remove( "RiggedTestSkeleton" );
         written = true;
@@ -2315,7 +2381,7 @@ WriteRiggedTestFiles( const CORE::CString& dir )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "WriteRiggedTestFiles: " << e.what() );
     }
     StopEngine();
-    return written && CORE::FileExists( dir + "/rigged.mesh" ) && CORE::FileExists( dir + "/rigged.skeleton" );
+    return written && CORE::FileExists( dir + "/rigged.mesh" ) && CORE::FileExists( dir + "/rigged.skeleton" ) && CORE::FileExists( dir + "/morph.mesh" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2338,7 +2404,7 @@ static void
 TestSkinnedModel( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "OgreNext stage models: a skinned mesh has its skeleton definition, bone assignments, bound pose that moves a vertex through the skinning matrices, joints that read back what was set, joints posed by hand and a weight display with the blend indices and colours of its vertices" )
+    GUCEF_TESTFW_TESTCASE( "OgreNext stage models: a skinned mesh has its skeleton definition, bone assignments, bound pose that moves a vertex through the skinning matrices, joints that read back what was set, sockets that follow its bones, joints posed by hand and a weight display with the blend indices and colours of its vertices; a mesh with poses has morph weights by name and a clip that drives them" )
     try
     {
         const CORE::CString dir = GetResourceTestDir();
@@ -2370,7 +2436,6 @@ TestSkinnedModel( void )
                 ASSERT_TRUE( made->GetSkeletonDefinition().IsNULL() );
                 MATH::CTTransform3D< Float32 > transform;
                 ASSERT_FALSE( made->GetJointTransform( 0, STAGEJOINTSPACE_POSED_LOCAL, transform ) );
-                ASSERT_FALSE( made->SetWeightColours( CStageVertexColours(), problem ) );
 
                 ASSERT_TRUE( made->Load( ModelTestGroup, "rigged.mesh", GUCEF_NULL, problem ) );
                 ASSERT_TRUE( made->HasSkeleton() );
@@ -2421,6 +2486,52 @@ TestSkinnedModel( void )
                 ASSERT_TRUE( made->GetJointTransform( 1, STAGEJOINTSPACE_BIND_MODEL, transform ) );
                 ASSERT_TRUE( Near( transform.position.y, 0.0f, 0.0001f ) && Near( transform.position.x, 2.0f, 0.0001f ) );
                 ASSERT_FALSE( made->GetJointTransform( 2, STAGEJOINTSPACE_POSED_LOCAL, transform ) );
+
+                // sockets: on the bones they follow the pose, off the bones they are on the model origin
+                {
+                    ANIMATION::CSocketSet sockets;
+                    ANIMATION::CSocketSet::SSocket socket;
+                    socket.name = "tip";
+                    socket.bone = "Arm";
+                    socket.offset.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.0f, 1.0f );
+                    sockets.SetSocket( socket );
+                    socket.name = "origin";
+                    socket.bone.Clear();
+                    socket.offset.position = MATH::TFloat32Transform3D::TPositionVector( 0.0f, 0.5f, 0.0f );
+                    sockets.SetSocket( socket );
+                    CIStageSocketAttachment& attachment = made->GetSocketAttachment();
+                    ASSERT_TRUE( !attachment.IsBound() && 0 == attachment.GetSocketCount() && !attachment.HasEffectTarget() );
+                    ASSERT_TRUE( attachment.Bind( sockets, GUCEF_NULL, true, &pose ) );
+                    ASSERT_TRUE( attachment.IsBound() && attachment.AreSocketsOnBones() && 2 == attachment.GetSocketCount() && 2 == attachment.GetResolvedSockets().size() );
+                    const UInt32 tip = attachment.FindSocket( "tip" );
+                    ASSERT_TRUE( tip < 2 && attachment.FindSocket( "none" ) >= attachment.GetSocketCount() );
+                    MATH::CTVector3D< Float32 > place;
+                    MATH::CTQuaternion< Float32 > turn;
+                    ASSERT_TRUE( attachment.GetSocketWorldTransform( tip, place, turn ) );
+                    ASSERT_TRUE( Near( place.x, 2.0f, 0.0001f ) && Near( place.y, 1.0f, 0.0001f ) && Near( place.z, 1.0f, 0.0001f ) );
+                    ASSERT_FALSE( attachment.GetSocketWorldTransform( attachment.GetSocketCount(), place, turn ) );
+
+                    ANIMATION::CPose raised( pose );
+                    MATH::TFloat32Transform3D raisedArm = raised.GetTransform( 1 );
+                    raisedArm.position = MATH::TFloat32Transform3D::TPositionVector( 2.0f, 4.0f, 0.0f );
+                    raised.SetTransform( 1, raisedArm );
+                    attachment.UpdatePose( raised );
+                    ASSERT_TRUE( attachment.GetSocketWorldTransform( tip, place, turn ) && Near( place.y, 4.0f, 0.0001f ) && Near( place.z, 1.0f, 0.0001f ) );
+
+                    attachment.UnbindBoneSockets();
+                    ASSERT_FALSE( attachment.IsBound() || attachment.AreSocketsOnBones() );
+                    ASSERT_TRUE( attachment.Bind( sockets, GUCEF_NULL, false, GUCEF_NULL ) && attachment.IsBound() && !attachment.AreSocketsOnBones() );
+                    // of the sockets only the one on the model origin is there
+                    const UInt32 origin = attachment.FindSocket( "origin" );
+                    ASSERT_TRUE( 1 == attachment.GetSocketCount() && 0 == origin && attachment.FindSocket( "tip" ) >= attachment.GetSocketCount() );
+                    ASSERT_TRUE( attachment.GetSocketWorldTransform( origin, place, turn ) && Near( place.y, 0.5f, 0.0001f ) );
+                    attachment.UpdatePose( raised );
+                    MATH::CTVector3D< Float32 > still;
+                    ASSERT_TRUE( attachment.GetSocketWorldTransform( origin, still, turn ) );
+                    ASSERT_TRUE( Near( place.x, still.x, 0.0001f ) && Near( place.y, still.y, 0.0001f ) && Near( place.z, still.z, 0.0001f ) );
+                    attachment.Unbind();
+                    ASSERT_FALSE( attachment.IsBound() );
+                }
 
                 // a joint set in the local space and in the model space comes back, and the root carries the arm along
                 transform.position = MATH::TFloat32Transform3D::TPositionVector( 2.0f, 0.5f, 0.0f );
@@ -2507,6 +2618,29 @@ TestSkinnedModel( void )
                 // unloading takes the skeleton instance and the definition away
                 made->Unload();
                 ASSERT_TRUE( !made->HasSkeleton() && made->GetSkeletonDefinition().IsNULL() );
+
+                // the morph targets: their weights by name, a clip that drives them, and nothing left after the model goes
+                CIStageMorphWeights& weightsOfMorph = made->GetMorphWeights();
+                ASSERT_FALSE( weightsOfMorph.Attach() || weightsOfMorph.IsAttached() );
+                ASSERT_TRUE( made->Load( ModelTestGroup, "morph.mesh", GUCEF_NULL, problem ) && !made->HasSkeleton() );
+                ASSERT_TRUE( weightsOfMorph.Attach() && weightsOfMorph.IsAttached() && 2 == weightsOfMorph.GetWeightCount() );
+                const Int32 raise = weightsOfMorph.FindWeight( "Raise" );
+                const Int32 stretch = weightsOfMorph.FindWeight( "Stretch" );
+                ASSERT_TRUE( raise >= 0 && stretch >= 0 && raise != stretch && -1 == weightsOfMorph.FindWeight( "Frown" ) );
+                ASSERT_TRUE( "Raise" == weightsOfMorph.GetWeightName( (UInt32) raise ) );
+                ASSERT_TRUE( weightsOfMorph.SetWeight( (UInt32) stretch, 0.25f ) && Near( weightsOfMorph.GetWeight( (UInt32) stretch ), 0.25f, 0.0001f ) );
+                ASSERT_FALSE( weightsOfMorph.SetWeight( 2, 1.0f ) );
+                CORE::CString::StringVector morphClips;
+                GUCEF::vector< UInt32 > morphLengths;
+                weightsOfMorph.GetPoseAnimations( morphClips, morphLengths );
+                ASSERT_TRUE( 1 == morphClips.size() && "Lift" == morphClips[ 0 ] && 1 == morphLengths.size() && 1000 == morphLengths[ 0 ] );
+                ASSERT_TRUE( weightsOfMorph.SampleMeshAnimation( "Lift", 0.5f ) && Near( weightsOfMorph.GetWeight( (UInt32) raise ), 0.5f, 0.0001f ) );
+                ASSERT_TRUE( Near( weightsOfMorph.GetWeight( (UInt32) stretch ), 0.0f, 0.0001f ) );
+                ASSERT_FALSE( weightsOfMorph.SampleMeshAnimation( "None", 0.5f ) );
+                weightsOfMorph.Apply();
+                weightsOfMorph.Detach();
+                ASSERT_TRUE( !weightsOfMorph.IsAttached() && 0 == weightsOfMorph.GetWeightCount() );
+                made->Unload();
                 stage->DestroyObject( made );
                 backend->DestroyStage( stage );
             }
@@ -2560,7 +2694,7 @@ static void
 TestSkinnedModelOnRealWindow( const char* rendererName, const char* renderSystemPlugin )
 {GUCEF_TRACE;
 
-    const CORE::CString name = CORE::CString( "OgreNext stage models on a " ) + rendererName + " window: a skinned mesh is drawn, a pose moves what is drawn, the weight display draws the stand-in in place of the mesh and gives the mesh back";
+    const CORE::CString name = CORE::CString( "OgreNext stage models on a " ) + rendererName + " window: a skinned mesh is drawn, a pose moves what is drawn, the weight display draws the stand-in in place of the mesh and gives the mesh back, a morph weight moves what is drawn";
     GUCEF_TESTFW_TESTCASE( name.C_String() )
     try
     {
@@ -2658,6 +2792,20 @@ TestSkinnedModelOnRealWindow( const char* rendererName, const char* renderSystem
                     ogreModel->DetachWeightDisplay();
                     ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
                     ASSERT_TRUE( CountShownPixels( pixels, displayRow ) > 50 && Near( displayRow, posedRow, 1.0f ) );
+
+                    // a morph target that raises the triangle by two moves what is drawn, half its weight by half
+                    ASSERT_TRUE( model->Load( ModelTestGroup, "morph.mesh", GUCEF_NULL, problem ) );
+                    ASSERT_TRUE( model->GetMorphWeights().Attach() );
+                    const Int32 raise = model->GetMorphWeights().FindWeight( "Raise" );
+                    ASSERT_TRUE( raise >= 0 );
+                    Float32 rows[ 3 ] = { 0.0f, 0.0f, 0.0f };
+                    for ( UInt32 w=0; w<3; ++w )
+                    {
+                        ASSERT_TRUE( model->GetMorphWeights().SetWeight( (UInt32) raise, 0.5f * (Float32) w ) );
+                        model->GetMorphWeights().Apply();
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) && CountShownPixels( pixels, rows[ w ] ) > 50 );
+                    }
+                    ASSERT_TRUE( rows[ 1 ] < rows[ 0 ] - 3.0f && rows[ 2 ] < rows[ 1 ] - 3.0f && Near( rows[ 0 ] - rows[ 1 ], rows[ 1 ] - rows[ 2 ], 1.5f ) );
                     backend->DestroyStage( madeStage );
                 }
             }
@@ -2697,6 +2845,31 @@ const char* const BuiltTestGltf =
     "  \"accessors\" : [ { \"bufferView\" : 0, \"componentType\" : 5123, \"count\" : 3, \"type\" : \"SCALAR\", \"max\" : [ 2 ], \"min\" : [ 0 ] },\n"
     "                  { \"bufferView\" : 1, \"componentType\" : 5126, \"count\" : 3, \"type\" : \"VEC3\", \"max\" : [ 1.0, 1.0, 0.0 ], \"min\" : [ 0.0, 0.0, 0.0 ] } ] }\n";
 
+/** A triangle with a green picture that is inside the file, and a level of detail of a tenth of its size */
+const char* const BuiltTestTexturedGltf =
+    "{ \"asset\" : { \"version\" : \"2.0\" }, \"scene\" : 0, \"scenes\" : [ { \"nodes\" : [ 0 ] } ], \"extensionsUsed\" : [ \"MSFT_lod\" ],\n"
+    "  \"nodes\" : [ { \"name\" : \"Near\", \"mesh\" : 0, \"extensions\" : { \"MSFT_lod\" : { \"ids\" : [ 1 ] } }, \"extras\" : { \"MSFT_screencoverage\" : [ 0.5, 0.01 ] } },\n"
+    "              { \"name\" : \"Far\", \"mesh\" : 0, \"scale\" : [ 0.1, 0.1, 0.1 ] } ],\n"
+    "  \"images\" : [ { \"name\" : \"leaf\", \"mimeType\" : \"image/png\", \"uri\" : \"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAgAAAAICAIAAABLbSncAAAAEElEQVR42mNg+M+AHQ0tCQDpMD/BHYHcAQAAAABJRU5ErkJggg==\" } ],\n"
+    "  \"textures\" : [ { \"source\" : 0 } ],\n"
+    "  \"materials\" : [ { \"name\" : \"Leaf\", \"pbrMetallicRoughness\" : { \"baseColorTexture\" : { \"index\" : 0 }, \"metallicFactor\" : 0.0 } } ],\n"
+    "  \"meshes\" : [ { \"name\" : \"Triangle\", \"primitives\" : [ { \"attributes\" : { \"POSITION\" : 1, \"TEXCOORD_0\" : 2 }, \"indices\" : 0, \"material\" : 0 } ] } ],\n"
+    "  \"buffers\" : [ { \"uri\" : \"data:application/octet-stream;base64,AAABAAIAAAAAAAAAAAAAAAAAAAAAAIA/AAAAAAAAAAAAAAAAAACAPwAAAAAAAAA/AAAAPwAAAD8AAAA/AAAAPwAAAD8=\", \"byteLength\" : 68 } ],\n"
+    "  \"bufferViews\" : [ { \"buffer\" : 0, \"byteOffset\" : 0, \"byteLength\" : 6, \"target\" : 34963 }, { \"buffer\" : 0, \"byteOffset\" : 8, \"byteLength\" : 36, \"target\" : 34962 },\n"
+    "                    { \"buffer\" : 0, \"byteOffset\" : 44, \"byteLength\" : 24, \"target\" : 34962 } ],\n"
+    "  \"accessors\" : [ { \"bufferView\" : 0, \"componentType\" : 5123, \"count\" : 3, \"type\" : \"SCALAR\", \"max\" : [ 2 ], \"min\" : [ 0 ] },\n"
+    "                  { \"bufferView\" : 1, \"componentType\" : 5126, \"count\" : 3, \"type\" : \"VEC3\", \"max\" : [ 1.0, 1.0, 0.0 ], \"min\" : [ 0.0, 0.0, 0.0 ] },\n"
+    "                  { \"bufferView\" : 2, \"componentType\" : 5126, \"count\" : 3, \"type\" : \"VEC2\" } ] }\n";
+
+/** Whether green is the strongest colour of the pixel by far */
+bool
+IsGreener( const IMAGE::TPixelMapPtr& pixels, Int32 x, Int32 y )
+{GUCEF_TRACE;
+
+    UInt8 rgb[ 3 ] = { 0, 0, 0 };
+    return ReadRgb( pixels, x, y, rgb ) && rgb[ 1 ] > 60 && rgb[ 1 ] > 2 * rgb[ 0 ] && rgb[ 1 ] > 2 * rgb[ 2 ];
+}
+
 /** Whether red is the strongest colour of the pixel by far */
 bool
 IsRedder( const IMAGE::TPixelMapPtr& pixels, Int32 x, Int32 y )
@@ -2715,7 +2888,7 @@ static void
 TestModelsOnRealWindow( const char* rendererName, const char* renderSystemPlugin )
 {GUCEF_TRACE;
 
-    const CORE::CString name = CORE::CString( "OgreNext stage models on a " ) + rendererName + " window: the sub meshes of a v2 mesh are drawn in the colours of their datablocks, a hidden one is not drawn, a swap changes the colour, wireframe leaves the inside of a face empty, a model that the cooker builds in memory is drawn, and a contact sheet of the mesh shows it";
+    const CORE::CString name = CORE::CString( "OgreNext stage models on a " ) + rendererName + " window: the sub meshes of a v2 mesh are drawn in the colours of their datablocks, a hidden one is not drawn, a swap changes the colour, wireframe leaves the inside of a face empty, a model that the cooker builds in memory is drawn with the picture inside its file and has its level of detail, and a contact sheet of the mesh shows it";
     GUCEF_TESTFW_TESTCASE( name.C_String() )
     try
     {
@@ -2725,7 +2898,7 @@ TestModelsOnRealWindow( const char* rendererName, const char* renderSystemPlugin
 
         const CORE::CString dir = GetResourceTestDir();
         RemoveResourceTestDir();
-        ASSERT_TRUE( WriteModelTestFiles( dir ) && WriteResourceTestText( dir + "/pair.gltf", BuiltTestGltf ) );
+        ASSERT_TRUE( WriteModelTestFiles( dir ) && WriteResourceTestText( dir + "/pair.gltf", BuiltTestGltf ) && WriteResourceTestText( dir + "/leaf.gltf", BuiltTestTexturedGltf ) );
         VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
         ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
         ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
@@ -2797,6 +2970,9 @@ TestModelsOnRealWindow( const char* rendererName, const char* renderSystemPlugin
                     stage.DestroyObject( model );
 
                     // a source model that the cooker builds in memory: both of its triangles are drawn in the red of its material
+                    // the importer reads the extensions of the source (its levels of detail) with the JSON codec
+                    ASSERT_TRUE( LoadPlugin( "ogrenextstagetest-json", "dstorepluginJSONPARSER", "GucefDataStoreCodecPlugin" ) );
+                    ASSERT_TRUE( LoadPlugin( "ogrenextstagetest-image", "imgpluginFreeImage", "GucefStandardCodecPlugin" ) );
                     ASSERT_TRUE( LoadPlugin( "ogrenextstagetest-gltf", "assetpluginGLTF", "GucefGenericPlugin" ) && LoadPlugin( "ogrenextstagetest-cooker", "assetcookerOGRENEXT", "GucefGenericPlugin" ) );
                     {
                         CStageLightRig rig;
@@ -2809,9 +2985,28 @@ TestModelsOnRealWindow( const char* rendererName, const char* renderSystemPlugin
                         view.Unload();
                         ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
                         ASSERT_TRUE( PixelIs( pixels, 68, 60, 51, 102, 153, 3 ) );
+
+                        // the picture inside the file is on it, and its level of detail is in the mesh; opened twice, nothing stays
+                        for ( UInt32 round=0; round<2; ++round )
+                        {
+                            const Ogre::TextureGpuManager* textures = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
+                            const size_t textureCount = textures->getEntries().size();
+                            ASSERT_TRUE( CAssetCapture::LoadModelSource( view, *backend, ResourceTestMount + "/leaf.gltf", ModelTestGroup, "leaf.gltf", problem ) );
+                            ASSERT_TRUE( textures->getEntries().size() == textureCount + 1 );
+                            ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                            ASSERT_TRUE( IsGreener( pixels, 68, 60 ) );
+                            ASSERT_TRUE( 2 == view.GetStageModel().GetLodLevelCount() );
+                            view.GetStageModel().SetForcedLod( 1 );
+                            ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                            ASSERT_TRUE( PixelIs( pixels, 68, 60, 51, 102, 153, 3 ) && IsGreener( pixels, 64, 63 ) );
+                            view.Unload();
+                            ASSERT_TRUE( textures->getEntries().size() == textureCount );
+                        }
                     }
                     UnloadPlugin( "ogrenextstagetest-cooker" );
                     UnloadPlugin( "ogrenextstagetest-gltf" );
+                    UnloadPlugin( "ogrenextstagetest-image" );
+                    UnloadPlugin( "ogrenextstagetest-json" );
                     backend->DestroyStage( madeStage );
                 }
 
@@ -3237,6 +3432,14 @@ const char* const SecondSceneTestJson =
     "    { \"node\" : { \"name\" : \"Box\", \"parent_id\" : 0 } } ],\n"
     "  \"items\" : [ { \"mesh\" : \"two.mesh\", \"movable_object\" : { \"name\" : \"BoxItem\", \"parent_node_id\" : 1 } } ] }\n";
 
+/* the same box in the static part of the scene */
+const char* const StaticSceneTestJson =
+    "{ \"version\" : 1, \"use_binary_floating_point\" : false,\n"
+    "  \"scene_nodes\" : [\n"
+    "    { \"is_root_node\" : true, \"node\" : { \"name\" : \"StaticRoot\", \"parent_id\" : 0, \"is_static\" : true } },\n"
+    "    { \"node\" : { \"name\" : \"StaticBox\", \"parent_id\" : 0, \"is_static\" : true } } ],\n"
+    "  \"items\" : [ { \"mesh\" : \"two.mesh\", \"movable_object\" : { \"name\" : \"StaticBoxItem\", \"parent_node_id\" : 1, \"is_static\" : true } } ] }\n";
+
 /** Writes the files of the scene tests: the scenes with their meshes in the v2 folders next to them, and the material script */
 bool
 WriteSceneTestFiles( const CORE::CString& dir )
@@ -3244,6 +3447,7 @@ WriteSceneTestFiles( const CORE::CString& dir )
 
     return WriteModelTestFiles( dir + "/scene/v2" ) && WriteModelTestFiles( dir + "/second/v2" ) &&
            WriteResourceTestText( dir + "/scene/scene.json", SceneTestJson ) && WriteResourceTestText( dir + "/second/other.json", SecondSceneTestJson ) &&
+           WriteResourceTestText( dir + "/second/static.json", StaticSceneTestJson ) &&
            WriteResourceTestText( dir + "/materials/preview.material.json", PreviewTestScript ) && WriteResourceTestText( dir + "/materials/notes.txt", "not a material" );
 }
 
@@ -3450,12 +3654,12 @@ TestScenesOfSceneFormat( void )
                     CORE::CString problem;
                     ASSERT_FALSE( scene->Load( SceneTestGroup, "missing.json", problem ) );
                     ASSERT_FALSE( problem.IsNULLOrEmpty() || scene->IsLoaded() );
-                    ASSERT_TRUE( GUCEF_NULL == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneStage() && !backend->GetResourceLocations().GroupExists( importerGroup ) );
+                    ASSERT_TRUE( 0 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() && !backend->GetResourceLocations().GroupExists( importerGroup ) );
 
                     // the scene: three nodes, an item with the mesh of the v2 folder and a light
                     ASSERT_TRUE( scene->Load( SceneTestGroup, "scene.json", problem ) );
                     ASSERT_TRUE( scene->IsLoaded() && backend->GetResourceLocations().GroupExists( importerGroup ) );
-                    ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneStage() == static_cast< ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* >( stage ) );
+                    ASSERT_TRUE( 1 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() );
                     ASSERT_TRUE( scene->GetTree( tree ) && 3 == tree.GetNodeCount() && 2 == tree.GetObjectCount() );
                     const CStageSceneNodeInfo* root = tree.FindNode( 0 );
                     const CStageSceneNodeInfo* crate = tree.FindNode( 1 );
@@ -3509,20 +3713,34 @@ TestScenesOfSceneFormat( void )
                     CORE::CString skinned;
                     ASSERT_FALSE( scene->GetSingleSkinnedMesh( skinned ) );
                     ASSERT_TRUE( 0 == scene->GetTerrainCount() && 0 == scene->GetReferencedSceneCount() && scene->GetTerrainProblems().empty() && scene->GetReferenceProblems().empty() );
-                    ASSERT_TRUE( GUCEF_NULL == scene->GetModel( 1 ) );
                     scene->Update( 0.1f );
 
-                    // the group of the importer is the process's: no other scene opens while this one is
+                    // other scenes with files of the same names are open beside it, on this stage and on another one
                     CIStageScene* sameStageScene = stage->CreateScene();
                     CIStageScene* otherStageScene = otherStage->CreateScene();
                     ASSERT_TRUE( GUCEF_NULL != sameStageScene && GUCEF_NULL != otherStageScene );
                     if ( GUCEF_NULL != sameStageScene && GUCEF_NULL != otherStageScene )
                     {
-                        CORE::CString refusal;
-                        ASSERT_FALSE( otherStageScene->Load( SecondSceneTestGroup, "other.json", refusal ) );
-                        ASSERT_TRUE( "a SceneFormat scene is open in SceneTest; close it there first" == refusal && !otherStageScene->IsLoaded() );
-                        ASSERT_FALSE( sameStageScene->Load( SecondSceneTestGroup, "other.json", refusal ) );
-                        ASSERT_TRUE( scene->IsLoaded() && 3 == tree.GetNodeCount() );
+                        ASSERT_TRUE( otherStageScene->Load( SecondSceneTestGroup, "other.json", problem ) && otherStageScene->IsLoaded() );
+                        ASSERT_TRUE( sameStageScene->Load( SecondSceneTestGroup, "other.json", problem ) && sameStageScene->IsLoaded() );
+                        ASSERT_TRUE( 3 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() );
+                        const CORE::CString otherGroup = ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::From( otherStageScene )->GetImporterGroup();
+                        ASSERT_TRUE( importerGroup == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::From( scene )->GetImporterGroup() && importerGroup != otherGroup );
+                        ASSERT_TRUE( otherGroup != ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::From( sameStageScene )->GetImporterGroup() );
+                        Ogre::MeshPtr firstMesh = Ogre::MeshManager::getSingleton().getByName( "two.mesh", importerGroup.STL_String() );
+                        Ogre::MeshPtr otherMesh = Ogre::MeshManager::getSingleton().getByName( "two.mesh", otherGroup.STL_String() );
+                        ASSERT_TRUE( firstMesh && otherMesh && firstMesh != otherMesh );
+                        firstMesh.reset();
+                        otherMesh.reset();
+                        ASSERT_TRUE( scene->IsLoaded() && scene->GetTree( tree ) && 3 == tree.GetNodeCount() );
+                        ASSERT_TRUE( otherStageScene->GetTree( tree ) && 2 == tree.GetNodeCount() );
+
+                        // one that goes takes nothing of the others with it
+                        otherStageScene->Unload();
+                        sameStageScene->Unload();
+                        ASSERT_TRUE( 1 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() && !backend->GetResourceLocations().GroupExists( otherGroup ) );
+                        scene->GetStatistics( statistics );
+                        ASSERT_TRUE( scene->IsLoaded() && 2 == statistics.subMeshCount && 7 == statistics.vertexCount );
 
                         // a second scene of the same object replaces the first
                         ASSERT_TRUE( scene->Load( SecondSceneTestGroup, "other.json", problem ) );
@@ -3536,13 +3754,13 @@ TestScenesOfSceneFormat( void )
                         // the scene goes with its group, and the next stage may open one
                         scene->Unload();
                         ASSERT_FALSE( scene->IsLoaded() || scene->GetTree( tree ) );
-                        ASSERT_TRUE( GUCEF_NULL == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneStage() && !backend->GetResourceLocations().GroupExists( importerGroup ) );
+                        ASSERT_TRUE( 0 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() && !backend->GetResourceLocations().GroupExists( importerGroup ) );
                         stage->GetContentBounds( contentBounds );
                         ASSERT_TRUE( contentBounds.IsEmpty() );
                         ASSERT_TRUE( otherStageScene->Load( SecondSceneTestGroup, "other.json", problem ) && otherStageScene->IsLoaded() );
-                        ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneStage() == static_cast< ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* >( otherStage ) );
+                        ASSERT_TRUE( 1 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() );
                         otherStage->DestroyObject( otherStageScene );
-                        ASSERT_TRUE( GUCEF_NULL == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneStage() );
+                        ASSERT_TRUE( 0 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() );
                         stage->DestroyObject( sameStageScene );
                     }
 
@@ -3550,7 +3768,7 @@ TestScenesOfSceneFormat( void )
                     ASSERT_TRUE( scene->Load( SceneTestGroup, "scene.json", problem ) );
                     backend->DestroyStage( stage );
                     stage = GUCEF_NULL;
-                    ASSERT_TRUE( GUCEF_NULL == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneStage() && !backend->GetResourceLocations().GroupExists( importerGroup ) );
+                    ASSERT_TRUE( 0 == ASSETWORKBENCHSTAGEOGRENEXT::COgreNextStageScene::GetOpenSceneCount() && !backend->GetResourceLocations().GroupExists( importerGroup ) );
                 }
                 backend->DestroyStage( otherStage );
                 if ( GUCEF_NULL != stage )
@@ -3623,6 +3841,46 @@ TestSceneAndMaterialSwitches( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Draws the capture target of the stage in the frame the backend runs for it and reads its tile back */
+class CCaptureTargetRenderCallback : public CIStageFrameCallback
+{
+    public:
+
+    CCaptureTargetRenderCallback( CIWorkbenchStage& stage ) : CIStageFrameCallback(), m_stage( stage ), m_rendered( false ) {}
+
+    virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE { m_rendered = m_stage.RenderCaptureTarget(); }
+
+    bool Capture( CIWorkbenchStageBackend& backend, const GUI::TWindowContextPtr& window, IMAGE::TPixelMapPtr& pixels )
+    {GUCEF_TRACE;
+
+        m_rendered = false;
+        return backend.DrawFrame( window, *this ) && m_rendered && m_stage.ReadCaptureTarget( pixels );
+    }
+
+    private:
+
+    CIWorkbenchStage& m_stage;
+    bool m_rendered;
+};
+
+/** Whether the pixel of a picture of RGBA Float32 is the colour, within the tolerance */
+static bool
+FloatPixelIs( const IMAGE::TPixelMapPtr& pixels, Int32 x, Int32 y, Float32 r, Float32 g, Float32 b, Float32 tolerance )
+{GUCEF_TRACE;
+
+    if ( pixels.IsNULL() || x < 0 || y < 0 || x >= (Int32) pixels->GetWidthInPixels() || y >= (Int32) pixels->GetHeightInPixels() )
+        return false;
+    const Float32* data = static_cast< const Float32* >( pixels->GetDataPtr() ) + ( (size_t) y * pixels->GetWidthInPixels() + x ) * 4;
+    const bool same = fabsf( data[ 0 ] - r ) <= tolerance && fabsf( data[ 1 ] - g ) <= tolerance && fabsf( data[ 2 ] - b ) <= tolerance;
+    if ( !same )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FloatPixelIs: pixel " << x << "," << y << " is " << data[ 0 ] << "," << data[ 1 ] << "," << data[ 2 ] << ", expected " << r << "," << g << "," << b );
+    }
+    return same;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3710,7 +3968,51 @@ TestScenesAndMaterialsOnRealWindow( const char* rendererName, const char* render
                     ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
                     ASSERT_TRUE( PixelIs( pixels, 64, 64, 51, 102, 153, 3 ) );
                     scene->SetVisible( true );
-                    scene->Unload();
+
+                    // the static part of a scene follows the transform of the content, also one that was set before the scene was loaded
+                    const char* const placedScenes[ 2 ] = { "other.json", "static.json" };
+                    const Float32 noRotation[ 3 ] = { 0.0f, 0.0f, 0.0f };
+                    const Float32 noOffset[ 3 ] = { 0.0f, 0.0f, 0.0f };
+                    const Float32 aside[ 3 ] = { 3.0f, 0.0f, 0.0f };
+                    for ( UInt32 s=0; s<2; ++s )
+                    {
+                        stage.ResetContentTransform();
+                        ASSERT_TRUE( scene->Load( SecondSceneTestGroup, placedScenes[ s ], problem ) );
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( PixelIs( pixels, 64, 64, 255, 0, 0, 3 ) );
+                        stage.SetContentTransform( noRotation, aside, 1.0f, noOffset );
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( PixelIs( pixels, 64, 64, 51, 102, 153, 3 ) && PixelIs( pixels, 110, 64, 255, 0, 0, 3 ) );
+                        GEOMETRY::CTAxisAlignedBox3D< Float32 > placedBounds;
+                        ASSERT_TRUE( scene->GetWorldBounds( placedBounds ) && placedBounds.min.x > 1.9f );
+                        scene->Unload();
+                        ASSERT_TRUE( scene->Load( SecondSceneTestGroup, placedScenes[ s ], problem ) );
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( PixelIs( pixels, 64, 64, 51, 102, 153, 3 ) && PixelIs( pixels, 110, 64, 255, 0, 0, 3 ) );
+                        stage.ResetContentTransform();
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( PixelIs( pixels, 64, 64, 255, 0, 0, 3 ) );
+
+                        // wireframe is of everything that the stage draws, in its views and in a photo: the inside of a face is the background
+                        stage.SetWireframe( true );
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( PixelIs( pixels, 72, 69, 51, 102, 153, 3 ) );
+                        CIStageCaptureTarget* photo = stage.GetCaptureTarget( 128, 128 );
+                        ASSERT_TRUE( GUCEF_NULL != photo && photo->SetTileRect( 128, 128 ) );
+                        photo->CopyMainCamera( CWorkbenchViewLayout::PROJECTION_PERSPECTIVE );
+                        photo->SetVisibilityMask( CStageVisibilityMask::GetCaptureMask( false ) );
+                        photo->SetClearColour( 0.0f, 0.0f, 0.0f );
+                        CCaptureTargetRenderCallback photoCapture( stage );
+                        IMAGE::TPixelMapPtr photoPixels;
+                        ASSERT_TRUE( photoCapture.Capture( *backend, window, photoPixels ) );
+                        ASSERT_TRUE( FloatPixelIs( photoPixels, 72, 69, 0.0f, 0.0f, 0.0f, 0.02f ) );
+                        stage.SetWireframe( false );
+                        ASSERT_TRUE( photoCapture.Capture( *backend, window, photoPixels ) );
+                        ASSERT_TRUE( FloatPixelIs( photoPixels, 72, 69, 1.0f, 0.0f, 0.0f, 0.02f ) );
+                        ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                        ASSERT_TRUE( PixelIs( pixels, 72, 69, 255, 0, 0, 3 ) );
+                        scene->Unload();
+                    }
                     stage.DestroyObject( scene );
 
                     // the material preview: a sphere of 100 units at a distance that has it fill the middle of the picture
@@ -3752,46 +4054,6 @@ TestScenesAndMaterialsOnRealWindow( const char* rendererName, const char* render
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** Draws the capture target of the stage in the frame the backend runs for it and reads its tile back */
-class CCaptureTargetRenderCallback : public CIStageFrameCallback
-{
-    public:
-
-    CCaptureTargetRenderCallback( CIWorkbenchStage& stage ) : CIStageFrameCallback(), m_stage( stage ), m_rendered( false ) {}
-
-    virtual void OnStageFrameStarted( Float32 secondsSinceLastFrame ) GUCEF_VIRTUAL_OVERRIDE { m_rendered = m_stage.RenderCaptureTarget(); }
-
-    bool Capture( CIWorkbenchStageBackend& backend, const GUI::TWindowContextPtr& window, IMAGE::TPixelMapPtr& pixels )
-    {GUCEF_TRACE;
-
-        m_rendered = false;
-        return backend.DrawFrame( window, *this ) && m_rendered && m_stage.ReadCaptureTarget( pixels );
-    }
-
-    private:
-
-    CIWorkbenchStage& m_stage;
-    bool m_rendered;
-};
-
-/** Whether the pixel of a picture of RGBA Float32 is the colour, within the tolerance */
-static bool
-FloatPixelIs( const IMAGE::TPixelMapPtr& pixels, Int32 x, Int32 y, Float32 r, Float32 g, Float32 b, Float32 tolerance )
-{GUCEF_TRACE;
-
-    if ( pixels.IsNULL() || x < 0 || y < 0 || x >= (Int32) pixels->GetWidthInPixels() || y >= (Int32) pixels->GetHeightInPixels() )
-        return false;
-    const Float32* data = static_cast< const Float32* >( pixels->GetDataPtr() ) + ( (size_t) y * pixels->GetWidthInPixels() + x ) * 4;
-    const bool same = fabsf( data[ 0 ] - r ) <= tolerance && fabsf( data[ 1 ] - g ) <= tolerance && fabsf( data[ 2 ] - b ) <= tolerance;
-    if ( !same )
-    {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FloatPixelIs: pixel " << x << "," << y << " is " << data[ 0 ] << "," << data[ 1 ] << "," << data[ 2 ] << ", expected " << r << "," << g << "," << b );
-    }
-    return same;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3980,6 +4242,14 @@ TestCaptureTargetOnRealWindow( const char* rendererName, const char* renderSyste
                 ASSERT_TRUE( !stage.IsCaptureFrozen() && Near( timeFactor, Ogre::ControllerManager::getSingleton().getTimeFactor(), 1e-6f ) );
                 ASSERT_TRUE( capture.Capture( *backend, window, shown ) );
                 ASSERT_TRUE( Near( 1.0f, camera->getLodBias(), 1e-6f ) );
+
+                // a frozen stage that goes gives the time of the process back
+                CIWorkbenchStage* frozenStage = backend->CreateStage( "FrozenGone" );
+                ASSERT_TRUE( GUCEF_NULL != frozenStage );
+                frozenStage->BeginCaptureFreeze();
+                ASSERT_TRUE( Near( 0.0f, Ogre::ControllerManager::getSingleton().getTimeFactor(), 1e-6f ) );
+                backend->DestroyStage( frozenStage );
+                ASSERT_TRUE( Near( timeFactor, Ogre::ControllerManager::getSingleton().getTimeFactor(), 1e-6f ) );
 
                 // the probe: a size between the floor and what was asked for, the same answer twice, a size below the floor as it is
                 const UInt32 probed = backend->ProbeMaxRenderTile( 2048 );
@@ -4349,6 +4619,46 @@ TestShadowsOnRealWindow( const char* rendererName, const char* renderSystemPlugi
                     ASSERT_TRUE( photoShadowed < photoLit * 0.7f );
                 }
 
+                // a picture in tiles has the shadow of the untiled one, up to the seam: the maps are fitted to the whole picture for every tile
+                {
+                    CStageCameraState lens;
+                    target->GetCameraState( lens );
+                    const Float32 top = lens.GetNearClip() * tanf( 0.5f * lens.GetFieldOfViewDegrees() * 0.017453292519943295f );
+                    const Float32 right = top * 192.0f / 144.0f;
+                    target->SetFrustumExtents( -right, right, top, -top );
+                    IMAGE::TPixelMapPtr whole;
+                    ASSERT_TRUE( capture.Capture( window.GetBackend(), window.GetWindow(), whole ) );
+                    // the rows of the shadow (z from -1 to 1) are on both sides of the horizontal cut
+                    ASSERT_TRUE( target->SetTileRect( 96, 72 ) );
+                    UInt32 differences[ 2 ] = { 0, 0 };
+                    for ( UInt32 run=0; run<2; ++run )
+                    {
+                        for ( UInt32 t=0; t<4; ++t )
+                        {
+                            const UInt32 column = t % 2;
+                            const UInt32 row = t / 2;
+                            target->ResetFrustumExtents();
+                            if ( 0 == run )
+                                target->SetPictureExtents( -right, right, top, -top );
+                            target->SetFrustumExtents( -right + right * (Float32) column, right * (Float32) column, top - top * (Float32) row, -top * (Float32) row );
+                            IMAGE::TPixelMapPtr tile;
+                            ASSERT_TRUE( capture.Capture( window.GetBackend(), window.GetWindow(), tile ) && 96 == tile->GetWidthInPixels() && 72 == tile->GetHeightInPixels() );
+                            for ( UInt32 y=0; y<72; ++y )
+                                for ( UInt32 x=0; x<96; ++x )
+                                {
+                                    const Float32* a = static_cast< const Float32* >( tile->GetDataPtr() ) + ( (size_t) y * 96 + x ) * 4;
+                                    const Float32* b = static_cast< const Float32* >( whole->GetDataPtr() ) + ( (size_t) ( y + 72 * row ) * 192 + x + 96 * column ) * 4;
+                                    if ( fabsf( a[ 0 ] - b[ 0 ] ) > 0.02f || fabsf( a[ 1 ] - b[ 1 ] ) > 0.02f || fabsf( a[ 2 ] - b[ 2 ] ) > 0.02f )
+                                        ++differences[ run ];
+                                }
+                        }
+                    }
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "OgreNext shadows: four tiles differ from the untiled picture in " << differences[ 0 ] << " pixels, in " << differences[ 1 ] << " with the maps fitted per tile" );
+                    ASSERT_TRUE( differences[ 0 ] <= 8 );
+                    target->ResetFrustumExtents();
+                    ASSERT_TRUE( target->SetTileRect( 192, 144 ) );
+                }
+
                 // a second light that casts: a spot light takes a second map, a point light none
                 CStageLightRig spotRig = MakeShadowTestRig( true );
                 SStageLight spot;
@@ -4474,8 +4784,6 @@ TestShadowsSwitchedOffOnRealWindow( const char* rendererName, const char* render
 
 /*-------------------------------------------------------------------------*/
 
-/*-------------------------------------------------------------------------*/
-
 namespace {
 
 const CORE::CString BuiltTestGroup = "ogrenextstagebuilt";
@@ -4567,7 +4875,7 @@ TestModelsBuiltInMemory( void )
                 ASSERT_TRUE( 1 == statistics.subMeshCount && 6 == statistics.vertexCount && 2 == statistics.triangleCount && !statistics.hasSkeleton );
                 ASSERT_TRUE( Near( statistics.boundsMin[ 0 ], 0.0f, 0.001f ) && Near( statistics.boundsMax[ 0 ], 4.0f, 0.001f ) && Near( statistics.boundsMax[ 1 ], 2.0f, 0.001f ) );
                 ASSERT_TRUE( view->GetStageModel().GetSourceDescription() == CSourceModelReader::GetSourceDescription( "ogrenext" ) );
-                ASSERT_TRUE( view->GetStageModel().GetSourceDescription().HasSubstr( "without its textures" ) >= 0 );
+                ASSERT_TRUE( view->GetStageModel().GetSourceDescription().HasSubstr( "built in memory by the OgreNext cooker" ) >= 0 );
                 ASSERT_FALSE( view->GetStageModel().IsMadeByApplication() );
 
                 // the model that is shown is held until the next one is there
@@ -4684,6 +4992,17 @@ TestSceneWithTheDocumentOfTheCooker( void )
                 GEOMETRY::CTAxisAlignedBox3D< Float32 > bounds;
                 ASSERT_TRUE( scene->GetWorldBounds( bounds ) && bounds.min.x > 8.0f && bounds.max.x > 12.4f );
                 scene->Update( 0.1f );
+
+                // the same scene on another stage has decal textures of its own, which go with it and leave those of the first
+                CIWorkbenchStage* besideStage = backend->CreateStage( "CookedSceneBeside" );
+                ASSERT_TRUE( GUCEF_NULL != besideStage && besideStage->Initialize( 64, 64 ) );
+                CIStageScene* beside = besideStage->CreateScene();
+                ASSERT_TRUE( GUCEF_NULL != beside && beside->Load( SceneTestGroup, "pack/yard.scene.json", problem ) );
+                Ogre::SceneManager* besideManager = static_cast< ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* >( besideStage )->GetSceneManager();
+                ASSERT_TRUE( GUCEF_NULL != besideManager->getDecalsDiffuse() && besideManager->getDecalsDiffuse() != sceneManager->getDecalsDiffuse() );
+                ASSERT_TRUE( 1 == beside->GetReferencedSceneCount() && beside->GetTree( tree ) && 1 == CountObjectsOfName( tree, "Stain" ) );
+                backend->DestroyStage( besideStage );
+                ASSERT_TRUE( scene->IsLoaded() && sceneManager->getDecalsDiffuse() == Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager()->findTextureNoThrow( "yard.decalcolours.oitd" ) );
                 scene->Unload();
                 ASSERT_TRUE( !scene->IsLoaded() && 0 == scene->GetReferencedSceneCount() && scene->GetReferenceProblems().empty() );
                 ASSERT_TRUE( GUCEF_NULL == sceneManager->getDecalsDiffuse() && GUCEF_NULL == Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager()->findTextureNoThrow( "yard.decalcolours.oitd" ) );

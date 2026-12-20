@@ -287,7 +287,10 @@ COgreNextStageLightRig::TurnCameraRig( Float32 x, Float32 y, Float32 z, Float32 
 
     if ( GUCEF_NULL == m_sceneManager )
         return false;
-    m_cameraNode->setOrientation( Ogre::Quaternion( w, x, y, z ) );
+    const Ogre::Quaternion orientation( w, x, y, z );
+    if ( m_cameraNode->getOrientation() == orientation )
+        return false;
+    m_cameraNode->setOrientation( orientation );
     bool turned = false;
     for ( size_t i=0; i<m_lightNodes.size(); ++i )
     {
@@ -298,6 +301,18 @@ COgreNextStageLightRig::TurnCameraRig( Float32 x, Float32 y, Float32 z, Float32 
         }
     }
     return turned;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextStageLightRig::HasLocalCameraLight( void ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_rig.lights.size(); ++i )
+        if ( m_rig.lights[ i ].enabled && SStageLight::LIGHTTYPE_DIRECTIONAL != m_rig.lights[ i ].type && SStageLight::LIGHTSPACE_WORLD != m_rig.lights[ i ].space )
+            return true;
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -339,6 +354,12 @@ COgreNextStageLightRig::PlaceLight( UInt32 index )
         light->setSpotlightRange( Ogre::Degree( setting.spotInnerDegrees ), Ogre::Degree( setting.spotOuterDegrees ), 1.0f );
     light->setVisible( setting.enabled );
     light->setCastShadows( m_shadowsAllowed && COgreNextStageShadows::IsShadowCaster( m_rig, setting ) );
+    if ( !directional && setting.enabled && !light->getCastShadows() )
+    {
+        // a point or spot light without a shadow map is only drawn by Forward+: 16 x 8 cells of the view in 24 slices
+        if ( GUCEF_NULL == m_sceneManager->getForwardPlus() )
+            m_sceneManager->setForwardClustered( true, 16, 8, 24, 96, 4, 4, 1.0f, 500.0f );
+    }
     if ( m_shadowFarDistance > 0.0f )
         light->setShadowFarDistance( m_shadowFarDistance );
 }

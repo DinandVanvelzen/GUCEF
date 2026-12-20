@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageConformance_TestApp: tests that the stages of the asset workbench behave the same on every engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -392,7 +392,9 @@ PerformAssetWorkbenchLoadingTests( void )
         CWorkbenchShell& shell = *fixture.shell;
         for ( UInt32 i=0; i<6; ++i )
             fixture.Frame();
+        // the first frames make the forms and may take longer: what is measured starts here
         fixture.maxFrameInMs = 0;
+        const UInt32 stallsBefore = shell.GetActivityService().GetStallCount();
         CFinishedRecorder finished( shell.GetLoader() );
 
         CFakeSlowJob* raw = GUCEF_NEW CFakeSlowJob( 2000, 2 );
@@ -426,7 +428,7 @@ PerformAssetWorkbenchLoadingTests( void )
         ASSERT_FALSE( shell.GetActivityIndicator()->IsIndicatorShown() );
         ASSERT_TRUE( GUI::CURSORSHAPE_ARROW == fixture.context->GetSystemCursorShape() );
         #ifdef GUCEF_DEBUG_MODE
-        ASSERT_TRUE( 0 == shell.GetActivityService().GetStallCount() );
+        ASSERT_TRUE( stallsBefore == shell.GetActivityService().GetStallCount() );
         #endif
     }
     catch ( ... )
@@ -538,9 +540,10 @@ PerformAssetWorkbenchLoadingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Loading: A model and a picture opened in the background give the same views as when they are opened on the calling thread, the pieces are spread over frames, and a picture that cannot be read is reported with the previous asset kept" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLoadingFixture fixture( "loading_real" );
@@ -681,9 +684,10 @@ PerformAssetWorkbenchLoadingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Loading: a model whose texture is present opens without a warning or an error, on the calling thread and in the background; a model whose texture is missing reports it" )
-    SkipWithoutCapability( ASSETWORKBENCH::CStageCapabilities::CAPABILITY_DIRECTSOURCEIMPORT );
     try
     {
+        CTestSourceModels sourceModels;
+        ASSERT_TRUE( sourceModels.IsUsable() );
         if ( GetMainTestWindow().IsNULL() )
             GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
         CLoadingFixture fixture( "loading_clean" );

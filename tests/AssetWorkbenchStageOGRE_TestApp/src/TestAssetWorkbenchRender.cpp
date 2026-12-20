@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -440,6 +440,22 @@ TestStageAndCapture( void )
         ASSERT_TRUE( PixelIs( plain, px, py, 255, 0, 0, 12 ) && PixelIs( bloomed, px, py, 255, 0, 0, 12 ) );
         TileSpot( TileSize, 0, -(Int32) TileSize / 2 + 2, -(Int32) TileSize / 2 + 2, px, py );
         ASSERT_TRUE( PixelIs( plain, px, py, 43, 46, 54, 8 ) && PixelIs( bloomed, px, py, 43, 46, 54, 8 ) );
+        // the whole picture is the one without the bloom, and not turned over: nothing in it exceeds the threshold
+        ASSERT_TRUE( plain->GetWidthInPixels() == bloomed->GetWidthInPixels() && plain->GetHeightInPixels() == bloomed->GetHeightInPixels() &&
+                     plain->GetSizeOfPixelInBytes() == bloomed->GetSizeOfPixelInBytes() );
+        const UInt8* plainBytes = static_cast< const UInt8* >( plain->GetDataPtr() );
+        const UInt8* bloomedBytes = static_cast< const UInt8* >( bloomed->GetDataPtr() );
+        const UInt32 pixelSize = (UInt32) plain->GetSizeOfPixelInBytes();
+        UInt32 differing = 0;
+        for ( UInt32 i=0; i<plain->GetPixelCount(); ++i )
+            for ( UInt32 c=0; c<3; ++c )
+                if ( ::abs( (Int32) plainBytes[ i * pixelSize + c ] - (Int32) bloomedBytes[ i * pixelSize + c ] ) > 8 )
+                {
+                    ++differing;
+                    break;
+                }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Stage bloom: pixels that differ from the picture without the bloom: " << differing );
+        ASSERT_TRUE( 0 == differing );
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
     {
@@ -2038,6 +2054,77 @@ ClickTool( CJointPickTool& tool, Int32 x, Int32 y, UInt32 modifiers )
 }
 
 static void
+TestSharedVertexInfluences( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Rig: vertices that several sub meshes share count once for the joints that move them" )
+    try
+    {
+        if ( !HaveWindow() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CAssetCapture capture( GetMainTestWindow(), GetOgreTestBackend() );
+        ASSERT_TRUE( capture.Initialize( TileSize ) );
+
+        // two sub meshes on the same four vertices: two of them follow the first bone, two the second
+        Ogre::SkeletonPtr skeleton = Ogre::SkeletonManager::getSingleton().create( "SharedVertices.skeleton", Ogre::RGN_DEFAULT, true );
+        Ogre::Bone* low = skeleton->createBone( "Low", 0 );
+        Ogre::Bone* high = skeleton->createBone( "High", 1 );
+        high->setPosition( 0.0f, 1.0f, 0.0f );
+        low->addChild( high );
+        skeleton->setBindingPose();
+        Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( "SharedVertices.mesh", Ogre::RGN_DEFAULT );
+        mesh->sharedVertexData = OGRE_NEW Ogre::VertexData();
+        mesh->sharedVertexData->vertexCount = 4;
+        mesh->sharedVertexData->vertexDeclaration->addElement( 0, 0, Ogre::VET_FLOAT3, Ogre::VES_POSITION );
+        mesh->sharedVertexData->vertexDeclaration->addElement( 0, 12, Ogre::VET_FLOAT3, Ogre::VES_NORMAL );
+        const float corners[ 4 * 6 ] = { 0.0f, 0.0f, 0.0f,  0.0f, 0.0f, 1.0f,   1.0f, 0.0f, 0.0f,  0.0f, 0.0f, 1.0f,
+                                         0.0f, 1.0f, 0.0f,  0.0f, 0.0f, 1.0f,   1.0f, 1.0f, 0.0f,  0.0f, 0.0f, 1.0f };
+        Ogre::HardwareVertexBufferSharedPtr buffer = Ogre::HardwareBufferManager::getSingleton().createVertexBuffer( 24, 4, Ogre::HBU_GPU_ONLY, true );
+        buffer->writeData( 0, sizeof( corners ), corners, true );
+        mesh->sharedVertexData->vertexBufferBinding->setBinding( 0, buffer );
+        const Ogre::uint16 triangles[ 2 ][ 3 ] = { { 0, 1, 2 }, { 1, 3, 2 } };
+        for ( UInt32 s=0; s<2; ++s )
+        {
+            Ogre::SubMesh* subMesh = mesh->createSubMesh();
+            subMesh->useSharedVertices = true;
+            subMesh->setMaterialName( "BaseWhite" );
+            subMesh->indexData->indexCount = 3;
+            subMesh->indexData->indexBuffer = Ogre::HardwareBufferManager::getSingleton().createIndexBuffer( Ogre::HardwareIndexBuffer::IT_16BIT, 3, Ogre::HBU_GPU_ONLY, true );
+            subMesh->indexData->indexBuffer->writeData( 0, sizeof( triangles[ s ] ), triangles[ s ], true );
+        }
+        for ( UInt32 v=0; v<4; ++v )
+        {
+            Ogre::VertexBoneAssignment assignment;
+            assignment.vertexIndex = v;
+            assignment.boneIndex = v < 2 ? 0 : 1;
+            assignment.weight = 1.0f;
+            mesh->addBoneAssignment( assignment );
+        }
+        mesh->_setBounds( Ogre::AxisAlignedBox( 0.0f, 0.0f, -0.1f, 1.0f, 1.0f, 0.1f ), false );
+        mesh->_setBoundingSphereRadius( 1.5f );
+        mesh->_notifySkeleton( skeleton );
+        mesh->load();
+        {
+            CModelView model( OgreStageOf( capture ) );
+            ASSERT_TRUE( model.LoadMesh( Ogre::RGN_DEFAULT, "SharedVertices.mesh" ) );
+            const CSkeletonOverlay& overlay = model.GetSkeletonOverlay();
+            ASSERT_TRUE( overlay.IsAttached() && 2 == overlay.GetJointCount() );
+            for ( UInt32 j=0; j<2; ++j )
+                ASSERT_TRUE( 2 == overlay.GetJoint( j ).influencedVertices && 2 == overlay.GetJoint( j ).dominatedVertices );
+        }
+        Ogre::MeshManager::getSingleton().remove( mesh );
+        Ogre::SkeletonManager::getSingleton().remove( skeleton );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestSkeletonOverlay( void )
 {GUCEF_TRACE;
 
@@ -2273,6 +2360,7 @@ PerformAssetWorkbenchRenderTests( void )
     TestModelRigFeatures();
     TestStageModelPrepared();
     TestSkeletonOverlay();
+    TestSharedVertexInfluences();
     TestTextureView();
     TestMaterialView();
     TestSceneView();

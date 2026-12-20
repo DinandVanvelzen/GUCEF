@@ -303,8 +303,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     /** The target of the model in the effect preview; 0 while not connected or no model is attached */
     UInt32 GetEffectTarget( void ) const;
 
-    /** The sockets of the model (the humanoid defaults until set); the target is bound again with them */
-    void SetSocketSet( const ANIMATION::CSocketSet& sockets );
+    /**
+     *  The sockets of the model (the humanoid defaults until set); the target is bound again with them. Sockets that the
+     *  skeleton has no bone for are reported, except of a default set, which nobody chose for the model
+     */
+    void SetSocketSet( const ANIMATION::CSocketSet& sockets, bool isDefault = false );
     const ANIMATION::CSocketSet& GetSocketSet( void ) const;
 
     /** The sockets resolved on the model, for socket gizmos and editors; only while a model is attached */
@@ -363,6 +366,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelAnimator
     ANIMATION::CPose m_companionPose;
     CIStageEffectPreview* m_effects;
     ANIMATION::CSocketSet m_socketSet;
+    bool m_socketSetIsDefault;                              /**< nobody chose the set for the model */
     ANIMATION::CAnimationEventBuffer m_clipEvents;  /**< the clip events of one time step, for the bridge */
 };
 

@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: Test application for the asset workbench library (AssetWorkbenchLib)
+ *  AssetWorkbenchStageOGRE_TestApp: tests of the asset workbench and its stage on the Ogre engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -1201,8 +1201,20 @@ TestSetting( void )
             IMAGE::TPixelMapPtr general;
             fixture.window->RenderFrame( &general );
             DumpPicture( general, "cooked_settings_general" );
+            // the engines a conversion makes files for: all, or one that has a cooker; a selection that has none of its own stays as a choice
+            GUI::CWidget* engines = page->GetWidget( "ConvertTargets" );
+            ASSERT_TRUE( GUCEF_NULL != engines && 0 == engines->GetIntProperty( GUI::EWidgetProperty_SelectedIndex ) );
+            ASSERT_TRUE( 0 == engines->GetProperty( GUI::EWidgetProperty_Items ).HasSubstr( "Every engine with a converter" ) );
+            fixture.preferences.cookTargets.push_back( "ogre" );
+            fixture.preferences.cookTargets.push_back( "ogrenext" );
+            page->ReadSettings();
+            ASSERT_TRUE( engines->GetProperty( GUI::EWidgetProperty_Items ).HasSubstr( "Ogre and OgreNext" ) > 0 && engines->GetIntProperty( GUI::EWidgetProperty_SelectedIndex ) > 0 );
+            // chosen by the user: only that is a change to apply
+            engines->ChangeValueByUser( GUI::EWidgetProperty_SelectedIndex, "0" );
+            check->ChangeValueByUser( GUI::EWidgetProperty_Checked, "false" );
             fixture.Click( layer.GetForm()->GetWidget( "Ok" ) );
             fixture.Frames( 2 );
+            ASSERT_TRUE( fixture.preferences.cookTargets.empty() );
             ASSERT_TRUE( !fixture.preferences.preferCookedOutput && !shell.IsCookedOutputPreferred() );
             ASSERT_TRUE( Contains( shell.GetSourceReport(), "Prefer cooked output is off" ) );
             shell.SetCookedOutputPreferred( true );

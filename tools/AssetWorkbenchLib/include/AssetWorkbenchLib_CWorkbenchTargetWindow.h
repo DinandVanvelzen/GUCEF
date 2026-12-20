@@ -93,6 +93,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 class CIWorkbenchStageBackend;
+class CSceneView;
 class CWorkbenchStageOwner;
 class CWorkbenchStageView;
 class CWorkbenchWindowInput;
@@ -180,7 +181,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchTargetWindow : public CORE::CObserv
     /** The asset the window shows or was asked to show; empty for none */
     const CORE::CString& GetShownPath( void ) const;
 
-    /** Whether the asset is loaded on the stage of the window now */
+    /** Whether the asset is loaded on the stage of the window now, as a model or as the cooked scene of it */
     bool IsAssetLoaded( void ) const;
 
     /** The camera of this window; it is kept across a switch */
@@ -240,6 +241,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchTargetWindow : public CORE::CObserv
     bool BuildLine( const CORE::CString& cookTarget, UInt32 width, UInt32 height, CORE::CString& problem );
     void DestroyLine( void );
     bool LoadAsset( CORE::CString& problem );
+    /** The model or the scene follows the camera of the window */
+    void UpdateAsset( void );
     void ShowToggles( void );
     void ShowViewPresetLabel( void );
     void ApplyViewLayout( void );
@@ -284,6 +287,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchTargetWindow : public CORE::CObserv
     CWorkbenchStageOwner* m_stageOwner;
     CWorkbenchStageView* m_stageView;
     CModelView* m_model;
+    CSceneView* m_scene;            /**< the cooked scene of a model of several meshes; loaded instead of m_model */
     CWorkbenchWindowInput* m_input;
     CTargetWindowFrameListener* m_frameListener;
     GUI::CWidget* m_root;

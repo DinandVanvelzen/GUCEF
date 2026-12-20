@@ -135,9 +135,6 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreStageScene : public ASSETWORKBENCH
     /** The totals of the meshes the scene shows: sub meshes, vertices and triangles */
     virtual void GetStatistics( ASSETWORKBENCH::SMeshStatistics& statistics ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** The Ogre 1.x stage makes no model views of the entities of a scene: always NULL */
-    virtual ASSETWORKBENCH::CIStageModel* GetModel( UInt32 nodeId ) GUCEF_VIRTUAL_OVERRIDE;
-
     virtual void WriteInspectorData( UInt32 nodeId, Int32 objectIndex, CORE::CDataNode& root ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /*

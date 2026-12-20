@@ -69,7 +69,7 @@ namespace ASSETWORKBENCH {
  *  an agent may upload from with the licence of each, and for the running endpoint (SetAgentAccess()) Copy connection command and New token with what they did.
  *
  *  Widgets (by name) besides those of the shared page: OpenPackPresentation, OpenPacksInResourceView, PreferCookedOutput,
- *  AutomaticThumbnails, ClearAutomaticThumbnails, AgentEnabled, AgentTransport, AgentPort, AgentProfile, AgentConfirm,
+ *  ConvertTargets, AutomaticThumbnails, ClearAutomaticThumbnails, AgentEnabled, AgentTransport, AgentPort, AgentProfile, AgentConfirm,
  *  AgentFollowMode, AgentGroup_<group>, AgentUploads, AgentUploadRemove, AgentUploadPath (a path field), AgentUploadLicence,
  *  AgentUploadAdd, AgentCopyCommand, AgentNewToken, AgentStatus.
  */
@@ -120,10 +120,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchGeneralSettingsForm : public GUI::C
     private:
 
     typedef CORE::CTEventHandlerFunctor< CWorkbenchGeneralSettingsForm > TEventCallback;
+    typedef GUCEF::vector< CORE::CString::StringVector > TCookTargetsVector;
     void OnClearActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnAgentButtonActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnUploadButtonActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void ShowUploadRoots( void );
+    void GetConvertChoices( TCookTargetsVector& choices ) const;
+    static CORE::CString ConvertItems( const TCookTargetsVector& choices );
     void BuildAgentGroup( CORE::CDataNode& column );
     void ReadAgentSettings( void );
     void ApplyAgentSettings( void );
@@ -140,6 +143,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchGeneralSettingsForm : public GUI::C
     bool m_thumbnailsChanged;
     CWorkbenchAgentAccess* m_agentAccess;
     CORE::CString m_agentStatus;
+    TCookTargetsVector m_convertChoices;            /**< the cook targets of each choice of ConvertTargets, in the order of its items */
     CWorkbenchAgentAccessSettings m_uploadDraft;    /**< the upload folders as the page shows them, taken at Apply */
     GUI::CPathFieldForm* m_uploadPath;
 };

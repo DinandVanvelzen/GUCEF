@@ -141,7 +141,7 @@ class CFinishTask : public CORE::CDeferredTask
     {
         m_runtime->GetContext().FinishResult( m_result, m_tags );
         if ( m_isJob )
-            m_job.Complete( GUCEF_NEW COM::CMcpToolResult( m_result ), true );
+            m_job.Complete( COM::CMcpToolResult( m_result ) );
         else
             m_context->CompleteWithToolResult( m_result );
     }
@@ -452,7 +452,7 @@ CWorkbenchToolCommand::Finish( void )
     {
         m_runtime->GetContext().FinishResult( m_result, m_tags );
         if ( m_isJob )
-            m_job.Complete( GUCEF_NEW COM::CMcpToolResult( m_result ), true );
+            m_job.Complete( COM::CMcpToolResult( m_result ) );
         else
             m_context->CompleteWithToolResult( m_result );
         return;
@@ -468,7 +468,7 @@ CWorkbenchToolCommand::Finish( void )
         m_runtime->GetContext().SetError( m_result, "busy", "The result could not be finished; try again", true );
         m_runtime->GetContext().FinishResult( m_result, m_tags );
         if ( m_isJob )
-            m_job.Complete( GUCEF_NEW COM::CMcpToolResult( m_result ), true );
+            m_job.Complete( COM::CMcpToolResult( m_result ) );
         else
             m_context->CompleteWithToolResult( m_result );
     }

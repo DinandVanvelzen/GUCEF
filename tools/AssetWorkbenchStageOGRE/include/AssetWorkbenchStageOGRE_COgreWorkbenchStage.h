@@ -694,7 +694,6 @@ class ASSETWORKBENCHSTAGEOGRE_PUBLIC_CPP COgreWorkbenchStage : public ASSETWORKB
     Float32 m_frameAspect;
     COgreStageCaptureTarget* m_captureTarget;
     UInt32 m_captureScopes;                 /**< the open BeginCaptureFreeze() calls */
-    Float32 m_frozenTimeFactor;             /**< the time factor of the controllers of Ogre before the first BeginCaptureFreeze() */
     TFrozenParticleVector m_frozenParticles;
     TFrozenEntityVector m_frozenEntities;
     Ogre::SceneNode* m_backdropNode;

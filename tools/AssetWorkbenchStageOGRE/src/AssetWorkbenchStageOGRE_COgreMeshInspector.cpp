@@ -345,9 +345,8 @@ COgreMeshInspector::GetGeometryBounds( const Ogre::MeshPtr& mesh, Ogre::AxisAlig
 {GUCEF_TRACE;
 
     bounds.setNull();
-    // only from copies in memory, which a mesh has when it was loaded with shadow buffers (CModelView does). A buffer read back
-    // from the GPU right after it was made can still be undefined (Vulkan), and the "shadow" of a Vulkan buffer can be its
-    // staging buffer, so the buffers themselves do not tell
+    // only from copies in memory, which a mesh has when it was loaded with shadow buffers (CModelView does): reading a buffer
+    // of the GPU waits for the GPU
     if ( !mesh || !mesh->isVertexBufferShadowed() )
         return false;
     try
@@ -375,8 +374,7 @@ COgreMeshInspector::GetGeometryBounds( const Ogre::MeshPtr& mesh, Ogre::AxisAlig
             positions.clear();
             if ( !ReadFloatElement( *vertices, Ogre::VES_POSITION, 0, 3, positions ) )
                 continue;
-            // the positions read back from the buffers of a Vulkan mesh can hold NaN: the vertices are not readable then
-            // and the callers use the bounds of the mesh
+            // positions that are no finite numbers have no bounds, the callers use the bounds of the mesh
             for ( size_t v=0; v<positions.size(); ++v )
             {
                 if ( !( positions[ v ] - positions[ v ] == 0.0f ) )
@@ -414,7 +412,7 @@ COgreMeshInspector::GetGeometryBounds( const Ogre::MeshPtr& mesh, Ogre::AxisAlig
     }
     if ( !bounds.isNull() && !IsConsistentWithMeshBounds( bounds, mesh->getBounds() ) )
     {
-        // the copies of the buffers hold values that are no positions of this mesh (Vulkan): the callers use the bounds of the mesh
+        // the bounds stored in the mesh do not fit its vertices: the callers use the bounds of the mesh
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "COgreMeshInspector: The vertex positions of " << mesh->getName() << " lie far outside the bounds of the mesh" );
         bounds.setNull();
         if ( GUCEF_NULL != partBounds )

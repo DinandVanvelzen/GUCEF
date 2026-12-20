@@ -270,11 +270,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     /** Takes the mark away and asks for the state again */
     void ClearModelMark( const CORE::CString& vfsFilePath );
 
-    /** The words of a state of a model for the label of its row: "Ogre", "Ogre, cached", "Not converted", "Outdated: original changed", ...; empty for none */
-    static CORE::CString GetModelBadgeText( const TModelInfo& info );
+    /** The words of a state of a model for the label of its row, for the engine of a cook target: "Ogre", "Ogre, cached", "Not converted", "Outdated: original changed", ...; empty for none */
+    static CORE::CString GetModelBadgeText( const TModelInfo& info, const CORE::CString& cookTarget );
 
     /** The tooltip of a model in a state, with the dates when they are known */
-    static CORE::CString GetModelTooltip( const TModelInfo& info );
+    static CORE::CString GetModelTooltip( const TModelInfo& info, const CORE::CString& cookTarget );
 
     /** How many models were worked out on the pool, to see that what is known is not worked out again */
     UInt32 GetModelJobCount( void ) const;

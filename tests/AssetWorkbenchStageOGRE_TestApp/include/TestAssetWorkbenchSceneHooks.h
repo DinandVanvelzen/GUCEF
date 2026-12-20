@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: The hooks that run when the scene view loads a cooked scene
+ *  AssetWorkbenchStageOGRE_TestApp: The hooks that run when the scene view loads a cooked scene
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

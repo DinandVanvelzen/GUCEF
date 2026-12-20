@@ -52,6 +52,21 @@
 #define GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLSPROFILE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#include "AssetConverterLib_CAssetConverterGlobal.h"
+#define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#include "AssetConverterLib_CAssetPluginRegistry.h"
+#define ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
+#endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESS_H
 #include "AssetWorkbenchLib_CWorkbenchAgentAccess.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHAGENTACCESS_H
@@ -180,6 +195,7 @@ CWorkbenchGeneralSettingsForm::CWorkbenchGeneralSettingsForm( void )
     , m_thumbnailsChanged( false )
     , m_agentAccess( GUCEF_NULL )
     , m_agentStatus()
+    , m_convertChoices()
     , m_uploadDraft()
     , m_uploadPath( GUCEF_NULL )
 {GUCEF_TRACE;
@@ -242,6 +258,43 @@ CWorkbenchGeneralSettingsForm::TakeThumbnailsChanged( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CWorkbenchGeneralSettingsForm::GetConvertChoices( TCookTargetsVector& choices ) const
+{GUCEF_TRACE;
+
+    // no names are every target, then each target that has a cooker, then what the settings name when that is something else
+    choices.clear();
+    choices.push_back( CORE::CString::StringVector() );
+    CORE::CString::StringVector cookers;
+    ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetCookers().GetRegisteredObjNames( cookers );
+    for ( size_t c=0; c<cookers.size(); ++c )
+        choices.push_back( CORE::CString::StringVector( 1, cookers[ c ] ) );
+    if ( GUCEF_NULL == m_preferences )
+        return;
+    for ( size_t c=0; c<choices.size(); ++c )
+        if ( choices[ c ] == m_preferences->cookTargets )
+            return;
+    choices.push_back( m_preferences->cookTargets );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchGeneralSettingsForm::ConvertItems( const TCookTargetsVector& choices )
+{GUCEF_TRACE;
+
+    CORE::CString items = "Every engine with a converter";
+    for ( size_t c=1; c<choices.size(); ++c )
+    {
+        items += "\n";
+        for ( size_t t=0; t<choices[ c ].size(); ++t )
+            items += ( t > 0 ? CORE::CString( " and " ) : CORE::CString::Empty ) + CCookedOutputResolver::GetCookTargetEngineName( choices[ c ][ t ] );
+    }
+    return items;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CWorkbenchGeneralSettingsForm::BuildLayout( CORE::CDataNode& layout )
 {GUCEF_TRACE;
 
@@ -276,9 +329,14 @@ CWorkbenchGeneralSettingsForm::BuildLayout( CORE::CDataNode& layout )
     GUI::CFormLayout::SetWidgetNodeProperty( *resourceView, GUI::EWidgetProperty_Text, "Open packs in the resource view" );
     CORE::CDataNode* cooked = GUI::CFormLayout::AddWidgetNode( *packsGroup, "Checkbox", "PreferCookedOutput", "0,0 0,0", "1,0 0,30" );
     GUI::CFormLayout::SetWidgetNodeProperty( *cooked, GUI::EWidgetProperty_Text, "Prefer cooked output" );
-    CORE::CDataNode* thumbnails = GUI::CFormLayout::AddWidgetNode( *packsGroup, "Checkbox", "AutomaticThumbnails", "0,0 0,0", "1,0 0,30" );
+    CORE::CDataNode* convertRow = AddRow( *packsGroup, "ConvertTargetsRow", "Convert for" );
+    CORE::CDataNode* convertTargets = GUI::CFormLayout::AddWidgetNode( *convertRow, "Combobox", "ConvertTargets", "0,108 0,1", "1,-108 0,28" );
+    GetConvertChoices( m_convertChoices );
+    SetNode( convertTargets, GUI::EWidgetProperty_Items, ConvertItems( m_convertChoices ) );
+    CORE::CDataNode* thumbnailRow = AddRow( *packsGroup, "AutomaticThumbnailsRow", GUCEF_NULL );
+    CORE::CDataNode* thumbnails = GUI::CFormLayout::AddWidgetNode( *thumbnailRow, "Checkbox", "AutomaticThumbnails", "0,0 0,0", "1,-224 1,0" );
     GUI::CFormLayout::SetWidgetNodeProperty( *thumbnails, GUI::EWidgetProperty_Text, "Create automatic thumbnails" );
-    CORE::CDataNode* clear = GUI::CFormLayout::AddWidgetNode( *packsGroup, "Button", "ClearAutomaticThumbnails", "0,0 0,0", "0,280 0,30" );
+    CORE::CDataNode* clear = GUI::CFormLayout::AddWidgetNode( *thumbnailRow, "Button", "ClearAutomaticThumbnails", "1,-216 0,0", "0,216 1,0" );
     GUI::CFormLayout::SetWidgetNodeProperty( *clear, GUI::EWidgetProperty_Text, "Clear automatic thumbnails" );
 }
 
@@ -663,6 +721,17 @@ CWorkbenchGeneralSettingsForm::ReadSettings( void )
     SetWidgetProperty( "OpenPacksInResourceView", GUI::EWidgetProperty_Checked, CORE::BoolToString( m_preferences->openPacksInResourceView ) );
     SetWidgetProperty( "PreferCookedOutput", GUI::EWidgetProperty_Checked, CORE::BoolToString( m_preferences->preferCookedOutput ) );
     SetWidgetProperty( "AutomaticThumbnails", GUI::EWidgetProperty_Checked, CORE::BoolToString( m_preferences->automaticThumbnails ) );
+    GUI::CCombobox* convertTargets = GetWidgetAs< GUI::CCombobox >( "ConvertTargets" );
+    if ( GUCEF_NULL != convertTargets )
+    {
+        GetConvertChoices( m_convertChoices );
+        SetWidgetProperty( "ConvertTargets", GUI::EWidgetProperty_Items, ConvertItems( m_convertChoices ) );
+        Int32 selected = 0;
+        for ( size_t c=0; c<m_convertChoices.size(); ++c )
+            if ( m_convertChoices[ c ] == m_preferences->cookTargets )
+                selected = (Int32) c;
+        convertTargets->SetSelectedIndex( selected );
+    }
     ReadAgentSettings();
     SetReadingSettings( false );
     SetHasChanges( false );
@@ -680,6 +749,10 @@ CWorkbenchGeneralSettingsForm::ApplySettings( void )
         const bool resourceViewStart = CORE::StringToBool( GetWidgetProperty( "OpenPacksInResourceView", GUI::EWidgetProperty_Checked ), true );
         const bool thumbnails = CORE::StringToBool( GetWidgetProperty( "AutomaticThumbnails", GUI::EWidgetProperty_Checked ), true );
         m_preferences->preferCookedOutput = CORE::StringToBool( GetWidgetProperty( "PreferCookedOutput", GUI::EWidgetProperty_Checked ), true );
+        GUI::CCombobox* convertTargets = GetWidgetAs< GUI::CCombobox >( "ConvertTargets" );
+        const Int32 convertChoice = GUCEF_NULL != convertTargets ? convertTargets->GetSelectedIndex() : -1;
+        if ( convertChoice >= 0 && convertChoice < (Int32) m_convertChoices.size() )
+            m_preferences->cookTargets = m_convertChoices[ (size_t) convertChoice ];
         m_presentationChanged = presentation != m_preferences->openPackPresentation;
         m_thumbnailsChanged = thumbnails != m_preferences->automaticThumbnails;
         m_preferences->openPackPresentation = presentation;

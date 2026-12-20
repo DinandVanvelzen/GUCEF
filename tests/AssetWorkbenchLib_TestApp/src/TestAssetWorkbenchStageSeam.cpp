@@ -72,13 +72,15 @@
 #include "AssetWorkbenchLib_CStageContentInfo.h"
 #include "AssetWorkbenchLib_CStageSceneTree.h"
 #include "AssetWorkbenchLib_CStageDecodedImage.h"
-#include "AssetWorkbenchLib_CStageVertexColours.h"
 #include "AssetWorkbenchLib_CStageBoneAssignments.h"
 #include "AssetWorkbenchLib_CStageLineBuilder.h"
 #include "AssetWorkbenchLib_CStageVisibilityMask.h"
 #include "AssetWorkbenchLib_SMeshStatistics.h"
 #include "AssetWorkbenchLib_SSubMeshGeometry.h"
 #include "AssetWorkbenchLib_CAssetMounter.h"
+#include "AssetWorkbenchLib_CCatalogWorkspace.h"
+#include "AssetWorkbenchLib_CCookedOutputResolver.h"
+#include "AssetWorkbenchLib_CWorkbenchPackDecorator.h"
 #include "AssetWorkbenchLib_CTextureView.h"
 #include "AssetWorkbenchLib_CWorkbenchImageReader.h"
 #include "AssetWorkbenchLib_CBlockDecoder.h"
@@ -157,6 +159,18 @@ class CRecordingLocations : public CIStageResourceLocations
     bool m_available;
     CORE::CString::StringVector m_calls;
     CORE::CString::StringSet m_groups;
+};
+
+/** A backend with resource locations that keep a record */
+class CLocationsBackend : public CTestStageBackend
+{
+    public:
+
+    explicit CLocationsBackend( const CORE::CString& target ) : CTestStageBackend( target ), m_recorded() {}
+
+    virtual CIStageResourceLocations& GetResourceLocations( void ) GUCEF_VIRTUAL_OVERRIDE { return m_recorded; }
+
+    CRecordingLocations m_recorded;
 };
 
 /** An image decoder that gives what it was set up with */
@@ -705,23 +719,6 @@ TestValueClasses( void )
         imageCopy.Clear();
         ASSERT_TRUE( imageCopy == CStageDecodedImage() && imageCopy != image );
 
-        // the vertex colours
-        CStageVertexColours colours;
-        colours.SetSubMeshCount( 2 );
-        CStageVertexColours::TColourVector rgba;
-        for ( UInt32 i=0; i<8; ++i )
-            rgba.push_back( (Float32) i );
-        ASSERT_TRUE( colours.SetColours( 1, rgba ) );
-        ASSERT_FALSE( colours.SetColours( 2, rgba ) );
-        rgba.push_back( 0.0f );
-        ASSERT_FALSE( colours.SetColours( 0, rgba ) );
-        ASSERT_TRUE( 2 == colours.GetSubMeshCount() && 2 == colours.GetVertexCount( 1 ) && 0 == colours.GetVertexCount( 0 ) && 0 == colours.GetVertexCount( 5 ) );
-        ASSERT_TRUE( GUCEF_NULL != colours.GetColours( 1 ) && GUCEF_NULL == colours.GetColours( 2 ) );
-        CStageVertexColours coloursCopy( colours );
-        ASSERT_TRUE( coloursCopy == colours );
-        coloursCopy.Clear();
-        ASSERT_TRUE( coloursCopy != colours );
-
         // the bone assignments
         CStageBoneAssignments bones;
         bones.Reset( 3, 4 );
@@ -801,6 +798,87 @@ TestMounterResourceLocations( void )
         locations.m_calls.clear();
         mounter.UnmountAll();
         ASSERT_TRUE( 1 == locations.m_calls.size() && "remove:AssetWorkbench/avseam" == locations.CallAt( 0 ) && !locations.GroupExists( group ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestMounterGroupsOfAnotherBackend( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Asset mounter: a group that was made known to the backend of another cook target goes from both when the mount goes or is invalidated, and is made again from the content that is mounted then; a backend that is gone is not asked" )
+    try
+    {
+        const CORE::CString firstDir = MakeCleanTestDir( "stageseamshare1" );
+        const CORE::CString secondDir = MakeCleanTestDir( "stageseamshare2" );
+        ASSERT_TRUE( WriteTestFile( firstDir + "/Textures/pic.png", "one" ) && WriteTestFile( secondDir + "/Other/pic.png", "two" ) );
+        CWorkbenchStageBackendRegistry& registry = CWorkbenchGlobal::Instance()->GetStageBackendRegistry();
+        CRecordingLocations locations;
+        CLocationsBackend other( "mountertest" );
+        ASSERT_TRUE( registry.Register( other ) );
+        CAssetMounter mounter( locations );
+        ASSERT_TRUE( mounter.Mount( "avshare", firstDir ) );
+        CORE::CString relative;
+        const CORE::CString group = mounter.GetResourceGroup( "avshare/Textures/pic.png", relative );
+
+        // shown in both
+        ASSERT_FALSE( mounter.EnsureGroupIn( other, "AssetWorkbench/nowhere" ) );
+        ASSERT_TRUE( mounter.EnsureGroupIn( other, group ) && other.m_recorded.GroupExists( group ) );
+        ASSERT_TRUE( "add:AssetWorkbench/avshare|avshare/Textures|0" == other.m_recorded.CallAt( 1 ) );
+        ASSERT_TRUE( 2 == mounter.InvalidateArchiveListings( "avshare" ) );
+
+        // new files in the mount: made again in both at the next use
+        ASSERT_TRUE( mounter.InvalidateResourceGroup( "avshare/Textures/pic.png" ) );
+        ASSERT_FALSE( locations.GroupExists( group ) || other.m_recorded.GroupExists( group ) );
+        ASSERT_TRUE( group == mounter.GetResourceGroup( "avshare/Textures/pic.png", relative ) && mounter.EnsureGroupIn( other, group ) );
+
+        // the mount goes and comes back with other content
+        mounter.UnmountAll();
+        ASSERT_FALSE( locations.GroupExists( group ) || other.m_recorded.GroupExists( group ) );
+        other.m_recorded.m_calls.clear();
+        ASSERT_TRUE( mounter.Mount( "avshare", secondDir ) );
+        ASSERT_TRUE( group == mounter.GetResourceGroup( "avshare/Other/pic.png", relative ) && mounter.EnsureGroupIn( other, group ) );
+        ASSERT_TRUE( 2 == other.m_recorded.m_calls.size() && "add:AssetWorkbench/avshare|avshare/Other|0" == other.m_recorded.CallAt( 1 ) );
+
+        // the plugin of the other backend unloaded
+        ASSERT_TRUE( registry.Unregister( other ) );
+        other.m_recorded.m_calls.clear();
+        mounter.UnmountAll();
+        ASSERT_TRUE( !locations.GroupExists( group ) && other.m_recorded.m_calls.empty() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestConversionTextsPerTarget( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Conversion texts: the command, the label of a row and the title of the viewer name the engine of the cook target" )
+    try
+    {
+        ASSERT_TRUE( "Convert for Ogre" == CCookedOutputResolver::GetConvertCommandText( "ogre" ) && "Convert for OgreNext" == CCookedOutputResolver::GetConvertCommandText( "ogrenext" ) );
+        ASSERT_TRUE( "quick look, not converted; use Convert for OgreNext" == CCatalogWorkspace::GetBriefSourceDescription( "quick look: built in memory; cooked output: none (not cooked), use Convert for OgreNext" ) );
+        ASSERT_TRUE( "quick look, not converted; use Convert for Ogre; Prefer cooked output is off" ==
+                     CCatalogWorkspace::GetBriefSourceDescription( "quick look, use Convert for Ogre; Prefer cooked output is off" ) );
+        ASSERT_TRUE( "quick look, not converted" == CCatalogWorkspace::GetBriefSourceDescription( "quick look: loaded at run time" ) );
+        CWorkbenchPackDecorator::TModelInfo info;
+        info.state = CWorkbenchPackDecorator::MODELSTATE_CURRENT;
+        ASSERT_TRUE( "Ogre" == CWorkbenchPackDecorator::GetModelBadgeText( info, "ogre" ) && "OgreNext" == CWorkbenchPackDecorator::GetModelBadgeText( info, "ogrenext" ) );
+        ASSERT_TRUE( CWorkbenchPackDecorator::GetModelTooltip( info, "ogrenext" ).HasSubstr( "Converted for OgreNext and current" ) >= 0 );
+        info.state = CWorkbenchPackDecorator::MODELSTATE_NOT_CONVERTED;
+        ASSERT_TRUE( CWorkbenchPackDecorator::GetModelTooltip( info, "ogre" ).HasSubstr( "Not converted for Ogre:" ) >= 0 );
     }
     catch ( ... )
     {
@@ -965,6 +1043,8 @@ PerformAssetWorkbenchStageSeamTests( void )
     TestCapabilityGateTools();
     TestValueClasses();
     TestMounterResourceLocations();
+    TestMounterGroupsOfAnotherBackend();
+    TestConversionTextsPerTarget();
     TestTextureViewDecoders();
     TestBlockFormatsOfTheDecoder();
 }

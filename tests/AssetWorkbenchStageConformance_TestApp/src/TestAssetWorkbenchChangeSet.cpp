@@ -1,5 +1,5 @@
 /*
- *  AssetWorkbenchLib_TestApp: tests of the AssetWorkbenchLib module
+ *  AssetWorkbenchStageConformance_TestApp: tests that the stages of the asset workbench behave the same on every engine
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
@@ -373,7 +373,7 @@ TestLocalStoreChanges( void )
             ASSERT_TRUE( changes.GetCopy( key, servicePath, copy ) );
             ASSERT_TRUE( assetId == copy.assetId && !copy.packId.IsNULLOrEmpty() && 0 == copy.baseRevision && copy.baseEntries.empty() );
             ASSERT_TRUE( OnlyChange( copy, "rig-edit", CAssetWorkingCopy::ChangeNew ) );
-            rigEditKey = copy.files[ 0 ].entry.GetEntryKey();
+            rigEditKey = copy.files.empty() ? CORE::CString::Empty : copy.files[ 0 ].entry.GetEntryKey();
             ASSERT_TRUE( "intermediate/sword_model.rigedit.json" == rigEditKey );
             // the service has nothing of it
             ASSERT_FALSE( vfs.FileExists( ServiceDocumentOf( servicePath ) ) );

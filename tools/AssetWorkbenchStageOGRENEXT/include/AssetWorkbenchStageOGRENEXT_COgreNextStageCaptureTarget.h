@@ -80,7 +80,7 @@ class COgreNextStageBackend;
  *  the workspace again; the visibility mask and the rectangle of the tile are part of the workspace, which is made again before the
  *  next draw when one of them changed. The lights that follow the camera are turned to the camera of the target before its scene
  *  pass draws. The workspace is handed to the frame that the backend runs, so Render() works inside DrawFrame() only. While the
- *  stage is frozen for a capture the camera asks for the most detailed level of every model. A photo has the bloom of the stage, tile by tile.
+ *  stage is frozen for a capture the camera asks for the most detailed level of every model. A photo has the bloom of the stage.
  */
 class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageCaptureTarget : public ASSETWORKBENCH::CIStageCaptureTarget, public Ogre::CompositorWorkspaceListener
 {
@@ -123,6 +123,8 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageCaptureTarget : publi
 
     virtual void SetFrustumExtents( Float32 left, Float32 right, Float32 top, Float32 bottom ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual void SetPictureExtents( Float32 left, Float32 right, Float32 top, Float32 bottom ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void ResetFrustumExtents( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void SetClearColour( Float32 red, Float32 green, Float32 blue ) GUCEF_VIRTUAL_OVERRIDE;
@@ -154,6 +156,11 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageCaptureTarget : publi
     /** NULL until the first Render() and while a change has it made again */
     Ogre::CompositorWorkspace* GetWorkspace( void ) const;
 
+    /** Called around the draw of the workspace: a stage in wireframe draws its content as lines between the two */
+    virtual void workspacePreUpdate( Ogre::CompositorWorkspace* workspace ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual void workspacePosUpdate( Ogre::CompositorWorkspace* workspace ) GUCEF_VIRTUAL_OVERRIDE;
+
     /** Called when a pass of the workspace is about to draw: sets the clear colour, and turns the lights to the camera before the scene pass */
     virtual void passPreExecute( Ogre::CompositorPass* pass ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -176,7 +183,9 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageCaptureTarget : publi
     COgreNextWorkbenchStage& m_stage;
     COgreNextStageBackend& m_backend;
     Ogre::Camera* m_camera;
+    Ogre::Camera* m_pictureCamera;      /**< the view of the whole picture that the tile of m_camera is a part of: the shadow maps are fitted to it */
     Ogre::SceneNode* m_cameraNode;
+    bool m_hasPictureExtents;
     Ogre::TextureGpu* m_texture;
     Ogre::CompositorWorkspace* m_workspace;
     CORE::CString m_workspaceName;

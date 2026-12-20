@@ -68,7 +68,7 @@
 
 namespace GUCEF {
 namespace GEOMETRY {
-template < typename T > class CTRay3D;
+template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTRay3D;
 }
 namespace ASSETWORKBENCH {
 

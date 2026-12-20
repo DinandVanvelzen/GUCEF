@@ -55,11 +55,6 @@
 #define ASSETWORKBENCHLIB_CISTAGEDEFORMEDSURFACE_H
 #endif /* ASSETWORKBENCHLIB_CISTAGEDEFORMEDSURFACE_H ? */
 
-#ifndef ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H
-#include "AssetWorkbenchLib_CStageVertexColours.h"
-#define ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H
-#endif /* ASSETWORKBENCHLIB_CSTAGEVERTEXCOLOURS_H ? */
-
 #ifndef ASSETWORKBENCHLIB_ESTAGEDISPLAYMODE_H
 #include "AssetWorkbenchLib_EStageDisplayMode.h"
 #define ASSETWORKBENCHLIB_ESTAGEDISPLAYMODE_H
@@ -238,8 +233,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageModel : public CIStageObject
     /** shaded, wireframe, uv checker, vertex colours or weight colours; false with the reason when the model cannot be shown so */
     virtual bool SetDisplayMode( EStageDisplayMode mode, CORE::CString& problem ) = 0;
 
-    virtual bool SetWeightColours( const CStageVertexColours& colours, CORE::CString& problem ) = 0;
-
     /*
      *  Level of detail
      */
@@ -294,8 +287,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CIStageModel : public CIStageObject
 
     /** Per joint of the skeleton definition the matrix that takes a vertex of the bind pose to its place in the pose now, in model space */
     virtual bool GetSkinningMatrices( GUCEF::vector< MATH::CTMatrix4D< Float32 > >& offsets ) const = 0;
-
-    virtual bool AttachToJoint( const CORE::CString& joint, CIStageObject& object, const MATH::CTTransform3D< Float32 >& offset ) = 0;
 
     /**
      *  Places this model alone: its own node below the content node gets the orientation and position of the transform and a

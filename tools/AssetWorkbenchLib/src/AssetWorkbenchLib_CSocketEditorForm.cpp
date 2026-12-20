@@ -22,7 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <stdio.h>
 #include <math.h>
 
 
@@ -155,9 +154,7 @@ AddButton( CORE::CDataNode& parent, const char* name, const char* text, const ch
 CORE::CString
 FloatText( Float32 value )
 {
-    char buffer[ 40 ];
-    snprintf( buffer, sizeof( buffer ), "%.6g", (double) value );
-    return buffer;
+    return CORE::Float64ToSignificantDigitsString( value );
 }
 
 bool
@@ -429,7 +426,7 @@ CSocketEditorForm::LoadForShownModel( void )
     m_set = loaded;
     m_selected = m_set.sockets.empty() ? -1 : 0;
     m_modified = false;
-    m_shell.GetModelView().GetAnimator().SetSocketSet( m_set );
+    m_shell.GetModelView().GetAnimator().SetSocketSet( m_set, !fromFile );
     Resolve();
     ShowSockets();
     ShowProperties();

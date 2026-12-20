@@ -55,6 +55,11 @@
 #define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #include "AssetWorkbenchLib_CAssetTypeResolver.h"
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
@@ -494,14 +499,14 @@ CAssetCapture::CaptureTextureSheet( const CORE::CString& vfsPath, UInt32 size, b
 
 bool
 CAssetCapture::ResolveModelSource( CAssetMounter& mounter, CIWorkbenchStageBackend& backend, const CORE::CString& vfsPath, const CORE::CString& cookTarget,
-                                   bool preferCooked, CORE::CString& meshGroup, CORE::CString& meshRelative )
+                                   bool preferCooked, bool acceptScene, CORE::CString& meshGroup, CORE::CString& meshRelative )
 {GUCEF_TRACE;
 
     meshGroup = mounter.GetResourceGroup( vfsPath, meshRelative );
     if ( meshGroup.IsNULLOrEmpty() )
         return false;
     // the mounter made the group for its own backend: the backend of this capture may be the one of the other line
-    mounter.EnsureGroupIn( backend.GetResourceLocations(), meshGroup );
+    mounter.EnsureGroupIn( backend, meshGroup );
     const CORE::CString group = meshGroup;
     const CORE::CString relative = meshRelative;
     const CORE::CString extension = CAssetTypeResolver::GetExtension( vfsPath ).Lowercase();
@@ -513,12 +518,24 @@ CAssetCapture::ResolveModelSource( CAssetMounter& mounter, CIWorkbenchStageBacke
         CCookedOutputResolver::SCookedOutput cooked;
         CCookedOutputResolver::ResolveInStore( vfsPath, CORE::CString::Empty, options, cooked );
         CORE::CString cookedRelative;
-        const CORE::CString cookedGroup = cooked.IsLocated() && cooked.IsCurrent() && "mesh" == CAssetTypeResolver::GetExtension( cooked.mainFile ).Lowercase() ?
+        const bool isScene = CAssetTypeResolver::IsCookedScene( cooked.mainFile );
+        const CORE::CString cookedGroup = cooked.IsLocated() && cooked.IsCurrent() && ( isScene ? acceptScene : "mesh" == CAssetTypeResolver::GetExtension( cooked.mainFile ).Lowercase() ) ?
                                            mounter.GetResourceGroup( cooked.mainFile, cookedRelative ) : CORE::CString::Empty;
         if ( !cookedGroup.IsNULLOrEmpty() )
         {
-            mounter.EnsureGroupIn( backend.GetResourceLocations(), cookedGroup );
-            backend.GetResourceLocations().LoadMaterialScriptsNear( cookedGroup, cookedRelative );
+            mounter.EnsureGroupIn( backend, cookedGroup );
+            // the cooked files name each other below the folder of the profile
+            const CORE::CString resourceRoot = ASSETCONVERTER::CVfsPaths::Normalize( cooked.resourceRoot );
+            const CORE::CString resourceScope = ASSETCONVERTER::CVfsPaths::Normalize( cooked.resourceScope );
+            if ( !resourceRoot.IsNULLOrEmpty() )
+            {
+                if ( resourceScope.IsNULLOrEmpty() )
+                    backend.GetResourceLocations().AddLocation( cookedGroup, resourceRoot, true );
+                else
+                    backend.GetResourceLocations().AddScopedLocation( cookedGroup, resourceRoot, resourceScope );
+            }
+            if ( !isScene )
+                backend.GetResourceLocations().LoadMaterialScriptsNear( cookedGroup, cookedRelative );
             meshGroup = cookedGroup;
             meshRelative = cookedRelative;
         }
@@ -562,7 +579,7 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CAssetCapture: " << vfsPath << " is not in a mount" );
         return false;
     }
-    mounter.EnsureGroupIn( m_backend.GetResourceLocations(), group );
+    mounter.EnsureGroupIn( m_backend, group );
     const UInt32 size = sheetNotThumbnail ? m_tileSize : thumbnailSize;
     m_stage->Resize( size, size );
     COrbitController controller;
@@ -579,8 +596,20 @@ CAssetCapture::CaptureNonTexture( CAssetMounter& mounter, const CORE::CString& v
         {
             // the cooked output of the model when it is there and current: the picture is of that, not of the quick look
             CORE::CString meshGroup, meshRelative;
-            if ( !ResolveModelSource( mounter, m_backend, vfsPath, m_backend.GetCookTarget(), GUCEF_NULL == m_preferCooked || *m_preferCooked, meshGroup, meshRelative ) )
+            if ( !ResolveModelSource( mounter, m_backend, vfsPath, m_backend.GetCookTarget(), GUCEF_NULL == m_preferCooked || *m_preferCooked, GUCEF_NULL == photo, meshGroup, meshRelative ) )
                 return false;
+            if ( CAssetTypeResolver::IsCookedScene( meshRelative ) )
+            {
+                if ( !scene.Load( meshGroup, meshRelative ) )
+                    return false;
+                if ( GUCEF_NULL != m_sheetInfo )
+                    CollectSceneInfo( *m_sheetInfo );
+                COrbitController::SVector3 center;
+                Float32 radius = 1.0f;
+                scene.GetBoundingSphere( center, radius );
+                controller.SetBounds( center, radius );
+                break;
+            }
             CORE::CString problem;
             if ( !LoadModelSource( model, m_backend, vfsPath, meshGroup, meshRelative, problem ) )
             {

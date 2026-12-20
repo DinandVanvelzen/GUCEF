@@ -501,14 +501,14 @@ const SMenuItem g_menuItemsAfterTask[] =
 struct STaskMenuExtra
 {
     const char* modeId;
-    const char* text;
+    const char* text;           /**< NULL: the command of the conversion for the cook target of the window */
     const char* actionId;
 };
 
 const STaskMenuExtra g_taskMenuExtras[] =
 {
     { "catalog", "-", "" },
-    { "catalog", "Convert for Ogre", "ConvertForOgre" },
+    { "catalog", GUCEF_NULL, "ConvertForOgre" },
     { "catalog", "Re-index pack", "ReIndex" },
     { "catalog", "Resource view (on or off)", "ResourceView" },
     { "catalog", "Pack presentation", "PackPresentation" },
@@ -522,7 +522,7 @@ const STaskMenuExtra g_taskMenuExtras[] =
     { "import", "Jobs overview...", "Jobs" },
     { "import", "Bulk conversion...", "BulkConversion" },
     { "import", "Library sync...", "LibrarySync" },
-    { "import", "Convert for Ogre", "ConvertForOgre" },
+    { "import", GUCEF_NULL, "ConvertForOgre" },
     { "import", "-", "" },
     { "import", "Re-index", "Redo:reindex" },
     { "import", "Re-analyse", "Redo:reanalyse" },
@@ -1282,6 +1282,7 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_packs = GUCEF_NEW CWorkbenchPackDecorator( VFS::CVfsGlobal::Instance()->GetVfs() );
     m_packs->SetCookTarget( GetCookTarget() );
     m_jointEdit.SetCookTarget( GetCookTarget() );
+    m_modelConversion.SetCookTarget( GetCookTarget() );
     m_packs->SetActivityService( &m_activity );
     m_browser->SetItemDecorator( m_packs );
 
@@ -2230,7 +2231,11 @@ CWorkbenchShell::OnBrowserSelectionChanged( CORE::CNotifier* notifier, const COR
     if ( item.isDirectory || !CAssetTypeResolver::HasView( item.path ) )
         return;
     if ( CAssetMounter::NormalizePath( item.path ) == m_assetContext.GetShownPath() )
+    {
+        // it stays: the presentation of its pack that is still loading does not take its place
+        m_presenter->KeepShown();
         return;
+    }
     // a model of a pack of the remote store: a click never reads the original, which the remote store has not handed over to this computer. A model
     // with current cooked output is shown from it (its cooked files are fetched); one that has to be converted first says that its double click does that
     if ( IsVfsRootName( m_browser->GetCurrentRootName() ) && CWorkbenchPackDecorator::IsModelPath( item.path ) && CWorkbenchPackDecorator::IsRemoteStorePath( item.path ) )
@@ -5088,7 +5093,7 @@ CWorkbenchShell::AddTaskMenuItems( GUI::CWorkspace& workspace, GUCEF::vector< CO
     {
         if ( workspace.GetId() != g_taskMenuExtras[ i ].modeId )
             continue;
-        const CORE::CString path = title + "/" + g_taskMenuExtras[ i ].text;
+        const CORE::CString path = title + "/" + ( GUCEF_NULL != g_taskMenuExtras[ i ].text ? CORE::CString( g_taskMenuExtras[ i ].text ) : CCookedOutputResolver::GetConvertCommandText( GetCookTarget() ) );
         if ( !forLookup )
             paths.push_back( path );
         TMenuEntry entry;
@@ -6491,7 +6496,7 @@ CWorkbenchShell::StartModelConversion( const CORE::CString& path )
     // the outdated version is not shown meanwhile: the views are empty and say what happens
     m_presenter->UnloadViews();
     const bool remote = CWorkbenchPackDecorator::IsRemoteStorePath( path );
-    ShowViewMessage( remote ? CORE::CString( "Converting for Ogre on the server..." ) : CORE::CString( "Converting for Ogre..." ) );
+    ShowViewMessage( "Converting for " + CCookedOutputResolver::GetCookTargetEngineName( GetCookTarget() ) + ( remote ? " on the server..." : "..." ) );
     m_modelConversion.Forget( path );
     m_packs->MarkModelConverting( path );
     m_modelPhase = MODELPHASE_CONVERTING;
@@ -6538,7 +6543,7 @@ CWorkbenchShell::FailModelOpen( const CORE::CString& path, const CORE::CString& 
     const CORE::CString name = slash < 0 ? path : path.SubstrFromRange( (UInt32) slash + 1, path.Length() );
     if ( path == m_modelPath )
         ShowViewMessage( name + " cannot be shown: " + message );
-    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_FAILURE, path, "The model cannot be converted for Ogre", message );
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_FAILURE, path, "The model cannot be converted for " + CCookedOutputResolver::GetCookTargetEngineName( GetCookTarget() ), message );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -6556,7 +6561,7 @@ CWorkbenchShell::PreviewModel( const CORE::CString& path, const CWorkbenchPackDe
     if ( CWorkbenchPackDecorator::MODELSTATE_NOT_CONVERTED == info.state || CWorkbenchPackDecorator::MODELSTATE_OUTDATED == info.state || CWorkbenchPackDecorator::MODELSTATE_FAILED == info.state )
     {
         m_presenter->UnloadViews();
-        ShowViewMessage( CORE::ExtractFilename( path ) + ": " + CWorkbenchPackDecorator::GetModelBadgeText( info ) + ". Double-click it to convert it for Ogre on the server." );
+        ShowViewMessage( CORE::ExtractFilename( path ) + ": " + CWorkbenchPackDecorator::GetModelBadgeText( info, GetCookTarget() ) + ". Double-click it to convert it for " + CCookedOutputResolver::GetCookTargetEngineName( GetCookTarget() ) + " on the server." );
     }
 }
 
@@ -6587,7 +6592,7 @@ CWorkbenchShell::OnModelStateReady( CORE::CNotifier* notifier, const CORE::CEven
         if ( CWorkbenchPackDecorator::MODELSTATE_CURRENT == info.state || CWorkbenchPackDecorator::MODELSTATE_CURRENT_CACHED == info.state )
             BeginModelOpen( m_modelPath, info );
         else
-            FailModelOpen( m_modelPath, "the conversion ended but there is no current cooked output of the model (" + CWorkbenchPackDecorator::GetModelBadgeText( info ).Lowercase() + ")" );
+            FailModelOpen( m_modelPath, "the conversion ended but there is no current cooked output of the model (" + CWorkbenchPackDecorator::GetModelBadgeText( info, GetCookTarget() ).Lowercase() + ")" );
     }
 }
 
@@ -6616,7 +6621,7 @@ CWorkbenchShell::OnModelConversionEnded( CORE::CNotifier* notifier, const CORE::
     m_packs->ClearModelMark( path->GetData() );
     if ( GUCEF_NULL != m_sources && GUCEF_NULL != m_sources->GetRemoteFiles() )
         m_sources->GetRemoteFiles()->ForgetMetadata();
-    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path->GetData(), "Converted for Ogre", outcome.message );
+    m_report->AddEntry( GUI::CReportViewForm::SEVERITY_INFO, path->GetData(), "Converted for " + CCookedOutputResolver::GetCookTargetEngineName( GetCookTarget() ), outcome.message );
     if ( wanted )
     {
         m_modelPhase = MODELPHASE_STATE_AFTER;

@@ -1092,8 +1092,16 @@ CCatalogWorkspace::GetBriefSourceDescription( const CORE::CString& description )
     if ( description.Lowercase().HasSubstr( "quick look", true ) < 0 )
         return description;
     CORE::CString brief = "quick look, not converted";
-    if ( description.HasSubstr( "Convert for Ogre", true ) >= 0 )
-        brief += "; use Convert for Ogre";
+    // the command is named after the engine of the window, which is the word behind "Convert for "
+    static const CORE::CString command = "use Convert for ";
+    const Int32 at = description.HasSubstr( command, true );
+    if ( at >= 0 )
+    {
+        UInt32 end = (UInt32) at + command.Length();
+        while ( end < description.Length() && ';' != description[ end ] && ',' != description[ end ] && ' ' != description[ end ] )
+            ++end;
+        brief += "; " + description.SubstrFromRange( (UInt32) at, end );
+    }
     if ( description.HasSubstr( "Prefer cooked output is off", true ) >= 0 )
         brief += "; Prefer cooked output is off";
     return brief;

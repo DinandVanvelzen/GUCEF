@@ -326,7 +326,7 @@ const char* const g_document_catalog =
     "The buttons under the preview and the Asset menu open the asset in Photobooth (Ctrl+P), Animator (Ctrl+Shift+A) or Rigging (Ctrl+Shift+R); only the handoffs that apply to the kind are shown. Reveal (Ctrl+Shift+E) shows the asset that is open in the grid.\n"
     "\n"
     "# Packs\n"
-    "The Asset menu holds the work on the pack that is shown: Convert for Ogre, Re-index pack, the resource view, the presentation of the pack and More models.\n"
+    "The Asset menu holds the work on the pack that is shown: Convert for the engine of the window (Convert for Ogre or Convert for OgreNext), Re-index pack, the resource view, the presentation of the pack and More models.\n"
     "\n"
     "# In the developer console\n"
     "catalog, catalog grid, catalog viewer [<vfs path>], catalog reveal, catalog source <local|vfs|remote>, catalog search <words>, catalog select <vfs path>, catalog photobooth|animator|rigging.\n";
