@@ -391,7 +391,7 @@ CUpnpPortMapperTask::OnTaskCycle( CORE::CTaskPtr task )
     }
 
     if ( success )
-        data->source.Complete( result.Clone(), true );
+        data->source.Complete( result );
     else
         data->source.Fail( CORE::TASKSTATUS_STARTUP_FAILED, error );
     return true;

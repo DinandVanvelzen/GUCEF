@@ -113,6 +113,10 @@ class CLinkRecorder : public CORE::CObserver
     protected:
 
     virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid, CORE::CICloneable* eventdata = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE;
+
+    private:
+
+    DRN::CDRNNode* m_node;
 };
 
 /*-------------------------------------------------------------------------*/

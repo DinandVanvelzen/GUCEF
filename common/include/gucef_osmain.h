@@ -505,9 +505,9 @@ gucef_osservice_pending_status( unsigned long state              ,
 
     /*
      *  The entry point of the application. On Android the application is a shared library that the glue of the
-     *  activity (gucefANDROIDGLUE) loads and starts through GUCEF_OSMain(), which has to be visible to dlsym():
-     *  GUCEF_EXPORT is empty for clang, so the visibility is given explicitly. main() stays so the same source also
-     *  links as an executable, for tests that run from a shell.
+     *  activity (gucefANDROIDGLUE) loads and starts through GUCEF_OSMain(), which has to be visible to dlsym().
+     *  This header does not include gucef_sharedmodule.h, so the visibility is given explicitly. main() stays so the
+     *  same source also links as an executable, for tests that run from a shell.
      */
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID )
     #define GUCEF_OSMAIN_ENTRY                                                                             \

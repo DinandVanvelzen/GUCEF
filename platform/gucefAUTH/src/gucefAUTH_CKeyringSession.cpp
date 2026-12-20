@@ -622,7 +622,7 @@ CKeyringSession::RunOperation( CKeyringOperationData& data )
         MT::CScopeMutex lock( m_lock );
         outcome = MakeEventDataLocked( result );
     }
-    data.source.Complete( outcome.Clone(), true );
+    data.source.Complete( outcome );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -744,7 +744,8 @@ CKeyringSession::Shutdown( void )
         MT::CScopeMutex lock( m_lock );
         m_pendingEvents.clear();
     }
-    m_timer.SetEnabled( false );
+    // another thread may drive the pulses: the timer has stopped after this
+    m_timer.SetPulseGenerator( CORE::PulseGeneratorPtr() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -808,15 +809,8 @@ CKeyringSession::UpdateTimer( void )
         if ( ( m_busy || !m_pendingEvents.empty() ) && interval > BusyCheckIntervalInMs )
             interval = BusyCheckIntervalInMs;
     }
-    if ( !enabled )
-    {
-        m_timer.SetEnabled( false );
-        return;
-    }
-    if ( m_timer.GetInterval() != interval )
-        m_timer.SetInterval( interval );
-    if ( !m_timer.GetEnabled() )
-        m_timer.SetEnabled( true );
+    // the session is used by any thread, the timer runs on the thread of the pulse generator
+    m_timer.RequestState( enabled, interval );
 }
 
 /*-------------------------------------------------------------------------*/

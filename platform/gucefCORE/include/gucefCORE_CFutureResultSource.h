@@ -96,8 +96,14 @@ class GUCEF_CORE_PUBLIC_CPP CFutureResultSource
     /** Ends the future successfully (TASKSTATUS_FINISHED). False if it had already ended */
     bool Complete( void );
 
-    /** Same, with result data that the waiter can reach through the task that CFutureResult::GetResult() returns. Ownership of the data is taken when asked */
+    /**
+     *  Same, with result data that the waiter can reach through the task that CFutureResult::GetResult() returns. Ownership of the
+     *  data is taken when asked and when this returns true: with false the data stays the caller's, who has to destroy it
+     */
     bool Complete( CICloneable* resultData, bool assumeOwnershipOfResultData );
+
+    /** Same, with a copy of the result data, which is made only when the future had not ended: nothing is left to destroy */
+    bool Complete( const CICloneable& resultData );
 
     /** Ends the future in the given end state, with optional extra info for the waiter. False if it had already ended or the status is not an end state */
     bool Complete( TTaskStatus endState, const CString& extraInfo = CString() );

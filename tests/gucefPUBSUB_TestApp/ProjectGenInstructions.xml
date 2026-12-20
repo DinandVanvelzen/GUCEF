@@ -1,0 +1,6 @@
+<PROJECTGENERATOR>
+    <!-- The topic config of the AWS SQS backend does not use the AWS SDK: its tests need neither the SDK nor the plugin -->
+    <INCLUDES PLATFORM="All">
+        <ITEM NAME="../../plugins/PUBSUB/pubsubpluginAWSSQS/src/pubsubpluginAWSSQS_CAwsSqsPubSubClientTopicConfig.cpp" TYPE="FILE" />
+    </INCLUDES>
+</PROJECTGENERATOR>

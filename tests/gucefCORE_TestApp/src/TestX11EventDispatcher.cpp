@@ -181,8 +181,8 @@ PerformX11EventDispatcherTests( void )
     GUCEF_TESTFW_TESTCASE( "X11EventDispatcher: The startup id is name/pid/n-host_TIME and the server time of the last user input, cleaned up to what the specification allows" )
     try
     {
-        ASSERT_TRUE( "redux/4242/0-workstation_TIME1234567" == CORE::CX11ActivationTokenProvider::MakeStartupId( "redux", 4242, 0, "workstation", 1234567 ) );
-        ASSERT_TRUE( "redux/4242/17-workstation_TIME4294967295" == CORE::CX11ActivationTokenProvider::MakeStartupId( "redux", 4242, 17, "workstation", 4294967295U ) );
+        ASSERT_TRUE( "testapp/4242/0-workstation_TIME1234567" == CORE::CX11ActivationTokenProvider::MakeStartupId( "testapp", 4242, 0, "workstation", 1234567 ) );
+        ASSERT_TRUE( "testapp/4242/17-workstation_TIME4294967295" == CORE::CX11ActivationTokenProvider::MakeStartupId( "testapp", 4242, 17, "workstation", 4294967295U ) );
 
         // what is not a letter, digit, '.', '_' or '-' cannot be in the name or the host; nothing gives the defaults
         ASSERT_TRUE( "my_game_v2/1/2-lap_top.local_TIME5" == CORE::CX11ActivationTokenProvider::MakeStartupId( "my game/v2", 1, 2, "lap top.local", 5 ) );
@@ -199,7 +199,7 @@ PerformX11EventDispatcherTests( void )
     GUCEF_TESTFW_TESTCASE( "X11EventDispatcher: The provider makes an id with the time of the last user input, a new number each time, and none before there was any input" )
     try
     {
-        CTimedStartupIdProvider provider( "redux" );
+        CTimedStartupIdProvider provider( "testapp" );
         CORE::CString token;
         CORE::TActivationTokenKind kind = CORE::ACTIVATIONTOKEN_XDG_ACTIVATION;
 
@@ -214,12 +214,12 @@ PerformX11EventDispatcherTests( void )
         hostName[ 0 ] = '\0';
         ::gethostname( hostName, sizeof( hostName ) - 1 );
         hostName[ sizeof( hostName ) - 1 ] = '\0';
-        ASSERT_TRUE( CORE::CX11ActivationTokenProvider::MakeStartupId( "redux", (UInt32) ::getpid(), 0, hostName, 987654 ) == token );
+        ASSERT_TRUE( CORE::CX11ActivationTokenProvider::MakeStartupId( "testapp", (UInt32) ::getpid(), 0, hostName, 987654 ) == token );
         ASSERT_TRUE( token.HasSubstr( "_TIME987654" ) > 0 );
 
         provider.m_time = 987700;
         ASSERT_TRUE( provider.GetActivationToken( token, kind, 0 ) );
-        ASSERT_TRUE( CORE::CX11ActivationTokenProvider::MakeStartupId( "redux", (UInt32) ::getpid(), 1, hostName, 987700 ) == token );
+        ASSERT_TRUE( CORE::CX11ActivationTokenProvider::MakeStartupId( "testapp", (UInt32) ::getpid(), 1, hostName, 987700 ) == token );
     }
     catch ( ... )
     {

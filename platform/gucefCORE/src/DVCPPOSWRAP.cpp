@@ -580,7 +580,7 @@ LoadModuleDynamiclyImp( const CString& filename, CString* failureReason )
         if ( "bin" == LastSubDir( pathOnly ) )
         {
             pathOnly = CombinePath( StripLastSubDir( pathOnly ), "lib" );
-            CString fileOnly = ExtractFilename( fName );
+            CString fileOnly = ExtractFilename( theFilename );
             CString newFilePath = CombinePath( pathOnly, fileOnly );
 
             modulePtr = (void*) ::dlopen( newFilePath.C_String(), RTLD_NOW );
@@ -659,6 +659,26 @@ LoadModuleDynamicly( const CString& filename, CString& failureReason )
 
 /*--------------------------------------------------------------------------*/
 
+#if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+
+/**
+ *  Gives the handle of a module that is loaded under this very name, null when it is not loaded.
+ *  The number of references to the module stays what it was: the one that dlopen() takes is given back.
+ */
+static void*
+GetLoadedModule( const char* moduleName )
+{GUCEF_TRACE;
+
+    void* modulePtr = (void*) ::dlopen( moduleName, RTLD_NOW | RTLD_NOLOAD );
+    if ( GUCEF_NULL != modulePtr )
+        ::dlclose( modulePtr );
+    return modulePtr;
+}
+
+#endif
+
+/*--------------------------------------------------------------------------*/
+
 GUCEF_CORE_PUBLIC_C void*
 GetModulePointer( const CString& moduleName )
 {GUCEF_TRACE;
@@ -673,23 +693,52 @@ GetModulePointer( const CString& moduleName )
 
     // If no module name is passed we get the pointer to the main process module
 
-    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )
 
-    // On linux the reference count is always incremented so we must decrement again right away to get
-    // the same behaviour as the windows version
-    void* modulePtr = (void*) ::dlopen( moduleName.C_String(), RTLD_NOW );
-    ::dlclose( modulePtr );
+    if ( moduleName.IsNULLOrEmpty() )
+        return GetLoadedModule( GUCEF_NULL );
+
+    void* modulePtr = GetLoadedModule( moduleName.C_String() );
+    if ( GUCEF_NULL != modulePtr )
+        return modulePtr;
+
+    // The same names are tried as LoadModuleDynamicly() does: the extension and the "lib" prefix can be left out,
+    // and a module that is asked for in a "bin" directory can be in the "lib" directory beside it
+    CString fileName = ExtractFilename( moduleName );
+    if ( ExtractFileExtention( fileName ).IsNULLOrEmpty() )
+    {
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+        fileName = fileName + ".dylib";
+        #else
+        fileName = fileName + ".so";
+        #endif
+    }
+    CString path = StripFilename( moduleName );
+    const bool isInBinDir = "bin" == LastSubDir( path );
+    for ( UInt32 i=0; i<( isInBinDir ? 2U : 1U ) && GUCEF_NULL == modulePtr; ++i )
+    {
+        if ( 1 == i )
+            path = CombinePath( StripLastSubDir( path ), "lib" );
+        modulePtr = GetLoadedModule( ( path.IsNULLOrEmpty() ? fileName : CombinePath( path, fileName ) ).C_String() );
+        if ( GUCEF_NULL == modulePtr && 0 != fileName.HasSubstr( "lib" ) )
+        {
+            const CString libFileName = "lib" + fileName;
+            modulePtr = GetLoadedModule( ( path.IsNULLOrEmpty() ? libFileName : CombinePath( path, libFileName ) ).C_String() );
+        }
+    }
     return modulePtr;
 
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
+    if ( moduleName.IsNULLOrEmpty() )
+        return (void*) ::GetModuleHandleW( GUCEF_NULL );
     std::wstring wModuleName = ToWString( moduleName );
     return (void*) ::GetModuleHandleW( wModuleName.c_str() );
 
     #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
 
     // Dynamic loading is not supported in Emscripten
-    return nullptr;
+    return GUCEF_NULL;
 
     #else
     #error Unsupported target platform

@@ -156,7 +156,7 @@ CLockTracer::CLockTracer( void )
     , m_snapshotThread( GUCEF_NULL )
 {
     m_snapshotThread = MT::ThreadDataReserve();
-    MT::ThreadCreate( m_snapshotThread, (MT::TThreadFunc) SnapshotThreadMain, this );
+    MT::ThreadCreate( m_snapshotThread, &SnapshotThreadMain, this );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -181,8 +181,8 @@ CLockTracer::~CLockTracer( void )
 /*-------------------------------------------------------------------------*/
 
 /* static */
-Int32 GUCEF_CALLSPEC_STD_PREFIX
-CLockTracer::SnapshotThreadMain( void* thisVoidObject ) GUCEF_CALLSPEC_STD_SUFFIX
+UInt32 GUCEF_CALLSPEC_PREFIX
+CLockTracer::SnapshotThreadMain( void* thisVoidObject )
 {
     CLockTracer* thisObj = static_cast< CLockTracer* >( thisVoidObject );
     while ( !g_shutdownRequested )

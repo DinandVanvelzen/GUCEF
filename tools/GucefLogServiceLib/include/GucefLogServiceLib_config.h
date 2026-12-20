@@ -1,5 +1,5 @@
 /*
- *  vfspluginVP: Generic GUCEF VFS plugin for "Violation Pack" archives
+ *  GucefLogServiceLib: Library containing the main logic for the Logging service
  *  Copyright (C) 2002 - 2008.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

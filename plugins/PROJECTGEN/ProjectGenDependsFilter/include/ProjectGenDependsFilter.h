@@ -1,5 +1,5 @@
 /*
- *  ProjectGen-DependsFilter: Plugin for ProjectGen to leverage depends tool output
+ *  ProjectGenDependsFilter: Plugin for ProjectGen to leverage depends tool output
  *
  *  Copyright (C) 1998 - 2025.  Dinand Vanvelzen
  *

@@ -51,7 +51,7 @@ namespace DRNUTILS {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Maps the generic role names of gucefDRNUTILS to the role names of a service (the investment service maps the view
+ *  Maps the generic role names of gucefDRNUTILS to the role names of a service (for example a service that maps the view
  *  roles to "viewer" and the control and submit roles to "admin"), and refines roles per control action.
  *  A generic role without a mapping maps to itself.
  */

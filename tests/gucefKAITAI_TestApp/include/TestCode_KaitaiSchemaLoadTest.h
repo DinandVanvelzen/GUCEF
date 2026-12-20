@@ -1,5 +1,5 @@
 /*
- *  gucefKAITAI: Platform module supporting the Kaitai binary description format
+ *  gucefKAITAI_TestApp: Application for testing gucefKAITAI
  *
  *  Copyright (C) 1998 - 2023.  Dinand Vanvelzen
  *
@@ -32,6 +32,16 @@ PerformKaitaiTest_FieldNameValidation( void );
 
 void
 PerformKaitaiTest_ConfigDrivenCodecSpecification( void );
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformKaitaiTest_FullyQualifiedNames( void );
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformKaitaiTest_YamlNesting( void );
 
 /*-------------------------------------------------------------------------*/
 

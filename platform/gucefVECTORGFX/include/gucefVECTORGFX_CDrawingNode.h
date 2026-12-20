@@ -124,7 +124,7 @@ enum EDrawingNodeKind
     DRAWINGNODE_SHAPE = 0 ,     /**< a shape that is filled and stroked */
     DRAWINGNODE_GROUP     ,     /**< children that share a transform, an opacity, a clip and a condition */
     DRAWINGNODE_USE       ,     /**< another drawing, placed in a rectangle of this one with parameters of its own */
-    DRAWINGNODE_SCATTER         /**< instances of the children at places that a seed gives, for starfields and sparkles */
+    DRAWINGNODE_SCATTER         /**< instances of the children at places that a seed gives, for dots and sparkles */
 };
 typedef enum EDrawingNodeKind TDrawingNodeKind;
 

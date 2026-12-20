@@ -42,6 +42,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef PUBSUBPLUGIN_AWSSQS_CAWSSQSPUBSUBCLIENTTOPICCONFIG_H
+#include "pubsubpluginAWSSQS_CAwsSqsPubSubClientTopicConfig.h"
+#define PUBSUBPLUGIN_AWSSQS_CAWSSQSPUBSUBCLIENTTOPICCONFIG_H
+#endif /* PUBSUBPLUGIN_AWSSQS_CAWSSQSPUBSUBCLIENTTOPICCONFIG_H ? */
+
 #include "TestPubSubPlugin_AWSSQS.h"
 
 /*-------------------------------------------------------------------------//
@@ -75,6 +80,39 @@ PerformPubSubPlugin_AWSSQSTests( void )
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "COMMENCING pubsubpluginAWSSQS backend TESTS" );
 
     GUCEF_TESTFW_SUITE_SCOPE( "pubsubpluginAWSSQS" );
+
+    // The topic config has no use for the AWS SDK: it is compiled into this application and tested without the plugin
+    GUCEF_TESTFW_TESTCASE( "A copy and an assignment of a topic config keep every setting of the backend" )
+        try
+        {
+            typedef PUBSUBPLUGIN::AWSSQS::CAwsSqsPubSubClientTopicConfig TConfig;
+
+            TConfig source;
+            source.topicName = "topicA";
+            source.topicNameIsQueueName = !source.topicNameIsQueueName;
+            source.tryToUseSendMessageBatch = !source.tryToUseSendMessageBatch;
+            source.addPrefixWhenSendingKvPairs = !source.addPrefixWhenSendingKvPairs;
+            source.kvPairPrefixToAddOnSend = "kv.";
+            source.addPrefixWhenSendingMetaDataKvPairs = !source.addPrefixWhenSendingMetaDataKvPairs;
+            source.metaDatakvPairPrefixToAddOnSend = "meta.";
+
+            TConfig assigned;
+            assigned = source;
+            const TConfig copied( source );
+            const TConfig* configs[] = { &assigned, &copied };
+            for ( int i=0; i<2; ++i )
+            {
+                ASSERT_TRUE( source.topicName == configs[ i ]->topicName );
+                ASSERT_TRUE( source.topicNameIsQueueName == configs[ i ]->topicNameIsQueueName );
+                ASSERT_TRUE( source.tryToUseSendMessageBatch == configs[ i ]->tryToUseSendMessageBatch );
+                ASSERT_TRUE( source.addPrefixWhenSendingKvPairs == configs[ i ]->addPrefixWhenSendingKvPairs );
+                ASSERT_TRUE( source.kvPairPrefixToAddOnSend == configs[ i ]->kvPairPrefixToAddOnSend );
+                ASSERT_TRUE( source.addPrefixWhenSendingMetaDataKvPairs == configs[ i ]->addPrefixWhenSendingMetaDataKvPairs );
+                ASSERT_TRUE( source.metaDatakvPairPrefixToAddOnSend == configs[ i ]->metaDatakvPairPrefixToAddOnSend );
+            }
+        }
+        catch ( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
 
     CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
 

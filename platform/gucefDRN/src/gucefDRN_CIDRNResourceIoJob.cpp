@@ -40,7 +40,7 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CIDRNResourceIoJob::CIDRNResourceIoJob( void )
-    : m_stopRequested( false )
+    : m_stopRequested( 0 )
     , m_completionPulseGenerator()
 {GUCEF_TRACE;
 
@@ -59,7 +59,7 @@ void
 CIDRNResourceIoJob::RequestStop( void )
 {GUCEF_TRACE;
 
-    m_stopRequested = true;
+    m_stopRequested.Store( 1 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -68,7 +68,7 @@ bool
 CIDRNResourceIoJob::IsStopRequested( void ) const
 {GUCEF_TRACE;
 
-    return m_stopRequested;
+    return 0 != m_stopRequested.Load();
 }
 
 /*-------------------------------------------------------------------------*/

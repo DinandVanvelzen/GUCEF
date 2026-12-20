@@ -1,5 +1,5 @@
 /*
- *  pubsubpluginKAFKA: Generic GUCEF COMCORE plugin for providing pubsub via Kafka
+ *  pubsubpluginMSMQ: Generic GUCEF COMCORE plugin for providing pubsub via MSMQ
  *
  *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
  *

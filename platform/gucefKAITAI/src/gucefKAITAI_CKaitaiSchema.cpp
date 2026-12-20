@@ -378,36 +378,41 @@ CKaitaiSchemaBaseFieldPtr
 CKaitaiSchema::TryGetReferencedFullyQualifiedElement( const CORE::CString& fullyQualifiedName )
 {GUCEF_TRACE;
     
-    // The type name is a fully qualified name
-    // We need to split it up and check if the first part is a valid import
-    // If so we can use the import to resolve the rest of the name
-    CORE::CStringVector elementNameSegments = fullyQualifiedName.ParseElements( '::', false );    
-    CKaitaiSchemaBaseFieldPtr currentElement = CORE::CTSharedObjCreator< CKaitaiSchema, MT::CMutex >::CreateBasicSharedPtr();
-    CORE::CStringVector::iterator i = elementNameSegments.begin();
+    // The types and enums of the direct imports are listed under their qualified name
+    CKaitaiSchemaBaseFieldPtr currentElement = TryGetDefinedImport( fullyQualifiedName );
+    if ( !currentElement.IsNULL() )
+        return currentElement;
+
+    // The name starts at this schema: the first segment is an element of it or an import, each next one is in the scope of the one before it
+    CORE::CStringVector elementNameSegments = fullyQualifiedName.ParseElements( ':', false );
+    CORE::CStringVector::const_iterator i = elementNameSegments.begin();
     while ( i != elementNameSegments.end() )
     {
         const CORE::CString& elementNameSegment = (*i);
-        if ( !elementNameSegment.IsNULLOrEmpty() )
+        CKaitaiSchemaBaseFieldPtr foundElement;
+        if ( i == elementNameSegments.begin() )
         {
-            // resolve the now non-fully-qualified name to the scope
-            CKaitaiSchemaBaseFieldPtr foundElement = TryGetReferencedElement( elementNameSegment, currentElement, true );
-            if ( !foundElement.IsNULL() )
-            {
-                // we have a valid type object
-                currentElement = foundElement;
-            }
-            else
-            {
-                // we cannot resolve the type name
-                // fully qualified names are not allowed to be used in the default resolution order
-                return CKaitaiSchemaBaseFieldPtr();
-            }
+            foundElement = TryGetLocalScopeElement( elementNameSegment );
+            if ( foundElement.IsNULL() )
+                foundElement = TryGetDefinedImport( elementNameSegment );
         }
         else
+        if ( Schema == currentElement->GetFieldType() )
         {
-            // invalid name, no empty segments allowed
+            foundElement = currentElement.StaticCast< CKaitaiSchema >()->TryGetLocalScopeElement( elementNameSegment );
+        }
+        else
+        if ( StructureField == currentElement->GetFieldType() )
+        {
+            foundElement = currentElement.StaticCast< CKaitaiSchemaStructureField >()->TryGetLocalScopeElement( elementNameSegment );
+        }
+
+        if ( foundElement.IsNULL() )
+        {
+            // fully qualified names are not allowed to be used in the default resolution order
             return CKaitaiSchemaBaseFieldPtr();
         }
+        currentElement = foundElement;
         ++i;
     }
 

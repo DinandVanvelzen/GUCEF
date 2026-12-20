@@ -187,7 +187,8 @@ struct TypeHasMemberFunctionLoadConfig
 /**
  *  C++98 compatible SFINAE template helper
  *  Allows for checking for the existance of the accessible copy assignment operator ( T& operator=( const T& ) ),
- *  also the one the compiler declares. Types that are not classes have none
+ *  also the one the compiler declares. Types that are not classes have none.
+ *  Access is part of the substitution since C++11: with C++98 clang refuses to compile the check of a class whose operator is private
  */
 template < class T >
 struct TypeHasAssignmentOperator

@@ -291,6 +291,29 @@ class CCredentialTaker : public CORE::CObserver
 
 /*-------------------------------------------------------------------------*/
 
+/** Takes the code of a form without an engine */
+class CCodeTaker : public CORE::CObserver
+{
+    public:
+    typedef CORE::CTEventHandlerFunctor< CCodeTaker > TEventCallback;
+    TCodeForm& form;
+    UInt32 requests;
+    AUTH::CSecretString code;
+    explicit CCodeTaker( TCodeForm& f ) : CORE::CObserver(), form( f ), requests( 0 ), code()
+    {
+        TEventCallback callback( this, &CCodeTaker::OnRequested );
+        SubscribeTo( &form, TCodeForm::CodeSubmittedEvent, callback );
+    }
+    virtual ~CCodeTaker() { UnsubscribeAllFromObserver(); }
+    void OnRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+    {
+        ++requests;
+        form.GetCode( code );
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
 TState
 MakeState( bool signedIn, bool running, TState::EKeyringState keyring, bool saved )
 {
@@ -459,25 +482,7 @@ PerformSignInFormTests( void )
             CEventCount done( &form, TCodeForm::DoneEvent );
             CEventCount cancelled( &form, TCodeForm::CancelledEvent );
 
-            class CTaker : public CORE::CObserver
-            {
-                public:
-                typedef CORE::CTEventHandlerFunctor< CTaker > TEventCallback;
-                TCodeForm& form;
-                UInt32 requests;
-                AUTH::CSecretString code;
-                explicit CTaker( TCodeForm& f ) : CORE::CObserver(), form( f ), requests( 0 ), code()
-                {
-                    TEventCallback callback( this, &CTaker::OnRequested );
-                    SubscribeTo( &form, TCodeForm::CodeSubmittedEvent, callback );
-                }
-                virtual ~CTaker() { UnsubscribeAllFromObserver(); }
-                void OnRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
-                {
-                    ++requests;
-                    form.GetCode( code );
-                }
-            } taker( form );
+            CCodeTaker taker( form );
 
             REQUIRE_TRUE( form.Open( "Example Store", AuthorizeUrl ) );
             // the clipboard has the code with white space around it, as it is when copied from a page

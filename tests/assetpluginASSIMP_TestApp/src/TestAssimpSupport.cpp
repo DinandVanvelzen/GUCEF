@@ -28,6 +28,11 @@
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 #include "AssetConverterLib_CAssetPluginRegistry.h"
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestAssimpSupport.h"
 
 using namespace GUCEF::ASSETCONVERTER;
@@ -74,7 +79,7 @@ SetUpAssimpTests( void )
     if ( !LoadTestPlugin( "assetpluginASSIMP" ) )
         return false;
 
-    g_workRoot = CORE::CombinePath( CORE::TempDir(), "assetpluginASSIMP_TestApp" );
+    g_workRoot = CORE::CombinePath( CORE::TempDir(), TESTFW::ProcessTestName( "assetpluginASSIMP_TestApp" ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
     CORE::CreateDirs( g_workRoot );
@@ -89,6 +94,8 @@ TearDownAssimpTests( void )
 {GUCEF_TRACE;
 
     VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( WorkArchiveName );
+    if ( !g_workRoot.IsNULLOrEmpty() && CORE::DirExists( g_workRoot ) )
+        CORE::DeleteDir( g_workRoot, true );
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( TestPluginGroup );
 }
 

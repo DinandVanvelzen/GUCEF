@@ -563,6 +563,25 @@ private:
     do { if ( (cond) ) GUCEF_TESTFW_SKIP( reason ); } while (0)
 
 /*
+ *  GUCEF_TESTFW_CPP_STANDARD
+ *    The C++ standard of the build, as the value __cplusplus has with it. Visual C++ keeps __cplusplus at its first
+ *    value and tells the standard in _MSVC_LANG.
+ */
+#ifdef _MSVC_LANG
+  #define GUCEF_TESTFW_CPP_STANDARD _MSVC_LANG
+#else
+  #define GUCEF_TESTFW_CPP_STANDARD __cplusplus
+#endif
+
+/*
+ *  GUCEF_TESTFW_SKIP_BELOW_CPP( standard, reason )
+ *    Skips the enclosing test case in a build with an older C++ standard (201103L, 201402L, ...). Use for tests of a
+ *    plugin that is left out of such a build, as its library needs the newer standard.
+ */
+#define GUCEF_TESTFW_SKIP_BELOW_CPP( standard, reason ) \
+    GUCEF_TESTFW_SKIP_IF( GUCEF_TESTFW_CPP_STANDARD < (standard), reason )
+
+/*
  *  GUCEF_TESTFW_GETENV( name )
  *    Evaluates to the value of the environment variable as std::string,
  *    empty when it is not set.

@@ -1,5 +1,5 @@
 /*
- *  gucefKAITAI: Platform module supporting the Kaitai binary description format
+ *  gucefKAITAI_TestApp: Application for testing gucefKAITAI
  *
  *  Copyright (C) 1998 - 2023.  Dinand Vanvelzen
  *
@@ -39,11 +39,15 @@
 #define GUCEF_KAITAI_H
 #endif /* GUCEF_KAITAI_H ? */
 
-#ifdef GUCEF_MSWIN_BUILD
-  #include <windows.h>
-#else
-  #include <assert.h>
-#endif
+#ifndef GUCEF_KAITAI_CKAITAIREADER_H
+#include "gucefKAITAI_CKaitaiReader.h"
+#define GUCEF_KAITAI_CKAITAIREADER_H
+#endif /* GUCEF_KAITAI_CKAITAIREADER_H ? */
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -51,17 +55,9 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#if GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX || GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID
-  #define DEBUGBREAK __builtin_trap()
-#elif GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN
-  #define DEBUGBREAK DebugBreak()
-#else
-  #define DEBUGBREAK
-#endif
-
-#define ERRORHERE { std::cout << "Test failed @ " << __FILE__ << "(" << __LINE__ << ")\n"; DEBUGBREAK; }
-#define ASSERT_TRUE( test ) if ( !(test) ) { ERRORHERE; } 
-#define ASSERT_FALSE( test ) if ( (test) ) { ERRORHERE; }
+#define ERRORHERE       GUCEF_TESTFW_ERRORHERE
+#define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
+#define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -512,6 +508,7 @@ void
 PerformKaitaiTest_FieldNameValidation( void )
 {GUCEF_TRACE;
 
+    GUCEF_TESTFW_TESTCASE( "Kaitai: names of fields" )
     try
     {
         typedef KAITAI::CKaitaiSchemaBaseField Field;
@@ -546,6 +543,7 @@ PerformKaitaiTest_FieldNameValidation( void )
     {
         ERRORHERE;
     }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
@@ -554,6 +552,7 @@ void
 PerformKaitaiTest_ConfigDrivenCodecSpecification( void )
 {GUCEF_TRACE;
 
+    GUCEF_TESTFW_TESTCASE( "Kaitai: a codec that a config describes with schemas" )
     try
     {
         CORE::CCoreGlobal* coreGlobal = CORE::CCoreGlobal::Instance();
@@ -615,6 +614,67 @@ PerformKaitaiTest_ConfigDrivenCodecSpecification( void )
     {
         ERRORHERE;
     }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformKaitaiTest_FullyQualifiedNames( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Kaitai: fully qualified names are resolved from the schema on" )
+    try
+    {
+        CORE::CDStoreCodecRegistry::TDStoreCodecPtr yamlCodec;
+        PerformKaitaiTestsIfFeasible_PluginBootstrap( yamlCodec );
+        ASSERT_TRUE( !yamlCodec.IsNULL() );
+
+        const CORE::CString typesSchema =
+            "meta:\n  id: shared_types\n  endian: le\n"
+            "seq:\n  - id: version\n    type: u1\n"
+            "types:\n"
+            "  point:\n    seq:\n      - id: x\n        type: u2\n      - id: y\n        type: u2\n"
+            "    types:\n      detail:\n        seq:\n          - id: z\n            type: u4\n";
+        const CORE::CString userSchema =
+            "meta:\n  id: user_schema\n  endian: le\n  imports:\n    - shared_types\n"
+            "seq:\n  - id: count\n    type: u4\n"
+            "types:\n"
+            "  own:\n    seq:\n      - id: a\n        type: u1\n      - id: b\n        type: u1\n";
+
+        KAITAI::CKaitaiSchemaRegistry& schemaRegistry = KAITAI::CKaitaiGlobal::Instance()->GetKaitaiSchemaRegistry();
+        ASSERT_TRUE( schemaRegistry.LoadSchemaFromString( typesSchema, "qualified" ) );
+        ASSERT_TRUE( schemaRegistry.LoadSchemaFromString( userSchema, "qualified" ) );
+        KAITAI::CKaitaiSchemaPtr schema = schemaRegistry.TryGetSchema( "qualified", "user_schema" );
+        ASSERT_TRUE( !schema.IsNULL() );
+
+        // a type of an import, a type inside a type of an import, an element of the import and of the schema itself
+        ASSERT_TRUE( !schema->TryGetReferencedFullyQualifiedElement( "shared_types::point" ).IsNULL() );
+        ASSERT_TRUE( !schema->TryGetReferencedFullyQualifiedElement( "shared_types::point::detail" ).IsNULL() );
+        ASSERT_TRUE( !schema->TryGetReferencedFullyQualifiedElement( "shared_types::version" ).IsNULL() );
+        ASSERT_TRUE( !schema->TryGetReferencedFullyQualifiedElement( "own::a" ).IsNULL() );
+
+        // a copy has the fields of the structures too
+        KAITAI::CKaitaiSchema schemaCopy( *schema );
+        ASSERT_TRUE( !schemaCopy.TryGetReferencedFullyQualifiedElement( "own::a" ).IsNULL() );
+        ASSERT_TRUE( !schemaCopy.TryGetLocalScopeField( "count" ).IsNULL() );
+
+        // names that are nowhere, or only without their qualification
+        ASSERT_TRUE( schema->TryGetReferencedFullyQualifiedElement( "shared_types::nothing" ).IsNULL() );
+        ASSERT_TRUE( schema->TryGetReferencedFullyQualifiedElement( "nothing::point" ).IsNULL() );
+        ASSERT_TRUE( schema->TryGetReferencedFullyQualifiedElement( "own::count" ).IsNULL() );
+
+        // making a plan from a schema is not supported: it tells so for a valid schema too
+        KAITAI::CKaitaiReader reader;
+        ASSERT_TRUE( schema->IsValid() );
+        ASSERT_FALSE( reader.ConstructExecutionPlan( schema ) );
+        ASSERT_FALSE( reader.ConstructExecutionPlan( KAITAI::CKaitaiSchemaPtr() ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/
@@ -650,3 +710,64 @@ PerformKaitaiSchemaLoadTest( void )
 }
 
 /*-------------------------------------------------------------------------*/
+
+/*-------------------------------------------------------------------------*/
+
+void
+PerformKaitaiTest_YamlNesting( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Yaml: the schema format reads documents of any depth, and a document that is a sequence" )
+    try
+    {
+        CORE::CDStoreCodecRegistry::TDStoreCodecPtr yamlCodec;
+        PerformKaitaiTestsIfFeasible_PluginBootstrap( yamlCodec );
+        if ( yamlCodec.IsNULL() )
+            throw std::exception();
+
+        // every level has a key after the level it holds: the reader has to know the levels it is back in
+        const UInt32 depth = 200;
+        CORE::CString document = "{";
+        for ( UInt32 i=0; i<depth; ++i )
+            document += "level: {";
+        for ( UInt32 i=0; i<depth; ++i )
+            document += "}, tail: t" + CORE::ToString( depth - i );
+        document += "}\n";
+
+        CORE::CDynamicBuffer documentBuffer( document.C_String(), document.ByteSize()-1 );
+        CORE::CDynamicBufferAccess documentAccess( &documentBuffer, false );
+        CORE::CDataNode tree;
+        ASSERT_TRUE( yamlCodec->BuildDataTree( &tree, &documentAccess ) );
+        const CORE::CDataNode* node = &tree;
+        UInt32 levels = 0;
+        UInt32 wrong = 0;
+        while ( GUCEF_NULL != node )
+        {
+            const CORE::CDataNode* child = node->FindChild( "level" );
+            if ( GUCEF_NULL != child )
+            {
+                ++levels;
+                if ( "t" + CORE::ToString( levels ) != node->GetAttributeValue( "tail" ).AsString() )
+                    ++wrong;
+            }
+            node = child;
+        }
+        ASSERT_TRUE( depth == levels );
+        ASSERT_TRUE( 0 == wrong );
+
+        // the first scalar of a sequence is a value, not a key
+        const CORE::CString sequenceDocument( "- first\n- second\n- third\n" );
+        CORE::CDynamicBuffer sequenceBuffer( sequenceDocument.C_String(), sequenceDocument.ByteSize()-1 );
+        CORE::CDynamicBufferAccess sequenceAccess( &sequenceBuffer, false );
+        CORE::CDataNode sequence;
+        ASSERT_TRUE( yamlCodec->BuildDataTree( &sequence, &sequenceAccess ) );
+        CORE::CDataNode::TVariantVector values = sequence.GetChildrenValues();
+        ASSERT_TRUE( 3 == values.size() );
+        ASSERT_TRUE( 3 == values.size() && "first" == values[ 0 ].AsString() && "third" == values[ 2 ].AsString() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}

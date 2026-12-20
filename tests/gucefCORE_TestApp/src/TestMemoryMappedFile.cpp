@@ -78,6 +78,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestMemoryMappedFile.h"
 
 /*-------------------------------------------------------------------------//
@@ -190,7 +195,7 @@ PerformMemoryMappedFileTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "CMemoryMappedFile" );
 
-    CORE::CString path = CORE::CombinePath( CORE::TempDir(), "gucefCORE_TestApp_MemoryMappedFile.bin" );
+    CORE::CString path = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefCORE_TestApp_MemoryMappedFile" ) + ".bin" );
     const UInt32 fileSize = 3 * 65536 + 12345;
 
     GUCEF_TESTFW_TESTCASE( "Test 1: a file opens, reports its size and maps ranges at, across and between the page boundaries" )
@@ -296,7 +301,7 @@ PerformMemoryMappedFileTests( void )
     GUCEF_TESTFW_TESTCASE( "Test 4: a file of one byte and a file that is empty" )
         try
         {
-            CORE::CString smallPath = CORE::CombinePath( CORE::TempDir(), "gucefCORE_TestApp_MemoryMappedFile_Small.bin" );
+            CORE::CString smallPath = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefCORE_TestApp_MemoryMappedFile_Small" ) + ".bin" );
             ASSERT_TRUE( WriteTestFile( smallPath, 1 ) );
             CORE::CMemoryMappedFile small;
             ASSERT_TRUE( small.Open( smallPath ) );

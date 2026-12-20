@@ -181,7 +181,8 @@ class CPasswordJobTaskConsumer : public CORE::CTaskConsumer
         CLabWebApi::RunPasswordJob( data->job );
         CPasswordJobResult* result = GUCEF_NEW CPasswordJobResult();
         result->job = data->job;
-        data->source.Complete( result, true );
+        if ( !data->source.Complete( result, true ) )
+            GUCEF_DELETE result;
         return true;
     }
 

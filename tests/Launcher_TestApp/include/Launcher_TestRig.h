@@ -280,8 +280,8 @@ class CFakeStoreIntegration : public PRODMAN::CIStoreIntegration
 /**
  *  Everything a launcher needs to run over scratch directories: the data directory and the install base the engine mounts, the art
  *  directory, the sources of the releases of the products, a signing key, the signed catalogue and the signed content pack of the art and the
- *  news, and the settings that point at all of it. The products are those of the captures (LAUNCHER::CLauncherShots::ProductNebula
- *  and the others): "nebula-run" (a program that can be started), its add-on "nebula-run-frontier" and "iron-harbor" (a program that cannot).
+ *  news, and the settings that point at all of it. The products are those of the captures (LAUNCHER::CLauncherShots::ProductNight
+ *  and the others): "night-run" (a program that can be started), its add-on "night-run-frontier" and "iron-harbor" (a program that cannot).
  */
 class CLauncherEnv
 {
@@ -292,8 +292,8 @@ class CLauncherEnv
     CScratchDir art;                    /**< the art directory: the content pack and its images */
     CScratchDir catalogueDir;           /**< the catalogue */
     CScratchDir instances;              /**< where the single instance lock and the command file are */
-    CReleaseSourceDir source;           /**< the release of "nebula-run" */
-    CReleaseSourceDir dlcSource;        /**< the release of "nebula-run-frontier" */
+    CReleaseSourceDir source;           /**< the release of "night-run" */
+    CReleaseSourceDir dlcSource;        /**< the release of "night-run-frontier" */
     CReleaseSourceDir harborSource;     /**< the release of "iron-harbor" */
     CTestKey key;
     CORE::CString storeId;              /**< the store the first product lists, empty for none: what lets a store integration claim its install */

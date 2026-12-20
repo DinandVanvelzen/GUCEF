@@ -388,7 +388,8 @@ PerformGupPackUpdateTests( void )
             TGupPackReaderPtr installed = OpenPack( pack, &split.policy );
             ASSERT_FALSE( installed.IsNULL() );
             ASSERT_TRUE( installed->GetIndex().IsSplit() );
-            ASSERT_TRUE( SnapshotOfRoot( *( GUCEF_NEW CGupPackPackRootSource( installed, "split" ) ) ) == SnapshotOfDirectory( split.dirs[ 1 ] ) );
+            CGupPackPackRootSource installedSource( installed, "split" );
+            ASSERT_TRUE( SnapshotOfRoot( installedSource ) == SnapshotOfDirectory( split.dirs[ 1 ] ) );
             ASSERT_TRUE( NoWorkFiles( pack ) );
         }
         catch ( ... )

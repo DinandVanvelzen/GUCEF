@@ -71,8 +71,8 @@ class CLauncherShots
     public:
 
     /** The ids of the made up products */
-    static const char* const ProductNebula;         /**< "nebula-run": the product the states are about */
-    static const char* const ProductFrontier;       /**< "nebula-run-frontier": its expansion */
+    static const char* const ProductNight;          /**< "night-run": the product the states are about */
+    static const char* const ProductFrontier;       /**< "night-run-frontier": its expansion */
     static const char* const ProductHarbor;         /**< "iron-harbor" */
     static const char* const ProductForge;          /**< "sky-forge" */
 

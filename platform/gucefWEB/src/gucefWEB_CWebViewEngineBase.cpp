@@ -133,7 +133,7 @@ CWebViewEngineBase::MakeEndedFuture( TWebViewError error, const CString& text )
 {GUCEF_TRACE;
 
     CORE::CFutureResultSource source;
-    source.Complete( GUCEF_NEW CWebViewCommandResult( error, text ), true );
+    source.Complete( CWebViewCommandResult( error, text ) );
     return source.GetFuture();
 }
 
@@ -296,7 +296,7 @@ CWebViewEngineBase::ExecuteCommand( CWebViewCommand& command )
             if ( !found || 0 != m_shuttingDown.Load() )
             {
                 if ( GUCEF_NULL != completion )
-                    completion->Complete( GUCEF_NEW CWebViewCommandResult( WEBVIEWERROR_SHUTTING_DOWN, "The view was not created" ), true );
+                    completion->Complete( CWebViewCommandResult( WEBVIEWERROR_SHUTTING_DOWN, "The view was not created" ) );
                 return;
             }
             CString problem;
@@ -305,7 +305,7 @@ CWebViewEngineBase::ExecuteCommand( CWebViewCommand& command )
             {
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "WebViewEngine \"" << m_engineName << "\": a view could not be created: " << problem );
                 if ( GUCEF_NULL != completion )
-                    completion->Complete( GUCEF_NEW CWebViewCommandResult( WEBVIEWERROR_OTHER, problem ), true );
+                    completion->Complete( CWebViewCommandResult( WEBVIEWERROR_OTHER, problem ) );
                 return;
             }
             TWebViewPtr viewPtr( view );
@@ -318,7 +318,8 @@ CWebViewEngineBase::ExecuteCommand( CWebViewCommand& command )
             {
                 CWebViewCommandResult* result = GUCEF_NEW CWebViewCommandResult();
                 result->view = viewPtr;
-                completion->Complete( result, true );
+                if ( !completion->Complete( result, true ) )
+                    GUCEF_DELETE result;
             }
             return;
         }
@@ -326,7 +327,7 @@ CWebViewEngineBase::ExecuteCommand( CWebViewCommand& command )
         {
             CloseAllViews( WEBVIEWERROR_SHUTTING_DOWN );
             if ( command.HasCompletion() )
-                command.GetCompletion()->Complete( GUCEF_NEW CWebViewCommandResult(), true );
+                command.GetCompletion()->Complete( CWebViewCommandResult() );
             return;
         }
         default:
@@ -341,7 +342,7 @@ CWebViewEngineBase::ExecuteCommand( CWebViewCommand& command )
             if ( viewPtr.IsNULL() )
             {
                 if ( command.HasCompletion() )
-                    command.GetCompletion()->Complete( GUCEF_NEW CWebViewCommandResult( WEBVIEWERROR_VIEW_CLOSED, "The view is closed" ), true );
+                    command.GetCompletion()->Complete( CWebViewCommandResult( WEBVIEWERROR_VIEW_CLOSED, "The view is closed" ) );
                 return;
             }
             static_cast< CWebViewBase* >( viewPtr.GetPointerAlways() )->ExecuteCommand( command );

@@ -1,5 +1,5 @@
 /*
- *  gucefCOMCORE: GUCEF module providing basic communication facilities
+ *  gucefCOMCORE_TestApp: GUCEF test application for the COMCORE module
  *
  *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
  *

@@ -1,5 +1,5 @@
 /*
- *  vfspluginVP: Generic GUCEF VFS plugin for "Dinand Vanvelzen Pack" archives
+ *  gucefPRODMAN: GUCEF module providing product management
  *  Copyright (C) 2002 - 2008.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

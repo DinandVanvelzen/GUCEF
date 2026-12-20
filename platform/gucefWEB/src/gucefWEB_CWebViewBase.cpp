@@ -170,7 +170,7 @@ CWebViewBase::~CWebViewBase()
 
     if ( GUCEF_NULL != m_pendingNavigation )
     {
-        m_pendingNavigation->Complete( GUCEF_NEW CWebViewCommandResult( WEBVIEWERROR_VIEW_CLOSED, "The view is gone" ), true );
+        m_pendingNavigation->Complete( CWebViewCommandResult( WEBVIEWERROR_VIEW_CLOSED, "The view is gone" ) );
         GUCEF_DELETE m_pendingNavigation;
         m_pendingNavigation = GUCEF_NULL;
     }
@@ -761,7 +761,8 @@ CWebViewBase::ExecuteCommand( CWebViewCommand& command )
             {
                 CWebViewCommandResult* result = GUCEF_NEW CWebViewCommandResult();
                 result->frame = frame;
-                command.GetCompletion()->Complete( result, true );
+                if ( !command.GetCompletion()->Complete( result, true ) )
+                    GUCEF_DELETE result;
             }
             return;
         }
@@ -874,7 +875,7 @@ CWebViewBase::CompleteCommand( CWebViewCommand& command, const CString& text )
 {GUCEF_TRACE;
 
     if ( command.HasCompletion() )
-        command.GetCompletion()->Complete( GUCEF_NEW CWebViewCommandResult( WEBVIEWERROR_NONE, text ), true );
+        command.GetCompletion()->Complete( CWebViewCommandResult( WEBVIEWERROR_NONE, text ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -884,7 +885,7 @@ CWebViewBase::FailCommand( CWebViewCommand& command, TWebViewError error, const 
 {GUCEF_TRACE;
 
     if ( command.HasCompletion() )
-        command.GetCompletion()->Complete( GUCEF_NEW CWebViewCommandResult( error, message ), true );
+        command.GetCompletion()->Complete( CWebViewCommandResult( error, message ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -912,7 +913,8 @@ CWebViewBase::CompleteCookies( CWebViewCommand& command, const TWebViewCookieVec
         return;
     CWebViewCommandResult* result = GUCEF_NEW CWebViewCommandResult();
     result->cookies = cookies;
-    command.GetCompletion()->Complete( result, true );
+    if ( !command.GetCompletion()->Complete( result, true ) )
+        GUCEF_DELETE result;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -923,7 +925,7 @@ CWebViewBase::CancelPendingNavigation( TWebViewError error, const CString& messa
 
     if ( GUCEF_NULL == m_pendingNavigation )
         return;
-    m_pendingNavigation->Complete( GUCEF_NEW CWebViewCommandResult( error, message ), true );
+    m_pendingNavigation->Complete( CWebViewCommandResult( error, message ) );
     GUCEF_DELETE m_pendingNavigation;
     m_pendingNavigation = GUCEF_NULL;
 }
@@ -1026,7 +1028,7 @@ CWebViewBase::NotifyLoadCommitted( const CString& url )
     }
     if ( GUCEF_NULL != m_pendingNavigation )
     {
-        m_pendingNavigation->Complete( GUCEF_NEW CWebViewCommandResult( WEBVIEWERROR_NONE, url ), true );
+        m_pendingNavigation->Complete( CWebViewCommandResult( WEBVIEWERROR_NONE, url ) );
         GUCEF_DELETE m_pendingNavigation;
         m_pendingNavigation = GUCEF_NULL;
     }

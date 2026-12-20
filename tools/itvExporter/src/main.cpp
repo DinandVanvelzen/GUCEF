@@ -1,5 +1,5 @@
 /*
- *  GucefArchiver: Tool to manipulate archives
+ *  itvExporter: Tool to export the content of ITV archives
  *  Copyright (C) 2002 - 2015.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

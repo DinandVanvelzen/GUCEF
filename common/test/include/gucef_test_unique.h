@@ -31,6 +31,9 @@
  *      directory with such a name below the temporary directory and deletes it with its contents when it goes out
  *      of scope, also when an assertion leaves the test early.
  *
+ *      ProcessTestName() adds the process id only, for the one directory that all tests of an application share: the
+ *      application deletes it when it ends.
+ *
  *    GUCEF::TESTFW::CScopedTestDir scratch( "gucefCOM_TestApp_Audit" );
  *    const GUCEF::CORE::CString path = GUCEF::CORE::CombinePath( scratch.GetPath(), "audit.jsonl" );
  *
@@ -108,6 +111,15 @@ TestProcessId( void )
     #else
     return 0;
     #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The name with the process id behind it: the same for every call, different for every instance of the application */
+inline CORE::CString
+ProcessTestName( const CORE::CString& baseName )
+{
+    return baseName + "_" + CORE::ToString( TestProcessId() );
 }
 
 /*-------------------------------------------------------------------------*/

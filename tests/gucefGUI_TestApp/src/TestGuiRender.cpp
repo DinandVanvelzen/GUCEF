@@ -35,6 +35,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "gucefGUI_TestCommon.h"
 
 #ifndef GUCEF_CORE_CNATIVEFILESYSTEMACCESS_H
@@ -1464,7 +1469,7 @@ PerformGuiRenderTests( void )
         GUCEF_TESTFW_SKIP( "the FreeType font plugin is not there" );
     try
     {
-        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), "gucefGUI_TestApp_DialogRender" );
+        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefGUI_TestApp_DialogRender" ) );
         CORE::DeleteDir( dir, true );
         ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( dir, "Saves" ) ) );
         ASSERT_TRUE( CORE::WriteStringAsTextFile( CORE::CombinePath( dir, "disc.cue" ), "FILE disc.bin BINARY" ) );

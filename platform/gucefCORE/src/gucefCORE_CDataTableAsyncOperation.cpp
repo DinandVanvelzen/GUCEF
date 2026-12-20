@@ -282,9 +282,9 @@ CDataTableAsyncOperation::OnTaskCycle( CTaskPtr task )
         return true;
     }
     if ( isList )
-        data->result.Complete( partitions.Clone(), true );
+        data->result.Complete( partitions );
     else
-        data->result.Complete( writeResult.Clone(), true );
+        data->result.Complete( writeResult );
     return true;
 }
 

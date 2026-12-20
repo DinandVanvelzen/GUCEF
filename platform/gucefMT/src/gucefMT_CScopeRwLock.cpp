@@ -152,8 +152,8 @@ CScopeReaderLock::TransitionToWriter( CScopeWriterLock& targetWriter, UInt32 loc
         {
             targetWriter.m_rwLock = m_rwLock;
             targetWriter.m_lockState = m_rwLock->WriterStart( lockWaitTimeoutInMs );
-            targetWriter.m_isWriteLocked = CReadWriteLock::RWLOCK_OPERATION_SUCCESS == m_lockState;
-            return true;
+            targetWriter.m_isWriteLocked = CReadWriteLock::RWLOCK_OPERATION_SUCCESS == targetWriter.m_lockState;
+            return targetWriter.m_isWriteLocked;
         }
     }
     return false;
@@ -300,8 +300,8 @@ CScopeWriterLock::TransitionToReader( CScopeReaderLock& targetReader, UInt32 loc
         {
             targetReader.m_rwLock = m_rwLock;
             targetReader.m_lockState = m_rwLock->ReaderStart( lockWaitTimeoutInMs );
-            targetReader.m_isReadLocked = CReadWriteLock::RWLOCK_OPERATION_SUCCESS == m_lockState;
-            return true;
+            targetReader.m_isReadLocked = CReadWriteLock::RWLOCK_OPERATION_SUCCESS == targetReader.m_lockState;
+            return targetReader.m_isReadLocked;
         }
     }
     return false;

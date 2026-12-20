@@ -42,6 +42,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #ifndef GUCEFINPUT_H
 #include "gucefINPUT.h"
 #define GUCEFINPUT_H
@@ -308,7 +313,8 @@ PerformGuiUserActionLogTests( void )
         ASSERT_TRUE( context->ShowRoot( root, false ) );
 
         CORE::CLogManager& logManager = CORE::CCoreGlobal::Instance()->GetLogManager();
-        const CORE::CString logFile = CORE::RelativePath( "$TEMPDIR$/gucefGUI_TestApp_UserActionLog/UserActions.log" );
+        TESTFW::CScopedTestDir logDir( "gucefGUI_TestApp_UserActionLog" );      // another run of the test at the same time has its own
+        const CORE::CString logFile = CORE::CombinePath( logDir.GetPath(), "UserActions.log" );
         CORE::DeleteFile( logFile );
         CUserMessageRecorder recorder;
         CRecordingScope recording( recorder );

@@ -393,6 +393,13 @@ CTaskDelegator::TaskCleanup( CTaskPtr task )
                 {
                     taskThreadPool.m_ptr->TaskCleanup( task );
                 }
+                else
+                {
+                    // no pool is left to break the bi-directional link of the task and its consumer
+                    task->SetTaskConsumer( CTaskConsumerPtr() );
+                    if ( !taskConsumer.IsNULL() )
+                        taskConsumer->SetCurrentTask( CTaskPtr() );
+                }
             }
         }
         catch ( const timeout_exception& )

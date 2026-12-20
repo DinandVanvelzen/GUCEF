@@ -33,6 +33,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "CDynamicBufferAccess.h"
 #include "gucefGUI_TestGridSupport.h"
 #include "gucefGUI_TestGridExportSupport.h"
@@ -230,7 +235,7 @@ ExportText( GUI::CGridView* grid, const GUI::CGridCsvOptions& options, GUI::CGri
 CORE::CString
 ScratchDir( const char* name )
 {
-    const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), name );
+    const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( name ) );
     CORE::DeleteDir( dir, true );
     CORE::CreateDirs( dir );
     return dir;

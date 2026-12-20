@@ -215,7 +215,8 @@ CRemoteServiceConnection::~CRemoteServiceConnection()
 
     // first: no handler of an offered service runs once the connection is gone, so its implementation may go too
     UnregisterAllServices();
-    m_timer.SetEnabled( false );
+    // another thread may drive the pulses: the timer has stopped after this
+    m_timer.SetPulseGenerator( CORE::PulseGeneratorPtr() );
     UnsubscribeAllFromObserver();
     m_events.Unlink();
     m_endedStreams.clear();
@@ -585,7 +586,7 @@ CRemoteServiceConnection::StartConnect( const CDeviceCredentials& credentials, C
         SetState( REMOTECONNECTION_FAILED, error );
         return false;
     }
-    m_timer.SetEnabled( true );
+    m_timer.RequestState( true, m_settings.tickIntervalMs > 0 ? m_settings.tickIntervalMs : 10 );
     return true;
 }
 
@@ -1452,7 +1453,7 @@ CRemoteServiceConnection::Close( bool goodbye, UInt32 timeoutMs )
         while ( !future.IsReady() && !future.HasNoFuture() && NowMs() - startedAt < timeoutMs )
             WaitStep();
     }
-    m_timer.SetEnabled( false );
+    m_timer.RequestState( false, m_settings.tickIntervalMs > 0 ? m_settings.tickIntervalMs : 10 );
     if ( !m_events.IsNULL() )
     {
         UnsubscribeFrom( m_events.GetPointerAlways() );

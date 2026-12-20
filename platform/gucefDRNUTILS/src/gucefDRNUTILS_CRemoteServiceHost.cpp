@@ -297,6 +297,7 @@ CRemoteServiceHost::CRemoteServiceHost( const CORE::PulseGeneratorPtr& pulseGene
     , m_running( false )
     , m_draining( false )
     , m_drainFinished( false )
+    , m_drainEndpoints()
 {GUCEF_TRACE;
 
     memset( m_staticPublic, 0, sizeof( m_staticPublic ) );
@@ -394,7 +395,6 @@ void CRemoteServiceHost::SetStateDirectory( const CORE::CString& stateDirectory 
 void CRemoteServiceHost::SetCredentialStore( AUTH::ICredentialStore* store ) { m_credentials = store; }
 bool CRemoteServiceHost::IsRunning( void ) const { return m_running; }
 bool CRemoteServiceHost::IsDraining( void ) const { return m_draining; }
-bool CRemoteServiceHost::IsDrainComplete( void ) const { return m_draining && m_drainFinished; }
 UInt16 CRemoteServiceHost::GetSessionPort( void ) const { return m_sessionPort; }
 const CORE::CString& CRemoteServiceHost::GetHostInstanceId( void ) const { return m_hostInstanceId; }
 const CORE::CString& CRemoteServiceHost::GetServiceId( void ) const { return m_serviceId; }
@@ -778,6 +778,7 @@ CRemoteServiceHost::Start( CORE::CString& error )
     m_running = true;
     m_draining = false;
     m_drainFinished = false;
+    m_drainEndpoints.clear();
     {
         MT::CScopeMutex lock( m_eventLock );
         m_drainStopEvents.clear();
@@ -962,6 +963,7 @@ CRemoteServiceHost::BeginDrain( const CORE::CString& reason, UInt32 expectedBack
         return;
     m_draining = true;
     m_drainFinished = false;
+    m_drainEndpoints.clear();
     m_drainExpectedBackSeconds = 0 == expectedBackSeconds ? m_settings.expectedBackSeconds : expectedBackSeconds;
     m_drainDeadlineMs = NowMs() + (UInt64) m_settings.drainSeconds * 1000;
 
@@ -1104,29 +1106,42 @@ CRemoteServiceHost::StopLanDiscovery( void )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CRemoteServiceHost::IsDrainComplete( void ) const
+{GUCEF_TRACE;
+
+    if ( !m_draining || !m_drainFinished )
+        return false;
+    for ( UInt32 i=0; i<m_drainEndpoints.size(); ++i )
+    {
+        if ( COMCORE::RPC_SESSIONSTATE_CLOSED != m_drainEndpoints[ i ]->GetState() )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
-CRemoteServiceHost::FinishDrain( void )
+CRemoteServiceHost::FinishDrain( bool timeIsOver )
 {GUCEF_TRACE;
 
     if ( m_drainFinished )
         return;
     m_drainFinished = true;
+    m_drainEndpoints.clear();
+    if ( GUCEF_NULL != m_rpcHost )
+        m_rpcHost->GetEndpoints( m_drainEndpoints );
     TRemoteSessionVector sessions;
     m_sessions.GetSessions( sessions );
     for ( UInt32 i=0; i<sessions.size(); ++i )
         CloseClientSession( sessions[ i ], "the service stops", true );
-    // RPC sessions without a client session (attached bulk channels, a session that never said Hello)
-    if ( GUCEF_NULL != m_rpcHost )
-    {
-        GUCEF::vector< COMCORE::CRpcEndpointPtr > endpoints;
-        m_rpcHost->GetEndpoints( endpoints );
-        for ( UInt32 i=0; i<endpoints.size(); ++i )
-        {
-            if ( COMCORE::RPC_SESSIONSTATE_CLOSED != endpoints[ i ]->GetState() )
-                endpoints[ i ]->Close( true );
-        }
-    }
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceHost: drained, " << sessions.size() << " client sessions ended with GOODBYE" );
+    // Also the RPC sessions without a client session (attached bulk channels, a session that never said Hello). A call
+    // that is still open when the drain time is over ends here: a graceful close would wait for it
+    for ( UInt32 i=0; i<m_drainEndpoints.size(); ++i )
+        m_drainEndpoints[ i ]->Close( !timeIsOver );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceHost: drained, " << sessions.size() << " client sessions ended"
+               << ( timeIsOver ? " at the drain time" : " with GOODBYE" ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1227,6 +1242,7 @@ CRemoteServiceHost::Stop( void )
         m_rpcHost->GetEndpoints( endpoints );
         for ( UInt32 i=0; i<endpoints.size(); ++i )
             UnsubscribeFrom( endpoints[ i ].GetPointerAlways() );
+        m_drainEndpoints.clear();
         m_rpcHost->Stop();
         GUCEF_DELETE m_rpcHost;
         m_rpcHost = GUCEF_NULL;
@@ -2264,8 +2280,10 @@ CRemoteServiceHost::OnTick( CORE::CNotifier* notifier, const CORE::CEvent& event
             }
         }
         // and only once every open event stream wrote the stop event; the drain time bounds both
-        if ( ( !callsOpen && AreStopEventsWritten() ) || NowMs() >= m_drainDeadlineMs )
-            FinishDrain();
+        if ( !callsOpen && AreStopEventsWritten() )
+            FinishDrain( false );
+        else if ( NowMs() >= m_drainDeadlineMs )
+            FinishDrain( true );
     }
 
     // last seen and address of joins: saved now and then, never at every join

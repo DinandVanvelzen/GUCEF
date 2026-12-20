@@ -443,7 +443,7 @@ PerformMailOAuthTests( void )
                 smtpSettings.tlsMode = COM::MAILTLS_NONE;
                 smtpSettings.allowInsecureAuth = true;
                 smtpSettings.userName = CEMailOAuthFixture::MailUser;
-                smtpSettings.heloName = "redux.test";
+                smtpSettings.heloName = "client.test";
                 COM::CSmtpClient smtpClient;
                 smtpClient.SetCredentialProvider( &f.provider );
                 CConnectWatch smtpWatch;

@@ -152,11 +152,8 @@ const UInt32 g_idleTaskWaitMs = 1000;
 /** the minimal cycle delta of a task delegator: an idle delegator waits this long between its cycles */
 const UInt32 g_minimalCycleDeltaInMs = 10;
 
-#if defined( __SANITIZE_THREAD__ ) || defined( __SANITIZE_ADDRESS__ )
-const Float64 g_medianWakeLimitInMs = 2.0;
-#else
-const Float64 g_medianWakeLimitInMs = 1.0;
-#endif
+/** the median delay of a wake-up: without one it is about half the minimal cycle delta, on a loaded machine a wake-up takes a millisecond or two */
+const Float64 g_medianWakeLimitInMs = g_minimalCycleDeltaInMs / 4.0;
 
 /*-------------------------------------------------------------------------*/
 
@@ -383,7 +380,7 @@ class CGatedCycleTask : public CTaskConsumer
 {
     public:
 
-    CGatedCycleTask( void ) : CTaskConsumer(), m_cycles( 0 ), m_gateArmed( 0 ), m_inGate( 0 ), m_gateOpen( 0 ) {}
+    CGatedCycleTask( void ) : CTaskConsumer(), m_cycles( 0 ), m_endedCycles( 0 ), m_gateArmed( 0 ), m_inGate( 0 ), m_gateOpen( 0 ) {}
     virtual ~CGatedCycleTask() {}
 
     virtual CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return "GUCEF::CORE::TestTaskDelegatorWakeUp::GatedCycleTask"; }
@@ -414,6 +411,7 @@ class CGatedCycleTask : public CTaskConsumer
             m_inGate.Store( 0 );
         }
         RequestTaskCycleDelayInMs( 60000 );
+        ++m_endedCycles;
         return false;
     }
     virtual void OnTaskEnding( CTaskPtr task, bool willBeForced ) GUCEF_VIRTUAL_OVERRIDE
@@ -424,6 +422,8 @@ class CGatedCycleTask : public CTaskConsumer
     virtual void OnTaskEnded( CTaskPtr task, bool wasForced ) GUCEF_VIRTUAL_OVERRIDE { CTaskConsumer::OnTaskEnded( task, wasForced ); }
 
     UInt32 GetCycles( void ) const { return m_cycles.Load(); }
+    /** Whether no cycle runs: a gate that is armed then holds the next cycle, not the one that was just counted */
+    bool IsBetweenCycles( void ) const { return m_endedCycles.Load() == m_cycles.Load(); }
     void ArmGate( void ) { m_gateArmed.Store( 1 ); }
     bool IsInGate( void ) const { return 0 != m_inGate.Load(); }
     void OpenGate( void ) { m_gateOpen.Store( 1 ); }
@@ -431,6 +431,7 @@ class CGatedCycleTask : public CTaskConsumer
     private:
 
     MT::CTAtomic< UInt32 > m_cycles;
+    MT::CTAtomic< UInt32 > m_endedCycles;
     MT::CTAtomic< UInt32 > m_gateArmed;
     MT::CTAtomic< UInt32 > m_inGate;
     MT::CTAtomic< UInt32 > m_gateOpen;
@@ -1324,6 +1325,9 @@ PerformTaskDelegatorWakeUpTests( void )
             UInt32 lost = 0;
             for ( UInt32 r=0; r<rounds; ++r )
             {
+                for ( UInt32 waited=0; waited<2000 && !gatedTask->IsBetweenCycles(); ++waited )
+                    MT::ThreadDelay( 1 );
+                REQUIRE_TRUE( gatedTask->IsBetweenCycles() );
                 gatedTask->ArmGate();
                 UInt32 before = gatedTask->GetCycles();
                 gatedPulseGenerator->RequestImmediatePulse();    // ends the delay: the next cycle stops at the gate

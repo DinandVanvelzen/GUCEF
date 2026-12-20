@@ -136,6 +136,8 @@ PushNesting( TSrcFileData* sd, UInt8 nestType )
     {
         UInt16 currentBufferSize = sd->nestingTypeBufferSize;
         UInt16 newBufferSize = 64;
+        if ( currentBufferSize > GUCEF_UINT16MAX / 2 )
+            return 0;
         if ( 0 != currentBufferSize )
             newBufferSize = 2 * currentBufferSize;
         void* newBuffer = realloc( sd->nestingType, newBufferSize );
@@ -143,7 +145,7 @@ PushNesting( TSrcFileData* sd, UInt8 nestType )
         {
             sd->nestingType = (UInt8*) newBuffer;
             sd->nestingTypeBufferSize = newBufferSize;
-            memset( sd->nestingType, 0, sd->nestingTypeBufferSize );
+            memset( sd->nestingType + currentBufferSize, 0, newBufferSize - currentBufferSize );
         }
         else
         {
@@ -777,6 +779,7 @@ DSTOREPLUG_Src_File_Close( void** plugdata  ,
         {
             yaml_parser_delete( &sd->parser );
             sd->access->close( sd->access );            
+            free( sd->nestingType );
             free( sd );
         }        
     }
@@ -971,6 +974,8 @@ DSTOREPLUG_Start_Reading( void** plugdata  ,
                     }
                     (*sd->handlers.OnError)( sd->privdata, (Int32) sd->parser.error, problemStr );
                     free( problemStr );
+                    if ( 0 != dontDeleteYamlEvent )
+                        yaml_event_delete( &lastYamlEvent );
                     return (UInt32) sd->parser.error;
                 }
 
@@ -1012,7 +1017,13 @@ DSTOREPLUG_Start_Reading( void** plugdata  ,
                             yaml_event_delete( &lastYamlEvent );
                         }
                         currentNesting = (UInt8) YAML_SEQUENCE_START_EVENT;
-                        PushNesting( sd, (UInt8) YAML_SEQUENCE_START_EVENT );
+                        nextScalarIsAKey = 0;
+                        if ( 0 == PushNesting( sd, (UInt8) YAML_SEQUENCE_START_EVENT ) )
+                        {
+                            (*sd->handlers.OnError)( sd->privdata, (Int32) YAML_MEMORY_ERROR, "the document is nested too deep" );
+                            yaml_event_delete( &yamlEvent );
+                            return (UInt32) YAML_MEMORY_ERROR;
+                        }
                         break;
                     }
                     case YAML_SEQUENCE_END_EVENT:    
@@ -1041,7 +1052,12 @@ DSTOREPLUG_Start_Reading( void** plugdata  ,
                             dontDeleteYamlEvent = 0;
                             yaml_event_delete( &lastYamlEvent );
                         }
-                        PushNesting( sd, (UInt8) YAML_MAPPING_START_EVENT );
+                        if ( 0 == PushNesting( sd, (UInt8) YAML_MAPPING_START_EVENT ) )
+                        {
+                            (*sd->handlers.OnError)( sd->privdata, (Int32) YAML_MEMORY_ERROR, "the document is nested too deep" );
+                            yaml_event_delete( &yamlEvent );
+                            return (UInt32) YAML_MEMORY_ERROR;
+                        }
                         break;
                     }
                     case YAML_MAPPING_END_EVENT:   

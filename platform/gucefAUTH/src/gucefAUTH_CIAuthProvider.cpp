@@ -150,7 +150,7 @@ CIAuthProvider::CompleteLogin( CORE::CFutureResultSource& source, const CAuthRes
 
     CAuthResult stamped( result );
     stamped.providerName = GetProviderName();
-    if ( !source.Complete( stamped.Clone(), true ) )
+    if ( !source.Complete( stamped ) )
         return false;
 
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AuthProvider: " << stamped.providerName << " logged in " << stamped.accountRef.ToString() );

@@ -1028,6 +1028,49 @@ TestGracefulClose( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestRepeatedGracefulClose( void )
+{
+    CRpcEndpointFixture f;
+    COMCORE::CRpcContractPtr notes = LoadSampleNotesContract( 1, 2 );
+    REQUIRE_TRUE( f.Connect( notes, notes ) );
+
+    // a second graceful close asks for what is going on already: it does not cut off the open call
+    CORE::CFutureResult future = f.client->CallAsync( g_getPath, GetRequest( f, 9 ) );
+    f.client->Close( true );
+    f.client->Close( true );
+    ASSERT_TRUE( COMCORE::RPC_SESSIONSTATE_CLOSING == f.client->GetState() );
+    ASSERT_TRUE( f.PumpUntilReady( future, 3000 ) );
+    COMCORE::CRpcCallResult result;
+    ASSERT_TRUE( COMCORE::CRpcEndpoint::TryGetCallResult( future, result ) );
+    ASSERT_OK( result.status );
+    ASSERT_TRUE( f.PumpUntilState( f.client, COMCORE::RPC_SESSIONSTATE_CLOSED, 3000 ) );
+    ASSERT_TRUE( 1 == f.clientWire->CountSent( GUCEF_RPC_FRAME_GOODBYE ) );
+    ASSERT_TRUE( 0 == f.clientWire->CountSent( GUCEF_RPC_FRAME_ABORT ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestCloseAtOnceDuringGracefulClose( void )
+{
+    CRpcEndpointFixture f;
+    COMCORE::CRpcContractPtr notes = LoadSampleNotesContract( 1, 2 );
+    REQUIRE_TRUE( f.Connect( notes, notes ) );
+
+    // the caller does not want to wait any longer: the open call ends with the session
+    CORE::CFutureResult future = f.client->CallAsync( g_getPath, GetRequest( f, 9 ) );
+    f.client->Close( true );
+    f.client->Close( false );
+    ASSERT_TRUE( COMCORE::RPC_SESSIONSTATE_CLOSED == f.client->GetState() );
+    ASSERT_TRUE( f.PumpUntilReady( future, 3000 ) );
+    COMCORE::CRpcCallResult result;
+    ASSERT_TRUE( COMCORE::CRpcEndpoint::TryGetCallResult( future, result ) );
+    ASSERT_CODE( COMCORE::RPC_STATUS_CANCELLED, result.status );
+}
+
+/*-------------------------------------------------------------------------*/
+
 static int
 RunRpcThreadPoolHandlerCall( void )
 {
@@ -1219,6 +1262,8 @@ PerformRpcEndpointTests( void )
     RUN_RPC_CASE( "the blocking form without a known protocol thread is refused", TestBlockingCallWithoutKnownThread() );
     RUN_RPC_CASE( "requireSecureTransport refuses an insecure transport", TestRequireSecureTransport() );
     RUN_RPC_CASE( "graceful close with GOODBYE", TestGracefulClose() );
+    RUN_RPC_CASE( "a second graceful close does not cut off the first", TestRepeatedGracefulClose() );
+    RUN_RPC_CASE( "a close at once ends a graceful close", TestCloseAtOnceDuringGracefulClose() );
     RUN_RPC_CASE( "a thread pool handler in a process that used nothing of gucefCOMCORE before", TestThreadPoolHandlerInFreshProcess() );
     RUN_RPC_CASE( "events for another thread while its handlers call into the endpoints: no lock waits", TestEventsToAnotherThreadWhileItCallsIn() );
     RUN_RPC_CASE( "a protection class downgrade ends the session and is reported to the transport", TestProtectionDowngradeRefused() );

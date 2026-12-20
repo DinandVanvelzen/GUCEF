@@ -34,5 +34,6 @@
             <RuntimeDependency Name="speechpluginOPENAI" />
             <RuntimeDependency Name="speechpluginZONOS" />
         </RuntimeDependencies>
+        <Compiler MinCppStandard="11" />
     </Module>
 </ModuleInfoEntry>

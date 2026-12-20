@@ -18,9 +18,12 @@
 			<Dependency Name="gucefCORE" />
 			<Dependency Name="gucefMT" />
 		</Linker>
-            <Define String="GUCEF_PUBSUB_TESTAPP_BUILD_MODULE" />
         <Preprocessor>
+            <Define String="GUCEF_PUBSUB_TESTAPP_BUILD_MODULE" />
 		</Preprocessor>
+		<Includes Source="Dependency">
+			<Include Path="../../plugins/PUBSUB/pubsubpluginAWSSQS/include" />
+		</Includes>
 		<RuntimeDependencies>
 			<RuntimeDependency Name="dstorepluginPARSIFALXML" />
 			<RuntimeDependency Name="dstorepluginJSONPARSER" />

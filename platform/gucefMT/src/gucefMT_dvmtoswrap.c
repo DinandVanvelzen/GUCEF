@@ -1664,6 +1664,31 @@ GetCurrentThreadIds( struct SThreadIds* ids )
 
 /*--------------------------------------------------------------------------*/
 
+/** The serial number of the calling thread, 0 until it is asked for, and the last one that was given out */
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+static __declspec( thread ) UInt64 g_currentThreadSerial = 0;
+static volatile LONG64 g_lastThreadSerial = 0;
+#else
+static __thread UInt64 g_currentThreadSerial = 0;
+static UInt64 g_lastThreadSerial = 0;
+#endif
+
+UInt64
+GetCurrentThreadSerial( void )
+{
+    if ( 0 == g_currentThreadSerial )
+    {
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+        g_currentThreadSerial = (UInt64) InterlockedIncrement64( &g_lastThreadSerial );
+        #else
+        g_currentThreadSerial = __atomic_add_fetch( &g_lastThreadSerial, 1, __ATOMIC_RELAXED );
+        #endif
+    }
+    return g_currentThreadSerial;
+}
+
+/*--------------------------------------------------------------------------*/
+
 UInt64
 PrecisionTickCount( void )
 {

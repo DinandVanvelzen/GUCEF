@@ -42,6 +42,11 @@
 #define GUCEF_CORE_CPULSEGENERATOR_H
 #endif /* GUCEF_CORE_CPULSEGENERATOR_H ? */
 
+#ifndef GUCEF_CORE_CTIMER_H
+#include "CTimer.h"
+#define GUCEF_CORE_CTIMER_H
+#endif /* GUCEF_CORE_CTIMER_H ? */
+
 #ifndef GUCEF_CORE_COBSERVER_H
 #include "CObserver.h"
 #define GUCEF_CORE_COBSERVER_H
@@ -134,6 +139,12 @@ class CPulseCounter : public CObserver
         SubscribeTo( pulseGenerator.GetPointerAlways(), CPulseGenerator::PulseEvent, callback );
     }
 
+    void Watch( CTimer& timer )
+    {
+        CTEventHandlerFunctor< CPulseCounter > callback( this, &CPulseCounter::OnPulse );
+        SubscribeTo( &timer, CTimer::TimerUpdateEvent, callback );
+    }
+
     UInt32 GetPulses( void ) const { return m_pulses.Load(); }
 
     private:
@@ -184,6 +195,40 @@ class CPulseRequesterThread : public MT::CActiveObject
     PulseGeneratorPtr m_pulseGenerator;
     UInt32 m_rounds;
     MT::CTAtomic< UInt32 > m_done;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Drives the pulses of a pulse generator until it is told to stop */
+class CPulseDrivingThread : public MT::CActiveObject
+{
+    public:
+
+    CPulseDrivingThread( const PulseGeneratorPtr& pulseGenerator )
+        : MT::CActiveObject()
+        , m_pulseGenerator( pulseGenerator )
+        , m_stop( 0 )
+    {}
+    virtual ~CPulseDrivingThread() {}
+
+    void Stop( void ) { m_stop.Store( 1 ); }
+
+    virtual const MT::CILockable* AsLockable( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NULL; }
+
+    protected:
+
+    virtual bool OnThreadStart( void* taskdata ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+
+    virtual bool OnThreadCycle( void* taskdata ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        m_pulseGenerator->ForceDirectPulse();
+        return 0 != m_stop.Load();
+    }
+
+    private:
+
+    PulseGeneratorPtr m_pulseGenerator;
+    MT::CTAtomic< UInt32 > m_stop;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -291,6 +336,59 @@ PerformTaskPulseRequestTests( void )
                 task->RequestTaskToStop( true );
             }
             CCoreGlobal::Instance()->GetTaskManager().UnregisterThreadPool( g_poolName );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "A timer is switched on and off from another thread than the one that pulses: the last request counts" )
+        try
+        {
+            PulseGeneratorPtr pulseGenerator( GUCEF_NEW CPulseGenerator() );
+            CPulseCounter counter;
+            CTimer timer( pulseGenerator, 25 );
+            counter.Watch( timer );
+            CPulseDrivingThread driver( pulseGenerator );
+            ASSERT_TRUE( driver.Activate( GUCEF_NULL, 0, 0 ) );
+
+            timer.RequestState( true, 1 );
+            ASSERT_TRUE( WaitForPulses( counter, 5, 5000 ) );
+            ASSERT_TRUE( 1 == pulseGenerator->GetNrOfPeriodicPulseRequestors() );
+
+            for ( UInt32 i=0; i<2000; ++i )
+            {
+                timer.RequestState( 0 == i % 2, 1 + ( i % 3 ) );
+                if ( 0 == i % 100 )
+                    MT::ThreadDelay( 1 );
+            }
+            MT::ThreadDelay( 100 );
+            const UInt32 stopped = counter.GetPulses();
+            MT::ThreadDelay( 100 );
+            ASSERT_TRUE( stopped == counter.GetPulses() );
+            ASSERT_TRUE( 0 == pulseGenerator->GetNrOfPeriodicPulseRequestors() );
+
+            timer.RequestState( false, 1 );
+            timer.RequestState( true, 2 );
+            ASSERT_TRUE( WaitForPulses( counter, stopped + 5, 5000 ) );
+
+            // without its pulse generator the timer has stopped at once, its observers can be changed on this thread
+            timer.SetPulseGenerator( PulseGeneratorPtr() );
+            const UInt32 detached = counter.GetPulses();
+            counter.UnsubscribeAllFromObserver();
+            MT::ThreadDelay( 50 );
+            ASSERT_TRUE( detached == counter.GetPulses() );
+            ASSERT_TRUE( 2 == timer.GetInterval() );
+
+            counter.Watch( timer );
+            timer.SetPulseGenerator( pulseGenerator );
+            timer.RequestState( true, 1 );
+            ASSERT_TRUE( WaitForPulses( counter, detached + 5, 5000 ) );
+            timer.SetPulseGenerator( PulseGeneratorPtr() );
+
+            driver.Stop();
+            driver.Deactivate( false, true );
         }
         catch ( ... )
         {

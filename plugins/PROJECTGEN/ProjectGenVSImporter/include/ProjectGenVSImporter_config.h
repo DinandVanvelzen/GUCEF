@@ -1,5 +1,5 @@
 /*
- *  ProjectGen-VSImporter: Plugin for ProjectGen to import from Visual Studio files
+ *  ProjectGenVSImporter: Plugin for ProjectGen to import from Visual Studio files
  *
  *  Copyright (C) 1998 - 2025.  Dinand Vanvelzen
  *

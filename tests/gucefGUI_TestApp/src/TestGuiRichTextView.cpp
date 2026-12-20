@@ -353,7 +353,7 @@ PerformGuiRichTextViewTests( void )
                                            "ScrollPosition", "ScrollStep", "ScrollBarWidth", "TrackColour", "ThumbColour", "ThumbHovered", "HoverIndex", "FocusedLink", "Clip", "Focusable" };
         for ( UInt32 i=0; i<sizeof( properties ) / sizeof( properties[ 0 ] ); ++i )
             ASSERT_TRUE( GUCEF_NULL != registry.FindProperty( "RichTextView", properties[ i ] ) );
-        ASSERT_TRUE( "RichTextView" == GUI::CRichTextView::GetRegisteredTypeName() );
+        ASSERT_TRUE( CORE::CString( "RichTextView" ) == GUI::CRichTextView::GetRegisteredTypeName() );
 
         CViewScene scene;
         ASSERT_TRUE( GUCEF_NULL != scene.view );

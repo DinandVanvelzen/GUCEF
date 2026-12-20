@@ -609,7 +609,16 @@ PerformConfigStoreTests( void )
         ASSERT_TRUE( CORE::WriteStringAsTextFile( from, "first" ) && CORE::CopyFile( from, to, true ) && "first" == ReadText( to ) );
         ASSERT_TRUE( CORE::WriteStringAsTextFile( from, "second" ) && !CORE::CopyFile( from, to, false ) && "first" == ReadText( to ) );
         ASSERT_TRUE( CORE::CopyFile( from, to, true ) && "second" == ReadText( to ) );
-        ASSERT_FALSE( CORE::CopyFile( CORE::CombinePath( temp, "gucefCORE_TestApp_NoSuchFile.txt" ), to, true ) );
+        ASSERT_FALSE( CORE::CopyFile( CORE::CombinePath( temp, "gucefCORE_TestApp_NoSuchFile.txt" ), to, true ) );
+
+        // onto itself, also through a link: refused, and the content stays
+        ASSERT_TRUE( !CORE::CopyFile( to, to, true ) && "second" == ReadText( to ) );
+        const CORE::CString link = CORE::CombinePath( temp, TESTFW::UniqueTestName( "gucefCORE_TestApp_CopyLink" ) + ".txt" );
+        if ( CORE::CreateSymbolicLink( link, to, false ) )
+        {
+            ASSERT_TRUE( !CORE::CopyFile( to, link, true ) && "second" == ReadText( to ) );
+            CORE::DeleteLink( link );
+        }
         CORE::DeleteFile( from );
         CORE::DeleteFile( to );
     }

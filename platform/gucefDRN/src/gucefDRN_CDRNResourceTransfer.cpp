@@ -24,6 +24,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
@@ -152,7 +157,9 @@ class CDRNResourceTransfer::CPipe
     bool checkSha256;
     UInt8 expectedSha256[ CDRNResourceInfo::DigestSize ];
     UInt32 saveIntervalMs;
-    volatile bool cancelled;
+
+    // set by the thread that works on the node, read by the jobs on the pool
+    MT::CTAtomic< UInt32 > cancelled;
 
     // under the sink lock
     CDRNResourcePartialState state;
@@ -187,7 +194,7 @@ class CDRNResourceTransfer::CPipe
         , keepLeaves( false )
         , checkSha256( false )
         , saveIntervalMs( 1000 )
-        , cancelled( false )
+        , cancelled( 0 )
         , state()
         , verifiedRun()
         , leafTree()
@@ -257,7 +264,7 @@ class CDRNResourceTransfer::CPrepareJob : public CIDRNResourceIoJob
         CPipe& pipe = *m_pipe;
         MT::CScopeMutex lock( pipe.sinkLock );
         pipe.jobStatus = DRN_RESSTATUS_OK;
-        if ( pipe.cancelled )
+        if ( 0 != pipe.cancelled.Load() )
         {
             pipe.jobStatus = DRN_RESSTATUS_CANCELLED;
             return;
@@ -321,7 +328,7 @@ class CDRNResourceTransfer::CDrainJob : public CIDRNResourceIoJob
         MT::CScopeMutex sinkLock( pipe.sinkLock );
         UInt64 leafCount = pipe.info.GetChunkCount();
         GUCEF::vector< CPipe::CChunk* > batch;
-        while ( !pipe.cancelled )
+        while ( 0 == pipe.cancelled.Load() )
         {
             batch.clear();
             {
@@ -357,7 +364,7 @@ class CDRNResourceTransfer::CDrainJob : public CIDRNResourceIoJob
                 CPipe::CDone result;
                 result.index = chunk->index;
                 result.bytesReceived = chunk->data.GetDataSize();
-                if ( DRN_RESSTATUS_OK == failure && !pipe.cancelled )
+                if ( DRN_RESSTATUS_OK == failure && 0 == pipe.cancelled.Load() )
                 {
                     bool good = true;
                     if ( pipe.useTree )
@@ -432,7 +439,7 @@ class CDRNResourceTransfer::CFinishJob : public CIDRNResourceIoJob
         MT::CScopeMutex lock( pipe.sinkLock );
         pipe.jobStatus = DRN_RESSTATUS_OK;
         pipe.jobMessage.Clear();
-        if ( pipe.cancelled )
+        if ( 0 != pipe.cancelled.Load() )
         {
             pipe.jobStatus = DRN_RESSTATUS_CANCELLED;
             return;
@@ -645,7 +652,7 @@ CDRNResourceTransfer::~CDRNResourceTransfer()
 {GUCEF_TRACE;
 
     if ( !m_pipe.IsNULL() )
-        m_pipe->cancelled = true;
+        m_pipe->cancelled.Store( 1 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1359,7 +1366,7 @@ CDRNResourceTransfer::Fail( TDRNResourceStatus status, const CORE::CString& mess
         FinishWith( TRANSFERSTATE_FAILED );
         return;
     }
-    m_pipe->cancelled = true;
+    m_pipe->cancelled.Store( 1 );
     if ( abortNow )
     {
         // the session closed or the member left: no tick of the session may come to collect a job, so the sink is

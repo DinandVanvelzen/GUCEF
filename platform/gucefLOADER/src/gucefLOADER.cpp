@@ -209,6 +209,7 @@ struct SAppLaunchInfo
     Int32 patchVersion;
     Int32 releaseVersion;
     TLoaderAppData* loaderAppData;
+    CORE::CString appDir;
 };
 typedef struct SAppLaunchInfo TAppLaunchInfo;
 
@@ -422,7 +423,7 @@ GetHighestVersionAvailableFromDir( const CORE::CString& rootDir ,
                     if ( -1 < dirName.HasChar( '.' ) )
                     {
                         CORE::Int16 dirPatchVersion = CORE::StringToInt16( dirName.SubstrToChar( '.', 0, true, false ) );
-                        CORE::Int16 dirReleaseVersion = CORE::StringToInt16( dirName.SubstrToChar( '.', 0, false, false ) );
+                        CORE::Int16 dirReleaseVersion = CORE::StringToInt16( dirName.SubstrToChar( '.', false ) );
 
                         TVersionMap::iterator i = versionMap.find( dirPatchVersion );
                         if ( i != versionMap.end() )
@@ -464,7 +465,7 @@ GetHighestVersionAvailableFromDir( const CORE::CString& rootDir ,
     // if we get here then just get the highest patch/release combo
     if ( !versionMap.empty() )
     {
-        TVersionMap::iterator n = versionMap.begin();
+        TVersionMap::reverse_iterator n = versionMap.rbegin();
         patchVersion = (*n).first;
         releaseVersion = (*n).second;
         return true;
@@ -598,9 +599,7 @@ GetTheSystemPathForModule( CORE::CString& outputPath   ,
 
     // adjust path for desired version
     // This gives us: <LoadRoot>/libs/<GroupName>/<MajorVersion>.<MinorVersion>
-    char versionDir[ 41 ];
-    sprintf( versionDir, "%d.%d", majorVersion, minorVersion );
-    CORE::AppendToPath( filePath, versionDir );
+    CORE::AppendToPath( filePath, CORE::Int32ToString( majorVersion ) + '.' + CORE::Int32ToString( minorVersion ) );
 
     // Add the module name to our root path
     // This gives us: <LoadRoot>/libs/<GroupName>/<MajorVersion>.<MinorVersion>/<ModuleName>
@@ -609,8 +608,9 @@ GetTheSystemPathForModule( CORE::CString& outputPath   ,
     if ( patchVersion < 0 || releaseVersion < 0 )
     {
         // We will have to search for the latest version available
-        Int16 locatedPatchVersion = 0;
-        Int16 locatedReleaseVersion = 0;
+        // A patch version that is given is kept: only its newest release is looked for
+        Int16 locatedPatchVersion = (Int16) patchVersion;
+        Int16 locatedReleaseVersion = -1;
         if ( !GetHighestVersionAvailableFromDir( filePath              ,
                                                  locatedPatchVersion   ,
                                                  locatedReleaseVersion ) )
@@ -630,6 +630,9 @@ GetTheSystemPathForModule( CORE::CString& outputPath   ,
                 CORE::AppendToPath( outputPath, moduleFilename );
                 return 0;
             }
+
+            // No such module
+            return 1;
         }
 
         patchVersion = locatedPatchVersion;
@@ -639,8 +642,7 @@ GetTheSystemPathForModule( CORE::CString& outputPath   ,
     // Simply append with the specific version requested or if no specific version was
     // requested then the highest version located.
     // This gives us: <LoadRoot>/libs/<GroupName>/<MajorVersion>.<MinorVersion>/<ModuleName>/<PatchVersion>.<ReleaseVersion>
-    sprintf( versionDir, "%d.%d", patchVersion, releaseVersion );
-    CORE::AppendToPath( filePath, versionDir );
+    CORE::AppendToPath( filePath, CORE::Int32ToString( patchVersion ) + '.' + CORE::Int32ToString( releaseVersion ) );
 
     // Now we need to add the actual filename of the module to the path
     CORE::AppendToPath( filePath, moduleFilename );
@@ -692,8 +694,8 @@ LoadASingleModule( const CORE::CString& rootDir   ,
                     moduleInfo.path = filePath.CutChars( moduleInfo.name.Length()+3, false );
                     return true;
                 }
+                return false;
             }
-            else return false;
 
             moduleInfo.path = filePath.CutChars( moduleInfo.name.Length()+1, false );
             return true;
@@ -1103,7 +1105,7 @@ ParseAppConfigCommand( const CORE::CString& commandText ,
     if ( segment.Length() != commandText.Length() )
     {
         appConfig.appConfigFileCodec = segment;
-        appConfig.appConfigFile = commandText.CutChars( appConfig.appConfigFileCodec.Length(), false );    
+        appConfig.appConfigFile = commandText.CutChars( appConfig.appConfigFileCodec.Length()+1, false );
     }
     else
     {
@@ -1264,7 +1266,7 @@ GUCEF_LOADER_PRIVATE_CPP bool
 ProcessFirstTimeInitialization( const CORE::CString& resRootDir ,
                                 const CORE::CString& rootDir    )
 {
-    CORE::CString firstRunFilePath = resRootDir + "firstrun.txt";
+    CORE::CString firstRunFilePath = CORE::CombinePath( resRootDir, "firstrun.txt" );
     if ( CORE::FileExists( firstRunFilePath ) )
     {
         CORE::CString firstRunFile;
@@ -1336,7 +1338,7 @@ ProcessFirstTimeInitialization( const CORE::CString& resRootDir ,
 
             // Now that we have successfully carried out all the actions we can rename the file
             // This keeps the file for later review but it wont trigger another initialization
-            CORE::CString afterFirstRunFilePath = resRootDir + "firstrun.completed.txt";
+            CORE::CString afterFirstRunFilePath = CORE::CombinePath( resRootDir, "firstrun.completed.txt" );
             CORE::DeleteFile( afterFirstRunFilePath );
             if ( !CORE::MoveFile( firstRunFilePath, afterFirstRunFilePath, true ) )
             {
@@ -1401,37 +1403,66 @@ LoadAppConfig( TLoaderAppData& loaderAppData    ,
                const CORE::CString& rootDir     ,
                const CORE::CString& resRootDir  )
 {
-    // Now load the app config if so desired
-    if ( !loaderAppData.appConfigFile.IsNULLOrEmpty() )
+    if ( loaderAppData.appConfigFile.IsNULLOrEmpty() ) return true;
+
+    // The file is looked for as it is named, in the root dir, in the resource dir and beside the app module
+    CORE::CString configFile = loaderAppData.appConfigFile;
+    TStringVector candidates;
+    candidates.push_back( configFile );
+    candidates.push_back( CORE::CombinePath( rootDir, configFile ) );
+    candidates.push_back( CORE::CombinePath( resRootDir, configFile ) );
+    candidates.push_back( CORE::CombinePath( loaderAppData.appModule.path, configFile ) );
+
+    TStringVector::iterator i = candidates.begin();
+    while ( i != candidates.end() )
     {
-        if ( 0 == cInterface.gucefLoadConfig( loaderAppData.appConfigFile.C_String()        ,
+        if ( 0 != cInterface.gucefLoadConfig( (*i).C_String()                              ,
                                               loaderAppData.appConfigFileCodec.C_String() ) )
         {
-            // Try loading the config from app the root dir
-            loaderAppData.appConfigFile = CORE::CombinePath( rootDir, loaderAppData.appConfigFile );
-            if ( 0 == cInterface.gucefLoadConfig( loaderAppData.appConfigFile.C_String()        ,
-                                                  loaderAppData.appConfigFileCodec.C_String() ) )
-            {            
-                // Try loading the config from app the resource dir
-                loaderAppData.appConfigFile = CORE::CombinePath( resRootDir, loaderAppData.appConfigFile );
-                if ( 0 == cInterface.gucefLoadConfig( loaderAppData.appConfigFile.C_String()        ,
-                                                      loaderAppData.appConfigFileCodec.C_String() ) )
-                {            
-                    // Try explicitly prefixing the module path to the config file.
-                    // ie try loading from the true app dir
-                    loaderAppData.appConfigFile = CORE::CombinePath( loaderAppData.appModule.path, loaderAppData.appConfigFile );
-                    if ( 0 == cInterface.gucefLoadConfig( loaderAppData.appConfigFile.C_String()        ,
-                                                          loaderAppData.appConfigFileCodec.C_String() ) )
-                    {            
-                        return false;
-                    }
-                }
-            }
-                        
-
+            loaderAppData.appConfigFile = (*i);
+            return true;
         }
+        ++i;
     }
-    return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Runs the app that was named with SetNextGucefPlatformAppToLoadAndRun() while the app that ended was running.
+ *  Returns the result of the last app of the chain, or the given result when no app was named.
+ */
+GUCEF_LOADER_PRIVATE_CPP Int32
+RunNextApp( Int32 resultOfEndedApp )
+{
+    if ( GUCEF_NULL == g_nextAppLaunchInfo ) return resultOfEndedApp;
+
+    // The app that starts can name a next app of its own
+    TAppLaunchInfo* next = g_nextAppLaunchInfo;
+    g_nextAppLaunchInfo = GUCEF_NULL;
+
+    std::vector< char* > platformArgv;
+    for ( size_t i=0; i<next->platformArgs.size(); ++i )
+        platformArgv.push_back( next->platformArgs[ i ].C_String() );
+    std::vector< char* > appArgv;
+    for ( size_t i=0; i<next->appArgs.size(); ++i )
+        appArgv.push_back( next->appArgs[ i ].C_String() );
+
+    Int32 result = LoadAndRunGucefPlatformAppEx( next->appName.C_String()                                               ,
+                                                 next->rootDir.IsNULLOrEmpty() ? GUCEF_NULL : next->rootDir.C_String()       ,
+                                                 next->resRootDir.IsNULLOrEmpty() ? GUCEF_NULL : next->resRootDir.C_String() ,
+                                                 next->libRootDir.IsNULLOrEmpty() ? GUCEF_NULL : next->libRootDir.C_String() ,
+                                                 (Int32) platformArgv.size()                                            ,
+                                                 platformArgv.empty() ? GUCEF_NULL : &platformArgv[ 0 ]                 ,
+                                                 (Int32) appArgv.size()                                                 ,
+                                                 appArgv.empty() ? GUCEF_NULL : &appArgv[ 0 ]                           ,
+                                                 next->majorVersion                                                     ,
+                                                 next->minorVersion                                                     ,
+                                                 next->patchVersion                                                     ,
+                                                 next->releaseVersion                                                   );
+    delete next;
+    return result;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1541,6 +1572,8 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
         }
     }
 
+    g_currentAppLaunchInfo->appDir = appDir;
+
     // Get the loader application config file
     TLoaderAppData loaderAppData;
     InitLoaderAppData( loaderAppData );
@@ -1612,6 +1645,11 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -9;
     }
+    if ( loaderAppData.appModule.path.IsNULLOrEmpty() )
+    {
+        // The module was already in the process, for example of an earlier launch
+        loaderAppData.appModule.path = appDir;
+    }
 
     // Now load the app config if so desired
     if ( !LoadAppConfig( loaderAppData                      ,
@@ -1633,7 +1671,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
         loaderAppData.gucefMainConfig.params.push_back( "LOADERAPPDIR=" + appDir );
         loaderAppData.gucefMainConfig.params.push_back( "LOADERLIBDIR=" + CORE::CString( libRootDir ) );
         loaderAppData.gucefMainConfig.params.push_back( "LOADERRESDIR=" + CORE::CString( resRootDir ) );
-        loaderAppData.gucefMainConfig.params.push_back( "LOADERROOTDIR=" + CORE::CString( resRootDir ) );
+        loaderAppData.gucefMainConfig.params.push_back( "LOADERROOTDIR=" + CORE::CString( rootDir ) );
 
         // Make a C style param list
         // We combine the param list given to this function with the params
@@ -1642,31 +1680,34 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
         int paramCount = (int) loaderAppData.gucefMainConfig.params.size();
         char** paramArray = new char*[ paramCount + platformArgc ];
         int i=0;
-        for ( i; i<platformArgc; ++i )
+        for ( ; i<platformArgc; ++i )
         {
             paramArray[ i ] = platformArgv[ i ];
-            ++i;
         }
         int n=i;
         for ( i=0; i<(int)loaderAppData.gucefMainConfig.params.size(); ++i )
         {
             paramArray[ n ] = loaderAppData.gucefMainConfig.params[ i ].C_String();
-            ++i; ++n;
+            ++n;
         }
 
         LOGD( "calling cInterface.gucefMain" );
 
-        int mainReturnValue = cInterface.gucefMain( paramCount                                       ,
+        int mainReturnValue = cInterface.gucefMain( n                                                ,
                                                     paramArray                                       ,
                                                     loaderAppData.gucefMainConfig.runAppBool ? 1 : 0 );
 
         delete []paramArray;
         paramArray = GUCEF_NULL;
 
-        return mainReturnValue;
+        delete g_currentAppLaunchInfo;
+        g_currentAppLaunchInfo = GUCEF_NULL;
+        return RunNextApp( mainReturnValue );
     }
 
-    return 0;
+    delete g_currentAppLaunchInfo;
+    g_currentAppLaunchInfo = GUCEF_NULL;
+    return RunNextApp( 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1715,6 +1756,24 @@ LoadSpecificModule( const char* moduleFilename  ,
                     Int32 patchVersion          ,
                     Int32 releaseVersion        )
 {
+    // The app module of the app being launched is in the dir of the app version that was selected
+    const bool isAppModule = GUCEF_NULL != g_currentAppLaunchInfo                &&
+                             GUCEF_NULL != g_currentAppLaunchInfo->loaderAppData &&
+                             GUCEF_NULL != moduleGroupName                       &&
+                             0 == strcmp( "APP", moduleGroupName )               &&
+                             g_currentAppLaunchInfo->loaderAppData->appModule.name == moduleFilename;
+    if ( isAppModule )
+    {
+        TModuleInfo& appModule = g_currentAppLaunchInfo->loaderAppData->appModule;
+        CORE::CString appModulePath = CORE::CombinePath( g_currentAppLaunchInfo->appDir, appModule.name );
+        void* appModuleHandle = CORE::LoadModuleDynamicly( appModulePath.C_String() );
+        if ( GUCEF_NULL != appModuleHandle )
+        {
+            appModule.path = g_currentAppLaunchInfo->appDir;
+            return appModuleHandle;
+        }
+    }
+
     TModuleInfo moduleInfo;
     moduleInfo.name = moduleFilename;
     moduleInfo.version.major = (CORE::Int16) majorVersion;
@@ -1733,14 +1792,10 @@ LoadSpecificModule( const char* moduleFilename  ,
         TModuleInfo* moduleInfo = GetModule( moduleGroup    ,
                                              moduleFilename );
         
-        // Check if the module being loaded is our own app module
-        // If so set its actual path
-        if ( ( GUCEF_NULL != g_currentAppLaunchInfo )                                          && 
-             ( 0 == strcmp( "APP", moduleGroupName ) )                                   &&
-             ( GUCEF_NULL != g_currentAppLaunchInfo->loaderAppData )                           &&
-             ( g_currentAppLaunchInfo->loaderAppData->appModule.name == moduleFilename )  )
+        // If the module being loaded is our own app module then set its actual path
+        if ( isAppModule )
         {
-            g_currentAppLaunchInfo->loaderAppData->appModule.path = moduleInfo->path; 
+            g_currentAppLaunchInfo->loaderAppData->appModule.path = moduleInfo->path;
         }
 
         return moduleInfo->handle;

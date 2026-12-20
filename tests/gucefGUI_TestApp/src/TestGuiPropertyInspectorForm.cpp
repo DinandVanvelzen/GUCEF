@@ -26,6 +26,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "gucefGUI_TestAssetFormSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -570,7 +575,7 @@ PerformGuiPropertyInspectorFormTests( void )
         ASSERT_TRUE( "textures/sand.png" == form.GetData().GetAttributeValue( "Texture" ).AsString() );
 
         // chosen with the dialog of the field: its choice is the value
-        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), "gucefGUI_TestApp_InspectorPath" );
+        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefGUI_TestApp_InspectorPath" ) );
         CORE::DeleteDir( dir, true );
         ASSERT_TRUE( CORE::CreateDirs( dir ) && CORE::WriteStringAsTextFile( CORE::CombinePath( dir, "chosen.png" ), "x" ) );
         ASSERT_TRUE( pathField->OpenDialog() );

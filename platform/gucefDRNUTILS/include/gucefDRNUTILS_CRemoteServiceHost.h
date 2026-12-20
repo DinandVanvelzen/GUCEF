@@ -266,7 +266,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     void BeginDrain( const CORE::CString& reason, UInt32 expectedBackSeconds = 0 );
     bool IsDraining( void ) const;
 
-    /** Every RPC session of the drain was ended */
+    /** Every RPC session of the drain has ended: its last answers and its GOODBYE were delivered, or their time ran out */
     bool IsDrainComplete( void ) const;
 
     /**
@@ -530,7 +530,8 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     void SuspendClientSession( const CRemoteSessionPtr& session, const CORE::CString& reason );
     void NotifyClosed( const TRemoteSessionVector& sessions, const CORE::CString& reason );
     void CloseDeviceLinks( const CORE::CString& deviceId );
-    void FinishDrain( void );
+    /** Ends the RPC sessions: with GOODBYE after their last answers, or at once when the drain time is over */
+    void FinishDrain( bool timeIsOver );
 
     /** While draining: whether every client session with an open event stream wrote its SERVICE_STOPPING event */
     bool AreStopEventsWritten( void ) const;
@@ -593,6 +594,7 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     bool m_running;
     bool m_draining;
     bool m_drainFinished;
+    GUCEF::vector< COMCORE::CRpcEndpointPtr > m_drainEndpoints;   /**< the endpoints FinishDrain() ended */
 };
 
 /*-------------------------------------------------------------------------//

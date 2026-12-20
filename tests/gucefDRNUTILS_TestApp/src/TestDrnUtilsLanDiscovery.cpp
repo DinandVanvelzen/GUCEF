@@ -49,6 +49,11 @@
 #define GUCEF_COMCORE_TESTAPP_TESTRPCSUPPORT_H
 #endif /* GUCEF_COMCORE_TESTAPP_TESTRPCSUPPORT_H ? */
 
+#ifndef GUCEF_DRN_CDRNCRYPTO_H
+#include "gucefDRN_CDRNCrypto.h"
+#define GUCEF_DRN_CDRNCRYPTO_H
+#endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
+
 #ifndef GUCEF_TESTDRNUTILSREMOTEWORLD_H
 #include "TestDrnUtilsRemoteWorld.h"
 #define GUCEF_TESTDRNUTILSREMOTEWORLD_H
@@ -74,8 +79,9 @@ class CLanCandidateCounter : public CORE::CObserver
     UInt32 updated;
     UInt32 lost;
     COMCORE::CServiceCandidate last;
+    CORE::CString onlyInstanceId;   /**< counts this service only; empty: every service */
 
-    CLanCandidateCounter( void ) : CORE::CObserver(), found( 0 ), updated( 0 ), lost( 0 ), last() {}
+    CLanCandidateCounter( void ) : CORE::CObserver(), found( 0 ), updated( 0 ), lost( 0 ), last(), onlyInstanceId() {}
     virtual ~CLanCandidateCounter() { UnsubscribeAllFromObserver(); }
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
@@ -90,6 +96,11 @@ class CLanCandidateCounter : public CORE::CObserver
                            const CORE::CEvent& eventId               ,
                            CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
     {
+        if ( !onlyInstanceId.IsNULLOrEmpty() && GUCEF_NULL != eventData &&
+             ( COMCORE::CServiceFinder::CandidateFoundEvent == eventId || COMCORE::CServiceFinder::CandidateUpdatedEvent == eventId ||
+               COMCORE::CServiceFinder::CandidateLostEvent == eventId ) &&
+             onlyInstanceId != static_cast< COMCORE::TServiceCandidateEventData* >( eventData )->GetData().announcement.instanceId )
+            return;
         if ( COMCORE::CServiceFinder::CandidateFoundEvent == eventId )
             ++found;
         else if ( COMCORE::CServiceFinder::CandidateUpdatedEvent == eventId )
@@ -294,7 +305,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             CORE::CValueList secret;
             secret.Set( "adminToken", "abc" );
             world.host->SetLanDiscoveryProperties( secret );
-            ASSERT_FALSE( world.host->GetLanAdvertiser()->GetAnnouncement().properties.HasKey( "adminToken" ) );
+            ASSERT_TRUE( GUCEF_NULL != world.host->GetLanAdvertiser() && !world.host->GetLanAdvertiser()->GetAnnouncement().properties.HasKey( "adminToken" ) );
 
             world.host->BeginDrain( "test" );
             ASSERT_FALSE( world.host->IsAdvertisingOnLan() );
@@ -313,6 +324,11 @@ PerformDrnUtilsLanDiscoveryTests( void )
         try
         {
             CRemoteWorld world( "lan-default" );
+            // a key of its own: the service id follows from it, and another run of this test on the network may answer too
+            const CORE::CString keySeed = TESTFW::UniqueTestName( "lan-default-key" );
+            UInt8 key[ 32 ];
+            DRN::CDRNCrypto::Sha256( keySeed.C_String(), keySeed.ByteSize()-1, key );
+            world.settings.staticPrivateKeyHex = CORE::ConvertBytesToLowerHexString( key, 32 );
             ASSERT_TRUE( world.StartHost() );
             ASSERT_TRUE( world.host->IsAdvertisingOnLan() );
             ASSERT_TRUE( "_gucef-service._tcp" == world.host->GetLanAdvertiser()->GetAnnouncement().serviceType );
@@ -320,7 +336,9 @@ PerformDrnUtilsLanDiscoveryTests( void )
             COMCORE::CServiceFinderSettings defaults;
             defaults.serviceType = "_gucef-service._tcp";
             COMCORE::CServiceFinder finder( defaults );
+            // the default ports are shared by the whole network: another host with the default settings may answer too
             CLanCandidateCounter counter;
+            counter.onlyInstanceId = world.host->GetServiceId();
             counter.SubscribeTo( &finder );
             ASSERT_TRUE( finder.Start() );
             ASSERT_TRUE( 2 == finder.GetDiscoveryClients().size() );

@@ -3464,7 +3464,7 @@ CRpcEndpoint::CallAsync( const CORE::CString& methodPath, const CRpcMessage& req
         CORE::CFutureResultSource source;
         CRpcCallResult result;
         result.status = status;
-        source.Complete( result.Clone(), true );
+        source.Complete( result );
         return source.GetFuture();
     }
     return CallAsync( ref, request, options );
@@ -3490,7 +3490,7 @@ CRpcEndpoint::CallAsync( const CRpcMethodRef& ref, const CRpcMessage& request, c
         local.status.Set( RPC_STATUS_UNAVAILABLE, "the session is suspended" );
     if ( !local.status.IsOk() )
     {
-        source.Complete( local.Clone(), true );
+        source.Complete( local );
         return source.GetFuture();
     }
 
@@ -3507,7 +3507,7 @@ CRpcEndpoint::CallAsync( const CRpcMethodRef& ref, const CRpcMessage& request, c
     if ( !local.status.IsOk() )
     {
         m_counters[ "callsFailedLocally" ] += 1;
-        source.Complete( local.Clone(), true );
+        source.Complete( local );
         return source.GetFuture();
     }
 
@@ -3521,7 +3521,7 @@ CRpcEndpoint::CallAsync( const CRpcMethodRef& ref, const CRpcMessage& request, c
     {
         GUCEF_DELETE call;
         local.status.Set( RPC_STATUS_INVALID_ARGUMENT, "the request cannot be encoded" );
-        source.Complete( local.Clone(), true );
+        source.Complete( local );
         return source.GetFuture();
     }
     UInt32 deadline = 0 != options.deadlineMs ? options.deadlineMs : ref.method->GetDefaultDeadlineMs();
@@ -3542,7 +3542,7 @@ CRpcEndpoint::CallAsync( const CRpcMethodRef& ref, const CRpcMessage& request, c
     {
         local.status = refusal;
         GUCEF_DELETE call;
-        source.Complete( local.Clone(), true );
+        source.Complete( local );
         return source.GetFuture();
     }
     return source.GetFuture();
@@ -3736,7 +3736,7 @@ CRpcEndpoint::CompleteClientCall( UInt64 callRef, const CRpcStatus& status, cons
     if ( GUCEF_NULL != call->streamImpl )
         StreamEnd( call->stream, result.status, call->ref.method->HasServerStream() ? GUCEF_NULL : &result.response );
     else if ( call->hasFuture )
-        call->future.Complete( result.Clone(), true );
+        call->future.Complete( result );
     ReleaseClientCall( call );
 }
 
@@ -3756,7 +3756,7 @@ CRpcEndpoint::CompleteAllClientCalls( const CRpcStatus& status )
         if ( GUCEF_NULL != call->streamImpl )
             StreamEnd( call->stream, status, GUCEF_NULL );
         else if ( call->hasFuture )
-            call->future.Complete( result.Clone(), true );
+            call->future.Complete( result );
         ReleaseClientCall( call );
     }
     m_waitingCalls.clear();
@@ -3767,7 +3767,7 @@ CRpcEndpoint::CompleteAllClientCalls( const CRpcStatus& status )
         CRpcRequestStatus requestStatus;
         requestStatus.requestId = (*q).second->id;
         requestStatus.status = status;
-        (*q).second->future.Complete( requestStatus.Clone(), true );
+        (*q).second->future.Complete( requestStatus );
         GUCEF_DELETE (*q).second;
     }
     m_pendingQueries.clear();
@@ -4896,7 +4896,7 @@ CRpcEndpoint::HandleStatus( const SRpcFrameHeader& header, const UInt8* body, UI
         requestStatus.resultPayload = (*orphan).second.resultPayload;
         m_orphanResults.erase( orphan );
     }
-    query->future.Complete( requestStatus.Clone(), true );
+    query->future.Complete( requestStatus );
     GUCEF_DELETE query;
 }
 
@@ -4947,7 +4947,7 @@ CRpcEndpoint::HandleError( const SRpcFrameHeader& header, const UInt8* body, UIn
     CRpcRequestStatus requestStatus;
     requestStatus.requestId = (*i).second->id;
     requestStatus.status = status;
-    (*i).second->future.Complete( requestStatus.Clone(), true );
+    (*i).second->future.Complete( requestStatus );
     GUCEF_DELETE (*i).second;
     m_pendingQueries.erase( i );
     if ( !HasPendingResendQuery( requestStatus.requestId ) )
@@ -5042,7 +5042,7 @@ CRpcEndpoint::QueryStatusAsync( const CRpcRequestId& id, bool resendResultWhenDo
     CRpcRequestStatus requestStatus;
     requestStatus.requestId = id;
     requestStatus.status = refusal;
-    query->future.Complete( requestStatus.Clone(), true );
+    query->future.Complete( requestStatus );
     CORE::CFutureResult future = query->future.GetFuture();
     GUCEF_DELETE query;
     return future;
@@ -5082,7 +5082,7 @@ CRpcEndpoint::CancelRequestAsync( const CRpcRequestId& id )
     CRpcRequestStatus requestStatus;
     requestStatus.requestId = id;
     requestStatus.status = refusal;
-    query->future.Complete( requestStatus.Clone(), true );
+    query->future.Complete( requestStatus );
     CORE::CFutureResult future = query->future.GetFuture();
     GUCEF_DELETE query;
     return future;
@@ -5128,6 +5128,8 @@ CRpcEndpoint::Close( bool graceful )
     CLockScope lock( *this );
     if ( RPC_SESSIONSTATE_CLOSED == m_state || RPC_SESSIONSTATE_IDLE == m_state )
         return;
+    if ( graceful && RPC_SESSIONSTATE_CLOSING == m_state )
+        return;     // under way already: ending it at once would drop answers that are not delivered yet
     if ( !graceful || RPC_SESSIONSTATE_ESTABLISHED != m_state )
     {
         EndSession( CRpcStatus( RPC_STATUS_CANCELLED, "closed" ), true );
@@ -5236,7 +5238,7 @@ CRpcEndpoint::StartNewSessionAfterGap( const CRpcSessionGapEventData& gap, TRpcS
         CRpcRequestStatus requestStatus;
         requestStatus.requestId = (*q).second->id;
         requestStatus.status = status;
-        (*q).second->future.Complete( requestStatus.Clone(), true );
+        (*q).second->future.Complete( requestStatus );
         GUCEF_DELETE (*q).second;
     }
     m_pendingQueries.clear();
@@ -5386,7 +5388,7 @@ CRpcEndpoint::Tick( UInt64 nowMs )
                 CRpcCallResult result;
                 result.status.Set( expire ? RPC_STATUS_DEADLINE_EXCEEDED : RPC_STATUS_CANCELLED, expire ? "the deadline passed" : "cancelled by the caller" );
                 if ( call->hasFuture )
-                    call->future.Complete( result.Clone(), true );
+                    call->future.Complete( result );
                 else if ( GUCEF_NULL != call->streamImpl )
                     StreamEnd( call->stream, result.status, GUCEF_NULL );
                 ReleaseClientCall( call );

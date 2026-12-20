@@ -89,6 +89,7 @@ GUCEF_OSMAIN_BEGIN
             // the plugins the tests need, the glTF plugin among them
             GUCEF_TESTFW_SUITE_SCOPE( "assetpluginGLTF.Setup" );
             GUCEF_TESTFW_TESTCASE( "Setup: the JSON, zlib, image and glTF plugins load and the work folder is mounted" )
+            GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
             try
             {
                 ready = SetUpGltfTests();

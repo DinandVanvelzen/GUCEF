@@ -738,8 +738,8 @@ class HostTaskModeTest(ProfileTestBase):
         for name in ("../research", "a/b", ".", "..", "", "a b", "x\n"):
             with self.assertRaises(mcpgate.ConfigError, msg=name):
                 self.host.profile_path(name)
-        self.assertEqual(self.host.profile_path("investment-research"),
-                         os.path.join(self.profiles, "investment-research", "profile.json"))
+        self.assertEqual(self.host.profile_path("document-research"),
+                         os.path.join(self.profiles, "document-research", "profile.json"))
         del os.environ["LOCAL_LLM_PROFILES_DIR"]
         with self.assertRaises(mcpgate.ConfigError):
             self.host.profile_path("research")

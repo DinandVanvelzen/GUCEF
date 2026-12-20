@@ -90,11 +90,50 @@ namespace CORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** Counts the calling thread for the life of the scope, however the scope is left */
+class CThreadCountScope
+{
+    public:
+
+    explicit CThreadCountScope( MT::CTAtomic< UInt32 >& counter )
+        : m_counter( counter )
+    {GUCEF_TRACE;
+
+        ++m_counter;
+    }
+
+    ~CThreadCountScope()
+    {GUCEF_TRACE;
+
+        --m_counter;
+    }
+
+    private:
+
+    MT::CTAtomic< UInt32 >& m_counter;
+
+    CThreadCountScope( const CThreadCountScope& src );              /**< not implemented */
+    CThreadCountScope& operator=( const CThreadCountScope& src );   /**< not implemented */
+};
+
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      GLOBAL VARS                                                        //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
 const CString CThreadPool::ClassTypeName = "GUCEF::CORE::CThreadPool";
+
+static const Int32 TaskOfFactoryEndTimeoutInMs = 30000;      /**< how long unregistering a consumer factory waits for the tasks of its consumers to end */
+static const Int32 ConsumerReferenceTimeoutInMs = 1000;      /**< how long it waits after that for references to a consumer to go */
 
 const CEvent CThreadPool::ThreadKilledEvent = "GUCEF::CORE::CThreadPool::ThreadKilledEvent";
 const CEvent CThreadPool::ThreadStartedEvent = "GUCEF::CORE::CThreadPool::ThreadStartedEvent";
@@ -168,6 +207,7 @@ CThreadPool::CThreadPool( PulseGeneratorPtr threadPoolPulseContext ,
     , m_cumulativeRunMs( 0 )
     , m_runningTasks( 0 )
     , m_threadSequence( 0 )
+    , m_consumersBeingLinked( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -1386,25 +1426,117 @@ CThreadPool::UnregisterTaskConsumerFactory( const CString& taskType )
     GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): consumer factory unregistered of type " + taskType );
     lock.EarlyUnlock();
 
-    ReleaseFreeTaskConsumers( taskType );
+    ReleaseTaskConsumersOfFactory( taskType );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CThreadPool::ReleaseFreeTaskConsumers( const CString& taskType )
+CThreadPool::GetTasksOfFactoryConsumers( const CString& taskType, TTaskPtrVector& tasks ) const
 {GUCEF_TRACE;
 
-    CTaskConsumerPtrSet freeConsumers;
+    // The task getters are asked after the pool lock was released, see TaskOfTypeExists()
+    TTaskPtrVector inUseTasks;
     {
-        MT::CObjectScopeLock lock( this );
-        TStringToTaskConsumerSetMap::iterator i = m_freeTaskConsumers.find( taskType );
-        if ( i == m_freeTaskConsumers.end() )
-            return;
-        freeConsumers.swap( (*i).second );
-        m_freeTaskConsumers.erase( i );
+        MT::CObjectScopeReadOnlyLock readerLock( this );
+
+        inUseTasks.reserve( m_inUseTaskObjs.size() );
+        for ( TTaskId2TaskPtrMap::const_iterator i = m_inUseTaskObjs.begin(); i != m_inUseTaskObjs.end(); ++i )
+            inUseTasks.push_back( (*i).second );
     }
-    // the consumers are released here, outside of our lock
+
+    const TThreadId callingThreadId = MT::GetCurrentThreadID();
+    for ( TTaskPtrVector::const_iterator t = inUseTasks.begin(); t != inUseTasks.end(); ++t )
+    {
+        if ( (*t).IsNULL() || taskType != (*t)->GetTaskType() )
+            continue;
+        CTaskConsumerPtr consumer = (*t)->GetTaskConsumer();
+        if ( consumer.IsNULL() || !consumer->IsOwnedByThreadPool() )
+            continue;
+        TTaskDelegatorBasicPtr delegator = (*t)->GetDelegator();
+        if ( !delegator.IsNULL() && delegator->GetPulseDriverThreadId() == callingThreadId )
+            continue;
+        tasks.push_back( (*t) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CThreadPool::ReleaseTaskConsumersOfFactory( const CString& taskType )
+{GUCEF_TRACE;
+
+    // A thread that takes a queued task links the consumer it obtained to the task right after that
+    while ( m_consumersBeingLinked.Load() > 0 )
+        MT::PrecisionDelay( 1 );
+
+    // The tasks go first, all are asked to end before one is waited for
+    TTaskPtrVector tasks;
+    GetTasksOfFactoryConsumers( taskType, tasks );
+    const UInt64 startTicks = MT::PrecisionTickCount();
+    while ( !tasks.empty() )
+    {
+        for ( TTaskPtrVector::const_iterator t = tasks.begin(); t != tasks.end(); ++t )
+            RequestTaskCancellation( (*t)->GetTaskId(), false, true );
+
+        for ( TTaskPtrVector::const_iterator w = tasks.begin(); w != tasks.end(); ++w )
+        {
+            const Float64 waitedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - startTicks );
+            const Int32 msLeft = waitedMs < (Float64) TaskOfFactoryEndTimeoutInMs ? TaskOfFactoryEndTimeoutInMs - (Int32) waitedMs : 0;
+            (*w)->WaitForTaskToFinish( msLeft );
+        }
+
+        // An ended task is in use until its thread cleaned up after it, which is when its consumer is kept for reuse
+        tasks.clear();
+        GetTasksOfFactoryConsumers( taskType, tasks );
+        if ( !tasks.empty() )
+        {
+            if ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - startTicks ) >= (Float64) TaskOfFactoryEndTimeoutInMs )
+            {
+                GUCEF_ERROR_LOG( LOGLEVEL_IMPORTANT, "ThreadPool(" << m_poolName << "): " << (UInt32) tasks.size() << " tasks of type " << taskType <<
+                    " did not end in time while the factory of their consumers is unregistered" );
+                break;
+            }
+            MT::PrecisionDelay( 1 );
+        }
+    }
+    tasks.clear();
+
+    // The consumers kept for reuse. A thread that just ended a task can hold a reference to its consumer for a moment
+    // longer, the consumer has to be destroyed before the caller can go on to destroy the factory
+    CTaskConsumerPtrSet consumers;
+    const UInt64 releaseStartTicks = MT::PrecisionTickCount();
+    for ( ;; )
+    {
+        {
+            MT::CObjectScopeLock lock( this );
+            TStringToTaskConsumerSetMap::iterator i = m_freeTaskConsumers.find( taskType );
+            if ( i != m_freeTaskConsumers.end() )
+            {
+                consumers.insert( (*i).second.begin(), (*i).second.end() );
+                m_freeTaskConsumers.erase( i );
+            }
+        }
+
+        // the consumers are released here, outside of our lock
+        CTaskConsumerPtrSet consumersInUse;
+        for ( CTaskConsumerPtrSet::const_iterator c = consumers.begin(); c != consumers.end(); ++c )
+        {
+            if ( (*c).GetReferenceCount() > 1 )
+                consumersInUse.insert( (*c) );
+        }
+        consumers.clear();
+        if ( consumersInUse.empty() )
+            break;
+        if ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - releaseStartTicks ) >= (Float64) ConsumerReferenceTimeoutInMs )
+        {
+            GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "ThreadPool(" << m_poolName << "): " << (UInt32) consumersInUse.size() << " task consumers of type " << taskType <<
+                " are still referenced while their factory is unregistered" );
+            break;
+        }
+        consumers.swap( consumersInUse );
+        MT::PrecisionDelay( 1 );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1498,18 +1630,48 @@ CThreadPool::GetQueuedTask( CTaskPtr& task )
         CTaskConsumerPtr taskConsumer = taskFromQueue->GetTaskConsumer();
         if ( taskConsumer.IsNULL() )
         {
-            // The task does not yet have a consumer, get one
-            if ( !GetOrCreateTaskConsumerOfType( taskFromQueue->GetTaskType(), taskConsumer ) || taskConsumer.IsNULL() )
+            // The task does not yet have a consumer, get one. Whoever unregisters the factory waits until the task has it
+            TTaskStatus failureStatus = CORE::TASKSTATUS_TASKTYPE_INVALID;
+            {
+                CThreadCountScope linking( m_consumersBeingLinked );
+                try
+                {
+                    if ( GetOrCreateTaskConsumerOfType( taskFromQueue->GetTaskType(), taskConsumer ) && !taskConsumer.IsNULL() )
+                    {
+                        taskConsumer->SetCurrentTask( taskFromQueue );
+                        taskFromQueue->SetTaskConsumer( taskConsumer );
+                    }
+                }
+                catch ( const std::exception& e )
+                {
+                    const CString errorMessage = "ThreadPool(" + m_poolName + "):GetQueuedTask: caught std exception while obtaining a consumer for a task of type " +
+                        taskFromQueue->GetTaskType() + " - std what = " + CString( e.what() );
+                    GUCEF_EXCEPTION_LOG( LOGLEVEL_NORMAL, errorMessage );
+                    taskFromQueue->SetTaskStatusExtraInfo( errorMessage );
+                    taskFromQueue->SetTaskConsumer( CTaskConsumerPtr() );
+                    taskConsumer.Unlink();
+                    failureStatus = CORE::TASKSTATUS_SETUP_FAILED;
+                }
+            }
+
+            if ( taskConsumer.IsNULL() )
             {
                 GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "):GetQueuedTask: Cannot provide task to thread since no suitable task consumer is available for type " + taskFromQueue->GetTaskType() );
+
+                // The task ends here: no thread is going to carry it out and end it, whoever waits for it would wait on
+                taskFromQueue->SetTaskStatus( taskFromQueue->IsCancellationRequested() ? CORE::TASKSTATUS_CANCELLED : failureStatus );
+                OnTaskStartupFailed( taskFromQueue );
+                TaskCleanup( taskFromQueue );
 
                 // Try the next queue item (if any)
                 return GetQueuedTask( task );
             }
         }
-
-        taskConsumer->SetCurrentTask( taskFromQueue );
-        taskFromQueue->SetTaskConsumer( taskConsumer );
+        else
+        {
+            taskConsumer->SetCurrentTask( taskFromQueue );
+            taskFromQueue->SetTaskConsumer( taskConsumer );
+        }
 
         task = taskFromQueue;
 
@@ -1600,6 +1762,7 @@ CThreadPool::SetupSingularTaskImpl( CTaskPtr task )
     {
         GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "): Refusing to setup task immediately of type \"" + task->GetTaskType() +
             "\" with id " + ToString( task->GetTaskId() ) + " because the thread pool is not accepting new work" );
+        taskConsumer->SetIsInPhasedSetup( false );    // the setup failed: the next start has to set the consumer up anew
         task->SetTaskStatus( CORE::TASKSTATUS_RESOURCE_LIMIT_REACHED );
         return task;
     }
@@ -1636,6 +1799,7 @@ CThreadPool::SetupSingularTaskImpl( CTaskPtr task )
             "\" with task ID " + ToString( task->GetTaskId() )  + " and thread ID " + ToString( delegator->GetThreadID() )  );
 
         taskConsumer->SetCurrentTask( CTaskPtr() );
+        taskConsumer->SetIsInPhasedSetup( false );    // the setup failed: the next start has to set the consumer up anew
         task->SetTaskStatus( CORE::TASKSTATUS_STARTUP_FAILED );
         return task;
     }
@@ -1711,6 +1875,7 @@ CThreadPool::SetupSingularTaskImpl( CTaskConsumerPtr taskConsumer  ,
                                          CreateBasicSharedPtr()        ) )
     {
         GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "ThreadPool(" + m_poolName + "):SetupSingularTaskImpl: Init failed for Task" );
+        taskConsumer->SetIsInPhasedSetup( false );    // the setup failed: the next start has to set the consumer up anew
         task->SetTaskStatus( CORE::TASKSTATUS_SETUP_FAILED );
         return task;
     }
@@ -1747,6 +1912,7 @@ CThreadPool::SetupSingularTaskImpl( CTaskConsumerPtr taskConsumer  ,
             "\" with task ID " + ToString( task->GetTaskId() )  + " and thread ID " + ToString( delegator->GetThreadID() )  );
 
         taskConsumer->SetCurrentTask( CTaskPtr() );
+        taskConsumer->SetIsInPhasedSetup( false );    // the setup failed: the next start has to set the consumer up anew
         task->SetTaskStatus( CORE::TASKSTATUS_STARTUP_FAILED );
         return task;
     }

@@ -230,7 +230,7 @@ CActiveObject::CallOnThreadEndingWithTimeout( Int32 maxRetries, void* taskData, 
 
 /*-------------------------------------------------------------------------*/
 
-Int32
+UInt32 GUCEF_CALLSPEC_PREFIX
 CActiveObject::OnActivate( void* thisObject )
 {GUCEF_TRACE;
 
@@ -305,7 +305,7 @@ CActiveObject::OnActivate( void* thisObject )
     {
         tao->_active = false;
         GUCEF_ASSERT_ALWAYS; // we should not come here: fix your code
-        return -1;
+        return (UInt32) -1;
     }
     #if defined( __GLIBCXX__ )
     catch ( abi::__forced_unwind& )
@@ -327,7 +327,7 @@ CActiveObject::OnActivate( void* thisObject )
             throw;
         #endif
         GUCEF_ASSERT_ALWAYS; // we should not come here: fix your code
-        return GUCEF_INT32MIN;
+        return (UInt32) GUCEF_INT32MIN;
     }
 }
 
@@ -353,9 +353,9 @@ CActiveObject::Activate( void* threadData /* = NULL */                 ,
     m_threadEndedNotified = false;
     ++m_activationId;
     
-    bool createSuccesss = 0 != ThreadCreate( _td                      ,
-                                             (TThreadFunc) OnActivate ,
-                                             this                     );
+    bool createSuccesss = 0 != ThreadCreate( _td         ,
+                                             &OnActivate ,
+                                             this        );
     return createSuccesss;
 }
 

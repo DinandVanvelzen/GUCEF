@@ -169,6 +169,9 @@ typedef CORE::CTCloneableObj< CDRNLinkMessage > CDRNLinkMessageEventData;
  *  The link is driven by Tick() (the node calls it every pulse): timeouts, resends, echoes, latency events and
  *  flushing the messages queued with Send(). Events are sent from the thread that runs the node.
  *  A link is not deleted from within its own notifications.
+ *
+ *  The subscriptions of a link belong to that thread as well: other threads hold the node lock (CDRNNode::GetLock()) while
+ *  they subscribe to a link of a node that runs a thread of its own.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier                           ,
                                           public CORE::CTSharedObjCreator< CDRNPeerLink, MT::CMutex > ,

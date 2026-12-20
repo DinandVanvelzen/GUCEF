@@ -317,7 +317,7 @@ PerformGuiWidgetTests( void )
         GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
         GUI::CWidget* screen = MakeScreen( context );
 
-        GUI::CSpinner* spinner = static_cast< GUI::CSpinner* >( context->CreateWidget( "Spinner", "Colonists", screen ) );
+        GUI::CSpinner* spinner = static_cast< GUI::CSpinner* >( context->CreateWidget( "Spinner", "Amount", screen ) );
         spinner->SetProperty( "Size", "0,120 0,24" );
         spinner->SetProperty( "Max", "250" );
         spinner->SetProperty( "SpinButtons", "Right" );
@@ -655,10 +655,10 @@ PerformGuiWidgetTests( void )
         tree->SetProperty( "Font", "Test" );
         tree->SetProperty( "Position", "0,0 0,100" );
         tree->SetProperty( "Size", "0,200 0,100" );
-        tree->SetProperty( "Items", "Ships/Hulls/Scout\nShips/Weapons\nPlanets" );
+        tree->SetProperty( "Items", "Ships/Hulls/Scout\nShips/Weapons\nBuildings" );
         context->FlushChanges();
         GUI::CTreeview::TRowVector rows = tree->GetVisibleRows();
-        ASSERT_TRUE( 2 == rows.size() && "Ships" == rows[ 0 ].path && rows[ 0 ].hasChildren && "Planets" == rows[ 1 ].path && !rows[ 1 ].hasChildren );
+        ASSERT_TRUE( 2 == rows.size() && "Ships" == rows[ 0 ].path && rows[ 0 ].hasChildren && "Buildings" == rows[ 1 ].path && !rows[ 1 ].hasChildren );
         Click( context, 5, 105 );
         rows = tree->GetVisibleRows();
         ASSERT_TRUE( 4 == rows.size() && "Ships/Hulls" == rows[ 1 ].path && 1 == rows[ 1 ].depth && "Ships/Weapons" == rows[ 2 ].path );

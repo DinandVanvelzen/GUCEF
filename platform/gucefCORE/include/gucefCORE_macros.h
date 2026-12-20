@@ -101,6 +101,29 @@
 
 #define GUCEF_CORE_PRIVATE_CPP GUCEF_HIDDEN
 
+/*
+ *      For a class template that is an argument of templates that other modules instantiate and export. GCC and clang
+ *      hide such an instantiation when its argument is hidden. On Microsoft Windows a class template has no
+ *      specification, since a dllimport template could not be instantiated by its user.
+ */
+#undef GUCEF_CORE_TEMPLATE_PUBLIC
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+  #define GUCEF_CORE_TEMPLATE_PUBLIC
+#else
+  #define GUCEF_CORE_TEMPLATE_PUBLIC GUCEF_CORE_PUBLIC_CPP
+#endif /* GUCEF_PLATFORM ? */
+
+/*
+ *      The same for a forward declaration of such a class template. Clang decides at the first use of a specialization
+ *      and needs it there. GCC takes it from the definition, and warns about an attribute after the definition.
+ */
+#undef GUCEF_CORE_TEMPLATE_FORWARD
+#if ( GUCEF_COMPILER == GUCEF_COMPILER_CLANG )
+  #define GUCEF_CORE_TEMPLATE_FORWARD  GUCEF_CORE_TEMPLATE_PUBLIC
+#else
+  #define GUCEF_CORE_TEMPLATE_FORWARD
+#endif /* GUCEF_COMPILER ? */
+
 #undef GUCEF_CORE_PUBLIC_C
 #ifdef GUCEF_CORE_PUBLIC_C_CODE
   #define GUCEF_CORE_PUBLIC_C GUCEF_CORE_EXPORTSPEC

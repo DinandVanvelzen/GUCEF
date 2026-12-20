@@ -89,7 +89,7 @@ namespace CORE {
  *  Templated fraction class that supports basic arithmetic operations.
  */
 template < typename NumeratorType, typename DenominatorType >
-class CTFraction
+class GUCEF_CORE_TEMPLATE_PUBLIC CTFraction
 {
     public:
 

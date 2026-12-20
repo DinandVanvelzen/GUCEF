@@ -250,7 +250,7 @@ class GUCEF_INPUT_PUBLIC_CPP CInputDriverPlugin : public CInputDriver   ,
 
     void* m_sohandle;
     void* m_plugdata;
-    CORE::TDefaultFuncPtr m_fptable[ 11 ];   /**< see the INPUTDRIVERPLUG_ enum in the source */
+    CORE::TDefaultFuncPtr m_fptable[ 12 ];   /**< see the INPUTDRIVERPLUG_ enum in the source */
     CORE::TPluginMetaDataStoragePtr m_metaData;
 };
 

@@ -440,7 +440,7 @@ PerformServiceHostingTests( void )
         {
             #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
 
-            CTestArgv args( "/opt/invest/InvestmentCli", "--remote", "host name", "", "--format=json" );
+            CTestArgv args( "/opt/example/ExampleCli", "--remote", "host name", "", "--format=json" );
             CString::StringVector arguments;
             ASSERT_TRUE( GetProcessArguments( args.argc, args.argv, arguments ) );
             ASSERT_TRUE( 4 == arguments.size() );
@@ -450,7 +450,7 @@ PerformServiceHostingTests( void )
                 ASSERT_TRUE( arguments[ 2 ].IsNULLOrEmpty() && "--format=json" == arguments[ 3 ] );
             }
             ASSERT_TRUE( GetProcessArguments( 0, GUCEF_NULL, arguments ) && arguments.empty() );
-            CTestArgv onlyPath( "/opt/invest/InvestmentCli" );
+            CTestArgv onlyPath( "/opt/example/ExampleCli" );
             ASSERT_TRUE( GetProcessArguments( onlyPath.argc, onlyPath.argv, arguments ) && arguments.empty() );
 
             #else

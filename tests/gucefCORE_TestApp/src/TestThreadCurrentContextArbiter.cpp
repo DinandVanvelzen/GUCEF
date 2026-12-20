@@ -32,6 +32,11 @@
 #define GUCEF_MT_DVMTOSWRAP_H
 #endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
+#ifndef GUCEF_MT_CACTIVEOBJECT_H
+#include "gucefMT_CActiveObject.h"
+#define GUCEF_MT_CACTIVEOBJECT_H
+#endif /* GUCEF_MT_CACTIVEOBJECT_H ? */
+
 #ifndef GUCEF_MT_CTATOMIC_H
 #include "gucefMT_CTAtomic.h"
 #define GUCEF_MT_CTATOMIC_H
@@ -282,6 +287,60 @@ class CActivateOnThreadTask : public CTaskConsumer
     CIThreadCurrentContextOwner* m_owner;
 };
 
+
+/*-------------------------------------------------------------------------*/
+
+/** Makes the owner active on its own thread and ends without a release, as a thread that lost its window does */
+class CActivateOnOwnThread : public MT::CActiveObject
+{
+    public:
+
+    CActivateOnOwnThread( CThreadCurrentContextArbiter& arbiter, CIThreadCurrentContextOwner* owner )
+        : MT::CActiveObject()
+        , ownThreadId( 0 )
+        , ownThreadSerial( 0 )
+        , activeAtStart( GUCEF_NULL )
+        , activeAtEnd( GUCEF_NULL )
+        , m_arbiter( arbiter )
+        , m_owner( owner )
+    {
+    }
+
+    virtual ~CActivateOnOwnThread() {}
+
+    TThreadId ownThreadId;
+    UInt64 ownThreadSerial;
+    CIThreadCurrentContextOwner* activeAtStart;
+    CIThreadCurrentContextOwner* activeAtEnd;
+
+    protected:
+
+    virtual bool OnThreadStart( void* ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+
+    virtual bool OnThreadCycle( void* ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        ownThreadId = MT::GetCurrentThreadID();
+        ownThreadSerial = MT::GetCurrentThreadSerial();
+        activeAtStart = m_arbiter.GetActiveOwner();
+        m_arbiter.Activate( m_owner );
+        activeAtEnd = m_arbiter.GetActiveOwner();
+        return true;
+    }
+
+    virtual void OnThreadEnding( void*, bool ) GUCEF_VIRTUAL_OVERRIDE {}
+    virtual void OnThreadEnded( void*, bool ) GUCEF_VIRTUAL_OVERRIDE {}
+
+    private:
+
+    CActivateOnOwnThread( const CActivateOnOwnThread& src );
+    CActivateOnOwnThread& operator=( const CActivateOnOwnThread& src );
+
+    virtual const MT::CILockable* AsLockable( void ) const GUCEF_VIRTUAL_OVERRIDE { return this; }
+
+    CThreadCurrentContextArbiter& m_arbiter;
+    CIThreadCurrentContextOwner* m_owner;
+};
+
 typedef CTSharedPtr< CActivateOnThreadTask, MT::CMutex > TActivateOnThreadTaskPtr;
 
 }
@@ -523,6 +582,47 @@ PerformThreadCurrentContextArbiterTests( void )
             log.Clear();
             arbiter.UnregisterOwner( &ownerA );
             ASSERT_TRUE( 0 == log.GetCount() );
+            ASSERT_TRUE( GUCEF_NULL == arbiter.GetActiveOwner() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A new thread with the id of one that ended starts with no owner active" )
+        try
+        {
+            // threads one after the other: the system gives the memory, and with it the id, of an ended thread to a new one
+            CThreadCurrentContextArbiter arbiter;
+            CCallLog log;
+            CRecordingOwner ownerA( "A", log );
+            ASSERT_TRUE( arbiter.RegisterOwner( &ownerA ) );
+
+            const UInt32 threadCount = 200;
+            GUCEF::set< TThreadId > threadIds;
+            GUCEF::set< UInt64 > threadSerials;
+            threadSerials.insert( MT::GetCurrentThreadSerial() );
+            ASSERT_TRUE( 0 != MT::GetCurrentThreadSerial() );
+            ASSERT_TRUE( MT::GetCurrentThreadSerial() == MT::GetCurrentThreadSerial() );
+            for ( UInt32 i=0; i<threadCount; ++i )
+            {
+                CActivateOnOwnThread thread( arbiter, &ownerA );
+                ASSERT_TRUE( thread.Activate( GUCEF_NULL ) );
+                ASSERT_TRUE( thread.WaitForThreadToFinish( 30000 ) );
+                ASSERT_TRUE( GUCEF_NULL == thread.activeAtStart );
+                ASSERT_TRUE( &ownerA == thread.activeAtEnd );
+                threadIds.insert( thread.ownThreadId );
+                threadSerials.insert( thread.ownThreadSerial );
+            }
+
+            // the owner was made active on each thread, none counted as having it active already
+            ASSERT_TRUE( threadCount == log.GetCount() );
+            ASSERT_TRUE( threadCount + 1 == threadSerials.size() );
+            GUCEF_LOG( LOGLEVEL_NORMAL, "Threads: " << threadCount << ", thread ids: " << (UInt32) threadIds.size() );
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+            ASSERT_TRUE( threadIds.size() < threadCount );
+            #endif
             ASSERT_TRUE( GUCEF_NULL == arbiter.GetActiveOwner() );
         }
         catch ( ... )

@@ -23,6 +23,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <stdexcept>
+
 #ifndef GUCEF_CORE_CASYNC_H
 #include "gucefCORE_CASync.h"
 #define GUCEF_CORE_CASYNC_H
@@ -99,6 +101,8 @@ static UInt32 g_blockersStarted = 0;
 static UInt32 g_blockersEnded = 0;
 static UInt32 g_blockersEnding = 0;
 static UInt32 g_quickTasksRun = 0;
+static UInt32 g_factoryTestConsumersAlive = 0;
+static UInt32 g_factoryTestTasksStarted = 0;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -184,6 +188,67 @@ class CCancelTestQuick : public CORE::CTaskConsumer
 };
 
 const CORE::CString CCancelTestQuick::TaskType = "CancelTestQuick";
+
+/*-------------------------------------------------------------------------*/
+
+/** a task which runs until it is asked to end, and counts how many of its consumers exist */
+class CFactoryTestConsumer : public CORE::CTaskConsumer
+{
+    public:
+
+    static const CORE::CString TaskType;
+
+    CFactoryTestConsumer( void ) : CORE::CTaskConsumer()
+    {
+        MT::CScopeMutex lock( g_cancelTestLock );
+        ++g_factoryTestConsumersAlive;
+    }
+
+    virtual ~CFactoryTestConsumer() GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex lock( g_cancelTestLock );
+        --g_factoryTestConsumersAlive;
+    }
+
+    virtual CORE::CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return TaskType; }
+
+    virtual bool OnTaskStart( CORE::CTaskPtr task ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex lock( g_cancelTestLock );
+        ++g_factoryTestTasksStarted;
+        return true;
+    }
+
+    virtual bool OnTaskCycle( CORE::CTaskPtr task ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        RequestTaskCycleDelayInMs( 2 );
+        return false;
+    }
+
+    virtual void OnTaskEnded( CORE::CTaskPtr task, bool wasForced ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        // the time between the end of the task and the release of its consumer
+        MT::PrecisionDelay( 5 );
+        CORE::CTaskConsumer::OnTaskEnded( task, wasForced );
+    }
+};
+
+const CORE::CString CFactoryTestConsumer::TaskType = "CancelTestFactoryConsumer";
+
+typedef CORE::CTFactory< CORE::CTaskConsumer, CFactoryTestConsumer, MT::CMutex > TFactoryTestFactory;
+
+/*-------------------------------------------------------------------------*/
+
+/** A factory whose exceptions reach the thread that wants a consumer */
+class CThrowingTestFactory : public CORE::CTaskManager::TTaskConsumerFactory
+{
+    public:
+
+    virtual TProductPtr Create( void ) GUCEF_VIRTUAL_OVERRIDE { throw std::runtime_error( "CThrowingTestFactory" ); }
+    virtual CORE::CString GetConcreteClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "CThrowingTestConsumer"; }
+    virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NEW CThrowingTestFactory(); }
+};
 
 /*-------------------------------------------------------------------------*/
 
@@ -491,6 +556,138 @@ PerformThreadPoolCancellationTests( void )
                 ASSERT_TRUE( CORE::TASKSTATUS_FINISHED == task->GetTaskStatus() );
             }
             ASSERT_TRUE( 1 == GetCounter( g_quickTasksRun ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A factory of task consumers that is unregistered while its tasks run is not used after that, of the task manager and of a pool" )
+        try
+        {
+            for ( UInt32 round=0; round<20; ++round )
+            {
+                const bool factoryOfPool = 1 == round % 2;
+                {
+                    MT::CScopeMutex lock( g_cancelTestLock );
+                    g_factoryTestTasksStarted = 0;
+                }
+                TFactoryTestFactory* factory = GUCEF_NEW TFactoryTestFactory();
+                CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( "CancelTestPoolFactory" );
+                pool->SetDesiredMinNrOfWorkerThreads( 2 );
+                pool->SetDesiredMaxTotalNrOfThreads( 2 );
+                if ( factoryOfPool )
+                    pool->RegisterTaskConsumerFactory( CFactoryTestConsumer::TaskType, factory );
+                else
+                    taskManager.RegisterTaskConsumerFactory( CFactoryTestConsumer::TaskType, factory );
+
+                CORE::CFutureResult first = pool->QueueTask( CFactoryTestConsumer::TaskType );
+                CORE::CFutureResult second = pool->QueueTask( CFactoryTestConsumer::TaskType );
+                ASSERT_TRUE( WaitForCounter( g_factoryTestTasksStarted, 2, 5000 ) );
+                ASSERT_TRUE( 2 == GetCounter( g_factoryTestConsumersAlive ) );
+
+                if ( factoryOfPool )
+                    pool->UnregisterTaskConsumerFactory( CFactoryTestConsumer::TaskType );
+                else
+                    taskManager.UnregisterTaskConsumerFactory( CFactoryTestConsumer::TaskType );
+
+                // the consumers are destroyed by the factory: none may be left when the owner of the factory goes on to destroy it
+                const UInt32 alive = GetCounter( g_factoryTestConsumersAlive );
+                ASSERT_TRUE( 0 == alive );
+                ASSERT_TRUE( first.IsReady() && second.IsReady() );
+                if ( 0 == alive )
+                    GUCEF_DELETE factory;
+                else
+                {
+                    pool->RequestAllThreadsToStop( true, false, 5000 );
+                    break;
+                }
+
+                // the threads of the pool are free for other work
+                CORE::CFutureResult next = pool->QueueTask( CCancelTestQuick::TaskType );
+                CORE::CTaskPtr nextTask = next.GetResult( 5000 );
+                ASSERT_TRUE( !nextTask.IsNULL() && CORE::TASKSTATUS_FINISHED == nextTask->GetTaskStatus() );
+            }
+            taskManager.UnregisterThreadPool( "CancelTestPoolFactory" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A pool that stops while tasks start leaves no task consumer behind" )
+        try
+        {
+            TFactoryTestFactory factory;
+            const CORE::CString poolName( "CancelTestPoolStopWhileStarting" );
+            for ( UInt32 round=0; round<30; ++round )
+            {
+                CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( poolName );
+                pool->RegisterTaskConsumerFactory( CFactoryTestConsumer::TaskType, &factory );
+                CORE::CFutureResult futures[ 4 ] = { CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED ), CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED ),
+                                                     CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED ), CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED ) };
+                for ( UInt32 i=0; i<4; ++i )
+                    futures[ i ] = pool->StartTask( CFactoryTestConsumer::TaskType );
+                if ( 0 == round % 3 )
+                    futures[ 0 ].RequestCancellation();
+                if ( 0 == round % 2 )
+                    taskManager.UnregisterThreadPool( poolName );
+                else
+                {
+                    pool->RequestAllThreadsToStop( true, false, 5000 );
+                    taskManager.UnregisterThreadPool( poolName );
+                }
+                for ( UInt32 i=0; i<4; ++i )
+                    ASSERT_TRUE( futures[ i ].IsReady() );
+            }
+            MT::PrecisionDelay( 100 );
+            ASSERT_TRUE( 0 == GetCounter( g_factoryTestConsumersAlive ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A queued task whose type has no factory ends with an error and the tasks after it are carried out" )
+        try
+        {
+            ResetCounters();
+            CORE::ThreadPoolPtr pool = CreateSingleThreadPool( "CancelTestPoolNoFactory" );
+            CORE::CFutureResult unknown = pool->QueueTask( "CancelTestTypeWithoutFactory" );
+            CORE::CFutureResult next = pool->QueueTask( CCancelTestQuick::TaskType );
+            CORE::CTaskPtr nextTask = next.GetResult( 5000 );
+            ASSERT_TRUE( !nextTask.IsNULL() && CORE::TASKSTATUS_FINISHED == nextTask->GetTaskStatus() );
+            ASSERT_TRUE( unknown.Await( 5000 ).IsReady() );
+            CORE::CTaskPtr unknownTask = unknown.GetResult( 1000 );
+            ASSERT_TRUE( !unknownTask.IsNULL() && CORE::TASKSTATUS_TASKTYPE_INVALID == unknownTask->GetTaskStatus() );
+            ASSERT_TRUE( pool->WaitForAllTasksToFinish( 5000 ) );
+            ASSERT_TRUE( 1 == GetCounter( g_quickTasksRun ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A queued task whose factory throws ends with an error, the tasks after it are carried out and the factory can be unregistered" )
+        try
+        {
+            ResetCounters();
+            CThrowingTestFactory throwingFactory;
+            const CORE::CString throwingType( "CancelTestThrowingFactory" );
+            CORE::ThreadPoolPtr pool = CreateSingleThreadPool( "CancelTestPoolThrowingFactory" );
+            pool->RegisterTaskConsumerFactory( throwingType, &throwingFactory );
+            CORE::CFutureResult throwing = pool->QueueTask( throwingType );
+            CORE::CFutureResult next = pool->QueueTask( CCancelTestQuick::TaskType );
+            CORE::CTaskPtr nextTask = next.GetResult( 5000 );
+            ASSERT_TRUE( !nextTask.IsNULL() && CORE::TASKSTATUS_FINISHED == nextTask->GetTaskStatus() );
+            CORE::CTaskPtr throwingTask = throwing.GetResult( 5000 );
+            ASSERT_TRUE( !throwingTask.IsNULL() && CORE::TASKSTATUS_SETUP_FAILED == throwingTask->GetTaskStatus() );
+            pool->UnregisterTaskConsumerFactory( throwingType );
+            ASSERT_TRUE( pool->WaitForAllTasksToFinish( 5000 ) );
         }
         catch ( ... )
         {

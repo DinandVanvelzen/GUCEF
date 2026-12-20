@@ -257,7 +257,7 @@ PerformGuiCarouselTests( void )
                                                    "ArrowWidth", "DotsHeight", "DragThreshold", "ReducedMotion", "Paused", "ArrowColour", "DotColour", "ActiveDotColour", "Clip", "Focusable" };
         for ( UInt32 i=0; i<sizeof( carouselProperties ) / sizeof( carouselProperties[ 0 ] ); ++i )
             ASSERT_TRUE( GUCEF_NULL != registry.FindProperty( "Carousel", carouselProperties[ i ] ) );
-        ASSERT_TRUE( GUCEF_NULL != registry.GetTypeInfo( "Carousel" ) && "Carousel" == GUI::CCarousel::GetRegisteredTypeName() );
+        ASSERT_TRUE( GUCEF_NULL != registry.GetTypeInfo( "Carousel" ) && CORE::CString( "Carousel" ) == GUI::CCarousel::GetRegisteredTypeName() );
 
         CCarouselScene scene( 5 );
         ASSERT_TRUE( GUCEF_NULL != scene.context && GUCEF_NULL != scene.carousel );

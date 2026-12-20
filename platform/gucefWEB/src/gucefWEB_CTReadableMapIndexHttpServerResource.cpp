@@ -1,5 +1,5 @@
 /*
- *  gucefCOMCORE: GUCEF module providing basic communication facilities
+ *  gucefWEB: GUCEF module providing Web application functionality
  *
  *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
  *

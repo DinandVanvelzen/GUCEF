@@ -677,7 +677,7 @@ PerformEosPluginTests( void )
             filled.sandboxId = "s";
             filled.deploymentId = "d";
             filled.encryptionKey.Set( TestEncryptionKey );
-            filled.productName = "Redux";
+            filled.productName = "Test Product";
             filled.productVersion = "2.5";
             filled.cacheDirectory = "/var/cache/eos";
             filled.useConnect = false;

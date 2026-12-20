@@ -125,7 +125,7 @@ CWebSessionSignInTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
         const WEB::TWebSignInStatus status = signIn->RunSignIn( data->mode, true, result );
         signIn->EndRun();
         if ( WEB::WEBSIGNIN_STATUS_OK == status )
-            data->source.Complete( result.Clone(), true );
+            data->source.Complete( result );
         else
             CWebSessionSignInTaskConsumer::FailSource( data->source, status, result.message );
     }

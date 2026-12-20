@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_CORE_CTSGNOTIFIER_H
 #include "CTSGNotifier.h"
 #define GUCEF_CORE_CTSGNOTIFIER_H
@@ -430,7 +435,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     CORE::PulseGeneratorPtr m_appPulseGenerator;
     CORE::PulseGeneratorPtr m_pulseGenerator;           /**< the node's own, pulsed only under the node lock */
     CDRNNodePulseDriver* m_nodePulseDriver;              /**< drives m_pulseGenerator through the application's without a thread of its own */
-    CDRNNodeTaskPtr m_task;
+    CDRNNodeTaskPtr m_task;                              /**< used by the thread that starts and stops the node only */
+    MT::CTAtomic< UInt32 > m_hasOwnThread;               /**< whether there is an m_task, for the other threads */
     CDRNRelayClient* m_relayClient;
     CDRNRelayService* m_relayService;
     CDRNEndpointList m_advertisedEndpoints;

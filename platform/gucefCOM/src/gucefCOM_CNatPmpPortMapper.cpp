@@ -710,7 +710,7 @@ CNatPmpPortMapper::CompleteAddressWaiters( bool addressKnown )
                 request.result.externalAddress = address;
             }
             if ( request.hasFuture )
-                request.source.Complete( request.result.Clone(), true );
+                request.source.Complete( request.result );
             continue;
         }
         ++i;
@@ -731,14 +731,14 @@ CNatPmpPortMapper::OnRequestSucceeded( size_t index )
     if ( REQUESTKIND_EXTERNAL_ADDRESS == request.kind )
     {
         if ( request.hasFuture )
-            request.source.Complete( request.result.Clone(), true );
+            request.source.Complete( request.result );
         return CompleteAddressWaiters( true );
     }
 
     if ( REQUESTKIND_UNMAP == request.kind )
     {
         if ( request.hasFuture )
-            request.source.Complete( request.result.Clone(), true );
+            request.source.Complete( request.result );
         return true;
     }
 
@@ -783,7 +783,7 @@ CNatPmpPortMapper::OnRequestSucceeded( size_t index )
             }
         }
         if ( request.hasFuture )
-            request.source.Complete( request.result.Clone(), true );
+            request.source.Complete( request.result );
         return NotifyObservers( MappingCreatedEvent, &request.result );
     }
     return true;

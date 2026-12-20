@@ -26,6 +26,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "gucefGUI_TestAssetFormSupport.h"
 #include "gucefGUI_TestGridEditSupport.h"
 #include "gucefGUI_TestGridExportSupport.h"
@@ -593,7 +598,7 @@ PerformGuiReportViewFormTests( void )
         GUI::TGuiContextPtr contextPtr = CreateFormContext();
         GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
         ASSERT_TRUE( GUCEF_NULL != context );
-        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), "gucefGUI_TestApp_ReportCsv" );
+        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefGUI_TestApp_ReportCsv" ) );
         CORE::DeleteDir( dir, true );
         CORE::CreateDirs( dir );
         GUI::CWidget* screen = MakeScreen( context );

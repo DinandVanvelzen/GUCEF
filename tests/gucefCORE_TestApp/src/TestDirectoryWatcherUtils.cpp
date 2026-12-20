@@ -38,6 +38,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestDirectoryWatcherUtils.h"
 
 /*-------------------------------------------------------------------------//
@@ -307,7 +312,7 @@ PerformDirectoryWatcherUtilsTests( void )
     GUCEF_TESTFW_TESTCASE( "DirectoryWatcherUtils: a snapshot of a dir tree leaves out the ignored dirs, and only the top dir without the sub tree option" )
     try
     {
-        const CORE::CString rootDir = CORE::CombinePath( CORE::TempDir(), "gucefCORE_TestApp_DirWatchUtils" );
+        const CORE::CString rootDir = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefCORE_TestApp_DirWatchUtils" ) );
         CORE::DeleteDir( rootDir, true );
         ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( rootDir, "sub/deeper" ) ) );
         ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( rootDir, "sub/build" ) ) );

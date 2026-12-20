@@ -172,7 +172,7 @@ class GUCEF_AUTH_EXPORT_CPP CAccessTokenKeeper : public CORE::CObservingNotifier
     /** Where the refresh token of the account is (the store of the manager), where a rotated one is put and where the time of the login is kept */
     void SetCredentialStore( ICredentialStore* store );
 
-    /** The login mechanism ("schwab") and the account. Forgets the token and the failures of the account before; takes the session token of the manager */
+    /** The login mechanism ("examplebroker") and the account. Forgets the token and the failures of the account before; takes the session token of the manager */
     void SetAccount( const CORE::CString& providerName, const CAccountRef& account );
 
     /** The clock of the expiry times (wall clock, ms since 1970 UTC); GUCEF_NULL for the system clock. For tests */

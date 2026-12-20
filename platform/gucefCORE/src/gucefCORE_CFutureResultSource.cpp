@@ -164,6 +164,16 @@ CFutureResultSource::Complete( CICloneable* resultData, bool assumeOwnershipOfRe
 /*-------------------------------------------------------------------------*/
 
 bool
+CFutureResultSource::Complete( const CICloneable& resultData )
+{GUCEF_TRACE;
+
+    // data that is not handed over is only cloned
+    return EndWith( CORE::TASKSTATUS_FINISHED, CString::Empty, const_cast< CICloneable* >( &resultData ), false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CFutureResultSource::Complete( TTaskStatus endState, const CString& extraInfo )
 {GUCEF_TRACE;
 

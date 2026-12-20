@@ -418,6 +418,7 @@ PerformLauncherShellTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Hero: the art is chosen for the shape of the panel, covers it, keeps the focal point and the safe area in view" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );
@@ -434,7 +435,7 @@ PerformLauncherShellTests( void )
             ASSERT_TRUE( rect.width > 0 && rect.height > 0 );
             PRODMAN::CContentProductArt art;
             PRODMAN::CContentHeroImage expected;
-            ASSERT_TRUE( fixture.feed->GetProductArt( "nebula-run", art ) && art.FindNearestHero( (UInt32) rect.width, (UInt32) rect.height, expected ) );
+            ASSERT_TRUE( fixture.feed->GetProductArt( "night-run", art ) && art.FindNearestHero( (UInt32) rect.width, (UInt32) rect.height, expected ) );
             ASSERT_TRUE( hero.GetShownHeroPath() == fixture.art.GetRoot() + "/" + expected.GetPath() );
             const bool wide = 21 == expected.GetAspectWidth();
             Int32 x = 0, y = 0;
@@ -494,7 +495,7 @@ PerformLauncherShellTests( void )
         ASSERT_FALSE( hero.IsLogoShown() );
         ASSERT_TRUE( hero.GetSkippedImageCount() > skippedBefore );
         // the name of the product is there instead of a logo, and the window still draws
-        ASSERT_TRUE( "Nebula Run" == hero.GetNameText() );
+        ASSERT_TRUE( "Night Run" == hero.GetNameText() );
         ASSERT_TRUE( !CaptureFrame( fixture.Context() ).IsNULL() );
         hero.SetContentFeed( PRODMAN::CContentFeedPtr() );
     }
@@ -532,8 +533,8 @@ PerformLauncherShellTests( void )
         LAUNCHER::CNewsActionRunner runner( &handler );
         news.SetActionRunner( &runner );
         CORE::CString reason;
-        ASSERT_TRUE( news.InvokeAction( "launch", reason ) && "install:nebula-run-frontier" == handler.calls.back() );
-        ASSERT_TRUE( news.InvokeAction( "notes", reason ) && "notes:nebula-run" == handler.calls.back() );
+        ASSERT_TRUE( news.InvokeAction( "launch", reason ) && "install:night-run-frontier" == handler.calls.back() );
+        ASSERT_TRUE( news.InvokeAction( "notes", reason ) && "notes:night-run" == handler.calls.back() );
         ASSERT_TRUE( news.InvokeAction( "event", reason ) && "select:iron-harbor" == handler.calls.back() );
         ASSERT_FALSE( news.InvokeAction( "no-such-item", reason ) );
 
@@ -600,7 +601,7 @@ PerformLauncherShellTests( void )
         ASSERT_TRUE( action->IsFocusable() );
         ClickWidget( fixture.Context(), action );
         fixture.Frames( 2 );
-        ASSERT_TRUE( 1 == handler.calls.size() && "install:nebula-run-frontier" == handler.calls[ 0 ] );
+        ASSERT_TRUE( 1 == handler.calls.size() && "install:night-run-frontier" == handler.calls[ 0 ] );
         // the keyboard: focus and Enter
         fixture.Context()->SetFocus( action );
         fixture.Context()->InjectNavigation( GUI::NAVIGATION_ACCEPT );
@@ -620,7 +621,7 @@ PerformLauncherShellTests( void )
         CShellFixture fixture( "Rail", 1280, 720 );
         ASSERT_TRUE( fixture.ready );
         LAUNCHER::CLauncherShellForm& shell = *fixture.shell;
-        ASSERT_TRUE( "nebula-run" == shell.GetSelectedProductId() );
+        ASSERT_TRUE( "night-run" == shell.GetSelectedProductId() );
         ASSERT_TRUE( 4 == shell.GetProductList().GetProductCount() );
         CEventCount selected( &shell, LAUNCHER::CLauncherShellForm::ProductSelectedEvent );
         ASSERT_TRUE( shell.SelectProduct( "sky-forge" ) );
@@ -660,7 +661,7 @@ PerformLauncherShellTests( void )
         ASSERT_TRUE( shell.IsGearActionAvailable( LAUNCHER::CLauncherShellForm::GEAR_UNINSTALL ) );
         CORE::CString reason;
         ASSERT_TRUE( shell.InvokeGearAction( LAUNCHER::CLauncherShellForm::GEAR_VERIFY_REPAIR, reason ) );
-        ASSERT_TRUE( 1 == sink.invoked.size() && ( "nebula-run:" + CORE::ToString( (Int32) TStatus::PRODUCTACTION_REPAIR ) ) == sink.invoked[ 0 ] );
+        ASSERT_TRUE( 1 == sink.invoked.size() && ( "night-run:" + CORE::ToString( (Int32) TStatus::PRODUCTACTION_REPAIR ) ) == sink.invoked[ 0 ] );
         ASSERT_TRUE( shell.InvokeGearAction( LAUNCHER::CLauncherShellForm::GEAR_SHOW_FOLDER, reason ) && 1 == sink.folders );
         ASSERT_TRUE( shell.InvokeGearAction( LAUNCHER::CLauncherShellForm::GEAR_UNINSTALL, reason ) && 1 == uninstalls.count );
 
@@ -671,7 +672,7 @@ PerformLauncherShellTests( void )
         menu->Close();
 
         // a product that is not installed offers none of them; one that a store manages cannot be uninstalled by the launcher
-        ASSERT_TRUE( shell.SelectProduct( "nebula-run-frontier" ) );
+        ASSERT_TRUE( shell.SelectProduct( "night-run-frontier" ) );
         ASSERT_FALSE( shell.IsGearActionAvailable( LAUNCHER::CLauncherShellForm::GEAR_UNINSTALL ) || shell.IsGearActionAvailable( LAUNCHER::CLauncherShellForm::GEAR_VERIFY_REPAIR ) );
         ASSERT_FALSE( shell.InvokeGearAction( LAUNCHER::CLauncherShellForm::GEAR_UNINSTALL, reason ) );
     }
@@ -772,7 +773,7 @@ PerformLauncherShellTests( void )
         LAUNCHER::CLauncherShellForm& shell = *fixture.shell;
         ASSERT_TRUE( shell.AreDownloadsShown() && shell.IsWidgetShown( "DownloadsPanel" ) );
         shell.GetQueueForm().Refresh();
-        ASSERT_TRUE( 1 == shell.GetQueueForm().GetEntryCount() && "nebula-run" == shell.GetQueueForm().GetEntry( 0 ).id );
+        ASSERT_TRUE( 1 == shell.GetQueueForm().GetEntryCount() && "night-run" == shell.GetQueueForm().GetEntry( 0 ).id );
         CEventCount toggled( &shell, LAUNCHER::CLauncherShellForm::DownloadsToggledEvent );
         ClickWidget( fixture.Context(), shell.GetWidget( "DownloadsButton" ) );
         fixture.Frames( 2 );
@@ -785,6 +786,7 @@ PerformLauncherShellTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Window: a narrow window gives the news up for the text of the hero, a wide one has both" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveGui(), "the font plugin or the null driver is not there" );
@@ -820,7 +822,7 @@ PerformLauncherShellTests( void )
             ASSERT_TRUE( GUCEF_NULL != button && button->IsFocusable() );
         }
         ASSERT_TRUE( shell.GetActionForm().GetButton()->IsFocusable() );
-        ASSERT_TRUE( 0 != shell.GetProductList().GetRowWidget( "nebula-run" ) && shell.GetProductList().GetRowWidget( "nebula-run" )->IsFocusable() );
+        ASSERT_TRUE( 0 != shell.GetProductList().GetRowWidget( "night-run" ) && shell.GetProductList().GetRowWidget( "night-run" )->IsFocusable() );
 
         // the accept key (Enter, the A button) on the focused button
         CEventCount settings( &shell, LAUNCHER::CLauncherShellForm::SettingsRequestedEvent );

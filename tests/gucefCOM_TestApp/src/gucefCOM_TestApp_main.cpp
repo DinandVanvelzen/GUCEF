@@ -1,5 +1,5 @@
 /*
- *  gucefCOM: GUCEF module providing communication 
+ *  gucefCOM_TestApp: GUCEF test application for the COM module
  *  implementations for standardized protocols.
  *  Copyright (C) 2002 - 2026.  Dinand Vanvelzen
  *

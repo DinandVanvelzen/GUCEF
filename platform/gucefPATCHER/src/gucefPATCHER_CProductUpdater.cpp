@@ -617,7 +617,7 @@ CProductUpdater::RunQueuedJob( void )
 
     // the future ends after the job, so a waiter sees the result and the updater free
     if ( result.success )
-        source.Complete( GUCEF_NEW TJobResultData( result ), true );
+        source.Complete( TJobResultData( result ) );
     else
     if ( result.cancelled )
         source.Cancel();

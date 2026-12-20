@@ -503,7 +503,7 @@ PerformMailParserTests( void )
                "((NIL NIL \"minutes\" \"CNRI.Reston.VA.US\") (\"John Klensin\" NIL \"KLENSIN\" \"MIT.EDU\")) NIL NIL "
                "\"<B27397-0100000@cac.washington.edu>\") "
                "BODYSTRUCTURE ((\"TEXT\" \"PLAIN\" (\"CHARSET\" \"US-ASCII\") NIL NIL \"7BIT\" 3028 92)"
-               "(\"APPLICATION\" \"OCTET-STREAM\" (\"NAME\" \"turn.rdx\") NIL NIL \"BASE64\" 4000 NIL (\"ATTACHMENT\" (\"FILENAME\" \"turn.rdx\"))) \"MIXED\"))";
+               "(\"APPLICATION\" \"OCTET-STREAM\" (\"NAME\" \"turn.gupturn\") NIL NIL \"BASE64\" 4000 NIL (\"ATTACHMENT\" (\"FILENAME\" \"turn.gupturn\"))) \"MIXED\"))";
         ASSERT_TRUE( CImapResponse::Parse( text.C_String(), text.ByteSize() - 1, maxValues, response, error ) );
         CImapFetchedItem item;
         ASSERT_TRUE( CImapFetchedItem::FromResponse( response, item ) );
@@ -514,9 +514,9 @@ PerformMailParserTests( void )
         ASSERT_TRUE( 2 == item.envelope.cc.size() && item.envelope.messageId == "<B27397-0100000@cac.washington.edu>" );
         ASSERT_TRUE( item.hasBodyStructure && item.bodyStructure.isMultipart && item.bodyStructure.subtype == "mixed" && 2 == item.bodyStructure.children.size() );
         ASSERT_TRUE( item.bodyStructure.children[ 0 ]->GetContentType() == "text/plain" && 92 == item.bodyStructure.children[ 0 ]->lines );
-        ASSERT_TRUE( item.bodyStructure.children[ 1 ]->GetFileName() == "turn.rdx" && item.bodyStructure.children[ 1 ]->disposition == "attachment" && 4000 == item.bodyStructure.children[ 1 ]->size );
+        ASSERT_TRUE( item.bodyStructure.children[ 1 ]->GetFileName() == "turn.gupturn" && item.bodyStructure.children[ 1 ]->disposition == "attachment" && 4000 == item.bodyStructure.children[ 1 ]->size );
         CImapBodyStructure copy = item.bodyStructure;
-        ASSERT_TRUE( 2 == copy.children.size() && copy.children[ 1 ]->GetFileName() == "turn.rdx" );
+        ASSERT_TRUE( 2 == copy.children.size() && copy.children[ 1 ]->GetFileName() == "turn.gupturn" );
 
         // sections with literals
         CORE::CDynamicBuffer wire;
@@ -602,10 +602,10 @@ PerformMailParserTests( void )
         ASSERT_TRUE( criteria.Build( built, error ) && built.ToLogText() == "ALL" );
         criteria.AddUnseen();
         criteria.AddUidRange( 15, 0 );
-        criteria.AddHeader( "X-Redux-Game", "g-1234" );
+        criteria.AddHeader( "X-GUCEF-Game", "g-1234" );
         criteria.AddSince( 2020, 11, 2 );
         ASSERT_TRUE( criteria.Build( built, error ) );
-        ASSERT_TRUE( built.ToLogText() == "UNSEEN UID 15:* HEADER \"X-Redux-Game\" \"g-1234\" SINCE 2-Nov-2020" );
+        ASSERT_TRUE( built.ToLogText() == "UNSEEN UID 15:* HEADER \"X-GUCEF-Game\" \"g-1234\" SINCE 2-Nov-2020" );
         CImapSearchCriteria unicode;
         unicode.AddSubject( "r\xC3\xA9sum\xC3\xA9" );
         ASSERT_TRUE( unicode.Build( built, error ) && built.texts[ 0 ].StartsWith( "CHARSET UTF-8 SUBJECT {" ) && 1 == built.literals.size() );

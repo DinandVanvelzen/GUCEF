@@ -270,7 +270,9 @@ class GUCEF_MT_PUBLIC_CPP CActiveObject : public virtual MT::CILockable
 
     private:
     CActiveObject& operator=( const CActiveObject& src );
-    static Int32 GUCEF_CALLSPEC_PREFIX OnActivate( void* thisobject ) GUCEF_CALLSPEC_SUFFIX;
+
+    /** The entry point of the thread, of the type TThreadFunc */
+    static UInt32 GUCEF_CALLSPEC_PREFIX OnActivate( void* thisobject ) GUCEF_CALLSPEC_SUFFIX;
 
     struct SThreadData* _td;
     void* m_threadData;

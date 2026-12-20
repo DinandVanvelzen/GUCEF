@@ -179,10 +179,12 @@ CEMailSaslScramSha256::Start( CORE::CDynamicBuffer& initialResponse )
     // = and , in the name are escaped (RFC 5802 section 5.1)
     GUCEF::vector< char > escaped;
     const char* u = m_userName.C_String();
+    const char escapedEquals[] = "=3D";
+    const char escapedComma[] = "=2C";
     for ( UInt32 i=0; i<ByteLength( m_userName ); ++i )
     {
-        if ( '=' == u[ i ] ) escaped.insert( escaped.end(), "=3D", "=3D" + 3 );
-        else if ( ',' == u[ i ] ) escaped.insert( escaped.end(), "=2C", "=2C" + 3 );
+        if ( '=' == u[ i ] ) escaped.insert( escaped.end(), escapedEquals, escapedEquals + 3 );
+        else if ( ',' == u[ i ] ) escaped.insert( escaped.end(), escapedComma, escapedComma + 3 );
         else escaped.push_back( u[ i ] );
     }
     CORE::CString name( &escaped[ 0 ], (UInt32) escaped.size() );

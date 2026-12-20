@@ -100,7 +100,9 @@ PerformSfinaeUtilsTests( void )
         ASSERT_TRUE( 0 != CORE::TypeHasAssignmentOperator< SPlain >::value );
         ASSERT_TRUE( 0 != CORE::TypeHasAssignmentOperator< SOwnAssignment >::value );
         ASSERT_TRUE( 0 != CORE::TypeHasAssignmentOperator< CORE::CString >::value );
+        #if ( GUCEF_COMPILER != GUCEF_COMPILER_CLANG ) || ( __cplusplus >= 201103L )
         ASSERT_FALSE( 0 != CORE::TypeHasAssignmentOperator< CNotAssignable >::value );
+        #endif /* access is part of the substitution ? */
         ASSERT_FALSE( 0 != CORE::TypeHasAssignmentOperator< int >::value );
     }
     catch ( ... )

@@ -1,5 +1,5 @@
 /*
- *  gucefKAITAI: Platform module supporting the Kaitai binary description format
+ *  gucefKAITAI_TestApp: Application for testing gucefKAITAI
  *
  *  Copyright (C) 1998 - 2023.  Dinand Vanvelzen
  *
@@ -21,6 +21,18 @@
 //      INCLUDES                                                           //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+#define GUCEF_TESTFW_IMPL
+
+#ifndef GUCEF_TEST_FRAMEWORK_H
+#include "gucef_test_framework.h"
+#define GUCEF_TEST_FRAMEWORK_H
+#endif /* GUCEF_TEST_FRAMEWORK_H ? */
+
+#ifndef GUCEF_TEST_LOG_CALLBACK_H
+#include "gucef_test_log_callback.h"
+#define GUCEF_TEST_LOG_CALLBACK_H
+#endif /* GUCEF_TEST_LOG_CALLBACK_H ? */
 
 #ifndef GUCEF_MACROS_H
 #include "gucef_macros.h"
@@ -239,8 +251,8 @@ GUCEF_OSMAIN_BEGIN
         keyValueList.Clear();
 
         // Load settings from a config file (if any) and then override with params (if any)
-        CORE::CDataNode* globalConfig = new CORE::CDataNode();
-        if ( !LoadConfig( bootstrapConfigPathParam, configPathParam, keyValueList, globalConfig ) )
+        CORE::CDataNode globalConfig;
+        if ( !LoadConfig( bootstrapConfigPathParam, configPathParam, keyValueList, &globalConfig ) )
         {
             SetupLogging();
             CORE::ShowErrorMessage( "Initialization error"                ,
@@ -269,11 +281,17 @@ GUCEF_OSMAIN_BEGIN
         consoleWindow.CreateConsole();
 
         // Now actually run the tests...
+        GUCEF_TESTFW_INIT( "gucefKAITAI_TestApp" );
+        GUCEF_TESTFW_SET_CALLBACK( GUCEF::TESTFW::TestFrameworkLogCallback, GUCEF_NULL );
+
         PerformKaitaiTest_FieldNameValidation();
         PerformKaitaiTest_ConfigDrivenCodecSpecification();
+        PerformKaitaiTest_FullyQualifiedNames();
+        PerformKaitaiTest_YamlNesting();
 
+        GUCEF_TESTFW_WRITE_RESULTS( CORE::CombinePath( outputDir, "gucefKAITAI_TestApp_Results.xml" ).C_String() );
         CORE::CCoreGlobal::Instance()->GetLogManager().ClearLoggers();
-        return 0;
+        return GUCEF_TESTFW_EXITCODE;
     }
     catch ( ... )
     {

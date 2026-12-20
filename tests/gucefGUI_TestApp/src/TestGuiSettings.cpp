@@ -37,6 +37,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "gucefGUI_CScrollPanel.h"
 #include "gucefGUI_CListBox.h"
 #include "gucefGUI_CInputSettingsForm.h"
@@ -1602,7 +1607,8 @@ PerformGuiSettingsTests( void )
         CORE::CLogStreamScope::FlushLogs();
         CUserMessageCounter console;
         logManager.AddLogger( &console );
-        const CORE::CString logFile = CORE::RelativePath( "$TEMPDIR$/gucefGUI_TestApp_UserLog/UserActions.log" );
+        TESTFW::CScopedTestDir logDir( "gucefGUI_TestApp_UserLog" );      // another run of the test at the same time has its own
+        const CORE::CString logFile = CORE::CombinePath( logDir.GetPath(), "UserActions.log" );
         CORE::DeleteFile( logFile );
 
         GUI::CGeneralSettings settings;

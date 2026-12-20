@@ -1349,6 +1349,45 @@ DeleteFile( const CString& path )
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether two paths are one file, also when one is reached through a link */
+static bool
+IsSameFile( const CString& pathA, const CString& pathB )
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    bool isSame = false;
+    const DWORD shareMode = FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
+    HANDLE fileA = ::CreateFileW( ToWString( RelativePath( pathA ) ).c_str(), 0, shareMode, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+    HANDLE fileB = ::CreateFileW( ToWString( RelativePath( pathB ) ).c_str(), 0, shareMode, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL );
+    if ( INVALID_HANDLE_VALUE != fileA && INVALID_HANDLE_VALUE != fileB )
+    {
+        BY_HANDLE_FILE_INFORMATION infoA;
+        BY_HANDLE_FILE_INFORMATION infoB;
+        isSame = FALSE != ::GetFileInformationByHandle( fileA, &infoA ) &&
+                 FALSE != ::GetFileInformationByHandle( fileB, &infoB ) &&
+                 infoA.dwVolumeSerialNumber == infoB.dwVolumeSerialNumber &&
+                 infoA.nFileIndexHigh == infoB.nFileIndexHigh &&
+                 infoA.nFileIndexLow == infoB.nFileIndexLow;
+    }
+    if ( INVALID_HANDLE_VALUE != fileA ) ::CloseHandle( fileA );
+    if ( INVALID_HANDLE_VALUE != fileB ) ::CloseHandle( fileB );
+    return isSame;
+
+    #else
+
+    struct stat infoA;
+    struct stat infoB;
+    return 0 == ::stat( RelativePath( pathA ).C_String(), &infoA ) &&
+           0 == ::stat( RelativePath( pathB ).C_String(), &infoB ) &&
+           infoA.st_dev == infoB.st_dev                            &&
+           infoA.st_ino == infoB.st_ino;
+
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CopyFile( const CString& sourcePath      ,
           const CString& destinationPath ,
@@ -1357,6 +1396,8 @@ CopyFile( const CString& sourcePath      ,
 
     if ( !overwrite && FileExists( destinationPath ) )
         return false;
+    if ( IsSameFile( sourcePath, destinationPath ) )
+        return false;   // opening the destination for writing would empty the source
     CFileAccess source( sourcePath, "rb" );
     if ( !source.IsValid() )
         return false;

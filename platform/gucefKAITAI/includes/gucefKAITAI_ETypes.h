@@ -1,5 +1,5 @@
 /*
- *  gucefPUBSUB: GUCEF module providing pub-sub communication facilities
+ *  gucefKAITAI: Platform module supporting the Kaitai binary description format
  *
  *  Copyright (C) 1998 - 2022.  Dinand Vanvelzen
  *

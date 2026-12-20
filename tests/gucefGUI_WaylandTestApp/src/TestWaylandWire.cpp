@@ -1088,7 +1088,7 @@ PerformWaylandWireTests( void )
                 ASSERT_TRUE( rig.Start( 9 ) );
                 ASSERT_TRUE( GUCEF_NULL != rig.connection->GetActivationManager() );
                 const UInt32 surfaceId = rig.connection->RegisterSurface( rig.surface );
-                CWaylandActivationTokenProvider provider( *rig.connection, surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( *rig.connection, surfaceId, "testapp" );
                 ASSERT_TRUE( provider.IsSupported() );
 
                 // a click of the user: the serial of the button is what the token is made from, not the one of the enter before it
@@ -1104,7 +1104,7 @@ PerformWaylandWireTests( void )
                 ASSERT_TRUE( provider.GetActivationToken( token, kind, 1000 ) );
                 ASSERT_TRUE( "wire-activation-token" == token && CORE::ACTIVATIONTOKEN_XDG_ACTIVATION == kind );
                 ASSERT_TRUE( 1 == g_activation.commits && g_activation.gotSerial && 901 == g_activation.serial );
-                ASSERT_TRUE( 0 == strcmp( g_activation.appId, "redux" ) && g_activation.surfaceIsOurs );
+                ASSERT_TRUE( 0 == strcmp( g_activation.appId, "testapp" ) && g_activation.surfaceIsOurs );
 
                 // asked from within the handler of a button: the motion that follows it on the wire is not dispatched before the handler is done
                 CNestedTokenAsker asker;

@@ -1555,7 +1555,7 @@ CJobScheduler::CompleteDeferred( SDeferred& deferred )
 
     for ( TFutureCompletionVector::iterator i = deferred.futures.begin(); i != deferred.futures.end(); ++i )
     {
-        (*i).future->Complete( GUCEF_NEW TCloneableJobRunRecord( (*i).run ), true );
+        (*i).future->Complete( TCloneableJobRunRecord( (*i).run ) );
         GUCEF_DELETE (*i).future;
         (*i).future = GUCEF_NULL;
     }

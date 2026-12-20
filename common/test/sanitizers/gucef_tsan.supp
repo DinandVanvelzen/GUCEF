@@ -45,11 +45,6 @@ deadlock:GUCEF::COM::CRpcTcpTransportListener::Listen
 
 # The following are not RPC categories; they are explained in GUCEF_SanitizerRuns.md 3.2.
 
-# gucefMT read-write lock: rwl_writer_start() takes the writer lock under the data lock only when no writer is active
-# (checked under that data lock), while rwl_writer_stop() takes the data lock as the active writer; the two never meet.
-# Pending the review of gucefMT by its owner (the read-write lock is gucefMT code, outside the RPC categories).
-deadlock:rwl_writer_stop
-
 # Thread log buffers: the swap takes the locks of the two buffers in turn in either order, always under m_swapLock;
 # no other thread holds one buffer's lock while it waits for the other's.
 deadlock:GUCEF::CORE::CThreadLogBuffers::TrySwapAndGetBackBuffer

@@ -138,6 +138,15 @@ CWindowContext::SetSystemCursorShape( TCursorShape shape )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CWindowContext::MakeGraphicsContextCurrent( void )
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CWindowContext::UpdateSystemCursor( void )
 {GUCEF_TRACE;

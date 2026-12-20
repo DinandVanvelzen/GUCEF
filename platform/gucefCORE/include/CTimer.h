@@ -46,6 +46,11 @@
 #define GUCEF_CORE_CLONEABLES_H
 #endif /* GUCEF_CORE_CLONEABLES_H ? */
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_CORE_CPULSEGENERATOR_H
 #include "gucefCORE_CPulseGenerator.h"
 #define GUCEF_CORE_CPULSEGENERATOR_H
@@ -120,6 +125,20 @@ class GUCEF_CORE_PUBLIC_CPP CTimer : public CObservingNotifier
     bool GetEnabled( void ) const;
 
     /**
+     *  Switches the timer on or off and sets its interval from any thread.
+     *
+     *  The other member functions are for the thread of the pulse generator, or for a time at which it does not pulse:
+     *  the timer shares its state and its subscriptions with the pulses. The request is carried out at the next pulse,
+     *  so GetEnabled() and the events of the timer follow on the thread of the pulse generator. The last request counts.
+     *  A direct call of SetEnabled() drops a request which has not been carried out.
+     *
+     *  @param enabled whether the timer has to run
+     *  @param updateDeltaInMilliSecs the interval of the timer
+     */
+    void RequestState( const bool enabled                  ,
+                       const UInt32 updateDeltaInMilliSecs );
+
+    /**
      *  Returns the tick count since the start of the timer.
      *
      *  Note that reseting the timer alters the timer count
@@ -179,9 +198,9 @@ class GUCEF_CORE_PUBLIC_CPP CTimer : public CObservingNotifier
 	/**
 	 *  Unlinks from the current pulse generator and links to the new given one
 	 *
-	 *  Note that the caller is responsible for ensuring associated threads are not activing timer
-     *  internals at the time you are calling this function as it is NOT threadsafe
-	 *  Use with great care
+	 *  The pulses of the current pulse generator have ended when this function returns, also if another thread drives them.
+	 *  Without a new pulse generator this stops the timer from any thread, after which its observers can be changed.
+	 *  Note that the caller is responsible for ensuring that no other thread calls the timer at the same time
 	 */
     void SetPulseGenerator( PulseGeneratorPtr newPulseGenerator );    
     
@@ -203,6 +222,8 @@ class GUCEF_CORE_PUBLIC_CPP CTimer : public CObservingNotifier
                   CICloneable* eventdata = GUCEF_NULL );
 
     void RegisterPulseGeneratorEventHandlers( void );
+
+    void ApplyRequestedState( void );
     
     private:
 
@@ -212,7 +233,8 @@ class GUCEF_CORE_PUBLIC_CPP CTimer : public CObservingNotifier
     UInt32 m_updateDeltaInMilliSecs;
     UInt64 m_activationTickCount;
     bool m_enabled;
-    bool m_immediateTriggerRequested;
+    MT::CTAtomic< UInt32 > m_immediateTriggerRequested;    /**< set by any thread, see RequestImmediateTrigger() */
+    MT::CTAtomic< UInt64 > m_requestedState;               /**< set by any thread, see RequestState(): 0 or the flags and the interval */
     PulseGeneratorPtr m_pulseGenerator;
     void* m_opaqueUserData;
 };

@@ -90,7 +90,7 @@ MakeFilledSettings( void )
 
     AUTH::CAuthSettings settings;
     settings.autoLogin = false;
-    settings.appName = "ReduxTest";
+    settings.appName = "SettingsTest";
     settings.credentialDirectory = "$CURWORKDIR$/authsettings/cred";
     settings.linkStorePath = "$CURWORKDIR$/authsettings/links.json";
     settings.autoLoginStepTimeoutInMs = 4321;
@@ -613,7 +613,7 @@ PerformSettingsTests( void )
             node.SetAttribute( "autoLogin", true );
             ASSERT_TRUE( settings.LoadConfig( node ) );
             ASSERT_TRUE( settings.autoLogin );
-            ASSERT_TRUE( "ReduxTest" == settings.appName && 4321 == settings.autoLoginStepTimeoutInMs );
+            ASSERT_TRUE( "SettingsTest" == settings.appName && 4321 == settings.autoLoginStepTimeoutInMs );
             ASSERT_TRUE( 2 == settings.enabledProviders.size() && 2 == settings.lastUsedProviders.size() && 2 == settings.providers.size() );
         }
         catch ( ... )

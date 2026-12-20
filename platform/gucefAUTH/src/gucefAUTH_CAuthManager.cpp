@@ -1083,7 +1083,7 @@ CAuthManager::FinishPending( const CORE::CString& providerName, const CAuthResul
             NotifyObservers( SettingsChangedEvent );
 
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AuthManager: " << kept.accountRef.ToString() << " is logged in with " << providerName );
-        pending.managerSource.Complete( kept.Clone(), true );
+        pending.managerSource.Complete( kept );
         NotifyObservers( LoginSucceededEvent, &kept );
         kept.WipeSecrets();
         if ( pending.isAutoStep )

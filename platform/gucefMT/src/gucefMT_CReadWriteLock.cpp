@@ -217,6 +217,15 @@ CReadWriteLock::LastWriterSystemThreadId( void ) const
 
 /*--------------------------------------------------------------------------*/
 
+void
+CReadWriteLock::SignalThreadKilled( TThreadId killedThreadId ) const
+{GUCEF_TRACE;
+
+    rwl_signal_thread_killed( _rwlock, killedThreadId );
+}
+
+/*--------------------------------------------------------------------------*/
+
 UInt32
 CReadWriteLock::QueuedWriterCount( void ) const
 {GUCEF_TRACE;

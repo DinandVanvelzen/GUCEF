@@ -82,6 +82,7 @@ GUCEF_OSMAIN_BEGIN
             // the plugins the tests need: the importer and the glTF writer of the intermediate among them
             GUCEF_TESTFW_SUITE_SCOPE( "assetpluginFBX.Setup" );
             GUCEF_TESTFW_TESTCASE( "Setup: the JSON, zlib, image, glTF and FBX plugins load and the work folder is mounted" )
+            GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
             try
             {
                 ready = SetUpFbxTests();

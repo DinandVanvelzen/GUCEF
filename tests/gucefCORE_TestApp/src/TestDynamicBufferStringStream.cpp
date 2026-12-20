@@ -93,14 +93,40 @@ PerformDynamicBufferStringStreamTests( void )
             Int64    g = 7;
             UInt64   h = 8;
 
-            // Removed duplicate debug write
-            // Note: CDynamicBufferStringStream uses std::stringstream which on Windows outputs UTF-16 (wide chars)
-            // Each character is 2 bytes, so "1,2,3,4,5,6,7,8" becomes 30 bytes with null padding
-
             stream << (int)a << ',' << (int)b << ',' << c << ',' << d << ',' << e << ',' << f << ',' << g << ',' << h;
 
-            // Verify data was written (15 chars * 2 bytes for UTF-16 = 30 bytes)
-            ASSERT_TRUE( stream.GetDataSize() > 0 );
+            // one byte per character, also for those that are written one at a time
+            ASSERT_TRUE( 15 == stream.GetDataSize() );
+            ASSERT_TRUE( 0 == memcmp( stream.GetConstBufferPtr(), "1,2,3,4,5,6,7,8", 15 ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test 2: Reading one character at a time" )
+        try
+        {
+            CORE::CDynamicBufferStringStream stream;
+            stream << "12" << ',' << "a b";
+            ASSERT_TRUE( 6 == stream.GetDataSize() );
+            stream.seekg( 0 );
+
+            ASSERT_TRUE( '1' == stream.peek() );
+            ASSERT_TRUE( '1' == stream.peek() );    // a peek does not take the character
+            int number = 0;
+            stream >> number;
+            ASSERT_TRUE( 12 == number );
+            ASSERT_TRUE( ',' == stream.get() );
+            std::string word;
+            stream >> word;
+            ASSERT_TRUE( "a" == word );
+            stream >> word;
+            ASSERT_TRUE( "b" == word );
+            ASSERT_TRUE( stream.eof() );
+            stream.clear();
+            ASSERT_TRUE( std::char_traits< char >::eof() == stream.get() );
         }
         catch( ... )
         {

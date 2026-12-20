@@ -32,6 +32,11 @@
 #define GUCEF_INPUT_CINPUTGLOBAL_H
 #endif /* GUCEF_INPUT_CINPUTGLOBAL_H ? */
 
+#ifndef GUCEF_INPUT_CMOUSEMOVEDEVENTDATA_H
+#include "gucefINPUT_CMouseMovedEventData.h"
+#define GUCEF_INPUT_CMOUSEMOVEDEVENTDATA_H
+#endif /* GUCEF_INPUT_CMOUSEMOVEDEVENTDATA_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -320,6 +325,21 @@ PerformGamepadDeviceTests( void )
         ASSERT_TRUE( controller.NotifyDeviceChange() );
         ASSERT_TRUE( 2 == driver->GetDeviceChangeNotificationCount() );
         controller.UnregisterDriver( driver->GetName() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Mouse: a copy of the data of a move has the positions of its source" )
+    try
+    {
+        const INPUT::CMouseMovedEventData moved( 3, 4, 100, 200, 90, 180 );
+        const INPUT::CMouseMovedEventData copy( moved );
+        ASSERT_TRUE( 3 == copy.GetContextId() && 4 == copy.GetDeviceID() );
+        ASSERT_TRUE( 100 == copy.GetXPos() && 200 == copy.GetYPos() );
+        ASSERT_TRUE( 90 == copy.GetPrevXPos() && 180 == copy.GetPrevYPos() );
     }
     catch ( ... )
     {

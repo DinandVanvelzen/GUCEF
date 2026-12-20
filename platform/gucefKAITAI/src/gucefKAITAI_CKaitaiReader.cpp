@@ -130,7 +130,8 @@ CKaitaiReader::ConstructExecutionPlan( CKaitaiSchemaPtr schema )
         return false;
     }
 
-
+    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "KaitaiReader:ConstructExecutionPlan: Making an execution plan from a schema is not supported" );
+    return false;
 }
 
 /*-------------------------------------------------------------------------//

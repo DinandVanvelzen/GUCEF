@@ -489,7 +489,7 @@ CStunClient::OnPacket( const COMCORE::CIPv4Address& source, const CORE::CDynamic
         CStunResult result;
         result.reflexiveAddress = mapped;
         result.server = query.server;
-        query.source.Complete( result.Clone(), true );
+        query.source.Complete( result );
         return NotifyObservers( ReflexiveAddressEvent, &result );
     }
     return true;

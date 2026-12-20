@@ -170,12 +170,28 @@ class GUCEF_KAITAI_PUBLIC_CPP CKaitaiSchemaBaseField : public CORE::CIDataNodeSe
 
     CKaitaiSchemaBaseField( KaitaiSchemaElementType fieldType, CKaitaiSchemaBaseFieldPtr parent );
     CKaitaiSchemaBaseField( const CKaitaiSchemaBaseField& src );    
+    virtual ~CKaitaiSchemaBaseField() GUCEF_VIRTUAL_OVERRIDE;
     CKaitaiSchemaBaseField& operator=( const CKaitaiSchemaBaseField& src ); 
 
     protected:
 
     KaitaiSchemaElementType m_fieldType; // The type of field (e.g., BasicField, StructureField, etc.)
-    CKaitaiSchemaBaseFieldPtr m_parent; // The parent element, if applicable
+    /** What the children of an element know it by. An element holds its children, so they do not hold the element itself */
+    class GUCEF_KAITAI_PRIVATE_CPP CElementLink
+    {
+        public:
+
+        CElementLink( void );
+        ~CElementLink();
+
+        const CKaitaiSchemaBaseField* element;     // null once the element is gone
+    };
+    typedef CORE::CTSharedPtr< CElementLink, MT::CMutex >   CElementLinkPtr;
+
+    const CElementLinkPtr& GetElementLink( void ) const;
+
+    CElementLinkPtr m_parent;              // The parent element, if applicable
+    mutable CElementLinkPtr m_link;        // The link to this element, made for the first child
 
     private:
 

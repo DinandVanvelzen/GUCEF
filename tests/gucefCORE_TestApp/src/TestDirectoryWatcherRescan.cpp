@@ -48,6 +48,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestDirectoryWatcherRescan.h"
 
 #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
@@ -187,7 +192,7 @@ PerformDirectoryWatcherRescanTests( void )
 
     GUCEF_TESTFW_SUITE_SCOPE( "DirectoryWatcherRescan" );
 
-    const CORE::CString rootDir = WithoutTrailingSeparator( CORE::CombinePath( CORE::TempDir(), "gucefCORE_TestApp_DirWatchRescan" ) );
+    const CORE::CString rootDir = WithoutTrailingSeparator( CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefCORE_TestApp_DirWatchRescan" ) ) );
 
     GUCEF_TESTFW_TESTCASE( "DirectoryWatcher: a dir of the tree that cannot be watched is told as needing a rescan, the rest is watched" )
     #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_LINUX )

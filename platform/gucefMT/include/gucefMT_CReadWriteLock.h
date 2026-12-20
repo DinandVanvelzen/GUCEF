@@ -168,6 +168,12 @@ class GUCEF_MT_PUBLIC_CPP CReadWriteLock : public CILockable
     TSystemThreadId LastWriterSystemThreadId( void ) const;
 
     /**
+     *  Tells the lock that the thread with the given identity (GetCurrentThreadID()) was killed: what it held of the
+     *  lock and what it waited for is given back. A thread that does not use the lock changes nothing.
+     */
+    void SignalThreadKilled( TThreadId killedThreadId ) const;
+
+    /**
      *      Returns the current number of writers. Note that this function
      *      is meant for output to humans. Race conditions ect. make it
      *      useless for any control code.

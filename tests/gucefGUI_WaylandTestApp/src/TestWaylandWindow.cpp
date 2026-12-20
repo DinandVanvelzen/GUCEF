@@ -115,7 +115,7 @@ MakeSettings( bool vsync = true, bool fullscreen = false, UInt32 width = 1280, U
 }
 
 SWaylandWindowParams
-MakeParams( const char* appId = "redux" )
+MakeParams( const char* appId = "testapp" )
 {
     SWaylandWindowParams params;
     params.appId = appId;
@@ -227,7 +227,7 @@ PerformWaylandWindowTests( void )
             SRig rig;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux: Echoes", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test: Window", MakeSettings(), MakeParams() ) );
 
             const Int32 getSurface = IndexOfPrefix( rig.fake, "xdg_wm_base.get_xdg_surface(" );
             const Int32 getToplevel = IndexOfPrefix( rig.fake, "xdg_surface.get_toplevel(" );
@@ -239,8 +239,8 @@ PerformWaylandWindowTests( void )
             const Int32 ack = IndexOfPrefix( rig.fake, "xdg_surface.ack_configure(" );
             ASSERT_TRUE( getSurface >= 0 && getToplevel > getSurface && title > getToplevel && appId > title );
             ASSERT_TRUE( decoration > appId && mode > decoration && commit > mode && ack > commit );
-            ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_title(\"Redux: Echoes\")" ) );
-            ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_app_id(\"redux\")" ) );
+            ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_title(\"Test: Window\")" ) );
+            ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_app_id(\"testapp\")" ) );
             ASSERT_TRUE( rig.fake.Requested( "zxdg_toplevel_decoration_v1.set_mode(2)" ) );
             ASSERT_TRUE( rig.fake.Requested( "xdg_surface.ack_configure(100)" ) );
 
@@ -249,7 +249,7 @@ PerformWaylandWindowTests( void )
             ASSERT_TRUE( DECORATION_SERVER == window.GetDecorationMode() );
             ASSERT_TRUE( "server" == window.GetProperty( "DECORATIONS" ) );
             ASSERT_TRUE( "wayland" == window.GetProperty( "WINDOW_SYSTEM" ) );
-            ASSERT_TRUE( "Redux: Echoes" == window.GetName() );
+            ASSERT_TRUE( "Test: Window" == window.GetName() );
             ASSERT_FALSE( window.IsActive() );
             ASSERT_TRUE( 0 == rig.graphics.swapCount );                     // nothing is drawn until the pulses
         }
@@ -265,7 +265,7 @@ PerformWaylandWindowTests( void )
             SRig rig;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             ASSERT_TRUE( 1 == rig.graphics.platformDisplayCalls );
             ASSERT_TRUE( 0x31D8 == rig.graphics.lastPlatform );
             ASSERT_TRUE( 1 == rig.graphics.windowCreateCount );
@@ -302,7 +302,7 @@ PerformWaylandWindowTests( void )
             rig.fake.decorationReply = GUCEF_WL_ZXDG_TOPLEVEL_DECORATION_V1_MODE_CLIENT_SIDE;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             ASSERT_TRUE( DECORATION_NONE == window.GetDecorationMode() );
             ASSERT_TRUE( "none" == window.GetProperty( "DECORATIONS" ) );
             // and when the compositor changes its mind
@@ -325,11 +325,11 @@ PerformWaylandWindowTests( void )
             counter.Watch( window, GUI::CWindowContext::WindowContextSizeEvent );
             counter.Watch( window, GUI::CWindowContext::WindowContextActivateEvent );
             counter.Watch( window, GUI::CWindowContext::WindowContextCloseRequestEvent );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
 
             ASSERT_TRUE( DECORATION_LIBDECOR == window.GetDecorationMode() );
             ASSERT_TRUE( 1 == rig.graphics.libdecorCreated );
-            ASSERT_TRUE( "Redux" == rig.graphics.frameTitle && "redux" == rig.graphics.frameAppId );
+            ASSERT_TRUE( "Test Window" == rig.graphics.frameTitle && "testapp" == rig.graphics.frameAppId );
             ASSERT_TRUE( rig.graphics.frameMapped );
             ASSERT_TRUE( 0 == rig.fake.CountRequestsWithPrefix( "xdg_wm_base.get_xdg_surface" ) );     // libdecor makes the toplevel
             ASSERT_TRUE( 0 == rig.fake.CountRequestsWithPrefix( "zxdg_decoration_manager_v1" ) );
@@ -381,7 +381,7 @@ PerformWaylandWindowTests( void )
             rig.graphics.decorateFails = true;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             ASSERT_TRUE( DECORATION_NONE == window.GetDecorationMode() );
             ASSERT_TRUE( 1 == rig.fake.CountRequestsWithPrefix( "xdg_wm_base.get_xdg_surface" ) );
             ASSERT_TRUE( window.IsConfigured() );
@@ -398,7 +398,7 @@ PerformWaylandWindowTests( void )
             SRig rig( false, false );
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             ASSERT_TRUE( DECORATION_NONE == window.GetDecorationMode() );
             ASSERT_TRUE( 0 == rig.graphics.libdecorCreated );
             ASSERT_TRUE( window.IsConfigured() );
@@ -417,7 +417,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
             SWaylandWindowParams params = MakeParams();
             params.decorations = DECORATIONPREFERENCE_NONE;
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), params ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), params ) );
             ASSERT_TRUE( DECORATION_NONE == window.GetDecorationMode() );
             ASSERT_TRUE( 0 == rig.fake.CountRequestsWithPrefix( "zxdg_decoration_manager_v1" ) );
             ASSERT_TRUE( 0 == rig.graphics.libdecorCreated );
@@ -437,7 +437,7 @@ PerformWaylandWindowTests( void )
             CEventCounter counter;
             counter.Watch( window, GUI::CWindowContext::WindowContextSizeEvent );
             counter.Watch( window, GUI::CWindowContext::WindowContextActivateEvent );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
 
             // activated: the first state changes of a window are not a change of the activation
             const UInt32 activated[] = { GUCEF_WL_XDG_TOPLEVEL_STATE_ACTIVATED };
@@ -482,7 +482,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
             CEventCounter counter;
             counter.Watch( window, GUI::CWindowContext::WindowContextCloseRequestEvent );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             rig.fake.SendToplevelClose();
             ASSERT_TRUE( 1 == counter.Count( GUI::CWindowContext::WindowContextCloseRequestEvent ) );
             rig.fake.SendToplevelClose();       // the application said no and the user pressed it again
@@ -504,7 +504,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
             CEventCounter counter;
             counter.Watch( window, GUI::CWindowContext::WindowContextSizeEvent );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
 
             // 1280 x 720 surface units at 1.5: the buffer is 1920 x 1080 pixels, which is what the GUI sees
             ASSERT_TRUE( 1920 == window.GetWidth() && 1080 == window.GetHeight() );
@@ -540,7 +540,7 @@ PerformWaylandWindowTests( void )
             SRig rig( false );
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             SFakeProxy* surface = rig.fake.FindProxy( "wl_surface" );
             SFakeProxy* monitor = rig.fake.FindProxy( "wl_output" );
             ASSERT_TRUE( GUCEF_NULL != surface && GUCEF_NULL != monitor );
@@ -583,7 +583,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
             CEventCounter counter;
             counter.Watch( window, GUI::CWindowContext::WindowContextRedrawEvent );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings( true ), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings( true ), MakeParams() ) );
 
             window.Update( 1000 );
             ASSERT_TRUE( 1 == rig.graphics.swapCount );
@@ -628,7 +628,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
             GUI::CVideoSettings settings = MakeSettings( false );
             settings.SetFrequency( 50 );
-            ASSERT_TRUE( window.Initialize( "Redux", settings, MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", settings, MakeParams() ) );
             window.Update( 5000 );
             window.Update( 5010 );
             window.Update( 5019 );
@@ -658,7 +658,7 @@ PerformWaylandWindowTests( void )
             rig.fake.autoConfigure = false;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             ASSERT_FALSE( window.IsConfigured() );
             ASSERT_TRUE( 1280 == window.GetWidth() );                        // the size that was asked for until the compositor says
             window.Update( 100 );
@@ -684,7 +684,7 @@ PerformWaylandWindowTests( void )
             SRig rig;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
 
             ASSERT_TRUE( window.ApplyVideoSettings( MakeSettings( true, true ) ) );
             ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_fullscreen(null)" ) );
@@ -727,7 +727,7 @@ PerformWaylandWindowTests( void )
             SRig rig;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings( true, true ), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings( true, true ), MakeParams() ) );
             const Int32 fullscreen = IndexOfPrefix( rig.fake, "xdg_toplevel.set_fullscreen(" );
             const Int32 commit = IndexOfPrefix( rig.fake, "wl_surface.commit(" );
             ASSERT_TRUE( fullscreen >= 0 && commit > fullscreen );
@@ -749,7 +749,7 @@ PerformWaylandWindowTests( void )
             params.minHeight = 200;
             params.maxWidth = 4000;
             params.maxHeight = 3000;
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), params ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), params ) );
             ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_min_size(320, 200)" ) );
             ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_max_size(4000, 3000)" ) );
 
@@ -778,7 +778,7 @@ PerformWaylandWindowTests( void )
             UInt32 id = 0;
             {
                 CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-                ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+                ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
                 id = window.GetSurfaceId();
                 window.Update( 1000 );          // a frame callback is out
                 rig.fake.ClearRequests();
@@ -812,7 +812,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
             CEventCounter counter;
             counter.Watch( window, GUI::CWindowContext::WindowContextCloseRequestEvent );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             rig.fake.flushFails = true;
             ASSERT_FALSE( rig.connection.Pump() );
             ASSERT_TRUE( 1 == counter.Count( GUI::CWindowContext::WindowContextCloseRequestEvent ) );
@@ -835,7 +835,7 @@ PerformWaylandWindowTests( void )
             ASSERT_TRUE( rig.Connect() );
             {
                 CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-                ASSERT_FALSE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+                ASSERT_FALSE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             }
             ASSERT_TRUE( 0 == rig.fake.CountLiveProxies( "wl_surface" ) );
             ASSERT_TRUE( 0 == rig.fake.CountLiveProxies( "xdg_toplevel" ) );
@@ -854,7 +854,7 @@ PerformWaylandWindowTests( void )
             rig.graphics.contextCoreFails = true;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             ASSERT_TRUE( "GLES" == window.GetProperty( "GL_API" ) );
             ASSERT_TRUE( "3.0" == window.GetProperty( "GL_VERSION" ) );
         }
@@ -870,7 +870,7 @@ PerformWaylandWindowTests( void )
             SRig rig;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             SFakeProxy* surface = rig.fake.FindProxy( "wl_surface" );
             rig.fake.SendPointerEnter( 61, surface, 1.0, 1.0 );
             rig.fake.ClearRequests();
@@ -901,7 +901,7 @@ PerformWaylandWindowTests( void )
             params.Set( "DECORATIONS", "none" );
             params.Set( "MIN_WIDTH", "320" );
             params.Set( "MIN_HEIGHT", "200" );
-            GUI::TWindowContextPtr window = manager.CreateWindowContext( "Redux", MakeSettings(), &params );
+            GUI::TWindowContextPtr window = manager.CreateWindowContext( "Test Window", MakeSettings(), &params );
             ASSERT_FALSE( window.IsNULL() );
             ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_app_id(\"myapp\")" ) );
             ASSERT_TRUE( rig.fake.Requested( "xdg_toplevel.set_min_size(320, 200)" ) );
@@ -934,7 +934,7 @@ PerformWaylandWindowTests( void )
                 CWaylandWindowManagerImp manager( &connection, &graphics.GetRuntime() );
                 ASSERT_FALSE( manager.IsAvailable() );
                 ASSERT_TRUE( manager.GetAvailabilityDescription().HasSubstr( "xdg_wm_base" ) >= 0 );
-                ASSERT_TRUE( manager.CreateWindowContext( "Redux", MakeSettings(), GUCEF_NULL ).IsNULL() );
+                ASSERT_TRUE( manager.CreateWindowContext( "Test Window", MakeSettings(), GUCEF_NULL ).IsNULL() );
                 ASSERT_TRUE( 0 == fake.CountRequestsWithPrefix( "wl_compositor.create_surface" ) );
             }
             {
@@ -1086,7 +1086,7 @@ PerformWaylandWindowTests( void )
             SRig rig;
             ASSERT_TRUE( rig.Connect() );
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings(), MakeNoneParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings(), MakeNoneParams() ) );
             ASSERT_TRUE( window.IsGraphicsApiNone() );
             ASSERT_TRUE( window.IsConfigured() );
             ASSERT_TRUE( 0 == rig.graphics.platformDisplayCalls );
@@ -1107,7 +1107,7 @@ PerformWaylandWindowTests( void )
             SRig rig2;
             ASSERT_TRUE( rig2.Connect() );
             CWaylandWindowContext window2( rig2.connection, rig2.graphics.GetRuntime() );
-            ASSERT_TRUE( window2.Initialize( "Redux", MakeSettings(), MakeParams() ) );
+            ASSERT_TRUE( window2.Initialize( "Test Window", MakeSettings(), MakeParams() ) );
             ASSERT_TRUE( "GL" == window2.GetProperty( "GRAPHICS_API" ) );
         }
         catch ( ... )
@@ -1124,7 +1124,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window( rig.connection, rig.graphics.GetRuntime() );
             CRedrawProbe probe( rig.fake );
             probe.Watch( window );
-            ASSERT_TRUE( window.Initialize( "Redux", MakeSettings( true ), MakeNoneParams() ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", MakeSettings( true ), MakeNoneParams() ) );
 
             window.Update( 1000 );
             ASSERT_TRUE( 1 == probe.redraws );
@@ -1160,7 +1160,7 @@ PerformWaylandWindowTests( void )
             CWaylandWindowContext window2( rig2.connection, rig2.graphics.GetRuntime() );
             CRedrawProbe probe2( rig2.fake );
             probe2.Watch( window2 );
-            ASSERT_TRUE( window2.Initialize( "Redux", settings, MakeNoneParams() ) );
+            ASSERT_TRUE( window2.Initialize( "Test Window", settings, MakeNoneParams() ) );
             window2.Update( 5000 );
             window2.Update( 5010 );
             window2.Update( 5020 );
@@ -1185,7 +1185,7 @@ PerformWaylandWindowTests( void )
 
             CORE::CValueList params;
             params.Set( GUI::CWindowManagerBackend::GraphicsApiParameterName, "none" );
-            GUI::TWindowContextPtr window = manager.CreateWindowContext( "Redux", MakeSettings(), &params );
+            GUI::TWindowContextPtr window = manager.CreateWindowContext( "Test Window", MakeSettings(), &params );
             ASSERT_FALSE( window.IsNULL() );
             ASSERT_TRUE( "None" == window->GetProperty( "GRAPHICS_API" ) );
             ASSERT_TRUE( 0 == rig.graphics.createSurfaceCount );
@@ -1201,7 +1201,7 @@ PerformWaylandWindowTests( void )
 
             CORE::CValueList vulkan;
             vulkan.Set( GUI::CWindowManagerBackend::GraphicsApiParameterName, "Vulkan" );
-            ASSERT_TRUE( manager.CreateWindowContext( "Redux", MakeSettings(), &vulkan ).IsNULL() );
+            ASSERT_TRUE( manager.CreateWindowContext( "Test Window", MakeSettings(), &vulkan ).IsNULL() );
         }
         catch ( ... )
         {

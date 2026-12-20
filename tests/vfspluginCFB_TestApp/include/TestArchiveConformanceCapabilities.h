@@ -1,5 +1,5 @@
 /*
- *  vfspluginGUPPACK_TestApp: tests of the guppack VFS plugin
+ *  vfspluginCFB_TestApp: tests of the compound file VFS plugin
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *
  *  Licensed under the Apache License, Version 2.0 (the "License");

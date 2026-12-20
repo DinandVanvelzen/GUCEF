@@ -1492,7 +1492,7 @@ PerformWaylandInputTests( void )
             GUI::CVideoSettings settings;
             settings.SetResolution( 1280, 720, 32 );
             GUCEF::GUIDRIVERWAYLAND::SWaylandWindowParams params;
-            ASSERT_TRUE( window.Initialize( "Redux", settings, params ) );
+            ASSERT_TRUE( window.Initialize( "Test Window", settings, params ) );
 
             // the WINDOW property of the window context is the parameter of the input context
             const UInt32 id = CORE::StringToUInt32( window.GetProperty( "WINDOW" ), 0 );

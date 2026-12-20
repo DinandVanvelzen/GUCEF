@@ -1,5 +1,5 @@
 /*
- *  gucefVFS: GUCEF module implementing a Virtual File System
+ *  gucefVFS_TestApp: GUCEF test application for the VFS module
  *  Copyright (C) 2002 - 2007.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

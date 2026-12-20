@@ -58,10 +58,10 @@ namespace CORE {
 typedef void* ( GUCEF_CALLSPEC_PREFIX *TGUCEFLOADERCINTERFACE_LoadModule ) ( const char* moduleFilename  ,
                                                                              const char* rootDir         ,
                                                                              const char* moduleGroupName ,
-                                                                             long majorVersion           ,
-                                                                             long minorVersion           ,
-                                                                             long patchVersion           ,
-                                                                             long releaseVersion         ) GUCEF_CALLSPEC_SUFFIX;
+                                                                             Int32 majorVersion          ,
+                                                                             Int32 minorVersion          ,
+                                                                             Int32 patchVersion          ,
+                                                                             Int32 releaseVersion        ) GUCEF_CALLSPEC_SUFFIX;
 typedef void ( GUCEF_CALLSPEC_PREFIX *TGUCEFLOADERCINTERFACE_UnloadModule ) ( void* modulePtr ) GUCEF_CALLSPEC_SUFFIX;
 
 
@@ -142,7 +142,7 @@ CLoaderDelegatedPluginLoadLogic::Initialize( void )
             TGucefLoaderCInterface* cInterface = GUCEF_NEW TGucefLoaderCInterface();
             memset( cInterface, 0, sizeof(TGucefLoaderCInterface) );
 
-            cInterface->loadModule = (TGUCEFLOADERCINTERFACE_LoadModule) GetFunctionAddress( modulePtr, "LoadSpecificModule", 3*sizeof(const char*) + 4*sizeof(long) ).funcPtr;
+            cInterface->loadModule = (TGUCEFLOADERCINTERFACE_LoadModule) GetFunctionAddress( modulePtr, "LoadSpecificModule", 3*sizeof(const char*) + 4*sizeof(Int32) ).funcPtr;
             cInterface->unloadModule = (TGUCEFLOADERCINTERFACE_UnloadModule) GetFunctionAddress( modulePtr, "UnloadSpecificModule", sizeof(void*) ).funcPtr;
 
             if ( ( GUCEF_NULL != cInterface->loadModule )   &&

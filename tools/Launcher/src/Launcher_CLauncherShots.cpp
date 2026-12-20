@@ -85,8 +85,8 @@ namespace LAUNCHER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const char* const CLauncherShots::ProductNebula = "nebula-run";
-const char* const CLauncherShots::ProductFrontier = "nebula-run-frontier";
+const char* const CLauncherShots::ProductNight = "night-run";
+const char* const CLauncherShots::ProductFrontier = "night-run-frontier";
 const char* const CLauncherShots::ProductHarbor = "iron-harbor";
 const char* const CLauncherShots::ProductForge = "sky-forge";
 
@@ -119,8 +119,8 @@ struct SArtSpec
 
 const SArtSpec g_art[] =
 {
-    { "nebula-run", "#E0603A", 38, 20, 70, 680, 400 },
-    { "nebula-run-frontier", "#D4A02E", 60, 40, 24, 600, 450 },
+    { "night-run", "#E0603A", 38, 20, 70, 680, 400 },
+    { "night-run-frontier", "#D4A02E", 60, 40, 24, 600, 450 },
     { "iron-harbor", "#3AA0E0", 14, 40, 70, 300, 500 },
     { "sky-forge", "#58C078", 14, 58, 46, 540, 380 }
 };
@@ -358,46 +358,46 @@ CLauncherShots::MakeProducts( PRODMAN::CProductStatus::TProductState state )
     m_products.clear();
     typedef PRODMAN::CProductStatus TStatus;
 
-    TStatus nebula;
-    nebula.SetProductId( ProductNebula );
-    nebula.SetName( "Nebula Run" );
-    nebula.SetDescription( "Chart a course through the nebula, trade with the stations on the rim and outrun the patrols that want your cargo." );
-    nebula.SetChannel( "stable" );
-    nebula.SetState( state );
-    nebula.SetLastKnownState( state );
-    nebula.SetAggregateState( state );
-    nebula.SetEntitlement( PRODMAN::CIEntitlementProvider::ENTITLEMENT_OWNED );
-    nebula.SetChildCount( 1 );
-    nebula.SetLaunchable( true );
-    nebula.SetInstalledVersion( "1.2.0" );
-    nebula.SetInstalledSequence( 12 );
-    nebula.SetAvailableVersion( "1.2.0" );
-    nebula.SetAvailableSequence( 12 );
+    TStatus night;
+    night.SetProductId( ProductNight );
+    night.SetName( "Night Run" );
+    night.SetDescription( "Chart a course through the night, trade with the stations on the rim and outrun the patrols that want your cargo." );
+    night.SetChannel( "stable" );
+    night.SetState( state );
+    night.SetLastKnownState( state );
+    night.SetAggregateState( state );
+    night.SetEntitlement( PRODMAN::CIEntitlementProvider::ENTITLEMENT_OWNED );
+    night.SetChildCount( 1 );
+    night.SetLaunchable( true );
+    night.SetInstalledVersion( "1.2.0" );
+    night.SetInstalledSequence( 12 );
+    night.SetAvailableVersion( "1.2.0" );
+    night.SetAvailableSequence( 12 );
     UInt32 actions = 0;
     switch ( state )
     {
         case TStatus::PRODUCTSTATE_UPDATE_AVAILABLE :
-            nebula.SetAvailableVersion( "1.3.0" );
-            nebula.SetAvailableSequence( 13 );
-            nebula.SetBytesTotal( 1288490188ULL );
+            night.SetAvailableVersion( "1.3.0" );
+            night.SetAvailableSequence( 13 );
+            night.SetBytesTotal( 1288490188ULL );
             actions = Mask( TStatus::PRODUCTACTION_UPDATE ) | Mask( TStatus::PRODUCTACTION_REPAIR );
             break;
         case TStatus::PRODUCTSTATE_DOWNLOADING :
-            nebula.SetAvailableVersion( "1.3.0" );
-            nebula.SetAvailableSequence( 13 );
-            nebula.SetPhaseText( "Downloading" );
-            nebula.SetBytesTotal( 10737418240ULL );
-            nebula.SetBytesDone( 6657199308ULL );
-            nebula.SetBytesPerSecond( 12.4 * 1048576.0 );
-            nebula.SetEtaMs( 5 * 60 * 1000 + 40000 );
+            night.SetAvailableVersion( "1.3.0" );
+            night.SetAvailableSequence( 13 );
+            night.SetPhaseText( "Downloading" );
+            night.SetBytesTotal( 10737418240ULL );
+            night.SetBytesDone( 6657199308ULL );
+            night.SetBytesPerSecond( 12.4 * 1048576.0 );
+            night.SetEtaMs( 5 * 60 * 1000 + 40000 );
             actions = Mask( TStatus::PRODUCTACTION_PAUSE );
             break;
         case TStatus::PRODUCTSTATE_APPLYING :
-            nebula.SetAvailableVersion( "1.3.0" );
-            nebula.SetAvailableSequence( 13 );
-            nebula.SetPhaseText( "Applying" );
-            nebula.SetBytesTotal( 10737418240ULL );
-            nebula.SetBytesDone( 10737418240ULL );
+            night.SetAvailableVersion( "1.3.0" );
+            night.SetAvailableSequence( 13 );
+            night.SetPhaseText( "Applying" );
+            night.SetBytesTotal( 10737418240ULL );
+            night.SetBytesDone( 10737418240ULL );
             break;
         case TStatus::PRODUCTSTATE_READY :
             actions = Mask( TStatus::PRODUCTACTION_PLAY ) | Mask( TStatus::PRODUCTACTION_REPAIR );
@@ -405,26 +405,26 @@ CLauncherShots::MakeProducts( PRODMAN::CProductStatus::TProductState state )
         case TStatus::PRODUCTSTATE_RUNNING :
             break;
         case TStatus::PRODUCTSTATE_FAILED :
-            nebula.SetLastError( "not enough free space on the drive" );
-            nebula.SetRetryCount( 3 );
+            night.SetLastError( "not enough free space on the drive" );
+            night.SetRetryCount( 3 );
             actions = Mask( TStatus::PRODUCTACTION_RETRY ) | Mask( TStatus::PRODUCTACTION_REPAIR );
             break;
         case TStatus::PRODUCTSTATE_UNAVAILABLE :
-            nebula.SetLastKnownState( TStatus::PRODUCTSTATE_READY );
-            nebula.SetLastError( "no repository can be reached" );
+            night.SetLastKnownState( TStatus::PRODUCTSTATE_READY );
+            night.SetLastError( "no repository can be reached" );
             actions = Mask( TStatus::PRODUCTACTION_PLAY );
             break;
         default :
             break;
     }
-    nebula.SetActions( actions );
-    m_products.push_back( nebula );
+    night.SetActions( actions );
+    m_products.push_back( night );
 
     TStatus frontier;
     frontier.SetProductId( ProductFrontier );
-    frontier.SetName( "Nebula Run: Frontier" );
+    frontier.SetName( "Night Run: Frontier" );
     frontier.SetDescription( "The expansion: ten new sectors and the frontier fleets." );
-    frontier.SetParentId( ProductNebula );
+    frontier.SetParentId( ProductNight );
     frontier.SetState( TStatus::PRODUCTSTATE_NOT_INSTALLED );
     frontier.SetLastKnownState( TStatus::PRODUCTSTATE_NOT_INSTALLED );
     frontier.SetAggregateState( TStatus::PRODUCTSTATE_NOT_INSTALLED );
@@ -483,7 +483,7 @@ CLauncherShots::Prepare( const CORE::CString& state )
     m_downloads = false;
     m_selfUpdate = false;
 
-    TStatus::TProductState nebula = TStatus::PRODUCTSTATE_READY;
+    TStatus::TProductState night = TStatus::PRODUCTSTATE_READY;
     bool news = true;
     if ( "loading" == state )
     {
@@ -495,26 +495,26 @@ CLauncherShots::Prepare( const CORE::CString& state )
         m_selfUpdate = true;
     else
     if ( "update-available" == state )
-        nebula = TStatus::PRODUCTSTATE_UPDATE_AVAILABLE;
+        night = TStatus::PRODUCTSTATE_UPDATE_AVAILABLE;
     else
     if ( "downloading" == state )
     {
-        nebula = TStatus::PRODUCTSTATE_DOWNLOADING;
+        night = TStatus::PRODUCTSTATE_DOWNLOADING;
         m_downloads = true;
     }
     else
     if ( "applying" == state )
-        nebula = TStatus::PRODUCTSTATE_APPLYING;
+        night = TStatus::PRODUCTSTATE_APPLYING;
     else
     if ( "running" == state )
-        nebula = TStatus::PRODUCTSTATE_RUNNING;
+        night = TStatus::PRODUCTSTATE_RUNNING;
     else
     if ( "failed" == state )
-        nebula = TStatus::PRODUCTSTATE_FAILED;
+        night = TStatus::PRODUCTSTATE_FAILED;
     else
     if ( "offline" == state )
     {
-        nebula = TStatus::PRODUCTSTATE_UNAVAILABLE;
+        night = TStatus::PRODUCTSTATE_UNAVAILABLE;
         m_offline = true;
     }
     else
@@ -525,7 +525,7 @@ CLauncherShots::Prepare( const CORE::CString& state )
         news = false;
 
     if ( !m_loading )
-        MakeProducts( nebula );
+        MakeProducts( night );
     if ( m_storeManaged && !m_products.empty() )
     {
         m_products[ 0 ].SetStoreManaged( true );
@@ -551,7 +551,7 @@ CLauncherShots::Prepare( const CORE::CString& state )
         update.SetImagePath( "news/update.png" );
         update.SetPriority( 5 );
         update.SetActionKind( "open-release-notes" );
-        update.SetActionTarget( ProductNebula );
+        update.SetActionTarget( ProductNight );
         m_news.push_back( update );
 
         PRODMAN::CResolvedNewsItem event;

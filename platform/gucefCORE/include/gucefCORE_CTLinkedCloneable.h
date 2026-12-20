@@ -1,5 +1,5 @@
 /*
- *  gucefCOMCORE: GUCEF module providing basic communication facilities
+ *  gucefCORE: GUCEF module providing O/S abstraction and generic solutions
  *
  *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
  *

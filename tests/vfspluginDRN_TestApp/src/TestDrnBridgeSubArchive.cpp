@@ -298,7 +298,7 @@ bool
 ReadVfsFile( const CORE::CString& path, CORE::CString& content )
 {
     VFS::TBasicVfsResourcePtr resource = VFS::CVfsGlobal::Instance()->GetVfs().GetFile( path );
-    if ( resource.IsNULL() || resource->GetAccess() == GUCEF_NULL )
+    if ( resource.IsNULL() || resource->GetAccess().IsNULL() )
         return false;
     CORE::CIOAccess& access = *resource->GetAccess();
     const UInt64 size = access.GetSize();

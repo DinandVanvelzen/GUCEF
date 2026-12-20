@@ -184,7 +184,7 @@ class GUCEF_HIDDEN CLockTracer
     LockTraceInfo* GetLockTraceInfo( MT::CScopeReaderLock& readLock, void* lockId );
     void PrintLockStacks( void* lockId, LockTraceInfo* lockTrace, FILE* dest );
 
-    static Int32 GUCEF_CALLSPEC_STD_PREFIX SnapshotThreadMain( void* thisObject ) GUCEF_CALLSPEC_STD_SUFFIX;
+    static UInt32 GUCEF_CALLSPEC_PREFIX SnapshotThreadMain( void* thisObject ) GUCEF_CALLSPEC_SUFFIX;
 
     TLockIdToLockTraceInfoMap   m_inventory;
     TLockRangeMap               m_lockRanges;

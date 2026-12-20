@@ -239,6 +239,8 @@ LoadModuleDynamicly( const char* filename );
  *  increment the reference count of the module referenced. If you do not know
  *  whether the modules is already loaded you should use LoadModuleDynamicly()
  *  instead of this function.
+ *  A module that is not loaded gives null and stays unloaded. The extension and the "lib" prefix can be left out,
+ *  as for LoadModuleDynamicly(). Without a name the result is the module of the program itself.
  */
 GUCEF_CORE_PUBLIC_C void*
 GetModulePointer( const char* moduleName );

@@ -246,7 +246,7 @@ CDRNDataGridPendingWrite::Complete( void )
 
     CORE::CDataTableWriteResult result;
     BuildResult( result );
-    return m_source.Complete( result.Clone(), true );
+    return m_source.Complete( result );
 }
 
 /*-------------------------------------------------------------------------*/

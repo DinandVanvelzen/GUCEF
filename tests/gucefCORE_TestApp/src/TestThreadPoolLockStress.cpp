@@ -708,6 +708,19 @@ LinuxThreadOfProcessExists( CORE::CThreadPool::TThreadIdVector::value_type threa
     return 0 == stat( path, &info );
 }
 
+/** A join returns when the thread has ended, the kernel removes its entry in /proc a moment later */
+static bool
+WaitForLinuxThreadToBeGone( CORE::CThreadPool::TThreadIdVector::value_type threadId, UInt32 timeoutInMs )
+{
+    for ( UInt32 waited=0; waited<timeoutInMs; ++waited )
+    {
+        if ( !LinuxThreadOfProcessExists( threadId ) )
+            return true;
+        MT::PrecisionDelay( 1 );
+    }
+    return !LinuxThreadOfProcessExists( threadId );
+}
+
 #endif
 
 /*-------------------------------------------------------------------------*/
@@ -965,7 +978,7 @@ PerformThreadPoolLockStressTests( void )
 
             #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
             for ( UInt32 n=0; n<(UInt32)threadIds.size(); ++n )
-                ASSERT_FALSE( LinuxThreadOfProcessExists( threadIds[ n ] ) );
+                ASSERT_TRUE( WaitForLinuxThreadToBeGone( threadIds[ n ], 20000 ) );
             #endif
 
             watchdog->Disarm();

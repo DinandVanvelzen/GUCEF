@@ -165,8 +165,8 @@ struct SGameRig
             return false;
         window = new CWaylandWindowContext( connection, graphics.GetRuntime() );
         SWaylandWindowParams params;
-        params.appId = "redux";
-        if ( !window->Initialize( "Redux", MakeSettings(), params ) )
+        params.appId = "testapp";
+        if ( !window->Initialize( "Test Window", MakeSettings(), params ) )
             return false;
         input = new CWaylandInputContext( connection, window->GetSurfaceId(), recorder.callbacks, hasXkb ? &xkb : GUCEF_NULL, true );
         return true;

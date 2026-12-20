@@ -76,7 +76,7 @@ KaitaiSchemaElementType
 CKaitaiSchemaBaseField::GetFieldType( void ) const
 {GUCEF_TRACE;
 
-    return BaseField;
+    return m_fieldType;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -86,8 +86,12 @@ CKaitaiSchemaBaseField::CKaitaiSchemaBaseField( KaitaiSchemaElementType fieldTyp
     : CORE::CIDataNodeSerializable()
     , gucefDataType( GUCEF_DATATYPE_UNKNOWN )
     , m_fieldType( fieldType )
-    , m_parent( parent )
+    , m_parent()
+    , m_link()
 {GUCEF_TRACE;
+
+    if ( !parent.IsNULL() )
+        m_parent = parent->GetElementLink();
 
 }
 
@@ -100,7 +104,46 @@ CKaitaiSchemaBaseField::CKaitaiSchemaBaseField( const CKaitaiSchemaBaseField& sr
     , gucefDataType( src.gucefDataType )
     , m_fieldType( src.m_fieldType )
     , m_parent( src.m_parent )
+    , m_link()
 {GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CKaitaiSchemaBaseField::~CKaitaiSchemaBaseField()
+{GUCEF_TRACE;
+
+    if ( !m_link.IsNULL() )
+        m_link->element = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CKaitaiSchemaBaseField::CElementLink::CElementLink( void )
+    : element( GUCEF_NULL )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CKaitaiSchemaBaseField::CElementLink::~CElementLink()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CKaitaiSchemaBaseField::CElementLinkPtr&
+CKaitaiSchemaBaseField::GetElementLink( void ) const
+{GUCEF_TRACE;
+
+    if ( m_link.IsNULL() )
+    {
+        m_link = CElementLinkPtr( GUCEF_NEW CElementLink() );
+        m_link->element = this;
+    }
+    return m_link;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -130,7 +173,7 @@ CKaitaiSchemaBaseField::Clear( void )
     id.Clear();
     type.Clear();
     gucefDataType = GUCEF_DATATYPE_UNKNOWN;
-    m_fieldType = BaseField;
+    // the field type stays: it says what class the object is
     m_parent.Unlink();
 }
 
@@ -245,7 +288,11 @@ CKaitaiSchemaBaseField::AsSharedPtr( void ) const
 
     switch ( m_fieldType )
     {
+        case Schema: return static_cast< const CKaitaiSchema* >( this )->CreateSharedPtr();
+
         case NumericScalarField: return static_cast< const CKaitaiSchemaNumericScalarField* >( this )->CreateSharedPtr();
+        case EnumScalarField: return static_cast< const CKaitaiSchemaEnumScalarField* >( this )->CreateSharedPtr();
+        case ConstValidationField: return static_cast< const CKaitaiSchemaConstValidationScalarField* >( this )->CreateSharedPtr();
         case StringScalarField: return static_cast< const CKaitaiSchemaStringScalarField* >( this )->CreateSharedPtr();
         case BinaryScalarField: return static_cast< const CKaitaiSchemaBinaryScalarField* >( this )->CreateSharedPtr();
 
@@ -819,7 +866,9 @@ CKaitaiSchemaBaseFieldPtr
 CKaitaiSchemaBaseField::GetParent( void ) const
 {GUCEF_TRACE;
 
-    return m_parent;
+    if ( m_parent.IsNULL() || GUCEF_NULL == m_parent->element )
+        return CKaitaiSchemaBaseFieldPtr();
+    return m_parent->element->AsSharedPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -828,7 +877,7 @@ CKaitaiSchemaBaseFieldPtr
 CKaitaiSchemaBaseField::GetRootParent( void ) const
 {GUCEF_TRACE;
 
-    CKaitaiSchemaBaseFieldPtr parent = m_parent;
+    CKaitaiSchemaBaseFieldPtr parent = CKaitaiSchemaBaseField::GetParent();
     while ( !parent.IsNULL() )
     {
         CKaitaiSchemaBaseFieldPtr parentParent = parent->GetParent();

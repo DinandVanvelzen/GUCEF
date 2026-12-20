@@ -126,6 +126,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #ifndef GUCEF_TEST_CHILD_PROCESS_H
 #include "gucef_test_child_process.h"
 #define GUCEF_TEST_CHILD_PROCESS_H
@@ -1183,7 +1188,8 @@ PerformLoggingTests( void )
     GUCEF_TESTFW_TESTCASE( "Test 17c: The user action log keeps only user actions, in its own file" )
         PreDrainThreadBuffer();
         CORE::CLogManager& logMgr = CORE::CCoreGlobal::Instance()->GetLogManager();
-        const CORE::CString logFile = CORE::RelativePath( "$TEMPDIR$/gucefCORE_TestApp/UserActions.log" );
+        TESTFW::CScopedTestDir logDir( "gucefCORE_TestApp_UserActions" );      // another run of the test at the same time has its own
+        const CORE::CString logFile = CORE::CombinePath( logDir.GetPath(), "UserActions.log" );
         CORE::DeleteFile( logFile );
         ASSERT_TRUE( logMgr.SetUserActionLogEnabled( true, logFile ) );
         ASSERT_TRUE( logMgr.IsUserActionLogEnabled() && logFile == logMgr.GetUserActionLogFile() );
@@ -1316,7 +1322,8 @@ PerformLoggingTests( void )
     GUCEF_TESTFW_TESTCASE( "Test 17f: Switching the user action log file on switches the user messages on" )
         PreDrainThreadBuffer();
         CORE::CLogManager& logMgr = CORE::CCoreGlobal::Instance()->GetLogManager();
-        const CORE::CString logFile = CORE::RelativePath( "$TEMPDIR$/gucefCORE_TestApp/UserActionsSwitch.log" );
+        TESTFW::CScopedTestDir logDir( "gucefCORE_TestApp_UserActionsSwitch" );      // another run of the test at the same time has its own
+        const CORE::CString logFile = CORE::CombinePath( logDir.GetPath(), "UserActionsSwitch.log" );
         CORE::DeleteFile( logFile );
         logMgr.SetUserLogEnabled( false );
         ASSERT_TRUE( logMgr.SetUserActionLogEnabled( true, logFile ) );

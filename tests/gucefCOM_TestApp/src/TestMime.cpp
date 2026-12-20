@@ -754,12 +754,12 @@ MakeFullMessage( void )
     message.references.push_back( "<turn6.abc@example.org>" );
     message.textBody = "Hello Bob,\nthe turn file is attached.\n\n-- \nZo\xC3\xAB \xE2\x82\xAC";
     message.htmlBody = "<html><body><p>Hello <b>Bob</b></p><img src=\"cid:logo@example.org\"></body></html>";
-    message.extraHeaders.Add( "X-Redux-Game", "g-1234" );
-    message.extraHeaders.AddText( "X-Redux-Title", "Wunderschöne Reise" );
+    message.extraHeaders.Add( "X-GUCEF-Game", "g-1234" );
+    message.extraHeaders.AddText( "X-GUCEF-Title", "Wunderschöne Reise" );
 
     UInt8 all[ 256 ];
     for ( int i=0; i<256; ++i ) all[ i ] = (UInt8) i;
-    CEMailAttachment turn( "turn-7.rdx", "application/octet-stream", all, sizeof( all ) );
+    CEMailAttachment turn( "turn-7.gupturn", "application/octet-stream", all, sizeof( all ) );
     message.attachments.push_back( turn );
     CEMailAttachment unicodeName( "k\xC3\xB6ln \xE2\x82\xAC rates.txt", "text/plain", "rates\r\n", 7 );
     message.attachments.push_back( unicodeName );
@@ -807,8 +807,8 @@ PerformMimeComposerTests( void )
         ASSERT_TRUE( parsed.messageId == message.messageId && parsed.inReplyTo == message.inReplyTo && parsed.references == message.references );
         ASSERT_TRUE( parsed.textBody == message.textBody );
         ASSERT_TRUE( parsed.htmlBody == message.htmlBody );
-        ASSERT_TRUE( parsed.extraHeaders.Get( "X-Redux-Game" ) == "g-1234" );
-        ASSERT_TRUE( parsed.extraHeaders.GetDecoded( "X-Redux-Title" ) == "Wunderschöne Reise" );
+        ASSERT_TRUE( parsed.extraHeaders.Get( "X-GUCEF-Game" ) == "g-1234" );
+        ASSERT_TRUE( parsed.extraHeaders.GetDecoded( "X-GUCEF-Title" ) == "Wunderschöne Reise" );
         ASSERT_TRUE( 3 == parsed.attachments.size() );
 
         // the inline image comes first (related), then the regular attachments
@@ -817,7 +817,7 @@ PerformMimeComposerTests( void )
         const CEMailAttachment* logo = GUCEF_NULL;
         for ( size_t i=0; i<parsed.attachments.size(); ++i )
         {
-            if ( parsed.attachments[ i ].fileName == "turn-7.rdx" ) turn = &parsed.attachments[ i ];
+            if ( parsed.attachments[ i ].fileName == "turn-7.gupturn" ) turn = &parsed.attachments[ i ];
             if ( parsed.attachments[ i ].fileName == "k\xC3\xB6ln \xE2\x82\xAC rates.txt" ) rates = &parsed.attachments[ i ];
             if ( parsed.attachments[ i ].fileName == "logo.png" ) logo = &parsed.attachments[ i ];
         }

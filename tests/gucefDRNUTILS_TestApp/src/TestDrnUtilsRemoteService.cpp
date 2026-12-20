@@ -937,7 +937,8 @@ PerformDrnUtilsRemoteServiceTests( void )
         COMCORE::CRpcCallResult runningResult;
         ASSERT_TRUE( COMCORE::CRpcEndpoint::TryGetCallResult( running, runningResult ) && runningResult.status.IsOk() && runningResult.response.GetBool( 1 ) );
         ASSERT_TRUE( world.WaitFor( client.connection, DRNUTILS::REMOTECONNECTION_RECONNECTING, 10000 ) );
-        ASSERT_TRUE( world.host->IsDrainComplete() );
+        CDrainComplete drainComplete( *world.host );
+        ASSERT_TRUE( PumpUntil( drainComplete, 10000 ) );
         UInt32 reconnectingIndex = 0;
         const UInt64 goneAt = client.events.StateEnteredAt( DRNUTILS::REMOTECONNECTION_RECONNECTING, stateIndex, &reconnectingIndex );
         ASSERT_TRUE( 0 != goneAt );
@@ -1129,7 +1130,8 @@ PerformDrnUtilsRemoteServiceTests( void )
         };
         CStopped stopped( client );
         ASSERT_TRUE( PumpUntil( stopped, 15000 ) );
-        ASSERT_TRUE( world.host->IsDrainComplete() );
+        CDrainComplete drainComplete( *world.host );
+        ASSERT_TRUE( PumpUntil( drainComplete, 10000 ) );
         ASSERT_TRUE( DRNUTILS::REMOTECONNECTION_RECONNECTING == client.connection.GetState() );
 
         // further refusals of the same drain are the same stop

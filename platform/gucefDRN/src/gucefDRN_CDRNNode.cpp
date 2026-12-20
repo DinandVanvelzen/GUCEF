@@ -219,6 +219,7 @@ CDRNNode::CDRNNode( void )
     , m_pulseGenerator()
     , m_nodePulseDriver( GUCEF_NULL )
     , m_task()
+    , m_hasOwnThread( 0 )
     , m_relayClient( GUCEF_NULL )
     , m_relayService( GUCEF_NULL )
     , m_advertisedEndpoints()
@@ -266,6 +267,7 @@ CDRNNode::CDRNNode( const CORE::PulseGeneratorPtr& appPulseGenerator )
     , m_pulseGenerator()
     , m_nodePulseDriver( GUCEF_NULL )
     , m_task()
+    , m_hasOwnThread( 0 )
     , m_relayClient( GUCEF_NULL )
     , m_relayService( GUCEF_NULL )
     , m_advertisedEndpoints()
@@ -665,12 +667,14 @@ CDRNNode::StartOwnThread( void )
 
     CDRNNodeTaskPtr task( GUCEF_NEW CDRNNodeTask( *this ) );
     m_task = task;
+    m_hasOwnThread.Store( 1 );
     CORE::CFutureResult started = threadPool->StartTaskWithConsumer( task );
     if ( started.HasNoFuture() || !task->WaitUntilStarted( OwnThreadStartTimeoutMs ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Failed to start the thread of the node on the thread pool \"" << m_settings.threadPoolName << "\"" );
         if ( !started.HasNoFuture() )
             task->RequestTaskToStop( true );
+        m_hasOwnThread.Store( 0 );
         m_task.Unlink();
         m_appPulseObserver.SubscribeTo( m_appPulseGenerator.GetPointerAlways(), CORE::CPulseGenerator::PulseEvent );
         {
@@ -714,6 +718,7 @@ CDRNNode::StopOwnThread( void )
                          " ms (is the node lock held while stopping it?); the node keeps it until it ended" );
         return false;
     }
+    m_hasOwnThread.Store( 0 );
     m_task.Unlink();
 
     // the channels let go of on other threads are destroyed now, from now on wherever they are let go of
@@ -1419,7 +1424,8 @@ bool
 CDRNNode::IsRunningOwnThread( void ) const
 {GUCEF_TRACE;
 
-    return !m_task.IsNULL();
+    // asked for by any thread, also while the node starts or stops its thread
+    return 0 != m_hasOwnThread.Load();
 }
 
 /*-------------------------------------------------------------------------*/

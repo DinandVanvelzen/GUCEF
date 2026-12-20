@@ -339,7 +339,10 @@ CDatabaseClientBase::RunOperation( EOperation operation, const CDatabaseClientSe
     if ( CORE::DATATABLE_STATUS_OK == status )
     {
         if ( GUCEF_NULL != resultData )
-            source.Complete( resultData, true );
+        {
+            if ( !source.Complete( resultData, true ) )
+                GUCEF_DELETE resultData;
+        }
         else
             source.Complete();
         return;

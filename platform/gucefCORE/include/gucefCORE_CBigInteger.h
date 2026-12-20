@@ -118,7 +118,7 @@ namespace CORE {
 
 class CBigUnsigned;
 class CBigInteger;
-template < typename NumeratorType, typename DenominatorType > class CTFraction;
+template < typename NumeratorType, typename DenominatorType > class GUCEF_CORE_TEMPLATE_FORWARD CTFraction;
 
 /*-------------------------------------------------------------------------*/
 

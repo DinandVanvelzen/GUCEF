@@ -119,7 +119,11 @@ CServiceDiscoveryTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
 
     // the same work as the blocking form, on this thread of the pool
     data->found = CServiceFinder::FindOnce( data->settings, data->candidates );
-    data->source.Complete( GUCEF_NEW CServiceDiscoveryTaskData( *data ), true );
+
+    // the result goes without the source: the source holds the result, together they would hold each other
+    CServiceDiscoveryTaskData result( *data );
+    result.source = CORE::CFutureResultSource();
+    data->source.Complete( result );
     return true;
 }
 

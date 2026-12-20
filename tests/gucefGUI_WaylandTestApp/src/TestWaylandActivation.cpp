@@ -247,7 +247,7 @@ PerformWaylandActivationTests( void )
                 SActivationRig rig( false );
                 ASSERT_TRUE( rig.Connect() );
                 ASSERT_TRUE( GUCEF_NULL == rig.connection.GetActivationManager() );
-                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
                 ASSERT_FALSE( provider.IsSupported() );
                 rig.fake.ClearRequests();
                 CORE::CString token;
@@ -261,7 +261,7 @@ PerformWaylandActivationTests( void )
                 ASSERT_TRUE( rig.Connect() );
                 ASSERT_TRUE( GUCEF_NULL != rig.connection.GetActivationManager() );
                 ASSERT_TRUE( rig.fake.Requested( "wl_registry.bind(6, \"xdg_activation_v1\", 1)" ) );
-                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
                 ASSERT_TRUE( provider.IsSupported() );
                 rig.connection.Disconnect();
                 ASSERT_FALSE( provider.IsSupported() );
@@ -306,7 +306,7 @@ PerformWaylandActivationTests( void )
             SActivationRig rig;
             ASSERT_TRUE( rig.Connect() );
             rig.Click( 100, 4711, 4712 );
-            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
             rig.fake.ClearRequests();
 
             CORE::CString token;
@@ -317,7 +317,7 @@ PerformWaylandActivationTests( void )
             // the order of the sequence of the protocol: the object, what it is made from, the commit, the end of it
             const Int32 get = IndexOfPrefix( rig.fake, "xdg_activation_v1.get_activation_token(" );
             const Int32 serial = IndexOfPrefix( rig.fake, "xdg_activation_token_v1.set_serial(4712, <wl_seat#" );
-            const Int32 appId = IndexOfPrefix( rig.fake, "xdg_activation_token_v1.set_app_id(\"redux\")" );
+            const Int32 appId = IndexOfPrefix( rig.fake, "xdg_activation_token_v1.set_app_id(\"testapp\")" );
             const Int32 surface = IndexOfPrefix( rig.fake, "xdg_activation_token_v1.set_surface(<wl_surface#" );
             const Int32 commit = IndexOfPrefix( rig.fake, "xdg_activation_token_v1.commit(" );
             const Int32 destroy = IndexOfPrefix( rig.fake, "xdg_activation_token_v1.destroy(" );
@@ -347,7 +347,7 @@ PerformWaylandActivationTests( void )
         {
             SActivationRig rig;
             ASSERT_TRUE( rig.Connect() );
-            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
             CORE::CString token;
             CORE::TActivationTokenKind kind = CORE::ACTIVATIONTOKEN_STARTUP_ID;
 
@@ -376,7 +376,7 @@ PerformWaylandActivationTests( void )
             rig.fake.activationToken = "token-over-the-socket";
             ASSERT_TRUE( rig.Connect() );
             rig.Click( 100, 4711, 4712 );
-            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
             CORE::CString token;
             CORE::TActivationTokenKind kind = CORE::ACTIVATIONTOKEN_STARTUP_ID;
             const UInt32 readsBefore = rig.fake.readEventsCalls;
@@ -397,7 +397,7 @@ PerformWaylandActivationTests( void )
             rig.fake.activationAnswers = false;
             ASSERT_TRUE( rig.Connect() );
             rig.Click( 100, 4711, 4712 );
-            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
             CORE::CString token = "stale";
             CORE::TActivationTokenKind kind = CORE::ACTIVATIONTOKEN_STARTUP_ID;
 
@@ -434,7 +434,7 @@ PerformWaylandActivationTests( void )
                 SActivationRig rig;
                 rig.fake.activationToken.Clear();
                 ASSERT_TRUE( rig.Connect() );
-                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
                 CORE::CString token;
                 CORE::TActivationTokenKind kind = CORE::ACTIVATIONTOKEN_XDG_ACTIVATION;
                 ASSERT_FALSE( provider.GetActivationToken( token, kind, 200 ) );
@@ -444,7 +444,7 @@ PerformWaylandActivationTests( void )
                 // the thread that made the provider is the only one that may ask
                 SActivationRig rig;
                 ASSERT_TRUE( rig.Connect() );
-                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
                 rig.fake.ClearRequests();
                 SThreadAsk ask;
                 ask.provider = &provider;
@@ -459,7 +459,7 @@ PerformWaylandActivationTests( void )
                 // a window that is not registered (any more) has no token
                 SActivationRig rig;
                 ASSERT_TRUE( rig.Connect() );
-                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
                 rig.connection.UnregisterSurface( rig.surfaceId );
                 rig.fake.ClearRequests();
                 CORE::CString token;
@@ -472,7 +472,7 @@ PerformWaylandActivationTests( void )
                 SActivationRig rig;
                 rig.fake.RemoveQueueFunctions();
                 ASSERT_TRUE( rig.Connect() );
-                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
                 ASSERT_FALSE( provider.IsSupported() );
                 rig.fake.ClearRequests();
                 CORE::CString token;
@@ -492,7 +492,7 @@ PerformWaylandActivationTests( void )
         {
             SActivationRig rig;
             ASSERT_TRUE( rig.Connect() );
-            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+            CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
             CClickAsker asker;
             asker.provider = &provider;
             rig.connection.AddSeatListener( &asker );
@@ -532,11 +532,11 @@ PerformWaylandActivationTests( void )
             settings.SetFullscreenState( false );
             settings.SetFrequency( 60 );
             SWaylandWindowParams params;
-            params.appId = "redux";
+            params.appId = "testapp";
 
             {
                 CWaylandWindowContext window( connection, graphics.GetRuntime() );
-                ASSERT_TRUE( window.Initialize( "Redux", settings, params ) );
+                ASSERT_TRUE( window.Initialize( "Test Window", settings, params ) );
                 CORE::CIActivationTokenProvider* installed = CORE::GetActivationTokenProvider();
                 ASSERT_TRUE( GUCEF_NULL != installed );
 
@@ -548,7 +548,7 @@ PerformWaylandActivationTests( void )
                 CORE::TActivationTokenKind kind = CORE::ACTIVATIONTOKEN_STARTUP_ID;
                 ASSERT_TRUE( installed->GetActivationToken( token, kind, 200 ) );
                 ASSERT_TRUE( "fake-activation-token-0001" == token && CORE::ACTIVATIONTOKEN_XDG_ACTIVATION == kind );
-                ASSERT_TRUE( IndexOfPrefix( fake, "xdg_activation_token_v1.set_serial(8123, " ) >= 0 && IndexOfPrefix( fake, "xdg_activation_token_v1.set_app_id(\"redux\")" ) >= 0 );
+                ASSERT_TRUE( IndexOfPrefix( fake, "xdg_activation_token_v1.set_serial(8123, " ) >= 0 && IndexOfPrefix( fake, "xdg_activation_token_v1.set_app_id(\"testapp\")" ) >= 0 );
 
                 // a second window does not take over
                 CWaylandWindowContext other( connection, graphics.GetRuntime() );
@@ -570,7 +570,7 @@ PerformWaylandActivationTests( void )
             CORE::SetActivationTokenProvider( foreign );
             {
                 CWaylandWindowContext window( connection, graphics.GetRuntime() );
-                ASSERT_TRUE( window.Initialize( "Redux", settings, params ) );
+                ASSERT_TRUE( window.Initialize( "Test Window", settings, params ) );
                 ASSERT_TRUE( foreign == CORE::GetActivationTokenProvider() );
             }
             ASSERT_TRUE( foreign == CORE::GetActivationTokenProvider() );
@@ -596,7 +596,7 @@ PerformWaylandActivationTests( void )
                 rig.fake.activationToken = "SECRET-WAYLAND-TOKEN-9d2e";
                 ASSERT_TRUE( rig.Connect() );
                 rig.Click( 100, 4711, 4712 );
-                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "redux" );
+                CWaylandActivationTokenProvider provider( rig.connection, rig.surfaceId, "testapp" );
                 CORE::CString token;
                 CORE::TActivationTokenKind kind = CORE::ACTIVATIONTOKEN_STARTUP_ID;
                 ASSERT_TRUE( provider.GetActivationToken( token, kind, 200 ) );

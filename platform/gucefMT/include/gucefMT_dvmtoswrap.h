@@ -308,6 +308,17 @@ GetCurrentThreadIds( struct SThreadIds* ids );
 
 /*--------------------------------------------------------------------------*/
 
+/**
+ *  Returns a number of the calling thread that no other thread of the process has or gets, also not after it ended.
+ *  GetCurrentThreadID() can give a new thread the value of one that ended: who keeps something per thread id for
+ *  longer than the thread lives compares this number too. The first call on a thread takes a new number, later calls
+ *  read a per-thread copy. It is never 0.
+ */
+GUCEF_MT_PUBLIC_C UInt64
+GetCurrentThreadSerial( void );
+
+/*--------------------------------------------------------------------------*/
+
 GUCEF_MT_PUBLIC_C UInt32
 GetProcessID( void );
 

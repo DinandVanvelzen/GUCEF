@@ -27,6 +27,11 @@
 
 #include <string.h>
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_MT_CMUTEX_H
 #include "gucefMT_CMutex.h"
 #define GUCEF_MT_CMUTEX_H
@@ -99,7 +104,7 @@ class CRpcNotesTestService : public GUCEF::COMCORE::CRpcServiceImpl ,
     GUCEF::TThreadId lastHandlerThread;
     GUCEF::COMCORE::CRpcMetadata lastMetadata;
     GUCEF::UInt32 cancelledCalls;
-    GUCEF::UInt64 importedChunks;
+    GUCEF::MT::CTAtomic< GUCEF::UInt64 > importedChunks;    /**< counted on the thread of the handler, waited for by the tests */
     GUCEF::UInt64 importedBytes;
     GUCEF::UInt32 reindexAccepted;
     GUCEF::UInt32 attachmentBytes;
@@ -461,7 +466,7 @@ class CRpcNotesTestService : public GUCEF::COMCORE::CRpcServiceImpl ,
             GUCEF::COMCORE::CRpcMessage summary = call->NewResponse();
             {
                 GUCEF::MT::CScopeMutex lock( m_lock );
-                summary.SetUInt32( 1, (GUCEF::UInt32) importedChunks );
+                summary.SetUInt32( 1, (GUCEF::UInt32) importedChunks.Load() );
             }
             call->Reply( summary );
         }

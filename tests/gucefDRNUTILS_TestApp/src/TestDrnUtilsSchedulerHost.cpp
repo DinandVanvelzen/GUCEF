@@ -1287,7 +1287,7 @@ PerformDrnUtilsSchedulerHostTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Access rules: CDrnUtilsAccessRules gives CRpcRoleAccessPolicy the method rules of the role map (the investment mapping: view -> viewer, control and submit -> admin)" )
+    GUCEF_TESTFW_TESTCASE( "Access rules: CDrnUtilsAccessRules gives CRpcRoleAccessPolicy the method rules of the role map (the mapping: view -> viewer, control and submit -> admin)" )
     try
     {
         DRNUTILS::CDrnUtilsRoleMap roles;

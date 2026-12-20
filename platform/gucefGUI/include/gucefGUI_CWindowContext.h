@@ -131,6 +131,18 @@ class GUCEF_GUI_PUBLIC_CPP CWindowContext : public CORE::CObservingNotifier
     virtual bool HideSoftKeyboard( void );
 
     /**
+     *  Makes the thread-current graphics context (OpenGL, OpenGL ES) that the window driver made for the window the current
+     *  one of the calling thread, through the arbiter of gucefCORE (CORE::CThreadCurrentContextArbiter): a rendering engine
+     *  that draws on the same thread gives up its own context first and gets it back when it is activated again. The window
+     *  drivers do this themselves before the redraw, size and activate events. A renderer calls it before it uses the
+     *  graphics API outside of those events: when it starts, when it lets go of its textures and when it captures a frame.
+     *  Returns false when the context cannot be made current, and when a window of such a driver has none: it was shut down
+     *  or made without a graphics context. The default does nothing and returns true, for window drivers without a context
+     *  that belongs to a thread and those that never share the thread with another one
+     */
+    virtual bool MakeGraphicsContextCurrent( void );
+
+    /**
      *  Shows the pointer of the system, with the shape (CGUIContext::SetSystemCursorShape()) of the GUI layer that takes the
      *  pointer (the highest that takes it, CGUIContext::IsTakingPointerInput(), else the lowest), unless that layer draws a
      *  picture of its own (CGUIContext::SetCursor()). The window is asked only when that changes

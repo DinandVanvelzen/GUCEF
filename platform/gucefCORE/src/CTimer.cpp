@@ -67,6 +67,20 @@ const CEvent CTimer::TimerIntervalChangedEvent = "GUCEF::CORE::CTimer::TimerInte
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** The flags of a requested state, above the 32 bits of the interval */
+const UInt64 RequestedStatePending = ( (UInt64) 1 ) << 32;
+const UInt64 RequestedStateEnabled = ( (UInt64) 1 ) << 33;
+
+} /* anonymous namespace */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -79,7 +93,8 @@ CTimer::CTimer( const UInt32 updateDeltaInMilliSecs /* = 25 */ )
     , m_updateDeltaInMilliSecs( updateDeltaInMilliSecs )
     , m_activationTickCount( 0 )
     , m_enabled( false )
-    , m_immediateTriggerRequested( false )
+    , m_immediateTriggerRequested( 0 )
+    , m_requestedState( 0 )
     , m_pulseGenerator( CCoreGlobal::Instance()->GetPulseGenerator() )
     , m_opaqueUserData( GUCEF_NULL )
 {GUCEF_TRACE;
@@ -105,7 +120,8 @@ CTimer::CTimer( PulseGeneratorPtr pulseGenerator               ,
     , m_updateDeltaInMilliSecs( updateDeltaInMilliSecs )
     , m_activationTickCount( 0 )
     , m_enabled( false )
-    , m_immediateTriggerRequested( false )
+    , m_immediateTriggerRequested( 0 )
+    , m_requestedState( 0 )
     , m_pulseGenerator( pulseGenerator )
     , m_opaqueUserData( GUCEF_NULL )
 {GUCEF_TRACE;
@@ -130,7 +146,8 @@ CTimer::CTimer( const CTimer& src )
     , m_updateDeltaInMilliSecs( src.m_updateDeltaInMilliSecs )
     , m_activationTickCount( 0 )
     , m_enabled( false )
-    , m_immediateTriggerRequested( false )
+    , m_immediateTriggerRequested( 0 )
+    , m_requestedState( 0 )
     , m_pulseGenerator( src.m_pulseGenerator )
     , m_opaqueUserData( GUCEF_NULL )
 {GUCEF_TRACE;
@@ -150,6 +167,9 @@ CTimer::CTimer( const CTimer& src )
 CTimer::~CTimer()
 {GUCEF_TRACE;
 
+    // Another thread may drive the pulses: they end first
+    if ( !m_pulseGenerator.IsNULL() )
+        UnsubscribeFrom( m_pulseGenerator.GetPointerAlways() );
     SetEnabled( false );
     SignalUpcomingObserverDestruction();
 
@@ -239,6 +259,8 @@ bool
 CTimer::SetEnabled( const bool enabled )
 {GUCEF_TRACE;
 
+    m_requestedState.Store( 0 );
+
     if ( m_pulseGenerator.IsNULL() )
     {
         // presumably a pulse generator will be set later via SetPulseGenerator()
@@ -278,6 +300,49 @@ CTimer::SetEnabled( const bool enabled )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CTimer::RequestState( const bool enabled                  ,
+                      const UInt32 updateDeltaInMilliSecs )
+{GUCEF_TRACE;
+
+    const UInt32 interval = 0 == updateDeltaInMilliSecs ? 1 : updateDeltaInMilliSecs;
+    m_requestedState.Store( RequestedStatePending | ( enabled ? RequestedStateEnabled : 0 ) | interval );
+
+    // A timer that has to stop gets pulses already, one that has to start may be the first to need them
+    if ( enabled && !m_pulseGenerator.IsNULL() )
+        m_pulseGenerator->RequestPeriodicPulses( this, interval );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTimer::ApplyRequestedState( void )
+{GUCEF_TRACE;
+
+    const UInt64 requestedState = m_requestedState.Exchange( 0 );
+    if ( 0 == requestedState )
+        return;
+
+    const UInt32 interval = (UInt32) ( requestedState & 0xFFFFFFFF );
+    if ( interval != m_updateDeltaInMilliSecs )
+        SetInterval( interval );
+
+    const bool enabled = 0 != ( requestedState & RequestedStateEnabled );
+    if ( enabled != m_enabled )
+    {
+        SetEnabled( enabled );
+        return;
+    }
+
+    // Requests that were replaced before they were carried out may have asked for pulses
+    if ( enabled )
+        m_pulseGenerator->RequestPeriodicPulses( this, interval );
+    else
+        m_pulseGenerator->RequestStopOfPeriodicUpdates( this );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CTimer::GetEnabled( void ) const
 {GUCEF_TRACE;
@@ -311,6 +376,9 @@ CTimer::OnPulse( CNotifier* notifier                 ,
                  CICloneable* eventdata /* = NULL */ )
 {GUCEF_TRACE;
 
+    if ( 0 != m_requestedState.Load() )
+        ApplyRequestedState();
+
     if ( m_enabled )
     {
         UInt64 newTickCount = MT::PrecisionTickCount();
@@ -318,9 +386,9 @@ CTimer::OnPulse( CNotifier* notifier                 ,
 		Float64 deltaMilliSecs = deltaTicks / m_timerFreq;
         m_tickCount += deltaTicks;
 
-        if ( m_immediateTriggerRequested || deltaMilliSecs >= m_updateDeltaInMilliSecs )
+        if ( 0 != m_immediateTriggerRequested.Load() || deltaMilliSecs >= m_updateDeltaInMilliSecs )
         {
-            m_immediateTriggerRequested = false;
+            m_immediateTriggerRequested.Store( 0 );
             m_lastTimerCycle = newTickCount;
 
             TimerUpdateEventData cuData;
@@ -413,7 +481,7 @@ CTimer::Reset( void )
 
     if (  !m_pulseGenerator.IsNULL() )
     {
-        m_immediateTriggerRequested = true;
+        m_immediateTriggerRequested.Store( 1 );
         m_pulseGenerator->RequestImmediatePulse();
     }
  }
@@ -463,17 +531,18 @@ CTimer::SetPulseGenerator( PulseGeneratorPtr newPulseGenerator )
 
     if ( m_pulseGenerator != newPulseGenerator )
     {
-        bool wasEnabled = m_enabled;
-        UnsubscribeFrom( m_pulseGenerator.GetPointerAlways() );
+        // The pulses end before the state is changed and start after it: another thread may drive them
+        if ( !m_pulseGenerator.IsNULL() )
+            UnsubscribeFrom( m_pulseGenerator.GetPointerAlways() );
+        const bool wasEnabled = m_enabled;
 
         SetEnabled( false );
         Reset();
 
         m_pulseGenerator = newPulseGenerator;
-        RegisterPulseGeneratorEventHandlers();
-
         if ( wasEnabled )
             SetEnabled( wasEnabled );
+        RegisterPulseGeneratorEventHandlers();
     }
 }
 

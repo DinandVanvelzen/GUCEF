@@ -1598,6 +1598,24 @@ Float32ToRoundTripString( const Float32 value )
 
 /*-------------------------------------------------------------------------*/
 
+CString
+Float64ToSignificantDigitsString( const Float64 value, UInt32 significantDigits )
+{GUCEF_TRACE;
+
+    if ( value != value || value - value != 0.0 )
+        return CString::Empty;
+
+    const int precision = significantDigits < 1 ? 1 : ( significantDigits > 17 ? 17 : (int) significantDigits );
+    char buffer[ 64 ];
+    const int length = snprintf( buffer, sizeof( buffer ), "%.*g", precision, value );
+    if ( length <= 0 || length >= (int) sizeof( buffer ) )
+        return CString::Empty;
+    ReplaceLocalePointByDot( buffer, (UInt32) length );
+    return CString( buffer );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 TryParseFloat64Invariant( const CString& text, Float64& value )
 {GUCEF_TRACE;

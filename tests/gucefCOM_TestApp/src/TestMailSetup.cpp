@@ -229,7 +229,7 @@ PerformMailSetupTests( void )
 
         ASSERT_TRUE( CEMailSetupValidation::CheckFolderName( "", problem ) );
         ASSERT_TRUE( CEMailSetupValidation::CheckFolderName( "INBOX", problem ) );
-        ASSERT_TRUE( CEMailSetupValidation::CheckFolderName( "Games/Redux", problem ) );
+        ASSERT_TRUE( CEMailSetupValidation::CheckFolderName( "Games/Archive", problem ) );
         ASSERT_TRUE( CEMailSetupValidation::CheckFolderName( "Spiele \xC3\xBC" "ber", problem ) );
         ASSERT_FALSE( CEMailSetupValidation::CheckFolderName( "INBOX\r\nA2 DELETE INBOX", problem ) );
         ASSERT_FALSE( CEMailSetupValidation::CheckFolderName( "INBOX\x7f", problem ) );
@@ -264,7 +264,7 @@ PerformMailSetupTests( void )
             { "me@web.de", "webde" },
             { "me@fastmail.com", "fastmail" }, { "me@fastmail.fm", "fastmail" },
             { "ME@GMAIL.COM", "gmail" }, { "Me@GMail.Com", "gmail" }, { "me@Outlook.COM", "microsoft" },
-            { "me+redux@gmail.com", "gmail" }, { "first.last+a+b@gmail.com", "gmail" },
+            { "me+games@gmail.com", "gmail" }, { "first.last+a+b@gmail.com", "gmail" },
             { "me@mail.fastmail.com", "fastmail" }, { "me@eu.web.de", "webde" }
         };
         for ( size_t i=0; i<sizeof( known ) / sizeof( known[ 0 ] ); ++i )

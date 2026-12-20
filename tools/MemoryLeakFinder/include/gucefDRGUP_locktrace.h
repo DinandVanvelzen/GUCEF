@@ -1,5 +1,5 @@
 /*
- *  gucefMT: GUCEF module providing multithreading solutions
+ *  MemoryLeakFinder: GUCEF module providing memory diagnostics
  *
  *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
  *

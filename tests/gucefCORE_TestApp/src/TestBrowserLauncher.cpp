@@ -93,6 +93,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestBrowserLauncher.h"
 
 /*-------------------------------------------------------------------------//
@@ -513,10 +518,10 @@ PerformBrowserLauncherTests( void )
 
             // an X11 startup id: the one variable
             provider.m_kind = CORE::ACTIVATIONTOKEN_STARTUP_ID;
-            provider.m_token = "redux/42/0-host_TIME777";
+            provider.m_token = "testapp/42/0-host_TIME777";
             ASSERT_TRUE( CORE::OpenUrlInSystemBrowser( "https://example.com/b" ) );
             ASSERT_TRUE( 3 == helper.m_calls && 1 == helper.m_environment.size() );
-            ASSERT_TRUE( "redux/42/0-host_TIME777" == helper.Get( "DESKTOP_STARTUP_ID" ) && !helper.Has( "XDG_ACTIVATION_TOKEN" ) );
+            ASSERT_TRUE( "testapp/42/0-host_TIME777" == helper.Get( "DESKTOP_STARTUP_ID" ) && !helper.Has( "XDG_ACTIVATION_TOKEN" ) );
 
             // a provider without a token
             provider.m_result = false;
@@ -622,7 +627,7 @@ PerformBrowserLauncherTests( void )
             const int leaked[] = { pipeEnds[ 0 ], pipeEnds[ 1 ], socketEnds[ 0 ], socketEnds[ 1 ], fileDescriptor };
 
             // the child looks at its own descriptors and writes what it found to a file (its standard output is what is being tested)
-            const CORE::CString report = CORE::CombinePath( CORE::TempDir(), "gucef-process-isolation-report.txt" );
+            const CORE::CString report = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefCORE_TestApp_ProcessIsolation" ) + ".txt" );
             ::unlink( report.C_String() );
             #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_APPLE_MACOS )
             // macOS has no /proc: the descriptors of the shell are looked at through /dev/fd, which an open descriptor shows as a file of its

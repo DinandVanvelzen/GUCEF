@@ -1,11 +1,18 @@
 <ModuleInfoEntry>
     <Module Name="gucefLOADER_TestApp" Type="Executable" Platform="All" Tags="test">
         <Dependencies>
-            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
             <Dependency Name="gucefLOADER" />
         </Dependencies>
         <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
             <Dependency Name="gucefLOADER" />
         </Linker>
+        <RuntimeDependencies>
+            <RuntimeDependency Name="gucefCORE_TestPlugin" />
+        </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

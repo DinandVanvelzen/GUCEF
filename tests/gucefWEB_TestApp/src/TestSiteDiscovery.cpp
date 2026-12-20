@@ -360,7 +360,7 @@ PerformSettingsTests( void )
             ASSERT_TRUE( defaults.hostFilter.empty() );
 
             CORE::CDataNode config;
-            ASSERT_TRUE( COM::CJsonRpcEndpoint::ParseJsonText( "{\"hostFilter\":[\"schwab.com\",\"fab.com\"],\"neverRecordPathPatterns\":[\"/login\"],"
+            ASSERT_TRUE( COM::CJsonRpcEndpoint::ParseJsonText( "{\"hostFilter\":[\"shop.example\",\"fab.com\"],\"neverRecordPathPatterns\":[\"/login\"],"
                 "\"neverRecordHosts\":[],\"secretValueMode\":\"strip\",\"recordExampleValues\":true,\"saveResponseBodies\":true,"
                 "\"maxResponseBodyBytes\":0,\"browserRunMode\":\"recordedSession\",\"browserDebugPort\":9333,\"actionWindowMs\":5000,"
                 "\"outputDirectory\":\"/tmp/x\"}", config ) );

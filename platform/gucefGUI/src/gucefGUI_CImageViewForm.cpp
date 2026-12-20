@@ -140,7 +140,7 @@ ChannelLetters( IMAGE::TPixelStorageFormat format )
         case IMAGE::PSF_SINGLE_CHANNEL_GREEN:   return "G";
         case IMAGE::PSF_SINGLE_CHANNEL_BLUE:    return "B";
         case IMAGE::PSF_SINGLE_CHANNEL_ALPHA:   return "A";
-        case IMAGE::PSF_LUMINANCE_ALPHA:        return "L";
+        case IMAGE::PSF_LUMINANCE_ALPHA:        return "LA";
         case IMAGE::PSF_PALETTE_INDICES:        return "I";
         default:                                return "L";
     }

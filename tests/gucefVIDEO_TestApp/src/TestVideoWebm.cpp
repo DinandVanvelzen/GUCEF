@@ -360,6 +360,7 @@ PerformVideoWebmTests( void )
     const bool loaded = LoadWebmPlugin();
 
     GUCEF_TESTFW_TESTCASE( "WebM: The plugin loads through the C interface, registers webm and mkv and can encode" )
+        GUCEF_TESTFW_SKIP_BELOW_CPP( 201103L, "it needs videocodecpluginWEBM, which is built with C++11 or later" );
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
     if ( !loaded )
         GUCEF_TESTFW_SKIP( "plugins are not loaded at run time in this WebAssembly build" );

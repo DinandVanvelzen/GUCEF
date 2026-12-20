@@ -3310,7 +3310,6 @@ CStoragePubSubClientTopic::ProcessNextPubSubRequestRelatedFile( void )
                     else
                     {
                         if ( !failureToLoadIsOk )
-                        if ( !failureToLoadIsOk )
                         {
                             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "StoragePubSubClientTopic:ProcessNextPubSubRequestRelatedFile: Failed load pubsub msg container at path \"" +
                                 (*n)->vfsFilePath + "\". The file will be disregarded as invalid and skipped" );

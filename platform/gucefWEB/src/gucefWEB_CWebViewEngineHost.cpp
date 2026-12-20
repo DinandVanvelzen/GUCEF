@@ -95,7 +95,7 @@ FailCommand( CWebViewCommand& command, TWebViewError error, const CString& messa
 {
     CORE::CFutureResultSource* completion = command.GetCompletion();
     if ( GUCEF_NULL != completion )
-        completion->Complete( GUCEF_NEW CWebViewCommandResult( error, message ), true );
+        completion->Complete( CWebViewCommandResult( error, message ) );
 }
 
 }
@@ -288,7 +288,7 @@ CWebViewEngineHost::CheckWatchdog( UInt32 watchdogMs, bool& newlyStalled )
     FailQueued( WEBVIEWERROR_ENGINE_STALLED, "The web view engine did not answer in time" );
     MT::CScopeMutex lock( m_executingLock );
     if ( GUCEF_NULL != m_executing )
-        m_executing->Complete( GUCEF_NEW CWebViewCommandResult( WEBVIEWERROR_ENGINE_STALLED, "The web view engine did not answer in time" ), true );
+        m_executing->Complete( CWebViewCommandResult( WEBVIEWERROR_ENGINE_STALLED, "The web view engine did not answer in time" ) );
     return true;
 }
 

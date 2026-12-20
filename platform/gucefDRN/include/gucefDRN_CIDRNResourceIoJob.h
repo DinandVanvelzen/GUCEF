@@ -35,6 +35,11 @@
 #define GUCEF_CORE_CPULSEGENERATOR_H
 #endif /* GUCEF_CORE_CPULSEGENERATOR_H ? */
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_MT_CMUTEX_H
 #include "gucefMT_CMutex.h"
 #define GUCEF_MT_CMUTEX_H
@@ -99,7 +104,7 @@ class GUCEF_DRN_EXPORT_CPP CIDRNResourceIoJob
     CIDRNResourceIoJob( const CIDRNResourceIoJob& src );                /**< not implemented */
     CIDRNResourceIoJob& operator=( const CIDRNResourceIoJob& src );     /**< not implemented */
 
-    volatile bool m_stopRequested;
+    MT::CTAtomic< UInt32 > m_stopRequested;
     CORE::PulseGeneratorPtr m_completionPulseGenerator;     /**< set before the job is queued, read by the pool thread once it ended */
 };
 

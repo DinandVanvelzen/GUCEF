@@ -81,7 +81,7 @@ class GUCEF_COM_PUBLIC_CPP CImapSearchCriteria
     /** A range of UIDs (RFC 3501 'UID' criterion); 'last' 0 is "*" */
     void AddUidRange( UInt32 first, UInt32 last );
 
-    /** A header that holds the text, for example ("X-Redux-Game", "g-1234"). The text may be empty: the header only has to exist */
+    /** A header that holds the text, for example ("X-GUCEF-Game", "g-1234"). The text may be empty: the header only has to exist */
     void AddHeader( const CORE::CString& name, const CORE::CString& text );
 
     void AddSubject( const CORE::CString& text );

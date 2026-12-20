@@ -1114,8 +1114,7 @@ void
 CFakeHomeAssistant::Process( void )
 {
     // what to send is put together under the lock and sent without it: a close calls back into OnNotify
-    struct SSend { WEB::TWebSocketConnectionPtr connection; CString text; bool close; };
-    std::vector< SSend > sends;
+    std::vector< SOutbound > sends;
     {
         MT::CScopeMutex lock( m_lock );
         for ( size_t i=0; i<m_outbound.size(); ++i )
@@ -1123,7 +1122,7 @@ CFakeHomeAssistant::Process( void )
             const SOutbound& outbound = m_outbound[ i ];
             if ( outbound.eventType.IsNULLOrEmpty() )
             {
-                SSend send;
+                SOutbound send;
                 send.connection = outbound.connection;
                 send.text = outbound.text;
                 send.close = outbound.close;
@@ -1136,7 +1135,7 @@ CFakeHomeAssistant::Process( void )
                 std::map< CString, UInt32 >::iterator subscription = (*c).second.subscriptions.find( outbound.eventType );
                 if ( (*c).second.authenticated && subscription != (*c).second.subscriptions.end() )
                 {
-                    SSend send;
+                    SOutbound send;
                     send.connection = (*c).first;
                     send.text = "{\"id\":" + CORE::UInt32ToString( (*subscription).second ) + ",\"type\":\"event\",\"event\":" + outbound.text + "}";
                     send.close = false;
@@ -1152,7 +1151,7 @@ CFakeHomeAssistant::Process( void )
             TConnectionMap::iterator c = m_connections.begin();
             while ( c != m_connections.end() )
             {
-                SSend send;
+                SOutbound send;
                 send.connection = (*c).first;
                 send.close = true;
                 sends.push_back( send );

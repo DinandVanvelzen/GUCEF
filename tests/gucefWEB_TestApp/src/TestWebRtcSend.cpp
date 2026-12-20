@@ -1,5 +1,5 @@
 /*
- *  gucefWEB: GUCEF module providing Web application functionality
+ *  gucefWEB_TestApp: GUCEF test application for the WEB module
  *  for standardized protocols
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen

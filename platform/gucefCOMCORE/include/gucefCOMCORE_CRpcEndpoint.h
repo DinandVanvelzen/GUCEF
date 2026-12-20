@@ -225,6 +225,11 @@ class GUCEF_COMCORE_EXPORT_CPP CRpcEndpoint : public CORE::CTSGNotifier ,
     /** Resume over a new transport; for the acceptor: the transport on which the resume HELLO will arrive */
     bool Rebind( const CIRpcTransportPtr& transport );
 
+    /**
+     *  Ends the session. Graceful: open calls complete first (at most closeTimeoutMs), then GOODBYE ends the session
+     *  once the peer acknowledged it; a second graceful close changes nothing. Not graceful: open calls end CANCELLED
+     *  and the session ends at once, also when a graceful close is under way
+     */
     void Close( bool graceful = true );
 
     /** Resolves "<service full name>/Method" once against the bound contract: the result is reused for every call */

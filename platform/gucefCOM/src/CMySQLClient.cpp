@@ -428,15 +428,18 @@ CMySQLClient::Login( const char *data, UInt32 length )
         mysql_protocol_version = data[ 4 ];
         mysql_server_version = data+5;
         i = 6+mysql_server_version.Length();
-        mysql_thread_id = data[++i] | data[++i] << 8 | data[++i] << 16 | data[++i] << 24;
+        mysql_thread_id = data[ i ] | data[ i+1 ] << 8 | data[ i+2 ] << 16 | data[ i+3 ] << 24;
+        i += 4;
         mysql_ssl_salt = data+i;
         i+= mysql_ssl_salt.Length();
 
-        mysql_server_capabilities = data[++i] | data[++i] << 8;
+        mysql_server_capabilities = data[ i+1 ] | data[ i+2 ] << 8;
+        i += 2;
         mysql_client_capabilities = LONG_PASSWORD | LONG_FLAG | TRANSACTIONS | INTERACTIVE;
 
         mysql_charset = data[++i];
-        mysql_status = data[++i] | data[++i] << 8;
+        mysql_status = data[ i+1 ] | data[ i+2 ] << 8;
+        i += 2;
 /*
         #ifdef DEBUG_MODE
         CORE::tsprintf("Logging on to MySQL Server\n");

@@ -950,13 +950,15 @@ CTaskManager::UnregisterTaskConsumerFactory( const CString& taskType )
     m_consumerFactory.UnregisterConcreteFactory( taskType );
     GUCEF_SYSTEM_LOG( LOGLEVEL_NORMAL, "TaskManager: global consumer factory unregistered of type " + taskType );
 
-    // Consumers made by the factory which the pools keep for reuse cannot outlive it
+    // Consumers made by the factory cannot outlive it: their tasks end and the consumers the pools keep for reuse are
+    // released. A pool with a factory of its own for the type does not have consumers of the global one
     ThreadPoolVector threadPools;
     GetAllThreadPools( threadPools );
     ThreadPoolVector::iterator i = threadPools.begin();
     while ( i != threadPools.end() )
     {
-        (*i)->ReleaseFreeTaskConsumers( taskType );
+        if ( !(*i)->m_consumerFactory.IsConstructible( taskType ) )
+            (*i)->ReleaseTaskConsumersOfFactory( taskType );
         ++i;
     }
     GlobalTaskConsumerFactoryUnregisteredEventData eData( taskType );

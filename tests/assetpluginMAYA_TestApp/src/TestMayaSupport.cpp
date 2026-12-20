@@ -25,6 +25,11 @@
 #include <math.h>
 #include <string.h>
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestMayaSupport.h"
 
 using namespace GUCEF::ASSETCONVERTER;
@@ -71,7 +76,7 @@ SetUpMayaTests( void )
     if ( !LoadTestPlugin( "assetpluginMAYA" ) )
         return false;
 
-    g_workRoot = CORE::CombinePath( CORE::TempDir(), "assetpluginMAYA_TestApp" );
+    g_workRoot = CORE::CombinePath( CORE::TempDir(), TESTFW::ProcessTestName( "assetpluginMAYA_TestApp" ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
     CORE::CreateDirs( g_workRoot );
@@ -86,6 +91,8 @@ TearDownMayaTests( void )
 {GUCEF_TRACE;
 
     VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( WorkArchiveName );
+    if ( !g_workRoot.IsNULLOrEmpty() && CORE::DirExists( g_workRoot ) )
+        CORE::DeleteDir( g_workRoot, true );
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( TestPluginGroup );
 }
 

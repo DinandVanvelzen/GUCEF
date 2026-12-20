@@ -167,10 +167,10 @@ class CMutexTestThread : public MT::CActiveObject
     private:
 
     MT::CMutex& m_mutex;
-    volatile bool m_threadStarted;
-    volatile bool m_lockAcquired;
-    volatile bool m_lockReleased;
-    volatile bool m_done;
+    MT::CTAtomic< bool > m_threadStarted;
+    MT::CTAtomic< bool > m_lockAcquired;
+    MT::CTAtomic< bool > m_lockReleased;
+    MT::CTAtomic< bool > m_done;
 };
 
 /**
@@ -216,7 +216,7 @@ class CMutexIsLockedProbeThread : public MT::CActiveObject
     private:
 
     MT::CMutex& m_mutex;
-    volatile bool m_sawLocked;
+    MT::CTAtomic< bool > m_sawLocked;
 };
 
 /**
@@ -275,8 +275,8 @@ class CMutexHolderThread : public MT::CActiveObject
     private:
 
     MT::CMutex& m_mutex;
-    volatile bool m_holding;
-    volatile bool m_release;
+    MT::CTAtomic< bool > m_holding;
+    MT::CTAtomic< bool > m_release;
 };
 
 /*-------------------------------------------------------------------------//

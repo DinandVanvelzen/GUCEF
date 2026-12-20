@@ -634,8 +634,8 @@ CLauncherEnv::MakeCatalogue( UInt64 sequence, bool withHarbor ) const
 {
     PRODMAN::TProductDefinitionVector products;
     const UInt32 count = withHarbor ? 3 : 2;
-    static const char* const ids[] = { "nebula-run", "nebula-run-frontier", "iron-harbor" };
-    static const char* const names[] = { "Nebula Run", "Nebula Run: Frontier", "Iron Harbor" };
+    static const char* const ids[] = { "night-run", "night-run-frontier", "iron-harbor" };
+    static const char* const names[] = { "Night Run", "Night Run: Frontier", "Iron Harbor" };
     for ( UInt32 i=0; i<count; ++i )
     {
         PRODMAN::CProductDefinition product;
@@ -646,7 +646,7 @@ CLauncherEnv::MakeCatalogue( UInt64 sequence, bool withHarbor ) const
         if ( 1 == i )
         {
             product.SetType( PRODMAN::CProductDefinition::PRODUCTTYPE_EXPANSION );
-            product.SetParent( "nebula-run" );
+            product.SetParent( "night-run" );
         }
         if ( 0 == i || 2 == i )
         {
@@ -683,8 +683,8 @@ CLauncherEnv::MakeCatalogue( UInt64 sequence, bool withHarbor ) const
 bool
 CLauncherEnv::PublishReleases( UInt64 sequence, UInt32 extraFiles, UInt32 extraFileSize )
 {
-    return source.Publish( "nebula-run", "stable", sequence, MakeReleaseFiles( sequence, extraFiles, extraFileSize ) ) &&
-           dlcSource.Publish( "nebula-run-frontier", "stable", sequence, MakeReleaseFiles( sequence ) ) &&
+    return source.Publish( "night-run", "stable", sequence, MakeReleaseFiles( sequence, extraFiles, extraFileSize ) ) &&
+           dlcSource.Publish( "night-run-frontier", "stable", sequence, MakeReleaseFiles( sequence ) ) &&
            harborSource.Publish( "iron-harbor", "stable", sequence, MakeReleaseFiles( sequence ) );
 }
 
@@ -723,7 +723,7 @@ CLauncherEnv::PublishPack( UInt64 sequence, UInt32 variant, bool news )
     LAUNCHER::CLauncherShots::MakeProductArt( arts );
     for ( size_t i=0; i<arts.size(); ++i )
     {
-        if ( 1 == variant && arts[ i ].GetProductId() == "nebula-run" )
+        if ( 1 == variant && arts[ i ].GetProductId() == "night-run" )
         {
             // the art of another product and another accent: what a refresh of the pack changes in the window
             arts[ i ].SetAccentColour( "#3AA0E0" );

@@ -266,6 +266,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "Launcher.App" );
 
     GUCEF_TESTFW_TESTCASE( "Start and stop: the window is there at once in the loading state, the catalogue and the content load on pools, the shutdown leaves nothing mounted" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "Start" );
@@ -290,8 +291,8 @@ PerformLauncherAppTests( void )
             // then the catalogue arrives without the pulse having been blocked
             ASSERT_TRUE( PumpUntilCatalogue( *app, 3 ) );
             ASSERT_FALSE( app->GetShell()->IsLoading() );
-            ASSERT_TRUE( "nebula-run" == app->GetShell()->GetSelectedProductId() );
-            ASSERT_TRUE( app->GetShell()->GetHeroPanel().GetProductId() == "nebula-run" );
+            ASSERT_TRUE( "night-run" == app->GetShell()->GetSelectedProductId() );
+            ASSERT_TRUE( app->GetShell()->GetHeroPanel().GetProductId() == "night-run" );
             ASSERT_TRUE( app->GetEngine()->GetManager().HasCatalogue() && app->GetEngine()->GetManager().GetRevision() > 0 );
             fixture.Stop();
             // nothing of the launcher stays mounted and the single instance lock is free again
@@ -307,6 +308,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Content update: the guppack strategy of the engine is registered with the pack keys of the settings and refuses what is no pack, without a key none is registered" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "ContentUpdate" );
@@ -343,6 +345,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Settings: the file of the user is merged over the defaults by member, a typing error is refused with its name" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveEnvironment(), "the plugins of the launcher are not there" );
@@ -375,6 +378,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Single instance: a second start hands its command line to the first and ends, the first selects the product" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "Single" );
@@ -382,7 +386,7 @@ PerformLauncherAppTests( void )
         LAUNCHER::CLauncherApp* first = fixture.Make();
         ASSERT_TRUE( first->Start() && first->IsPrimaryInstance() );
         ASSERT_TRUE( PumpUntilCatalogue( *first, 3 ) );
-        ASSERT_TRUE( "nebula-run" == first->GetShell()->GetSelectedProductId() );
+        ASSERT_TRUE( "night-run" == first->GetShell()->GetSelectedProductId() );
 
         // the second start, in the same process: it does not become the launcher, it forwards and is finished
         LAUNCHER::CLauncherCommandLine commandLine;
@@ -401,13 +405,13 @@ PerformLauncherAppTests( void )
         ASSERT_TRUE( "iron-harbor" == first->GetShell()->GetSelectedProductId() );
         // a command line with --play for a product that is not installed: nothing to play, the player is told
         LAUNCHER::CLauncherCommandLine playLine;
-        ASSERT_TRUE( playLine.Parse( Args( "--product", "nebula-run", "--play" ), error ) );
+        ASSERT_TRUE( playLine.Parse( Args( "--product", "night-run", "--play" ), error ) );
         LAUNCHER::CLauncherApp third( playLine );
         third.SetSettings( fixture.settings );
         third.SetInstanceFolder( fixture.env.instances.DiskPath() );
         ASSERT_TRUE( third.Start() && third.HasForwardedCommandLine() );
         PumpFor( *first, 300 );
-        ASSERT_TRUE( 2 == first->GetReceivedCommandLineCount() && "nebula-run" == first->GetShell()->GetSelectedProductId() );
+        ASSERT_TRUE( 2 == first->GetReceivedCommandLineCount() && "night-run" == first->GetShell()->GetSelectedProductId() );
         ASSERT_FALSE( first->IsPlayPending() );
         ASSERT_TRUE( first->GetShell()->GetToastText().HasSubstr( "could not be started", true ) >= 0 );
         // a command line that does not parse is refused by the one that has it, not forwarded
@@ -421,6 +425,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Play: the product starts, the launcher closes after it when the setting says so, and does not when it does not" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "PlayClose" );
@@ -433,21 +438,21 @@ PerformLauncherAppTests( void )
             ASSERT_TRUE( app->Start() );
             ASSERT_TRUE( PumpUntilCatalogue( *app, 3 ) );
             TStatus status;
-            ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "nebula-run", status ) );
+            ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "night-run", status ) );
             if ( TStatus::PRODUCTSTATE_NOT_INSTALLED == status.GetState() )
             {
                 // the install goes through the sink of the buttons: the default location below the install base
                 CORE::CString reason;
-                ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "nebula-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
+                ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "night-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
             }
-            ASSERT_TRUE( PumpUntilState( *app, "nebula-run", TStatus::PRODUCTSTATE_READY ) );
+            ASSERT_TRUE( PumpUntilState( *app, "night-run", TStatus::PRODUCTSTATE_READY ) );
             ASSERT_FALSE( app->IsCloseRequested() );
             // the button follows the status on the next pulses
             PumpFor( *app, 50 );
             ASSERT_TRUE( app->GetShell()->GetActionForm().GetButtonText() == "Play" );
 
             CORE::CString reason;
-            ASSERT_TRUE( app->PlayProduct( "nebula-run", reason ) );
+            ASSERT_TRUE( app->PlayProduct( "night-run", reason ) );
             // the product started: the close is asked for on a pulse, never from inside the notification
             const UInt64 end = LauncherRig::MonotonicMs() + 10000;
             while ( !app->IsCloseRequested() && LauncherRig::MonotonicMs() < end && closes )
@@ -468,6 +473,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Play from the command line: the product that --product --play names is started as soon as it can be, then the launcher closes" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "PlayLine" );
@@ -477,11 +483,11 @@ PerformLauncherAppTests( void )
             LAUNCHER::CLauncherApp* first = fixture.Make();
             ASSERT_TRUE( first->Start() && PumpUntilCatalogue( *first, 3 ) );
             CORE::CString reason;
-            ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "nebula-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
-            ASSERT_TRUE( PumpUntilState( *first, "nebula-run", TStatus::PRODUCTSTATE_READY ) );
+            ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "night-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
+            ASSERT_TRUE( PumpUntilState( *first, "night-run", TStatus::PRODUCTSTATE_READY ) );
             fixture.Stop();
         }
-        LAUNCHER::CLauncherApp* second = fixture.Make( Args( "--product", "nebula-run", "--play" ) );
+        LAUNCHER::CLauncherApp* second = fixture.Make( Args( "--product", "night-run", "--play" ) );
         ASSERT_TRUE( second->Start() );
         ASSERT_TRUE( second->IsPlayPending() );
         const UInt64 end = LauncherRig::MonotonicMs() + 30000;
@@ -491,7 +497,7 @@ PerformLauncherAppTests( void )
             MT::ThreadDelay( 1 );
         }
         ASSERT_TRUE( second->IsFinished() && second->IsCloseRequested() && !second->IsPlayPending() );
-        ASSERT_TRUE( 1 == fixture.Engine().GetActionSink().GetPlayAcceptedCount() && "nebula-run" == fixture.Engine().GetActionSink().GetLastPlayedProduct() );
+        ASSERT_TRUE( 1 == fixture.Engine().GetActionSink().GetPlayAcceptedCount() && "night-run" == fixture.Engine().GetActionSink().GetLastPlayedProduct() );
     }
     catch ( ... )
     {
@@ -500,6 +506,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Play fails: a product whose program cannot start is reported to the player and the launcher stays open" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "PlayFails" );
@@ -521,6 +528,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "News: the news of the pack are shown for the product, the actions of the cards go to the launcher and only the fixed set runs" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "NewsApp" );
@@ -539,7 +547,7 @@ PerformLauncherAppTests( void )
         PumpOnce( *app );
         ASSERT_TRUE( "iron-harbor" == app->GetShell()->GetSelectedProductId() );
         // the release notes of a product open the page the catalogue names, in the browser, as a plain web link
-        ASSERT_TRUE( news.InvokeAction( "notes", reason ) && 1 == browser.urls.size() && "https://example.org/notes/nebula-run" == browser.urls[ 0 ] );
+        ASSERT_TRUE( news.InvokeAction( "notes", reason ) && 1 == browser.urls.size() && "https://example.org/notes/night-run" == browser.urls[ 0 ] );
         // an install from the news goes through the same sink as the button: the add-on needs its parent installed first, the manager says
         // no, and the player is told why
         ASSERT_FALSE( news.InvokeAction( "launch", reason ) );
@@ -547,7 +555,7 @@ PerformLauncherAppTests( void )
         PumpFor( *app, 20 );
         ASSERT_TRUE( app->GetShell()->GetToastText().HasSubstr( "cannot do that", true ) >= 0 );
         TStatus status;
-        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "nebula-run-frontier", status ) && TStatus::PRODUCTSTATE_NOT_INSTALLED == status.GetState() );
+        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "night-run-frontier", status ) && TStatus::PRODUCTSTATE_NOT_INSTALLED == status.GetState() );
 
         // an action that is none of the fixed set is not run: an item with it is not even in a signed pack, and a launcher that is handed one refuses it
         PRODMAN::CResolvedNewsItem::TVector items;
@@ -569,6 +577,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Offline: a start without a reachable catalogue shows the last known state, says it is offline and takes the source up again by itself" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "Offline" );
@@ -592,7 +601,7 @@ PerformLauncherAppTests( void )
         // at once, before any refresh could have failed: the products of the last run
         ASSERT_TRUE( fixture.Engine().IsCatalogueFromCache() && fixture.Engine().GetManager().HasCatalogue() );
         PumpFor( *app, 50 );
-        ASSERT_TRUE( 3 == app->GetShell()->GetProductList().GetProductCount() && "nebula-run" == app->GetShell()->GetSelectedProductId() );
+        ASSERT_TRUE( 3 == app->GetShell()->GetProductList().GetProductCount() && "night-run" == app->GetShell()->GetSelectedProductId() );
         const UInt64 end = LauncherRig::MonotonicMs() + 20000;
         while ( !fixture.Engine().IsCatalogueRefreshFailed() && LauncherRig::MonotonicMs() < end )
         {
@@ -623,6 +632,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Offline from the very first start: no cache and no source says why the list is empty" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "NoSource" );
@@ -650,6 +660,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Refresh: a new content pack changes the art and the accent colour in the open window, a new catalogue changes the rail" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "Refresh" );
@@ -664,7 +675,7 @@ PerformLauncherAppTests( void )
             PumpOnce( *app );
             MT::ThreadDelay( 1 );
         }
-        ASSERT_TRUE( hero.IsHeroShown() && hero.GetShownHeroPath().HasSubstr( "nebula-run/hero", true ) >= 0 && "#E0603A" == hero.GetAccentColourText() );
+        ASSERT_TRUE( hero.IsHeroShown() && hero.GetShownHeroPath().HasSubstr( "night-run/hero", true ) >= 0 && "#E0603A" == hero.GetAccentColourText() );
         ASSERT_TRUE( PRODMAN::CIContentFeed::CONTENTSOURCE_VERIFIED == fixture.Engine().GetContentFeed()->GetContentSource() );
         const UInt64 revision = fixture.Engine().GetContentFeed()->GetRevision();
 
@@ -707,6 +718,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Threading: while a download runs, the slowest pulse of the launcher on the GUI thread stays under its bound" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "Pulse" );
@@ -718,9 +730,9 @@ PerformLauncherAppTests( void )
         ASSERT_TRUE( app->Start() && PumpUntilCatalogue( *app, 3 ) );
         PumpFor( *app, 100 );
         CORE::CString reason;
-        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "nebula-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
+        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "night-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
         LauncherRig::CSlowReadHook slow( 40 );
-        PRODMAN::CUpdateTarget* target = fixture.Engine().GetCoordinator().FindTarget( "nebula-run" );
+        PRODMAN::CUpdateTarget* target = fixture.Engine().GetCoordinator().FindTarget( "night-run" );
         ASSERT_TRUE( GUCEF_NULL != target );
         target->GetUpdater().SetReadHook( &slow );
         const UInt64 end = LauncherRig::MonotonicMs() + 30000;
@@ -729,7 +741,7 @@ PerformLauncherAppTests( void )
         {
             PumpOnce( *app );
             TStatus status;
-            fixture.Engine().GetManager().GetStatus( "nebula-run", status );
+            fixture.Engine().GetManager().GetStatus( "night-run", status );
             if ( TStatus::PRODUCTSTATE_DOWNLOADING == status.GetState() || TStatus::PRODUCTSTATE_VERIFYING == status.GetState() || TStatus::PRODUCTSTATE_APPLYING == status.GetState() )
                 ++busyPulses;
             if ( TStatus::PRODUCTSTATE_READY == status.GetState() )
@@ -741,7 +753,7 @@ PerformLauncherAppTests( void )
         // the slowest pulse of the whole run, loading the catalogue and the art included, and the download beside it
         ASSERT_TRUE( app->GetSlowestPumpMs() < 100.0 );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Launcher test: the slowest pulse was " << app->GetSlowestPumpMs() << " ms over " << busyPulses << " busy pulses" );
-        PumpUntilState( *app, "nebula-run", TStatus::PRODUCTSTATE_READY );
+        PumpUntilState( *app, "night-run", TStatus::PRODUCTSTATE_READY );
     }
     catch ( ... )
     {
@@ -750,6 +762,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Uninstall: the files and the record of an install go, the product is not installed afterwards, and a product that runs or that a store manages is refused" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "Uninstall" );
@@ -757,30 +770,30 @@ PerformLauncherAppTests( void )
         LAUNCHER::CLauncherApp* app = fixture.Make();
         ASSERT_TRUE( app->Start() && PumpUntilCatalogue( *app, 3 ) );
         CORE::CString reason;
-        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "nebula-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
-        ASSERT_TRUE( PumpUntilState( *app, "nebula-run", TStatus::PRODUCTSTATE_READY ) );
-        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( fixture.settings.GetInstallBase(), "nebula-run/run.sh" ) ) );
+        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "night-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
+        ASSERT_TRUE( PumpUntilState( *app, "night-run", TStatus::PRODUCTSTATE_READY ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( fixture.settings.GetInstallBase(), "night-run/run.sh" ) ) );
 
         // an add-on that is installed is in the way
-        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "nebula-run-frontier", TStatus::PRODUCTACTION_INSTALL, reason ) );
-        ASSERT_TRUE( PumpUntilState( *app, "nebula-run-frontier", TStatus::PRODUCTSTATE_READY ) );
-        ASSERT_FALSE( app->UninstallProduct( "nebula-run", reason ) );
-        ASSERT_TRUE( reason.HasSubstr( "nebula-run-frontier", true ) >= 0 );
-        ASSERT_TRUE( app->UninstallProduct( "nebula-run-frontier", reason ) );
+        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "night-run-frontier", TStatus::PRODUCTACTION_INSTALL, reason ) );
+        ASSERT_TRUE( PumpUntilState( *app, "night-run-frontier", TStatus::PRODUCTSTATE_READY ) );
+        ASSERT_FALSE( app->UninstallProduct( "night-run", reason ) );
+        ASSERT_TRUE( reason.HasSubstr( "night-run-frontier", true ) >= 0 );
+        ASSERT_TRUE( app->UninstallProduct( "night-run-frontier", reason ) );
         PumpFor( *app, 200 );
         TStatus status;
-        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "nebula-run-frontier", status ) && TStatus::PRODUCTSTATE_NOT_INSTALLED == status.GetState() );
-        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( fixture.settings.GetInstallBase(), "nebula-run-frontier/run.sh" ) ) );
+        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "night-run-frontier", status ) && TStatus::PRODUCTSTATE_NOT_INSTALLED == status.GetState() );
+        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( fixture.settings.GetInstallBase(), "night-run-frontier/run.sh" ) ) );
 
-        ASSERT_TRUE( app->UninstallProduct( "nebula-run", reason ) );
+        ASSERT_TRUE( app->UninstallProduct( "night-run", reason ) );
         PumpFor( *app, 200 );
-        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "nebula-run", status ) && TStatus::PRODUCTSTATE_NOT_INSTALLED == status.GetState() );
-        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( fixture.settings.GetInstallBase(), "nebula-run/run.sh" ) ) );
+        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "night-run", status ) && TStatus::PRODUCTSTATE_NOT_INSTALLED == status.GetState() );
+        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( fixture.settings.GetInstallBase(), "night-run/run.sh" ) ) );
         // not installed: nothing to remove
-        ASSERT_FALSE( app->UninstallProduct( "nebula-run", reason ) );
+        ASSERT_FALSE( app->UninstallProduct( "night-run", reason ) );
         // and it can be installed again
-        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "nebula-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
-        ASSERT_TRUE( PumpUntilState( *app, "nebula-run", TStatus::PRODUCTSTATE_READY ) );
+        ASSERT_TRUE( fixture.Engine().GetActionSink().Invoke( "night-run", TStatus::PRODUCTACTION_INSTALL, reason ) );
+        ASSERT_TRUE( PumpUntilState( *app, "night-run", TStatus::PRODUCTSTATE_READY ) );
     }
     catch ( ... )
     {
@@ -789,6 +802,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Store-managed: the store is found through the registry, the launcher does not update itself, and what the store owns is never written" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "StoreMode" );
@@ -828,15 +842,15 @@ PerformLauncherAppTests( void )
         LauncherRig::TReleaseFileVector launcherFiles = LauncherRig::MakeReleaseFiles( 2 );
         LauncherRig::TReleaseFileVector storeFiles;
         storeFiles.push_back( LauncherRig::CReleaseFile( "base/engine.dat", "the files of the store, version 2" ) );
-        ASSERT_TRUE( fixture.env.source.Publish( "nebula-run", "stable", 2, launcherFiles, &storeFiles ) );
-        ASSERT_TRUE( fixture.Engine().GetManager().RegisterExistingInstall( "nebula-run", storeInstall.GetRoot(), storeInstall.DiskPath(), reason ) );
+        ASSERT_TRUE( fixture.env.source.Publish( "night-run", "stable", 2, launcherFiles, &storeFiles ) );
+        ASSERT_TRUE( fixture.Engine().GetManager().RegisterExistingInstall( "night-run", storeInstall.GetRoot(), storeInstall.DiskPath(), reason ) );
         PumpFor( *app, 200 );
         TStatus status;
-        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "nebula-run", status ) && status.IsStoreManaged() && "teststore" == status.GetStoreId() );
+        ASSERT_TRUE( fixture.Engine().GetManager().GetStatus( "night-run", status ) && status.IsStoreManaged() && "teststore" == status.GetStoreId() );
         ASSERT_TRUE( "Managed by Fake Store" == app->GetShell()->GetHeroPanel().GetBadgeText() );
         // the options: no uninstall of a product the store manages
         ASSERT_FALSE( app->GetShell()->IsGearActionAvailable( LAUNCHER::CLauncherShellForm::GEAR_UNINSTALL ) );
-        ASSERT_FALSE( app->UninstallProduct( "nebula-run", reason ) && true );
+        ASSERT_FALSE( app->UninstallProduct( "night-run", reason ) && true );
 
         // the update of the product: the launcher's component lands in the content root, the store's component is not touched
         const CORE::CString before = storeInstall.DiskPath( "base/engine.dat" );
@@ -845,7 +859,7 @@ PerformLauncherAppTests( void )
         ASSERT_TRUE( beforeFile.IsValid() );
         const UInt32 sizeBefore = (UInt32) beforeFile.GetSize();
         beforeFile.Close();
-        ASSERT_TRUE( fixture.Engine().GetManager().UpdateProduct( "nebula-run", reason ) || true );
+        ASSERT_TRUE( fixture.Engine().GetManager().UpdateProduct( "night-run", reason ) || true );
         PumpFor( *app, 1500 );
         CORE::CFileAccess afterFile( before, "rb" );
         ASSERT_TRUE( afterFile.IsValid() && sizeBefore == (UInt32) afterFile.GetSize() );
@@ -868,6 +882,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Program: the executable captures a state, answers --help and refuses an option it does not know" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveEnvironment(), "the plugins of the launcher are not there" );
@@ -922,6 +937,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_LONG_TESTCASE( "Program: two processes of the executable are one launcher, the second hands its command line to the first and ends" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveEnvironment(), "the plugins of the launcher are not there" );
@@ -986,6 +1002,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Update of the launcher: the helper mode of the command line runs without a window and says by its exit code that there is nothing to update here" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         GUCEF_TESTFW_SKIP_IF( !HaveEnvironment(), "the plugins of the launcher are not there" );
@@ -1005,6 +1022,7 @@ PerformLauncherAppTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Settings window: the pages open over the shell, the page of the launcher changes the language at once and the settings are kept" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAppFixture fixture( "SettingsWindow" );

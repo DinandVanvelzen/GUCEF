@@ -198,7 +198,8 @@ class CGatewayJobTaskConsumer : public CORE::CTaskConsumer
         CGatewayJobResult* result = GUCEF_NEW CGatewayJobResult();
         data->api->Execute( data->request, result->response );
         data->request.body.Clear();         // a chunk is not kept longer than needed
-        data->source.Complete( result, true );
+        if ( !data->source.Complete( result, true ) )
+            GUCEF_DELETE result;
         return true;
     }
 

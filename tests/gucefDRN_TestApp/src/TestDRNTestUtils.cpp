@@ -217,6 +217,7 @@ CLinkRecorder::CLinkRecorder( void )
     , links()
     , messages()
     , eventThreadId( 0 )
+    , m_node( GUCEF_NULL )
 {
 
 }
@@ -233,6 +234,7 @@ CLinkRecorder::~CLinkRecorder()
 void
 CLinkRecorder::WatchNode( DRN::CDRNNode& node )
 {
+    m_node = &node;
     SubscribeTo( &node );
 }
 
@@ -261,8 +263,12 @@ CLinkRecorder::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid,
     {
         const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData();
         links.push_back( info.link );
-        if ( !info.link.IsNULL() )
+        if ( !info.link.IsNULL() && GUCEF_NULL != m_node )
+        {
+            // the node may run on a thread of its own, which notifies the observers of the link
+            MT::CScopeMutex lock( m_node->GetLock() );
             SubscribeTo( const_cast< DRN::CDRNPeerLink* >( info.link.GetPointerAlways() ), DRN::CDRNPeerLink::MessageReceivedEvent );
+        }
         ++operationalCount;
     }
     else

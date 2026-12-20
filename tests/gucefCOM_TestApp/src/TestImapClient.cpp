@@ -83,8 +83,8 @@ RawMessage( const char* subject, const char* body, const char* extraHeader = "" 
 void
 FillMailbox( TESTFW::CTestImapServer& server )
 {
-    server.AddMessage( RawMessage( "one", "first body\r\nline two\r\n", "X-Redux-Game: g-1234\r\n" ) );
-    server.AddMessage( RawMessage( "two", "second body\r\n", "X-Redux-Game: g-9999\r\n" ) );
+    server.AddMessage( RawMessage( "one", "first body\r\nline two\r\n", "X-GUCEF-Game: g-1234\r\n" ) );
+    server.AddMessage( RawMessage( "two", "second body\r\n", "X-GUCEF-Game: g-9999\r\n" ) );
     GUCEF::vector< CORE::CString > seen;
     seen.push_back( "\\Seen" );
     server.AddMessage( RawMessage( "three", "third body\r\n" ), seen );
@@ -363,7 +363,7 @@ PerformImapClientTests( void )
 
         COM::CImapSearchCriteria game;
         game.AddUidRange( 2, 0 );
-        game.AddHeader( "X-Redux-Game", "g-9999" );
+        game.AddHeader( "X-GUCEF-Game", "g-9999" );
         result = Wait( watch, client.Search( game, true ) );
         ASSERT_TRUE( GUCEF_NULL != result && 1 == result->numbers.size() && 2 == result->numbers[ 0 ] );
 
@@ -373,7 +373,7 @@ PerformImapClientTests( void )
         ASSERT_TRUE( GUCEF_NULL != result && 1 == result->numbers.size() && 3 == result->numbers[ 0 ] );
 
         COM::CImapSearchCriteria header;
-        header.AddHeader( "X-Redux-Game", "" );
+        header.AddHeader( "X-GUCEF-Game", "" );
         result = Wait( watch, client.Search( header, true ) );
         ASSERT_TRUE( GUCEF_NULL != result && 2 == result->numbers.size() );
 
@@ -399,7 +399,7 @@ PerformImapClientTests( void )
         sections.sections.push_back( "HEADER" );
         sections.sections.push_back( "TEXT" );
         sections.sections.push_back( "" );
-        sections.sections.push_back( "HEADER.FIELDS (SUBJECT X-REDUX-GAME)" );
+        sections.sections.push_back( "HEADER.FIELDS (SUBJECT X-GUCEF-GAME)" );
         result = Wait( watch, client.Fetch( "1", sections, true ) );
         ASSERT_TRUE( GUCEF_NULL != result && result->ok && 1 == result->fetched.size() );
         if ( GUCEF_NULL != result && 1 == result->fetched.size() )
@@ -409,8 +409,8 @@ PerformImapClientTests( void )
             ASSERT_TRUE( GUCEF_NULL != item.FindSection( "HEADER" ) && AsText( item.FindSection( "HEADER" )->data ).StartsWith( "From: Alice" ) && AsText( item.FindSection( "HEADER" )->data ).EndsWith( "\r\n\r\n" ) );
             ASSERT_TRUE( GUCEF_NULL != item.FindSection( "TEXT" ) && AsText( item.FindSection( "TEXT" )->data ) == "first body\r\nline two\r\n" );
             ASSERT_TRUE( GUCEF_NULL != item.FindSection( "" ) && AsText( item.FindSection( "" )->data ) == server.GetMessages()[ 0 ].data );
-            const COM::CImapFetchSection* fields = item.FindSection( "HEADER.FIELDS (SUBJECT X-REDUX-GAME)" );
-            ASSERT_TRUE( GUCEF_NULL != fields && AsText( fields->data ).HasSubstr( "Subject: one" ) >= 0 && AsText( fields->data ).HasSubstr( "X-Redux-Game: g-1234" ) >= 0 && AsText( fields->data ).HasSubstr( "From:" ) < 0 );
+            const COM::CImapFetchSection* fields = item.FindSection( "HEADER.FIELDS (SUBJECT X-GUCEF-GAME)" );
+            ASSERT_TRUE( GUCEF_NULL != fields && AsText( fields->data ).HasSubstr( "Subject: one" ) >= 0 && AsText( fields->data ).HasSubstr( "X-GUCEF-Game: g-1234" ) >= 0 && AsText( fields->data ).HasSubstr( "From:" ) < 0 );
         }
         COM::CImapFetchSpec part;
         part.sections.push_back( "TEXT" );
@@ -965,13 +965,13 @@ PerformImapClientTests( void )
         ASSERT_TRUE( COM::CImapClient::FetchNewSync( settings, options, result ) );
         ASSERT_TRUE( 0 == result.messages.size() && !result.uidValidityChanged );
 
-        server.AddMessage( RawMessage( "four", "fourth\r\n", "X-Redux-Game: g-1234\r\n" ) );
-        server.AddMessage( RawMessage( "five", "fifth\r\n", "X-Redux-Game: g-9999\r\n" ) );
+        server.AddMessage( RawMessage( "four", "fourth\r\n", "X-GUCEF-Game: g-1234\r\n" ) );
+        server.AddMessage( RawMessage( "five", "fifth\r\n", "X-GUCEF-Game: g-9999\r\n" ) );
         ASSERT_TRUE( COM::CImapClient::FetchNewSync( settings, options, result ) );
         ASSERT_TRUE( 2 == result.messages.size() && 4 == result.messages[ 0 ].uid && 5 == result.highestUid );
 
         // only what the server finds for the header, at most one
-        options.headerNames.push_back( "X-Redux-Game" );
+        options.headerNames.push_back( "X-GUCEF-Game" );
         options.headerTexts.push_back( "g-9999" );
         options.lastUid = 0;
         options.lastUidValidity = 0;

@@ -258,6 +258,29 @@ PerformFloatTextTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: Float64 text with a number of significant digits" )
+        try
+        {
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 0.5 ) == "0.5" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 12.0 ) == "12" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 0.0 ) == "0" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( (Float64) 0.1f ) == "0.1" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( -1234.5678 ) == "-1234.57" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 0.00001 ) == "1e-05" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 1234.5678, 8 ) == "1234.5678" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 1234.5678, 2 ) == "1.2e+03" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 3.7, 0 ) == "4" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 0.1, 100 ) == CORE::Float64ToSignificantDigitsString( 0.1, 17 ) );
+            const Float64 huge = 1e308;
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( huge * 10.0 ).IsNULLOrEmpty() );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( huge * 10.0 - huge * 10.0 ).IsNULLOrEmpty() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: Float64 text does not depend on the decimal separator of the C library locale" )
         try
         {
@@ -296,6 +319,7 @@ PerformFloatTextTests( void )
             ASSERT_TRUE( CORE::TryParseFloat64Invariant( "1234.5678", value ) && 1234.5678 == value );
             ASSERT_FALSE( CORE::TryParseFloat64Invariant( "0,5", value ) );
             ASSERT_TRUE( CORE::Float64ToRoundTripString( 1234.5678 ) == "1234.5678" );
+            ASSERT_TRUE( CORE::Float64ToSignificantDigitsString( 1234.5678 ) == "1234.57" );
         }
         catch ( ... )
         {

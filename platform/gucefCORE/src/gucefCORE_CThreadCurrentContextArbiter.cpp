@@ -56,7 +56,7 @@ namespace CORE {
 
 CThreadCurrentContextArbiter::CThreadCurrentContextArbiter( void )
     : m_owners()
-    , m_activeOwners()
+    , m_threadStates()
     , m_lock()
 {GUCEF_TRACE;
 
@@ -76,6 +76,36 @@ CThreadCurrentContextArbiter::~CThreadCurrentContextArbiter()
     {
         GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "ThreadCurrentContextArbiter: destroyed with " << remaining << " owner(s) still registered" );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+CThreadCurrentContextArbiter::CThreadState::CThreadState( void )
+    : threadSerial( 0 )
+    , owner( GUCEF_NULL )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CThreadCurrentContextArbiter::CThreadState*
+CThreadCurrentContextArbiter::GetStateOfThisThread( void )
+{GUCEF_TRACE;
+
+    TThreadStateMap::iterator i = m_threadStates.find( MT::GetCurrentThreadID() );
+    if ( i == m_threadStates.end() )
+        return GUCEF_NULL;
+
+    CThreadState& state = (*i).second;
+    const UInt64 threadSerial = MT::GetCurrentThreadSerial();
+    if ( state.threadSerial != threadSerial )
+    {
+        // the state is that of a thread which ended and had the same id
+        state.threadSerial = threadSerial;
+        state.owner = GUCEF_NULL;
+    }
+    return &state;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -115,15 +145,13 @@ CThreadCurrentContextArbiter::UnregisterOwner( CIThreadCurrentContextOwner* owne
 
         // The owner is no thread's active owner from here on. The entries stay: they are reused by the next
         // activation of their thread, which then allocates nothing.
-        TThreadOwnerMap::iterator i = m_activeOwners.begin();
-        while ( i != m_activeOwners.end() )
+        const CThreadState* stateOfThisThread = GetStateOfThisThread();
+        wasActiveOnThisThread = GUCEF_NULL != stateOfThisThread && owner == stateOfThisThread->owner;
+        TThreadStateMap::iterator i = m_threadStates.begin();
+        while ( i != m_threadStates.end() )
         {
-            if ( (*i).second == owner )
-            {
-                if ( (*i).first == MT::GetCurrentThreadID() )
-                    wasActiveOnThisThread = true;
-                (*i).second = GUCEF_NULL;
-            }
+            if ( (*i).second.owner == owner )
+                (*i).second.owner = GUCEF_NULL;
             ++i;
         }
     }
@@ -143,7 +171,6 @@ CThreadCurrentContextArbiter::Activate( CIThreadCurrentContextOwner* owner )
     if ( GUCEF_NULL == owner )
         return;
 
-    const TThreadId threadId = MT::GetCurrentThreadID();
     CIThreadCurrentContextOwner* active = GUCEF_NULL;
     bool isRegistered = false;
     {
@@ -152,13 +179,14 @@ CThreadCurrentContextArbiter::Activate( CIThreadCurrentContextOwner* owner )
         isRegistered = m_owners.find( owner ) != m_owners.end();
         if ( isRegistered )
         {
-            TThreadOwnerMap::iterator i = m_activeOwners.find( threadId );
-            if ( i == m_activeOwners.end() )
+            CThreadState* state = GetStateOfThisThread();
+            if ( GUCEF_NULL == state )
             {
                 // the first activation on this thread is the only one that allocates
-                i = m_activeOwners.insert( TThreadOwnerMap::value_type( threadId, GUCEF_NULL ) ).first;
+                state = &m_threadStates[ MT::GetCurrentThreadID() ];
+                state->threadSerial = MT::GetCurrentThreadSerial();
             }
-            active = (*i).second;
+            active = state->owner;
         }
     }
 
@@ -178,9 +206,9 @@ CThreadCurrentContextArbiter::Activate( CIThreadCurrentContextOwner* owner )
         active->ReleaseThreadCurrentContext();
         {
             MT::CScopeMutex lock( m_lock );
-            TThreadOwnerMap::iterator i = m_activeOwners.find( threadId );
-            if ( i != m_activeOwners.end() )
-                (*i).second = GUCEF_NULL;
+            CThreadState* state = GetStateOfThisThread();
+            if ( GUCEF_NULL != state )
+                state->owner = GUCEF_NULL;
         }
     }
 
@@ -192,9 +220,9 @@ CThreadCurrentContextArbiter::Activate( CIThreadCurrentContextOwner* owner )
         // an owner that was unregistered by another thread in the meantime is not recorded
         if ( m_owners.find( owner ) != m_owners.end() )
         {
-            TThreadOwnerMap::iterator i = m_activeOwners.find( threadId );
-            if ( i != m_activeOwners.end() )
-                (*i).second = owner;
+            CThreadState* state = GetStateOfThisThread();
+            if ( GUCEF_NULL != state )
+                state->owner = owner;
         }
     }
 }
@@ -207,9 +235,9 @@ CThreadCurrentContextArbiter::GetActiveOwner( void ) const
 
     MT::CScopeMutex lock( m_lock );
 
-    TThreadOwnerMap::const_iterator i = m_activeOwners.find( MT::GetCurrentThreadID() );
-    if ( i != m_activeOwners.end() )
-        return (*i).second;
+    TThreadStateMap::const_iterator i = m_threadStates.find( MT::GetCurrentThreadID() );
+    if ( i != m_threadStates.end() && MT::GetCurrentThreadSerial() == (*i).second.threadSerial )
+        return (*i).second.owner;
     return GUCEF_NULL;
 }
 

@@ -68,10 +68,10 @@ CMouseMovedEventData::CMouseMovedEventData( const CMouseMovedEventData& src )
     : CICloneable( src )             ,
       m_contextId( src.m_contextId ) ,
       m_deviceID( src.m_deviceID )   ,
-      m_xPos( m_xPos )               ,
-      m_yPos( m_yPos )               ,
-      m_prevXPos( m_prevXPos )       ,
-      m_prevYPos( m_prevYPos )
+      m_xPos( src.m_xPos )           ,
+      m_yPos( src.m_yPos )           ,
+      m_prevXPos( src.m_prevXPos )   ,
+      m_prevYPos( src.m_prevYPos )
 {GUCEF_TRACE;
 
 }

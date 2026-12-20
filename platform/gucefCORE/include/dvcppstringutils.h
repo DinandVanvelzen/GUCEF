@@ -493,6 +493,17 @@ Float32ToRoundTripString( const Float32 value );
 /*-------------------------------------------------------------------------*/
 
 /**
+ *  The text of a finite number rounded to a number of significant digits, in the form of printf %g: no zeros at the
+ *  end ("0.5", "12", "1e-05"). For text that people read and edit; it does not always read back as the same number.
+ *  The point is always '.', and infinity and NaN give an empty result.
+ *  @param significantDigits  1 to 17, a number outside that range is limited to it
+ */
+GUCEF_CORE_PUBLIC_CPP CString
+Float64ToSignificantDigitsString( const Float64 value, UInt32 significantDigits = 6 );
+
+/*-------------------------------------------------------------------------*/
+
+/**
  *  Reads a double from a plain decimal text with the decimal point '.' whatever the locale of the C library is.
  *  Accepted: an optional sign, digits with an optional '.' fraction and an optional exponent. The whole text has to be
  *  the number: no whitespace, no hexadecimal, no "inf" or "nan", and the value has to be finite.

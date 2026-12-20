@@ -1,5 +1,5 @@
 /*
- *  gucefINPUT: GUCEF module providing input device interaction
+ *  gucefINPUT_TestApp: GUCEF test application for the INPUT module
  *  Copyright (C) 2002 - 2007.  Dinand Vanvelzen
  *
  *  This library is free software; you can redistribute it and/or

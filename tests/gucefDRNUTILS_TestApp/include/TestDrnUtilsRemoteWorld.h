@@ -156,6 +156,17 @@ class CFutureReady : public CCondition
     virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return future.IsReady() || future.HasNoFuture(); }
 };
 
+/** Waits until a draining host ended every RPC session */
+class CDrainComplete : public CCondition
+{
+    public:
+
+    const DRNUTILS::CRemoteServiceHost& host;
+
+    explicit CDrainComplete( const DRNUTILS::CRemoteServiceHost& h ) : CCondition(), host( h ) {}
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return host.IsDrainComplete(); }
+};
+
 /*-------------------------------------------------------------------------*/
 
 /**

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -222,8 +224,8 @@ ReadBe32( const unsigned char* p )
 
 /**
  *  Attempts to extract an RPM's payload directly into payloadPath (cpio) using GUCEF's bundled compression codec
- *  plugins (gzip via codecspluginZLIB, zstd via codecspluginZSTD). Returns 1 on success, 0 if codec is unavailable
- *  (caller should fall back to external tool), or -1 on hard error.
+ *  plugins (gzip via codecspluginZLIB, zstd via codecspluginZSTD). Returns 1 on success, 0 if codec is unavailable or
+ *  the payload is in the stripped form (caller should fall back to external tool), or -1 on hard error.
  */
 static int
 ExtractRpmPayloadWithCodec( const CORE::CString& rpmPath, const CORE::CString& payloadPath )
@@ -289,6 +291,18 @@ ExtractRpmPayloadWithCodec( const CORE::CString& rpmPath, const CORE::CString& p
     {
         CORE::DeleteFile( payloadPath );
         return -1;
+    }
+
+    // Packages of format 6, and those with files of 4 GiB and more, have a stripped cpio payload: a member is only the
+    // index of its file in the header of the package. rpm2cpio turns it into cpio with names
+    char memberMagic[ 6 ];
+    CORE::CFileAccess payload( payloadPath, "rb" );
+    const bool isStripped = payload.Opened() && 6 == payload.Read( memberMagic, 1, 6 ) && 0 == memcmp( memberMagic, "07070X", 6 );
+    payload.Close();
+    if ( isStripped )
+    {
+        CORE::DeleteFile( payloadPath );
+        return 0;
     }
     return 1;
 }

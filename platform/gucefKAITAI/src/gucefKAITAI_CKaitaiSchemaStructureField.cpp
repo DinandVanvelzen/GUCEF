@@ -164,6 +164,16 @@ CKaitaiSchemaStructureField::operator=( const CKaitaiSchemaStructureField& src )
             }
             ++i;
         }
+
+        // deep copy the fields, a gap in the sequence stays a gap
+        CKaitaiSchemaBaseFieldPtrVector::const_iterator n = src.m_fields.begin();
+        while ( n != src.m_fields.end() )
+        {
+            m_fields.push_back( (*n).IsNULL() ? CKaitaiSchemaBaseFieldPtr() : (*n)->CloneAsFieldObject() );
+            ++n;
+        }
+
+        params = src.params;
     }
     return *this;
 }

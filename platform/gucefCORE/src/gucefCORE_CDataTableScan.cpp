@@ -718,7 +718,7 @@ CDataTableScanState::EndLocked( TDataTableStatus status, const CString& message,
         events.finished = true;
         events.stats = m_stats;
         if ( m_async )
-            m_future.Complete( m_stats.Clone(), true );
+            m_future.Complete( m_stats );
     }
     else
     if ( DATATABLE_STATUS_CANCELLED == status )

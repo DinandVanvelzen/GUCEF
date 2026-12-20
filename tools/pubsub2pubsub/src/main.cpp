@@ -1,5 +1,5 @@
 /*
- *  pubsub2storage: service which transfers between pubsub and storage
+ *  pubsub2pubsub: service which transfers between pubsub backends
  *
  *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
  *

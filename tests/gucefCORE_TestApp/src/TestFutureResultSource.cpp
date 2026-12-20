@@ -98,6 +98,22 @@ class COtherNamedData : public CORE::CICloneable
     static const char* CloneableTypeName( void ) { return "GUCEF::TEST::COtherNamedData"; }
 };
 
+/** Data that counts its objects, which shows who destroys them */
+class CCountedData : public CORE::CICloneable
+{
+    public:
+
+    CCountedData( void ) : CORE::CICloneable() { ++s_objects; }
+    CCountedData( const CCountedData& src ) : CORE::CICloneable( src ) { ++s_objects; }
+    virtual ~CCountedData() GUCEF_VIRTUAL_OVERRIDE { --s_objects; }
+
+    virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE { return GUCEF_NEW CCountedData( *this ); }
+
+    static Int32 s_objects;
+};
+
+Int32 CCountedData::s_objects = 0;
+
 /** A thread GUCEF's task manager knows nothing about that does some work and then completes a source */
 class CCompletingThread : public MT::CActiveObject
 {
@@ -298,6 +314,39 @@ PerformBasicTests( void )
         ASSERT_TRUE( GUCEF_NULL != delivered );
         if ( GUCEF_NULL != delivered )
             ASSERT_TRUE( delivered->GetData() == "the outcome" );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "FutureResultSource: result data that comes after the end is not taken and not copied" )
+    try
+    {
+        CCountedData::s_objects = 0;
+        {
+            CORE::CFutureResultSource cancelled;
+            ASSERT_TRUE( cancelled.Cancel() );
+            {
+                CCountedData late;
+                ASSERT_FALSE( cancelled.Complete( late ) );
+                ASSERT_TRUE( 1 == CCountedData::s_objects );
+            }
+            CCountedData* mine = GUCEF_NEW CCountedData();
+            ASSERT_FALSE( cancelled.Complete( mine, true ) );
+            ASSERT_TRUE( 1 == CCountedData::s_objects );
+            GUCEF_DELETE mine;
+            ASSERT_FALSE( cancelled.GetFuture().GetResult( 1000 )->HasTaskData() );
+
+            CORE::CFutureResultSource open;
+            ASSERT_TRUE( open.Complete( CCountedData() ) );
+            ASSERT_TRUE( 1 == CCountedData::s_objects );
+            ASSERT_TRUE( open.GetFuture().GetResult( 1000 )->HasTaskData() );
+            ASSERT_FALSE( open.Complete( CCountedData() ) );
+            ASSERT_TRUE( 1 == CCountedData::s_objects );
+        }
+        ASSERT_TRUE( 0 == CCountedData::s_objects );
     }
     catch( ... )
     {

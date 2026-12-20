@@ -798,6 +798,8 @@ PerformCredentialStoreKeyFileTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    // with C++98 clang refuses to compile the check of a private member instead of finding that it is out of reach
+    #if ( GUCEF_COMPILER != GUCEF_COMPILER_CLANG ) || ( __cplusplus >= 201103L )
     GUCEF_TESTFW_TESTCASE( "Test: Code other than the tests cannot turn off the read only mount rule of mounted-secret" )
         try
         {
@@ -810,6 +812,7 @@ PerformCredentialStoreKeyFileTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+    #endif /* access is part of the substitution ? */
 }
 
 /*-------------------------------------------------------------------------*/

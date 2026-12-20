@@ -639,6 +639,59 @@ PerformPluginUnloadTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "GetModulePointer: gives the module that is loaded, and null for one that is not, without loading it" )
+    try
+    {
+        ASSERT_TRUE( GUCEF_NULL != CORE::GetModulePointer( CORE::CString::Empty ) );        // the program itself
+        ASSERT_TRUE( GUCEF_NULL == CORE::GetModulePointer( "gucefCORE_NoSuchModule" ) );
+        ASSERT_TRUE( GUCEF_NULL == CORE::GetModulePointer( "gucefCORE_NoSuchModule.so.99" ) );
+
+        const CORE::CString* names[ 2 ] = { &TestPluginFilename(), &TestPluginAltFilename() };
+        CORE::CString path;
+        void* loaded = GUCEF_NULL;
+        bool loadedByOthers = false;    // by the suites before this one
+        for ( UInt32 i=0; i<2 && GUCEF_NULL == loaded; ++i )
+        {
+            path = CORE::CombinePath( CORE::RelativePath( "$MODULEDIR$" ), *names[ i ] );
+            loadedByOthers = GUCEF_NULL != CORE::GetModulePointer( path );
+            loaded = CORE::LoadModuleDynamicly( path );
+        }
+        if ( GUCEF_NULL != loaded )
+        {
+            // the same module, as often as is asked for: no reference is taken and none is given up
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( loaded == CORE::GetModulePointer( path ) );
+            ASSERT_TRUE( loaded == CORE::GetModulePointer( CORE::ExtractFilename( path ) ) );
+            ASSERT_TRUE( GUCEF_NULL != CORE::GetFunctionAddress( loaded, "GUCEFPlugin_Load", 0 ).funcPtr );
+            CORE::UnloadModuleDynamicly( loaded );
+            ASSERT_TRUE( loadedByOthers == ( GUCEF_NULL != CORE::GetModulePointer( path ) ) );
+        }
+        else
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "GetModulePointer test: gucefCORE_TestPlugin is not available" );
+        }
+
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+        // a library of the operating system that no program needs: asking for it does not load it
+        const CORE::CString systemLibrary = "libBrokenLocale.so.1";
+        ASSERT_TRUE( GUCEF_NULL == CORE::GetModulePointer( systemLibrary ) );
+        ASSERT_TRUE( GUCEF_NULL == CORE::GetModulePointer( systemLibrary ) );
+        loaded = CORE::LoadModuleDynamicly( systemLibrary );
+        if ( GUCEF_NULL != loaded )
+        {
+            for ( UInt32 i=0; i<3; ++i )
+                ASSERT_TRUE( loaded == CORE::GetModulePointer( systemLibrary ) );
+            CORE::UnloadModuleDynamicly( loaded );
+            ASSERT_TRUE( GUCEF_NULL == CORE::GetModulePointer( systemLibrary ) );
+        }
+        #endif
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     if ( !LoadTestPlugin() )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "Plugin unload TESTS skipped: gucefCORE_TestPlugin is not available" );

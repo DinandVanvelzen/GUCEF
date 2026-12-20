@@ -199,7 +199,8 @@ MoveFileAtomically( const CString& oldPath ,
 
 /*-------------------------------------------------------------------------*/
 
-/** Copies a file; an existing destination is only replaced with 'overwrite'. False when the source cannot be read */
+/** Copies a file; an existing destination is only replaced with 'overwrite'. False when the source cannot be read
+ *  or when both paths are one file, also through a link: the file stays as it is */
 GUCEF_CORE_PUBLIC_CPP bool
 CopyFile( const CString& sourcePath      ,
           const CString& destinationPath ,

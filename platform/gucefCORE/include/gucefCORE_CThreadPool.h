@@ -462,6 +462,7 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     void RegisterTaskConsumerFactory( const CString& taskType       ,
                                       TTaskConsumerFactory* factory );
 
+    /** Tasks which run with a consumer of the factory are cancelled and waited for: the factory can be destroyed after this */
     void UnregisterTaskConsumerFactory( const CString& taskType );
 
     void GetAllRegisteredTaskConsumerFactoryTypes( CString::StringSet& taskTypes ) const;
@@ -746,10 +747,14 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     UInt32 RemoveFromTaskQueue( const GUCEF::set< const CTask* >& tasksToRemove, TTaskPtrVector& removedTasks );
 
     /**
-     *  Releases the consumers of the given type kept for reuse
-     *  A consumer is destroyed through the factory which made it, it must be gone before that factory is
+     *  Releases the consumers of the given type which factories made for this pool: a consumer is destroyed through the
+     *  factory which made it, it must be gone before that factory is. The tasks such consumers carry out are cancelled
+     *  and waited for, a task the calling thread itself carries out excepted; then the consumers kept for reuse are released
      */
-    void ReleaseFreeTaskConsumers( const CString& taskType );
+    void ReleaseTaskConsumersOfFactory( const CString& taskType );
+
+    /** The tasks of the given type which a consumer of a factory carries out, without a task of the calling thread */
+    void GetTasksOfFactoryConsumers( const CString& taskType, TTaskPtrVector& tasks ) const;
 
     TTaskDelegatorBasicPtr GetDelegatorForThreadId( const TSystemThreadId threadId ) const;
 
@@ -814,6 +819,7 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     MT::CTAtomic< UInt64 > m_cumulativeRunMs;
     MT::CTAtomic< UInt32 > m_runningTasks;
     MT::CTAtomic< UInt32 > m_threadSequence;
+    MT::CTAtomic< UInt32 > m_consumersBeingLinked;  /**< threads in GetQueuedTask() between obtaining a consumer and linking it to its task */
     CTWeakPtr< CThreadPool, MT::CMutex > m_self;    /**< this pool, set by Create(): CreateBasicSharedPtr() promotes it */
 };
 

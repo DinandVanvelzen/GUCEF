@@ -1,5 +1,5 @@
 /*
- *  authpluginSTEAM: gucefAUTH plugin for logging in with the Steam client
+ *  pluginglueSTEAM: Library that detects the Steam client, its libraries and the games installed through it
  *
  *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
  *

@@ -453,7 +453,7 @@ CProductLauncher::Finish( const SResult& result, bool success )
     }
     // the result is readable before the future ends, and the launcher is free for the next launch
     if ( success )
-        source.Complete( GUCEF_NEW TResultData( result ), true );
+        source.Complete( TResultData( result ) );
     else
     if ( result.cancelled )
         source.Cancel();

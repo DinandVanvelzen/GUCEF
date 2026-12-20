@@ -87,7 +87,11 @@ class CTIOAccessToStlStreambuff : public base_streambuf_type
     
     virtual int_type overflow( int_type c ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Gives the next character without taking it: there is no get area, so the position goes back afterwards */
     virtual int_type underflow() GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Takes the next character. The one of the base class reads the get area, which does not exist here */
+    virtual int_type uflow() GUCEF_VIRTUAL_OVERRIDE;
 
     virtual int sync() GUCEF_VIRTUAL_OVERRIDE;
 
@@ -154,12 +158,8 @@ bool
 CTIOAccessToStlStreambuff< base_streambuf_type >::Init( CIOAccess& access )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != &access )
-    {
-        m_access = &access;
-        return true;
-    }
-    return false;
+    m_access = &access;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -171,11 +171,12 @@ CTIOAccessToStlStreambuff< base_streambuf_type >::overflow( int_type c )
 
     if ( GUCEF_NULL != m_access )
     {
-        char_type chars[2];
-        chars[0] = traits_type::to_char_type( c );
-        chars[1] = '\0';
-        if ( 2 == m_access->Write( &c, sizeof(char_type), 2 ) )
-            return traits_type::not_eof( c );    
+        if ( traits_type::eq_int_type( c, traits_type::eof() ) )
+            return traits_type::not_eof( c );   // no character to write, and there is no put area to empty
+
+        const char_type singleChar = traits_type::to_char_type( c );
+        if ( 1 == m_access->Write( &singleChar, sizeof(char_type), 1 ) )
+            return c;
     }
     return traits_type::eof();
 }
@@ -187,11 +188,27 @@ typename CTIOAccessToStlStreambuff< base_streambuf_type >::int_type
 CTIOAccessToStlStreambuff< base_streambuf_type >::underflow()
 {GUCEF_TRACE;
 
+    const int_type c = uflow();
+    if ( !traits_type::eq_int_type( c, traits_type::eof() ) )
+    {
+        if ( 0 != m_access->Seek( -1 * (Int64) sizeof(char_type), SEEK_CUR ) )
+            return traits_type::eof();
+    }
+    return c;
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename base_streambuf_type >
+typename CTIOAccessToStlStreambuff< base_streambuf_type >::int_type
+CTIOAccessToStlStreambuff< base_streambuf_type >::uflow()
+{GUCEF_TRACE;
+
     if ( GUCEF_NULL != m_access )
     {
         char_type c;
         if ( 1 == m_access->Read( &c, sizeof(c), 1 ) )
-            return traits_type::to_int_type( c );    
+            return traits_type::to_int_type( c );
     }
     return traits_type::eof();
 }
@@ -243,7 +260,7 @@ CTIOAccessToStlStreambuff< base_streambuf_type >::seekoff( off_type offset, std:
             default: return pos_type(off_type(-1));
         }
 
-        if ( 0 == m_access->Seek( (Int32) offset, fOrigin ) )
+        if ( 0 == m_access->Seek( (Int64) offset, fOrigin ) )
             return (pos_type) m_access->Tell(); 
     }
     return pos_type(off_type(-1));
@@ -259,7 +276,7 @@ CTIOAccessToStlStreambuff< base_streambuf_type >::seekpos( pos_type pos, std::io
     // change to specified position, according to mode
     if ( GUCEF_NULL != m_access )
     {
-        if ( 0 == m_access->Setpos( (UInt32) pos ) )
+        if ( 0 == m_access->Setpos( (UInt64) (off_type) pos ) )
             return (pos_type) m_access->Tell(); 
     }
     return pos_type(off_type(-1));

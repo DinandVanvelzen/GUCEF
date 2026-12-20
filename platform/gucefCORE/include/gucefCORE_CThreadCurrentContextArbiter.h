@@ -76,8 +76,8 @@ namespace CORE {
  *  unregister it first, and stop its users first.
  *
  *  The state of a thread stays for the life of the arbiter, so the first activation on a thread allocates and later
- *  ones do not. The state of a thread that ended while an owner was active on it is not cleaned up; a new thread
- *  that gets the same thread id starts with that owner marked as active.
+ *  ones do not. A thread can end while an owner is active on it: a new thread that gets the same thread id starts
+ *  with no owner active, and uses the state of the one that ended.
  */
 class GUCEF_CORE_PUBLIC_CPP CThreadCurrentContextArbiter
 {
@@ -121,10 +121,24 @@ class GUCEF_CORE_PUBLIC_CPP CThreadCurrentContextArbiter
     private:
 
     typedef GUCEF::set< CIThreadCurrentContextOwner* > TOwnerSet;
-    typedef GUCEF::map< TThreadId, CIThreadCurrentContextOwner* > TThreadOwnerMap;
+
+    /** The active owner of a thread. Thread ids are used again for new threads, serial numbers are not */
+    class CThreadState
+    {
+        public:
+
+        CThreadState( void );
+
+        UInt64 threadSerial;                    /**< MT::GetCurrentThreadSerial() of the thread the owner is active on */
+        CIThreadCurrentContextOwner* owner;     /**< null for none */
+    };
+    typedef GUCEF::map< TThreadId, CThreadState > TThreadStateMap;
+
+    /** The state of the calling thread, null when it has none yet. The lock is held */
+    CThreadState* GetStateOfThisThread( void );
 
     TOwnerSet m_owners;                 /**< the registered owners */
-    TThreadOwnerMap m_activeOwners;     /**< per thread id the active owner, null for none; entries are never removed */
+    TThreadStateMap m_threadStates;     /**< per thread id the active owner; entries are never removed */
     MT::CMutex m_lock;                  /**< guards both containers, never held across a call of an owner */
 };
 

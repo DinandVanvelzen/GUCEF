@@ -53,6 +53,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "gucefGUI_TestCommon.h"
 
 /*-------------------------------------------------------------------------//
@@ -1550,7 +1555,7 @@ PerformNativeDialogTests( void )
         ASSERT_TRUE( GUCEF_NULL != context );
         if ( GUCEF_NULL == context )
             return;
-        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), "gucefGUI_TestApp_FileDialogs" );
+        const CORE::CString dir = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefGUI_TestApp_FileDialogs" ) );
         CORE::DeleteDir( dir, true );
         ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( dir, "sub" ) ) );
         ASSERT_TRUE( CORE::WriteStringAsTextFile( CORE::CombinePath( dir, "disc.cue" ), "FILE \"disc.bin\" BINARY" ) );
@@ -1681,7 +1686,7 @@ PerformRecentLocationsTests( void )
     GUCEF_TESTFW_TESTCASE( "FileDialogs: The recent places keep the newest first without duplicates up to a maximum, say when they change, drop places that are gone and are kept in the settings" )
     try
     {
-        const CORE::CString base = CORE::CombinePath( CORE::TempDir(), "gucefGUI_TestApp_Recent" ).ReplaceChar( '\\', '/' );
+        const CORE::CString base = CORE::CombinePath( CORE::TempDir(), TESTFW::UniqueTestName( "gucefGUI_TestApp_Recent" ) ).ReplaceChar( '\\', '/' );
         CORE::DeleteDir( base, true );
         ASSERT_TRUE( CORE::CreateDirs( base + "/a" ) && CORE::CreateDirs( base + "/b" ) && CORE::CreateDirs( base + "/c" ) );
 

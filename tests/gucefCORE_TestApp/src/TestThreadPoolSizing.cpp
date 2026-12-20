@@ -124,6 +124,32 @@ typedef CTFactory< CTaskConsumer, CSizingQuickTask, MT::CMutex > TSizingQuickTas
 
 /*-------------------------------------------------------------------------*/
 
+/** A task whose type is not known at first, which makes its setup fail */
+class CSizingLateTypeTask : public CTaskConsumer
+{
+    public:
+
+    CSizingLateTypeTask( void ) : CTaskConsumer(), m_type() {}
+    virtual ~CSizingLateTypeTask() {}
+
+    void SetType( const CString& type ) { m_type = type; }
+
+    virtual CString GetType( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_type; }
+    virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE { return CSizingQuickTask::TaskType; }
+    virtual bool OnTaskCycle( CTaskPtr task ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        g_sizingRuns.FetchAdd( 1 );
+        return true;
+    }
+    virtual void OnTaskEnded( CTaskPtr task, bool wasForced ) GUCEF_VIRTUAL_OVERRIDE { CTaskConsumer::OnTaskEnded( task, wasForced ); }
+
+    private:
+
+    CString m_type;
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** A task that holds its worker until it is released, and notes how many of them run at the same time */
 class CSizingBlockerTask : public CTaskConsumer
 {
@@ -388,6 +414,35 @@ PerformThreadPoolSizingTests( void )
         catch ( ... )
         {
             g_blockersRelease.Store( true );
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "A task consumer whose setup failed can be started again: the next start sets it up anew and runs it" )
+        try
+        {
+            const char* poolName = "gucefCORE_TestApp.ThreadPoolSizing.FailedSetup";
+            ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( poolName );
+            REQUIRE_TRUE( !pool.IsNULL() );
+            CTSharedPtr< CSizingLateTypeTask, MT::CMutex > consumer( GUCEF_NEW CSizingLateTypeTask() );
+            const UInt32 runsBefore = g_sizingRuns.Load();
+
+            // a task without a type cannot be set up
+            CFutureResult failed = pool->StartTaskWithConsumer( consumer );
+            ASSERT_TRUE( failed.HasNoFuture() );
+
+            consumer->SetType( "GUCEF::CORE::TestThreadPoolSizing::LateTypeTask" );
+            CFutureResult started = pool->StartTaskWithConsumer( consumer );
+            ASSERT_TRUE( started.HasAFuture() );
+            for ( UInt32 waited=0; waited<g_awaitTaskMs && runsBefore == g_sizingRuns.Load(); waited += 2 )
+                MT::ThreadDelay( 2 );
+            ASSERT_TRUE( runsBefore + 1 == g_sizingRuns.Load() );
+
+            ASSERT_TRUE( pool->RequestAllThreadsToStop( true, false, 5000 ) );
+            taskManager.UnregisterThreadPool( poolName );
+        }
+        catch ( ... )
+        {
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END;

@@ -1,5 +1,5 @@
 /*
- *  pubsubpluginREDISCLUSTER: Generic GUCEF COMCORE plugin for providing pubsub via Redis
+ *  redisinfo: Service for obtaining redis info from a cluster
  *
  *  Copyright (C) 1998 - 2020.  Dinand Vanvelzen
  *

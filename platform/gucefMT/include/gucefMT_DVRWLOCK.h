@@ -124,7 +124,8 @@ rwl_create( UInt32 writer_overrules );
 /**
  *      Cleanup a readers/writers lock.
  *      This function should only be called when all threads using the lock have
- *      finished using it. There are some safeguards but they are not fullproof.
+ *      finished using it. A thread that waits for the lock at that moment does not get it and one that has it
+ *      is waited for, but a thread that uses the lock afterwards uses memory that is gone.
  */
 GUCEF_MT_PUBLIC_C void
 rwl_destroy( TRWLock *rwlock );
@@ -236,6 +237,8 @@ rwl_last_writer_system_thread_id( const TRWLock *rwlock );
  *      protected by the given rwlock. Fails if destroy has been called for
  *      the given rwlock. If it fails you should no longer access the given
  *      rwlock.
+ *      A thread that already reads or writes gets the lock at once, whoever waits for it. GUCEF_RWLOCK_WAIT_TIMEOUT
+ *      says that the thread did not get the lock in the given time, 0 is not to wait at all.
  */
 GUCEF_MT_PUBLIC_C UInt32
 rwl_reader_start( TRWLock *rwlock, UInt32 lockWaitTimeoutInMs );
@@ -255,7 +258,10 @@ rwl_reader_stop( TRWLock *rwlock );
 /**
  *  Call this function when a reader task now needs write access to the data
  *  protected by the given rwlock. You should have already aquired the read lock
- *  using rwl_reader_start before using this.
+ *  using rwl_reader_start before using this. The read lock is given up for the write lock when this succeeds, and
+ *  still held when it does not.
+ *  When every thread that reads waits to become the writer the one that came first is let through. What a thread
+ *  read before the transition can thus be changed by another one when it returns.
  */
 GUCEF_MT_PUBLIC_C UInt32
 rwl_reader_transition_to_writer( TRWLock *rwlock, UInt32 lockWaitTimeoutInMs );
@@ -277,6 +283,8 @@ rwl_writer_transition_to_reader( TRWLock *rwlock, UInt32 lockWaitTimeoutInMs );
  *      protected by the given rwlock. Fails if destroy has been called for
  *      the given rwlock. If it fails you should no longer access the given
  *      rwlock. A return value of 1 indicates success and 0 failure.
+ *      A thread that reads can use this as well: it waits for the other readers, as rwl_reader_transition_to_writer()
+ *      does, and keeps its read lock. The time that it waits at most includes the wait for readers.
  */
 GUCEF_MT_PUBLIC_C UInt32
 rwl_writer_start( TRWLock *rwlock, UInt32 lockWaitTimeoutInMs );
