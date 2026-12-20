@@ -283,6 +283,10 @@ CConverterPack::FindProfileFolder( const CORE::CString& profile, const CORE::CSt
     if ( 1 == manifest.cookProfiles.size() )
         soleProfile = manifest.cookProfiles[ 0 ].name == profile;
 
+    // the only target of a pack has no folder of its own
+    if ( !target.IsNULLOrEmpty() && 1 == manifest.cookTargets.size() && manifest.cookTargets[ 0 ] == target && GUCEF_NULL == manifest.FindTargetOutput( target ) )
+        return FindProfileFolder( profile );
+
     // the folder of the profile holds the reference graph of the profile. A target with an output of its own writes into that
     // folder without a folder of the target: "<target output>" for one profile, "<target output>/<profile>" for several
     if ( !target.IsNULLOrEmpty() && GUCEF_NULL != manifest.FindTargetOutput( target ) )

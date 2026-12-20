@@ -45,6 +45,8 @@ const CORE::CString CAssetDataObject::KindObject = "object";
 const CORE::CString CAssetDataObject::KindTable = "table";
 const CORE::CString CAssetDataObject::KindInputActions = "inputActions";
 const CORE::CString CAssetDataObject::KindBehaviorTree = "behaviorTree";
+const CORE::CString CAssetDataObject::KindBehaviorTreeView = "behaviorTreeView";
+const CORE::CString CAssetDataObject::KindBehaviorTypes = "behaviorTypes";
 const CORE::CString CAssetDataObject::KindBlackboard = "blackboard";
 const CORE::CString CAssetDataObject::KindEnvQuery = "envQuery";
 const CORE::CString CAssetDataObject::KindPhysicalMaterial = "physicalMaterial";
@@ -97,7 +99,17 @@ CAssetDataObject::IsKnownKind( const CORE::CString& kind )
 
     return KindEnum == kind || KindStruct == kind || KindObject == kind || KindTable == kind || KindInputActions == kind ||
            KindBehaviorTree == kind || KindBlackboard == kind || KindEnvQuery == kind || KindPhysicalMaterial == kind ||
-           KindSoundConcurrency == kind || KindUiLayout == kind || KindFont == kind || KindGraphReport == kind;
+           KindSoundConcurrency == kind || KindUiLayout == kind || KindFont == kind || KindGraphReport == kind ||
+           IsEditorOnlyKind( kind );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetDataObject::IsEditorOnlyKind( const CORE::CString& kind )
+{GUCEF_TRACE;
+
+    return KindBehaviorTreeView == kind || KindBehaviorTypes == kind;
 }
 
 /*-------------------------------------------------------------------------*/

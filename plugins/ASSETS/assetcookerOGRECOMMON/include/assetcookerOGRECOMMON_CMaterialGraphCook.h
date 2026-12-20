@@ -55,6 +55,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CIMATERIALGRAPHCHECKER_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CIMATERIALGRAPHCHECKER_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H
+#include "assetcookerOGRECOMMON_CMaterialFactors.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CFOLIAGECOOK_H
 #include "assetcookerOGRECOMMON_CFoliageCook.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CFOLIAGECOOK_H
@@ -104,7 +109,7 @@ namespace OGRECOMMON {
  *  name and the defaults of the graph.
  *
  *  The vertex stage applies when the graph has a vertex output that the checker takes; the pixel stage applies when the graph has a
- *  surface output, is of the surface domain and the checker takes it. What is refused is reported as an approximation, and the material keeps its
+ *  surface output and the checker takes it. The graph is of the surface domain, or of the decal domain when the checker takes that. What is refused is reported as an approximation, and the material keeps its
  *  plain values. Both stages use the same resource. The wind disable distance (metres) is the largest of the instance batches of the scene
  *  whose mesh uses the material, or the attribute "windDisableDistance" of the extension; the attribute "ditheredLodTransition" of
  *  the extension (bool) turns the dither of the level of detail transition on.
@@ -116,6 +121,10 @@ namespace OGRECOMMON {
  *  "<name>.gupsss.<codec>" with the codec of the cook, named by that resource in the "subsurfaceProfile" of the cooked graph and
  *  listed in SCookedGraph::files. A profile that is missing, is no profile, is not valid or has a control that the runtime does
  *  not have is reported as an approximation naming the profile and the control, and the graph is not applied.
+ *
+ *  A material without a graph whose extensions say more than the material of the line can hold (CIMaterialGraphChecker::NeedsTemplate(),
+ *  for example a clear coat, a sheen or the textures of either) is drawn by a graph that is made of its values
+ *  (CMaterialGraphTemplateBuilder). An extension that the runtime refuses in the graph is left out of it and reported. A decal keeps its plain values.
  */
 class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CMaterialGraphCook
 {
@@ -131,6 +140,7 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CMaterialGraphCook
         CORE::CString unitName;                         /**< the name of the graph texture: the name of the texture unit */
         CORE::CString cookedName;                       /**< the resource name; of a cube the base name of its six faces */
         bool isCube;
+        bool isArray;                                   /**< the graph declares an array texture: a picture is its only slice */
         IMAGE::TWrapMode wrapS;
         IMAGE::TWrapMode wrapT;
         CORE::CString filter;                           /**< "point", "linear", "trilinear" or "anisotropic" (the texture filter of the graph texture); empty: the filter of the unit is not set */
@@ -161,6 +171,7 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CMaterialGraphCook
         TParameterMap parameters;                       /**< the values of the instance by parameter name: 1 to 4 floats */
         Float32 windDisableDistance;                    /**< metres; 0: never */
         bool isLodDithered;
+        bool isTemplate;                                /**< the graph is made of the plain values of the material, which has none of its own */
         CORE::CString::StringVector files;              /**< the resource names of every file written for the graph, textures excluded */
 
         SCookedGraph( void );
@@ -185,8 +196,26 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CMaterialGraphCook
     /** Where the files go: the callback is called with the resource name, the bytes and the resource names the file refers to */
     void SetFileSink( TFileCallback addFile, void* context );
 
+    /**
+     *  For a cooked graph that is made of plain values (SCookedGraph::isTemplate): adds which parameters of the graph hold the factors of the
+     *  material with index 'material' of the scene
+     */
+    static void AddTemplateFactors( const CORE::CString& materialName, Int32 material, const SCookedGraph& cooked, CMaterialFactors& factors );
+
     /** Whether the material has the extension GUCEF_material_graph */
     static bool HasGraph( const ASSETCONVERTER::CAssetMaterial& material );
+
+    /** Whether the extension has the number 'member' with another value than 'neutral', which is its default */
+    static bool HasValue( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& extensionName, const CORE::CString& member, Float32 neutral );
+
+    /** Whether the extension has the colour 'member' with a component other than 'neutral' */
+    static bool HasColour( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& extensionName, const CORE::CString& member, Float32 neutral );
+
+    /** Whether the extension has something named 'member', for example a texture */
+    static bool HasMember( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& extensionName, const CORE::CString& member );
+
+    /** The graph that the extension of a material names: one of the scene, or else its file. False with the reason when there is none */
+    static bool LoadGraph( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, CORE::CString& problem );
 
     /**
      *  Whether the graph of the material is the surface of a terrain layer: the attribute "terrainLayer" of the extension. Cook()
@@ -197,9 +226,10 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CMaterialGraphCook
     /**
      *  Cooks the graph of the material named 'materialName'. True when a stage applies (SCookedGraph::resource is set). False
      *  when the material has no graph or none applies; why is in the report (an approximation, or an error for a codec that is
-     *  not registered or a file that cannot be written).
+     *  not registered or a file that cannot be written). Without 'allowTemplate' a material that has no graph of its own gets none: a graph
+     *  made of the plain values does not multiply the base colour with the colours of the vertices.
      */
-    bool Cook( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, SCookedGraph& cooked );
+    bool Cook( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, SCookedGraph& cooked, bool allowTemplate = true );
 
     /**
      *  Cooks the graph of a terrain layer, whose pixel stage runs per layer: the same files as Cook() (the graph, its
@@ -210,11 +240,20 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CMaterialGraphCook
      */
     bool CookTerrainLayer( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, SCookedGraph& cooked );
 
+    /** The names of the materials with a graph of their own that Cook() has written */
+    const CORE::CString::StringSet& GetGraphMaterials( void ) const;
+
+    /** By the collection name that the cooked graphs read: the name that the runtime knows it by, which is its resource name when the asset has the collection */
+    const CORE::CString::StringMap& GetCollectionNames( void ) const;
+
     private:
 
-    bool CookGraph( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, bool isTerrainLayer, SCookedGraph& cooked );
+    bool CookGraph( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, bool isTerrainLayer, SCookedGraph& cooked );
 
-    bool LoadGraph( const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, CORE::CString& problem ) const;
+    bool LoadOwnGraph( const CORE::CString& materialName, const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph );
+
+    /** The graph of the plain values of the material and what its textures are ('extension'); false when the plain values are enough or no such graph is drawn */
+    bool BuildTemplate( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, ASSETCONVERTER::CAssetMaterialGraph& graph, CORE::CDataNode& extension );
 
     void ReadFilter( const CORE::CString& materialName, const CORE::CDataNode& texture, STexture& entry );
     void CookTextures( const CORE::CString& materialName, const CORE::CDataNode& extension, ASSETCONVERTER::CAssetMaterialGraph& graph, SCookedGraph& cooked );
@@ -247,6 +286,8 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CMaterialGraphCook
     void* m_context;
     GUCEF::vector< ASSETCONVERTER::CAssetParameterCollection > m_collections;
     GUCEF::vector< ASSETCONVERTER::CAssetSubsurfaceProfile > m_profiles;
+    CORE::CString::StringSet m_graphMaterials;
+    CORE::CString::StringMap m_collectionNames;
     GUCEF::map< CORE::CString, CORE::CString > m_written;     /**< by the extension and the hash of the content: the resource written for it */
 };
 

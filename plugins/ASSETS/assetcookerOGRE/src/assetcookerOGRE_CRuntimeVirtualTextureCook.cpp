@@ -109,6 +109,8 @@ CRuntimeVirtualTextureCook::MakeText( const OGRECOMMON::CRuntimeVirtualTextureVo
             text += " resolution=" + CORE::UInt32ToString( volume.resolution );
         if ( volume.firstLevelSide > 0.0f )
             text += " firstLevelSide=" + J::FormatFloat32( volume.firstLevelSide );
+        if ( volume.mipCount > 0 )
+            text += " mips=" + CORE::UInt32ToString( volume.mipCount );
     }
     return text;
 }

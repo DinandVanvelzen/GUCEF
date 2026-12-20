@@ -414,7 +414,7 @@ PerformAssetConverterModelTests( void )
     try
     {
         const CCookProfile standard;
-        ASSERT_TRUE( "desktop" == standard.name && "BC7" == standard.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "RGBA16F" == standard.GetTextureFormat( TEXTUREUSAGE_HDR ) && "dds" == standard.container );
+        ASSERT_TRUE( "desktop" == standard.name && "BC7" == standard.GetTextureFormat( TEXTUREUSAGE_COLOUR ) && "BC6H" == standard.GetTextureFormat( TEXTUREUSAGE_HDR ) && "dds" == standard.container );
         ASSERT_TRUE( 0 == standard.maxTextureSize && standard.generateMips && standard.hardwareSkinning && MATERIALTIER_FULL == standard.materialTier );
         ASSERT_TRUE( CCookProfile::MaxBonesPerSubMesh >= standard.maxBonesPerSubMesh && CCookProfile::MaxInfluences == standard.maxInfluences );
 

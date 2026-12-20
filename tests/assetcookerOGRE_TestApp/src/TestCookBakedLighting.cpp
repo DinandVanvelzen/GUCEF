@@ -494,12 +494,12 @@ PerformCookBakedLightingTests( void )
         }
         // values below 0 and alpha stay in half floats
         GUCEF::vector< Float32 > texels( 8, 1.0f );
-        ASSERT_TRUE( CTextureCooker::CanPackLight( CCookProfile( "web" ), texels ) && !CTextureCooker::CanPackLight( CCookProfile( "desktop" ), texels ) );
+        ASSERT_TRUE( "R11G11B10F" == CTextureCooker::GetLightFormat( CCookProfile( "web" ), texels, 2, 1 ) && "RGBA16F" == CTextureCooker::GetLightFormat( CCookProfile( "desktop-legacy" ), texels, 2, 1 ) );
         texels[ 7 ] = 0.5f;
-        ASSERT_FALSE( CTextureCooker::CanPackLight( CCookProfile( "web" ), texels ) );
+        ASSERT_TRUE( "RGBA16F" == CTextureCooker::GetLightFormat( CCookProfile( "web" ), texels, 2, 1 ) );
         texels[ 7 ] = 1.0f;
         texels[ 4 ] = -0.25f;
-        ASSERT_FALSE( CTextureCooker::CanPackLight( CCookProfile( "web" ), texels ) );
+        ASSERT_TRUE( "RGBA16F" == CTextureCooker::GetLightFormat( CCookProfile( "web" ), texels, 2, 1 ) );
 
         // a lat-long picture (2:1) is refused by name: it would be resampled
         const Float32 rgb[ 8 * 4 * 3 ] = { 0 };
@@ -580,6 +580,8 @@ PerformCookBakedLightingTests( void )
         ASSERT_TRUE( WriteTestExr( "/work/bake_full/src/Lightmap-0_comp_light.exr", 4, 2, light ) );
         ASSERT_TRUE( WriteTestPng( "/work/bake_full/src/Lightmap-0_comp_dir.png", 4, 2, 128, 128, 255, 255 ) );
         ASSERT_TRUE( WriteTestPng( "/work/bake_full/src/Lightmap-0_comp_shadowmask.png", 2, 2, 255, 0, 0, 0 ) );
+        ASSERT_TRUE( WriteTestPng( "/work/bake_full/src/Lightmap-0_sky.png", 4, 2, 50, 100, 200, 150 ) );
+        ASSERT_TRUE( WriteTestPng( "/work/bake_full/src/Lightmap-0_mask.png", 4, 2, 90, 255, 255, 255 ) );
         ASSERT_TRUE( WriteTestStrip( "/work/bake_full/src/ReflectionProbe-0.exr", true ) );
         const Float32 latlong[ 8 * 4 * 3 ] = { 0 };
         ASSERT_TRUE( WriteTestExr( "/work/bake_full/src/ReflectionProbe-1.exr", 8, 4, latlong ) );
@@ -593,6 +595,8 @@ PerformCookBakedLightingTests( void )
         page.encoding = CAssetLightmapPage::ENCODING_LINEAR_DIRECTIONAL;
         page.file = "work/bake_full/src/Lightmap-0_comp_light.exr";
         page.directionFile = "work/bake_full/src/Lightmap-0_comp_dir.png";
+        page.skyOcclusionFile = "work/bake_full/src/Lightmap-0_sky.png";
+        page.aoMaskFile = "work/bake_full/src/Lightmap-0_mask.png";
         baked.pages.push_back( page );
         CAssetLightmapPage mask;
         mask.encoding = CAssetLightmapPage::ENCODING_SHADOWMASK;
@@ -671,6 +675,9 @@ PerformCookBakedLightingTests( void )
         ASSERT_TRUE( TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL == definition.pages[ 0 ].encoding && CORE::CString( "pack/Lightmap-0_comp_light_exr.dds" ) == definition.pages[ 0 ].texture );
         ASSERT_TRUE( 4 == definition.pages[ 0 ].width && 2 == definition.pages[ 0 ].height && CORE::CString( "pack/Lightmap-0_comp_dir.png" ) == definition.pages[ 0 ].direction );
         ASSERT_TRUE( TDefinition::LIGHTMAPENCODING_SHADOWMASK == definition.pages[ 1 ].encoding && 2 == definition.pages[ 1 ].width && 2 == definition.pages[ 1 ].height );
+        ASSERT_TRUE( 1.0f == definition.pages[ 0 ].directionScale && 1.0f == definition.directionalSpecular );
+        ASSERT_TRUE( CORE::CString( "pack/Lightmap-0_sky.png" ) == definition.pages[ 0 ].skyOcclusion && VfsFileExists( profileDir + "/" + definition.pages[ 0 ].skyOcclusion ) );
+        ASSERT_TRUE( CORE::CString( "pack/Lightmap-0_mask.png" ) == definition.pages[ 0 ].aoMask && VfsFileExists( profileDir + "/" + definition.pages[ 0 ].aoMask ) );
         IMAGE::CDdsFile pageDds;
         ASSERT_TRUE( LoadDdsFile( profileDir + "/" + definition.pages[ 0 ].texture, pageDds ) );
         ASSERT_TRUE( 4 == pageDds.GetWidth() && 2 == pageDds.GetHeight() && 32.0f == HalfOf( pageDds, 0, 0, 7, 0 ) && 8.0f == HalfOf( pageDds, 0, 0, 3, 1 ) );

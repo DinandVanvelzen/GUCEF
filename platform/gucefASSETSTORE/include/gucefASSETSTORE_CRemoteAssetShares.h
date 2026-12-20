@@ -213,6 +213,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetShares : public CORE::CObservingNo
     /** Forgets what is known of files, folders and digests (a change of the catalogue, files that were written meanwhile) */
     void ForgetMetadata( void );
 
+    /** How often ForgetMetadata() ran: what a transfer listed is only known while this number is the one of its start */
+    UInt32 GetForgetCount( void ) const;
+
     virtual bool IsOffline( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool IsFileCached( const CORE::CString& servicePath, UInt64 size ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -274,6 +277,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetShares : public CORE::CObservingNo
     CORE::CString::StringSet m_wholeFetched;           /**< the service paths of the files that FetchWholeFile() was asked for, until TakeWholeFetched() takes them */
     CORE::CString::StringVector m_locationRoots;       /**< the roots of the online locations that the shares cover, as the service had them at Open() */
     TTransferVector m_transfers;
+    MT::CTAtomic< UInt32 > m_forgetCount;
     mutable MT::CMutex m_lock;
 };
 

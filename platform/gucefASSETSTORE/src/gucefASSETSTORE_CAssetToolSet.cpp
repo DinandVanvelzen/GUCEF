@@ -192,6 +192,8 @@ const STemplate g_templates[] =
     { CAssetToolResourceTemplate::KIND_PIPELINE, "asset-rigedit", "assettools://packs/{packId}/assets/{+assetPath}/rigedit", "application/json", "The rig edit document of an asset" },
     { CAssetToolResourceTemplate::KIND_PIPELINE, "cook-references", "assettools://packs/{packId}/cook/{profile}/references", "application/json", "The references between the cooked files of a profile" },
     { CAssetToolResourceTemplate::KIND_PIPELINE, "cook-sizes", "assettools://packs/{packId}/cook/{profile}/sizes", "application/json", "The sizes of the cooked files of a profile" },
+    { CAssetToolResourceTemplate::KIND_PIPELINE, "cook-target-references", "assettools://packs/{packId}/cook/{profile}/{target}/references", "application/json", "The references between the cooked files of a profile for one target" },
+    { CAssetToolResourceTemplate::KIND_PIPELINE, "cook-target-sizes", "assettools://packs/{packId}/cook/{profile}/{target}/sizes", "application/json", "The sizes of the cooked files of a profile for one target" },
     { CAssetToolResourceTemplate::KIND_STORE_ASSET, "store-asset", "assettools://store/assets/{storeAssetId}", "application/json", "An asset record of the primary store" },
     { CAssetToolResourceTemplate::KIND_STORE_THUMBNAIL, "store-asset-thumbnail", "assettools://store/assets/{storeAssetId}/thumbnail", "image/png", "The thumbnail of an asset of the primary store (content: withheld for packs whose licence withholds content)" },
     { CAssetToolResourceTemplate::KIND_STORE_PACK, "store-pack", "assettools://store/packs/{storePackId}", "application/json", "A pack record of the primary store" },

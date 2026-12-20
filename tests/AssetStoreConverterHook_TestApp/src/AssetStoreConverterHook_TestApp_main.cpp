@@ -111,6 +111,7 @@ GUCEF_OSMAIN_BEGIN
         HOOKTEST::RemoveTestData();
         const bool ready = HOOKTEST::SetUpTestEnvironment();
         GUCEF_TESTFW_TESTCASE( "Setup: the JSON, zlib, image and glTF plugins load" )
+            GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
             try
             {
                 GUCEF_TESTFW_ASSERT_TRUE( ready );

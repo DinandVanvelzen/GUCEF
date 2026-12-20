@@ -136,11 +136,11 @@ CAssetSky
 MakeSky( void )
 {
     CAssetSky sky;
-    sky.planetRadius = 6000000.0f;
+    sky.groundSphereRadius = 6000000.0f;
     sky.rayleighScattering[ 1 ] = 2.0e-5f;
     sky.mieAnisotropy = 0.7f;
     sky.groundAlbedo[ 0 ] = 0.25f;
-    sky.planetTopAtOrigin = false;
+    sky.groundSphereTopAtOrigin = false;
     sky.sunDiscAngle = 0.01f;
     sky.zenithColour[ 2 ] = 1.0f;
     sky.coloursFromSun = true;
@@ -168,9 +168,9 @@ MakeSky( void )
 bool
 HasSkyValues( const CAssetSky& sky )
 {
-    return Near( 6000000.0f, sky.planetRadius, 1.0f ) && Near( 60000.0f, sky.atmosphereHeight, 1.0f ) && Near( 2.0e-5f, sky.rayleighScattering[ 1 ], 1e-9f ) &&
+    return Near( 6000000.0f, sky.groundSphereRadius, 1.0f ) && Near( 60000.0f, sky.atmosphereHeight, 1.0f ) && Near( 2.0e-5f, sky.rayleighScattering[ 1 ], 1e-9f ) &&
            Near( 5.8055e-6f, sky.rayleighScattering[ 0 ], 1e-10f ) && Near( 0.7f, sky.mieAnisotropy ) && Near( 0.25f, sky.groundAlbedo[ 0 ] ) &&
-           !sky.planetTopAtOrigin && Near( 0.01f, sky.sunDiscAngle ) && Near( 1.0f, sky.zenithColour[ 2 ] ) && sky.coloursFromSun &&
+           !sky.groundSphereTopAtOrigin && Near( 0.01f, sky.sunDiscAngle ) && Near( 1.0f, sky.zenithColour[ 2 ] ) && sky.coloursFromSun &&
            Near( 0.5f, sky.starsBrightness ) && Near( 1.5f, sky.textureRotation ) && Near( 5000.0f, sky.textureIntensity, 1e-2f ) &&
            Near( 1.8f, sky.unityProcedural[ 3 ] ) && Near( 0.4f, sky.unitySkyTint[ 1 ] ) && Near( 0.3f, sky.sunElevation ) && Near( 2.0f, sky.sunAzimuth ) &&
            CAssetCloudLayer::CLOUDS_VOLUMETRIC == sky.clouds.kind && Near( 1500.0f, sky.clouds.bottomAltitude ) && Near( 3000.0f, sky.clouds.thickness ) &&

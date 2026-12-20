@@ -53,6 +53,8 @@ CAssetRuntimeVirtualTextureVolume::CAssetRuntimeVirtualTextureVolume( void )
     , levels( 0 )
     , resolution( 0 )
     , firstLevelSide( 0.0f )
+    , mipCount( 0 )
+    , isCompressed( true )
     , extras( "extras" )
 {GUCEF_TRACE;
 
@@ -108,6 +110,8 @@ CAssetRuntimeVirtualTextureVolume::Serialize( CORE::CDataNode& data ) const
     C::WriteUInt32( data, "levels", levels, d.levels );
     C::WriteUInt32( data, "resolution", resolution, d.resolution );
     C::WriteFloat( data, "firstLevelSide", firstLevelSide, d.firstLevelSide );
+    C::WriteUInt32( data, "mips", mipCount, d.mipCount );
+    C::WriteBool( data, "compressed", isCompressed, d.isCompressed );
     if ( extras.HasChildren() || 0 != extras.GetAttCount() )
     {
         CORE::CDataNode copy( extras );
@@ -146,6 +150,8 @@ CAssetRuntimeVirtualTextureVolume::Deserialize( const CORE::CDataNode& data )
     levels = C::ReadUInt32( data, "levels", d.levels );
     resolution = C::ReadUInt32( data, "resolution", d.resolution );
     firstLevelSide = C::ReadFloat( data, "firstLevelSide", d.firstLevelSide );
+    mipCount = C::ReadUInt32( data, "mips", d.mipCount );
+    isCompressed = C::ReadBool( data, "compressed", d.isCompressed );
     const CORE::CDataNode* child = data.FindChild( "extras" );
     if ( GUCEF_NULL != child )
     {

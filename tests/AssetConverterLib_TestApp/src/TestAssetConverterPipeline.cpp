@@ -160,6 +160,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "AssetConverterLib.Pipeline" );
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: a pack converts and cooks; a second run is a cache hit that keeps every file and the reports" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "cachehit", CORE::CString::Empty );
@@ -258,6 +259,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: a changed source, setting, plugin version or dependency, a missing output or a forced run invalidates the cache, with the reason" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "invalidate", CORE::CString::Empty );
@@ -326,6 +328,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: presets by glob and the per-asset override reach the importer, the post-processors and the sidecar" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "presets",
@@ -365,6 +368,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: the post-processor stack runs in the order of the manifest per source format, \"*\" for the others" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "stacks", "\"postProcessors\": { \"fbx\": [ \"OrderA\" ], \"*\": [ \"OrderA\", \"OrderB\", { \"name\": \"OrderA\", \"settings\": { \"tag\": \"again\" } } ] }" );
@@ -389,6 +393,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: validation errors stop the cooking of an asset unless forced; the intermediate is still written" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "validation", "\"validators\": [ { \"name\": \"TextureSize\", \"settings\": { \"maxSize\": 2 } }, \"MissingTextures\" ]" );
@@ -430,6 +435,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: the licence record decides; refused packs convert nothing and say why" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAssetPipeline pipeline;
@@ -477,6 +483,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: the intermediate and the cooked files are deterministic: the same bytes on every run" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "determinism", CORE::CString::Empty );
@@ -517,6 +524,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: a pack whose source is an archive is mounted, read in place and unmounted" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         MakeWorkFolder( "archive" );
@@ -554,6 +562,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: an asset the importer finds nothing to convert in is skipped with its reason, not failed; a declined import without the mark stays failed" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "skipping", CORE::CString::Empty );
@@ -583,6 +592,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: a failing import fails its asset only; an asynchronous conversion gives its job back through the future" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "partial", CORE::CString::Empty );
@@ -637,6 +647,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: an observer gets the progress of the assets, and a request to stop ends the run before the cooking, with the cache entries of what finished only, with a report that says so" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CStubCooker& cooker = GetStubCooker();
@@ -687,6 +698,7 @@ PerformAssetConverterPipelineTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: the folders a run worked in are moved afterwards, source and all: the next run keeps every asset, records the files where they are, and still sees a change" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();

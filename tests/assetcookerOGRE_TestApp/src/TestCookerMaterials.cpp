@@ -137,6 +137,15 @@ PerformCookerMaterialsTests( void )
         ASSERT_TRUE( WriteTestPng( "work/materials/src/tex/occlusion.png", 4, 4, 50, 50, 50, 255 ) );
         CAssetScene scene;
         BuildMaterialScene( scene, "work/materials/src/tex" );
+        for ( size_t m=0; m<scene.materials.size(); ++m )
+        {
+            if ( "Coat" != scene.materials[ m ].name && "Plain" != scene.materials[ m ].name )
+                continue;
+            scene.materials[ m ].extensions.AddChild( "KHR_materials_iridescence", GUCEF_DATATYPE_OBJECT )->SetAttribute( "iridescenceFactor", 1.0f );
+            CORE::CDataNode* coat = scene.materials[ m ].extensions.FindChild( "KHR_materials_clearcoat" );
+            if ( GUCEF_NULL != coat )
+                coat->AddChild( "clearcoatNormalTexture", GUCEF_DATATYPE_OBJECT )->SetAttribute( "index", scene.materials[ 0 ].baseColorTexture.textureIndex );
+        }
         CCookSettings settings;
         CCookSettings::SAsset asset;
         ASSERT_TRUE( MakeIntermediate( scene, "materials", "Materials/Board.fbx", asset ) );
@@ -253,7 +262,7 @@ PerformCookerMaterialsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Materials: emission as a colour, as a texture added after the lighting, and as a derived texture with the factor folded in" )
+    GUCEF_TESTFW_TESTCASE( "Materials: emission as a colour, as a texture added after the lighting, and as a texture times a factor" )
     try
     {
         ASSERT_TRUE( parsed );
@@ -276,13 +285,9 @@ PerformCookerMaterialsTests( void )
         Ogre::Pass* dim = GetPass( "Dim" );
         if ( GUCEF_NULL != dim && 1 == dim->getNumTextureUnitStates() )
         {
-            const CORE::CString name = dim->getTextureUnitState( 0 )->getTextureName();
-            ASSERT_TRUE( name.StartsWith( "pack/textures/derived/" ) );
-            UInt32 width = 0, height = 0;
-            UInt8 texel[ 4 ] = { 0, 0, 0, 0 };
-            ASSERT_TRUE( ReadTestPicture( GetProfileDir( "materials" ) + "/" + name, width, height, texel ) );
-            // 0.5 on the sRGB values with the exponent 1 / 2.2: a factor of 0.7297
-            ASSERT_TRUE( abs( (int) texel[ 0 ] - 73 ) <= 1 && abs( (int) texel[ 1 ] - 146 ) <= 1 && abs( (int) texel[ 2 ] - 36 ) <= 1 );
+            // the factor is the emissive colour of the pass, which the state multiplies the texels with
+            ASSERT_TRUE( "pack/tex/emissive.png" == dim->getTextureUnitState( 0 )->getTextureName() );
+            ASSERT_TRUE( Near( dim->getSelfIllumination().gammaToLinear().r, 0.5f ) && script.HasSubstr( "gucef_surface_factor emissive Emissive" ) >= 0 );
         }
         else
         {
@@ -325,8 +330,15 @@ PerformCookerMaterialsTests( void )
     try
     {
         ASSERT_TRUE( parsed );
-        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the extension KHR_materials_clearcoat has no counterpart" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the extension KHR_materials_iridescence has no counterpart in the RTSS material script" ) );
         ASSERT_TRUE( GUCEF_NULL != GetPass( "Coat" ) );
+
+        // the clear coat is in a graph that is made of the values, but for the normal of its own that the runtime does not have
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "the extension KHR_materials_iridescence has no counterpart in the material graph" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_APPROXIMATION, "KHR_materials_clearcoat/clearcoatNormalTexture is left out" ) );
+        ASSERT_FALSE( ReportHas( report, REPORTITEM_APPROXIMATION, "KHR_materials_clearcoat has no counterpart" ) );
+        const Int32 graphLine = script.HasSubstr( "gucef_material_graph" );
+        ASSERT_TRUE( 0 < graphLine && graphLine == script.HasSubstr( "gucef_material_graph", false ) && 0 < script.HasSubstr( "gucef_lighting clearCoat" ) );
         DropOgreGroup( MaterialGroup );
     }
     catch ( ... )

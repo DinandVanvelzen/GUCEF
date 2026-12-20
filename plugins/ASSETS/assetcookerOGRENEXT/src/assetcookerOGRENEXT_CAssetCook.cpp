@@ -258,6 +258,9 @@ CAssetCook::CAssetCook( const COgreNextCookEnvironment& environment             
     , m_scene( GUCEF_NULL )
     , m_plans( GUCEF_NULL )
     , m_graphs()
+    , m_graphMaterialNames()
+    , m_materialFactors()
+    , m_graphCollectionNames()
     , m_impostor( GUCEF_NULL )
     , m_materialNames()
     , m_defaultMaterialName()
@@ -265,6 +268,7 @@ CAssetCook::CAssetCook( const COgreNextCookEnvironment& environment             
     , m_skeletons()
     , m_skeletonNames()
     , m_meshes()
+    , m_particleMeshes()
     , m_particleCount( 0 )
     , m_dataFiles()
     , m_cookedAudio()
@@ -418,7 +422,14 @@ CAssetCook::CookGraphs( const CORE::CDataNode& sidecar )
         if ( ASSETCONVERTER::CConversionSidecar::ReadSubsurfaceProfiles( sidecar, profiles ) )
             cook.SetSubsurfaceProfiles( profiles );
     }
-    m_graphs.Cook( scene, m_materialNames, cook, m_report );
+    ASSETCONVERTER::CAssetDecal::TDecalVector decals( scene.decals );
+    if ( decals.empty() )
+        ASSETCONVERTER::CConversionSidecar::ReadDecals( sidecar, decals );
+    m_graphs.Cook( scene, decals, m_materialNames, cook, m_report );
+    m_graphCollectionNames = cook.GetCollectionNames();
+    for ( size_t m=0; m<scene.materials.size() && m<m_materialNames.size(); ++m )
+        if ( m_graphs.HasOwnGraph( (Int32) m ) )
+            m_graphMaterialNames[ (Int32) m ].push_back( m_materialNames[ m ] );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -455,6 +466,15 @@ CAssetCook::HasSameBones( Int32 skin, Int32 otherSkin ) const
         if ( !( a.inverseBindMatrices[ m ] == b.inverseBindMatrices[ m ] ) )
             return false;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CAssetCook::MakeMeshFileName( UInt32 mesh )
+{GUCEF_TRACE;
+
+    return m_names.MakeFileName( m_scene->meshes[ mesh ].name, "mesh", "mesh" + CORE::UInt32ToString( mesh ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -527,7 +547,8 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& levelNodes, 
     if ( hystereses > 0 )
         m_report.AddSkipped( sourceName, meshName, "the hysteresis of " + CORE::UInt32ToString( hystereses ) + " level(s) of detail is not cooked: OgreNext switches the levels in its culling, without a place for it" );
 
-    const CORE::CString name = m_names.MakeFileName( meshName, "mesh", "mesh" + CORE::UInt32ToString( mesh ) );
+    const TMeshNameMap::const_iterator reserved = skin < 0 ? m_particleMeshes.find( mesh ) : m_particleMeshes.end();
+    const CORE::CString name = reserved != m_particleMeshes.end() ? (*reserved).second : MakeMeshFileName( mesh );
     CMeshCooker cooker( m_environment, scene, *m_plans, m_report );
     cooker.SetProfile( m_settings.profile );
     const Float32 lodBias = m_settings.profile.lodBias;
@@ -548,12 +569,15 @@ CAssetCook::CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& levelNodes, 
         else
         if ( OGRECOMMON::CAssetLodPlan::GENERATION_SETTINGS == generation )
             cooker.SetGeneratedLevels( generated, lodBias );
+        cooker.SetStartLevel( m_lodPlan.GetGeneratedStartLevel() );
     }
     if ( !cooker.Build( mesh, name, m_materialNames, m_defaultMaterialName, skeleton, users ) || !cooker.Save( ToVfsPath( name ) ) )
     {
         m_ok = false;
         return cookedIndex;
     }
+    if ( cooker.GetDroppedLevelCount() > 0 )
+        m_report.AddInfo( sourceName, meshName, "MinLod " + CORE::UInt32ToString( m_lodPlan.GetGeneratedStartLevel() ) + " of the LOD settings or the profile: the first " + CORE::UInt32ToString( cooker.GetDroppedLevelCount() ) + " level(s) are left out" );
     if ( cooker.GetLevelCount() > 0 )
         m_report.AddInfo( sourceName, meshName, CORE::UInt32ToString( cooker.GetLevelCount() ) + ( levelMeshes.empty() ? " generated" : " authored" ) + " level(s) of detail" );
     CORE::CString::StringVector references;
@@ -654,6 +678,57 @@ CAssetCook::CookImpostor( const CMeshCooker& cooker, SCookedMesh& cooked, CORE::
 /*-------------------------------------------------------------------------*/
 
 void
+CAssetCook::PlanParticleMeshes( const ASSETCONVERTER::CAssetParticleSystem& system, GUCEF::vector< OGRECOMMON::CParticleMeshEntryOutput >& outputs )
+{GUCEF_TRACE;
+
+    const ASSETCONVERTER::CAssetScene& scene = *m_scene;
+    const ASSETCONVERTER::CAssetParticleSystem::SMeshParticles& settings = system.meshParticles;
+    outputs.clear();
+    outputs.resize( settings.meshes.size() );
+    for ( size_t e=0; e<settings.meshes.size(); ++e )
+    {
+        const Int32 meshIndex = settings.meshes[ e ].mesh;
+        if ( meshIndex < 0 || (size_t) meshIndex >= scene.meshes.size() )
+        {
+            m_report.AddWarning( COgreNextCooker::TargetName, system.name, "entry " + CORE::UInt32ToString( (UInt32) e ) + " of the mesh particles has no mesh: it is not written" );
+            continue;
+        }
+        bool hasMorphTargets = false;
+        for ( size_t s=0; s<scene.meshes[ (size_t) meshIndex ].subMeshes.size(); ++s )
+            hasMorphTargets = hasMorphTargets || !scene.meshes[ (size_t) meshIndex ].subMeshes[ s ].morphTargets.empty();
+        if ( hasMorphTargets )
+        {
+            m_report.AddSkipped( COgreNextCooker::TargetName, system.name, "the mesh " + scene.meshes[ (size_t) meshIndex ].name + " of the mesh particles has morph targets, whose meshes are of a format that particles cannot show: its entry is not written" );
+            continue;
+        }
+        CORE::CString& meshFile = m_particleMeshes[ (UInt32) meshIndex ];
+        if ( meshFile.IsNULLOrEmpty() )
+            meshFile = MakeMeshFileName( (UInt32) meshIndex );
+        outputs[ e ].SetMeshFile( meshFile );
+
+        // the submeshes of the cooked mesh: those of the source merged by material
+        ASSETCONVERTER::CAssetMesh merged;
+        ASSETCONVERTER::CMeshPreparation::MergeSubMeshesByMaterial( scene.meshes[ (size_t) meshIndex ], merged );
+        for ( size_t s=0; s<merged.subMeshes.size(); ++s )
+        {
+            Int32 material = merged.subMeshes[ s ].materialIndex;
+            if ( !settings.overrideMaterials.empty() )
+            {
+                const Int32 over = settings.overrideMaterials.size() == 1 ? settings.overrideMaterials[ 0 ] : ( s < settings.overrideMaterials.size() ? settings.overrideMaterials[ s ] : -1 );
+                if ( over >= 0 && (size_t) over < scene.materials.size() )
+                    material = over;
+            }
+            else
+            if ( system.renderer.material >= 0 && (size_t) system.renderer.material < scene.materials.size() )
+                material = system.renderer.material;
+            outputs[ e ].AddMaterial( material >= 0 && (size_t) material < m_materialNames.size() ? m_materialNames[ (size_t) material ] : m_defaultMaterialName );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CAssetCook::CookParticlesAndSounds( const CORE::CDataNode& sidecar, CSceneExtrasWriter& extras )
 {GUCEF_TRACE;
 
@@ -703,7 +778,11 @@ CAssetCook::CookParticlesAndSounds( const CORE::CDataNode& sidecar, CSceneExtras
                 if ( 0 != ( subMesh.hiddenBy & activeSets ) )
                     document.AddHiddenMaterial( variantName );
                 else
+                {
                     document.AddMaterial( variantName, material );
+                    if ( m_graphs.HasOwnGraph( material ) )
+                        m_graphMaterialNames[ material ].push_back( variantName );
+                }
             }
 
         for ( size_t p=0; p<particleSystems.size(); ++p )
@@ -735,6 +814,7 @@ CAssetCook::CookParticlesAndSounds( const CORE::CDataNode& sidecar, CSceneExtras
             AddFile( graphTextures[ t ], CORE::CString::StringVector() );
         }
         textureNames.insert( textureNames.end(), m_graphs.GetFiles().begin(), m_graphs.GetFiles().end() );
+        m_materialFactors = document.GetFactors();
         if ( WriteText( m_materialDocument, document.GetText() ) )
             AddFile( m_materialDocument, textureNames );
     }
@@ -748,12 +828,16 @@ CAssetCook::CookParticlesAndSounds( const CORE::CDataNode& sidecar, CSceneExtras
     {
         OGRECOMMON::CParticleScriptWriter particles( scene, m_report, sourceName, OGRECOMMON::PARTICLESCRIPTDIALECT_OGRENEXT );
         particles.SetParticleScale( m_settings.profile.particleScale );
+        GUCEF::vector< OGRECOMMON::CParticleScriptWriter::TMeshOutputVector > meshOutputs( particleSystems.size() );
+        for ( size_t p=0; p<particleSystems.size(); ++p )
+            if ( ASSETCONVERTER::PARTICLERENDER_MESH == particleSystems[ p ].renderer.mode && !soundOnly[ p ] )
+                PlanParticleMeshes( particleSystems[ p ], meshOutputs[ p ] );
         GUCEF::vector< bool > written( particleSystems.size(), false );
         bool lightsOrDecals = false;
         for ( size_t p=0; p<particleSystems.size(); ++p )
         {
             if ( OGRECOMMON::CAssetEffectBuilder::DrawsParticles( particleSystems[ p ] ) )
-                written[ p ] = particles.AddSystem( particleTemplates[ p ], particleMaterials[ p ], particleSystems[ p ] );
+                written[ p ] = particles.AddSystem( particleTemplates[ p ], particleMaterials[ p ], particleSystems[ p ], &meshOutputs[ p ] );
             else
                 written[ p ] = lightsOrDecals = true;
         }
@@ -764,6 +848,10 @@ CAssetCook::CookParticlesAndSounds( const CORE::CDataNode& sidecar, CSceneExtras
             particleName = m_names.MakeFileName( stem, "particle", "asset" );
             CORE::CString::StringVector references;
             references.push_back( m_materialDocument );
+            for ( size_t p=0; p<meshOutputs.size(); ++p )
+                for ( size_t e=0; e<meshOutputs[ p ].size(); ++e )
+                    if ( meshOutputs[ p ][ e ].HasMeshFile() )
+                        references.push_back( meshOutputs[ p ][ e ].GetMeshFile() );
             if ( WriteText( particleName, particles.GetText() ) )
                 AddFile( particleName, references );
         }
@@ -783,7 +871,10 @@ CAssetCook::CookParticlesAndSounds( const CORE::CDataNode& sidecar, CSceneExtras
             if ( OGRECOMMON::CAssetEffectBuilder::DrawsParticles( source ) )
                 extras.SetParticleSystem( (UInt32) n, particleTemplates[ system ], OGRECOMMON::CAssetEffectBuilder::PlaySeconds( source, source.prewarm ),
                                           OGRECOMMON::CAssetEffectBuilder::PlaySeconds( source, source.startDelay.GetAverage() ), source.playOnAwake );
-            effect.AddParticleSystem( (UInt32) n, (UInt32) system, source, particleTemplates[ system ], particleMaterials[ system ], CORE::CString::StringVector() );
+            CORE::CString::StringVector meshes;
+            for ( size_t e=0; e<meshOutputs[ system ].size(); ++e )
+                meshes.push_back( meshOutputs[ system ][ e ].GetMeshFile() );
+            effect.AddParticleSystem( (UInt32) n, (UInt32) system, source, particleTemplates[ system ], particleMaterials[ system ], meshes );
         }
         // the gas of the nodes, after the layers of the particle systems it takes its sources from
         for ( size_t g=0; g<gasSimulations.size() && g<gasNodes.size(); ++g )
@@ -1073,6 +1164,8 @@ CAssetCook::CookSceneData( const CORE::CDataNode& sidecar, const CSceneFormatWri
         for ( size_t e=0; e<m_cookedAudio.size(); ++e )
             effectFiles.push_back( m_cookedAudio[ e ].fileName );
         sequences.SetAudioEffectFiles( effectFiles );
+        sequences.SetMaterials( m_graphMaterialNames, m_graphCollectionNames );
+        sequences.SetMaterialFactors( m_materialFactors );
         if ( !sequences.Cook( stem, extras, &CAssetCook::WriteDataFile, this ) )
             m_ok = false;
         m_dataFiles.insert( m_dataFiles.end(), sequences.GetFiles().begin(), sequences.GetFiles().end() );
@@ -1366,6 +1459,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     CookParticlesAndSounds( sidecar, extras );
     CookSkeletons();
 
+    m_lodPlan.SetCanDropGeneratedLevels( true );
     m_lodPlan.Build( scene, sidecar );
     PrepareImpostors();
 
@@ -1410,6 +1504,11 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             extras.SetNodeProperty( (UInt32) n, "gucefActiveHiddenFaceSets", ASSETCONVERTER::CAssetHiddenFaceSet::NamesOf( hiddenFaceSets, meshSets & activeSets, "+" ) );
         }
     }
+
+    // the meshes that particles show and no node does, or only one with a skin
+    for ( TMeshNameMap::const_iterator m=m_particleMeshes.begin(); m!=m_particleMeshes.end(); ++m )
+        if ( m_meshes[ CookMesh( (*m).first, -1, TUInt32Vector(), OGRECOMMON::CLodTable::TLevelVector() ) ].name.IsNULLOrEmpty() )
+            m_report.AddWarning( COgreNextCooker::TargetName, scene.meshes[ (*m).first ].name, "the mesh is not cooked: the particles that show it draw nothing" );
 
     if ( CookFoliage( sidecar, extras ) )
         CookInstances( sidecar, format );

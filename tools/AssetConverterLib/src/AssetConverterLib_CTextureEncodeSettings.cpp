@@ -54,6 +54,7 @@ CTextureEncodeSettings::CTextureEncodeSettings( void )
     , generateMips( true )
     , isAlphaOpacity( false )
     , alphaCutoff( -1.0f )
+    , isNormalInAlpha( false )
 {GUCEF_TRACE;
 
 }
@@ -65,7 +66,7 @@ CTextureEncodeSettings::GetKeyText( void ) const
 
     return format + "|" + container + "|" + CORE::ToString( quality ) + "|" + CORE::UInt32ToString( (UInt32) colourSpace ) + "|" +
            CORE::UInt32ToString( (UInt32) content ) + "|" + CORE::UInt32ToString( (UInt32) wrapMode ) + ( generateMips ? "|mips" : "|one" ) +
-           ( isAlphaOpacity ? "|opacity" : "|plain" ) + ( isAlphaOpacity && alphaCutoff >= 0.0f ? "|cut" + CORE::ToString( alphaCutoff ) : CORE::CString::Empty );
+           ( isNormalInAlpha ? "|normalag" : ( isAlphaOpacity ? "|opacity" : "|plain" ) ) + ( isAlphaOpacity && alphaCutoff >= 0.0f ? "|cut" + CORE::ToString( alphaCutoff ) : CORE::CString::Empty );
 }
 
 /*-------------------------------------------------------------------------//

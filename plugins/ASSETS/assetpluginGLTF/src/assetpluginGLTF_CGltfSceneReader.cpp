@@ -25,6 +25,11 @@
 #include <string.h>
 #include <math.h>
 
+#ifndef GUCEF_MT_CTATOMIC_H
+#include "gucefMT_CTAtomic.h"
+#define GUCEF_MT_CTATOMIC_H
+#endif /* GUCEF_MT_CTATOMIC_H ? */
+
 #ifndef GUCEF_VFS_CVFS_H
 #include "gucefVFS_CVFS.h"
 #define GUCEF_VFS_CVFS_H
@@ -479,8 +484,14 @@ CGltfSceneReader::ExtractEmbeddedImage( const cgltf_image& image, UInt32 index )
     CORE::CDynamicBuffer content( (const char*) bytes, (UInt32) size, false );
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     vfs.CreateDir( ASSETCONVERTER::CVfsPaths::FolderOf( path ) );
-    if ( !vfs.StoreAsFile( path, content, 0, true ) )
+    // another import of the same file can be reading the picture: it is there as a whole or not at all, and an equal one stays
+    CORE::CDynamicBuffer present;
+    const bool isPresent = vfs.FileExists( path ) && vfs.LoadFile( present, path, "rb" ) && present == content;
+    static MT::CTAtomic< UInt32 > serial( 0 );
+    const CORE::CString partPath = path + "." + CORE::UInt32ToString( ++serial ) + ".part";
+    if ( !isPresent && ( !vfs.StoreAsFile( partPath, content, 0, true ) || !vfs.MoveFile( partPath, path, true ) ) )
     {
+        vfs.DeleteFile( partPath, true );
         m_report.AddWarning( SourceName, m_vfsPath, "image " + CORE::UInt32ToString( index ) + " cannot be extracted to " + path );
         return CORE::CString::Empty;
     }

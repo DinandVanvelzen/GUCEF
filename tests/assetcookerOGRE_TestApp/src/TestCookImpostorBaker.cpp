@@ -536,6 +536,48 @@ PerformCookImpostorBakerTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Body: the box that stands for a mesh has its place, its proportions, the area that the frames see and its mean linear colour" )
+    try
+    {
+        // a cube, and a slab of 2 x 0.5 x 1 beside the origin, from half of the directions and from all
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            CAssetMesh mesh;
+            AddCube( mesh );
+            const Float32 size[ 3 ] = { i < 2 ? 1.0f : 2.0f, i < 2 ? 1.0f : 0.5f, 1.0f };
+            const Float32 offset[ 3 ] = { i < 2 ? 0.0f : 3.0f, i < 2 ? 0.0f : 1.0f, 0.0f };
+            GUCEF::vector< Float32 >& positions = mesh.subMeshes[ 0 ].positions;
+            for ( size_t p=0; p<positions.size(); ++p )
+                positions[ p ] = positions[ p ] * size[ p % 3 ] + offset[ p % 3 ];
+            TBaker::TSurfaceVector surfaces( 1 );
+            surfaces[ 0 ].baseColourFactor[ 0 ] = 0.5f;
+            surfaces[ 0 ].baseColourFactor[ 1 ] = 0.25f;
+            surfaces[ 0 ].baseColourFactor[ 2 ] = 0.0f;
+            TBaker::SSettings settings;
+            settings.framesPerSide = 8;
+            settings.atlasSize = 512;
+            settings.mapping = 0 == i % 2 ? TMath::MAPPING_HEMI_OCTAHEDRAL : TMath::MAPPING_OCTAHEDRAL;
+            TBaker baker;
+            TBaker::SResult result;
+            CORE::CString problem;
+            ASSERT_TRUE( baker.Bake( mesh, surfaces, settings, result, problem ) );
+            TMath::TVector3 centre, half, colour;
+            ASSERT_TRUE( TBaker::MeasureBody( result, centre, half, colour ) );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Impostor body: centre " << centre.x << " " << centre.y << " " << centre.z << ", half size " << half.x << " " << half.y << " " << half.z );
+            ASSERT_TRUE( Near( offset[ 0 ], centre.x, 0.05f ) && Near( offset[ 1 ], centre.y, 0.05f ) && Near( offset[ 2 ], centre.z, 0.05f ) );
+            ASSERT_TRUE( Near( 0.5f * size[ 0 ], half.x, 0.25f * 0.5f * size[ 0 ] ) && Near( 0.5f * size[ 1 ], half.y, 0.25f * 0.5f * size[ 1 ] ) && Near( 0.5f * size[ 2 ], half.z, 0.25f * 0.5f * size[ 2 ] ) );
+            ASSERT_TRUE( Near( 0.5f, colour.x, 0.01f ) && Near( 0.25f, colour.y, 0.01f ) && Near( 0.0f, colour.z, 0.001f ) );
+        }
+        TBaker::SResult nothing;
+        TMath::TVector3 centre, half, colour;
+        ASSERT_FALSE( TBaker::MeasureBody( nothing, centre, half, colour ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Atlas files and definition: the DDS atlases read back equal, the definition is valid and round trips, the material script names the definition" )
     try
     {
@@ -562,6 +604,14 @@ PerformCookImpostorBakerTests( void )
         ASSERT_TRUE( definition.Serialize( document ) );
         SFX::CImpostorDefinition read;
         ASSERT_TRUE( read.Deserialize( document, reason ) );
+        ASSERT_TRUE( definition.HasBody() && read.HasBody() );
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            const SFX::CImpostorMath::TVector3& a = 0 == i ? definition.GetBodyHalfSize() : definition.GetBodyCentre();
+            const SFX::CImpostorMath::TVector3& b = 0 == i ? read.GetBodyHalfSize() : read.GetBodyCentre();
+            ASSERT_TRUE( Near( a.x, b.x ) && Near( a.y, b.y ) && Near( a.z, b.z ) );
+        }
+        ASSERT_TRUE( Near( definition.GetBodyColour().y, read.GetBodyColour().y ) );
         ASSERT_TRUE( 2 == read.GetFramesPerSide() && 32 == read.GetAtlasSize() && Near( result.radius, read.GetRadius() ) && "Cube_impostor_albedo.dds" == read.GetAlbedoAlphaTexture() );
         const CORE::CString script = GUCEF::ASSETCOOKER::OGRE::CImpostorCook::MakeMaterialScript( "Cube/impostor", "Cube.gupimpostor.json", true );
         ASSERT_TRUE( script.HasSubstr( "material \"Cube/impostor\"" ) >= 0 && script.HasSubstr( "gucef_impostor definition \"Cube.gupimpostor.json\"" ) >= 0 && script.HasSubstr( "lighting_stage per_pixel" ) >= 0 );

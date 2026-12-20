@@ -215,6 +215,8 @@ CRuntimeVirtualTexturePlan::GetVolumes( TVolumeVector& volumes ) const
         cooked.levels = volume.levels;
         cooked.resolution = volume.resolution;
         cooked.firstLevelSide = volume.firstLevelSide;
+        cooked.mipCount = volume.mipCount;
+        cooked.isCompressed = volume.isCompressed;
         volumes.push_back( cooked );
         usedNames.push_back( volume.name );
         typedef ASSETCONVERTER::CCanonicalJson J;

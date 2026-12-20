@@ -67,6 +67,8 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CRuntimeVirtualTextureVolume
     UInt32 levels;                  /**< 0 for the default of the runtime, as for the values below */
     UInt32 resolution;
     Float32 firstLevelSide;         /**< metres */
+    UInt32 mipCount;                /**< 0 for the default of the runtime */
+    bool isCompressed;              /**< whether the runtime may compress the textures */
 
     CRuntimeVirtualTextureVolume( void );
 

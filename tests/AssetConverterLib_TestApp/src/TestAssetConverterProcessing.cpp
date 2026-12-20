@@ -1595,6 +1595,7 @@ PerformAssetConverterProcessingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: every format of the textures that packs ship is read through the image codecs and baked to PNG, with the right pixels; what cannot be read is reported" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         MakeWorkFolder( "formats" );
@@ -1738,6 +1739,7 @@ PerformAssetConverterProcessingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: greyscale PNG files of 8 and 16 bits (as the source pictures of masks are) are read as one grey channel and baked with their values" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         MakeWorkFolder( "greyformats" );
@@ -1782,6 +1784,7 @@ PerformAssetConverterProcessingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Texture formats: PNG variants (grey with alpha, 16 bits, palette with transparency, Adam7 interlaced, a large picture in many IDAT chunks) are read with their values; a PNG whose image data does not match its checksums is refused" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         MakeWorkFolder( "pngvariants" );
@@ -1900,6 +1903,7 @@ PerformAssetConverterProcessingTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Texture baker: the result of a chain is written once, PNG sources without operations are copied, missing sources reported" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         MakeWorkFolder( "baker" );

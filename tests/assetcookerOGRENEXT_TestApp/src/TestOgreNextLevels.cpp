@@ -318,6 +318,13 @@ TestGeneratedLevels( void )
         CConversionReport none;
         ASSERT_TRUE( CookLevels( "lodnone", scene, "none", GUCEF_NULL, none ) );
         ASSERT_TRUE( ReportHasItem( none, REPORTITEM_SKIPPED, "LOD policy none" ) );
+        CCookSettings startSettings;
+        startSettings.lodPolicy = "generate";
+        startSettings.lodSettings = rules;
+        startSettings.profile.minLod = 1;
+        CConversionReport startReport;
+        ASSERT_TRUE( WriteCookTestAsset( scene, "lodstart", "models/lodstart.fbx", startSettings ) && CookTestAssets( "ogrenext", "lodstart", "out", startSettings, startReport ) );
+        ASSERT_TRUE( 0 == CountReportedErrors( startReport ) );
 
         COgreNextCookEnvironment environment;
         CORE::CString problem;
@@ -342,6 +349,27 @@ TestGeneratedLevels( void )
             if ( ogreGrid )
                 Ogre::v1::MeshManager::getSingleton().remove( ogreGrid->getHandle() );
         }
+        // with a first level of 1 the mesh starts at the first generated one, with the vertices that its levels use
+        const CTestOgreNextReadMesh reduced( environment, FindMesh( "lodstart", "GridMesh", startReport ) );
+        ASSERT_TRUE( reduced.Get() && 2 == reduced.Get()->getNumLodLevels() );
+        if ( grid.Get() && 3 == grid.Get()->getNumLodLevels() && reduced.Get() && 2 == reduced.Get()->getNumLodLevels() )
+        {
+            ASSERT_TRUE( IsNearValue( GetLevelValue( reduced.Get(), 1 ), QuarterPi * 0.04f ) );
+            const GUCEF::vector< UInt32 > shown = reduced.GetIndices( 0, 0 ), far = reduced.GetIndices( 0, 1 );
+            const GUCEF::vector< UInt32 > wholeShown = grid.GetIndices( 0, 1 ), wholeFar = grid.GetIndices( 0, 2 );
+            ASSERT_TRUE( shown.size() == wholeShown.size() && far.size() == wholeFar.size() );
+            const GUCEF::set< UInt32 > used( wholeShown.begin(), wholeShown.end() );
+            ASSERT_TRUE( reduced.GetVertexCount( 0 ) < 169 && reduced.GetVertexCount( 0 ) >= used.size() );
+            // the triangles are where those of the level are in the whole mesh
+            const GUCEF::vector< Float32 > positions = reduced.GetFloats( 0, Ogre::VES_POSITION ), wholePositions = grid.GetFloats( 0, Ogre::VES_POSITION );
+            bool isSame = shown.size() == wholeShown.size();
+            for ( size_t i=0; i<shown.size() && isSame; ++i )
+                for ( UInt32 c=0; c<3; ++c )
+                    isSame = isSame && positions[ shown[ i ] * 3 + c ] == wholePositions[ wholeShown[ i ] * 3 + c ];
+            ASSERT_TRUE( isSame );
+        }
+        ASSERT_TRUE( ReportHasItem( startReport, REPORTITEM_INFO, "the first 1 level(s) are left out" ) );
+
         // the authored levels stay
         const CTestOgreNextReadMesh crate( environment, FindMesh( "lodgenerate", "CrateHigh", report ) );
         ASSERT_TRUE( crate.Get() && 3 == crate.Get()->getNumLodLevels() && 141 == crate.GetVertexCount( 0 ) );

@@ -39,6 +39,11 @@
 #define GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALGRAPHFACTS_H
 #endif /* GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALGRAPHFACTS_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#include "assetcookerOGRECOMMON_CMaterialGraphCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H ? */
+
 #include "assetcookerOGRENEXT_CMaterialGraphChecker.h"
 
 /*-------------------------------------------------------------------------//
@@ -141,6 +146,26 @@ CMaterialGraphChecker::CheckTextures( const MATERIAL::CMaterialGraph& graph, con
         return true;
     problem = "it reads the texture " + missing + ", which is not there";
     return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphChecker::NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& material ) const
+{GUCEF_TRACE;
+
+    typedef OGRECOMMON::CMaterialGraphCook TCook;
+
+    // a datablock has the transparency of a transmission, which a graph does not
+    if ( material.unlit || TCook::HasValue( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ) )
+        return false;
+    // the factors of a clear coat and of the reflectance and the detail maps are values of the datablock, the textures of the former are not
+    const bool hasCoat = TCook::HasValue( material, "KHR_materials_clearcoat", "clearcoatFactor", 0.0f );
+    return ( hasCoat && ( TCook::HasMember( material, "KHR_materials_clearcoat", "clearcoatTexture" ) || TCook::HasMember( material, "KHR_materials_clearcoat", "clearcoatRoughnessTexture" ) ) ) ||
+           TCook::HasMember( material, "KHR_materials_specular", "specularTexture" ) ||
+           TCook::HasColour( material, "KHR_materials_sheen", "sheenColorFactor", 0.0f ) ||
+           TCook::HasValue( material, "KHR_materials_anisotropy", "anisotropyStrength", 0.0f ) ||
+           TCook::HasMember( material, "GUCEF_materials_shading", "model" ) || TCook::HasMember( material, "GUCEF_materials_parallax", "texture" );
 }
 
 /*-------------------------------------------------------------------------//

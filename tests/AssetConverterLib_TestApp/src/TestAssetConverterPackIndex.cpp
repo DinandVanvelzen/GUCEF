@@ -48,6 +48,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** An assertion the rest of a case depends on: ends the case (the catch reports it) */
+#undef REQUIRE_TRUE
+#define REQUIRE_TRUE(t)  do { if ( !(t) ) { ::GUCEF::TESTFW::CTestContext::Instance().RecordFailure( #t, __FILE__, __LINE__ ); throw std::exception(); } } while ( 0 )
+
 using namespace GUCEF;
 using namespace GUCEF::ASSETCONVERTER;
 
@@ -995,6 +999,7 @@ PerformAssetConverterPackIndexTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Pipeline: a run writes the index with the outputs; the second run reuses it (counters, not time); the flags redo exactly their steps; no-index and index-only" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifestPath = WriteStandardPack( "pidx_run", CORE::CString::Empty );
@@ -1084,6 +1089,7 @@ PerformAssetConverterPackIndexTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Relations: the index takes refs and unresolvedRefs from the sidecars (ids and paths), they round trip; an index of an existing intermediate gets them without a conversion; references.json lists them per asset" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifestPath = WriteStandardPack( "pidx_rel", CORE::CString::Empty );
@@ -1104,14 +1110,14 @@ PerformAssetConverterPackIndexTests( void )
         ASSERT_TRUE( CPackIndexReader::RESULT_OK == reader.Read( indexFolder, doc ) );
         const CORE::CString idBase = doc.identity.name;
         const CPackIndexResource* rock = doc.FindResourceByPath( "props/rock.stub" );
-        ASSERT_TRUE( GUCEF_NULL != rock && 2 == rock->refs.size() );
+        REQUIRE_TRUE( GUCEF_NULL != rock && 2 == rock->refs.size() );
         // the texture of the material and, by the safety net, the dependency of the import
         ASSERT_TRUE( "dependsOn" == rock->refs[ 0 ].kind && "props/rock.notes.txt" == rock->refs[ 0 ].path && CPackIndexResource::MakeId( idBase, "props/rock.notes.txt" ) == rock->refs[ 0 ].to );
         ASSERT_TRUE( "usesTexture" == rock->refs[ 1 ].kind && "props/rock.png" == rock->refs[ 1 ].path && "rock.png" == rock->refs[ 1 ].via );
         const CPackIndexResource* texture = doc.FindResourceByPath( "props/rock.png" );
-        ASSERT_TRUE( GUCEF_NULL != texture && texture->id == rock->refs[ 1 ].to && texture->refs.empty() );
+        REQUIRE_TRUE( GUCEF_NULL != texture && texture->id == rock->refs[ 1 ].to && texture->refs.empty() );
         const CPackIndexResource* lamp = doc.FindResourceByPath( "props/lamp.stub" );
-        ASSERT_TRUE( GUCEF_NULL != lamp && 3 == lamp->refs.size() && 2 == lamp->unresolvedRefs.size() );
+        REQUIRE_TRUE( GUCEF_NULL != lamp && 3 == lamp->refs.size() && 2 == lamp->unresolvedRefs.size() );
         ASSERT_TRUE( "dependsOn" == lamp->refs[ 0 ].kind && lamp->refs[ 0 ].optional && "instancesPrefab" == lamp->refs[ 1 ].kind && "props/crate.stub" == lamp->refs[ 1 ].path && "guid:crate" == lamp->refs[ 1 ].via );
         ASSERT_TRUE( "usesTexture" == lamp->refs[ 2 ].kind && "props/crate.png" == lamp->refs[ 2 ].path && !lamp->refs[ 2 ].optional );
         ASSERT_TRUE( "guid:engine-mesh" == lamp->unresolvedRefs[ 0 ] && "missing_lamp.png" == lamp->unresolvedRefs[ 1 ] );

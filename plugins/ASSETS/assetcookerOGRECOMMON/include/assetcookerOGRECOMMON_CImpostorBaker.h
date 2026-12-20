@@ -196,7 +196,13 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorBaker
      */
     bool Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVector& surfaces, const SSettings& settings, SResult& result, CORE::CString& problem );
 
-    /** The definition document of a result: names of the two atlas resources, alpha cutoff 0.5 (0 for a blended result) */
+    /**
+     *  The box that stands for the mesh (the body of SFX::CImpostorDefinition), from the points of the surface that the frames see: their mean,
+     *  sizes in the proportion of their spread, and as much of the view covered as the mean of the frames. False when nothing is covered
+     */
+    static bool MeasureBody( const SResult& result, SFX::CImpostorMath::TVector3& centre, SFX::CImpostorMath::TVector3& halfSize, SFX::CImpostorMath::TVector3& linearColour );
+
+    /** The definition document of a result: names of the two atlas resources, alpha cutoff 0.5 (0 for a blended result), the body */
     static SFX::CImpostorDefinition MakeDefinition( const SResult& result, const CORE::CString& name, const CORE::CString& albedoAlphaResource, const CORE::CString& normalDepthResource );
 
     /**

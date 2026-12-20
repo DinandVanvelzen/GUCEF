@@ -357,7 +357,7 @@ CRemoteAssetStoreService::Open( void )
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     if ( CAssetStoreRemoteContracts::GetControlContract().IsNULL() || CAssetStoreRemoteContracts::GetFilesContract().IsNULL() )
     {
-        m_statusMessage = "the contracts of the remote asset store service cannot be built";
+        SetStatusMessage( "the contracts of the remote asset store service cannot be built" );
         return ASSETSTORE_STATUS_FAILED;
     }
 
@@ -375,15 +375,16 @@ CRemoteAssetStoreService::Open( void )
     }
     if ( GUCEF_NULL == m_store )
     {
-        m_statusMessage = "no credential store holds the credentials of this device (credentialsDirectory)";
+        SetStatusMessage( "no credential store holds the credentials of this device (credentialsDirectory)" );
         return ASSETSTORE_STATUS_INVALID_ARGUMENT;
     }
     DRNUTILS::CDeviceCredentials credentials;
     CORE::CString error;
     if ( !credentials.LoadFromStore( *m_store, m_settings.credentialsSlot, error ) || !credentials.IsComplete() )
     {
-        m_statusMessage = "this device is not paired with an asset store service (no credentials \"" + m_settings.credentialsSlot + "\"): pair it first";
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteAssetStoreService: " << m_statusMessage );
+        const CORE::CString message = "this device is not paired with an asset store service (no credentials \"" + m_settings.credentialsSlot + "\"): pair it first";
+        SetStatusMessage( message );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "RemoteAssetStoreService: " << message );
         credentials.Wipe();
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
@@ -407,7 +408,7 @@ CRemoteAssetStoreService::Open( void )
     SubscribeTo( m_connection, DRNUTILS::CRemoteServiceConnection::SessionReplacedEvent, onResync );
     TEventCallback onTimer( this, &CRemoteAssetStoreService::OnTimer );
     SubscribeTo( &m_timer, CORE::CTimer::TimerUpdateEvent, onTimer );
-    m_timer.SetEnabled( true );
+    m_timer.RequestState( true, 10 );
     {
         MT::CScopeMutex lock( m_lock );
         m_open = true;
@@ -418,23 +419,39 @@ CRemoteAssetStoreService::Open( void )
     if ( !connected )
     {
         // the caller gets the status and the message and decides what to tell: a caller that tries again with a backoff says so once, not per attempt
-        m_statusMessage = "the asset store service cannot be reached: " + error;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteAssetStoreService: " << m_statusMessage );
+        const CORE::CString message = "the asset store service cannot be reached: " + error;
+        SetStatusMessage( message );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteAssetStoreService: " << message );
         return ASSETSTORE_STATUS_UNAVAILABLE;
     }
-    m_statusMessage.Clear();
+    SetStatusMessage( CORE::CString::Empty );
     CAssetServiceInfo info;
     const TAssetStoreStatus status = GetServiceInfo( info );
     if ( ASSETSTORE_STATUS_OK != status )
     {
-        m_statusMessage = "the asset store service did not describe itself: " + CORE::CString( AssetStoreStatusToString( status ) );
+        SetStatusMessage( "the asset store service did not describe itself: " + CORE::CString( AssetStoreStatusToString( status ) ) );
         return status;
     }
-    if ( !m_catalogueAvailable )
-        m_statusMessage = "the catalogue of the asset store service is not available";
+    bool catalogueAvailable = false;
+    {
+        MT::CScopeMutex lock( m_lock );
+        catalogueAvailable = m_catalogueAvailable;
+    }
+    if ( !catalogueAvailable )
+        SetStatusMessage( "the catalogue of the asset store service is not available" );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteAssetStoreService: connected as device " << m_connection->GetDeviceId() << ", " << info.stores.size()
                << " online stores, " << info.locations.size() << " storage locations" );
-    return m_catalogueAvailable ? ASSETSTORE_STATUS_OK : ASSETSTORE_STATUS_UNAVAILABLE;
+    return catalogueAvailable ? ASSETSTORE_STATUS_OK : ASSETSTORE_STATUS_UNAVAILABLE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CRemoteAssetStoreService::SetStatusMessage( const CORE::CString& message )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_lock );
+    m_statusMessage = message;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -449,8 +466,10 @@ CRemoteAssetStoreService::Close( void )
         MT::CScopeMutex lock( m_lock );
         m_open = false;
     }
-    m_timer.SetEnabled( false );
+    // another thread may drive the pulses: the timer has stopped while the subscriptions are taken out
+    m_timer.SetPulseGenerator( CORE::PulseGeneratorPtr() );
     UnsubscribeAllFromObserver();
+    m_timer.SetPulseGenerator( GetPulseGenerator() );
 
     // calls that are being sent on other threads end their sending first: the connection stays until then
     for ( ;; )
@@ -499,6 +518,7 @@ CRemoteAssetStoreService::Close( void )
     m_store = GUCEF_NULL;
     GUCEF_DELETE m_ownStore;
     m_ownStore = GUCEF_NULL;
+    MT::CScopeMutex lock( m_lock );
     m_catalogueAvailable = false;
 }
 
@@ -508,6 +528,7 @@ bool
 CRemoteAssetStoreService::IsOpen( void ) const
 {GUCEF_TRACE;
 
+    MT::CScopeMutex lock( m_lock );
     return m_open;
 }
 
@@ -878,8 +899,11 @@ CRemoteAssetStoreService::Decode( SPendingCall& pending )
         info->inProcess = false;
         if ( ASSETSTORE_STATUS_OK == pending.status )
         {
-            m_catalogueAvailable = info->HasCapability( "catalogue" );
-            m_serverInfo = *info;
+            {
+                MT::CScopeMutex lock( m_lock );
+                m_catalogueAvailable = info->HasCapability( "catalogue" );
+                m_serverInfo = *info;
+            }
             UpdateStores( info->stores );
         }
     }
@@ -901,7 +925,8 @@ CRemoteAssetStoreService::Complete( SPendingCall& pending )
     if ( IsOutcomeStatus( pending.operation, pending.status ) && GUCEF_NULL != result )
     {
         // a DUPLICATE of an ingest is an outcome: the status is in the record
-        pending.source.Complete( result, true );
+        if ( !pending.source.Complete( result, true ) )
+            GUCEF_DELETE result;
         return;
     }
     if ( ASSETSTORE_STATUS_CANCELLED == pending.status )

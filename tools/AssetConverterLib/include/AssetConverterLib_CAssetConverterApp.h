@@ -45,6 +45,11 @@
 #define ASSETCONVERTERLIB_CASSETPACKPLAN_H
 #endif /* ASSETCONVERTERLIB_CASSETPACKPLAN_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETPACKTARGETOUTPUT_H
+#include "AssetConverterLib_CAssetPackTargetOutput.h"
+#define ASSETCONVERTERLIB_CASSETPACKTARGETOUTPUT_H
+#endif /* ASSETCONVERTERLIB_CASSETPACKTARGETOUTPUT_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -159,6 +164,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterApp : public CORE::CGloballyCo
     CORE::CString m_packId;
     CORE::CString m_intermediateFolder;
     CORE::CString m_outFolder;
+    TAssetPackTargetOutputVector m_targetOutFolders;    /**< --target-out: the folder on the disk per target */
     CORE::CString m_reportFile;
     CORE::CString::StringVector m_mountSpecs;
     bool m_threadsGiven;

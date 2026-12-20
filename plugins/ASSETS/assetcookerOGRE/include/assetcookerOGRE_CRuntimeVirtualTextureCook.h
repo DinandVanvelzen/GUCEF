@@ -83,6 +83,7 @@ namespace OGRE {
  *  child node "<node>.rvt" of the node at the corner of the box (minus half the size, along the local axes) that holds the text
  *
  *    <name> size=<x>,<y>,<z> [terrain=<node>] [type=worldHeight|surface|worldHeight+surface] [levels=<n>] [resolution=<n>] [firstLevelSide=<m>]
+ *    [mips=<n>]
  *
  *  with the size in world metres (the size of the volume times the length of the axes of the world matrix of its node). A volume
  *  that the runtime could not read is left out with the reason in the report: a name that is empty or holds a space or '=', a

@@ -99,6 +99,11 @@
 #define DBPLUGIN_POSTGRESQL_H
 #endif /* DBPLUGIN_POSTGRESQL_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestHookSupport.h"
 
 using namespace GUCEF;
@@ -115,17 +120,14 @@ namespace HOOKTEST {
 CString
 TestRootDirectory( void )
 {
-    return CombinePath( TempDir(), "AssetStoreConverterHook_TestApp" );
+    return CombinePath( TempDir(), GUCEF::TESTFW::ProcessTestName( "AssetStoreConverterHook_TestApp" ) );
 }
 
 bool
 RemoveTestData( void )
 {
-    // the work folder of the real data test is removed only where the test chose it
-    const CString realData = CombinePath( TempDir(), "AssetStoreConverterHook_TestApp_rigedit_realdata" );
     const CString root = TestRootDirectory();
-    const bool realDataGone = !DirExists( realData ) || DeleteDir( realData, true );
-    return ( !DirExists( root ) || DeleteDir( root, true ) ) && realDataGone;
+    return !DirExists( root ) || DeleteDir( root, true );
 }
 
 namespace {

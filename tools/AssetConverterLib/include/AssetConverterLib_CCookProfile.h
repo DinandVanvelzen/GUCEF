@@ -63,7 +63,7 @@ namespace ASSETCONVERTER {
  *  Presets: a profile starts with the settings of the preset that has its name, in any letter case, and with those of
  *  "desktop" when no preset has it:
  *
- *      desktop          BC7, BC5 normals and BC4 masks in DDS, no size limit, 16 influences, full materials
+ *      desktop          BC7, BC5 normals, BC4 masks and BC6H light in DDS, no size limit, 16 influences, full materials
  *      desktop-legacy   BC1 and BC3, BC5 normals in DDS up to 2048 pixels, 4 influences: hardware without BC7
  *      mobile           ASTC in KTX up to 2048 pixels, 4 influences: OpenGL ES 3 hardware with ASTC, Vulkan
  *      mobile-es3       ETC2 in KTX up to 1024 pixels, 60 bones: every OpenGL ES 3.0 hardware
@@ -75,7 +75,9 @@ namespace ASSETCONVERTER {
  *
  *      { "name": "console", "preset": "desktop", "textureFormats": { "normal": "png" }, "maxTextureSize": 4096 }
  *
- *  The format for "hdr" is "RGBA16F" or "R11G11B10F", half the size, for light without alpha.
+ *  The format for "hdr" is that of light: "BC6H", one byte per texel, "R11G11B10F" with four or "RGBA16F" with eight. Light with
+ *  an alpha or with values below 0 is always written as "RGBA16F", and for "BC6H" also a texture whose size is no multiple of 4 and
+ *  every texture when the plugin with the compressor is not loaded.
  *  A texture format is "png" for uncompressed pictures, which serves to look at the output and turns compression off, or a
  *  block format of gucefIMAGE ("BC7", "BC1", "ASTC_6x6", "ETC2_RGB", ...). The compressors are plugins (imgcompressplugin...):
  *  a format without its plugin gives PNG with a remark in the report. A material that reads more channels than the format

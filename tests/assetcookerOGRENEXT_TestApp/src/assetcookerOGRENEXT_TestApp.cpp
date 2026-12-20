@@ -64,6 +64,7 @@
 #include "TestOgreNextLevels.h"
 #include "TestOgreNextMeshes.h"
 #include "TestOgreNextVertices.h"
+#include "TestOgreNextWholeScene.h"
 #include "TestOgreNextMorphTargets.h"
 #include "TestOgreNextParticles.h"
 #include "TestOgreNextSceneData.h"
@@ -126,6 +127,7 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreNextCookTests();
         PerformOgreNextSceneExtrasLoaderTests();
         PerformOgreNextSceneDataTests();
+        PerformOgreNextWholeSceneTests();
         PerformOgreNextInMemoryTests();
         PerformOgreNextCommandLineTests();
         TearDownOgreNextCookTests();

@@ -93,8 +93,7 @@ CMaterialTextureDeriver::Cook( const ASSETCONVERTER::CAssetTextureReference& ref
     if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= m_scene.textures.size() )
         return false;
     const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
-    // OgreNext looks for six files of a cube only when they are pictures: a DDS or KTX file has all faces in one
-    if ( !m_textures.Cook( texture, name, m_report, texture.IsCube() ? ASSETCONVERTER::CTextureCooker::READER_PICTURE : reader, alphaCutoff ) )
+    if ( !m_textures.Cook( texture, name, m_report, reader, alphaCutoff ) )
         return false;
     if ( !texture.IsCube() )
     {

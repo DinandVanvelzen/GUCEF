@@ -141,6 +141,9 @@ CDataObjectCook::Cook( CDataObjectCookContext::TFileCallback addFile, void* cont
 
     m_files.clear();
     m_stepCooked = 0;
+    for ( size_t o=m_objects.size(); o>0; --o )
+        if ( ASSETCONVERTER::CAssetDataObject::IsEditorOnlyKind( m_objects[ o-1 ].kind ) )
+            m_objects.erase( m_objects.begin() + ( o-1 ) );
     if ( m_objects.empty() )
         return true;
 

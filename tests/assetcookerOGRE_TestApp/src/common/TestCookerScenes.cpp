@@ -129,6 +129,54 @@ AddTexture( CAssetScene& scene, const CORE::CString& path, TTextureUsage usage )
     return (UInt32) scene.textures.size() - 1;
 }
 
+
+/** A square of 'size' metres in the plane z = 0 with two sets of coordinates, as a mesh and a node of its own */
+UInt32
+AddSquare( CAssetScene& scene, const char* name, Int32 material, Float32 size, Float32 x, Float32 y, Float32 z )
+{GUCEF_TRACE;
+
+    CAssetMesh mesh;
+    mesh.name = name;
+    CAssetSubMesh subMesh;
+    const Float32 corners[ 4 ][ 2 ] = { { 0.0f, 0.0f }, { 1.0f, 0.0f }, { 1.0f, 1.0f }, { 0.0f, 1.0f } };
+    for ( UInt32 v=0; v<4; ++v )
+    {
+        subMesh.positions.push_back( ( corners[ v ][ 0 ] - 0.5f ) * size );
+        subMesh.positions.push_back( ( corners[ v ][ 1 ] - 0.5f ) * size );
+        subMesh.positions.push_back( 0.0f );
+        subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 0.0f ); subMesh.normals.push_back( 1.0f );
+        for ( UInt32 s=0; s<2; ++s )
+        {
+            subMesh.uvSets[ s ].push_back( corners[ v ][ 0 ] );
+            subMesh.uvSets[ s ].push_back( corners[ v ][ 1 ] );
+        }
+    }
+    const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
+    subMesh.indices.assign( indices, indices + 6 );
+    subMesh.materialIndex = material;
+    mesh.subMeshes.push_back( subMesh );
+    scene.meshes.push_back( mesh );
+    const UInt32 node = scene.AddNode( name );
+    scene.nodes[ node ].mesh = (Int32) scene.meshes.size() - 1;
+    scene.nodes[ node ].transform.position = MATH::TFloat32Vector3D( x, y, z );
+    return node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+AddMaterial( CAssetScene& scene, const char* name, Float32 r, Float32 g, Float32 b )
+{GUCEF_TRACE;
+
+    CAssetMaterial material;
+    material.name = name;
+    material.metallicFactor = 0.0f;
+    material.roughnessFactor = 0.8f;
+    material.baseColorFactor[ 0 ] = r; material.baseColorFactor[ 1 ] = g; material.baseColorFactor[ 2 ] = b;
+    scene.materials.push_back( material );
+    return (Int32) scene.materials.size() - 1;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -786,3 +834,137 @@ WriteSceneIntermediate( const CAssetScene& source                    ,
     asset.files.push_back( asset.sidecarFile );
     return true;
 }
+
+/*-------------------------------------------------------------------------*/
+
+void
+BuildWholeScene( CAssetScene& scene, const CORE::CString& textureFolder )
+{GUCEF_TRACE;
+
+    const CORE::CString source = textureFolder + "/";
+    BuildCharacterScene( scene, textureFolder );
+    CAssetTexture sign;
+    sign.name = "sign.png";
+    sign.sources.push_back( source + "sign.png" );
+    sign.usage = TEXTUREUSAGE_COLOUR;
+    scene.textures.push_back( sign );
+    const Int32 signTexture = (Int32) scene.textures.size() - 1;
+
+    AddSquare( scene, "Wall", AddMaterial( scene, "Wall", 0.5f, 0.5f, 0.5f ), 12.0f, 0.0f, 0.0f, -3.0f );
+    AddSquare( scene, "Baked", AddMaterial( scene, "Baked", 0.8f, 0.8f, 0.8f ), 1.0f, 0.0f, 2.6f, -2.5f );
+
+    const Int32 shaped = AddMaterial( scene, "Shaped", 1.0f, 1.0f, 1.0f );
+    CAssetMaterialGraph graph;
+    graph.name = "Shaped";
+    graph.source = "unreal";
+    const Float32 blue[ 3 ] = { 0.0f, 0.0f, 0.9f };
+    graph.AddParameter( "tint", "float3", blue, 3 );
+    graph.outputs[ "baseColor" ] = graph.AddParameterNode( "tint" );
+    scene.SetMaterialGraph( (UInt32) shaped, graph );
+    AddSquare( scene, "Shaped", shaped, 1.0f, -2.0f, 1.2f, -2.5f );
+
+    const Int32 plain = AddMaterial( scene, "Plain", 0.9f, 0.1f, 0.1f );
+    scene.materials[ plain ].unlit = true;
+    AddSquare( scene, "Plain", plain, 1.0f, 2.0f, 1.2f, -2.5f );
+    const Int32 shine = AddMaterial( scene, "Shine", 0.0f, 0.6f, 0.0f );
+    scene.materials[ shine ].unlit = true;
+    scene.materials[ shine ].alphaMode = ALPHAMODE_BLEND;
+    CAssetMaterialGraph adding;
+    adding.name = "Shine";
+    adding.source = "unreal";
+    adding.shadingModel = "unlit";
+    adding.blend = "additive";
+    const Float32 green[ 3 ] = { 0.0f, 0.6f, 0.0f };
+    adding.AddParameter( "shine", "float3", green, 3 );
+    adding.outputs[ "emissive" ] = adding.AddParameterNode( "shine" );
+    scene.SetMaterialGraph( (UInt32) shine, adding );
+    AddSquare( scene, "Shine", shine, 0.5f, 2.0f, 1.2f, -2.4f );
+
+    const Int32 mark = AddMaterial( scene, "Mark", 1.0f, 1.0f, 1.0f );
+    scene.materials[ mark ].domain = CAssetMaterial::DOMAIN_DECAL;
+    scene.materials[ mark ].alphaMode = ALPHAMODE_BLEND;
+    scene.materials[ mark ].baseColorTexture = CAssetTextureReference( signTexture );
+    CAssetDecal decal;
+    decal.name = "Mark";
+    decal.material = mark;
+    decal.size[ 0 ] = 1.0f; decal.size[ 1 ] = 1.0f; decal.size[ 2 ] = 2.0f;
+    scene.decals.push_back( decal );
+    const UInt32 decalNode = scene.AddNode( "Mark" );
+    scene.nodes[ decalNode ].decal = 0;
+    scene.nodes[ decalNode ].transform.position = MATH::TFloat32Vector3D( -2.0f, -1.5f, -3.0f );
+
+    const Int32 puff = AddMaterial( scene, "Puff", 1.0f, 1.0f, 1.0f );
+    scene.materials[ puff ].unlit = true;
+    scene.materials[ puff ].alphaMode = ALPHAMODE_BLEND;
+    CAssetParticleSystem dust;
+    dust.name = "Dust";
+    dust.renderer.material = puff;
+    scene.particleSystems.push_back( dust );
+    const UInt32 vent = scene.AddNode( "Vent" );
+    scene.nodes[ vent ].particleSystem = 0;
+    scene.nodes[ vent ].transform.position = MATH::TFloat32Vector3D( 2.0f, -2.0f, -2.0f );
+
+    CAssetPrefab prefab;
+    prefab.name = "Statue";
+    prefab.rootNode = 0;
+    scene.prefabs.push_back( prefab );
+    CAssetInstanceBatch batch;
+    batch.name = "Statues";
+    batch.node = (Int32) scene.AddNode( "Field" );
+    batch.prefab = "Statue";
+    const Float32 rotation[ 4 ] = { 0.0f, 0.0f, 0.0f, 1.0f };
+    const Float32 scale[ 3 ] = { 0.5f, 0.5f, 0.5f };
+    for ( UInt32 i=0; i<3; ++i )
+    {
+        const Float32 position[ 3 ] = { -1.0f + (Float32) i, -2.5f, -1.0f };
+        batch.AddInstance( position, rotation, scale );
+    }
+    scene.instanceBatches.push_back( batch );
+
+    CAssetLight sun;
+    sun.name = "Sun";
+    sun.type = LIGHTTYPE_DIRECTIONAL;
+    sun.intensity = 2.0f;
+    scene.lights.push_back( sun );
+    const UInt32 sunNode = scene.AddNode( "Sun" );
+    scene.nodes[ sunNode ].light = 0;
+    scene.nodes[ sunNode ].transform.rotation.x = -0.3826834f;     // it shines forward and down
+    scene.nodes[ sunNode ].transform.rotation.w = 0.9238795f;
+    CAssetLight lamp;
+    lamp.name = "Lamp";
+    lamp.type = LIGHTTYPE_POINT;
+    lamp.range = 10.0f;
+    lamp.intensity = 2.0f;
+    scene.lights.push_back( lamp );
+    const UInt32 lampNode = scene.AddNode( "Lamp" );
+    scene.nodes[ lampNode ].light = 1;
+    scene.nodes[ lampNode ].transform.position = MATH::TFloat32Vector3D( 0.0f, 2.0f, 2.0f );
+
+    CAssetEnvironment& environment = scene.environment;
+    environment.skyKind = "atmosphere";
+    environment.sunNode = (Int32) sunNode;
+    environment.fogMode = CAssetEnvironment::FOGMODE_EXP;
+    environment.fogColour[ 0 ] = environment.fogColour[ 1 ] = environment.fogColour[ 2 ] = 0.3f;
+    environment.fogDensity = 0.02f;
+    environment.fogHeightFalloff = 0.1f;
+
+    CAssetSequence intro;
+    intro.name = "Intro";
+    intro.node = 0;
+    intro.animation = 3;
+    intro.end = 2.0f;
+    scene.sequences.push_back( intro );
+
+    CAssetLightmapPage page;
+    page.encoding = CAssetLightmapPage::ENCODING_LINEAR;
+    page.file = source + "light.png";
+    scene.bakedLighting.source = "unity";
+    scene.bakedLighting.pages.push_back( page );
+    CAssetLightmapBinding binding;
+    binding.node = scene.FindNode( "Baked" );
+    binding.page = 0;
+    binding.uvSet = 1;
+    scene.bakedLighting.bindings.push_back( binding );
+}
+
+/*-------------------------------------------------------------------------*/

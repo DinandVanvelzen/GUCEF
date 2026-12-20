@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CTEXTUREENCODESETTINGS_H
 #include "AssetConverterLib_CTextureEncodeSettings.h"
 #define ASSETCONVERTERLIB_CTEXTUREENCODESETTINGS_H
@@ -76,7 +81,8 @@ namespace ASSETCONVERTER {
  *    script, the colour slots of a datablock). ASTC blocks of sRGB pixels are encoded with the sRGB profile.
  *  - The BC formats need sides of a multiple of 4 on Direct3D and WebGL: another size is resampled to the next multiple.
  *
- *  The work is done on the thread of the caller. The members have no state and may be called from several threads.
+ *  The calls return when the work is done. A large picture is compressed in pieces, which threads of the default pool of the task
+ *  manager help with; the blocks are the same as of one piece. The members have no state and may be called from several threads.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CTextureEncoder
 {
@@ -100,11 +106,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureEncoder
     /** The name of the plugin that has the compressor of the format; empty for a name that is no block format */
     static CORE::CString GetPluginName( const CORE::CString& format );
 
-    /** The channels of a texel that the format keeps: 1 (BC4, EAC_R11), 2 (BC5, EAC_RG11), 3 (BC1, ETC2_RGB) or 4; 0 for a name that is no block format */
+    /** The channels of a texel that the format keeps: 1 (BC4, EAC_R11), 2 (BC5, EAC_RG11), 3 (BC1, BC6H, ETC2_RGB) or 4; 0 for a name that is no block format */
     static UInt32 GetChannelCount( const CORE::CString& format );
 
     /** The file format for the block format: "ktx" for ASTC, ETC2 and EAC; BC1 and BC3 go where 'preferred' says ("dds" or "ktx"), the other BC formats in "dds" */
     static CORE::CString GetContainer( const CORE::CString& format, const CORE::CString& preferred );
+
+    /** Whether the format has a block of its own for the alpha of 4 x 4 texels, which holds x of a normal better than red, see CTextureEncodeSettings::isNormalInAlpha */
+    static bool HasAlphaBlocks( const CORE::CString& format );
 
     /** Whether the picture has no alpha channel or an alpha of 1 everywhere */
     static bool IsOpaque( const IMAGE::CPixelMap& picture );
@@ -123,6 +132,18 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureEncoder
                               const CTextureEncodeSettings& settings                      ,
                               CORE::CDynamicBuffer& file                                  ,
                               CORE::CString& problem                                      );
+
+    /**
+     *  The block format in which the blocks of the DDS file can serve as a texture with these settings, so that they need not be
+     *  decoded and encoded again: the format of the settings, or BC1 or BC3 where the settings ask for BC7, which would hold the
+     *  same picture in as much or more memory. Empty when there is none: another format or container, levels that are missing,
+     *  a size that is no multiple of 4, no level of 'maxSize' or less (0: any size), an alpha cutoff, whose mipmaps are
+     *  made for it, or normals in alpha. 'isOpaque' is whether the picture has no alpha.
+     */
+    static CORE::CString GetCopyFormat( const IMAGE::CDdsFile& source, const CTextureEncodeSettings& settings, UInt32 maxSize, bool isOpaque );
+
+    /** The file with the blocks of a DDS file as they are, for settings with the format that GetCopyFormat() gave. False when that gives none */
+    static bool CopyBlocks( const IMAGE::CDdsFile& source, const CTextureEncodeSettings& settings, UInt32 maxSize, bool isOpaque, CORE::CDynamicBuffer& file );
 
     private:
 

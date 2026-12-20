@@ -106,6 +106,13 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CAssetLodPlan
 
     ~CAssetLodPlan();
 
+    /**
+     *  Puts the levels of the LOD groups of 'scene' in the space of the node of their first level, which is the one that shows them: the
+     *  vertices of a level mesh whose node stands elsewhere are moved, turned and scaled, and its node gets the place of the first. A mesh
+     *  that something else uses as well is copied for the level. A skinned level stays, as its bones place it. Call it before Build()
+     */
+    static void BakeLevelTransforms( ASSETCONVERTER::CAssetScene& scene );
+
     /** Reads the LOD groups of the scene and of the sidecar */
     void Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& sidecar );
 

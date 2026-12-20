@@ -1217,14 +1217,13 @@ CLocalAssetStoreService::Raise( const CORE::CEvent& eventId, const CORE::CIClone
 {GUCEF_TRACE;
 
     // a call on the thread of the events tells its observers at once, as the parts of the store do; other threads mail
+    // (the mail takes a copy of its own)
+    CORE::CICloneable* copy = eventData.Clone();
     if ( IsOnNotificationThread() )
-    {
-        CORE::CICloneable* copy = eventData.Clone();
         NotifyObservers( eventId, copy );
-        GUCEF_DELETE copy;
-    }
     else
-        NotifyObserversFromThread( eventId, eventData.Clone() );
+        NotifyObserversFromThread( eventId, copy );
+    GUCEF_DELETE copy;
 }
 
 /*-------------------------------------------------------------------------*/

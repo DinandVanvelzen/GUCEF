@@ -802,8 +802,26 @@ PerformCookerParticlesTests( void )
             // the keys between their values
             const float keys[] = { 0.0f, 1.0f, 1.0f, 0.0f };
             float value = 0.0f;
-            PLUGINGLUE::OGRE::CTrailRenderer::EvaluateKeys( std::vector< float >( keys, keys + 4 ), 1, 0.25f, &value );
+            PLUGINGLUE::OGRE::CParticleAffectorUtils::Evaluate( std::vector< float >( keys, keys + 4 ), 1, 0.25f, &value );
             ASSERT_TRUE( Near( value, 0.75f ) );
+
+            // the strip that is drawn: the particle, then its kept positions from the newest
+            PLUGINGLUE::OGRE::CParticleTrails trails;
+            PLUGINGLUE::OGRE::CParticleTrails::TVector3Vector strip;
+            ASSERT_FALSE( trails.GetStrip( particle, strip ) );
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                particle.mTimeToLive = 2.0f - 0.1f * i;
+                particle.mPosition = Ogre::Vector3( (float) i, 0.0f, 0.0f );
+                trails.Begin();
+                trails.Update( particle, 0.5f, 1.0f, 3 );
+                trails.End();
+                ASSERT_TRUE( ( i > 0 ) == trails.GetStrip( particle, strip ) );
+            }
+            ASSERT_TRUE( 3 == strip.size() && 3.0f == strip[ 0 ].x && 2.0f == strip[ 1 ].x && 1.0f == strip[ 2 ].x );
+            particle.mPosition = Ogre::Vector3( 3.25f, 0.0f, 0.0f );
+            ASSERT_TRUE( trails.GetStrip( particle, strip ) );
+            ASSERT_TRUE( 4 == strip.size() && 3.25f == strip[ 0 ].x && 3.0f == strip[ 1 ].x );
         }
         Ogre::Root::getSingleton().destroySceneManager( sceneManager );
         DropOgreGroup( ParticleGroup );
@@ -911,6 +929,8 @@ PerformCookerParticlesTests( void )
 
         const CORE::CString dotPath = GetProfileDir( "softdot" ) + "/pack/textures/gucef_soft_dot.png";
         ASSERT_TRUE( VfsFileExists( dotPath ) );
+        // the name starts at the folder of the pack, as those of the other pictures do
+        ASSERT_TRUE( ReadVfsText( GetProfileDir( "softdot" ) + "/pack/Fx/Plain/Plain.material" ).HasSubstr( "texture \"pack/textures/gucef_soft_dot.png\"" ) >= 0 );
         UInt32 width = 0, height = 0;
         UInt8 texel[ 4 ] = { 0, 0, 0, 0 };
 

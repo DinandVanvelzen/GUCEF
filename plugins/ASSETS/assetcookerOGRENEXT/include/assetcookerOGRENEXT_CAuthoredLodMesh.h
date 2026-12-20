@@ -87,6 +87,9 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CAuthoredLodMesh
      */
     bool AddLevel( const ASSETCONVERTER::CAssetMesh& level, CORE::CString& problem );
 
+    /** Gives a submesh its levels behind the first, whose triangles use the vertices that the submesh has; every submesh gets the same number of them */
+    void SetSubMeshLevels( UInt32 subMesh, const GUCEF::vector< TUInt32Vector >& levels );
+
     /** The mesh: the vertices of all levels and the triangles of the first */
     const ASSETCONVERTER::CAssetMesh& GetMesh( void ) const;
 

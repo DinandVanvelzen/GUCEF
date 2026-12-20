@@ -115,6 +115,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetConverterGlobal
     CAssetPluginRegistry* m_pluginRegistry;
     CEncodedTextureLedger* m_encodedTextureLedger;
     CORE::CTaskManager::TTaskConsumerFactory* m_taskFactory;
+    CORE::CTaskManager::TTaskConsumerFactory* m_textureEncodeTaskFactory;
     TSkinWeightMethodFactory* m_skinWeightMethodFactory;
     TEnvelopeVisibilitySkinWeightMethodFactory* m_envelopeVisibilityFactory;
     TGeodesicSkinWeightMethodFactory* m_geodesicFactory;

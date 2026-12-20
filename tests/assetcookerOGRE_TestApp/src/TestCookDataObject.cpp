@@ -498,6 +498,9 @@ PerformCookDataObjectTests( void )
             BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr root = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_SELECTOR, "Root" );
             BEHAVETREE::TBehaviorTreeNodeDefinitionNoLockPtr wait = BEHAVETREE::CBehaviorTreeNodeDefinition::Make( BEHAVETREE::BTNODETYPE_WAIT, "Rest" );
             wait->SetParameter( "waitTime", 2.0f );
+            BEHAVETREE::CBehaviorTreeDecoratorDefinition cooldown( BEHAVETREE::BTDECORATORTYPE_COOLDOWN );
+            cooldown.SetParameter( "seconds", 3.0f );
+            wait->AddDecorator( cooldown );
             BEHAVETREE::CBehaviorTreeDecoratorDefinition alert;
             alert.SetDecoratorType( BEHAVETREE::BTDECORATORTYPE_BLACKBOARD );
             alert.SetCondition( BEHAVETREE::CBlackboardCondition( "Alert", BEHAVETREE::BLACKBOARDOPERATION_SET ) );
@@ -543,6 +546,12 @@ PerformCookDataObjectTests( void )
             queryObject.sourcePath = AssetPath;
             ASSERT_TRUE( query.SaveConfig( queryObject.payload ) );
             scene.dataObjects.push_back( queryObject );
+            CAssetDataObject viewObject( "BT_Wolf", CAssetDataObject::KindBehaviorTreeView );
+            viewObject.payload.SetAttribute( "format", "gupbtview" );
+            scene.dataObjects.push_back( viewObject );
+            CAssetDataObject typesObject( "BT_Wolf", CAssetDataObject::KindBehaviorTypes );
+            typesObject.payload.SetAttribute( "format", "gupbtypes" );
+            scene.dataObjects.push_back( typesObject );
 
             CCookSettings settings;
             CCookSettings::SAsset asset;
@@ -556,6 +565,7 @@ PerformCookDataObjectTests( void )
             ASSERT_TRUE( VfsFileExists( folder + "BT_Wolf.gupbt.json" ) && ReportHasFile( report, folder + "BT_Wolf.gupbt.json" ) );
             ASSERT_TRUE( VfsFileExists( folder + "EQ_Cover.gupeqs.json" ) && ReportHasFile( report, folder + "EQ_Cover.gupeqs.json" ) );
             ASSERT_FALSE( VfsFileExists( folder + "BT_Wolf.gupassetdata.json" ) );
+            ASSERT_FALSE( ReportHasFile( report, folder + "BT_Wolf.gupassetdata.json" ) );
             ASSERT_FALSE( VfsFileExists( folder + "BT_Broken.gupbt.json" ) );
             ASSERT_TRUE( ReportHas( report, REPORTITEM_ERROR, "the behavior tree is not valid" ) );
 

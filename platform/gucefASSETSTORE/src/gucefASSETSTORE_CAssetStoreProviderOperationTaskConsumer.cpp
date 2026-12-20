@@ -129,7 +129,7 @@ CAssetStoreProviderOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 CAssetStoreLibraryPage page;
                 const TAssetStoreStatus status = provider->QueryLibrary( data->query, page );
                 if ( ASSETSTORE_STATUS_OK == status )
-                    data->source.Complete( page.Clone(), true );
+                    data->source.Complete( page );
                 else
                     FailSource( data->source, status, CORE::CString::Empty );
                 break;
@@ -139,7 +139,7 @@ CAssetStoreProviderOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 CAssetStoreItem item;
                 const TAssetStoreStatus status = provider->GetItem( data->itemId, item );
                 if ( ASSETSTORE_STATUS_OK == status )
-                    data->source.Complete( item.Clone(), true );
+                    data->source.Complete( item );
                 else
                     FailSource( data->source, status, CORE::CString::Empty );
                 break;
@@ -149,7 +149,7 @@ CAssetStoreProviderOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 CAssetStoreDownloadPlan plan;
                 const TAssetStoreStatus status = provider->PlanDownload( data->itemId, data->formatId, data->fileIds, plan );
                 if ( ASSETSTORE_STATUS_OK == status )
-                    data->source.Complete( plan.Clone(), true );
+                    data->source.Complete( plan );
                 else
                     FailSource( data->source, status, CORE::CString::Empty );
                 break;
@@ -164,7 +164,7 @@ CAssetStoreProviderOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 }
                 CAssetStoreProbeResult result;
                 if ( probe->Run( result ) || !result.checks.empty() )
-                    data->source.Complete( result.Clone(), true );
+                    data->source.Complete( result );
                 else
                     FailSource( data->source, ASSETSTORE_STATUS_FAILED, result.summary );
                 break;

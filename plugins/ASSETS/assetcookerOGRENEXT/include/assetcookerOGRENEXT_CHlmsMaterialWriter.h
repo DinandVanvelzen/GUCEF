@@ -55,6 +55,11 @@
 #define GUCEF_ASSETCOOKER_OGRENEXT_CHLMSBLOCKTABLE_H
 #endif /* GUCEF_ASSETCOOKER_OGRENEXT_CHLMSBLOCKTABLE_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H
+#include "assetcookerOGRECOMMON_CMaterialFactors.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALGRAPHSET_H
 #include "assetcookerOGRENEXT_CMaterialGraphSet.h"
 #define GUCEF_ASSETCOOKER_OGRENEXT_CMATERIALGRAPHSET_H
@@ -157,6 +162,9 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CHlmsMaterialWriter
 
     UInt32 GetMaterialCount( void ) const;
 
+    /** The plain values of the materials that their datablocks keep as values */
+    const OGRECOMMON::CMaterialFactors& GetFactors( void ) const;
+
     /** The document */
     CORE::CString GetText( void ) const;
 
@@ -195,6 +203,9 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CHlmsMaterialWriter
 
     /** The transparency of a PBS datablock */
     void WriteTransparency( CORE::CDataNode& datablock, TBlend blend, Float32 opacity );
+
+    /** Notes which factors of the material the datablock keeps as values */
+    void AddFactors( const CORE::CDataNode& datablock, Int32 materialIndex, const ASSETCONVERTER::CAssetMaterial& material, const CMaterialPlan& plan );
 
     void WriteReflectance( CORE::CDataNode& datablock, const ASSETCONVERTER::CAssetMaterial& material );
 
@@ -236,6 +247,7 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CHlmsMaterialWriter
     CORE::CDataNode m_pbs;
     CORE::CDataNode m_unlit;
     UInt32 m_materialCount;
+    OGRECOMMON::CMaterialFactors m_factors;
 };
 
 /*-------------------------------------------------------------------------//

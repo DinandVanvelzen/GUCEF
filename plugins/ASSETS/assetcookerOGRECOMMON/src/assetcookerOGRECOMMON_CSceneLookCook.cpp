@@ -306,7 +306,7 @@ CSceneLookCook::MapSky( const ASSETCONVERTER::CAssetEnvironment& environment, co
     out.kind = environment.skyKind;
     out.texture = texture;
     out.intensity = environment.skyIntensity;
-    out.planetRadius = source.planetRadius;
+    out.groundSphereRadius = source.groundSphereRadius;
     out.atmosphereHeight = source.atmosphereHeight;
     CopyFloats( out.rayleighScattering, source.rayleighScattering, 3 );
     out.rayleighScaleHeight = source.rayleighScaleHeight;
@@ -323,7 +323,7 @@ CSceneLookCook::MapSky( const ASSETCONVERTER::CAssetEnvironment& environment, co
     out.aerialPerspectiveScale = source.aerialPerspectiveScale;
     out.aerialPerspectiveStart = source.aerialPerspectiveStart;
     out.heightFogContribution = source.heightFogContribution;
-    out.planetTopAtOrigin = source.planetTopAtOrigin;
+    out.groundSphereTopAtOrigin = source.groundSphereTopAtOrigin;
     out.sunDiscAngle = source.sunDiscAngle;
     out.sunDiscLuminanceScale = source.sunDiscLuminanceScale;
     CopyFloats( out.zenithColour, source.zenithColour, 3 );

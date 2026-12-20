@@ -36,6 +36,12 @@
 #include "OgreHlms.h"
 #include "OgreHlmsManager.h"
 #include "OgreHlmsDatablock.h"
+#include "OgreHlmsPbsDatablock.h"
+#include "OgreMesh2.h"
+#include "OgreSubMesh2.h"
+#include "OgreRenderSystem.h"
+#include "OgreTextureGpuManager.h"
+#include "OgreResourceGroupManager.h"
 #include "Animation/OgreSkeletonInstance.h"
 
 #ifndef GUCEF_CORE_H
@@ -183,6 +189,75 @@ BuildAndShow( COgreNextCooker& cooker, bool nameMaterials )
 
 /*-------------------------------------------------------------------------*/
 
+/** Builds a model with levels of detail and a texture, without and with the options that ask for them */
+void
+BuildLevelsAndTextures( COgreNextCooker& cooker )
+{GUCEF_TRACE;
+
+    CAssetScene scene;
+    BuildLodScene( scene );
+    ASSERT_TRUE( WriteTestPicture( "work/built/source.png", 20, 200, 40, 255 ) );
+    CAssetTexture picture;
+    picture.name = "source.png";
+    picture.sources.push_back( "work/built/source.png" );
+    picture.usage = TEXTUREUSAGE_COLOUR;
+    scene.textures.push_back( picture );
+    scene.materials[ 0 ].baseColorTexture = CAssetTextureReference( 0 );
+    const Ogre::String group = "InMemoryTextures";
+    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+    groups.createResourceGroup( group );
+    groups.addResourceLocation( "work/built/textures", "GucefVFS", group, true );
+    Ogre::TextureGpuManager* textures = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
+    const size_t before = textures->getEntries().size();
+
+    for ( UInt32 run=0; run<2; ++run )
+    {
+        CORE::CDataNode options( "options" );
+        options.SetAttribute( "name", CORE::CString( "edit3" ) );
+        if ( 1 == run )
+        {
+            options.SetAttribute( "levels", true );
+            options.SetAttribute( "textureRoot", CORE::CString( "work/built/textures" ) );
+            options.SetAttribute( "textureGroup", CORE::CString( group ) );
+        }
+        CORE::CDataNode built;
+        CConversionReport report;
+        ASSERT_TRUE( cooker.BuildInMemory( scene, options, built, report ) );
+        ASSERT_TRUE( 0 == CountReportedErrors( report ) );
+        const CORE::CDataNode* crate = FindEntry( built, "mesh", "mesh", "0" );
+        const CORE::CDataNode* grid = FindEntry( built, "mesh", "mesh", "3" );
+        ASSERT_TRUE( GUCEF_NULL != crate && GUCEF_NULL != grid );
+        // the levels are in the mesh of the first one, or meshes of their own that nobody asked to join
+        ASSERT_TRUE( ( 1 == run ) == ( GUCEF_NULL == FindEntry( built, "mesh", "mesh", "1" ) ) );
+        const CORE::CDataNode* texture = built.FindChild( "texture" );
+        ASSERT_TRUE( ( 1 == run ) == ( GUCEF_NULL != texture ) );
+        if ( GUCEF_NULL != crate && GUCEF_NULL != grid )
+        {
+            ASSERT_TRUE( ( 1 == run ? "3" : "1" ) == crate->GetAttributeValue( "levels" ).AsString() && "1" == grid->GetAttributeValue( "levels" ).AsString() );
+            Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().getByName( crate->GetAttributeValue( "name" ).AsString().STL_String() );
+            ASSERT_TRUE( mesh && ( 1 == run ? 3u : 1u ) == mesh->getNumLodLevels() );
+            ASSERT_TRUE( mesh && ( 1 == run ? 3u : 1u ) == mesh->getSubMesh( 0 )->mVao[ Ogre::VpNormal ].size() );
+        }
+        if ( GUCEF_NULL != texture )
+        {
+            const CORE::CString name = texture->GetValue().AsString();
+            ASSERT_TRUE( name.EndsWith( ".png" ) && groups.resourceExists( group, name.STL_String() ) );
+            Ogre::HlmsDatablock* datablock = Ogre::Root::getSingleton().getHlmsManager()->getDatablockNoDefault( "edit3/material0" );
+            ASSERT_TRUE( GUCEF_NULL != datablock );
+            if ( GUCEF_NULL != datablock )
+            {
+                Ogre::TextureGpu* diffuse = static_cast< Ogre::HlmsPbsDatablock* >( datablock )->getDiffuseTexture();
+                ASSERT_TRUE( GUCEF_NULL != diffuse && name == CORE::CString( diffuse->getNameStr() ) );
+            }
+        }
+        cooker.ReleaseInMemory( built );
+        ASSERT_TRUE( 0 == CountObjects( "edit3/" ) && before == textures->getEntries().size() );
+    }
+    groups.destroyResourceGroup( group );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 TestInRunningEngine( void )
 {GUCEF_TRACE;
@@ -194,6 +269,7 @@ TestInRunningEngine( void )
         BuildAndShow( cooker, false );
         BuildAndShow( cooker, true );
         BuildAndShow( cooker, true );
+        BuildLevelsAndTextures( cooker );
 
         // what cannot be built
         CAssetScene empty;
@@ -220,7 +296,7 @@ static void
 TestBuildAndRelease( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "In memory: a scene is built twice in an engine that runs, items show it with its skeleton, morph targets and datablocks, and nothing is left after the release" )
+    GUCEF_TESTFW_TESTCASE( "In memory: a scene is built twice in an engine that runs, items show it with its skeleton, morph targets and datablocks, the levels of detail and the textures are there when the options ask for them, and nothing is left after the release" )
     try
     {
         const bool ready = StartTestOgreNext( InMemoryEngineGroup );

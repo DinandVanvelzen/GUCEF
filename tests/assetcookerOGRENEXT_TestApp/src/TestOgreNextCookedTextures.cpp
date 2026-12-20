@@ -103,6 +103,16 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H ? */
 
+#ifndef GUCEF_IMAGE_CBCBLOCKDECODER_H
+#include "gucefIMAGE_CBcBlockDecoder.h"
+#define GUCEF_IMAGE_CBCBLOCKDECODER_H
+#endif /* GUCEF_IMAGE_CBCBLOCKDECODER_H ? */
+
+#ifndef GUCEF_MATH_PACKINGFUNCTIONS_H
+#include "gucefMATH_PackingFunctions.h"
+#define GUCEF_MATH_PACKINGFUNCTIONS_H
+#endif /* GUCEF_MATH_PACKINGFUNCTIONS_H ? */
+
 #include "TestOgreNextCookSupport.h"
 #include "TestOgreNextCookedTextures.h"
 
@@ -236,6 +246,171 @@ WriteTexturePicture( UInt32 kind, const CORE::CString& vfsPath )
         }
     }
     return CTextureBaker::SavePng( vfsPath, *picture );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The light of the faces of the test cube, in the order of the profile of a cube: +X, -X, +Y, -Y, +Z, -Z */
+const Float32 LightFaces[ 6 ][ 3 ] = { { 32.0f, 8.0f, 2.0f }, { 0.25f, 0.5f, 1.0f }, { 1.0f, 64.0f, 4.0f }, { 0.125f, 0.125f, 0.125f }, { 6.0f, 3.0f, 1.5f }, { 2.0f, 8.0f, 256.0f } };
+
+/** Six Radiance pictures of 16 x 16 texels in the 'src' folder, one of each light */
+bool
+WriteLightFaces( const CORE::CString& folder, CORE::CString::StringVector& files )
+{GUCEF_TRACE;
+
+    const CORE::CString header( "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 16 +X 16\n" );
+    for ( UInt32 f=0; f<6; ++f )
+    {
+        int exponent = 0;
+        frexp( std::max( LightFaces[ f ][ 0 ], std::max( LightFaces[ f ][ 1 ], LightFaces[ f ][ 2 ] ) ), &exponent );
+        GUCEF::vector< UInt8 > file( header.C_String(), header.C_String() + header.ByteSize() - 1 );
+        for ( UInt32 t=0; t<16*16; ++t )
+        {
+            for ( UInt32 c=0; c<3; ++c )
+                file.push_back( (UInt8) ldexp( LightFaces[ f ][ c ], 8 - exponent ) );
+            file.push_back( (UInt8) ( exponent + 128 ) );
+        }
+        CORE::CDynamicBuffer bytes;
+        bytes.CopyFrom( (UInt32) file.size(), &file[ 0 ] );
+        files.push_back( folder + "/src/light" + CORE::ToString( f ) + ".hdr" );
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( files.back(), bytes, 0, true ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the first texel or block of a level has the light, to within 1.6% */
+bool
+HasLight( const UInt8* data, bool isBlock, const Float32 light[ 3 ] )
+{GUCEF_TRACE;
+
+    Float32 texels[ 64 ];
+    if ( isBlock )
+        IMAGE::CBcBlockDecoder::DecodeBc6h( data, false, texels );
+    else
+    {
+        UInt32 packed = 0;
+        memcpy( &packed, data, sizeof( packed ) );
+        MATH::UnpackR11G11B10Float< Float32 >( packed, texels );
+    }
+    for ( UInt32 c=0; c<3; ++c )
+        if ( fabsf( texels[ c ] - light[ c ] ) > 0.016f * light[ c ] )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The cube of light as a preset cooks it */
+bool
+CookLightCube( const CORE::CString& preset )
+{GUCEF_TRACE;
+
+    const CORE::CString folder( WorkFolder );
+    CAssetTexture cube;
+    cube.name = "Light";
+    cube.shape = TEXTURESHAPE_CUBE;
+    cube.usage = TEXTUREUSAGE_HDR;
+    CTextureCooker cooker( folder + "/out/" + preset, preset, folder + "/inter", folder + "/src", CCookProfile( preset ), "ogrenext" );
+    CConversionReport report;
+    report.SelectAsset( "asset" );
+    CORE::CString name;
+    return WriteLightFaces( folder, cube.faceFiles ) && cooker.Cook( cube, name, report ) && preset + "/Light.cube.dds" == name && 0 == CountReportedErrors( report );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** OgreNext loads the one file of the cube with its mipmaps, and the texture on the GPU has the light of each face */
+void
+TestLightCube( const CORE::CString& preset, Ogre::PixelFormatGpu format )
+{GUCEF_TRACE;
+
+    Ogre::TextureGpuManager* manager = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
+    Ogre::TextureGpu* cube = manager->createOrRetrieveTexture( ( preset + "/Light.cube.dds" ).STL_String(), Ogre::GpuPageOutStrategy::Discard, 0, Ogre::TextureTypes::TypeCube, ResourceGroup );
+    cube->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+    cube->waitForData();
+    ASSERT_TRUE( format == cube->getPixelFormat() && Ogre::TextureTypes::TypeCube == cube->getTextureType() );
+    ASSERT_TRUE( 16 == cube->getWidth() && 6 == cube->getNumSlices() && 5 == cube->getNumMipmaps() );
+    if ( format == cube->getPixelFormat() && 5 == cube->getNumMipmaps() )
+    {
+        Ogre::Image2 image;
+        image.convertFromTexture( cube, 0, 4 );
+        for ( Ogre::uint8 level=0; level<5; ++level )
+        {
+            const Ogre::TextureBox box = image.getData( level );
+            for ( UInt32 f=0; f<6; ++f )
+                ASSERT_TRUE( HasLight( static_cast< const UInt8* >( box.data ) + f * box.bytesPerImage, Ogre::PFG_BC6H_UF16 == format, LightFaces[ f ] ) );
+        }
+    }
+    manager->destroyTexture( cube );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The colours of the faces of a cube texture */
+const UInt8 FaceColours[ 6 ][ 3 ] = { { 200, 30, 10 }, { 20, 180, 40 }, { 30, 60, 220 }, { 240, 240, 10 }, { 10, 200, 200 }, { 90, 90, 90 } };
+
+/** A cube of colours as a preset cooks it for OgreNext: one file of blocks, or six pictures when the faces of the blocks would be files of their own */
+bool
+CookColourCube( const CORE::CString& preset, const CORE::CString& expectedName )
+{GUCEF_TRACE;
+
+    const CORE::CString folder( WorkFolder );
+    CAssetTexture cube;
+    cube.name = "Tones";
+    cube.shape = TEXTURESHAPE_CUBE;
+    cube.usage = TEXTUREUSAGE_COLOUR;
+    for ( UInt32 f=0; f<6; ++f )
+    {
+        cube.faceFiles.push_back( folder + "/src/tone" + CORE::ToString( f ) + ".png" );
+        if ( !WriteTestPicture( cube.faceFiles[ f ], FaceColours[ f ][ 0 ], FaceColours[ f ][ 1 ], FaceColours[ f ][ 2 ], 255 ) )
+            return false;
+    }
+    CTextureCooker cooker( folder + "/out/" + preset, preset, folder + "/inter", folder + "/src", CCookProfile( preset ), "ogrenext" );
+    cooker.SetCompressedFaceFiles( false );
+    CConversionReport report;
+    report.SelectAsset( "asset" );
+    CORE::CString name;
+    return cooker.Cook( cube, name, report, CTextureCooker::READER_ALL_CHANNELS ) && preset + expectedName == name && 0 == CountReportedErrors( report );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** OgreNext loads the cube by its name, and each face on the GPU has its colour */
+void
+TestColourCube( const CORE::CString& name, Ogre::PixelFormatGpu format )
+{GUCEF_TRACE;
+
+    Ogre::TextureGpuManager* manager = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager();
+    Ogre::TextureGpu* cube = manager->createOrRetrieveTexture( name.STL_String(), Ogre::GpuPageOutStrategy::Discard, Ogre::TextureFlags::PrefersLoadingFromFileAsSRGB, Ogre::TextureTypes::TypeCube, ResourceGroup );
+    cube->scheduleTransitionTo( Ogre::GpuResidency::Resident );
+    cube->waitForData();
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Cooked textures: the cube " << name << " is " << Ogre::PixelFormatGpuUtils::toString( cube->getPixelFormat() ) << " with " << (UInt32) cube->getNumSlices() << " slices" );
+    ASSERT_TRUE( format == cube->getPixelFormat() && Ogre::TextureTypes::TypeCube == cube->getTextureType() && 6 == cube->getNumSlices() );
+    if ( format == cube->getPixelFormat() && 6 == cube->getNumSlices() )
+    {
+        Ogre::Image2 image;
+        image.convertFromTexture( cube, 0, 0 );
+        const Ogre::TextureBox box = image.getData( 0 );
+        for ( UInt32 f=0; f<6; ++f )
+        {
+            const UInt8* data = static_cast< const UInt8* >( box.data ) + f * box.bytesPerImage;
+            UInt8 texels[ 64 ];
+            if ( Ogre::PFG_BC7_UNORM_SRGB == format )
+                IMAGE::CBcBlockDecoder::DecodeBc7( data, texels );
+            else
+            {
+                // blue is first
+                for ( UInt32 c=0; c<3; ++c )
+                    texels[ c ] = data[ 2 - c ];
+            }
+            for ( UInt32 c=0; c<3; ++c )
+                ASSERT_TRUE( abs( (int) texels[ c ] - (int) FaceColours[ f ][ c ] ) <= 3 );
+        }
+    }
+    manager->destroyTexture( cube );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -648,6 +823,8 @@ PerformOgreNextCookedTextureTests( void )
         }
         ASSERT_TRUE( isCooked );
         ASSERT_TRUE( CookOcclusion( occlusionDocument ) );
+        ASSERT_TRUE( CookLightCube( "desktop" ) && CookLightCube( "mobile" ) );
+        ASSERT_TRUE( CookColourCube( "desktop", "/Tones.cube.dds" ) && CookColourCube( "mobile", "/Tones.png" ) );
     }
     catch ( ... )
     {
@@ -713,6 +890,25 @@ PerformOgreNextCookedTextureTests( void )
             GUCEF_TESTFW_SKIP( "the render system has not the formats of the preset" );
         GUCEF_TESTFW_TESTCASE_END
     }
+
+    GUCEF_TESTFW_TESTCASE( "Cooked textures: a cube of light is one file with its mipmaps, in BC6H on a desktop and in packed floats on a phone, and keeps values beyond 1" )
+    try
+    {
+        TestLightCube( "desktop", Ogre::PFG_BC6H_UF16 );
+        TestLightCube( "mobile", Ogre::PFG_R11G11B10_FLOAT );
+        TestColourCube( "desktop/Tones.cube.dds", Ogre::PFG_BC7_UNORM_SRGB );
+        TestColourCube( "mobile/Tones.png", Ogre::PFG_BGRA8_UNORM_SRGB );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked textures: " << e.getFullDescription() );
+        ERRORHERE;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Cooked textures: an occlusion map lowers the light from around by its strength and leaves the light of light sources" )
     try

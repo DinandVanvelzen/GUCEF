@@ -87,6 +87,11 @@
 #define ASSETCONVERTERLIB_CENCODEDTEXTURELEDGER_H
 #endif /* ASSETCONVERTERLIB_CENCODEDTEXTURELEDGER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODETASKCONSUMER_H
+#include "AssetConverterLib_CTextureEncodeTaskConsumer.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODETASKCONSUMER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODETASKCONSUMER_H ? */
+
 #include "AssetConverterLib_CAssetConverterGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -177,7 +182,8 @@ CAssetConverterGlobal::GetConverterVersion( void )
     // 2: the sidecar holds the normalized relations of the asset ("relations")
     // 3: the cook targets are no part of the cache key, the cache entry lists the cooker versions in "cookedBy"
     // 4: baked textures are named after their contents alone
-    return 4;
+    // 5: the sky names the ground sphere of the atmosphere
+    return 5;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -186,6 +192,7 @@ CAssetConverterGlobal::CAssetConverterGlobal( void )
     : m_pluginRegistry( GUCEF_NULL )
     , m_encodedTextureLedger( GUCEF_NULL )
     , m_taskFactory( GUCEF_NULL )
+    , m_textureEncodeTaskFactory( GUCEF_NULL )
     , m_skinWeightMethodFactory( GUCEF_NULL )
     , m_envelopeVisibilityFactory( GUCEF_NULL )
     , m_geodesicFactory( GUCEF_NULL )
@@ -213,6 +220,8 @@ CAssetConverterGlobal::Initialize( void )
 
     m_taskFactory = GUCEF_NEW TAssetConversionTaskConsumerFactory();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAssetConversionTaskConsumer::TaskType, m_taskFactory );
+    m_textureEncodeTaskFactory = GUCEF_NEW TTextureEncodeTaskConsumerFactory();
+    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CTextureEncodeTaskConsumer::TaskType, m_textureEncodeTaskFactory );
 
     CORE::CCoreGlobal::Instance()->GetPluginControl().ListModuleForLinkBack( "AssetConverterLib" );
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetConverterLib global systems initialized" );
@@ -227,6 +236,9 @@ CAssetConverterGlobal::~CAssetConverterGlobal()
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnlistModuleForLinkBack( "AssetConverterLib" );
 
     // reverse order of creation
+    CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CTextureEncodeTaskConsumer::TaskType );
+    GUCEF_DELETE m_textureEncodeTaskFactory;
+    m_textureEncodeTaskFactory = GUCEF_NULL;
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CAssetConversionTaskConsumer::TaskType );
     GUCEF_DELETE m_taskFactory;
     m_taskFactory = GUCEF_NULL;

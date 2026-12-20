@@ -49,6 +49,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLESCRIPTWRITER_H ? */
 
+#ifndef GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#include "gucefSFX_CLevelSequenceDefinition.h"
+#define GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#endif /* GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H ? */
+
 #include "assetcookerOGRENEXT_CHlmsMaterialWriter.h"
 
 /*-------------------------------------------------------------------------//
@@ -176,6 +181,7 @@ CHlmsMaterialWriter::CHlmsMaterialWriter( const ASSETCONVERTER::CAssetScene& sce
     , m_pbs( "pbs", GUCEF_DATATYPE_OBJECT )
     , m_unlit( "unlit", GUCEF_DATATYPE_OBJECT )
     , m_materialCount( 0 )
+    , m_factors()
 {GUCEF_TRACE;
 
 }
@@ -326,6 +332,7 @@ CHlmsMaterialWriter::AddMaterial( const CORE::CString& materialName, Int32 mater
         material.extensions.Clear();
         WriteLit( datablock, material, plan );
         WriteGraph( datablock, *graph );
+        OGRECOMMON::CMaterialGraphCook::AddTemplateFactors( materialName, materialIndex, *graph, m_factors );
         m_pbs.AddChild( datablock );
         ++m_materialCount;
         return;
@@ -346,7 +353,55 @@ CHlmsMaterialWriter::AddMaterial( const CORE::CString& materialName, Int32 mater
             m_pbs.AddChild( datablock );
             break;
     }
+    AddFactors( datablock, materialIndex, material, plan );
     ++m_materialCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CHlmsMaterialWriter::AddFactors( const CORE::CDataNode& datablock, Int32 materialIndex, const ASSETCONVERTER::CAssetMaterial& material, const CMaterialPlan& plan )
+{GUCEF_TRACE;
+
+    typedef SFX::CLevelSequenceDefinition TDefinition;
+    // a decal is drawn from the arrays of its scene
+    if ( materialIndex < 0 || ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == material.domain )
+        return;
+    const CORE::CString& materialName = datablock.GetName();
+    const CMaterialPlan::TDatablock kind = plan.GetDatablock();
+    if ( CMaterialPlan::DATABLOCK_PBS_EMISSIVE == kind )
+    {
+        // the colour is the emission of the datablock; without one its texture is not written
+        if ( !plan.GetTexture( CMaterialPlan::TEXTURESLOT_COLOUR ).IsUsed() || !IsBlack( material.baseColorFactor ) )
+            m_factors.Add( materialIndex, TDefinition::BaseColourFactor, 0, 3, materialName, TDefinition::EmissiveFactor, 1.0f );
+        if ( BLEND_NONE != GetBlend( material ) )
+            m_factors.Add( materialIndex, TDefinition::BaseColourFactor, 3, 1, materialName, TDefinition::BaseColourFactor, 1.0f );
+        return;
+    }
+    m_factors.Add( materialIndex, TDefinition::BaseColourFactor, 0, 3, materialName, TDefinition::BaseColourFactor, 1.0f );
+    const TBlend blend = GetBlend( material );
+    if ( CMaterialPlan::DATABLOCK_UNLIT == kind || BLEND_NONE != blend )
+        m_factors.Add( materialIndex, TDefinition::BaseColourFactor, 3, 1, materialName, TDefinition::BaseColourFactor,
+                       BLEND_TRANSMISSION == blend ? std::max( 1.0f - GetExtensionFloat( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ), 0.0f ) : 1.0f );
+    if ( CMaterialPlan::DATABLOCK_UNLIT == kind )
+        return;
+    // a texture that its factor makes useless is not written: with another factor the surface would lack it
+    const bool hasMetalRoughness = plan.GetTexture( CMaterialPlan::TEXTURESLOT_METALROUGHNESS ).IsUsed();
+    if ( !hasMetalRoughness || material.roughnessFactor > MinimumRoughness )
+        m_factors.Add( materialIndex, TDefinition::RoughnessFactor, 0, 1, materialName, TDefinition::RoughnessFactor, 1.0f );
+    if ( datablock.GetAttributeValue( "workflow" ).AsString().Equals( "metallic" ) && ( !hasMetalRoughness || material.metallicFactor > 0.0f ) )
+        m_factors.Add( materialIndex, TDefinition::MetallicFactor, 0, 1, materialName, TDefinition::MetallicFactor, 1.0f );
+    if ( !plan.GetTexture( CMaterialPlan::TEXTURESLOT_EMISSIVE ).IsUsed() || ( !IsBlack( material.emissiveFactor ) && material.emissiveStrength > 0.0f ) )
+        m_factors.Add( materialIndex, TDefinition::EmissiveFactor, 0, 3, materialName, TDefinition::EmissiveFactor, material.emissiveStrength );
+}
+
+/*-------------------------------------------------------------------------*/
+
+const OGRECOMMON::CMaterialFactors&
+CHlmsMaterialWriter::GetFactors( void ) const
+{GUCEF_TRACE;
+
+    return m_factors;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -558,6 +613,13 @@ CHlmsMaterialWriter::WriteStates( CORE::CDataNode& datablock, const ASSETCONVERT
 
     if ( BLEND_NONE == blend && ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode )
     {
+        // the edges of the mask take the samples of a pass with MSAA; without samples it changes nothing
+        if ( m_profile.alphaToCoverage )
+        {
+            CORE::CDataNode blendblock( "blendblock", GUCEF_DATATYPE_OBJECT );
+            blendblock.SetAttribute( "alpha_to_coverage", true );
+            datablock.SetAttribute( "blendblock", m_blendblocks.GetName( blendblock ) );
+        }
         // the texel is discarded where the cutoff is greater than its alpha. The PBS compares the alpha of the texture without the
         // alpha of the base colour: the cutoff has it
         Float32 cutoff = material.alphaCutoff;

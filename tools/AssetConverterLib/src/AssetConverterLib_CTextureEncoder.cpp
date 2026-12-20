@@ -67,6 +67,11 @@
 #define GUCEF_IMAGE_CKTX1IMAGECODEC_H
 #endif /* GUCEF_IMAGE_CKTX1IMAGECODEC_H ? */
 
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODEWORK_H
+#include "AssetConverterLib_CTextureEncodeWork.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODEWORK_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODEWORK_H ? */
+
 #include "AssetConverterLib_CTextureEncoder.h"
 
 /*-------------------------------------------------------------------------//
@@ -86,7 +91,7 @@ namespace ASSETCONVERTER {
 
 namespace {
 
-typedef GUCEF::vector< CORE::CDynamicBuffer > TBufferVector;
+typedef CTextureEncodeWork::TBufferVector TBufferVector;
 
 /*-------------------------------------------------------------------------*/
 
@@ -106,6 +111,7 @@ const SFormatFamily FormatFamilies[] =
     { "BC3"      , true , 4, "imgcompresspluginSQUISH" , GUCEF_NULL },
     { "BC4"      , true , 1, "imgcompresspluginSQUISH" , "dds" },
     { "BC5"      , true , 2, "imgcompresspluginSQUISH" , "dds" },
+    { "BC6H"     , true , 3, "imgcompresspluginBC7ENC" , "dds" },
     { "BC7"      , true , 4, "imgcompresspluginBC7ENC" , "dds" },
     { "ETC2_RGB" , true , 3, "imgcompresspluginETCPAK" , "ktx" },
     { "ETC2_RGBA", true , 4, "imgcompresspluginETCPAK" , "ktx" },
@@ -143,6 +149,8 @@ GetDdsFormat( const CORE::CString& format, bool isSrgb )
         return IMAGE::CDdsFile::FORMAT_BC4;
     if ( "BC5" == format )
         return IMAGE::CDdsFile::FORMAT_BC5;
+    if ( "BC6H" == format )
+        return IMAGE::CDdsFile::FORMAT_BC6H;
     if ( "BC7" == format )
         return isSrgb ? IMAGE::CDdsFile::FORMAT_BC7_SRGB : IMAGE::CDdsFile::FORMAT_BC7;
     return IMAGE::CDdsFile::FORMAT_UNKNOWN;
@@ -174,6 +182,19 @@ WriteDds( const CTextureEncodeSettings& settings, bool isOpaque, UInt32 width, U
     if ( isOpaque )
         dds.SetAlphaMode( IMAGE::CDdsFile::ALPHAMODE_OPAQUE );
     return dds.Save( output );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The first level of the file that is not larger than 'maxSize', 0 for any size; the count of levels when there is none */
+UInt32
+FindFirstLevel( const IMAGE::CDdsFile& source, UInt32 maxSize )
+{GUCEF_TRACE;
+
+    UInt32 level = 0;
+    while ( maxSize > 0 && level < source.GetMipCount() && ( source.GetLevelWidth( level ) > maxSize || source.GetLevelHeight( level ) > maxSize ) )
+        ++level;
+    return level;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -263,6 +284,15 @@ CTextureEncoder::GetContainer( const CORE::CString& format, const CORE::CString&
 /*-------------------------------------------------------------------------*/
 
 bool
+CTextureEncoder::HasAlphaBlocks( const CORE::CString& format )
+{GUCEF_TRACE;
+
+    return "BC3" == format || "ETC2_RGBA" == format;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CTextureEncoder::IsOpaque( const IMAGE::CPixelMap& picture )
 {GUCEF_TRACE;
 
@@ -278,6 +308,57 @@ CTextureEncoder::IsOpaque( const IMAGE::CPixelMap& picture )
             return false;
     return true;
 }
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CTextureEncoder::GetCopyFormat( const IMAGE::CDdsFile& source, const CTextureEncodeSettings& settings, UInt32 maxSize, bool isOpaque )
+{GUCEF_TRACE;
+
+    CORE::CString format;
+    switch ( source.GetFormat() )
+    {
+        case IMAGE::CDdsFile::FORMAT_BC1:
+        case IMAGE::CDdsFile::FORMAT_BC1_SRGB: format = "BC1"; break;
+        case IMAGE::CDdsFile::FORMAT_BC3:
+        case IMAGE::CDdsFile::FORMAT_BC3_SRGB: format = "BC3"; break;
+        case IMAGE::CDdsFile::FORMAT_BC4:      format = "BC4"; break;
+        case IMAGE::CDdsFile::FORMAT_BC5:      format = "BC5"; break;
+        case IMAGE::CDdsFile::FORMAT_BC7:
+        case IMAGE::CDdsFile::FORMAT_BC7_SRGB: format = "BC7"; break;
+        default: return CORE::CString::Empty;
+    }
+    const bool isFormat = format == settings.format || ( "BC7" == settings.format && ( "BC1" == format || "BC3" == format ) );
+    // render systems differ in whether BC1 has an alpha
+    if ( !isFormat || "dds" != settings.container || ( "BC1" == format && !isOpaque ) )
+        return CORE::CString::Empty;
+    if ( settings.isNormalInAlpha || !source.IsValid() || source.IsVolume() || source.GetSliceCount() != 1 || ( settings.generateMips && settings.isAlphaOpacity && settings.alphaCutoff >= 0.0f ) )
+        return CORE::CString::Empty;
+    const UInt32 first = FindFirstLevel( source, maxSize );
+    if ( first >= source.GetMipCount() || 0 != source.GetLevelWidth( first ) % 4 || 0 != source.GetLevelHeight( first ) % 4 )
+        return CORE::CString::Empty;
+    if ( settings.generateMips && source.GetMipCount() != IMAGE::CDdsFile::GetFullMipCount( source.GetWidth(), source.GetHeight(), 1 ) )
+        return CORE::CString::Empty;
+    return format;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureEncoder::CopyBlocks( const IMAGE::CDdsFile& source, const CTextureEncodeSettings& settings, UInt32 maxSize, bool isOpaque, CORE::CDynamicBuffer& file )
+{GUCEF_TRACE;
+
+    file.Clear();
+    if ( settings.format != GetCopyFormat( source, settings, maxSize, isOpaque ) )
+        return false;
+    const UInt32 first = FindFirstLevel( source, maxSize );
+    const UInt32 count = settings.generateMips ? source.GetMipCount() - first : 1;
+    TBufferVector blocks( count );
+    for ( UInt32 l=0; l<count; ++l )
+        blocks[ l ].Append( source.GetLevelData( 0, first + l ), (UInt32) source.GetLevelSize( first + l ) );
+    CORE::CDynamicBufferAccess output( &file, false );
+    return WriteDds( settings, isOpaque, source.GetLevelWidth( first ), source.GetLevelHeight( first ), blocks, output );
+}
+
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -382,6 +463,17 @@ CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
     IMAGE::CMipChainGenerator::TPixelMapPtrVector levels;
     if ( !MakeLevels( *rgba, settings, levels, problem ) )
         return false;
+    for ( size_t l=0; l<levels.size() && settings.isNormalInAlpha; ++l )
+    {
+        UInt8* pixels = static_cast< UInt8* >( levels[ l ]->GetDataPtr() );
+        const UInt32 count = levels[ l ]->GetPixelCount();
+        for ( UInt32 p=0; p<count; ++p, pixels+=4 )
+        {
+            pixels[ 3 ] = pixels[ 0 ];
+            pixels[ 0 ] = 255;
+            pixels[ 2 ] = 0;
+        }
+    }
     return EncodeLevels( levels, settings, file, problem );
 }
 /*-------------------------------------------------------------------------*/
@@ -413,14 +505,13 @@ CTextureEncoder::EncodeLevels( const IMAGE::CMipChainGenerator::TPixelMapPtrVect
         return false;
     }
     const bool isOpaque = family->channels < 4 || IsOpaque( *levels[ 0 ] );
-    TBufferVector blocks( levels.size() );
-    for ( size_t l=0; l<levels.size(); ++l )
+    TBufferVector blocks;
+    UInt32 failedLevel = 0;
+    CTextureEncodeWork work( levels, settings );
+    if ( !work.Encode( blocks, failedLevel ) )
     {
-        if ( !compressor->Compress( *levels[ l ], settings.format, settings.quality, settings.colourSpace, blocks[ l ], GUCEF_NULL ) )
-        {
-            problem = "the compressor " + compressor->GetName() + " cannot make the level " + CORE::UInt32ToString( (UInt32) l ) + " of the format " + settings.format;
-            return false;
-        }
+        problem = "the compressor " + compressor->GetName() + " cannot make the level " + CORE::UInt32ToString( failedLevel ) + " of the format " + settings.format;
+        return false;
     }
 
     CORE::CDynamicBufferAccess output( &file, false );

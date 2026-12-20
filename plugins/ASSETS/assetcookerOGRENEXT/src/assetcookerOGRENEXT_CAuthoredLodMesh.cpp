@@ -212,6 +212,16 @@ CAuthoredLodMesh::~CAuthoredLodMesh()
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAuthoredLodMesh::SetSubMeshLevels( UInt32 subMesh, const GUCEF::vector< TUInt32Vector >& levels )
+{GUCEF_TRACE;
+
+    m_indices[ subMesh ] = levels;
+    m_levelCount = (UInt32) levels.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
 const ASSETCONVERTER::CAssetMesh&
 CAuthoredLodMesh::GetMesh( void ) const
 {GUCEF_TRACE;

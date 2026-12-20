@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
@@ -802,6 +804,15 @@ CPipelineConverterHook::ConvertPack( const ASSETSTORE::CAssetConversionRequest& 
             // of the pack), with the documents of the profile folder beside them
             const CORE::CString profileFolder = request.cookedVfsFolder.IsNULLOrEmpty() ? convertedFolder : ASSETCONVERTER::CVfsPaths::Normalize( request.cookedVfsFolder );
             RemoveCookedFilesOfRun( report, profileFolder );
+            // the run cooked for its other targets as well, each in the cooked area of the target
+            ASSETSTORE::TAssetConversionTargetEntryVector targetEntries;
+            request.GetTargetEntries( targetEntries );
+            for ( size_t t=0; t<targetEntries.size(); ++t )
+            {
+                const CORE::CString targetFolder = ASSETCONVERTER::CVfsPaths::Normalize( targetEntries[ t ].cookedVfsFolder );
+                if ( !targetFolder.IsNULLOrEmpty() && targetFolder != profileFolder && runTargets.end() != std::find( runTargets.begin(), runTargets.end(), targetEntries[ t ].targetId ) )
+                    RemoveCookedFilesOfRun( report, targetFolder );
+            }
             if ( request.cookedVfsFolder.IsNULLOrEmpty() )
                 vfs.DeleteDir( ASSETCONVERTER::CVfsPaths::Join( convertedFolder, "intermediate" ), true );
             else

@@ -88,6 +88,11 @@
 
 #include "assetcookerOGRE_CAssetCook.h"
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#include "assetcookerOGRECOMMON_CAssetLodPlan.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CINTERMEDIATEREADER_H
 #include "assetcookerOGRECOMMON_CIntermediateReader.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CINTERMEDIATEREADER_H
@@ -136,7 +141,7 @@ namespace OGRE {
 
 const CORE::CString COgreCooker::TargetName = "ogre";
 const CORE::CString COgreCooker::CookedAreaName = "gucef-ogre3d";
-const UInt32 COgreCooker::Version = 13;    /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines; 6: files named by their path below the root of the resource group (no pack id), script names made from the path of their definition; 7: the linear factors of lit materials as the pass colours of the metal_roughness stage read them; 8: the rotation of a sheared matrix, and of one that scales an axis to nothing; 9: material variants that ask for the skinning by the GPU, the bone limit and influences of the profile, full normals in the poses; 10: block compressed textures with their mipmaps; 11: welded, ordered and packed vertices, texture names by content, the whole animation of sprite sheets; 12: texture transforms, factors and strengths of all materials, alpha to coverage, tangents by the rules of MikkTSpace, keys within the tolerance of the profile, instance batches of static objects, generated levels that save enough, compressed impostor atlases with mipmaps, compressed slices of terrain layers, light in R11G11B10F, unlit colours encoded for the target, the material tier basic, generated levels without those in front of the minimum level; 13: vertex colours that belong to the base colour in material variants, masked materials with shadow casters of their own, particle materials that work with linear colours */
+const UInt32 COgreCooker::Version = 16;    /**< 3: the masks of the vertices as the second colour (VES_SPECULAR); 4: hidden face sets (named submeshes, material variants); 5: the handedness (w) of generated tangents for +Y normal maps, keys on the arc of wide joint turns and along cubic splines; 6: files named by their path below the root of the resource group (no pack id), script names made from the path of their definition; 7: the linear factors of lit materials as the pass colours of the metal_roughness stage read them; 8: the rotation of a sheared matrix, and of one that scales an axis to nothing; 9: material variants that ask for the skinning by the GPU, the bone limit and influences of the profile, full normals in the poses; 10: block compressed textures with their mipmaps; 11: welded, ordered and packed vertices, texture names by content, the whole animation of sprite sheets; 12: texture transforms, factors and strengths of all materials, alpha to coverage, tangents by the rules of MikkTSpace, keys within the tolerance of the profile, instance batches of static objects, generated levels that save enough, compressed impostor atlases with mipmaps, compressed slices of terrain layers, light in R11G11B10F, unlit colours encoded for the target, the material tier basic, generated levels without those in front of the minimum level; 13: vertex colours that belong to the base colour in material variants, masked materials with shadow casters of their own, particle materials that work with linear colours; 14: the look names the ground sphere of the atmosphere; 15: light in BC6H, cubes of floating point faces in one file; 16: the factor of an unlit surface as a value of its pass, tracks of material factors, the body of an impostor */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -381,6 +386,7 @@ COgreCooker::Cook( const CORE::CString& intermediateDir                 ,
 
         // the authored clips of the asset become animations of its skeletons, by the names the runtime files give the bones
         reader.AddAuthoredClips( asset.assetPath, scene, report );
+        OGRECOMMON::CAssetLodPlan::BakeLevelTransforms( scene );
 
         CORE::CDataNode sidecar;
         OGRECOMMON::CIntermediateReader::ReadSidecar( asset, sidecar );

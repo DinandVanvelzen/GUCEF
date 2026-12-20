@@ -129,6 +129,11 @@
 #define DBPLUGIN_POSTGRESQL_CPOSTGRESQLCONNECTION_H
 #endif /* DBPLUGIN_POSTGRESQL_CPOSTGRESQLCONNECTION_H ? */
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestAssetStoreSupport.h"
 
 using namespace GUCEF;
@@ -200,7 +205,7 @@ TearDownTestEnvironment( void )
 CString
 TestRootDirectory( void )
 {
-    return CombinePath( TempDir(), "gucefASSETSTORE_TestApp" );
+    return CombinePath( TempDir(), GUCEF::TESTFW::ProcessTestName( "gucefASSETSTORE_TestApp" ) );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -60,7 +60,7 @@ namespace ASSETSTORE {
  *  (and the fixed resources server/status and docs/manifest-reference through the same class, see CAssetToolResource):
  *
  *  - pipeline: docs/import-settings/{importer}, packs/{packId}/manifest|licence|report|report-summary|activity|plan,
- *    packs/{packId}/assets/{+assetPath}/report|sidecar|override, packs/{packId}/cook/{profile}/references|sizes:
+ *    packs/{packId}/assets/{+assetPath}/report|sidecar|override, packs/{packId}/cook/{profile}[/{target}]/references|sizes:
  *    RunPipelineQuery( read_resource ) with the URI; the converter hook serves the text;
  *  - store: store/assets/{storeAssetId} (GetAsset()), store/packs/{storePackId} (GetPack()),
  *    store/licences/{licenceId}/text (GetLicence()), store/assets/{storeAssetId}/thumbnail (GetThumbnails(): content,

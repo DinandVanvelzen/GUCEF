@@ -99,12 +99,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIAssetCooker
      *
      *  'options': "name" (a prefix that makes the names of the objects unique; required), "materials" (a child with one
      *  value per material of the scene: the name of an engine material to use for it, empty for the default) and
-     *  "defaultMaterial" (for submeshes without a material, or whose material is not named).
+     *  "defaultMaterial" (for submeshes without a material, or whose material is not named). With "levels" (true) the meshes
+     *  get the authored levels of the LOD groups of the scene; without it, or when the cooker has no levels for its mesh, there
+     *  is a mesh for each of them. "textureRoot" and "textureGroup" give the materials that the cooker makes their textures:
+     *  a VFS folder to write to, and the resource group of the engine that has this folder as a location. The files are in the
+     *  folder <textureRoot>/<name>, which the caller removes after ReleaseInMemory(). A cooker that makes no materials ignores both.
      *  'built' gets what was made, for ReleaseInMemory() and for the viewer: "resourceGroup", and per mesh a child "mesh"
      *  with "name", "mesh" (its index in the scene), "skin" (-1 for none), "skeleton" (the name of its skeleton, empty
-     *  for none) and "meshApi" ("v1" for a mesh that entities show, the meaning of a missing value; "v2" for a mesh of
+     *  for none), "levels" (how many levels of detail it has, the first one included; of cookers that build them) and "meshApi" ("v1" for a mesh that entities show, the meaning of a missing value; "v2" for a mesh of
      *  OgreNext that items show), per skin a child "skeleton" with "name" and "skin", and per material that was made a
-     *  child "material" with its name as the value.
+     *  child "material" with its name as the value, per texture of those materials a child "texture" with its name in the engine.
      *  False when the cooker cannot (the default) or when nothing could be built; what was built is in 'built' either way.
      */
     virtual bool BuildInMemory( const CAssetScene& scene, const CORE::CDataNode& options, CORE::CDataNode& built, CConversionReport& report );

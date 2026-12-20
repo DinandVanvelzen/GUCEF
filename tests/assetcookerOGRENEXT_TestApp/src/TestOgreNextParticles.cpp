@@ -84,6 +84,61 @@ GetTemplateText( const CORE::CString& script, const CORE::CString& name )
     return text;
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** A node with a system whose particles are triangles, beside a mesh with a morph target when asked for */
+void
+BuildMeshParticleScene( CAssetScene& scene, bool hasMorphTarget )
+{GUCEF_TRACE;
+
+    CAssetMaterial stone;
+    stone.name = "Stone";
+    scene.materials.push_back( stone );
+    static const Float32 positions[ 9 ] = { -0.5f, -0.5f, 0.0f, 0.5f, -0.5f, 0.0f, 0.0f, 0.5f, 0.0f };
+    static const Float32 uvs[ 6 ] = { 0.0f, 1.0f, 1.0f, 1.0f, 0.5f, 0.0f };
+    CAssetParticleSystem chips;
+    chips.name = "Chips";
+    chips.maxParticles = 20;
+    chips.rateOverTime = CAssetParticleCurve( 10.0f );
+    chips.startLifetime = CAssetParticleCurve( 1.0f );
+    chips.startSpeed = CAssetParticleCurve( 1.0f );
+    chips.startSize = CAssetParticleCurve( 0.5f );
+    chips.renderer.mode = PARTICLERENDER_MESH;
+    chips.renderer.mesh = 0;
+    chips.renderer.blendMode = PARTICLEBLEND_ALPHA;
+    chips.meshParticles.facing = PARTICLEMESHFACING_VELOCITY;
+    for ( UInt32 m=0; m < ( hasMorphTarget ? 2u : 1u ); ++m )
+    {
+        CAssetMesh mesh;
+        mesh.name = 0 == m ? "Chip" : "Bent";
+        CAssetSubMesh subMesh;
+        subMesh.positions.assign( positions, positions + 9 );
+        subMesh.uvSets[ 0 ].assign( uvs, uvs + 6 );
+        for ( UInt32 i=0; i<3; ++i )
+            subMesh.indices.push_back( i );
+        subMesh.materialIndex = 0;
+        if ( 1 == m )
+        {
+            CAssetMorphTarget target;
+            target.name = "Bend";
+            target.positionDeltas.assign( 9, 0.25f );
+            subMesh.morphTargets.push_back( target );
+        }
+        mesh.subMeshes.push_back( subMesh );
+        scene.meshes.push_back( mesh );
+        CAssetParticleSystem::SMeshEntry entry;
+        entry.mesh = (Int32) m;
+        entry.weight = (Float32) ( m + 2 );
+        chips.meshParticles.meshes.push_back( entry );
+    }
+    const UInt32 root = scene.AddNode( "Debris" );
+    scene.particleSystems.push_back( chips );
+    scene.nodes[ root ].particleSystem = 0;
+    // with the morph target the mesh is also that of a node
+    if ( hasMorphTarget )
+        scene.nodes[ scene.AddNode( "Lying", (Int32) root ) ].mesh = 0;
+}
+
 } // namespace
 
 /*-------------------------------------------------------------------------*/
@@ -119,6 +174,48 @@ PerformOgreNextParticleTests( void )
         ASSERT_TRUE( GetTemplateText( script, names[ 2 ] ).HasSubstr( "random_row true" ) >= 0 && GetTemplateText( script, names[ 2 ] ).HasSubstr( "texcoord_count 4" ) >= 0 );
         ASSERT_TRUE( GetTemplateText( script, names[ 3 ] ).HasSubstr( "frame_curve 0 1 1" ) >= 0 );
         ASSERT_TRUE( GetTemplateText( script, names[ 4 ] ).HasSubstr( "duration 0.5" ) >= 0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    UnloadCookTestPlugins( ParticlePluginGroup );
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Particles: a mesh particle system gets the mesh renderer with the cooked mesh and its materials, the mesh is cooked although no node shows it, and a mesh with morph targets is left out with a line of the report" )
+    try
+    {
+        ASSERT_TRUE( LoadCookTestPlugin( "assetcookerOGRENEXT", ParticlePluginGroup ) );
+        for ( UInt32 pass=0; pass<2; ++pass )
+        {
+            const CORE::CString folder( 0 == pass ? "meshparticles" : "morphparticles" );
+            CAssetScene scene;
+            BuildMeshParticleScene( scene, 1 == pass );
+            CCookSettings settings;
+            CConversionReport report;
+            ASSERT_TRUE( WriteCookTestAsset( scene, folder, "fx/debris.fbx", settings ) && CookTestAssets( "ogrenext", folder, "out", settings, report ) );
+            ASSERT_TRUE( 0 == CountReportedErrors( report ) );
+            const CORE::CString out = "work/" + folder + "/out";
+            const CORE::CString script = GetTemplateText( ReadTestText( out + "/" + FindCookedFile( report, out, ".particle" ) ), "chips" );
+            ASSERT_TRUE( script.HasSubstr( "renderer gucef_mesh" ) >= 0 && script.HasSubstr( "facing velocity" ) >= 0 && script.HasSubstr( "renderer billboard" ) < 0 );
+            // twice the corner that is the farthest from the origin
+            const Int32 sizeAt = script.HasSubstr( "reference_size " );
+            ASSERT_TRUE( sizeAt >= 0 && IsNearValue( (Float32) atof( script.C_String() + sizeAt + 15 ), 1.4142136f, 0.001f ) );
+            const CORE::CString meshName = FindCookedFile( report, out, ".mesh" );
+            ASSERT_TRUE( !meshName.IsNULLOrEmpty() && meshName.HasSubstr( "Chip" ) >= 0 );
+            ASSERT_TRUE( script.HasSubstr( "mesh " + meshName + " 2 " ) >= 0 && script.HasSubstr( " materials " ) >= 0 && script.HasSubstr( "Bent" ) < 0 );
+            // the materials that the script names are in the document of the materials
+            const CORE::CString materials = ReadTestText( out + "/" + FindCookedFile( report, out, ".material.json" ) );
+            const CORE::CString::StringVector words = script.ParseElements( ' ', false );
+            CORE::CString materialName;
+            for ( size_t w=0; w+1<words.size(); ++w )
+                if ( "materials" == words[ w ] )
+                    materialName = words[ w + 1 ].ParseElements( '\n', false )[ 0 ].Trim( true ).Trim( false );
+            materialName = materialName.ReplaceChar( '"', ' ' ).Trim( true ).Trim( false );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Mesh particles: the mesh is " << meshName << ", its material " << materialName );
+            ASSERT_TRUE( !materialName.IsNULLOrEmpty() && materials.HasSubstr( "\"" + materialName + "\"" ) >= 0 );
+            ASSERT_TRUE( ( 1 == pass ) == ReportHasItem( report, REPORTITEM_SKIPPED, "morph" ) );
+        }
     }
     catch ( ... )
     {

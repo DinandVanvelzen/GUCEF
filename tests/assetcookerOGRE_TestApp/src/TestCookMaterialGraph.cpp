@@ -35,6 +35,7 @@
 #include "AssetConverterLib_CConversionReport.h"
 #include "AssetConverterLib_CDataFileCodec.h"
 #include "AssetConverterLib_CMaterialGraphExporter.h"
+#include "gucefSFX_CLevelSequenceDefinition.h"
 #include "pluginglueOGRE_COgreGlobal.h"
 #include "pluginglueOGRE_COgreShaderExtensions.h"
 #include "pluginglueOGRE_CMaterialGraphCompiler.h"
@@ -672,6 +673,13 @@ PerformCookMaterialGraphTests( void )
         AddMaterial( scene, "Cloth", &cloth, (Int32) albedo );
         AddMaterial( scene, "Coat", &coated, (Int32) albedo );
         AddMaterial( scene, "Skin", &skin, (Int32) albedo );
+        CAssetMaterialGraph stain = MakeSurfaceGraph( "Stain", "defaultLit", "translucent", false );
+        stain.domain = "decal";
+        stain.translucencyLighting = "surfacePerPixel";
+        AddMaterial( scene, "Stain", &stain, (Int32) albedo );
+        CAssetMaterialGraph sliced = MakeSurfaceGraph( "Sliced", "defaultLit", "opaque", false );
+        sliced.textures.GetFirstChild()->SetAttribute( "kind", "2dArray" );
+        AddMaterial( scene, "Sliced", &sliced, (Int32) albedo );
         CConversionReport report;
         ASSERT_TRUE( CookGraphScene( "mg_blend", scene, report ) );
         ASSERT_FALSE( report.HasFailures() );
@@ -680,12 +688,18 @@ PerformCookMaterialGraphTests( void )
         ASSERT_TRUE( Has( text, "material \"materials_gfx_sway/caster\"" ) && BlockHas( text, "materials_gfx_sway", "shadow_caster_material \"materials_gfx_sway/caster\"" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_sway/caster", "gucef_transform graph \"" ) && BlockHas( text, "materials_gfx_sway/caster", "ambient 1 1 1" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_glass", "scene_blend alpha_blend" ) && BlockHas( text, "materials_gfx_glass", "depth_write off" ) && BlockHas( text, "materials_gfx_glass", "cull_hardware none" ) );
-        ASSERT_TRUE( BlockHas( text, "materials_gfx_glow", "scene_blend add" ) && BlockHas( text, "materials_gfx_glow", "gucef_lighting unlit" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_glow", "scene_blend src_alpha one" ) && BlockHas( text, "materials_gfx_glow", "gucef_lighting unlit" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_cloth", "gucef_lighting cloth" ) && !BlockHas( text, "materials_gfx_cloth", "depth_write off" ) );
         // the clear coat is a model of the runtime: the graph is applied, the script has no option for it
         ASSERT_TRUE( BlockHas( text, "materials_gfx_coat", "gucef_material_graph" ) && BlockHas( text, "materials_gfx_coat", "gucef_lighting clearCoat\n" ) );
         ASSERT_FALSE( BlockHas( text, "materials_gfx_coat", "lighting_stage metal_roughness" ) );
         ASSERT_TRUE( 1 == CountItems( report, REPORTITEM_APPROXIMATION ) );
+        // a graph of the decal domain has the depth states of a decal, a surface with a blend has not
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_stain", "gucef_material_graph" ) && BlockHas( text, "materials_gfx_stain", "scene_blend alpha_blend" ) );
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_stain", "depth_write off" ) && BlockHas( text, "materials_gfx_stain", "depth_func less_equal" ) && BlockHas( text, "materials_gfx_stain", "depth_bias 1 1" ) );
+        ASSERT_FALSE( BlockHas( text, "materials_gfx_glass", "depth_bias" ) );
+        // a texture that the graph declares as an array is loaded as one
+        ASSERT_TRUE( BlockHas( text, "materials_gfx_sliced", " 2darray" ) && !BlockHas( text, "materials_gfx_glass", " 2darray" ) );
         // the model the runtime does not have leaves the plain material and is reported
         ASSERT_FALSE( BlockHas( text, "materials_gfx_skin", "gucef_material_graph" ) );
         ASSERT_TRUE( BlockHas( text, "materials_gfx_skin", "lighting_stage metal_roughness" ) );
@@ -696,7 +710,7 @@ PerformCookMaterialGraphTests( void )
         ASSERT_TRUE( GUCEF_NULL != glassPass && Ogre::SBF_SOURCE_ALPHA == glassPass->getSourceBlendFactor() && Ogre::SBF_ONE_MINUS_SOURCE_ALPHA == glassPass->getDestBlendFactor() );
         ASSERT_TRUE( GUCEF_NULL != glassPass && !glassPass->getDepthWriteEnabled() && Ogre::CULL_NONE == glassPass->getCullingMode() );
         Ogre::Pass* glowPass = GetPass( Group, "Glow" );
-        ASSERT_TRUE( GUCEF_NULL != glowPass && Ogre::SBF_ONE == glowPass->getSourceBlendFactor() && Ogre::SBF_ONE == glowPass->getDestBlendFactor() );
+        ASSERT_TRUE( GUCEF_NULL != glowPass && Ogre::SBF_SOURCE_ALPHA == glowPass->getSourceBlendFactor() && Ogre::SBF_ONE == glowPass->getDestBlendFactor() );
         // the caster material is parsed with the transform state of the graph (the technique names it; Ogre resolves the name when the material loads)
         typedef PLUGINGLUE::OGRE::CTransformSubRenderState TTransform;
         const TTransform* casterTransform = static_cast< const TTransform* >( GetState( Group, "Sway/caster", TTransform::GetTypeName() ) );
@@ -1133,6 +1147,99 @@ PerformCookMaterialGraphTests( void )
         Ogre::Pass* wall = GetPass( Group, "Wall" );
         ASSERT_TRUE( GUCEF_NULL != wall && wall->getDepthWriteEnabled() && Near( 0.0f, wall->getDepthBiasConstant() ) );
         DropOgreGroup( Group );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Material graph: the tracks of a sequence name the cooked materials with the graph and the cooked collections; one without a graph or a reader is left out with a warning" )
+    try
+    {
+        MakeWorkFolder( "mg_sequence" );
+        CAssetScene scene;
+        const CAssetMaterialGraph surface = MakeSurfaceGraph( "Skin", "defaultLit", "opaque", false );
+        const UInt32 skin = AddMaterial( scene, "Skin", &surface, (Int32) AddTexture( scene, "mg_sequence", "albedo" ) );
+        const UInt32 plain = AddMaterial( scene, "Plain", GUCEF_NULL, -1 );
+        // the triangles below an outfit that is not worn have a material of their own
+        CAssetHiddenFaceSet coat;
+        coat.name = "Coat";
+        coat.active = false;
+        scene.hiddenFaceSets.push_back( coat );
+        CAssetSubMesh covered = scene.meshes[ 0 ].subMeshes[ 0 ];
+        covered.hiddenBy = 1;
+        scene.meshes[ 0 ].subMeshes.push_back( covered );
+        scene.parameterCollections.resize( 1 );
+        scene.parameterCollections[ 0 ].name = "Weather";
+        scene.parameterCollections[ 0 ].SetScalar( "wetness", 0.75f );
+
+        CAssetSequence sequence;
+        sequence.name = "Intro";
+        sequence.end = 2.0f;
+        CAssetSequence::SMaterialTrack track;
+        track.parameter = "rough";
+        track.component = 0;
+        track.keys.resize( 2 );
+        track.keys[ 1 ].time = 2.0f;
+        track.keys[ 1 ].value = 1.0f;
+        track.material = (Int32) skin;
+        sequence.materials.push_back( track );
+        track.material = (Int32) plain;
+        sequence.materials.push_back( track );
+        // factors: those of a plain material, of one that is unlit and of one whose textures hold them
+        const UInt32 unlit = AddMaterial( scene, "Bright", GUCEF_NULL, -1 );
+        scene.materials[ unlit ].unlit = true;
+        const UInt32 packed = AddMaterial( scene, "Packed", GUCEF_NULL, -1 );
+        scene.materials[ packed ].metallicRoughnessTexture.textureIndex = (Int32) AddTexture( scene, "mg_sequence", "packed" );
+        scene.materials[ packed ].emissiveTexture.textureIndex = scene.materials[ packed ].metallicRoughnessTexture.textureIndex;
+        scene.materials[ plain ].emissiveStrength = 3.0f;
+        const char* const factors[ 4 ] = { "baseColorFactor", "emissiveFactor", "metallicFactor", "roughnessFactor" };
+        const UInt32 owners[ 3 ] = { plain, unlit, packed };
+        for ( UInt32 m=0; m<3; ++m )
+            for ( UInt32 f=0; f<4; ++f )
+            {
+                track.material = (Int32) owners[ m ];
+                track.parameter = factors[ f ];
+                sequence.materials.push_back( track );
+            }
+        track.material = -1;
+        track.parameter = "wetness";
+        const char* const collections[ 3 ] = { "Weather", "gucef:wind", "Unread" };
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            track.collection = collections[ c ];
+            sequence.materials.push_back( track );
+        }
+        scene.sequences.push_back( sequence );
+        CConversionReport report;
+        ASSERT_TRUE( CookGraphScene( "mg_sequence", scene, report ) );
+
+        SFX::CLevelSequenceDefinition definition;
+        CORE::CString problem;
+        ASSERT_TRUE( SFX::CLevelSequenceDefinition::Load( GetProfileDir( "mg_sequence" ) + "/pack/Materials/Gfx/Gfx.Intro.gupseq.json", definition, problem ) );
+        ASSERT_TRUE( 4 + 6 == definition.materials.size() );
+        if ( 4 + 6 == definition.materials.size() )
+        {
+            for ( UInt32 t=2; t<8; ++t )
+            {
+                const SFX::CLevelSequenceDefinition::SMaterialTrack& moved = definition.materials[ t ];
+                ASSERT_TRUE( factors[ t < 6 ? t - 2 : 0 ] == moved.parameter && moved.collection.IsNULLOrEmpty() && 2 == moved.keys.size() );
+                ASSERT_TRUE( Near( 3 == t ? 3.0f : 1.0f, moved.keys[ 1 ].value ) );
+            }
+            definition.materials.erase( definition.materials.begin() + 2, definition.materials.begin() + 8 );
+            const CORE::CString script = ReadVfsText( GetScriptPath( "mg_sequence" ) );
+            for ( UInt32 t=0; t<2; ++t )
+            {
+                ASSERT_TRUE( "rough" == definition.materials[ t ].parameter && definition.materials[ t ].collection.IsNULLOrEmpty() && 2 == definition.materials[ t ].keys.size() );
+                ASSERT_TRUE( BlockHas( script, definition.materials[ t ].material, "gucef_material_graph" ) );
+            }
+            ASSERT_TRUE( definition.materials[ 0 ].material != definition.materials[ 1 ].material );
+            ASSERT_TRUE( definition.materials[ 2 ].material.IsNULLOrEmpty() && definition.materials[ 2 ].collection.EndsWith( ".gupmpc.json" ) && VfsFileExists( GetProfileDir( "mg_sequence" ) + "/" + definition.materials[ 2 ].collection ) );
+            ASSERT_TRUE( "gucef:wind" == definition.materials[ 3 ].collection );
+        }
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "names a material without a cooked material graph" ) );
+        ASSERT_TRUE( ReportHas( report, REPORTITEM_WARNING, "names the parameter collection Unread" ) );
     }
     catch ( ... )
     {

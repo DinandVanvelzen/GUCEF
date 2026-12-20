@@ -44,7 +44,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 CAssetSky::CAssetSky( void )
-    : planetRadius( 6360000.0f )
+    : groundSphereRadius( 6360000.0f )
     , atmosphereHeight( 60000.0f )
     , rayleighScaleHeight( 8000.0f )
     , mieScaleHeight( 1200.0f )
@@ -55,7 +55,7 @@ CAssetSky::CAssetSky( void )
     , aerialPerspectiveScale( 1.0f )
     , aerialPerspectiveStart( 100.0f )
     , heightFogContribution( 1.0f )
-    , planetTopAtOrigin( true )
+    , groundSphereTopAtOrigin( true )
     , sunDiscAngle( 0.00934992f )
     , sunDiscLuminanceScale( 1.0f )
     , horizonFalloff( 3.0f )
@@ -116,7 +116,7 @@ CAssetSky::Serialize( CORE::CDataNode& node ) const
     const CAssetSky d;
     typedef CAssetValueCodec C;
 
-    C::WriteFloat( node, "planetRadius", planetRadius, d.planetRadius );
+    C::WriteFloat( node, "groundSphereRadius", groundSphereRadius, d.groundSphereRadius );
     C::WriteFloat( node, "atmosphereHeight", atmosphereHeight, d.atmosphereHeight );
     C::WriteFloats( node, "rayleighScattering", rayleighScattering, d.rayleighScattering, 3 );
     C::WriteFloat( node, "rayleighScaleHeight", rayleighScaleHeight, d.rayleighScaleHeight );
@@ -133,7 +133,7 @@ CAssetSky::Serialize( CORE::CDataNode& node ) const
     C::WriteFloat( node, "aerialPerspectiveScale", aerialPerspectiveScale, d.aerialPerspectiveScale );
     C::WriteFloat( node, "aerialPerspectiveStart", aerialPerspectiveStart, d.aerialPerspectiveStart );
     C::WriteFloat( node, "heightFogContribution", heightFogContribution, d.heightFogContribution );
-    C::WriteBool( node, "planetTopAtOrigin", planetTopAtOrigin, d.planetTopAtOrigin );
+    C::WriteBool( node, "groundSphereTopAtOrigin", groundSphereTopAtOrigin, d.groundSphereTopAtOrigin );
     C::WriteFloat( node, "sunDiscAngle", sunDiscAngle, d.sunDiscAngle );
     C::WriteFloat( node, "sunDiscLuminanceScale", sunDiscLuminanceScale, d.sunDiscLuminanceScale );
 
@@ -179,7 +179,7 @@ CAssetSky::Deserialize( const CORE::CDataNode& node )
     typedef CAssetValueCodec C;
     *this = d;
 
-    planetRadius = C::ReadFloat( node, "planetRadius", d.planetRadius );
+    groundSphereRadius = C::ReadFloat( node, "groundSphereRadius", d.groundSphereRadius );
     atmosphereHeight = C::ReadFloat( node, "atmosphereHeight", d.atmosphereHeight );
     C::ReadFloats( node, "rayleighScattering", rayleighScattering, d.rayleighScattering, 3 );
     rayleighScaleHeight = C::ReadFloat( node, "rayleighScaleHeight", d.rayleighScaleHeight );
@@ -196,7 +196,7 @@ CAssetSky::Deserialize( const CORE::CDataNode& node )
     aerialPerspectiveScale = C::ReadFloat( node, "aerialPerspectiveScale", d.aerialPerspectiveScale );
     aerialPerspectiveStart = C::ReadFloat( node, "aerialPerspectiveStart", d.aerialPerspectiveStart );
     heightFogContribution = C::ReadFloat( node, "heightFogContribution", d.heightFogContribution );
-    planetTopAtOrigin = C::ReadBool( node, "planetTopAtOrigin", d.planetTopAtOrigin );
+    groundSphereTopAtOrigin = C::ReadBool( node, "groundSphereTopAtOrigin", d.groundSphereTopAtOrigin );
     sunDiscAngle = C::ReadFloat( node, "sunDiscAngle", d.sunDiscAngle );
     sunDiscLuminanceScale = C::ReadFloat( node, "sunDiscLuminanceScale", d.sunDiscLuminanceScale );
 

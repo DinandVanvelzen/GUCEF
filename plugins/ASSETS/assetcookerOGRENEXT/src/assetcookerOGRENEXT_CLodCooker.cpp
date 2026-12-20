@@ -325,6 +325,17 @@ CLodCooker::OrderLevels( Ogre::v1::Mesh& mesh, UInt32 subMeshIndex )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CLodCooker::ReadLevelIndices( const Ogre::v1::Mesh& mesh, UInt32 subMeshIndex, UInt32 level, GUCEF::vector< UInt32 >& indices )
+{GUCEF_TRACE;
+
+    const Ogre::v1::SubMesh* subMesh = mesh.getSubMesh( subMeshIndex );
+    const Ogre::v1::SubMesh::LODFaceList& levels = subMesh->mLodFaceList[ Ogre::VpNormal ];
+    ReadIndices( 0 == level ? subMesh->indexData[ Ogre::VpNormal ] : ( level - 1 < levels.size() ? levels[ level - 1 ] : GUCEF_NULL ), indices );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CLodCooker::CollectLevel( const Ogre::v1::Mesh& mesh, UInt32 level, GUCEF::vector< Float32 >& positions, GUCEF::vector< UInt32 >& indices )
 {GUCEF_TRACE;

@@ -42,6 +42,11 @@
 
 #include "gucef_timeout_exception.h"
 
+#ifndef GUCEF_TEST_UNIQUE_H
+#include "gucef_test_unique.h"
+#define GUCEF_TEST_UNIQUE_H
+#endif /* GUCEF_TEST_UNIQUE_H ? */
+
 #include "TestAssetConverterSupport.h"
 
 /*-------------------------------------------------------------------------//
@@ -553,7 +558,7 @@ SetUpConverterTests( void )
     LoadTestPlugin( "vfspluginZIP" );
 
     // the work folder, writeable in the VFS
-    g_workRoot = CORE::CombinePath( CORE::TempDir(), "AssetConverterLib_TestApp" );
+    g_workRoot = CORE::CombinePath( CORE::TempDir(), TESTFW::ProcessTestName( "AssetConverterLib_TestApp" ) );
     if ( CORE::DirExists( g_workRoot ) )
         CORE::DeleteDir( g_workRoot, true );
     CORE::CreateDirs( g_workRoot );
@@ -590,6 +595,8 @@ TearDownConverterTests( void )
     g_stubImporter = GUCEF_NULL;
     g_stubCooker = GUCEF_NULL;
     VFS::CVfsGlobal::Instance()->GetVfs().UnmountArchiveByName( WorkArchiveName );
+    if ( !g_workRoot.IsNULLOrEmpty() && CORE::DirExists( g_workRoot ) )
+        CORE::DeleteDir( g_workRoot, true );
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( TestPluginGroup );
 }
 

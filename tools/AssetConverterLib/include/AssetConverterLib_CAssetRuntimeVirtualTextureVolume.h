@@ -80,6 +80,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetRuntimeVirtualTextureVolume
     UInt32 levels;                  /**< levels of the surface clipmap; 0: the default of the runtime */
     UInt32 resolution;              /**< texels along a level of the surface clipmap; 0: the default of the runtime */
     Float32 firstLevelSide;         /**< width in scene units of the smallest level of the surface clipmap; 0: the runtime default (the box over 2^(levels-1)) */
+    UInt32 mipCount;                /**< mipmaps of a level of the surface clipmap, 1 for the full size only; 0: the default of the runtime */
+    bool isCompressed;              /**< whether the textures may be compressed, as far as the runtime and its render system do that; true by default */
     CORE::CDataNode extras;         /**< facts of the source that no field holds (material type, tile count, tile size, tile border, continuous update, ...) */
 
     CAssetRuntimeVirtualTextureVolume( void );

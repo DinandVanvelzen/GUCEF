@@ -389,6 +389,9 @@ DropOgreGroup( const Ogre::String& group )
         Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
         if ( groups.resourceGroupExists( group ) )
             groups.destroyResourceGroup( group );
+        // Ogre keeps the templates of a group that goes
+        if ( GUCEF_NULL != Ogre::ParticleSystemManager::getSingletonPtr() )
+            Ogre::ParticleSystemManager::getSingleton().removeTemplatesByResourceGroup( group );
     }
     catch ( const Ogre::Exception& )
     {

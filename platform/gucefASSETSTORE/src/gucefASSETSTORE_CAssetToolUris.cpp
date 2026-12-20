@@ -159,10 +159,11 @@ CAssetToolUris::ForAsset( const CORE::CString& packId, const CORE::CString& asse
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CAssetToolUris::ForCookProfile( const CORE::CString& packId, const CORE::CString& profile, const CORE::CString& member )
+CAssetToolUris::ForCookProfile( const CORE::CString& packId, const CORE::CString& profile, const CORE::CString& member, const CORE::CString& target )
 {GUCEF_TRACE;
 
-    return Prefix + "packs/" + Encode( packId, false ) + "/cook/" + Encode( profile, false ) + "/" + member;
+    const CORE::CString folder = Prefix + "packs/" + Encode( packId, false ) + "/cook/" + Encode( profile, false ) + "/";
+    return target.IsNULLOrEmpty() ? folder + member : folder + Encode( target, false ) + "/" + member;
 }
 
 /*-------------------------------------------------------------------------*/

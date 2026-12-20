@@ -103,7 +103,7 @@ CAssetKindRegistry::RegisterBuiltIns( void )
     static const char* const sockets[] = { "sockets.json", GUCEF_NULL };
     static const char* const dataObject[] = { "gupassetdata", GUCEF_NULL };
     static const char* const inputBindings[] = { "gupinput", GUCEF_NULL };
-    static const char* const behaviorTree[] = { "gupbt", "gupbb", "gupeqs", GUCEF_NULL };
+    static const char* const behaviorTree[] = { "gupbt", "gupbb", "gupeqs", "gupbtview", "gupbtypes", GUCEF_NULL };
     static const char* const uiLayout[] = { "guilayout", GUCEF_NULL };
     static const char* const ikRig[] = { "ikrig", GUCEF_NULL };
     static const char* const retargeter[] = { "retargeter", GUCEF_NULL };

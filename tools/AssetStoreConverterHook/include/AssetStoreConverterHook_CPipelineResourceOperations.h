@@ -54,7 +54,7 @@ namespace ASSETSTORECONVERTER {
  *  The operation read_resource: the resources of the asset tools that the converter serves, by
  *  their URI (argument "uri"): assettools://docs/manifest-reference, docs/import-settings/{importer},
  *  packs/{packId}/manifest, licence, report, report-summary, activity (the last 5 runs), plan (of the last convert_plan),
- *  packs/{packId}/assets/{assetPath}/report, sidecar and override, and packs/{packId}/cook/{profile}/references and
+ *  packs/{packId}/assets/{assetPath}/report, sidecar and override, and packs/{packId}/cook/{profile}[/{target}]/references and
  *  sizes. The answer is { uri, mimeType, text }; a resource above maxResourceBytes is refused with too-large, an unknown
  *  one with not-found. Only the manifest of a pack that is not runnable is served: its other files may lie outside the
  *  roots. The licence record holds purchase details only with exposePurchaseDetails.

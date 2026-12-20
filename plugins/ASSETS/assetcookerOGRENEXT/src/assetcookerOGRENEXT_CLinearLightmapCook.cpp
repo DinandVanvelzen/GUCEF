@@ -394,12 +394,12 @@ CLinearLightmapCook::Pad( SPicture& picture, UInt32 width, UInt32 height )
 /*-------------------------------------------------------------------------*/
 
 bool
-CLinearLightmapCook::Write( EKind kind, bool isPacked, const SPicture& picture, const CORE::CString& stem, size_t page, OGRECOMMON::CFoliageCook::TFileCallback addFile, void* context, CORE::CString& name )
+CLinearLightmapCook::Write( EKind kind, const CORE::CString& lightFormat, const SPicture& picture, const CORE::CString& stem, size_t page, OGRECOMMON::CFoliageCook::TFileCallback addFile, void* context, CORE::CString& name )
 {GUCEF_TRACE;
 
-    static const char* const kindNames[ KIND_COUNT ] = { "lightmap", "lightmapdirection", "shadowmask" };
+    static const char* const kindNames[ KIND_COUNT ] = { "lightmap", "lightmapdirection", "shadowmask", "skyocclusion", "aomask" };
     const CORE::CString label = CORE::CString( kindNames[ kind ] ) + " page " + CORE::UInt32ToString( (UInt32) page );
-    const IMAGE::CDdsFile::TFormat format = KIND_LIGHT != kind ? IMAGE::CDdsFile::FORMAT_RGBA8 : ( isPacked ? IMAGE::CDdsFile::FORMAT_R11G11B10F : IMAGE::CDdsFile::FORMAT_RGBA16F );
+    const IMAGE::CDdsFile::TFormat format = KIND_LIGHT != kind ? IMAGE::CDdsFile::FORMAT_RGBA8 : ASSETCONVERTER::CTextureCooker::GetLightDdsFormat( lightFormat );
     IMAGE::CDdsFile dds;
     if ( !dds.Create( format, picture.width, picture.height, 1, 1, 1, false ) )
     {
@@ -410,14 +410,18 @@ CLinearLightmapCook::Write( EKind kind, bool isPacked, const SPicture& picture, 
     if ( KIND_LIGHT == kind )
     {
         UInt32 limited = 0;
-        ASSETCONVERTER::CTextureCooker::StoreFloatTexels( picture.texels, isPacked, target, limited );
+        if ( !ASSETCONVERTER::CTextureCooker::StoreLight( picture.texels, picture.width, picture.height, lightFormat, m_profile.textureQuality, target, dds.GetLevelSize( 0 ), limited ) )
+        {
+            m_report.AddError( COgreNextCooker::TargetName, label, "the light cannot be written as " + lightFormat );
+            return false;
+        }
         if ( limited > 0 )
             m_report.AddApproximation( COgreNextCooker::TargetName, label, CORE::UInt32ToString( limited ) + " value(s) are beyond the range of the format and are limited to it" );
     }
     else
         for ( size_t t=0; t<picture.texels.size(); ++t )
             target[ t ] = (UInt8) ( std::min( std::max( picture.texels[ t ], 0.0f ), 1.0f ) * 255.0f + 0.5f );
-    dds.SetAlphaMode( isPacked && KIND_LIGHT == kind ? IMAGE::CDdsFile::ALPHAMODE_OPAQUE : IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
+    dds.SetAlphaMode( "RGBA16F" != lightFormat && KIND_LIGHT == kind ? IMAGE::CDdsFile::ALPHAMODE_OPAQUE : IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
 
     CORE::CDynamicBuffer bytes;
     CORE::CDynamicBufferAccess access( &bytes, false );
@@ -447,9 +451,9 @@ CLinearLightmapCook::CookPages( const TPageFilesVector& files                   
 
     // the sizes and the format of the light are those of all pages: the pages are made for them first, and once more to be written.
     // The pictures of all pages at once would take gigabytes
-    UInt32 widths[ KIND_COUNT ] = { 0, 0, 0 };
-    UInt32 heights[ KIND_COUNT ] = { 0, 0, 0 };
-    bool isPacked = true;           // the direction maps have the size of the light
+    UInt32 widths[ KIND_COUNT ] = { 0, 0, 0, 0, 0 };
+    UInt32 heights[ KIND_COUNT ] = { 0, 0, 0, 0, 0 };
+    CORE::CString lightFormat;      // the direction, sky occlusion and ambient occlusion maps have the size of the light
     GUCEF::vector< bool > isUsable( count, false );
     GUCEF::vector< UInt32 > pageWidths( count, 0 ), pageHeights( count, 0 );
     for ( size_t p=0; p<count; ++p )
@@ -462,9 +466,15 @@ CLinearLightmapCook::CookPages( const TPageFilesVector& files                   
         pageWidths[ p ] = pictures[ kind ].width;
         pageHeights[ p ] = pictures[ kind ].height;
         if ( KIND_LIGHT == kind )
-            isPacked = isPacked && ASSETCONVERTER::CTextureCooker::CanPackLight( m_profile, pictures[ kind ].texels );
+            lightFormat = ASSETCONVERTER::CTextureCooker::CombineLightFormats( lightFormat, ASSETCONVERTER::CTextureCooker::GetLightFormat( m_profile, pictures[ kind ].texels, 4, 4 ) );
         widths[ kind ] = std::max( widths[ kind ], pictures[ kind ].width );
         heights[ kind ] = std::max( heights[ kind ], pictures[ kind ].height );
+    }
+    if ( "BC6H" == lightFormat )
+    {
+        // whole blocks: the pages are padded, and the places of the bindings follow
+        widths[ KIND_LIGHT ] = ( widths[ KIND_LIGHT ] + 3 ) / 4 * 4;
+        heights[ KIND_LIGHT ] = ( heights[ KIND_LIGHT ] + 3 ) / 4 * 4;
     }
 
     for ( size_t p=0; p<count; ++p )
@@ -479,15 +489,10 @@ CLinearLightmapCook::CookPages( const TPageFilesVector& files                   
         const EKind kind = IsShadow( page.encoding ) ? KIND_SHADOW : KIND_LIGHT;
         if ( TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL == page.encoding && 0 == pictures[ KIND_DIRECTION ].width && !files[ p ].direction.IsNULLOrEmpty() )
             m_report.AddApproximation( COgreNextCooker::TargetName, label, "the page is lit without its direction map" );
-        if ( !files[ p ].skyOcclusion.IsNULLOrEmpty() )
-            m_report.AddSkipped( COgreNextCooker::TargetName, label, "the sky occlusion map is not cooked: the baked lighting of OgreNext has no sky light along its bent normal" );
-        if ( !files[ p ].aoMask.IsNULLOrEmpty() )
-            m_report.AddSkipped( COgreNextCooker::TargetName, label, "the ambient occlusion mask is not cooked: the baked lighting of OgreNext does not read it" );
-
         const bool hasDirection = pictures[ KIND_DIRECTION ].width > 0;
         Pad( pictures[ kind ], widths[ kind ], heights[ kind ] );
         CORE::CString name;
-        if ( !Write( kind, isPacked, pictures[ kind ], sceneStem, p, addFile, context, name ) )
+        if ( !Write( kind, lightFormat, pictures[ kind ], sceneStem, p, addFile, context, name ) )
             return false;
         written.push_back( name );
         page.texture = name;
@@ -497,10 +502,29 @@ CLinearLightmapCook::CookPages( const TPageFilesVector& files                   
         if ( hasDirection )
         {
             Pad( pictures[ KIND_DIRECTION ], widths[ KIND_LIGHT ], heights[ KIND_LIGHT ] );
-            if ( !Write( KIND_DIRECTION, false, pictures[ KIND_DIRECTION ], sceneStem, p, addFile, context, name ) )
+            if ( !Write( KIND_DIRECTION, lightFormat, pictures[ KIND_DIRECTION ], sceneStem, p, addFile, context, name ) )
                 return false;
             written.push_back( name );
             page.direction = name;
+            if ( IsUnreal( page.encoding ) )
+                page.directionScale = 2.0f;     // the directions of DecodeTexel() are up to the length 1
+        }
+        page.skyOcclusion.Clear();
+        page.aoMask.Clear();
+        const EKind mapKinds[ 2 ] = { KIND_SKYOCCLUSION, KIND_AOMASK };
+        const CORE::CString* const mapFiles[ 2 ] = { &files[ p ].skyOcclusion, &files[ p ].aoMask };
+        CORE::CString* const mapNames[ 2 ] = { &page.skyOcclusion, &page.aoMask };
+        for ( UInt32 m=0; KIND_LIGHT == kind && m<2; ++m )
+        {
+            SPicture map;
+            if ( mapFiles[ m ]->IsNULLOrEmpty() || !Load( *mapFiles[ m ], label + ( 0 == m ? " sky occlusion map" : " ambient occlusion mask" ), map ) )
+                continue;
+            Resize( map, pageWidths[ p ], pageHeights[ p ] );
+            Pad( map, widths[ KIND_LIGHT ], heights[ KIND_LIGHT ] );
+            if ( !Write( mapKinds[ m ], lightFormat, map, sceneStem, p, addFile, context, name ) )
+                return false;
+            written.push_back( name );
+            *mapNames[ m ] = name;
         }
     }
 
@@ -512,8 +536,6 @@ CLinearLightmapCook::CookPages( const TPageFilesVector& files                   
             page.encoding = TDefinition::LIGHTMAPENCODING_SHADOWMASK;
         else
             page.encoding = page.direction.IsNULLOrEmpty() ? TDefinition::LIGHTMAPENCODING_LINEAR : TDefinition::LIGHTMAPENCODING_LINEAR_DIRECTIONAL;
-        page.skyOcclusion.Clear();
-        page.aoMask.Clear();
     }
     for ( size_t b=0; b<definition.bindings.size(); ++b )
     {

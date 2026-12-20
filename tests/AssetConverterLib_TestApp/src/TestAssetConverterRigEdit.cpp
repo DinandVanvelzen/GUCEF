@@ -1257,6 +1257,7 @@ PerformAssetConverterRigEditTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Post-processor: a rig edit document converts its asset again (dependency, key with RigEdit), its roles, outcomes and skipped operations reach the sidecar, and the other assets and an unchanged document stay cached" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "rigpp", CORE::CString::Empty );
@@ -1403,6 +1404,7 @@ PerformAssetConverterRigEditTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Authored inputs: with the placements of the store the real converter applies a rig edit document, and each authored file of an asset converts that asset again; the pack index key follows the authored files" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "rigauthored", CORE::CString::Empty );
@@ -1479,6 +1481,7 @@ PerformAssetConverterRigEditTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Stored entry check: the rig edit document of an asset is judged as a conversion judges it: a document that was added, changed or removed makes the entry stale, the other assets stand" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "rigstale", CORE::CString::Empty );
@@ -1564,6 +1567,7 @@ PerformAssetConverterRigEditTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Post-processor: RigEdit runs first, right after the normalisation, also when the stack names it later; a document that cannot be read converts the asset without edits and says so" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         // the stack names RigEdit after PruneEmptyNodes: were it run there, the empty node the new bone hangs from would be gone

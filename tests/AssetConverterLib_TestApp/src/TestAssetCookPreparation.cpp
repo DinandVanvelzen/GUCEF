@@ -497,6 +497,7 @@ PerformAssetCookPreparationTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Texture cooker: a texture is written once under its resource name, and reports carry the name of the cooker" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         MakeWorkFolder( "texturecooker" );

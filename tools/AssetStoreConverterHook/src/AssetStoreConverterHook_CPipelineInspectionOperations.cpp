@@ -916,14 +916,26 @@ CPipelineInspectionOperations::CookOutputs( CPipelineOperationCall& call )
     if ( !call.GetPage( 0, first, count ) )
         return call.result.status;
 
-    const CORE::CString folder = pack.FindProfileFolder( profile );
+    // the targets that have files of the profile; without a name the first of them is shown
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CString::StringVector targets;
+    for ( size_t t=0; t<pack.manifest.cookTargets.size(); ++t )
+    {
+        const CORE::CString own = pack.FindProfileFolder( profile, pack.manifest.cookTargets[ t ] );
+        if ( !own.IsNULLOrEmpty() && vfs.FileExists( ASSETCONVERTER::CVfsPaths::Join( own, "references.json" ) ) )
+            targets.push_back( pack.manifest.cookTargets[ t ] );
+    }
+    CORE::CString target = call.GetArgument( "target" );
+    if ( target.IsNULLOrEmpty() && !targets.empty() )
+        target = targets[ 0 ];
+    const CORE::CString folder = pack.FindProfileFolder( profile, target );
     ASSETCONVERTER::CReferenceGraph graph;
     ASSETCONVERTER::CSizeReport sizes;
-    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString referencesPath = ASSETCONVERTER::CVfsPaths::Join( folder, "references.json" );
     const CORE::CString sizesPath = ASSETCONVERTER::CVfsPaths::Join( folder, "sizes.json" );
     if ( folder.IsNULLOrEmpty() || !vfs.FileExists( referencesPath ) || !graph.Load( referencesPath ) )
-        return call.Fail( CPipelineOperationCall::ErrorNotFound, "the pack " + pack.packId + " has no cooked files of the profile " + profile );
+        return call.Fail( CPipelineOperationCall::ErrorNotFound, "the pack " + pack.packId + " has no cooked files of the profile " + profile +
+                                                                 ( target.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( " for the target " ) + target ) );
     if ( vfs.FileExists( sizesPath ) )
         sizes.Load( sizesPath );
 
@@ -962,6 +974,8 @@ CPipelineInspectionOperations::CookOutputs( CPipelineOperationCall& call )
     CORE::CDataNode& document = call.Document();
     document.SetAttribute( "packId", pack.packId );
     document.SetAttribute( "profile", profile );
+    CPipelineOperationCall::SetTextOrNull( document, "target", target );
+    document.SetValuesOfChildByName( "targets", targets );
     CORE::CDataNode* items = document.AddChild( "items", GUCEF_DATATYPE_ARRAY );
     UInt32 shown = 0;
     for ( UInt32 i=first; i<(UInt32) rows.size() && shown<count; ++i, ++shown )
@@ -974,8 +988,8 @@ CPipelineInspectionOperations::CookOutputs( CPipelineOperationCall& call )
         item->SetValuesOfChildByName( "references", rows[ i ].references );
     }
     call.FinishPage( first, shown, (UInt32) rows.size() );
-    AddLink( document, ASSETSTORE::CAssetToolUris::ForCookProfile( pack.packId, profile, "references" ), "references", "application/json" );
-    AddLink( document, ASSETSTORE::CAssetToolUris::ForCookProfile( pack.packId, profile, "sizes" ), "sizes", "application/json" );
+    AddLink( document, ASSETSTORE::CAssetToolUris::ForCookProfile( pack.packId, profile, "references", target ), "references", "application/json" );
+    AddLink( document, ASSETSTORE::CAssetToolUris::ForCookProfile( pack.packId, profile, "sizes", target ), "sizes", "application/json" );
     return call.Succeed();
 }
 

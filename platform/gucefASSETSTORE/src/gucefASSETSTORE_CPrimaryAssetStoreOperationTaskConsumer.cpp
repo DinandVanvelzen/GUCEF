@@ -121,7 +121,7 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                     store->RunResumeIngest( data->ingestId, result, &data->source );
                 // a duplicate is an outcome, not a failure: the result tells
                 if ( ASSETSTORE_STATUS_OK == result.status || ASSETSTORE_STATUS_DUPLICATE == result.status )
-                    data->source.Complete( result.Clone(), true );
+                    data->source.Complete( result );
                 else
                     CAssetStoreProviderOperationTaskConsumer::FailSource( data->source, result.status, result.message );
                 break;
@@ -137,7 +137,7 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
 
                 // a refusal, and a conversion that ended with errors, are outcomes and not failures of the operation: the outcome tells
                 if ( ASSETSTORE_STATUS_OK == outcome.status || ASSETSTORE_STATUS_REFUSED == outcome.status || ASSETSTORE_STATUS_FAILED == outcome.status )
-                    data->source.Complete( outcome.Clone(), true );
+                    data->source.Complete( outcome );
                 else
                     CAssetStoreProviderOperationTaskConsumer::FailSource( data->source, outcome.status, outcome.message );
                 break;
@@ -147,7 +147,7 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 CAssetSearchResultPage page;
                 const TAssetStoreStatus status = store->Search( data->query, page );
                 if ( ASSETSTORE_STATUS_OK == status )
-                    data->source.Complete( page.Clone(), true );
+                    data->source.Complete( page );
                 else
                     CAssetStoreProviderOperationTaskConsumer::FailSource( data->source, status, store->GetLastErrorMessage() );
                 break;
@@ -157,7 +157,7 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 CAssetLayoutMigrationReport report;
                 const TAssetStoreStatus status = store->MigrateStorageLayout( data->locationId, data->dryRun, report );
                 if ( ASSETSTORE_STATUS_OK == status )
-                    data->source.Complete( report.Clone(), true );
+                    data->source.Complete( report );
                 else
                     CAssetStoreProviderOperationTaskConsumer::FailSource( data->source, status, store->GetLastErrorMessage() );
                 break;
@@ -167,7 +167,7 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 CAssetPackIndexOutcome outcome;
                 store->RunIndexPack( data->packId, data->indexOptions, outcome, &data->source );
                 if ( ASSETSTORE_STATUS_OK == outcome.status || ASSETSTORE_STATUS_UNSUPPORTED == outcome.status )
-                    data->source.Complete( outcome.Clone(), true );
+                    data->source.Complete( outcome );
                 else
                     CAssetStoreProviderOperationTaskConsumer::FailSource( data->source, outcome.status, outcome.message );
                 break;
@@ -181,7 +181,7 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 else
                     store->RunReindexFromStorage( data->buildMissing, data->indexOptions, report, &data->source );
                 if ( ASSETSTORE_STATUS_OK == report.status )
-                    data->source.Complete( report.Clone(), true );
+                    data->source.Complete( report );
                 else
                     CAssetStoreProviderOperationTaskConsumer::FailSource( data->source, report.status, report.message );
                 break;
@@ -191,7 +191,7 @@ CPrimaryAssetStoreOperationTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
                 CAssetVerificationReport report;
                 const TAssetStoreStatus status = store->VerifyLocation( data->locationId, report );
                 if ( ASSETSTORE_STATUS_OK == status )
-                    data->source.Complete( report.Clone(), true );
+                    data->source.Complete( report );
                 else
                     CAssetStoreProviderOperationTaskConsumer::FailSource( data->source, status, store->GetLastErrorMessage() );
                 break;

@@ -79,6 +79,8 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CMaterialGraphChecker : public OGREC
 
     /** Every texture that some output reads has to be there: the PBS draws no graph with a texture missing */
     virtual bool CheckTextures( const MATERIAL::CMaterialGraph& graph, const CORE::CString::StringVector& available, CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& material ) const GUCEF_VIRTUAL_OVERRIDE;
 };
 
 /*-------------------------------------------------------------------------//

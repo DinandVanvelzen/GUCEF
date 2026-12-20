@@ -108,6 +108,7 @@ CAssetConverterApp::CAssetConverterApp( int argc, char** argv )
     , m_packId()
     , m_intermediateFolder()
     , m_outFolder()
+    , m_targetOutFolders()
     , m_reportFile()
     , m_mountSpecs()
     , m_threadsGiven( false )
@@ -141,6 +142,7 @@ CAssetConverterApp::LogUsage( void )
         "  --mount [<mount point>=]<folder or archive>  mounts a folder, or an archive the VFS can read, read-only (repeatable)\n"
         "  --cook <target>                        cooks for the target (repeatable, or a,b)\n"
         "  --out <folder>                         the output folder of the cooked files\n"
+        "  --target-out <target>=<folder>         the output folder of the cooked files of one target, instead of a folder below --out (repeatable)\n"
         "  --report <file>                        the report (JSON; the summary as .txt next to it)\n"
         "  --force                                cooks assets with validation errors\n"
         "  --reimport                             ignores the cache\n"
@@ -219,6 +221,17 @@ CAssetConverterApp::ParseCommandLine( void )
         }
         else if ( "--out" == arg && hasValue )
             m_outFolder = m_argv[ ++i ];
+        else if ( "--target-out" == arg && hasValue )
+        {
+            const CORE::CString spec( m_argv[ ++i ] );
+            const Int32 equals = spec.HasChar( '=', true );
+            if ( equals <= 0 || (UInt32) equals + 1 >= spec.Length() )
+            {
+                GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, AppName << ": --target-out is <target>=<folder>, not " << spec );
+                return false;
+            }
+            m_targetOutFolders.push_back( CAssetPackTargetOutput( spec.SubstrFromRange( 0, (UInt32) equals ), spec.SubstrFromRange( (UInt32) equals + 1, spec.Length() ), CORE::CString::Empty ) );
+        }
         else if ( "--report" == arg && hasValue )
             m_reportFile = m_argv[ ++i ];
         else if ( "--threads" == arg && hasValue )
@@ -425,6 +438,20 @@ CAssetConverterApp::Run( void )
             manifest.intermediate = "/out/intermediate";
         }
         manifest.output = "/out";
+    }
+    for ( size_t t=0; t<m_targetOutFolders.size(); ++t )
+    {
+        // the folder of the command line replaces the one the manifest names for the target; the resource path of the manifest stays
+        const CAssetPackTargetOutput& given = m_targetOutFolders[ t ];
+        const CORE::CString mountPoint = "out-" + given.target;
+        if ( !MountFolder( given.output, mountPoint, true, true ) )
+            return ExitConfig;
+        size_t entry = 0;
+        while ( entry < manifest.targetOutputs.size() && manifest.targetOutputs[ entry ].target != given.target )
+            ++entry;
+        if ( entry == manifest.targetOutputs.size() )
+            manifest.targetOutputs.push_back( given );
+        manifest.targetOutputs[ entry ].output = "/" + mountPoint;
     }
 
     CAssetPipeline pipeline;

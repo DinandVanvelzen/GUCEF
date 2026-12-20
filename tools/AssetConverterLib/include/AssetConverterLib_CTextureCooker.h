@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETTEXTURE_H
 #include "AssetConverterLib_CAssetTexture.h"
 #define ASSETCONVERTERLIB_CASSETTEXTURE_H
@@ -84,9 +89,12 @@ namespace ASSETCONVERTER {
  *  format has the extension of that format, and that of its source with an underscore before it unless the source is a PNG:
  *  "a.tga" becomes "a_tga.png". So "a.tga" and "a.png" never share a name, also when different assets use them.
  *
+ *  The blocks of a block compressed DDS source are copied where the profile asks for their format, or for BC7 and they are BC1 or
+ *  BC3 (CTextureEncoder::GetCopyFormat()): they are not decoded and encoded a second time.
+ *
  *  A caller whose reader is the GPU says so with a TReader. It gets the block format of the profile with its mipmaps
  *  (CTextureEncoder) as <name>[.<kind>].dds or .ktx, where the kind tells apart what one source is used for: "normal",
- *  "normalxyz", "mask", "red", "opacity", "cut<cutoff of 0 to 255>", the name of the format where the usage of the texture asks for another one than the kind
+ *  "normalxyz", "normalag", "mask", "red", "opacity", "cut<cutoff of 0 to 255>", the name of the format where the usage of the texture asks for another one than the kind
  *  has, and the wrap modes "clamp" and "mirror". A name follows from the texture, its use and the profile alone, not from the order
  *  in which assets are cooked. The format depends on the usage of the
  *  texture, on what the reader needs and on whether the picture has alpha. Without the compressor plugin of the format the
@@ -111,6 +119,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
 
     ~CTextureCooker();
 
+    /**
+     *  Whether the engine finds the six files of a cube texture when they are block compressed (true by default). Without it a cube is block
+     *  compressed only in a format whose file holds all faces, and is six pictures otherwise
+     */
+    void SetCompressedFaceFiles( bool hasCompressedFaceFiles );
+
     /** The profile the textures are cooked for */
     const CCookProfile& GetProfile( void ) const;
 
@@ -121,7 +135,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
         READER_ALL_CHANNELS ,   /**< a shader that uses every channel */
         READER_OPACITY      ,   /**< a shader that uses the alpha of the texture as opacity */
         READER_NORMAL_XY    ,   /**< a normal map stage that computes z from x and y */
-        READER_RED              /**< a shader that uses the red channel only */
+        READER_RED          ,   /**< a shader that uses the red channel only */
+        READER_NORMAL_XA_Y      /**< as READER_NORMAL_XY, of a stage that takes x from red times alpha: a format with blocks for alpha has x there (CTextureEncodeSettings::isNormalInAlpha) */
     };
     typedef enum EReader TReader;
 
@@ -138,6 +153,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
      */
     CORE::CString GetBlockFormat( const CORE::CString& name ) const;
 
+    /** Whether a texture that this object wrote has x in alpha, see READER_NORMAL_XA_Y: its stage has to compute z */
+    bool IsNormalInAlpha( const CORE::CString& name ) const;
+
     /** The block format the profile gives a texture for the reader; empty when it asks for a picture */
     CORE::CString SelectBlockFormat( TTextureUsage usage, TReader reader, bool hasAlpha ) const;
 
@@ -150,15 +168,20 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
      *  (faces 0 to 5 are +X, -X, +Y, -Y, +Z, -Z of the render system, the order of faceFiles: right, left, up, down, forward,
      *  backward). The faces are written as they are: the orientation of the faces of the intermediate is that of Direct3D cube maps,
      *  which is the layout of the face files of Ogre. 'name' is <base>.png, the name of the texture of a texture unit with the
-     *  type 'cubic'; the file of that name is not written. For another reader than READER_PICTURE the faces are block compressed
-     *  and have the extension of their format. False, reported, when a face is missing, unreadable or the faces differ in size.
+     *  type 'cubic'; the file of that name is not written. For another reader than READER_PICTURE the faces are block compressed:
+     *  in the one file <base>.cube.dds of a format that has DDS files, else in six files with the extension of their format.
+     *
+     *  Six faces with floating point channels (EXR, HDR) keep their range: they become one file, <base>.cube.dds, with all faces,
+     *  their mipmaps and the format of GetLightFormat(), whoever reads it. Both render engines load a cube from such a file.
+     *
+     *  False, reported, when a face is missing, unreadable or the faces differ in size.
      */
     bool CookCube( const CAssetTexture& texture, CORE::CString& name, CConversionReport& report, TReader reader = READER_PICTURE );
 
     /** The suffix Ogre appends to the base name of a cube texture for the face (0 to 5): "_rt", "_lf", "_up", "_dn", "_fr", "_bk" */
     static const char* GetCubeFaceSuffix( UInt32 face );
 
-    /** The resource names of the six face files of the cube texture with the name that CookCube() gave */
+    /** The resource names of the files of the cube texture with the name that CookCube() gave: its six faces, or the one file of a <base>.cube.dds */
     static void GetCubeFaceNames( const CORE::CString& name, CORE::CString::StringVector& faces );
 
     /**
@@ -167,21 +190,31 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
      *  clamped to 0..1 (values beyond the range of a half float are limited to it, not a number becomes 0). The name is that of
      *  the source below the resource path with the extension ".dds"; 'width' and 'height' are the size of the picture as
      *  the file has it. A picture is written once per cook. The profile limit on the texture size does not apply: the
-     *  linear light of a lightmap is not resampled. 'isLight': the texels are light, see CanPackLight(). False, reported under 'label', when the file cannot be read or written.
+     *  linear light of a lightmap is not resampled. 'isLight': the texels are light, written in the format of GetLightFormat()
+     *  instead. 'withMips': with the whole chain of mipmaps. False, reported under 'label', when the file cannot be read or written.
      */
-    bool CookFloatPicture( const CORE::CString& source, const CORE::CString& label, CORE::CString& name, UInt32& width, UInt32& height, CConversionReport& report, bool isLight = false );
+    bool CookFloatPicture( const CORE::CString& source, const CORE::CString& label, CORE::CString& name, UInt32& width, UInt32& height, CConversionReport& report, bool isLight = false, bool withMips = false );
 
     /**
-     *  Whether light with these texels goes into R11G11B10F: the profile has that format for TEXTUREUSAGE_HDR, no value is below 0
-     *  and every alpha is 1
+     *  The format for a texture with this light: that of the profile for TEXTUREUSAGE_HDR when it can hold the texels, else "RGBA16F".
+     *  "R11G11B10F" and "BC6H" hold no value below 0 and no alpha but 1. "BC6H" also needs its image compressor and a texture whose
+     *  size, 'width' x 'height' of the largest level, is a multiple of 4.
      */
-    static bool CanPackLight( const CCookProfile& profile, const GUCEF::vector< Float32 >& rgba );
+    static CORE::CString GetLightFormat( const CCookProfile& profile, const GUCEF::vector< Float32 >& rgba, UInt32 width, UInt32 height );
+
+    /** The format of one texture for light with both formats of GetLightFormat(); an empty one stands for no light yet */
+    static CORE::CString CombineLightFormats( const CORE::CString& first, const CORE::CString& second );
+
+    static IMAGE::CDdsFile::TFormat GetLightDdsFormat( const CORE::CString& format );
 
     /**
-     *  Writes the texels at 'target' as R11G11B10F or RGBA16F. Values beyond the range get the largest of the format, and are counted in
-     *  'limited'; not a number becomes 0
+     *  Writes one level at 'target' in a format of GetLightFormat(). Values beyond the range get the largest of the format, and are
+     *  counted in 'limited'; not a number becomes 0. False when the level does not have 'targetSize' bytes or cannot be compressed
      */
-    static void StoreFloatTexels( const GUCEF::vector< Float32 >& rgba, bool isPacked, void* target, UInt32& limited );
+    static bool StoreLight( const GUCEF::vector< Float32 >& rgba, UInt32 width, UInt32 height, const CORE::CString& format, Float32 quality, void* target, UInt64 targetSize, UInt32& limited );
+
+    /** The next smaller level of RGBA texels: half the size, at least 1, every texel the average of what it covers */
+    static void HalveFloatPicture( GUCEF::vector< Float32 >& rgba, UInt32& width, UInt32& height );
 
     /** Reads the picture of the VFS with its floating point channels as RGBA; false, with the reason in 'problem', when it has other channels or cannot be read */
     static bool LoadFloatPicture( const CORE::CString& vfsPath, UInt32& width, UInt32& height, GUCEF::vector< Float32 >& rgba, CORE::CString& problem );
@@ -220,23 +253,39 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
     /** Brings the picture to the largest size of the profile; false, reported, when that fails */
     bool FitPicture( IMAGE::TPixelMapPtr& picture, const CAssetTexture& texture, CConversionReport& report ) const;
 
-    /** Whether the texture is to be written block compressed and can be; 'format' is the block format */
-
     /** "", ".normal", ".mask.clamp": what tells the files of one source apart that are encoded in another way */
     CORE::CString GetKindSuffix( const CAssetTexture& texture, TReader reader, Float32 alphaCutoff, bool hasAlpha, const CORE::CString& format ) const;
 
     CTextureEncodeSettings GetEncodeSettings( const CAssetTexture& texture, TReader reader, Float32 alphaCutoff, const CORE::CString& format ) const;
 
+    /** The file with the format of the settings: 'blocks' as they are when they fit (CTextureEncoder::GetCopyFormat()), else the picture encoded. NULL: no blocks */
+    bool EncodePicture( const IMAGE::TPixelMapPtr& picture, const IMAGE::CDdsFile* blocks, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
+                        CORE::CDynamicBuffer& file, CORE::CString& problem, CConversionReport& report ) const;
+
+    /** Reads the blocks of a source of the VFS that is a block compressed DDS file; false for another file */
+    static bool LoadSourceBlocks( const CORE::CString& source, IMAGE::CDdsFile& blocks );
+
     /** Writes the picture with the settings, once per process for the same contents. 'contentKey' identifies the picture */
-    bool WriteBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
+    bool WriteBlocks( const IMAGE::TPixelMapPtr& picture, const IMAGE::CDdsFile* blocks, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
                       const CORE::CString& contentKey, const CORE::CString& outputName, CConversionReport& report );
+
+    /** As WriteBlocks() for the six faces of a cube in one DDS file. The pictures are released */
+    bool WriteCubeBlocks( GUCEF::vector< IMAGE::TPixelMapPtr >& faces, const GUCEF::vector< IMAGE::CDdsFile >& blocks, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
+                          const CORE::CString& contentKey, const CORE::CString& outputName, CConversionReport& report );
 
     /**
      *  The block compressed file of a picture under 'stem' (a resource name without extension). 'isHandled' is false when the
-     *  profile asks for a picture or there is no compressor: the caller writes the picture
+     *  profile asks for a picture or there is no compressor: the caller writes the picture. 'blocks' are those of the source, NULL
+     *  for a source that has none and for a picture that is made of its sources
      */
-    bool CookBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetTexture& texture, TReader reader, Float32 alphaCutoff, const CORE::CString& cookKey,
+    bool CookBlocks( const IMAGE::TPixelMapPtr& picture, const IMAGE::CDdsFile* blocks, const CAssetTexture& texture, TReader reader, Float32 alphaCutoff, const CORE::CString& cookKey,
                      const CORE::CString& contentKey, const CORE::CString& stem, bool& isHandled, CORE::CString& name, CConversionReport& report );
+
+    /** CookCube() for six faces with floating point channels. 'key' identifies the cube */
+    bool CookFloatCube( const CAssetTexture& texture, const CORE::CString::StringVector& sources, const CORE::CString& key, CORE::CString& name, CConversionReport& report );
+
+    /** Reports once that there is no image compressor for the format of the profile for light */
+    void CheckLightFormat( CConversionReport& report );
 
     bool FitToProfile( const CORE::CString& vfsPath, const CAssetTexture& texture, CConversionReport& report );
 
@@ -253,6 +302,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
     CORE::CString m_sourceRoot;
     CCookProfile m_profile;
     CORE::CString m_reportSource;
+    bool m_hasCompressedFaceFiles;
     CTextureBaker m_baker;
     TStringMap m_cooked;            /**< source VFS path to the resource name written for it */
     GUCEF::map< CORE::CString, bool > m_opaqueAlpha;    /**< HasOpaqueAlpha() per source */
@@ -260,6 +310,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
     TSizeMap m_floatSizes;          /**< the size of the pictures CookFloatPicture() wrote, per source and kind */
     TStringMap m_owners;            /**< lower case resource name to what it was written from: the source VFS path, or the contents and settings of block compressed files */
     TStringMap m_blockFormats;      /**< the resource names of block compressed textures to their format */
+    GUCEF::set< CORE::CString > m_normalsInAlpha;       /**< the resource names of the textures with x of a normal in alpha */
     GUCEF::set< CORE::CString > m_missingFormats;       /**< the formats ReportMissingFormat() has reported */
     UInt32 m_written;
 };

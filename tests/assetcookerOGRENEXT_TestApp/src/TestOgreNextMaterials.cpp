@@ -344,6 +344,8 @@ TestPbsValues( void )
         if ( 3 == alphaTest.size() )
             ASSERT_TRUE( "greater" == alphaTest[ 0 ].AsString() && IsNearValue( alphaTest[ 1 ].AsFloat32(), 0.35f ) );
         ASSERT_TRUE( cook.Get( "pbs", "Leaf" ).GetAttributeValueOrChildValueByName( "two_sided" ).AsBool( false ) );
+        ASSERT_TRUE( "true" == cook.GetBlockValue( "pbs", "Leaf", "blendblock", "blendblocks", "alpha_to_coverage" ) );
+        ASSERT_TRUE( cook.GetText( "pbs", "Plain", GUCEF_NULL, "blendblock" ).IsNULLOrEmpty() );
         ASSERT_TRUE( "Fade" == cook.GetText( "pbs", "Glass", "transparency", "mode" ) && IsNearValue( cook.GetNumber( "pbs", "Glass", "transparency", "value" ), 0.5f ) );
         ASSERT_TRUE( "false" == cook.GetBlockValue( "pbs", "Glass", "macroblock", "macroblocks", "depth_write" ) );
         ASSERT_TRUE( IsNearValue( cook.GetNumber( "pbs", "Coat", "clear_coat", "value" ), 0.5f ) );

@@ -70,6 +70,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRENEXT_CDECALGRAPH_H
+#include "assetcookerOGRENEXT_CDecalGraph.h"
+#define GUCEF_ASSETCOOKER_OGRENEXT_CDECALGRAPH_H
+#endif /* GUCEF_ASSETCOOKER_OGRENEXT_CDECALGRAPH_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_MACROS_H
 #include "assetcookerOGRENEXT_macros.h"
 #define GUCEF_ASSETCOOKER_OGRENEXT_MACROS_H
@@ -107,6 +112,10 @@ namespace OGRENEXT {
  *
  *  The shader weighs the normal and the emission with the alpha of the base colour. A decal that changes no base colour, roughness or metalness has
  *  the alpha 0 there and its own opacity in the normal and the emission; IgnoresAlphaDiffuse() says so.
+ *
+ *  A material with a graph (the extension GUCEF_material_graph) that CDecalGraph can run has the values of its graph in the slices, and its mean roughness
+ *  and metalness. A graph that depends on the place of the decal is run for each node that shows the decal, which has slices of its own then. What the graph
+ *  has no output for is not changed. A graph that cannot be run is reported, and the plain values of the material are used.
  *
  *  The order, the fades, what a decal changes and whether it multiplies are for COgreNextDecals of pluginglueOGRENEXT, which the scene extras tell.
  *  The stock HLMS has none of it: there a decal that multiplies, or that changes the roughness without the colour, shows its colour. What the
@@ -185,8 +194,8 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CDecalArrayCook
     /** Makes the arrays of the decals that a node of the scene has. False, reported, when a file cannot be made; no decal is placed then */
     bool Cook( const ASSETCONVERTER::CAssetDecal::TDecalVector& decals, const CORE::CString& stem, TFileCallback addFile, void* context );
 
-    /** NULL for a decal that is not placed */
-    const CPlacement* GetPlacement( size_t decal ) const;
+    /** What the decal of a node of the scene gets, NULL for one that is not placed */
+    const CPlacement* GetPlacement( size_t decal, UInt32 node ) const;
 
     /** The resource name of an array, empty when no decal needs it */
     const CORE::CString& GetFile( EArray kind ) const;
@@ -222,6 +231,7 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CDecalArrayCook
         bool operator==( const SSlice& other ) const;
 
         Int32 material;             /**< -1 for the slice of the decals that do not have the kind */
+        Int32 graph;                /**< index in the graphs; -1 for the plain values of the material */
         bool isWeighted;            /**< the normal and the emission: with the opacity in them */
         Float32 opacity;
         Float32 uvScale[ 2 ];
@@ -239,8 +249,49 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CDecalArrayCook
         void Sample( Float32 u, Float32 v, Float32 rgba[ 4 ] ) const;
 
         const SPicture* picture;    /**< NULL without one */
+        IMAGE::TWrapMode wrap[ 2 ];
         MATH::TFloat32Matrix3D transform;
     };
+
+    /** The textures of the graph of a material */
+    class CGraphSampler : public CDecalGraph::TSampler
+    {
+        public:
+
+        CGraphSampler( void );
+
+        virtual bool Sample( const CORE::CString& texture, const Float32* uvw, UInt32 dims, Float32 rgba[ 4 ] ) GUCEF_VIRTUAL_OVERRIDE;
+
+        virtual bool GetSize( const CORE::CString& texture, UInt32 size[ 3 ] ) GUCEF_VIRTUAL_OVERRIDE;
+
+        GUCEF::map< CORE::CString, SSource > sources;
+    };
+
+    /** The graph of a decal with its textures */
+    class CGraphOfDecal
+    {
+        public:
+
+        CGraphOfDecal( void );
+
+        CGraphSampler sampler;
+        CDecalGraph graph;
+        Int32 material;
+        Float32 uvScale[ 2 ];
+        Float32 uvOffset[ 2 ];
+
+        private:
+
+        CGraphOfDecal( const CGraphOfDecal& src );              /**< not implemented */
+        CGraphOfDecal& operator=( const CGraphOfDecal& src );   /**< not implemented */
+    };
+    typedef GUCEF::vector< CGraphOfDecal* > TGraphVector;
+
+    /** The index of the graph that the decal shows at a node; -1, reported, when its material has none that can be run. The other nodes of a decal are
+     *  not reported again */
+    Int32 AddGraph( UInt32 node, const ASSETCONVERTER::CAssetDecal& source, const CORE::CString& subject, bool isFirstNode );
+
+    void DeleteGraphs( void );
 
     const SPicture* GetPicture( const ASSETCONVERTER::CAssetTextureReference& reference, bool isColour );
 
@@ -250,6 +301,9 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CDecalArrayCook
     static const ASSETCONVERTER::CAssetTextureReference& GetReference( const ASSETCONVERTER::CAssetMaterial& material, EArray kind );
 
     UInt32 AddSlice( EArray kind, const SSlice& slice );
+
+    /** An array has as many slices as it can have */
+    bool IsFull( void ) const;
 
     UInt32 GetSliceSize( EArray kind );
 
@@ -267,7 +321,8 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CDecalArrayCook
 
     bool WriteArray( EArray kind, const CORE::CString& stem, TFileCallback addFile, void* context );
 
-    void Place( const ASSETCONVERTER::CAssetDecal& decal, const CORE::CString& subject, CPlacement& placement );
+    /** False for a decal that every other node shows as this one does */
+    bool Place( UInt32 node, const ASSETCONVERTER::CAssetDecal& decal, const CORE::CString& subject, bool isFirstNode, CPlacement& placement );
 
     /** The roughness and the metalness of the material: a decal has one value for its whole area */
     void GetSurface( const ASSETCONVERTER::CAssetMaterial& material, const CORE::CString& subject, CPlacement& placement );
@@ -285,9 +340,11 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CDecalArrayCook
     OGRECOMMON::COutputNames& m_names;
     const ASSETCONVERTER::CCookProfile& m_profile;
     ASSETCONVERTER::CConversionReport& m_report;
-    GUCEF::vector< CPlacement > m_placements;
+    GUCEF::vector< CPlacement > m_placements;                   /**< of the first node that shows the decal */
+    GUCEF::map< UInt32, CPlacement > m_nodePlacements;          /**< of the other nodes of the decals that depend on their place */
     TSliceVector m_slices[ ARRAY_COUNT ];
     bool m_isUsed[ ARRAY_COUNT ];
+    TGraphVector m_graphs;
     TPictureMap m_pictures;                     /**< by the kind of light and the index of the texture; an empty one was not read */
     CORE::CString m_files[ ARRAY_COUNT ];
 };

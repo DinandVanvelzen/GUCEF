@@ -28,6 +28,7 @@
 #include "dvcppfileutils.h"
 #include "CDataNode.h"
 #include "gucefMT_CScopeMutex.h"
+#include "gucefMT_CTAtomic.h"
 #include "gucefCORE_CCoreGlobal.h"
 #include "gucefCORE_CASync.h"
 #include "gucefCORE_Logging.h"
@@ -249,7 +250,7 @@ class CCallSender
     public:
 
     TAssetStoreServicePtr service;
-    UInt32 sent;
+    MT::CTAtomic< UInt32 > sent;
 
     CCallSender( void ) : service(), sent( 0 ) {}
 

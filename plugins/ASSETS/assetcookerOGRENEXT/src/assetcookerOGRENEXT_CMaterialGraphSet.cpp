@@ -69,13 +69,29 @@ CMaterialGraphSet::AddNames( const CORE::CString::StringVector& names, CORE::CSt
 /*-------------------------------------------------------------------------*/
 
 void
-CMaterialGraphSet::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString::StringVector& materialNames, OGRECOMMON::CMaterialGraphCook& cook, ASSETCONVERTER::CConversionReport& report )
+CMaterialGraphSet::Cook( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetDecal::TDecalVector& decals, const CORE::CString::StringVector& materialNames, OGRECOMMON::CMaterialGraphCook& cook, ASSETCONVERTER::CConversionReport& report )
 {GUCEF_TRACE;
+
+    // CDecalArrayCook runs the graphs of the materials that only decals have
+    GUCEF::set< Int32 > ofDecals;
+    for ( size_t d=0; d<decals.size(); ++d )
+        ofDecals.insert( decals[ d ].material );
+    for ( size_t s=0; s<scene.meshes.size(); ++s )
+        for ( size_t p=0; p<scene.meshes[ s ].subMeshes.size(); ++p )
+            ofDecals.erase( scene.meshes[ s ].subMeshes[ p ].materialIndex );
+    // a graph takes the whole surface: one that is made of plain values would lose the vertex colours that belong to the base colour
+    GUCEF::set< Int32 > tinted;
+    for ( size_t s=0; s<scene.meshes.size(); ++s )
+        for ( size_t p=0; p<scene.meshes[ s ].subMeshes.size(); ++p )
+            if ( scene.meshes[ s ].subMeshes[ p ].HasBaseColourTint() )
+                tinted.insert( scene.meshes[ s ].subMeshes[ p ].materialIndex );
 
     for ( size_t m=0; m<scene.materials.size() && m<materialNames.size(); ++m )
     {
+        if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_DECAL == scene.materials[ m ].domain && ofDecals.end() != ofDecals.find( (Int32) m ) )
+            continue;
         SEntry entry;
-        if ( !cook.Cook( materialNames[ m ], scene.materials[ m ], entry.graph ) )
+        if ( !cook.Cook( materialNames[ m ], scene.materials[ m ], entry.graph, tinted.end() == tinted.find( (Int32) m ) ) )
             continue;
         CORE::CString problem;
         if ( !entry.facts.Build( entry.graph.graph, problem ) )
@@ -104,6 +120,16 @@ CMaterialGraphSet::GetGraph( Int32 materialIndex ) const
 
     TEntryMap::const_iterator i = m_entries.find( materialIndex );
     return i != m_entries.end() ? &(*i).second.graph : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphSet::HasOwnGraph( Int32 materialIndex ) const
+{GUCEF_TRACE;
+
+    const OGRECOMMON::CMaterialGraphCook::SCookedGraph* graph = GetGraph( materialIndex );
+    return GUCEF_NULL != graph && !graph->isTemplate;
 }
 
 /*-------------------------------------------------------------------------*/

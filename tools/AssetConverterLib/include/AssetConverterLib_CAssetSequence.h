@@ -63,6 +63,10 @@ namespace ASSETCONVERTER {
  *  Property tracks name a property of a node: "horizontalFov" (radians), "focalLength", "aperture", "focusDistance" (scene units),
  *  "lightIntensity", "lightColour.r|g|b", "visible" and "spawned" (step, 0 or 1), "fade", "fadeColour.r|g|b", or
  *  "<component>.<source property>" for a property that is kept as data.
+ *
+ *  Material tracks move a component of a parameter of a material graph: of a material of the scene, or of a parameter collection for all
+ *  materials that read it. The parameters of a material without a graph are its glTF factors: "baseColorFactor" (r, g, b and the opacity),
+ *  "emissiveFactor" (r, g, b, which the emissive strength of the material multiplies), "metallicFactor" and "roughnessFactor".
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
 {
@@ -98,6 +102,19 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
         TKeyVector keys;
 
         SPropertyTrack( void );
+    };
+
+    class ASSETCONVERTERLIB_PUBLIC_CPP SMaterialTrack
+    {
+        public:
+
+        Int32 material;                 /**< index in CAssetScene::materials, -1 for a collection */
+        CORE::CString collection;       /**< the name of the parameter collection, empty for a material */
+        CORE::CString parameter;
+        UInt32 component;               /**< 0 to 3: x, y, z, w or r, g, b, a */
+        TKeyVector keys;
+
+        SMaterialTrack( void );
     };
 
     class ASSETCONVERTERLIB_PUBLIC_CPP SCameraCut
@@ -170,6 +187,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
     };
 
     typedef GUCEF::vector< SPropertyTrack > TPropertyTrackVector;
+    typedef GUCEF::vector< SMaterialTrack > TMaterialTrackVector;
     typedef GUCEF::vector< SCameraCut > TCameraCutVector;
     typedef GUCEF::vector< SEvent > TEventVector;
     typedef GUCEF::vector< SAudio > TAudioVector;
@@ -192,6 +210,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
     bool disableCameraCuts;
     bool pauseAtEnd;
     TPropertyTrackVector properties;
+    TMaterialTrackVector materials;
     TCameraCutVector cameraCuts;
     TEventVector events;
     TAudioVector audio;
@@ -207,6 +226,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSequence
      *  to no node (-1) stays.
      */
     void RemapNodes( const GUCEF::vector< Int32 >& oldToNew );
+
+    /** Renumbers the materials the tracks name; the tracks of a material that is removed (an entry of -1, or an index beyond the list) go */
+    void RemapMaterials( const GUCEF::vector< Int32 >& oldToNew );
+
+    /** Whether a track moves a parameter of the material */
+    bool HasTrackOfMaterial( UInt32 material ) const;
 
     /** Multiplies the values and tangents of the distance valued property tracks ("focusDistance") */
     void ScaleDistances( Float32 scale );

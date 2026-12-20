@@ -55,7 +55,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The parameters behind CAssetEnvironment::skyKind: the atmosphere (a planet with Rayleigh, Mie and ozone layers, the
+ *  The parameters behind CAssetEnvironment::skyKind: the atmosphere (a ground sphere with Rayleigh, Mie and ozone layers, the
  *  model of Unreal SkyAtmosphere and Unity PhysicallyBasedSky), the colours of a gradient or sky sphere, the textures of
  *  a cube or equirectangular sky (the texture itself is CAssetEnvironment::skyTexture), the Unity procedural sky, the
  *  sun disc and the clouds. Lengths are metres and coefficients are per metre, so the normalisation leaves them alone.
@@ -66,7 +66,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSky
 {
     public:
 
-    Float32 planetRadius;                   /**< metres */
+    Float32 groundSphereRadius;             /**< metres */
     Float32 atmosphereHeight;               /**< metres */
     Float32 rayleighScattering[ 3 ];        /**< per metre, per colour channel */
     Float32 rayleighScaleHeight;            /**< metres */
@@ -83,7 +83,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSky
     Float32 aerialPerspectiveScale;         /**< factor on the view distance of the aerial perspective */
     Float32 aerialPerspectiveStart;         /**< metres from the camera */
     Float32 heightFogContribution;          /**< 0..1 */
-    bool planetTopAtOrigin;                 /**< the surface of the planet is at the origin of the scene, otherwise at the node of the sky */
+    bool groundSphereTopAtOrigin;           /**< the surface of the ground sphere is at the origin of the scene, otherwise at the node of the sky */
     Float32 sunDiscAngle;                   /**< radians, the full angle of the disc */
     Float32 sunDiscLuminanceScale;
 

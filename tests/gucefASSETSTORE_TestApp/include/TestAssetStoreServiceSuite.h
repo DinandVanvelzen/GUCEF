@@ -1354,6 +1354,7 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.QueryLibrary( "signstore", query, library ) );
             CFutureResult asyncAnswer = service.AnswerPromptAsync( CString::Empty, "no-such-prompt", AUTH::CSecretString( CString( "RIGHTCODE1234" ) ) );
             ASSERT_TRUE( ServiceSuiteWaitForFuture( target, asyncAnswer ) && ASSETSTORE_STATUS_NOT_FOUND == CIAssetStoreService::GetStatusOfFuture( asyncAnswer ) );
+            ASSERT_TRUE( CIAssetStoreService::GetMessageOfFuture( asyncAnswer ).HasSubstr( "no-such-prompt" ) >= 0 );
 
             // the store refuses the session (HTTP 401 and no renewal): the state is expired, whatever the provider holds, until a sign in
             {

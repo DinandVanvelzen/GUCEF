@@ -120,6 +120,9 @@ CSequenceCook::CSequenceCook( const ASSETCONVERTER::CAssetScene& scene     ,
     , m_sidecarSequences()
     , m_nodeNames()
     , m_effectFiles()
+    , m_materialNames()
+    , m_collectionNames()
+    , m_materialFactors()
 {GUCEF_TRACE;
 
 }
@@ -161,6 +164,88 @@ CSequenceCook::SetAudioEffectFiles( const CORE::CString::StringVector& effectFil
 {GUCEF_TRACE;
 
     m_effectFiles = effectFiles;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSequenceCook::SetMaterials( const TMaterialNameMap& materialNames, const CORE::CString::StringMap& collectionNames )
+{GUCEF_TRACE;
+
+    m_materialNames = materialNames;
+    m_collectionNames = collectionNames;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSequenceCook::SetMaterialFactors( const CMaterialFactors& factors )
+{GUCEF_TRACE;
+
+    m_materialFactors = factors;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CSequenceCook::CookMaterialTracks( const ASSETCONVERTER::CAssetSequence& source, const CORE::CString& subject, TDefinition& definition )
+{GUCEF_TRACE;
+
+    for ( size_t t=0; t<source.materials.size(); ++t )
+    {
+        const ASSETCONVERTER::CAssetSequence::SMaterialTrack& entry = source.materials[ t ];
+        TDefinition::SMaterialTrack track;
+        track.parameter = entry.parameter;
+        track.component = entry.component;
+        CopyKeys( entry.keys, track.keys );
+        if ( track.parameter.IsNULLOrEmpty() || track.component > 3 )
+        {
+            m_report.AddWarning( m_sourceName, subject, "material track " + CORE::UInt32ToString( (UInt32) t ) + " needs a parameter and a component below 4: the track is left out" );
+            continue;
+        }
+        if ( !entry.collection.IsNULLOrEmpty() )
+        {
+            const CORE::CString::StringMap::const_iterator collection = m_collectionNames.find( entry.collection );
+            if ( collection == m_collectionNames.end() )
+            {
+                m_report.AddWarning( m_sourceName, subject, "the track of the parameter " + track.parameter + " names the parameter collection " + entry.collection + ", which no cooked material graph reads: the track is left out" );
+                continue;
+            }
+            track.collection = (*collection).second;
+            definition.materials.push_back( track );
+            continue;
+        }
+        const TMaterialNameMap::const_iterator names = m_materialNames.find( entry.material );
+        if ( names == m_materialNames.end() || (*names).second.empty() )
+        {
+            const CMaterialFactors::TTargetVector* targets = m_materialFactors.Find( entry.material, entry.parameter, entry.component );
+            if ( GUCEF_NULL == targets )
+            {
+                m_report.AddWarning( m_sourceName, subject, "the track of the parameter " + track.parameter + " names a material without a cooked material graph, and it is not a factor that the cooked material keeps as a value: the track is left out" );
+                continue;
+            }
+            const TDefinition::TKeyVector keys( track.keys );
+            for ( size_t n=0; n<targets->size(); ++n )
+            {
+                const Float32 scale = (*targets)[ n ].GetScale();
+                track.material = (*targets)[ n ].GetCookedMaterial();
+                track.parameter = (*targets)[ n ].GetParameter();
+                for ( size_t k=0; k<keys.size(); ++k )
+                {
+                    track.keys[ k ].value = keys[ k ].value * scale;
+                    track.keys[ k ].inTangent = keys[ k ].inTangent * scale;
+                    track.keys[ k ].outTangent = keys[ k ].outTangent * scale;
+                }
+                definition.materials.push_back( track );
+            }
+            continue;
+        }
+        for ( size_t n=0; n<(*names).second.size(); ++n )
+        {
+            track.material = (*names).second[ n ];
+            definition.materials.push_back( track );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -282,6 +367,8 @@ CSequenceCook::Cook( const CORE::CString& sceneStem, CIScenePropertySink& sceneS
             CopyKeys( source.properties[ t ].keys, track.keys );
             definition.properties.push_back( track );
         }
+
+        CookMaterialTracks( source, subject, definition );
 
         for ( size_t e=0; e<source.events.size(); ++e )
         {

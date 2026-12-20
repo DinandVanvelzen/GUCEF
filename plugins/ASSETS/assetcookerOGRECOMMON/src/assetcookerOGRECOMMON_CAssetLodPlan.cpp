@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <math.h>
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -31,6 +33,11 @@
 #include "AssetConverterLib_CConversionSidecar.h"
 #define ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
 #endif /* ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSCENEMATH_H
+#include "AssetConverterLib_CSceneMath.h"
+#define ASSETCONVERTERLIB_CSCENEMATH_H
+#endif /* ASSETCONVERTERLIB_CSCENEMATH_H ? */
 
 #include "assetcookerOGRECOMMON_CAssetLodPlan.h"
 
@@ -43,6 +50,78 @@
 namespace GUCEF {
 namespace ASSETCOOKER {
 namespace OGRECOMMON {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** Multiplies the vectors of a stream of 'stride' values each with the upper three rows of a matrix (its translation when 'isPoint'); at unit length when 'isUnit' */
+void
+TransformStream( const MATH::TFloat32Matrix4D& matrix, GUCEF::vector< Float32 >& stream, UInt32 stride, bool isPoint, bool isUnit )
+{GUCEF_TRACE;
+
+    for ( size_t v=0; v+2<stream.size(); v+=stride )
+    {
+        const Float32 x = stream[ v ], y = stream[ v + 1 ], z = stream[ v + 2 ];
+        Float32 moved[ 3 ];
+        for ( UInt32 r=0; r<3; ++r )
+            moved[ r ] = ( ( matrix( r, 0 ) * x + matrix( r, 1 ) * y ) + matrix( r, 2 ) * z ) + ( isPoint ? matrix( r, 3 ) : 0.0f );
+        const Float32 length = isUnit ? sqrtf( ( moved[ 0 ] * moved[ 0 ] + moved[ 1 ] * moved[ 1 ] ) + moved[ 2 ] * moved[ 2 ] ) : 1.0f;
+        for ( UInt32 r=0; r<3; ++r )
+            stream[ v + r ] = length > 0.0f ? moved[ r ] / length : moved[ r ];
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TransformMesh( const MATH::TFloat32Matrix4D& matrix, ASSETCONVERTER::CAssetMesh& mesh )
+{GUCEF_TRACE;
+
+    // the normals go with the transposed inverse: the cofactors with the sign of the determinant
+    MATH::TFloat32Matrix4D normalMatrix = matrix;
+    Float32 determinant = 0.0f;
+    for ( UInt32 r=0; r<3; ++r )
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const UInt32 r1 = ( r + 1 ) % 3, r2 = ( r + 2 ) % 3, c1 = ( c + 1 ) % 3, c2 = ( c + 2 ) % 3;
+            normalMatrix( r, c ) = matrix( r1, c1 ) * matrix( r2, c2 ) - matrix( r1, c2 ) * matrix( r2, c1 );
+            if ( 0 == r )
+                determinant += matrix( r, c ) * normalMatrix( r, c );
+        }
+    const bool isMirrored = determinant < 0.0f;
+    // the deltas of the normals keep their size next to a normal of unit length: the scale of the matrix goes out
+    const Float32 scale = 0.0f != determinant ? powf( fabsf( determinant ), -2.0f / 3.0f ) * ( isMirrored ? -1.0f : 1.0f ) : 1.0f;
+    for ( UInt32 r=0; r<3; ++r )
+        for ( UInt32 c=0; c<3; ++c )
+            normalMatrix( r, c ) *= scale;
+
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+    {
+        ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
+        TransformStream( matrix, subMesh.positions, 3, true, false );
+        TransformStream( normalMatrix, subMesh.normals, 3, false, true );
+        TransformStream( matrix, subMesh.tangents, 4, false, true );
+        for ( size_t m=0; m<subMesh.morphTargets.size(); ++m )
+        {
+            TransformStream( matrix, subMesh.morphTargets[ m ].positionDeltas, 3, false, false );
+            TransformStream( normalMatrix, subMesh.morphTargets[ m ].normalDeltas, 3, false, false );
+            TransformStream( matrix, subMesh.morphTargets[ m ].tangentDeltas, 3, false, false );
+        }
+        if ( isMirrored )
+        {
+            for ( size_t v=3; v<subMesh.tangents.size(); v+=4 )
+                subMesh.tangents[ v ] = -subMesh.tangents[ v ];
+            subMesh.ReverseWinding();
+        }
+    }
+}
+
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -238,6 +317,53 @@ CAssetLodPlan::AddAuthoredLevels( const ASSETCONVERTER::CAssetScene& scene, cons
     }
     if ( IsDisabled() )
         m_report.AddSkipped( m_reportSource, group.name, "LOD policy none: only the first level of the group is cooked" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetLodPlan::BakeLevelTransforms( ASSETCONVERTER::CAssetScene& scene )
+{GUCEF_TRACE;
+
+    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+    {
+        const ASSETCONVERTER::CAssetLodGroup& group = scene.lodGroups[ g ];
+        if ( group.levels.size() < 2 || group.levels[ 0 ].node >= scene.nodes.size() )
+            continue;
+        const MATH::TFloat32Matrix4D firstWorld = ASSETCONVERTER::CSceneMath::GetWorld( scene, (Int32) group.levels[ 0 ].node );
+        const MATH::TFloat32Matrix4D toFirst = ASSETCONVERTER::CSceneMath::Inverse( firstWorld );
+        for ( size_t l=1; l<group.levels.size(); ++l )
+        {
+            const UInt32 levelNode = group.levels[ l ].node;
+            if ( levelNode >= scene.nodes.size() || levelNode == group.levels[ 0 ].node || scene.nodes[ levelNode ].mesh < 0 || scene.nodes[ levelNode ].skin >= 0 )
+                continue;
+            const MATH::TFloat32Matrix4D offset = ASSETCONVERTER::CSceneMath::Multiply( toFirst, ASSETCONVERTER::CSceneMath::GetWorld( scene, (Int32) levelNode ) );
+            bool isMoved = false;
+            bool isFinite = true;
+            for ( UInt32 r=0; r<3; ++r )
+                for ( UInt32 c=0; c<4; ++c )
+                {
+                    isFinite = isFinite && offset( r, c ) - offset( r, c ) == 0.0f;
+                    isMoved = isMoved || fabsf( offset( r, c ) - ( r == c ? 1.0f : 0.0f ) ) > 1.0e-5f;
+                }
+            if ( !isMoved || !isFinite )
+                continue;
+
+            const Int32 mesh = scene.nodes[ levelNode ].mesh;
+            // what places the mesh by something else than its node keeps the mesh as it is
+            bool isShared = !scene.instanceBatches.empty() || !scene.foliageTypes.empty() || !scene.cloths.empty() || !scene.grooms.empty();
+            for ( size_t n=0; n<scene.nodes.size() && !isShared; ++n )
+                isShared = n != levelNode && scene.nodes[ n ].mesh == mesh;
+            if ( isShared )
+            {
+                ASSETCONVERTER::CAssetMesh copy( scene.meshes[ (size_t) mesh ] );
+                copy.name += "_lod" + CORE::UInt32ToString( (UInt32) l );
+                scene.nodes[ levelNode ].mesh = (Int32) scene.meshes.size();
+                scene.meshes.push_back( copy );
+            }
+            TransformMesh( offset, scene.meshes[ (size_t) scene.nodes[ levelNode ].mesh ] );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

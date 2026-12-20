@@ -64,9 +64,12 @@ namespace OGRENEXT {
 /**
  *  Builds the meshes, skeletons and datablocks of a scene in the OgreNext of the process, to draw and not to write
  *  (ASSETCONVERTER::CIAssetCooker::BuildInMemory() gives the options and the result): v2 meshes, with the poses of their morph
- *  targets, whose buffers are of the render system. A mesh has its first level of detail only.
+ *  targets, whose buffers are of the render system. A mesh has its first level of detail
+ *  only, unless the options ask for the levels ("levels"): then the authored levels of a LOD group are in the mesh of its first
+ *  level. When they cannot be levels of one mesh it has the first one, which the report says.
  *
- *  A material without a name in the options gets a datablock with its factors, without its textures. That needs the HLMS PBS and
+ *  A material without a name in the options gets a datablock with its factors, and with its textures when the options have a place
+ *  for them ("textureRoot", "textureGroup"): the textures are written as pictures, not block compressed. That needs the HLMS PBS and
  *  Unlit of the application; without them its submeshes keep the name of a datablock that is not there, which OgreNext draws with
  *  its default datablock.
  */
@@ -88,7 +91,7 @@ class GUCEF_HIDDEN CInMemoryBuilder
     private:
 
     /** Makes the datablocks of the materials that have none of the application, and adds them to 'built' */
-    void BuildDatablocks( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& prefix, const GUCEF::vector< UInt32 >& materials, bool needsDefault,
+    void BuildDatablocks( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, const CORE::CString& prefix, const GUCEF::vector< UInt32 >& materials, bool needsDefault,
                           const CORE::CString::StringVector& materialNames, const CORE::CString& defaultMaterial, CORE::CDataNode& built );
 
     CInMemoryBuilder( const CInMemoryBuilder& src );              /**< not implemented */

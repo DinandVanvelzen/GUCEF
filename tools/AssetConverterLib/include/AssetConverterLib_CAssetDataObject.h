@@ -92,6 +92,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetDataObject
     static const CORE::CString KindTable;               /**< "table": rows of one structure type */
     static const CORE::CString KindInputActions;        /**< "inputActions": actions and mapping contexts */
     static const CORE::CString KindBehaviorTree;        /**< "behaviorTree" */
+    static const CORE::CString KindBehaviorTreeView;    /**< "behaviorTreeView": the places and comments of a behaviour tree in a diagram, named like the tree; not cooked */
+    static const CORE::CString KindBehaviorTypes;       /**< "behaviorTypes": the descriptions of the node types that behaviour trees use; not cooked */
     static const CORE::CString KindBlackboard;          /**< "blackboard" */
     static const CORE::CString KindEnvQuery;            /**< "envQuery" */
     static const CORE::CString KindPhysicalMaterial;    /**< "physicalMaterial" */
@@ -122,6 +124,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetDataObject
 
     /** Whether the kind is one of the vocabulary above */
     static bool IsKnownKind( const CORE::CString& kind );
+
+    /** Whether objects of the kind only serve the programs that show and edit assets: a cooker writes no file for them */
+    static bool IsEditorOnlyKind( const CORE::CString& kind );
 
     /** { name, kind, className?, classPath?, sourcePath?, payload, references? }, as the sidecar holds it */
     bool Serialize( CORE::CDataNode& node ) const;

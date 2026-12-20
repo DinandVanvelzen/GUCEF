@@ -79,6 +79,15 @@ void BuildBumpyScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, const GUCEF::CO
 void BuildHouseScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, const GUCEF::CORE::CString& sourceTexture, const GUCEF::CORE::CString& intermediateTexture );
 
 /**
+ *  The character with its bones, morph targets and clips, and before a wall of 12 metres at z = -3, for a camera at ( 0, 0, 6 ) that looks along -Z:
+ *  "Shaped", a square with a material graph, on the left; "Plain", one without light, on the right; "Shine", one that adds green to it; "Baked", a
+ *  lightmapped one, above; the decal "Mark" below on the left and the particles of "Vent" below on the right. Three instances of the prefab "Statue",
+ *  a sun that shines forward and down below an atmosphere, a lamp, fog and the sequence "Intro". 'textureFolder' has skin.png, normal.png, sign.png
+ *  and light.png. The graphs are for CMaterialGraphExporter
+ */
+void BuildWholeScene( GUCEF::ASSETCONVERTER::CAssetScene& scene, const GUCEF::CORE::CString& textureFolder );
+
+/**
  *  Writes the intermediate of a scene as the pipeline does: the glTF files and the sidecar of the asset, with the prefabs of
  *  the scene among what it holds. 'intermediateDir' is a VFS folder, 'sourceDir' the VFS folder of the sources of the pack,
  *  which must be there. assetpluginGLTF must be loaded.

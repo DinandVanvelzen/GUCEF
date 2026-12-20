@@ -73,11 +73,15 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CMaterialGraphSet
 
     CMaterialGraphSet( void );
 
-    /** Cooks the graphs of the materials, whose cooked names are 'materialNames'. The outputs of a graph that the PBS does not have are reported */
-    void Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString::StringVector& materialNames, OGRECOMMON::CMaterialGraphCook& cook, ASSETCONVERTER::CConversionReport& report );
+    /** Cooks the graphs of the materials, whose cooked names are 'materialNames', but not those that only the 'decals' have: CDecalArrayCook runs them.
+     *  The outputs of a graph that the PBS does not have are reported */
+    void Cook( const ASSETCONVERTER::CAssetScene& scene, const ASSETCONVERTER::CAssetDecal::TDecalVector& decals, const CORE::CString::StringVector& materialNames, OGRECOMMON::CMaterialGraphCook& cook, ASSETCONVERTER::CConversionReport& report );
 
     /** NULL for a material that has no cooked graph */
     const OGRECOMMON::CMaterialGraphCook::SCookedGraph* GetGraph( Int32 materialIndex ) const;
+
+    /** Whether the material has a cooked graph that is not made of its plain values */
+    bool HasOwnGraph( Int32 materialIndex ) const;
 
     /** NULL for a material that has no cooked graph */
     const CMaterialGraphFacts* GetFacts( Int32 materialIndex ) const;

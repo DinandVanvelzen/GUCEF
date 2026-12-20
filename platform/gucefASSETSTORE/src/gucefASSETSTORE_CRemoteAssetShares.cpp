@@ -263,6 +263,7 @@ CRemoteAssetShares::CRemoteAssetShares( CIAssetStoreService& service, const CRem
     , m_wholeFetched()
     , m_locationRoots()
     , m_transfers()
+    , m_forgetCount( 0 )
     , m_lock()
 {GUCEF_TRACE;
 
@@ -759,12 +760,22 @@ void
 CRemoteAssetShares::ForgetMetadata( void )
 {GUCEF_TRACE;
 
+    m_forgetCount.FetchAdd( 1 );
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     vfs.InvalidateRemoteMetadata();
     TShareVector shares;
     GetShares( shares );
     for ( size_t i=0; i<shares.size(); ++i )
         vfs.ForgetFileDigests( shares[ i ].mountPoint );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CRemoteAssetShares::GetForgetCount( void ) const
+{GUCEF_TRACE;
+
+    return m_forgetCount.Load();
 }
 
 /*-------------------------------------------------------------------------*/

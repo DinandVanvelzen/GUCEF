@@ -55,6 +55,8 @@ CRuntimeVirtualTextureVolume::CRuntimeVirtualTextureVolume( void )
     , levels( 0 )
     , resolution( 0 )
     , firstLevelSide( 0.0f )
+    , mipCount( 0 )
+    , isCompressed( true )
 {GUCEF_TRACE;
 
     for ( UInt32 a=0; a<3; ++a )

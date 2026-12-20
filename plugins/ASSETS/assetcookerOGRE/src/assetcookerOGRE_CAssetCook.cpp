@@ -740,7 +740,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
             if ( meshName.IsNULLOrEmpty() )
                 continue;
             const bool mirrored = entry.scale[ 0 ] * entry.scale[ 1 ] * entry.scale[ 2 ] < 0.0f;
-            particleMeshOutputs[ p ][ e ].file = meshName;
+            particleMeshOutputs[ p ][ e ].SetMeshFile( meshName );
             for ( size_t s=0; s<merged.subMeshes.size(); ++s )
             {
                 SMeshParticleVariant variant;
@@ -760,12 +760,16 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 variant.system = (UInt32) p;
                 const CORE::CString id = CORE::UInt32ToString( (UInt32) p ) + "." + CORE::UInt32ToString( (UInt32) e ) + "." + CORE::UInt32ToString( (UInt32) s );
                 variant.name = m_names.MakeMaterialName( particleMaterials[ p ] + "/mesh" + id, "particles" + id + "/mesh", "particlemesh:" + id );
-                particleMeshOutputs[ p ][ e ].materials.push_back( variant.name );
+                particleMeshOutputs[ p ][ e ].AddMaterial( variant.name );
                 meshParticleVariants.push_back( variant );
             }
         }
     }
 
+    // the cooked materials that the material tracks of sequences move
+    OGRECOMMON::CSequenceCook::TMaterialNameMap graphMaterialNames;
+    CORE::CString::StringMap graphCollectionNames;
+    OGRECOMMON::CMaterialFactors materialFactors;
     if ( !scene.materials.empty() || needsDefault || !particleSystems.empty() )
     {
         m_materialScript = m_names.MakeFileName( stem, "material", "asset" );
@@ -837,6 +841,19 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
         textureNames.insert( textureNames.end(), script.GetGraphFiles().begin(), script.GetGraphFiles().end() );
         if ( WriteText( m_materialScript, script.GetText() ) )
             AddFile( m_materialScript, textureNames );
+
+        const CORE::CString::StringSet& graphMaterials = graphs.GetGraphMaterials();
+        for ( size_t m=0; m<scene.materials.size(); ++m )
+            if ( graphMaterials.end() != graphMaterials.find( m_materialNames[ m ] ) )
+                graphMaterialNames[ (Int32) m ].push_back( m_materialNames[ m ] );
+        for ( size_t v=0; v<variants.size(); ++v )
+            if ( graphMaterials.end() != graphMaterials.find( variants[ v ].GetName() ) )
+                graphMaterialNames[ variants[ v ].GetMaterial() ].push_back( variants[ v ].GetName() );
+        for ( size_t v=0; v<meshParticleVariants.size(); ++v )
+            if ( graphMaterials.end() != graphMaterials.find( meshParticleVariants[ v ].name ) )
+                graphMaterialNames[ meshParticleVariants[ v ].material ].push_back( meshParticleVariants[ v ].name );
+        graphCollectionNames = graphs.GetCollectionNames();
+        materialFactors = script.GetFactors();
     }
 
     // a skeleton per skin
@@ -920,8 +937,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 references.push_back( m_materialScript );
             for ( size_t p=0; p<particleMeshOutputs.size(); ++p )
                 for ( size_t e=0; e<particleMeshOutputs[ p ].size(); ++e )
-                    if ( !particleMeshOutputs[ p ][ e ].file.IsNULLOrEmpty() && written[ p ] )
-                        references.push_back( particleMeshOutputs[ p ][ e ].file );
+                    if ( particleMeshOutputs[ p ][ e ].HasMeshFile() && written[ p ] )
+                        references.push_back( particleMeshOutputs[ p ][ e ].GetMeshFile() );
             if ( WriteText( particleName, particles.GetText() ) )
                 AddFile( particleName, references );
         }
@@ -942,7 +959,7 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                                             OGRECOMMON::CAssetEffectBuilder::PlaySeconds( source, source.startDelay.GetAverage() ), source.playOnAwake );
             CORE::CString::StringVector meshes;
             for ( size_t e=0; e<particleMeshOutputs[ system ].size(); ++e )
-                meshes.push_back( particleMeshOutputs[ system ][ e ].file );
+                meshes.push_back( particleMeshOutputs[ system ][ e ].GetMeshFile() );
             effect.AddParticleSystem( (UInt32) n, (UInt32) system, source, particleTemplates[ system ], particleMaterials[ system ], meshes );
         }
         // the gas of the nodes: a gas layer each, after the layers of the particle systems it takes its sources from
@@ -1279,6 +1296,8 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
                 for ( size_t e=0; e<cookedAudio.size(); ++e )
                     effectFiles.push_back( cookedAudio[ e ].fileName );
                 sequences.SetAudioEffectFiles( effectFiles );
+                sequences.SetMaterials( graphMaterialNames, graphCollectionNames );
+                sequences.SetMaterialFactors( materialFactors );
                 if ( !sequences.Cook( stem, dotScene, &CAssetCook::WriteFoliageFile, this ) )
                     m_ok = false;
                 sequenceFiles = sequences.GetFiles();

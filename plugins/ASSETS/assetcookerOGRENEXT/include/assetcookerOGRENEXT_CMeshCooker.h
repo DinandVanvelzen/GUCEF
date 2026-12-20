@@ -156,6 +156,15 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CMeshCooker
     void SetGeneratedLevels( const ASSETCONVERTER::CAssetLodGroup::TGeneratedVector& generated, Float32 lodBias );
 
     /**
+     *  The levels in front of 'level' that the builds generate are left out, the full detail with them: the mesh has the vertices that the
+     *  levels from there on use. At least the last level stays. 0, the default, keeps them all
+     */
+    void SetStartLevel( UInt32 level );
+
+    /** The number of generated levels that the last build left out in front */
+    UInt32 GetDroppedLevelCount( void ) const;
+
+    /**
      *  The next build takes meshes of the scene as the levels of the mesh, one per entry of 'levels' (its height). When they cannot
      *  be levels of one mesh the mesh is built without them: GetLevelProblem()
      */
@@ -239,9 +248,13 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CMeshCooker
     /** The morph targets per submesh that become poses */
     void SelectMorphTargets( const ASSETCONVERTER::CAssetMesh& mesh, const TUInt32Vector& nodes, TUInt32VectorVector& selected );
 
+    /** The submeshes with what the levels of the mesh from 'level' on use, and the levels behind that one per submesh; false when 'level' cannot be the first */
+    static bool KeepLevelsFrom( const ASSETCONVERTER::CAssetMesh& source, const Ogre::v1::Mesh& mesh, UInt32 level, ASSETCONVERTER::CAssetMesh& reduced, GUCEF::vector< GUCEF::vector< TUInt32Vector > >& levels );
+
     /** 'authored' is null for a mesh without authored levels, else 'source' is its mesh */
     bool BuildV1Mesh( const ASSETCONVERTER::CAssetMesh& source              ,
                       const CAuthoredLodMesh* authored                      ,
+                      const GUCEF::vector< Float32 >* levelValues           ,
                       const TUInt32VectorVector& morphTargets               ,
                       const CORE::CString::StringVector& materialNames      ,
                       const CORE::CString& defaultMaterialName              ,
@@ -268,6 +281,8 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CMeshCooker
     ASSETCONVERTER::CAssetLodGroup::TGeneratedVector m_generatedLevels;
     TUInt32Vector m_levelMeshes;                                            /**< per entry of m_levelTable */
     Float32 m_lodBias;
+    UInt32 m_startLevel;
+    UInt32 m_droppedLevels;
     UInt32 m_levelCount;
     CORE::CString m_levelProblem;
     CORE::CString::StringVector m_morphTargetNames;

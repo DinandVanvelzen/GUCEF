@@ -71,6 +71,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureEncodeSettings
     bool generateMips;                  /**< the full chain of mipmaps, else one level; default true */
     bool isAlphaOpacity;                /**< the alpha of colour is how much a texel covers: the mipmaps take the colour of what is visible; default false */
     Float32 alphaCutoff;                /**< with isAlphaOpacity: the alpha from which a texel is drawn. Every mipmap covers as much as the picture; below 0 (the default): off */
+    bool isNormalInAlpha;               /**< normals in a format with an alpha that has blocks of its own (BC3, ETC2_RGBA): x is stored in alpha, y in green, red is 1 and blue 0. A stage that takes x = red * alpha and y = green reads this layout and a format of two channels alike, and computes z; default false */
 
     CTextureEncodeSettings( void );
 

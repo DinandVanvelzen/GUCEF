@@ -51,6 +51,7 @@
 #include "assetcookerOGRE_CBufferDataStream.h"
 #include "assetcookerOGRE_CLodCooker.h"
 #include "assetcookerOGRECOMMON_CMaterialGraphCook.h"
+#include "assetcookerOGRE_CMaterialGraphChecker.h"
 #include "assetcookerOGRE_COgreCookEnvironment.h"
 #include "assetcookerOGRE_CVertexPacker.h"
 
@@ -409,7 +410,8 @@ CMeshCooker::PrepareSubMeshes( const ASSETCONVERTER::CAssetScene& scene         
                 continue;
             UInt32 worstVertex = 0, highestJoint = 0;
             const bool hasGraph = subMesh.materialIndex >= 0 && (size_t) subMesh.materialIndex < scene.materials.size() &&
-                                  OGRECOMMON::CMaterialGraphCook::HasGraph( scene.materials[ (size_t) subMesh.materialIndex ] );
+                                  ( OGRECOMMON::CMaterialGraphCook::HasGraph( scene.materials[ (size_t) subMesh.materialIndex ] ) ||
+                                    CMaterialGraphChecker().NeedsTemplate( scene.materials[ (size_t) subMesh.materialIndex ] ) );
             plans[ s ].bones = std::max( std::min( ( usedBones + BoneCountStep - 1 ) / BoneCountStep * BoneCountStep, maxBones ), usedBones );
             plans[ s ].weights = CountInfluences( subMesh, worstVertex, highestJoint );
             plans[ s ].tangents = hasGraph && HasTangentsAfterBuild( scene, subMesh );

@@ -60,6 +60,16 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_COUTPUTNAMES_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLEMESHENTRYOUTPUT_H
+#include "assetcookerOGRECOMMON_CParticleMeshEntryOutput.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLEMESHENTRYOUTPUT_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLEMESHENTRYOUTPUT_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CSEQUENCECOOK_H
+#include "assetcookerOGRECOMMON_CSequenceCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CSEQUENCECOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CSEQUENCECOOK_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALNAMEREGISTRY_H
 #include "assetcookerOGRECOMMON_CMaterialNameRegistry.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALNAMEREGISTRY_H
@@ -159,6 +169,7 @@ class GUCEF_HIDDEN CAssetCook
     private:
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+    typedef GUCEF::map< UInt32, CORE::CString > TMeshNameMap;
 
     class SCookedMesh
     {
@@ -177,6 +188,12 @@ class GUCEF_HIDDEN CAssetCook
 
     /** A mesh with its authored levels, those of the nodes; the index in m_meshes */
     size_t CookMesh( UInt32 mesh, Int32 skin, const TUInt32Vector& levelNodes, const OGRECOMMON::CLodTable::TLevelVector& levels );
+
+    /** A name for a file of a mesh that no other file of the asset has */
+    CORE::CString MakeMeshFileName( UInt32 mesh );
+
+    /** The files and materials of the meshes that a mesh particle system shows, one entry each. Adds them to m_particleMeshes, which are cooked after the meshes of the nodes */
+    void PlanParticleMeshes( const ASSETCONVERTER::CAssetParticleSystem& system, GUCEF::vector< OGRECOMMON::CParticleMeshEntryOutput >& outputs );
 
     /** The skin of a node that shows a skinned mesh, -1 for others */
     Int32 GetSkin( UInt32 node ) const;
@@ -252,6 +269,9 @@ class GUCEF_HIDDEN CAssetCook
     const ASSETCONVERTER::CAssetScene* m_scene;
     CMaterialPlanTable* m_plans;
     CMaterialGraphSet m_graphs;
+    OGRECOMMON::CSequenceCook::TMaterialNameMap m_graphMaterialNames;   /**< the cooked materials with a graph, by the material of the scene */
+    CORE::CString::StringMap m_graphCollectionNames;
+    OGRECOMMON::CMaterialFactors m_materialFactors;                     /**< what a sequence can move of the materials without a graph */
     CImpostorCook* m_impostor;
     CORE::CString::StringVector m_materialNames;
     CORE::CString m_defaultMaterialName;
@@ -259,6 +279,7 @@ class GUCEF_HIDDEN CAssetCook
     GUCEF::vector< CSkeletonCooker* > m_skeletons;
     CORE::CString::StringVector m_skeletonNames;
     GUCEF::vector< SCookedMesh > m_meshes;
+    TMeshNameMap m_particleMeshes;              /**< the meshes that mesh particle systems show, with the names their files get */
     UInt32 m_particleCount;
     CORE::CString::StringVector m_dataFiles;            /**< the files that the scene file of the asset references */
     OGRECOMMON::TCookedAudioEffectVector m_cookedAudio;

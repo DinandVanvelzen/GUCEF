@@ -68,7 +68,7 @@ struct SPreset
 
 const SPreset Presets[] =
 {
-    { "desktop"       , ""       , { "BC7"     , "BC5"     , "BC4"     , "RGBA16F" }, ""         , "dds", 0   , 70, 16, 0.0f, 0, MATERIALTIER_FULL   , 1.0f, 0.0002f },
+    { "desktop"       , ""       , { "BC7"     , "BC5"     , "BC4"     , "BC6H"    }, ""         , "dds", 0   , 70, 16, 0.0f, 0, MATERIALTIER_FULL   , 1.0f, 0.0002f },
     { "desktop-legacy", "desktop", { "BC1"     , "BC5"     , "BC4"     , "RGBA16F" }, "BC3"      , "dds", 2048, 70, 4 , 0.0f, 0, MATERIALTIER_REDUCED, 0.75f, 0.0002f },
     { "mobile"        , ""       , { "ASTC_6x6", "ASTC_4x4", "ASTC_6x6", "R11G11B10F" }, "ASTC_5x5" , "ktx", 2048, 70, 4 , 1.0f, 0, MATERIALTIER_FULL   , 0.5f, 0.0005f },
     { "mobile-es3"    , "mobile" , { "ETC2_RGB", "ETC2_RGB", "ETC2_RGB", "R11G11B10F" }, "ETC2_RGBA", "ktx", 1024, 60, 4 , 1.0f, 1, MATERIALTIER_REDUCED, 0.35f, 0.0005f },

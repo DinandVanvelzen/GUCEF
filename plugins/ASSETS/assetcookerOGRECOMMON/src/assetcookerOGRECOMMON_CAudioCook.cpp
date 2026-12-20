@@ -192,7 +192,7 @@ CAudioCook::CookClip( const CORE::CString& source, Float32& duration )
     // Ogg Vorbis when the codec writes it; a file that is Ogg already stays as it is
     CORE::CDynamicBuffer encoded;
     bool isEncoded = false;
-    if ( clip != GUCEF_NULL && "ogg" != extension )
+    if ( !clip.IsNULL() && "ogg" != extension )
     {
         AUDIO::CAudioCodecRegistry::TAudioCodecPtr codec;
         if ( AUDIO::CAudioGlobal::Instance()->GetAudioCodecRegistry().TryFindCodec( "ogg", codec ) && codec != GUCEF_NULL && codec->CanEncode() )

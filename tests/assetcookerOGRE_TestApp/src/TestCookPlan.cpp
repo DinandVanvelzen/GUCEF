@@ -35,6 +35,11 @@
 #define ASSETCONVERTERLIB_CSCENEMATH_H
 #endif /* ASSETCONVERTERLIB_CSCENEMATH_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#include "assetcookerOGRECOMMON_CAssetLodPlan.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODREDUCTIONPLAN_H
 #include "assetcookerOGRECOMMON_CLodReductionPlan.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CLODREDUCTIONPLAN_H
@@ -82,6 +87,15 @@ IsClose( Float32 a, Float32 b, Float32 tolerance = 1.0e-4f )
     return fabsf( a - b ) <= tolerance;
 }
 
+void
+SetVector( MATH::TFloat32Vector3D& vector, Float32 x, Float32 y, Float32 z )
+{GUCEF_TRACE;
+
+    vector.x = x;
+    vector.y = y;
+    vector.z = z;
+}
+
 CAssetLodGroup::SGeneratedLevel
 MakeGenerated( UInt32 lodIndex, UInt32 baseLevel, Float32 percentTriangles, Float32 height )
 {GUCEF_TRACE;
@@ -120,6 +134,80 @@ PerformCookPlanTests( void )
         CLodTable::TUInt32Vector matches;
         CLodTable::MatchValues( values, expected, matches );
         ASSERT_TRUE( 2 == matches.size() && 0 == matches[ 0 ] && 2 == matches[ 1 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CAssetLodPlan: the mesh of a level whose node stands elsewhere is in the space of the node of the first level; a mesh in use elsewhere is copied, a skinned level and a level in place stay" )
+    try
+    {
+        CAssetScene scene;
+        CAssetSubMesh subMesh;
+        const Float32 positions[ 9 ] = { 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f };
+        const Float32 tangent[ 4 ] = { 1.0f, 0.0f, 0.0f, 1.0f };
+        subMesh.positions.assign( positions, positions + 9 );
+        CAssetMorphTarget morph;
+        for ( UInt32 v=0; v<3; ++v )
+        {
+            subMesh.normals.push_back( 0.0f );
+            subMesh.normals.push_back( 0.6f );
+            subMesh.normals.push_back( 0.8f );
+            subMesh.tangents.insert( subMesh.tangents.end(), tangent, tangent + 4 );
+            subMesh.indices.push_back( v );
+            morph.positionDeltas.push_back( 1.0f );
+            morph.positionDeltas.push_back( 0.0f );
+            morph.positionDeltas.push_back( 0.0f );
+        }
+        subMesh.morphTargets.push_back( morph );
+        CAssetMesh mesh;
+        mesh.name = "Part";
+        mesh.subMeshes.push_back( subMesh );
+        for ( UInt32 m=0; m<4; ++m )
+            scene.meshes.push_back( mesh );
+        // the parent, the first level, a level moved and scaled, a mirrored level whose mesh another node shows, a skinned level, that other node
+        scene.nodes.resize( 6 );
+        SetVector( scene.nodes[ 0 ].transform.position, 5.0f, 0.0f, 0.0f );
+        CAssetLodGroup group;
+        for ( UInt32 n=1; n<6; ++n )
+        {
+            scene.nodes[ n ].mesh = 5 == n ? 2 : (Int32) n - 1;
+            if ( n < 5 )
+            {
+                scene.nodes[ n ].parent = 1 == n ? 0 : -1;
+                CAssetLodGroup::SLevel level;
+                level.node = n;
+                level.screenRelativeHeight = 1.0f / (Float32) n;
+                group.levels.push_back( level );
+            }
+        }
+        SetVector( scene.nodes[ 1 ].transform.position, 0.0f, 1.0f, 0.0f );
+        SetVector( scene.nodes[ 2 ].transform.position, 5.0f, 3.0f, 0.0f );
+        SetVector( scene.nodes[ 2 ].transform.scale, 2.0f, 2.0f, 4.0f );
+        SetVector( scene.nodes[ 3 ].transform.position, 5.0f, 1.0f, 0.0f );
+        SetVector( scene.nodes[ 3 ].transform.scale, -1.0f, 1.0f, 1.0f );
+        SetVector( scene.nodes[ 4 ].transform.position, 9.0f, 9.0f, 9.0f );
+        scene.nodes[ 4 ].skin = 0;
+        scene.lodGroups.push_back( group );
+
+        CAssetLodPlan::BakeLevelTransforms( scene );
+        ASSERT_TRUE( 5 == scene.meshes.size() );
+        ASSERT_TRUE( 1 == scene.nodes[ 2 ].mesh && 4 == scene.nodes[ 3 ].mesh && 3 == scene.nodes[ 4 ].mesh && 2 == scene.nodes[ 5 ].mesh );
+        const CAssetSubMesh& scaled = scene.meshes[ 1 ].subMeshes[ 0 ];
+        const Float32 wanted[ 9 ] = { 0.0f, 2.0f, 0.0f, 2.0f, 2.0f, 0.0f, 0.0f, 4.0f, 0.0f };
+        for ( UInt32 i=0; i<9; ++i )
+            ASSERT_TRUE( IsClose( wanted[ i ], scaled.positions[ i ] ) );
+        // ( 0, 0.6 / 2, 0.8 / 4 ) at unit length
+        ASSERT_TRUE( IsClose( 0.0f, scaled.normals[ 0 ] ) && IsClose( 0.8320503f, scaled.normals[ 1 ] ) && IsClose( 0.5547002f, scaled.normals[ 2 ] ) );
+        ASSERT_TRUE( IsClose( 1.0f, scaled.tangents[ 0 ] ) && IsClose( 1.0f, scaled.tangents[ 3 ] ) && 1 == scaled.indices[ 1 ] && IsClose( 2.0f, scaled.morphTargets[ 0 ].positionDeltas[ 0 ] ) );
+        const CAssetSubMesh& mirrored = scene.meshes[ 4 ].subMeshes[ 0 ];
+        ASSERT_TRUE( IsClose( -1.0f, mirrored.positions[ 3 ] ) && IsClose( 1.0f, mirrored.positions[ 7 ] ) && IsClose( 0.6f, mirrored.normals[ 1 ] ) && IsClose( 0.8f, mirrored.normals[ 2 ] ) );
+        ASSERT_TRUE( IsClose( -1.0f, mirrored.tangents[ 0 ] ) && IsClose( -1.0f, mirrored.tangents[ 3 ] ) );
+        ASSERT_TRUE( mirrored.indices[ 0 ] + 3 * mirrored.indices[ 1 ] + 9 * mirrored.indices[ 2 ] != 0 + 3 + 18 );
+        for ( UInt32 i=0; i<9; ++i )
+            ASSERT_TRUE( positions[ i ] == scene.meshes[ 0 ].subMeshes[ 0 ].positions[ i ] && positions[ i ] == scene.meshes[ 2 ].subMeshes[ 0 ].positions[ i ] && positions[ i ] == scene.meshes[ 3 ].subMeshes[ 0 ].positions[ i ] );
     }
     catch ( ... )
     {

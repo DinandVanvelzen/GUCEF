@@ -246,6 +246,8 @@ PerformHookCookTargetTests( void )
             ASSERT_TRUE( ogreLoaded && hook.BuildManifest( request, manifest, problem ) );
             ASSERT_TRUE( 2 == manifest.cookTargets.size() && "testcook" == manifest.cookTargets[ 0 ] && "ogre" == manifest.cookTargets[ 1 ] );
             ASSERT_TRUE( 2 == manifest.targetOutputs.size() );
+            if ( 2 != manifest.targetOutputs.size() )
+                throw 1;
             ASSERT_TRUE( "testcook" == manifest.targetOutputs[ 0 ].target && "/hooktargets/manifest/testcook/pkTargets" == manifest.targetOutputs[ 0 ].output && "other/pkTargets" == manifest.targetOutputs[ 0 ].outputResourcePath );
             ASSERT_TRUE( "ogre" == manifest.targetOutputs[ 1 ].target && "/hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.targetOutputs[ 1 ].output && "pkTargets" == manifest.targetOutputs[ 1 ].outputResourcePath );
             ASSERT_TRUE( "hooktargets/manifest/gucef-ogre3d/pkTargets" == manifest.GetOutputPath() && "pkTargets" == manifest.outputResourcePath );
@@ -400,6 +402,45 @@ PerformHookCookTargetTests( void )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.ConvertPack( request, assets, again ) );
                 ASSERT_TRUE( 2 == again.record.cachedCount && 0 == again.record.convertedCount );
                 ASSERT_TRUE( vfs.FileExists( "hooktargets/both/testcook/pkTargets/pkTargets/SM_Tri_01.mesh" ) && vfs.FileExists( "hooktargets/both/gucef-ogre3d/pkTargets/references.json" ) );
+            }
+            catch ( ... )
+            {
+                ERRORHERE;
+            }
+        GUCEF_TESTFW_TESTCASE_END;
+
+        GUCEF_TESTFW_TESTCASE( "A run for two targets that fails takes its cooked files away from the areas of both, and leaves a file that is not of the run" )
+            try
+            {
+                ASSERT_TRUE( WriteGltfPack( CString( Base ) + "/srcbroken", "Targets broken", "{ \"name\": \"CC BY 4.0\" }", 2 ) );
+                ASSERT_TRUE( WriteVfsFile( CString( Base ) + "/srcbroken/Models/SM_Tri_02.gltf", CString( "this is not JSON at all" ) ) );
+                ASSERT_TRUE( WriteVfsFile( "hooktargets/failed/testcook/pkTargets/kept.txt", CString( "of another run" ) ) );
+                CAssetConversionRequest request;
+                MakeRequest( "hooktargets/failed", request );
+                request.sourceVfsPath = CString( Base ) + "/srcbroken";
+
+                // with the partial result kept both areas have the file of the model that converts
+                request.keepPartialResult = true;
+                TAssetRecordVector assets = MakeAssets();
+                CAssetConversionOutcome outcome;
+                ASSERT_TRUE( ASSETSTORE_STATUS_FAILED == hook.ConvertPack( request, assets, outcome ) );
+                CString::StringVector cooked;
+                vfs.GetFileList( cooked, "hooktargets/failed/testcook/pkTargets", true, true, "*.mesh", GUCEF_UINT32MAX );
+                ASSERT_TRUE( !cooked.empty() );
+                cooked.clear();
+                vfs.GetFileList( cooked, "hooktargets/failed/gucef-ogre3d/pkTargets", true, true, "*.mesh", GUCEF_UINT32MAX );
+                ASSERT_TRUE( !cooked.empty() );
+
+                request.keepPartialResult = false;
+                request.reconvert = true;
+                assets = MakeAssets();
+                ASSERT_TRUE( ASSETSTORE_STATUS_FAILED == hook.ConvertPack( request, assets, outcome ) );
+                cooked.clear();
+                vfs.GetFileList( cooked, "hooktargets/failed/gucef-ogre3d/pkTargets", true, true, "*.mesh", GUCEF_UINT32MAX );
+                ASSERT_TRUE( cooked.empty() );
+                cooked.clear();
+                vfs.GetFileList( cooked, "hooktargets/failed/testcook/pkTargets", true, true, CString::Empty, GUCEF_UINT32MAX );
+                ASSERT_TRUE( 1 == cooked.size() && cooked[ 0 ].HasSubstr( "kept.txt" ) >= 0 );
             }
             catch ( ... )
             {

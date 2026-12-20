@@ -450,7 +450,7 @@ CSceneExtrasWriter::WriteNode( UInt32 node, const CSceneFormatWriter& format, co
             if ( decal.material >= 0 && (size_t) decal.material < m_materialNames.size() )
                 data.SetAttribute( "datablock", m_materialNames[ decal.material ] );
             const CORE::CString objectName = format.GetDecalName( node );
-            const CDecalArrayCook::CPlacement* placement = GUCEF_NULL != m_decalArrays ? m_decalArrays->GetPlacement( (size_t) source.decal ) : GUCEF_NULL;
+            const CDecalArrayCook::CPlacement* placement = GUCEF_NULL != m_decalArrays ? m_decalArrays->GetPlacement( (size_t) source.decal, node ) : GUCEF_NULL;
             if ( !objectName.IsNULLOrEmpty() && GUCEF_NULL != placement )
             {
                 data.SetAttribute( "object", objectName );
@@ -582,6 +582,10 @@ CSceneExtrasWriter::Write( const CSceneFormatWriter& format            ,
                 data->SetAttribute( "levels", volume.levels );
             if ( volume.firstLevelSide > 0.0f )
                 data->SetAttribute( "firstLevelSide", volume.firstLevelSide );
+            if ( volume.mipCount > 0 )
+                data->SetAttribute( "mips", volume.mipCount );
+            if ( !volume.isCompressed )
+                data->SetAttribute( "compressed", false );
             if ( !volume.terrainNodeName.IsNULLOrEmpty() )
                 data->SetAttribute( "terrainNode", volume.terrainNodeName );
             AddFloats( *data, "size", volume.size, 3 );

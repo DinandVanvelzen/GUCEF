@@ -105,6 +105,9 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CLodCooker
      */
     static void OrderLevels( Ogre::v1::Mesh& mesh, UInt32 subMeshIndex );
 
+    /** The triangles of a submesh at a level (0 is the mesh itself); empty when it has none there */
+    static void ReadLevelIndices( const Ogre::v1::Mesh& mesh, UInt32 subMeshIndex, UInt32 level, GUCEF::vector< UInt32 >& indices );
+
     /**
      *  The surface of a level of the mesh (0 is the mesh itself): the positions that its triangles use, renumbered in the order of
      *  first use, and its triangles. False when it has none

@@ -29,6 +29,8 @@
 #include "OgreHlmsManager.h"
 #include "OgreHlmsDatablock.h"
 #include "OgreHlmsJson.h"
+#include "OgreResourceGroupManager.h"
+#include "OgreTextureGpuManager.h"
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -45,6 +47,11 @@
 #define GUCEF_PLUGINGLUE_OGRECOMMON_OGREV1NAMES_H
 #endif /* GUCEF_PLUGINGLUE_OGRECOMMON_OGREV1NAMES_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
+#include "pluginglueOGRECOMMON_COgreVfsArchive.h"
+#define GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H
+#endif /* GUCEF_PLUGINGLUE_OGRECOMMON_COGREVFSARCHIVE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTRENDERCONTEXTSCOPE_H
 #include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTRENDERCONTEXTSCOPE_H
@@ -55,10 +62,25 @@
 #define ASSETCONVERTERLIB_CCOOKPROFILE_H
 #endif /* ASSETCONVERTERLIB_CCOOKPROFILE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCOOKSETTINGS_H
+#include "AssetConverterLib_CCookSettings.h"
+#define ASSETCONVERTERLIB_CCOOKSETTINGS_H
+#endif /* ASSETCONVERTERLIB_CCOOKSETTINGS_H ? */
+
 #ifndef ASSETCONVERTERLIB_CTEXTURECOOKER_H
 #include "AssetConverterLib_CTextureCooker.h"
 #define ASSETCONVERTERLIB_CTEXTURECOOKER_H
 #endif /* ASSETCONVERTERLIB_CTEXTURECOOKER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#include "assetcookerOGRECOMMON_CAssetLodPlan.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CHLMSMATERIALWRITER_H
 #include "assetcookerOGRENEXT_CHlmsMaterialWriter.h"
@@ -103,6 +125,11 @@ namespace OGRENEXT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The largest side of a texture of a model that is built to be looked at */
+static const UInt32 MaxTextureSize = 2048;
+
+/*-------------------------------------------------------------------------*/
+
 CInMemoryBuilder::CInMemoryBuilder( const COgreNextCookEnvironment& environment, ASSETCONVERTER::CConversionReport& report )
     : m_environment( environment )
     , m_report( report )
@@ -120,7 +147,7 @@ CInMemoryBuilder::~CInMemoryBuilder()
 /*-------------------------------------------------------------------------*/
 
 void
-CInMemoryBuilder::BuildDatablocks( const ASSETCONVERTER::CAssetScene& scene, const CORE::CString& prefix, const GUCEF::vector< UInt32 >& materials, bool needsDefault,
+CInMemoryBuilder::BuildDatablocks( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNode& options, const CORE::CString& prefix, const GUCEF::vector< UInt32 >& materials, bool needsDefault,
                                    const CORE::CString::StringVector& materialNames, const CORE::CString& defaultMaterial, CORE::CDataNode& built )
 {GUCEF_TRACE;
 
@@ -133,29 +160,58 @@ CInMemoryBuilder::BuildDatablocks( const ASSETCONVERTER::CAssetScene& scene, con
         return;
     }
 
-    // the materials without their textures, which are files of the intermediate and not resources of the application
+    // without a place for them the materials have no textures, which are files of the intermediate and not resources of the application
+    const CORE::CString textureRoot = options.GetAttributeValueOrChildValueByName( "textureRoot" ).AsString( CORE::CString::Empty, true );
+    const CORE::CString textureGroup = options.GetAttributeValueOrChildValueByName( "textureGroup" ).AsString( CORE::CString::Empty, true );
+    const bool hasTextures = !textureRoot.IsNULLOrEmpty() && !textureGroup.IsNULLOrEmpty();
     ASSETCONVERTER::CAssetScene plain( scene );
     for ( size_t m=0; m<plain.materials.size(); ++m )
     {
         ASSETCONVERTER::CAssetMaterial& material = plain.materials[ m ];
         GUCEF::vector< ASSETCONVERTER::CAssetTextureReference* > references;
         material.GetTextureReferences( references );
-        for ( size_t r=0; r<references.size(); ++r )
+        for ( size_t r=0; r<references.size() && !hasTextures; ++r )
             *references[ r ] = ASSETCONVERTER::CAssetTextureReference();
         material.extensions.Clear();
     }
     const CMaterialPlanTable plans( plain, m_report );
-    const ASSETCONVERTER::CCookProfile profile;
-    ASSETCONVERTER::CTextureCooker textures( CORE::CString::Empty, CORE::CString::Empty, CORE::CString::Empty, CORE::CString::Empty, profile, COgreNextCooker::TargetName );
+    // pictures instead of block compressed textures: what is built is shown once, and compression takes longer than all the rest
+    ASSETCONVERTER::CCookProfile profile;
+    for ( UInt32 u=0; u<ASSETCONVERTER::TEXTUREUSAGE_COUNT; ++u )
+        if ( ASSETCONVERTER::TEXTUREUSAGE_HDR != u )
+            profile.textureFormats[ u ] = "png";
+    profile.alphaTextureFormat.Clear();
+    profile.maxTextureSize = MaxTextureSize;
+    ASSETCONVERTER::CTextureCooker textures( hasTextures ? ASSETCONVERTER::CVfsPaths::Join( textureRoot, prefix ) : CORE::CString::Empty, hasTextures ? prefix : CORE::CString::Empty,
+                                             CORE::CString::Empty, CORE::CString::Empty, profile, COgreNextCooker::TargetName );
     CHlmsMaterialWriter document( plain, plans, textures, profile, prefix + "/blocks", m_report );
     for ( size_t m=0; m<materials.size(); ++m )
         document.AddMaterial( materialNames[ materials[ m ] ], (Int32) materials[ m ] );
     if ( needsDefault )
         document.AddMaterial( defaultMaterial, -1 );
+    const CORE::CString documentText = document.GetText();
+    for ( size_t r=0; r<document.GetReferences().size(); ++r )
+    {
+        CORE::CString name;
+        if ( textures.ToResourceName( document.GetReferences()[ r ], name ) )
+            built.AddChild( "texture" )->SetValue( name );
+    }
     try
     {
+        // the archives of the group have listed their files before these were written
+        Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+        if ( hasTextures && groups.resourceGroupExists( textureGroup.STL_String() ) )
+        {
+            const Ogre::ResourceGroupManager::LocationList& locations = groups.getResourceLocationList( textureGroup.STL_String() );
+            for ( Ogre::ResourceGroupManager::LocationList::const_iterator l = locations.begin(); l != locations.end(); ++l )
+            {
+                PLUGINGLUE::OGRENEXTCOMMON::COgreVfsArchive* archive = dynamic_cast< PLUGINGLUE::OGRENEXTCOMMON::COgreVfsArchive* >( (*l)->archive );
+                if ( GUCEF_NULL != archive )
+                    archive->InvalidateListing();
+            }
+        }
         Ogre::HlmsJson json( hlms, GUCEF_NULL );
-        json.loadMaterials( prefix.STL_String(), COgreNextCookEnvironment::ResourceGroupName.STL_String(), document.GetText().C_String(), Ogre::BLANKSTRING );
+        json.loadMaterials( prefix.STL_String(), ( hasTextures ? textureGroup : COgreNextCookEnvironment::ResourceGroupName ).STL_String(), documentText.C_String(), Ogre::BLANKSTRING );
     }
     catch ( const Ogre::Exception& e )
     {
@@ -221,7 +277,7 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
         m_report.AddError( COgreNextCooker::TargetName, prefix, "the render system of OgreNext is not initialised: there are no buffers for the meshes" );
         return false;
     }
-    BuildDatablocks( scene, prefix, unnamed, needsDefault, materialNames, defaultMaterial, built );
+    BuildDatablocks( scene, options, prefix, unnamed, needsDefault, materialNames, defaultMaterial, built );
 
     bool ok = true;
     GUCEF::vector< PLUGINGLUE::OGRENEXTCOMMON::TOgreV1SkeletonPtr > skeletons( scene.skins.size() );
@@ -241,13 +297,20 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
         entry->SetAttribute( "skin", CORE::UInt32ToString( (UInt32) s ) );
     }
 
+    // the levels of detail that the source has; none are generated
+    ASSETCONVERTER::CCookSettings settings;
+    settings.lodPolicy = "source";
+    OGRECOMMON::CAssetLodPlan lodPlan( settings, COgreNextCooker::TargetName, m_report );
+    if ( options.GetAttributeValueOrChildValueByName( "levels" ).AsBool( false, true ) )
+        lodPlan.Build( scene, CORE::CDataNode() );
+
     // a mesh per mesh and skin that a node shows, as the cook makes them
     const CMaterialPlanTable plans( scene, m_report );
     GUCEF::set< std::pair< Int32, Int32 > > done;
     for ( size_t n=0; n<scene.nodes.size(); ++n )
     {
         const ASSETCONVERTER::CAssetNode& node = scene.nodes[ n ];
-        if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() )
+        if ( node.mesh < 0 || (size_t) node.mesh >= scene.meshes.size() || lodPlan.IsSecondaryNode( (UInt32) n ) )
             continue;
         bool skinnedMesh = false;
         for ( size_t s=0; s<scene.meshes[ node.mesh ].subMeshes.size(); ++s )
@@ -262,11 +325,26 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
         const CORE::CString name = prefix + "/mesh" + CORE::Int32ToString( node.mesh ) + ( skin >= 0 ? "_skin" + CORE::Int32ToString( skin ) : CORE::CString::Empty );
         CMeshCooker cooker( m_environment, scene, plans, m_report );
         cooker.SetRuntimeVaoManager( renderSystem->getVaoManager() );
+        CMeshCooker::TUInt32Vector levelMeshes;
+        OGRECOMMON::CLodTable::TLevelVector levels;
+        const CMeshCooker::TUInt32Vector& levelNodes = lodPlan.GetLevelNodes( (UInt32) n );
+        for ( size_t l=0; l<levelNodes.size(); ++l )
+        {
+            const Int32 levelMesh = scene.nodes[ levelNodes[ l ] ].mesh;
+            if ( levelMesh < 0 || (size_t) levelMesh >= scene.meshes.size() || levelMesh == node.mesh || scene.nodes[ levelNodes[ l ] ].skin != node.skin )
+                continue;
+            levelMeshes.push_back( (UInt32) levelMesh );
+            levels.push_back( lodPlan.GetLevels( (UInt32) n )[ l ] );
+        }
+        if ( !levelMeshes.empty() )
+            cooker.SetAuthoredLevels( levelMeshes, levels, settings.profile.lodBias );
         if ( !cooker.Build( (UInt32) node.mesh, name, materialNames, defaultMaterial, skin >= 0 ? skeletons[ skin ] : PLUGINGLUE::OGRENEXTCOMMON::TOgreV1SkeletonPtr(), users ) )
         {
             ok = false;
             continue;
         }
+        if ( !cooker.GetLevelProblem().IsNULLOrEmpty() )
+            m_report.AddApproximation( COgreNextCooker::TargetName, scene.meshes[ node.mesh ].name, "the authored levels of detail are not in the mesh: " + cooker.GetLevelProblem() );
         cooker.Keep();
         CORE::CDataNode* entry = built.AddChild( "mesh" );
         entry->SetAttribute( "name", name );
@@ -274,6 +352,7 @@ CInMemoryBuilder::Build( const ASSETCONVERTER::CAssetScene& scene, const CORE::C
         entry->SetAttribute( "skin", CORE::Int32ToString( skin ) );
         entry->SetAttribute( "skeleton", skin >= 0 ? prefix + "/skeleton" + CORE::Int32ToString( skin ) : CORE::CString::Empty );
         entry->SetAttribute( "meshApi", "v2" );
+        entry->SetAttribute( "levels", CORE::UInt32ToString( cooker.GetLevelCount() + 1 ) );
     }
     return ok && GUCEF_NULL != built.FindChild( "mesh" );
 }
@@ -290,8 +369,9 @@ CInMemoryBuilder::Release( const CORE::CDataNode& built )
         return;
     const Ogre::String group = built.GetAttributeValueOrChildValueByName( "resourceGroup" ).AsString( COgreNextCookEnvironment::ResourceGroupName, true ).STL_String();
     PLUGINGLUE::OGRENEXT::COgreNextRenderContextScope renderContext;
-    // the meshes first: they hold on to their skeletons and name their datablocks
-    for ( UInt32 pass=0; pass<3; ++pass )
+    // the meshes first: they hold on to their skeletons and name their datablocks, which use the textures
+    bool isInUse = false;
+    for ( UInt32 pass=0; pass<4; ++pass )
     {
         for ( const CORE::CDataNode* child = built.GetFirstChild(); GUCEF_NULL != child; child = child->GetNext() )
         {
@@ -318,9 +398,21 @@ CInMemoryBuilder::Release( const CORE::CDataNode& built )
                 if ( GUCEF_NULL == datablock )
                     continue;
                 if ( datablock->getLinkedRenderables().empty() )
+                {
                     datablock->getCreator()->destroyDatablock( datablock->getName() );
-                else
-                    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRENEXT: The datablock " << name << " is still in use and stays" );
+                    continue;
+                }
+                isInUse = true;
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "assetcookerOGRENEXT: The datablock " << name << " is still in use and stays" );
+            }
+            else
+            if ( 3 == pass && !isInUse && "texture" == entry.GetName() )
+            {
+                Ogre::RenderSystem* renderSystem = Ogre::Root::getSingleton().getRenderSystem();
+                Ogre::TextureGpuManager* textures = GUCEF_NULL != renderSystem ? renderSystem->getTextureGpuManager() : GUCEF_NULL;
+                Ogre::TextureGpu* texture = GUCEF_NULL != textures ? textures->findTextureNoThrow( Ogre::IdString( entry.GetValue().AsString().STL_String() ) ) : GUCEF_NULL;
+                if ( GUCEF_NULL != texture )
+                    textures->destroyTexture( texture );
             }
         }
     }

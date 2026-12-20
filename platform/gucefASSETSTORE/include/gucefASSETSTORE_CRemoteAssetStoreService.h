@@ -343,6 +343,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CRemoteAssetStoreService : public CIAssetStore
 
     void UpdateStores( const TAssetStoreInfoVector& stores );
     void DetachProviders( void );
+    void SetStatusMessage( const CORE::CString& message );
 
     void OnTimer( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSessionEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );

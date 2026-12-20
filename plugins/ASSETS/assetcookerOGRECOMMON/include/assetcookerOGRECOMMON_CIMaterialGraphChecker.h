@@ -35,6 +35,11 @@
 #define GUCEF_MATERIAL_CMATERIALGRAPH_H
 #endif /* GUCEF_MATERIAL_CMATERIALGRAPH_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETMATERIAL_H
+#include "AssetConverterLib_CAssetMaterial.h"
+#define ASSETCONVERTERLIB_CASSETMATERIAL_H
+#endif /* ASSETCONVERTERLIB_CASSETMATERIAL_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_MACROS_H
 #include "assetcookerOGRECOMMON_macros.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_MACROS_H
@@ -81,6 +86,12 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CIMaterialGraphChecker
 
     /** Whether the graph is drawn when only these of its textures are there; false with the reason */
     virtual bool CheckTextures( const MATERIAL::CMaterialGraph& graph, const CORE::CString::StringVector& available, CORE::CString& problem ) const = 0;
+
+    /**
+     *  Whether the plain values of the material describe something that the material of the line has no place for and a graph has: the
+     *  material without a graph of its own is then drawn by the graph that CMaterialGraphTemplateBuilder makes of its values
+     */
+    virtual bool NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& material ) const = 0;
 };
 
 /*-------------------------------------------------------------------------//

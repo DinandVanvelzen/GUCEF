@@ -40,6 +40,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H
+#include "assetcookerOGRECOMMON_CMaterialFactors.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALFACTORS_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRE_MACROS_H
 #include "assetcookerOGRE_macros.h"
 #define GUCEF_ASSETCOOKER_OGRE_MACROS_H
@@ -217,6 +222,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
 
     const CORE::CString& GetText( void ) const;
 
+    /** The plain values of the materials that their scripts keep as values */
+    const OGRECOMMON::CMaterialFactors& GetFactors( void ) const;
+
     /** The VFS paths of the textures the script references */
     const CORE::CString::StringVector& GetReferences( void ) const;
 
@@ -285,6 +293,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     /** The material "<name>/caster": the vertex output of the graph, the skinning, the mask and both sides of the material */
     void AddCaster( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, const OGRECOMMON::CMaterialGraphCook::SCookedGraph& graph );
 
+    /** Notes which factors of a material of the scene its pass keeps as values */
+    void AddFactors( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, bool hasMetalRoughness, bool hasEmission );
+
     /** The blend, depth and texture units of the pass of a material of the decal domain; 'unlit' is set when the pass is not lit */
     void WriteDecalPass( const ASSETCONVERTER::CAssetMaterial& material, bool& isUnlit );
 
@@ -305,6 +316,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     UInt32 m_materialCount;
     CORE::CString m_skinning;           /**< the gucef_skinning line of the material being added, empty for none */
     bool m_hasVertexTint;               /**< the base colour of the material being added is multiplied with the vertex colours */
+    OGRECOMMON::CMaterialFactors m_factors;
 };
 
 /*-------------------------------------------------------------------------//

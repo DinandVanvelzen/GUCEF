@@ -50,7 +50,7 @@ namespace ASSETCONVERTER {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The clouds of the sky: a volumetric layer between two altitudes above the planet surface (Unreal VolumetricCloud,
+ *  The clouds of the sky: a volumetric layer between two altitudes above the ground sphere surface (Unreal VolumetricCloud,
  *  Unity VolumetricClouds) or a thin two dimensional layer (Unity CloudLayer, the clouds of the Unreal sky sphere).
  *  A cloud material of the source is not evaluated: the layer gets the cloud model of the runtime with these values and
  *  'sourceMaterial' names the material for the report. Lengths are metres, speeds are metres per second. A value type;
@@ -68,7 +68,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetCloudLayer
     };
 
     EKind kind;
-    Float32 bottomAltitude;         /**< metres above the surface of the planet */
+    Float32 bottomAltitude;         /**< metres above the surface of the ground sphere */
     Float32 thickness;              /**< metres */
     Float32 coverage;               /**< 0..1 */
     Float32 density;                /**< factor on the density of the cloud model */

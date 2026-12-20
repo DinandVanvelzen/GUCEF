@@ -27,6 +27,11 @@
 #define GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHCOMPILER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CMATERIALGRAPHCOMPILER_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#include "assetcookerOGRECOMMON_CMaterialGraphCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CMATERIALGRAPHCOOK_H ? */
+
 #include "assetcookerOGRE_CMaterialGraphChecker.h"
 
 /*-------------------------------------------------------------------------//
@@ -65,6 +70,7 @@ bool
 CMaterialGraphChecker::CheckGraph( const MATERIAL::CMaterialGraph& graph, CORE::CString& problem ) const
 {GUCEF_TRACE;
 
+    // every domain has a pass: what a stage cannot do is the answer of the other checks
     return true;
 }
 
@@ -123,6 +129,34 @@ CMaterialGraphChecker::CheckTextures( const MATERIAL::CMaterialGraph& graph, con
 {GUCEF_TRACE;
 
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialGraphChecker::NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& material ) const
+{GUCEF_TRACE;
+
+    typedef OGRECOMMON::CMaterialGraphCook TCook;
+
+    // the blend is that of a pass, whatever lights the surface
+    const CORE::CDataNode* blend = material.extensions.FindChild( "GUCEF_materials_blend" );
+    if ( GUCEF_NULL != blend )
+    {
+        const CORE::CString mode = blend->GetAttributeValueOrChildValueByName( "mode" ).AsString();
+        if ( "additive" == mode || "modulate" == mode || "alphaComposite" == mode || "alphaHoldout" == mode )
+            return true;
+    }
+    if ( material.unlit )
+        return false;
+    return TCook::HasValue( material, "KHR_materials_clearcoat", "clearcoatFactor", 0.0f ) ||
+           TCook::HasColour( material, "KHR_materials_sheen", "sheenColorFactor", 0.0f ) ||
+           TCook::HasValue( material, "KHR_materials_anisotropy", "anisotropyStrength", 0.0f ) ||
+           TCook::HasValue( material, "KHR_materials_specular", "specularFactor", 1.0f ) || TCook::HasMember( material, "KHR_materials_specular", "specularTexture" ) ||
+           TCook::HasValue( material, "KHR_materials_ior", "ior", 1.5f ) ||
+           TCook::HasValue( material, "KHR_materials_transmission", "transmissionFactor", 0.0f ) ||
+           TCook::HasMember( material, "GUCEF_materials_shading", "model" ) || TCook::HasMember( material, "GUCEF_materials_parallax", "texture" ) ||
+           TCook::HasMember( material, "GUCEF_materials_detail", "albedoTexture" ) || TCook::HasMember( material, "GUCEF_materials_detail", "normalTexture" );
 }
 
 /*-------------------------------------------------------------------------//

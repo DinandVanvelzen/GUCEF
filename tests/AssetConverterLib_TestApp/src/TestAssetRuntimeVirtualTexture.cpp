@@ -68,6 +68,8 @@ MakeVolume( Int32 node, Int32 terrainNode )
     volume.levels = 5;
     volume.resolution = 2048;
     volume.firstLevelSide = 50.0f;
+    volume.mipCount = 3;
+    volume.isCompressed = false;
     volume.extras.SetAttribute( "materialType", "BaseColor_Normal_Roughness" );
     return volume;
 }
@@ -99,7 +101,7 @@ PerformAssetRuntimeVirtualTextureTests( void )
         ASSERT_TRUE( "RVT_Main" == back.name && 3 == back.node && 1 == back.terrainNode );
         ASSERT_TRUE( Near( 100.0f, back.size[ 0 ] ) && Near( 200.0f, back.size[ 1 ] ) && Near( 300.0f, back.size[ 2 ] ) );
         ASSERT_TRUE( CAssetRuntimeVirtualTextureVolume::KIND_WORLD_HEIGHT_AND_SURFACE == back.kind && back.HasWorldHeight() && back.HasSurface() );
-        ASSERT_TRUE( 5 == back.levels && 2048 == back.resolution && Near( 50.0f, back.firstLevelSide ) );
+        ASSERT_TRUE( 5 == back.levels && 2048 == back.resolution && Near( 50.0f, back.firstLevelSide ) && 3 == back.mipCount && !back.isCompressed );
         ASSERT_TRUE( "BaseColor_Normal_Roughness" == back.extras.GetAttributeValueOrChildValueByName( "materialType" ).AsString() );
 
         CAssetRuntimeVirtualTextureVolume plain;
@@ -107,10 +109,10 @@ PerformAssetRuntimeVirtualTextureTests( void )
         plain.node = 0;
         CORE::CDataNode plainNode( "volume", GUCEF_DATATYPE_OBJECT );
         ASSERT_TRUE( plain.Serialize( plainNode ) );
-        ASSERT_FALSE( plainNode.IsAttribute( "levels" ) || plainNode.IsAttribute( "resolution" ) || plainNode.IsAttribute( "firstLevelSide" ) || plainNode.IsAttribute( "terrainNode" ) );
+        ASSERT_FALSE( plainNode.IsAttribute( "levels" ) || plainNode.IsAttribute( "resolution" ) || plainNode.IsAttribute( "firstLevelSide" ) || plainNode.IsAttribute( "terrainNode" ) || plainNode.IsAttribute( "mips" ) || plainNode.IsAttribute( "compressed" ) );
         ASSERT_TRUE( GUCEF_NULL == plainNode.FindChild( "extras" ) );
         CAssetRuntimeVirtualTextureVolume plainBack;
-        ASSERT_TRUE( plainBack.Deserialize( plainNode ) && plainBack.HasWorldHeight() && !plainBack.HasSurface() && -1 == plainBack.terrainNode && 0 == plainBack.levels );
+        ASSERT_TRUE( plainBack.Deserialize( plainNode ) && plainBack.HasWorldHeight() && !plainBack.HasSurface() && -1 == plainBack.terrainNode && 0 == plainBack.levels && 0 == plainBack.mipCount && plainBack.isCompressed );
 
         // a kind that is none of the three is refused, the kinds have their names
         CORE::CDataNode unknown( "volume", GUCEF_DATATYPE_OBJECT );

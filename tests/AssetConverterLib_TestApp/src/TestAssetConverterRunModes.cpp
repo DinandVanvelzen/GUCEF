@@ -290,6 +290,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_SUITE_SCOPE( "AssetConverterLib.RunModes" );
 
     GUCEF_TESTFW_TESTCASE( "Plan: a dry run writes nothing and says per asset what the run then does, with the same reasons, the importer and the effective settings" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "plan", CORE::CString::Empty );
@@ -352,6 +353,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Stored entry check: a cache entry is compared with its source, the plugins that are registered and its dependencies without the manifest: unchanged, settings, plugin version, dependency and source changed, and a source that is gone is not judged" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "stored", CORE::CString::Empty );
@@ -392,6 +394,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Resume: a cancelled run keeps the cache entries of what it finished (cook pending) and lists the rest as skipped; the next run converts only the rest and cooks all" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteLargerPack( "resume" );
@@ -490,6 +493,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Teardown: an exception that leaves a run while tasks of its assets are queued and at work ends the run once they are done: the queued ones are cancelled, nothing of the run works after it; the lock is let go of, the next run converts" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteSlowPack( "teardown", 40, CORE::CString::Empty );
@@ -527,6 +531,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Worker exception: an asset whose task ends in an exception that is no timeout fails, the run goes on with the others and ends; nothing of it works after it" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteSlowPack( "workerthrow", 40, "\"throw\": true" );
@@ -558,6 +563,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Worker lock timeout: a timeout_exception in the task of an asset reaches the caller of the run, once nothing of the run works any more; the run again converts" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteSlowPack( "workertimeout", 40, "\"timeoutOnce\": true" );
@@ -599,6 +605,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Lock: a run while the intermediate is locked writes nothing and says who holds it; a stale lock is taken over; a lock of another host is not" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "locked", CORE::CString::Empty );
@@ -657,6 +664,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Filter: asset globs restrict a run to their assets; the others keep their cache entries and their place in the references and sizes" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "filtered", CORE::CString::Empty );
@@ -740,6 +748,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Cook-only: refused without an intermediate; after a conversion it cooks the intermediate again without importing" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "cookonly", CORE::CString::Empty );
@@ -781,6 +790,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Cook targets: the files of the cache entry say which target they were cooked for; a run of one target leaves the files of the other target alone, also when it only cooks or only cooks some of the assets" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "targets", CORE::CString::Empty );
@@ -848,6 +858,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Stale outputs: cooked files of an earlier cook with other names are removed; files the pack still names, files of assets the run left out and files nothing recorded stay" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "stale", CORE::CString::Empty );
@@ -883,6 +894,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Per-target outputs: each target is written into the folder of its entry with its own resource path, references.json and sizes.json; a target without an entry keeps <output>/<target>" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifestPath = WriteStandardPack( "touts", "\"outputResourcePath\": \"site/shared\", \"targetOutputs\": [ "
@@ -948,6 +960,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Cook decision per target: a run with another target list does not import again, a raised cooker version cooks that target only, a cook-only run cooks every asset of its targets" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "decision", CORE::CString::Empty );
@@ -1020,6 +1033,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Licence restrictions: the record keeps its restriction flags with the names of the store; they do not change the conversion; the plan shows them" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         CLicenceRecord record;
@@ -1059,6 +1073,7 @@ PerformAssetConverterRunModeTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Observer: the number of assets once indexed, the phases in order and the report entry of every asset" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         const CORE::CString manifest = WriteStandardPack( "phases", CORE::CString::Empty );

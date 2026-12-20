@@ -534,7 +534,7 @@ CSceneFormatWriter::WriteDecal( UInt32 node, UInt32 sceneNode )
     const Int32 index = m_scene.nodes[ node ].decal;
     if ( GUCEF_NULL == m_decalArrays || index < 0 || (size_t) index >= m_decals.size() )
         return;
-    const CDecalArrayCook::CPlacement* placement = m_decalArrays->GetPlacement( (size_t) index );
+    const CDecalArrayCook::CPlacement* placement = m_decalArrays->GetPlacement( (size_t) index, node );
     if ( GUCEF_NULL == placement )
         return;
 

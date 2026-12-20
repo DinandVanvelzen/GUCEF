@@ -69,6 +69,18 @@ CAssetSequence::SPropertyTrack::SPropertyTrack( void )
 
 /*-------------------------------------------------------------------------*/
 
+CAssetSequence::SMaterialTrack::SMaterialTrack( void )
+    : material( -1 )
+    , collection()
+    , parameter()
+    , component( 0 )
+    , keys()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CAssetSequence::SCameraCut::SCameraCut( void )
     : time( 0.0f )
     , cameraNode( -1 )
@@ -149,6 +161,7 @@ CAssetSequence::CAssetSequence( void )
     , disableCameraCuts( false )
     , pauseAtEnd( false )
     , properties()
+    , materials()
     , cameraCuts()
     , events()
     , audio()
@@ -161,16 +174,16 @@ CAssetSequence::CAssetSequence( void )
 
 /*-------------------------------------------------------------------------*/
 
-/** A node reference after the removal of nodes: -1 for no node stays, a node that is gone gives -2 */
+/** A reference to a node or a material after the removal of some: -1 for none stays, one that is gone gives -2 */
 static Int32
-RemapNode( const GUCEF::vector< Int32 >& oldToNew, Int32 node )
+RemapReference( const GUCEF::vector< Int32 >& oldToNew, Int32 reference )
 {GUCEF_TRACE;
 
-    if ( node < 0 )
+    if ( reference < 0 )
         return -1;
-    if ( (size_t) node >= oldToNew.size() )
+    if ( (size_t) reference >= oldToNew.size() )
         return -2;
-    return oldToNew[ node ] < 0 ? -2 : oldToNew[ node ];
+    return oldToNew[ reference ] < 0 ? -2 : oldToNew[ reference ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -255,14 +268,14 @@ void
 CAssetSequence::RemapNodes( const GUCEF::vector< Int32 >& oldToNew )
 {GUCEF_TRACE;
 
-    const Int32 actor = RemapNode( oldToNew, node );
+    const Int32 actor = RemapReference( oldToNew, node );
     node = actor < 0 ? -1 : actor;
 
     // a track of a removed node goes; a reference to no node stays as it is
     TPropertyTrackVector tracks;
     for ( size_t t=0; t<properties.size(); ++t )
     {
-        const Int32 mapped = RemapNode( oldToNew, properties[ t ].node );
+        const Int32 mapped = RemapReference( oldToNew, properties[ t ].node );
         if ( -2 == mapped )
             continue;
         tracks.push_back( properties[ t ] );
@@ -274,7 +287,7 @@ CAssetSequence::RemapNodes( const GUCEF::vector< Int32 >& oldToNew )
     TCameraCutVector cuts;
     for ( size_t c=0; c<cameraCuts.size(); ++c )
     {
-        const Int32 mapped = RemapNode( oldToNew, cameraCuts[ c ].cameraNode );
+        const Int32 mapped = RemapReference( oldToNew, cameraCuts[ c ].cameraNode );
         if ( -2 == mapped )
             continue;
         cuts.push_back( cameraCuts[ c ] );
@@ -285,14 +298,14 @@ CAssetSequence::RemapNodes( const GUCEF::vector< Int32 >& oldToNew )
     // an event keeps firing without its node
     for ( size_t e=0; e<events.size(); ++e )
     {
-        const Int32 mapped = RemapNode( oldToNew, events[ e ].node );
+        const Int32 mapped = RemapReference( oldToNew, events[ e ].node );
         events[ e ].node = mapped < 0 ? -1 : mapped;
     }
 
     TAudioVector sounds;
     for ( size_t a=0; a<audio.size(); ++a )
     {
-        const Int32 mapped = RemapNode( oldToNew, audio[ a ].node );
+        const Int32 mapped = RemapReference( oldToNew, audio[ a ].node );
         if ( -2 == mapped )
             continue;
         sounds.push_back( audio[ a ] );
@@ -303,13 +316,43 @@ CAssetSequence::RemapNodes( const GUCEF::vector< Int32 >& oldToNew )
     TClipVector kept;
     for ( size_t c=0; c<clips.size(); ++c )
     {
-        const Int32 mapped = RemapNode( oldToNew, clips[ c ].node );
+        const Int32 mapped = RemapReference( oldToNew, clips[ c ].node );
         if ( -2 == mapped )
             continue;
         kept.push_back( clips[ c ] );
         kept.back().node = mapped;
     }
     clips = kept;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSequence::RemapMaterials( const GUCEF::vector< Int32 >& oldToNew )
+{GUCEF_TRACE;
+
+    TMaterialTrackVector tracks;
+    for ( size_t t=0; t<materials.size(); ++t )
+    {
+        const Int32 mapped = RemapReference( oldToNew, materials[ t ].material );
+        if ( -2 == mapped )
+            continue;
+        tracks.push_back( materials[ t ] );
+        tracks.back().material = mapped;
+    }
+    materials = tracks;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSequence::HasTrackOfMaterial( UInt32 material ) const
+{GUCEF_TRACE;
+
+    for ( size_t t=0; t<materials.size(); ++t )
+        if ( materials[ t ].material == (Int32) material )
+            return true;
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -355,6 +398,20 @@ CAssetSequence::Serialize( CORE::CDataNode& dataNode ) const
             entry->SetAttribute( "node", properties[ t ].node );
             entry->SetAttribute( "property", properties[ t ].property );
             WriteKeys( *entry, "keys", properties[ t ].keys );
+        }
+    }
+
+    if ( !materials.empty() )
+    {
+        CORE::CDataNode* list = dataNode.AddChild( "materials", GUCEF_DATATYPE_ARRAY );
+        for ( size_t t=0; t<materials.size(); ++t )
+        {
+            CORE::CDataNode* entry = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            entry->SetAttribute( "material", materials[ t ].material );
+            entry->SetAttribute( "collection", materials[ t ].collection );
+            entry->SetAttribute( "parameter", materials[ t ].parameter );
+            entry->SetAttribute( "component", materials[ t ].component );
+            WriteKeys( *entry, "keys", materials[ t ].keys );
         }
     }
 
@@ -473,6 +530,22 @@ CAssetSequence::Deserialize( const CORE::CDataNode& dataNode )
             track.property = entry->GetAttributeValueOrChildValueByName( "property" ).AsString();
             ok = ReadKeys( *entry, "keys", track.keys ) && ok;
             properties.push_back( track );
+        }
+    }
+
+    list = dataNode.FindChild( "materials" );
+    if ( GUCEF_NULL != list )
+    {
+        for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
+        {
+            SMaterialTrack track;
+            track.material = entry->GetAttributeValueOrChildValueByName( "material" ).AsInt32( -1 );
+            track.collection = entry->GetAttributeValueOrChildValueByName( "collection" ).AsString();
+            track.parameter = entry->GetAttributeValueOrChildValueByName( "parameter" ).AsString();
+            const Int32 component = entry->GetAttributeValueOrChildValueByName( "component" ).AsInt32( 0 );
+            ok = ReadKeys( *entry, "keys", track.keys ) && component >= 0 && component <= 3 && ok;
+            track.component = component >= 0 && component <= 3 ? (UInt32) component : 0;
+            materials.push_back( track );
         }
     }
 

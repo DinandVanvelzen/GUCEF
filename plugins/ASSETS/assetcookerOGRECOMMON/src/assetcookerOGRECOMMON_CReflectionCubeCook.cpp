@@ -248,12 +248,12 @@ CReflectionCubeCook::WriteDds( const IMAGE::CCubemapPrefilter::TLevelVector& lev
         problem = "the cube has no levels";
         return false;
     }
-    bool isPacked = true;
-    for ( size_t level=0; level<levels.size() && isPacked; ++level )
-        for ( UInt32 face=0; face<6 && isPacked; ++face )
-            isPacked = ASSETCONVERTER::CTextureCooker::CanPackLight( profile, levels[ level ].faces[ face ] );
+    CORE::CString format;
+    for ( size_t level=0; level<levels.size(); ++level )
+        for ( UInt32 face=0; face<6 && "RGBA16F" != format; ++face )
+            format = ASSETCONVERTER::CTextureCooker::CombineLightFormats( format, ASSETCONVERTER::CTextureCooker::GetLightFormat( profile, levels[ level ].faces[ face ], levels[ 0 ].size, levels[ 0 ].size ) );
     IMAGE::CDdsFile dds;
-    if ( !dds.Create( isPacked ? IMAGE::CDdsFile::FORMAT_R11G11B10F : IMAGE::CDdsFile::FORMAT_RGBA16F, levels[ 0 ].size, levels[ 0 ].size, 1, (UInt32) levels.size(), 1, true ) )
+    if ( !dds.Create( ASSETCONVERTER::CTextureCooker::GetLightDdsFormat( format ), levels[ 0 ].size, levels[ 0 ].size, 1, (UInt32) levels.size(), 1, true ) )
     {
         problem = "a cube of " + CORE::UInt32ToString( levels[ 0 ].size ) + " texels with " + CORE::UInt32ToString( (UInt32) levels.size() ) + " levels cannot be made";
         return false;
@@ -263,16 +263,15 @@ CReflectionCubeCook::WriteDds( const IMAGE::CCubemapPrefilter::TLevelVector& lev
         for ( UInt32 face=0; face<6; ++face )
         {
             const IMAGE::CCubemapPrefilter::TFloatVector& source = levels[ level ].faces[ face ];
-            UInt8* texels = dds.GetLevelData( face, level );
-            if ( GUCEF_NULL == texels || source.size() * ( isPacked ? 1 : 2 ) != dds.GetLevelSize( level ) )
+            const UInt32 size = levels[ level ].size;
+            if ( !ASSETCONVERTER::CTextureCooker::StoreLight( source, size, size, format, profile.textureQuality, dds.GetLevelData( face, level ), dds.GetLevelSize( level ), limited ) )
             {
-                problem = "the level " + CORE::UInt32ToString( level ) + " of the cube does not have the size of its texture";
+                problem = "the level " + CORE::UInt32ToString( level ) + " of the cube cannot be written as " + format;
                 return false;
             }
-            ASSETCONVERTER::CTextureCooker::StoreFloatTexels( source, isPacked, texels, limited );
         }
     }
-    dds.SetAlphaMode( isPacked ? IMAGE::CDdsFile::ALPHAMODE_OPAQUE : IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
+    dds.SetAlphaMode( "RGBA16F" != format ? IMAGE::CDdsFile::ALPHAMODE_OPAQUE : IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
     CORE::CDynamicBufferAccess access( &bytes, false );
     if ( !dds.Save( access ) )
     {

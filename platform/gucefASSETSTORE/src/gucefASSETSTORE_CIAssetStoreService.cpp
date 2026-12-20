@@ -166,18 +166,20 @@ CIAssetStoreService::CompleteCall( CORE::CFutureResultSource& source, const CAss
 
     if ( IsOutcomeStatus( call.operation, status ) && GUCEF_NULL != result )
     {
-        source.Complete( result, true );
+        if ( !source.Complete( result, true ) )
+            GUCEF_DELETE result;
         return;
     }
-    GUCEF_DELETE result;
     if ( ASSETSTORE_STATUS_CANCELLED == status )
     {
+        GUCEF_DELETE result;
         source.Cancel();
         return;
     }
     CORE::CString info = AssetStoreStatusToString( status );
     if ( !message.IsNULLOrEmpty() )
         info += ": " + message;
+    GUCEF_DELETE result;    // last: the message can be a member of the result
     source.Fail( CORE::TASKSTATUS_EXCEPTION_DURING_RUN, info );
 }
 

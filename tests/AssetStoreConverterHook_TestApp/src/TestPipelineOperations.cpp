@@ -1215,8 +1215,35 @@ PerformPipelineOperationTests( void )
             const CDataNode* items = Child( &result.document, "items" );
             ASSERT_TRUE( GUCEF_NULL != items && items->GetNrOfDirectChildNodes() >= 3 );
             ASSERT_TRUE( 170 == UAttr( items->GetFirstChild(), "inclusiveBytes" ) && 40 == UAttr( items->GetFirstChild(), "ownBytes" ) );
+            ASSERT_TRUE( "testcook" == Attr( &result.document, "target" ) && ListHas( &result.document, "targets", "testcook" ) );
+            cooked.arguments.SetAttribute( "target", "testcook" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, cooked, result ) );
+            cooked.arguments.SetAttribute( "target", "nosuchcook" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == Run( hook, cooked, result ) );
+            cooked.arguments.SetAttribute( "target", CString::Empty );
             cooked.arguments.SetAttribute( "profile", "mobile" );
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == Run( hook, cooked, result ) );
+
+            // a pack that is cooked for two targets: the second one is reached by its name, as a list and as resources
+            const CString plainReferences = ReadVfsText( CString( Base ) + "/output/plain/references.json" );
+            ASSERT_TRUE( plainReferences.HasSubstr( ".mesh" ) >= 0 );
+            const CString twoManifest = CString( Base ) + "/manifests/twotargets.assetpack.json";
+            ASSERT_TRUE( WriteVfsFile( twoManifest, ManifestJson( "twotargets", "plain", "plain" ).ReplaceSubstr( "[ \"testcook\" ]", "[ \"testcook\", \"secondcook\" ]" ) ) );
+            ASSERT_TRUE( WriteVfsFile( CString( Base ) + "/output/twotargets/testcook/references.json", plainReferences ) );
+            ASSERT_TRUE( WriteVfsFile( CString( Base ) + "/output/twotargets/secondcook/references.json", plainReferences.ReplaceSubstr( ".mesh", ".othermesh" ) ) );
+            CAssetPipelineRequest two = Request( CAssetPipelineOperations::CookOutputs, "twotargets" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, two, result ) && "testcook" == Attr( &result.document, "target" ) );
+            ASSERT_TRUE( ListHas( &result.document, "targets", "testcook" ) && ListHas( &result.document, "targets", "secondcook" ) );
+            two.arguments.SetAttribute( "target", "secondcook" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, two, result ) && "secondcook" == Attr( &result.document, "target" ) );
+            CAssetPipelineRequest readTwo = Request( CAssetPipelineOperations::ReadResource );
+            readTwo.arguments.SetAttribute( "uri", CAssetToolUris::ForCookProfile( "twotargets", "desktop", "references", "secondcook" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, readTwo, result ) && Attr( &result.document, "text" ).HasSubstr( ".othermesh" ) >= 0 );
+            readTwo.arguments.SetAttribute( "uri", CAssetToolUris::ForCookProfile( "twotargets", "desktop", "references" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, readTwo, result ) && Attr( &result.document, "text" ).HasSubstr( ".othermesh" ) < 0 );
+            readTwo.arguments.SetAttribute( "uri", CAssetToolUris::ForCookProfile( "twotargets", "desktop", "references", "nosuchcook" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == Run( hook, readTwo, result ) );
+            ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( twoManifest, true ) );
         }
         catch ( ... )
         {

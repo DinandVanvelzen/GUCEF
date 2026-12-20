@@ -53,6 +53,23 @@ const CORE::CString CMergeIdenticalMaterialsPostProcessor::TypeName = "MergeIden
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** Whether a sequence moves a parameter of the material: it looks like another one only until the sequence plays */
+static bool
+IsMovedBySequence( const CAssetScene& scene, UInt32 material )
+{GUCEF_TRACE;
+
+    for ( size_t q=0; q<scene.sequences.size(); ++q )
+        if ( scene.sequences[ q ].HasTrackOfMaterial( material ) )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -97,9 +114,11 @@ CMergeIdenticalMaterialsPostProcessor::Process( CAssetScene& scene, const CORE::
     CAssetScene::TUInt32Set merged;
     for ( size_t i=1; i<scene.materials.size(); ++i )
     {
+        if ( IsMovedBySequence( scene, (UInt32) i ) )
+            continue;
         for ( size_t j=0; j<i; ++j )
         {
-            if ( merged.find( (UInt32) j ) != merged.end() || !scene.materials[ i ].HasSameAppearance( scene.materials[ j ] ) )
+            if ( merged.find( (UInt32) j ) != merged.end() || IsMovedBySequence( scene, (UInt32) j ) || !scene.materials[ i ].HasSameAppearance( scene.materials[ j ] ) )
                 continue;
             scene.ReplaceMaterial( (UInt32) i, (UInt32) j );
             merged.insert( (UInt32) i );

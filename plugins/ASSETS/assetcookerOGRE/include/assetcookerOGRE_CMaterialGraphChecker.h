@@ -73,6 +73,8 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialGraphChecker : public OGRECOMMO
 
     /** A texture that is not there stays unbound: true for every graph */
     virtual bool CheckTextures( const MATERIAL::CMaterialGraph& graph, const CORE::CString::StringVector& available, CORE::CString& problem ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool NeedsTemplate( const ASSETCONVERTER::CAssetMaterial& material ) const GUCEF_VIRTUAL_OVERRIDE;
 };
 
 /*-------------------------------------------------------------------------//

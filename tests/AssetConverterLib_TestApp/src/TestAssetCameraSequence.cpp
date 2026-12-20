@@ -29,6 +29,7 @@
 
 #include "AssetConverterLib_CAssetCamera.h"
 #include "AssetConverterLib_CAssetSequence.h"
+#include "AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.h"
 #include "AssetConverterLib_CAssetScene.h"
 #include "AssetConverterLib_CAssetNormaliser.h"
 #include "AssetConverterLib_CAssetSceneSummary.h"
@@ -136,6 +137,19 @@ MakeFullSequence( void )
     visible.keys.push_back( MakeKey( 1.5f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_STEP ) );
     sequence.properties.push_back( visible );
 
+    CAssetSequence::SMaterialTrack tint;
+    tint.material = 1;
+    tint.parameter = "Tint";
+    tint.component = 2;
+    tint.keys.push_back( MakeKey( 0.0f, 0.25f, 0.0f, 0.5f, CAssetSequence::INTERPOLATION_CUBIC ) );
+    tint.keys.push_back( MakeKey( 3.0f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_LINEAR ) );
+    sequence.materials.push_back( tint );
+    CAssetSequence::SMaterialTrack wetness;
+    wetness.collection = "Weather";
+    wetness.parameter = "wetness";
+    wetness.keys.push_back( MakeKey( 0.0f, 1.0f, 0.0f, 0.0f, CAssetSequence::INTERPOLATION_STEP ) );
+    sequence.materials.push_back( wetness );
+
     CAssetSequence::SCameraCut first;
     first.time = 0.0f;
     first.cameraNode = 2;
@@ -200,11 +214,15 @@ SameSequence( const CAssetSequence& a, const CAssetSequence& b )
          !NearValue( a.startTime, b.startTime ) || a.randomStartTime != b.randomStartTime || a.restoreState != b.restoreState ||
          a.disableCameraCuts != b.disableCameraCuts || a.pauseAtEnd != b.pauseAtEnd )
         return false;
-    if ( a.properties.size() != b.properties.size() || a.cameraCuts.size() != b.cameraCuts.size() || a.events.size() != b.events.size() ||
+    if ( a.materials.size() != b.materials.size() || a.properties.size() != b.properties.size() || a.cameraCuts.size() != b.cameraCuts.size() || a.events.size() != b.events.size() ||
          a.audio.size() != b.audio.size() || a.clips.size() != b.clips.size() || a.subSequences.size() != b.subSequences.size() )
         return false;
     for ( size_t t=0; t<a.properties.size(); ++t )
         if ( a.properties[ t ].node != b.properties[ t ].node || a.properties[ t ].property != b.properties[ t ].property || !SameKeys( a.properties[ t ].keys, b.properties[ t ].keys ) )
+            return false;
+    for ( size_t t=0; t<a.materials.size(); ++t )
+        if ( a.materials[ t ].material != b.materials[ t ].material || a.materials[ t ].collection != b.materials[ t ].collection || a.materials[ t ].parameter != b.materials[ t ].parameter ||
+             a.materials[ t ].component != b.materials[ t ].component || !SameKeys( a.materials[ t ].keys, b.materials[ t ].keys ) )
             return false;
     for ( size_t c=0; c<a.cameraCuts.size(); ++c )
         if ( !NearValue( a.cameraCuts[ c ].time, b.cameraCuts[ c ].time ) || a.cameraCuts[ c ].cameraNode != b.cameraCuts[ c ].cameraNode )
@@ -323,6 +341,12 @@ PerformAssetCameraSequenceTests( void )
         key->SetAttribute( "interpolation", (Int32) 3 );
         CAssetSequence refused;
         ASSERT_FALSE( refused.Deserialize( broken ) );
+
+        // so is a component beyond the four of a value
+        CORE::CDataNode beyond;
+        ASSERT_TRUE( sequence.Serialize( beyond ) );
+        beyond.FindChild( "materials" )->GetFirstChild()->SetAttribute( "component", (Int32) 4 );
+        ASSERT_FALSE( refused.Deserialize( beyond ) );
     }
     catch( ... )
     {
@@ -391,6 +415,46 @@ PerformAssetCameraSequenceTests( void )
         ASSERT_TRUE( 1 == scene.RemoveNodes( removed ) );
         ASSERT_TRUE( 1 == scene.sequences.size() && 1 == scene.sequences[ 0 ].properties.size() );
         ASSERT_TRUE( 2 == scene.sequences[ 0 ].properties[ 0 ].node );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CameraSequence: the material tracks follow the materials of the scene, and a material that a sequence moves is not merged with one that looks the same" )
+    try
+    {
+        // 0 and 1 look the same, 1 is moved; 2 and 3 look the same
+        CAssetScene scene;
+        CAssetMaterial material;
+        for ( UInt32 m=0; m<4; ++m )
+        {
+            material.name = "Material" + CORE::UInt32ToString( m );
+            material.roughnessFactor = m < 2 ? 0.25f : 0.75f;
+            scene.materials.push_back( material );
+        }
+        scene.sequences.push_back( MakeFullSequence() );
+        ASSERT_TRUE( scene.sequences[ 0 ].HasTrackOfMaterial( 1 ) && !scene.sequences[ 0 ].HasTrackOfMaterial( 0 ) );
+        CConversionReport report;
+        report.SelectAsset( "sequence.stub" );
+        CMergeIdenticalMaterialsPostProcessor merge;
+        ASSERT_TRUE( merge.Process( scene, CORE::CDataNode(), report ) );
+        ASSERT_TRUE( 3 == scene.materials.size() && 2 == scene.sequences[ 0 ].materials.size() );
+
+        CAssetScene::TUInt32Set removed;
+        removed.insert( 0 );
+        ASSERT_TRUE( 1 == scene.RemoveMaterials( removed ) );
+        ASSERT_TRUE( 2 == scene.sequences[ 0 ].materials.size() && 0 == scene.sequences[ 0 ].materials[ 0 ].material && -1 == scene.sequences[ 0 ].materials[ 1 ].material );
+        ASSERT_TRUE( "Material1" == scene.materials[ 0 ].name );
+        scene.ReplaceMaterial( 0, 1 );
+        ASSERT_TRUE( 1 == scene.sequences[ 0 ].materials[ 0 ].material );
+
+        // the track goes with its material, that of the collection stays
+        removed.clear();
+        removed.insert( 1 );
+        ASSERT_TRUE( 1 == scene.RemoveMaterials( removed ) );
+        ASSERT_TRUE( 1 == scene.sequences[ 0 ].materials.size() && "Weather" == scene.sequences[ 0 ].materials[ 0 ].collection );
     }
     catch( ... )
     {

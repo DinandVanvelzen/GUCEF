@@ -31,6 +31,7 @@
 #include "OgreBone.h"
 #include "OgreCamera.h"
 #include "OgreCodec.h"
+#include "OgreCompositorManager.h"
 #include "OgreEntity.h"
 #include "OgreHardwarePixelBuffer.h"
 #include "OgreKeyFrame.h"
@@ -39,17 +40,25 @@
 #include "OgreMesh.h"
 #include "OgreResourceGroupManager.h"
 #include "OgreMeshManager.h"
+#include "OgreParticleSystem.h"
+#include "OgreParticleSystemManager.h"
 #include "OgreRenderTexture.h"
 #include "OgreRoot.h"
 #include "OgreSceneManager.h"
 #include "OgreSceneNode.h"
 #include "OgreSkeletonInstance.h"
+#include "OgreSkeletonManager.h"
 #include "OgreSubEntity.h"
 #include "OgreSubMesh.h"
 #include "OgreTextureManager.h"
 #include "OgreViewport.h"
 
 #include "gucef_test_framework.h"
+
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
 
 #ifndef GUCEF_CORE_DVCPPOSWRAP_H
 #include "DVCPPOSWRAP.h"
@@ -81,6 +90,37 @@
 #define GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CINSTANCEBATCHBUILDER_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRE_CDECALBUILDER_H
+#include "pluginglueOGRE_CDecalBuilder.h"
+#define GUCEF_PLUGINGLUE_OGRE_CDECALBUILDER_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CDECALBUILDER_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#include "pluginglueOGRE_CSceneLoaderHooks.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOADERHOOKS_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
+#include "pluginglueOGRE_CSceneLook.h"
+#define GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_CSCENELOOK_H ? */
+
+#ifndef GUCEF_IMAGE_CBCBLOCKDECODER_H
+#include "gucefIMAGE_CBcBlockDecoder.h"
+#define GUCEF_IMAGE_CBCBLOCKDECODER_H
+#endif /* GUCEF_IMAGE_CBCBLOCKDECODER_H ? */
+
+#ifndef GUCEF_MATH_PACKINGFUNCTIONS_H
+#include "gucefMATH_PackingFunctions.h"
+#define GUCEF_MATH_PACKINGFUNCTIONS_H
+#endif /* GUCEF_MATH_PACKINGFUNCTIONS_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CREFLECTIONCUBECOOK_H
+#include "assetcookerOGRECOMMON_CReflectionCubeCook.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CREFLECTIONCUBECOOK_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CREFLECTIONCUBECOOK_H ? */
+
+#include "TestCookerScenes.h"
 #include "TestCookerSupport.h"
 #include "TestCookedRendering.h"
 
@@ -488,6 +528,8 @@ SetUpRendering( void )
     AddRenderPluginEntry( *group, "OgrePlugin_GucefVFS" );
     AddRenderPluginEntry( *group, "OgreCodec_GucefIMAGE" );
     AddRenderPluginEntry( *group, "OgrePlugin_DotScene" );
+    AddRenderPluginEntry( *group, "OgrePlugin_ParticleFX" );
+    AddRenderPluginEntry( *group, "OgrePlugin_GucefParticleFX" );
     if ( !pluginControl.LoadConfig( config ) )
         return false;
 
@@ -728,6 +770,134 @@ DrawField( const CORE::CString& folder, bool isInstanced, TPixelVector& pixels, 
 
 /*-------------------------------------------------------------------------*/
 
+bool g_isWholeCooked = false;
+
+bool
+CookWholeShow( void )
+{GUCEF_TRACE;
+
+    MakeWorkFolder( "whole" );
+    const CORE::CString source = "work/whole/src/";
+    if ( !WriteTestPng( source + "skin.png", 16, 16, 200, 150, 100, 255 ) || !WriteTestPng( source + "normal.png", 16, 16, 128, 128, 255, 255 ) ||
+         !WriteTestPng( source + "sign.png", 16, 16, 20, 200, 40, 255 ) || !WriteTestPng( source + "light.png", 16, 16, 255, 255, 255, 255 ) )
+        return false;
+    CAssetScene scene;
+    BuildWholeScene( scene, "work/whole/src" );
+    CConversionReport report;
+    return CookScene( scene, "whole", CCookProfile(), report );
+}
+
+/*-------------------------------------------------------------------------*/
+
+template< typename Iterator >
+UInt32
+CountOf( Iterator i )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( ; i.hasMoreElements(); i.moveNext() )
+        ++count;
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What the managers of Ogre have */
+CORE::CString
+GetEngineCounts( void )
+{GUCEF_TRACE;
+
+    return CORE::ToString( CountOf( Ogre::MeshManager::getSingleton().getResourceIterator() ) ) + " meshes, " +
+           CORE::ToString( CountOf( Ogre::SkeletonManager::getSingleton().getResourceIterator() ) ) + " skeletons, " +
+           CORE::ToString( CountOf( Ogre::MaterialManager::getSingleton().getResourceIterator() ) ) + " materials, " +
+           CORE::ToString( CountOf( Ogre::TextureManager::getSingleton().getResourceIterator() ) ) + " textures, " +
+           CORE::ToString( CountOf( Ogre::CompositorManager::getSingleton().getResourceIterator() ) ) + " compositors, " +
+           CORE::ToString( CountOf( Ogre::ParticleSystemManager::getSingleton().getTemplateIterator() ) ) + " particle templates, " +
+           CORE::ToString( (UInt32) Ogre::Root::getSingleton().getSceneManagers().size() ) + " scene managers";
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Loads the scene with everything, draws it with its look, lets its clocks run and takes it down again */
+void
+DrawWholeShow( TPixelVector& pixels )
+{GUCEF_TRACE;
+
+    ASSERT_TRUE( UseOgreGroup( RenderGroup, GetProfileDir( "whole" ) ) );
+    Ogre::SceneManager* sceneManager = Ogre::Root::getSingleton().createSceneManager();
+    Ogre::Camera* camera = sceneManager->createCamera( "camera" );
+    camera->setNearClipDistance( 0.1f );
+    camera->setFarClipDistance( 1000.0f );
+    camera->setAspectRatio( 1.0f );
+    camera->setFOVy( Ogre::Radian( 2.0f * atanf( 0.5f ) ) );
+    sceneManager->getRootSceneNode()->createChildSceneNode( Ogre::Vector3( 0, 0, 6 ) )->attachObject( camera );
+    Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().createManual( "CookedWhole", Ogre::RGN_INTERNAL, Ogre::TEX_TYPE_2D, ViewSize, ViewSize, 0, Ogre::PF_BYTE_RGBA, Ogre::TU_RENDERTARGET );
+    Ogre::RenderTarget* target = texture->getBuffer()->getRenderTarget();
+    target->setAutoUpdated( false );
+    Ogre::Viewport* viewport = target->addViewport( camera );
+    viewport->setOverlaysEnabled( false );
+    viewport->setMaterialScheme( Ogre::MSN_SHADERGEN );
+
+    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+    const Ogre::String previous = groups.getWorldResourceGroupName();
+    groups.setWorldResourceGroupName( RenderGroup );
+    Ogre::SceneNode* root = sceneManager->getRootSceneNode()->createChildSceneNode();
+    const CORE::CString sceneName( "pack/Props/Show/Show.scene" );
+    {
+        PLUGINGLUE::OGRE::CSceneLoaderHooks hooks;
+        PLUGINGLUE::OGRE::CDecalBuilder decals;
+        hooks.SetViewport( viewport );
+        ASSERT_TRUE( hooks.PrepareExpansion( *sceneManager, RenderGroup, sceneName ) );
+        Ogre::DataStreamPtr stream = groups.openResource( sceneName.STL_String(), RenderGroup );
+        Ogre::Codec::getCodec( "scene" )->decode( stream, Ogre::Any( root ) );
+        groups.setWorldResourceGroupName( previous );
+        root->_update( true, false );
+        hooks.ApplyScene( *sceneManager, *root, RenderGroup, sceneName );
+        for ( size_t p=0; p<hooks.GetProblems().size(); ++p )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked rendering, the whole scene: " << hooks.GetProblems()[ p ] );
+        ASSERT_TRUE( hooks.GetProblems().empty() );
+        ASSERT_TRUE( GUCEF_NULL != hooks.GetLook() && hooks.GetLook()->IsCreated() && GUCEF_NULL != hooks.GetBakedLighting() && 1 == hooks.GetBakedBindingCount() && 1 == hooks.GetSequenceCount() );
+        CORE::CString problem;
+        ASSERT_TRUE( decals.BuildFromSceneNodes( sceneManager, root, RenderGroup, GUCEF_NULL, problem ) && 0 < decals.GetDecalObjectCount() );
+        ASSERT_TRUE( 1 == sceneManager->getMovableObjects( "ParticleSystem" ).size() );
+        for ( UInt32 frame=0; frame<3; ++frame )
+        {
+            Ogre::Root::getSingleton()._fireFrameStarted();
+            hooks.Update( *camera, 0.0f );
+            target->update();
+        }
+        pixels.assign( (size_t) ViewSize * ViewSize * 4, 0 );
+        target->copyContentsToMemory( Ogre::Box( 0, 0, ViewSize, ViewSize ), Ogre::PixelBox( ViewSize, ViewSize, 1, Ogre::PF_BYTE_RGBA, &pixels[ 0 ] ) );
+        for ( UInt32 frame=0; frame<4; ++frame )
+        {
+            Ogre::Root::getSingleton()._fireFrameStarted();
+            hooks.Update( *camera, 0.25f );
+            target->update();
+        }
+        decals.Clear();
+        hooks.Clear();
+    }
+    target->removeAllViewports();
+    Ogre::TextureManager::getSingleton().remove( texture );
+    Ogre::Root::getSingleton().destroySceneManager( sceneManager );
+    DropOgreGroup( RenderGroup );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The colour of a place of the plane z = -2.5, with the camera at ( 0, 0, 6 ) */
+const UInt8*
+GetPlace( const TPixelVector& pixels, Float32 x, Float32 y )
+{GUCEF_TRACE;
+
+    const Float32 half = 8.5f * 0.5f;
+    const UInt32 column = (UInt32) ( ( 0.5f + 0.5f * x / half ) * (Float32) ViewSize );
+    const UInt32 row = (UInt32) ( ( 0.5f - 0.5f * y / half ) * (Float32) ViewSize );
+    return &pixels[ ( (size_t) row * ViewSize + column ) * 4 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Loads a cooked mesh and gives it the animation "FullPose", which holds every pose of the mesh at its full weight */
 bool
 LoadCookedMesh( const CORE::CString& name )
@@ -912,6 +1082,16 @@ GetTextureCases( TTextureCaseVector& cases )
 
 /*-------------------------------------------------------------------------*/
 
+/** The name of the cube texture: a DDS file has all faces, the faces of a KTX cube are files of their own */
+CORE::CString
+GetCubeName( const CTextureCase& textureCase )
+{GUCEF_TRACE;
+
+    return CORE::CString( ".dds" ) == textureCase.extension ? CORE::CString( "pack/Cube.cube.dds" ) : "pack/Cube" + textureCase.extension;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** One of the test pictures, 256 x 256: 0 a ramp of tinted greys, 1 a normal map of round bumps, 2 roughness and metalness, 3 a cut out, 4 a fading opacity */
 bool
 WriteTexturePicture( UInt32 kind, const CORE::CString& vfsPath )
@@ -953,6 +1133,93 @@ WriteTexturePicture( UInt32 kind, const CORE::CString& vfsPath )
         }
     }
     return CTextureBaker::SavePng( vfsPath, *picture );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The light of the faces of the test cube, in the order of the profile of a cube: +X, -X, +Y, -Y, +Z, -Z */
+const Float32 LightFaces[ 6 ][ 3 ] = { { 32.0f, 8.0f, 2.0f }, { 0.25f, 0.5f, 1.0f }, { 1.0f, 64.0f, 4.0f }, { 0.125f, 0.125f, 0.125f }, { 6.0f, 3.0f, 1.5f }, { 2.0f, 8.0f, 256.0f } };
+
+/** Six Radiance pictures of 16 x 16 texels in the 'src' folder, one of each light */
+bool
+WriteLightFaces( const CORE::CString& folder, CORE::CString::StringVector& files )
+{GUCEF_TRACE;
+
+    const CORE::CString header( "#?RADIANCE\nFORMAT=32-bit_rle_rgbe\n\n-Y 16 +X 16\n" );
+    for ( UInt32 f=0; f<6; ++f )
+    {
+        int exponent = 0;
+        frexp( std::max( LightFaces[ f ][ 0 ], std::max( LightFaces[ f ][ 1 ], LightFaces[ f ][ 2 ] ) ), &exponent );
+        GUCEF::vector< UInt8 > file( header.C_String(), header.C_String() + header.ByteSize() - 1 );
+        for ( UInt32 t=0; t<16*16; ++t )
+        {
+            for ( UInt32 c=0; c<3; ++c )
+                file.push_back( (UInt8) ldexp( LightFaces[ f ][ c ], 8 - exponent ) );
+            file.push_back( (UInt8) ( exponent + 128 ) );
+        }
+        CORE::CDynamicBuffer bytes;
+        bytes.CopyFrom( (UInt32) file.size(), &file[ 0 ] );
+        files.push_back( folder + "/src/light" + CORE::ToString( f ) + ".hdr" );
+        if ( !VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( files.back(), bytes, 0, true ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the first texel or block of a level has the light, to within 1.6% */
+bool
+HasLight( const UInt8* data, bool isBlock, const Float32 light[ 3 ] )
+{GUCEF_TRACE;
+
+    Float32 texels[ 64 ];
+    if ( isBlock )
+        IMAGE::CBcBlockDecoder::DecodeBc6h( data, false, texels );
+    else
+    {
+        UInt32 packed = 0;
+        memcpy( &packed, data, sizeof( packed ) );
+        MATH::UnpackR11G11B10Float< Float32 >( packed, texels );
+    }
+    for ( UInt32 c=0; c<3; ++c )
+        if ( fabsf( texels[ c ] - light[ c ] ) > 0.016f * light[ c ] )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The cube of light and a reflection cube of an even light of 5, in the folder of a preset */
+bool
+CookLightCubes( const CORE::CString& folder, const CCookProfile& profile, CConversionReport& report )
+{GUCEF_TRACE;
+
+    const CORE::CString packFolder = "work/" + folder + "/out/" + profile.name + "/pack";
+    CTextureCooker cooker( packFolder, "pack", "work/" + folder + "/inter", "work/" + folder + "/src", profile, "ogre" );
+    CAssetTexture cube;
+    cube.name = "Light";
+    cube.shape = TEXTURESHAPE_CUBE;
+    cube.usage = TEXTUREUSAGE_HDR;
+    CORE::CString name;
+    if ( !WriteLightFaces( "work/" + folder, cube.faceFiles ) || !cooker.Cook( cube, name, report ) || "pack/Light.cube.dds" != name )
+        return false;
+
+    IMAGE::CCubemapPrefilter::TLevelVector levels( 3 );
+    for ( UInt32 l=0; l<3; ++l )
+    {
+        levels[ l ].size = 8 >> l;
+        for ( UInt32 f=0; f<6; ++f )
+            levels[ l ].faces[ f ].assign( (size_t) levels[ l ].size * levels[ l ].size * 4, 5.0f );
+        for ( UInt32 f=0; f<6; ++f )
+            for ( size_t t=3; t<levels[ l ].faces[ f ].size(); t+=4 )
+                levels[ l ].faces[ f ][ t ] = 1.0f;
+    }
+    CORE::CDynamicBuffer bytes;
+    UInt32 limited = 0;
+    CORE::CString problem;
+    return ASSETCOOKER::OGRECOMMON::CReflectionCubeCook::WriteDds( levels, profile, bytes, limited, problem ) && 0 == limited &&
+           VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( packFolder + "/Reflection.dds", bytes, 0, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1045,7 +1312,8 @@ CookTextureShow( void )
         cube.usage = TEXTUREUSAGE_COLOUR;
         cube.faceFiles.assign( 6, "work/" + folder + "/src/Ramp.png" );
         CORE::CString cubeName;
-        isCooked = cubeCooker.Cook( cube, cubeName, report, CTextureCooker::READER_ALL_CHANNELS ) && "pack/Cube" + cases[ c ].extension == cubeName && isCooked;
+        isCooked = CookLightCubes( folder, settings.profile, report ) && isCooked;
+        isCooked = cubeCooker.Cook( cube, cubeName, report, CTextureCooker::READER_ALL_CHANNELS ) && GetCubeName( cases[ c ] ) == cubeName && isCooked;
     }
     pluginControl.UnloadPluginGroup( CompressorPluginGroup );
     return isCooked;
@@ -1078,6 +1346,33 @@ GetCookedTexture( const CORE::CString& meshName, bool& isGamma )
         }
     }
     return Ogre::TexturePtr();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Ogre loads a cube of light from its one file, and the texture on the GPU has the light of each face in every level */
+void
+TestLightCube( const CORE::CString& name, bool isBlock, UInt32 levels, const Float32 lights[ 6 ][ 3 ] )
+{GUCEF_TRACE;
+
+    Ogre::TexturePtr cube = Ogre::TextureManager::getSingleton().create( name.C_String(), RenderGroup );
+    cube->setTextureType( Ogre::TEX_TYPE_CUBE_MAP );
+    cube->load();
+    const Ogre::PixelFormat format = isBlock ? Ogre::PF_BC6H_UF16 : Ogre::PF_R11G11B10_FLOAT;
+    ASSERT_TRUE( cube->isLoaded() && format == cube->getFormat() && 6 == cube->getNumFaces() && levels == cube->getNumMipmaps() + 1 );
+    // OpenGL ES has no function that reads a texture: Ogre draws it into 8 bits per channel there, which do not hold this light
+    const bool isReadable = Ogre::Root::getSingleton().getRenderSystem()->getName().find( "OpenGL ES" ) == Ogre::String::npos;
+    for ( UInt32 level=0; level<levels && isReadable && format == cube->getFormat(); ++level )
+    {
+        const UInt32 size = cube->getWidth() >> level;
+        GUCEF::vector< UInt8 > data( Ogre::PixelUtil::getMemorySize( size, size, 1, format ) );
+        for ( UInt32 f=0; f<6; ++f )
+        {
+            cube->getBuffer( f, level )->blitToMemory( Ogre::PixelBox( size, size, 1, format, &data[ 0 ] ) );
+            ASSERT_TRUE( HasLight( &data[ 0 ], isBlock, lights[ f ] ) );
+        }
+    }
+    Ogre::TextureManager::getSingleton().remove( cube );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1173,22 +1468,33 @@ TestTextureCase( const CTextureCase& textureCase, const GUCEF::vector< CPicture 
         ASSERT_TRUE( Ogre::PixelUtil::isCompressed( atlas->getFormat() ) && ( 0 != a || Ogre::PixelUtil::hasAlpha( atlas->getFormat() ) ) );
     }
 
-    // the six files of a cube texture
-    Ogre::TexturePtr cube = Ogre::TextureManager::getSingleton().create( ( "pack/Cube" + textureCase.extension ).C_String(), RenderGroup );
+    // the one file or the six files of a cube texture
+    Ogre::TexturePtr cube = Ogre::TextureManager::getSingleton().create( GetCubeName( textureCase ).C_String(), RenderGroup );
     cube->setTextureType( Ogre::TEX_TYPE_CUBE_MAP );
     cube->setHardwareGammaEnabled( true );
     cube->load();
     ASSERT_TRUE( cube->isLoaded() && Ogre::TEX_TYPE_CUBE_MAP == cube->getTextureType() && 6 == cube->getNumFaces() );
     ASSERT_TRUE( textureCase.colour == cube->getFormat() && 256 == cube->getWidth() && 8 == cube->getNumMipmaps() );
     Ogre::TextureManager::getSingleton().remove( cube );
+
+    // light: blocks on a desktop and packed floats on a phone
+    if ( "desktop" == textureCase.profile || "mobile" == textureCase.profile )
+    {
+        Float32 even[ 6 ][ 3 ];
+        for ( UInt32 i=0; i<18; ++i )
+            even[ i / 3 ][ i % 3 ] = 5.0f;
+        TestLightCube( "pack/Light.cube.dds", "desktop" == textureCase.profile, 5, LightFaces );
+        TestLightCube( "pack/Reflection.dds", "desktop" == textureCase.profile, 3, even );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
 
 const char* const TermFolder = "renderterms";
-const UInt32 TermCount = 9;
+const UInt32 TermCount = 12;
+const UInt32 WhiteSpecularTerm = 10;
 const UInt32 UnlitTerm = 6;
-const char* const Terms[ TermCount ] = { "Turned", "RoughMoved", "NormalMoved", "NormalFlat", "OcclusionOff", "RoughSecondSet", "UnlitPicture", "VertexTint", "UnlitVertexTint" };
+const char* const Terms[ TermCount ] = { "Turned", "RoughMoved", "NormalMoved", "NormalFlat", "OcclusionOff", "RoughSecondSet", "UnlitPicture", "VertexTint", "UnlitVertexTint", "HotPicture", "WhiteSpecular", "Coated" };
 
 /** The mesh with the transform of a texture reference in its coordinates: scaled, turned and moved, in this order */
 void
@@ -1215,15 +1521,16 @@ CookTermShow( void )
     MakeWorkFolder( folder );
     CORE::CreateDirs( WorkDiskPath( folder + "/src" ) );
     CAssetScene scene;
-    const char* const pictures[ 4 ] = { "Ramp", "Bumps", "Rough", "White" };
-    for ( UInt32 i=0; i<4; ++i )
+    const char* const pictures[ 5 ] = { "Ramp", "Bumps", "Rough", "White", "Dark" };
+    for ( UInt32 i=0; i<5; ++i )
     {
         CAssetTexture texture;
         texture.name = pictures[ i ];
         texture.usage = 1 == i ? TEXTUREUSAGE_NORMAL : ( 2 == i ? TEXTUREUSAGE_MASK : TEXTUREUSAGE_COLOUR );
         texture.sources.push_back( "work/" + folder + "/src/" + texture.name + ".png" );
         texture.bakedPath = texture.sources[ 0 ];
-        if ( 3 == i ? !WriteTestPng( texture.bakedPath, 16, 16, 255, 255, 255, 255 ) : !WriteTexturePicture( i, texture.bakedPath ) )
+        if ( 4 == i ? !WriteTestPng( texture.bakedPath, 16, 16, 89, 64, 30, 255 ) :
+             ( 3 == i ? !WriteTestPng( texture.bakedPath, 16, 16, 255, 255, 255, 255 ) : !WriteTexturePicture( i, texture.bakedPath ) ) )
             return false;
         scene.textures.push_back( texture );
     }
@@ -1307,6 +1614,43 @@ CookTermShow( void )
                 termMesh.coloursAreBaseColour = true;
                 for ( UInt32 c=0; c<3; ++c )
                     reference.baseColorFactor[ c ] = colour[ c ];
+                break;
+            }
+            case 9 :
+            {
+                // light above 1: a dark picture times a large factor is the light that has the product as its colour
+                term.baseColorFactor[ 0 ] = term.baseColorFactor[ 1 ] = term.baseColorFactor[ 2 ] = 0.05f;
+                term.emissiveStrength = 4.0f;
+                reference = term;
+                term.emissiveTexture.textureIndex = 4;
+                const UInt8 texel[ 3 ] = { 89, 64, 30 };
+                for ( UInt32 c=0; c<3; ++c )
+                {
+                    term.emissiveFactor[ c ] = 0.5f + 0.25f * c;
+                    reference.emissiveFactor[ c ] = term.emissiveFactor[ c ] * MATH::SrgbToLinear< Float32 >( texel[ c ] / 255.0f );
+                }
+                break;
+            }
+            case 10 :
+            case 11 :
+            {
+                // a white picture of an extension that takes the material through a graph of its values: of the reflectance, whose default is what the plain material has, and of a clear coat
+                term.baseColorTexture.textureIndex = 0;
+                term.normalTexture.textureIndex = 1;
+                reference = term;
+                if ( 10 == t )
+                    term.extensions.AddChild( "KHR_materials_specular", GUCEF_DATATYPE_OBJECT )->AddChild( "specularTexture", GUCEF_DATATYPE_OBJECT )->SetAttribute( "index", (Int32) 3 );
+                else
+                {
+                    for ( UInt32 side=0; side<2; ++side )
+                    {
+                        CORE::CDataNode* coat = ( 0 == side ? term : reference ).extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
+                        coat->SetAttribute( "clearcoatFactor", 1.0f );
+                        coat->SetAttribute( "clearcoatRoughnessFactor", 0.4f );
+                        if ( 0 == side )
+                            coat->AddChild( "clearcoatTexture", GUCEF_DATATYPE_OBJECT )->SetAttribute( "index", (Int32) 3 );
+                    }
+                }
                 break;
             }
             default :
@@ -1558,6 +1902,18 @@ PerformCookedRenderingCookTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Cooked rendering: a scene with everything is cooked" )
+    try
+    {
+        g_isWholeCooked = CookWholeShow();
+        ASSERT_TRUE( g_isWholeCooked );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Cooked rendering: materials with transforms, factors and strengths are cooked" )
     try
     {
@@ -1714,6 +2070,7 @@ PerformCookedRenderingTests( void )
         GUCEF_TESTFW_TESTCASE_END
     }
 
+    CPicture bare;
     for ( UInt32 t=0; t<TermCount && isReady && g_areTermsCooked; ++t )
     {
         const CORE::CString title = CORE::CString( "Cooked rendering: a material draws the term " ) + Terms[ t ] + " as its reference";
@@ -1730,6 +2087,11 @@ PerformCookedRenderingTests( void )
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Cooked rendering, " << Terms[ t ] << ": the middle is " << (UInt32) term.pixels[ middle ] << " " << (UInt32) term.pixels[ middle + 1 ] << " " << (UInt32) term.pixels[ middle + 2 ]
                 << ", of the reference " << (UInt32) reference.pixels[ middle ] << " " << (UInt32) reference.pixels[ middle + 1 ] << " " << (UInt32) reference.pixels[ middle + 2 ] );
             ASSERT_TRUE( IsClosePicture( Terms[ t ], term.pixels, reference.pixels ) );
+            if ( WhiteSpecularTerm == t )
+                bare = reference;
+            // the coat is seen on what is under it
+            if ( WhiteSpecularTerm + 1 == t )
+                ASSERT_FALSE( IsClosePicture( "the coat against none", term.pixels, bare.pixels ) );
             // the factor of a material without a picture shows
             if ( UnlitTerm == t )
             {
@@ -1998,6 +2360,52 @@ PerformCookedRenderingTests( void )
             ASSERT_TRUE( DrawField( "fieldbatches", false, placed, instances, objects, entities ) );
             ASSERT_TRUE( FieldSide * FieldSide == instances && 0 == objects && FieldSide * FieldSide == entities );
             ASSERT_TRUE( IsSamePicture( "a field of placed entities", placed, separate ) );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked rendering: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        GUCEF_TESTFW_TESTCASE_END
+    }
+
+    if ( isReady && g_isWholeCooked )
+    {
+        GUCEF_TESTFW_TESTCASE( "Cooked rendering: a scene with everything is drawn together, looks the same after each load, and leaves nothing behind after the first" )
+        try
+        {
+            TPixelVector first;
+            DrawWholeShow( first );
+            const Float32 places[ 5 ][ 2 ] = { { -2.0f, 1.2f }, { 1.6f, 1.2f }, { 2.0f, 1.2f }, { 0.0f, 2.6f }, { -2.0f, -1.5f } };
+            const UInt8* seen[ 5 ];
+            for ( UInt32 p=0; p<5; ++p )
+            {
+                seen[ p ] = GetPlace( first, places[ p ][ 0 ], places[ p ][ 1 ] );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Cooked rendering, the whole scene: the colour of the place " << p << " is " << (UInt32) seen[ p ][ 0 ] << " " << (UInt32) seen[ p ][ 1 ] << " " << (UInt32) seen[ p ][ 2 ] );
+            }
+            // the graph is blue, the unlit one red, green is added to it, light falls on the lightmapped square and the decal is green
+            ASSERT_TRUE( seen[ 0 ][ 2 ] > seen[ 0 ][ 0 ] + 30 && seen[ 0 ][ 2 ] > seen[ 0 ][ 1 ] + 30 );
+            ASSERT_TRUE( seen[ 1 ][ 0 ] > seen[ 1 ][ 1 ] + 60 && seen[ 1 ][ 0 ] > seen[ 1 ][ 2 ] + 60 );
+            ASSERT_TRUE( seen[ 2 ][ 1 ] > seen[ 1 ][ 1 ] + 40 && seen[ 2 ][ 0 ] + 15 > seen[ 1 ][ 0 ] );
+            ASSERT_TRUE( seen[ 3 ][ 0 ] > 60 && seen[ 3 ][ 1 ] > 60 );
+            ASSERT_TRUE( seen[ 4 ][ 1 ] > seen[ 4 ][ 0 ] + 30 && seen[ 4 ][ 1 ] > seen[ 4 ][ 2 ] + 30 );
+            const CORE::CString counts = GetEngineCounts();
+            for ( UInt32 pass=0; pass<3; ++pass )
+            {
+                TPixelVector again;
+                DrawWholeShow( again );
+                ASSERT_TRUE( IsSamePicture( "the whole scene, loaded again", again, first ) );
+                const CORE::CString now = GetEngineCounts();
+                if ( now != counts )
+                {
+                    GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked rendering, the whole scene: after the first load " << counts << "; after the load " << pass + 2 << ": " << now );
+                    ERRORHERE;
+                }
+            }
         }
         catch ( const Ogre::Exception& e )
         {

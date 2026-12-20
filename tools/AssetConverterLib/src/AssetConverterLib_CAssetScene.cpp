@@ -987,6 +987,8 @@ CAssetScene::RemoveMaterials( const TUInt32Set& materialsToRemove )
             grooms[ g ].groups[ q ].material = Remap( map, grooms[ g ].groups[ q ].material );
     for ( size_t l=0; l<lights.size(); ++l )
         lights[ l ].lightFunctionMaterial = Remap( map, lights[ l ].lightFunctionMaterial );
+    for ( size_t q=0; q<sequences.size(); ++q )
+        sequences[ q ].RemapMaterials( map );
     return removedCount;
 }
 
@@ -1316,6 +1318,10 @@ CAssetScene::ReplaceMaterial( UInt32 from, UInt32 to )
     for ( size_t l=0; l<lights.size(); ++l )
         if ( lights[ l ].lightFunctionMaterial == (Int32) from )
             lights[ l ].lightFunctionMaterial = (Int32) to;
+    for ( size_t q=0; q<sequences.size(); ++q )
+        for ( size_t t=0; t<sequences[ q ].materials.size(); ++t )
+            if ( sequences[ q ].materials[ t ].material == (Int32) from )
+                sequences[ q ].materials[ t ].material = (Int32) to;
 }
 
 /*-------------------------------------------------------------------------*/

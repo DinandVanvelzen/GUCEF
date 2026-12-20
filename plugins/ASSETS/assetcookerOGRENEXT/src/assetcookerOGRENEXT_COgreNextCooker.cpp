@@ -62,6 +62,11 @@
 #define ASSETCONVERTERLIB_CASSETSCENE_H
 #endif /* ASSETCONVERTERLIB_CASSETSCENE_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#include "assetcookerOGRECOMMON_CAssetLodPlan.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CASSETLODPLAN_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CINTERMEDIATEREADER_H
 #include "assetcookerOGRECOMMON_CIntermediateReader.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CINTERMEDIATEREADER_H
@@ -112,7 +117,7 @@ namespace OGRENEXT {
 
 const CORE::CString COgreNextCooker::TargetName = "ogrenext";
 const CORE::CString COgreNextCooker::CookedAreaName = "gucef-ogrenext";
-const UInt32 COgreNextCooker::Version = 10;    /**< 3: levels of detail, morph targets; 4: block compressed textures with their mipmaps; 5: welded, ordered and packed vertices, occlusion maps, texture names by content, the whole animation of sprite sheets; 6: tangents by the rules of MikkTSpace, keys within the tolerance of the profile, the particle scale of the profile, generated levels that save enough; 7: material graphs, sequences, looks, baked lighting, foliage, instance batch files, virtual texture volumes, decals; 8: vertex colours of the base colour; 9: impostors; 10: the ambient light times pi */
+const UInt32 COgreNextCooker::Version = 13;    /**< 3: levels of detail, morph targets; 4: block compressed textures with their mipmaps; 5: welded, ordered and packed vertices, occlusion maps, texture names by content, the whole animation of sprite sheets; 6: tangents by the rules of MikkTSpace, keys within the tolerance of the profile, the particle scale of the profile, generated levels that save enough; 7: material graphs, sequences, looks, baked lighting, foliage, instance batch files, virtual texture volumes, decals; 8: vertex colours of the base colour; 9: impostors; 10: the ambient light times pi; 11: the look names the ground sphere of the atmosphere; 12: light in BC6H, cubes of floating point faces in one file; 13: a slice of a decal graph for each node, tracks of material factors, the body of an impostor */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -189,7 +194,15 @@ COgreNextCooker::BuildInMemory( const ASSETCONVERTER::CAssetScene& scene    ,
         return false;
     }
     CInMemoryBuilder builder( m_environment, report );
-    return builder.Build( scene, options, built );
+    bool hasLevels = false;
+    for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+        hasLevels = hasLevels || scene.lodGroups[ g ].levels.size() > 1;
+    if ( !hasLevels || !options.GetAttributeValueOrChildValueByName( "levels" ).AsBool( false, true ) )
+        return builder.Build( scene, options, built );
+    // the levels are in one mesh with the first: in the space of its node
+    ASSETCONVERTER::CAssetScene placed( scene );
+    OGRECOMMON::CAssetLodPlan::BakeLevelTransforms( placed );
+    return builder.Build( placed, options, built );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -233,6 +246,8 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
     ASSETCONVERTER::CCookProfile textureProfile = settings.profile;
     CMaterialTextureDeriver::AdaptFormats( textureProfile );
     ASSETCONVERTER::CTextureCooker textures( outFolder, settings.resourcePath, intermediateDir, settings.sourceRoot, textureProfile, TargetName );
+    // OgreNext takes the faces of a cube from six files only when they are pictures
+    textures.SetCompressedFaceFiles( false );
 
     // the script names of the pack: those of earlier cooks stay taken
     const CORE::CString registryPath = ASSETCONVERTER::CVfsPaths::Join( outFolder, OGRECOMMON::CMaterialNameRegistry::FileName );
@@ -267,6 +282,7 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
             continue;
         reader.AddMissingNormals( scene, report );
         reader.AddAuthoredClips( asset.assetPath, scene, report );
+        OGRECOMMON::CAssetLodPlan::BakeLevelTransforms( scene );
 
         CORE::CDataNode sidecar;
         OGRECOMMON::CIntermediateReader::ReadSidecar( asset, sidecar );

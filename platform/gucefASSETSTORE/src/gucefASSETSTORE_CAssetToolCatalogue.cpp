@@ -84,7 +84,7 @@ const C::SEntry g_tools[] =
     { "asset_explain_reimport", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Why an asset would reimport",
       "What the last run did with an asset and whether a run now would import it again, with the reasons and the settings that changed (JSON pointers)." },
     { "pack_cook_outputs", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Cooked files of a pack",
-      "The cooked files of a profile with their own and inclusive sizes and their references. Paged with cursor." },
+      "The cooked files of a profile with their own and inclusive sizes and their references, of the target named or the first with files; targets lists those that have files. Paged with cursor." },
     { "pipeline_plugins", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Converter plugins",
       "The importers (with their default settings), exporters, cookers, post-processors and validators that are loaded." },
     { "licence_check", "read", C::FAMILY_PIPELINE_QUERY, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Check the licence of a pack",
@@ -582,6 +582,7 @@ CAssetToolCatalogue::BuildInputSchema( const CORE::CString& name, const CAssetVo
     {
         S::AddProperty( schema, "packId", PackId(), true );
         S::AddProperty( schema, "profile", S::String( 1, 64 ) );
+        S::AddProperty( schema, "target", S::String( 1, 64 ) );
         S::AddProperty( schema, "assetPath", AssetPath() );
         S::AddProperty( schema, "sort", S::Enum( List( "inclusive-size", "name" ) ) );
         AddPaging( schema, 100 );

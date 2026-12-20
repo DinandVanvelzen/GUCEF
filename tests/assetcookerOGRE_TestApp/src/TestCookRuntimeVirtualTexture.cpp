@@ -95,6 +95,7 @@ BuildScene( CAssetScene& scene )
     volume.terrainNode = (Int32) terrain;
     volume.levels = 5;
     volume.resolution = 2048;
+    volume.mipCount = 3;
     volume.firstLevelSide = 12.5f;
     scene.runtimeVirtualTextureVolumes.push_back( volume );
 }
@@ -139,7 +140,7 @@ PerformCookRuntimeVirtualTextureTests( void )
         ASSERT_TRUE( THooks::ParseVolumeSpec( text, spec, problem ) );
         ASSERT_TRUE( "RVT_Main" == spec.name && "Terrain" == spec.terrainNode );
         ASSERT_TRUE( spec.hasWorldHeight && spec.hasSurface );
-        ASSERT_TRUE( 5 == spec.levels && 2048 == spec.resolution );
+        ASSERT_TRUE( 5 == spec.levels && 2048 == spec.resolution && 3 == spec.mips );
         ASSERT_TRUE( fabs( spec.firstLevelSide - 12.5f ) < 1.0e-4f );
         ASSERT_TRUE( fabs( spec.size[ 0 ] - 100.0f ) < 1.0e-3f && fabs( spec.size[ 1 ] - 60.0f ) < 1.0e-3f && fabs( spec.size[ 2 ] - 50.0f ) < 1.0e-3f );
 

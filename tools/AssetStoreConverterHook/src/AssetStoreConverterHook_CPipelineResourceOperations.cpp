@@ -276,14 +276,16 @@ CPipelineResourceOperations::ReadResource( CPipelineOperationCall& call, const C
         }
         return call.Fail( CPipelineOperationCall::ErrorNotFound, "there is no resource " + uri );
     }
-    if ( "cook" == member && 5 == segments.size() )
+    if ( "cook" == member && ( 5 == segments.size() || 6 == segments.size() ) )
     {
-        const CORE::CString folder = pack.FindProfileFolder( segments[ 3 ] );
+        const CORE::CString target = 6 == segments.size() ? segments[ 4 ] : CORE::CString::Empty;
+        const CORE::CString folder = pack.FindProfileFolder( segments[ 3 ], target );
         if ( folder.IsNULLOrEmpty() )
-            return call.Fail( CPipelineOperationCall::ErrorNotFound, "the pack has no cooked files of the profile " + segments[ 3 ] );
-        if ( "references" == segments[ 4 ] )
+            return call.Fail( CPipelineOperationCall::ErrorNotFound, "the pack has no cooked files of the profile " + segments[ 3 ] +
+                                                                     ( target.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( " for the target " ) + target ) );
+        if ( "references" == segments.back() )
             return AnswerFile( call, uri, JsonMime, ASSETCONVERTER::CVfsPaths::Join( folder, "references.json" ), "reference report" );
-        if ( "sizes" == segments[ 4 ] )
+        if ( "sizes" == segments.back() )
             return AnswerFile( call, uri, JsonMime, ASSETCONVERTER::CVfsPaths::Join( folder, "sizes.json" ), "size report" );
         return call.Fail( CPipelineOperationCall::ErrorNotFound, "there is no resource " + uri );
     }

@@ -417,6 +417,11 @@ PerformAssetDataObjectTests( void )
         ASSERT_TRUE( ASSETKIND_DATA_OBJECT == kinds.GetKindOfPath( "Data/E_State.gupassetdata.json" ) );
         ASSERT_TRUE( ASSETKIND_DATA_OBJECT == kinds.GetKindOfPath( "Data/E_State.gupassetdata.dnc" ) && ASSETKIND_DATA_OBJECT == kinds.GetKindOfPath( "a.b.GUPASSETDATA.YAML" ) );
         ASSERT_TRUE( ASSETKIND_DATA_OBJECT == kinds.GetKindOfPath( "Data/E_State.gupassetdata" ) && ASSETKIND_DATA_OBJECT == kinds.GetKindOfExtension( "gupassetdata" ) );
+        const EAssetKind treeKind = kinds.GetKindOfPath( "Behavior/BT_Guard.gupbt.json" );
+        ASSERT_TRUE( treeKind == kinds.GetKindOfPath( "Behavior/BT_Guard.gupbtview.json" ) && treeKind == kinds.GetKindOfPath( "Behavior/BT_Guard.gupbtypes.json" ) );
+        ASSERT_TRUE( CAssetDataObject::IsKnownKind( CAssetDataObject::KindBehaviorTreeView ) && CAssetDataObject::IsKnownKind( CAssetDataObject::KindBehaviorTypes ) );
+        ASSERT_TRUE( CAssetDataObject::IsEditorOnlyKind( CAssetDataObject::KindBehaviorTreeView ) && CAssetDataObject::IsEditorOnlyKind( CAssetDataObject::KindBehaviorTypes ) );
+        ASSERT_FALSE( CAssetDataObject::IsEditorOnlyKind( CAssetDataObject::KindBehaviorTree ) || CAssetDataObject::IsEditorOnlyKind( CAssetDataObject::KindBlackboard ) );
         ASSERT_TRUE( ASSETKIND_INPUT_BINDINGS == kinds.GetKindOfPath( "Pawn.gupinput.json" ) && ASSETKIND_INPUT_BINDINGS == kinds.GetKindOfPath( "Pawn.gupinput.dnc" ) );
         ASSERT_TRUE( ASSETKIND_BEHAVIOR_TREE == kinds.GetKindOfPath( "Wolf.gupbt.json" ) && ASSETKIND_BEHAVIOR_TREE == kinds.GetKindOfPath( "Wolf.gupbb.dnc" ) && ASSETKIND_BEHAVIOR_TREE == kinds.GetKindOfPath( "Wolf.gupeqs.json" ) );
         ASSERT_TRUE( ASSETKIND_UI_LAYOUT == kinds.GetKindOfPath( "Hud.guilayout.json" ) && ASSETKIND_UI_LAYOUT == kinds.GetKindOfPath( "Hud.guilayout.dnc" ) );

@@ -604,6 +604,74 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVect
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CImpostorBaker::MeasureBody( const SResult& result, SFX::CImpostorMath::TVector3& centre, SFX::CImpostorMath::TVector3& halfSize, SFX::CImpostorMath::TVector3& linearColour )
+{GUCEF_TRACE;
+
+    const UInt32 frames = result.framesPerSide;
+    const size_t texels = (size_t) result.atlasSize * result.atlasSize;
+    if ( 0 == frames || result.atlasSize < frames || result.albedoAlpha.size() < texels * 4 || result.normalDepth.size() < texels * 4 )
+        return false;
+    // the points of the surface that the frames see, each weighted by its coverage. The height comes from the frames that look along the
+    // ground: the others of a hemisphere see the top and never the bottom
+    const Float32 LevelView = 1 == frames ? 1.1f : 0.35f;
+    const UInt32 frameSize = result.atlasSize / frames;
+    Float64 weights = 0.0;
+    Float64 weightOfAxis[ 3 ] = { 0.0, 0.0, 0.0 };
+    Float64 sum[ 3 ] = { 0.0, 0.0, 0.0 }, squares[ 3 ] = { 0.0, 0.0, 0.0 }, colour[ 3 ] = { 0.0, 0.0, 0.0 };
+    for ( UInt32 fy=0; fy<frames; ++fy )
+        for ( UInt32 fx=0; fx<frames; ++fx )
+        {
+            const TVec direction = SFX::CImpostorMath::FrameDirection( result.mapping, fx, fy, frames );
+            TVec right, up;
+            SFX::CImpostorMath::FrameBasis( direction, right, up );
+            for ( UInt32 y=0; y<frameSize; ++y )
+                for ( UInt32 x=0; x<frameSize; ++x )
+                {
+                    const size_t texel = ( ( (size_t) fy * frameSize + y ) * result.atlasSize + (size_t) fx * frameSize + x ) * 4;
+                    const Float64 weight = result.albedoAlpha[ texel + 3 ] / 255.0;
+                    if ( 0.0 == weight )
+                        continue;
+                    const Float32 s = ( ( (Float32) x + 0.5f ) / (Float32) frameSize * 2.0f - 1.0f ) * result.radius;
+                    const Float32 t = ( 1.0f - ( (Float32) y + 0.5f ) / (Float32) frameSize * 2.0f ) * result.radius;
+                    const Float32 depth = ( (Float32) result.normalDepth[ texel + 3 ] / 255.0f * 2.0f - 1.0f ) * result.radius;
+                    const Float32 point[ 3 ] = { right.x * s + up.x * t + direction.x * depth, right.y * s + up.y * t + direction.y * depth, right.z * s + up.z * t + direction.z * depth };
+                    weights += weight;
+                    for ( UInt32 c=0; c<3; ++c )
+                    {
+                        if ( 1 != c || fabsf( direction.y ) < LevelView )
+                        {
+                            weightOfAxis[ c ] += weight;
+                            sum[ c ] += weight * point[ c ];
+                            squares[ c ] += weight * point[ c ] * point[ c ];
+                        }
+                        colour[ c ] += weight * SrgbToLinear( result.albedoAlpha[ texel + c ] );
+                    }
+                }
+        }
+    if ( 0.0 == weights )
+        return false;
+    Float64 extent[ 3 ];
+    for ( UInt32 c=0; c<3; ++c )
+    {
+        if ( 0.0 == weightOfAxis[ c ] )
+            return false;
+        sum[ c ] /= weightOfAxis[ c ];
+        const Float64 variance = squares[ c ] / weightOfAxis[ c ] - sum[ c ] * sum[ c ];
+        extent[ c ] = variance > 0.0 ? sqrt( variance ) : 0.0;
+    }
+    // the mean silhouette of a convex body is a quarter of its surface: 2 ( xy + yz + zx ) for a box of the half sizes x, y and z
+    const Float64 area = weights / (Float64) texels * 4.0 * result.radius * result.radius;
+    const Float64 silhouette = 2.0 * ( extent[ 0 ] * extent[ 1 ] + extent[ 1 ] * extent[ 2 ] + extent[ 2 ] * extent[ 0 ] );
+    const Float64 scale = silhouette > 0.0 ? sqrt( area / silhouette ) : 0.0;
+    centre = TVec( result.centre.x + (Float32) sum[ 0 ], result.centre.y + (Float32) sum[ 1 ], result.centre.z + (Float32) sum[ 2 ] );
+    halfSize = TVec( (Float32) ( extent[ 0 ] * scale ), (Float32) ( extent[ 1 ] * scale ), (Float32) ( extent[ 2 ] * scale ) );
+    linearColour = TVec( (Float32) ( colour[ 0 ] / weights ), (Float32) ( colour[ 1 ] / weights ), (Float32) ( colour[ 2 ] / weights ) );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 SFX::CImpostorDefinition
 CImpostorBaker::MakeDefinition( const SResult& result, const CORE::CString& name, const CORE::CString& albedoAlphaResource, const CORE::CString& normalDepthResource )
 {GUCEF_TRACE;
@@ -618,6 +686,9 @@ CImpostorBaker::MakeDefinition( const SResult& result, const CORE::CString& name
     definition.SetCentre( result.centre );
     definition.SetRadius( result.radius );
     definition.SetAlphaCutoff( result.blended ? 0.0f : 0.5f );
+    TVec centre, halfSize, colour;
+    if ( MeasureBody( result, centre, halfSize, colour ) )
+        definition.SetBody( centre, halfSize, colour );
     return definition;
 }
 

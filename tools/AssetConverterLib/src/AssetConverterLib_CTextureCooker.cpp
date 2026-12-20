@@ -42,6 +42,21 @@
 #define GUCEF_IMAGE_CDDSFILE_H
 #endif /* GUCEF_IMAGE_CDDSFILE_H ? */
 
+#ifndef GUCEF_IMAGE_CIMAGEGLOBAL_H
+#include "gucefIMAGE_CImageGlobal.h"
+#define GUCEF_IMAGE_CIMAGEGLOBAL_H
+#endif /* GUCEF_IMAGE_CIMAGEGLOBAL_H ? */
+
+#ifndef GUCEF_IMAGE_CIMAGECOMPRESSOR_H
+#include "gucefIMAGE_CImageCompressor.h"
+#define GUCEF_IMAGE_CIMAGECOMPRESSOR_H
+#endif /* GUCEF_IMAGE_CIMAGECOMPRESSOR_H ? */
+
+#ifndef GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H
+#include "gucefIMAGE_CImageCompressorRegistry.h"
+#define GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H
+#endif /* GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H ? */
+
 #ifndef GUCEF_IMAGE_CIMAGE_H
 #include "gucefIMAGE_CImage.h"
 #define GUCEF_IMAGE_CIMAGE_H
@@ -127,6 +142,7 @@ CTextureCooker::CTextureCooker( const CORE::CString& profileDir      ,
     , m_sourceRoot( CVfsPaths::Normalize( sourceRoot ) )
     , m_profile( profile )
     , m_reportSource( reportSource )
+    , m_hasCompressedFaceFiles( true )
     , m_baker( CVfsPaths::Join( profileDir, "textures/derived" ) )
     , m_cooked()
     , m_opaqueAlpha()
@@ -141,6 +157,15 @@ CTextureCooker::CTextureCooker( const CORE::CString& profileDir      ,
 CTextureCooker::~CTextureCooker()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTextureCooker::SetCompressedFaceFiles( bool hasCompressedFaceFiles )
+{GUCEF_TRACE;
+
+    m_hasCompressedFaceFiles = hasCompressedFaceFiles;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -307,6 +332,15 @@ CTextureCooker::GetBlockFormat( const CORE::CString& name ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CTextureCooker::IsNormalInAlpha( const CORE::CString& name ) const
+{GUCEF_TRACE;
+
+    return m_normalsInAlpha.end() != m_normalsInAlpha.find( name );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 CTextureCooker::SelectBlockFormat( TTextureUsage usage, TReader reader, bool hasAlpha ) const
 {GUCEF_TRACE;
@@ -315,13 +349,16 @@ CTextureCooker::SelectBlockFormat( TTextureUsage usage, TReader reader, bool has
         return CORE::CString::Empty;
     const CORE::CString& alphaFormat = m_profile.alphaTextureFormat.IsNULLOrEmpty() ? m_profile.GetTextureFormat( TEXTUREUSAGE_COLOUR ) : m_profile.alphaTextureFormat;
     CORE::CString format = m_profile.GetTextureFormat( usage );
+    // the format of light is for sources with floating point channels, which are not cooked here
+    if ( TEXTUREUSAGE_HDR == usage || "BC6H" == format )
+        return CORE::CString::Empty;
     const UInt32 channels = CTextureEncoder::GetChannelCount( format );
     if ( 0 == channels )
         return CORE::CString::Empty;
     const bool isEac = 0 == format.HasSubstr( "EAC_" );     // neither Ogre nor OgreNext reads a KTX file of these
     if ( READER_RED == reader && !isEac )
         return format;
-    if ( READER_NORMAL_XY == reader && !isEac && channels >= 2 )
+    if ( ( READER_NORMAL_XY == reader || READER_NORMAL_XA_Y == reader ) && !isEac && channels >= 2 )
         return format;
 
     // every channel is read: a format with fewer channels gives way to that of colour. Opaque colour formats of 4 bits a
@@ -360,7 +397,7 @@ CTextureCooker::GetKindSuffix( const CAssetTexture& texture, TReader reader, Flo
     if ( TEXTUREUSAGE_NORMAL == texture.usage )
     {
         usualUsage = TEXTUREUSAGE_NORMAL;
-        suffix = CTextureEncoder::GetChannelCount( format ) < 3 ? ".normal" : ".normalxyz";
+        suffix = CTextureEncoder::GetChannelCount( format ) < 3 ? ".normal" : ( READER_NORMAL_XA_Y == reader && CTextureEncoder::HasAlphaBlocks( format ) ? ".normalag" : ".normalxyz" );
     }
     else
     if ( READER_RED == reader )
@@ -400,6 +437,7 @@ CTextureCooker::GetEncodeSettings( const CAssetTexture& texture, TReader reader,
     settings.colourSpace = texture.GetColourSpace();
     settings.content = TEXTUREUSAGE_NORMAL == texture.usage ? IMAGE::IMAGECONTENT_NORMALMAP
                      : ( IMAGE::COLOURSPACE_SRGB == settings.colourSpace ? IMAGE::IMAGECONTENT_COLOUR : IMAGE::IMAGECONTENT_DATA );
+    settings.isNormalInAlpha = READER_NORMAL_XA_Y == reader && TEXTUREUSAGE_NORMAL == texture.usage && CTextureEncoder::HasAlphaBlocks( format );
     settings.wrapMode = texture.IsCube() ? IMAGE::WRAPMODE_CLAMP : texture.wrapS;
     settings.generateMips = m_profile.generateMips;
     settings.isAlphaOpacity = READER_OPACITY == reader;
@@ -414,7 +452,36 @@ CTextureCooker::GetEncodeSettings( const CAssetTexture& texture, TReader reader,
 /*-------------------------------------------------------------------------*/
 
 bool
-CTextureCooker::WriteBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
+CTextureCooker::LoadSourceBlocks( const CORE::CString& source, IMAGE::CDdsFile& blocks )
+{GUCEF_TRACE;
+
+    if ( "dds" != CVfsPaths::ExtensionOf( source ).Lowercase() )
+        return false;
+    CORE::CDynamicBuffer bytes;
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( bytes, source, "rb" ) )
+        return false;
+    CORE::CDynamicBufferAccess access( &bytes, false );
+    return blocks.Load( access ) && IMAGE::CDdsFile::IsBlockCompressed( blocks.GetFormat() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::EncodePicture( const IMAGE::TPixelMapPtr& picture, const IMAGE::CDdsFile* blocks, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
+                               CORE::CDynamicBuffer& file, CORE::CString& problem, CConversionReport& report ) const
+{GUCEF_TRACE;
+
+    problem.Clear();
+    if ( GUCEF_NULL != blocks && CTextureEncoder::CopyBlocks( *blocks, settings, m_profile.maxTextureSize, CTextureEncoder::IsOpaque( *picture ), file ) )
+        return true;
+    IMAGE::TPixelMapPtr fitted = picture;
+    return FitPicture( fitted, texture, report ) && CTextureEncoder::Encode( *fitted, settings, file, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::WriteBlocks( const IMAGE::TPixelMapPtr& picture, const IMAGE::CDdsFile* blocks, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
                              const CORE::CString& contentKey, const CORE::CString& outputName, CConversionReport& report )
 {GUCEF_TRACE;
 
@@ -430,20 +497,18 @@ CTextureCooker::WriteBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetTex
         return true;
     }
 
-    IMAGE::TPixelMapPtr fitted = picture;
     CORE::CDynamicBuffer file;
     CORE::CString problem;
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     vfs.CreateDir( CVfsPaths::FolderOf( target ) );
-    const bool isFitted = FitPicture( fitted, texture, report );
-    bool ok = isFitted && CTextureEncoder::Encode( *fitted, settings, file, problem );
+    bool ok = EncodePicture( picture, blocks, texture, settings, file, problem, report );
     if ( ok && !vfs.StoreAsFile( target, file, 0, true ) )
     {
         problem = "the file " + target + " cannot be written";
         ok = false;
     }
     ledger.End( target, ok );
-    if ( !ok && isFitted )
+    if ( !ok && !problem.IsNULLOrEmpty() )
         report.AddError( m_reportSource, texture.name, "the texture cannot be written as " + settings.format + ": " + problem );
     return ok;
 }
@@ -451,7 +516,66 @@ CTextureCooker::WriteBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetTex
 /*-------------------------------------------------------------------------*/
 
 bool
-CTextureCooker::CookBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetTexture& texture, TReader reader, Float32 alphaCutoff, const CORE::CString& cookKey,
+CTextureCooker::WriteCubeBlocks( GUCEF::vector< IMAGE::TPixelMapPtr >& faces, const GUCEF::vector< IMAGE::CDdsFile >& blocks, const CAssetTexture& texture, const CTextureEncodeSettings& settings,
+                                 const CORE::CString& contentKey, const CORE::CString& outputName, CConversionReport& report )
+{GUCEF_TRACE;
+
+    CAssetConverterGlobal* global = CAssetConverterGlobal::Instance();
+    if ( GUCEF_NULL == global )
+        return false;
+    CEncodedTextureLedger& ledger = global->GetEncodedTextureLedger();
+    const CORE::CString target = ToVfsPath( outputName );
+    const CORE::CString key = "<cube>" + contentKey + "|" + CORE::UInt32ToString( CTextureEncoder::Version ) + "|" + settings.GetKeyText() + "|" + CORE::UInt32ToString( m_profile.maxTextureSize );
+    if ( ledger.Begin( target, key ) )
+    {
+        ledger.End( target, true );
+        return true;
+    }
+
+    IMAGE::CDdsFile cube;
+    CORE::CString problem;
+    bool ok = true;
+    for ( UInt32 f=0; f<faces.size() && ok; ++f )
+    {
+        CORE::CDynamicBuffer encoded;
+        ok = EncodePicture( faces[ f ], f < blocks.size() ? &blocks[ f ] : GUCEF_NULL, texture, settings, encoded, problem, report );
+        faces[ f ].Unlink();
+        if ( !ok )
+            break;
+        IMAGE::CDdsFile face;
+        CORE::CDynamicBufferAccess access( &encoded, false );
+        ok = face.Load( access );
+        if ( ok && 0 == f )
+        {
+            ok = cube.Create( face.GetFormat(), face.GetWidth(), face.GetHeight(), 1, face.GetMipCount(), 1, true );
+            cube.SetAlphaMode( face.GetAlphaMode() );
+        }
+        ok = ok && face.GetFormat() == cube.GetFormat() && face.GetWidth() == cube.GetWidth() && face.GetMipCount() == cube.GetMipCount();
+        for ( UInt32 level=0; ok && level<cube.GetMipCount(); ++level )
+            memcpy( cube.GetLevelData( f, level ), face.GetLevelData( 0, level ), cube.GetLevelSize( level ) );
+        if ( !ok )
+            problem = CORE::CString( "the face " ) + CAssetTexture::GetFaceName( f ) + " does not fit the others";
+    }
+    if ( ok )
+    {
+        CORE::CDynamicBuffer bytes;
+        CORE::CDynamicBufferAccess access( &bytes, false );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        vfs.CreateDir( CVfsPaths::FolderOf( target ) );
+        ok = cube.Save( access ) && vfs.StoreAsFile( target, bytes, 0, true );
+        if ( !ok )
+            problem = "the file " + target + " cannot be written";
+    }
+    ledger.End( target, ok );
+    if ( !ok && !problem.IsNULLOrEmpty() )
+        report.AddError( m_reportSource, texture.name, "the cube texture cannot be written as " + settings.format + ": " + problem );
+    return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::CookBlocks( const IMAGE::TPixelMapPtr& picture, const IMAGE::CDdsFile* blocks, const CAssetTexture& texture, TReader reader, Float32 alphaCutoff, const CORE::CString& cookKey,
                             const CORE::CString& contentKey, const CORE::CString& stem, bool& isHandled, CORE::CString& name, CConversionReport& report )
 {GUCEF_TRACE;
 
@@ -461,6 +585,12 @@ CTextureCooker::CookBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetText
     isHandled = CanCompress( texture.usage, reader, hasAlpha, format, report );
     if ( !isHandled )
         return false;
+    if ( GUCEF_NULL != blocks )
+    {
+        const CORE::CString copyFormat = CTextureEncoder::GetCopyFormat( *blocks, GetEncodeSettings( texture, reader, alphaCutoff, format ), m_profile.maxTextureSize, !hasAlpha );
+        if ( !copyFormat.IsNULLOrEmpty() )
+            format = copyFormat;
+    }
     const CORE::CString extension = "." + CTextureEncoder::GetContainer( format, m_profile.container );
     const CORE::CString base = stem + GetKindSuffix( texture, reader, alphaCutoff, hasAlpha, format );
     const CTextureEncodeSettings settings = GetEncodeSettings( texture, reader, alphaCutoff, format );
@@ -476,13 +606,15 @@ CTextureCooker::CookBlocks( const IMAGE::TPixelMapPtr& picture, const CAssetText
             break;
         outputName = base + "_" + CORE::UInt32ToString( attempt ) + extension;
     }
-    if ( !WriteBlocks( picture, texture, settings, contentKey, outputName, report ) )
+    if ( !WriteBlocks( picture, blocks, texture, settings, contentKey, outputName, report ) )
         return false;
     if ( m_owners.find( outputName.Lowercase() ) == m_owners.end() )
         ++m_written;
     m_cooked[ cookKey ] = outputName;
     m_owners[ outputName.Lowercase() ] = ownerKey;
     m_blockFormats[ outputName ] = format;
+    if ( settings.isNormalInAlpha )
+        m_normalsInAlpha.insert( outputName );
     name = outputName;
     return true;
 }
@@ -520,12 +652,13 @@ CTextureCooker::Cook( const CAssetTexture& texture, CORE::CString& name, CConver
 
     const CORE::CString extension = CVfsPaths::ExtensionOf( source );
 
-    // floating point sources keep their values: EXR and Radiance pictures are cooked to half float DDS, a half float DDS is copied as it is
+    // floating point sources keep their values: EXR and Radiance pictures are cooked to DDS, light in the format of the profile and
+    // the others as half floats, a half float DDS is copied as it is
     if ( "exr" == extension || "hdr" == extension )
     {
         UInt32 floatWidth = 0;
         UInt32 floatHeight = 0;
-        if ( !CookFloatPicture( source, texture.name, name, floatWidth, floatHeight, report ) )
+        if ( !CookFloatPicture( source, texture.name, name, floatWidth, floatHeight, report, TEXTUREUSAGE_HDR == texture.usage, TEXTUREUSAGE_HDR == texture.usage && m_profile.generateMips ) )
             return false;
         return true;
     }
@@ -536,7 +669,9 @@ CTextureCooker::Cook( const CAssetTexture& texture, CORE::CString& name, CConver
         if ( CTextureBaker::LoadPicture( source, picture ) && !picture.IsNULL() )
         {
             bool isHandled = false;
-            const bool ok = CookBlocks( picture, texture, reader, alphaCutoff, blockKey, CContentHash::HashFile( source ),
+            IMAGE::CDdsFile blocks;
+            const bool hasBlocks = LoadSourceBlocks( source, blocks );
+            const bool ok = CookBlocks( picture, hasBlocks ? &blocks : GUCEF_NULL, texture, reader, alphaCutoff, blockKey, CContentHash::HashFile( source ),
                                         GetConvertedStem( source ), isHandled, name, report );
             if ( isHandled )
                 return ok;
@@ -612,11 +747,29 @@ CTextureCooker::GetCubeFaceSuffix( UInt32 face )
 
 /*-------------------------------------------------------------------------*/
 
+/** What tells the name of a cube with all faces in one file from the base name of six files */
+static const char* const OneFileCubeEnd = ".cube.dds";
+
+/** Whether the name of a cube texture is that of one file with all faces */
+static bool
+IsOneFileCube( const CORE::CString& name )
+{GUCEF_TRACE;
+
+    return "dds" == CVfsPaths::ExtensionOf( name ).Lowercase() && "cube" == CVfsPaths::ExtensionOf( CVfsPaths::WithoutExtension( name ) ).Lowercase();
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CTextureCooker::GetCubeFaceNames( const CORE::CString& name, CORE::CString::StringVector& faces )
 {GUCEF_TRACE;
 
     faces.clear();
+    if ( IsOneFileCube( name ) )
+    {
+        faces.push_back( name );
+        return;
+    }
     const CORE::CString base = CVfsPaths::WithoutExtension( name );
     const CORE::CString extension = CVfsPaths::ExtensionOf( name );
     for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
@@ -649,6 +802,12 @@ CTextureCooker::CookCube( const CAssetTexture& texture, CORE::CString& name, CCo
         return true;
     }
 
+    bool isFloatCube = true;
+    for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount && isFloatCube; ++f )
+        isFloatCube = "exr" == CVfsPaths::ExtensionOf( sources[ f ] ).Lowercase() || "hdr" == CVfsPaths::ExtensionOf( sources[ f ] ).Lowercase();
+    if ( isFloatCube )
+        return CookFloatCube( texture, sources, key, name, report );
+
     // every face is a picture and the six are squares of one size
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     GUCEF::vector< IMAGE::TPixelMapPtr > pictures( CAssetTexture::CubeFaceCount );
@@ -678,12 +837,37 @@ CTextureCooker::CookCube( const CAssetTexture& texture, CORE::CString& name, CCo
     for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount && !hasAlpha && READER_PICTURE != reader; ++f )
         hasAlpha = !CTextureEncoder::IsOpaque( *pictures[ f ] );
     CORE::CString format;
-    const bool isCompressed = CanCompress( texture.usage, reader, hasAlpha, format, report );
-    const CORE::CString extension = isCompressed ? "." + CTextureEncoder::GetContainer( format, m_profile.container ) : CORE::CString( ".png" );
+    const bool isCompressed = CanCompress( texture.usage, reader, hasAlpha, format, report ) && ( m_hasCompressedFaceFiles || "dds" == CTextureEncoder::GetContainer( format, m_profile.container ) );
+    // blocks that are copied: only when all faces have the same format
+    GUCEF::vector< IMAGE::CDdsFile > blocks;
+    CORE::CString copyFormat;
+    for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount && isCompressed; ++f )
+    {
+        IMAGE::CDdsFile face;
+        CORE::CString faceFormat;
+        if ( LoadSourceBlocks( sources[ f ], face ) )
+            faceFormat = CTextureEncoder::GetCopyFormat( face, GetEncodeSettings( texture, reader, -1.0f, format ), m_profile.maxTextureSize, !hasAlpha );
+        if ( faceFormat.IsNULLOrEmpty() || ( f > 0 && faceFormat != copyFormat ) )
+        {
+            blocks.clear();
+            break;
+        }
+        copyFormat = faceFormat;
+        blocks.push_back( face );
+    }
+    if ( !blocks.empty() )
+        format = copyFormat;
+    CORE::CString extension = isCompressed ? "." + CTextureEncoder::GetContainer( format, m_profile.container ) : CORE::CString( ".png" );
+    // a DDS file has all faces, which is one read instead of six
+    const bool isOneFile = ".dds" == extension;
+    if ( isOneFile )
+        extension = OneFileCubeEnd;
 
     // the base name: the folder of the first face and the name of the texture; another cube that has the name gets a number
     const CORE::CString folder = CVfsPaths::FolderOf( GetOutputName( sources[ 0 ] ) );
-    const CORE::CString stem = CCookedFileNames::Sanitize( texture.name, "cube" );
+    CORE::CString stem = CCookedFileNames::Sanitize( texture.name, "cube" );
+    if ( !isOneFile && IsOneFileCube( stem + ".dds" ) )
+        stem += "_";
     CORE::CString baseName;
     CORE::CString::StringVector faceNames;
     for ( UInt32 attempt=0; ; ++attempt )
@@ -700,11 +884,21 @@ CTextureCooker::CookCube( const CAssetTexture& texture, CORE::CString& name, CCo
             break;
     }
 
-    for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+    if ( isOneFile )
+    {
+        CORE::CString contentKey;
+        for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+            contentKey += CContentHash::HashFile( sources[ f ] ) + "|";
+        if ( !WriteCubeBlocks( pictures, blocks, texture, GetEncodeSettings( texture, reader, -1.0f, format ), contentKey, baseName, report ) )
+            return false;
+        m_owners[ baseName.Lowercase() ] = key;
+        ++m_written;
+    }
+    for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount && !isOneFile; ++f )
     {
         if ( isCompressed )
         {
-            if ( !WriteBlocks( pictures[ f ], texture, GetEncodeSettings( texture, reader, -1.0f, format ), CContentHash::HashFile( sources[ f ] ), faceNames[ f ], report ) )
+            if ( !WriteBlocks( pictures[ f ], blocks.empty() ? GUCEF_NULL : &blocks[ f ], texture, GetEncodeSettings( texture, reader, -1.0f, format ), CContentHash::HashFile( sources[ f ] ), faceNames[ f ], report ) )
                 return false;
             m_blockFormats[ faceNames[ f ] ] = format;
             m_owners[ faceNames[ f ].Lowercase() ] = key;
@@ -726,6 +920,104 @@ CTextureCooker::CookCube( const CAssetTexture& texture, CORE::CString& name, CCo
         m_blockFormats[ baseName ] = format;
     m_cooked[ key ] = baseName;
     name = baseName;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::CookFloatCube( const CAssetTexture& texture, const CORE::CString::StringVector& sources, const CORE::CString& key, CORE::CString& name, CConversionReport& report )
+{GUCEF_TRACE;
+
+    CheckLightFormat( report );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    GUCEF::vector< GUCEF::vector< Float32 > > faces( CAssetTexture::CubeFaceCount );
+    UInt32 size = 0;
+    CORE::CString format;
+    for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+    {
+        const CORE::CString face = CORE::CString( "the face " ) + CAssetTexture::GetFaceName( f ) + " of the cube texture ";
+        if ( !vfs.FileExists( sources[ f ] ) )
+        {
+            report.AddWarning( m_reportSource, texture.name, face + "is not there (" + sources[ f ] + "): the material is cooked without it" );
+            return false;
+        }
+        UInt32 width = 0, height = 0;
+        CORE::CString problem;
+        if ( !LoadFloatPicture( sources[ f ], width, height, faces[ f ], problem ) )
+        {
+            report.AddError( m_reportSource, texture.name, face + "cannot be read: " + problem );
+            return false;
+        }
+        if ( width != height || ( f > 0 && width != size ) )
+        {
+            report.AddError( m_reportSource, texture.name, "the faces of the cube texture are not squares of one size" );
+            return false;
+        }
+        size = width;
+        format = CombineLightFormats( format, GetLightFormat( m_profile, faces[ f ], width, height ) );
+    }
+
+    UInt32 fittedSize = size;
+    while ( m_profile.maxTextureSize > 0 && fittedSize > m_profile.maxTextureSize )
+        fittedSize /= 2;
+    if ( "BC6H" == format && 0 != fittedSize % 4 )
+        format = "RGBA16F";
+    IMAGE::CDdsFile dds;
+    if ( !dds.Create( GetLightDdsFormat( format ), fittedSize, fittedSize, 1, m_profile.generateMips ? 0 : 1, 1, true ) )
+    {
+        report.AddError( m_reportSource, texture.name, "a cube texture of " + CORE::UInt32ToString( fittedSize ) + " texels cannot be made" );
+        return false;
+    }
+    UInt32 limited = 0;
+    for ( UInt32 f=0; f<CAssetTexture::CubeFaceCount; ++f )
+    {
+        UInt32 width = size, height = size;
+        while ( width > fittedSize )
+            HalveFloatPicture( faces[ f ], width, height );
+        for ( UInt32 level=0; level<dds.GetMipCount(); ++level )
+        {
+            if ( level > 0 )
+                HalveFloatPicture( faces[ f ], width, height );
+            UInt32 levelLimited = 0;
+            if ( !StoreLight( faces[ f ], width, height, format, m_profile.textureQuality, dds.GetLevelData( f, level ), dds.GetLevelSize( level ), levelLimited ) )
+            {
+                report.AddError( m_reportSource, texture.name, "the cube texture cannot be written as " + format );
+                return false;
+            }
+            limited += 0 == level ? levelLimited : 0;
+        }
+        GUCEF::vector< Float32 >().swap( faces[ f ] );
+    }
+    dds.SetAlphaMode( "RGBA16F" != format ? IMAGE::CDdsFile::ALPHAMODE_OPAQUE : IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
+
+    // the folder of the first face and the name of the texture; another cube that has the name gets a number
+    const CORE::CString folder = CVfsPaths::FolderOf( GetOutputName( sources[ 0 ] ) );
+    const CORE::CString stem = CCookedFileNames::Sanitize( texture.name, "cube" );
+    CORE::CString outputName;
+    for ( UInt32 attempt=0; ; ++attempt )
+    {
+        outputName = CVfsPaths::Join( folder, stem + ( 0 == attempt ? CORE::CString::Empty : "_" + CORE::UInt32ToString( attempt ) ) + OneFileCubeEnd );
+        TStringMap::const_iterator owner = m_owners.find( outputName.Lowercase() );
+        if ( owner == m_owners.end() || (*owner).second == key )
+            break;
+    }
+    const CORE::CString target = ToVfsPath( outputName );
+    CORE::CDynamicBuffer bytes;
+    CORE::CDynamicBufferAccess access( &bytes, false );
+    vfs.CreateDir( CVfsPaths::FolderOf( target ) );
+    if ( !dds.Save( access ) || !vfs.StoreAsFile( target, bytes, 0, true ) )
+    {
+        report.AddError( m_reportSource, texture.name, "the cube texture cannot be written to " + target );
+        return false;
+    }
+    if ( limited > 0 )
+        report.AddApproximation( m_reportSource, texture.name, CORE::UInt32ToString( limited ) + " value(s) are beyond the range of " + format + " and are limited to it" );
+    report.AddInfo( m_reportSource, texture.name, "written as one DDS cube of " + format );
+    ++m_written;
+    m_cooked[ key ] = outputName;
+    m_owners[ outputName.Lowercase() ] = key;
+    name = outputName;
     return true;
 }
 
@@ -779,7 +1071,7 @@ CTextureCooker::CookSoftDot( CORE::CString& name, CConversionReport& report )
             pixel[ 3 ] = value;
         }
     const IMAGE::CPixelMap picture( &pixels[ 0 ], size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
-    const CORE::CString outputName = "textures/gucef_soft_dot.png";
+    const CORE::CString outputName = CVfsPaths::Join( m_resourcePath, "textures/gucef_soft_dot.png" );
     const CORE::CString target = ToVfsPath( outputName );
     VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( CVfsPaths::FolderOf( target ) );
     if ( !CTextureBaker::SavePng( target, picture ) )
@@ -845,23 +1137,68 @@ CTextureCooker::LoadFloatPicture( const CORE::CString& vfsPath, UInt32& width, U
 
 /*-------------------------------------------------------------------------*/
 
-bool
-CTextureCooker::CanPackLight( const CCookProfile& profile, const GUCEF::vector< Float32 >& rgba )
+CORE::CString
+CTextureCooker::GetLightFormat( const CCookProfile& profile, const GUCEF::vector< Float32 >& rgba, UInt32 width, UInt32 height )
 {GUCEF_TRACE;
 
-    if ( "R11G11B10F" != profile.GetTextureFormat( TEXTUREUSAGE_HDR ) )
-        return false;
+    const CORE::CString& format = profile.GetTextureFormat( TEXTUREUSAGE_HDR );
+    const bool isBlockFormat = "BC6H" == format;
+    if ( "R11G11B10F" != format && ( !isBlockFormat || 0 != width % 4 || 0 != height % 4 || !CTextureEncoder::IsAvailable( format ) ) )
+        return "RGBA16F";
     for ( size_t i=0; i<rgba.size(); ++i )
         if ( 3 == i % 4 ? 1.0f != rgba[ i ] : rgba[ i ] < 0.0f )
-            return false;
-    return true;
+            return "RGBA16F";
+    return format;
 }
+
 /*-------------------------------------------------------------------------*/
 
-void
-CTextureCooker::StoreFloatTexels( const GUCEF::vector< Float32 >& rgba, bool isPacked, void* target, UInt32& limited )
+CORE::CString
+CTextureCooker::CombineLightFormats( const CORE::CString& first, const CORE::CString& second )
 {GUCEF_TRACE;
 
+    if ( first.IsNULLOrEmpty() || first == second )
+        return second;
+    return second.IsNULLOrEmpty() ? first : CORE::CString( "RGBA16F" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+IMAGE::CDdsFile::TFormat
+CTextureCooker::GetLightDdsFormat( const CORE::CString& format )
+{GUCEF_TRACE;
+
+    if ( "BC6H" == format )
+        return IMAGE::CDdsFile::FORMAT_BC6H;
+    return "R11G11B10F" == format ? IMAGE::CDdsFile::FORMAT_R11G11B10F : IMAGE::CDdsFile::FORMAT_RGBA16F;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureCooker::StoreLight( const GUCEF::vector< Float32 >& rgba, UInt32 width, UInt32 height, const CORE::CString& format, Float32 quality, void* target, UInt64 targetSize, UInt32& limited )
+{GUCEF_TRACE;
+
+    const UInt64 texelCount = (UInt64) width * height;
+    if ( GUCEF_NULL == target || 0 == texelCount || rgba.size() != texelCount * 4 )
+        return false;
+    if ( "BC6H" == format )
+    {
+        IMAGE::CImageCompressor* compressor = IMAGE::CImageGlobal::Instance()->GetImageCompressorRegistry().FindByFormat( format );
+        if ( GUCEF_NULL == compressor )
+            return false;
+        for ( size_t i=0; i<rgba.size(); ++i )
+            limited += 3 != i % 4 && rgba[ i ] > 65504.0f ? 1 : 0;
+        const IMAGE::CPixelMap level( &rgba[ 0 ], width, height, IMAGE::PSF_RGBA, GUCEF::DATATYPE_LE_FLOAT32 );
+        CORE::CDynamicBuffer blocks;
+        if ( !compressor->Compress( level, format, quality, IMAGE::COLOURSPACE_LINEAR, blocks, GUCEF_NULL ) || blocks.GetDataSize() != targetSize )
+            return false;
+        memcpy( target, blocks.GetConstBufferPtr(), blocks.GetDataSize() );
+        return true;
+    }
+    const bool isPacked = "R11G11B10F" == format;
+    if ( targetSize != texelCount * ( isPacked ? 4 : 8 ) )
+        return false;
     if ( isPacked )
     {
         UInt32* words = static_cast< UInt32* >( target );
@@ -870,7 +1207,7 @@ CTextureCooker::StoreFloatTexels( const GUCEF::vector< Float32 >& rgba, bool isP
             limited += ( rgba[ i ] > 65024.0f ? 1 : 0 ) + ( rgba[ i + 1 ] > 65024.0f ? 1 : 0 ) + ( rgba[ i + 2 ] > 64512.0f ? 1 : 0 );
             words[ i / 4 ] = MATH::PackR11G11B10Float< Float32 >( &rgba[ i ] );
         }
-        return;
+        return true;
     }
     UInt16* texels = static_cast< UInt16* >( target );
     for ( size_t i=0; i<rgba.size(); ++i )
@@ -886,7 +1223,60 @@ CTextureCooker::StoreFloatTexels( const GUCEF::vector< Float32 >& rgba, bool isP
         }
         texels[ i ] = MATH::CFloat16::FromFloat32( v ).GetBits();
     }
+    return true;
 }
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTextureCooker::HalveFloatPicture( GUCEF::vector< Float32 >& rgba, UInt32& width, UInt32& height )
+{GUCEF_TRACE;
+
+    const UInt32 halfWidth = width > 1 ? width / 2 : 1;
+    const UInt32 halfHeight = height > 1 ? height / 2 : 1;
+    GUCEF::vector< Float32 > half( (size_t) halfWidth * halfHeight * 4 );
+    for ( UInt32 y=0; y<halfHeight; ++y )
+        for ( UInt32 x=0; x<halfWidth; ++x )
+        {
+            // an odd size gives texels that cover a part of a texel: those count for that part
+            const Float32 left = (Float32) x * width / halfWidth, right = (Float32) ( x + 1 ) * width / halfWidth;
+            const Float32 top = (Float32) y * height / halfHeight, bottom = (Float32) ( y + 1 ) * height / halfHeight;
+            Float32 sum[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+            Float32 total = 0.0f;
+            for ( UInt32 v=(UInt32) top; v<height && (Float32) v < bottom; ++v )
+                for ( UInt32 u=(UInt32) left; u<width && (Float32) u < right; ++u )
+                {
+                    const Float32 weight = ( std::min( right, (Float32) ( u + 1 ) ) - std::max( left, (Float32) u ) ) * ( std::min( bottom, (Float32) ( v + 1 ) ) - std::max( top, (Float32) v ) );
+                    const Float32* texel = &rgba[ ( (size_t) v * width + u ) * 4 ];
+                    for ( UInt32 c=0; c<4; ++c )
+                        sum[ c ] += texel[ c ] * weight;
+                    total += weight;
+                }
+            for ( UInt32 c=0; c<4; ++c )
+                half[ ( (size_t) y * halfWidth + x ) * 4 + c ] = sum[ c ] / total;
+        }
+    rgba.swap( half );
+    width = halfWidth;
+    height = halfHeight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CTextureCooker::CheckLightFormat( CConversionReport& report )
+{GUCEF_TRACE;
+
+    const CORE::CString& format = m_profile.GetTextureFormat( TEXTUREUSAGE_HDR );
+    if ( "BC6H" == format )
+    {
+        if ( !CTextureEncoder::IsAvailable( format ) )
+            ReportMissingFormat( format, "RGBA16F", report );
+        return;
+    }
+    if ( "R11G11B10F" != format && "RGBA16F" != format && !format.Equals( "png", false ) && m_missingFormats.insert( format ).second )
+        report.AddWarning( m_reportSource, m_profile.name, "the profile " + m_profile.name + " asks for " + format + " for light, which is not one of BC6H, R11G11B10F and RGBA16F: light is written as RGBA16F" );
+}
+
 /*-------------------------------------------------------------------------*/
 
 const CCookProfile&
@@ -898,11 +1288,11 @@ CTextureCooker::GetProfile( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CTextureCooker::CookFloatPicture( const CORE::CString& source, const CORE::CString& label, CORE::CString& name, UInt32& width, UInt32& height, CConversionReport& report, bool isLight )
+CTextureCooker::CookFloatPicture( const CORE::CString& source, const CORE::CString& label, CORE::CString& name, UInt32& width, UInt32& height, CConversionReport& report, bool isLight, bool withMips )
 {GUCEF_TRACE;
 
     const CORE::CString path = CVfsPaths::Normalize( source );
-    const CORE::CString key = path + ( isLight ? "|light" : "|float" );
+    const CORE::CString key = path + ( isLight ? "|light" : "|float" ) + ( withMips ? "|mips" : "" );
     TStringMap::const_iterator done = m_cooked.find( key );
     TSizeMap::const_iterator size = m_floatSizes.find( key );
     if ( done != m_cooked.end() && size != m_floatSizes.end() )
@@ -926,16 +1316,30 @@ CTextureCooker::CookFloatPicture( const CORE::CString& source, const CORE::CStri
         return false;
     }
 
-    const bool isPacked = isLight && CanPackLight( m_profile, rgba );
+    if ( isLight )
+        CheckLightFormat( report );
+    const CORE::CString format = isLight ? GetLightFormat( m_profile, rgba, width, height ) : CORE::CString( "RGBA16F" );
     IMAGE::CDdsFile dds;
-    if ( !dds.Create( isPacked ? IMAGE::CDdsFile::FORMAT_R11G11B10F : IMAGE::CDdsFile::FORMAT_RGBA16F, width, height, 1, 1, 1, false ) )
+    if ( !dds.Create( GetLightDdsFormat( format ), width, height, 1, withMips ? 0 : 1, 1, false ) )
     {
         report.AddError( m_reportSource, label, "the picture " + path + " of " + CORE::UInt32ToString( width ) + "x" + CORE::UInt32ToString( height ) + " cannot be made into a texture" );
         return false;
     }
     UInt32 limited = 0;
-    StoreFloatTexels( rgba, isPacked, dds.GetLevelData( 0, 0 ), limited );
-    dds.SetAlphaMode( isPacked ? IMAGE::CDdsFile::ALPHAMODE_OPAQUE : IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
+    UInt32 levelWidth = width, levelHeight = height;
+    for ( UInt32 level=0; level<dds.GetMipCount(); ++level )
+    {
+        if ( level > 0 )
+            HalveFloatPicture( rgba, levelWidth, levelHeight );
+        UInt32 levelLimited = 0;
+        if ( !StoreLight( rgba, levelWidth, levelHeight, format, m_profile.textureQuality, dds.GetLevelData( 0, level ), dds.GetLevelSize( level ), levelLimited ) )
+        {
+            report.AddError( m_reportSource, label, "the picture " + path + " cannot be written as " + format );
+            return false;
+        }
+        limited += 0 == level ? levelLimited : 0;
+    }
+    dds.SetAlphaMode( "RGBA16F" != format ? IMAGE::CDdsFile::ALPHAMODE_OPAQUE : IMAGE::CDdsFile::ALPHAMODE_STRAIGHT );
     CORE::CDynamicBuffer bytes;
     CORE::CDynamicBufferAccess access( &bytes, false );
     const CORE::CString target0 = GetConvertedStem( path ) + ".dds";
@@ -951,8 +1355,8 @@ CTextureCooker::CookFloatPicture( const CORE::CString& source, const CORE::CStri
         return false;
     }
     if ( limited > 0 )
-        report.AddApproximation( m_reportSource, label, CORE::UInt32ToString( limited ) + " value(s) of " + path + " are beyond the range of a half float: limited to " + ( isPacked ? "65024 (red, green) and 64512 (blue)" : "65504" ) );
-    report.AddInfo( m_reportSource, label, CORE::CString( "written as DDS of " ) + ( isPacked ? "R11G11B10 floats" : "half floats" ) + " from " + CVfsPaths::ExtensionOf( path ) );
+        report.AddApproximation( m_reportSource, label, CORE::UInt32ToString( limited ) + " value(s) of " + path + " are beyond the range of a half float: limited to " + ( "R11G11B10F" == format ? "65024 (red, green) and 64512 (blue)" : "65504" ) );
+    report.AddInfo( m_reportSource, label, CORE::CString( "written as DDS of " ) + ( "BC6H" == format ? "BC6H blocks" : ( "R11G11B10F" == format ? "R11G11B10 floats" : "half floats" ) ) + " from " + CVfsPaths::ExtensionOf( path ) );
     ++m_written;
     m_cooked[ key ] = outputName;
     m_owners[ outputName.Lowercase() ] = key;
@@ -988,7 +1392,7 @@ CTextureCooker::CookDerived( const CAssetTexture& derived, CORE::CString& name, 
             return true;
         }
         bool isHandled = false;
-        const bool ok = CookBlocks( picture, derived, reader, alphaCutoff, key, bakedName, stem, isHandled, name, report );
+        const bool ok = CookBlocks( picture, GUCEF_NULL, derived, reader, alphaCutoff, key, bakedName, stem, isHandled, name, report );
         if ( isHandled )
             return ok;
     }

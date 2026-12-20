@@ -29,6 +29,11 @@
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
+#ifndef GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#include "gucefSFX_CLevelSequenceDefinition.h"
+#define GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#endif /* GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H ? */
+
 #ifndef GUCEF_MATH_CTDEGREE_H
 #include "gucefMATH_CTDegree.h"
 #define GUCEF_MATH_CTDEGREE_H
@@ -150,6 +155,7 @@ CMaterialScriptWriter::CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene&
     , m_materialCount( 0 )
     , m_skinning()
     , m_hasVertexTint( false )
+    , m_factors()
 {GUCEF_TRACE;
 
 }
@@ -380,7 +386,7 @@ CMaterialScriptWriter::CookNormal( const ASSETCONVERTER::CAssetMaterial& materia
 
     const ASSETCONVERTER::CAssetTextureReference& reference = material.normalTexture;
     if ( IsOne( reference.scale ) || !IsPicture( reference ) )
-        return CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_NORMAL_XY );
+        return CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_NORMAL_XA_Y );
 
     const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ reference.textureIndex ];
     ASSETCONVERTER::CAssetTexture derived;
@@ -392,7 +398,7 @@ CMaterialScriptWriter::CookNormal( const ASSETCONVERTER::CAssetMaterial& materia
         derived.sources.push_back( source.sources[ 0 ] );
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::NormalScale( reference.scale ) );
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
-    if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_NORMAL_XY ) )
+    if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_NORMAL_XA_Y ) )
         return false;
     m_report.AddInfo( SourceName, material.name, "the normal scale " + FormatNumber( reference.scale ) + " is folded into a derived normal map" );
     return true;
@@ -494,18 +500,7 @@ CMaterialScriptWriter::GetEmissive( const ASSETCONVERTER::CAssetMaterial& materi
     const ASSETCONVERTER::CAssetTextureReference& reference = material.emissiveTexture;
     if ( !reference.IsUsed() || reference.textureIndex < 0 || (size_t) reference.textureIndex >= m_scene.textures.size() || m_scene.textures[ reference.textureIndex ].missing )
         return CORE::CString::Empty;
-    Float32 factor[ 3 ];
-    bool neutral = true;
-    bool black = true;
-    bool clamped = false;
-    for ( UInt32 c=0; c<3; ++c )
-    {
-        factor[ c ] = material.emissiveFactor[ c ] * material.emissiveStrength;
-        neutral = neutral && IsOne( factor[ c ] );
-        black = black && 0.0f == factor[ c ];
-        clamped = clamped || factor[ c ] > 1.0f;
-    }
-    if ( black )
+    if ( 0.0f == material.emissiveStrength || ( 0.0f == material.emissiveFactor[ 0 ] && 0.0f == material.emissiveFactor[ 1 ] && 0.0f == material.emissiveFactor[ 2 ] ) )
         return CORE::CString::Empty;
     if ( IsCubeReference( reference ) )
     {
@@ -513,27 +508,8 @@ CMaterialScriptWriter::GetEmissive( const ASSETCONVERTER::CAssetMaterial& materi
         return CORE::CString::Empty;
     }
     CORE::CString name;
-    if ( neutral )
-        return CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) ? name : CORE::CString::Empty;
-
-    const ASSETCONVERTER::CAssetTexture& source = m_scene.textures[ reference.textureIndex ];
-    ASSETCONVERTER::CAssetTexture derived;
-    derived.name = material.name + " emissive";
-    derived.usage = ASSETCONVERTER::TEXTUREUSAGE_COLOUR;
-    derived.wrapS = source.wrapS;
-    derived.wrapT = source.wrapT;
-    if ( !source.sources.empty() )
-        derived.sources.push_back( source.sources[ 0 ] );
-    for ( UInt32 c=0; c<3; ++c )
-        if ( !IsOne( factor[ c ] ) )
-            derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 1u << c, (Float32) pow( (Float64) factor[ c ], 1.0 / 2.2 ), 0.0f ) );
-    derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_SRGB ) );
-    if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
+    if ( !CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
         return CORE::CString::Empty;
-    if ( clamped )
-        m_report.AddApproximation( SourceName, material.name, "the emission above 1 (factor times strength) is clamped in the derived emissive texture" );
-    else
-        m_report.AddInfo( SourceName, material.name, "the emissive factor is folded into a derived emissive texture" );
     return name;
 }
 
@@ -595,7 +571,7 @@ CMaterialScriptWriter::WriteGraphTextures( const OGRECOMMON::CMaterialGraphCook:
         // the graph takes the texels as they are (it converts an sRGB texture itself): no gamma flag
         Line( 3, "texture_unit " + Quote( texture.unitName ) );
         Line( 3, "{" );
-        CORE::CString textureLine = "texture " + Quote( texture.cookedName ) + ( texture.isCube ? " cubic" : "" );
+        CORE::CString textureLine = "texture " + Quote( texture.cookedName ) + ( texture.isCube ? " cubic" : ( texture.isArray ? " 2darray" : "" ) );
         if ( !m_profile.generateMips )
             textureLine += " 0";
         Line( 4, textureLine );
@@ -629,7 +605,7 @@ CMaterialScriptWriter::WriteGraphBlend( const OGRECOMMON::CMaterialGraphCook::SC
         Line( 3, "scene_blend alpha_blend" );
     else
     if ( "additive" == graph.blend )
-        Line( 3, "scene_blend add" );
+        Line( 3, "scene_blend src_alpha one" );
     else
     if ( "modulate" == graph.blend )
         Line( 3, "scene_blend modulate" );
@@ -641,6 +617,12 @@ CMaterialScriptWriter::WriteGraphBlend( const OGRECOMMON::CMaterialGraphCook::SC
         Line( 3, "scene_blend zero one_minus_src_alpha" );
     if ( "opaque" != graph.blend && "masked" != graph.blend )
         Line( 3, "depth_write off" );
+    if ( "decal" == graph.graph.domain )
+    {
+        // the pass of a decal is drawn where its receiver is
+        Line( 3, "depth_func less_equal" );
+        Line( 3, "depth_bias 1 1" );
+    }
     if ( graph.isTwoSided )
         Line( 3, "cull_hardware none" );
 }
@@ -813,7 +795,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     // the tier basic has the base colour, lit per vertex: hardware of the OpenGL ES 2.0 class
     const bool isBasic = ASSETCONVERTER::MATERIALTIER_BASIC == m_profile.materialTier;
     OGRECOMMON::CMaterialGraphCook::SCookedGraph graph;
-    const bool hasGraph = !isBasic && GUCEF_NULL != m_graphCook && m_graphCook->Cook( materialName, material, graph );
+    const bool hasGraph = !isBasic && GUCEF_NULL != m_graphCook && m_graphCook->Cook( materialName, material, graph, !m_hasVertexTint );
     const bool isSurfaceGraph = hasGraph && graph.hasPixelStage;
     if ( hasGraph )
         for ( size_t f=0; f<graph.files.size(); ++f )
@@ -864,6 +846,9 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
         Line( 0, "}" );
         if ( NeedsCaster( material, graph ) )
             AddCaster( materialName, material, graph );
+        for ( size_t m=0; m<m_scene.materials.size(); ++m )
+            if ( &m_scene.materials[ m ] == &material )
+                OGRECOMMON::CMaterialGraphCook::AddTemplateFactors( materialName, (Int32) m, graph, m_factors );
         return;
     }
 
@@ -872,11 +857,11 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     if ( isDecal )
         WriteDecalPass( material, isUnlit );
 
-    // the factors are linear (glTF); a lit pass holds them as the lighting stage reads them, alpha as it is
+    // the factors are linear (glTF); a pass holds them as its fragment program reads them, alpha as it is; without its texture units a decal draws the colour of its vertices
     const Float32* base = material.baseColorFactor;
     Float32 diffuse[ 3 ];
     for ( UInt32 c=0; c<3; ++c )
-        diffuse[ c ] = isUnlit ? base[ c ] : ( isBasic ? base[ c ] / Pi : ForPassColour( base[ c ] ) );
+        diffuse[ c ] = isUnlit && isDecal ? base[ c ] : ( isBasic && !isUnlit ? base[ c ] / Pi : ForPassColour( base[ c ] ) );
     const bool isEmissiveDecal = isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_EMISSIVE == material.decalBlend;
     if ( isEmissiveDecal )
     {
@@ -901,7 +886,7 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     const CORE::CString emissiveTexture = isPlain ? CORE::CString::Empty : GetEmissive( material );
     // without its texture the emission would light the whole surface
     const bool hasLostEmission = isBasic && IsPicture( material.emissiveTexture );
-    if ( !hasLostEmission && emissiveTexture.IsNULLOrEmpty() && !isUnlit )
+    if ( !hasLostEmission && !isUnlit )
     {
         const Float32 r = material.emissiveFactor[ 0 ] * material.emissiveStrength;
         const Float32 g = material.emissiveFactor[ 1 ] * material.emissiveStrength;
@@ -941,36 +926,25 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
 
     CORE::CString name;
     const bool isStain = isDecal && ASSETCONVERTER::CAssetMaterial::DECALBLEND_STAIN == material.decalBlend;
-    // without lighting the pass colours do not count: the texture unit has the factor
     const Float32 factor[ 4 ] = { diffuse[ 0 ], diffuse[ 1 ], diffuse[ 2 ], base[ 3 ] };
-    const CORE::CString factorLines = isUnlit && !isDecal ? GetFactorLines( factor, "src_texture" ) : CORE::CString::Empty;
     const ASSETCONVERTER::CAssetTextureReference& colourReference = isEmissiveDecal && material.emissiveTexture.IsUsed() ? material.emissiveTexture : material.baseColorTexture;
     if ( isDecal ? CookTexture( colourReference, name, ASSETCONVERTER::CTextureCooker::READER_OPACITY ) : CookColour( material, colourReference, name ) )
     {
         // a stain multiplies the surface: its colour goes to white by the alpha of the texture, then by the alpha of the vertices (fade, opacity)
         WriteTextureUnit( "BaseColour", name, colourReference, true,
-                          isStain ? CORE::CString( "colour_op_ex blend_texture_alpha src_texture src_manual 1 1 1" ) : factorLines, material.name );
+                          isStain ? CORE::CString( "colour_op_ex blend_texture_alpha src_texture src_manual 1 1 1" ) : CORE::CString::Empty, material.name );
         if ( isStain )
             WriteTextureUnit( "StainFade", name, colourReference, true, "colour_op_ex blend_diffuse_alpha src_current src_manual 1 1 1", material.name );
         // a decal keeps the colour of its vertices, which fade it: the factor comes after it
         if ( isEmissiveDecal && !GetFactorLines( factor, "src_current" ).IsNULLOrEmpty() )
             WriteTextureUnit( "EmissiveFactor", name, colourReference, true, GetFactorLines( factor, "src_current" ), material.name );
     }
-    else
-    if ( !factorLines.IsNULLOrEmpty() )
-    {
-        Line( 3, "texture_unit BaseColour" );
-        Line( 3, "{" );
-        Line( 4, "colour_op_ex source2 src_texture src_manual " + FormatNumber( factor[ 0 ] ) + " " + FormatNumber( factor[ 1 ] ) + " " + FormatNumber( factor[ 2 ] ) );
-        Line( 4, "alpha_op_ex source2 src_texture src_manual " + FormatNumber( factor[ 3 ] ) );
-        Line( 3, "}" );
-    }
     if ( !isPlain && IsCubeReference( material.normalTexture ) )
         m_report.AddApproximation( SourceName, material.name, "the normal map is a cube texture, which a normal map stage cannot read: it is left out" );
     else
     if ( !isPlain && CookNormal( material, name ) )
     {
-        const bool isTwoChannel = 2 == ASSETCONVERTER::CTextureEncoder::GetChannelCount( m_textures.GetBlockFormat( name ) );
+        const bool isTwoChannel = 2 == ASSETCONVERTER::CTextureEncoder::GetChannelCount( m_textures.GetBlockFormat( name ) ) || m_textures.IsNormalInAlpha( name );
         WriteTextureUnit( "NormalMap", name, material.normalTexture, false,
                           isTwoChannel ? "rtshader_system\n{\n    normal_map tangent_space two_channel true\n}" : "rtshader_system\n{\n    normal_map tangent_space\n}", material.name );
     }
@@ -995,6 +969,9 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
         // the textures are read linear: without the metal roughness stage this makes the program encode its colour for the target
         if ( isPlain )
             Line( 4, "colour_stage ffp linear" );
+        // without lighting the shader generator leaves the colours of the pass out
+        if ( isUnlit && !isDecal )
+            Line( 4, "gucef_surface_factor on" );
         if ( !isUnlit && isBasic )
             Line( 4, "lighting_stage ffp" );
         if ( !isPlain )
@@ -1004,7 +981,11 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
             else
                 Line( 4, "lighting_stage metal_roughness " + ( isMetalRoughnessUnit ? CORE::CString( "texture_unit MetalRoughness" ) : "texture " + Quote( metalRoughness ) ) + ( occlusion ? " occlusion" : "" ) );
             if ( !emissiveTexture.IsNULLOrEmpty() )
+            {
+                // the texels times the emissive colour of the pass, which is the factor and the strength of the material
                 Line( 4, "texturing_stage late_add_blend" );
+                Line( 4, "gucef_surface_factor emissive Emissive" );
+            }
         }
         // the vertices of a decal fade it (CDecalBuilder), they do not tint it
         if ( m_hasVertexTint && !isDecal )
@@ -1024,6 +1005,40 @@ CMaterialScriptWriter::AddMaterial( const CORE::CString& materialName, const ASS
     Line( 0, "}" );
     if ( NeedsCaster( material, graph ) )
         AddCaster( materialName, material, graph );
+    if ( !isDecal )
+        AddFactors( materialName, material, !isPlain && metalRoughness.IsNULLOrEmpty(), !isUnlit && ( !IsPicture( material.emissiveTexture ) || !emissiveTexture.IsNULLOrEmpty() ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialScriptWriter::AddFactors( const CORE::CString& materialName, const ASSETCONVERTER::CAssetMaterial& material, bool hasMetalRoughness, bool hasEmission )
+{GUCEF_TRACE;
+
+    typedef SFX::CLevelSequenceDefinition TDefinition;
+    for ( size_t m=0; m<m_scene.materials.size(); ++m )
+    {
+        if ( &m_scene.materials[ m ] != &material )
+            continue;
+        m_factors.Add( (Int32) m, TDefinition::BaseColourFactor, 0, 4, materialName, TDefinition::BaseColourFactor, 1.0f );
+        // the factors are in the texels of a texture that the cook makes
+        if ( hasMetalRoughness )
+        {
+            m_factors.Add( (Int32) m, TDefinition::MetallicFactor, 0, 1, materialName, TDefinition::MetallicFactor, 1.0f );
+            m_factors.Add( (Int32) m, TDefinition::RoughnessFactor, 0, 1, materialName, TDefinition::RoughnessFactor, 1.0f );
+        }
+        if ( hasEmission )
+            m_factors.Add( (Int32) m, TDefinition::EmissiveFactor, 0, 3, materialName, TDefinition::EmissiveFactor, material.emissiveStrength );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+const OGRECOMMON::CMaterialFactors&
+CMaterialScriptWriter::GetFactors( void ) const
+{GUCEF_TRACE;
+
+    return m_factors;
 }
 
 /*-------------------------------------------------------------------------*/

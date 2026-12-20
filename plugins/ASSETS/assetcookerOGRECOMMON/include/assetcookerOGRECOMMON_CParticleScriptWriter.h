@@ -40,6 +40,16 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_MACROS_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_MACROS_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLECOLOURSTAGE_H
+#include "assetcookerOGRECOMMON_CParticleColourStage.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLECOLOURSTAGE_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLECOLOURSTAGE_H ? */
+
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLEMESHENTRYOUTPUT_H
+#include "assetcookerOGRECOMMON_CParticleMeshEntryOutput.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLEMESHENTRYOUTPUT_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CPARTICLEMESHENTRYOUTPUT_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -98,20 +108,10 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CParticleScriptWriter
     public:
 
     /** A colour over the normalised lifetime as at most six stages of Ogre's ColourInterpolator */
-    struct SColourStage
-    {
-        Float32 time;
-        Float32 colour[ 4 ];
-    };
-    typedef GUCEF::vector< SColourStage > TColourStageVector;
+    typedef GUCEF::vector< CParticleColourStage > TColourStageVector;
 
-    /** What the cook made for one mesh entry of a mesh particle system: the cooked mesh and the material of every submesh of it */
-    struct SMeshEntryOutput
-    {
-        CORE::CString file;                         /**< the resource name of the .mesh; empty: the entry is not written */
-        CORE::CString::StringVector materials;      /**< per submesh of the file, the material that draws it per particle */
-    };
-    typedef GUCEF::vector< SMeshEntryOutput > TMeshOutputVector;
+    /** What the cook made for the mesh entries of a mesh particle system, in their order */
+    typedef GUCEF::vector< CParticleMeshEntryOutput > TMeshOutputVector;
 
     /** 'reportSource' is the name under which the writer reports: that of the cooker it works for */
     CParticleScriptWriter( const ASSETCONVERTER::CAssetScene& scene                       ,

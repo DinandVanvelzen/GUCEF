@@ -178,6 +178,7 @@ PerformAssetConverterCliTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "CLI: a manifest runs end to end, with the exit codes of success, cache, refusal, failures and an unreadable manifest" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         WriteStandardPack( "cli", CORE::CString::Empty );
@@ -221,7 +222,36 @@ PerformAssetConverterCliTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "CLI: --target-out puts the cooked files of a target into a folder of its own, instead of the one of the manifest" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        const char* const bad[] = { "stubcook", "=folder", "stubcook=" };
+        for ( UInt32 b=0; b<3; ++b )
+        {
+            CCommandLine refused;
+            refused.Add( "--manifest" ).Add( "a.json" ).Add( "--target-out" ).Add( bad[ b ] );
+            ASSERT_FALSE( Parses( refused ) );
+        }
+        WriteStandardPack( "clitarget", CORE::CString::Empty );
+        const CORE::CString outFolder = WorkDiskPath( "clitarget/cooked" );
+        const CORE::CString ownFolder = WorkDiskPath( "clitarget/own" );
+        CCommandLine commandLine;
+        commandLine.Add( "--manifest" ).Add( WorkDiskPath( "clitarget/pack.assetpack.json" ) ).Add( "--out" ).Add( outFolder ).Add( "--target-out" ).Add( "stubcook=" + ownFolder );
+        CConversionReport report;
+        ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunCommandLine( commandLine, &report ) && 2 == report.GetAssetCount( ASSETSTATUS_CONVERTED ) );
+        ASSERT_TRUE( CORE::FileExists( CORE::CombinePath( ownFolder, "clitarget/rock.mesh" ) ) && CORE::FileExists( CORE::CombinePath( ownFolder, "references.json" ) ) );
+        ASSERT_FALSE( CORE::FileExists( CORE::CombinePath( outFolder, "clitarget/rock.mesh" ) ) );
+        ASSERT_FALSE( VFS::CVfsGlobal::Instance()->GetVfs().IsMountedArchive( "out-stubcook" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "CLI: one source with an importer and a licence record runs as a pack of its own" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         WriteStandardPack( "clisingle", CORE::CString::Empty );
@@ -259,6 +289,7 @@ PerformAssetConverterCliTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "CLI: --mount takes [<mount point>=]<folder>; a folder whose path contains '=' mounts with and without a mount point" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         WriteStandardPack( "cli=eq", CORE::CString::Empty );
@@ -288,6 +319,7 @@ PerformAssetConverterCliTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "CLI: --dry-run, --only, --validate-only and --cook-only, and the exit code of a locked intermediate" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try
     {
         WriteStandardPack( "climodes", CORE::CString::Empty );

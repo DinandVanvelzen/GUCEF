@@ -392,26 +392,30 @@ CAssetPackIndexLoader::ReadDocument( const CORE::CString& manifestVfsPath, SDocu
             if ( file.IsNULLOrEmpty() || file.HasChar( '/' ) >= 0 || file.HasSubstr( ".." ) >= 0 )
             {
                 message = "the pack index " + manifestVfsPath + " names a shard with an unsafe file name";
-                return ASSETSTORE_STATUS_INVALID_ARGUMENT;
+                status = ASSETSTORE_STATUS_INVALID_ARGUMENT;
+                break;
             }
             if ( file.Length() > 3 && ".gz" == file.CutChars( file.Length() - 3, true ) )
             {
                 message = "the shard " + file + " of the pack index " + manifestVfsPath + " is compressed: this build does not read compressed shards";
-                return ASSETSTORE_STATUS_UNSUPPORTED;
+                status = ASSETSTORE_STATUS_UNSUPPORTED;
+                break;
             }
             const CORE::CString shardPath = folder + "/pack-index.d/" + file;
             CORE::CDynamicBuffer shardBytes;
             if ( !vfs.FileExists( shardPath ) || !vfs.LoadFile( shardBytes, shardPath, "rb" ) )
             {
                 message = "the shard " + shardPath + " of the pack index is not there";
-                return ASSETSTORE_STATUS_NOT_FOUND;
+                status = ASSETSTORE_STATUS_NOT_FOUND;
+                break;
             }
             CAssetDigest shardDigest( CAssetDigest::Sha256 );
             shardDigest.Update( shardBytes.GetConstBufferPtr(), shardBytes.GetDataSize() );
             if ( !expected.IsNULLOrEmpty() && !CAssetDigest::AreEqual( shardDigest.FinalHex(), expected ) )
             {
                 message = "the shard " + shardPath + " does not match its sha256";
-                return ASSETSTORE_STATUS_DIGEST_MISMATCH;
+                status = ASSETSTORE_STATUS_DIGEST_MISMATCH;
+                break;
             }
             CORE::CDataNode* tree = GUCEF_NEW CORE::CDataNode();
             shardTrees.push_back( tree );

@@ -75,12 +75,13 @@ namespace OGRENEXT {
  *  - The coefficient pages of Unreal are decoded at each texel of the rectangle of each binding with the coefficients of that binding, and the texel
  *    around the rectangle with them for the filter of the sampler. A page has half the height then: its coefficients are in two halves. The light
  *    along a normal n of the frame of the source, colour * ( dot( A, n ) + c ), is stored as the light 2 c colour with the direction A / 2c: the shader reads
- *    light * ( dot( n, direction ) + 0.5 ).
+ *    light * ( dot( n, direction ) + 0.5 ). Such a direction can have the length 1, so the direction scale of the page is 2.
  *  - The signed distances of an Unreal shadow map become the visibility with the penumbra of the binding.
  *  - A direction map has the size of its light: one of another size is resampled.
- *  - The sky occlusion and the ambient occlusion mask of a page have no counterpart and are reported.
+ *  - The sky occlusion and the ambient occlusion mask of a page of light have the size of the light too.
  *
- *  The light is written as RGBA16F, or R11G11B10F where the profile asks for it (CTextureCooker::CanPackLight()), the directions and masks as RGBA8.
+ *  The light is written in the format of CTextureCooker::GetLightFormat(), one for all pages, all other kinds as RGBA8.
+ *  For BC6H the size of the pages of light is rounded up to whole blocks.
  */
 class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CLinearLightmapCook : public OGRECOMMON::CIBakedLightingPageCook
 {
@@ -133,6 +134,8 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CLinearLightmapCook : public OGRECOM
         KIND_LIGHT = 0,
         KIND_DIRECTION,
         KIND_SHADOW,
+        KIND_SKYOCCLUSION,
+        KIND_AOMASK,
 
         KIND_COUNT
     };
@@ -164,7 +167,7 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CLinearLightmapCook : public OGRECOM
     /** Makes the picture larger with its last column and row */
     static void Pad( SPicture& picture, UInt32 width, UInt32 height );
 
-    bool Write( EKind kind, bool isPacked, const SPicture& picture, const CORE::CString& stem, size_t page, OGRECOMMON::CFoliageCook::TFileCallback addFile, void* context, CORE::CString& name );
+    bool Write( EKind kind, const CORE::CString& lightFormat, const SPicture& picture, const CORE::CString& stem, size_t page, OGRECOMMON::CFoliageCook::TFileCallback addFile, void* context, CORE::CString& name );
 
     CLinearLightmapCook( const CLinearLightmapCook& src );              /**< not implemented */
     CLinearLightmapCook& operator=( const CLinearLightmapCook& src );   /**< not implemented */

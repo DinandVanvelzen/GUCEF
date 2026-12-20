@@ -23,6 +23,7 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <stdlib.h>
 
 #include "OgreAnimation.h"
 #include "OgreAnimationState.h"
@@ -101,6 +102,11 @@
 #include "AssetConverterLib_CMaterialGraphExporter.h"
 #define ASSETCONVERTERLIB_CMATERIALGRAPHEXPORTER_H
 #endif /* ASSETCONVERTERLIB_CMATERIALGRAPHEXPORTER_H ? */
+
+#ifndef GUCEF_IMAGE_CBCBLOCKDECODER_H
+#include "gucefIMAGE_CBcBlockDecoder.h"
+#define GUCEF_IMAGE_CBCBLOCKDECODER_H
+#endif /* GUCEF_IMAGE_CBCBLOCKDECODER_H ? */
 
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CLINEARLIGHTMAPCOOK_H
 #include "assetcookerOGRENEXT_CLinearLightmapCook.h"
@@ -421,6 +427,8 @@ BuildLevel( CAssetScene& scene )
     volume.size[ 0 ] = 50.0f; volume.size[ 1 ] = 10.0f; volume.size[ 2 ] = 25.0f;
     volume.kind = CAssetRuntimeVirtualTextureVolume::KIND_SURFACE;
     volume.resolution = 1024;
+    volume.mipCount = 3;
+    volume.isCompressed = false;
     scene.runtimeVirtualTextureVolumes.push_back( volume );
     scene.environment.lightingUnits = "physical";
     scene.environment.hasAmbient = true;
@@ -637,6 +645,168 @@ CheckLevel( const CConversionReport& report )
 
 /*-------------------------------------------------------------------------*/
 
+/** Adds a material with the graph and a decal of it on a node of its own */
+UInt32
+AddGraphDecal( CAssetScene& scene, const char* name, const CAssetMaterialGraph& graph )
+{GUCEF_TRACE;
+
+    CAssetMaterial material;
+    material.name = name;
+    material.domain = CAssetMaterial::DOMAIN_DECAL;
+    material.alphaMode = ALPHAMODE_BLEND;
+    material.baseColorFactor[ 0 ] = 1.0f;
+    material.baseColorFactor[ 1 ] = material.baseColorFactor[ 2 ] = 0.0f;
+    material.metallicFactor = 0.0f;
+    material.roughnessFactor = 0.25f;
+    scene.materials.push_back( material );
+    const UInt32 index = (UInt32) scene.materials.size() - 1;
+    scene.SetMaterialGraph( index, graph );
+    CAssetDecal decal;
+    decal.name = name;
+    decal.material = (Int32) index;
+    decal.sortOrder = (Int32) scene.decals.size();
+    scene.decals.push_back( decal );
+    const UInt32 node = scene.AddNode( name, 0 );
+    scene.nodes[ node ].decal = (Int32) scene.decals.size() - 1;
+    return node;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+AddVector( CAssetMaterialGraph& graph, Float32 x, Float32 y, Float32 z )
+{GUCEF_TRACE;
+
+    const Float32 values[ 3 ] = { x, y, z };
+    return graph.AddConstant( values, 3 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The byte of a value of linear light in a picture with the sRGB curve */
+Int32
+SrgbOf( Float32 linear )
+{GUCEF_TRACE;
+
+    return (Int32) ( ( linear <= 0.0031308f ? linear * 12.92f : 1.055f * powf( linear, 1.0f / 2.4f ) - 0.055f ) * 255.0f + 0.5f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+HasColour( const Ogre::Image2& colours, UInt32 x, UInt32 y, UInt32 slice, Float32 r, Float32 g, Float32 b, Float32 opacity )
+{GUCEF_TRACE;
+
+    const Ogre::uint8* texel = reinterpret_cast< const Ogre::uint8* >( colours.getData( 0 ).at( x, y, slice ) );
+    const Int32 expected[ 4 ] = { SrgbOf( r ), SrgbOf( g ), SrgbOf( b ), (Int32) ( opacity * 255.0f + 0.5f ) };
+    bool isSame = true;
+    for ( UInt32 c=0; c<4; ++c )
+        isSame = isSame && abs( (Int32) texel[ c ] - expected[ c ] ) <= 1;
+    if ( !isSame )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Decal graphs: slice " << slice << " at " << x << ", " << y << " is " << (UInt32) texel[ 0 ] << " " << (UInt32) texel[ 1 ] << " " << (UInt32) texel[ 2 ] << " " <<
+                         (UInt32) texel[ 3 ] << " and not " << expected[ 0 ] << " " << expected[ 1 ] << " " << expected[ 2 ] << " " << expected[ 3 ] );
+    return isSame;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  "Paint" has a colour of its UV coordinates and a parameter, a normal, light, a roughness and an opacity; "Here" shows its place and is on two nodes, which have a slice each; "Lost" has code
+ *  that is no graph. The mesh has a material of the decal domain with a graph too
+ */
+void
+BuildDecalGraphs( CAssetScene& scene )
+{GUCEF_TRACE;
+
+    scene.AddNode( "Level" );
+    CAssetMaterialGraph paint;
+    paint.name = "Paint";
+    paint.domain = "decal";
+    paint.blend = "translucent";
+    const Float32 tint[ 3 ] = { 1.0f, 1.0f, 1.0f };
+    paint.AddParameter( "tint", "float3", tint, 3 );
+    const Int32 uv = AddOp( paint, "texCoord", TIds() );
+    TIds in( 1, AddOp( paint, "swizzle", TIds( 1, uv ), "mask", "xy" ) );
+    const Float32 one = 1.0f, half = 0.5f;
+    in.push_back( paint.AddConstant( &one, 1 ) );
+    const Int32 square = AddOp( paint, "append", in );
+    in[ 0 ] = square;
+    in[ 1 ] = paint.AddParameterNode( "tint" );
+    paint.outputs[ "baseColor" ] = AddOp( paint, "mul", in );
+    paint.outputs[ "opacity" ] = paint.AddConstant( &half, 1 );
+    paint.outputs[ "roughness" ] = AddOp( paint, "swizzle", TIds( 1, uv ), "mask", "x" );
+    paint.outputs[ "metallic" ] = paint.AddConstant( &one, 1 );
+    paint.outputs[ "normal" ] = AddVector( paint, 0.6f, 0.0f, 0.8f );
+    paint.outputs[ "emissive" ] = AddVector( paint, 4.0f, 2.0f, 0.0f );
+    AddGraphDecal( scene, "Paint", paint );
+    CORE::CDataNode* parameters = scene.materials[ 0 ].extensions.FindChild( "GUCEF_material_graph" )->AddChild( "parameters", GUCEF_DATATYPE_OBJECT );
+    CORE::CDataNode::TVariantVector given( 3, CORE::CVariant( 0.5f ) );
+    given[ 2 ] = CORE::CVariant( 0.25f );
+    parameters->SetValuesOfChildByName( "tint", given );
+    scene.decals[ 0 ].uvScale[ 0 ] = scene.decals[ 0 ].uvOffset[ 0 ] = 0.5f;
+    scene.decals[ 0 ].affects |= CAssetDecal::AFFECTS_EMISSIVE;
+
+    CAssetMaterialGraph here;
+    here.name = "Here";
+    here.domain = "decal";
+    here.outputs[ "baseColor" ] = AddOp( here, "decalPosition", TIds() );
+    scene.nodes[ AddGraphDecal( scene, "Here", here ) ].transform.position = MATH::TFloat32Vector3D( 0.25f, 0.5f, 0.75f );
+    const UInt32 again = scene.AddNode( "HereToo", 0 );
+    scene.nodes[ again ].decal = 1;
+    scene.nodes[ again ].transform.position = MATH::TFloat32Vector3D( 0.0f, 1.0f, 0.5f );
+
+    CAssetMaterialGraph lost;
+    lost.name = "Lost";
+    lost.domain = "decal";
+    CORE::CDataNode code;
+    code.SetAttribute( "code", CORE::CString( "for ( int i=0; i<4; ++i ) {} return 1;" ) );
+    code.SetAttribute( "outputWidth", (UInt32) 3 );
+    lost.outputs[ "baseColor" ] = lost.AddNode( "custom", TIds(), 3, &code );
+    AddGraphDecal( scene, "Lost", lost );
+
+    // on a mesh it is a surface
+    CAssetMaterialGraph sticker;
+    sticker.name = "Sticker";
+    sticker.domain = "decal";
+    sticker.blend = "translucent";
+    sticker.outputs[ "baseColor" ] = AddVector( sticker, 0.5f, 0.25f, 1.0f );
+    scene.materials[ AddGraphMaterial( scene, "Sticker", sticker, -1 ) ].domain = CAssetMaterial::DOMAIN_DECAL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CheckDecalGraphs( const CConversionReport& report )
+{GUCEF_TRACE;
+
+    Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();
+    groups.addResourceLocation( "work/decalgraphs/out", "GucefVFS", DataImportGroup, true );
+    groups.initialiseResourceGroup( DataImportGroup, false );
+    Ogre::Image2 colours, normals, emission;
+    colours.load( FindCookedFile( report, "work/decalgraphs/out", "decalcolours.oitd" ).STL_String(), DataImportGroup );
+    normals.load( FindCookedFile( report, "work/decalgraphs/out", "decalnormals.oitd" ).STL_String(), DataImportGroup );
+    emission.load( FindCookedFile( report, "work/decalgraphs/out", "decalemission.oitd" ).STL_String(), DataImportGroup );
+    const UInt32 size = colours.getWidth();
+    ASSERT_TRUE( 256 == size && 4 == colours.getNumSlices() );
+    // the coordinates of the paint run from 0.5 to 1, and v runs down
+    const UInt32 places[ 3 ][ 2 ] = { { 0, 0 }, { 200, 30 }, { 100, 255 } };
+    for ( UInt32 p=0; p<3 && 256 == size; ++p )
+    {
+        const Float32 u = 0.5f + 0.5f * ( places[ p ][ 0 ] + 0.5f ) / size, v = ( places[ p ][ 1 ] + 0.5f ) / size;
+        ASSERT_TRUE( HasColour( colours, places[ p ][ 0 ], places[ p ][ 1 ], 0, 0.5f * u, 0.5f * v, 0.25f, 0.5f ) );
+        ASSERT_TRUE( HasColour( colours, places[ p ][ 0 ], places[ p ][ 1 ], 1, 0.25f, 0.5f, 0.75f, 1.0f ) );
+        ASSERT_TRUE( HasColour( colours, places[ p ][ 0 ], places[ p ][ 1 ], 2, 0.0f, 1.0f, 0.5f, 1.0f ) );
+        ASSERT_TRUE( HasColour( colours, places[ p ][ 0 ], places[ p ][ 1 ], 3, 1.0f, 0.0f, 0.0f, 1.0f ) );
+    }
+    const Ogre::int8* normal = reinterpret_cast< const Ogre::int8* >( normals.getData( 0 ).at( 9, 9, 0 ) );
+    ASSERT_TRUE( normal[ 0 ] >= 75 && normal[ 0 ] <= 77 && 0 == normal[ 1 ] );
+    const Ogre::ColourValue light = ReadArrayTexel( emission, 9, 9, 0, 0 );
+    ASSERT_TRUE( IsNearValue( light.r, 4.0f, 0.01f ) && IsNearValue( light.g, 2.0f, 0.01f ) && 0.0f == light.b );
+    groups.destroyResourceGroup( DataImportGroup );
+}
+
+/*-------------------------------------------------------------------------*/
+
 Float32
 HalfOf( const IMAGE::CDdsFile& dds, UInt32 x, UInt32 y )
 {GUCEF_TRACE;
@@ -670,6 +840,8 @@ BuildBakedLevel( CAssetScene& scene )
     WriteGreyHdr( "work/baked/src/light0.hdr", 4, 2, first );
     WriteGreyHdr( "work/baked/src/light1.hdr", 2, 2, second );
     WriteTestPicture( "work/baked/src/shadow.png", 153, 0, 255, 128 );
+    WriteTestPicture( "work/baked/src/sky.png", 50, 100, 200, 150 );
+    WriteTestPicture( "work/baked/src/occlusion.png", 90, 255, 255, 255 );
     const UInt32 root = scene.AddNode( "Level" );
     scene.AddNode( "Wall", (Int32) root );
     scene.AddNode( "Floor", (Int32) root );
@@ -691,6 +863,11 @@ BuildBakedLevel( CAssetScene& scene )
         CAssetLightmapPage page;
         page.encoding = p < 2 ? CAssetLightmapPage::ENCODING_LINEAR : CAssetLightmapPage::ENCODING_SHADOW_DISTANCE_FIELD;
         page.file = files[ p ];
+        if ( 1 == p )
+        {
+            page.skyOcclusionFile = "work/baked/src/sky.png";
+            page.aoMaskFile = "work/baked/src/occlusion.png";
+        }
         baked.pages.push_back( page );
     }
     for ( UInt32 b=0; b<2; ++b )
@@ -802,12 +979,64 @@ PerformOgreNextSceneDataTests( void )
             const UInt8* mask = static_cast< const UInt8* >( static_cast< const void* >( pages[ 2 ].GetLevelData( 0, 0 ) ) );
             ASSERT_TRUE( GUCEF_NULL != mask && mask[ 0 ] >= 177 && mask[ 0 ] <= 180 && 0 == mask[ 1 ] && 255 == mask[ 2 ] );
             ASSERT_TRUE( "Lamp" == definition.bindings[ 0 ].channelLights[ 0 ] );
+            // the maps beside the light have its size and keep their values
+            ASSERT_TRUE( definition.pages[ 0 ].skyOcclusion.IsNULLOrEmpty() && definition.pages[ 0 ].aoMask.IsNULLOrEmpty() );
+            const CORE::CString maps[ 2 ] = { definition.pages[ 1 ].skyOcclusion, definition.pages[ 1 ].aoMask };
+            const UInt8 values[ 2 ][ 4 ] = { { 50, 100, 200, 150 }, { 90, 255, 255, 255 } };
+            for ( UInt32 m=0; m<2; ++m )
+            {
+                IMAGE::CDdsFile map;
+                ASSERT_TRUE( !maps[ m ].IsNULLOrEmpty() && LoadDds( "work/baked/out/" + maps[ m ], map ) );
+                ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_RGBA8 == map.GetFormat() && 4 == map.GetWidth() && 2 == map.GetHeight() );
+                const UInt8* texels = static_cast< const UInt8* >( static_cast< const void* >( map.GetLevelData( 0, 0 ) ) );
+                for ( UInt32 t=0; GUCEF_NULL != texels && t<8; ++t )
+                    for ( UInt32 c=0; c<4; ++c )
+                        ASSERT_TRUE( values[ m ][ c ] == texels[ t * 4 + c ] );
+            }
+            ASSERT_TRUE( !ReportHasItem( report, REPORTITEM_SKIPPED, "occlusion" ) );
         }
     }
     catch ( ... )
     {
         ERRORHERE;
     }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Lightmaps: with the compressor of BC6H the pages are blocks, whole ones, and the bindings keep to the texels" )
+    try
+    {
+        ASSERT_TRUE( LoadCookTestPlugin( "imgcompresspluginBC7ENC", "assetcookerOGRENEXT_TestApp_LightBlocks" ) );
+        CAssetScene scene;
+        BuildBakedLevel( scene );
+        CConversionReport report;
+        ASSERT_TRUE( CookLevel( scene, "baked", CCookSettings(), report ) );
+        ASSERT_TRUE( 0 == CountReportedErrors( report ) );
+        MATERIAL::CBakedLightingDefinition definition;
+        CORE::CString problem;
+        ASSERT_TRUE( MATERIAL::CBakedLightingDefinition::Load( "work/baked/out/" + FindCookedFile( report, "work/baked/out", ".gupbake.json" ), definition, problem ) );
+        ASSERT_TRUE( 3 == definition.pages.size() && 2 == definition.bindings.size() );
+        const Float32 expected[ 2 ][ 8 ] = { { 1.0f, 2.0f, 4.0f, 8.0f, 0.5f, 0.25f, 16.0f, 32.0f }, { 2.0f, 4.0f, 4.0f, 4.0f, 8.0f, 16.0f, 16.0f, 16.0f } };
+        for ( UInt32 p=0; p<2 && 3 == definition.pages.size(); ++p )
+        {
+            IMAGE::CDdsFile page;
+            ASSERT_TRUE( LoadDds( "work/baked/out/" + definition.pages[ p ].texture, page ) );
+            ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_BC6H == page.GetFormat() && 4 == page.GetWidth() && 4 == page.GetHeight() );
+            if ( IMAGE::CDdsFile::FORMAT_BC6H != page.GetFormat() )
+                continue;
+            Float32 texels[ 64 ];
+            IMAGE::CBcBlockDecoder::DecodeBc6h( page.GetLevelData( 0, 0 ), false, texels );
+            for ( UInt32 t=0; t<8; ++t )
+                ASSERT_TRUE( IsNearValue( texels[ t * 4 ] / expected[ p ][ t ], 1.0f, 0.2f ) );
+        }
+        // both pages have 2 rows of light in 4
+        ASSERT_TRUE( 0.5f == definition.bindings[ 0 ].scaleBias[ 0 ] && 0.5f == definition.bindings[ 0 ].scaleBias[ 1 ] && 0.5f == definition.bindings[ 0 ].scaleBias[ 2 ] );
+        ASSERT_TRUE( 0.25f == definition.bindings[ 1 ].scaleBias[ 0 ] && 0.5f == definition.bindings[ 1 ].scaleBias[ 1 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    UnloadCookTestPlugins( "assetcookerOGRENEXT_TestApp_LightBlocks" );
     GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "Graphs: a datablock names its graph and parameters, a graph without its texture and one that only moves vertices leave the plain material" )
@@ -827,7 +1056,30 @@ PerformOgreNextSceneDataTests( void )
         const Float32 amplitude[ 3 ] = { 0.0f, 1.0f, 0.0f };
         sway.AddParameter( "amplitude", "float3", amplitude, 3 );
         sway.outputs[ "worldPositionOffset" ] = sway.AddParameterNode( "amplitude" );
-        AddGraphMaterial( scene, "Sway", sway, -1 );
+        const UInt32 swaying = AddGraphMaterial( scene, "Sway", sway, -1 );
+
+        // a sequence moves the roughness; the material without a graph in this line has no parameters
+        CAssetSequence sequence;
+        sequence.name = "Intro";
+        sequence.end = 1.0f;
+        CAssetSequence::SMaterialTrack track;
+        track.material = (Int32) lit;
+        track.parameter = "rough";
+        track.keys.resize( 1 );
+        track.keys[ 0 ].value = 0.5f;
+        sequence.materials.push_back( track );
+        track.material = (Int32) swaying;
+        track.parameter = "amplitude";
+        sequence.materials.push_back( track );
+        // the factors of a material without a graph
+        const char* const factors[ 4 ] = { "baseColorFactor", "emissiveFactor", "metallicFactor", "roughnessFactor" };
+        scene.materials[ swaying ].emissiveStrength = 3.0f;
+        for ( UInt32 f=0; f<4; ++f )
+        {
+            track.parameter = factors[ f ];
+            sequence.materials.push_back( track );
+        }
+        scene.sequences.push_back( sequence );
 
         CConversionReport exportReport;
         exportReport.SelectAsset( LevelAsset );
@@ -859,8 +1111,122 @@ PerformOgreNextSceneDataTests( void )
             ASSERT_TRUE( graph.outputs.end() != graph.outputs.find( "baseColor" ) && graph.outputs.end() != graph.outputs.find( "roughness" ) );
         }
         ASSERT_TRUE( 1 == withGraph );
+
+        SFX::CLevelSequenceDefinition cooked;
+        CORE::CString problem;
+        ASSERT_TRUE( SFX::CLevelSequenceDefinition::Load( CookedPath( report, "graphs", ".Intro.gupseq.json" ), cooked, problem ) );
+        ASSERT_TRUE( 5 == cooked.materials.size() && "rough" == cooked.materials[ 0 ].parameter && 1 == cooked.materials[ 0 ].keys.size() );
+        for ( size_t m=1; m<5 && 5 == cooked.materials.size(); ++m )
+        {
+            ASSERT_TRUE( factors[ m - 1 ] == cooked.materials[ m ].parameter && GUCEF_NULL != pbs && GUCEF_NULL != pbs->FindChild( cooked.materials[ m ].material ) );
+            ASSERT_TRUE( IsNearValue( cooked.materials[ m ].keys[ 0 ].value, 2 == m ? 1.5f : 0.5f, 0.0001f ) );
+        }
+        ASSERT_TRUE( 5 == cooked.materials.size() && GUCEF_NULL != pbs && GUCEF_NULL != pbs->FindChild( cooked.materials[ 0 ].material ) );
+        ASSERT_TRUE( ReportHasItem( report, REPORTITEM_WARNING, "names a material without a cooked material graph" ) );
         ASSERT_TRUE( !FindCookedFile( report, "work/graphs/out", "albedo.dds" ).IsNULLOrEmpty() || !FindCookedFile( report, "work/graphs/out", "albedo.png" ).IsNULLOrEmpty() );
         ASSERT_TRUE( !ReportHasItem( report, REPORTITEM_SKIPPED, "graphs: not cooked" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Graphs: a material with values that a datablock has no place for is drawn by a graph of its values, whose parameters its factor tracks move" )
+    try
+    {
+        CAssetScene scene;
+        WriteTestPicture( "work/valuegraphs/src/mask.png", 128, 64, 255, 255 );
+        const Int32 texture = AddSceneTexture( scene, "work/valuegraphs/src/mask.png", TEXTUREUSAGE_MASK );
+        // 0: a textured clear coat, 1: a clear coat of factors, 2: a sheen, 3: as the first with an extension that nothing has, 4: a transmission under a textured coat
+        static const char* const names[ 5 ] = { "Lacquer", "Varnish", "Velvet", "Pearl", "Pane" };
+        for ( UInt32 m=0; m<5; ++m )
+        {
+            CAssetMaterialGraph none;
+            const UInt32 index = AddGraphMaterial( scene, names[ m ], none, -1 );
+            CORE::CDataNode& extensions = scene.materials[ index ].extensions;
+            extensions.Clear();
+            if ( 2 != m )
+            {
+                CORE::CDataNode* coat = extensions.AddChild( "KHR_materials_clearcoat", GUCEF_DATATYPE_OBJECT );
+                coat->SetAttribute( "clearcoatFactor", 0.5f );
+                if ( 1 != m )
+                    coat->AddChild( "clearcoatTexture", GUCEF_DATATYPE_OBJECT )->SetAttribute( "index", texture );
+            }
+            else
+            {
+                CORE::CDataNode* colour = extensions.AddChild( "KHR_materials_sheen", GUCEF_DATATYPE_OBJECT )->AddChild( "sheenColorFactor", GUCEF_DATATYPE_ARRAY );
+                for ( UInt32 c=0; c<3; ++c )
+                    colour->AddValueAsChild( CORE::CVariant( 0.25f ) );
+            }
+            if ( 3 == m )
+                extensions.AddChild( "KHR_materials_iridescence", GUCEF_DATATYPE_OBJECT )->SetAttribute( "iridescenceFactor", 1.0f );
+            if ( 4 == m )
+                extensions.AddChild( "KHR_materials_transmission", GUCEF_DATATYPE_OBJECT )->SetAttribute( "transmissionFactor", 0.5f );
+        }
+        scene.materialGraphs.clear();
+        scene.materials[ 0 ].emissiveFactor[ 1 ] = 1.0f;
+        scene.materials[ 0 ].emissiveStrength = 3.0f;
+        CAssetSequence sequence;
+        sequence.name = "Intro";
+        sequence.end = 1.0f;
+        CAssetSequence::SMaterialTrack track;
+        track.material = 0;
+        track.keys.resize( 1 );
+        track.keys[ 0 ].value = 0.5f;
+        const char* const factors[ 4 ] = { "baseColorFactor", "emissiveFactor", "metallicFactor", "roughnessFactor" };
+        const char* const parameters[ 4 ] = { "BaseColorFactor", "EmissiveFactor", "MetallicFactor", "RoughnessFactor" };
+        for ( UInt32 f=0; f<4; ++f )
+        {
+            track.parameter = factors[ f ];
+            sequence.materials.push_back( track );
+        }
+        scene.sequences.push_back( sequence );
+
+        CConversionReport report;
+        ASSERT_TRUE( CookLevel( scene, "valuegraphs", CCookSettings(), report ) );
+        ASSERT_TRUE( 0 == CountReportedErrors( report ) );
+        CORE::CDataNode materials;
+        ASSERT_TRUE( CCanonicalJson::Load( CookedPath( report, "valuegraphs", ".material.json" ), materials ) );
+        const CORE::CDataNode* pbs = materials.FindChild( "pbs" );
+        ASSERT_TRUE( GUCEF_NULL != pbs );
+        CORE::CString lacquer;
+        MATERIAL::CMaterialGraph lacquerGraph;
+        for ( UInt32 m=0; m<5 && GUCEF_NULL != pbs; ++m )
+        {
+            const CORE::CDataNode* found = GUCEF_NULL;
+            for ( const CORE::CDataNode* block = pbs->GetFirstChild(); GUCEF_NULL != block; block = block->GetNext() )
+                if ( block->GetName().Lowercase().HasSubstr( CORE::CString( names[ m ] ).Lowercase() ) >= 0 )
+                    found = block;
+            ASSERT_TRUE( GUCEF_NULL != found );
+            if ( GUCEF_NULL == found )
+                continue;
+            const CORE::CDataNode* own = found->FindChild( "gucef" );
+            const CORE::CString graphName = GUCEF_NULL != own ? own->GetAttributeValueOrChildValueByName( "graph" ).AsString() : CORE::CString::Empty;
+            ASSERT_TRUE( ( 1 == m || 4 == m ) == graphName.IsNULLOrEmpty() );
+            if ( graphName.IsNULLOrEmpty() )
+                continue;
+            CORE::CDataNode document;
+            MATERIAL::CMaterialGraph graph;
+            ASSERT_TRUE( CDataFileCodec::Load( "work/valuegraphs/out/" + graphName, document ) && graph.Deserialize( document ) );
+            ASSERT_TRUE( ( 2 == m ? "cloth" : "clearCoat" ) == graph.shadingModel );
+            if ( 0 == m )
+            {
+                lacquer = found->GetName();
+                lacquerGraph = graph;
+            }
+        }
+        ASSERT_TRUE( ReportHasItem( report, REPORTITEM_APPROXIMATION, "the extension KHR_materials_iridescence has no counterpart" ) );
+
+        SFX::CLevelSequenceDefinition cooked;
+        CORE::CString problem;
+        ASSERT_TRUE( SFX::CLevelSequenceDefinition::Load( CookedPath( report, "valuegraphs", ".Intro.gupseq.json" ), cooked, problem ) );
+        ASSERT_TRUE( 4 == cooked.materials.size() );
+        for ( size_t m=0; m<4 && 4 == cooked.materials.size(); ++m )
+        {
+            ASSERT_TRUE( lacquer == cooked.materials[ m ].material && parameters[ m ] == cooked.materials[ m ].parameter && 0.5f == cooked.materials[ m ].keys[ 0 ].value );
+            ASSERT_TRUE( 0 < lacquerGraph.GetParameterWidth( cooked.materials[ m ].parameter ) );
+        }
     }
     catch ( ... )
     {
@@ -943,6 +1309,7 @@ PerformOgreNextSceneDataTests( void )
             const CORE::CDataNode* volume = volumes->GetFirstChild();
             ASSERT_TRUE( "Surface" == volume->GetAttributeValueOrChildValueByName( "name" ).AsString() && "Ground" == volume->GetAttributeValueOrChildValueByName( "node" ).AsString() );
             ASSERT_TRUE( 1024 == volume->GetAttributeValueOrChildValueByName( "resolution" ).AsUInt32() );
+            ASSERT_TRUE( 3 == volume->GetAttributeValueOrChildValueByName( "mips" ).AsUInt32() && !volume->GetAttributeValueOrChildValueByName( "compressed" ).AsBool( true ) );
         }
 
         const bool ready = StartTestOgreNext( DataEngineGroup );
@@ -956,6 +1323,65 @@ PerformOgreNextSceneDataTests( void )
             catch ( const Ogre::Exception& e )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "OgreNext does not read the cooked files: " << e.getFullDescription() );
+                ERRORHERE;
+            }
+        }
+        StopTestOgreNext( DataEngineGroup );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Decals: the graphs of the materials are in the slices, one that cannot be run leaves the plain values, and a mesh has the graph of a decal as its surface" )
+    try
+    {
+        CAssetScene scene;
+        BuildDecalGraphs( scene );
+        CConversionReport exportReport;
+        exportReport.SelectAsset( LevelAsset );
+        ASSERT_TRUE( CMaterialGraphExporter::Export( scene, "work/decalgraphs/inter", LevelAsset, exportReport ) );
+        CConversionReport report;
+        ASSERT_TRUE( CookLevel( scene, "decalgraphs", CCookSettings(), report ) );
+        ASSERT_TRUE( 0 == CountReportedErrors( report ) );
+        const CORE::CString level = ReadTestText( CookedPath( report, "decalgraphs", "level.scene.json" ) );
+        for ( UInt32 slice=0; slice<4; ++slice )
+            ASSERT_TRUE( level.HasSubstr( "decalcolours.oitd\", " + CORE::ToString( slice ) + "]" ) >= 0 );
+        ASSERT_TRUE( ReportHasItem( report, REPORTITEM_APPROXIMATION, "the graph of the material is not run for the decal" ) );
+        ASSERT_TRUE( ReportHasItem( report, REPORTITEM_APPROXIMATION, "'for' is not known" ) );
+        ASSERT_TRUE( !ReportHasItem( report, REPORTITEM_APPROXIMATION, "is not a surface" ) );
+
+        // one roughness and metalness per decal: the means of the graph
+        const CORE::CString extras = ReadTestText( CookedPath( report, "decalgraphs", "level.scene.gucef.json" ) );
+        ASSERT_TRUE( extras.HasSubstr( "\"roughness\": 0.75" ) >= 0 && extras.HasSubstr( "\"metalness\": 1" ) >= 0 && extras.HasSubstr( "\"roughness\": 0.25" ) >= 0 );
+
+        // the graph of the mesh is a file, those of the decals are in the pictures
+        CORE::CDataNode materials;
+        ASSERT_TRUE( CCanonicalJson::Load( CookedPath( report, "decalgraphs", ".material.json" ), materials ) );
+        const CORE::CDataNode* pbs = materials.FindChild( "pbs" );
+        UInt32 withGraph = 0;
+        for ( const CORE::CDataNode* block = GUCEF_NULL != pbs ? pbs->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != block; block = block->GetNext() )
+        {
+            const CORE::CDataNode* own = block->FindChild( "gucef" );
+            if ( GUCEF_NULL == own || own->GetAttributeValueOrChildValueByName( "graph" ).AsString().IsNULLOrEmpty() )
+                continue;
+            ++withGraph;
+            ASSERT_TRUE( block->GetName().HasSubstr( "sticker" ) >= 0 );
+        }
+        ASSERT_TRUE( 1 == withGraph );
+
+        const bool ready = StartTestOgreNext( DataEngineGroup );
+        ASSERT_TRUE( ready );
+        if ( ready )
+        {
+            try
+            {
+                CheckDecalGraphs( report );
+            }
+            catch ( const Ogre::Exception& e )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "OgreNext does not read the arrays of the decals: " << e.getFullDescription() );
                 ERRORHERE;
             }
         }

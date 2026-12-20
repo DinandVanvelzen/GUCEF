@@ -76,8 +76,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolUris
     /** "assettools://packs/<packId>/assets/<assetPath>/<member>", member "report", "sidecar" or "override" */
     static CORE::CString ForAsset( const CORE::CString& packId, const CORE::CString& assetPath, const CORE::CString& member );
 
-    /** "assettools://packs/<packId>/cook/<profile>/<member>", member "references" or "sizes" */
-    static CORE::CString ForCookProfile( const CORE::CString& packId, const CORE::CString& profile, const CORE::CString& member );
+    /**
+     *  "assettools://packs/<packId>/cook/<profile>/<member>", member "references" or "sizes": the first target of the pack with
+     *  files of the profile. With a target "assettools://packs/<packId>/cook/<profile>/<target>/<member>"
+     */
+    static CORE::CString ForCookProfile( const CORE::CString& packId, const CORE::CString& profile, const CORE::CString& member, const CORE::CString& target = CORE::CString::Empty );
 
     /** "assettools://docs/<name>" ("manifest-reference") */
     static CORE::CString ForDoc( const CORE::CString& name );

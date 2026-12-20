@@ -641,13 +641,13 @@ CParticleScriptWriter::BuildColourStages( const TSystem& system, UInt32 maxStage
         times.push_back( (Float32) i / (Float32) grid );
     std::sort( times.begin(), times.end() );
     times.erase( std::unique( times.begin(), times.end() ), times.end() );
-    GUCEF::vector< SColourStage > samples( times.size() );
+    TColourStageVector samples( times.size() );
     for ( size_t s=0; s<times.size(); ++s )
     {
-        samples[ s ].time = times[ s ];
-        SampleColour( system, times[ s ], samples[ s ].colour );
-        for ( UInt32 i=0; i<4; ++i )
-            samples[ s ].colour[ i ] = samples[ s ].colour[ i ] < 0.0f ? 0.0f : ( samples[ s ].colour[ i ] > 1.0f ? 1.0f : samples[ s ].colour[ i ] );
+        Float32 colour[ 4 ] = { 0.0f, 0.0f, 0.0f, 0.0f };
+        SampleColour( system, times[ s ], colour );
+        samples[ s ].SetTime( times[ s ] );
+        samples[ s ].SetClampedColour( colour );
     }
 
     // greedy: start with the ends, add the sample with the largest error until the stages are used
@@ -661,16 +661,16 @@ CParticleScriptWriter::BuildColourStages( const TSystem& system, UInt32 maxStage
         for ( size_t s=0; s<samples.size(); ++s )
         {
             size_t a = 0;
-            while ( a+1 < chosen.size() && samples[ chosen[ a+1 ] ].time <= samples[ s ].time )
+            while ( a+1 < chosen.size() && samples[ chosen[ a+1 ] ].GetTime() <= samples[ s ].GetTime() )
                 ++a;
             const size_t b = a+1 < chosen.size() ? a+1 : a;
-            const Float32 t0 = samples[ chosen[ a ] ].time;
-            const Float32 t1 = samples[ chosen[ b ] ].time;
-            const Float32 f = t1 > t0 ? ( samples[ s ].time - t0 ) / ( t1 - t0 ) : 0.0f;
+            const Float32 t0 = samples[ chosen[ a ] ].GetTime();
+            const Float32 t1 = samples[ chosen[ b ] ].GetTime();
+            const Float32 f = t1 > t0 ? ( samples[ s ].GetTime() - t0 ) / ( t1 - t0 ) : 0.0f;
             for ( UInt32 i=0; i<4; ++i )
             {
-                const Float32 interpolated = samples[ chosen[ a ] ].colour[ i ] + ( samples[ chosen[ b ] ].colour[ i ] - samples[ chosen[ a ] ].colour[ i ] ) * f;
-                const Float32 error = (Float32) fabs( interpolated - samples[ s ].colour[ i ] );
+                const Float32 interpolated = samples[ chosen[ a ] ].GetColour()[ i ] + ( samples[ chosen[ b ] ].GetColour()[ i ] - samples[ chosen[ a ] ].GetColour()[ i ] ) * f;
+                const Float32 error = (Float32) fabs( interpolated - samples[ s ].GetColour()[ i ] );
                 if ( error > worst )
                 {
                     worst = error;
@@ -748,16 +748,16 @@ CParticleScriptWriter::WriteMeshRenderer( const TSystem& system, Float32 speed )
     for ( size_t e=0; e<settings.meshes.size(); ++e )
     {
         const TSystem::SMeshEntry& entry = settings.meshes[ e ];
-        if ( GUCEF_NULL == m_meshOutput || e >= m_meshOutput->size() || (*m_meshOutput)[ e ].file.IsNULLOrEmpty() )
+        if ( GUCEF_NULL == m_meshOutput || e >= m_meshOutput->size() || !(*m_meshOutput)[ e ].HasMeshFile() )
         {
             Skipped( "mesh " + CORE::Int32ToString( entry.mesh ) + " of the mesh particles is not cooked: its entry is left out" );
             continue;
         }
-        CORE::CString text = "mesh " + (*m_meshOutput)[ e ].file + " " + FormatNumber( entry.weight ) +
+        CORE::CString text = "mesh " + (*m_meshOutput)[ e ].GetMeshFile() + " " + FormatNumber( entry.weight ) +
             " scale " + FormatNumber( entry.scale[ 0 ] ) + " " + FormatNumber( entry.scale[ 1 ] ) + " " + FormatNumber( entry.scale[ 2 ] ) +
             " rotation " + FormatNumber( entry.rotation[ 3 ] ) + " " + FormatNumber( entry.rotation[ 0 ] ) + " " + FormatNumber( entry.rotation[ 1 ] ) + " " + FormatNumber( entry.rotation[ 2 ] ) +
             " pivot " + FormatNumber( entry.pivot[ 0 ] ) + " " + FormatNumber( entry.pivot[ 1 ] ) + " " + FormatNumber( entry.pivot[ 2 ] );
-        const CORE::CString::StringVector& materials = (*m_meshOutput)[ e ].materials;
+        const CORE::CString::StringVector& materials = (*m_meshOutput)[ e ].GetMaterials();
         if ( !materials.empty() )
         {
             text += " materials";
@@ -810,7 +810,7 @@ CParticleScriptWriter::WriteMeshRenderer( const TSystem& system, Float32 speed )
     static const char* const orders[] = { "xyz", "xzy", "yxz", "yzx", "zxy", "zyx" };
     Line( 1, CORE::CString( "rotation_order " ) + orders[ system.rotationOrder < ASSETCONVERTER::PARTICLEEULER_COUNT ? system.rotationOrder : ASSETCONVERTER::PARTICLEEULER_ZXY ] );
 
-    // the sprite sheet of the texture of the meshes; the frames of a sheet without blending come from the texture animator affector
+    // the sprite sheet of the texture of the meshes; the frames of a sheet without blending come from the texture animator affector, or from the renderer itself with OgreNext
     const TSystem::STextureSheet& sheet = system.textureSheet;
     if ( sheet.enabled && sheet.tilesX * sheet.tilesY > 1 )
     {
@@ -828,6 +828,17 @@ CParticleScriptWriter::WriteMeshRenderer( const TSystem& system, Float32 speed )
             Line( 1, "sub_uv_frames_per_life " + FormatNumber( perLife ) );
             Line( 1, "sub_uv_start " + CORE::UInt32ToString( first ) );
             Line( 1, "sub_uv_frame_count " + CORE::UInt32ToString( frames ) );
+            if ( PARTICLESCRIPTDIALECT_OGRENEXT == m_dialect )
+                Approximated( "the mesh particles show the nearest frame of the sprite sheet: the frames are not blended" );
+        }
+        else
+        if ( PARTICLESCRIPTDIALECT_OGRENEXT == m_dialect )
+        {
+            GUCEF::vector< CORE::CString > lines;
+            bool extended = false;
+            GetSheetAnimation( system, speed, lines, extended );
+            for ( size_t i=0; i<lines.size(); ++i )
+                Line( 1, lines[ i ] );
         }
     }
     else
@@ -1396,9 +1407,9 @@ CParticleScriptWriter::WriteAffectors( const TSystem& system, Float32 speed, Flo
         Line( 1, "{" );
         for ( UInt32 s=0; s<6; ++s )
         {
-            const SColourStage& stage = stages[ s < stages.size() ? s : stages.size() - 1 ];
-            Line( 2, "time" + CORE::UInt32ToString( s ) + " " + FormatNumber( s < stages.size() ? stage.time : 1.0f ) );
-            Line( 2, "colour" + CORE::UInt32ToString( s ) + " " + ColourText( stage.colour ) );
+            const CParticleColourStage& stage = stages[ s < stages.size() ? s : stages.size() - 1 ];
+            Line( 2, "time" + CORE::UInt32ToString( s ) + " " + FormatNumber( s < stages.size() ? stage.GetTime() : 1.0f ) );
+            Line( 2, "colour" + CORE::UInt32ToString( s ) + " " + ColourText( stage.GetColour() ) );
         }
         Line( 1, "}" );
     }
@@ -1749,18 +1760,13 @@ CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE:
 
     m_subject = system.name.IsNULLOrEmpty() ? templateName : system.name;
     m_meshOutput = GUCEF_NULL;
-    if ( ASSETCONVERTER::PARTICLERENDER_MESH == system.renderer.mode && PARTICLESCRIPTDIALECT_OGRENEXT == m_dialect )
-    {
-        Skipped( "mesh particles have no renderer in the OgreNext particle plugin: no template is written" );
-        return false;
-    }
     if ( ASSETCONVERTER::PARTICLERENDER_MESH == system.renderer.mode )
     {
         // the meshes of the entries are cooked by the caller; a system whose meshes are all missing draws nothing
         bool any = false;
         if ( GUCEF_NULL != meshOutput )
             for ( size_t e=0; e<meshOutput->size(); ++e )
-                any = any || !(*meshOutput)[ e ].file.IsNULLOrEmpty();
+                any = any || (*meshOutput)[ e ].HasMeshFile();
         if ( !any )
         {
             Skipped( "the mesh particles have no mesh that could be cooked for them (see the lines of the meshes): the system draws nothing and no template is written" );
@@ -1779,7 +1785,16 @@ CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE:
     Float32 error = 0.0f;
     m_colourAffector = system.renderer.useParticleColour && BuildColourStages( system, 6, stages, error );
     m_colourCurve = m_colourAffector && ( PARTICLESCRIPTDIALECT_OGRENEXT == m_dialect || error > ColourTolerance || !system.startColour.IsConstant() || HasHdrColour( system ) );
-    m_hdrScale = PARTICLESCRIPTDIALECT_OGRENEXT == m_dialect ? GetHdrScale( system, m_dialect ) : 0.0f;
+    // the meshes have the materials of their submeshes, without the scale that the material of the sprites of a system has: their colours are floats
+    m_hdrScale = PARTICLESCRIPTDIALECT_OGRENEXT == m_dialect && ASSETCONVERTER::PARTICLERENDER_MESH != system.renderer.mode ? GetHdrScale( system, m_dialect ) : 0.0f;
+    CORE::CString systemMaterial = materialName;
+    if ( PARTICLESCRIPTDIALECT_OGRENEXT == m_dialect && GUCEF_NULL != m_meshOutput )
+        for ( size_t e=0; e<m_meshOutput->size(); ++e )
+            if ( (*m_meshOutput)[ e ].HasMeshFile() && !(*m_meshOutput)[ e ].GetMaterials().empty() )
+            {
+                systemMaterial = (*m_meshOutput)[ e ].GetMaterials()[ 0 ];
+                break;
+            }
 
     if ( 0 != m_count )
         Line( 0, "" );
@@ -1788,7 +1803,7 @@ CParticleScriptWriter::AddSystem( const CORE::CString& templateName, const CORE:
     Line( 0, "{" );
     const UInt32 quota = (UInt32) ceil( (double) system.maxParticles * m_scale );
     Line( 1, "quota " + CORE::UInt32ToString( quota > 0 ? quota : 1 ) );
-    Line( 1, "material " + Quote( materialName ) );
+    Line( 1, "material " + Quote( systemMaterial ) );
     const UInt32 sizeLine = (UInt32) m_text.Length();
     Line( 1, "cull_each false" );
     if ( ASSETCONVERTER::PARTICLESORT_DISTANCE == system.renderer.sortMode )
