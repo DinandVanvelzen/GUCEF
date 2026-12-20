@@ -110,7 +110,18 @@ namespace Ogre {
                 }
                 EGL_CHECK_ERROR
 
-                if(display != EGL_NO_DISPLAY && !mGLDisplay)
+                if(display == EGL_NO_DISPLAY)
+                    continue;
+
+                // DV edit: a listed device can be one that this user may not open; the next one, such as the software renderer,
+                // can still work
+                if(eglInitialize(display, &mEGLMajor, &mEGLMinor) == EGL_FALSE)
+                {
+                    eglGetError();
+                    continue;
+                }
+
+                if(!mGLDisplay)
                 {
                     mGLDisplay = display;
                     mIsDeviceDisplay = true;
@@ -143,7 +154,7 @@ namespace Ogre {
             OGRE_EXCEPT(Exception::ERR_RENDERINGAPI_ERROR, "Couldn`t get EGLDisplay");
         }
 
-        if (eglInitialize(mGLDisplay, &mEGLMajor, &mEGLMinor) == EGL_FALSE)
+        if(!mIsDeviceDisplay && eglInitialize(mGLDisplay, &mEGLMajor, &mEGLMinor) == EGL_FALSE)
         {
             OGRE_EXCEPT(Exception::ERR_RENDERINGAPI_ERROR,
                         "Couldn`t initialize EGLDisplay ",

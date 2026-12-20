@@ -459,6 +459,12 @@ Texture units and alpha test (RT Shader System)
     the driver then uses an X11 connection as one of Wayland and crashes. `eglGetPlatformDisplay()` is told the platform.
     Markers: `// DV edit: the platform that mNativeDisplay is of`, `// DV edit: eglGetDisplay() takes the native display`,
     `// DV edit: EGL_PLATFORM_X11_KHR`, `// DV edit: EGL_PLATFORM_WAYLAND_KHR`
+47. **The first EGL device that works** (`RenderSystems/GLSupport/src/EGL/OgreEGLSupport.cpp`, `getGLDisplay()`): without a
+    display, upstream takes the first EGL device that is listed and fails when it cannot be initialized. Mesa lists the cards
+    in `/dev/dri` before its software renderer, also those that the user has no permission for, so drawing in software was not
+    possible on such a machine. The devices are tried in their order and the first that initializes is used; a device display
+    already initialized in the loop is not initialized a second time.
+    Marker: `// DV edit: a listed device can be one that this user may not open; the next one, such as the software renderer,`
 
 Tests: `tests/pluginglueOGRE_TestApp` (`TestHardwareSkinning.cpp`, `TestTextureSampling.cpp`) and
 `tests/assetcookerOGRE_TestApp` (`TestCookedRendering.cpp`; with `GUCEF_TEST_OGRE_GLES2=1` and the plugin `OgreRenderSystem_GLES2`
