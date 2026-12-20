@@ -60,6 +60,64 @@ using namespace GUCEF::COMCORE;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** Looks one name up again and again, and counts the answers that are not the address of that name */
+class CDnsLookups
+{
+    public:
+
+    CDnsLookups( const CORE::CString& name, const CORE::CString& address )
+        : m_name( name )
+        , m_address( address )
+        , m_wrong( 0 )
+    {GUCEF_TRACE;
+    }
+
+    /** Whether a lookup of the name gives its address and no other */
+    bool Resolves( void ) const
+    {GUCEF_TRACE;
+
+        CORE::CString::StringVector aliases;
+        CIPv4Address::TIPv4AddressVector ipv4;
+        CIPv6Address::TIPv6AddressVector ipv6;
+        return CDnsResolver::Resolve( m_name, 80, aliases, ipv4, ipv6 ) && 1 == ipv4.size() && ipv4[ 0 ].AddressAsString() == m_address;
+    }
+
+    void LookUpRepeatedly( void )
+    {GUCEF_TRACE;
+
+        for ( UInt32 i=0; i<20000; ++i )
+            if ( !Resolves() )
+                m_wrong.FetchAdd( 1 );
+    }
+
+    UInt32 GetWrongCount( void ) const
+    {GUCEF_TRACE;
+
+        return m_wrong.Load();
+    }
+
+    private:
+
+    CDnsLookups( const CDnsLookups& src );
+    CDnsLookups& operator=( const CDnsLookups& src );
+
+    const CORE::CString m_name;
+    const CORE::CString m_address;
+    MT::CTAtomic< UInt32 > m_wrong;
+};
+
+/*-------------------------------------------------------------------------*/
+
+static UInt32 GUCEF_CALLSPEC_PREFIX
+DnsLookupsMain( void* data ) GUCEF_CALLSPEC_SUFFIX
+{GUCEF_TRACE;
+
+    static_cast< CDnsLookups* >( data )->LookUpRepeatedly();
+    return 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformDNSTests( void )
 {GUCEF_TRACE;
@@ -124,6 +182,33 @@ PerformDNSTests( void )
             ASSERT_FALSE( refused.TrySetFromCIDRNotationString( "172.16.1.0" ) );
             ASSERT_FALSE( refused.TrySetFromCIDRNotationString( "172.16.1.0/33" ) );
             ASSERT_FALSE( refused.TrySetFromCIDRNotationString( "172.16.1.0/x" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Threads that look up names at the same time each get the addresses of their own name" )
+        try
+        {
+            // short forms of addresses: these go through the lookup of the operating system, and need no DNS server
+            CDnsLookups first( "127.2", "127.0.0.2" );
+            CDnsLookups second( "127.3", "127.0.0.3" );
+            GUCEF_TESTFW_SKIP_IF( !first.Resolves() || !second.Resolves(), "the operating system does not look up short forms of addresses" );
+
+            MT::SThreadData* firstThread = MT::ThreadDataReserve();
+            MT::SThreadData* secondThread = MT::ThreadDataReserve();
+            ASSERT_TRUE( GUCEF_NULL != firstThread && GUCEF_NULL != secondThread );
+            const bool firstStarted = 0 != MT::ThreadCreate( firstThread, &DnsLookupsMain, &first );
+            const bool secondStarted = 0 != MT::ThreadCreate( secondThread, &DnsLookupsMain, &second );
+            const bool firstEnded = !firstStarted || 1 == MT::ThreadWait( firstThread, 60000 );
+            const bool secondEnded = !secondStarted || 1 == MT::ThreadWait( secondThread, 60000 );
+            ASSERT_TRUE( firstStarted && secondStarted && firstEnded && secondEnded );
+            MT::ThreadDataCleanup( firstThread );
+            MT::ThreadDataCleanup( secondThread );
+            ASSERT_TRUE( 0 == first.GetWrongCount() );
+            ASSERT_TRUE( 0 == second.GetWrongCount() );
         }
         catch ( ... )
         {

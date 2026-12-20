@@ -462,8 +462,30 @@ LPHOSTENT
 dvsocket_gethostbyname( const char* name ,
                         int* error       )
 {
-    LPHOSTENT retval;
+    LPHOSTENT retval = NULL;
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+
+    /*
+     *  gethostbyname() answers in memory which all threads share here: threads that look up names at the same time
+     *  get each other's addresses. The answer is in memory of the calling thread instead, as it is with winsock
+     */
+    static __thread struct hostent entry;
+    static __thread char buffer[ 16384 ];
+    int lookupError = 0;
+    int status = gethostbyname_r( name, &entry, buffer, sizeof( buffer ), &retval, &lookupError );
+    if ( status != 0 || retval == NULL )
+    {
+        *error = status != 0 ? status : lookupError;
+        return NULL;
+    }
+
+    #else
+
     retval = gethostbyname( name );
+
+    #endif
+
     if ( retval == NULL )
     {
         *error = LastSocketError;
