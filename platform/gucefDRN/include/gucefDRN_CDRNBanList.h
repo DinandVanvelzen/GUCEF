@@ -61,7 +61,10 @@ namespace DRN {
  *  The file is UTF-8 text, one ban per line, fields separated by a tab:
  *      kind (user, key, address, account) TAB expiry (Unix seconds, 0 = never) TAB value TAB reason
  *  A tab, line break or backslash in the value or the reason is written as \t, \n, \r or \\. Lines that start
- *  with # are comments. With a file path set (SetFilePath()) every change is saved right away.
+ *  with # are comments. Entries are kept by the address given, written one way and without scope or port. An
+ *  address is banned while any entry that has not expired counts it (CDRNEndpoint::GetAddressKey()): the address
+ *  itself in either family, the /64 it is in, or a prefix of 32 to 63 bits of it. Other prefixes are refused.
+ *  With a file path set (SetFilePath()) every change is saved right away.
  *  As a CORE::CIConfigurable it also reads and writes a CDataNode (children "Ban" with the same four fields).
  *  Thread-safe.
  */
@@ -83,7 +86,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNBanList : public CIDRNBanList ,
 
     bool Ban( const CDRNBanEntry& entry );
 
-    /** @return true if there was such a ban */
+    /**
+     *  Removes the ban given. An address prefix ("2001:db8:1:2::/64") removes every ban within it
+     *  @return true if there was such a ban
+     */
     bool Unban( TDRNBanKind kind, const CORE::CString& value );
 
     void Clear( void );
@@ -121,10 +127,26 @@ class GUCEF_DRN_EXPORT_CPP CDRNBanList : public CIDRNBanList ,
     CDRNBanList( const CDRNBanList& src );
     CDRNBanList& operator=( const CDRNBanList& src );
 
-    Int32 Find( TDRNBanKind kind, const CORE::CString& value ) const;
+    typedef GUCEF::map< CORE::CString, TDRNBanEntryVector > TEntryMap;
+
     bool SaveIfFileSet( void ) const;
 
-    TDRNBanEntryVector m_entries;
+    /** The value as it is kept, false for an address prefix that is not supported */
+    static bool MakeValue( TDRNBanKind kind, const CORE::CString& value, CORE::CString& kept );
+
+    /** What an entry or a value asked about is looked up by */
+    static CORE::CString MakeKey( TDRNBanKind kind, const CORE::CString& key );
+
+    /** @return false if the entry cannot be kept */
+    bool Store( const CDRNBanEntry& entry );
+
+    /** Counts the entries of prefixes shorter than 64 bits, which a lookup has to try */
+    void CountPrefix( const CDRNBanEntry& entry, Int32 change );
+
+    bool IsKeyBanned( TDRNBanKind kind, const CORE::CString& key, UInt64 now, CDRNBanEntry* entry ) const;
+
+    TEntryMap m_entries;            /**< by MakeKey() of what they count as */
+    UInt32 m_prefixCounts[ 32 ];    /**< of 32 to 63 bits */
     CORE::CString m_filePath;
     mutable MT::CMutex m_lock;
 };

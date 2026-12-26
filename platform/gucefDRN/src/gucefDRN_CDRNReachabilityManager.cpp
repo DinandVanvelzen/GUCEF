@@ -116,6 +116,7 @@ CDRNReachabilitySettings::CDRNReachabilitySettings( void )
     , relayRealm()
     , mappingLeaseInSecs( 3600 )
     , timeoutMs( 5000 )
+    , relayOnly( false )
 {GUCEF_TRACE;
 
 }
@@ -130,6 +131,7 @@ CDRNReachabilitySettings::CDRNReachabilitySettings( const CDRNReachabilitySettin
     , relayRealm( src.relayRealm )
     , mappingLeaseInSecs( src.mappingLeaseInSecs )
     , timeoutMs( src.timeoutMs )
+    , relayOnly( src.relayOnly )
 {GUCEF_TRACE;
 
 }
@@ -156,6 +158,7 @@ CDRNReachabilitySettings::operator=( const CDRNReachabilitySettings& src )
         relayRealm = src.relayRealm;
         mappingLeaseInSecs = src.mappingLeaseInSecs;
         timeoutMs = src.timeoutMs;
+        relayOnly = src.relayOnly;
     }
     return *this;
 }
@@ -191,6 +194,7 @@ CDRNReachabilitySettings::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = cfg.SetAttribute( "relayRealm", relayRealm ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "mappingLeaseInSecs", mappingLeaseInSecs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "timeoutMs", timeoutMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relayOnly", relayOnly ) && totalSuccess;
     for ( UInt32 i=0; i<portMappers.size(); ++i )
     {
         CORE::CDataNode* mapperNode = cfg.AddChild( "PortMapper" );
@@ -214,6 +218,7 @@ CDRNReachabilitySettings::LoadConfig( const CORE::CDataNode& cfg )
     relayRealm = cfg.GetAttributeValueOrChildValueByName( "relayRealm" ).AsString( relayRealm, true );
     mappingLeaseInSecs = cfg.GetAttributeValueOrChildValueByName( "mappingLeaseInSecs" ).AsUInt32( mappingLeaseInSecs, true );
     timeoutMs = cfg.GetAttributeValueOrChildValueByName( "timeoutMs" ).AsUInt32( timeoutMs, true );
+    relayOnly = cfg.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( relayOnly, true );
 
     portMappers.clear();
     stunServers.clear();
@@ -343,7 +348,7 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
     // The port mappers are made before the node lock is taken: a factory runs code of others, and a mapper subscribes
     // its socket to the pulse generator of the application, whose pulses take the node lock
     TMapperVector mappers;
-    for ( UInt32 m=0; m<settings.portMappers.size(); ++m )
+    for ( UInt32 m=0; m<settings.portMappers.size() && !settings.relayOnly; ++m )
     {
         const CDRNReachabilitySettings::CPortMapperConfig& mapperConfig = settings.portMappers[ m ];
         COMCORE::CIPortMapperPtr mapper = COMCORE::CComCoreGlobal::Instance()->GetPortMapperFactory().Create( mapperConfig.name );
@@ -359,6 +364,7 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
 
     MT::CScopeMutex lock( m_node->GetLock() );
     m_settings = settings;
+    m_node->SetAdvertisesRelaysOnly( settings.relayOnly );
     m_deadline = CDRNClock::NowInMicroseconds() + (UInt64) settings.timeoutMs * 1000;
     m_complete = false;
     m_lastList.Clear();
@@ -391,7 +397,7 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
     }
 
     // STUN, for every UDP listener: the reflexive address of its socket
-    if ( !settings.stunServers.empty() )
+    if ( !settings.stunServers.empty() && !settings.relayOnly )
     {
         for ( UInt32 i=0; i<m_node->m_listeners.size(); ++i )
         {
@@ -528,8 +534,17 @@ CDRNReachabilityManager::GetEndpoints( void ) const
     CDRNEndpointList endpoints;
     CDRNEndpointList listening = m_node->GetListenEndpoints();
     for ( UInt32 i=0; i<listening.GetCount(); ++i )
+    {
+        CDRNEndpoint resolved;
+        if ( m_settings.relayOnly )
+        {
+            if ( CDRNNode::IsAlwaysRelayed( listening.Get( i ).GetChannelType() ) && m_node->ResolveOwnRelay( listening.Get( i ), resolved ) )
+                AddOnce( endpoints, resolved );
+            continue;
+        }
         if ( listening.Get( i ).GetChannelType() != CDRNEndpoint::ChannelTypeRelay )
             AddOnce( endpoints, listening.Get( i ) );
+    }
     for ( UInt32 i=0; i<m_mapped.GetCount(); ++i )
         AddOnce( endpoints, m_mapped.Get( i ) );
     for ( UInt32 i=0; i<m_reflexive.GetCount(); ++i )

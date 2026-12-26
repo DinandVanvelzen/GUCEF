@@ -50,6 +50,61 @@
 #define GUCEF_DRN_CDRNCONNECTOR_H
 #endif /* GUCEF_DRN_CDRNCONNECTOR_H ? */
 
+#ifndef GUCEF_DRN_CDRNITEMSLOSTINFO_H
+#include "gucefDRN_CDRNItemsLostInfo.h"
+#define GUCEF_DRN_CDRNITEMSLOSTINFO_H
+#endif /* GUCEF_DRN_CDRNITEMSLOSTINFO_H ? */
+
+#ifndef GUCEF_DRN_CDRNLEADERCHANGEINFO_H
+#include "gucefDRN_CDRNLeaderChangeInfo.h"
+#define GUCEF_DRN_CDRNLEADERCHANGEINFO_H
+#endif /* GUCEF_DRN_CDRNLEADERCHANGEINFO_H ? */
+
+#ifndef GUCEF_DRN_CDRNLEADERSCORE_H
+#include "gucefDRN_CDRNLeaderScore.h"
+#define GUCEF_DRN_CDRNLEADERSCORE_H
+#endif /* GUCEF_DRN_CDRNLEADERSCORE_H ? */
+
+#ifndef GUCEF_DRN_CDRNLEADERSUSPICION_H
+#include "gucefDRN_CDRNLeaderSuspicion.h"
+#define GUCEF_DRN_CDRNLEADERSUSPICION_H
+#endif /* GUCEF_DRN_CDRNLEADERSUSPICION_H ? */
+
+#ifndef GUCEF_DRN_CDRNMEMBERRETURNINFO_H
+#include "gucefDRN_CDRNMemberReturnInfo.h"
+#define GUCEF_DRN_CDRNMEMBERRETURNINFO_H
+#endif /* GUCEF_DRN_CDRNMEMBERRETURNINFO_H ? */
+
+#ifndef GUCEF_DRN_CDRNMEMBERVOTEINFO_H
+#include "gucefDRN_CDRNMemberVoteInfo.h"
+#define GUCEF_DRN_CDRNMEMBERVOTEINFO_H
+#endif /* GUCEF_DRN_CDRNMEMBERVOTEINFO_H ? */
+
+#ifndef GUCEF_DRN_CDRNMEMBERVOTERESULT_H
+#include "gucefDRN_CDRNMemberVoteResult.h"
+#define GUCEF_DRN_CDRNMEMBERVOTERESULT_H
+#endif /* GUCEF_DRN_CDRNMEMBERVOTERESULT_H ? */
+
+#ifndef GUCEF_DRN_CDRNMISSINGMEMBERINFO_H
+#include "gucefDRN_CDRNMissingMemberInfo.h"
+#define GUCEF_DRN_CDRNMISSINGMEMBERINFO_H
+#endif /* GUCEF_DRN_CDRNMISSINGMEMBERINFO_H ? */
+
+#ifndef GUCEF_DRN_CDRNDROPPEDMEMBERINFO_H
+#include "gucefDRN_CDRNDroppedMemberInfo.h"
+#define GUCEF_DRN_CDRNDROPPEDMEMBERINFO_H
+#endif /* GUCEF_DRN_CDRNDROPPEDMEMBERINFO_H ? */
+
+#ifndef GUCEF_DRN_CIDRNLEADERFIGURESOURCE_H
+#include "gucefDRN_CIDRNLeaderFigureSource.h"
+#define GUCEF_DRN_CIDRNLEADERFIGURESOURCE_H
+#endif /* GUCEF_DRN_CIDRNLEADERFIGURESOURCE_H ? */
+
+#ifndef GUCEF_DRN_CIDRNLEADERSHIPUSER_H
+#include "gucefDRN_CIDRNLeadershipUser.h"
+#define GUCEF_DRN_CIDRNLEADERSHIPUSER_H
+#endif /* GUCEF_DRN_CIDRNLEADERSHIPUSER_H ? */
+
 #ifndef GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
 #include "gucefDRN_CIDRNSessionComponent.h"
 #define GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
@@ -59,6 +114,11 @@
 #include "gucefDRN_CDRNSubscribeOptions.h"
 #define GUCEF_DRN_CDRNSUBSCRIBEOPTIONS_H
 #endif /* GUCEF_DRN_CDRNSUBSCRIBEOPTIONS_H ? */
+
+#ifndef GUCEF_DRN_CDRNSESSIONLIFETIME_H
+#include "gucefDRN_CDRNSessionLifetime.h"
+#define GUCEF_DRN_CDRNSESSIONLIFETIME_H
+#endif /* GUCEF_DRN_CDRNSESSIONLIFETIME_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -85,6 +145,16 @@ class CDRNDataStream;
 class CDRNDataGridSettings;
 class CDRNDataStreamSettings;
 class CDRNSessionRecorder;
+class CDRNMeshLinks;
+class CDRNLeadershipUsers;
+class CIDRNSessionPart;
+class CDRNRosterService;
+class CDRNFigureService;
+class CDRNReconnector;
+class CDRNMemberVoteService;
+class CDRNLeaderService;
+class CDRNLeaderRoster;
+class CIDRNElectionWitness;
 
 /*-------------------------------------------------------------------------*/
 
@@ -140,6 +210,12 @@ typedef CORE::CTCloneableObj< CDRNAppMessage > CDRNAppMessageEventData;
  *  Only the sequencer's word counts for who is a member. A member that links with another one proves its peer id with
  *  a ticket the sequencer gave to both; the place of a member of an older node, which has none, is taken once.
  *
+ *  The host is the leader of the session. It is lost with the session, unless the leader election is on
+ *  (CDRNSessionSettings::leaderElection, protocol 2.6): then a member that is not heard is missing and stays a member until
+ *  the members decide otherwise, and when the leader is lost they elect another one. IsSequencer() can change then:
+ *  LeaderChangedEvent. What keeps state at the leader takes it over as a CIDRNLeadershipUser. In CLIENT_SERVER the members
+ *  have standby links with each other for that, which carry no data.
+ *
  *  Events are delivered on the application's pulse generator (see CDRNNode). Created by CDRNNode::CreateSession().
  */
 class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
@@ -154,6 +230,21 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     static const CORE::CEvent ItemRemovedEvent;        /**< CDRNItemInfoEventData: an item of another member went away */
     static const CORE::CEvent SessionClosedEvent;      /**< CORE::TCloneableUInt32: TDRNLeaveReason */
     static const CORE::CEvent AppMessageEvent;         /**< CDRNAppMessageEventData */
+
+    // with a leader election
+
+    static const CORE::CEvent LeaderSuspectedEvent;        /**< CDRNLeaderSuspicionEventData: a member does not hear the leader */
+    static const CORE::CEvent LeaderElectionStartedEvent;  /**< CORE::TCloneableUInt32: the term of the round */
+    static const CORE::CEvent LeaderChangedEvent;          /**< CDRNLeaderChangeInfoEventData: every user of the leadership goes on */
+    static const CORE::CEvent LeaderElectionFailedEvent;   /**< CORE::TCloneableUInt32: the last term. The members are asked */
+    static const CORE::CEvent MemberMissingEvent;          /**< CDRNMissingMemberInfoEventData */
+    static const CORE::CEvent MemberBackEvent;             /**< CDRNMemberReturnInfoEventData: a missing member is heard again */
+    static const CORE::CEvent MemberVoteEvent;             /**< CDRNMemberVoteInfoEventData: a question, answered with CastMemberVote() */
+    static const CORE::CEvent MemberVoteProgressEvent;     /**< CDRNMemberVoteResultEventData */
+    static const CORE::CEvent MemberVoteEndedEvent;        /**< CDRNMemberVoteResultEventData */
+    static const CORE::CEvent MemberDroppedEvent;          /**< CDRNDroppedMemberInfoEventData, followed by MemberLeftEvent */
+    static const CORE::CEvent MemberReturnedEvent;         /**< CDRNMemberReturnInfoEventData: a dropped member is a member again */
+    static const CORE::CEvent ItemsLostEvent;              /**< CDRNItemsLostInfoEventData: grids and streams lost something in a change of leader */
 
     static void RegisterEvents( void );
 
@@ -268,6 +359,66 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
 
     CDRNNode& GetNode( void ) const;
 
+    /** Why the session closed last: TDRNLeaveReason, and for DRN_LEAVE_BY_VOTE the name of the choice. Holds from SessionClosedEvent and CIDRNSessionComponent::OnSessionClosed() until the next Host() or Join() */
+    UInt32 GetCloseReason( void ) const;
+    const CORE::CString& GetCloseText( void ) const;
+
+    // sessions with a leader election. Everything is false, empty or without effect in others
+
+    /** What takes over with the leadership, not owned. Before Host() or Join(): every member needs the same users. False while the session is active */
+    bool AddLeadershipUser( CIDRNLeadershipUser& user );
+
+    /** At any time. A member that lacks a user cannot go on after a change of leader */
+    bool RemoveLeadershipUser( CIDRNLeadershipUser& user );
+
+    /** Figures of the application for the ranking, about this node. Not owned, NULL for none */
+    void SetLeaderFigureSource( CIDRNLeaderFigureSource* source );
+
+    /** A node outside of the session with a vote in elections, set on every member before Host() or Join(). Not owned, NULL for none */
+    void SetElectionWitness( CIDRNElectionWitness* witness );
+
+    /** The answer to CIDRNElectionWitness::RequestVote(), with the digest given there */
+    void AnswerWitnessVote( UInt32 term, const UInt8* digest, bool isGiven );
+
+    /** Leader: another member is to be the leader, this one stays a member */
+    bool HandOverLeadership( void );
+
+    /** The leader is heard and of no use for the caller. An election begins when a quorum says so */
+    void SuspectLeader( const CORE::CString& reason );
+
+    /** Leader: asks the members a question of the application */
+    bool OpenMemberVote( const CORE::CString& subject, const TDRNMemberVoteChoiceVector& choices );
+
+    /** The vote of this member on the question of MemberVoteEvent. A vote for a choice with an effect is final */
+    bool CastMemberVote( UInt32 voteId, const CORE::CString& choiceName );
+
+    /** Who would become leader by the figures of now, best first */
+    void GetLeaderRanking( TDRNLeaderScoreVector& ranking ) const;
+
+    void GetDroppedMembers( TDRNDroppedMemberInfoVector& members ) const;
+
+    bool IsElecting( void ) const;
+    bool IsMemberMissing( UInt32 peerId ) const;
+
+    /** The term of the leadership, 1 for the session as created, 0 without an election */
+    UInt32 GetTerm( void ) const;
+
+    // members that link through relays only (CDRNSessionSettings::relayOnly), with and without an election
+
+    bool IsMemberRelayOnly( UInt32 peerId ) const;
+
+    /** Gives up relayOnly of this member, by an act of its user. Only while it has contact with no other member */
+    bool EndRelayOnly( void );
+
+    /**
+     *  The relay between this member and another one, false for a direct link or none.
+     *  @param cumulativePingUs     through the relay from one member to the other, 0 while it is not known
+     */
+    bool GetRelayOfMember( UInt32 peerId, CDRNEndpoint& relay, UInt32& cumulativePingUs ) const;
+
+    /** For what uses the session from other threads: holds it while in use, and tells when it is gone */
+    CDRNSessionLifetimePtr GetLifetime( void ) const;
+
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     private:
@@ -276,6 +427,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     friend class CDRNReplicator;
     friend class CDRNPeerLink;
     friend class CDRNSessionRecorder;
+    friend class CDRNMeshLinks;
+    friend class CDRNRosterService;
+    friend class CDRNFigureService;
+    friend class CDRNReconnector;
+    friend class CDRNMemberVoteService;
+    friend class CDRNLeaderService;
+
+    /** The test seam of the leadership, defined by the test application only */
+    friend class CDRNSessionTestAccess;
 
     class CMember
     {
@@ -284,31 +444,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
         CORE::CString nodeId;
         CORE::CString endpoints;
         CDRNPeerLinkPtr link;           /**< the direct link, if any */
-        CDRNConnectorPtr connector;     /**< peer to peer: connecting to the member */
+        CDRNPeerLinkPtr standbyLink;    /**< CLIENT_SERVER with a leader election: the link with a member that is not the leader, which carries no data */
+        UInt32 joinFlags;               /**< leader: the DRN_JOIN_FLAG_* of its JOIN */
+        UInt32 forwardRun;              /**< FORWARDED messages of this member that arrived: the run of its session, ... */
+        UInt32 forwardHighest;          /**< ... the highest number ... */
+        UInt64 forwardSeen;             /**< ... and which of the 64 before it, itself being bit 0 */
         bool known;                     /**< announced by the sequencer (or the sequencer itself) */
         bool isLocal;
-        bool provesPeerId;              /**< sequencer: the member said DRN_JOIN_FLAG_MESH_PROOF */
-        CORE::CDynamicBuffer ticket;    /**< peer to peer: what proves the peer id between the member and this one, empty without */
-        CDRNPeerLinkPtr pendingLink;    /**< peer to peer: made from here, the member did not answer the JOIN yet */
-        UInt64 pendingDeadline;
-        bool connectsFromHere;          /**< peer to peer: the sequencer told this member to make the link */
-        UInt64 nextConnect;             /**< when to try again */
-        UInt32 failedConnects;          /**< attempts in a row that gave no lasting link */
-        UInt64 linkedSince;
 
         CMember( void );
-    };
-
-    /** A mesh JOIN with the peer id of a member the sequencer did not announce yet */
-    class CHeldJoin
-    {
-        public:
-        CDRNPeerLinkPtr link;
-        UInt32 peerId;
-        CORE::CDynamicBuffer proof;
-        UInt64 deadline;
-
-        CHeldJoin( void );
     };
 
     class CInternalObserver : public CORE::CObserver
@@ -323,7 +467,6 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     friend class CInternalObserver;
 
     typedef GUCEF::vector< CMember* > TMemberVector;
-    typedef GUCEF::vector< CHeldJoin > THeldJoinVector;
 
     explicit CDRNSession( CDRNNode& node );
     virtual ~CDRNSession();
@@ -345,40 +488,68 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     void HandleMemberList( CDRNWireReader& reader );
     void HandleMemberAdded( CDRNWireReader& reader );
     void HandleMemberRemoved( CDRNWireReader& reader );
-    void HandleConnectTo( CDRNWireReader& reader );
     void HandleLeave( CDRNPeerLink* link, CDRNWireReader& reader );
+
+    // the leadership, for the parts of the session. Under the node lock
+
+    enum TSessionPart
+    {
+        PART_ROSTER = 0     ,
+        PART_FIGURES        ,
+        PART_RECONNECTOR    ,
+        PART_MEMBER_VOTES   ,
+        PART_LEADER         ,
+        PartCount
+    };
+
+    bool IsElectionOn( void ) const;
+
+    /** Sends a message of a part, directly or passed on by the members there are links with. False when nobody can take it */
+    bool SendPartMessage( UInt32 toPeerId, UInt32 opcode, const CORE::CDynamicBuffer& payload );
+
+    /** The same to every other member; returns how many it was sent to */
+    UInt32 SendPartMessageToAll( UInt32 opcode, const CORE::CDynamicBuffer& payload );
+
+    /**
+     *  This member is the leader from here on, or another one. In a simple form: roles, links, clock and roster change, and
+     *  nobody else is told. False, with nothing changed, when it cannot be (not a member, or not the one the roster names)
+     *  @param sessionTime the time of the session now, in microseconds
+     */
+    bool BecomeLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime );
+    bool FollowLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime );
+
+    /** The members decided to end the session: every one closes it by itself */
+    void CloseByVote( const CORE::CString& choiceName );
+
+    /** Tell the users of the leadership and the application. A dropped member is removed with RemoveMember() after it */
+    void NotifyMemberMissing( const CDRNMissingMemberInfo& info );
+    void NotifyMemberBack( const CDRNMemberReturnInfo& info );
+    void NotifyMemberDropped( const CDRNDroppedMemberInfo& info );
+
+    void HandlePartMessage( CDRNPeerLink* link, UInt32 opcode, CDRNWireReader& reader );
+    void HandleForwarded( CDRNPeerLink* link, CDRNWireReader& reader );
+    void DispatchPartMessage( UInt32 fromPeerId, UInt32 opcode, CDRNWireReader& reader );
+    CIDRNSessionPart* GetPartOf( UInt32 opcode ) const;
+    void ResetParts( void );
+    void OnMemberLinkUp( UInt32 peerId );
+    void OnMemberLinkLost( UInt32 peerId );
+    void OnSequencerLinkLost( void );
+    CDRNPeerLink* GetAnyLink( const CMember& member ) const;
+    bool IsStandbyLink( const CDRNPeerLink* link ) const;
+    UInt32 GetJoinFlags( const CDRNPeerLink& link ) const;
 
     CMember* GetMember( UInt32 peerId ) const;
     CMember* GetOrAddMember( UInt32 peerId );
     void RemoveMember( UInt32 peerId, UInt32 reason, bool announce );
     void BindLink( CDRNPeerLink* link, CMember* member );
-    void SendJoinedReply( CDRNPeerLink* link, UInt32 result, const CORE::CString& reason, UInt32 peerId, UInt32 flags );
     void SendMemberList( CDRNPeerLink* link );
-    void SendMemberAdded( CDRNPeerLink* link, const CMember& member, const CORE::CDynamicBuffer& ticket );
     void SendMemberRemoved( CDRNPeerLink* link, UInt32 peerId, UInt32 reason );
-    void SendConnectTo( CDRNPeerLink* link, const CMember& member, const CORE::CDynamicBuffer& ticket );
-    void SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const CORE::CDynamicBuffer& ticket );
-
-    // peer to peer: the links between members
-    void OnMeshJoin( CDRNPeerLink* link, UInt32 peerId, const CORE::CDynamicBuffer& proof );
-    void AnswerMeshJoin( CDRNPeerLink* link, CMember& member, const CORE::CDynamicBuffer& proof );
-    void AnswerHeldJoins( CMember& member );
-    void CheckHeldJoins( UInt64 nodeNow );
-    void ConnectToMember( CMember& member );
-    void RetryLater( CMember& member );
-    void DropPendingLink( CMember& member, const CORE::CString& why );
-    void CheckDirectLinks( UInt64 nodeNow );
-    void OnDirectLinkGone( CMember& member );
-    static bool MakeMeshProof( const CDRNPeerLink& link, const CORE::CDynamicBuffer& ticket, UInt8* proof );
-    static void ReadTicket( CDRNWireReader& reader, CORE::CDynamicBuffer& ticket );
     bool SendAppEnvelope( CDRNPeerLink* link, UInt32 fromPeer, UInt32 toPeer, UInt8 flags, UInt8 lane, const void* data, UInt32 dataSize );
     void DeliverAppMessage( UInt32 fromPeer, UInt32 toPeer, UInt8 lane, const UInt8* data, UInt32 dataSize );
-    void CloseSession( UInt32 reason, bool notify );
+    void CloseSession( UInt32 reason, bool notify, const CORE::CString& text = CORE::CString::Empty );
     void FailJoin( const CORE::CString& reason );
     void Emit( const CORE::CEvent& eventid, CORE::CICloneable* eventData = GUCEF_NULL );
     void EmitMemberEvent( const CORE::CEvent& eventid, const CMember& member, UInt32 reason );
-    CORE::CString GetAdvertisedEndpoints( void ) const;
-    CORE::CString FilterEndpoints( const CORE::CString& endpoints ) const;
     bool IsLinkAllowed( const CDRNPeerLink& link ) const;
     void SetRecorder( CDRNSessionRecorder* recorder );
 
@@ -402,7 +573,20 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     CDRNPeerLinkPtr m_sequencerLink;
     TMemberVector m_members;            /**< indexed by peer id */
     UInt32 m_memberCount;
-    THeldJoinVector m_heldJoins;
+    CDRNMeshLinks* m_meshLinks;         /**< the links between members */
+    CDRNLeadershipUsers* m_leadershipUsers;
+    CDRNRosterService* m_rosterService;
+    CDRNFigureService* m_figureService;
+    CDRNReconnector* m_reconnector;
+    CDRNMemberVoteService* m_memberVoteService;
+    CDRNLeaderService* m_leaderService;
+    CIDRNSessionPart* m_parts[ PartCount ];     /**< the five above by TSessionPart, for what all of them are told and the messages */
+    UInt32 m_forwardRun;                /**< of the FORWARDED messages of this member */
+    UInt32 m_forwardNumber;
+    UInt64 m_heldSessionTime;           /**< without a link with the leader: the session time when it was lost ... */
+    UInt64 m_heldSessionTimeSince;      /**< ... and the node clock then, 0 with a link */
+    UInt32 m_closeReason;
+    CORE::CString m_closeText;
     CIDRNSessionComponent* m_components[ DRN_MSGCLASS_COUNT ];
     CDRNReplicator* m_replicator;
     CDRNBulkTransferManager* m_bulkTransfers;
@@ -413,6 +597,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     CORE::CDynamicBuffer m_txBuffer;
     CDRNAppMessageEventData m_appMessageEvent;
     CDRNSessionRecorder* m_recorder;
+    CDRNSessionLifetimePtr m_lifetime;
 };
 
 /*-------------------------------------------------------------------------//

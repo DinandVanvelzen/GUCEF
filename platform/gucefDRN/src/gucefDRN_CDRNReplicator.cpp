@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
@@ -36,6 +38,21 @@
 #include "gucefDRN_CIDRNAccessPolicy.h"
 #define GUCEF_DRN_CIDRNACCESSPOLICY_H
 #endif /* GUCEF_DRN_CIDRNACCESSPOLICY_H ? */
+
+#ifndef GUCEF_DRN_CDRNCLOCK_H
+#include "gucefDRN_CDRNClock.h"
+#define GUCEF_DRN_CDRNCLOCK_H
+#endif /* GUCEF_DRN_CDRNCLOCK_H ? */
+
+#ifndef GUCEF_DRN_CDRNITEMSLOSTINFO_H
+#include "gucefDRN_CDRNItemsLostInfo.h"
+#define GUCEF_DRN_CDRNITEMSLOSTINFO_H
+#endif /* GUCEF_DRN_CDRNITEMSLOSTINFO_H ? */
+
+#ifndef GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#include "gucefDRN_CDRNLeadershipProtocol.h"
+#define GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#endif /* GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H ? */
 
 #ifndef GUCEF_DRN_CDRNNODE_H
 #include "gucefDRN_CDRNNode.h"
@@ -69,11 +86,40 @@ static const UInt32 MaxMessageBudget = 16 * 1024;
 
 static const UInt32 NoBudgetLimit = 0xFFFFFFFF;
 
+/** Objects of all owners together, in addition to the limit of each */
+static const UInt32 MaxItemObjects = 4 * CDRNReplicator::MaxItemObjectsPerOwner;
+
+/** Items in one message of DRN_REPL_ITEM_LIST */
+static const UInt32 MaxItemsPerListPart = 1024;
+
+/** An unanswered subscription at the host is repeated after this long, in microseconds: doubles up to the longest */
+static const UInt64 MinSubscribeRetry = 1000000;
+static const UInt64 MaxSubscribeRetry = 30000000;
+
+/** The block of a contribution: this, then parts until PartEnd */
+static const UInt8 ContributionVersion = 1;
+static const UInt8 PartEnd      = 0;
+static const UInt8 PartItem     = 1;    /**< a grid of the host: owner peer id, item id, whether this member writes it */
+static const UInt8 PartKey      = 2;    /**< a key that changed lately: number of its PartItem, the key */
+
+/** What changed longer ago than this reached every member that is there, in microseconds of session time */
+static const UInt64 RecentChange = 10000000;
+
+/** A new host waits this long for its members to tell what they have and want, in microseconds */
+static const UInt64 MaxAwaitTime = 10000000;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+const UInt32 CDRNReplicator::MaxItemNameLength;
+const UInt32 CDRNReplicator::MaxItemsPerMember;
+const UInt32 CDRNReplicator::MaxItemsOfHost;
+const UInt32 CDRNReplicator::MaxItemObjectsPerOwner;
+
+/*-------------------------------------------------------------------------*/
 
 UInt8
 CDRNReplicator::CStreamComponent::GetMessageClass( void ) const
@@ -125,6 +171,14 @@ CDRNReplicator::CDRNReplicator( CDRNSession& session )
     , m_nextItemId( 1 )
     , m_tickSessionTime( 0 )
     , m_txBuffer()
+    , m_hasUnusedReplicas( false )
+    , m_isSuspended( false )
+    , m_lastHostPeerId( 0 )
+    , m_toldLinks()
+    , m_membersToList()
+    , m_membersAwaited()
+    , m_listedLinks()
+    , m_awaitedUntil( 0 )
 {GUCEF_TRACE;
 
     m_streamComponent.m_replicator = this;
@@ -169,6 +223,12 @@ CDRNReplicator::Reset( void )
     RetireAll();
     m_appSubscriptions.clear();
     m_nextItemId = 1;
+    m_isSuspended = false;
+    m_lastHostPeerId = 0;
+    m_toldLinks.clear();
+    m_membersToList.clear();
+    m_membersAwaited.clear();
+    m_listedLinks.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -227,6 +287,46 @@ CDRNReplicator::IsSequencer( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CDRNReplicator::GetSequencerPeerId( void ) const
+{GUCEF_TRACE;
+    return m_session->m_sequencerPeerId;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::CanHostChange( void ) const
+{GUCEF_TRACE;
+    return m_session->IsElectionOn();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::IsSuspended( void ) const
+{GUCEF_TRACE;
+    return m_isSuspended;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::HasHost( void ) const
+{GUCEF_TRACE;
+    return !m_isSuspended && ( IsSequencer() || GUCEF_NULL != GetLinkToPeer( m_session->m_sequencerPeerId ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::AreMembersAwaited( void ) const
+{GUCEF_TRACE;
+    return !m_membersAwaited.empty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt64
 CDRNReplicator::GetTickSessionTime( void ) const
 {GUCEF_TRACE;
@@ -275,13 +375,43 @@ CDRNReplicator::ConsumeLinkBudget( UInt32 peerId, UInt32 bytes )
 /*-------------------------------------------------------------------------*/
 
 CDRNDataItem*
-CDRNReplicator::GetItem( UInt32 ownerPeerId, UInt32 itemId ) const
+CDRNReplicator::LookUp( UInt32 ownerPeerId, UInt32 itemId ) const
 {GUCEF_TRACE;
-    if ( ownerPeerId >= m_items.size() )
+    TItemTable::const_iterator owner = m_items.find( ownerPeerId );
+    if ( owner == m_items.end() )
         return GUCEF_NULL;
-    const TOwnerItemMap& ownerItems = m_items[ ownerPeerId ];
+    const TOwnerItemMap& ownerItems = (*owner).second.items;
     TOwnerItemMap::const_iterator i = ownerItems.find( itemId );
     return i != ownerItems.end() ? (*i).second : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNDataItem*
+CDRNReplicator::GetItem( UInt32 ownerPeerId, UInt32 itemId ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_session->GetNode().GetLock() );
+    CDRNDataItem* item = LookUp( ownerPeerId, itemId );
+    if ( GUCEF_NULL != item )
+        item->m_isHandedOut = true;
+    return item;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::HasRoomForItem( UInt32 ownerPeerId, bool isOfHost ) const
+{GUCEF_TRACE;
+
+    if ( ownerPeerId != m_session->m_localPeerId && m_itemList.size() + m_retired.size() >= MaxItemObjects )
+        return false;
+    TItemTable::const_iterator owner = m_items.find( ownerPeerId );
+    if ( owner == m_items.end() )
+        return true;
+    const COwnerItems& ownerItems = (*owner).second;
+    return ownerItems.liveCount < ( isOfHost ? MaxItemsOfHost : MaxItemsPerMember ) &&
+           ( ownerPeerId == m_session->m_localPeerId || ownerItems.items.size() + ownerItems.retiredCount < MaxItemObjectsPerOwner );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -290,22 +420,97 @@ bool
 CDRNReplicator::AddItem( CDRNDataItem* item )
 {GUCEF_TRACE;
 
-    UInt32 owner = item->m_ownerPeerId;
-    UInt32 itemId = item->m_itemId;
-    // the owners index a table (peer ids are small), the item ids of an owner a sparse map: a service that publishes and
-    // destroys items for as long as it runs gives out ids past any table size, and an id destroyed leaves nothing behind
-    if ( 0 == owner || 0 == itemId || owner > 0xFFFFF )
+    // the item ids of an owner are sparse: a service that publishes and destroys items for as long as it runs gives out
+    // ids past any table size, and an id destroyed leaves nothing behind
+    if ( 0 == item->m_ownerPeerId || 0 == item->m_itemId || item->m_ownerPeerId > DRN_MAX_PEER_ID )
         return false;
-    if ( owner >= m_items.size() )
-        m_items.resize( owner + 1 );
-    TOwnerItemMap& ownerItems = m_items[ owner ];
-    TOwnerItemMap::iterator existing = ownerItems.find( itemId );
-    if ( existing != ownerItems.end() && GUCEF_NULL != (*existing).second )
+    COwnerItems& ownerItems = m_items[ item->m_ownerPeerId ];
+    if ( ownerItems.items.find( item->m_itemId ) != ownerItems.items.end() )
         return false;
-    ownerItems[ itemId ] = item;
+    ownerItems.items[ item->m_itemId ] = item;
+    ++ownerItems.liveCount;
     m_itemList.push_back( item );
     m_dueItems.reserve( m_itemList.size() );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::SetRemoved( CDRNDataItem& item )
+{GUCEF_TRACE;
+
+    if ( item.m_removed )
+        return;
+    item.OnRemoved();
+    item.m_subscribeSent = false;
+    --m_items[ item.m_ownerPeerId ].liveCount;
+    if ( !item.m_isOrigin && !item.m_isHandedOut )
+        m_hasUnusedReplicas = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::Forget( size_t listIndex )
+{GUCEF_TRACE;
+
+    // nothing of the replicator refers to the item any more: its entry goes (its publisher does not give out the id
+    // again, a late message for it finds no item), it leaves the list of the ticks and the items due this tick
+    CDRNDataItem* item = m_itemList[ listIndex ];
+    COwnerItems& ownerItems = m_items[ item->m_ownerPeerId ];
+    ownerItems.items.erase( item->m_itemId );
+    if ( !item->m_removed )
+        --ownerItems.liveCount;
+    m_itemList.erase( m_itemList.begin() + listIndex );
+    for ( UInt32 i=0; i<m_dueItems.size(); )
+    {
+        if ( m_dueItems[ i ] == item )
+            m_dueItems.erase( m_dueItems.begin() + i );
+        else
+            ++i;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::DeleteUnusedReplicas( void )
+{GUCEF_TRACE;
+
+    // the application never got these, so that nothing observes them and no mail of them is under way
+    if ( !m_hasUnusedReplicas )
+        return;
+    m_hasUnusedReplicas = false;
+    size_t kept = 0;
+    for ( size_t i=0; i<m_itemList.size(); ++i )
+    {
+        CDRNDataItem* item = m_itemList[ i ];
+        if ( item->m_isOrigin || !item->m_removed || item->m_isHandedOut )
+        {
+            m_itemList[ kept++ ] = item;
+            continue;
+        }
+        m_items[ item->m_ownerPeerId ].items.erase( item->m_itemId );
+        GUCEF_DELETE item;
+    }
+    m_itemList.resize( kept );
+    m_dueItems.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNDataItem*
+CDRNReplicator::LookUpByName( const CORE::CString& itemName, UInt32 ownerPeerId, UInt32 kind ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        CDRNDataItem* item = m_itemList[ i ];
+        if ( !item->m_removed && ( 0 == kind || (UInt32) item->m_kind == kind ) && item->m_name == itemName && ( 0 == ownerPeerId || item->m_ownerPeerId == ownerPeerId ) )
+            return item;
+    }
+    return GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -315,13 +520,10 @@ CDRNReplicator::FindItem( const CORE::CString& itemName, UInt32 ownerPeerId ) co
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-    for ( UInt32 i=0; i<m_itemList.size(); ++i )
-    {
-        CDRNDataItem* item = m_itemList[ i ];
-        if ( !item->m_removed && item->m_name == itemName && ( 0 == ownerPeerId || item->m_ownerPeerId == ownerPeerId ) )
-            return item;
-    }
-    return GUCEF_NULL;
+    CDRNDataItem* item = LookUpByName( itemName, ownerPeerId, 0 );
+    if ( GUCEF_NULL != item )
+        item->m_isHandedOut = true;
+    return item;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -331,14 +533,10 @@ CDRNReplicator::FindGrid( const CORE::CString& itemName, UInt32 ownerPeerId ) co
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-    for ( UInt32 i=0; i<m_itemList.size(); ++i )
-    {
-        CDRNDataItem* item = m_itemList[ i ];
-        if ( !item->m_removed && CDRNDataItem::ITEMKIND_GRID == item->m_kind && item->m_name == itemName &&
-             ( 0 == ownerPeerId || item->m_ownerPeerId == ownerPeerId ) )
-            return static_cast< CDRNDataGrid* >( item );
-    }
-    return GUCEF_NULL;
+    CDRNDataItem* item = LookUpByName( itemName, ownerPeerId, CDRNDataItem::ITEMKIND_GRID );
+    if ( GUCEF_NULL != item )
+        item->m_isHandedOut = true;
+    return static_cast< CDRNDataGrid* >( item );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -348,14 +546,557 @@ CDRNReplicator::FindStream( const CORE::CString& itemName, UInt32 ownerPeerId ) 
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
+    CDRNDataItem* item = LookUpByName( itemName, ownerPeerId, CDRNDataItem::ITEMKIND_STREAM );
+    if ( GUCEF_NULL != item )
+        item->m_isHandedOut = true;
+    return static_cast< CDRNDataStream* >( item );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDRNReplicator::GetLeadershipUserName( void ) const
+{GUCEF_TRACE;
+
+    return "drn.replicator";
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::OnLeadershipSuspended( CDRNSession& /* session */ )
+{GUCEF_TRACE;
+
+    m_isSuspended = true;
+    m_lastHostPeerId = m_session->m_sequencerPeerId;
     for ( UInt32 i=0; i<m_itemList.size(); ++i )
     {
         CDRNDataItem* item = m_itemList[ i ];
-        if ( !item->m_removed && CDRNDataItem::ITEMKIND_STREAM == item->m_kind && item->m_name == itemName &&
-             ( 0 == ownerPeerId || item->m_ownerPeerId == ownerPeerId ) )
-            return static_cast< CDRNDataStream* >( item );
+        if ( item->m_removed )
+            continue;
+        if ( item->IsHostItem() )
+            static_cast< CDRNDataGrid* >( item )->OnHostSuspended();
+        else
+        if ( CDRNDataItem::ITEMKIND_STREAM == item->m_kind )
+            static_cast< CDRNDataStream* >( item )->OnHostSuspended( m_lastHostPeerId );
     }
-    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNReplicator::CHeldKey::CHeldKey( void )
+    : sendTime( 0 )
+    , itemNumber( 0 )
+    , keyIndex( 0 )
+    , grid( GUCEF_NULL )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::CHeldKey::operator<( const CHeldKey& other ) const
+{GUCEF_TRACE;
+
+    // the newest first
+    if ( sendTime != other.sendTime )
+        return sendTime > other.sendTime;
+    return itemNumber != other.itemNumber ? itemNumber < other.itemNumber : keyIndex < other.keyIndex;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::WriteContribution( CDRNSession& /* session */, CDRNWireWriter& writer )
+{GUCEF_TRACE;
+
+    // the end takes one byte
+    const UInt32 limit = m_session->m_settings.leaderElection.maxContributionBytes;
+    writer.WriteUInt8( ContributionVersion );
+
+    // lately is before the last change that arrived: until a host counts as gone, no change arrives for a while
+    UInt64 lastChange = 0;
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        const CDRNDataItem* item = m_itemList[ i ];
+        const UInt64 last = item->m_removed || !item->IsHostItem() ? 0 : static_cast< const CDRNDataGrid* >( item )->GetLastChangeTime();
+        if ( last > lastChange )
+            lastChange = last;
+    }
+
+    THeldKeyVector heldKeys;
+    CDRNDataGrid::TKeyTimeVector changed;
+    UInt32 itemNumber = 0;
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        CDRNDataItem* item = m_itemList[ i ];
+        if ( item->m_removed || !item->IsHostItem() )
+            continue;
+        CDRNDataGrid* grid = static_cast< CDRNDataGrid* >( item );
+        if ( !grid->m_settings.keepOnHostLoss || !grid->HasState() )
+            continue;
+        const UInt32 before = writer.GetOffset();
+        writer.WriteUInt8( PartItem );
+        writer.WriteVarUInt32( grid->m_ownerPeerId );
+        writer.WriteVarUInt32( grid->m_itemId );
+        writer.WriteBool( grid->m_isOrigin );
+        if ( writer.GetOffset() >= limit )
+        {
+            writer.SetOffset( before );
+            break;
+        }
+        grid->GetKeysChangedSince( lastChange > RecentChange ? lastChange - RecentChange : 0, changed );
+        for ( UInt32 n=0; n<changed.size(); ++n )
+        {
+            CHeldKey heldKey;
+            heldKey.sendTime = changed[ n ].first;
+            heldKey.keyIndex = changed[ n ].second;
+            heldKey.itemNumber = itemNumber;
+            heldKey.grid = grid;
+            heldKeys.push_back( heldKey );
+        }
+        ++itemNumber;
+    }
+
+    std::sort( heldKeys.begin(), heldKeys.end() );
+    for ( UInt32 i=0; i<heldKeys.size(); ++i )
+    {
+        const UInt32 before = writer.GetOffset();
+        writer.WriteUInt8( PartKey );
+        writer.WriteVarUInt32( heldKeys[ i ].itemNumber );
+        heldKeys[ i ].grid->WriteHeldKey( writer, heldKeys[ i ].keyIndex );
+        if ( writer.GetOffset() >= limit )
+        {
+            // older changes reached the others with more certainty than the newer ones
+            writer.SetOffset( before );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: " << (UInt32) heldKeys.size() - i << " of " << (UInt32) heldKeys.size() << " keys that changed lately do not fit in maxContributionBytes" );
+            break;
+        }
+    }
+    writer.WriteUInt8( PartEnd );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::ReadContribution( const CDRNContribution& contribution, bool doTake )
+{GUCEF_TRACE;
+
+    CDRNWireReader reader( contribution.block );
+    UInt8 part = 0;
+    if ( !reader.ReadUInt8( part ) || ContributionVersion != part )
+        return false;
+
+    const UInt64 now = m_session->GetSessionTime();
+    GUCEF::vector< CDRNDataGrid* > grids;       // NULL for one that is not here
+    GUCEF::vector< bool > isWritten;
+    while ( reader.ReadUInt8( part ) )
+    {
+        if ( PartEnd == part )
+            return true;
+        if ( PartItem == part )
+        {
+            UInt32 ownerPeerId = 0;
+            UInt32 itemId = 0;
+            bool isOrigin = false;
+            if ( !reader.ReadVarUInt32( ownerPeerId ) || !reader.ReadVarUInt32( itemId ) || !reader.ReadBool( isOrigin ) )
+                return false;
+            CDRNDataItem* item = LookUp( ownerPeerId, itemId );
+            const bool isHere = GUCEF_NULL != item && !item->m_removed && item->IsHostItem();
+            grids.push_back( isHere ? static_cast< CDRNDataGrid* >( item ) : GUCEF_NULL );
+            isWritten.push_back( isOrigin && contribution.peerId == m_lastHostPeerId );
+            continue;
+        }
+        UInt32 itemNumber = 0;
+        if ( PartKey != part || !reader.ReadVarUInt32( itemNumber ) || itemNumber >= grids.size() )
+            return false;
+        if ( !CDRNDataGrid::ReadHeldKey( reader, doTake ? grids[ itemNumber ] : GUCEF_NULL, now, isWritten[ itemNumber ] ) )
+            return false;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::OnLeadershipTaken( CDRNSession& /* session */, const TDRNContributionVector& contributions )
+{GUCEF_TRACE;
+
+    // one that cannot be read is no reason to have no host: what is here goes on without it
+    for ( UInt32 i=0; i<contributions.size(); ++i )
+    {
+        if ( !ReadContribution( contributions[ i ], false ) )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: The contribution of member " << contributions[ i ].peerId << " cannot be read, it is left out" );
+            continue;
+        }
+        ReadContribution( contributions[ i ], true );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::IsReadyToLead( const CDRNSession& /* session */ ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::WriteResume( CDRNSession& /* session */, CDRNWireWriter& writer )
+{GUCEF_TRACE;
+
+    // the grids of the host that go on: { owner peer id, item id }, 0
+    const UInt32 limit = m_session->m_settings.leaderElection.maxContributionBytes;
+    writer.WriteUInt8( ContributionVersion );
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        const CDRNDataItem* item = m_itemList[ i ];
+        if ( item->m_removed || !item->IsHostItem() )
+            continue;
+        const CDRNDataGrid* grid = static_cast< const CDRNDataGrid* >( item );
+        if ( !grid->m_isOrigin && !( grid->m_settings.keepOnHostLoss && grid->HasState() ) )
+            continue;
+        const UInt32 before = writer.GetOffset();
+        writer.WriteVarUInt32( grid->m_ownerPeerId );
+        writer.WriteVarUInt32( grid->m_itemId );
+        if ( writer.GetOffset() >= limit )
+        {
+            writer.SetOffset( before );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNReplicator: Not all grids of the host fit in maxContributionBytes, the others are lost" );
+            break;
+        }
+    }
+    writer.WriteVarUInt32( 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::OnLeadershipResumed( CDRNSession& /* session */, CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    UInt8 version = 0;
+    if ( !reader.ReadUInt8( version ) || ContributionVersion != version )
+        return false;
+    TItemKeySet kept;
+    while ( true )
+    {
+        UInt32 ownerPeerId = 0;
+        UInt32 itemId = 0;
+        if ( !reader.ReadVarUInt32( ownerPeerId ) )
+            return false;
+        if ( 0 == ownerPeerId )
+            break;
+        if ( !reader.ReadVarUInt32( itemId ) )
+            return false;
+        kept.insert( TItemKey( ownerPeerId, itemId ) );
+    }
+
+    const bool isHost = IsSequencer();
+    CDRNItemsLostInfoEventData lostEventData;
+    CDRNItemsLostInfo& lost = lostEventData.GetData();
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        CDRNDataItem* item = m_itemList[ i ];
+        if ( item->m_removed || !item->IsHostItem() )
+            continue;
+        if ( kept.find( TItemKey( item->m_ownerPeerId, item->m_itemId ) ) != kept.end() )
+        {
+            const bool wasOrigin = item->m_isOrigin;
+            static_cast< CDRNDataGrid* >( item )->OnHostResumed( isHost );
+            KeepWhenNeeded( *item );
+            // whoever created it here goes on reading it
+            if ( wasOrigin && !isHost && item->m_ownerPeerId == m_session->m_localPeerId )
+                item->m_appSubscribed = true;
+            continue;
+        }
+        if ( CDRNSession::LatencyGridName != item->m_name )
+        {
+            CDRNItemInfo info;
+            info.ownerPeerId = item->m_ownerPeerId;
+            info.itemId = item->m_itemId;
+            info.name = item->m_name;
+            info.kind = item->m_kind;
+            lost.items.push_back( info );
+        }
+        MarkRemoved( *item );
+    }
+
+    // who serves whom depends on who is the host. A member serves its own items alone
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        CDRNDataItem* item = m_itemList[ i ];
+        if ( isHost || item->m_isOrigin )
+            continue;
+        while ( item->m_subscriberCount > 0 )
+        {
+            const UInt32 before = item->m_subscriberCount;
+            item->OnSubscriberLost( item->GetSubscriberPeerId( 0 ) );
+            if ( item->m_subscriberCount >= before )
+                break;
+        }
+    }
+    RemoveLostSubscribers();
+    m_isSuspended = false;
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+        if ( CDRNDataItem::ITEMKIND_STREAM == m_itemList[ i ]->m_kind )
+            static_cast< CDRNDataStream* >( m_itemList[ i ] )->OnHostResumed( isHost );
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        CDRNDataItem* item = m_itemList[ i ];
+        if ( !item->m_isOrigin && !item->m_removed && ( item->IsHostItem() || !item->m_subscribeSent || item->m_upstreamPeerId != ChooseUpstream( *item ) ) )
+            RenewSubscription( *item );
+    }
+
+    // every member tells the host what it has and wants, and the host tells them what there is: CatchUpWithMembers()
+    m_toldLinks.clear();
+    m_membersToList.clear();
+    m_membersAwaited.clear();
+    m_listedLinks.clear();
+    m_awaitedUntil = CDRNClock::NowInMicroseconds() + MaxAwaitTime;
+    const CDRNSession::TMemberVector& members = m_session->m_members;
+    for ( UInt32 i=0; isHost && i<members.size(); ++i )
+    {
+        const CDRNSession::CMember* member = members[ i ];
+        if ( GUCEF_NULL != member && !member->isLocal && !member->link.IsNULL() )
+            m_membersAwaited.insert( member->peerId );
+    }
+
+    if ( !lost.items.empty() )
+    {
+        lost.reason = "the new host does not have them";
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNReplicator: " << (UInt32) lost.items.size() << " grids of the host are lost, the new host does not have them" );
+        m_session->Emit( CDRNSession::ItemsLostEvent, &lostEventData );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::RenewSubscription( CDRNDataItem& item )
+{GUCEF_TRACE;
+
+    item.m_subscribeSent = false;
+    item.OnResubscribe();
+    UpdateUpstream( item );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::RemoveLostSubscribers( void )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        CDRNDataItem* item = m_itemList[ i ];
+        for ( UInt32 n=item->m_subscriberCount; n>0; --n )
+        {
+            const UInt32 peerId = item->GetSubscriberPeerId( n-1 );
+            if ( GUCEF_NULL == GetLinkToPeer( peerId ) )
+                item->OnSubscriberLost( peerId );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::AnnounceAllTo( UInt32 peerId )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        const CDRNDataItem* item = m_itemList[ i ];
+        if ( !item->m_removed && item->m_ownerPeerId != peerId )
+            SendAnnounce( peerId, *item );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::CatchUpWithMembers( UInt64 nodeNow )
+{GUCEF_TRACE;
+
+    if ( !CanHostChange() || m_isSuspended )
+        return;
+
+    if ( !IsSequencer() )
+    {
+        // the host may have missed what happened here while there was no link with it, or another host while it was none
+        const UInt32 hostPeerId = m_session->m_sequencerPeerId;
+        CDRNPeerLink* link = GetLinkToPeer( hostPeerId );
+        if ( GUCEF_NULL == link )
+        {
+            m_toldLinks.clear();
+            return;
+        }
+        TPeerLinkMap::const_iterator told = m_toldLinks.find( hostPeerId );
+        if ( told != m_toldLinks.end() && (*told).second.GetPointerAlways() == link )
+            return;
+        if ( told != m_toldLinks.end() )
+            RenewSubscriptionsAt( hostPeerId );
+        m_toldLinks.clear();
+        m_toldLinks[ hostPeerId ] = m_session->GetMember( hostPeerId )->link;
+        for ( UInt32 i=0; i<m_itemList.size(); ++i )
+        {
+            const CDRNDataItem* item = m_itemList[ i ];
+            if ( item->m_isOrigin && !item->m_removed )
+                SendAnnounce( hostPeerId, *item );
+        }
+        SendItemList( hostPeerId );
+        return;
+    }
+
+    const CDRNSession::TMemberVector& members = m_session->m_members;
+    for ( UInt32 i=0; i<members.size(); ++i )
+    {
+        const CDRNSession::CMember* member = members[ i ];
+        if ( GUCEF_NULL == member || member->isLocal )
+            continue;
+        const UInt32 peerId = member->peerId;
+        TPeerLinkMap::iterator told = m_toldLinks.find( peerId );
+        if ( member->link.IsNULL() )
+        {
+            if ( told != m_toldLinks.end() )
+                m_toldLinks.erase( told );
+            m_membersToList.erase( peerId );
+            m_membersAwaited.erase( peerId );
+            m_listedLinks.erase( peerId );
+            continue;
+        }
+        if ( told != m_toldLinks.end() && (*told).second.GetPointerAlways() == member->link.GetPointerAlways() )
+            continue;
+        if ( told != m_toldLinks.end() )
+            RenewSubscriptionsAt( peerId );
+        m_toldLinks[ peerId ] = member->link;
+        AnnounceAllTo( peerId );
+        m_membersToList.insert( peerId );
+        TPeerLinkMap::const_iterator listed = m_listedLinks.find( peerId );
+        if ( nodeNow < m_awaitedUntil && ( listed == m_listedLinks.end() || (*listed).second.GetPointerAlways() != member->link.GetPointerAlways() ) )
+            m_membersAwaited.insert( peerId );
+    }
+
+    // the list is complete when every member told what it has
+    if ( nodeNow >= m_awaitedUntil )
+        m_membersAwaited.clear();
+    if ( !m_membersAwaited.empty() || m_membersToList.empty() )
+        return;
+    for ( TPeerIdSet::const_iterator i=m_membersToList.begin(); i!=m_membersToList.end(); ++i )
+        SendItemList( *i );
+    m_membersToList.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::SendItemList( UInt32 toPeerId )
+{GUCEF_TRACE;
+
+    CDRNPeerLink* link = GetLinkToPeer( toPeerId );
+    if ( GUCEF_NULL == link || link->GetRemoteProtocolMinor() < DRN_PROTOCOL_MINOR_LEADER_ELECTION )
+        return;
+
+    // the tables are in ascending order: owner peer id, item id
+    GUCEF::vector< TItemKey > keys;
+    const bool isHost = IsSequencer();
+    for ( TItemTable::const_iterator o=m_items.begin(); o!=m_items.end(); ++o )
+    {
+        const TOwnerItemMap& ownerItems = (*o).second.items;
+        for ( TOwnerItemMap::const_iterator i=ownerItems.begin(); i!=ownerItems.end(); ++i )
+        {
+            const CDRNDataItem* item = (*i).second;
+            if ( !item->m_removed && ( isHost ? ( item->IsHostItem() || item->m_ownerPeerId != toPeerId ) : item->m_isOrigin ) )
+                keys.push_back( TItemKey( item->m_ownerPeerId, item->m_itemId ) );
+        }
+    }
+
+    TItemKey from( 0, 0 );
+    size_t next = 0;
+    bool isLast = false;
+    while ( !isLast )
+    {
+        size_t end = next + MaxItemsPerListPart;
+        if ( end >= keys.size() )
+        {
+            end = keys.size();
+            isLast = true;
+        }
+        m_txBuffer.SetDataSize( 0 );
+        CDRNWireWriter writer( m_txBuffer );
+        writer.WriteVarUInt32( m_session->m_localPeerId );
+        writer.WriteVarUInt32( 0 );
+        writer.WriteVarUInt32( from.first );
+        writer.WriteVarUInt32( from.second );
+        writer.WriteBool( isLast );
+        writer.WriteVarUInt32( (UInt32) ( end - next ) );
+        for ( ; next<end; ++next )
+        {
+            from = keys[ next ];
+            writer.WriteVarUInt32( from.first );
+            writer.WriteVarUInt32( from.second );
+        }
+        link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_REPL, DRN_REPL_ITEM_LIST, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::HandleItemList( UInt32 fromPeerId, CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    const bool isHost = IsSequencer();
+    if ( !CanHostChange() || m_isSuspended || ( !isHost && fromPeerId != m_session->m_sequencerPeerId ) )
+        return;
+
+    // the part says what there is after one item up to the last one it names, and the last part to the end
+    TItemKey from( 0, 0 );
+    bool isLast = false;
+    UInt32 count = 0;
+    if ( !reader.ReadVarUInt32( from.first ) || !reader.ReadVarUInt32( from.second ) || !reader.ReadBool( isLast ) ||
+         !CDRNLeadershipProtocol::ReadCount( reader, count, MaxItemsPerListPart ) || ( 0 == count && !isLast ) )
+        return;
+    TItemKeySet listed;
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        TItemKey key( 0, 0 );
+        if ( !reader.ReadVarUInt32( key.first ) || !reader.ReadVarUInt32( key.second ) )
+            return;
+        listed.insert( key );
+    }
+
+    GUCEF::vector< TItemKey > gone;
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        const CDRNDataItem* item = m_itemList[ i ];
+        if ( item->m_removed || item->m_isOrigin )
+            continue;
+        if ( isHost && ( item->IsHostItem() || item->m_ownerPeerId != fromPeerId ) )
+            continue;
+        const TItemKey key( item->m_ownerPeerId, item->m_itemId );
+        if ( from < key && ( isLast || !( *listed.rbegin() < key ) ) && listed.find( key ) == listed.end() )
+            gone.push_back( key );
+    }
+    for ( UInt32 i=0; i<gone.size(); ++i )
+        HandleItemRemoved( fromPeerId, gone[ i ].first, gone[ i ].second );
+    if ( isLast && isHost )
+    {
+        m_membersAwaited.erase( fromPeerId );
+        m_listedLinks[ fromPeerId ] = m_session->GetMember( fromPeerId )->link;
+    }
+    // the host tells what there is once it heard every member
+    for ( UInt32 i=0; isLast && !isHost && i<m_itemList.size(); ++i )
+        if ( CDRNDataItem::ITEMKIND_STREAM == m_itemList[ i ]->m_kind )
+            static_cast< CDRNDataStream* >( m_itemList[ i ] )->OnHostSettled();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -426,7 +1167,7 @@ CDRNReplicator::SendAnnounce( UInt32 toPeerId, const CDRNDataItem& item )
     writer.WriteVarUInt32( item.m_itemId );
     writer.WriteString( item.m_name );
     writer.WriteUInt8( (UInt8) item.m_kind );
-    item.WriteAnnounceSettings( writer );
+    item.WriteAnnounceSettings( writer, CanHostChange() );
     link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_REPL, DRN_REPL_ITEM_ANNOUNCE, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
 }
 
@@ -465,6 +1206,34 @@ CDRNReplicator::SendItemRemoved( UInt32 toPeerId, UInt32 ownerPeerId, UInt32 ite
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDRNReplicator::CanPublish( const CORE::CString& name, const char* kind ) const
+{GUCEF_TRACE;
+
+    if ( name.IsNULLOrEmpty() || name.ByteSize() > MaxItemNameLength + 1 )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: A " << kind << " needs a name, of at most " << MaxItemNameLength << " bytes" );
+        return false;
+    }
+    if ( !HasRoomForItem( m_session->m_localPeerId, IsSequencer() ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: This member publishes too many items for " << kind << " \"" << name << "\"" );
+        return false;
+    }
+    for ( UInt32 i=0; i<m_itemList.size(); ++i )
+    {
+        // the host writes what it took over beside its own items
+        if ( m_itemList[ i ]->m_isOrigin && !m_itemList[ i ]->m_removed && m_itemList[ i ]->m_name == name )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: This member already publishes an item named \"" << name << "\"" );
+            return false;
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CDRNDataGrid*
 CDRNReplicator::CreateGrid( const CDRNDataGridSettings& settings )
 {GUCEF_TRACE;
@@ -476,30 +1245,28 @@ CDRNReplicator::CreateGrid( const CDRNDataGridSettings& settings )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: Grid \"" << settings.name << "\" needs an active session" );
         return GUCEF_NULL;
     }
-    if ( settings.name.IsNULLOrEmpty() )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: A grid needs a name" );
-        return GUCEF_NULL;
-    }
+    if ( DRN_AUTHORITY_OWNER != settings.authority && m_isSuspended )
+        return GUCEF_NULL;  // the members are told of the grids of the host when they go on
     if ( DRN_AUTHORITY_OWNER != settings.authority && !IsSequencer() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: Grid \"" << settings.name << "\" has " << CDRNDataGridSettings::AuthorityToString( settings.authority ) << " authority, only the sequencer creates such grids" );
         return GUCEF_NULL;
     }
-    UInt32 localPeerId = m_session->m_localPeerId;
-    if ( GUCEF_NULL != FindItem( settings.name, localPeerId ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: This member already publishes an item named \"" << settings.name << "\"" );
+    if ( !CanPublish( settings.name, "grid" ) )
         return GUCEF_NULL;
-    }
 
+    const UInt32 localPeerId = m_session->m_localPeerId;
     CDRNDataGrid* grid = GUCEF_NEW CDRNDataGrid( *this, settings );
     grid->m_ownerPeerId = localPeerId;
     grid->m_itemId = m_nextItemId++;
     if ( 0 == m_nextItemId )
         m_nextItemId = 1;       // 0 is no item id
     grid->m_isOrigin = true;
+    grid->m_isHandedOut = true;
     grid->m_snapshotComplete = true;
+    if ( CDRNSession::LatencyGridName == settings.name )
+        grid->m_settings.keepOnHostLoss = false;    // every host measures its own
+    grid->EnsureSlotCount( settings.capacity > 0 ? settings.capacity : 1 );
     grid->SetProtectionClass( settings.protection );
     grid->m_settings.protection = grid->m_protectionClass;
     if ( !AddItem( grid ) )
@@ -530,24 +1297,17 @@ CDRNReplicator::CreateStream( const CDRNDataStreamSettings& settings )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: Stream \"" << settings.name << "\" needs an active session" );
         return GUCEF_NULL;
     }
-    if ( settings.name.IsNULLOrEmpty() )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: A stream needs a name" );
+    if ( !CanPublish( settings.name, "stream" ) )
         return GUCEF_NULL;
-    }
-    UInt32 localPeerId = m_session->m_localPeerId;
-    if ( GUCEF_NULL != FindItem( settings.name, localPeerId ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: This member already publishes an item named \"" << settings.name << "\"" );
-        return GUCEF_NULL;
-    }
 
+    const UInt32 localPeerId = m_session->m_localPeerId;
     CDRNDataStream* stream = GUCEF_NEW CDRNDataStream( *this, settings );
     stream->m_ownerPeerId = localPeerId;
     stream->m_itemId = m_nextItemId++;
     if ( 0 == m_nextItemId )
         m_nextItemId = 1;       // 0 is no item id
     stream->m_isOrigin = true;
+    stream->m_isHandedOut = true;
     stream->m_snapshotComplete = true;
     stream->m_ringStarted = true;
     stream->SetProtectionClass( settings.protection );
@@ -574,10 +1334,10 @@ CDRNReplicator::RemoveItem( CDRNDataItem* item )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-    if ( GUCEF_NULL == item || !item->m_isOrigin || item->m_removed || GetItem( item->m_ownerPeerId, item->m_itemId ) != item )
+    if ( GUCEF_NULL == item || !item->m_isOrigin || item->m_removed || LookUp( item->m_ownerPeerId, item->m_itemId ) != item )
         return false;
 
-    item->OnRemoved();
+    SetRemoved( *item );
     if ( IsSequencer() )
     {
         const CDRNSession::TMemberVector& members = m_session->m_members;
@@ -609,23 +1369,29 @@ CDRNReplicator::DestroyItem( CDRNDataItem* item )
     size_t listIndex = 0;
     while ( listIndex < m_itemList.size() && m_itemList[ listIndex ] != item )
         ++listIndex;
-    if ( listIndex == m_itemList.size() || !item->m_isOrigin || GetItem( item->m_ownerPeerId, item->m_itemId ) != item )
+    if ( listIndex == m_itemList.size() )
+    {
+        // a replica whose place another one took
+        for ( size_t i=0; i<m_retired.size(); ++i )
+        {
+            if ( m_retired[ i ] != item || item->m_isOrigin )
+                continue;
+            TItemTable::iterator owner = m_items.find( item->m_ownerPeerId );
+            if ( owner != m_items.end() && (*owner).second.retiredCount > 0 )
+                --(*owner).second.retiredCount;
+            m_retired.erase( m_retired.begin() + i );
+            GUCEF_DELETE item;
+            return true;
+        }
+        return false;
+    }
+    if ( !item->m_isOrigin && !item->m_removed )
         return false;
 
-    // the members are told as by RemoveItem(); then nothing of the replicator refers to the item any more: its entry
-    // goes (the id is not given out again, a late message for it finds no item), it leaves the list of the ticks
-    // and the items due this tick, and its mail to the application goes with it (CDRNApplicationNotifier)
+    // the members are told as by RemoveItem(). The mail of the item to the application goes with it (CDRNApplicationNotifier)
     if ( !item->m_removed )
         RemoveItem( item );
-    m_items[ item->m_ownerPeerId ].erase( item->m_itemId );
-    m_itemList.erase( m_itemList.begin() + listIndex );
-    for ( UInt32 i=0; i<m_dueItems.size(); )
-    {
-        if ( m_dueItems[ i ] == item )
-            m_dueItems.erase( m_dueItems.begin() + i );
-        else
-            ++i;
-    }
+    Forget( listIndex );
     GUCEF_DELETE item;
     return true;
 }
@@ -686,6 +1452,20 @@ CDRNReplicator::ApplySubscribeOptions( CDRNDataItem& item, const CDRNSubscribeOp
 
 /*-------------------------------------------------------------------------*/
 
+void
+CDRNReplicator::SetAppSubscribed( CDRNDataItem& item )
+{GUCEF_TRACE;
+
+    const bool isFilled = !item.m_appSubscribed && item.m_isKept && item.m_subscribeSent && item.m_snapshotComplete;
+    item.m_appSubscribed = true;
+    UpdateUpstream( item );
+    // the replica that is kept for a change of host has what the application waits for
+    if ( isFilled )
+        item.Emit( CDRNDataItem::SnapshotCompleteEvent );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNReplicator::Subscribe( const CORE::CString& itemName, UInt32 ownerPeerId )
 {GUCEF_TRACE;
@@ -727,8 +1507,7 @@ CDRNReplicator::Subscribe( const CORE::CString& itemName, UInt32 ownerPeerId, co
         if ( item->m_isOrigin || item->m_removed || item->m_name != itemName || ( 0 != ownerPeerId && item->m_ownerPeerId != ownerPeerId ) )
             continue;
         ApplySubscribeOptions( *item, options );
-        item->m_appSubscribed = true;
-        UpdateUpstream( *item );
+        SetAppSubscribed( *item );
     }
     return true;
 }
@@ -777,8 +1556,7 @@ CDRNReplicator::Subscribe( CDRNDataItem& item )
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
     if ( item.m_isOrigin || item.m_removed )
         return false;
-    item.m_appSubscribed = true;
-    UpdateUpstream( item );
+    SetAppSubscribed( item );
     return true;
 }
 
@@ -799,8 +1577,9 @@ CDRNReplicator::Unsubscribe( CDRNDataItem& item )
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CDRNReplicator::ChooseUpstream( UInt32 ownerPeerId ) const
+CDRNReplicator::ChooseUpstream( const CDRNDataItem& item ) const
 {GUCEF_TRACE;
+    const UInt32 ownerPeerId = item.GetAuthorityPeerId();
     if ( ownerPeerId == m_session->m_localPeerId )
         return 0;
     if ( IsSequencer() )
@@ -832,6 +1611,46 @@ CDRNReplicator::SendSubscribe( CDRNDataItem& item, UInt32 flags )
     item.WriteSubscribeParams( writer );
     link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_REPL, DRN_REPL_SUBSCRIBE, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
     item.m_subscribeSent = true;
+    item.m_subscribeRetryDelay = 0 == item.m_subscribeRetryDelay ? MinSubscribeRetry : 2 * item.m_subscribeRetryDelay;
+    if ( item.m_subscribeRetryDelay > MaxSubscribeRetry )
+        item.m_subscribeRetryDelay = MaxSubscribeRetry;
+    item.m_subscribeRetryTime = CDRNClock::NowInMicroseconds() + item.m_subscribeRetryDelay;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNReplicator::IsWanted( const CDRNDataItem& item ) const
+{GUCEF_TRACE;
+
+    return item.m_appSubscribed || item.m_isKept || item.m_subscriberCount > 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::KeepWhenNeeded( CDRNDataItem& item )
+{GUCEF_TRACE;
+
+    item.m_isKept = !item.m_isOrigin && item.IsHostItem() && CanHostChange() && m_session->m_settings.leaderElection.eligible &&
+                    static_cast< CDRNDataGrid& >( item ).m_settings.keepOnHostLoss;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::RepeatSubscription( CDRNDataItem& item, UInt64 nodeNow )
+{GUCEF_TRACE;
+
+    // a new host may not have known the item when the subscription arrived
+    if ( item.IsAnswered() )
+    {
+        item.m_subscribeRetryDelay = 0;
+        return;
+    }
+    if ( nodeNow < item.m_subscribeRetryTime || item.m_upstreamPeerId != m_session->m_sequencerPeerId )
+        return;
+    SendSubscribe( item, 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -843,10 +1662,10 @@ CDRNReplicator::UpdateUpstream( CDRNDataItem& item )
     if ( item.m_isOrigin || item.m_removed )
         return;
 
-    bool wanted = item.m_appSubscribed || item.m_subscriberCount > 0;
+    bool wanted = IsWanted( item );
     if ( wanted && !item.m_subscribeSent )
     {
-        UInt32 upstream = ChooseUpstream( item.m_ownerPeerId );
+        UInt32 upstream = m_isSuspended && item.IsHostItem() ? 0 : ChooseUpstream( item );
         if ( 0 == upstream )
             return;     // tried again every tick
         item.m_upstreamPeerId = upstream;
@@ -885,8 +1704,7 @@ CDRNReplicator::MarkRemoved( CDRNDataItem& item )
 
     if ( item.m_removed )
         return;
-    item.OnRemoved();
-    item.m_subscribeSent = false;
+    SetRemoved( item );
     item.Emit( CDRNDataItem::ItemRemovedEvent );
     EmitItemEvent( CDRNSession::ItemRemovedEvent, item );
 }
@@ -938,7 +1756,7 @@ CDRNReplicator::IsAcceptedPublicData( UInt32 fromPeerId, const CDRNLinkMessage& 
     UInt32 itemId = 0;
     if ( !reader.ReadVarUInt32( ownerPeerId ) || !reader.ReadVarUInt32( itemId ) )
         return false;
-    const CDRNDataItem* item = GetItem( ownerPeerId, itemId );
+    const CDRNDataItem* item = LookUp( ownerPeerId, itemId );
     if ( GUCEF_NULL == item || item->m_removed )
         return true;    // nothing takes it: what is still in flight for an item that went away
     if ( item->m_isOrigin || DRN_PROTECTION_PUBLIC != item->m_protectionClass || fromPeerId != item->m_upstreamPeerId )
@@ -971,9 +1789,14 @@ CDRNReplicator::HandleMessage( UInt32 fromPeerId, const CDRNLinkMessage& message
             HandleItemRemoved( fromPeerId, ownerPeerId, itemId );
             return;
         }
+        if ( DRN_REPL_ITEM_LIST == message.opcode )
+        {
+            HandleItemList( fromPeerId, reader );
+            return;
+        }
     }
 
-    CDRNDataItem* item = GetItem( ownerPeerId, itemId );
+    CDRNDataItem* item = LookUp( ownerPeerId, itemId );
     if ( GUCEF_NULL == item || item->m_removed )
     {
         if ( DRN_MSGCLASS_REPL == message.msgClass && DRN_REPL_SUBSCRIBE == message.opcode && ownerPeerId == m_session->m_localPeerId )
@@ -1005,15 +1828,26 @@ CDRNReplicator::HandleAnnounce( UInt32 fromPeerId, UInt32 ownerPeerId, UInt32 it
 
     CORE::CString name;
     UInt8 kind = 0;
-    if ( !reader.ReadString( name ) || !reader.ReadUInt8( kind ) )
+    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, name, MaxItemNameLength ) || name.IsNULLOrEmpty() || !reader.ReadUInt8( kind ) )
         return;
     if ( ownerPeerId == m_session->m_localPeerId || 0 == ownerPeerId || ownerPeerId > DRN_MAX_PEER_ID || 0 == itemId )
         return;
     // the owner announces its items, the sequencer passes announcements on
-    if ( fromPeerId != ownerPeerId && fromPeerId != m_session->m_sequencerPeerId )
+    const bool isFromHost = !IsSequencer() && fromPeerId == m_session->m_sequencerPeerId;
+    if ( fromPeerId != ownerPeerId && !isFromHost )
         return;
-    if ( GUCEF_NULL != GetItem( ownerPeerId, itemId ) )
+    // an item outlives its owner only when it belongs to the host, and the host can change
+    const bool isOwnerMember = GUCEF_NULL != m_session->GetMember( ownerPeerId );
+    if ( !isOwnerMember && !( isFromHost && CanHostChange() ) )
         return;
+    CDRNDataItem* known = LookUp( ownerPeerId, itemId );
+    if ( GUCEF_NULL != known && ( known->m_isOrigin || !known->m_removed ) )
+        return;
+    if ( !HasRoomForItem( ownerPeerId, ownerPeerId == m_session->m_sequencerPeerId || ( isFromHost && CanHostChange() ) ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: Member " << ownerPeerId << " announces more items than are taken, \"" << name << "\" is not" );
+        return;
+    }
 
     CDRNDataItem* item = GUCEF_NULL;
     if ( CDRNDataItem::ITEMKIND_GRID == kind )
@@ -1036,12 +1870,35 @@ CDRNReplicator::HandleAnnounce( UInt32 fromPeerId, UInt32 ownerPeerId, UInt32 it
     item->m_ownerPeerId = ownerPeerId;
     item->m_itemId = itemId;
     item->m_isOrigin = false;
-    item->ReadAnnounceSettings( reader );
+    if ( !item->ReadAnnounceSettings( reader, CanHostChange() ) || ( item->IsHostItem() ? !isFromHost : !isOwnerMember ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: The announcement of \"" << name << "\" by member " << fromPeerId << " cannot be, it is refused" );
+        GUCEF_DELETE item;
+        return;
+    }
+    if ( GUCEF_NULL != known )
+    {
+        // the item is there after all: the application may still hold the replica that was removed
+        size_t listIndex = 0;
+        while ( m_itemList[ listIndex ] != known )
+            ++listIndex;
+        Forget( listIndex );
+        if ( known->m_isHandedOut )
+        {
+            m_retired.push_back( known );
+            ++m_items[ ownerPeerId ].retiredCount;
+        }
+        else
+        {
+            GUCEF_DELETE known;
+        }
+    }
     if ( !AddItem( item ) )
     {
         GUCEF_DELETE item;
         return;
     }
+    KeepWhenNeeded( *item );
 
     GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNReplicator: Item \"" << name << "\" " << ownerPeerId << "." << itemId << " announced" );
     if ( IsSequencer() )
@@ -1054,8 +1911,8 @@ CDRNReplicator::HandleAnnounce( UInt32 fromPeerId, UInt32 ownerPeerId, UInt32 it
     {
         ApplySubscribeOptions( *item, subscription->options );
         item->m_appSubscribed = true;
-        UpdateUpstream( *item );
     }
+    UpdateUpstream( *item );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1064,10 +1921,10 @@ void
 CDRNReplicator::HandleItemRemoved( UInt32 fromPeerId, UInt32 ownerPeerId, UInt32 itemId )
 {GUCEF_TRACE;
 
-    CDRNDataItem* item = GetItem( ownerPeerId, itemId );
+    CDRNDataItem* item = LookUp( ownerPeerId, itemId );
     if ( GUCEF_NULL == item || item->m_isOrigin )
         return;
-    if ( fromPeerId != ownerPeerId && fromPeerId != m_session->m_sequencerPeerId && fromPeerId != item->m_upstreamPeerId )
+    if ( fromPeerId != m_session->m_sequencerPeerId && ( item->IsHostItem() || ( fromPeerId != ownerPeerId && fromPeerId != item->m_upstreamPeerId ) ) )
         return;
 
     if ( IsSequencer() && !item->m_removed )
@@ -1101,8 +1958,8 @@ CDRNReplicator::HandleSubscribe( UInt32 fromPeerId, CDRNDataItem* item, CDRNWire
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNReplicator: Member " << fromPeerId << " may not subscribe to \"" << item->m_name << "\"" );
         return;
     }
-    item->OnSubscriberAdded( fromPeerId, flags, reader );
-    UpdateUpstream( *item );
+    if ( item->OnSubscriberAdded( fromPeerId, flags, reader ) )
+        UpdateUpstream( *item );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1137,6 +1994,10 @@ void
 CDRNReplicator::OnSessionTick( CDRNSession& session, UInt64 nodeNow )
 {GUCEF_TRACE;
     m_tickSessionTime = session.GetSessionTime();
+
+    DeleteUnusedReplicas();
+    if ( CanHostChange() )
+        RemoveLostSubscribers();
 
     // the byte budget of this tick per link
     UInt32 limit = session.GetSettings().maxBytesPerTickPerLink;
@@ -1178,12 +2039,15 @@ CDRNReplicator::OnSessionTick( CDRNSession& session, UInt64 nodeNow )
                 item->m_subscribeSent = false;
                 item->OnResubscribe();
             }
-            if ( !item->m_subscribeSent && ( item->m_appSubscribed || item->m_subscriberCount > 0 ) )
+            if ( item->m_subscribeSent && CanHostChange() )
+                RepeatSubscription( *item, nodeNow );
+            if ( !item->m_subscribeSent && IsWanted( *item ) )
                 UpdateUpstream( *item );
         }
         if ( item->IsDue( nodeNow ) )
             m_dueItems.push_back( item );
     }
+    CatchUpWithMembers( nodeNow );
 
     // the most starved item goes first
     for ( UInt32 i=1; i<m_dueItems.size(); ++i )
@@ -1225,12 +2089,9 @@ CDRNReplicator::OnMemberJoined( CDRNSession& /* session */, UInt32 peerId )
     if ( !IsSequencer() )
         return;
     // the new member learns about every item there is
-    for ( UInt32 i=0; i<m_itemList.size(); ++i )
-    {
-        const CDRNDataItem* item = m_itemList[ i ];
-        if ( !item->m_removed && item->m_ownerPeerId != peerId )
-            SendAnnounce( peerId, *item );
-    }
+    if ( CanHostChange() && GUCEF_NULL != GetLinkToPeer( peerId ) )
+        m_toldLinks[ peerId ] = m_session->GetMember( peerId )->link;
+    AnnounceAllTo( peerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1242,9 +2103,13 @@ CDRNReplicator::OnMemberLeft( CDRNSession& /* session */, UInt32 peerId )
     for ( UInt32 i=0; i<m_itemList.size(); ++i )
     {
         CDRNDataItem* item = m_itemList[ i ];
-        if ( item->m_ownerPeerId == peerId )
+        if ( item->m_ownerPeerId == peerId && !( CanHostChange() && item->IsHostItem() ) )
             MarkRemoved( *item );
     }
+    m_toldLinks.erase( peerId );
+    m_membersToList.erase( peerId );
+    m_membersAwaited.erase( peerId );
+    m_listedLinks.erase( peerId );
     RemoveSubscriberEverywhere( peerId );
     RenewSubscriptionsAt( peerId );
 }
@@ -1259,11 +2124,7 @@ CDRNReplicator::RenewSubscriptionsAt( UInt32 upstreamPeerId )
     {
         CDRNDataItem* item = m_itemList[ i ];
         if ( !item->m_isOrigin && !item->m_removed && item->m_subscribeSent && item->m_upstreamPeerId == upstreamPeerId )
-        {
-            item->m_subscribeSent = false;
-            item->OnResubscribe();
-            UpdateUpstream( *item );
-        }
+            RenewSubscription( *item );
     }
 }
 
@@ -1274,7 +2135,15 @@ CDRNReplicator::OnDirectLinkLost( UInt32 peerId )
 {GUCEF_TRACE;
 
     // as a subscriber that takes nothing it would hold up the streams here
-    RemoveSubscriberEverywhere( peerId );
+    if ( CanHostChange() )
+    {
+        for ( UInt32 i=0; i<m_itemList.size(); ++i )
+            m_itemList[ i ]->OnSubscriberLost( peerId );
+    }
+    else
+    {
+        RemoveSubscriberEverywhere( peerId );
+    }
     RenewSubscriptionsAt( peerId );
 }
 
@@ -1287,10 +2156,14 @@ CDRNReplicator::OnSessionClosed( CDRNSession& /* session */ )
     for ( UInt32 i=0; i<m_itemList.size(); ++i )
     {
         CDRNDataItem* item = m_itemList[ i ];
-        if ( !item->m_removed )
-            item->OnRemoved();
+        SetRemoved( *item );
         item->m_subscribeSent = false;
     }
+    m_isSuspended = false;
+    m_toldLinks.clear();
+    m_membersToList.clear();
+    m_membersAwaited.clear();
+    m_listedLinks.clear();
 }
 
 /*-------------------------------------------------------------------------//

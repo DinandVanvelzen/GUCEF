@@ -208,6 +208,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     /** Reliable messages queued and not yet acknowledged: sent, or waiting for the lane window (DRN_RELIABLE_LANE_WINDOW) */
     UInt32 GetUnackedCount( void ) const;
 
+    /** Datagram channels: bytes of the reliable messages kept until the other end acknowledged them; 0 on stream channels */
+    UInt64 GetPendingBytes( void ) const;
+
     /** Stream channels: bytes of messages queued and not handed to the channel yet; 0 on datagram channels */
     UInt32 GetQueuedStreamBytes( void ) const;
 
@@ -250,7 +253,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     /** Messages being joined from fragments */
     UInt32 GetOpenFragmentGroups( void ) const;
 
-    /** The total size of the messages being joined from fragments */
+    /** The total size of the messages being joined from fragments, and the marks of their parts where a message has very many */
     UInt32 GetOpenFragmentBytes( void ) const;
 
     /** Counts a packet the link did not hand over because the peer was over a receive limit */
@@ -292,6 +295,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     bool IsTransportReliable( void ) const;
 
     UInt32 GetMaxPacketSize( void ) const;
+
+    /** The datagram budget as for Reset(), for a transport that finds it out later: only while nothing is queued yet */
+    void SetMaxPacketSize( UInt32 maxPacketSize );
 
     /**
      *  The largest payload of a message that goes out in one packet, without fragments: on a datagram channel what
@@ -352,6 +358,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
         UInt8 lane;
         UInt32 totalSize;
         UInt32 count;
+        UInt32 partSize;            /**< of every fragment but the last one, which has the rest */
+        UInt32 heldBytes;           /**< what the group counts for in m_fragmentBytes */
         UInt8 packetKind;           /**< the weakest of the fragments so far */
         UInt32 received;
         GUCEF::vector< UInt8 > got;
@@ -433,6 +441,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     UInt32 m_pendingNext;                       /**< id of the next message */
     UInt32 m_releaseNext;                       /**< id of the first message still waiting for its lane window, every one before it may be sent */
     UInt32 m_laneFloorId[ 2 ];                  /**< per reliable lane: no message of the lane before this id is unacknowledged */
+    UInt64 m_pendingBytes;                      /**< encoded size of the messages in the ring */
     UInt32 m_needsSendCount;
     UInt32 m_timeoutCount;                      /**< timeouts since a packet was last acknowledged */
     TSentVector m_sent;                         /**< ring of the packets sent, indexed by sequence, grows while its packets are awaited */

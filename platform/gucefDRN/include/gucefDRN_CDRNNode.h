@@ -200,6 +200,48 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     /** The relay endpoints the node is bound under */
     CDRNEndpointList GetRelayEndpoints( void ) const;
 
+    /**
+     *  Whether the node was told to bind at a relay (BindAtRelay(), once for every relay), bound or not: its own relays. A member that links
+     *  through relays only (CDRNSessionSettings::relayOnly) connects to others through these and no others, as the host of
+     *  a relay endpoint learns the address of who connects to it
+     */
+    bool HasOwnRelay( void ) const;
+
+    /**
+     *  Finds the own relay a relay endpoint goes through: the one at the same address, or one with the same pinned key that
+     *  is reached at another address, in the same realm.
+     *  @param resolved     the endpoint as this node reaches it: address, policy and key of the relay are those given to
+     *                      BindAtRelay(), only the peer id and the public key of the other node are those of the endpoint
+     *  An endpoint of a platform whose relays this process forces (SetPlatformRelay()) is resolved too: to its address and
+     *  the public key of the other node, without any other parameter, as those can turn off the relays of the platform.
+     *  False when it is neither, or goes through a relay that is not an own one
+     */
+    bool ResolveOwnRelay( const CDRNEndpoint& endpoint, CDRNEndpoint& resolved ) const;
+
+    /**
+     *  Tells DRN of a channel type whose endpoints name a user of a platform and no network address, and which has relays
+     *  of its own. It holds for the whole process, as such a platform has one setting for all its links.
+     *  Every member of a session with such endpoints says this, so that it passes on those of members that link through
+     *  relays only.
+     *  @param isAlwaysRelayed  the platform was told to relay every link of this process, and took it: only then a member
+     *                          that links through relays only uses the type. To be set before Host() and Join(), and false
+     *                          as soon as it is not so. DRN cannot check it before a link is made
+     *  @return false for the types DRN has itself, whose endpoints are network addresses
+     */
+    static bool SetPlatformRelay( const CORE::CString& channelType, bool isAlwaysRelayed );
+
+    /** Whether the type was given to SetPlatformRelay() */
+    static bool IsPlatformRelay( const CORE::CString& channelType );
+
+    /** Whether the type was given to SetPlatformRelay() with isAlwaysRelayed */
+    static bool IsAlwaysRelayed( const CORE::CString& channelType );
+
+    /** Whether there is any such type */
+    static bool HasAlwaysRelayedPlatform( void );
+
+    /** The same for one relay, given as any endpoint at it */
+    static bool ResolveAtRelay( const CDRNEndpoint& endpoint, const CDRNEndpoint& relay, CDRNEndpoint& resolved );
+
     /** The public half of the node's static x25519 key, false when the node has none (no key agreement codec) */
     bool GetPublicKey( UInt8* publicKey ) const;
 
@@ -215,6 +257,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
 
     /** What the node tells others to reach it at (CDRNReachabilityManager sets it), empty = its listen endpoints */
     void SetAdvertisedEndpoints( const CDRNEndpointList& endpoints );
+
+    /**
+     *  With true the node names only relay endpoints as its own, whatever it listens on and was given
+     *  (CDRNReachabilityManager sets it by CDRNReachabilitySettings::relayOnly)
+     */
+    void SetAdvertisesRelaysOnly( bool relaysOnly );
+
+    /** Another number whenever something the endpoints of this node follow from changed: listeners, relays, settings */
+    UInt32 GetEndpointsVersion( void ) const;
 
     /** The advertised endpoints, else the listen endpoints */
     CDRNEndpointList GetAdvertisedEndpoints( void ) const;
@@ -235,6 +286,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     /** Sessions are owned by the node */
     CDRNSession* CreateSession( void );
 
+    /**
+     *  Closes and deletes the session. Calls of namespace clients of it that are under way on other threads are ended
+     *  first; they need the node lock to leave, so this is not to be called with that lock held
+     */
     void DestroySession( CDRNSession* session );
 
     const TSessionVector& GetSessions( void ) const;
@@ -401,9 +456,22 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     void OnRelayBindingChanged( const CDRNEndpoint& endpoint, bool bound, const CORE::CString& reason );
     bool MayAccept( const CIDRNChannelPtr& channel, UInt64 nodeNow );
     bool TakeHandshakeSlot( const CORE::CString& address, UInt64 nodeNow );
+    CHandshakeWindow* FindRoomForWindow( THandshakeWindowMap& windows, const CORE::CString& key, UInt64 nodeNow );
     void PurgeHandshakeWindows( UInt64 nodeNow );
+    static void PurgeHandshakeWindows( THandshakeWindowMap& windows, UInt64 nodeNow );
+    static bool IsCountedAsIPv6( const CDRNEndpoint& remote );
     void ForwardLinkEvent( const CORE::CEvent& nodeEvent, CDRNPeerLink* link, CORE::CICloneable* eventdata );
+    /** What a peer is counted by */
     static CORE::CString GetAddressKey( const CDRNEndpoint& remote );
+    static bool AreAtSameRelay( const CDRNEndpoint& endpoint, const CDRNEndpoint& other );
+    static bool SplitRelayPath( const CDRNEndpoint& endpoint, CORE::CString& realm, CORE::CString& peerId );
+    static CORE::CString GetRelayVia( const CDRNEndpoint& endpoint );
+    static CORE::CString GetRelayKey( const CDRNEndpoint& endpoint );
+    bool HasRelayOnlySession( void ) const;
+
+    /** What the ban list is asked about: the host of the peer itself, never what it is counted by */
+    static CORE::CString GetPeerHost( const CDRNEndpoint& remote );
+
     void UpdateLinkSettings( void );
     CDRNConnectorPtr ConnectToService( const CDRNEndpointList& remote, const UInt8* servicePolicyHash );
     bool EnsureStaticKey( void );
@@ -440,6 +508,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     CDRNRelayClient* m_relayClient;
     CDRNRelayService* m_relayService;
     CDRNEndpointList m_advertisedEndpoints;
+    CDRNEndpointList m_ownRelays;                        /**< BindAtRelay(), as relay endpoints with peer id 0 */
+    bool m_advertisesRelaysOnly;
+    UInt32 m_endpointsVersion;
     CInternalObserver m_observer;
     CAppPulseObserver m_appPulseObserver;
     TListenerVector m_listeners;
@@ -455,7 +526,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     bool m_haveStaticKey;
     UInt8 m_staticPrivateKey[ DRN_HANDSHAKE_KEY_SIZE ];
     UInt8 m_staticPublicKey[ DRN_HANDSHAKE_KEY_SIZE ];
-    THandshakeWindowMap m_handshakeWindows;
+    THandshakeWindowMap m_handshakeWindows;         /**< addresses of IPv4, and relayed peers */
+    THandshakeWindowMap m_handshakeWindows6;        /**< addresses of IPv6, which cannot crowd out those of IPv4 */
+    THandshakeWindowMap m_handshakeWindowsWide;     /**< the /48 of addresses of IPv6 */
     UInt64 m_nextWindowPurge;
     UInt32 m_refusedForPolicy;
     UInt32 m_refusedForBan;

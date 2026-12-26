@@ -61,12 +61,68 @@
 #define GUCEF_TESTDRNUTILSREMOTEWORLD_H
 #endif /* GUCEF_TESTDRNUTILSREMOTEWORLD_H ? */
 
+#ifndef GUCEF_DRN_CDRNNODE_H
+#include "gucefDRN_CDRNNode.h"
+#define GUCEF_DRN_CDRNNODE_H
+#endif /* GUCEF_DRN_CDRNNODE_H ? */
+
+#ifndef GUCEF_DRN_CDRNGLOBAL_H
+#include "gucefDRN_CDRNGlobal.h"
+#define GUCEF_DRN_CDRNGLOBAL_H
+#endif /* GUCEF_DRN_CDRNGLOBAL_H ? */
+
+#ifndef GUCEF_DRN_CDRNBANLIST_H
+#include "gucefDRN_CDRNBanList.h"
+#define GUCEF_DRN_CDRNBANLIST_H
+#endif /* GUCEF_DRN_CDRNBANLIST_H ? */
+
+#ifndef GUCEF_DRN_CDRNUDPCHANNELLISTENER_H
+#include "gucefDRN_CDRNUdpChannelListener.h"
+#define GUCEF_DRN_CDRNUDPCHANNELLISTENER_H
+#endif /* GUCEF_DRN_CDRNUDPCHANNELLISTENER_H ? */
+
+#ifndef GUCEF_DRN_DRNPROTOCOL_H
+#include "gucefDRN_DRNProtocol.h"
+#define GUCEF_DRN_DRNPROTOCOL_H
+#endif /* GUCEF_DRN_DRNPROTOCOL_H ? */
+
+#ifndef GUCEF_COMCORE_CUDPSOCKET_H
+#include "CUDPSocket.h"
+#define GUCEF_COMCORE_CUDPSOCKET_H
+#endif /* GUCEF_COMCORE_CUDPSOCKET_H ? */
+
+#ifndef GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H
+#include "gucefDRNUTILS_CRemoteAddressFilter.h"
+#define GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H
+#endif /* GUCEF_DRNUTILS_CREMOTEADDRESSFILTER_H ? */
+
+#ifndef GUCEF_DRNUTILS_CDEVICEPAIRINGHOST_H
+#include "gucefDRNUTILS_CDevicePairingHost.h"
+#define GUCEF_DRNUTILS_CDEVICEPAIRINGHOST_H
+#endif /* GUCEF_DRNUTILS_CDEVICEPAIRINGHOST_H ? */
+
 using namespace GUCEF;
 using namespace DRNUTILSTEST;
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
 #define REQUIRE_TRUE(t)  do { if ( !(t) ) { ::GUCEF::TESTFW::CTestContext::Instance().RecordFailure( #t, __FILE__, __LINE__ ); throw std::exception(); } } while ( 0 )
+
+namespace GUCEF {
+namespace DRNUTILS {
+
+/** What a pairing host does with a wrong code, for an address a test cannot connect from */
+class CDevicePairingHostTestAccess
+{
+    public:
+
+    static void CountFailedProof( CDevicePairingHost& host, const CORE::CString& address ) { host.CountFailedProof( address ); }
+};
+
+}; /* namespace DRNUTILS */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/
 
 namespace {
 
@@ -88,6 +144,51 @@ class CTestClient
     {
         connection.Unsubscribe( &events );
     }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A udp listener which can be handed a datagram as if one of its sockets had received it */
+class CInjectingListener : public DRN::CDRNUdpChannelListener
+{
+    public:
+
+    void Inject( const CORE::CString& from )
+    {
+        static const UInt8 packet[ 8 ] = { DRN::DRN_PROTOCOL_ID, 0, 0, 0, 0, 0, 0, 0 };
+        COMCORE::CIPAddress source;
+        source.FromString( from );
+        CORE::CDynamicBuffer buffer;
+        buffer.CopyFrom( 0, (UInt32) sizeof( packet ), packet );
+        COMCORE::CUDPSocket::UDPPacketsRecievedEventData eventData;
+        COMCORE::CUDPSocket::TUdpPacketsRecievedEventData& packets = eventData.GetData();
+        packets.packets.resize( 1 );
+        packets.packets[ 0 ].dataBuffer.LinkTo( &buffer );
+        packets.packets[ 0 ].sourceIPAddress = source;
+        packets.packets[ 0 ].sourceAddress = source.GetIPv4Address();
+        packets.packetsReceived = 1;
+        OnNotify( source.IsIPv4() ? GetSocket() : GetIPv6Socket(), COMCORE::CUDPSocket::UDPPacketsRecievedEvent, &eventData );
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+class CInjectingListenerFactory : public CORE::CTFactory< DRN::CIDRNChannelListener, CInjectingListener, MT::CMutex >
+{
+    public:
+
+    typedef CORE::CTFactory< DRN::CIDRNChannelListener, CInjectingListener, MT::CMutex > TBase;
+
+    CInjectingListenerFactory( void ) : TBase(), last( GUCEF_NULL ) {}
+
+    virtual TProductPtr Create( void ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        TProductPtr product = TBase::Create();
+        last = static_cast< CInjectingListener* >( product.GetPointerAlways() );
+        return product;
+    }
+
+    CInjectingListener* last;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -328,6 +429,76 @@ PerformDrnUtilsRemoteServiceTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "wrong pairing codes of the addresses of one /64 count as those of one address" )
+    try
+    {
+        CRemoteWorld world( "t2b" );
+        REQUIRE_TRUE( world.StartHost() );
+        DRNUTILS::CDevicePairingHost* pairing = world.host->GetPairingHost();
+        REQUIRE_TRUE( GUCEF_NULL != pairing );
+        DRNUTILS::CDevicePairingHostTestAccess::CountFailedProof( *pairing, "2001:db8::1" );
+        DRNUTILS::CDevicePairingHostTestAccess::CountFailedProof( *pairing, "2001:db8::2" );
+        ASSERT_TRUE( !pairing->GetBans().IsBanned( DRN::DRN_BAN_ADDRESS, "2001:db8::9" ) );
+        DRNUTILS::CDevicePairingHostTestAccess::CountFailedProof( *pairing, "2001:db8::3" );
+        ASSERT_TRUE( pairing->GetBans().IsBanned( DRN::DRN_BAN_ADDRESS, "2001:db8::9" ) );
+        world.StopHost();
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "address ranges: a peer of IPv6 which carries an allowed IPv4 address is refused" )
+    try
+    {
+        GUCEF_TESTFW_SKIP_IF( !COMCORE::CSocket::IsIPv6Available(), "this machine has no IPv6" );
+        static CORE::CTFactory< DRN::CIDRNChannelListener, DRN::CDRNUdpChannelListener, MT::CMutex > original;
+        CInjectingListenerFactory injecting;
+        DRN::CDRNBanList bans;
+        DRNUTILS::CRemoteAddressFilter filter( &bans );
+        CORE::CString::StringVector ranges;
+        ranges.push_back( "127.0.0.0/8" );
+        CORE::CString problem;
+        REQUIRE_TRUE( filter.SetRanges( ranges, problem ) );
+        ASSERT_TRUE( !filter.Allows( "::ffff:127.0.0.1" ) && !filter.Allows( "2002:7f00:1::5" ) );
+
+        DRN::CDRNNodeSettings settings;
+        settings.securityPolicy.requireEncryption = false;
+        DRN::CDRNNode node;
+        node.SetSettings( settings );
+        node.SetBanList( &filter );
+        DRN::CDRNChannelListenerFactory& factory = DRN::CDRNGlobal::Instance()->GetChannelListenerFactory();
+        factory.RegisterConcreteFactory( DRN::CDRNEndpoint::ChannelTypeUdp, &injecting );
+        const bool isListening = node.Listen( DRN::CDRNEndpoint( "udp://:47971" ) );
+        factory.RegisterConcreteFactory( DRN::CDRNEndpoint::ChannelTypeUdp, &original );
+        REQUIRE_TRUE( isListening );
+        injecting.last->SetStatelessCookies( false );
+
+        injecting.last->Inject( "127.0.0.1:9" );
+        ASSERT_TRUE( 0 == node.GetRefusedAcceptCount() );
+        const char* const carriers[] = { "[2002:7f00:1::5]:9", "[64:ff9b::7f00:1]:9", "[2001:0:4136:e378:8000:63bf:80ff:fffe]:9", "[::127.0.0.1]:9" };
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            injecting.last->Inject( carriers[ i ] );
+            ASSERT_TRUE( i+1 == node.GetRefusedAcceptCount() );
+        }
+        node.Stop();
+    }
+    catch ( ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 
     GUCEF_TESTFW_TESTCASE( "a window that grants admin waits for the owner's fingerprint confirmation (ACCEPTED, then RESULT); a declined pairing leaves no device" )
     try

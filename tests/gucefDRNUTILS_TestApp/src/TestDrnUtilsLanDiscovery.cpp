@@ -65,6 +65,8 @@ using namespace DRNUTILSTEST;
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
 #define ASSERT_FALSE(t) GUCEF_TESTFW_ASSERT_FALSE(t)
+/** What the rest of a test cannot do without: ends the test when it does not hold */
+#define REQUIRE_TRUE(t)  do { if ( !(t) ) { ::GUCEF::TESTFW::CTestContext::Instance().RecordFailure( #t, __FILE__, __LINE__ ); throw std::exception(); } } while ( 0 )
 
 namespace {
 
@@ -228,7 +230,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
         {
             CRemoteWorld world( "lan-off" );
             world.settings.lanDiscovery = false;
-            ASSERT_TRUE( world.StartHost() );
+            REQUIRE_TRUE( world.StartHost() );
             ASSERT_TRUE( GUCEF_NULL == world.host->GetLanAdvertiser() );
             ASSERT_FALSE( world.host->IsAdvertisingOnLan() );
         }
@@ -250,7 +252,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             world.settings.lanDiscoveryAdvertiser.displayName = "Asset store test";
             world.settings.pairingPort = TESTFW::FindFreeTcpAndUdpPort( 0 );
             AddLoopbackClient( world.settings.lanDiscoveryAdvertiser.clientConfig, hostDiscoveryPort, finderPort );
-            ASSERT_TRUE( world.StartHost() );
+            REQUIRE_TRUE( world.StartHost() );
             ASSERT_TRUE( world.host->IsAdvertisingOnLan() );
 
             COMCORE::CServiceAnnouncement made;
@@ -290,7 +292,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             COMCORE::CServiceFinder finder( finderSettings );
             CLanCandidateCounter counter;
             counter.SubscribeTo( &finder );
-            ASSERT_TRUE( finder.Start() );
+            REQUIRE_TRUE( finder.Start() );
             CAtLeast foundOnce( counter.found, 1 );
             ASSERT_TRUE( PumpUntil( foundOnce, 5000 ) );
 
@@ -305,7 +307,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             CORE::CValueList secret;
             secret.Set( "adminToken", "abc" );
             world.host->SetLanDiscoveryProperties( secret );
-            ASSERT_TRUE( GUCEF_NULL != world.host->GetLanAdvertiser() && !world.host->GetLanAdvertiser()->GetAnnouncement().properties.HasKey( "adminToken" ) );
+            REQUIRE_TRUE( GUCEF_NULL != world.host->GetLanAdvertiser() && !world.host->GetLanAdvertiser()->GetAnnouncement().properties.HasKey( "adminToken" ) );
 
             world.host->BeginDrain( "test" );
             ASSERT_FALSE( world.host->IsAdvertisingOnLan() );
@@ -329,7 +331,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             UInt8 key[ 32 ];
             DRN::CDRNCrypto::Sha256( keySeed.C_String(), keySeed.ByteSize()-1, key );
             world.settings.staticPrivateKeyHex = CORE::ConvertBytesToLowerHexString( key, 32 );
-            ASSERT_TRUE( world.StartHost() );
+            REQUIRE_TRUE( world.StartHost() );
             ASSERT_TRUE( world.host->IsAdvertisingOnLan() );
             ASSERT_TRUE( "_gucef-service._tcp" == world.host->GetLanAdvertiser()->GetAnnouncement().serviceType );
 
@@ -340,7 +342,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             CLanCandidateCounter counter;
             counter.onlyInstanceId = world.host->GetServiceId();
             counter.SubscribeTo( &finder );
-            ASSERT_TRUE( finder.Start() );
+            REQUIRE_TRUE( finder.Start() );
             ASSERT_TRUE( 2 == finder.GetDiscoveryClients().size() );
             CAtLeast foundOnce( counter.found, 1 );
             ASSERT_TRUE( PumpUntil( foundOnce, 5000 ) );
@@ -364,7 +366,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             CRemoteWorld world( "lan-connect" );
             world.settings.lanDiscoveryAdvertiser.serviceType = LanServiceType;
             AddLoopbackClient( world.settings.lanDiscoveryAdvertiser.clientConfig, hostDiscoveryPort, clientPort );
-            ASSERT_TRUE( world.StartHost() );
+            REQUIRE_TRUE( world.StartHost() );
             DRNUTILS::CDeviceCredentials credentials;
             CORE::CString error;
             ASSERT_TRUE( world.Pair( "viewer", "viewer", credentials, error ) );
@@ -437,7 +439,7 @@ PerformDrnUtilsLanDiscoveryTests( void )
             world.settings.lanDiscoveryAdvertiser.serviceType = LanServiceType;
             world.settings.pairingPort = TESTFW::FindFreeTcpAndUdpPort( 0 );
             AddLoopbackClient( world.settings.lanDiscoveryAdvertiser.clientConfig, hostDiscoveryPort, clientPort );
-            ASSERT_TRUE( world.StartHost() );
+            REQUIRE_TRUE( world.StartHost() );
             const CORE::CString hostFingerprint = DRNUTILS::CDevicePairingCrypto::Fingerprint( world.host->GetStaticPublicKey() );
 
             // a spoofer on the LAN: the same type, a key of its own, a pairing port nobody listens on
@@ -555,4 +557,6 @@ PerformDrnUtilsLanDiscoveryTests( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
-/*-------------------------------------------------------------------------*/
+/*-------------------------------------------------------------------------*/#include <exception>
+
+

@@ -193,12 +193,47 @@ EnsureCryptoCodecPluginLoaded( void )
 
 /*-------------------------------------------------------------------------*/
 
+static bool g_isLoopbackIPv6 = false;
+
+/*-------------------------------------------------------------------------*/
+
+void
+SetLoopbackIPv6( bool useIPv6 )
+{GUCEF_TRACE;
+
+    g_isLoopbackIPv6 = useIPv6;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+IsLoopbackIPv6( void )
+{GUCEF_TRACE;
+
+    return g_isLoopbackIPv6;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+LoopbackHost( void )
+{GUCEF_TRACE;
+
+    return g_isLoopbackIPv6 ? "::1" : "127.0.0.1";
+}
+
+/*-------------------------------------------------------------------------*/
+
 DRN::CDRNEndpoint
 LoopbackEndpoint( const CORE::CString& channelType, UInt16 port, const CORE::CString& params )
 {
     CORE::CString scheme = DRN::CDRNEndpoint::SchemeForChannelType( channelType );
-    CORE::CString path = channelType.HasSubstr( "websocket", true ) >= 0 ? CORE::CString( "/drn" ) : CORE::CString::Empty;
-    return DRN::CDRNEndpoint( scheme + "://127.0.0.1:" + CORE::UInt32ToString( port ) + path + params );
+    const bool isWebSocket = channelType.HasSubstr( "websocket", true ) >= 0;
+    CORE::CString path = isWebSocket ? CORE::CString( "/drn" ) : CORE::CString::Empty;
+
+    // the web socket channel listens on IPv4 only, whichever family the run is for
+    const CORE::CString host = isWebSocket ? CORE::CString( "127.0.0.1" ) : LoopbackHost();
+    return DRN::CDRNEndpoint( scheme + "://" + DRN::CDRNEndpoint::MakeHostAndPort( host, port ) + path + params );
 }
 
 /*-------------------------------------------------------------------------*/

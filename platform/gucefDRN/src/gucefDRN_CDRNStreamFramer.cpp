@@ -75,12 +75,13 @@ ParseFrameHeader( const UInt8* data, UInt32 size, UInt32 maxPacketSize, UInt32& 
         if ( pos >= size )
             return 0;
         UInt8 b = data[ pos++ ];
+        // the fifth byte has the last 4 of the 32 bits: with more in it the length is not one that can be
+        if ( 28 == shift && 0 != ( b & 0xF0 ) )
+            return -1;
         value |= (UInt32) ( b & 0x7F ) << shift;
         if ( 0 == ( b & 0x80 ) )
             break;
         shift += 7;
-        if ( shift > 28 )
-            return -1;
     }
     if ( value > maxPacketSize )
         return -1;

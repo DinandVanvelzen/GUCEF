@@ -62,7 +62,7 @@ static const UInt8 DRN_PROTOCOL_ID_MAC_1            = 0xD7;
 static const UInt8 DRN_PROTOCOL_ID_PUBLIC_PLAIN     = 0xD8;
 
 static const UInt8 DRN_PROTOCOL_VERSION_MAJOR       = 2;
-static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 5;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE); 5: lockstep sessions (DRN_MSGCLASS_LOCKSTEP, DRN_JOIN_FLAG_LOCKSTEP) */
+static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 6;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE); 5: lockstep sessions (DRN_MSGCLASS_LOCKSTEP, DRN_JOIN_FLAG_LOCKSTEP); 6: sessions that elect a leader (DRN_SESSION_ROSTER and up, DRN_JOIN_FLAG_LEADER_ELECTION), relay-only members, probes and relay routes (DRN_LINK_PROBE and up) */
 
 /** The first minor of protocol 2 whose nodes take DRN_MSGCLASS_RPC */
 static const UInt8 DRN_PROTOCOL_MINOR_RPC           = 1;
@@ -79,8 +79,33 @@ static const UInt8 DRN_PROTOCOL_MINOR_OPEN_ARCHIVE  = 4;
 /** The first minor of protocol 2 whose nodes take DRN_MSGCLASS_LOCKSTEP */
 static const UInt8 DRN_PROTOCOL_MINOR_LOCKSTEP      = 5;
 
+/**
+ *  The first minor of protocol 2 whose nodes take the opcodes of DRN_MSGCLASS_SESSION from DRN_SESSION_ROSTER on, those of
+ *  DRN_MSGCLASS_LINK from DRN_LINK_PROBE on, and the flags and fields of JOIN, JOINED and CONNECT_TO that came with them
+ */
+static const UInt8 DRN_PROTOCOL_MINOR_LEADER_ELECTION = 6;
+
+/**
+ *  The minor version from which on a node may announce the features below in HELLO (DRN_FEATURE_*) and understands the
+ *  link opcodes from DRN_LINK_ACK_RANGES on. This node does not speak it: DRN_PROTOCOL_VERSION_MINOR is what it announces.
+ */
+static const UInt8 DRN_PROTOCOL_MINOR_LINK_FEATURES = 7;
+
 /** Feature bits announced in HELLO, none are defined for protocol 2.0 */
 static const UInt32 DRN_FEATURE_NONE                = 0;
+
+/** What the two nodes of a link both have to announce before one of them uses it, from DRN_PROTOCOL_MINOR_LINK_FEATURES on. No link announces any of them */
+static const UInt32 DRN_FEATURE_ACK_RANGES          = 0x00000001;   /**< DRN_LINK_ACK_RANGES */
+static const UInt32 DRN_FEATURE_GRID_RUNS           = 0x00000002;   /**< grid deltas with runs of keys and typed values (CDRNGridRunCodec) */
+static const UInt32 DRN_FEATURE_COMMIT_NUMBERS      = 0x00000004;   /**< grid deltas that name the commit they belong to */
+static const UInt32 DRN_FEATURE_CONNECTIONS         = 0x00000008;   /**< DRN_LINK_CONNECTION: more than one connection to a member */
+static const UInt32 DRN_FEATURE_ORDERING_GROUPS     = 0x00000010;   /**< the lane of messages that are ordered per group (CDRNSendGroups) */
+static const UInt32 DRN_FEATURE_DIRECT_PATH         = 0x00000020;   /**< the search for a direct path beside a relayed one (CDRNConnectivityChecker) */
+static const UInt32 DRN_FEATURE_LINK_MOVE           = 0x00000040;   /**< DRN_LINK_TOKEN: a link survives a change of address (CDRNLinkMove) */
+static const UInt32 DRN_FEATURE_NOT_VISIBLE         = 0x00000080;   /**< grid deltas that take a row out of the sight of a member (CIDRNRelevancePolicy) */
+static const UInt32 DRN_FEATURE_DATAGRAM_SIZE       = 0x00000100;   /**< the search for a larger datagram (CDRNPathMtuSearch) */
+static const UInt32 DRN_FEATURE_RECEIVE_ALLOWANCE   = 0x00000200;   /**< DRN_LINK_RECEIVE_ALLOWANCE */
+static const UInt32 DRN_FEATURE_REPEAT              = 0x00000400;   /**< DRN_LINK_REPEAT */
 
 /** What packet protection adds to a packet: the AEAD tag. Kept out of the datagram budget of every link */
 static const UInt32 DRN_PACKET_PROTECTION_OVERHEAD  = 16;
@@ -99,6 +124,9 @@ static const UInt32 DRN_RECEIVE_WINDOW_SIZE         = 1024;
  *  not received yet. A packet with a message beyond that is not taken and not acknowledged.
  */
 static const UInt32 DRN_RELIABLE_LANE_WINDOW        = DRN_RECEIVE_WINDOW_SIZE;
+
+/** The largest peer id in a realm of a relay service */
+static const UInt32 MaxRelayPeerId                  = 0xFFFF;
 
 /** Default budget of a packet on a datagram channel */
 static const UInt32 DRN_DEFAULT_DATAGRAM_SIZE       = 1200;
@@ -193,7 +221,21 @@ enum TDRNLinkOpcode
     DRN_LINK_REFUSE         = 5,    /**< { varint reason, string text } */
     DRN_LINK_CLOSE          = 6,    /**< { varint reason, string text } */
     DRN_LINK_ECHO           = 7,    /**< empty, keeps the header (acks, times) flowing */
-    DRN_LINK_FRAGMENT       = 8     /**< { varint group, varint index, varint count, varint totalSize, u8 class, varint opcode, bytes } */
+    DRN_LINK_FRAGMENT       = 8,    /**< { varint group, varint index, varint count, varint totalSize, u8 class, varint opcode, bytes } */
+    DRN_LINK_PROBE          = 9,    /**< { 8 random bytes }: to be returned at once (protocol 2.6) */
+    DRN_LINK_PROBE_REPLY    = 10,   /**< { the 8 bytes of the PROBE } */
+    DRN_LINK_RELAY_PATHS    = 11,   /**< for the channel (CIDRNChannel::OnPeerMessage()): the relays the sender is bound at, CDRNRelayPathInfo */
+    DRN_LINK_RELAY_ROUTE    = 12,   /**< for the channel: { varint number, string relayKey, string address, string realm }, from the end that made the link */
+
+    // no link uses the ones below; each needs its feature bit
+
+    DRN_LINK_ACK_RANGES         = 13,   /**< { ranges as CDRNAckRanges writes them }, DRN_FEATURE_ACK_RANGES */
+    DRN_LINK_TOKEN              = 14,   /**< { 8 bytes token for the next change of address }, encrypted, DRN_FEATURE_LINK_MOVE */
+    DRN_LINK_PATH_CHALLENGE     = 15,   /**< { 8 bytes }, DRN_FEATURE_LINK_MOVE */
+    DRN_LINK_PATH_RESPONSE      = 16,   /**< { the 8 bytes of the challenge }, DRN_FEATURE_LINK_MOVE */
+    DRN_LINK_CONNECTION         = 17,   /**< { string name of the connection, bytes proof of the member }, DRN_FEATURE_CONNECTIONS */
+    DRN_LINK_RECEIVE_ALLOWANCE  = 18,   /**< { varint bytes per second the peer may send, 0 = no limit }, DRN_FEATURE_RECEIVE_ALLOWANCE */
+    DRN_LINK_REPEAT             = 19    /**< { varint packetSequence, u8 index, u8 lane, u8 class, varint opcode, bytes }, DRN_FEATURE_REPEAT */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -201,12 +243,33 @@ enum TDRNLinkOpcode
 enum TDRNSessionOpcode
 {
     DRN_SESSION_JOIN            = 1,    /**< { string session, varint peerId (0 = new member), varint flags, string nodeId, string endpoints, bytes proof (only with a ticket for the member linked to, see DRN_JOIN_FLAG_MESH_PROOF) } */
-    DRN_SESSION_JOINED          = 2,    /**< { varint result, string reason, varint peerId, varint flags, u8 topology, varint sequencerPeerId, varint sessionEpoch } */
+    DRN_SESSION_JOINED          = 2,    /**< { varint result, string reason, varint peerId, varint flags, u8 topology, varint sequencerPeerId, varint sessionEpoch, bytes proof or ticket (protocol 2.6, not always: DRN_JOIN_FLAG_MESH: the proof of the accepting member; else of a session with a leader election: the ticket between the host and the new member) } */
     DRN_SESSION_LEAVE           = 3,    /**< { varint peerId, varint reason } */
     DRN_SESSION_MEMBER_ADDED    = 4,    /**< { varint peerId, string nodeId, string endpoints, bytes ticket (only when the member will prove itself with it) } */
     DRN_SESSION_MEMBER_REMOVED  = 5,    /**< { varint peerId, varint reason } */
     DRN_SESSION_MEMBER_LIST     = 6,    /**< { varint count, ( varint peerId, string nodeId, string endpoints )* } */
-    DRN_SESSION_CONNECT_TO      = 7     /**< { varint peerId, string endpoints, bytes ticket (only to a member that said DRN_JOIN_FLAG_MESH_PROOF) } */
+    DRN_SESSION_CONNECT_TO      = 7,    /**< { varint peerId, string endpoints, bytes ticket (only to a member that said DRN_JOIN_FLAG_MESH_PROOF), varint flags (DRN_CONNECT_TO_FLAG_*, only when there are any, after a ticket that can be empty) } */
+
+    // sessions with a leader election, protocol 2.6, lane 0. The parts of the session handle them (CIDRNSessionPart);
+    // the content of each is the class named. Those of 10 to 20 start with the term and the roster version
+    DRN_SESSION_ROSTER              = 8,    /**< leader to all: CDRNLeaderRoster */
+    DRN_SESSION_ROSTER_ACK          = 9,    /**< { varint term, varint version } */
+    DRN_SESSION_SUSPECT             = 10,   /**< CDRNLeaderSuspicion */
+    DRN_SESSION_VIEW                = 11,   /**< CDRNLeaderView */
+    DRN_SESSION_BALLOT              = 12,   /**< CDRNLeaderBallot */
+    DRN_SESSION_NUMBER              = 13,   /**< CDRNLeaderNumber */
+    DRN_SESSION_FETCH               = 14,   /**< CDRNLeaderFetch */
+    DRN_SESSION_AGGREGATE           = 15,   /**< CDRNLeaderAggregate */
+    DRN_SESSION_CHECK               = 16,   /**< CDRNLeaderCheck */
+    DRN_SESSION_TAKEOVER            = 17,   /**< winner to all: CDRNLeaderTakeOver */
+    DRN_SESSION_TAKEOVER_ACK        = 18,   /**< CDRNLeaderTakeOverAck */
+    DRN_SESSION_RESUME              = 19,   /**< new leader to all: { varint term, varint version, CDRNLeaderRoster, varint sessionTime, varint count, CDRNLeadershipBlock* } */
+    DRN_SESSION_HAND_OVER           = 20,   /**< leader to all: { varint term, varint version, CDRNLeaderRoster, varint count, CDRNLeadershipBlock* } */
+    DRN_SESSION_FORWARDED           = 21,   /**< a message for a member the sender has no link with, passed on by one hop: { varint origin, varint target, u32 run (random, of the origin's session), varint number, varint opcode, bytes payload } */
+    DRN_SESSION_CONTACT             = 22,   /**< CDRNMemberContact */
+    DRN_SESSION_MEMBER_VOTE         = 23,   /**< { u8 0, CDRNMemberVoteInfo } or { u8 1, CDRNMemberVoteResult } */
+    DRN_SESSION_MEMBER_VOTE_CAST    = 24,   /**< CDRNMemberVoteCast */
+    DRN_SESSION_FIGURES             = 25    /**< CDRNLeaderFigures */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -226,7 +289,14 @@ enum TDRNReplOpcode
     DRN_REPL_PROPOSE_RESULT     = 11,
     DRN_REPL_VOTE_START         = 12,
     DRN_REPL_VOTE_CAST          = 13,
-    DRN_REPL_VOTE_END           = 14
+    DRN_REPL_VOTE_END           = 14,
+
+    /**
+     *  Only sent in sessions with a leader election: every item the sender has, for its own ones (a member) or all of
+     *  the session (the host). In parts: { own peer id, 0, the item the part begins after, whether it is the last part,
+     *  count, { owner peer id, item id } in ascending order }
+     */
+    DRN_REPL_ITEM_LIST          = 15
 };
 
 /*-------------------------------------------------------------------------*/
@@ -245,7 +315,10 @@ enum TDRNBulkOpcode
     DRN_BULK_ACCEPT             = 2,
     DRN_BULK_CHUNK              = 3,
     DRN_BULK_DONE               = 4,
-    DRN_BULK_CANCEL             = 5
+    DRN_BULK_CANCEL             = 5,
+
+    /** The receiver has everything before an offset: { offset } */
+    DRN_BULK_PROGRESS           = 6
 };
 
 /*-------------------------------------------------------------------------*/
@@ -472,7 +545,8 @@ enum TDRNJoinResult
     DRN_JOIN_NO_SUCH_SESSION    = 1,
     DRN_JOIN_SESSION_FULL       = 2,
     DRN_JOIN_DENIED             = 3,
-    DRN_JOIN_NOT_HOSTING        = 4
+    DRN_JOIN_NOT_HOSTING        = 4,
+    DRN_JOIN_RELAY_ONLY_REFUSED = 5     /**< the session takes no members with DRN_JOIN_FLAG_RELAY_ONLY; sent to such a one only */
 };
 
 /** Flags of JOIN / JOINED */
@@ -484,6 +558,14 @@ static const UInt32 DRN_JOIN_FLAG_LOCKSTEP = 0x02; /**< JOINED of the host: the 
  *  HKDF-SHA256( salt = transcript hash of the link, key = ticket, info = "DRN mesh join" ): it holds for that link only
  */
 static const UInt32 DRN_JOIN_FLAG_MESH_PROOF = 0x08;
+/** JOIN: the node can take part in the election of a leader; JOINED of the host: the session has one. Links of protocol 2.6 only, as the flags below */
+static const UInt32 DRN_JOIN_FLAG_LEADER_ELECTION = 0x04;
+static const UInt32 DRN_JOIN_FLAG_RELAY_ONLY = 0x10;    /**< JOIN: the member links through relays only (CDRNSessionSettings::relayOnly) */
+static const UInt32 DRN_JOIN_FLAG_NOT_ELIGIBLE = 0x20;  /**< JOIN: the member does not become leader (CDRNLeaderElectionSettings::eligible) */
+static const UInt32 DRN_JOIN_FLAG_NO_VOTE = 0x40;       /**< JOIN: the member has no vote in member votes (CDRNLeaderElectionSettings::hasMemberVote) */
+
+/** Flags of CONNECT_TO */
+static const UInt32 DRN_CONNECT_TO_FLAG_STANDBY = 0x01; /**< CLIENT_SERVER with a leader election: the link carries no data while there is a leader */
 
 static const UInt32 DRN_MESH_TICKET_SIZE = 32;  /**< bytes of a ticket, and of a proof */
 
@@ -495,8 +577,36 @@ enum TDRNLeaveReason
 {
     DRN_LEAVE_LEFT              = 0,    /**< the member left */
     DRN_LEAVE_LINK_LOST         = 1,    /**< the link to the member went down */
-    DRN_LEAVE_SESSION_CLOSED    = 2     /**< the host / sequencer ended the session */
+    DRN_LEAVE_SESSION_CLOSED    = 2,    /**< the host / sequencer ended the session */
+    DRN_LEAVE_BY_VOTE           = 3     /**< the members decided it: the session ended (CDRNSession::GetCloseText() has the name of the choice), or it goes on without the member */
 };
+
+/*-------------------------------------------------------------------------*/
+
+/** What a member says of an aggregate, in CHECK. Codes 1 and 4 everybody can verify */
+enum TDRNLeaderCheckCode
+{
+    DRN_LEADERCHECK_AGREES          = 0,
+    DRN_LEADERCHECK_WRONG_RESULT    = 1,    /**< the counts or the winner do not follow from the set */
+    DRN_LEADERCHECK_OWN_CHANGED     = 2,    /**< the own list or number is changed */
+    DRN_LEADERCHECK_OTHER_CHANGED   = 3,    /**< a list or number differs from the one received directly */
+    DRN_LEADERCHECK_BAD_COMMITMENT  = 4,    /**< a number does not fit its commitment */
+    DRN_LEADERCHECK_LEFT_OUT        = 5     /**< a participant that should be in the set is not */
+};
+
+/** Limits of what a member takes from another one in a session with a leader election */
+static const UInt32 DRN_MAX_ROSTER_MEMBERS          = 1024;
+static const UInt32 DRN_MAX_LEADERSHIP_USERS        = 32;
+static const UInt32 DRN_MAX_LEADERSHIP_NAME         = 64;           /**< bytes of the name of a user of the leadership, a choice or a figure */
+static const UInt32 DRN_MAX_CONTRIBUTION_BYTES      = 1024 * 1024;  /**< the most CDRNLeaderElectionSettings::maxContributionBytes can be */
+static const UInt32 DRN_MAX_VOTE_CHOICES            = 16;
+static const UInt32 DRN_MAX_LEADER_FIGURES          = 8;            /**< figures of the application per node */
+static const UInt32 DRN_MAX_LEADER_CHANNEL_TYPES    = 32;
+
+static const UInt32 DRN_LEADER_DIGEST_SIZE          = 32;           /**< SHA-256 */
+static const UInt32 DRN_LEADER_VIEW_DIGEST_SIZE     = 8;            /**< of a VIEW in a BALLOT */
+static const UInt32 DRN_LEADER_SALT_SIZE            = 16;
+static const UInt32 DRN_PROBE_SIZE                  = 8;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

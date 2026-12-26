@@ -139,7 +139,7 @@ CDRNTcpChannel::CDRNTcpChannel( COMCORE::CTCPServerConnection* connection, CORE:
         m_connected = m_serverConnection->IsActive();
         m_serverConnection->SetUseTcpSendCoalescing( false );
         m_remote.SetChannelType( CDRNEndpoint::ChannelTypeTcp );
-        m_remote.SetAddress( m_serverConnection->GetRemoteIP().AddressAndPortAsString() );
+        m_remote.SetAddress( m_serverConnection->GetRemoteIPAddress().AddressAndPortAsString() );
         SubscribeTo( m_serverConnection );
     }
 }

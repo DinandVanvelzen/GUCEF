@@ -102,6 +102,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkSettings
     UInt32 ackDelayMs;                  /**< datagram channels: longest wait before an ack-only packet */
     UInt32 ackEveryPackets;             /**< datagram channels: packets after which one goes out at once, 0 = only after ackDelayMs */
     UInt32 minRetransmitTimeoutMs;      /**< datagram channels: shortest time without an acknowledgement before a reliable message goes again */
+    UInt32 maxSendBacklogBytes;         /**< a link with more than this waiting to go out or to be acknowledged closes, 0 = no limit, as is without a limit for the size of a message; two messages of the largest size always fit */
     UInt32 closeGraceMs;                /**< time for the last packets (CLOSE, REFUSE) to leave before the channel closes */
     UInt32 firstSequence;               /**< sequence of the first packet, never 0 */
     UInt32 linkId;                      /**< id the accepting node gives the link, sent in WELCOME */
@@ -263,6 +264,30 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
 
     void GetLatencyInfo( CDRNLatencyInfo& info ) const;
 
+    /**
+     *  The round trip time as the ranking of leaders uses it: measured with PROBE, whose answer subtracts nothing. False
+     *  while there is none. When the way of the packets changes (CIDRNChannel::GetRouteNumber()) the measurement starts
+     *  again, and the figures of the old way are given until there are ProbeSamplesOfNewRoute new samples
+     */
+    bool GetProbeRtt( UInt32& rttUs, UInt32& varianceUs ) const;
+
+    /** Lost of the last 256 packets the other end sent, in thousandths. A new way of the packets starts it again, at 0 */
+    UInt32 GetLossPermille( void ) const;
+
+    /** Samples of a new way of the packets before GetProbeRtt() gives its figures */
+    static const UInt32 ProbeSamplesOfNewRoute = 4;
+
+    /**
+     *  How often a PROBE goes out on the operational link, 0 = never: the default. Only a peer of
+     *  DRN_PROTOCOL_MINOR_LEADER_ELECTION is probed; it answers without having this set itself
+     */
+    void SetProbeInterval( UInt32 probeIntervalMs );
+
+    /** An ECHO goes out when nothing else was sent for this long, in place of CDRNLinkSettings::echoIntervalMs */
+    void SetEchoInterval( UInt32 echoIntervalMs );
+
+    UInt32 GetEchoInterval( void ) const;
+
     /** Microseconds of the local link clock */
     UInt64 GetLinkTime( void ) const;
 
@@ -291,6 +316,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
      *  A sender of bulk data keeps this bounded, so that other messages do not wait behind it for long
      */
     UInt32 GetSendBacklogBytes( void ) const;
+
+    /**
+     *  All that is kept for the peer: GetSendBacklogBytes() and the reliable messages it did not acknowledge. Above
+     *  CDRNLinkSettings::maxSendBacklogBytes the link closes (DRN_LINKREASON_LIMIT_EXCEEDED)
+     */
+    UInt64 GetKeptSendBytes( void ) const;
 
     /**
      *  The largest message payload that goes out in one packet of the channel, without fragments: the datagram budget
@@ -423,6 +454,32 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     void ProcessDeferredPackets( UInt64 now );
     void ReportLimit( TDRNLinkAnomalyKind kind, Float64 measured, Float64 threshold, const CORE::CString& text, UInt64 now );
     void ReportAnomaly( const CORE::CEvent& eventid, const CDRNLinkAnomaly& anomaly );
+    void ExchangeChannelMessages( void );
+    UInt64 GetSendBacklogLimit( void ) const;
+    static TDRNLinkReason ReadRefuseReason( CDRNWireReader& reader, CORE::CString& text );
+
+    /** A PROBE under way */
+    class CProbe
+    {
+        public:
+        bool isUnderWay;
+        UInt64 sendTime;                    /**< node clock */
+        UInt8 random[ DRN_PROBE_SIZE ];
+
+        CProbe( void );
+    };
+
+    static const UInt32 MaxProbesUnderWay = 16;         /**< the oldest one makes way: nobody waits for its answer any more */
+    static const UInt32 MaxProbeAnswersPerPacket = 8;   /**< a peer sends one probe per interval, more in a packet are not answered */
+
+    bool IsProbePeer( void ) const;
+    void CheckRoute( void );
+
+    /** What a datagram of the channel holds without the tag of packet protection, 0 for a stream */
+    UInt32 GetDatagramBudget( void ) const;
+    void SendProbe( UInt64 nodeNow );
+    void OnProbe( const CDRNMessageView& message );
+    void OnProbeReply( const CDRNMessageView& message );
     bool CanEncrypt( void ) const;
     void ComputeTranscriptHash( void );
     bool DeriveKeys( const UInt8* sharedEphemeral, const UInt8* sharedStatic, const CORE::CString& cipher );
@@ -493,6 +550,21 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     CORE::CDynamicBuffer m_protectBuffer;
     UInt64 m_authFailures;
     UInt64 m_droppedPlainPackets;
+    bool m_isBacklogOverLimit;
+
+    // the round trip time by PROBE
+    UInt32 m_probeIntervalMs;
+    UInt64 m_lastProbeTime;             /**< node clock */
+    CProbe m_probes[ MaxProbesUnderWay ];
+    UInt32 m_nextProbe;
+    UInt32 m_probeAnswers;              /**< for the packet that is being processed */
+    UInt32 m_probeRoute;                /**< CIDRNChannel::GetRouteNumber() of what is measured */
+    UInt32 m_probeSamples;              /**< of that route */
+    UInt32 m_probeRttUs;
+    UInt32 m_probeVarianceUs;
+    bool m_hasGivenProbe;               /**< what GetProbeRtt() gives */
+    UInt32 m_givenProbeRttUs;
+    UInt32 m_givenProbeVarianceUs;
 };
 
 /*-------------------------------------------------------------------------*/

@@ -45,6 +45,11 @@
 #define GUCEF_DRN_CDRNSESSION_H
 #endif /* GUCEF_DRN_CDRNSESSION_H ? */
 
+#ifndef GUCEF_DRN_CIDRNLEADERSHIPUSER_H
+#include "gucefDRN_CIDRNLeadershipUser.h"
+#define GUCEF_DRN_CIDRNLEADERSHIPUSER_H
+#endif /* GUCEF_DRN_CIDRNLEADERSHIPUSER_H ? */
+
 #ifndef GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
 #include "gucefDRN_CIDRNSessionComponent.h"
 #define GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
@@ -110,7 +115,8 @@ namespace DRN {
  *  GetRejoinToken() told earlier: over a new session, the same session object joined again, or the session it is in.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
-                                          public CIDRNSessionComponent
+                                          public CIDRNSessionComponent     ,
+                                          public CIDRNLeadershipUser
 {
     public:
 
@@ -245,6 +251,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     virtual void OnSessionTick( CDRNSession& session, UInt64 nodeNow ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual void OnMemberLeft( CDRNSession& session, UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
+
+    // the leadership of the session (user "drn.lockstep")
+
+    virtual CORE::CString GetLeadershipUserName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnLeadershipSuspended( CDRNSession& session ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void WriteContribution( CDRNSession& session, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnLeadershipTaken( CDRNSession& session, const TDRNContributionVector& contributions ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsReadyToLead( const CDRNSession& session ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void WriteResume( CDRNSession& session, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnLeadershipResumed( CDRNSession& session, CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 

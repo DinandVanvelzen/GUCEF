@@ -69,6 +69,11 @@ bool EnsureHashCodecPluginLoaded( void );
 /** Key agreement (x25519), signatures (ed25519) and the AEAD ciphers of codecspluginMONOCYPHER, for encrypted links */
 bool EnsureCryptoCodecPluginLoaded( void );
 
+/** Which loopback LoopbackEndpoint() and LoopbackHost() give: ::1 or, by default, 127.0.0.1 */
+void SetLoopbackIPv6( bool useIPv6 );
+bool IsLoopbackIPv6( void );
+CORE::CString LoopbackHost( void );
+
 /** An endpoint on loopback, for a channel type such as "tcp" or "lossy-udp", params appended as given ("?loss=0.1") */
 DRN::CDRNEndpoint LoopbackEndpoint( const CORE::CString& channelType, UInt16 port, const CORE::CString& params = CORE::CString::Empty );
 

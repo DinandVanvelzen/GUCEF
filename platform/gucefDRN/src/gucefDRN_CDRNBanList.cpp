@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <string.h>
+
 #ifndef GUCEF_MT_CSCOPEMUTEX_H
 #include "gucefMT_CScopeMutex.h"
 #define GUCEF_MT_CSCOPEMUTEX_H
@@ -51,6 +53,11 @@
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
+
+#ifndef GUCEF_DRN_CDRNENDPOINT_H
+#include "gucefDRN_CDRNEndpoint.h"
+#define GUCEF_DRN_CDRNENDPOINT_H
+#endif /* GUCEF_DRN_CDRNENDPOINT_H ? */
 
 #include "gucefDRN_CDRNBanList.h"
 
@@ -151,6 +158,7 @@ CDRNBanList::CDRNBanList( void )
     , m_lock()
 {GUCEF_TRACE;
 
+    memset( m_prefixCounts, 0, sizeof( m_prefixCounts ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -171,16 +179,109 @@ CDRNBanList::GetUnixTimeNow( void )
 
 /*-------------------------------------------------------------------------*/
 
-Int32
-CDRNBanList::Find( TDRNBanKind kind, const CORE::CString& value ) const
+bool
+CDRNBanList::MakeValue( TDRNBanKind kind, const CORE::CString& value, CORE::CString& kept )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<m_entries.size(); ++i )
+    kept = value;
+    if ( DRN_BAN_ADDRESS != kind )
+        return true;
+
+    UInt8 bytes[ 16 ];
+    UInt32 bits = 0;
+    COMCORE::CIPAddress address;
+    Int32 slash = value.HasChar( '/', true );
+    if ( slash >= 0 )
     {
-        if ( m_entries[ i ].kind == kind && m_entries[ i ].value == value )
-            return (Int32) i;
+        if ( CDRNEndpoint::ParseAddressPrefix( value, bytes, bits ) )
+        {
+            kept = CDRNEndpoint::MakeAddressPrefix( bytes, bits );
+            return true;
+        }
+        // other text can have a slash, an address with a number behind it is a prefix
+        const CORE::CString length = value.SubstrFromRange( (UInt32) slash + 1, value.Length() );
+        for ( UInt32 i=0; i<length.Length(); ++i )
+            if ( length[ i ] < '0' || length[ i ] > '9' )
+                return true;
+        return !address.FromString( value.SubstrToIndex( (UInt32) slash, true ) );
     }
-    return -1;
+    if ( address.FromString( value ) )
+    {
+        address.SetPort( 0 );
+        address.SetScopeId( 0 );
+        kept = address.AddressAsString();
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDRNBanList::MakeKey( TDRNBanKind kind, const CORE::CString& key )
+{GUCEF_TRACE;
+
+    return CORE::UInt32ToString( (UInt32) kind ) + " " + key;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBanList::CountPrefix( const CDRNBanEntry& entry, Int32 change )
+{GUCEF_TRACE;
+
+    UInt8 bytes[ 16 ];
+    UInt32 bits = 0;
+    if ( DRN_BAN_ADDRESS == entry.kind && CDRNEndpoint::ParseAddressPrefix( entry.value, bytes, bits ) && bits < 64 )
+        m_prefixCounts[ bits - 32 ] += change;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBanList::Store( const CDRNBanEntry& entry )
+{GUCEF_TRACE;
+
+    CDRNBanEntry kept( entry );
+    if ( !MakeValue( entry.kind, entry.value, kept.value ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNBanList: Not an address or a prefix of 32 to 64 bits of an IPv6 address: " << entry.value );
+        return false;
+    }
+
+    TDRNBanEntryVector& entries = m_entries[ MakeKey( kept.kind, DRN_BAN_ADDRESS == kept.kind ? CDRNEndpoint::GetAddressKey( kept.value ) : kept.value ) ];
+    for ( UInt32 i=0; i<entries.size(); ++i )
+    {
+        if ( entries[ i ].value == kept.value )
+        {
+            entries[ i ] = kept;
+            return true;
+        }
+    }
+    entries.push_back( kept );
+    CountPrefix( kept, 1 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBanList::IsKeyBanned( TDRNBanKind kind, const CORE::CString& key, UInt64 now, CDRNBanEntry* entry ) const
+{GUCEF_TRACE;
+
+    TEntryMap::const_iterator found = m_entries.find( MakeKey( kind, key ) );
+    if ( found == m_entries.end() )
+        return false;
+    const TDRNBanEntryVector& entries = (*found).second;
+    for ( UInt32 i=0; i<entries.size(); ++i )
+    {
+        if ( !entries[ i ].IsExpired( now ) )
+        {
+            if ( GUCEF_NULL != entry )
+                *entry = entries[ i ];
+            return true;
+        }
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -193,12 +294,25 @@ CDRNBanList::IsBanned( TDRNBanKind kind, const CORE::CString& value, CDRNBanEntr
         return false;
 
     MT::CScopeMutex lock( m_lock );
-    Int32 index = Find( kind, value );
-    if ( index < 0 || m_entries[ index ].IsExpired( GetUnixTimeNow() ) )
+    const UInt64 now = GetUnixTimeNow();
+    if ( DRN_BAN_ADDRESS != kind )
+        return IsKeyBanned( kind, value, now, entry );
+
+    if ( IsKeyBanned( kind, CDRNEndpoint::GetAddressKey( value ), now, entry ) )
+        return true;
+
+    // the prefixes of the address itself, also where it counts as the IPv4 address it carries
+    COMCORE::CIPAddress address;
+    if ( value.HasChar( '/', true ) >= 0 || !address.FromString( value ) || !address.IsIPv6() )
         return false;
-    if ( GUCEF_NULL != entry )
-        *entry = m_entries[ index ];
-    return true;
+    UInt8 bytes[ 16 ];
+    memcpy( bytes, address.GetIPv6Address().GetBytes(), sizeof( bytes ) );
+    if ( IsKeyBanned( kind, CDRNEndpoint::MakeAddressPrefix( bytes, 64 ), now, entry ) )
+        return true;
+    for ( UInt32 bits=32; bits<64; ++bits )
+        if ( 0 != m_prefixCounts[ bits - 32 ] && IsKeyBanned( kind, CDRNEndpoint::MakeAddressPrefix( bytes, bits ), now, entry ) )
+            return true;
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -225,11 +339,8 @@ CDRNBanList::Ban( const CDRNBanEntry& entry )
         return false;
 
     MT::CScopeMutex lock( m_lock );
-    Int32 index = Find( entry.kind, entry.value );
-    if ( index >= 0 )
-        m_entries[ index ] = entry;
-    else
-        m_entries.push_back( entry );
+    if ( !Store( entry ) )
+        return false;
 
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNBanList: Banned " << CDRNBanEntry::BanKindToString( entry.kind ) << " \"" << entry.value << "\": " << entry.reason );
     return SaveIfFileSet();
@@ -241,13 +352,60 @@ bool
 CDRNBanList::Unban( TDRNBanKind kind, const CORE::CString& value )
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-    Int32 index = Find( kind, value );
-    if ( index < 0 )
+    CORE::CString kept;
+    if ( !MakeValue( kind, value, kept ) )
         return false;
-    m_entries.erase( m_entries.begin() + index );
-    SaveIfFileSet();
-    return true;
+
+    UInt8 prefix[ 16 ];
+    UInt32 prefixBits = 0;
+    const bool isPrefix = DRN_BAN_ADDRESS == kind && CDRNEndpoint::ParseAddressPrefix( kept, prefix, prefixBits );
+    const CORE::CString wanted = isPrefix ? CDRNEndpoint::MakeAddressPrefix( prefix, prefixBits ) : kept;
+
+    MT::CScopeMutex lock( m_lock );
+    bool removed = false;
+    TEntryMap::iterator group = m_entries.begin();
+    while ( group != m_entries.end() )
+    {
+        TDRNBanEntryVector& entries = (*group).second;
+        UInt32 i = 0;
+        while ( i < entries.size() )
+        {
+            bool isWithin = entries[ i ].kind == kind && entries[ i ].value == kept;
+            if ( isPrefix && !isWithin && DRN_BAN_ADDRESS == entries[ i ].kind )
+            {
+                UInt8 bytes[ 16 ];
+                UInt32 bits = 0;
+                COMCORE::CIPAddress address;
+                if ( CDRNEndpoint::ParseAddressPrefix( entries[ i ].value, bytes, bits ) )
+                {
+                    isWithin = bits >= prefixBits && CDRNEndpoint::MakeAddressPrefix( bytes, prefixBits ) == wanted;
+                }
+                else
+                if ( address.FromString( entries[ i ].value ) && address.IsIPv6() )
+                {
+                    memcpy( bytes, address.GetIPv6Address().GetBytes(), sizeof( bytes ) );
+                    isWithin = CDRNEndpoint::MakeAddressPrefix( bytes, prefixBits ) == wanted;
+                }
+            }
+            if ( isWithin )
+            {
+                CountPrefix( entries[ i ], -1 );
+                entries.erase( entries.begin() + i );
+                removed = true;
+            }
+            else
+            {
+                ++i;
+            }
+        }
+        if ( entries.empty() )
+            m_entries.erase( group++ );
+        else
+            ++group;
+    }
+    if ( removed )
+        SaveIfFileSet();
+    return removed;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -258,6 +416,7 @@ CDRNBanList::Clear( void )
 
     MT::CScopeMutex lock( m_lock );
     m_entries.clear();
+    memset( m_prefixCounts, 0, sizeof( m_prefixCounts ) );
     SaveIfFileSet();
 }
 
@@ -267,13 +426,9 @@ UInt32
 CDRNBanList::GetCount( void ) const
 {GUCEF_TRACE;
 
-    MT::CScopeMutex lock( m_lock );
-    UInt64 now = GetUnixTimeNow();
-    UInt32 count = 0;
-    for ( UInt32 i=0; i<m_entries.size(); ++i )
-        if ( !m_entries[ i ].IsExpired( now ) )
-            ++count;
-    return count;
+    TDRNBanEntryVector entries;
+    GetEntries( entries );
+    return (UInt32) entries.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -285,9 +440,10 @@ CDRNBanList::GetEntries( TDRNBanEntryVector& entries ) const
     MT::CScopeMutex lock( m_lock );
     UInt64 now = GetUnixTimeNow();
     entries.clear();
-    for ( UInt32 i=0; i<m_entries.size(); ++i )
-        if ( !m_entries[ i ].IsExpired( now ) )
-            entries.push_back( m_entries[ i ] );
+    for ( TEntryMap::const_iterator group = m_entries.begin(); group != m_entries.end(); ++group )
+        for ( UInt32 i=0; i<(*group).second.size(); ++i )
+            if ( !(*group).second[ i ].IsExpired( now ) )
+                entries.push_back( (*group).second[ i ] );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -299,17 +455,28 @@ CDRNBanList::PurgeExpired( void )
     MT::CScopeMutex lock( m_lock );
     UInt64 now = GetUnixTimeNow();
     UInt32 purged = 0;
-    for ( UInt32 i=0; i<m_entries.size(); )
+    TEntryMap::iterator group = m_entries.begin();
+    while ( group != m_entries.end() )
     {
-        if ( m_entries[ i ].IsExpired( now ) )
+        TDRNBanEntryVector& entries = (*group).second;
+        UInt32 i = 0;
+        while ( i < entries.size() )
         {
-            m_entries.erase( m_entries.begin() + i );
-            ++purged;
+            if ( entries[ i ].IsExpired( now ) )
+            {
+                CountPrefix( entries[ i ], -1 );
+                entries.erase( entries.begin() + i );
+                ++purged;
+            }
+            else
+            {
+                ++i;
+            }
         }
+        if ( entries.empty() )
+            m_entries.erase( group++ );
         else
-        {
-            ++i;
-        }
+            ++group;
     }
     if ( purged > 0 )
         SaveIfFileSet();
@@ -354,6 +521,7 @@ CDRNBanList::LoadFromFile( const CORE::CString& filePath )
 
     MT::CScopeMutex lock( m_lock );
     m_entries.clear();
+    memset( m_prefixCounts, 0, sizeof( m_prefixCounts ) );
     if ( !CORE::FileExists( filePath ) )
         return true;
 
@@ -389,11 +557,8 @@ CDRNBanList::LoadFromFile( const CORE::CString& filePath )
             allValid = false;
             continue;
         }
-        Int32 index = Find( entry.kind, entry.value );
-        if ( index >= 0 )
-            m_entries[ index ] = entry;
-        else
-            m_entries.push_back( entry );
+        if ( !Store( entry ) )
+            allValid = false;
     }
     if ( !allValid )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNBanList: Skipped lines of " << filePath << " that are not bans" );
@@ -407,13 +572,12 @@ CDRNBanList::SaveToFile( const CORE::CString& filePath ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    UInt64 now = GetUnixTimeNow();
     CORE::CString content = "# DRN ban list: kind, expiry (Unix seconds, 0 = never), value, reason; tab separated\n";
-    for ( UInt32 i=0; i<m_entries.size(); ++i )
+    TDRNBanEntryVector entries;
+    GetEntries( entries );
+    for ( UInt32 i=0; i<entries.size(); ++i )
     {
-        const CDRNBanEntry& entry = m_entries[ i ];
-        if ( entry.IsExpired( now ) )
-            continue;
+        const CDRNBanEntry& entry = entries[ i ];
         content += CDRNBanEntry::BanKindToString( entry.kind ) + "\t" + CORE::UInt64ToString( entry.expiryUnixSeconds ) + "\t" +
                    EscapeField( entry.value ) + "\t" + EscapeField( entry.reason ) + "\n";
     }
@@ -432,13 +596,12 @@ CDRNBanList::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_lock );
-    UInt64 now = GetUnixTimeNow();
     bool totalSuccess = true;
-    for ( UInt32 i=0; i<m_entries.size(); ++i )
+    TDRNBanEntryVector entries;
+    GetEntries( entries );
+    for ( UInt32 i=0; i<entries.size(); ++i )
     {
-        const CDRNBanEntry& entry = m_entries[ i ];
-        if ( entry.IsExpired( now ) )
-            continue;
+        const CDRNBanEntry& entry = entries[ i ];
         CORE::CDataNode* child = cfg.AddChild( "Ban" );
         if ( GUCEF_NULL == child )
         {
@@ -461,6 +624,7 @@ CDRNBanList::LoadConfig( const CORE::CDataNode& cfg )
 
     MT::CScopeMutex lock( m_lock );
     m_entries.clear();
+    memset( m_prefixCounts, 0, sizeof( m_prefixCounts ) );
     bool allValid = true;
     CORE::CDataNode::const_iterator i = cfg.ConstBegin();
     while ( i != cfg.ConstEnd() )
@@ -473,9 +637,7 @@ CDRNBanList::LoadConfig( const CORE::CDataNode& cfg )
             entry.expiryUnixSeconds = child->GetAttributeValueOrChildValueByName( "expiry" ).AsUInt64( 0, true );
             entry.value = child->GetAttributeValueOrChildValueByName( "value" ).AsString( CORE::CString::Empty, true );
             entry.reason = child->GetAttributeValueOrChildValueByName( "reason" ).AsString( CORE::CString::Empty, true );
-            if ( DRN_BAN_NONE != entry.kind && !entry.value.IsNULLOrEmpty() )
-                m_entries.push_back( entry );
-            else
+            if ( DRN_BAN_NONE == entry.kind || entry.value.IsNULLOrEmpty() || !Store( entry ) )
                 allValid = false;
         }
         ++i;

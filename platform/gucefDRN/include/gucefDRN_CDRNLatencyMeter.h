@@ -68,6 +68,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNLatencyMeter : public CIDRNLatencyMeter
 
     virtual void Reset( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Lost of the last 256 packets the other end sent, in thousandths. A packet that comes late after all is not lost */
+    UInt32 GetLossPermille( void ) const;
+
+    /** Counts the lost packets from the next one that arrives, those before it do not count. The times stay */
+    void RestartLoss( void );
+
+    /**
+     *  A time the other end states above this many microseconds is not one: it is ignored. Sums and differences of a few
+     *  such times fit in 64 bits with a sign
+     */
+    static const UInt64 MaxStatedTime = (UInt64) 1 << 61;
+
     private:
 
     static const UInt32 OffsetSampleCount = 8;
@@ -76,6 +88,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLatencyMeter : public CIDRNLatencyMeter
 
     void AddRttSample( UInt64 rtt, UInt64 peerSendTime, UInt64 localReceiveTime );
     void AddLossHistory( bool received );
+    void CorrectLossHistory( UInt32 sequence );
 
     CDRNLatencyInfo m_info;
     bool m_hasAck;
@@ -86,10 +99,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNLatencyMeter : public CIDRNLatencyMeter
     UInt32 m_offsetNext;
     UInt64 m_minRttBucketSecond[ MinRttBucketCount ];
     UInt32 m_minRttBucketValue[ MinRttBucketCount ];
+    bool m_hasSequence;
+    UInt32 m_highestSequence;               /**< of the packets received */
     UInt8 m_lossHistory[ LossHistorySize ];
     UInt32 m_lossHistoryNext;
     UInt32 m_lossHistoryFill;
     UInt32 m_lossHistoryLost;
+    bool m_isLossRestarted;                 /**< and no packet came since */
 };
 
 /*-------------------------------------------------------------------------//

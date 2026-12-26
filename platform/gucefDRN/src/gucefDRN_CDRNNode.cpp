@@ -84,6 +84,11 @@
 #define GUCEF_DRN_CDRNSESSION_H
 #endif /* GUCEF_DRN_CDRNSESSION_H ? */
 
+#ifndef GUCEF_DRN_CDRNMESHLINKS_H
+#include "gucefDRN_CDRNMeshLinks.h"
+#define GUCEF_DRN_CDRNMESHLINKS_H
+#endif /* GUCEF_DRN_CDRNMESHLINKS_H ? */
+
 #ifndef GUCEF_DRN_CDRNRELAYSERVICE_H
 #include "gucefDRN_CDRNRelayService.h"
 #define GUCEF_DRN_CDRNRELAYSERVICE_H
@@ -116,6 +121,8 @@
 
 #include "gucefDRN_CDRNNode.h"
 
+#include <algorithm>
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -145,14 +152,24 @@ const CORE::CEvent CDRNNode::ProtectionAnomalyEvent = "GUCEF::DRN::CDRNNode::Pro
 /** The window of the handshakes per address */
 static const UInt64 HandshakeWindowUs = 60000000;
 
-/** At most this many addresses are tracked for the handshake rate */
+/** At most this many addresses of each family are tracked for the handshake rate */
 static const UInt32 MaxTrackedAddresses = 65536;
+
+/** A /48 of IPv6 has this many times the handshakes of one address of it */
+static const UInt32 WideHandshakeFactor = 8;
 
 /** How long starting the node's own thread may take */
 static const UInt32 OwnThreadStartTimeoutMs = 10000;
 
 /** How long stopping waits for the node's own thread before it reports it (and waits again where it has to) */
 static const UInt32 OwnThreadStopTimeoutMs = 10000;
+
+typedef GUCEF::map< CORE::CString, bool > TPlatformRelayMap;
+
+/** CDRNNode::SetPlatformRelay(): the channel type in lower case, and whether all its links are relayed */
+static TPlatformRelayMap PlatformRelays;
+static UInt32 PlatformRelaysVersion = 0;
+static MT::CMutex PlatformRelaysLock;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -223,6 +240,9 @@ CDRNNode::CDRNNode( void )
     , m_relayClient( GUCEF_NULL )
     , m_relayService( GUCEF_NULL )
     , m_advertisedEndpoints()
+    , m_ownRelays()
+    , m_advertisesRelaysOnly( false )
+    , m_endpointsVersion( 1 )
     , m_observer()
     , m_appPulseObserver()
     , m_listeners()
@@ -237,6 +257,8 @@ CDRNNode::CDRNNode( void )
     , m_banList( GUCEF_NULL )
     , m_haveStaticKey( false )
     , m_handshakeWindows()
+    , m_handshakeWindows6()
+    , m_handshakeWindowsWide()
     , m_nextWindowPurge( 0 )
     , m_refusedForPolicy( 0 )
     , m_refusedForBan( 0 )
@@ -271,6 +293,9 @@ CDRNNode::CDRNNode( const CORE::PulseGeneratorPtr& appPulseGenerator )
     , m_relayClient( GUCEF_NULL )
     , m_relayService( GUCEF_NULL )
     , m_advertisedEndpoints()
+    , m_ownRelays()
+    , m_advertisesRelaysOnly( false )
+    , m_endpointsVersion( 1 )
     , m_observer()
     , m_appPulseObserver()
     , m_listeners()
@@ -285,6 +310,8 @@ CDRNNode::CDRNNode( const CORE::PulseGeneratorPtr& appPulseGenerator )
     , m_banList( GUCEF_NULL )
     , m_haveStaticKey( false )
     , m_handshakeWindows()
+    , m_handshakeWindows6()
+    , m_handshakeWindowsWide()
     , m_nextWindowPurge( 0 )
     , m_refusedForPolicy( 0 )
     , m_refusedForBan( 0 )
@@ -925,6 +952,8 @@ CDRNNode::Stop( void )
 
     if ( GUCEF_NULL != m_relayClient )
         m_relayClient->Shutdown();
+    m_ownRelays.Clear();
+    ++m_endpointsVersion;
 
     for ( UInt32 i=0; i<m_connectors.size(); ++i )
     {
@@ -997,6 +1026,7 @@ CDRNNode::Listen( const CDRNEndpoint& local )
         return false;
     }
     m_listeners.push_back( listener );
+    ++m_endpointsVersion;
     return true;
 }
 
@@ -1007,6 +1037,7 @@ CDRNNode::StopListening( void )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_nodeLock );
+    ++m_endpointsVersion;
     for ( UInt32 i=0; i<m_listeners.size(); ++i )
         m_listeners[ i ]->StopListening();
 }
@@ -1038,8 +1069,17 @@ CDRNNode::Connect( const CDRNEndpointList& remote, const CDRNAuthSettings* crede
 
     MT::CScopeMutex lock( m_nodeLock );
 
+    // of a relay reached under several addresses the one this node knows, see CreateChannel()
+    CDRNEndpointList reachable;
+    bool isRelayOnly = HasRelayOnlySession();
+    for ( UInt32 i=0; i<remote.GetCount(); ++i )
+    {
+        CDRNEndpoint resolved;
+        reachable.Add( isRelayOnly && ResolveOwnRelay( remote.Get( i ), resolved ) ? resolved : remote.Get( i ) );
+    }
+
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
-    connector->Initialize( this, remote, GUCEF_NULL != credentials ? *credentials : m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
+    connector->Initialize( this, reachable, GUCEF_NULL != credentials ? *credentials : m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
     m_connectors.push_back( connector );
     UpdatePulseInterval( false );
     connector->Start();
@@ -1301,7 +1341,78 @@ CDRNNode::GetAddressKey( const CDRNEndpoint& remote )
     if ( remote.GetChannelType().Equals( CDRNEndpoint::ChannelTypeRelay, false ) )
         return remote.GetAddress();
     CORE::CString host = remote.GetHost();
+    return host.IsNULLOrEmpty() ? remote.GetAddress() : CDRNEndpoint::GetAddressKey( host );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDRNNode::GetPeerHost( const CDRNEndpoint& remote )
+{GUCEF_TRACE;
+
+    if ( remote.GetChannelType().Equals( CDRNEndpoint::ChannelTypeRelay, false ) )
+        return remote.GetAddress();
+    CORE::CString host = remote.GetHost();
     return host.IsNULLOrEmpty() ? remote.GetAddress() : host;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::IsCountedAsIPv6( const CDRNEndpoint& remote )
+{GUCEF_TRACE;
+
+    // an address which carries an IPv4 address has that one as its key, and counts as IPv4
+    if ( remote.GetChannelType().Equals( CDRNEndpoint::ChannelTypeRelay, false ) )
+        return false;
+    return GetAddressKey( remote ).HasChar( ':', true ) >= 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNNode::CHandshakeWindow*
+CDRNNode::FindRoomForWindow( THandshakeWindowMap& windows, const CORE::CString& key, UInt64 nodeNow )
+{GUCEF_TRACE;
+
+    THandshakeWindowMap::iterator found = windows.find( key );
+    if ( found != windows.end() )
+        return &(*found).second;
+
+    if ( windows.size() >= MaxTrackedAddresses )
+    {
+        PurgeHandshakeWindows( windows, nodeNow );
+
+        // IPv4 addresses are hard to come by: no new ones until the windows run out. Those of IPv6 are not, the oldest
+        // eighth goes, so that the passes over the table stay rare
+        if ( windows.size() >= MaxTrackedAddresses && &windows == &m_handshakeWindows )
+            return GUCEF_NULL;
+        if ( windows.size() >= MaxTrackedAddresses )
+        {
+            GUCEF::vector< UInt64 > starts;
+            starts.reserve( windows.size() );
+            for ( THandshakeWindowMap::iterator i=windows.begin(); i!=windows.end(); ++i )
+                starts.push_back( (*i).second.windowStart );
+            std::nth_element( starts.begin(), starts.begin() + starts.size() / 8, starts.end() );
+            const UInt64 oldest = starts[ starts.size() / 8 ];
+
+            UInt32 toRemove = (UInt32) starts.size() / 8;
+            THandshakeWindowMap::iterator i = windows.begin();
+            while ( i != windows.end() && toRemove > 0 )
+            {
+                // of a banned address too: the ban refuses it before its rate is looked at
+                if ( (*i).second.windowStart <= oldest )
+                {
+                    windows.erase( i++ );
+                    --toRemove;
+                }
+                else
+                    ++i;
+            }
+            if ( windows.size() >= MaxTrackedAddresses )
+                return GUCEF_NULL;
+        }
+    }
+    return &windows[ key ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1314,22 +1425,36 @@ CDRNNode::TakeHandshakeSlot( const CORE::CString& address, UInt64 nodeNow )
     if ( 0 == maxPerMinute )
         return true;
 
-    if ( m_handshakeWindows.size() >= MaxTrackedAddresses && m_handshakeWindows.find( address ) == m_handshakeWindows.end() )
+    CHandshakeWindow* wide = GUCEF_NULL;
+    const CORE::CString wideKey = CDRNEndpoint::GetWideAddressKey( address );
+    if ( !wideKey.IsNULLOrEmpty() )
     {
-        PurgeHandshakeWindows( nodeNow );
-        if ( m_handshakeWindows.size() >= MaxTrackedAddresses )
-            return false;   // too many addresses at once: no new ones until the windows run out
+        wide = FindRoomForWindow( m_handshakeWindowsWide, wideKey, nodeNow );
+        if ( GUCEF_NULL == wide )
+            return false;
+        if ( 0 == wide->count || nodeNow >= wide->windowStart + HandshakeWindowUs )
+        {
+            wide->windowStart = nodeNow;
+            wide->count = 0;
+        }
+        if ( wide->count >= maxPerMinute * WideHandshakeFactor )
+            return false;
     }
 
-    CHandshakeWindow& window = m_handshakeWindows[ address ];
-    if ( 0 == window.count || nodeNow >= window.windowStart + HandshakeWindowUs )
-    {
-        window.windowStart = nodeNow;
-        window.count = 0;
-    }
-    if ( window.count >= maxPerMinute )
+    THandshakeWindowMap& windows = address.HasChar( ':', true ) >= 0 ? m_handshakeWindows6 : m_handshakeWindows;
+    CHandshakeWindow* window = FindRoomForWindow( windows, address, nodeNow );
+    if ( GUCEF_NULL == window )
         return false;
-    ++window.count;
+    if ( 0 == window->count || nodeNow >= window->windowStart + HandshakeWindowUs )
+    {
+        window->windowStart = nodeNow;
+        window->count = 0;
+    }
+    if ( window->count >= maxPerMinute )
+        return false;
+    ++window->count;
+    if ( GUCEF_NULL != wide )
+        ++wide->count;
     return true;
 }
 
@@ -1339,11 +1464,22 @@ void
 CDRNNode::PurgeHandshakeWindows( UInt64 nodeNow )
 {GUCEF_TRACE;
 
-    THandshakeWindowMap::iterator i = m_handshakeWindows.begin();
-    while ( i != m_handshakeWindows.end() )
+    PurgeHandshakeWindows( m_handshakeWindows, nodeNow );
+    PurgeHandshakeWindows( m_handshakeWindows6, nodeNow );
+    PurgeHandshakeWindows( m_handshakeWindowsWide, nodeNow );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNNode::PurgeHandshakeWindows( THandshakeWindowMap& windows, UInt64 nodeNow )
+{GUCEF_TRACE;
+
+    THandshakeWindowMap::iterator i = windows.begin();
+    while ( i != windows.end() )
     {
         if ( nodeNow >= (*i).second.windowStart + HandshakeWindowUs )
-            m_handshakeWindows.erase( i++ );
+            windows.erase( i++ );
         else
             ++i;
     }
@@ -1364,17 +1500,41 @@ CDRNNode::MayAccept( const CIDRNChannelPtr& channel, UInt64 nodeNow )
         return false;
     }
 
+    // the answer to a HELLO has the node id and the public key, by which who finds this address knows whose it is
+    if ( !channel->IsRelayed() && !IsAlwaysRelayed( channel->GetChannelType() ) && HasRelayOnlySession() )
+    {
+        ++m_refusedForPolicy;
+        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNNode: Refused a channel from " << remote.ToString() << ": a session of this node links through relays only" );
+        return false;
+    }
+
     CORE::CString address = GetAddressKey( remote );
+    const CORE::CString peerHost = GetPeerHost( remote );
     CDRNBanEntry ban;
-    if ( GUCEF_NULL != m_banList && m_banList->IsAddressBanned( address, &ban ) )
+    if ( GUCEF_NULL != m_banList && m_banList->IsAddressBanned( peerHost, &ban ) )
     {
         ++m_refusedForBan;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Refused a channel from banned address " << address << ": " << ban.reason );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Refused a channel from banned address " << peerHost << ": " << ban.reason );
         return false;
     }
 
     UInt32 maxPending = policy.limits.maxPendingHandshakes;
+    // each family has the limit to itself, so that the one cannot lock out the other
+    UInt32 pending = 0;
     if ( 0 != maxPending && GetPendingHandshakeCount() >= maxPending )
+    {
+        const bool isIPv6 = IsCountedAsIPv6( remote );
+        for ( UInt32 i=0; i<m_links.size(); ++i )
+        {
+            const CDRNPeerLink& link = *m_links[ i ];
+            if ( !link.IsInitiator() && !link.IsClosed() && !link.IsOperational() && CDRNPeerLink::LINKSTATE_CLOSING != link.GetState() &&
+                 IsCountedAsIPv6( link.GetRemoteEndpoint() ) == isIPv6 )
+            {
+                ++pending;
+            }
+        }
+    }
+    if ( 0 != maxPending && pending >= maxPending )
     {
         ++m_refusedForPending;
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Refused a channel from " << remote.ToString() << ": " << maxPending << " handshakes are pending already" );
@@ -1512,7 +1672,8 @@ CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
                 CORE::CString sessionName;
                 reader.ReadString( sessionName );
                 session = FindSession( sessionName );
-                if ( GUCEF_NULL != session )
+                // a member that links through relays only is not found at its address: the answer is the same as for any other name
+                if ( GUCEF_NULL != session && !session->m_meshLinks->IsHiddenFrom( *link ) )
                 {
                     session->OnJoinRequest( link, message );
                     return;
@@ -1560,6 +1721,7 @@ void
 CDRNNode::OnRelayBindingChanged( const CDRNEndpoint& endpoint, bool bound, const CORE::CString& reason )
 {GUCEF_TRACE;
 
+    ++m_endpointsVersion;
     CORE::TCloneableString eventData( bound ? endpoint.ToString() : reason );
     if ( IsRunningOwnThread() )
         NotifyObserversFromThread( bound ? RelayBoundEvent : RelayBindingLostEvent, &eventData );
@@ -1574,7 +1736,211 @@ CDRNNode::BindAtRelay( const CDRNEndpoint& relayService, const CORE::CString& re
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_nodeLock );
-    return m_relayClient->Bind( relayService, realm, requestedId, GUCEF_NULL != token ? *token : m_settings.relayToken );
+    if ( !m_relayClient->Bind( relayService, realm, requestedId, GUCEF_NULL != token ? *token : m_settings.relayToken ) )
+        return false;
+
+    CDRNEndpoint relay( CDRNEndpoint::ChannelTypeRelay, CDRNEndpoint::MakeHostAndPort( relayService.GetHost(), relayService.GetPort() ) + "/" + realm + "/0" );
+    relay.GetParams().Set( "via", CORE::CVariant( relayService.GetChannelType() ) );
+    CORE::CString policy = relayService.GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true );
+    CORE::CString key = relayService.GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true );
+    if ( !policy.IsNULLOrEmpty() )
+        relay.GetParams().Set( "relayPolicy", CORE::CVariant( policy ) );
+    if ( !key.IsNULLOrEmpty() )
+        relay.GetParams().Set( "relayKey", CORE::CVariant( key ) );
+    for ( UInt32 i=0; i<m_ownRelays.GetCount(); ++i )
+        if ( m_ownRelays.Get( i ).GetAddress() == relay.GetAddress() && GetRelayVia( m_ownRelays.Get( i ) ) == GetRelayVia( relay ) )
+            return true;
+    m_ownRelays.Add( relay );
+    ++m_endpointsVersion;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::HasOwnRelay( void ) const
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_nodeLock );
+    CORE::CString ownKey = GetPublicKeyString();
+    for ( UInt32 i=0; i<m_ownRelays.GetCount(); ++i )
+    {
+        // at the relay service of this very node others would find it by its address
+        CORE::CString relayKey = GetRelayKey( m_ownRelays.Get( i ) );
+        if ( relayKey.IsNULLOrEmpty() || !relayKey.Equals( ownKey, false ) )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::SplitRelayPath( const CDRNEndpoint& endpoint, CORE::CString& realm, CORE::CString& peerId )
+{GUCEF_TRACE;
+
+    CORE::CString path = endpoint.GetPath();
+    if ( path.Length() < 4 || '/' != path[ 0 ] )
+        return false;
+    CORE::CString rest = path.SubstrFromRange( 1, path.Length() );
+    Int32 slash = rest.HasChar( '/', false );
+    if ( slash <= 0 || (UInt32) slash + 1 >= rest.Length() )
+        return false;
+    realm = rest.SubstrToIndex( (UInt32) slash, true );
+    peerId = rest.SubstrFromRange( (UInt32) slash + 1, rest.Length() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDRNNode::GetRelayVia( const CDRNEndpoint& endpoint )
+{GUCEF_TRACE;
+
+    return endpoint.GetParams().GetValueAlways( "via", CORE::CVariant( CDRNEndpoint::ChannelTypeUdp ) ).AsString( CDRNEndpoint::ChannelTypeUdp, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CDRNNode::GetRelayKey( const CDRNEndpoint& endpoint )
+{GUCEF_TRACE;
+
+    return endpoint.GetParams().GetValueAlways( "relayKey" ).AsString( CORE::CString::Empty, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::AreAtSameRelay( const CDRNEndpoint& endpoint, const CDRNEndpoint& other )
+{GUCEF_TRACE;
+
+    CORE::CString realm;
+    CORE::CString otherRealm;
+    CORE::CString peerId;
+    if ( endpoint.GetChannelType() != CDRNEndpoint::ChannelTypeRelay || other.GetChannelType() != CDRNEndpoint::ChannelTypeRelay ||
+         0 == endpoint.GetPort() || !SplitRelayPath( endpoint, realm, peerId ) || !SplitRelayPath( other, otherRealm, peerId ) || realm != otherRealm )
+        return false;
+    if ( endpoint.GetPort() == other.GetPort() && endpoint.GetHost().Equals( other.GetHost(), false ) && GetRelayVia( endpoint ) == GetRelayVia( other ) )
+        return true;
+    CORE::CString key = GetRelayKey( endpoint );
+    return !key.IsNULLOrEmpty() && key.Equals( GetRelayKey( other ), false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::ResolveOwnRelay( const CDRNEndpoint& endpoint, CDRNEndpoint& resolved ) const
+{GUCEF_TRACE;
+
+    if ( IsAlwaysRelayed( endpoint.GetChannelType() ) )
+    {
+        CORE::CString key = endpoint.GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true );
+        CDRNEndpoint result( endpoint.GetChannelType(), endpoint.GetAddress() );
+        if ( !key.IsNULLOrEmpty() )
+            result.GetParams().Set( "key", CORE::CVariant( key ) );
+        resolved = result;
+        return true;
+    }
+
+    MT::CScopeMutex lock( m_nodeLock );
+    for ( UInt32 i=0; i<m_ownRelays.GetCount(); ++i )
+        if ( ResolveAtRelay( endpoint, m_ownRelays.Get( i ), resolved ) )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::SetPlatformRelay( const CORE::CString& channelType, bool isAlwaysRelayed )
+{GUCEF_TRACE;
+
+    CORE::CString type = channelType.Lowercase();
+    if ( type.IsNULLOrEmpty() || type == CDRNEndpoint::ChannelTypeUdp || type == CDRNEndpoint::ChannelTypeTcp ||
+         type == CDRNEndpoint::ChannelTypeWebSocket || type == CDRNEndpoint::ChannelTypeRelay )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: \"" << channelType << "\" is not a channel type of a platform with relays of its own" );
+        return false;
+    }
+    MT::CScopeMutex lock( PlatformRelaysLock );
+    PlatformRelays[ type ] = isAlwaysRelayed;
+    ++PlatformRelaysVersion;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::IsPlatformRelay( const CORE::CString& channelType )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( PlatformRelaysLock );
+    return PlatformRelays.end() != PlatformRelays.find( channelType.Lowercase() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::IsAlwaysRelayed( const CORE::CString& channelType )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( PlatformRelaysLock );
+    TPlatformRelayMap::const_iterator found = PlatformRelays.find( channelType.Lowercase() );
+    return PlatformRelays.end() != found && (*found).second;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::HasAlwaysRelayedPlatform( void )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( PlatformRelaysLock );
+    for ( TPlatformRelayMap::const_iterator i=PlatformRelays.begin(); i!=PlatformRelays.end(); ++i )
+        if ( (*i).second )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::ResolveAtRelay( const CDRNEndpoint& endpoint, const CDRNEndpoint& relay, CDRNEndpoint& resolved )
+{GUCEF_TRACE;
+
+    CORE::CString realm;
+    CORE::CString peerId;
+    if ( !AreAtSameRelay( endpoint, relay ) || !SplitRelayPath( endpoint, realm, peerId ) )
+        return false;
+    CORE::CString policy = relay.GetParams().GetValueAlways( "relayPolicy" ).AsString( CORE::CString::Empty, true );
+    CORE::CString relayKey = GetRelayKey( relay );
+    CORE::CString key = endpoint.GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true );
+    CDRNEndpoint result( CDRNEndpoint::ChannelTypeRelay, CDRNEndpoint::MakeHostAndPort( relay.GetHost(), relay.GetPort() ) + "/" + realm + "/" + peerId );
+    result.GetParams().Set( "via", CORE::CVariant( GetRelayVia( relay ) ) );
+    if ( !policy.IsNULLOrEmpty() )
+        result.GetParams().Set( "relayPolicy", CORE::CVariant( policy ) );
+    if ( !relayKey.IsNULLOrEmpty() )
+        result.GetParams().Set( "relayKey", CORE::CVariant( relayKey ) );
+    if ( !key.IsNULLOrEmpty() )
+        result.GetParams().Set( "key", CORE::CVariant( key ) );
+    resolved = result;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::HasRelayOnlySession( void ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_sessions.size(); ++i )
+    {
+        CDRNSession::TSessionState state = m_sessions[ i ]->GetState();
+        if ( CDRNSession::SESSIONSTATE_IDLE != state && CDRNSession::SESSIONSTATE_CLOSED != state && m_sessions[ i ]->GetSettings().relayOnly )
+            return true;
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1616,6 +1982,7 @@ CDRNNode::SetAdvertisedEndpoints( const CDRNEndpointList& endpoints )
 
     MT::CScopeMutex lock( m_nodeLock );
     m_advertisedEndpoints = endpoints;
+    ++m_endpointsVersion;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1625,9 +1992,43 @@ CDRNNode::GetAdvertisedEndpoints( void ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_nodeLock );
-    if ( m_advertisedEndpoints.IsEmpty() )
-        return GetListenEndpoints();
-    return m_advertisedEndpoints;
+    CDRNEndpointList endpoints = m_advertisedEndpoints.IsEmpty() ? GetListenEndpoints() : m_advertisedEndpoints;
+    if ( !m_advertisesRelaysOnly )
+        return endpoints;
+    CDRNEndpointList relayed;
+    for ( UInt32 i=0; i<endpoints.GetCount(); ++i )
+    {
+        CDRNEndpoint resolved;
+        if ( endpoints.Get( i ).GetChannelType() == CDRNEndpoint::ChannelTypeRelay )
+            relayed.Add( endpoints.Get( i ) );
+        else
+        if ( IsAlwaysRelayed( endpoints.Get( i ).GetChannelType() ) && ResolveOwnRelay( endpoints.Get( i ), resolved ) )
+            relayed.Add( resolved );
+    }
+    return relayed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNNode::SetAdvertisesRelaysOnly( bool relaysOnly )
+{GUCEF_TRACE;
+
+    MT::CScopeMutex lock( m_nodeLock );
+    m_advertisesRelaysOnly = relaysOnly;
+    ++m_endpointsVersion;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNNode::GetEndpointsVersion( void ) const
+{GUCEF_TRACE;
+
+    // both only rise
+    MT::CScopeMutex lock( m_nodeLock );
+    MT::CScopeMutex platformLock( PlatformRelaysLock );
+    return m_endpointsVersion + PlatformRelaysVersion;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1637,7 +2038,23 @@ CDRNNode::CreateChannel( const CDRNEndpoint& remote )
 {GUCEF_TRACE;
 
     if ( remote.GetChannelType() == CDRNEndpoint::ChannelTypeRelay )
-        return m_relayClient->CreateChannel( remote );
+    {
+        if ( !HasRelayOnlySession() )
+            return m_relayClient->CreateChannel( remote );
+
+        // whoever runs the relay of the endpoint would learn the address this node hides. The key of a relay is no secret,
+        // so an endpoint with the key of an own relay and another address is refused too
+        CDRNEndpoint resolved;
+        if ( ResolveOwnRelay( remote, resolved ) && resolved.GetAddress().Equals( remote.GetAddress(), false ) && GetRelayVia( resolved ) == GetRelayVia( remote ) )
+            return m_relayClient->CreateChannel( remote );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Not connecting to " << remote.ToString() << ": a session of this node links through relays only, and this is not a relay it was told to bind at" );
+        return CIDRNChannelPtr();
+    }
+    if ( IsPlatformRelay( remote.GetChannelType() ) && !IsAlwaysRelayed( remote.GetChannelType() ) && HasRelayOnlySession() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Not connecting to " << remote.ToString() << ": a session of this node links through relays only, and the platform is not set to relay every link" );
+        return CIDRNChannelPtr();
+    }
     return CIDRNChannelPtr( CDRNGlobal::Instance()->GetChannelFactory().Create( remote.GetChannelType() ) );
 }
 

@@ -47,6 +47,31 @@
 #define GUCEF_DRN_CDRNCRYPTO_H
 #endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
 
+#ifndef GUCEF_DRN_CDRNCLOCK_H
+#include "gucefDRN_CDRNClock.h"
+#define GUCEF_DRN_CDRNCLOCK_H
+#endif /* GUCEF_DRN_CDRNCLOCK_H ? */
+
+#ifndef GUCEF_DRN_CDRNSESSION_H
+#include "gucefDRN_CDRNSession.h"
+#define GUCEF_DRN_CDRNSESSION_H
+#endif /* GUCEF_DRN_CDRNSESSION_H ? */
+
+#ifndef GUCEF_DRN_CDRNPACKETCODEC_H
+#include "gucefDRN_CDRNPacketCodec.h"
+#define GUCEF_DRN_CDRNPACKETCODEC_H
+#endif /* GUCEF_DRN_CDRNPACKETCODEC_H ? */
+
+#ifndef GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#include "gucefDRN_CDRNLeadershipProtocol.h"
+#define GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#endif /* GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H ? */
+
+#ifndef GUCEF_DRN_CDRNRELAYSERVICE_H
+#include "gucefDRN_CDRNRelayService.h"
+#define GUCEF_DRN_CDRNRELAYSERVICE_H
+#endif /* GUCEF_DRN_CDRNRELAYSERVICE_H ? */
+
 #include "gucefDRN_CDRNRelayChannel.h"
 
 /*-------------------------------------------------------------------------//
@@ -70,13 +95,41 @@ static const UInt32 ForwardHeaderRoom = 8;
 /** The unfragmented payload of a link over a datagram of the default size */
 static const UInt32 DatagramLinkPayload = DRN_DEFAULT_DATAGRAM_SIZE - DRN_PACKET_PROTECTION_OVERHEAD - DRN_MAX_PACKET_HEADER_SIZE - DRN_MAX_MESSAGE_HEADER_SIZE;
 
+/**
+ *  The same for a link that itself goes through a relay. A member that passes packets on can have such a link with either
+ *  end, so what goes through a member is never larger
+ */
+static const UInt32 RelayedLinkPayload = DatagramLinkPayload - ForwardHeaderRoom - DRN_PACKET_PROTECTION_OVERHEAD - DRN_MAX_PACKET_HEADER_SIZE - DRN_MAX_MESSAGE_HEADER_SIZE;
+
+/** A binding is made again after this long, twice as long after each further failure */
+static const UInt32 FirstRetryDelayMs = 1000;
+static const UInt32 MaxRetryDelayMs = 30000;
+
+/** A binding that held this long starts with the first delay again */
+static const UInt64 StableBindingTime = 30000000;
+
+/** The other end is told of another ping when it differs by this many microseconds */
+static const UInt32 PingChangeToTell = 5000;
+
+/** More than the accepted loss has to last this long in microseconds before the relay counts as failed */
+static const UInt64 LossHoldTime = 10000000;
+
+/** How long in microseconds a relay that failed for this end alone is told as not usable, so that the other end leaves it */
+static const UInt64 UnusableTime = 2000000;
+
+/** Of the names this node gives the members it is bound at, followed by a number */
+static const char* const OverLinkHostPrefix = "drn-member-";
+
+/** Relays in one RELAY_PATHS, what CDRNRelayRouteSettings::maxRelays can be */
+static const UInt32 MaxToldPaths = 64;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-/** Splits the path of a relay endpoint, /realm/peerId */
+/** Splits the path of a relay endpoint, /realm/peerId, the peer id being one a relay service can have */
 static bool
 ParseRelayPath( const CORE::CString& path, CORE::CString& realm, UInt32& peerId )
 {GUCEF_TRACE;
@@ -88,8 +141,29 @@ ParseRelayPath( const CORE::CString& path, CORE::CString& realm, UInt32& peerId 
     if ( slash <= 0 )
         return false;
     realm = rest.SubstrToIndex( (UInt32) slash, true );
-    peerId = CORE::StringToUInt32( rest.SubstrFromRange( (UInt32) slash + 1, rest.Length() ), 0 );
-    return 0 != peerId;
+    UInt64 id = CORE::StringToUInt64( rest.SubstrFromRange( (UInt32) slash + 1, rest.Length() ), 0 );
+    if ( 0 == id || id > MaxRelayPeerId )
+        return false;
+    peerId = (UInt32) id;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a packet opens a handshake: it is not of a link that is there already */
+static bool
+OpensHandshake( const UInt8* packet, UInt32 packetSize )
+{GUCEF_TRACE;
+
+    CDRNWireReader reader( packet, packetSize );
+    CDRNPacketHeader header;
+    if ( !CDRNPacketCodec::ReadHeader( reader, header ) )
+        return false;
+    CDRNMessageView message;
+    while ( reader.GetRemaining() > 0 && CDRNPacketCodec::ReadMessage( reader, message ) )
+        if ( DRN_MSGCLASS_LINK == message.msgClass && DRN_LINK_HELLO == message.opcode )
+            return true;
+    return false;
 }
 
 /*-------------------------------------------------------------------------//
@@ -98,14 +172,68 @@ ParseRelayPath( const CORE::CString& path, CORE::CString& realm, UInt32& peerId 
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const UInt32 CDRNRelayBinding::MaxAcceptedChannels;
+const UInt32 CDRNRelayBinding::MaxRealmNameSize;
+
+/*-------------------------------------------------------------------------*/
+
+CDRNRelayChannel::CPath::CPath( void )
+    : pathId( 0 )
+    , binding( GUCEF_NULL )
+    , relayKey()
+    , relayAddress()
+    , remotePeerId( 0 )
+    , isPrimary( false )
+    , isAccepted( false )
+    , isOtherKnown( false )
+    , isOtherUsable( false )
+    , otherPingUs( 0 )
+    , isTold( false )
+    , awaitsUnknown( false )
+    , saysUnknown( false )
+    , saysUnusable( false )
+    , isUnusableSent( false )
+    , unusableSince( 0 )
+    , lastArrival( 0 )
+    , sentPeerId( 0 )
+    , sentPingUs( 0 )
+    , isUsableSent( false )
+    , isKnownSent( false )
+    , isSent( false )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
 CDRNRelayChannel::CDRNRelayChannel( CDRNRelayClient& client )
     : CIDRNChannel()
     , m_client( &client )
-    , m_binding( GUCEF_NULL )
     , m_capabilities()
     , m_pulseGenerator()
     , m_remote()
-    , m_remotePeerId( 0 )
+    , m_realm()
+    , m_paths()
+    , m_nextPathId( 1 )
+    , m_pathInUse( 0 )
+    , m_route()
+    , m_told()
+    , m_seenBindings( 0 )
+    , m_routeNumber( 0 )
+    , m_choiceNumber( 0 )
+    , m_isRouteDue( false )
+    , m_pendingChoice( 0 )
+    , m_isLinkOperational( false )
+    , m_isInitiator( false )
+    , m_lastReceive( 0 )
+    , m_usualGap( 0 )
+    , m_isSilent( false )
+    , m_hasNoWorkingPath( false )
+    , m_lastRouteChange( 0 )
+    , m_lossPermille( 0 )
+    , m_lossSince( 0 )
+    , m_lastPathsSent( 0 )
+    , m_arePathsForced( false )
     , m_connected( false )
     , m_announceConnected( false )
     , m_announceDisconnected( false )
@@ -148,13 +276,23 @@ CDRNRelayChannel::Connect( const CDRNEndpoint& remote )
     CORE::CString relayKey = remote.GetParams().GetValueAlways( "relayKey" ).AsString( CORE::CString::Empty, true );
 
     m_remote = remote;
-    m_remotePeerId = peerId;
+    m_realm = realm;
     CDRNRelayBinding* binding = m_client->FindBinding( remote.GetHost(), remote.GetPort(), via, realm );
-    if ( GUCEF_NULL == binding || CDRNRelayBinding::BINDINGSTATE_FAILED == binding->state )
+    // the other end can know the relay at an address of its own, the key tells that this node is bound there already
+    if ( GUCEF_NULL == binding )
+        binding = m_client->FindBindingByKey( relayKey, realm );
+    if ( GUCEF_NULL == binding && 0 == remote.GetHost().HasSubstr( OverLinkHostPrefix, true ) )
+    {
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayChannel: Not bound at " << remote.ToString() );
+        return false;
+    }
+    if ( GUCEF_NULL == binding )
         binding = m_client->AddBinding( remote.GetHost(), remote.GetPort(), via, realm, 0, m_client->m_node->GetSettings().relayToken, false, relayPolicy, relayKey );
     if ( GUCEF_NULL == binding )
         return false;
-    m_client->AttachChannel( *binding, *this );
+    if ( CDRNRelayBinding::BINDINGSTATE_WAITING == binding->state )
+        m_client->StartBinding( *binding );
+    m_client->AttachChannel( *binding, *this, peerId );
     return true;
 }
 
@@ -185,9 +323,136 @@ bool
 CDRNRelayChannel::SendPacket( const void* data, UInt32 size )
 {GUCEF_TRACE;
 
-    if ( !m_connected || GUCEF_NULL == m_binding || GUCEF_NULL == m_client || size > m_capabilities.maxPacketSize )
+    if ( !m_connected || GUCEF_NULL == m_client || size > m_capabilities.maxPacketSize )
         return false;
-    return m_client->Forward( *m_binding, m_remotePeerId, data, size );
+    const CPath* path = FindPath( m_pathInUse );
+    if ( !m_isSilent && !m_hasNoWorkingPath && GUCEF_NULL != path && IsPathReady( *path ) )
+        return SendOver( *path, data, size );
+
+    // nobody knows which way still works: over all, what arrives twice is dropped by the link
+    bool isSent = false;
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        isSent = ( IsPathReady( m_paths[ i ] ) && SendOver( m_paths[ i ], data, size ) ) || isSent;
+    return isSent;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::SendOver( const CPath& path, const void* data, UInt32 size )
+{GUCEF_TRACE;
+
+    return m_client->Forward( *path.binding, path.remotePeerId, data, size );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNRelayChannel::CPath*
+CDRNRelayChannel::FindPath( UInt32 pathId )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( m_paths[ i ].pathId == pathId )
+            return &m_paths[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CDRNRelayChannel::CPath*
+CDRNRelayChannel::FindPath( UInt32 pathId ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( m_paths[ i ].pathId == pathId )
+            return &m_paths[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNRelayChannel::CPath*
+CDRNRelayChannel::FindPathOf( const CDRNRelayBinding& binding )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( m_paths[ i ].binding == &binding )
+            return &m_paths[ i ];
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNRelayChannel::CPath&
+CDRNRelayChannel::AddPrimaryPath( CDRNRelayBinding& binding, UInt32 remotePeerId )
+{GUCEF_TRACE;
+
+    // whom the link is made with over this relay knows this end there, or learns it from the first packet
+    CPath path;
+    path.pathId = m_nextPathId++;
+    path.binding = &binding;
+    path.remotePeerId = remotePeerId;
+    path.isPrimary = true;
+    path.isOtherKnown = true;
+    path.isOtherUsable = true;
+    m_paths.push_back( path );
+    m_pathInUse = path.pathId;
+    return m_paths.back();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::IsClaimStanding( const CPath& path ) const
+{GUCEF_TRACE;
+
+    if ( 0 == path.remotePeerId || CDRNRelayBinding::BINDINGSTATE_BOUND != path.binding->state )
+        return false;
+    const CDRNRelayChannel* owner = CDRNRelayClient::GetOwner( *path.binding, path.remotePeerId );
+    return GUCEF_NULL == owner || this == owner;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::IsPathReady( const CPath& path ) const
+{GUCEF_TRACE;
+
+    // to an end that does not know the id of this one there a packet would be one of a stranger
+    return path.isOtherKnown && 0 != path.remotePeerId && CDRNRelayBinding::BINDINGSTATE_BOUND == path.binding->state &&
+           path.binding->maxPacketSize >= m_capabilities.maxPacketSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::IsPathWorking( const CPath& path, UInt64 now ) const
+{GUCEF_TRACE;
+
+    return CDRNRelayBinding::BINDINGSTATE_BOUND == path.binding->state && path.binding->maxPacketSize >= m_capabilities.maxPacketSize &&
+           m_client->IsAnswering( *path.binding, now );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNRelayChannel::GetReadyPathCount( void ) const
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( IsPathReady( m_paths[ i ] ) )
+            ++count;
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNRelayChannel::GetCumulativePingUs( void ) const
+{GUCEF_TRACE;
+
+    return m_route.GetCumulativePingUs( m_pathInUse );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -205,7 +470,10 @@ CDRNEndpoint
 CDRNRelayChannel::GetRemoteEndpoint( void ) const
 {GUCEF_TRACE;
 
-    return m_remote;
+    const CPath* path = FindPath( m_pathInUse );
+    if ( GUCEF_NULL == path || path->isPrimary )
+        return m_remote;
+    return path->binding->GetEndpointOf( path->remotePeerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -237,11 +505,21 @@ CDRNRelayChannel::GetPulseGenerator( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDRNRelayChannel::IsRelayed( void ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CDRNRelayChannel::GetRemotePeerId( void ) const
 {GUCEF_TRACE;
 
-    return m_remotePeerId;
+    const CPath* path = FindPath( m_pathInUse );
+    return GUCEF_NULL != path ? path->remotePeerId : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -250,7 +528,8 @@ void
 CDRNRelayChannel::OnBindingReady( UInt32 maxPacketSize )
 {GUCEF_TRACE;
 
-    m_capabilities.maxPacketSize = maxPacketSize;
+    if ( maxPacketSize < m_capabilities.maxPacketSize )
+        m_capabilities.maxPacketSize = maxPacketSize;
     if ( !m_connected )
     {
         m_connected = true;
@@ -264,7 +543,8 @@ void
 CDRNRelayChannel::OnBindingGone( void )
 {GUCEF_TRACE;
 
-    m_binding = GUCEF_NULL;
+    m_pathInUse = 0;
+    m_isLinkOperational = false;
     m_announceConnected = false;
     m_announceDisconnected = true;
 }
@@ -283,7 +563,7 @@ CDRNRelayChannel::OnPacket( const UInt8* data, UInt32 size )
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNRelayChannel::Tick( void )
+CDRNRelayChannel::Tick( UInt64 now )
 {GUCEF_TRACE;
     if ( m_announceConnected )
     {
@@ -296,7 +576,504 @@ CDRNRelayChannel::Tick( void )
         m_announceDisconnected = false;
         m_connected = false;
         NotifyObservers( ChannelDisconnectedEvent );
+        return;
     }
+    if ( m_isLinkOperational && m_connected && GUCEF_NULL != m_client )
+        UpdateRoute( now );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::NameRelay( CPath& path )
+{GUCEF_TRACE;
+
+    path.relayKey = path.binding->provenKey;
+    path.relayAddress = CORE::CString::Empty;
+    if ( path.relayKey.IsNULLOrEmpty() && !path.binding->isOverLink )
+        path.relayAddress = path.binding->via + "://" + CDRNEndpoint::MakeHostAndPort( path.binding->relayHost, path.binding->relayPort );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::IsSameRelay( const CPath& path, const CORE::CString& realm, const CDRNRelayPathInfo& info )
+{GUCEF_TRACE;
+
+    if ( realm != info.realm )
+        return false;
+    if ( !path.relayKey.IsNULLOrEmpty() || !info.relayKey.IsNULLOrEmpty() )
+        return path.relayKey == info.relayKey;
+    return !path.relayAddress.IsNULLOrEmpty() && path.relayAddress == info.relayEndpoint;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::SyncPaths( bool isNews )
+{GUCEF_TRACE;
+
+    m_seenBindings = m_client->m_bindingsNumber;
+
+    // a path for each relay this node is bound at in the realm, one relay reached in two ways being one
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( CDRNRelayBinding::BINDINGSTATE_BOUND == m_paths[ i ].binding->state )
+            NameRelay( m_paths[ i ] );
+    for ( UInt32 b=0; b<m_client->m_bindings.size(); ++b )
+    {
+        CDRNRelayBinding* binding = m_client->m_bindings[ b ];
+        if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding->state || binding->realm != m_realm || GUCEF_NULL != FindPathOf( *binding ) )
+            continue;
+        CPath path;
+        path.binding = binding;
+        NameRelay( path );
+        bool isListed = !path.relayKey.IsNULLOrEmpty() || !path.relayAddress.IsNULLOrEmpty();
+        for ( UInt32 i=0; i<m_paths.size() && isListed; ++i )
+            isListed = path.relayKey != m_paths[ i ].relayKey || path.relayAddress != m_paths[ i ].relayAddress;
+        if ( !isListed )
+            continue;
+        path.pathId = m_nextPathId++;
+        m_paths.push_back( path );
+    }
+
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+    {
+        CPath& path = m_paths[ i ];
+        const CDRNRelayPathInfo* told = GUCEF_NULL;
+        for ( UInt32 n=0; n<m_told.size() && GUCEF_NULL == told; ++n )
+            if ( IsSameRelay( path, m_realm, m_told[ n ] ) )
+                told = &m_told[ n ];
+        if ( GUCEF_NULL == told )
+        {
+            if ( path.isTold )
+            {
+                path.isOtherKnown = false;
+                path.isOtherUsable = false;
+            }
+            continue;
+        }
+        path.isTold = true;
+        if ( told->ownPeerId != path.remotePeerId )
+        {
+            CDRNRelayClient::ReleasePath( *this, path );
+            path.saysUnknown = path.saysUnknown || 0 != path.remotePeerId;
+            path.isPrimary = false;
+            path.remotePeerId = told->ownPeerId;
+        }
+        path.otherPingUs = told->pingUs;
+        path.isOtherUsable = told->isUsable && 0 != told->ownPeerId;
+        bool isBound = CDRNRelayBinding::BINDINGSTATE_BOUND == path.binding->state;
+        if ( isBound && 0 != path.remotePeerId && !path.isPrimary )
+            CDRNRelayClient::AddClaim( *path.binding, *this );
+        if ( !isNews )
+            continue;
+        if ( !told->isOtherKnown )
+        {
+            path.isOtherKnown = false;
+            path.awaitsUnknown = false;
+        }
+        else
+        if ( !isBound )
+        {
+            // that is the id of a binding that is gone
+            path.isOtherKnown = false;
+            path.awaitsUnknown = true;
+        }
+        else
+        if ( !path.awaitsUnknown )
+        {
+            path.isOtherKnown = true;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::OnBindingLost( CDRNRelayBinding& binding )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+    {
+        CPath& path = m_paths[ i ];
+        if ( path.binding != &binding )
+            continue;
+        if ( path.isOtherKnown )
+            path.awaitsUnknown = true;
+        path.isOtherKnown = false;
+        path.isPrimary = false;
+        path.isAccepted = false;
+        if ( CDRNRelayBinding::BINDINGSTATE_FAILED == binding.state )
+        {
+            // it does not come again
+            m_route.RemovePath( path.pathId );
+            m_paths.erase( m_paths.begin() + i );
+        }
+        return GetReadyPathCount() > 0;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::SetPeerLinkState( bool isInitiator, UInt64 lastReceive, UInt32 lossPermille )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_client || m_announceDisconnected || !m_connected )
+        return;
+    if ( !m_isLinkOperational )
+    {
+        m_isLinkOperational = true;
+        m_isInitiator = isInitiator;
+        m_route.SetSettings( m_client->m_node->GetSettings().relayRoute );
+        SyncPaths( false );
+    }
+    else
+    if ( lastReceive > m_lastReceive )
+    {
+        // one long silence says little of how often the other end sends
+        UInt64 gap = lastReceive - m_lastReceive;
+        UInt64 most = 2 * m_client->GetSilenceTime();
+        m_usualGap = ( 7 * m_usualGap + ( gap < most ? gap : most ) ) / 8;
+    }
+    m_lastReceive = lastReceive;
+    m_lossPermille = lossPermille;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNRelayChannel::GetRouteNumber( void ) const
+{GUCEF_TRACE;
+
+    return m_routeNumber;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::UsePath( UInt32 pathId, UInt64 now )
+{GUCEF_TRACE;
+
+    m_hasNoWorkingPath = 0 == pathId;
+    if ( 0 == pathId || pathId == m_pathInUse )
+        return;
+    m_pathInUse = pathId;
+    ++m_routeNumber;
+    m_lastRouteChange = now;
+    m_lossSince = 0;
+    if ( m_isInitiator )
+    {
+        ++m_choiceNumber;
+        m_isRouteDue = true;
+    }
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayChannel(" << CORE::PointerToString( this ) << "): Packets go to " << GetRemoteEndpoint().ToString() << " from here on" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::FailPathInUse( UInt64 now, const char* why )
+{GUCEF_TRACE;
+
+    CPath* path = FindPath( m_pathInUse );
+    if ( GUCEF_NULL == path )
+        return;
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayChannel(" << CORE::PointerToString( this ) << "): Leaving the relay at " << path->binding->relayHost << ":" <<
+        path->binding->relayPort << ": " << why );
+    m_route.OnPathFailed( path->pathId, now / 1000 );
+    path->saysUnusable = true;
+    path->isUnusableSent = false;
+    path->unusableSince = now;
+    m_lossSince = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::IsOtherHeardElsewhere( UInt64 now, UInt64 silenceTime ) const
+{GUCEF_TRACE;
+
+    // The other end has left the path in use and what it says about that is still on its way: the path can be the reason
+    const CPath* inUse = FindPath( m_pathInUse );
+    if ( GUCEF_NULL == inUse )
+        return false;
+    UInt64 since = inUse->lastArrival > m_lastRouteChange ? inUse->lastArrival : m_lastRouteChange;
+    if ( 0 == since || now <= since || now - since <= silenceTime )
+        return false;
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( &m_paths[ i ] != inUse && m_paths[ i ].lastArrival > since )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::UpdateSilence( UInt64 now )
+{GUCEF_TRACE;
+
+    UInt64 silenceTime = m_client->GetSilenceTime();
+    if ( silenceTime < 2 * m_usualGap )
+        silenceTime = 2 * m_usualGap;
+    bool isOtherSilent = now > m_lastReceive && now - m_lastReceive > silenceTime;
+    m_isSilent = isOtherSilent || IsOtherHeardElsewhere( now, silenceTime );
+    if ( !isOtherSilent )
+        return;
+
+    // The half of the way that this end does not see can be cut, for one direction only too. Then the other end does not
+    // notice, so after half that time more it is told to use another relay
+    UInt64 since = m_lastReceive > m_lastRouteChange ? m_lastReceive : m_lastRouteChange;
+    if ( now > since && now - since > silenceTime + silenceTime / 2 && m_route.HasOtherPath( m_pathInUse, now / 1000 ) )
+        FailPathInUse( now, "nothing comes from the other end" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::UpdateRoute( UInt64 now )
+{GUCEF_TRACE;
+
+    if ( m_seenBindings != m_client->m_bindingsNumber )
+        SyncPaths( false );
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+    {
+        CPath& path = m_paths[ i ];
+        UInt32 samples = 0;
+        UInt32 pingUs = CDRNRelayClient::GetPingUs( *path.binding, samples );
+        m_route.SetPath( path.pathId, pingUs, path.otherPingUs, samples, path.isOtherUsable && IsPathReady( path ) && IsPathWorking( path, now ) );
+        if ( path.saysUnusable && path.isUnusableSent && now - path.unusableSince >= UnusableTime )
+            path.saysUnusable = false;
+    }
+    if ( 0 == m_route.GetPath() )
+        m_route.SetChoice( m_pathInUse, now / 1000 );
+    if ( 0 != m_pendingChoice && m_route.SetChoice( m_pendingChoice, now / 1000 ) )
+        m_pendingChoice = 0;
+
+    UpdateSilence( now );
+
+    // a relay over its limit answers in time and drops packets
+    UInt32 maxLoss = m_client->m_node->GetSettings().relayRoute.maxLossPermille;
+    if ( 0 == maxLoss || m_lossPermille <= maxLoss )
+        m_lossSince = 0;
+    else
+    if ( 0 == m_lossSince )
+        m_lossSince = now;
+    else
+    if ( now - m_lossSince >= LossHoldTime && m_route.HasOtherPath( m_pathInUse, now / 1000 ) )
+        FailPathInUse( now, "too many packets are lost" );
+
+    // the end that did not make the link changes by itself only when the relay in use fails
+    UInt32 pathId = 0;
+    m_route.Update( now / 1000, !m_isInitiator || m_client->m_onlyFailures, pathId );
+    UsePath( pathId, now );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::IsUsableForOther( const CPath& path, UInt64 now ) const
+{GUCEF_TRACE;
+
+    if ( !IsPathWorking( path, now ) )
+        return false;
+    if ( !path.saysUnusable )
+        return true;
+    // better than none
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( &m_paths[ i ] != &path && IsPathReady( m_paths[ i ] ) && IsPathWorking( m_paths[ i ], now ) )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::ArePathsDue( UInt64 now ) const
+{GUCEF_TRACE;
+
+    if ( m_arePathsForced )
+        return true;
+    const CDRNRelayRouteSettings& settings = m_client->m_node->GetSettings().relayRoute;
+    bool isIntervalOver = now - m_lastPathsSent >= (UInt64) settings.checkIntervalMs * 1000;
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+    {
+        const CPath& path = m_paths[ i ];
+        if ( path.relayKey.IsNULLOrEmpty() && path.relayAddress.IsNULLOrEmpty() )
+            continue;
+        if ( !path.isSent || path.saysUnknown || path.sentPeerId != path.binding->boundPeerId || path.isUsableSent != IsUsableForOther( path, now ) ||
+             path.isKnownSent != IsClaimStanding( path ) )
+            return true;
+        UInt32 samples = 0;
+        UInt32 pingUs = CDRNRelayClient::GetPingUs( *path.binding, samples );
+        if ( samples < settings.samplesNeeded )
+            continue;
+        if ( 0 == path.sentPingUs && 0 != pingUs )
+            return true;
+        UInt32 change = pingUs > path.sentPingUs ? pingUs - path.sentPingUs : path.sentPingUs - pingUs;
+        if ( isIntervalOver && change >= PingChangeToTell )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::WritePaths( CORE::CDynamicBuffer& payload, UInt64 now )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+        if ( !m_paths[ i ].relayKey.IsNULLOrEmpty() || !m_paths[ i ].relayAddress.IsNULLOrEmpty() )
+            ++count;
+    if ( count > MaxToldPaths )
+        count = MaxToldPaths;
+
+    CDRNWireWriter writer( payload );
+    writer.WriteVarUInt32( count );
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+    {
+        CPath& path = m_paths[ i ];
+        if ( path.relayKey.IsNULLOrEmpty() && path.relayAddress.IsNULLOrEmpty() )
+            continue;
+        UInt32 samples = 0;
+        UInt32 pingUs = CDRNRelayClient::GetPingUs( *path.binding, samples );
+        CDRNRelayPathInfo info;
+        info.relayKey = path.relayKey;
+        info.relayEndpoint = path.relayAddress;
+        info.realm = m_realm;
+        info.ownPeerId = path.binding->boundPeerId;
+        // a ping is told once there are enough samples of it: the other end does not get their number
+        info.pingUs = samples >= m_client->m_node->GetSettings().relayRoute.samplesNeeded ? pingUs : path.sentPingUs;
+        info.isUsable = IsUsableForOther( path, now );
+        info.isOtherKnown = IsClaimStanding( path ) && !path.saysUnknown;
+        if ( count > 0 )
+        {
+            info.Write( writer );
+            --count;
+        }
+        path.isSent = true;
+        path.sentPeerId = info.ownPeerId;
+        path.sentPingUs = info.pingUs;
+        path.isUsableSent = info.isUsable;
+        path.isKnownSent = info.isOtherKnown;
+        path.saysUnknown = false;
+        if ( path.saysUnusable && !info.isUsable )
+            path.isUnusableSent = true;
+    }
+    m_arePathsForced = false;
+    m_lastPathsSent = now;
+    payload.SetDataSize( writer.GetOffset() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayChannel::WriteRoute( CORE::CDynamicBuffer& payload )
+{GUCEF_TRACE;
+
+    m_isRouteDue = false;
+    CDRNWireWriter writer( payload );
+    writer.WriteVarUInt32( m_choiceNumber );
+    const CPath* path = FindPath( m_pathInUse );
+    writer.WriteString( GUCEF_NULL != path ? path->relayKey : CORE::CString::Empty );
+    writer.WriteString( GUCEF_NULL != path ? path->relayAddress : CORE::CString::Empty );
+    writer.WriteString( m_realm );
+    payload.SetDataSize( writer.GetOffset() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::TakePeerMessage( UInt32& opcode, CORE::CDynamicBuffer& payload )
+{GUCEF_TRACE;
+
+    if ( !m_isLinkOperational || GUCEF_NULL == m_client )
+        return false;
+    // what the choice stands on goes first
+    UInt64 now = CDRNClock::NowInMicroseconds();
+    if ( ArePathsDue( now ) )
+    {
+        opcode = DRN_LINK_RELAY_PATHS;
+        WritePaths( payload, now );
+        return true;
+    }
+    if ( m_isRouteDue )
+    {
+        opcode = DRN_LINK_RELAY_ROUTE;
+        WriteRoute( payload );
+        return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::OnPeerMessage( UInt32 opcode, CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_client || !m_connected || m_announceDisconnected )
+        return false;
+    switch ( opcode )
+    {
+        case DRN_LINK_RELAY_PATHS: return ReadPaths( reader );
+        case DRN_LINK_RELAY_ROUTE: return ReadRoute( reader );
+        default: return false;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::ReadPaths( CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    // all of it or nothing
+    UInt32 count = 0;
+    if ( !CDRNLeadershipProtocol::ReadCount( reader, count, MaxToldPaths ) )
+        return false;
+    TDRNRelayPathInfoVector told;
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        CDRNRelayPathInfo info;
+        if ( !info.Read( reader ) || info.ownPeerId > MaxRelayPeerId )
+            return false;
+        told.push_back( info );
+    }
+    m_told.swap( told );
+    SyncPaths( true );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayChannel::ReadRoute( CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    UInt32 number = 0;
+    CDRNRelayPathInfo info;
+    if ( !reader.ReadVarUInt32( number ) || !CDRNLeadershipProtocol::ReadBoundedString( reader, info.relayKey, 128 ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, info.relayEndpoint, 512 ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, info.realm, CDRNRelayBinding::MaxRealmNameSize ) )
+        return false;
+    // only the end that made the link chooses
+    if ( m_isInitiator || !m_isLinkOperational || number <= m_choiceNumber )
+        return false;
+    m_choiceNumber = number;
+    for ( UInt32 i=0; i<m_paths.size(); ++i )
+    {
+        if ( IsSameRelay( m_paths[ i ], m_realm, info ) )
+        {
+            // taken at the next tick, with what is known of the relay then
+            m_pendingChoice = m_paths[ i ].pathId;
+            return true;
+        }
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -309,8 +1086,10 @@ CDRNRelayBinding::CDRNRelayBinding( void )
     , token()
     , relayPolicy()
     , relayKey()
+    , provenKey()
     , requestedPeerId( 0 )
     , boundPeerId( 0 )
+    , isOverLink( false )
     , advertise( false )
     , state( BINDINGSTATE_CONNECTING )
     , failure()
@@ -319,6 +1098,13 @@ CDRNRelayBinding::CDRNRelayBinding( void )
     , maxPacketSize( DRN_DEFAULT_DATAGRAM_SIZE )
     , m_channelsByPeerId()
     , m_waiting()
+    , m_claims()
+    , m_acceptedCount( 0 )
+    , m_acceptLimitReported( false )
+    , m_stateSince( 0 )
+    , m_retryDelayMs( 0 )
+    , m_retryTime( 0 )
+    , m_isLossReported( false )
 {GUCEF_TRACE;
 
 }
@@ -329,8 +1115,7 @@ CDRNEndpoint
 CDRNRelayBinding::GetEndpoint( void ) const
 {GUCEF_TRACE;
 
-    CDRNEndpoint endpoint( "relay://" + relayHost + ":" + CORE::UInt32ToString( relayPort ) + "/" + realm + "/" +
-                           CORE::UInt32ToString( boundPeerId ) + "?via=" + via );
+    CDRNEndpoint endpoint = GetEndpointOf( boundPeerId );
     if ( !relayPolicy.IsNULLOrEmpty() )
         endpoint.GetParams().Set( "relayPolicy", CORE::CVariant( relayPolicy ) );
     if ( !relayKey.IsNULLOrEmpty() )
@@ -340,10 +1125,23 @@ CDRNRelayBinding::GetEndpoint( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CDRNEndpoint
+CDRNRelayBinding::GetEndpointOf( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    return CDRNEndpoint( "relay://" + CDRNEndpoint::MakeHostAndPort( relayHost, relayPort ) + "/" + realm + "/" +
+                         CORE::UInt32ToString( peerId ) + "?via=" + via );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CDRNRelayClient::CDRNRelayClient( CDRNNode& node )
     : m_node( &node )
     , m_bindings()
     , m_channels()
+    , m_onlyFailures( false )
+    , m_bindingsNumber( 1 )
+    , m_nextOverLinkNumber( 1 )
 {GUCEF_TRACE;
 
 }
@@ -358,13 +1156,24 @@ CDRNRelayClient::~CDRNRelayClient()
 
 /*-------------------------------------------------------------------------*/
 
+CDRNRelayClient*
+CDRNRelayClient::GetClientOf( const CDRNNode& node )
+{GUCEF_TRACE;
+
+    return node.m_relayClient;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNRelayClient::Shutdown( void )
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<m_channels.size(); ++i )
     {
-        m_channels[ i ]->m_binding = GUCEF_NULL;
+        m_channels[ i ]->m_paths.clear();
+        m_channels[ i ]->m_pathInUse = 0;
+        m_channels[ i ]->m_isLinkOperational = false;
         m_channels[ i ]->m_client = GUCEF_NULL;
         m_channels[ i ]->m_connected = false;
     }
@@ -411,6 +1220,23 @@ CDRNRelayClient::FindBindingByLink( const CDRNPeerLink* link ) const
 /*-------------------------------------------------------------------------*/
 
 CDRNRelayBinding*
+CDRNRelayClient::FindBindingByKey( const CORE::CString& relayKey, const CORE::CString& realm ) const
+{GUCEF_TRACE;
+
+    if ( relayKey.IsNULLOrEmpty() )
+        return GUCEF_NULL;
+    for ( UInt32 i=0; i<m_bindings.size(); ++i )
+    {
+        CDRNRelayBinding* binding = m_bindings[ i ];
+        if ( CDRNRelayBinding::BINDINGSTATE_BOUND == binding->state && !binding->isOverLink && binding->provenKey.Equals( relayKey, false ) && binding->realm == realm )
+            return binding;
+    }
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNRelayBinding*
 CDRNRelayClient::AddBinding( const CORE::CString& host, UInt16 port, const CORE::CString& via, const CORE::CString& realm, UInt32 requestedPeerId,
                              const CORE::CString& token, bool advertise, const CORE::CString& relayPolicy, const CORE::CString& relayKey )
 {GUCEF_TRACE;
@@ -425,20 +1251,30 @@ CDRNRelayClient::AddBinding( const CORE::CString& host, UInt16 port, const CORE:
     binding->relayPolicy = relayPolicy;
     binding->relayKey = relayKey;
     binding->advertise = advertise;
-    binding->state = CDRNRelayBinding::BINDINGSTATE_CONNECTING;
     m_bindings.push_back( binding );
+    StartBinding( *binding );
+    return binding;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::StartBinding( CDRNRelayBinding& binding )
+{GUCEF_TRACE;
+
+    binding.state = CDRNRelayBinding::BINDINGSTATE_CONNECTING;
+    binding.m_stateSince = CDRNClock::NowInMicroseconds();
 
     // the link to the relay runs under the relay's policy when it is known, the links over it under the game's
-    CDRNEndpoint relay( via, host + ":" + CORE::UInt32ToString( port ) );
-    if ( !relayKey.IsNULLOrEmpty() )
-        relay.GetParams().Set( "key", CORE::CVariant( relayKey ) );
+    CDRNEndpoint relay( binding.via, CDRNEndpoint::MakeHostAndPort( binding.relayHost, binding.relayPort ) );
+    if ( !binding.relayKey.IsNULLOrEmpty() )
+        relay.GetParams().Set( "key", CORE::CVariant( binding.relayKey ) );
     UInt8 policyHash[ DRN_HANDSHAKE_HASH_SIZE ];
-    bool havePolicy = !relayPolicy.IsNULLOrEmpty() && CDRNCrypto::FromHex( relayPolicy, policyHash, DRN_HANDSHAKE_HASH_SIZE );
-    if ( !relayPolicy.IsNULLOrEmpty() && !havePolicy )
+    bool havePolicy = !binding.relayPolicy.IsNULLOrEmpty() && CDRNCrypto::FromHex( binding.relayPolicy, policyHash, DRN_HANDSHAKE_HASH_SIZE );
+    if ( !binding.relayPolicy.IsNULLOrEmpty() && !havePolicy )
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayClient: The relay policy of " << relay.ToString() << " is not a policy hash, the node's own is used" );
-    binding->connector = m_node->ConnectToService( CDRNEndpointList( relay ), havePolicy ? policyHash : GUCEF_NULL );
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNRelayClient: Binding at " << relay.ToString() << " in realm \"" << realm << "\"" );
-    return binding;
+    binding.connector = m_node->ConnectToService( CDRNEndpointList( relay ), havePolicy ? policyHash : GUCEF_NULL );
+    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNRelayClient: Binding at " << relay.ToString() << " in realm \"" << binding.realm << "\"" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -449,14 +1285,45 @@ CDRNRelayClient::Bind( const CDRNEndpoint& relayService, const CORE::CString& re
 
     if ( 0 == relayService.GetPort() || realm.IsNULLOrEmpty() || relayService.GetChannelType() == CDRNEndpoint::ChannelTypeRelay )
         return false;
+    if ( realm.ByteSize() > CDRNRelayBinding::MaxRealmNameSize )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayClient: The name of a realm has " << CDRNRelayBinding::MaxRealmNameSize << " bytes at most" );
+        return false;
+    }
+    CORE::CString relayPolicy = relayService.GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true );
+    CORE::CString relayKey = relayService.GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true );
     CDRNRelayBinding* binding = FindBinding( relayService.GetHost(), relayService.GetPort(), relayService.GetChannelType(), realm );
+    if ( GUCEF_NULL != binding && binding->advertise )
+    {
+        if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding->state )
+        {
+            // asked for again: with what is given this time, and at once when it waits for its next try
+            binding->requestedPeerId = requestedPeerId;
+            binding->token = token;
+            binding->relayPolicy = relayPolicy;
+            binding->relayKey = relayKey;
+            binding->m_isLossReported = false;
+            if ( CDRNRelayBinding::BINDINGSTATE_WAITING == binding->state )
+                StartBinding( *binding );
+        }
+        return true;
+    }
+
+    UInt32 relayCount = 0;
+    for ( UInt32 i=0; i<m_bindings.size(); ++i )
+        if ( m_bindings[ i ]->advertise && m_bindings[ i ]->realm == realm )
+            ++relayCount;
+    if ( relayCount >= m_node->GetSettings().relayRoute.maxRelays )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayClient: Not binding at " << relayService.ToString() << ", the node binds at " << relayCount << " relays in realm \"" <<
+            realm << "\" already" );
+        return false;
+    }
     if ( GUCEF_NULL != binding )
     {
         binding->advertise = true;
         return true;
     }
-    CORE::CString relayPolicy = relayService.GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true );
-    CORE::CString relayKey = relayService.GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true );
     return GUCEF_NULL != AddBinding( relayService.GetHost(), relayService.GetPort(), relayService.GetChannelType(), realm, requestedPeerId, token, true, relayPolicy, relayKey );
 }
 
@@ -492,23 +1359,25 @@ CDRNRelayClient::CreateChannel( const CDRNEndpoint& remote )
 
     if ( remote.GetChannelType() != CDRNEndpoint::ChannelTypeRelay )
         return CIDRNChannelPtr();
-    return CIDRNChannelPtr( GUCEF_NEW CDRNRelayChannel( *this ) );
+    CDRNRelayChannel* channel = GUCEF_NEW CDRNRelayChannel( *this );
+
+    // the link on the channel takes the size of its packets before the channel connects
+    bool isOverLink = 0 == remote.GetHost().HasSubstr( OverLinkHostPrefix, true );
+    channel->m_capabilities.maxPacketSize = ( isOverLink ? RelayedLinkPayload : DatagramLinkPayload ) - ForwardHeaderRoom;
+    return CIDRNChannelPtr( channel );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNRelayClient::AttachChannel( CDRNRelayBinding& binding, CDRNRelayChannel& channel )
+CDRNRelayClient::AttachChannel( CDRNRelayBinding& binding, CDRNRelayChannel& channel, UInt32 remotePeerId )
 {GUCEF_TRACE;
 
-    channel.m_binding = &binding;
+    channel.AddPrimaryPath( binding, remotePeerId );
     m_channels.push_back( &channel );
     if ( CDRNRelayBinding::BINDINGSTATE_BOUND == binding.state )
     {
-        UInt32 peerId = channel.m_remotePeerId;
-        if ( peerId >= binding.m_channelsByPeerId.size() )
-            binding.m_channelsByPeerId.resize( peerId + 1, GUCEF_NULL );
-        binding.m_channelsByPeerId[ peerId ] = &channel;
+        SetOwner( binding, remotePeerId, &channel );
         channel.OnBindingReady( binding.maxPacketSize );
     }
     else
@@ -519,34 +1388,158 @@ CDRNRelayClient::AttachChannel( CDRNRelayBinding& binding, CDRNRelayChannel& cha
 
 /*-------------------------------------------------------------------------*/
 
+CDRNRelayChannel*
+CDRNRelayClient::GetOwner( const CDRNRelayBinding& binding, UInt32 peerId )
+{GUCEF_TRACE;
+
+    return peerId < binding.m_channelsByPeerId.size() ? binding.m_channelsByPeerId[ peerId ] : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::SetOwner( CDRNRelayBinding& binding, UInt32 peerId, CDRNRelayChannel* channel )
+{GUCEF_TRACE;
+
+    if ( peerId >= binding.m_channelsByPeerId.size() )
+        binding.m_channelsByPeerId.resize( peerId + 1, GUCEF_NULL );
+    binding.m_channelsByPeerId[ peerId ] = channel;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::RemoveFrom( TChannelVector& channels, const CDRNRelayChannel* channel )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<channels.size(); ++i )
+    {
+        if ( channels[ i ] == channel )
+        {
+            channels.erase( channels.begin() + i );
+            return;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::AddClaim( CDRNRelayBinding& binding, CDRNRelayChannel& channel )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<binding.m_claims.size(); ++i )
+        if ( binding.m_claims[ i ] == &channel )
+            return;
+    binding.m_claims.push_back( &channel );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::ReleasePath( CDRNRelayChannel& channel, CDRNRelayChannel::CPath& path )
+{GUCEF_TRACE;
+
+    CDRNRelayBinding& binding = *path.binding;
+    if ( GetOwner( binding, path.remotePeerId ) == &channel )
+        binding.m_channelsByPeerId[ path.remotePeerId ] = GUCEF_NULL;
+    if ( path.isAccepted )
+    {
+        --binding.m_acceptedCount;
+        path.isAccepted = false;
+    }
+    RemoveFrom( binding.m_claims, &channel );
+    RemoveFrom( binding.m_waiting, &channel );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::EndChannel( CDRNRelayChannel& channel )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<channel.m_paths.size(); ++i )
+        ReleasePath( channel, channel.m_paths[ i ] );
+    channel.m_paths.clear();
+    channel.OnBindingGone();
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNRelayClient::Detach( CDRNRelayChannel& channel )
 {GUCEF_TRACE;
 
-    CDRNRelayBinding* binding = channel.m_binding;
-    channel.m_binding = GUCEF_NULL;
-    if ( GUCEF_NULL != binding )
-    {
-        UInt32 peerId = channel.m_remotePeerId;
-        if ( peerId < binding->m_channelsByPeerId.size() && binding->m_channelsByPeerId[ peerId ] == &channel )
-            binding->m_channelsByPeerId[ peerId ] = GUCEF_NULL;
-        for ( UInt32 i=0; i<binding->m_waiting.size(); ++i )
-        {
-            if ( binding->m_waiting[ i ] == &channel )
-            {
-                binding->m_waiting.erase( binding->m_waiting.begin() + i );
-                break;
-            }
-        }
-    }
+    for ( UInt32 i=0; i<channel.m_paths.size(); ++i )
+        ReleasePath( channel, channel.m_paths[ i ] );
+    channel.m_paths.clear();
+    channel.m_pathInUse = 0;
+    channel.m_isLinkOperational = false;
+    RemoveFrom( m_channels, &channel );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayClient::IsUsed( const CDRNRelayBinding& binding ) const
+{GUCEF_TRACE;
+
     for ( UInt32 i=0; i<m_channels.size(); ++i )
-    {
-        if ( m_channels[ i ] == &channel )
-        {
-            m_channels.erase( m_channels.begin() + i );
-            break;
-        }
-    }
+        if ( GUCEF_NULL != m_channels[ i ]->FindPathOf( binding ) )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNRelayClient::GetPingUs( const CDRNRelayBinding& binding, UInt32& samples )
+{GUCEF_TRACE;
+
+    samples = 0;
+    if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding.state || binding.link.IsNULL() )
+        return 0;
+    CDRNLatencyInfo info;
+    binding.link->GetLatencyInfo( info );
+    samples = info.sampleCount;
+    // 0 stands for not measured
+    return 0 != samples && 0 == info.smoothedRtt ? 1 : info.smoothedRtt;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNRelayClient::GetSilenceTime( void ) const
+{GUCEF_TRACE;
+
+    const CDRNNodeSettings& settings = m_node->GetSettings();
+    UInt64 echoes = (UInt64) settings.echoIntervalMs * 4000;
+    UInt64 silence = (UInt64) settings.relayRoute.relaySilenceMs * 1000;
+    return silence > echoes ? silence : echoes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayClient::IsAnswering( const CDRNRelayBinding& binding, UInt64 now ) const
+{GUCEF_TRACE;
+
+    if ( binding.link.IsNULL() || !binding.link->IsOperational() )
+        return false;
+    UInt64 lastReceived = binding.link->GetLastReceiveTime();
+    return now <= lastReceived || now - lastReceived <= GetSilenceTime();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNPeerLinkPtr
+CDRNRelayClient::FindLinkOf( const CDRNRelayChannel& channel ) const
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_node->m_links.size(); ++i )
+        if ( m_node->m_links[ i ]->GetChannel().GetPointerAlways() == &channel )
+            return m_node->m_links[ i ];
+    return CDRNPeerLinkPtr();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -556,7 +1549,11 @@ CDRNRelayClient::Forward( CDRNRelayBinding& binding, UInt32 toPeerId, const void
 {GUCEF_TRACE;
     if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding.state || binding.link.IsNULL() )
         return false;
-    UInt32 headerSize = CDRNWireWriter::EncodeVarUInt64( toPeerId, binding.m_header );
+    // over a stream that does not keep up the packets would pile up here, their link counts them as sent
+    if ( binding.link->GetSendBacklogBytes() > CDRNRelayService::MaxForwardBacklogBytes )
+        return false;
+    UInt32 address = binding.isOverLink ? toPeerId | CDRNRelayService::ToRelayFlag : toPeerId;
+    UInt32 headerSize = CDRNWireWriter::EncodeVarUInt64( address, binding.m_header );
     return binding.link->SendGather( DRN_LANE_UNRELIABLE, DRN_MSGCLASS_RELAY, DRN_RELAY_FORWARD, binding.m_header, headerSize, data, size );
 }
 
@@ -580,19 +1577,32 @@ void
 CDRNRelayClient::FailBinding( CDRNRelayBinding& binding, const CORE::CString& reason )
 {GUCEF_TRACE;
 
-    if ( CDRNRelayBinding::BINDINGSTATE_FAILED == binding.state )
+    if ( CDRNRelayBinding::BINDINGSTATE_FAILED == binding.state || CDRNRelayBinding::BINDINGSTATE_WAITING == binding.state )
         return;
-    binding.state = CDRNRelayBinding::BINDINGSTATE_FAILED;
+    UInt64 now = CDRNClock::NowInMicroseconds();
+    bool wasStable = CDRNRelayBinding::BINDINGSTATE_BOUND == binding.state && now - binding.m_stateSince >= StableBindingTime;
+    if ( wasStable || 0 == binding.m_retryDelayMs )
+        binding.m_retryDelayMs = FirstRetryDelayMs;
+    else
+        binding.m_retryDelayMs = binding.m_retryDelayMs < MaxRetryDelayMs / 2 ? 2 * binding.m_retryDelayMs : MaxRetryDelayMs;
+    binding.state = binding.isOverLink ? CDRNRelayBinding::BINDINGSTATE_FAILED : CDRNRelayBinding::BINDINGSTATE_WAITING;
+    binding.m_stateSince = now;
+    binding.m_retryTime = now + (UInt64) binding.m_retryDelayMs * 1000;
     binding.failure = reason;
+    ++m_bindingsNumber;
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayClient: The binding at " << binding.relayHost << ":" << binding.relayPort << " in realm \"" << binding.realm << "\" failed: " << reason );
 
-    for ( UInt32 i=0; i<binding.m_waiting.size(); ++i )
-        binding.m_waiting[ i ]->OnBindingGone();
+    // the channels with another relay go on over that
+    CDRNEndpoint endpoint = binding.GetEndpoint();
+    binding.boundPeerId = 0;
     binding.m_waiting.clear();
-    for ( UInt32 i=0; i<binding.m_channelsByPeerId.size(); ++i )
-        if ( GUCEF_NULL != binding.m_channelsByPeerId[ i ] )
-            binding.m_channelsByPeerId[ i ]->OnBindingGone();
+    binding.m_claims.clear();
     binding.m_channelsByPeerId.clear();
+    binding.m_acceptedCount = 0;
+    binding.m_acceptLimitReported = false;
+    for ( UInt32 i=0; i<m_channels.size(); ++i )
+        if ( !m_channels[ i ]->OnBindingLost( binding ) )
+            EndChannel( *m_channels[ i ] );
 
     if ( !binding.connector.IsNULL() )
     {
@@ -601,39 +1611,67 @@ CDRNRelayClient::FailBinding( CDRNRelayBinding& binding, const CORE::CString& re
     }
     if ( !binding.link.IsNULL() )
     {
+        if ( binding.isOverLink )
+        {
+            // the link is that of a session and stays
+            if ( binding.link->IsOperational() )
+                binding.link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_RELAY, DRN_RELAY_UNBIND, GUCEF_NULL, 0 );
+        }
+        else
         if ( !binding.link->IsClosed() )
             binding.link->Close( DRN_LINKREASON_CLOSED_BY_APP, "the relay binding ended" );
         binding.link.Unlink();
     }
-    if ( binding.advertise )
-        m_node->OnRelayBindingChanged( binding.GetEndpoint(), false, reason );
+    if ( binding.advertise && !binding.m_isLossReported )
+    {
+        binding.m_isLossReported = true;
+        m_node->OnRelayBindingChanged( endpoint, false, reason );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
 
-void
+bool
 CDRNRelayClient::OnBindReply( CDRNRelayBinding& binding, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
     UInt32 result = 0;
     UInt32 peerId = 0;
     CORE::CString realm;
-    if ( CDRNRelayBinding::BINDINGSTATE_BINDING != binding.state || !reader.ReadVarUInt32( result ) || !reader.ReadVarUInt32( peerId ) || !reader.ReadString( realm ) )
-        return;
-    if ( DRN_RELAY_BIND_OK != result || 0 == peerId )
+    bool isReply = reader.ReadVarUInt32( result ) && reader.ReadVarUInt32( peerId ) && reader.ReadString( realm );
+    if ( binding.isOverLink )
+    {
+        // Over the link of a session the other end can ask for a binding here. A request starts with the size of the name
+        // of the realm, so it does not read as an answer that names this realm and ends there; a node without a relay
+        // service answers without a realm
+        bool isRefusal = DRN_RELAY_BIND_NO_SERVICE == result && 0 == peerId && realm.IsNULLOrEmpty();
+        if ( CDRNRelayBinding::BINDINGSTATE_BINDING != binding.state || !isReply || 0 != reader.GetRemaining() || ( realm != binding.realm && !isRefusal ) )
+            return false;
+    }
+    if ( CDRNRelayBinding::BINDINGSTATE_BINDING != binding.state || !isReply )
+        return true;
+    if ( DRN_RELAY_BIND_OK != result || 0 == peerId || peerId > MaxRelayPeerId )
     {
         FailBinding( binding, DRN_RELAY_BIND_ID_TAKEN == result ? "the peer id is taken" :
-                              DRN_RELAY_BIND_NO_SERVICE == result ? "the node does not relay" : "the relay refused" );
-        return;
+                              DRN_RELAY_BIND_NO_SERVICE == result ? "the node does not relay" :
+                              DRN_RELAY_BIND_FULL == result ? "the relay has no room for another realm" : "the relay refused" );
+        return true;
     }
 
     binding.boundPeerId = peerId;
     binding.state = CDRNRelayBinding::BINDINGSTATE_BOUND;
+    binding.m_stateSince = CDRNClock::NowInMicroseconds();
+    binding.m_isLossReported = false;
+    ++m_bindingsNumber;
+    // only the end that made a link knows a key of the other one
+    const UInt8* provenKey = binding.link->IsInitiator() ? binding.link->GetPeerStaticKey() : GUCEF_NULL;
+    binding.provenKey = GUCEF_NULL != provenKey ? CORE::ConvertBytesToLowerHexString( provenKey, DRN_HANDSHAKE_KEY_SIZE ) : CORE::CString::Empty;
     // relayed packets reach members on datagram channels through the relay too, unfragmented (lane 3): never more
     // than a link of the default datagram carries, also when this binding's own link is a stream channel
     UInt32 linkBudget = binding.link->GetMaxUnfragmentedPayload();
-    if ( linkBudget > DatagramLinkPayload )
-        linkBudget = DatagramLinkPayload;
+    UInt32 mostPayload = binding.isOverLink ? RelayedLinkPayload : DatagramLinkPayload;
+    if ( linkBudget > mostPayload )
+        linkBudget = mostPayload;
     binding.maxPacketSize = linkBudget > ForwardHeaderRoom ? linkBudget - ForwardHeaderRoom : 0;
     if ( binding.maxPacketSize > DRN_DEFAULT_DATAGRAM_SIZE )
         binding.maxPacketSize = DRN_DEFAULT_DATAGRAM_SIZE;
@@ -644,50 +1682,263 @@ CDRNRelayClient::OnBindReply( CDRNRelayBinding& binding, CDRNWireReader& reader 
     for ( UInt32 i=0; i<waiting.size(); ++i )
     {
         CDRNRelayChannel* channel = waiting[ i ];
-        UInt32 remotePeerId = channel->m_remotePeerId;
-        if ( remotePeerId >= binding.m_channelsByPeerId.size() )
-            binding.m_channelsByPeerId.resize( remotePeerId + 1, GUCEF_NULL );
-        binding.m_channelsByPeerId[ remotePeerId ] = channel;
+        CDRNRelayChannel::CPath* path = channel->FindPathOf( binding );
+        if ( GUCEF_NULL == path )
+            continue;
+        SetOwner( binding, path->remotePeerId, channel );
         channel->OnBindingReady( binding.maxPacketSize );
     }
     if ( binding.advertise )
         m_node->OnRelayBindingChanged( binding.GetEndpoint(), true, CORE::CString::Empty );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
-void
+bool
 CDRNRelayClient::OnForward( CDRNRelayBinding& binding, CDRNWireReader& reader )
 {GUCEF_TRACE;
     UInt32 fromPeerId = 0;
-    if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding.state || !reader.ReadVarUInt32( fromPeerId ) || 0 == fromPeerId )
-        return;
+    bool isRead = reader.ReadVarUInt32( fromPeerId );
+    if ( binding.isOverLink && isRead && 0 != ( fromPeerId & CDRNRelayService::ToRelayFlag ) )
+        return false;
+    if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding.state || !isRead || 0 == fromPeerId || fromPeerId > MaxRelayPeerId )
+        return true;
     const UInt8* packet = reader.GetCurrentPtr();
     UInt32 packetSize = reader.GetRemaining();
 
-    CDRNRelayChannel* channel = fromPeerId < binding.m_channelsByPeerId.size() ? binding.m_channelsByPeerId[ fromPeerId ] : GUCEF_NULL;
+    CDRNRelayChannel* channel = GetOwner( binding, fromPeerId );
+    if ( GUCEF_NULL != channel )
+    {
+        // a peer that opens a handshake where it is known as the other end of a link over another relay makes a new one
+        CDRNRelayChannel::CPath* path = channel->FindPathOf( binding );
+        if ( GUCEF_NULL != path && !path->isPrimary && OpensHandshake( packet, packetSize ) )
+            channel = GUCEF_NULL;
+    }
+    else
+    if ( !binding.m_claims.empty() && !OpensHandshake( packet, packetSize ) )
+    {
+        TChannelVector claims;
+        for ( UInt32 i=0; i<binding.m_claims.size(); ++i )
+        {
+            CDRNRelayChannel::CPath* path = binding.m_claims[ i ]->FindPathOf( binding );
+            if ( GUCEF_NULL != path && path->remotePeerId == fromPeerId )
+                claims.push_back( binding.m_claims[ i ] );
+        }
+        if ( !claims.empty() )
+        {
+            OfferToClaims( binding, fromPeerId, claims, packet, packetSize );
+            return true;
+        }
+    }
     if ( GUCEF_NULL == channel )
     {
+        if ( binding.m_acceptedCount >= CDRNRelayBinding::MaxAcceptedChannels )
+        {
+            if ( !binding.m_acceptLimitReported )
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayClient: " << binding.m_acceptedCount << " channels are accepted through the relay at " <<
+                    binding.relayHost << ":" << binding.relayPort << ", more are not taken" );
+            binding.m_acceptLimitReported = true;
+            return true;
+        }
+
         // a peer that reaches us through the relay: a new connection, accepted like one from a listener
         CDRNRelayChannel* accepted = GUCEF_NEW CDRNRelayChannel( *this );
         CIDRNChannelPtr acceptedPtr( accepted );
-        accepted->m_remote = CDRNEndpoint( "relay://" + binding.relayHost + ":" + CORE::UInt32ToString( binding.relayPort ) + "/" + binding.realm + "/" +
-                                           CORE::UInt32ToString( fromPeerId ) + "?via=" + binding.via );
-        accepted->m_remotePeerId = fromPeerId;
-        accepted->m_binding = &binding;
+        accepted->m_remote = binding.GetEndpointOf( fromPeerId );
+        accepted->m_realm = binding.realm;
+        accepted->AddPrimaryPath( binding, fromPeerId ).isAccepted = true;
+        ++binding.m_acceptedCount;
         accepted->m_connected = true;
         accepted->m_capabilities.maxPacketSize = binding.maxPacketSize;
         accepted->SetPulseGenerator( m_node->GetWorkPulseGenerator() );
         accepted->SetDrivingPulseGenerator( m_node->GetPulseGenerator() );
         m_channels.push_back( accepted );
-        if ( fromPeerId >= binding.m_channelsByPeerId.size() )
-            binding.m_channelsByPeerId.resize( fromPeerId + 1, GUCEF_NULL );
-        binding.m_channelsByPeerId[ fromPeerId ] = accepted;
+        SetOwner( binding, fromPeerId, accepted );
         m_node->OnChannelAccepted( acceptedPtr );
         accepted->OnPacket( packet, packetSize );
+        return true;
+    }
+    CDRNRelayChannel::CPath* path = channel->FindPathOf( binding );
+    if ( GUCEF_NULL != path )
+        path->lastArrival = CDRNClock::NowInMicroseconds();
+    channel->OnPacket( packet, packetSize );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::OfferToClaims( CDRNRelayBinding& binding, UInt32 fromPeerId, const TChannelVector& claims, const UInt8* packet, UInt32 packetSize )
+{GUCEF_TRACE;
+
+    // the one whose link takes the packet is the one it is from, and gets the others without asking
+    for ( UInt32 i=0; i<claims.size(); ++i )
+    {
+        // a channel can end, and take others along, while the one before it handles the packet
+        bool isStillThere = false;
+        for ( UInt32 n=0; n<binding.m_claims.size() && !isStillThere; ++n )
+            isStillThere = binding.m_claims[ n ] == claims[ i ];
+        if ( !isStillThere )
+            continue;
+        CDRNPeerLinkPtr link = FindLinkOf( *claims[ i ] );
+        UInt64 before = link.IsNULL() ? 0 : link->GetStats().packetsReceived;
+        claims[ i ]->OnPacket( packet, packetSize );
+        if ( link.IsNULL() || link->GetStats().packetsReceived == before )
+            continue;
+        for ( UInt32 n=0; n<binding.m_claims.size(); ++n )
+        {
+            if ( binding.m_claims[ n ] == claims[ i ] && GUCEF_NULL == GetOwner( binding, fromPeerId ) )
+            {
+                CDRNRelayChannel::CPath* path = claims[ i ]->FindPathOf( binding );
+                if ( GUCEF_NULL != path && path->remotePeerId == fromPeerId )
+                {
+                    path->lastArrival = CDRNClock::NowInMicroseconds();
+                    SetOwner( binding, fromPeerId, claims[ i ] );
+                }
+                break;
+            }
+        }
         return;
     }
-    channel->OnPacket( packet, packetSize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayClient::BindOverLink( const CDRNPeerLinkPtr& link, const CORE::CString& realm )
+{GUCEF_TRACE;
+
+    if ( link.IsNULL() || !link->IsOperational() || GUCEF_NULL == link->GetSession() || realm.IsNULLOrEmpty() ||
+         realm.ByteSize() > CDRNRelayBinding::MaxRealmNameSize || link->GetRemoteProtocolMinor() < DRN_PROTOCOL_MINOR_LEADER_ELECTION )
+        return false;
+    CDRNRelayBinding* binding = FindBindingByLink( link.GetPointerAlways() );
+    if ( GUCEF_NULL != binding )
+        return binding->isOverLink && binding->realm == realm;
+
+    binding = GUCEF_NEW CDRNRelayBinding();
+    binding->isOverLink = true;
+    binding->relayHost = OverLinkHostPrefix + CORE::UInt32ToString( m_nextOverLinkNumber++ );
+    binding->relayPort = 1;
+    binding->via = "link";
+    binding->realm = realm;
+    binding->token = m_node->GetSettings().relayToken;
+    binding->requestedPeerId = link->GetSession()->GetLocalPeerId();
+    binding->link = link;
+    binding->state = CDRNRelayBinding::BINDINGSTATE_BINDING;
+    binding->m_stateSince = CDRNClock::NowInMicroseconds();
+    m_bindings.push_back( binding );
+    SendBind( *binding );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayClient::IsBoundOverLink( const CDRNPeerLink& link, const CORE::CString& realm ) const
+{GUCEF_TRACE;
+
+    const CDRNRelayBinding* binding = FindBindingByLink( &link );
+    return GUCEF_NULL != binding && binding->isOverLink && binding->realm == realm && CDRNRelayBinding::BINDINGSTATE_BOUND == binding->state;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::UnbindOverLink( const CDRNPeerLink& link )
+{GUCEF_TRACE;
+
+    CDRNRelayBinding* binding = FindBindingByLink( &link );
+    if ( GUCEF_NULL != binding && binding->isOverLink )
+        FailBinding( *binding, "it is not needed any more" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayClient::GetEndpointOverLink( const CDRNPeerLink& link, UInt32 remotePeerId, CDRNEndpoint& endpoint ) const
+{GUCEF_TRACE;
+
+    const CDRNRelayBinding* binding = FindBindingByLink( &link );
+    if ( GUCEF_NULL == binding || !binding->isOverLink || 0 == remotePeerId || remotePeerId > MaxRelayPeerId )
+        return false;
+    endpoint = binding->GetEndpointOf( remotePeerId );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::SortByPing( CDRNEndpointList& endpoints ) const
+{GUCEF_TRACE;
+
+    CDRNEndpointList sorted;
+    GUCEF::vector< UInt32 > places;
+    GUCEF::vector< UInt32 > pings;
+    for ( UInt32 i=0; i<endpoints.GetCount(); ++i )
+    {
+        const CDRNEndpoint& endpoint = endpoints.Get( i );
+        if ( endpoint.GetChannelType() != CDRNEndpoint::ChannelTypeRelay )
+        {
+            sorted.Add( endpoint );
+            continue;
+        }
+        CORE::CString realm;
+        UInt32 peerId = 0;
+        const CDRNRelayBinding* binding = GUCEF_NULL;
+        if ( ParseRelayPath( endpoint.GetPath(), realm, peerId ) )
+        {
+            binding = FindBinding( endpoint.GetHost(), endpoint.GetPort(),
+                                   endpoint.GetParams().GetValueAlways( "via", CORE::CVariant( CDRNEndpoint::ChannelTypeUdp ) ).AsString( CDRNEndpoint::ChannelTypeUdp, true ), realm );
+            if ( GUCEF_NULL == binding )
+                binding = FindBindingByKey( endpoint.GetParams().GetValueAlways( "relayKey" ).AsString( CORE::CString::Empty, true ), realm );
+        }
+        UInt32 samples = 0;
+        UInt32 pingUs = GUCEF_NULL != binding ? GetPingUs( *binding, samples ) : 0;
+        if ( 0 == pingUs )
+            pingUs = GUCEF_UINT32MAX;
+
+        // behind those with the same ping
+        UInt32 at = (UInt32) pings.size();
+        while ( at > 0 && pings[ at-1 ] > pingUs )
+            --at;
+        pings.insert( pings.begin() + at, pingUs );
+        places.insert( places.begin() + at, i );
+    }
+    for ( UInt32 i=0; i<places.size(); ++i )
+        sorted.Add( endpoints.Get( places[ i ] ) );
+    endpoints = sorted;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayClient::GetRouteOf( const CDRNPeerLink& link, CDRNEndpoint& relay, UInt32& cumulativePingUs ) const
+{GUCEF_TRACE;
+
+    cumulativePingUs = 0;
+    CIDRNChannelPtr channel = link.GetChannel();
+    for ( UInt32 i=0; i<m_channels.size(); ++i )
+    {
+        if ( m_channels[ i ] != channel.GetPointerAlways() )
+            continue;
+        const CDRNRelayChannel::CPath* path = static_cast< const CDRNRelayChannel* >( m_channels[ i ] )->FindPath( m_channels[ i ]->m_pathInUse );
+        if ( GUCEF_NULL == path )
+            return false;
+        relay = path->binding->GetEndpoint();
+        cumulativePingUs = m_channels[ i ]->GetCumulativePingUs();
+        return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNRelayClient::SetOnlyFailures( bool onlyFailures )
+{GUCEF_TRACE;
+
+    m_onlyFailures = onlyFailures;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -702,11 +1953,11 @@ CDRNRelayClient::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& messa
         return false;
     CDRNWireReader reader( message.payload );
     if ( DRN_RELAY_FORWARD == message.opcode )
-        OnForward( *binding, reader );
-    else
+        return OnForward( *binding, reader );
     if ( DRN_RELAY_BIND == message.opcode )
-        OnBindReply( *binding, reader );
-    return true;
+        return OnBindReply( *binding, reader );
+    // over the link of a session the rest is for the relay service of this node
+    return !binding->isOverLink;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -723,8 +1974,9 @@ CDRNRelayClient::OnLinkClosed( CDRNPeerLink* link )
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNRelayClient::Tick( UInt64 /* nodeNow */ )
+CDRNRelayClient::Tick( UInt64 nodeNow )
 {GUCEF_TRACE;
+    UInt64 replyTime = (UInt64) m_node->GetSettings().handshakeTimeoutMs * 1000;
     for ( UInt32 i=0; i<m_bindings.size(); ++i )
     {
         CDRNRelayBinding& binding = *m_bindings[ i ];
@@ -739,31 +1991,34 @@ CDRNRelayClient::Tick( UInt64 /* nodeNow */ )
             }
             binding.link = connector->GetLink();
             binding.state = CDRNRelayBinding::BINDINGSTATE_BINDING;
+            binding.m_stateSince = nodeNow;
             SendBind( binding );
+        }
+        else
+        if ( CDRNRelayBinding::BINDINGSTATE_BINDING == binding.state && nodeNow > binding.m_stateSince && nodeNow - binding.m_stateSince > replyTime )
+        {
+            FailBinding( binding, "the relay did not answer" );
         }
     }
 
-    // bindings that failed and nobody uses go
+    // what failed is made again while somebody wants it, else it goes
     for ( UInt32 i=0; i<m_bindings.size(); )
     {
         CDRNRelayBinding* binding = m_bindings[ i ];
-        bool unused = binding->m_waiting.empty();
-        for ( UInt32 n=0; n<binding->m_channelsByPeerId.size() && unused; ++n )
-            unused = GUCEF_NULL == binding->m_channelsByPeerId[ n ];
-        bool used = false;
-        for ( UInt32 n=0; n<m_channels.size() && !used; ++n )
-            used = m_channels[ n ]->m_binding == binding;
-        if ( CDRNRelayBinding::BINDINGSTATE_FAILED == binding->state && unused && !used )
+        bool isWaiting = CDRNRelayBinding::BINDINGSTATE_WAITING == binding->state;
+        if ( ( isWaiting && !binding->advertise && !IsUsed( *binding ) ) || CDRNRelayBinding::BINDINGSTATE_FAILED == binding->state )
         {
             m_bindings.erase( m_bindings.begin() + i );
             GUCEF_DELETE binding;
             continue;
         }
+        if ( isWaiting && nodeNow >= binding->m_retryTime )
+            StartBinding( *binding );
         ++i;
     }
 
     for ( UInt32 i=0; i<m_channels.size(); ++i )
-        m_channels[ i ]->Tick();
+        m_channels[ i ]->Tick( nodeNow );
 }
 
 /*-------------------------------------------------------------------------//

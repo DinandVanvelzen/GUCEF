@@ -174,6 +174,41 @@
 #define GUCEF_DRN_CDRNSESSIONREGISTRY_H
 #endif /* GUCEF_DRN_CDRNSESSIONREGISTRY_H ? */
 
+#ifndef GUCEF_DRN_CDRNBALANCEDMACHINERY_H
+#include "gucefDRN_CDRNBalancedMachinery.h"
+#define GUCEF_DRN_CDRNBALANCEDMACHINERY_H
+#endif /* GUCEF_DRN_CDRNBALANCEDMACHINERY_H ? */
+
+#ifndef GUCEF_DRN_CDRNLATENCYMACHINERY_H
+#include "gucefDRN_CDRNLatencyMachinery.h"
+#define GUCEF_DRN_CDRNLATENCYMACHINERY_H
+#endif /* GUCEF_DRN_CDRNLATENCYMACHINERY_H ? */
+
+#ifndef GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#include "gucefDRN_CDRNThroughputMachinery.h"
+#define GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H
+#endif /* GUCEF_DRN_CDRNTHROUGHPUTMACHINERY_H ? */
+
+#ifndef GUCEF_DRN_CDRNMODELCONTROLLER_H
+#include "gucefDRN_CDRNModelController.h"
+#define GUCEF_DRN_CDRNMODELCONTROLLER_H
+#endif /* GUCEF_DRN_CDRNMODELCONTROLLER_H ? */
+
+#ifndef GUCEF_DRN_CDRNFIXEDCONTROLLER_H
+#include "gucefDRN_CDRNFixedController.h"
+#define GUCEF_DRN_CDRNFIXEDCONTROLLER_H
+#endif /* GUCEF_DRN_CDRNFIXEDCONTROLLER_H ? */
+
+#ifndef GUCEF_DRN_CDRNTRANSPORTCONTROLLER_H
+#include "gucefDRN_CDRNTransportController.h"
+#define GUCEF_DRN_CDRNTRANSPORTCONTROLLER_H
+#endif /* GUCEF_DRN_CDRNTRANSPORTCONTROLLER_H ? */
+
+#ifndef GUCEF_DRN_CDRNNOCONTROLLER_H
+#include "gucefDRN_CDRNNoController.h"
+#define GUCEF_DRN_CDRNNOCONTROLLER_H
+#endif /* GUCEF_DRN_CDRNNOCONTROLLER_H ? */
+
 #include "gucefDRN_CDRNGlobal.h"
 
 /*-------------------------------------------------------------------------//
@@ -218,6 +253,13 @@ static CORE::CTFactory< CORE::CTaskConsumer, CDRNResourceIoTaskConsumer, MT::CMu
 static TDRNDatabaseClientFactory g_databaseClientFactory;
 static CORE::CTFactory< COMCORE::CIRpcTransport, CDRNRpcTransport, MT::CMutex > g_rpcTransportFactory;
 static CORE::CTFactory< COMCORE::CIRpcTransportListener, CDRNRpcTransportListener, MT::CMutex > g_rpcTransportListenerFactory;
+static CORE::CTFactory< CIDRNMachinery, CDRNBalancedMachinery, MT::CMutex > g_balancedMachineryFactory;
+static CORE::CTFactory< CIDRNMachinery, CDRNLatencyMachinery, MT::CMutex > g_latencyMachineryFactory;
+static CORE::CTFactory< CIDRNMachinery, CDRNThroughputMachinery, MT::CMutex > g_throughputMachineryFactory;
+static CORE::CTFactory< CIDRNCongestionController, CDRNModelController, MT::CMutex > g_modelControllerFactory;
+static CORE::CTFactory< CIDRNCongestionController, CDRNFixedController, MT::CMutex > g_fixedControllerFactory;
+static CORE::CTFactory< CIDRNCongestionController, CDRNTransportController, MT::CMutex > g_transportControllerFactory;
+static CORE::CTFactory< CIDRNCongestionController, CDRNNoController, MT::CMutex > g_noControllerFactory;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -229,6 +271,8 @@ CDRNGlobal::CDRNGlobal( void )
     : m_channelFactory( GUCEF_NULL )
     , m_channelListenerFactory( GUCEF_NULL )
     , m_authenticatorFactory( GUCEF_NULL )
+    , m_machineryFactory( GUCEF_NULL )
+    , m_congestionControllerFactory( GUCEF_NULL )
     , m_sessionRegistry( GUCEF_NULL )
 {GUCEF_TRACE;
 
@@ -280,6 +324,17 @@ CDRNGlobal::Initialize( void )
     m_authenticatorFactory->RegisterConcreteFactory( CDRNSharedSecretAuthenticator::MethodName, &g_sharedSecretAuthenticatorFactory );
     m_authenticatorFactory->RegisterConcreteFactory( CDRNTokenAuthenticator::MethodName, &g_tokenAuthenticatorFactory );
 
+    m_machineryFactory = GUCEF_NEW CDRNMachineryFactory();
+    m_machineryFactory->RegisterConcreteFactory( CDRNBalancedMachinery::MachineryName, &g_balancedMachineryFactory );
+    m_machineryFactory->RegisterConcreteFactory( CDRNLatencyMachinery::MachineryName, &g_latencyMachineryFactory );
+    m_machineryFactory->RegisterConcreteFactory( CDRNThroughputMachinery::MachineryName, &g_throughputMachineryFactory );
+
+    m_congestionControllerFactory = GUCEF_NEW CDRNCongestionControllerFactory();
+    m_congestionControllerFactory->RegisterConcreteFactory( CDRNModelController::ControllerName, &g_modelControllerFactory );
+    m_congestionControllerFactory->RegisterConcreteFactory( CDRNFixedController::ControllerName, &g_fixedControllerFactory );
+    m_congestionControllerFactory->RegisterConcreteFactory( CDRNTransportController::ControllerName, &g_transportControllerFactory );
+    m_congestionControllerFactory->RegisterConcreteFactory( CDRNNoController::ControllerName, &g_noControllerFactory );
+
     m_sessionRegistry = GUCEF_NEW CDRNSessionRegistry();
 
     // the grids of a session as the tables of a database
@@ -325,6 +380,14 @@ CDRNGlobal::~CDRNGlobal()
     m_authenticatorFactory->UnregisterAllConcreteFactories();
     GUCEF_DELETE m_authenticatorFactory;
     m_authenticatorFactory = GUCEF_NULL;
+
+    m_machineryFactory->UnregisterAllConcreteFactories();
+    GUCEF_DELETE m_machineryFactory;
+    m_machineryFactory = GUCEF_NULL;
+
+    m_congestionControllerFactory->UnregisterAllConcreteFactories();
+    GUCEF_DELETE m_congestionControllerFactory;
+    m_congestionControllerFactory = GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -385,6 +448,24 @@ CDRNGlobal::GetAuthenticatorFactory( void )
 {GUCEF_TRACE;
 
     return *m_authenticatorFactory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNMachineryFactory&
+CDRNGlobal::GetMachineryFactory( void )
+{GUCEF_TRACE;
+
+    return *m_machineryFactory;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNCongestionControllerFactory&
+CDRNGlobal::GetCongestionControllerFactory( void )
+{GUCEF_TRACE;
+
+    return *m_congestionControllerFactory;
 }
 
 /*-------------------------------------------------------------------------*/

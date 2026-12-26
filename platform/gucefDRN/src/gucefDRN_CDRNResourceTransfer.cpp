@@ -1006,7 +1006,7 @@ CDRNResourceTransfer::OnInfo( CDRNWireReader& reader )
         return;
     }
     m_firstChunk = m_windowOffset / DRN_RESOURCE_CHUNK_SIZE;
-    m_endChunk = 0 == m_windowLength ? m_firstChunk : ( m_windowOffset + m_windowLength + DRN_RESOURCE_CHUNK_SIZE - 1 ) / DRN_RESOURCE_CHUNK_SIZE;
+    m_endChunk = 0 == m_windowLength ? m_firstChunk : CDRNResourceInfo::ChunkCountFor( m_windowOffset + m_windowLength );
 
     CDRNResourceInfoEventData eventData( m_info );
     Emit( OpenedEvent, &eventData );

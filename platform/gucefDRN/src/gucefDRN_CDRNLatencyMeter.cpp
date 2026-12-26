@@ -67,6 +67,8 @@ CDRNLatencyMeter::Reset( void )
     m_info.Clear();
     m_hasAck = false;
     m_highestAck = 0;
+    m_hasSequence = false;
+    m_highestSequence = 0;
     m_offsetSamples = 0;
     m_offsetNext = 0;
     for ( UInt32 i=0; i<OffsetSampleCount; ++i )
@@ -84,6 +86,20 @@ CDRNLatencyMeter::Reset( void )
     m_lossHistoryNext = 0;
     m_lossHistoryFill = 0;
     m_lossHistoryLost = 0;
+    m_isLossRestarted = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLatencyMeter::RestartLoss( void )
+{GUCEF_TRACE;
+
+    m_lossHistoryNext = 0;
+    m_lossHistoryFill = 0;
+    m_lossHistoryLost = 0;
+    m_info.lossRatio = 0.0f;
+    m_isLossRestarted = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -112,16 +128,50 @@ CDRNLatencyMeter::AddLossHistory( bool received )
 /*-------------------------------------------------------------------------*/
 
 void
+CDRNLatencyMeter::CorrectLossHistory( UInt32 sequence )
+{GUCEF_TRACE;
+
+    // the history has an entry per sequence, the newest one last
+    UInt32 age = m_highestSequence - sequence;
+    if ( age >= m_lossHistoryFill )
+        return;
+    UInt32 index = ( m_lossHistoryNext + LossHistorySize - 1 - age ) % LossHistorySize;
+    m_lossHistoryLost -= m_lossHistory[ index ];
+    m_lossHistory[ index ] = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNLatencyMeter::GetLossPermille( void ) const
+{GUCEF_TRACE;
+
+    return m_lossHistoryFill > 0 ? ( m_lossHistoryLost * 1000 ) / m_lossHistoryFill : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDRNLatencyMeter::OnPacketReceived( const CDRNPacketHeader& header, UInt64 localReceiveTime, UInt32 lostBefore )
 {GUCEF_TRACE;
-    if ( lostBefore > LossHistorySize )
-        lostBefore = LossHistorySize;
-    for ( UInt32 i=0; i<lostBefore; ++i )
-        AddLossHistory( false );
-    AddLossHistory( true );
+    if ( m_hasSequence && !DRNIsNewerSequence( header.sequence, m_highestSequence ) )
+        CorrectLossHistory( header.sequence );
+    else
+    {
+        if ( m_isLossRestarted )
+            lostBefore = 0;
+        m_isLossRestarted = false;
+        if ( lostBefore > LossHistorySize )
+            lostBefore = LossHistorySize;
+        for ( UInt32 i=0; i<lostBefore; ++i )
+            AddLossHistory( false );
+        AddLossHistory( true );
+        m_hasSequence = true;
+        m_highestSequence = header.sequence;
+    }
     m_info.lossRatio = m_lossHistoryFill > 0 ? (Float32) m_lossHistoryLost / (Float32) m_lossHistoryFill : 0.0f;
 
-    if ( 0 == header.ackSequence )
+    if ( 0 == header.ackSequence || header.echoTime > MaxStatedTime || header.echoHold > MaxStatedTime || header.sendTime > MaxStatedTime )
         return;
     if ( m_hasAck && !DRNIsNewerSequence( header.ackSequence, m_highestAck ) )
         return;

@@ -114,6 +114,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGridSettings : public CORE::CIConfigurable
     bool snapshotOnSubscribe;
     TDRNProtectionClass protection;         /**< CONFIDENTIAL (default) or PUBLIC: readable by an observer of the link, see CDRNSecurityPolicy::allowPublicItems */
     CDRNVotePolicy votePolicy;
+    bool keepOnHostLoss;                    /**< HOST and PROPOSAL_VOTE grids of a session with a leader election: every member that can become the host keeps a replica, and the new host goes on with it. Default true. A member the access policy does not let read the grid cannot, the grid is lost with the host then */
     CORE::TDataTableLogicalType keyType;    /**< metadata for a table over the grid (CDRNDataGridTable), never used by the grid or sent: DATATABLE_TYPE_UNSUPPORTED = not declared */
     CORE::TDataTableLogicalType valueType;  /**< same, for the values */
 

@@ -331,7 +331,8 @@ CDevicePairingHost::StartNode( const CORE::CString& authSecretHex, CORE::CString
     TEventCallback onRefused( this, &CDevicePairingHost::OnLinkRefused );
     SubscribeTo( m_node, DRN::CDRNNode::LinkRefusedEvent, onRefused );
     CORE::CString host = settings.bindAddress.IsNULLOrEmpty() ? CORE::CString( "0.0.0.0" ) : settings.bindAddress;
-    DRN::CDRNEndpoint endpoint( "tcp://" + host + ":" + CORE::ToString( settings.pairingPort ) );
+    // an IPv6 address may be given with or without its brackets
+    DRN::CDRNEndpoint endpoint( "tcp://" + ( host.StartsWith( "[" ) ? host + ":" + CORE::ToString( settings.pairingPort ) : DRN::CDRNEndpoint::MakeHostAndPort( host, settings.pairingPort ) ) );
     if ( !settings.bindAddress.IsNULLOrEmpty() )
         endpoint.GetParams().Set( "bindAddress", CORE::CVariant( settings.bindAddress ) );
     if ( !m_node->Listen( endpoint ) )
@@ -768,7 +769,17 @@ CDevicePairingHost::OnLinkRefused( CORE::CNotifier* notifier, const CORE::CEvent
     const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventData )->GetData();
     if ( DRN::DRN_LINKREASON_AUTH_FAILED != info.closedInfo.reason || info.link.IsNULL() || info.closedInfo.wasOperational )
         return;
-    const CORE::CString address = info.link->GetRemoteEndpoint().GetHost();
+    CountFailedProof( info.link->GetRemoteEndpoint().GetHost() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDevicePairingHost::CountFailedProof( const CORE::CString& host )
+{GUCEF_TRACE;
+
+    // counted as a node counts peers: the addresses one party has as one
+    const CORE::CString address = DRN::CDRNEndpoint::GetAddressKey( host );
     const CRemoteServiceHostSettings& settings = m_host.GetSettings();
     ++m_failedProofs;
     UInt32 fromAddress = ++m_failedByAddress[ address ];

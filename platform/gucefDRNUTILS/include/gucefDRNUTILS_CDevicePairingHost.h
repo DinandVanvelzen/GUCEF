@@ -177,6 +177,11 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CDevicePairingHost : public CORE::CObservingNoti
 
     private:
 
+    friend class CDevicePairingHostTestAccess;
+
+    /** A wrong pairing code of a peer with this host */
+    void CountFailedProof( const CORE::CString& host );
+
     typedef CORE::CTEventHandlerFunctor< CDevicePairingHost > TEventCallback;
     typedef COMCORE::CTRpcMethodHandler< CDevicePairingHost > THandler;
 

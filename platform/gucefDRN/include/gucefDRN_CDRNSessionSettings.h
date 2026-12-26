@@ -40,6 +40,11 @@
 #define GUCEF_DRN_CDRNENDPOINTLIST_H
 #endif /* GUCEF_DRN_CDRNENDPOINTLIST_H ? */
 
+#ifndef GUCEF_DRN_CDRNLEADERELECTIONSETTINGS_H
+#include "gucefDRN_CDRNLeaderElectionSettings.h"
+#define GUCEF_DRN_CDRNLEADERELECTIONSETTINGS_H
+#endif /* GUCEF_DRN_CDRNLEADERELECTIONSETTINGS_H ? */
+
 #ifndef GUCEF_DRN_CDRNLOCKSTEPSETTINGS_H
 #include "gucefDRN_CDRNLockstepSettings.h"
 #define GUCEF_DRN_CDRNLOCKSTEPSETTINGS_H
@@ -88,6 +93,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNSessionSettings : public CORE::CIConfigurable
     UInt32 latencyPublishIntervalMs;        /**< default 1000 */
     CDRNSecurityPolicy securityPolicy;      /**< the game's policy for the session: relay only, encryption, who may join over what */
     CDRNLockstepSettings lockstep;          /**< the members stay in step when enabled (CDRNSession::GetLockstep()); a joining member takes from the host whether they do */
+    CDRNLeaderElectionSettings leaderElection;  /**< the session goes on with another leader when it loses its host; a joining member takes from the host whether it does */
+    bool relayOnly;                         /**< this member links through relays only, so that no other member learns its address; default false. Unlike CDRNSecurityPolicy::relayOnly it is the choice of one member and no part of the policy */
+    bool allowRelayOnlyMembers;             /**< of the host: whether members with relayOnly may join; default true */
 
     CDRNSessionSettings( void );
     CDRNSessionSettings( const CDRNSessionSettings& src );

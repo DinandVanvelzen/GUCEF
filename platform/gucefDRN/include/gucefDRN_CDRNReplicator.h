@@ -25,10 +25,17 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_DRN_CIDRNLEADERSHIPUSER_H
+#include "gucefDRN_CIDRNLeadershipUser.h"
+#define GUCEF_DRN_CIDRNLEADERSHIPUSER_H
+#endif /* GUCEF_DRN_CIDRNLEADERSHIPUSER_H ? */
+
 #ifndef GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
 #include "gucefDRN_CIDRNSessionComponent.h"
 #define GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
 #endif /* GUCEF_DRN_CIDRNSESSIONCOMPONENT_H ? */
+
+#include <utility>
 
 #ifndef GUCEF_DRN_CDRNBYTETOKENS_H
 #include "gucefDRN_CDRNByteTokens.h"
@@ -83,11 +90,18 @@ class CDRNSession;
  *  (CLIENT_SERVER always works that way). A replica subscribes upstream while the application or another member
  *  wants it and unsubscribes when nobody does, so subscriptions are cheap to change.
  *
+ *  With a leader election the replicator is a user of the leadership, "drn.replicator". The grids that belong to the host
+ *  (CDRNDataItem::IsHostItem()) go on at a new host, under the ids they have: every member that can become the host keeps
+ *  a replica of them, and gives the new host the keys that changed last. What the new host does not have is lost
+ *  (CDRNSession::ItemsLostEvent). The items of the members stay theirs: they tell the new host of them, and it serves
+ *  them from there on. A member that lost its link with the host does the same when it is linked again.
+ *
  *  Every tick the items that are due send, the most starved first (priority accumulators) within the byte budget
  *  of each link; then the received state is handed to the application.
  *  Owned by its session; calls take the node lock.
  */
-class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
+class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent ,
+                                            public CIDRNLeadershipUser
 {
     public:
 
@@ -105,12 +119,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     bool RemoveItem( CDRNDataItem* item );
 
     /**
+     *  Longest name of an item in bytes, and the items a member and the host can have at the same time. More are neither
+     *  published nor taken from another member. The items a member removed count for the last limit until nothing refers
+     *  to them here: see DestroyItem()
+     */
+    static const UInt32 MaxItemNameLength = 1024;
+    static const UInt32 MaxItemsPerMember = 4096;
+    static const UInt32 MaxItemsOfHost = 65536;
+    static const UInt32 MaxItemObjectsPerOwner = 65536;
+
+    /**
      *  Withdraws an item of the local member as RemoveItem() does and deletes it at once: the pointer is invalid when
      *  this returns, and the application lets go of what refers to it first (a table publisher, a data grid table, its
      *  observers). For a session that lives as long as its process (a service publishing an item per page a terminal
      *  opens): the items that RemoveItem() keeps until the session goes, and their data, would grow without bound.
      *  Item ids are not reused (32 bit, the table of the items is sparse: an id destroyed costs nothing and the ids do
-     *  not run out). False for an item that is not an item of the local member here
+     *  not run out). False for an item that is not an item of the local member here, except for a replica that its
+     *  publisher removed: the replicator lets go of that by itself only when the application never got the pointer
      */
     bool DestroyItem( CDRNDataItem* item );
 
@@ -157,6 +182,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     virtual void OnSessionTick( CDRNSession& session, UInt64 nodeNow ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnMemberJoined( CDRNSession& session, UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnMemberLeft( CDRNSession& session, UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
+
+    // the leadership of the session (user "drn.replicator")
+
+    virtual CORE::CString GetLeadershipUserName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnLeadershipSuspended( CDRNSession& session ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void WriteContribution( CDRNSession& session, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnLeadershipTaken( CDRNSession& session, const TDRNContributionVector& contributions ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsReadyToLead( const CDRNSession& session ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void WriteResume( CDRNSession& session, CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnLeadershipResumed( CDRNSession& session, CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnSessionClosed( CDRNSession& session ) GUCEF_VIRTUAL_OVERRIDE;
 
     /**
@@ -176,6 +211,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     CDRNPeerLink* GetLinkToPeer( UInt32 peerId ) const;
     UInt32 GetLocalPeerId( void ) const;
     bool IsSequencer( void ) const;
+    UInt32 GetSequencerPeerId( void ) const;
+
+    /** The session has a leader election */
+    bool CanHostChange( void ) const;
+
+    /** The host is lost or hands over, and there is no new one yet: nothing that belongs to the host is written */
+    bool IsSuspended( void ) const;
+
+    /** This member can reach the host, or is it */
+    bool HasHost( void ) const;
+
+    /** Host: members that did not tell yet what they have and want, after a change of host */
+    bool AreMembersAwaited( void ) const;
 
     /** The session time at the start of this tick */
     UInt64 GetTickSessionTime( void ) const;
@@ -213,7 +261,34 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
 
     typedef GUCEF::vector< CDRNDataItem* > TItemVector;
     typedef GUCEF::map< UInt32, CDRNDataItem* > TOwnerItemMap;     /**< item id -> item: sparse, ids are never given out twice */
-    typedef GUCEF::vector< TOwnerItemMap > TItemTable;
+
+    class COwnerItems
+    {
+        public:
+        TOwnerItemMap items;
+        UInt32 liveCount;           /**< of them not removed */
+        UInt32 retiredCount;        /**< removed objects of the owner in m_retired, whose id another item took */
+        COwnerItems( void ) : items(), liveCount( 0 ), retiredCount( 0 ) {}
+    };
+
+    typedef GUCEF::map< UInt32, COwnerItems > TItemTable;
+    typedef std::pair< UInt32, UInt32 > TItemKey;                   /**< owner peer id, item id */
+    typedef GUCEF::set< TItemKey > TItemKeySet;
+    typedef GUCEF::set< UInt32 > TPeerIdSet;
+    typedef GUCEF::map< UInt32, CDRNPeerLinkPtr > TPeerLinkMap;
+
+    /** A key that a contribution names */
+    class CHeldKey
+    {
+        public:
+        UInt64 sendTime;
+        UInt32 itemNumber;
+        UInt32 keyIndex;
+        const CDRNDataGrid* grid;
+        CHeldKey( void );
+        bool operator<( const CHeldKey& other ) const;
+    };
+    typedef GUCEF::vector< CHeldKey > THeldKeyVector;
     typedef GUCEF::vector< CAppSubscription > TAppSubscriptionVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
     typedef GUCEF::vector< CDRNByteTokens > TByteTokensVector;
@@ -229,7 +304,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     void HandleSubscribe( UInt32 fromPeerId, CDRNDataItem* item, CDRNWireReader& reader );
     void HandleUnsubscribe( UInt32 fromPeerId, CDRNDataItem* item );
 
+    void HandleItemList( UInt32 fromPeerId, CDRNWireReader& reader );
+
+    CDRNDataItem* LookUp( UInt32 ownerPeerId, UInt32 itemId ) const;
+    CDRNDataItem* LookUpByName( const CORE::CString& itemName, UInt32 ownerPeerId, UInt32 kind ) const;
     bool AddItem( CDRNDataItem* item );
+    bool HasRoomForItem( UInt32 ownerPeerId, bool isOfHost ) const;
+    void SetAppSubscribed( CDRNDataItem& item );
+    bool CanPublish( const CORE::CString& name, const char* kind ) const;
+    void SetRemoved( CDRNDataItem& item );
+    void Forget( size_t listIndex );
+    void DeleteUnusedReplicas( void );
+    bool IsWanted( const CDRNDataItem& item ) const;
+    void KeepWhenNeeded( CDRNDataItem& item );
     void SendAnnounce( UInt32 toPeerId, const CDRNDataItem& item );
     void AnnounceToOthers( const CDRNDataItem& item, UInt32 exceptPeerId );
     void SendItemRemoved( UInt32 toPeerId, UInt32 ownerPeerId, UInt32 itemId );
@@ -237,18 +324,28 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     void MarkRemoved( CDRNDataItem& item );
     void UpdateUpstream( CDRNDataItem& item );
     void SendSubscribe( CDRNDataItem& item, UInt32 flags );
-    UInt32 ChooseUpstream( UInt32 ownerPeerId ) const;
+    UInt32 ChooseUpstream( const CDRNDataItem& item ) const;
+    void RepeatSubscription( CDRNDataItem& item, UInt64 nodeNow );
     bool MatchesAppSubscription( const CDRNDataItem& item ) const;
     const CAppSubscription* FindAppSubscription( const CDRNDataItem& item ) const;
     void ApplySubscribeOptions( CDRNDataItem& item, const CDRNSubscribeOptions& options );
     void EmitItemEvent( const CORE::CEvent& eventid, const CDRNDataItem& item );
     void RemoveSubscriberEverywhere( UInt32 peerId );
     void RenewSubscriptionsAt( UInt32 upstreamPeerId );
+    void RenewSubscription( CDRNDataItem& item );
+
+    // with a leader election
+
+    void SendItemList( UInt32 toPeerId );
+    void AnnounceAllTo( UInt32 peerId );
+    void RemoveLostSubscribers( void );
+    void CatchUpWithMembers( UInt64 nodeNow );
+    bool ReadContribution( const CDRNContribution& contribution, bool doTake );
     void RetireAll( void );
 
     CDRNSession* m_session;
     CStreamComponent m_streamComponent;
-    TItemTable m_items;                         /**< [owner peer id] -> item id -> item; an item destroyed leaves no entry */
+    TItemTable m_items;                         /**< owner peer id -> item id -> item; an item destroyed leaves no entry */
     TItemVector m_itemList;                     /**< every item, for the ticks */
     TItemVector m_retired;                      /**< items of earlier runs of the session, deleted with the replicator */
     TItemVector m_dueItems;
@@ -258,6 +355,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     UInt32 m_nextItemId;
     UInt64 m_tickSessionTime;
     CORE::CDynamicBuffer m_txBuffer;
+    bool m_hasUnusedReplicas;                   /**< a replica was removed that the application never got */
+
+    // with a leader election
+    bool m_isSuspended;
+    UInt32 m_lastHostPeerId;                    /**< the host before the one that is taking over */
+    TPeerLinkMap m_toldLinks;                   /**< peer id of the host, or of the members on the host -> the link over which it was told what there is */
+    TPeerIdSet m_membersToList;                 /**< host: they were told, and get the complete list once nobody is awaited */
+    TPeerIdSet m_membersAwaited;                /**< host: they did not tell yet what they have */
+    TPeerLinkMap m_listedLinks;             /**< as the host: over which link a member told what it has, that can be before the first tick as the host */
+    UInt64 m_awaitedUntil;
 };
 
 /*-------------------------------------------------------------------------//

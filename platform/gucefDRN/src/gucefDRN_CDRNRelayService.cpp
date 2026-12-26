@@ -52,6 +52,16 @@
 #define GUCEF_DRN_CDRNCRYPTO_H
 #endif /* GUCEF_DRN_CDRNCRYPTO_H ? */
 
+#ifndef GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#include "gucefDRN_CDRNLeadershipProtocol.h"
+#define GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#endif /* GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H ? */
+
+#ifndef GUCEF_DRN_CDRNRELAYCHANNEL_H
+#include "gucefDRN_CDRNRelayChannel.h"
+#define GUCEF_DRN_CDRNRELAYCHANNEL_H
+#endif /* GUCEF_DRN_CDRNRELAYCHANNEL_H ? */
+
 #include "gucefDRN_CDRNRelayService.h"
 
 /*-------------------------------------------------------------------------//
@@ -76,13 +86,17 @@ namespace DRN {
  */
 static const UInt32 MaxFixedRelayPeerId = 0x7FFF;
 static const UInt32 FirstAutomaticRelayPeerId = MaxFixedRelayPeerId + 1;
-static const UInt32 MaxRelayPeerId = 0xFFFF;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+const UInt32 CDRNRelayService::ToRelayFlag;
+const UInt32 CDRNRelayService::MaxForwardBacklogBytes;
+
+/*-------------------------------------------------------------------------*/
 
 CDRNRelayService::CBinding::CBinding( void )
     : realm( GUCEF_NULL )
@@ -98,8 +112,6 @@ CDRNRelayService::CBinding::CBinding( void )
 CDRNRelayService::CRealm::CRealm( void )
     : name()
     , bindings()
-    , automaticBindings()
-    , bindingCount( 0 )
     , nextPeerId( FirstAutomaticRelayPeerId )
     , budget( 0 )
     , lastRefill( 0 )
@@ -113,6 +125,7 @@ CDRNRelayService::CDRNRelayService( CDRNNode& node )
     : m_node( &node )
     , m_realms()
     , m_bindingsByLinkId()
+    , m_bindingsOfOwnLinks()
     , m_bindingCount( 0 )
     , m_forwardedBytes( 0 )
     , m_droppedBytes( 0 )
@@ -128,6 +141,9 @@ CDRNRelayService::~CDRNRelayService()
     for ( UInt32 i=0; i<m_bindingsByLinkId.size(); ++i )
         GUCEF_DELETE m_bindingsByLinkId[ i ];
     m_bindingsByLinkId.clear();
+    for ( UInt32 i=0; i<m_bindingsOfOwnLinks.size(); ++i )
+        GUCEF_DELETE m_bindingsOfOwnLinks[ i ];
+    m_bindingsOfOwnLinks.clear();
     TRealmMap::iterator i = m_realms.begin();
     while ( i != m_realms.end() )
     {
@@ -144,6 +160,15 @@ CDRNRelayService::GetBindingCount( void ) const
 {GUCEF_TRACE;
 
     return m_bindingCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNRelayService::GetRealmCount( void ) const
+{GUCEF_TRACE;
+
+    return (UInt32) m_realms.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -169,6 +194,14 @@ CDRNRelayService::GetDroppedBytes( void ) const
 CDRNRelayService::CBinding*
 CDRNRelayService::GetBinding( const CDRNPeerLink* link ) const
 {GUCEF_TRACE;
+    if ( link->IsInitiator() )
+    {
+        // the other end gave the link its id: any number, and one that a link here can have too
+        for ( UInt32 i=0; i<m_bindingsOfOwnLinks.size(); ++i )
+            if ( m_bindingsOfOwnLinks[ i ]->link == link )
+                return m_bindingsOfOwnLinks[ i ];
+        return GUCEF_NULL;
+    }
     UInt32 linkId = link->GetLinkId();
     if ( linkId >= m_bindingsByLinkId.size() )
         return GUCEF_NULL;
@@ -201,10 +234,29 @@ CDRNRelayService::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& mess
     switch ( message.opcode )
     {
         case DRN_RELAY_BIND:    OnBind( link, reader ); return true;
-        case DRN_RELAY_FORWARD: OnForward( link, message, reader ); return true;
+        case DRN_RELAY_FORWARD: OnForward( link, reader ); return true;
         case DRN_RELAY_UNBIND:  Unbind( link ); return true;
         default: return false;
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNRelayService::MayBind( const CDRNPeerLink& link )
+{GUCEF_TRACE;
+
+    return !link.IsInitiator() || GUCEF_NULL != link.GetSession();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNRelayService::CRealm*
+CDRNRelayService::FindRealm( const CORE::CString& realmName ) const
+{GUCEF_TRACE;
+
+    TRealmMap::const_iterator i = m_realms.find( realmName );
+    return i != m_realms.end() ? (*i).second : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -216,55 +268,71 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
     CORE::CString realmName;
     UInt32 requestedId = 0;
     CORE::CString token;
-    if ( !reader.ReadString( realmName ) || !reader.ReadVarUInt32( requestedId ) || !reader.ReadString( token ) )
+    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, realmName, CDRNRelayBinding::MaxRealmNameSize ) || !reader.ReadVarUInt32( requestedId ) || !reader.ReadString( token ) )
         return;
 
     const CORE::CString& expectedToken = m_node->GetSettings().relayToken;
     bool tokenOk = expectedToken.IsNULLOrEmpty() ||
                    CDRNCrypto::ConstantTimeEqualsHashed( token.C_String(), token.ByteSize(), expectedToken.C_String(), expectedToken.ByteSize() );
-    if ( link->IsInitiator() || !tokenOk || requestedId > MaxFixedRelayPeerId )
+    if ( !MayBind( *link ) || !tokenOk || requestedId > MaxFixedRelayPeerId )
     {
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayService: Refused a binding in realm \"" << realmName << "\"" );
         SendBindReply( link, DRN_RELAY_BIND_REFUSED, 0, realmName );
         return;
     }
-
-    // a link binds once, binding again replaces it
-    Unbind( link );
-
-    CRealm* realm = GUCEF_NULL;
-    TRealmMap::iterator r = m_realms.find( realmName );
-    if ( r == m_realms.end() )
+    if ( GUCEF_NULL != link->GetSession() )
     {
-        realm = GUCEF_NEW CRealm();
-        realm->name = realmName;
-        realm->lastRefill = CDRNClock::NowInMicroseconds();
-        realm->budget = m_node->GetSettings().relayMaxBytesPerSecondPerRealm;
-        m_realms[ realmName ] = realm;
+        // the session proved who this is
+        UInt32 sessionPeerId = link->GetSessionPeerId();
+        if ( 0 == sessionPeerId || sessionPeerId > MaxFixedRelayPeerId || ( 0 != requestedId && requestedId != sessionPeerId ) )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayService: Refused member " << sessionPeerId << " a binding as " << requestedId << " in realm \"" << realmName << "\"" );
+            SendBindReply( link, DRN_RELAY_BIND_REFUSED, 0, realmName );
+            return;
+        }
+        requestedId = sessionPeerId;
     }
-    else
+
+    // Nothing is made and nothing of the link's present binding ends before it is known that the binding succeeds. A link
+    // binds once, binding again replaces it: what the present binding holds counts as free
+    CBinding* present = GetBinding( link );
+    CRealm* realm = FindRealm( realmName );
+    if ( GUCEF_NULL == realm )
     {
-        realm = (*r).second;
+        UInt32 realmLimit = m_node->GetSettings().securityPolicy.limits.maxRelayRealms;
+        UInt32 realmCount = (UInt32) m_realms.size();
+        if ( GUCEF_NULL != present && 1 == present->realm->bindings.size() )
+            --realmCount;
+        if ( 0 != realmLimit && realmCount >= realmLimit )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRelayService: Refused a binding in realm \"" << realmName << "\", there are " << realmCount << " realms already" );
+            SendBindReply( link, DRN_RELAY_BIND_FULL, 0, realmName );
+            return;
+        }
     }
 
     UInt32 peerId = requestedId;
     if ( 0 == peerId )
     {
         // the next free id of the automatic range
+        UInt32 candidate = GUCEF_NULL != realm ? realm->nextPeerId : FirstAutomaticRelayPeerId;
         for ( UInt32 n=FirstAutomaticRelayPeerId; n<=MaxRelayPeerId && 0 == peerId; ++n )
         {
-            UInt32 candidate = realm->nextPeerId;
-            realm->nextPeerId = candidate >= MaxRelayPeerId ? FirstAutomaticRelayPeerId : candidate + 1;
-            if ( GUCEF_NULL == FindBinding( *realm, candidate ) )
+            if ( GUCEF_NULL == realm || GUCEF_NULL == FindBinding( *realm, candidate ) )
                 peerId = candidate;
+            candidate = candidate >= MaxRelayPeerId ? FirstAutomaticRelayPeerId : candidate + 1;
+        }
+        if ( 0 == peerId )
+        {
+            SendBindReply( link, DRN_RELAY_BIND_REFUSED, 0, realmName );
+            return;
         }
     }
-    else
-    if ( GUCEF_NULL != FindBinding( *realm, peerId ) )
+    CBinding* existing = GUCEF_NULL != realm ? FindBinding( *realm, peerId ) : GUCEF_NULL;
+    if ( GUCEF_NULL != existing && existing != present )
     {
         // A binding whose link is gone without a close, a peer whose process ended for instance, would hold the
         // id until its link times out: a new bind takes the id over once that link is stale
-        CBinding* existing = FindBinding( *realm, peerId );
         if ( !IsBindingStale( *existing ) )
         {
             SendBindReply( link, DRN_RELAY_BIND_ID_TAKEN, 0, realmName );
@@ -274,26 +342,42 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
             link->GetRemoteEndpoint().ToString() << ", the link of its binding is gone" );
         CDRNPeerLinkPtr staleLink = existing->linkPtr;
         Unbind( existing->link );
-        if ( !staleLink.IsNULL() && !staleLink->IsClosed() )
+        // the link of a member belongs to its session
+        if ( !staleLink.IsNULL() && !staleLink->IsClosed() && GUCEF_NULL == staleLink->GetSession() )
             staleLink->Close( DRN_LINKREASON_LINK_TIMEOUT, "the binding was taken over" );
     }
-    if ( 0 == peerId )
+    Unbind( link );
+
+    // the realm went when that was its last binding
+    realm = FindRealm( realmName );
+    if ( GUCEF_NULL == realm )
     {
-        SendBindReply( link, DRN_RELAY_BIND_REFUSED, 0, realmName );
-        return;
+        realm = GUCEF_NEW CRealm();
+        realm->name = realmName;
+        realm->lastRefill = CDRNClock::NowInMicroseconds();
+        realm->budget = m_node->GetSettings().relayMaxBytesPerSecondPerRealm;
+        m_realms[ realmName ] = realm;
     }
+    if ( peerId >= FirstAutomaticRelayPeerId )
+        realm->nextPeerId = peerId >= MaxRelayPeerId ? FirstAutomaticRelayPeerId : peerId + 1;
 
     CBinding* binding = GUCEF_NEW CBinding();
     binding->realm = realm;
     binding->peerId = peerId;
     binding->link = link;
     binding->linkPtr = link->GetSharedPtr();
-    SetBinding( *realm, peerId, binding );
-    ++realm->bindingCount;
-    UInt32 linkId = link->GetLinkId();
-    if ( linkId >= m_bindingsByLinkId.size() )
-        m_bindingsByLinkId.resize( linkId + 1, GUCEF_NULL );
-    m_bindingsByLinkId[ linkId ] = binding;
+    realm->bindings.insert( realm->bindings.begin() + FindPlace( *realm, peerId ), binding );
+    if ( link->IsInitiator() )
+    {
+        m_bindingsOfOwnLinks.push_back( binding );
+    }
+    else
+    {
+        UInt32 linkId = link->GetLinkId();
+        if ( linkId >= m_bindingsByLinkId.size() )
+            m_bindingsByLinkId.resize( linkId + 1, GUCEF_NULL );
+        m_bindingsByLinkId[ linkId ] = binding;
+    }
     ++m_bindingCount;
 
     GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNRelayService: Bound " << link->GetRemoteEndpoint().ToString() << " as " << peerId << " in realm \"" << realmName << "\"" );
@@ -303,18 +387,19 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNRelayService::OnForward( CDRNPeerLink* link, const CDRNLinkMessage& message, CDRNWireReader& reader )
+CDRNRelayService::OnForward( CDRNPeerLink* link, CDRNWireReader& reader )
 {GUCEF_TRACE;
     CBinding* from = GetBinding( link );
     UInt32 toPeerId = 0;
     if ( GUCEF_NULL == from || !reader.ReadVarUInt32( toPeerId ) )
         return;
+    toPeerId &= ~ToRelayFlag;
     const UInt8* packet = reader.GetCurrentPtr();
     UInt32 packetSize = reader.GetRemaining();
 
     CRealm* realm = from->realm;
     CBinding* to = FindBinding( *realm, toPeerId );
-    if ( GUCEF_NULL == to || to == from )
+    if ( GUCEF_NULL == to || to == from || to->link->GetSendBacklogBytes() > MaxForwardBacklogBytes )
     {
         m_droppedBytes += packetSize;
         return;
@@ -330,8 +415,9 @@ CDRNRelayService::OnForward( CDRNPeerLink* link, const CDRNLinkMessage& message,
         realm->budget -= packetSize;
     }
 
+    // unreliable whatever lane the sender took: a reliable one would keep it here until the addressee acknowledged it
     UInt32 headerSize = CDRNWireWriter::EncodeVarUInt64( from->peerId, m_header );
-    if ( to->link->SendGather( message.lane, DRN_MSGCLASS_RELAY, DRN_RELAY_FORWARD, m_header, headerSize, packet, packetSize ) )
+    if ( to->link->SendGather( DRN_LANE_UNRELIABLE, DRN_MSGCLASS_RELAY, DRN_RELAY_FORWARD, m_header, headerSize, packet, packetSize ) )
         m_forwardedBytes += packetSize;
     else
         m_droppedBytes += packetSize;
@@ -346,15 +432,53 @@ CDRNRelayService::Unbind( CDRNPeerLink* link )
     CBinding* binding = GetBinding( link );
     if ( GUCEF_NULL == binding )
         return;
-    m_bindingsByLinkId[ link->GetLinkId() ] = GUCEF_NULL;
-    --m_bindingCount;
-    CRealm* realm = binding->realm;
-    if ( FindBinding( *realm, binding->peerId ) == binding )
+    if ( link->IsInitiator() )
     {
-        SetBinding( *realm, binding->peerId, GUCEF_NULL );
-        --realm->bindingCount;
+        for ( UInt32 i=0; i<m_bindingsOfOwnLinks.size(); ++i )
+        {
+            if ( m_bindingsOfOwnLinks[ i ] == binding )
+            {
+                m_bindingsOfOwnLinks.erase( m_bindingsOfOwnLinks.begin() + i );
+                break;
+            }
+        }
+    }
+    else
+    {
+        m_bindingsByLinkId[ link->GetLinkId() ] = GUCEF_NULL;
+    }
+    --m_bindingCount;
+
+    // the last one takes the realm with it
+    CRealm* realm = binding->realm;
+    UInt32 place = FindPlace( *realm, binding->peerId );
+    if ( place < realm->bindings.size() && realm->bindings[ place ] == binding )
+        realm->bindings.erase( realm->bindings.begin() + place );
+    if ( realm->bindings.empty() )
+    {
+        m_realms.erase( realm->name );
+        GUCEF_DELETE realm;
     }
     GUCEF_DELETE binding;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNRelayService::FindPlace( const CRealm& realm, UInt32 peerId )
+{GUCEF_TRACE;
+
+    UInt32 low = 0;
+    UInt32 high = (UInt32) realm.bindings.size();
+    while ( low < high )
+    {
+        UInt32 middle = low + ( high - low ) / 2;
+        if ( realm.bindings[ middle ]->peerId < peerId )
+            low = middle + 1;
+        else
+            high = middle;
+    }
+    return low;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -363,29 +487,8 @@ CDRNRelayService::CBinding*
 CDRNRelayService::FindBinding( const CRealm& realm, UInt32 peerId )
 {GUCEF_TRACE;
 
-    if ( peerId >= FirstAutomaticRelayPeerId )
-    {
-        UInt32 index = peerId - FirstAutomaticRelayPeerId;
-        return index < realm.automaticBindings.size() ? realm.automaticBindings[ index ] : GUCEF_NULL;
-    }
-    return peerId < realm.bindings.size() ? realm.bindings[ peerId ] : GUCEF_NULL;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CDRNRelayService::SetBinding( CRealm& realm, UInt32 peerId, CBinding* binding )
-{GUCEF_TRACE;
-
-    TBindingVector& bindings = peerId >= FirstAutomaticRelayPeerId ? realm.automaticBindings : realm.bindings;
-    UInt32 index = peerId >= FirstAutomaticRelayPeerId ? peerId - FirstAutomaticRelayPeerId : peerId;
-    if ( index >= bindings.size() )
-    {
-        if ( GUCEF_NULL == binding )
-            return;
-        bindings.resize( index + 1, GUCEF_NULL );
-    }
-    bindings[ index ] = binding;
+    UInt32 place = FindPlace( realm, peerId );
+    return place < realm.bindings.size() && realm.bindings[ place ]->peerId == peerId ? realm.bindings[ place ] : GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/

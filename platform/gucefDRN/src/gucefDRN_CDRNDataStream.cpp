@@ -37,6 +37,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef GUCEF_DRN_CDRNCLOCK_H
+#include "gucefDRN_CDRNClock.h"
+#define GUCEF_DRN_CDRNCLOCK_H
+#endif /* GUCEF_DRN_CDRNCLOCK_H ? */
+
 #ifndef GUCEF_DRN_CDRNNODE_H
 #include "gucefDRN_CDRNNode.h"
 #define GUCEF_DRN_CDRNNODE_H
@@ -80,6 +85,21 @@ const CORE::CEvent CDRNDataStream::GapEvent = "GUCEF::DRN::CDRNDataStream::GapEv
 /** Bit 0 of the flags that follow the priority in the announcement: a PUBLIC stream */
 static const UInt8 StreamAnnounceFlagPublic = 0x01;
 
+/** A sequence from here on cannot be: what is added to one stays far from the end of the numbers */
+static const UInt64 MaxStreamSeq = (UInt64) 1 << 63;
+
+/** Backlog limit and history of a replica, and the window of a subscriber, are at most this many entries */
+static const UInt32 MaxStreamWindow = 65536;
+
+/** Entries are kept this long for subscribers that lost their link, counted while there is a host, in microseconds */
+static const UInt64 MaxHoldTime = 10000000;
+
+/** Least time between two requests of a serving replica for entries that are not here any more, in microseconds */
+static const UInt64 MinRewindInterval = 250000;
+
+/** Subscriptions whose answers can be on the way at the same time */
+static const UInt32 MaxBeginsDue = 8;
+
 /*-------------------------------------------------------------------------*/
 
 void
@@ -98,6 +118,11 @@ CDRNDataStream::CSubscriber::CSubscriber( void )
     , fromSeq( 0 )
     , nextSendSeq( 0 )
     , creditSeq( 0 )
+    , confirmedSeq( 0 )
+    , servesOthers( false )
+    , isAskedFor( false )
+    , isWithheld( true )
+    , isConfirmed( false )
 {GUCEF_TRACE;
 
 }
@@ -125,7 +150,13 @@ CDRNDataStream::CDRNDataStream( CDRNReplicator& replicator, const CDRNDataStream
     , m_snapshotKnown( false )
     , m_snapshotJustCompleted( false )
     , m_awaitingSnapshotBegin( false )
+    , m_requestedWindow( 0 )
+    , m_beginsDue( 0 )
+    , m_creditLimit( 0 )
+    , m_isCreditExceeded( false )
     , m_lastCreditSent( 0 )
+    , m_lastConfirmedSent( 0 )
+    , m_lastServesOthers( false )
     , m_creditSent( false )
     , m_arrived( false )
     , m_entriesReceived( 0 )
@@ -136,6 +167,15 @@ CDRNDataStream::CDRNDataStream( CDRNReplicator& replicator, const CDRNDataStream
     , m_gapCount( 0 )
     , m_missedEntryCount( 0 )
     , m_pendingGaps()
+    , m_heldFrom( 0 )
+    , m_isHostSettled( false )
+    , m_isWithholdDue( false )
+    , m_isHeldFirm( false )
+    , m_heldSince( 0 )
+    , m_rewindTo( 0 )
+    , m_nextRewindTime( 0 )
+    , m_isRewinding( false )
+    , m_queueFrom( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -263,6 +303,21 @@ CDRNDataStream::GetSendFrom( const CSubscriber& subscriber ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt64
+CDRNDataStream::GetNeededFrom( const CSubscriber& subscriber ) const
+{GUCEF_TRACE;
+
+    if ( !GetReplicator().CanHostChange() )
+        return subscriber.started ? GetSendFrom( subscriber ) : m_nextSeq;
+
+    UInt64 from = subscriber.started ? subscriber.confirmedSeq : ( 0 != subscriber.fromSeq ? subscriber.fromSeq : m_nextSeq );
+    if ( from < m_firstSeq )
+        from = m_firstSeq;
+    return from > m_nextSeq ? m_nextSeq : from;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNDataStream::TrimRing( void )
 {GUCEF_TRACE;
@@ -270,11 +325,12 @@ CDRNDataStream::TrimRing( void )
     UInt64 keepFrom = m_nextSeq - m_firstSeq > m_settings.retainedHistory ? m_nextSeq - m_settings.retainedHistory : m_firstSeq;
     for ( UInt32 i=0; i<m_subscribers.size(); ++i )
     {
-        const CSubscriber& subscriber = *m_subscribers[ i ];
-        UInt64 from = GetSendFrom( subscriber );
-        if ( subscriber.started && from < keepFrom )
+        const UInt64 from = GetNeededFrom( *m_subscribers[ i ] );
+        if ( from < keepFrom )
             keepFrom = from;
     }
+    if ( 0 != m_heldFrom && m_heldFrom < keepFrom )
+        keepFrom = m_heldFrom;
     if ( keepFrom > m_firstSeq )
         m_firstSeq = keepFrom;
 }
@@ -291,6 +347,12 @@ CDRNDataStream::PushToRing( const void* data, UInt32 dataSize )
     if ( m_nextSeq - m_firstSeq >= ringSize )
     {
         TrimRing();
+        if ( m_nextSeq - m_firstSeq >= ringSize && 0 != m_heldFrom && !m_isHeldFirm )
+        {
+            // a member that is away does not hold up the others
+            m_heldFrom = 0;
+            TrimRing();
+        }
         if ( m_nextSeq - m_firstSeq >= ringSize )
             return false;
     }
@@ -313,11 +375,12 @@ CDRNDataStream::GetBacklog( void ) const
     UInt64 backlog = 0;
     for ( UInt32 i=0; i<m_subscribers.size(); ++i )
     {
-        const CSubscriber& subscriber = *m_subscribers[ i ];
-        UInt64 from = subscriber.started ? GetSendFrom( subscriber ) : m_nextSeq;
-        if ( m_nextSeq - from > backlog )
+        const UInt64 from = GetNeededFrom( *m_subscribers[ i ] );
+        if ( from < m_nextSeq && m_nextSeq - from > backlog )
             backlog = m_nextSeq - from;
     }
+    if ( 0 != m_heldFrom && m_isHeldFirm && m_heldFrom < m_nextSeq && m_nextSeq - m_heldFrom > backlog )
+        backlog = m_nextSeq - m_heldFrom;
     return backlog > GUCEF_UINT32MAX ? GUCEF_UINT32MAX : (UInt32) backlog;
 }
 
@@ -612,6 +675,8 @@ CDRNDataStream::SetResumeFromSeq( UInt64 seq )
     m_optionsApplied = true;
     m_resumeFromSeq = seq;
     m_expectedEpoch = 0;
+    m_queueFrom = 0;
+    m_rewindTo = 0;
     if ( m_subscribeSent )
     {
         // what is queued belongs to the old position; the replica asks again from the new one
@@ -695,7 +760,7 @@ CDRNDataStream::GetEntriesReceived( void ) const
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNDataStream::WriteAnnounceSettings( CDRNWireWriter& writer ) const
+CDRNDataStream::WriteAnnounceSettings( CDRNWireWriter& writer, bool /* isExtended */ ) const
 {GUCEF_TRACE;
 
     writer.WriteVarUInt32( m_settings.backlogLimit );
@@ -707,19 +772,20 @@ CDRNDataStream::WriteAnnounceSettings( CDRNWireWriter& writer ) const
 
 /*-------------------------------------------------------------------------*/
 
-void
-CDRNDataStream::ReadAnnounceSettings( CDRNWireReader& reader )
+bool
+CDRNDataStream::ReadAnnounceSettings( CDRNWireReader& reader, bool /* isExtended */ )
 {GUCEF_TRACE;
 
     UInt32 backlogLimit = 0;
     UInt32 retainedHistory = 0;
     Float32 priority = 1;
     if ( !reader.ReadVarUInt32( backlogLimit ) || !reader.ReadVarUInt32( retainedHistory ) || !reader.ReadFloat32( priority ) )
-        return;
+        return false;
+    if ( !TakePriority( priority, m_settings.priority ) )
+        return false;
     m_settings.name = m_name;
-    m_settings.backlogLimit = backlogLimit < 1 ? 1 : ( backlogLimit > 65536 ? 65536 : backlogLimit );
-    m_settings.retainedHistory = retainedHistory > 65536 ? 65536 : retainedHistory;
-    m_settings.priority = priority;
+    m_settings.backlogLimit = backlogLimit < 1 ? 1 : ( backlogLimit > MaxStreamWindow ? MaxStreamWindow : backlogLimit );
+    m_settings.retainedHistory = retainedHistory > MaxStreamWindow ? MaxStreamWindow : retainedHistory;
 
     // trailing fields of later versions; a publisher that sends none has flags 0 and no epoch
     UInt8 flags = 0;
@@ -728,6 +794,7 @@ CDRNDataStream::ReadAnnounceSettings( CDRNWireReader& reader )
         m_epoch = epoch;
     SetProtectionClass( 0 != ( flags & StreamAnnounceFlagPublic ) ? DRN_PROTECTION_PUBLIC : DRN_PROTECTION_CONFIDENTIAL );
     m_settings.protection = m_protectionClass;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -741,13 +808,16 @@ CDRNDataStream::GetCreditSeq( void ) const
     UInt64 credit = 0;
     if ( m_appSubscribed )
     {
-        credit = ( m_nextExpected - m_queueCount ) + m_settings.backlogLimit;
+        const UInt64 received = m_nextExpected < m_queueFrom ? m_queueFrom : m_nextExpected;
+        credit = ( received - m_queueCount ) + m_settings.backlogLimit;
         limited = true;
     }
     for ( UInt32 i=0; i<m_subscribers.size(); ++i )
     {
         const CSubscriber& subscriber = *m_subscribers[ i ];
         UInt64 from = subscriber.started ? GetSendFrom( subscriber ) : m_nextExpected;
+        if ( GetReplicator().CanHostChange() && ( subscriber.started || 0 != subscriber.fromSeq ) )
+            from = GetNeededFrom( subscriber );
         UInt64 limit = from + m_settings.backlogLimit;
         if ( !limited || limit < credit )
             credit = limit;
@@ -765,6 +835,16 @@ CDRNDataStream::WriteSubscribeParams( CDRNWireWriter& writer )
 {GUCEF_TRACE;
 
     UInt64 fromSeq = 0;
+    m_isRewinding = false;
+    if ( m_anyReceived && 0 != m_rewindTo && m_rewindTo < m_nextExpected )
+    {
+        // what the application got before does not go to it again
+        m_isRewinding = true;
+        fromSeq = m_rewindTo;
+        if ( m_queueFrom < m_nextExpected )
+            m_queueFrom = m_nextExpected;
+    }
+    else
     if ( !m_anyReceived && 0 != m_resumeFromSeq )
     {
         // the application resumes: it knows the epoch from the announcement already
@@ -784,8 +864,26 @@ CDRNDataStream::WriteSubscribeParams( CDRNWireWriter& writer )
     {
         fromSeq = m_nextExpected;
     }
-    UInt64 window = m_anyReceived ? GetCreditSeq() - m_nextExpected : m_settings.backlogLimit;
+    if ( !m_anyReceived && GetReplicator().CanHostChange() )
+    {
+        // as a new host: from where the members here are
+        for ( UInt32 i=0; i<m_subscribers.size(); ++i )
+        {
+            const UInt64 needed = m_subscribers[ i ]->started ? 0 : m_subscribers[ i ]->fromSeq;
+            m_subscribers[ i ]->isAskedFor = true;
+            if ( 0 == needed || ( 0 != fromSeq && needed >= fromSeq ) )
+                continue;
+            if ( m_queueFrom < fromSeq )
+                m_queueFrom = fromSeq;
+            fromSeq = needed;
+        }
+    }
+    m_rewindTo = 0;
+    UInt64 window = m_anyReceived && !m_isRewinding ? GetCreditSeq() - m_nextExpected : m_settings.backlogLimit;
     m_requestedFromSeq = fromSeq;
+    m_requestedWindow = window;
+    if ( m_beginsDue < MaxBeginsDue )
+        ++m_beginsDue;
     writer.WriteVarUInt64( fromSeq );
     writer.WriteVarUInt64( window );
 }
@@ -820,6 +918,15 @@ CDRNDataStream::OnResubscribe( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CDRNDataStream::IsAnswered( void ) const
+{GUCEF_TRACE;
+
+    return !m_awaitingSnapshotBegin;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDRNDataStream::IsDue( UInt64 /* nodeNow */ ) const
 {GUCEF_TRACE;
     if ( !m_ringStarted && !m_isOrigin )
@@ -845,14 +952,24 @@ CDRNDataStream::GetPriority( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-void
+UInt32
+CDRNDataStream::GetSubscriberPeerId( UInt32 index ) const
+{GUCEF_TRACE;
+    return index < m_subscribers.size() ? m_subscribers[ index ]->peerId : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDRNDataStream::OnSubscriberAdded( UInt32 peerId, UInt32 /* flags */, CDRNWireReader& params )
 {GUCEF_TRACE;
 
     UInt64 fromSeq = 0;
     UInt64 window = m_settings.backlogLimit;
-    params.ReadVarUInt64( fromSeq );
-    params.ReadVarUInt64( window );
+    if ( !params.ReadVarUInt64( fromSeq ) || !params.ReadVarUInt64( window ) )
+        return false;
+    if ( window > MaxStreamWindow )
+        window = MaxStreamWindow;
 
     CSubscriber* subscriber = FindSubscriber( peerId );
     if ( GUCEF_NULL == subscriber )
@@ -864,7 +981,12 @@ CDRNDataStream::OnSubscriberAdded( UInt32 peerId, UInt32 /* flags */, CDRNWireRe
     subscriber->started = false;
     subscriber->fromSeq = fromSeq;
     subscriber->creditSeq = window;     // a window until the subscriber starts
+    subscriber->servesOthers = false;
+    subscriber->isAskedFor = false;
+    subscriber->isWithheld = true;
+    subscriber->isConfirmed = false;
     m_subscriberCount = (UInt32) m_subscribers.size();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -888,6 +1010,166 @@ CDRNDataStream::OnSubscriberRemoved( UInt32 peerId )
 /*-------------------------------------------------------------------------*/
 
 void
+CDRNDataStream::HoldEntriesOf( const CSubscriber& subscriber, bool isFirm )
+{GUCEF_TRACE;
+
+    if ( !subscriber.started && 0 == subscriber.fromSeq )
+        return;
+    const UInt64 from = GetNeededFrom( subscriber );
+    if ( 0 == m_heldFrom || from < m_heldFrom )
+        m_heldFrom = from;
+    if ( isFirm )
+        m_isHeldFirm = true;
+    m_heldSince = CDRNClock::NowInMicroseconds();
+    m_isHostSettled = false;
+    for ( UInt32 i=0; i<m_subscribers.size(); ++i )
+        m_subscribers[ i ]->isWithheld = m_subscribers[ i ]->isConfirmed = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataStream::OnSubscriberLost( UInt32 peerId )
+{GUCEF_TRACE;
+
+    const CSubscriber* subscriber = FindSubscriber( peerId );
+    if ( GUCEF_NULL == subscriber )
+        return;
+    // it goes on from what it has. One that served others may be gone for good, they go on with another host then;
+    // and when this member was the host, its subscribers go to the new one
+    HoldEntriesOf( *subscriber, subscriber->servesOthers || ( m_isOrigin && GetReplicator().IsSuspended() ) );
+    OnSubscriberRemoved( peerId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataStream::OnHostSuspended( UInt32 hostPeerId )
+{GUCEF_TRACE;
+
+    // a host that hands over stays a subscriber and tells its own position from then on: the members it served get what
+    // they miss from the next host
+    const CSubscriber* subscriber = FindSubscriber( hostPeerId );
+    if ( m_isOrigin && GUCEF_NULL != subscriber && subscriber->servesOthers )
+        HoldEntriesOf( *subscriber, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataStream::OnHostResumed( bool isHost )
+{GUCEF_TRACE;
+
+    m_isWithholdDue = isHost && !m_isOrigin;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataStream::OnHostSettled( void )
+{GUCEF_TRACE;
+
+    m_isHostSettled = true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataStream::ReleaseHeldEntries( UInt64 nodeNow )
+{GUCEF_TRACE;
+
+    if ( 0 != m_heldFrom )
+    {
+        const CDRNReplicator& replicator = GetReplicator();
+        if ( !replicator.HasHost() )
+        {
+            m_heldSince = nodeNow;
+        }
+        else
+        {
+            // every member that is there told what it needs, to this host or to the one that asks here for them
+            bool isKnown = false;
+            if ( replicator.IsSequencer() )
+            {
+                isKnown = !replicator.AreMembersAwaited();
+            }
+            else
+            {
+                const CSubscriber* host = FindSubscriber( replicator.GetSequencerPeerId() );
+                isKnown = GUCEF_NULL != host ? host->isConfirmed : m_isHostSettled;
+            }
+            if ( ( nodeNow > m_heldSince && nodeNow - m_heldSince > MaxHoldTime ) || ( m_isHeldFirm && isKnown ) )
+                m_heldFrom = 0;
+        }
+    }
+    if ( 0 == m_heldFrom )
+        m_isHeldFirm = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataStream::Rewind( UInt64 nodeNow )
+{GUCEF_TRACE;
+
+    if ( nodeNow < m_nextRewindTime || !m_subscribeSent || !m_anyReceived || m_awaitingSnapshotBegin )
+        return;
+    // a new host serves members that are behind it: the publisher kept what they need
+    m_rewindTo = 0;
+    for ( UInt32 i=0; i<m_subscribers.size(); ++i )
+    {
+        CSubscriber& subscriber = *m_subscribers[ i ];
+        if ( subscriber.started || subscriber.isAskedFor || 0 == subscriber.fromSeq || subscriber.fromSeq >= m_firstSeq )
+            continue;
+        subscriber.isAskedFor = true;
+        if ( 0 == m_rewindTo || subscriber.fromSeq < m_rewindTo )
+            m_rewindTo = subscriber.fromSeq;
+    }
+    if ( 0 == m_rewindTo )
+        return;
+    m_nextRewindTime = nodeNow + MinRewindInterval;
+    GetReplicator().Resubscribe( *this );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNDataStream::GetConfirmedSeq( void ) const
+{GUCEF_TRACE;
+
+    if ( GetReplicator().IsSequencer() && GetReplicator().AreMembersAwaited() )
+        return 0;
+    UInt64 confirmed = m_nextExpected;
+    for ( UInt32 i=0; i<m_subscribers.size(); ++i )
+    {
+        const CSubscriber& subscriber = *m_subscribers[ i ];
+        const UInt64 from = subscriber.started ? subscriber.confirmedSeq : subscriber.fromSeq;
+        if ( 0 != from && from < confirmed )
+            confirmed = from;
+    }
+    return confirmed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNDataStream::CanStart( const CSubscriber& subscriber ) const
+{GUCEF_TRACE;
+
+    if ( m_isOrigin )
+        return true;
+    const bool goesOn = GetReplicator().CanHostChange() && 0 != subscriber.fromSeq;
+    if ( goesOn && subscriber.fromSeq < m_firstSeq && !subscriber.isAskedFor )
+        return false;       // Rewind()
+    // a serving replica answers once its own snapshot arrived, so that the start it gives a subscriber is that of its
+    // upstream's current state (and a gap there is reported as such). One that goes on where it was is served as soon
+    // as the entries are here: its place in the stream is known
+    return m_snapshotComplete || ( goesOn && !m_awaitingSnapshotBegin && subscriber.fromSeq <= m_nextSeq );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDRNDataStream::StartSubscriber( CSubscriber& subscriber )
 {GUCEF_TRACE;
 
@@ -905,6 +1187,7 @@ CDRNDataStream::StartSubscriber( CSubscriber& subscriber )
         start = subscriber.fromSeq;
 
     subscriber.nextSendSeq = start;
+    subscriber.confirmedSeq = start;
     subscriber.creditSeq = start + subscriber.creditSeq;
     subscriber.started = true;
 
@@ -990,9 +1273,7 @@ CDRNDataStream::OnSendTick( UInt64 /* nodeNow */ )
         CSubscriber& subscriber = *m_subscribers[ i ];
         if ( !subscriber.started )
         {
-            // a serving replica answers once its own snapshot arrived, so that the start it gives a subscriber
-            // is that of its upstream's current state (and a gap there is reported as such)
-            if ( !m_isOrigin && !m_snapshotComplete )
+            if ( !CanStart( subscriber ) )
                 continue;
             StartSubscriber( subscriber );
         }
@@ -1012,6 +1293,8 @@ CDRNDataStream::OnEntries( CDRNWireReader& reader )
     UInt16 count = 0;
     if ( m_awaitingSnapshotBegin || !reader.ReadVarUInt64( seq ) || !reader.ReadUInt16( count ) )
         return;
+    if ( seq >= MaxStreamSeq )
+        return;
 
     for ( UInt32 n=0; n<count; ++n, ++seq )
     {
@@ -1024,7 +1307,13 @@ CDRNDataStream::OnEntries( CDRNWireReader& reader )
         if ( !m_anyReceived || seq > m_nextExpected )
         {
             if ( m_anyReceived )
-                ReportGap( m_nextExpected, seq - 1, DRN_STREAMGAP_TRIMMED );
+            {
+                // the serving side skipped them and moved the window along
+                m_creditLimit += seq - m_nextExpected;
+                const UInt64 missing = m_nextExpected < m_queueFrom ? m_queueFrom : m_nextExpected;
+                if ( seq > missing )
+                    ReportGap( missing, seq - 1, DRN_STREAMGAP_TRIMMED );
+            }
             m_nextExpected = seq;
             m_firstSeq = m_nextSeq = seq;
             m_anyReceived = true;
@@ -1034,12 +1323,21 @@ CDRNDataStream::OnEntries( CDRNWireReader& reader )
             m_firstSeq = m_nextSeq = seq;
             m_ringStarted = true;
         }
+        if ( seq >= m_creditLimit )
+        {
+            if ( !m_isCreditExceeded )
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataStream(" << m_name << "): Member " << m_upstreamPeerId << " sends entries beyond the credit it has, they are not taken" );
+            m_isCreditExceeded = true;
+            break;
+        }
 
         if ( !PushToRing( data, dataSize ) )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataStream(" << m_name << "): No room for an entry for the subscribers" );
+        ++m_nextExpected;
+        if ( seq < m_queueFrom )
+            continue;   // for a subscriber here
         if ( m_appSubscribed )
             PushToQueue( data, dataSize, seq );
-        ++m_nextExpected;
         ++m_entriesReceived;
         m_arrived = true;
     }
@@ -1047,7 +1345,7 @@ CDRNDataStream::OnEntries( CDRNWireReader& reader )
     if ( m_snapshotKnown && !m_snapshotComplete && m_nextExpected >= m_snapshotEndSeq )
     {
         m_snapshotComplete = true;
-        m_snapshotJustCompleted = true;
+        m_snapshotJustCompleted = !m_isRewinding;
     }
 }
 
@@ -1058,11 +1356,17 @@ CDRNDataStream::OnSnapshotBegin( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
     UInt64 start = 0;
-    if ( !reader.ReadVarUInt64( start ) )
+    if ( 0 == m_beginsDue || !reader.ReadVarUInt64( start ) || start >= MaxStreamSeq )
         return;
+    --m_beginsDue;
     UInt64 epoch = 0;
     reader.ReadVarUInt64( epoch );      // absent from publishers that announce no epoch
     m_awaitingSnapshotBegin = false;
+    m_creditLimit = start + m_requestedWindow;
+    if ( m_creditSent && m_lastCreditSent > m_creditLimit )
+        m_creditLimit = m_lastCreditSent;
+    if ( m_requestedFromSeq >= 1 && m_requestedFromSeq < m_queueFrom )
+        m_requestedFromSeq = m_queueFrom;       // the application has or does not want what is before it
 
     if ( 0 != epoch )
     {
@@ -1088,8 +1392,10 @@ CDRNDataStream::OnSnapshotBegin( CDRNWireReader& reader )
     m_resumeFromSeq = 0;
     m_expectedEpoch = 0;
 
-    if ( !m_anyReceived || start > m_nextExpected )
+    if ( !m_anyReceived || start > m_nextExpected || m_isRewinding )
     {
+        if ( m_isRewinding && m_queueFrom < m_nextExpected )
+            m_queueFrom = m_nextExpected;
         m_nextExpected = start;
         m_firstSeq = m_nextSeq = start;
         m_anyReceived = true;
@@ -1115,8 +1421,29 @@ CDRNDataStream::OnItemMessage( UInt32 fromPeerId, UInt8 msgClass, UInt32 opcode,
         {
             UInt64 creditSeq = 0;
             CSubscriber* subscriber = FindSubscriber( fromPeerId );
-            if ( GUCEF_NULL != subscriber && subscriber->started && reader.ReadVarUInt64( creditSeq ) && creditSeq > subscriber->creditSeq )
+            if ( GUCEF_NULL == subscriber || !subscriber->started || !reader.ReadVarUInt64( creditSeq ) || creditSeq >= MaxStreamSeq )
+                return;
+            if ( creditSeq > subscriber->creditSeq )
                 subscriber->creditSeq = creditSeq;
+            UInt64 confirmedSeq = 0;
+            bool servesOthers = false;
+            if ( !GetReplicator().CanHostChange() || !reader.ReadVarUInt64( confirmedSeq ) || !reader.ReadBool( servesOthers ) )
+                return;
+            subscriber->servesOthers = servesOthers;
+            if ( 0 == confirmedSeq )
+            {
+                subscriber->isWithheld = true;
+                subscriber->isConfirmed = false;
+                return;
+            }
+            // a host that did not know what the members it serves have may need more than it said before
+            if ( ( confirmedSeq > subscriber->confirmedSeq || subscriber->isWithheld ) && confirmedSeq <= subscriber->nextSendSeq )
+                subscriber->confirmedSeq = confirmedSeq;
+            if ( subscriber->isWithheld )
+            {
+                subscriber->isWithheld = false;
+                subscriber->isConfirmed = true;
+            }
         }
         return;
     }
@@ -1131,14 +1458,14 @@ CDRNDataStream::OnItemMessage( UInt32 fromPeerId, UInt8 msgClass, UInt32 opcode,
     if ( DRN_REPL_SNAPSHOT_END == opcode )
     {
         UInt64 seq = 0;
-        if ( !reader.ReadVarUInt64( seq ) )
+        if ( m_awaitingSnapshotBegin || !reader.ReadVarUInt64( seq ) || seq >= MaxStreamSeq )
             return;
         m_snapshotEndSeq = seq;
         m_snapshotKnown = true;
         if ( !m_snapshotComplete && m_nextExpected >= m_snapshotEndSeq )
         {
             m_snapshotComplete = true;
-            m_snapshotJustCompleted = true;
+            m_snapshotJustCompleted = !m_isRewinding;
         }
     }
 }
@@ -1146,8 +1473,15 @@ CDRNDataStream::OnItemMessage( UInt32 fromPeerId, UInt8 msgClass, UInt32 opcode,
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNDataStream::OnEndOfTick( UInt64 /* nodeNow */ )
+CDRNDataStream::OnEndOfTick( UInt64 nodeNow )
 {GUCEF_TRACE;
+    const bool canHostChange = GetReplicator().CanHostChange();
+    if ( canHostChange )
+    {
+        ReleaseHeldEntries( nodeNow );
+        if ( !m_isOrigin )
+            Rewind( nodeNow );
+    }
     if ( !m_pendingGaps.empty() )
     {
         // before the entries of the same tick: the event says a gap happened, the entry sequences say where
@@ -1174,15 +1508,28 @@ CDRNDataStream::OnEndOfTick( UInt64 /* nodeNow */ )
         Emit( SnapshotCompleteEvent );
     }
 
-    if ( !m_isOrigin && m_subscribeSent && m_anyReceived )
+    if ( !m_isOrigin && m_subscribeSent && m_anyReceived && !( canHostChange && m_awaitingSnapshotBegin ) )
     {
         UInt64 creditSeq = GetCreditSeq();
-        if ( !m_creditSent || creditSeq > m_lastCreditSent )
+        const UInt64 confirmedSeq = canHostChange && !m_isWithholdDue ? GetConfirmedSeq() : 0;
+        const bool servesOthers = canHostChange && !m_subscribers.empty();
+        if ( !m_creditSent || creditSeq > m_lastCreditSent || confirmedSeq != m_lastConfirmedSent || servesOthers != m_lastServesOthers )
         {
+            if ( !m_creditSent || creditSeq > m_lastCreditSent )
+                m_lastCreditSent = creditSeq;
             m_creditSent = true;
-            m_lastCreditSent = creditSeq;
+            m_isWithholdDue = false;
+            m_lastConfirmedSent = confirmedSeq;
+            m_lastServesOthers = servesOthers;
+            if ( m_lastCreditSent > m_creditLimit )
+                m_creditLimit = m_lastCreditSent;
             CDRNWireWriter& writer = BeginMessage();
-            writer.WriteVarUInt64( creditSeq );
+            writer.WriteVarUInt64( m_lastCreditSent );
+            if ( canHostChange )
+            {
+                writer.WriteVarUInt64( confirmedSeq );
+                writer.WriteBool( servesOthers );
+            }
             SendMessage( m_upstreamPeerId, DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_STREAM, DRN_STREAM_CREDIT );
         }
     }

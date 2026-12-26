@@ -1,6 +1,6 @@
 # gucefDRN wire protocol
 
-Protocol version: major 2, minor 5. This describes what the code does. The names in parentheses are the classes a part comes from. Identifiers and numbers are in `gucefDRN_DRNProtocol.h`.
+Protocol version: major 2, minor 6. This describes what the code does. The names in parentheses are the classes a part comes from. Identifiers and numbers are in `gucefDRN_DRNProtocol.h`.
 
 ## Encoding
 
@@ -118,6 +118,7 @@ HELLO carries major and minor. Another major is refused. Each side remembers the
 | 3 | namespace operations |
 | 4 | opening an archive as a folder |
 | 5 | lockstep |
+| 6 | sessions with a leader election, relay-only members, probes and relay routes |
 
 No feature bits are defined; HELLO sends 0. An unknown message class is counted and ignored.
 
@@ -141,6 +142,12 @@ AUTH (3)       ------------------>              protected
 | WELCOME | varint linkId, varint linkEpoch |
 | REFUSE (5), CLOSE (6) | varint reason, string text |
 | ECHO (7) | empty |
+| PROBE (9) | 8 random bytes, to be returned at once |
+| PROBE_REPLY (10) | the 8 bytes |
+| RELAY_PATHS (11) | for the channel: varint count (at most 64), then per relay a `CDRNRelayPathInfo` |
+| RELAY_ROUTE (12) | for the channel: varint number, string relayKey, string address (only for a relay without a key), string realm |
+
+9 to 12 are for links of minor 6. No node sends 9 and 10 yet, they are ignored. 11 and 12 go to the channel; the relay channel sends and takes them.
 
 1. The initiator sends HELLO with a fresh x25519 key and the ciphers it can use.
 2. The acceptor checks major version, service name and policy hash. It takes the first cipher of **its own** list that was offered. With `requireEncryption` it refuses when there is none. It answers with a random nonce, a fresh key and its static key.
@@ -180,6 +187,7 @@ varint x 7                 clockDriftPercent, clockWindowMs, clockSustainMs, sil
                            burstWindowMs, floodPacketsPerSecond
 with allowPublicItems:     u8 1, u8 publicItemProtection
 with denied ciphers:       u8 2, varint n, n x string (sorted)
+with other limits:         u8 3, varint maxGridKeys, varint maxRelayRealms (when one is not its default, 65536 and 1024)
 ```
 
 ### Authentication proofs
@@ -230,16 +238,30 @@ Once a link is operational and has keys, unprotected `0xD1` packets are dropped 
 | Opcode | Payload |
 |---|---|
 | 1 JOIN | string session, varint peerId (0 = new), varint flags, string nodeId, string endpoints, [bytes proof] |
-| 2 JOINED | varint result, string reason, varint peerId, varint flags, u8 topology, varint sequencerPeerId, varint sessionEpoch. A node without the session sends only result and reason |
+| 2 JOINED | varint result, string reason, varint peerId, varint flags, u8 topology, varint sequencerPeerId, varint sessionEpoch, [bytes ticket or proof]. A node without the session sends only result and reason |
 | 3 LEAVE | varint peerId, varint reason |
 | 4 MEMBER_ADDED | varint peerId, string nodeId, string endpoints, [bytes ticket] |
 | 5 MEMBER_REMOVED | varint peerId, varint reason |
 | 6 MEMBER_LIST | varint count, count x (varint peerId, string nodeId, string endpoints) |
-| 7 CONNECT_TO | varint peerId, string endpoints, [bytes ticket] |
+| 7 CONNECT_TO | varint peerId, string endpoints, [bytes ticket, [varint flags]] |
+| 8 to 20, 22 to 25 | sessions with a leader election, see below |
+| 21 FORWARDED | varint originPeerId, varint targetPeerId, u32 run, varint number, varint opcode, bytes payload |
 
-- Results: 0 OK, 1 no such session, 2 full, 3 denied, 4 not hosting. Topology: 0 client-server, 1 peer-to-peer. Reasons: 0 left, 1 link lost, 2 session closed.
-- Flags: `0x01` mesh, `0x02` lockstep (in JOINED), `0x08` mesh proof. The host is peer 1. Peer ids are at most 2^24.
+- Results: 0 OK, 1 no such session, 2 full, 3 denied, 4 not hosting, 5 relay-only member refused. Topology: 0 client-server, 1 peer-to-peer. Reasons: 0 left, 1 link lost, 2 session closed, 3 by a vote.
+- Flags: `0x01` mesh, `0x02` lockstep (in JOINED), `0x04` leader election (JOIN: the node can take part; JOINED: the session has one), `0x08` mesh proof; in JOIN also `0x10` relay only, `0x20` not eligible as leader, `0x40` no vote in member votes. `0x04` and `0x10` to `0x40` only on links of minor 6. CONNECT_TO: `0x01` the link stands by and carries no data. The host is peer 1. Peer ids are at most 2^24.
 - Member lists and CONNECT_TO count only from the sequencer. The mesh proof is `HKDF-SHA256(salt = transcript of that link, ikm = ticket, info = "DRN mesh join", 32)`.
+- On a link of minor 6 the JOINED of an accepted mesh JOIN ends with the proof of the member that accepts: the same with info `"DRN mesh joined"`. Who made the link closes it when the proof is missing or wrong.
+- A node id is at most 256 bytes and the endpoints of a member at most 4096; what is longer is left out.
+
+#### With a leader election
+
+The host has `leaderElection.enabled`. It refuses a JOIN without flag `0x04` with result 3. JOINED ends with the ticket of the pair host and member. In client-server the members are told to link with each other too (CONNECT_TO with flag `0x01`).
+
+A mesh JOIN and its answer without a valid proof are refused, whatever the version. Either member of a pair may make the link, the host too. When both do at once the link made by the higher peer id stays: that member refuses the JOIN of the other while its own waits for the answer, and for a second after. The host can send both members of a pair a MEMBER_ADDED and a CONNECT_TO with a new ticket at any time, for a member that was away or after a change of leader; the ticket before it still counts, as one of the two can miss the message. A member whose own endpoints change sends CONTACT about itself to all.
+
+Opcodes 8 to 25 are taken only in such a session, from a member over its link. The payload of each is the class named in `gucefDRN_DRNProtocol.h`. FORWARDED carries 10 to 18 and 22 to 25 to a member the origin has no link with: the origin sends it to every member it is linked with, and each passes it on once, when it came from the origin itself. The target drops a number it had from the same run, and one more than 63 below the highest.
+
+Of the messages of 8 to 20 and 22 to 25, which have their numbers and formats, nodes send only CONTACT, about themselves.
 
 ### REPL (`CDRNReplicator`, `CDRNDataGrid`, `CDRNDataStream`)
 
@@ -308,11 +330,11 @@ Every payload starts `varint fromPeer, varint toPeer, varint senderPeer, varint 
 | Opcode | Lane | Payload |
 |---|---|---|
 | 1 BIND request | 0 | string realm, varint requestedPeerId (0 = any, else at most 0x7FFF), string token |
-| 1 BIND reply | 0 | varint result (0 ok, 1 id taken, 2 refused, 3 no service), varint peerId, string realm |
-| 2 FORWARD | 3 from the client | varint peerId (the destination to the relay, the source from it), rest packet |
+| 1 BIND reply | 0 | varint result (0 ok, 1 id taken, 2 refused, 3 no service, 4 full), varint peerId, string realm |
+| 2 FORWARD | 3 | varint peerId (the destination to the relay, the source from it), rest packet |
 | 3 UNBIND | | empty |
 
-The forwarded packet belongs to a link between the two nodes, with its own handshake and protection.
+The forwarded packet belongs to a link between the two nodes, with its own handshake and protection. The relay always forwards on lane 3. Over a session link a peer id with `0x10000` set is meant for the relay service of the member. A realm name has at most 256 bytes.
 
 ### APP (`CDRNSession`), any lane
 

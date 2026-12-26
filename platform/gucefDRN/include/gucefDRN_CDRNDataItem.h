@@ -98,8 +98,17 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataItem : public CDRNApplicationNotifier       ,
     UInt32 GetOwnerPeerId( void ) const;
     UInt32 GetItemId( void ) const;
 
-    /** True for the item of the local member, false for a replica */
+    /**
+     *  True where the item is written: for an item of the local member, and on the host for the items the host of the
+     *  session keeps (IsHostItem()). False for a replica
+     */
     bool IsOrigin( void ) const;
+
+    /** The item belongs to the host of the session, whoever that is: a grid of HOST or PROPOSAL_VOTE authority */
+    virtual bool IsHostItem( void ) const;
+
+    /** The member that decides on the item: the host of the session for its items, else the owner */
+    UInt32 GetAuthorityPeerId( void ) const;
 
     /** A replica whose snapshot arrived */
     bool IsSnapshotComplete( void ) const;
@@ -132,9 +141,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataItem : public CDRNApplicationNotifier       ,
 
     // the replicator drives the item, on the node's thread
 
-    /** A member subscribes (or asks for a resync), params has what followed the item reference in SUBSCRIBE */
-    virtual void OnSubscriberAdded( UInt32 peerId, UInt32 flags, CDRNWireReader& params ) = 0;
+    /**
+     *  A member subscribes (or asks for a resync), params has what followed the item reference in SUBSCRIBE.
+     *  False, with nothing changed, when that is cut off
+     */
+    virtual bool OnSubscriberAdded( UInt32 peerId, UInt32 flags, CDRNWireReader& params ) = 0;
     virtual void OnSubscriberRemoved( UInt32 peerId ) = 0;
+
+    /** With a leader election: the link with a subscriber is gone and the member stays one. It subscribes again, here or at a new host */
+    virtual void OnSubscriberLost( UInt32 peerId );
+
+    /** The subscribers, the index is below GetSubscriberCount() */
+    virtual UInt32 GetSubscriberPeerId( UInt32 index ) const = 0;
     virtual void OnItemMessage( UInt32 fromPeerId, UInt8 msgClass, UInt32 opcode, CDRNWireReader& reader ) = 0;
 
     /** Sends what is due; returns false when the budget ran out and something stayed behind */
@@ -143,15 +161,20 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataItem : public CDRNApplicationNotifier       ,
     /** End of the tick: hand received data to the application, acknowledge and grant credit upstream */
     virtual void OnEndOfTick( UInt64 nodeNow ) = 0;
 
-    /** The settings that travel in ITEM_ANNOUNCE */
-    virtual void WriteAnnounceSettings( CDRNWireWriter& writer ) const = 0;
-    virtual void ReadAnnounceSettings( CDRNWireReader& reader ) = 0;
+    /** The settings that travel in ITEM_ANNOUNCE. isExtended: in a session with a leader election, with what a new host needs */
+    virtual void WriteAnnounceSettings( CDRNWireWriter& writer, bool isExtended ) const = 0;
+
+    /** False when they are cut off or cannot be: there is no such item then */
+    virtual bool ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended ) = 0;
 
     /** What follows the item reference in this replica's SUBSCRIBE */
     virtual void WriteSubscribeParams( CDRNWireWriter& writer );
 
     /** The upstream changed or must be asked again: the replica starts over */
     virtual void OnResubscribe( void );
+
+    /** The upstream sent something for the last SUBSCRIBE */
+    virtual bool IsAnswered( void ) const;
 
     /**
      *  Whether this item sends a public data message (IsPublicDataMessage) of this class and opcode on this lane, with
@@ -166,7 +189,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataItem : public CDRNApplicationNotifier       ,
     virtual bool IsDue( UInt64 nodeNow ) const = 0;
     virtual Float32 GetPriority( void ) const = 0;
 
+    /** Tells the application. Without effect while it does not have the item: nobody can observe it */
     void Emit( const CORE::CEvent& eventid, CORE::CICloneable* eventData = GUCEF_NULL );
+
+    /** The priority as it can be used, between 0 and a largest value. False for one that is no number */
+    static bool TakePriority( Float32 announced, Float32& priority );
 
     /**
      *  Sets the protection class and resolves the packet kind of each lane from the node's security policy. A PUBLIC
@@ -189,10 +216,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataItem : public CDRNApplicationNotifier       ,
     UInt32 m_ownerPeerId;
     UInt32 m_itemId;
     bool m_isOrigin;
-    bool m_isRelay;             /**< kept by the server for the other subscribers, not subscribed by the application */
+    bool m_isKept;              /**< an item of the host that this member keeps a replica of, to have it when it becomes the host */
+    bool m_isHandedOut;         /**< the application got the pointer: the object stays until it lets go of it or the session goes */
     bool m_appSubscribed;       /**< the application asked for this replica */
     bool m_subscribeSent;
     UInt32 m_upstreamPeerId;
+    UInt64 m_subscribeRetryTime;    /**< with a leader election: an unanswered SUBSCRIBE is repeated then */
+    UInt64 m_subscribeRetryDelay;
     bool m_snapshotComplete;
     bool m_removed;
     Float32 m_priorityAccumulator;

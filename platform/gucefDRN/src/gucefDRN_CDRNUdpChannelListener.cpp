@@ -75,6 +75,21 @@
 namespace GUCEF {
 namespace DRN {
 
+/*-------------------------------------------------------------------------*/
+
+static bool
+IsDigitsAndDots( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    const char* chars = text.C_String();
+    for ( size_t i=0; '\0' != chars[ i ]; ++i )
+    {
+        if ( '.' != chars[ i ] && ( chars[ i ] < '0' || chars[ i ] > '9' ) )
+            return false;
+    }
+    return true;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -84,15 +99,23 @@ namespace DRN {
 CDRNUdpChannelListener::CDRNUdpChannelListener( void )
     : CIDRNChannelListener()
     , m_socket( GUCEF_NULL )
+    , m_socket6( GUCEF_NULL )
+    , m_useSocket( false )
+    , m_useSocket6( false )
+    , m_batch()
     , m_pulseGenerator()
     , m_listenEndpoint()
     , m_maxPacketSize( DRN_DEFAULT_DATAGRAM_SIZE )
-    , m_channels()
-    , m_lastSource()
-    , m_lastChannel( GUCEF_NULL )
+    , m_channels4()
+    , m_channels6()
+    , m_lastSource4()
+    , m_lastChannel4( GUCEF_NULL )
+    , m_lastSource6()
+    , m_lastChannel6( GUCEF_NULL )
     , m_statelessCookies( true )
     , m_cookieRetries( 0 )
     , m_invalidCookies( 0 )
+    , m_foreignFamily( 0 )
 {GUCEF_TRACE;
 
     memset( m_cookieSecret, 0, sizeof( m_cookieSecret ) );
@@ -107,16 +130,19 @@ CDRNUdpChannelListener::~CDRNUdpChannelListener()
     StopListening();
 
     // the channels that are still around lose their socket
-    TChannelMap channels;
-    channels.swap( m_channels );
-    m_lastChannel = GUCEF_NULL;
-    TChannelMap::iterator i = channels.begin();
-    while ( i != channels.end() )
-    {
+    TChannelMapIPv4 channels4;
+    TChannelMapIPv6 channels6;
+    channels4.swap( m_channels4 );
+    channels6.swap( m_channels6 );
+    m_lastChannel4 = GUCEF_NULL;
+    m_lastChannel6 = GUCEF_NULL;
+    for ( TChannelMapIPv4::iterator i = channels4.begin(); i != channels4.end(); ++i )
         (*i).second->OnListenerGone();
-        ++i;
-    }
+    for ( TChannelMapIPv6::iterator i = channels6.begin(); i != channels6.end(); ++i )
+        (*i).second->OnListenerGone();
 
+    GUCEF_DELETE m_socket6;
+    m_socket6 = GUCEF_NULL;
     GUCEF_DELETE m_socket;
     m_socket = GUCEF_NULL;
 }
@@ -145,7 +171,11 @@ bool
 CDRNUdpChannelListener::Listen( const CDRNEndpoint& local )
 {GUCEF_TRACE;
 
+    // what waits of an earlier listen leaves first: an observer of an error of that can destroy this object
+    COMCORE::CDestructionWatch watch( m_batch.GetWatchedObject() );
     StopListening();
+    if ( watch.IsDestroyed() )
+        return false;
 
     UInt16 port = local.GetPort();
     if ( 0 == port )
@@ -157,13 +187,7 @@ CDRNUdpChannelListener::Listen( const CDRNEndpoint& local )
     if ( m_pulseGenerator.IsNULL() )
         m_pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
 
-    if ( GUCEF_NULL == m_socket )
-    {
-        m_socket = GUCEF_NEW COMCORE::CUDPSocket( m_pulseGenerator, false );
-        SubscribeTo( m_socket );
-    }
-
-    m_maxPacketSize = local.GetParams().GetValueAlways( "maxPacketSize", CORE::CVariant( DRN_DEFAULT_DATAGRAM_SIZE ) ).AsUInt32( DRN_DEFAULT_DATAGRAM_SIZE );
+    m_maxPacketSize = CDRNUdpChannel::GetDatagramSize( local );
     m_listenEndpoint = local;
 
     // a fresh cookie secret per Listen(): without randomness the cookies would be guessable, so no listening
@@ -172,11 +196,18 @@ CDRNUdpChannelListener::Listen( const CDRNEndpoint& local )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "DRNUdpChannelListener: No randomness for the cookie secret, not listening on " << local.ToString() );
         return false;
     }
-
-    CORE::CString host = local.GetHost();
-    bool opened = host.IsNULLOrEmpty() ? m_socket->Open( port ) : m_socket->Open( COMCORE::CIPv4Address( host, port ) );
-    if ( !opened )
+    if ( !m_batch.Prepare() )
     {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUdpChannelListener: No memory for the send buffer, not listening on " << local.ToString() );
+        return false;
+    }
+
+    const UInt32 receiveBufferSize = local.GetParams().GetValueAlways( "receiveBuffer", CORE::CVariant( DefaultReceiveBufferSize ) ).AsUInt32( DefaultReceiveBufferSize );
+    if ( !OpenSockets( local, port, receiveBufferSize ) )
+    {
+        if ( watch.IsDestroyed() )
+            return false;
+        StopListening();
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUdpChannelListener: Failed to listen on " << local.ToString() );
         return false;
     }
@@ -186,12 +217,175 @@ CDRNUdpChannelListener::Listen( const CDRNEndpoint& local )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDRNUdpChannelListener::Open( COMCORE::CUDPSocket*& socket, const COMCORE::CIPAddress& address, UInt32 receiveBufferSize )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == socket )
+    {
+        socket = GUCEF_NEW COMCORE::CUDPSocket( m_pulseGenerator, false );
+        SubscribeTo( socket );
+    }
+    socket->SetDontFragment( false );
+    socket->SetOsLevelSocketSendBufferSize( CDRNUdpSendBatch::SocketSendBufferSize );
+    if ( 0 != receiveBufferSize )
+        socket->SetOsLevelSocketReceiveBufferSize( receiveBufferSize );
+    // a socket which cannot be opened tells of it, and an observer of the listener's error can destroy this object
+    COMCORE::CDestructionWatch watch( m_batch.GetWatchedObject() );
+    const bool isOpened = socket->Open( address );
+    if ( watch.IsDestroyed() )
+        return false;
+    if ( !isOpened )
+    {
+        // no later attempts for what never worked
+        socket->Close();
+        return false;
+    }
+    socket->SetAutoReOpenOnError( true );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNUdpChannelListener::OpenSockets( const CDRNEndpoint& local, UInt16 port, UInt32 receiveBufferSize )
+{GUCEF_TRACE;
+
+    m_useSocket = false;
+    m_useSocket6 = false;
+
+    // no member is used anymore once an observer of an error of a socket destroyed this object
+    COMCORE::CDestructionWatch watch( m_batch.GetWatchedObject() );
+
+    // a bind address opens its family only
+    const CORE::CString bindAddress = local.GetParams().GetValueAlways( "bindAddress" ).AsString( CORE::CString::Empty, true );
+    if ( !bindAddress.IsNULLOrEmpty() )
+    {
+        COMCORE::CIPAddress address;
+        if ( !address.FromString( bindAddress ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUdpChannelListener: The bind address \"" << bindAddress << "\" is not an IP address: " << local.ToString() );
+            return false;
+        }
+        address.SetPortInHostByteOrder( port );
+        const bool isOpened = Open( address.IsIPv6() ? m_socket6 : m_socket, address, receiveBufferSize );
+        if ( watch.IsDestroyed() )
+            return false;
+        ( address.IsIPv6() ? m_useSocket6 : m_useSocket ) = isOpened;
+        return isOpened;
+    }
+
+    // a host is what is bound, and nothing else
+    const CORE::CString host = local.GetHost();
+    if ( !host.IsNULLOrEmpty() )
+    {
+        COMCORE::CIPAddress address;
+        bool isKnown = true;
+        if ( host.HasChar( ':', true ) >= 0 )
+        {
+            isKnown = address.FromString( "[" + host + "]:" + CORE::UInt16ToString( port ) );
+        }
+        else
+        if ( host.Equals( "localhost", false ) )
+        {
+            // this machine only
+            address = COMCORE::CIPAddress::GetLoopback( COMCORE::CIPAddress::FamilyIPv4, port );
+        }
+        else
+        if ( address.FromString( host ) )
+        {
+            address.SetPortInHostByteOrder( port );
+        }
+        else
+        if ( IsDigitsAndDots( host ) )
+        {
+            // meant as an address: nothing else is bound in its place
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUdpChannelListener: The host \"" << host << "\" is not an IP address, not listening: " << local.ToString() );
+            return false;
+        }
+        else
+        {
+            // no name is looked up: it stands for every interface of IPv4
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNUdpChannelListener: The host \"" << host << "\" is not an IP address, every IPv4 interface is listened on. Name the address with the parameter bindAddress: " << local.ToString() );
+            address = COMCORE::CIPAddress::GetAny( COMCORE::CIPAddress::FamilyIPv4, port );
+        }
+        bool opened = false;
+        if ( isKnown )
+        {
+            opened = Open( address.IsIPv6() ? m_socket6 : m_socket, address, receiveBufferSize );
+            if ( watch.IsDestroyed() )
+                return false;
+            ( address.IsIPv6() ? m_useSocket6 : m_useSocket ) = opened;
+        }
+        if ( !opened )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUdpChannelListener: The host \"" << host << "\" cannot be bound, a listener whose host is not an address of this machine needs the parameter bindAddress: " << local.ToString() );
+        }
+        return opened;
+    }
+
+    const bool isOpened = Open( m_socket, COMCORE::CIPAddress::GetAny( COMCORE::CIPAddress::FamilyIPv4, port ), receiveBufferSize );
+    if ( watch.IsDestroyed() )
+        return false;
+    m_useSocket = isOpened;
+    if ( !m_useSocket )
+        return false;
+    if ( !local.GetParams().GetValueAlways( "ipv6", CORE::CVariant( true ) ).AsBool( true ) )
+        return true;
+    if ( COMCORE::CSocket::IsIPv6Available() )
+    {
+        const bool isOpened6 = Open( m_socket6, COMCORE::CIPAddress::GetAny( COMCORE::CIPAddress::FamilyIPv6, port ), receiveBufferSize );
+        if ( watch.IsDestroyed() )
+            return false;
+        m_useSocket6 = isOpened6;
+    }
+    if ( !m_useSocket6 )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNUdpChannelListener: IPv6 cannot be listened on, listening for IPv4: " << local.ToString() );
+        return true;
+    }
+
+    // one wait for both
+    m_socket->SetPulseCompanion( m_socket6 );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::SetDontFragment( bool isIPv6, bool dontFragment )
+{GUCEF_TRACE;
+
+    COMCORE::CUDPSocket* socket = isIPv6 ? GetIPv6Socket() : ( m_useSocket ? m_socket : GUCEF_NULL );
+    if ( GUCEF_NULL != socket )
+        socket->SetDontFragment( dontFragment );
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNUdpChannelListener::StopListening( void )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != m_socket && m_socket->IsActive() )
+    // what waits leaves first; from within a flush the rest is dropped
+    COMCORE::CDestructionWatch watch( m_batch.GetWatchedObject() );
+    if ( !m_batch.Flush() || watch.IsDestroyed() )
+        return;
+    m_batch.Reset();
+
+    if ( GUCEF_NULL != m_socket )
+    {
+        m_socket->SetPulseCompanion( GUCEF_NULL );
+        m_socket->SetAutoReOpenOnError( false );
         m_socket->Close();
+    }
+    if ( watch.IsDestroyed() )
+        return;
+    if ( GUCEF_NULL != m_socket6 )
+    {
+        m_socket6->SetAutoReOpenOnError( false );
+        m_socket6->Close();
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -200,7 +394,8 @@ bool
 CDRNUdpChannelListener::IsListening( void ) const
 {GUCEF_TRACE;
 
-    return GUCEF_NULL != m_socket && m_socket->IsActive();
+    return ( m_useSocket && m_socket->IsActive() ) ||
+           ( m_useSocket6 && m_socket6->IsActive() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -263,19 +458,40 @@ void
 CDRNUdpChannelListener::MakeCookieMac( const COMCORE::CIPv4Address& source, UInt32 window, UInt8* mac ) const
 {GUCEF_TRACE;
 
-    UInt32 address = source.GetAddress();
-    UInt16 port = source.GetPort();
-    UInt8 input[ 4 + 2 + 4 ];
-    input[ 0 ] = (UInt8) ( address >> 24 );
-    input[ 1 ] = (UInt8) ( address >> 16 );
-    input[ 2 ] = (UInt8) ( address >> 8 );
-    input[ 3 ] = (UInt8) address;
-    input[ 4 ] = (UInt8) ( port >> 8 );
-    input[ 5 ] = (UInt8) port;
-    input[ 6 ] = (UInt8) ( window >> 24 );
-    input[ 7 ] = (UInt8) ( window >> 16 );
-    input[ 8 ] = (UInt8) ( window >> 8 );
-    input[ 9 ] = (UInt8) window;
+    const UInt32 address = source.GetAddress();
+    MakeCookieMac( (UInt8) COMCORE::CIPAddress::FamilyIPv4, &address, sizeof( address ), 0, source.GetPortInHostByteOrder(), window, mac );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::MakeCookieMac( const COMCORE::CIPAddress& source, UInt32 window, UInt8* mac ) const
+{GUCEF_TRACE;
+
+    MakeCookieMac( (UInt8) COMCORE::CIPAddress::FamilyIPv6, source.GetIPv6Address().GetBytes(), 16, source.GetScopeId(), source.GetPortInHostByteOrder(), window, mac );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::MakeCookieMac( UInt8 family, const void* address, UInt32 addressSize, UInt32 scope, UInt16 port, UInt32 window, UInt8* mac ) const
+{GUCEF_TRACE;
+
+    // family, address, scope, port and time window
+    UInt8 input[ 1 + 16 + 4 + 2 + 4 ];
+    memset( input, 0, sizeof( input ) );
+    input[ 0 ] = family;
+    memcpy( input + 1, address, addressSize );
+    input[ 17 ] = (UInt8) ( scope >> 24 );
+    input[ 18 ] = (UInt8) ( scope >> 16 );
+    input[ 19 ] = (UInt8) ( scope >> 8 );
+    input[ 20 ] = (UInt8) scope;
+    input[ 21 ] = (UInt8) ( port >> 8 );
+    input[ 22 ] = (UInt8) port;
+    input[ 23 ] = (UInt8) ( window >> 24 );
+    input[ 24 ] = (UInt8) ( window >> 16 );
+    input[ 25 ] = (UInt8) ( window >> 8 );
+    input[ 26 ] = (UInt8) window;
     UInt8 full[ CORE::CSha256::DigestSize ];
     CORE::CHmacSha256::Mac( m_cookieSecret, sizeof( m_cookieSecret ), input, sizeof( input ), full );
     memcpy( mac, full, DRN_UDP_COOKIE_MAC_SIZE );
@@ -283,8 +499,9 @@ CDRNUdpChannelListener::MakeCookieMac( const COMCORE::CIPv4Address& source, UInt
 
 /*-------------------------------------------------------------------------*/
 
+template < class TAddress >
 bool
-CDRNUdpChannelListener::IsCookieValid( const COMCORE::CIPv4Address& source, const UInt8* cookie, UInt32 size ) const
+CDRNUdpChannelListener::IsCookieValid( const TAddress& source, const UInt8* cookie, UInt32 size ) const
 {GUCEF_TRACE;
 
     if ( size < DRN_UDP_COOKIE_SIZE || DRN_UDP_COOKIE_ECHO != cookie[ 0 ] || DRN_UDP_COOKIE_VERSION != cookie[ 1 ] )
@@ -302,8 +519,9 @@ CDRNUdpChannelListener::IsCookieValid( const COMCORE::CIPv4Address& source, cons
 
 /*-------------------------------------------------------------------------*/
 
+template < class TAddress >
 void
-CDRNUdpChannelListener::SendHelloRetry( const COMCORE::CIPv4Address& source )
+CDRNUdpChannelListener::SendHelloRetry( const TAddress& source )
 {GUCEF_TRACE;
 
     UInt32 window = (UInt32) ( CDRNClock::NowInMilliseconds() / DRN_UDP_COOKIE_WINDOW_MS );
@@ -344,7 +562,7 @@ UInt32
 CDRNUdpChannelListener::GetChannelCount( void ) const
 {GUCEF_TRACE;
 
-    return (UInt32) m_channels.size();
+    return (UInt32) ( m_channels4.size() + m_channels6.size() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -353,7 +571,43 @@ COMCORE::CUDPSocket*
 CDRNUdpChannelListener::GetSocket( void ) const
 {GUCEF_TRACE;
 
-    return m_socket;
+    return !m_useSocket && m_useSocket6 ? m_socket6 : m_socket;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COMCORE::CUDPSocket*
+CDRNUdpChannelListener::GetIPv6Socket( void ) const
+{GUCEF_TRACE;
+
+    return m_useSocket6 ? m_socket6 : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNUdpChannelListener::GetSendFailureCount( void ) const
+{GUCEF_TRACE;
+
+    return m_batch.GetFailedCount();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNUdpChannelListener::GetSendCallCount( void ) const
+{GUCEF_TRACE;
+
+    return m_batch.GetSendCallCount();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNUdpChannelListener::GetForeignFamilyCount( void ) const
+{GUCEF_TRACE;
+
+    return m_foreignFamily;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -362,9 +616,120 @@ bool
 CDRNUdpChannelListener::SendTo( const COMCORE::CIPv4Address& remote, const void* data, UInt32 size )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_socket || !m_socket->IsActive() )
+    if ( !m_useSocket )
         return false;
-    return m_socket->SendPacketTo( remote, data, (UInt16) size ) >= 0;
+    const CDRNUdpSendBatch::TSendResult result = m_batch.Send( *m_socket, remote, data, size );
+    if ( CDRNUdpSendBatch::SendResultFailed == result )
+        return false;   // an observer of the error can have done anything with this listener
+    if ( 0 != m_batch.GetRefusedCount() )
+        TakeRefusals();
+    return CDRNUdpSendBatch::SendResultSent == result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNUdpChannelListener::SendTo( const COMCORE::CIPAddress& remote, const void* data, UInt32 size )
+{GUCEF_TRACE;
+
+    if ( !m_useSocket6 )
+        return false;
+    const CDRNUdpSendBatch::TSendResult result = m_batch.Send( *m_socket6, remote, data, size );
+    if ( CDRNUdpSendBatch::SendResultFailed == result )
+        return false;
+    if ( 0 != m_batch.GetRefusedCount() )
+        TakeRefusals();
+    return CDRNUdpSendBatch::SendResultSent == result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::TakeRefusals( void )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<m_batch.GetRefusedCount(); ++i )
+    {
+        const COMCORE::CIPAddress& destination = m_batch.GetRefusedDestination( i );
+        CDRNUdpChannel* channel = destination.IsIPv4() ? FindChannel( destination.GetIPv4Address() ) : FindChannel( destination );
+        if ( GUCEF_NULL != channel )
+            channel->OnDatagramRefused( m_batch.GetRefusedSize( i ) );
+    }
+    m_batch.ClearRefused();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::BeginSendBatch( void )
+{GUCEF_TRACE;
+
+    m_batch.Begin( m_useSocket ? m_socket : GUCEF_NULL, GetIPv6Socket() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::EndSendBatch( void )
+{GUCEF_TRACE;
+
+    COMCORE::CDestructionWatch watch( m_batch.GetWatchedObject() );
+    if ( m_batch.End() && !watch.IsDestroyed() && 0 != m_batch.GetRefusedCount() )
+        TakeRefusals();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNUdpChannel*
+CDRNUdpChannelListener::FindChannel( const COMCORE::CIPv4Address& remote )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_lastChannel4 && remote == m_lastSource4 )
+        return m_lastChannel4;
+    TChannelMapIPv4::iterator i = m_channels4.find( remote );
+    if ( i == m_channels4.end() )
+        return GUCEF_NULL;
+    m_lastSource4 = remote;
+    m_lastChannel4 = (*i).second;
+    return m_lastChannel4;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNUdpChannel*
+CDRNUdpChannelListener::FindChannel( const COMCORE::CIPAddress& remote )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_lastChannel6 && remote == m_lastSource6 )
+        return m_lastChannel6;
+    TChannelMapIPv6::iterator i = m_channels6.find( remote );
+    if ( i == m_channels6.end() )
+        return GUCEF_NULL;
+    m_lastSource6 = remote;
+    m_lastChannel6 = (*i).second;
+    return m_lastChannel6;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::AddChannel( const COMCORE::CIPv4Address& remote, CDRNUdpChannel* channel )
+{GUCEF_TRACE;
+
+    m_channels4[ remote ] = channel;
+    m_lastSource4 = remote;
+    m_lastChannel4 = channel;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNUdpChannelListener::AddChannel( const COMCORE::CIPAddress& remote, CDRNUdpChannel* channel )
+{GUCEF_TRACE;
+
+    m_channels6[ remote ] = channel;
+    m_lastSource6 = remote;
+    m_lastChannel6 = channel;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -373,41 +738,39 @@ void
 CDRNUdpChannelListener::OnChannelClosed( CDRNUdpChannel* channel )
 {GUCEF_TRACE;
 
-    if ( m_lastChannel == channel )
-        m_lastChannel = GUCEF_NULL;
-    TChannelMap::iterator i = m_channels.find( channel->m_remoteAddress );
-    if ( i != m_channels.end() && (*i).second == channel )
-        m_channels.erase( i );
+    if ( channel->m_isIPv6 )
+    {
+        if ( m_lastChannel6 == channel )
+            m_lastChannel6 = GUCEF_NULL;
+        TChannelMapIPv6::iterator i = m_channels6.find( channel->m_remoteAddress6 );
+        if ( i != m_channels6.end() && (*i).second == channel )
+            m_channels6.erase( i );
+    }
+    else
+    {
+        if ( m_lastChannel4 == channel )
+            m_lastChannel4 = GUCEF_NULL;
+        TChannelMapIPv4::iterator i = m_channels4.find( channel->m_remoteAddress4 );
+        if ( i != m_channels4.end() && (*i).second == channel )
+            m_channels4.erase( i );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
 
+template < class TAddress >
 void
-CDRNUdpChannelListener::OnDatagram( const COMCORE::CIPv4Address& source, const CORE::CDynamicBuffer& data )
+CDRNUdpChannelListener::OnDatagram( const TAddress& source, const CORE::CDynamicBuffer& data )
 {GUCEF_TRACE;
-
-    CDRNUdpChannel* channel = GUCEF_NULL;
-    if ( GUCEF_NULL != m_lastChannel && source == m_lastSource )
-    {
-        channel = m_lastChannel;
-    }
-    else
-    {
-        TChannelMap::iterator i = m_channels.find( source );
-        if ( i != m_channels.end() )
-            channel = (*i).second;
-    }
 
     const UInt8* bytes = static_cast< const UInt8* >( data.GetConstBufferPtr() );
     UInt32 size = data.GetDataSize();
     if ( 0 == size || GUCEF_NULL == bytes )
         return;
 
+    CDRNUdpChannel* channel = FindChannel( source );
     if ( GUCEF_NULL != channel )
     {
-        m_lastSource = source;
-        m_lastChannel = channel;
-
         // the connecting side keeps the cookie in front until it hears from us
         if ( DRN_UDP_COOKIE_ECHO == bytes[ 0 ] )
         {
@@ -449,15 +812,38 @@ CDRNUdpChannelListener::OnDatagram( const COMCORE::CIPv4Address& source, const C
 
 /*-------------------------------------------------------------------------*/
 
+template < class TPacketEntry >
 void
-CDRNUdpChannelListener::AcceptChannel( const COMCORE::CIPv4Address& source, const UInt8* packet, UInt32 packetSize )
+CDRNUdpChannelListener::OnPacketEntry( bool isIPv6, const TPacketEntry& entry )
+{GUCEF_TRACE;
+
+    if ( entry.dataBuffer.IsNULL() )
+        return;
+    if ( !isIPv6 )
+    {
+        OnDatagram( entry.sourceAddress, entry.dataBuffer.GetData() );
+    }
+    else
+    if ( entry.sourceIPAddress.IsIPv6() )
+    {
+        OnDatagram( entry.sourceIPAddress, entry.dataBuffer.GetData() );
+    }
+    else
+    {
+        ++m_foreignFamily;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+template < class TAddress >
+void
+CDRNUdpChannelListener::AcceptChannel( const TAddress& source, const UInt8* packet, UInt32 packetSize )
 {GUCEF_TRACE;
 
     CDRNUdpChannel* newChannel = GUCEF_NEW CDRNUdpChannel( this, source, m_pulseGenerator, m_maxPacketSize );
     CIDRNChannelPtr channelPtr( newChannel );
-    m_channels[ source ] = newChannel;
-    m_lastSource = source;
-    m_lastChannel = newChannel;
+    AddChannel( source, newChannel );
 
     CDRNChannelEventData channelData( channelPtr );
     if ( !NotifyObservers( ChannelAcceptedEvent, &channelData ) )
@@ -476,23 +862,44 @@ CDRNUdpChannelListener::OnNotify( CORE::CNotifier* notifier                 ,
                                   CORE::CICloneable* eventdata /* = NULL */ )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_socket || notifier != m_socket )
+    if ( GUCEF_NULL == notifier || ( notifier != m_socket && notifier != m_socket6 ) )
         return;
 
     if ( COMCORE::CUDPSocket::UDPPacketsRecievedEvent == eventid && GUCEF_NULL != eventdata )
     {
         const COMCORE::CUDPSocket::TUdpPacketsRecievedEventData& packets = static_cast< COMCORE::CUDPSocket::UDPPacketsRecievedEventData* >( eventdata )->GetData();
+        const bool isIPv6 = notifier == m_socket6;
+
+        // one datagram: nothing to collect, and nothing is used after it was delivered
+        if ( 1 == packets.packetsReceived && !packets.packets.empty() )
+        {
+            OnPacketEntry( isIPv6, packets.packets[ 0 ] );
+            return;
+        }
+
+        // the answers to what is delivered leave together once all of it is
+        COMCORE::CDestructionWatch watch( m_batch.GetWatchedObject() );
+        if ( !m_batch.Begin( m_useSocket ? m_socket : GUCEF_NULL, GetIPv6Socket() ) || watch.IsDestroyed() )
+            return;
         for ( UInt32 i=0; i<packets.packetsReceived && i<packets.packets.size(); ++i )
         {
-            const COMCORE::CUDPSocket::TPacketEntry& entry = packets.packets[ i ];
-            if ( entry.dataBuffer.IsNULL() )
-                continue;
-            OnDatagram( entry.sourceAddress, entry.dataBuffer.GetData() );
+            OnPacketEntry( isIPv6, packets.packets[ i ] );
+            if ( watch.IsDestroyed() )
+                return;
         }
+
+        if ( !m_batch.End() || watch.IsDestroyed() )
+            return;
+        // also within a pass of a sender: the answers do not wait for that one
+        if ( !m_batch.Flush() || watch.IsDestroyed() )
+            return;
+        if ( 0 != m_batch.GetRefusedCount() )
+            TakeRefusals();
     }
     else
     if ( COMCORE::CUDPSocket::UDPSocketErrorEvent == eventid )
     {
+        m_batch.OnSocketError();
         CDRNChannelErrorEventData errorData( "udp socket error" );
         NotifyObservers( ListenerErrorEvent, &errorData );
     }

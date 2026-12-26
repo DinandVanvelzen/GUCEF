@@ -94,10 +94,13 @@ CDRNDataItem::CDRNDataItem( CDRNReplicator& replicator, TItemKind kind )
     , m_ownerPeerId( 0 )
     , m_itemId( 0 )
     , m_isOrigin( false )
-    , m_isRelay( false )
+    , m_isKept( false )
+    , m_isHandedOut( false )
     , m_appSubscribed( false )
     , m_subscribeSent( false )
     , m_upstreamPeerId( 0 )
+    , m_subscribeRetryTime( 0 )
+    , m_subscribeRetryDelay( 0 )
     , m_snapshotComplete( false )
     , m_removed( false )
     , m_priorityAccumulator( 0 )
@@ -207,6 +210,46 @@ CDRNDataItem::IsOrigin( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CDRNDataItem::IsHostItem( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNDataItem::GetAuthorityPeerId( void ) const
+{GUCEF_TRACE;
+
+    return IsHostItem() ? m_replicator->GetSequencerPeerId() : m_ownerPeerId;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNDataItem::OnSubscriberLost( UInt32 peerId )
+{GUCEF_TRACE;
+
+    OnSubscriberRemoved( peerId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNDataItem::TakePriority( Float32 announced, Float32& priority )
+{GUCEF_TRACE;
+
+    static const Float32 largest = 1000000.0f;
+    if ( announced != announced )
+        return false;
+    priority = announced < 0 ? 0 : ( announced > largest ? largest : announced );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CDRNDataItem::IsSnapshotComplete( void ) const
 {GUCEF_TRACE;
 
@@ -278,6 +321,15 @@ CDRNDataItem::WriteSubscribeParams( CDRNWireWriter& /* writer */ )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDRNDataItem::IsAnswered( void ) const
+{GUCEF_TRACE;
+
+    return m_snapshotComplete;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNDataItem::OnResubscribe( void )
 {GUCEF_TRACE;
@@ -309,7 +361,8 @@ void
 CDRNDataItem::Emit( const CORE::CEvent& eventid, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    EmitToApplication( eventid, eventData );
+    if ( m_isHandedOut )
+        EmitToApplication( eventid, eventData );
 }
 
 /*-------------------------------------------------------------------------*/

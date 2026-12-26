@@ -199,6 +199,7 @@ class GUCEF_VFSPLUGIN_DRN_EXPORT_CPP CDrnBridgeConnection : public CORE::CObserv
     /**
      *  Sends the close of an archive file to the member and returns at once (CDRNNamespaceClient::CloseArchiveAsync()): the answer, when it comes, is
      *  dropped. False when the request could not be sent (no link); the member then lets go of the lease with the link or when the pack idles.
+     *  The request may still be queued when the session is destroyed: the destruction of the session ends it.
      */
     bool CloseArchiveNoWait( const CORE::CString& share, const CORE::CString& path, UInt32 timeoutInMs );
 

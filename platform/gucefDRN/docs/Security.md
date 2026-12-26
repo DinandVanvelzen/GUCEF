@@ -25,6 +25,26 @@ Here "client" is the side that opens the link and "server" the side that accepts
 - **What a message means** is for your program to check. Keys, values, names, sizes and file offers come from the peer.
 - **Traffic analysis** is not addressed: there is no padding.
 
+## Hiding the address of a member
+
+`CDRNSessionSettings::relayOnly` is a setting of one member: the others do not learn its network address. It is no part of the policy, so the others need not have it. `CDRNSecurityPolicy::relayOnly` is for everybody in a session.
+
+- Bind at the relays first (`CDRNNode::BindAtRelay()`). Without a relay, or with only the one the node runs itself, `Host()` and `Join()` fail with the reason in the log.
+- Bind at every relay there is: others are told of each, and a relay that fails takes only its own ways with it.
+- A platform with relays of its own, such as EOS, does without: `CDRNNode::SetPlatformRelay( "eos-p2p", true )` once the platform was told to relay every link of the process and took it. Only then its endpoints are used. DRN cannot check this before a link is made; a link that comes in and is not relayed is refused, which needs `CIDRNChannel::IsRelayed()` of its channel. Of an endpoint of others only the address and the key are used, as other parameters can turn the relays off. Every member of the session calls `SetPlatformRelay()`, with `false` when it does not hide its own address: otherwise it leaves such endpoints of hidden members out of what it passes on.
+- The member links through these relays only. An endpoint at another relay is not used, also not one of the host: whoever runs a relay sees who connects to it, and any member can name a machine of its own. A relay is recognised by its address, or by its pinned key; the member always goes to the address it was given itself.
+- It tells others of its relay endpoints only, and answers a JOIN that comes to its address directly as a node without the session does.
+- While the session is open the node takes no links that are not relayed, for its other sessions neither: the answer to a HELLO shows the node id and the public key. Who sends to the address still learns that a DRN node listens there, and before `Host()` or `Join()` which one, so do not let the node listen, or give its other endpoints to a lobby. A relay run by such a node is not reachable. With `CDRNReachabilitySettings::relayOnly` no port mapper and no STUN server is asked, and the published endpoints of the node are those at relays.
+- The others learn round trip times, over several relays that to each of them: a hint of the region the member is in.
+- The relay sees the address, and so does everything else the program connects to. A relay in the process of another player hides nothing from that player.
+- It holds until `CDRNSession::EndRelayOnly()`, which works only while the member has contact with nobody.
+
+The host can refuse such members with `allowRelayOnlyMembers = false`.
+
+## Members and tickets
+
+With a leader election every link between members is proven from both ends with a ticket the host gave the two. The host knows the tickets it gave. A new host gives new ones, for the links with itself too; the ticket before counts only while the member has no link and has not shown the new one, as it can have missed that. What comes over a link before the other end proved itself is not taken as from the member. `Host()` refuses an election when the policy of the node does not require encryption, and with HMAC tokens, whose key every member would have (`allowSharedSecretTokens` allows it). Without an election a member whose node is older than protocol 2.6 is taken at its word.
+
 ## Authentication
 
 A node has one authentication method. The default is `anonymous`: everyone is accepted.
@@ -73,6 +93,8 @@ Resources of a resource provider are not readable unless your program shares the
 | handshakes per address per minute | 120 |
 | fragmented messages in progress | 64 |
 | bytes held for fragments | 32 MiB |
+| keys per data grid of another member | 65536 |
+| realms of a relay service | 1024 |
 
 Both ends of a link must have the same policy, limits included: the handshake compares a hash of it.
 

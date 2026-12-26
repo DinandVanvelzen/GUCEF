@@ -87,6 +87,163 @@ CodecRoundTrip( const CORE::CVariant& value, CORE::CVariant& result, UInt32& siz
     return DRN::CDRNVariantCodec::Read( reader, result, &removed ) && !removed && 0 == reader.GetRemaining();
 }
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A second encoder of the wire format, written for clarity, with the data it expects a buffer to hold
+ */
+class CWireModel
+{
+    public:
+
+    CWireModel( void ) : m_bytes(), m_offset( 0 ), m_random( 1 ) {}
+
+    void Seed( UInt32 seed ) { m_random = seed; }
+
+    UInt32 Random( void )
+    {
+        m_random ^= m_random << 13;
+        m_random ^= m_random >> 17;
+        m_random ^= m_random << 5;
+        return m_random;
+    }
+
+    /** a value of a random bit width so that every varint length occurs */
+    UInt64 RandomValue( void )
+    {
+        UInt64 high = Random();
+        UInt64 value = ( high << 32 ) | Random();
+        return value >> ( Random() % 64 );
+    }
+
+    UInt32 GetOffset( void ) const { return m_offset; }
+
+    void SetOffset( UInt32 offset ) { m_offset = offset; }
+
+    /** drops the data past the offset */
+    void CutAtOffset( void ) { m_bytes.resize( m_offset ); }
+
+    void Clear( void )
+    {
+        m_bytes.clear();
+        m_offset = 0;
+    }
+
+    void Put( UInt8 byte )
+    {
+        if ( m_offset < (UInt32) m_bytes.size() )
+            m_bytes[ m_offset ] = byte;
+        else
+            m_bytes.push_back( byte );
+        ++m_offset;
+    }
+
+    void PutBigEndian( UInt64 value, UInt32 size )
+    {
+        for ( UInt32 i=size; i>0; --i )
+            Put( (UInt8) ( value >> ( 8 * ( i-1 ) ) ) );
+    }
+
+    void PutVar( UInt64 value )
+    {
+        do
+        {
+            UInt8 byte = (UInt8) ( value % 128 );
+            value /= 128;
+            Put( (UInt8) ( byte + ( value > 0 ? 128 : 0 ) ) );
+        }
+        while ( value > 0 );
+    }
+
+    void PutSigned( Int64 value )
+    {
+        PutVar( value >= 0 ? (UInt64) value * 2 : ( (UInt64) ( -( value + 1 ) ) ) * 2 + 1 );
+    }
+
+    void PutBytes( const UInt8* data, UInt32 size )
+    {
+        for ( UInt32 i=0; i<size; ++i )
+            Put( data[ i ] );
+    }
+
+    static const UInt32 FieldTypeCount = 15;
+
+    /** writes one field of the given type with a random value to both the writer and the model */
+    void WriteField( DRN::CDRNWireWriter& writer, UInt32 type )
+    {
+        UInt64 value = RandomValue();
+        UInt8 block[ 300 ];
+        UInt32 size = 0 == Random() % 16 ? Random() % 300 : Random() % 12;
+        for ( UInt32 i=0; i<size; ++i )
+            block[ i ] = (UInt8) ( 'a' + Random() % 26 );
+
+        switch ( type )
+        {
+            case 0: { writer.WriteUInt8( (UInt8) value ); PutBigEndian( value, 1 ); break; }
+            case 1: { writer.WriteUInt16( (UInt16) value ); PutBigEndian( value, 2 ); break; }
+            case 2: { writer.WriteUInt32( (UInt32) value ); PutBigEndian( value, 4 ); break; }
+            case 3: { writer.WriteUInt64( value ); PutBigEndian( value, 8 ); break; }
+            case 4:
+            {
+                Float32 f = (Float32) (Int64) value;
+                UInt32 bits = 0;
+                memcpy( &bits, &f, 4 );
+                writer.WriteFloat32( f );
+                PutBigEndian( bits, 4 );
+                break;
+            }
+            case 5:
+            {
+                Float64 f = (Float64) (Int64) value;
+                UInt64 bits = 0;
+                memcpy( &bits, &f, 8 );
+                writer.WriteFloat64( f );
+                PutBigEndian( bits, 8 );
+                break;
+            }
+            case 6: { writer.WriteBool( 0 != ( value & 1 ) ); Put( (UInt8) ( value & 1 ) ); break; }
+            case 7: { writer.WriteVarUInt32( (UInt32) value ); PutVar( (UInt32) value ); break; }
+            case 8: { writer.WriteVarUInt64( value ); PutVar( value ); break; }
+            case 9: { writer.WriteVarInt32( (Int32) value ); PutSigned( (Int32) value ); break; }
+            case 10: { writer.WriteVarInt64( (Int64) value ); PutSigned( (Int64) value ); break; }
+            case 11: { writer.WriteBytes( block, size ); PutBytes( block, size ); break; }
+            case 12: { writer.WriteSizedBytes( block, size ); PutVar( size ); PutBytes( block, size ); break; }
+            case 13:
+            {
+                CORE::CString text( reinterpret_cast< const char* >( block ), size, size );
+                writer.WriteString( text );
+                PutVar( size );
+                PutBytes( block, size );
+                break;
+            }
+            default:
+            {
+                UInt8* room = writer.Reserve( size );
+                if ( size > 0 )
+                    memcpy( room, block, size );
+                PutBytes( block, size );
+                break;
+            }
+        }
+    }
+
+    /** whether the buffer and the writer report exactly what the model holds */
+    bool Matches( const CORE::CDynamicBuffer& buffer, const DRN::CDRNWireWriter& writer ) const
+    {
+        UInt32 size = (UInt32) m_bytes.size();
+        return writer.GetOffset() == m_offset &&
+               buffer.GetDataSize() == size &&
+               buffer.GetBufferSize() >= size &&
+               ( 0 == size || 0 == memcmp( buffer.GetConstBufferPtr(), &m_bytes[ 0 ], size ) );
+    }
+
+    private:
+
+    GUCEF::vector< UInt8 > m_bytes;
+    UInt32 m_offset;
+    UInt32 m_random;
+};
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -687,6 +844,198 @@ PerformDRNWireTests( void )
         window2.Accept( 10, gap );
         ASSERT_TRUE( DRN::CDRNSequenceWindow::SEQUENCE_NEWEST == window2.Accept( 13, gap ) && 2 == gap );
         ASSERT_TRUE( 0x4 == ( window2.GetAckBits() & 0x7 ) );     // 12 and 11 missing, 10 received
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Wire: Every field type gives the same bytes with every small amount of room left, in buffers with and without data" )
+    try
+    {
+        CWireModel model;
+        model.Seed( 0x5EED0001 );
+        UInt32 failures = 0;
+        for ( UInt32 type=0; type<CWireModel::FieldTypeCount; ++type )
+        {
+            for ( UInt32 room=0; room<=20; ++room )
+            {
+                for ( UInt32 repeat=0; repeat<8; ++repeat )
+                {
+                    // the buffer holds data up to where the writer starts, or up to its end
+                    CORE::CDynamicBuffer buffer;
+                    buffer.SetBufferSize( 64, false );
+                    UInt32 held = 0 == ( repeat & 1 ) ? 64 - room : 64;
+                    FillPattern( buffer, held, repeat );
+                    model.Clear();
+                    for ( UInt32 i=0; i<held; ++i )
+                        model.Put( static_cast< const UInt8* >( buffer.GetConstBufferPtr() )[ i ] );
+                    model.SetOffset( 64 - room );
+
+                    DRN::CDRNWireWriter writer( buffer, 64 - room );
+                    model.WriteField( writer, type );
+                    failures += model.Matches( buffer, writer ) ? 0 : 1;
+                    model.WriteField( writer, type );
+                    failures += model.Matches( buffer, writer ) ? 0 : 1;
+                }
+            }
+        }
+        ASSERT_TRUE( 0 == failures );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Wire: Long sequences of all field types match a second encoder, read between writes, with the writer and its buffer reused" )
+    try
+    {
+        CWireModel model;
+        model.Seed( 0x5EED0002 );
+        CORE::CDynamicBuffer buffer;
+        DRN::CDRNWireWriter writer( buffer );
+        UInt32 failures = 0;
+        for ( UInt32 message=0; message<200; ++message )
+        {
+            // the holder of the buffer starts a next message
+            writer.SetOffset( 0 );
+            buffer.SetDataSize( 0 );
+            model.Clear();
+            UInt32 fields = model.Random() % 200;
+            for ( UInt32 i=0; i<fields; ++i )
+            {
+                model.WriteField( writer, model.Random() % CWireModel::FieldTypeCount );
+                failures += model.Matches( buffer, writer ) ? 0 : 1;
+
+                // going back over what was written, as for a count or for a field that did not fit
+                if ( 0 == model.Random() % 20 )
+                {
+                    UInt32 offset = model.GetOffset() > 0 ? model.Random() % model.GetOffset() : 0;
+                    writer.SetOffset( offset );
+                    model.SetOffset( offset );
+                }
+            }
+        }
+        ASSERT_TRUE( 0 == failures );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Wire: The writer follows what the holder of its buffer does between writes: shrink, release, swap, link, a second writer" )
+    try
+    {
+        CWireModel model;
+        model.Seed( 0x5EED0003 );
+        CORE::CDynamicBuffer buffer;
+        CORE::CDynamicBuffer other;
+        CORE::CDynamicBuffer external;
+        FillPattern( external, 100, 9 );
+        CORE::CDynamicBuffer externalCopy( external );
+        DRN::CDRNWireWriter writer( buffer );
+        UInt32 failures = 0;
+        for ( UInt32 round=0; round<600; ++round )
+        {
+            switch ( round % 6 )
+            {
+                case 0:     // the buffer is made smaller than the writer's position
+                {
+                    buffer.SetBufferSize( 0, true );
+                    model.Clear();
+                    writer.SetOffset( 0 );
+                    break;
+                }
+                case 1:     // released and empty
+                {
+                    buffer.Clear( false );
+                    model.Clear();
+                    writer.SetOffset( 0 );
+                    break;
+                }
+                case 2:     // another block of memory under the same buffer
+                {
+                    other.Clear( false );
+                    other.CopyFrom( buffer.GetDataSize(), buffer.GetConstBufferPtr() );
+                    buffer.Swap( other );
+                    memset( other.GetBufferPtr(), 0, other.GetBufferSize() );
+                    break;
+                }
+                case 3:     // linked to memory owned by someone else, which stays untouched
+                {
+                    buffer.LinkTo( external.GetConstBufferPtr(), external.GetDataSize() );
+                    model.Clear();
+                    model.PutBytes( static_cast< const UInt8* >( externalCopy.GetConstBufferPtr() ), 100 );
+                    model.SetOffset( model.Random() % 101 );
+                    writer.SetOffset( model.GetOffset() );
+                    break;
+                }
+                case 4:     // another writer appends to the same buffer
+                {
+                    DRN::CDRNWireWriter second( buffer, buffer.GetDataSize() );
+                    UInt32 offset = model.GetOffset();
+                    model.SetOffset( buffer.GetDataSize() );
+                    model.WriteField( second, 3 );
+                    model.SetOffset( offset );
+                    break;
+                }
+                default:    // the data size is cut back while the position stays
+                {
+                    buffer.SetDataSize( writer.GetOffset() );
+                    model.CutAtOffset();
+                    break;
+                }
+            }
+            for ( UInt32 i=0; i<8; ++i )
+            {
+                model.WriteField( writer, model.Random() % CWireModel::FieldTypeCount );
+                failures += model.Matches( buffer, writer ) ? 0 : 1;
+            }
+            failures += external == externalCopy ? 0 : 1;
+        }
+        ASSERT_TRUE( 0 == failures );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_PERF_TESTCASE( "Performance: nanoseconds per field written" )
+    try
+    {
+        // the shape of a change message: a varint index, a type byte and a four byte value per entry
+        static const UInt32 Entries = 1000;
+        static const UInt32 Messages = 2000;
+        static const UInt32 Rounds = 15;
+        CORE::CDynamicBuffer buffer;
+        DRN::CDRNWireWriter writer( buffer );
+        UInt64 best = 0;
+        for ( UInt32 round=0; round<=Rounds; ++round )
+        {
+            UInt64 start = DRN::CDRNClock::NowInMicroseconds();
+            for ( UInt32 message=0; message<Messages; ++message )
+            {
+                writer.SetOffset( 0 );
+                buffer.SetDataSize( 0 );
+                for ( UInt32 i=0; i<Entries; ++i )
+                {
+                    writer.WriteVarUInt32( i );
+                    writer.WriteUInt8( 6 );
+                    writer.WriteUInt32( i + message );
+                }
+            }
+            UInt64 elapsed = DRN::CDRNClock::NowInMicroseconds() - start;
+            // the first round warms up
+            if ( 1 == round || ( round > 1 && elapsed < best ) )
+                best = elapsed;
+        }
+        Float64 perField = (Float64) best * 1000.0 / ( 3.0 * Entries * Messages );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Wire writer: " << perField << " ns per field, fastest of " << Rounds << " rounds" );
+        ASSERT_TRUE( buffer.GetDataSize() == writer.GetOffset() );
     }
     catch ( ... )
     {

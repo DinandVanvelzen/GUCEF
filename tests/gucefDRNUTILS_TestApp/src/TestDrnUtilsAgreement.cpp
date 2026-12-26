@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <exception>
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -67,6 +69,8 @@
 
 #define ERRORHERE       GUCEF_TESTFW_ERRORHERE
 #define ASSERT_TRUE(t)  GUCEF_TESTFW_ASSERT_TRUE(t)
+/** What the rest of a test cannot do without: ends the test when it does not hold */
+#define REQUIRE_TRUE(t)  do { if ( !(t) ) { ::GUCEF::TESTFW::CTestContext::Instance().RecordFailure( #t, __FILE__, __LINE__ ); throw std::exception(); } } while ( 0 )
 
 using namespace GUCEF;
 using namespace GUCEF::DRNUTILS;
@@ -323,17 +327,17 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
         try
         {
             CAgreementWorld w( sessionName, topology );
-            ASSERT_TRUE( w.Start( 3 ) );
+            REQUIRE_TRUE( w.Start( 3 ) );
             w.Observe( w[ 1 ] );
             ASSERT_TRUE( !w[ 0 ].Open( w.group[ 0 ], "" ) );
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.OpenAll() );
             ASSERT_TRUE( !w[ 0 ].Open( w.group[ 0 ], AgreementName ) );
             ASSERT_TRUE( w.WaitForAgreement() );
             for ( UInt32 i=0; i<3; ++i )
             {
                 CSessionAgreement::TPeerIdVector peerIds;
                 w[ i ].GetMembers( TMember::MEMBERSTATE_AGREES, peerIds );
-                ASSERT_TRUE( 3 == peerIds.size() );
+                REQUIRE_TRUE( 3 == peerIds.size() );
                 w[ i ].GetMembers( TMember::MEMBERSTATE_WAITING, peerIds );
                 ASSERT_TRUE( peerIds.empty() );
                 ASSERT_TRUE( w[ i ].DescribeDifferences( w.PeerId( 1 ) ).IsNULLOrEmpty() );
@@ -359,12 +363,12 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
         try
         {
             CAgreementWorld w( sessionName, topology );
-            ASSERT_TRUE( w.Start( 3 ) );
+            REQUIRE_TRUE( w.Start( 3 ) );
             w[ 0 ].SetValue( "only host", "h" );
             w[ 1 ].SetValue( "only host", "h" );
             w[ 2 ].SetValue( "data", "xyz" );
             w[ 2 ].SetValue( "only member", "m" );
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.OpenAll() );
             ASSERT_TRUE( w.WaitForState( 2, TMember::MEMBERSTATE_DIFFERS ) );
             ASSERT_TRUE( w.WaitForState( 1, TMember::MEMBERSTATE_AGREES ) );
             for ( UInt32 i=0; i<3; ++i )
@@ -372,7 +376,7 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
                 ASSERT_TRUE( !w[ i ].IsAgreed() );
                 CSessionAgreement::TDifferenceVector differences;
                 w[ i ].GetDifferences( w.PeerId( 2 ), differences );
-                ASSERT_TRUE( 3 == differences.size() );
+                REQUIRE_TRUE( 3 == differences.size() );
                 ASSERT_TRUE( differences[ 0 ].key == "data" && differences[ 0 ].isInReference && differences[ 0 ].isInMember );
                 ASSERT_TRUE( differences[ 0 ].referenceValue == "abc" && differences[ 0 ].memberValue == "xyz" );
                 ASSERT_TRUE( differences[ 1 ].key == "only host" && differences[ 1 ].isInReference && !differences[ 1 ].isInMember );
@@ -413,15 +417,15 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
         try
         {
             CAgreementWorld w( sessionName, topology );
-            ASSERT_TRUE( w.Start( 2 ) );
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.Start( 2 ) );
+            REQUIRE_TRUE( w.OpenAll() );
             ASSERT_TRUE( w.WaitForAgreement() );
 
             // opened before it is in the session
             ASSERT_TRUE( w.group.AddNode() );
             CSessionAgreement& late = w.Add();
             late.SetValue( "version", "0.9" );
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.OpenAll() );
             DRN::CDRNSessionSettings settings;
             settings.sessionName = sessionName;
             ASSERT_TRUE( w.group[ 2 ].Join( DRN::CDRNEndpointList( w.group.endpoints[ 0 ] ), settings ) );
@@ -467,7 +471,7 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
             ASSERT_TRUE( w.WaitForAgreement() );
             CSessionAgreement::TPeerIdVector peerIds;
             w[ 0 ].GetMembers( TMember::MEMBERSTATE_AGREES, peerIds );
-            ASSERT_TRUE( 3 == peerIds.size() );
+            REQUIRE_TRUE( 3 == peerIds.size() );
         }
         catch ( ... )
         {
@@ -481,7 +485,7 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
         try
         {
             CAgreementWorld w( sessionName, topology );
-            ASSERT_TRUE( w.Start( 3 ) );
+            REQUIRE_TRUE( w.Start( 3 ) );
             w[ 1 ].Publish();
             ASSERT_TRUE( w[ 0 ].Open( w.group[ 0 ], AgreementName ) );
             ASSERT_TRUE( w[ 1 ].Open( w.group[ 1 ], AgreementName ) );
@@ -514,14 +518,14 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
         try
         {
             CAgreementWorld w( sessionName, topology );
-            ASSERT_TRUE( w.Start( 3 ) );
+            REQUIRE_TRUE( w.Start( 3 ) );
             for ( UInt32 m=0; m<3; ++m )
             {
                 w[ m ].ClearValues();
                 for ( UInt32 i=0; i<CSessionAgreement::MaxValueCount; ++i )
                     ASSERT_TRUE( w[ m ].SetValue( "key " + CORE::ToString( i ), Repeat( static_cast< char >( 'a' + i % 26 ), CSessionAgreement::MaxValueLength ) ) );
             }
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.OpenAll() );
             ASSERT_TRUE( w.WaitForAgreement( true, 60000 ) );
 
             // all of them other keys: the old ones make no room on the way
@@ -553,11 +557,11 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
         try
         {
             CAgreementWorld w( sessionName, topology );
-            ASSERT_TRUE( w.group.Start( 2 ) );
+            REQUIRE_TRUE( w.group.Start( 2 ) );
             w.Add();
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.OpenAll() );
             DRN::CDRNDataGrid* grid = CreateRawGrid( w.group[ 1 ] );
-            ASSERT_TRUE( GUCEF_NULL != grid );
+            REQUIRE_TRUE( GUCEF_NULL != grid );
             const UInt32 peerId = w.PeerId( 1 );
 
             // the right values without their digest, or with another: on their way
@@ -614,10 +618,10 @@ PerformLifeTests( void )
         try
         {
             CAgreementWorld w( "agreementlife", DRN::DRN_TOPOLOGY_CLIENT_SERVER );
-            ASSERT_TRUE( w.Start( 2 ) );
+            REQUIRE_TRUE( w.Start( 2 ) );
             w.Observe( w[ 0 ] );
             w.closeInEvent = w.agreements[ 0 ];
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.OpenAll() );
             w.PumpAndUpdate( 500 );
             ASSERT_TRUE( 1 == w.memberEventCount );
             ASSERT_TRUE( !w[ 0 ].IsOpen() );
@@ -641,7 +645,7 @@ PerformLifeTests( void )
         try
         {
             CAgreementWorld w( "agreementtwo", DRN::DRN_TOPOLOGY_CLIENT_SERVER );
-            ASSERT_TRUE( w.Start( 2 ) );
+            REQUIRE_TRUE( w.Start( 2 ) );
             CSessionAgreement others[ 2 ];
             others[ 0 ].SetValue( "map", "a" );
             others[ 1 ].SetValue( "map", "b" );
@@ -650,7 +654,7 @@ PerformLifeTests( void )
                 others[ i ].Publish();
                 ASSERT_TRUE( others[ i ].Open( w.group[ i ], "test.other" ) );
             }
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.OpenAll() );
             for ( UInt32 i=0; i<300; ++i )
             {
                 w.PumpAndUpdate( 10 );
@@ -677,8 +681,8 @@ PerformLifeTests( void )
             CEmptySimulation simulations[ 3 ];
             CAgreementWorld w( "agreementlockstep", DRN::DRN_TOPOLOGY_PEER_TO_PEER );
             w.group.hostSettings.lockstep.SetIsEnabled( true );
-            ASSERT_TRUE( w.Start( 3 ) );
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.Start( 3 ) );
+            REQUIRE_TRUE( w.OpenAll() );
             ASSERT_TRUE( w.WaitForAgreement() );
 
             // one member has other values between the agreement and the run
@@ -732,8 +736,8 @@ PerformLifeTests( void )
         try
         {
             CAgreementWorld w( "agreementthread", DRN::DRN_TOPOLOGY_PEER_TO_PEER, true );
-            ASSERT_TRUE( w.Start( 3 ) );
-            ASSERT_TRUE( w.OpenAll() );
+            REQUIRE_TRUE( w.Start( 3 ) );
+            REQUIRE_TRUE( w.OpenAll() );
             ASSERT_TRUE( w.WaitForAgreement() );
             for ( UInt32 i=0; i<50; ++i )
             {

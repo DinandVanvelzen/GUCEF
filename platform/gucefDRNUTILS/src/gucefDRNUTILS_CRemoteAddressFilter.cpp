@@ -123,6 +123,9 @@ CRemoteAddressFilter::Allows( const CORE::CString& address ) const
 
     if ( m_ranges.empty() )
         return true;
+    // no form of an IPv6 address is let through for an IPv4 address written or carried in it
+    if ( address.HasChar( ':', true ) >= 0 )
+        return false;
     COMCORE::CIPv4Address ip;
     if ( !ip.SetAddress( address ) )
         return false;

@@ -272,6 +272,8 @@ CDRNLinkReliability::CFragmentAssembly::CFragmentAssembly( void )
     , lane( 0 )
     , totalSize( 0 )
     , count( 0 )
+    , partSize( 0 )
+    , heldBytes( 0 )
     , received( 0 )
     , packetKind( DRN_PACKETKIND_AEAD )
     , got()
@@ -328,6 +330,7 @@ CDRNLinkReliability::CDRNLinkReliability( void )
     , m_pendingHead( 0 )
     , m_pendingNext( 0 )
     , m_releaseNext( 0 )
+    , m_pendingBytes( 0 )
     , m_needsSendCount( 0 )
     , m_timeoutCount( 0 )
     , m_sent()
@@ -424,6 +427,7 @@ CDRNLinkReliability::Reset( bool transportIsReliable, UInt32 maxPacketSize, UInt
     m_releaseNext = 0;
     m_laneFloorId[ 0 ] = 0;
     m_laneFloorId[ 1 ] = 0;
+    m_pendingBytes = 0;
     m_needsSendCount = 0;
     m_timeoutCount = 0;
 
@@ -742,6 +746,7 @@ CDRNLinkReliability::QueueReliableDatagram( UInt8 lane            ,
         CPendingMessage& entry = AddPending( packetKind, lane, m_nextLaneSequence[ lane ] );
         CDRNWireWriter writer( entry.encoded );
         EncodeMessage( writer, lane, msgClass, opcode, m_nextLaneSequence[ lane ]++, part1, size1, part2, size2 );
+        m_pendingBytes += entry.encoded.GetDataSize();
         ReleaseWithinLaneWindows();
         return true;
     }
@@ -778,6 +783,7 @@ CDRNLinkReliability::QueueReliableDatagram( UInt8 lane            ,
         CPendingMessage& entry = AddPending( packetKind, lane, m_nextLaneSequence[ lane ] );
         CDRNWireWriter writer( entry.encoded );
         EncodeMessage( writer, lane, DRN_MSGCLASS_LINK, DRN_LINK_FRAGMENT, m_nextLaneSequence[ lane ]++, header, headerSize, payload + offset, bytes );
+        m_pendingBytes += entry.encoded.GetDataSize();
     }
     ++m_stats.fragmentedMessages;
     ReleaseWithinLaneWindows();
@@ -1172,6 +1178,14 @@ CDRNLinkReliability::GetUnackedCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt64
+CDRNLinkReliability::GetPendingBytes( void ) const
+{GUCEF_TRACE;
+    return m_pendingBytes;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CDRNLinkReliability::GetQueuedStreamBytes( void ) const
 {GUCEF_TRACE;
@@ -1208,6 +1222,7 @@ CDRNLinkReliability::AckPending( UInt32 id )
         if ( !front.inUse || !front.acked )
             break;
         front.inUse = false;
+        m_pendingBytes -= front.encoded.GetDataSize();
         front.encoded.SetDataSize( 0 );
         ++m_pendingHead;
     }
@@ -1284,6 +1299,19 @@ CDRNLinkReliability::ProcessAcks( const CDRNPacketHeader& header, UInt64 now, UI
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  What a group of fragments counts for in the bytes held: the message, and the mark per part beyond one for every 16
+ *  bytes of the message. A sender never makes parts that small, so its messages count for their size alone.
+ */
+static UInt32
+GetHeldBytesOfGroup( UInt32 totalSize, UInt32 count )
+{GUCEF_TRACE;
+    UInt32 included = totalSize / 16 + 1;
+    return count > included ? totalSize + ( count - included ) : totalSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNLinkReliability::HandleFragment( const CDRNMessageView& message, CIDRNLinkMessageSink& sink )
 {GUCEF_TRACE;
@@ -1296,8 +1324,26 @@ CDRNLinkReliability::HandleFragment( const CDRNMessageView& message, CIDRNLinkMe
         return true;
 
     UInt32 bytes = reader.GetRemaining();
-    if ( 0 == count || index >= count || totalSize > DRN_MAX_STREAM_PACKET_SIZE || offset + bytes > totalSize )
+    // a fragment lies inside its message, and a message has no more fragments than bytes
+    if ( 0 == count || index >= count || totalSize > DRN_MAX_STREAM_PACKET_SIZE || offset > totalSize || bytes > totalSize - offset ||
+         count > ( 0 == totalSize ? 1 : totalSize ) )
         return true;
+
+    // a message is split in order into parts of one size, the last one has the rest: fragments that keep to that cover
+    // it without a gap and without an overlap once all of them are there
+    UInt32 partSize = bytes;
+    if ( index + 1 < count )
+    {
+        if ( 0 == bytes || (UInt64) index * bytes != offset )
+            return true;
+    }
+    else
+    {
+        if ( bytes != totalSize - offset || ( 0 == index ? 0 != offset : ( 0 == offset || 0 != offset % index ) ) )
+            return true;
+        if ( index > 0 )
+            partSize = offset / index;
+    }
     if ( 0 != m_maxMessageSize && totalSize > m_maxMessageSize )
     {
         m_limitViolation = LIMIT_MESSAGE_SIZE;
@@ -1314,28 +1360,37 @@ CDRNLinkReliability::HandleFragment( const CDRNMessageView& message, CIDRNLinkMe
             m_limitViolation = LIMIT_FRAGMENT_GROUPS;
             return false;
         }
-        if ( 0 != m_maxFragmentBytes && (UInt64) m_fragmentBytes + totalSize > (UInt64) m_maxFragmentBytes )
+        UInt32 heldBytes = GetHeldBytesOfGroup( totalSize, count );
+        if ( 0 != m_maxFragmentBytes && (UInt64) m_fragmentBytes + heldBytes > (UInt64) m_maxFragmentBytes )
         {
             m_limitViolation = LIMIT_FRAGMENT_BYTES;
             return false;
         }
-        m_fragmentBytes += totalSize;
         assembly = GUCEF_NEW CFragmentAssembly();
+        assembly->data.SetDataSize( totalSize );
+        if ( assembly->data.GetDataSize() != totalSize )
+        {
+            // no memory for the message
+            GUCEF_DELETE assembly;
+            m_limitViolation = LIMIT_FRAGMENT_BYTES;
+            return false;
+        }
+        m_fragmentBytes += heldBytes;
         assembly->msgClass = msgClass;
         assembly->opcode = opcode;
         assembly->lane = message.lane;
         assembly->totalSize = totalSize;
         assembly->packetKind = message.packetKind;
         assembly->count = count;
+        assembly->partSize = partSize;
+        assembly->heldBytes = heldBytes;
         assembly->got.resize( count, 0 );
-        assembly->data.SetBufferSize( totalSize, false );
-        assembly->data.SetDataSize( totalSize );
         m_fragments[ group ] = assembly;
     }
     else
     {
         assembly = (*i).second;
-        if ( assembly->count != count || assembly->totalSize != totalSize )
+        if ( assembly->count != count || assembly->totalSize != totalSize || assembly->partSize != partSize )
             return true;
     }
 
@@ -1352,7 +1407,7 @@ CDRNLinkReliability::HandleFragment( const CDRNMessageView& message, CIDRNLinkMe
         return true;
 
     m_fragments.erase( group );
-    m_fragmentBytes -= assembly->totalSize;
+    m_fragmentBytes -= assembly->heldBytes;
     CDRNMessageView whole;
     whole.msgClass = assembly->msgClass;
     whole.opcode = assembly->opcode;
@@ -1767,6 +1822,15 @@ UInt32
 CDRNLinkReliability::GetMaxPacketSize( void ) const
 {GUCEF_TRACE;
     return m_maxPacketSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLinkReliability::SetMaxPacketSize( UInt32 maxPacketSize )
+{GUCEF_TRACE;
+
+    m_maxPacketSize = maxPacketSize;
 }
 
 /*-------------------------------------------------------------------------*/

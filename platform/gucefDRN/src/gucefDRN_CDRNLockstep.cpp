@@ -686,6 +686,66 @@ CDRNLockstep::OnSessionTick( CDRNSession& /* session */, UInt64 /* nodeNow */ )
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CDRNLockstep::GetLeadershipUserName( void ) const
+{GUCEF_TRACE;
+
+    return "drn.lockstep";
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstep::OnLeadershipSuspended( CDRNSession& /* session */ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstep::WriteContribution( CDRNSession& /* session */, CDRNWireWriter& /* writer */ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNLockstep::OnLeadershipTaken( CDRNSession& /* session */, const TDRNContributionVector& /* contributions */ )
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNLockstep::IsReadyToLead( const CDRNSession& /* session */ ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstep::WriteResume( CDRNSession& /* session */, CDRNWireWriter& /* writer */ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNLockstep::OnLeadershipResumed( CDRNSession& /* session */, CDRNWireReader& /* reader */ )
+{GUCEF_TRACE;
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNLockstep::OnMemberLeft( CDRNSession& /* session */, UInt32 peerId )
 {GUCEF_TRACE;

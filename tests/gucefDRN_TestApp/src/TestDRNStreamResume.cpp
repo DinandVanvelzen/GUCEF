@@ -926,6 +926,62 @@ PerformDRNStreamResumeTests( void )
     }
     GUCEF_TESTFW_SKIP_IF( !IsAllocationCountingAvailable(), GetAllocationCountingUnavailableReason() );
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Streams: Entries beyond the credit of the publisher are not taken" )
+    try
+    {
+        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "beyond", "mem" );
+        REQUIRE_TRUE( group.Start( 2 ) );
+        DRN::CDRNDataStreamSettings settings;
+        settings.name = "feed";
+        settings.backlogLimit = 8;
+        DRN::CDRNDataStream* feed = group[ 0 ].CreateStream( settings );
+        REQUIRE_TRUE( GUCEF_NULL != feed );
+        group[ 1 ].Subscribe( "feed" );
+        CStreamFound found( group[ 1 ], "feed" );
+        REQUIRE_TRUE( PumpUntil( found ) );
+        DRN::CDRNDataStream* replica = group[ 1 ].FindStream( "feed" );
+        const UInt64 next = replica->GetNextExpectedSeq();
+        for ( UInt32 i=0; i<50; ++i )
+        {
+            REQUIRE_TRUE( InjectEntries( group[ 1 ], 1, *replica, next + i * 10, (UInt32) next + i * 10, 10 ) );
+            PumpFor( 1 );
+        }
+        ASSERT_TRUE( 8 == replica->GetEntryCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Streams: Sequences near the end of the numbers are refused" )
+    try
+    {
+        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "endseq", "mem" );
+        REQUIRE_TRUE( group.Start( 2 ) );
+        DRN::CDRNDataStreamSettings settings;
+        settings.name = "feed";
+        settings.backlogLimit = 8;
+        DRN::CDRNDataStream* feed = group[ 0 ].CreateStream( settings );
+        REQUIRE_TRUE( GUCEF_NULL != feed );
+        group[ 1 ].Subscribe( "feed" );
+        CStreamFound found( group[ 1 ], "feed" );
+        REQUIRE_TRUE( PumpUntil( found ) );
+        DRN::CDRNDataStream* replica = group[ 1 ].FindStream( "feed" );
+        REQUIRE_TRUE( InjectEntries( group[ 1 ], 1, *replica, GUCEF_UINT64MAX - 3, 1, 8 ) );
+        PumpFor( 20 );
+        ASSERT_TRUE( 0 == replica->GetGapCount() && 0 == replica->GetEntryCount() );
+        REQUIRE_TRUE( AppendRange( *feed, 1, 8 ) );
+        TReadEntryVector entries;
+        ReadEntries( *replica, 8, entries );
+        ASSERT_TRUE( 8 == entries.size() && IsRun( entries, 0, 8, 1 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

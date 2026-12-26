@@ -173,6 +173,80 @@ class CConnectorDoneCondition : public CTestCondition
 
 /*-------------------------------------------------------------------------*/
 
+/** A link of a node to a relay that says what the test wants, without the bindings of the node */
+class CRawRelayLink
+{
+    public:
+
+    CLinkRecorder recorder;
+    DRN::CDRNConnectorPtr connector;
+    DRN::CDRNPeerLinkPtr link;
+    UInt32 result;      /**< of the last binding */
+    UInt32 peerId;
+
+    CRawRelayLink( void ) : recorder(), connector(), link(), result( 0xFFFFFFFF ), peerId( 0 ) {}
+
+    bool Open( DRN::CDRNNode& node, const DRN::CDRNEndpoint& relay )
+    {
+        recorder.WatchNode( node );
+        connector = node.Connect( DRN::CDRNEndpointList( relay ) );
+        if ( !PumpUntil( recorder.operationalCount, 1, 10000 ) )
+            return false;
+        link = connector->GetLink();
+        return !link.IsNULL();
+    }
+
+    /** The replies there are to bindings */
+    UInt32 CountReplies( void )
+    {
+        UInt32 count = 0;
+        for ( UInt32 i=0; i<recorder.messages.size(); ++i )
+        {
+            const CRecordedMessage& message = recorder.messages[ i ];
+            if ( DRN::DRN_MSGCLASS_RELAY != message.msgClass || DRN::DRN_RELAY_BIND != message.opcode )
+                continue;
+            ++count;
+            DRN::CDRNWireReader reader( message.payload );
+            reader.ReadVarUInt32( result );
+            reader.ReadVarUInt32( peerId );
+        }
+        return count;
+    }
+
+    /** Binds and waits for the reply, false without one */
+    bool Bind( const CORE::CString& realm, UInt32 requestedId = 0, const CORE::CString& token = CORE::CString::Empty )
+    {
+        UInt32 before = CountReplies();
+        CORE::CDynamicBuffer payload;
+        DRN::CDRNWireWriter writer( payload );
+        writer.WriteString( realm );
+        writer.WriteVarUInt32( requestedId );
+        writer.WriteString( token );
+        link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_RELAY, DRN::DRN_RELAY_BIND, payload.GetConstBufferPtr(), writer.GetOffset() );
+        for ( UInt32 i=0; i<1000 && before == CountReplies(); ++i )
+            PumpFor( 2 );
+        return before != CountReplies();
+    }
+
+    void Unbind( void )
+    {
+        link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_RELAY, DRN::DRN_RELAY_UNBIND, GUCEF_NULL, 0 );
+        PumpFor( 50 );
+    }
+
+    void Forward( UInt32 lane, UInt32 toPeerId, UInt32 size )
+    {
+        CORE::CDynamicBuffer payload;
+        DRN::CDRNWireWriter writer( payload );
+        writer.WriteVarUInt32( toPeerId );
+        for ( UInt32 i=0; i<size; ++i )
+            writer.WriteUInt8( (UInt8) i );
+        link->Send( (UInt8) lane, DRN::DRN_MSGCLASS_RELAY, DRN::DRN_RELAY_FORWARD, payload.GetConstBufferPtr(), writer.GetOffset() );
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
 static const char* FakeExternalAddress = "203.0.113.7";
 
 /** The external port the fake gateway maps a port to: 10000 above it, or below it for a port the sum would not fit */
@@ -490,7 +564,7 @@ PerformDRNRelayTests( void )
         // the relay's channels hold back what it sends by 10 ms: one delayed hop each way
         UInt16 relayPort = NextTestPort();
         REQUIRE_TRUE( relay.Listen( LoopbackEndpoint( "lossy-udp", relayPort, "?delay=10" ) ) );
-        DRN::CDRNEndpoint relayService( "lossy-udp", "127.0.0.1:" + CORE::UInt32ToString( relayPort ) );
+        DRN::CDRNEndpoint relayService( "lossy-udp", DRN::CDRNEndpoint::MakeHostAndPort( LoopbackHost(), relayPort ) );
         ASSERT_TRUE( nodeB.BindAtRelay( relayService, "delayed" ) );
         CBoundCondition bound( nodeB, relayService, "delayed" );
         REQUIRE_TRUE( PumpUntil( bound, 10000 ) );
@@ -766,6 +840,183 @@ PerformDRNRelayTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Relay: a refused binding makes no realm, and a realm ends with its last binding" )
+    try
+    {
+        DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
+        relaySettings.relayEnabled = true;
+        relaySettings.relayToken = "let-me-relay";
+        DRN::CDRNNode relay;
+        DRN::CDRNNode node;
+        DRN::CDRNNode other;
+        REQUIRE_TRUE( relay.SetSettings( relaySettings ) && node.SetSettings( RelayTestNodeSettings() ) && other.SetSettings( RelayTestNodeSettings() ) );
+        DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( "udp", NextTestPort() );
+        REQUIRE_TRUE( relay.Listen( relayEndpoint ) );
+        const DRN::CDRNRelayService& service = *relay.GetRelayService();
+        CRawRelayLink a;
+        CRawRelayLink b;
+        REQUIRE_TRUE( a.Open( node, relayEndpoint ) && b.Open( other, relayEndpoint ) );
+
+        for ( UInt32 i=0; i<20; ++i )
+        {
+            REQUIRE_TRUE( a.Bind( "wrong token " + CORE::UInt32ToString( i ), 1, "guess" ) );
+            ASSERT_TRUE( DRN::DRN_RELAY_BIND_REFUSED == a.result );
+            REQUIRE_TRUE( a.Bind( "id too large " + CORE::UInt32ToString( i ), 0x20000, relaySettings.relayToken ) );
+            ASSERT_TRUE( DRN::DRN_RELAY_BIND_REFUSED == a.result );
+        }
+        ASSERT_TRUE( 0 == service.GetRealmCount() && 0 == service.GetBindingCount() );
+
+        REQUIRE_TRUE( a.Bind( "one", 1, relaySettings.relayToken ) && b.Bind( "one", 2, relaySettings.relayToken ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == a.result && DRN::DRN_RELAY_BIND_OK == b.result && 1 == a.peerId && 2 == b.peerId );
+        ASSERT_TRUE( 1 == service.GetRealmCount() && 2 == service.GetBindingCount() );
+
+        // what fails leaves the binding the link has
+        REQUIRE_TRUE( a.Bind( "one", 2, relaySettings.relayToken ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_ID_TAKEN == a.result );
+        REQUIRE_TRUE( a.Bind( "two", 1, "guess" ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_REFUSED == a.result );
+        ASSERT_TRUE( 1 == service.GetRealmCount() && 2 == service.GetBindingCount() );
+        UInt64 forwarded = service.GetForwardedBytes();
+        b.Forward( DRN::DRN_LANE_UNRELIABLE, 1, 100 );
+        PumpFor( 50 );
+        ASSERT_TRUE( forwarded + 100 == service.GetForwardedBytes() );
+
+        // binding again as the same id, and as another one
+        REQUIRE_TRUE( a.Bind( "one", 1, relaySettings.relayToken ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == a.result && 2 == service.GetBindingCount() );
+        REQUIRE_TRUE( a.Bind( "two", 0, relaySettings.relayToken ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == a.result && 2 == service.GetBindingCount() && 2 == service.GetRealmCount() );
+
+        // the realm goes with an unbind, with a link that closes, and when its last member binds elsewhere
+        REQUIRE_TRUE( a.Bind( "three", 0, relaySettings.relayToken ) );
+        ASSERT_TRUE( 2 == service.GetRealmCount() );
+        a.Unbind();
+        ASSERT_TRUE( 1 == service.GetRealmCount() && 1 == service.GetBindingCount() );
+        b.link->Close();
+        PumpFor( 200 );
+        ASSERT_TRUE( 0 == service.GetRealmCount() && 0 == service.GetBindingCount() );
+
+        node.Stop();
+        other.Stop();
+        relay.Stop();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Relay: the security policy limits how many realms a relay has" )
+    try
+    {
+        DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
+        relaySettings.relayEnabled = true;
+        relaySettings.securityPolicy.limits.maxRelayRealms = 2;
+        DRN::CDRNNode relay;
+        REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
+        DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( "udp", NextTestPort() );
+        REQUIRE_TRUE( relay.Listen( relayEndpoint ) );
+        const DRN::CDRNRelayService& service = *relay.GetRelayService();
+        DRN::CDRNNode nodes[ 3 ];
+        CRawRelayLink links[ 3 ];
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            // the limits are part of the policy, which both ends of a link have in common
+            DRN::CDRNNodeSettings settings = RelayTestNodeSettings();
+            settings.securityPolicy = relaySettings.securityPolicy;
+            REQUIRE_TRUE( nodes[ i ].SetSettings( settings ) );
+            REQUIRE_TRUE( links[ i ].Open( nodes[ i ], relayEndpoint ) );
+        }
+        REQUIRE_TRUE( links[ 0 ].Bind( "one" ) && links[ 1 ].Bind( "two" ) && links[ 2 ].Bind( "three" ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == links[ 0 ].result && DRN::DRN_RELAY_BIND_OK == links[ 1 ].result && DRN::DRN_RELAY_BIND_FULL == links[ 2 ].result );
+        ASSERT_TRUE( 2 == service.GetRealmCount() );
+        // in a realm there is, and in the place of the realm that ends with it
+        REQUIRE_TRUE( links[ 2 ].Bind( "two" ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == links[ 2 ].result );
+        REQUIRE_TRUE( links[ 0 ].Bind( "four" ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == links[ 0 ].result && 2 == service.GetRealmCount() );
+        REQUIRE_TRUE( links[ 2 ].Bind( "five" ) );
+        ASSERT_TRUE( DRN::DRN_RELAY_BIND_FULL == links[ 2 ].result && 3 == service.GetBindingCount() );
+
+        for ( UInt32 i=0; i<3; ++i )
+            nodes[ i ].Stop();
+        relay.Stop();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    static const char* const slowChannels[] = { "udp", "tcp" };
+    for ( UInt32 c=0; c<2; ++c )
+    {
+        CORE::CString caseName = CORE::CString( "Relay: packets for a peer that does not take them do not pile up in the relay, " ) + slowChannels[ c ];
+        GUCEF_TESTFW_TESTCASE( caseName.C_String() )
+        try
+        {
+            DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
+            relaySettings.relayEnabled = true;
+            relaySettings.relayMaxBytesPerSecondPerRealm = 0;
+            DRN::CDRNNode relay;
+            REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
+            DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( slowChannels[ c ], NextTestPort() );
+            REQUIRE_TRUE( relay.Listen( relayEndpoint ) );
+            CLinkRecorder relayRecorder;
+            relayRecorder.WatchNode( relay );
+
+            // the slow one runs on a pulse generator of its own, which stops
+            CORE::PulseGeneratorPtr slowPulse = ( GUCEF_NEW CORE::CPulseGenerator() )->CreateSharedPtr();
+            DRN::CDRNNode slow( slowPulse );
+            REQUIRE_TRUE( slow.SetSettings( RelayTestNodeSettings() ) );
+            ASSERT_TRUE( slow.BindAtRelay( relayEndpoint, "slow", 1 ) );
+            for ( UInt32 waited=0; waited<10000 && !slow.IsBoundAtRelay( relayEndpoint, "slow" ); waited+=2 )
+            {
+                slowPulse->ForceDirectPulse();
+                PumpFor( 2 );
+            }
+            REQUIRE_TRUE( slow.IsBoundAtRelay( relayEndpoint, "slow" ) && 1 == relayRecorder.links.size() );
+            DRN::CDRNPeerLinkPtr toSlow = relayRecorder.links[ 0 ];
+
+            DRN::CDRNNode fast;
+            REQUIRE_TRUE( fast.SetSettings( RelayTestNodeSettings() ) );
+            CRawRelayLink sender;
+            REQUIRE_TRUE( sender.Open( fast, relayEndpoint ) && sender.Bind( "slow", 2 ) );
+            const DRN::CDRNRelayService& service = *relay.GetRelayService();
+            UInt32 mostUnacked = 0;
+            UInt32 mostBacklog = 0;
+            const UInt32 rounds = 0 == c ? 300 : 500;
+            for ( UInt32 i=0; i<rounds && !toSlow->IsClosed(); ++i )
+            {
+                for ( UInt32 n=0; n<( 0 == c ? 1u : 20u ); ++n )
+                    sender.Forward( 0 == c ? DRN::DRN_LANE_RELIABLE_ORDERED : DRN::DRN_LANE_UNRELIABLE, 1, 1000 );
+                PumpFor( 1 );
+                if ( toSlow->GetUnackedCount() > mostUnacked )
+                    mostUnacked = toSlow->GetUnackedCount();
+                if ( toSlow->GetSendBacklogBytes() > mostBacklog )
+                    mostBacklog = toSlow->GetSendBacklogBytes();
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Relay, slow peer over " << slowChannels[ c ] << ": forwarded " << service.GetForwardedBytes() << " bytes, dropped " <<
+                service.GetDroppedBytes() << ", most unacknowledged " << mostUnacked << ", most waiting " << mostBacklog << " bytes" );
+            ASSERT_TRUE( service.GetForwardedBytes() > 100000 );
+            // the relay's own few, not one per packet
+            ASSERT_TRUE( mostUnacked < 10 );
+            // and what goes to the channel at once
+            ASSERT_TRUE( mostBacklog <= DRN::CDRNRelayService::MaxForwardBacklogBytes + 64 * 1024 );
+            if ( 1 == c )
+                ASSERT_TRUE( service.GetDroppedBytes() > 0 );
+
+            fast.Stop();
+            slow.Stop();
+            relay.Stop();
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        GUCEF_TESTFW_TESTCASE_END
+    }
+
     GUCEF_TESTFW_TESTCASE( "Relay: games with policies of their own share a relay, the link to it runs under the relay's policy, the links through it under the game's" )
     try
     {
@@ -876,7 +1127,7 @@ PerformDRNRelayTests( void )
         REQUIRE_TRUE( relay.Listen( relayEndpoint ) );
         UInt16 udpPort = NextTestPort();
         UInt16 tcpPort = NextTestPort();
-        REQUIRE_TRUE( node.Listen( LoopbackEndpoint( "udp", udpPort ) ) && node.Listen( LoopbackEndpoint( "tcp", tcpPort ) ) );
+        REQUIRE_TRUE( node.Listen( DRN::CDRNEndpoint( "udp://127.0.0.1:" + CORE::UInt32ToString( udpPort ) ) ) && node.Listen( DRN::CDRNEndpoint( "tcp://127.0.0.1:" + CORE::UInt32ToString( tcpPort ) ) ) );
 
         DRN::CDRNReachabilitySettings settings;
         CORE::CDataNode mapperConfig;

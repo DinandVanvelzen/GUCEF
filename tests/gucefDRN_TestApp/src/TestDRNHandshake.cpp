@@ -413,7 +413,7 @@ PerformDRNHandshakeTests( void )
         // a plain TCP server that takes the connection and stays silent
         UInt16 port = NextTestPort();
         COMCORE::CTCPServerSocket silentServer( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
-        ASSERT_TRUE( silentServer.ListenOnPort( port ) );
+        ASSERT_TRUE( silentServer.ListenOnAddress( COMCORE::CIPAddress::GetAny( IsLoopbackIPv6() ? COMCORE::CIPAddress::FamilyIPv6 : COMCORE::CIPAddress::FamilyIPv4, port ) ) );
 
         DRN::CDRNNodeSettings settings = HandshakeNodeSettings( "anonymous" );
         settings.handshakeTimeoutMs = 300;
@@ -451,7 +451,7 @@ PerformDRNHandshakeTests( void )
         ASSERT_TRUE( node.Listen( LoopbackEndpoint( "tcp", port ) ) );
 
         COMCORE::CTCPClientSocket silentClient( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
-        ASSERT_TRUE( silentClient.ConnectTo( "127.0.0.1", port ) );
+        ASSERT_TRUE( silentClient.ConnectTo( LoopbackHost(), port ) );
         ASSERT_TRUE( PumpUntil( recorder.closedCount, 1, 3000 ) );
         ASSERT_TRUE( DRN::DRN_LINKREASON_HANDSHAKE_TIMEOUT == recorder.lastClosedReason );
         ASSERT_TRUE( 0 == recorder.operationalCount );

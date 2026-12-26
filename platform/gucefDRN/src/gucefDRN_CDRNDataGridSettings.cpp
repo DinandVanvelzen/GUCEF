@@ -76,6 +76,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( void )
     , snapshotOnSubscribe( true )
     , protection( DRN_PROTECTION_CONFIDENTIAL )
     , votePolicy()
+    , keepOnHostLoss( true )
     , keyType( CORE::DATATABLE_TYPE_UNSUPPORTED )
     , valueType( CORE::DATATABLE_TYPE_UNSUPPORTED )
 {GUCEF_TRACE;
@@ -102,6 +103,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( const CDRNDataGridSettings& src )
     , snapshotOnSubscribe( src.snapshotOnSubscribe )
     , protection( src.protection )
     , votePolicy( src.votePolicy )
+    , keepOnHostLoss( src.keepOnHostLoss )
     , keyType( src.keyType )
     , valueType( src.valueType )
 {GUCEF_TRACE;
@@ -140,6 +142,7 @@ CDRNDataGridSettings::operator=( const CDRNDataGridSettings& src )
         snapshotOnSubscribe = src.snapshotOnSubscribe;
         protection = src.protection;
         votePolicy = src.votePolicy;
+        keepOnHostLoss = src.keepOnHostLoss;
         keyType = src.keyType;
         valueType = src.valueType;
     }
@@ -270,6 +273,8 @@ CDRNDataGridSettings::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = cfg.SetAttribute( "notify", NotifyModeToString( notify ) ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "priority", priority ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "snapshotOnSubscribe", snapshotOnSubscribe ) && totalSuccess;
+    if ( !keepOnHostLoss )
+        totalSuccess = cfg.SetAttribute( "keepOnHostLoss", keepOnHostLoss ) && totalSuccess;
     if ( DRN_PROTECTION_CONFIDENTIAL != protection )
         totalSuccess = cfg.SetAttribute( "protection", CDRNSecurityPolicy::ProtectionClassToString( protection ) ) && totalSuccess;
     if ( CORE::DATATABLE_TYPE_UNSUPPORTED != keyType )
@@ -316,6 +321,7 @@ CDRNDataGridSettings::LoadConfig( const CORE::CDataNode& cfg )
     notify = StringToNotifyMode( cfg.GetAttributeValueOrChildValueByName( "notify" ).AsString( NotifyModeToString( notify ), true ), notify );
     priority = cfg.GetAttributeValueOrChildValueByName( "priority" ).AsFloat32( priority, true );
     snapshotOnSubscribe = cfg.GetAttributeValueOrChildValueByName( "snapshotOnSubscribe" ).AsBool( snapshotOnSubscribe, true );
+    keepOnHostLoss = cfg.GetAttributeValueOrChildValueByName( "keepOnHostLoss" ).AsBool( keepOnHostLoss, true );
     protection = CDRNSecurityPolicy::StringToProtectionClass( cfg.GetAttributeValueOrChildValueByName( "protection" ).AsString( CDRNSecurityPolicy::ProtectionClassToString( protection ), true ), protection );
     keyType = CORE::DATATABLE_TYPE_UNSUPPORTED;
     valueType = CORE::DATATABLE_TYPE_UNSUPPORTED;

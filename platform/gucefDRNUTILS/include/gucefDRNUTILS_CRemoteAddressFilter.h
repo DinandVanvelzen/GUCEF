@@ -70,6 +70,8 @@ namespace DRNUTILS {
  *  ("172.16.1.0/24"; a single address as "10.0.0.5/32"). An empty list accepts every address, which is the default.
  *  As soon as the list has an entry, an address outside it is refused, and so is an address that is not a dotted IPv4
  *  address (an IPv6 peer, an empty host): the filter only ever lets an address through that it can place in a range.
+ *  An IPv4 address carried in an IPv6 address (6to4, NAT64, Teredo, IPv4 compatible) does not place it in one: such an
+ *  address may count for refusing, never for allowing.
  *
  *  It is a DRN ban list: a node that has it (DRN::CDRNNode::SetBanList()) refuses the channels of an address that is
  *  not allowed before any handshake step, and passes everything else on to the ban list it wraps (the bans of the

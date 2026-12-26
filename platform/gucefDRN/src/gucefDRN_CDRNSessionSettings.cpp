@@ -72,6 +72,9 @@ CDRNSessionSettings::CDRNSessionSettings( void )
     , latencyPublishIntervalMs( 1000 )
     , securityPolicy()
     , lockstep()
+    , leaderElection()
+    , relayOnly( false )
+    , allowRelayOnlyMembers( true )
 {GUCEF_TRACE;
 
 }
@@ -93,6 +96,9 @@ CDRNSessionSettings::CDRNSessionSettings( const CDRNSessionSettings& src )
     , latencyPublishIntervalMs( src.latencyPublishIntervalMs )
     , securityPolicy( src.securityPolicy )
     , lockstep( src.lockstep )
+    , leaderElection( src.leaderElection )
+    , relayOnly( src.relayOnly )
+    , allowRelayOnlyMembers( src.allowRelayOnlyMembers )
 {GUCEF_TRACE;
 
 }
@@ -126,6 +132,9 @@ CDRNSessionSettings::operator=( const CDRNSessionSettings& src )
         latencyPublishIntervalMs = src.latencyPublishIntervalMs;
         securityPolicy = src.securityPolicy;
         lockstep = src.lockstep;
+        leaderElection = src.leaderElection;
+        relayOnly = src.relayOnly;
+        allowRelayOnlyMembers = src.allowRelayOnlyMembers;
     }
     return *this;
 }
@@ -176,6 +185,10 @@ CDRNSessionSettings::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = GUCEF_NULL != policyNode && securityPolicy.SaveConfig( *policyNode ) && totalSuccess;
     CORE::CDataNode* lockstepNode = cfg.FindOrAddChild( "Lockstep" );
     totalSuccess = GUCEF_NULL != lockstepNode && lockstep.SaveConfig( *lockstepNode ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relayOnly", relayOnly ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "allowRelayOnlyMembers", allowRelayOnlyMembers ) && totalSuccess;
+    CORE::CDataNode* electionNode = cfg.FindOrAddChild( "LeaderElection" );
+    totalSuccess = GUCEF_NULL != electionNode && leaderElection.SaveConfig( *electionNode ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -202,7 +215,11 @@ CDRNSessionSettings::LoadConfig( const CORE::CDataNode& cfg )
     if ( GUCEF_NULL != policyNode )
         securityPolicy.LoadConfig( *policyNode );
     const CORE::CDataNode* lockstepNode = cfg.FindChild( "Lockstep" );
-    return GUCEF_NULL == lockstepNode || lockstep.LoadConfig( *lockstepNode );
+    bool isGood = GUCEF_NULL == lockstepNode || lockstep.LoadConfig( *lockstepNode );
+    relayOnly = cfg.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( relayOnly, true );
+    allowRelayOnlyMembers = cfg.GetAttributeValueOrChildValueByName( "allowRelayOnlyMembers" ).AsBool( allowRelayOnlyMembers, true );
+    const CORE::CDataNode* electionNode = cfg.FindChild( "LeaderElection" );
+    return ( GUCEF_NULL == electionNode || leaderElection.LoadConfig( *electionNode ) ) && isGood;
 }
 
 /*-------------------------------------------------------------------------*/

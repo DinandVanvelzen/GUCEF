@@ -108,6 +108,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNReachabilitySettings : public CORE::CIConfigurabl
     CORE::CString relayRealm;
     UInt32 mappingLeaseInSecs;          /**< default 3600 */
     UInt32 timeoutMs;                   /**< after this the questions without an answer count as failed, default 5000 */
+    bool relayOnly;                     /**< for a member with CDRNSessionSettings::relayOnly: asks no port mapper and no STUN server and
+                                             gives the relay endpoints only, default false */
 
     CDRNReachabilitySettings( void );
     CDRNReachabilitySettings( const CDRNReachabilitySettings& src );
@@ -129,6 +131,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNReachabilitySettings : public CORE::CIConfigurabl
  *  - the public endpoints the configured COMCORE port mappers ("natpmp", "upnp") map the UDP and TCP listeners to;
  *  - the reflexive address of every UDP listener as COM's STUN client learns it;
  *  - the relay endpoints the node binds under at the configured relays, as the last resort.
+ *  With CDRNReachabilitySettings::relayOnly only the last of these, also once the manager
+ *  stopped (CDRNNode::SetAdvertisesRelaysOnly()): nobody but the relays learns an address of the node.
  *  A connector tries endpoints in that order. The list becomes the node's advertised endpoints, which its sessions
  *  tell the other members (unless CDRNSessionSettings::advertisedEndpoints says otherwise); Stop() gives the node its
  *  listen endpoints back. Works on the node's pulse, ReachabilityChangedEvent when the list changed.

@@ -81,6 +81,7 @@ class CDRNLossySettings
 
 /**
  *  Test decorator: wraps a channel of another type and drops, delays, duplicates and reorders the packets it sends.
+ *  Two nodes that listen on lossy endpoints can be cut off from each other while the test runs: SetBlocked().
  *  Channel type "lossy-<inner type>", for example lossy-udp://127.0.0.1:4000?loss=0.2&delay=10
  *  When it loses, duplicates or reorders it reports itself as an unreliable datagram channel, so that a link over
  *  it uses its own reliability even over TCP or a web socket.
@@ -123,6 +124,13 @@ class CDRNLossyChannel : public GUCEF::DRN::CIDRNChannel
     static const TPacketVector& GetCapturedPackets( void );
     static void ClearCapturedPackets( void );
 
+    /**
+     *  Packets from the node that listens on one port to the node that listens on the other one are dropped, or not any
+     *  more. For inner channels without a delivery of their own (udp, mem): others miss the dropped ones for good
+     */
+    static void SetBlocked( GUCEF::UInt16 fromPort, GUCEF::UInt16 toPort, bool isBlocked );
+    static void ClearBlocked( void );
+
     /** The packet recordAuth kept, empty when none */
     static const GUCEF::CORE::CDynamicBuffer& GetRecordedAuthPacket( void );
     static void ClearRecordedAuthPacket( void );
@@ -145,6 +153,7 @@ class CDRNLossyChannel : public GUCEF::DRN::CIDRNChannel
     };
 
     void UpdateCapabilities( void );
+    bool IsBlocked( bool isSending ) const;
     void SendDue( bool all );
     const void* Warp( const void* data, GUCEF::UInt32& size );
     const void* Downgrade( const void* data, GUCEF::UInt32& size );
@@ -166,6 +175,7 @@ class CDRNLossyChannel : public GUCEF::DRN::CIDRNChannel
     GUCEF::UInt32 m_tampered;
     GUCEF::UInt32 m_maxSentSize;
     bool m_sentProtected;
+    GUCEF::UInt16 m_remoteListenPort;   /**< of a connecting channel: that of the other node; 0 for an accepted one */
 };
 
 /*-------------------------------------------------------------------------*/

@@ -25,6 +25,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <utility>
+
 #ifndef GUCEF_DRN_CDRNBYTETOKENS_H
 #include "gucefDRN_CDRNByteTokens.h"
 #define GUCEF_DRN_CDRNBYTETOKENS_H
@@ -126,6 +128,13 @@ typedef CORE::CTCloneableObj< TDRNKeyIndexVector >  CDRNGridUpdatedEventData;
  *
  *  Writes: the publisher writes directly. With HOST or PROPOSAL_VOTE authority a write on a replica becomes a
  *  proposal to the sequencer (ProposeResultEvent tells how it went); with OWNER authority it is refused.
+ *
+ *  With a leader election a grid of HOST or PROPOSAL_VOTE authority belongs to the host of the session: a new host goes
+ *  on with its replica, the object and the item id stay the same on every member (CDRNDataGridSettings::keepOnHostLoss).
+ *  While there is no host such a grid refuses writes. Votes end as cancelled then, and a proposal that was not answered
+ *  ends with ProposeResultEvent, outcome CANCELLED: it may have been written or not.
+ *
+ *  A replica takes at most CDRNPolicyLimits::maxGridKeys keys from another member, and a host as many through proposals.
  *  The methods are thread-safe through the lock of the node.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
@@ -141,6 +150,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     static void RegisterEvents( void );
 
     static const UInt32 InvalidKeyIndex = 0xFFFFFFFF;
+
+    /** Proposals of one member that can be put to a vote at the same time, further ones are refused */
+    static const UInt32 MaxOpenVotesPerMember = 64;
+
+    virtual bool IsHostItem( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The settings; on a replica those that travel in the announcement */
     const CDRNDataGridSettings& GetSettings( void ) const;
@@ -246,19 +260,52 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     CDRNDataGrid( CDRNReplicator& replicator, const CDRNDataGridSettings& settings );
     virtual ~CDRNDataGrid();
 
-    virtual void OnSubscriberAdded( UInt32 peerId, UInt32 flags, CDRNWireReader& params ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnSubscriberAdded( UInt32 peerId, UInt32 flags, CDRNWireReader& params ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnSubscriberRemoved( UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual UInt32 GetSubscriberPeerId( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnItemMessage( UInt32 fromPeerId, UInt8 msgClass, UInt32 opcode, CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool OnSendTick( UInt64 nodeNow ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnEndOfTick( UInt64 nodeNow ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual void WriteAnnounceSettings( CDRNWireWriter& writer ) const GUCEF_VIRTUAL_OVERRIDE;
-    virtual void ReadAnnounceSettings( CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void WriteAnnounceSettings( CDRNWireWriter& writer, bool isExtended ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void WriteSubscribeParams( CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnResubscribe( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsAnswered( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnRemoved( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsExpectedPublicData( UInt8 lane, UInt8 msgClass, UInt32 opcode, const CDRNWireReader& body ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsDue( UInt64 nodeNow ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual Float32 GetPriority( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    // a change of host, for a grid that belongs to the host
+
+    typedef GUCEF::vector< std::pair< UInt64, UInt32 > > TKeyTimeVector;    /**< the session time of a change, the key index */
+
+    /** This member can go on with the grid as the host: it wrote it, or got the whole state once */
+    bool HasState( void ) const;
+
+    /** The session time of the last change that is known here, 0 without one */
+    UInt64 GetLastChangeTime( void ) const;
+
+    /** The keys that changed at or after a session time, removed ones included */
+    void GetKeysChangedSince( UInt64 sessionTime, TKeyTimeVector& keys ) const;
+
+    /** A key as a member has it, for a new host */
+    void WriteHeldKey( CDRNWireWriter& writer, UInt32 index ) const;
+
+    /**
+     *  Takes a key of WriteHeldKey() into this replica when it is newer than what is here
+     *  @param grid         NULL only reads
+     *  @param now          the session time: a change from after it is no change
+     *  @param isWritten    the member that has it is the host that wrote it
+     *  @return false when it cannot be read
+     */
+    static bool ReadHeldKey( CDRNWireReader& reader, CDRNDataGrid* grid, UInt64 now, bool isWritten );
+
+    /** There is no host: what was proposed or is being voted on here ends */
+    void OnHostSuspended( void );
+
+    /** There is a host again. isHost: it is this member, and the grid is written here */
+    void OnHostResumed( bool isHost );
 
     private:
 
@@ -339,12 +386,28 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     typedef GUCEF::vector< CSubscriber* > TSubscriberVector;
     typedef GUCEF::vector< CORE::CDynamicBuffer* > TBufferVector;
     typedef GUCEF::vector< CVote* > TVoteVector;
+    typedef GUCEF::set< UInt32 > TNumberSet;
 
     CDRNDataGrid( const CDRNDataGrid& src );
     CDRNDataGrid& operator=( const CDRNDataGrid& src );
 
     UInt32 AddKey( const CORE::CVariant& key, UInt32 index, bool reliableKey, const CDRNQuantisation& quantisation );
     void EnsureSlotCount( UInt32 count );
+
+    /** Keys the security policy lets another member add */
+    UInt32 GetMaxKeyCount( void ) const;
+
+    /** The key has room here or is known already */
+    bool HasRoomForKey( const CORE::CVariant& key ) const;
+
+    /** False for a key that has no place in an order: a number that is none */
+    static bool IsUsableKey( const CORE::CVariant& key );
+
+    /** What arrived does not add up: the whole state again, at once the first time and less often when that does not help */
+    void AskForWholeState( void );
+
+    /** The change of a key, for the delta or the held key that brought it */
+    void TakeChange( UInt32 index, UInt32 revision, UInt32 writerPeerId, UInt64 sendTime );
     CSubscriber* FindSubscriber( UInt32 peerId ) const;
     void SendSnapshot( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessionTime );
     bool SendDeltas( CSubscriber& subscriber, bool isNewUpdate, UInt64 nodeNow, UInt64 sessionTime );
@@ -411,6 +474,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     UInt32 m_bufferedCount;
     UInt64 m_deltasReceived;
     UInt32 m_resyncCount;
+    bool m_resyncDue;                   /**< the whole state is needed and asked for at m_nextResyncTime */
+    UInt64 m_nextResyncTime;            /**< not asked for again before */
+    UInt64 m_resyncDelay;
+    bool m_refusesKeys;                 /**< a key was not taken, and that was logged */
+    bool m_hasState;                    /**< the whole state arrived once */
+    TNumberSet m_refusedKeys;           /**< indices the publisher uses for keys that are not taken here */
     TDRNKeyIndexVector m_frontPending;
     UInt32 m_updateTick;
     CDRNGridUpdatedEventData m_updatedEventData;
@@ -421,6 +490,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     UInt32 m_nextProposalId;
     UInt32 m_nextVoteId;
     TVoteVector m_votes;
+    TNumberSet m_openProposals;         /**< with a leader election: of this member, not answered yet */
+    TNumberSet m_openVotes;             /**< the same for the votes this member was told of */
 };
 
 /*-------------------------------------------------------------------------//

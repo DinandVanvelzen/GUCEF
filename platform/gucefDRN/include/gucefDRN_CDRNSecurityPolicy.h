@@ -76,6 +76,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNPolicyLimits
     UInt32 maxHandshakesPerAddressPerMinute;    /**< accepted channels per remote address per minute, default 120 */
     UInt32 maxFragmentGroups;                   /**< messages being joined from fragments at once, per link, default 64 */
     UInt32 maxFragmentBytes;                    /**< total size of the messages being joined, per link, default 32 MB */
+    UInt32 maxGridKeys;                         /**< keys of a data grid taken from another member, per grid, default 65536 */
+    UInt32 maxRelayRealms;                      /**< realms the relay service of the node keeps at once, default 1024 */
 
     CDRNPolicyLimits( void );
 

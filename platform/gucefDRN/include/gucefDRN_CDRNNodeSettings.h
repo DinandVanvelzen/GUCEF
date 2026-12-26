@@ -40,6 +40,11 @@
 #define GUCEF_DRN_CIDRNAUTHENTICATOR_H
 #endif /* GUCEF_DRN_CIDRNAUTHENTICATOR_H ? */
 
+#ifndef GUCEF_DRN_CDRNRELAYROUTESETTINGS_H
+#include "gucefDRN_CDRNRelayRouteSettings.h"
+#define GUCEF_DRN_CDRNRELAYROUTESETTINGS_H
+#endif /* GUCEF_DRN_CDRNRELAYROUTESETTINGS_H ? */
+
 #ifndef GUCEF_DRN_CDRNSECURITYPOLICY_H
 #include "gucefDRN_CDRNSecurityPolicy.h"
 #define GUCEF_DRN_CDRNSECURITYPOLICY_H
@@ -95,6 +100,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNNodeSettings : public CORE::CIConfigurable
     CDRNSecurityPolicy securityPolicy;      /**< the game's policy for the links: limits, channel types, authenticators, anomalies */
     CORE::CString staticPrivateKey;         /**< the node's static x25519 key in hex; empty: from staticKeyFile */
     CORE::CString staticKeyFile;            /**< file with the static key in hex, made when it does not exist; empty and no key: a new key per run */
+    CDRNRelayRouteSettings relayRoute;      /**< which relay a link uses when both ends are bound at several */
 
     CDRNNodeSettings( void );
     CDRNNodeSettings( const CDRNNodeSettings& src );

@@ -108,6 +108,7 @@ CDRNLockstepProtocol::EndReasonToString( TDRNLockstepEndReason reason )
         case DRN_LOCKSTEP_END_STREAM_BLOCKED:   return "turn stream blocked";
         case DRN_LOCKSTEP_END_CLIENT_FAILED:    return "the application could not begin the run";
         case DRN_LOCKSTEP_END_CUT_OFF:          return "cut off from the other members";
+        case DRN_LOCKSTEP_END_BY_VOTE:          return "ended by a vote";
     }
     return "unknown";
 }
@@ -126,6 +127,7 @@ CDRNLockstepProtocol::DropReasonToString( TDRNLockstepDropReason reason )
         case DRN_LOCKSTEP_DROP_TIMEOUT:         return "timeout";
         case DRN_LOCKSTEP_DROP_PROTOCOL_ERROR:  return "protocol error";
         case DRN_LOCKSTEP_DROP_BY_HOST:         return "dropped by the host";
+        case DRN_LOCKSTEP_DROP_ALONE:           return "the other one goes on alone";
     }
     return "unknown";
 }

@@ -30,6 +30,16 @@
 #define GUCEF_DRN_CIDRNCHANNELLISTENER_H
 #endif /* GUCEF_DRN_CIDRNCHANNELLISTENER_H ? */
 
+#ifndef GUCEF_COMCORE_CDESTRUCTIONWATCH_H
+#include "gucefCOMCORE_CDestructionWatch.h"
+#define GUCEF_COMCORE_CDESTRUCTIONWATCH_H
+#endif /* GUCEF_COMCORE_CDESTRUCTIONWATCH_H ? */
+
+#ifndef GUCEF_COMCORE_CTCPSERVERCONNECTION_H
+#include "CTCPServerConnection.h"
+#define GUCEF_COMCORE_CTCPSERVERCONNECTION_H
+#endif /* GUCEF_COMCORE_CTCPSERVERCONNECTION_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -40,6 +50,7 @@ namespace GUCEF {
 
 namespace COMCORE {
 class CTCPServerSocket;
+class CIPAddress;
 }
 
 namespace DRN {
@@ -52,9 +63,14 @@ namespace DRN {
 
 /**
  *  Accepts "tcp" channels. Endpoint parameter "maxConnections" (default 256) limits the number of connections.
- *  The host of the endpoint is not a bind address: the listener accepts on every interface unless the endpoint
- *  parameter "bindAddress" names a dotted IPv4 address to accept on alone ("127.0.0.1" for loopback clients only).
+ *  The host of the endpoint is not a bind address: the listener accepts on every interface, for IPv4 and IPv6,
+ *  unless the endpoint parameter "bindAddress" names an IPv4 or IPv6 address to accept on alone, of its family only
+ *  ("127.0.0.1" or "::1" for loopback clients). Each family has its own socket, on the same port, and
+ *  "maxConnections" is the limit of both together. The parameter "ipv6=false" leaves the IPv6 one out; where it
+ *  cannot be had the listener works for IPv4 and says so.
  *  Port 0 lets the system choose a free port; GetListenEndpoint() then carries the port that was bound.
+ *  A socket which is lost is told as ListenerErrorEvent and opened again after a pause; IsListening() is true while
+ *  one works.
  *  The listener must outlive the channels it accepted to keep them connected.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNTcpChannelListener : public CIDRNChannelListener
@@ -87,12 +103,32 @@ class GUCEF_DRN_EXPORT_CPP CDRNTcpChannelListener : public CIDRNChannelListener
                            const CORE::CEvent& eventid               ,
                            CORE::CICloneable* eventdata = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Connections which were dropped because their source is not of the family of their socket */
+    UInt32 GetForeignFamilyCount( void ) const;
+
     private:
+
+    typedef GUCEF::vector< COMCORE::CTCPServerConnection* > TConnectionVector;
+
+    /** Counts the connection if the limit of the listener allows one more */
+    bool TakeConnectionSlot( COMCORE::CTCPServerConnection* connection );
 
     CDRNTcpChannelListener( const CDRNTcpChannelListener& src );
     CDRNTcpChannelListener& operator=( const CDRNTcpChannelListener& src );
 
-    COMCORE::CTCPServerSocket* m_serverSocket;
+    COMCORE::CTCPServerSocket* CreateServerSocket( void );
+
+    bool OpenSockets( const CDRNEndpoint& local, const CORE::CString& bindAddress, UInt16 port );
+
+    /** @return false if the socket does not listen, it makes no later attempts then */
+    bool OpenSocket( COMCORE::CTCPServerSocket*& serverSocket, const COMCORE::CIPAddress& address );
+
+    COMCORE::CTCPServerSocket* m_serverSocket;      /**< IPv4 */
+    COMCORE::CTCPServerSocket* m_serverSocket6;     /**< IPv6 */
+    UInt32 m_maxConnections;
+    COMCORE::CDestructionWatch::CWatchedObject m_watchedObject;
+    UInt32 m_foreignFamily;
+    TConnectionVector m_connections;                /**< accepted, to hold one limit across two sockets */
     CORE::PulseGeneratorPtr m_pulseGenerator;
     CDRNEndpoint m_listenEndpoint;
 };

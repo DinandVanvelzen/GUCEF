@@ -56,6 +56,13 @@ static CORE::CDynamicBuffer g_recordedAuthPacket;
 /** What the channels with capture sent */
 static CDRNLossyChannel::TPacketVector g_capturedPackets;
 
+/** The ports the nodes with lossy listeners have, by the pulse generator the channels of a node share */
+typedef GUCEF::map< const CORE::CPulseGenerator*, UInt16 > TListenPortMap;
+typedef GUCEF::set< UInt32 > TBlockedSet;
+static TListenPortMap g_listenPorts;
+static TBlockedSet g_blocked;           /**< from port * 65536 + to port */
+static MT::CMutex g_blockedLock;        /**< nodes can work on threads of their own */
+
 static Float64
 RandomUnit( void )
 {
@@ -186,6 +193,7 @@ CDRNLossyChannel::CDRNLossyChannel( const CORE::CString& innerType )
     , m_tampered( 0 )
     , m_maxSentSize( 0 )
     , m_sentProtected( false )
+    , m_remoteListenPort( 0 )
 {
     // what the inner channel will offer, so that a link started before Connect() gets the right budget
     if ( m_innerType == DRN::CDRNEndpoint::ChannelTypeUdp )
@@ -217,6 +225,7 @@ CDRNLossyChannel::CDRNLossyChannel( const DRN::CIDRNChannelPtr& inner, const CDR
     , m_tampered( 0 )
     , m_maxSentSize( 0 )
     , m_sentProtected( false )
+    , m_remoteListenPort( 0 )
 {
     SubscribeTo( m_inner.GetPointerAlways() );
     if ( !m_pulseGenerator.IsNULL() )
@@ -272,6 +281,7 @@ bool
 CDRNLossyChannel::Connect( const DRN::CDRNEndpoint& remote )
 {
     m_settings.FromParams( remote.GetParams() );
+    m_remoteListenPort = remote.GetPort();
     m_inner = DRN::CIDRNChannelPtr( DRN::CDRNGlobal::Instance()->GetChannelFactory().Create( m_innerType ) );
     if ( m_inner.IsNULL() )
         return false;
@@ -390,11 +400,57 @@ CDRNLossyChannel::Downgrade( const void* data, UInt32& size )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CDRNLossyChannel::SetBlocked( UInt16 fromPort, UInt16 toPort, bool isBlocked )
+{
+    MT::CScopeMutex lock( g_blockedLock );
+    UInt32 pair = (UInt32) fromPort * 65536 + toPort;
+    if ( isBlocked )
+        g_blocked.insert( pair );
+    else
+        g_blocked.erase( pair );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLossyChannel::ClearBlocked( void )
+{
+    MT::CScopeMutex lock( g_blockedLock );
+    g_blocked.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNLossyChannel::IsBlocked( bool isSending ) const
+{
+    // the connecting end knows both ports, so it is the one that drops, what it sends and what it gets
+    if ( 0 == m_remoteListenPort )
+        return false;
+    MT::CScopeMutex lock( g_blockedLock );
+    if ( g_blocked.empty() )
+        return false;
+    TListenPortMap::const_iterator own = g_listenPorts.find( m_pulseGenerator.GetPointerAlways() );
+    if ( g_listenPorts.end() == own )
+        return false;
+    UInt32 ownPort = (*own).second;
+    UInt32 pair = isSending ? ownPort * 65536 + m_remoteListenPort : (UInt32) m_remoteListenPort * 65536 + ownPort;
+    return g_blocked.end() != g_blocked.find( pair );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNLossyChannel::SendPacket( const void* data, UInt32 size )
 {
     if ( m_inner.IsNULL() || !m_inner->IsConnected() )
         return false;
+    if ( IsBlocked( true ) )
+    {
+        ++m_dropped;
+        return true;
+    }
 
     if ( 1.0 != m_settings.clockRate )
         data = Warp( data, size );
@@ -693,6 +749,11 @@ CDRNLossyChannel::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& event
     {
         if ( DRN::CIDRNChannel::ChannelConnectedEvent == eventid )
             UpdateCapabilities();
+        if ( DRN::CIDRNChannel::PacketReceivedEvent == eventid && IsBlocked( false ) )
+        {
+            ++m_dropped;
+            return;
+        }
         NotifyObservers( eventid, eventdata );
     }
 }
@@ -716,6 +777,8 @@ CDRNLossyChannelListener::~CDRNLossyChannelListener()
 {
     SignalUpcomingObserverDestruction();
     UnsubscribeAllFromObserver();
+    MT::CScopeMutex lock( g_blockedLock );
+    g_listenPorts.erase( m_pulseGenerator.GetPointerAlways() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -734,7 +797,11 @@ CDRNLossyChannelListener::Listen( const DRN::CDRNEndpoint& local )
         m_inner->SetDrivingPulseGenerator( GetDrivingPulseGenerator() );
         SubscribeTo( m_inner.GetPointerAlways() );
     }
-    return m_inner->Listen( DRN::CDRNEndpoint( m_innerType, local.GetAddress() ) );
+    if ( !m_inner->Listen( DRN::CDRNEndpoint( m_innerType, local.GetAddress() ) ) )
+        return false;
+    MT::CScopeMutex lock( g_blockedLock );
+    g_listenPorts[ m_pulseGenerator.GetPointerAlways() ] = local.GetPort();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -32,6 +32,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_DRN_CDRNLATENCYMETER_H
+#include "gucefDRN_CDRNLatencyMeter.h"
+#define GUCEF_DRN_CDRNLATENCYMETER_H
+#endif /* GUCEF_DRN_CDRNLATENCYMETER_H ? */
+
 #include "gucefDRN_CDRNLinkMonitor.h"
 
 /*-------------------------------------------------------------------------//
@@ -371,7 +376,7 @@ bool
 CDRNLinkMonitor::OnPacketTimed( UInt64 nodeNow, UInt64 localLinkTime, UInt64 peerSendTime, CDRNLinkAnomaly& anomaly )
 {GUCEF_TRACE;
 
-    if ( 0 == m_thresholds.clockDriftPercent || 0 == m_thresholds.clockWindowMs )
+    if ( 0 == m_thresholds.clockDriftPercent || 0 == m_thresholds.clockWindowMs || peerSendTime > CDRNLatencyMeter::MaxStatedTime )
         return false;
 
     // sendTime minus our time: constant plus the delay of the packet for clocks that run at the same speed; the

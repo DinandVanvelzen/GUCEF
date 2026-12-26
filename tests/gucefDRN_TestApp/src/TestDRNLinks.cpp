@@ -1460,7 +1460,7 @@ PerformDRNLinkTests( void )
         {
             UInt16 silentPort = NextTestPort();
             silent[ i ] = GUCEF_NEW COMCORE::CUDPSocket( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
-            ASSERT_TRUE( silent[ i ]->Open( silentPort ) );
+            ASSERT_TRUE( silent[ i ]->Open( LoopbackHost(), silentPort ) );
             endpoints.Add( LoopbackEndpoint( "udp", silentPort ) );
         }
 

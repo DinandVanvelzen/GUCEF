@@ -86,6 +86,14 @@ const CORE::CEvent CDRNPeerLink::ClockAnomalyEvent = "GUCEF::DRN::CDRNPeerLink::
 const CORE::CEvent CDRNPeerLink::TrafficAnomalyEvent = "GUCEF::DRN::CDRNPeerLink::TrafficAnomalyEvent";
 const CORE::CEvent CDRNPeerLink::ProtectionAnomalyEvent = "GUCEF::DRN::CDRNPeerLink::ProtectionAnomalyEvent";
 
+static const UInt32 MaxChannelMessagesPerTick = 8;
+
+/** Packets held back whose entries are used are taken out of the vector from this many on */
+static const UInt32 MinUsedDeferredEntries = 64;
+
+/** CDRNLinkSettings::maxSendBacklogBytes */
+static const UInt32 DefaultMaxSendBacklogBytes = 64 * 1024 * 1024;
+
 /** RTO before the first RTT sample */
 static const UInt64 InitialRetransmitTimeoutUs = 200000;
 
@@ -112,6 +120,7 @@ CDRNLinkSettings::CDRNLinkSettings( void )
     , ackDelayMs( 5 )
     , ackEveryPackets( 16 )
     , minRetransmitTimeoutMs( 50 )
+    , maxSendBacklogBytes( DefaultMaxSendBacklogBytes )
     , closeGraceMs( 100 )
     , firstSequence( 1 )
     , linkId( 0 )
@@ -154,6 +163,16 @@ CDRNLinkMessage::CDRNLinkMessage( void )
     , payload()
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNPeerLink::CProbe::CProbe( void )
+    : isUnderWay( false )
+    , sendTime( 0 )
+{GUCEF_TRACE;
+
+    memset( random, 0, sizeof( random ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -231,6 +250,18 @@ CDRNPeerLink::CDRNPeerLink( void )
     , m_protectBuffer()
     , m_authFailures( 0 )
     , m_droppedPlainPackets( 0 )
+    , m_isBacklogOverLimit( false )
+    , m_probeIntervalMs( 0 )
+    , m_lastProbeTime( 0 )
+    , m_nextProbe( 0 )
+    , m_probeAnswers( 0 )
+    , m_probeRoute( 0 )
+    , m_probeSamples( 0 )
+    , m_probeRttUs( 0 )
+    , m_probeVarianceUs( 0 )
+    , m_hasGivenProbe( false )
+    , m_givenProbeRttUs( 0 )
+    , m_givenProbeVarianceUs( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -280,12 +311,7 @@ CDRNPeerLink::Start( const CIDRNChannelPtr& channel, const CDRNLinkSettings& set
     m_settings = settings;
     m_authenticator = authenticator;
 
-    // the datagram budget always keeps room for the tag of packet protection
-    const CDRNChannelCapabilities& capabilities = m_channel->GetCapabilities();
-    UInt32 datagramBudget = 0;
-    if ( capabilities.isDatagram )
-        datagramBudget = capabilities.maxPacketSize > DRN_PACKET_PROTECTION_OVERHEAD ? capabilities.maxPacketSize - DRN_PACKET_PROTECTION_OVERHEAD : capabilities.maxPacketSize;
-    m_reliability.Reset( capabilities.isReliable, datagramBudget, m_settings.firstSequence );
+    m_reliability.Reset( m_channel->GetCapabilities().isReliable, GetDatagramBudget(), m_settings.firstSequence );
     m_protection.Clear();
     m_protection.SetRekeyLimits( m_settings.rekeyPackets, m_settings.rekeyBytes );
     WipeHandshakeSecrets();
@@ -302,6 +328,8 @@ CDRNPeerLink::Start( const CIDRNChannelPtr& channel, const CDRNLinkSettings& set
     CIDRNLatencyMeter* channelMeter = m_channel->GetLatencyMeter();
     m_meter = GUCEF_NULL != channelMeter ? channelMeter : &m_ownMeter;
     m_meter->Reset();
+    m_ownMeter.Reset();     // it counts the lost packets also when the channel has a meter
+    m_probeRoute = m_channel->GetRouteNumber();
 
     UInt64 now = CDRNClock::NowInMicroseconds();
     m_linkEpoch = now;
@@ -373,6 +401,18 @@ CDRNPeerLink::StartConnect( const CIDRNChannelPtr& channel              ,
         return false;
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNPeerLink::GetDatagramBudget( void ) const
+{GUCEF_TRACE;
+
+    const CDRNChannelCapabilities& capabilities = m_channel->GetCapabilities();
+    if ( !capabilities.isDatagram )
+        return 0;
+    return capabilities.maxPacketSize > DRN_PACKET_PROTECTION_OVERHEAD ? capabilities.maxPacketSize - DRN_PACKET_PROTECTION_OVERHEAD : capabilities.maxPacketSize;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -531,6 +571,8 @@ CDRNPeerLink::OnChannelConnected( void )
     if ( !m_initiator || LINKSTATE_CONNECTING != m_state )
         return;
 
+    // a channel may know only now what its datagrams hold: a relay channel has it from the way it got
+    m_reliability.SetMaxPacketSize( GetDatagramBudget() );
     SendHello();
     SetState( LINKSTATE_HELLO_SENT );
     m_stateDeadline = CDRNClock::NowInMicroseconds() + (UInt64) m_settings.handshakeTimeoutMs * 1000;
@@ -597,6 +639,14 @@ CDRNPeerLink::SendGather( UInt8 lane, UInt8 msgClass, UInt32 opcode, const void*
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNPeerLink(" << CORE::PointerToString( this ) << "): A message of " << ( (UInt64) size1 + size2 ) <<
             " bytes is larger than the security policy allows (" << m_settings.limits.maxMessageSize << ")" );
+        return false;
+    }
+    UInt64 backlogLimit = GetSendBacklogLimit();
+    if ( 0 != backlogLimit &&
+         ( m_isBacklogOverLimit || m_reliability.GetPendingBytes() + m_reliability.GetQueuedStreamBytes() + size1 + size2 > backlogLimit ) )
+    {
+        // the sender may be going through its links: the next tick closes this one
+        m_isBacklogOverLimit = true;
         return false;
     }
     UInt8 kind = ResolvePacketKind( lane, msgClass, packetKind );
@@ -795,6 +845,13 @@ CDRNPeerLink::Tick( UInt64 nodeNow )
         return;
     }
 
+    if ( LINKSTATE_OPERATIONAL == m_state && 0 != GetSendBacklogLimit() && ( m_isBacklogOverLimit || GetKeptSendBytes() > GetSendBacklogLimit() ) )
+    {
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNPeerLink(" << CORE::PointerToString( this ) << "): Peer " << m_remoteEndpoint.ToString() << " takes too little of what is sent to it, " << GetKeptSendBytes() << " bytes wait" );
+        Close( DRN_LINKREASON_LIMIT_EXCEEDED, "too much waits to be sent to the peer" );
+        return;
+    }
+
     if ( LINKSTATE_OPERATIONAL != m_state )
     {
         if ( nodeNow >= m_stateDeadline )
@@ -819,6 +876,10 @@ CDRNPeerLink::Tick( UInt64 nodeNow )
         if ( nodeNow - m_lastSendTime >= (UInt64) m_settings.echoIntervalMs * 1000 && !m_reliability.HasQueuedOutput() )
             m_reliability.QueueMessage( DRN_LANE_UNRELIABLE, DRN_MSGCLASS_LINK, DRN_LINK_ECHO, GUCEF_NULL, 0, GUCEF_NULL, 0 );
 
+        CheckRoute();
+        ExchangeChannelMessages();
+        SendProbe( nodeNow );
+
         if ( nodeNow - m_lastLatencyEventTime >= (UInt64) m_settings.latencyUpdateIntervalMs * 1000 )
         {
             m_lastLatencyEventTime = nodeNow;
@@ -834,6 +895,180 @@ CDRNPeerLink::Tick( UInt64 nodeNow )
     }
 
     FlushImp( m_reliability.IsAckDue( linkNow, (UInt64) m_settings.ackDelayMs * 1000, m_settings.ackEveryPackets ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNPeerLink::ExchangeChannelMessages( void )
+{GUCEF_TRACE;
+
+    if ( m_channel.IsNULL() )
+        return;
+    m_channel->SetPeerLinkState( m_initiator, m_lastReceiveTime, GetLossPermille() );
+    if ( m_settings.protocolMinor < DRN_PROTOCOL_MINOR_LEADER_ELECTION || m_remoteProtocolMinor < DRN_PROTOCOL_MINOR_LEADER_ELECTION )
+        return;
+    CORE::CDynamicBuffer payload;
+    UInt32 opcode = 0;
+    for ( UInt32 i=0; i<MaxChannelMessagesPerTick && m_channel->TakePeerMessage( opcode, payload ); ++i )
+    {
+        if ( DRN_LINK_RELAY_PATHS == opcode || DRN_LINK_RELAY_ROUTE == opcode )
+            m_reliability.QueueMessage( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_LINK, opcode, payload.GetConstBufferPtr(), payload.GetDataSize(), GUCEF_NULL, 0 );
+        payload.SetDataSize( 0 );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNPeerLink::GetProbeRtt( UInt32& rttUs, UInt32& varianceUs ) const
+{GUCEF_TRACE;
+
+    rttUs = m_givenProbeRttUs;
+    varianceUs = m_givenProbeVarianceUs;
+    return m_hasGivenProbe;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNPeerLink::SetProbeInterval( UInt32 probeIntervalMs )
+{GUCEF_TRACE;
+
+    m_probeIntervalMs = probeIntervalMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNPeerLink::IsProbePeer( void ) const
+{GUCEF_TRACE;
+
+    return LINKSTATE_OPERATIONAL == m_state && m_settings.protocolMinor >= DRN_PROTOCOL_MINOR_LEADER_ELECTION && m_remoteProtocolMinor >= DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNPeerLink::CheckRoute( void )
+{GUCEF_TRACE;
+
+    UInt32 route = m_channel.IsNULL() ? m_probeRoute : m_channel->GetRouteNumber();
+    if ( route == m_probeRoute )
+        return;
+
+    m_probeRoute = route;
+    m_ownMeter.RestartLoss();
+
+    // an answer to a probe that went the old way says nothing of the new one
+    m_probeSamples = 0;
+    m_lastProbeTime = 0;
+    for ( UInt32 i=0; i<MaxProbesUnderWay; ++i )
+        m_probes[ i ].isUnderWay = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNPeerLink::SendProbe( UInt64 nodeNow )
+{GUCEF_TRACE;
+
+    if ( 0 == m_probeIntervalMs || !IsProbePeer() )
+        return;
+    CheckRoute();
+    if ( 0 != m_lastProbeTime && nodeNow < m_lastProbeTime + (UInt64) m_probeIntervalMs * 1000 )
+        return;
+    m_lastProbeTime = nodeNow;
+
+    // the peer cannot answer what it did not get
+    CProbe& probe = m_probes[ m_nextProbe ];
+    probe.isUnderWay = CDRNCrypto::RandomBytes( probe.random, DRN_PROBE_SIZE );
+    if ( !probe.isUnderWay )
+        return;
+    m_nextProbe = ( m_nextProbe + 1 ) % MaxProbesUnderWay;
+    probe.sendTime = CDRNClock::NowInMicroseconds();
+    m_reliability.QueueMessage( DRN_LANE_UNRELIABLE, DRN_MSGCLASS_LINK, DRN_LINK_PROBE, probe.random, DRN_PROBE_SIZE, GUCEF_NULL, 0 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNPeerLink::OnProbe( const CDRNMessageView& message )
+{GUCEF_TRACE;
+
+    // the answer goes out with the flush after the packet
+    if ( !IsProbePeer() || DRN_PROBE_SIZE != message.payloadSize || m_probeAnswers >= MaxProbeAnswersPerPacket )
+        return;
+    if ( m_reliability.QueueMessage( DRN_LANE_UNRELIABLE, DRN_MSGCLASS_LINK, DRN_LINK_PROBE_REPLY, message.payload, message.payloadSize, GUCEF_NULL, 0 ) )
+        ++m_probeAnswers;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNPeerLink::OnProbeReply( const CDRNMessageView& message )
+{GUCEF_TRACE;
+
+    if ( !IsProbePeer() || DRN_PROBE_SIZE != message.payloadSize )
+        return;
+    CheckRoute();
+    for ( UInt32 i=0; i<MaxProbesUnderWay; ++i )
+    {
+        CProbe& probe = m_probes[ i ];
+        if ( !probe.isUnderWay || 0 != memcmp( probe.random, message.payload, DRN_PROBE_SIZE ) )
+            continue;
+
+        probe.isUnderWay = false;
+        UInt64 now = CDRNClock::NowInMicroseconds();
+        UInt64 elapsed = now > probe.sendTime ? now - probe.sendTime : 0;
+        UInt32 rtt = elapsed > 0xFFFFFFFF ? 0xFFFFFFFF : (UInt32) elapsed;
+        if ( 0 == m_probeSamples )
+        {
+            m_probeRttUs = rtt;
+            m_probeVarianceUs = rtt / 2;
+        }
+        else
+        {
+            UInt32 deviation = rtt > m_probeRttUs ? rtt - m_probeRttUs : m_probeRttUs - rtt;
+            m_probeVarianceUs = (UInt32) ( ( 3 * (UInt64) m_probeVarianceUs + deviation ) / 4 );
+            m_probeRttUs = (UInt32) ( ( 7 * (UInt64) m_probeRttUs + rtt ) / 8 );
+        }
+        ++m_probeSamples;
+        if ( !m_hasGivenProbe || m_probeSamples >= ProbeSamplesOfNewRoute )
+        {
+            m_hasGivenProbe = true;
+            m_givenProbeRttUs = m_probeRttUs;
+            m_givenProbeVarianceUs = m_probeVarianceUs;
+        }
+        return;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNPeerLink::GetLossPermille( void ) const
+{GUCEF_TRACE;
+
+    return m_ownMeter.GetLossPermille();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNPeerLink::SetEchoInterval( UInt32 echoIntervalMs )
+{GUCEF_TRACE;
+
+    m_settings.echoIntervalMs = echoIntervalMs;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNPeerLink::GetEchoInterval( void ) const
+{GUCEF_TRACE;
+
+    return m_settings.echoIntervalMs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1045,6 +1280,21 @@ CDRNPeerLink::ProcessDeferredPackets( UInt64 now )
         m_currentPacketKind = 0x80 == deferredFlags ? (UInt8) DRN_PACKETKIND_PLAIN : ( m_currentPacketProtected ? (UInt8) ( deferredFlags - 1 ) : (UInt8) DRN_PACKETKIND_AEAD );
         ++m_deferredHead;
         m_deferredBytes -= m_deferredScratch.GetDataSize();
+
+        // the queue can stay in use for long: neither the memory of a used entry nor the entry itself waits for its end
+        m_deferred[ m_deferredHead - 1 ].Clear( false );
+        if ( m_deferredHead >= MinUsedDeferredEntries && m_deferredHead >= m_deferred.size() / 2 )
+        {
+            UInt32 left = (UInt32) m_deferred.size() - m_deferredHead;
+            for ( UInt32 i=0; i<left; ++i )
+            {
+                m_deferred[ i ].Swap( m_deferred[ m_deferredHead + i ] );
+                m_deferredProtected[ i ] = m_deferredProtected[ m_deferredHead + i ];
+            }
+            m_deferred.resize( left );
+            m_deferredProtected.resize( left );
+            m_deferredHead = 0;
+        }
         ProcessReceivedPacket( static_cast< const UInt8* >( m_deferredScratch.GetConstBufferPtr() ), m_deferredScratch.GetDataSize(), now, m_currentPacketKind );
         m_currentPacketProtected = false;
         m_currentPacketKind = DRN_PACKETKIND_AEAD;
@@ -1088,6 +1338,7 @@ CDRNPeerLink::ProcessReceivedPacket( const UInt8* data, UInt32 size, UInt64 now,
     m_meter->GetLatencyInfo( info );
     UInt64 lossDelay = info.sampleCount > 0 ? (UInt64) info.smoothedRtt + 2000 : (UInt64) m_settings.minRetransmitTimeoutMs * 1000;
 
+    m_probeAnswers = 0;
     CDRNPacketHeader header;
     UInt32 lostBefore = 0;
     UInt64 messagesBefore = m_reliability.GetStats().messagesReceived;
@@ -1154,10 +1405,17 @@ CDRNPeerLink::ProcessReceivedPacket( const UInt8* data, UInt32 size, UInt64 now,
         }
         case CDRNLinkReliability::PACKET_ACCEPTED:
         {
+            CheckRoute();
             m_meter->OnPacketReceived( header, linkNow, lostBefore );
+            if ( m_meter != &m_ownMeter )
+                m_ownMeter.OnPacketReceived( header, linkNow, lostBefore );
             CDRNLinkAnomaly clock;
             if ( m_monitor.OnPacketTimed( now, linkNow, header.sendTime, clock ) )
                 ReportAnomaly( ClockAnomalyEvent, clock );
+
+            // a probe is answered at once: what the answer waits here counts as time of the way
+            if ( m_probeAnswers > 0 && LINKSTATE_OPERATIONAL == m_state )
+                FlushImp( false );
 
             // an acknowledgement covers a limited number of packets: within a burst it cannot wait for the tick
             if ( LINKSTATE_OPERATIONAL == m_state && m_reliability.IsAckDue( linkNow, (UInt64) m_settings.ackDelayMs * 1000, m_settings.ackEveryPackets ) )
@@ -1249,6 +1507,13 @@ CDRNPeerLink::HandleLinkMessage( const CDRNMessageView& message )
     CDRNWireReader reader( message.payload, message.payloadSize );
     switch ( message.opcode )
     {
+        case DRN_LINK_RELAY_PATHS:
+        case DRN_LINK_RELAY_ROUTE:
+        {
+            if ( LINKSTATE_OPERATIONAL == m_state && !m_channel.IsNULL() )
+                m_channel->OnPeerMessage( message.opcode, reader );
+            return true;
+        }
         case DRN_LINK_HELLO:
         {
             if ( m_initiator || LINKSTATE_AWAITING_HELLO != m_state )
@@ -1275,7 +1540,7 @@ CDRNPeerLink::HandleLinkMessage( const CDRNMessageView& message )
             m_remoteProtocolMinor = minor;
             if ( !reader.ReadString( m_remoteNodeId ) || !reader.ReadString( service ) || !reader.ReadVarUInt64( m_remoteLinkEpoch ) ||
                  !reader.ReadSizedBytes( policyHash, policyHashSize ) || !reader.ReadSizedBytes( peerEphemeral, peerEphemeralSize ) ||
-                 !reader.ReadVarUInt32( offerCount ) || offerCount > 32 )
+                 !reader.ReadVarUInt32( offerCount ) || offerCount > 32 || m_remoteLinkEpoch > CDRNLatencyMeter::MaxStatedTime )
             {
                 Refuse( DRN_LINKREASON_PROTOCOL_ERROR, "malformed HELLO" );
                 return false;
@@ -1566,7 +1831,7 @@ CDRNPeerLink::HandleLinkMessage( const CDRNMessageView& message )
             if ( m_protection.IsReady() && !m_currentPacketProtected )
                 return true;    // only the acceptor that holds the keys can send WELCOME
 
-            if ( !reader.ReadVarUInt32( m_linkId ) || !reader.ReadVarUInt64( m_remoteLinkEpoch ) )
+            if ( !reader.ReadVarUInt32( m_linkId ) || !reader.ReadVarUInt64( m_remoteLinkEpoch ) || m_remoteLinkEpoch > CDRNLatencyMeter::MaxStatedTime )
             {
                 CloseNow( DRN_LINKREASON_PROTOCOL_ERROR, "malformed WELCOME" );
                 return false;
@@ -1577,13 +1842,11 @@ CDRNPeerLink::HandleLinkMessage( const CDRNMessageView& message )
         }
         case DRN_LINK_REFUSE:
         {
-            UInt32 reason = 0;
             CORE::CString text;
-            reader.ReadVarUInt32( reason );
-            reader.ReadString( text );
+            TDRNLinkReason reason = ReadRefuseReason( reader, text );
 
             CDRNLinkClosedEventData eventData;
-            eventData.GetData().reason = (TDRNLinkReason) reason;
+            eventData.GetData().reason = reason;
             eventData.GetData().text = text;
             eventData.GetData().wasOperational = false;
             NotifyObservers( LinkRefusedEvent, &eventData );
@@ -1592,12 +1855,20 @@ CDRNPeerLink::HandleLinkMessage( const CDRNMessageView& message )
         }
         case DRN_LINK_CLOSE:
         {
-            UInt32 reason = 0;
             CORE::CString text;
-            reader.ReadVarUInt32( reason );
-            reader.ReadString( text );
+            ReadRefuseReason( reader, text );
             CloseNow( DRN_LINKREASON_REMOTE_CLOSED, text );
             return false;
+        }
+        case DRN_LINK_PROBE:
+        {
+            OnProbe( message );
+            return true;
+        }
+        case DRN_LINK_PROBE_REPLY:
+        {
+            OnProbeReply( message );
+            return true;
         }
         case DRN_LINK_ECHO:
         default:
@@ -1839,6 +2110,43 @@ CDRNPeerLink::GetSendBacklogBytes( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+UInt64
+CDRNPeerLink::GetKeptSendBytes( void ) const
+{GUCEF_TRACE;
+
+    return m_reliability.GetPendingBytes() + GetSendBacklogBytes();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNPeerLink::GetSendBacklogLimit( void ) const
+{GUCEF_TRACE;
+
+    if ( 0 == m_settings.maxSendBacklogBytes || 0 == m_settings.limits.maxMessageSize )
+        return 0;
+    UInt64 minimum = 2 * (UInt64) m_settings.limits.maxMessageSize;
+    return m_settings.maxSendBacklogBytes > minimum ? (UInt64) m_settings.maxSendBacklogBytes : minimum;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNLinkReason
+CDRNPeerLink::ReadRefuseReason( CDRNWireReader& reader, CORE::CString& text )
+{GUCEF_TRACE;
+
+    // what cannot be read, and a number this version does not know, is that the peer refused and no more
+    UInt32 reason = 0;
+    if ( !reader.ReadVarUInt32( reason ) || !reader.ReadString( text ) )
+    {
+        text.Clear();
+        return DRN_LINKREASON_REFUSED_BY_PEER;
+    }
+    return DRN_LINKREASON_NONE == reason || reason > DRN_LINKREASON_KEY_MISMATCH ? DRN_LINKREASON_REFUSED_BY_PEER : (TDRNLinkReason) reason;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CDRNPeerLink::GetMaxUnfragmentedPayload( void ) const
 {GUCEF_TRACE;
@@ -1934,6 +2242,11 @@ CDRNPeerLink::GetTelemetry( CORE::CDataNode& telemetry ) const
     telemetry.SetAttribute( "openFragmentBytes", m_reliability.GetOpenFragmentBytes() );
     telemetry.SetAttribute( "deferredPackets", (UInt32) ( m_deferred.size() - m_deferredHead ) );
     telemetry.SetAttribute( "deferredBytes", m_deferredBytes );
+    UInt64 deferredMemory = (UInt64) m_deferred.size() * sizeof( CORE::CDynamicBuffer );
+    for ( UInt32 i=0; i<m_deferred.size(); ++i )
+        deferredMemory += m_deferred[ i ].GetBufferSize();
+    telemetry.SetAttribute( "deferredMemoryBytes", deferredMemory );
+    telemetry.SetAttribute( "keptSendBytes", GetKeptSendBytes() );
 
     CDRNLatencyInfo info;
     m_meter->GetLatencyInfo( info );

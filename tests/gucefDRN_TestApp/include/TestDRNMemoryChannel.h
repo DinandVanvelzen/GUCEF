@@ -59,6 +59,16 @@ class CDRNMemoryChannel : public GUCEF::DRN::CIDRNChannel
     virtual void SetPulseGenerator( GUCEF::CORE::PulseGeneratorPtr pulseGenerator ) GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::CORE::PulseGeneratorPtr GetPulseGenerator( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool OnPeerMessage( GUCEF::UInt32 opcode, GUCEF::DRN::CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool TakePeerMessage( GUCEF::UInt32& opcode, GUCEF::CORE::CDynamicBuffer& payload ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetPeerLinkState( bool isInitiator, GUCEF::UInt64 lastReceive, GUCEF::UInt32 lossPermille ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** What a channel says to the one at the other end of its link: a test sets how many go out, from either end */
+    static GUCEF::UInt32 peerMessagesToSend;
+    static GUCEF::vector< GUCEF::UInt32 > peerMessages;     /**< the numbers that arrived, in order */
+    static GUCEF::UInt32 linkStatesOfInitiators;            /**< calls of SetPeerLinkState(), by end of the link */
+    static GUCEF::UInt32 linkStatesOfAcceptors;
+
     /** Called by the listener: the accepting end of a connection */
     void Accept( CDRNMemoryChannel* peer, const GUCEF::DRN::CDRNEndpoint& remote );
 

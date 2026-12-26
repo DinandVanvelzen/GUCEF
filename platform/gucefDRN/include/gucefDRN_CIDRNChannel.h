@@ -81,6 +81,7 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 class CIDRNLatencyMeter;
+class CDRNWireReader;
 
 /*-------------------------------------------------------------------------*/
 
@@ -163,6 +164,42 @@ class GUCEF_DRN_EXPORT_CPP CIDRNChannel : public CORE::CObservingNotifier
      *  The default does nothing: datagram channels are bounded by their datagrams.
      */
     virtual void SetMaxReceivePacketSize( UInt32 maxPacketSize );
+
+    /**
+     *  Whether the packets go through a node in between (a relay). Default false. For a channel that finds out later it can
+     *  change, and GetRouteNumber() rises then
+     */
+    virtual bool IsRelayed( void ) const;
+
+    /**
+     *  A message of the channel at the other end, which the link carried like its own: sealed, reliable and in order
+     *  (DRN_LINK_RELAY_PATHS, DRN_LINK_RELAY_ROUTE). On the node's thread, on an operational link only.
+     *  @return false when the channel does not take it: the default
+     */
+    virtual bool OnPeerMessage( UInt32 opcode, CDRNWireReader& reader );
+
+    /**
+     *  A message for the channel at the other end, asked for at every tick of an operational link whose other end takes
+     *  it (protocol 2.6). Only the opcodes of OnPeerMessage().
+     *  @return false when there is none: the default
+     */
+    virtual bool TakePeerMessage( UInt32& opcode, CORE::CDynamicBuffer& payload );
+
+    /**
+     *  What the link knows and a channel with several ways needs to choose, told at every tick of an operational link.
+     *  Default: does nothing.
+     *  @param isInitiator      this end made the link
+     *  @param lastReceive      when something came from the other end, CDRNClock time
+     *  @param lossPermille     of the last packets of the other end, 0 to 1000
+     */
+    virtual void SetPeerLinkState( bool isInitiator, UInt64 lastReceive, UInt32 lossPermille );
+
+    /**
+     *  Rises with every change of the way the packets take: from one relay to another, and also from a relay to a direct
+     *  way or back. What the new way is IsRelayed() and the endpoint tell, not this number: nothing follows from a rise
+     *  but that measurements of the way start again. Default 0: the way does not change.
+     */
+    virtual UInt32 GetRouteNumber( void ) const;
 
     /** The pulse generator to run on, to be set before Connect() */
     virtual void SetPulseGenerator( CORE::PulseGeneratorPtr pulseGenerator ) = 0;

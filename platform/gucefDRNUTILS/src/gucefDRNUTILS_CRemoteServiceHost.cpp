@@ -712,7 +712,8 @@ CRemoteServiceHost::Start( CORE::CString& error )
     m_node->SetAccessPolicy( &m_drnPolicy );
     m_node->SetBanList( &m_addressFilter );
     CORE::CString host = m_settings.bindAddress.IsNULLOrEmpty() ? CORE::CString( "0.0.0.0" ) : m_settings.bindAddress;
-    DRN::CDRNEndpoint endpoint( "tcp://" + host + ":" + CORE::ToString( m_settings.sessionPort ) );
+    // an IPv6 address may be given with or without its brackets
+    DRN::CDRNEndpoint endpoint( "tcp://" + ( host.StartsWith( "[" ) ? host + ":" + CORE::ToString( m_settings.sessionPort ) : DRN::CDRNEndpoint::MakeHostAndPort( host, m_settings.sessionPort ) ) );
     if ( !m_settings.bindAddress.IsNULLOrEmpty() )
         endpoint.GetParams().Set( "bindAddress", CORE::CVariant( m_settings.bindAddress ) );
     if ( !m_node->Listen( endpoint ) )

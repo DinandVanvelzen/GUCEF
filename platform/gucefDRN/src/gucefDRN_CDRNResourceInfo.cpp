@@ -109,7 +109,7 @@ UInt64
 CDRNResourceInfo::ChunkCountFor( UInt64 resourceSize )
 {GUCEF_TRACE;
 
-    return ( resourceSize + DRN_RESOURCE_CHUNK_SIZE - 1 ) / DRN_RESOURCE_CHUNK_SIZE;
+    return resourceSize / DRN_RESOURCE_CHUNK_SIZE + ( 0 != resourceSize % DRN_RESOURCE_CHUNK_SIZE ? 1 : 0 );
 }
 
 /*-------------------------------------------------------------------------*/

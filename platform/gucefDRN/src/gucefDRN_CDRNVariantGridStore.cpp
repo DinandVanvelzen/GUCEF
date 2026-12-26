@@ -1,0 +1,1384 @@
+/*
+ *  gucefDRN: GUCEF module providing RAD networking trough data replication
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      INCLUDES                                                           //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+#ifndef GUCEF_DRN_DRNPROTOCOL_H
+#include "gucefDRN_DRNProtocol.h"
+#define GUCEF_DRN_DRNPROTOCOL_H
+#endif /* GUCEF_DRN_DRNPROTOCOL_H ? */
+
+#include "gucefDRN_CDRNVariantGridStore.h"
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace GUCEF {
+namespace DRN {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+enum
+{
+    BucketCount         = 1024      ,   /**< of the exponent and the first two bits of the fraction of a rank */
+    MaxKeysPerBody      = 0xFFFF        /**< in the format DRN_GRIDFORMAT_VALUES, whose count has 16 bits */
+};
+
+/** The smallest weight: also a key that hardly counts comes at some time */
+static const Float32 MinWeight = 0.000001f;
+
+/** A key that was sent just now has an age as well, so that its weight counts */
+static const Float32 MinAge = 1000.0f;
+
+static const UInt64 NoLimit = GUCEF_UINT64MAX;
+
+/*-------------------------------------------------------------------------*/
+
+static inline UInt32
+VarSize( UInt32 value )
+{GUCEF_TRACE;
+
+    return value < 0x80 ? 1 : ( value < 0x4000 ? 2 : ( value < 0x200000 ? 3 : ( value < 0x10000000 ? 4 : 5 ) ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static inline UInt8*
+PutVar( UInt8* dest, UInt32 value )
+{GUCEF_TRACE;
+
+    while ( value >= 0x80 )
+    {
+        *dest++ = (UInt8) ( value | 0x80 );
+        value >>= 7;
+    }
+    *dest++ = (UInt8) value;
+    return dest;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNVariantGridStore::CEncoded::CEncoded( void )
+    : size( STATE_NONE )
+{GUCEF_TRACE;
+
+    memset( bytes, 0, sizeof( bytes ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNVariantGridStore::CRun::CRun( UInt32 firstIndex, UInt32 runLength, TDRNGridRunKind runKind )
+    : first( firstIndex )
+    , length( runLength )
+    , kind( runKind )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNVariantGridStore::CRankedKeys::CRankedKeys( UInt32 firstIndex, UInt32 keyCount, UInt32 rankBucket, bool group )
+    : first( firstIndex )
+    , length( keyCount )
+    , bucket( rankBucket )
+    , isGroup( group )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNVariantGridStore::CDeltaOnItsWay::CDeltaOnItsWay( void )
+    : sequence( 0 )
+    , ticket( 0 )
+    , runCount( 0 )
+    , isSettled( false )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNVariantGridStore::CSubscriber::CSubscriber( void )
+    : used( false )
+    , started( false )
+    , format( DRN_GRIDFORMAT_VALUES )
+    , hidden()
+    , relevance()
+    , tickets()
+    , ticket( 0 )
+    , times( TimeCount, 0 )
+    , deltas( 16 )
+    , firstDelta( 0 )
+    , deltaCount( 0 )
+    , runs( 64 )
+    , firstRun( 0 )
+    , runCount( 0 )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::CSubscriber::Reset( TDRNGridFormat subscriberFormat )
+{GUCEF_TRACE;
+
+    used = true;
+    started = false;
+    format = subscriberFormat;
+    changes[ 0 ].RemoveAll();
+    changes[ 1 ].RemoveAll();
+    hidden.RemoveAll();
+    for ( size_t i=0; i<relevance.size(); ++i )
+        relevance[ i ] = 1.0f;
+    for ( size_t i=0; i<tickets.size(); ++i )
+        tickets[ i ] = 0;
+    ticket = 0;
+    firstDelta = 0;
+    deltaCount = 0;
+    firstRun = 0;
+    runCount = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::CSubscriber::Resize( UInt32 keyCount, UInt32 capacity, bool withRelevance )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        changes[ i ].Reserve( capacity );
+        changes[ i ].Resize( keyCount );
+    }
+    tickets.reserve( capacity );
+    tickets.resize( keyCount, 0 );
+    if ( withRelevance )
+    {
+        hidden.Reserve( capacity );
+        hidden.Resize( keyCount );
+        relevance.reserve( capacity );
+        relevance.resize( keyCount, 1.0f );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CDRNVariantGridStore::CSubscriber::GetAge( UInt64 now, UInt32 sentTicket ) const
+{GUCEF_TRACE;
+
+    UInt32 distance = ticket - sentTicket;
+    UInt32 known = distance < TimeCount ? distance : TimeCount - 1;
+    UInt64 time = times[ ( ticket - known ) % TimeCount ];
+    Float32 age = now > time ? (Float32) ( now - time ) : 0.0f;
+    if ( known < distance )
+        age = ( age + 1.0f ) * ( (Float32) distance / (Float32) known );
+    return age + MinAge;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::CSubscriber::AddDelta( UInt32 sequence, const TRunVector& sentRuns )
+{GUCEF_TRACE;
+
+    if ( deltaCount == deltas.size() )
+    {
+        GUCEF::vector< CDeltaOnItsWay > larger( deltas.size() * 2 );
+        for ( UInt32 i=0; i<deltaCount; ++i )
+            larger[ i ] = deltas[ ( firstDelta + i ) % deltas.size() ];
+        deltas.swap( larger );
+        firstDelta = 0;
+    }
+    if ( runCount + sentRuns.size() > runs.size() )
+    {
+        size_t size = runs.size();
+        while ( runCount + sentRuns.size() > size )
+            size *= 2;
+        TRunVector larger( size );
+        for ( UInt32 i=0; i<runCount; ++i )
+            larger[ i ] = runs[ ( firstRun + i ) % runs.size() ];
+        runs.swap( larger );
+        firstRun = 0;
+    }
+
+    CDeltaOnItsWay& delta = deltas[ ( firstDelta + deltaCount ) % deltas.size() ];
+    delta.sequence = sequence;
+    delta.ticket = ticket;
+    delta.runCount = (UInt32) sentRuns.size();
+    delta.isSettled = false;
+    ++deltaCount;
+    size_t position = ( firstRun + runCount ) % runs.size();
+    for ( size_t i=0; i<sentRuns.size(); ++i )
+    {
+        runs[ position ] = sentRuns[ i ];
+        if ( ++position == runs.size() )
+            position = 0;
+    }
+    runCount += (UInt32) sentRuns.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNVariantGridStore::CDRNVariantGridStore( const CDRNGridPlan& plan )
+    : CIDRNGridStore()
+    , m_plan( plan )
+    , m_scratch()
+    , m_values()
+    , m_revisions()
+    , m_writers()
+    , m_rxSequences()
+    , m_rxSequenceValid()
+    , m_written()
+    , m_present()
+    , m_notVisible()
+    , m_reliable()
+    , m_quantisations()
+    , m_weights()
+    , m_groups()
+    , m_subscribers()
+    , m_isTyped( CDRNGridRunCodec::IsTypeKnown( plan.valueType ) )
+    , m_largeValues()
+    , m_freeLargeValues()
+    , m_encodeBuffer()
+    , m_packed( GUCEF_NULL )
+    , m_packedSize( 0 )
+    , m_selected()
+    , m_selectedEnd( 0 )
+    , m_runs()
+    , m_ranked()
+    , m_order()
+    , m_orderPosition( 0 )
+    , m_orderIsByIndex( false )
+    , m_orderSubscriber( DRN_INVALID_INDEX )
+    , m_orderReliable( false )
+    , m_orderTime( 0 )
+    , m_bucketStarts( BucketCount, 0 )
+{GUCEF_TRACE;
+
+    m_revisions.reserve( plan.capacity );
+    m_writers.reserve( plan.capacity );
+    m_rxSequences.reserve( plan.capacity );
+    m_quantisations.reserve( plan.capacity );
+    m_subscribers.reserve( plan.maxSubscribers );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNVariantGridStore::~CDRNVariantGridStore()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CDRNGridPlan&
+CDRNVariantGridStore::GetPlan( void ) const
+{GUCEF_TRACE;
+
+    return m_plan;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::SetKeyCount( UInt32 count )
+{GUCEF_TRACE;
+
+    UInt32 before = GetKeyCount();
+    if ( count <= before )
+        return;
+    m_revisions.resize( count, 0 );
+    m_writers.resize( count, 0 );
+    m_rxSequences.resize( count, 0 );
+    m_quantisations.resize( count, m_plan.quantisation );
+    if ( !m_weights.empty() )
+        m_weights.resize( count, 1.0f );
+    if ( !m_groups.empty() )
+        m_groups.resize( count, 0 );
+    m_rxSequenceValid.Resize( count );
+    m_written.Resize( count );
+    m_present.Resize( count );
+    m_notVisible.Resize( count );
+    m_reliable.Resize( count );
+    if ( m_plan.reliable )
+        m_reliable.AddRange( before, count - before );
+    m_pending[ 0 ].Resize( count );
+    m_pending[ 1 ].Resize( count );
+    m_selected.Resize( count );
+    for ( size_t i=0; i<m_subscribers.size(); ++i )
+        m_subscribers[ i ].Resize( count, m_plan.capacity, m_plan.relevance );
+    ResizeValues( count );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNVariantGridStore::GetKeyCount( void ) const
+{GUCEF_TRACE;
+
+    return (UInt32) m_revisions.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::SetKeySettings( UInt32 index, const CDRNGridKeySettings& settings )
+{GUCEF_TRACE;
+
+    UInt32 keyCount = GetKeyCount();
+    if ( index >= keyCount )
+        return;
+
+    if ( m_reliable.Contains( index ) != settings.reliable )
+    {
+        // what is due goes with the other deltas from here on
+        UInt32 from = settings.reliable ? 0 : 1;
+        if ( settings.reliable )
+            m_reliable.Add( index );
+        else
+            m_reliable.Remove( index );
+        if ( m_pending[ from ].Remove( index ) )
+            m_pending[ 1 - from ].Add( index );
+        for ( size_t i=0; i<m_subscribers.size(); ++i )
+            if ( m_subscribers[ i ].changes[ from ].Remove( index ) )
+                m_subscribers[ i ].changes[ 1 - from ].Add( index );
+    }
+
+    Float32 weight = settings.weight > MinWeight ? settings.weight : MinWeight;
+    if ( m_weights.empty() && 1.0f != weight )
+    {
+        m_weights.reserve( m_plan.capacity );
+        m_weights.resize( keyCount, 1.0f );
+    }
+    if ( !m_weights.empty() )
+        m_weights[ index ] = weight;
+    if ( m_groups.empty() && 0 != settings.group )
+    {
+        m_groups.reserve( m_plan.capacity );
+        m_groups.resize( keyCount, 0 );
+    }
+    if ( !m_groups.empty() )
+        m_groups[ index ] = settings.group;
+
+    CDRNQuantisation before = m_quantisations[ index ];
+    m_quantisations[ index ] = settings.quantisation;
+    OnQuantisationSet( index, before );
+    ForgetEncoded( index );
+    m_orderSubscriber = DRN_INVALID_INDEX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::OnQuantisationSet( UInt32 /* index */, const CDRNQuantisation& /* before */ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::ResizeValues( UInt32 count )
+{GUCEF_TRACE;
+
+    m_values.reserve( count > m_plan.capacity ? count : m_plan.capacity );
+    m_values.resize( count );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt8*
+CDRNVariantGridStore::GetPackedValues( UInt32& valueSize )
+{GUCEF_TRACE;
+
+    valueSize = 0;
+    return GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::EncodeValue( UInt32 index, TDRNGridFormat format, CDRNWireWriter& writer )
+{GUCEF_TRACE;
+
+    if ( DRN_GRIDFORMAT_RUNS == format )
+        CDRNGridRunCodec::WriteValue( writer, m_plan.valueType, m_values[ index ], m_quantisations[ index ] );
+    else
+        CDRNGridRunCodec::WriteVariant( writer, m_values[ index ], m_quantisations[ index ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::DecodeValue( CDRNWireReader& reader, TDRNGridFormat format, UInt32 index, bool keep, bool& removed )
+{GUCEF_TRACE;
+
+    if ( DRN_GRIDFORMAT_RUNS == format )
+    {
+        if ( !CDRNGridRunCodec::ReadValue( reader, m_plan.valueType, m_scratch, m_quantisations[ index ] ) )
+            return false;
+    }
+    else
+    if ( !CDRNVariantCodec::Read( reader, m_scratch, &removed ) )
+        return false;
+    if ( removed )
+        return true;
+    if ( m_isTyped && ( !m_scratch.IsInitialized() || m_scratch.IsBinary() || m_scratch.IsString() ) )
+        return false;
+    if ( keep )
+        m_values[ index ] = m_scratch;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::SetValue( UInt32 index, const CORE::CVariant& value, UInt32 writer )
+{GUCEF_TRACE;
+
+    if ( index >= GetKeyCount() || ( m_isTyped && ( !value.IsInitialized() || value.IsBinary() || value.IsString() ) ) )
+        return false;
+    m_values[ index ] = value;
+    OnValueSet( index, writer );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::RemoveValue( UInt32 index, UInt32 writer )
+{GUCEF_TRACE;
+
+    if ( index >= GetKeyCount() )
+        return false;
+    OnValueSet( index, writer );
+    m_present.Remove( index );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::GetValue( UInt32 index, CORE::CVariant& value ) const
+{GUCEF_TRACE;
+
+    if ( !HasValue( index ) )
+        return false;
+    value = m_values[ index ];
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::HasValue( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_present.GetSize() && m_present.Contains( index );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::IsRemoved( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_written.GetSize() && m_written.Contains( index ) && !m_present.Contains( index ) && !m_notVisible.Contains( index );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::IsNotVisible( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_notVisible.GetSize() && m_notVisible.Contains( index );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNVariantGridStore::GetRevision( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_revisions.size() ? m_revisions[ index ] : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNVariantGridStore::GetLastWriter( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_writers.size() ? m_writers[ index ] : 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNVariantGridStore::AddSubscriber( TDRNGridFormat format )
+{GUCEF_TRACE;
+
+    UInt32 index = 0;
+    while ( index < m_subscribers.size() && m_subscribers[ index ].used )
+        ++index;
+    if ( index == m_subscribers.size() )
+    {
+        m_subscribers.push_back( CSubscriber() );
+        m_subscribers[ index ].Resize( GetKeyCount(), m_plan.capacity, m_plan.relevance );
+    }
+    m_subscribers[ index ].Reset( format );
+    MarkAllChanged( index );
+    return index;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::RemoveSubscriber( UInt32 subscriber )
+{GUCEF_TRACE;
+
+    if ( subscriber < m_subscribers.size() )
+        m_subscribers[ subscriber ].used = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::MarkAllChanged( UInt32 subscriber )
+{GUCEF_TRACE;
+
+    if ( !IsSubscriber( subscriber ) )
+        return;
+    CSubscriber& entry = m_subscribers[ subscriber ];
+    entry.changes[ 0 ].AddList( m_written, &m_reliable );
+    entry.changes[ 1 ].AddList( m_written, GUCEF_NULL );
+    entry.changes[ 1 ].KeepList( m_reliable );
+    m_orderSubscriber = DRN_INVALID_INDEX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::TakePendingChanges( void )
+{GUCEF_TRACE;
+
+    for ( UInt32 list=0; list<2; ++list )
+    {
+        if ( 0 == m_pending[ list ].GetCount() )
+            continue;
+        for ( size_t i=0; i<m_subscribers.size(); ++i )
+        {
+            CSubscriber& subscriber = m_subscribers[ i ];
+            if ( subscriber.used )
+                subscriber.changes[ list ].AddList( m_pending[ list ], 0 != subscriber.hidden.GetCount() ? &subscriber.hidden : GUCEF_NULL );
+        }
+        m_pending[ list ].RemoveAll();
+        m_orderSubscriber = DRN_INVALID_INDEX;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::HasChanges( UInt32 subscriber, bool reliable ) const
+{GUCEF_TRACE;
+
+    if ( !IsSubscriber( subscriber ) )
+        return false;
+    const CSubscriber& entry = m_subscribers[ subscriber ];
+    UInt32 list = reliable ? 1 : 0;
+    if ( 0 != entry.changes[ list ].GetCount() )
+        return true;
+    if ( 0 == m_pending[ list ].GetCount() )
+        return false;
+    return 0 == entry.hidden.GetCount() || m_pending[ list ].HasOther( entry.hidden );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TDRNGridRunKind
+CDRNVariantGridStore::GetKind( const CSubscriber& subscriber, UInt32 index ) const
+{GUCEF_TRACE;
+
+    if ( 0 != subscriber.hidden.GetCount() && subscriber.hidden.Contains( index ) )
+        return DRN_GRIDRUN_NOT_VISIBLE;
+    if ( m_present.Contains( index ) )
+        return DRN_GRIDRUN_VALUES;
+    return m_notVisible.Contains( index ) ? DRN_GRIDRUN_NOT_VISIBLE : DRN_GRIDRUN_REMOVED;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const UInt8*
+CDRNVariantGridStore::GetEncoded( TDRNGridFormat format, UInt32 index, UInt32& size )
+{GUCEF_TRACE;
+
+    TEncodedVector& values = m_encoded[ m_isTyped && DRN_GRIDFORMAT_RUNS == format ? DRN_GRIDFORMAT_RUNS : DRN_GRIDFORMAT_VALUES ];
+    if ( index >= values.size() )
+    {
+        values.reserve( m_plan.capacity );
+        values.resize( GetKeyCount() );
+    }
+    CEncoded& encoded = values[ index ];
+    if ( encoded.size - 1u < CEncoded::MaxSize )
+    {
+        size = encoded.size;
+        return encoded.bytes;
+    }
+
+    UInt32 large = 0;
+    if ( CEncoded::STATE_NONE != encoded.size )
+        memcpy( &large, encoded.bytes, sizeof( large ) );
+    if ( CEncoded::STATE_LARGE != encoded.size )
+    {
+        CDRNWireWriter writer( m_encodeBuffer );
+        EncodeValue( index, format, writer );
+        size = writer.GetOffset();
+        if ( size <= CEncoded::MaxSize )
+        {
+            if ( CEncoded::STATE_LARGE_OLD == encoded.size )
+                m_freeLargeValues.push_back( large );
+            memcpy( encoded.bytes, m_encodeBuffer.GetConstBufferPtr(), size );
+            encoded.size = (UInt8) size;
+            return encoded.bytes;
+        }
+        if ( CEncoded::STATE_NONE == encoded.size )
+        {
+            if ( m_freeLargeValues.empty() )
+            {
+                large = (UInt32) m_largeValues.size();
+                m_largeValues.push_back( CORE::CDynamicBuffer() );
+            }
+            else
+            {
+                large = m_freeLargeValues.back();
+                m_freeLargeValues.pop_back();
+            }
+            memcpy( encoded.bytes, &large, sizeof( large ) );
+        }
+        CDRNWireWriter largeWriter( m_largeValues[ large ] );
+        m_largeValues[ large ].SetDataSize( 0 );
+        largeWriter.WriteBytes( m_encodeBuffer.GetConstBufferPtr(), size );
+        encoded.size = CEncoded::STATE_LARGE;
+    }
+    size = m_largeValues[ large ].GetDataSize();
+    return static_cast< const UInt8* >( m_largeValues[ large ].GetConstBufferPtr() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What a key takes in a delta, without the header of its run */
+UInt32
+CDRNVariantGridStore::GetKeySize( TDRNGridFormat format, UInt32 index, TDRNGridRunKind kind, bool reliable )
+{GUCEF_TRACE;
+
+    bool runs = DRN_GRIDFORMAT_RUNS == format;
+    bool hasValue = DRN_GRIDRUN_VALUES == kind;
+    if ( runs && !hasValue )
+        return 0;
+    UInt32 size = runs ? 0 : VarSize( index );
+    if ( reliable )
+        size += VarSize( m_revisions[ index ] ) + VarSize( m_writers[ index ] );
+    if ( !hasValue )
+        return size + 1;
+    if ( GUCEF_NULL != m_packed )
+        return size + m_packedSize;
+    UInt32 valueSize = 0;
+    GetEncoded( format, index, valueSize );
+    return size + valueSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The runs of a set of keys, all of which exist.
+ *  @return false when they take more than maxBytes: the runs have the first keys then, as many as fit and at least one
+ */
+bool
+CDRNVariantGridStore::CollectRuns( const CSubscriber& subscriber, const CDRNGridChangeList& keys, bool reliable, UInt64 maxBytes, UInt64& bytes, UInt32& count )
+{GUCEF_TRACE;
+
+    bool runs = DRN_GRIDFORMAT_RUNS == subscriber.format;
+    bool valuesOnly = m_present.GetCount() == m_written.GetCount() && 0 == subscriber.hidden.GetCount();
+    m_runs.clear();
+    bytes = runs ? 0 : 2;
+    count = 0;
+    UInt32 position = 0;
+    UInt32 index = keys.GetNext( 0 );
+    while ( DRN_INVALID_INDEX != index )
+    {
+        UInt32 end = keys.GetRunEnd( index );
+        while ( index < end )
+        {
+            TDRNGridRunKind kind = DRN_GRIDRUN_VALUES;
+            UInt32 runEnd = end;
+            if ( !valuesOnly )
+            {
+                kind = GetKind( subscriber, index );
+                runEnd = index + 1;
+                while ( runEnd < end && GetKind( subscriber, runEnd ) == kind )
+                    ++runEnd;
+            }
+            UInt32 length = runEnd - index;
+            UInt32 most = runs || length < MaxKeysPerBody - count ? length : MaxKeysPerBody - count;
+            UInt32 fitting = 0;
+            UInt64 size = runs ? VarSize( index - position ) + VarSize( length << 2 ) : 0;
+            if ( runs && !reliable && GUCEF_NULL != m_packed && DRN_GRIDRUN_VALUES == kind )
+            {
+                UInt64 room = bytes + size < maxBytes ? ( maxBytes - bytes - size ) / m_packedSize : 0;
+                fitting = room < most ? (UInt32) room : most;
+                size += (UInt64) fitting * m_packedSize;
+            }
+            else
+            {
+                for ( ; fitting<most; ++fitting )
+                {
+                    UInt32 keySize = GetKeySize( subscriber.format, index + fitting, kind, reliable );
+                    if ( bytes + size + keySize > maxBytes )
+                        break;
+                    size += keySize;
+                }
+            }
+            if ( fitting < length )
+            {
+                if ( 0 == fitting && 0 != count )
+                    return false;
+                if ( 0 == fitting )
+                {
+                    fitting = 1;
+                    size += GetKeySize( subscriber.format, index, kind, reliable );
+                }
+                if ( runs )
+                    size -= VarSize( length << 2 ) - VarSize( fitting << 2 );
+                bytes += size;
+                count += fitting;
+                m_runs.push_back( CRun( index, fitting, kind ) );
+                return false;
+            }
+            bytes += size;
+            count += length;
+            m_runs.push_back( CRun( index, length, kind ) );
+            index = runEnd;
+            position = runEnd;
+        }
+        index = keys.GetNext( end );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNVariantGridStore::GetBucket( const CSubscriber& subscriber, UInt32 index, Float32 age ) const
+{GUCEF_TRACE;
+
+    Float32 rank = age;
+    if ( !m_weights.empty() )
+        rank *= m_weights[ index ];
+    if ( !subscriber.relevance.empty() )
+        rank *= subscriber.relevance[ index ];
+    UInt32 bits = 0;
+    memcpy( &bits, &rank, sizeof( bits ) );
+    return ( bits >> 21 ) % BucketCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the changed keys can go by index */
+bool
+CDRNVariantGridStore::IsRankEqual( const CSubscriber& subscriber, const CDRNGridChangeList& changes, UInt64 now ) const
+{GUCEF_TRACE;
+
+    if ( !m_groups.empty() )
+        return false;
+    bool ageOnly = m_weights.empty() && subscriber.relevance.empty();
+    UInt32 index = changes.GetNext( 0 );
+    UInt32 ticket = subscriber.tickets[ index ];
+    Float32 age = subscriber.GetAge( now, ticket );
+    UInt32 bucket = GetBucket( subscriber, index, age );
+    while ( DRN_INVALID_INDEX != index )
+    {
+        UInt32 end = changes.GetRunEnd( index );
+        for ( ; index<end; ++index )
+        {
+            if ( subscriber.tickets[ index ] != ticket )
+            {
+                ticket = subscriber.tickets[ index ];
+                age = subscriber.GetAge( now, ticket );
+            }
+            else
+            if ( ageOnly )
+                continue;
+            if ( GetBucket( subscriber, index, age ) != bucket )
+                return false;
+        }
+        index = changes.GetNext( end );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Puts the changed keys into the order in which they go */
+void
+CDRNVariantGridStore::Rank( const CSubscriber& subscriber, const CDRNGridChangeList& changes, UInt64 now )
+{GUCEF_TRACE;
+
+    UInt32 keyCount = GetKeyCount();
+    m_ranked.reserve( keyCount );
+    m_ranked.clear();
+    bool ageOnly = m_weights.empty() && subscriber.relevance.empty();
+    bool valuesOnly = m_present.GetCount() == m_written.GetCount() && 0 == subscriber.hidden.GetCount();
+    bool groups = !m_groups.empty();
+    UInt32 ticket = 0;
+    Float32 age = subscriber.GetAge( now, 0 );
+    UInt32 lowest = BucketCount - 1;
+    UInt32 highest = 0;
+
+    UInt32 index = changes.GetNext( 0 );
+    while ( DRN_INVALID_INDEX != index )
+    {
+        UInt32 end = changes.GetRunEnd( index );
+        while ( index < end )
+        {
+            UInt32 first = index;
+            UInt32 bucket = 0;
+            bool isGroup = groups && 0 != m_groups[ index ];
+            if ( isGroup )
+            {
+                // as important as the most important key of it
+                while ( index < keyCount && m_groups[ index ] == m_groups[ first ] )
+                {
+                    if ( changes.Contains( index ) )
+                    {
+                        UInt32 other = GetBucket( subscriber, index, subscriber.GetAge( now, subscriber.tickets[ index ] ) );
+                        bucket = other > bucket ? other : bucket;
+                    }
+                    ++index;
+                }
+            }
+            else
+            {
+                if ( subscriber.tickets[ index ] != ticket )
+                {
+                    ticket = subscriber.tickets[ index ];
+                    age = subscriber.GetAge( now, ticket );
+                }
+                bucket = GetBucket( subscriber, index, age );
+                TDRNGridRunKind kind = valuesOnly ? DRN_GRIDRUN_VALUES : GetKind( subscriber, index );
+                for ( ++index; index<end; ++index )
+                {
+                    if ( groups && 0 != m_groups[ index ] )
+                        break;
+                    if ( !valuesOnly && GetKind( subscriber, index ) != kind )
+                        break;
+                    if ( subscriber.tickets[ index ] != ticket )
+                    {
+                        ticket = subscriber.tickets[ index ];
+                        age = subscriber.GetAge( now, ticket );
+                    }
+                    else
+                    if ( ageOnly )
+                        continue;
+                    if ( GetBucket( subscriber, index, age ) != bucket )
+                        break;
+                }
+            }
+            m_ranked.push_back( CRankedKeys( first, index - first, bucket, isGroup ) );
+            ++m_bucketStarts[ bucket ];
+            lowest = bucket < lowest ? bucket : lowest;
+            highest = bucket > highest ? bucket : highest;
+        }
+        index = changes.GetNext( index );
+    }
+
+    // the highest bucket first, within a bucket by index
+    UInt32 position = 0;
+    for ( UInt32 bucket=highest+1; bucket>lowest; --bucket )
+    {
+        UInt32 inBucket = m_bucketStarts[ bucket - 1 ];
+        m_bucketStarts[ bucket - 1 ] = position;
+        position += inBucket;
+    }
+    m_order.reserve( keyCount );
+    m_order.resize( m_ranked.size() );
+    for ( size_t i=0; i<m_ranked.size(); ++i )
+        m_order[ m_bucketStarts[ m_ranked[ i ].bucket ]++ ] = m_ranked[ i ];
+    for ( UInt32 bucket=lowest; bucket<=highest; ++bucket )
+        m_bucketStarts[ bucket ] = 0;
+    m_orderPosition = 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The most that a run adds to the headers of those that are selected already */
+UInt32
+CDRNVariantGridStore::GetHeaderCost( UInt32 firstIndex, UInt32 length ) const
+{GUCEF_TRACE;
+
+    if ( firstIndex >= m_selectedEnd )
+        return VarSize( firstIndex - m_selectedEnd ) + VarSize( length << 2 );
+    // the gap in front of the next run is divided, where depends on how many of the keys go
+    UInt32 previous = m_selected.GetPrevious( firstIndex );
+    UInt32 start = DRN_INVALID_INDEX != previous ? previous + 1 : 0;
+    UInt32 next = m_selected.GetNext( firstIndex );
+    return VarSize( firstIndex - start ) + VarSize( length << 2 ) + VarSize( next - firstIndex ) - VarSize( next - start );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Takes keys from the order into m_selected until the delta is full, at least one */
+void
+CDRNVariantGridStore::SelectKeys( const CSubscriber& subscriber, const CDRNGridChangeList& changes, bool reliable, UInt32 maxBytes )
+{GUCEF_TRACE;
+
+    bool runs = DRN_GRIDFORMAT_RUNS == subscriber.format;
+    UInt64 bytes = runs ? 0 : 2;
+    m_selectedEnd = 0;
+    while ( m_orderPosition < m_order.size() )
+    {
+        CRankedKeys& next = m_order[ m_orderPosition ];
+        UInt32 end = next.first + next.length;
+        UInt32 allowed = runs ? DRN_INVALID_INDEX : MaxKeysPerBody - m_selected.GetCount();
+        UInt64 size = 0;
+        if ( next.isGroup )
+        {
+            bool isFirst = 0 == m_selected.GetCount();
+            UInt32 endBefore = m_selectedEnd;
+            UInt32 count = 0;
+            for ( UInt32 i=next.first; i<end; ++i )
+            {
+                if ( changes.Contains( i ) )
+                {
+                    size += GetKeySize( subscriber.format, i, GetKind( subscriber, i ), reliable ) + ( runs ? GetHeaderCost( i, 1 ) : 0 );
+                    m_selected.Add( i );
+                    m_selectedEnd = i >= m_selectedEnd ? i + 1 : m_selectedEnd;
+                    ++count;
+                }
+            }
+            if ( !isFirst && ( bytes + size > maxBytes || count > allowed ) )
+            {
+                m_selected.RemoveRange( next.first, next.length );
+                m_selectedEnd = endBefore;
+                return;
+            }
+            bytes += size;
+            ++m_orderPosition;
+            continue;
+        }
+
+        TDRNGridRunKind kind = GetKind( subscriber, next.first );
+        UInt32 most = next.length < allowed ? next.length : allowed;
+        UInt32 fitting = 0;
+        size = runs ? GetHeaderCost( next.first, next.length ) : 0;
+        if ( runs && !reliable && GUCEF_NULL != m_packed && DRN_GRIDRUN_VALUES == kind )
+        {
+            UInt64 room = bytes + size < maxBytes ? ( maxBytes - bytes - size ) / m_packedSize : 0;
+            fitting = room < most ? (UInt32) room : most;
+            size += (UInt64) fitting * m_packedSize;
+        }
+        else
+        {
+            for ( ; fitting<most; ++fitting )
+            {
+                UInt32 keySize = GetKeySize( subscriber.format, next.first + fitting, kind, reliable );
+                if ( bytes + size + keySize > maxBytes )
+                    break;
+                size += keySize;
+            }
+        }
+        bool isFull = fitting < next.length;
+        if ( 0 == fitting )
+        {
+            if ( 0 != m_selected.GetCount() )
+                return;
+            fitting = 1;        // too large for any delta: alone
+        }
+        m_selected.AddRange( next.first, fitting );
+        m_selectedEnd = next.first + fitting > m_selectedEnd ? next.first + fitting : m_selectedEnd;
+        bytes += size;
+        next.first += fitting;
+        next.length -= fitting;
+        if ( 0 == next.length )
+            ++m_orderPosition;
+        if ( isFull )
+            return;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::WriteRuns( const CSubscriber& subscriber, bool reliable, UInt32 bytes, UInt32 count, CDRNWireWriter& writer )
+{GUCEF_TRACE;
+
+    bool runs = DRN_GRIDFORMAT_RUNS == subscriber.format;
+    UInt8* dest = writer.Reserve( bytes );
+    const UInt8* end = dest + bytes;
+    if ( !runs )
+    {
+        *dest++ = (UInt8) ( count >> 8 );
+        *dest++ = (UInt8) count;
+    }
+    UInt32 position = 0;
+    for ( size_t n=0; n<m_runs.size(); ++n )
+    {
+        const CRun& run = m_runs[ n ];
+        bool hasValues = DRN_GRIDRUN_VALUES == run.kind;
+        UInt32 runEnd = run.first + run.length;
+        if ( runs )
+        {
+            dest = PutVar( dest, run.first - position );
+            dest = PutVar( dest, ( run.length << 2 ) | (UInt32) run.kind );
+            position = runEnd;
+            if ( !hasValues )
+                continue;
+            if ( GUCEF_NULL != m_packed && !reliable )
+            {
+                memcpy( dest, m_packed + (size_t) run.first * m_packedSize, (size_t) run.length * m_packedSize );
+                dest += (size_t) run.length * m_packedSize;
+                continue;
+            }
+        }
+        for ( UInt32 i=run.first; i<runEnd; ++i )
+        {
+            if ( !runs )
+                dest = PutVar( dest, i );
+            if ( reliable )
+            {
+                dest = PutVar( dest, m_revisions[ i ] );
+                dest = PutVar( dest, m_writers[ i ] );
+            }
+            if ( !hasValues )
+            {
+                *dest++ = CDRNVariantCodec::TagRemoved;     // this format cannot tell what is not visible from what was removed
+                continue;
+            }
+            if ( GUCEF_NULL != m_packed )
+            {
+                memcpy( dest, m_packed + (size_t) i * m_packedSize, m_packedSize );
+                dest += m_packedSize;
+                continue;
+            }
+            UInt32 size = 0;
+            const UInt8* encoded = GetEncoded( subscriber.format, i, size );
+            if ( size <= CEncoded::MaxSize && end - dest >= CEncoded::MaxSize )
+                memcpy( dest, encoded, CEncoded::MaxSize );     // a fixed number of bytes is copied faster than the right one
+            else
+                memcpy( dest, encoded, size );
+            dest += size;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNVariantGridStore::WriteChanges( UInt32 subscriber, UInt64 now, UInt32 deltaSequence, bool reliable, UInt32 maxBytes, CDRNWireWriter& writer )
+{GUCEF_TRACE;
+
+    if ( !IsSubscriber( subscriber ) )
+        return 0;
+    TakePendingChanges();
+    CSubscriber& entry = m_subscribers[ subscriber ];
+    CDRNGridChangeList& changes = entry.changes[ reliable ? 1 : 0 ];
+    if ( 0 == changes.GetCount() )
+        return 0;
+    if ( !entry.started )
+    {
+        entry.times[ 0 ] = now;
+        entry.started = true;
+    }
+    m_packed = DRN_GRIDFORMAT_RUNS == entry.format ? GetPackedValues( m_packedSize ) : GUCEF_NULL;
+
+    UInt64 bytes = 0;
+    UInt32 count = 0;
+    bool isAll = false;
+    bool hasOrder = m_orderSubscriber == subscriber && m_orderReliable == reliable && m_orderTime == now;
+    // what cannot fit is not looked at first
+    if ( !hasOrder || m_orderIsByIndex || changes.GetCount() <= maxBytes / ( GUCEF_NULL != m_packed && m_present.GetCount() == m_written.GetCount() ? m_packedSize : 1 ) )
+        isAll = CollectRuns( entry, changes, reliable, maxBytes, bytes, count );
+    if ( !isAll )
+    {
+        if ( !hasOrder )
+        {
+            m_orderIsByIndex = IsRankEqual( entry, changes, now );
+            if ( !m_orderIsByIndex )
+                Rank( entry, changes, now );
+            m_orderSubscriber = subscriber;
+            m_orderReliable = reliable;
+            m_orderTime = now;
+        }
+        if ( !m_orderIsByIndex )
+        {
+            SelectKeys( entry, changes, reliable, maxBytes );
+            CollectRuns( entry, m_selected, reliable, NoLimit, bytes, count );
+            m_selected.RemoveAll();
+        }
+    }
+    WriteRuns( entry, reliable, (UInt32) bytes, count, writer );
+
+    if ( 0 == ++entry.ticket )
+        entry.ticket = 1;       // 0 is for keys that were never sent
+    entry.times[ entry.ticket % CSubscriber::TimeCount ] = now;
+    for ( size_t n=0; n<m_runs.size(); ++n )
+    {
+        UInt32* tickets = &entry.tickets[ m_runs[ n ].first ];
+        for ( UInt32 i=0; i<m_runs[ n ].length; ++i )
+            tickets[ i ] = entry.ticket;
+    }
+    entry.AddDelta( deltaSequence, m_runs );
+    if ( isAll )
+    {
+        changes.RemoveAll();
+        if ( m_orderSubscriber == subscriber )
+            m_orderSubscriber = DRN_INVALID_INDEX;
+    }
+    else
+    {
+        for ( size_t n=0; n<m_runs.size(); ++n )
+            changes.RemoveRange( m_runs[ n ].first, m_runs[ n ].length );
+    }
+    return count;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::OnDelta( UInt32 subscriber, UInt32 deltaSequence, bool arrived )
+{GUCEF_TRACE;
+
+    if ( !IsSubscriber( subscriber ) )
+        return;
+    CSubscriber& entry = m_subscribers[ subscriber ];
+    UInt32 deltaSlots = (UInt32) entry.deltas.size();
+    UInt32 runSlots = (UInt32) entry.runs.size();
+    UInt32 runsBefore = 0;
+    for ( UInt32 n=0; n<entry.deltaCount; ++n )
+    {
+        CDeltaOnItsWay& delta = entry.deltas[ ( entry.firstDelta + n ) % deltaSlots ];
+        if ( delta.isSettled || delta.sequence != deltaSequence )
+        {
+            runsBefore += delta.runCount;
+            continue;
+        }
+        delta.isSettled = true;
+        if ( !arrived )
+        {
+            for ( UInt32 r=0; r<delta.runCount; ++r )
+            {
+                const CRun& run = entry.runs[ ( entry.firstRun + runsBefore + r ) % runSlots ];
+                for ( UInt32 i=run.first; i<run.first+run.length; ++i )
+                    if ( entry.tickets[ i ] == delta.ticket )       // else a later delta has it
+                        entry.changes[ m_reliable.Contains( i ) ? 1 : 0 ].Add( i );
+            }
+            if ( m_orderSubscriber == subscriber )
+                m_orderSubscriber = DRN_INVALID_INDEX;
+        }
+        break;
+    }
+    while ( entry.deltaCount > 0 && entry.deltas[ entry.firstDelta ].isSettled )
+    {
+        UInt32 runCount = entry.deltas[ entry.firstDelta ].runCount;
+        entry.firstRun = ( entry.firstRun + runCount ) % runSlots;
+        entry.runCount -= runCount;
+        entry.firstDelta = ( entry.firstDelta + 1 ) % deltaSlots;
+        --entry.deltaCount;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNVariantGridStore::SetRelevance( UInt32 subscriber, const GUCEF::vector< UInt32 >& keys, const TDRNRelevanceVector& relevance )
+{GUCEF_TRACE;
+
+    if ( !m_plan.relevance || !IsSubscriber( subscriber ) )
+        return;
+    TakePendingChanges();
+    CSubscriber& entry = m_subscribers[ subscriber ];
+    for ( size_t i=0; i<keys.size() && i<relevance.size(); ++i )
+    {
+        UInt32 index = keys[ i ];
+        if ( index >= GetKeyCount() )
+            continue;
+        bool isHidden = !( relevance[ i ] > 0.0f );
+        // that a key is not visible is told with the relevance of any other key
+        entry.relevance[ index ] = isHidden ? 1.0f : ( relevance[ i ] > MinWeight ? relevance[ i ] : MinWeight );
+        bool isOther = isHidden ? entry.hidden.Add( index ) : entry.hidden.Remove( index );
+        if ( isOther && m_written.Contains( index ) )
+            entry.changes[ m_reliable.Contains( index ) ? 1 : 0 ].Add( index );
+    }
+    m_orderSubscriber = DRN_INVALID_INDEX;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::IsFresh( UInt32 index, UInt32 deltaSequence, bool reliable, bool snapshot ) const
+{GUCEF_TRACE;
+
+    return ( reliable || !m_reliable.Contains( index ) ) &&
+           ( snapshot || !m_rxSequenceValid.Contains( index ) || DRNIsNewerSequence( deltaSequence, m_rxSequences[ index ] ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What a delta says about a key, apart from the value */
+void
+CDRNVariantGridStore::TakeKey( UInt32 index, TDRNGridRunKind kind, UInt32 deltaSequence, bool named, UInt32 revision, UInt32 writer, GUCEF::vector< UInt32 >& changed )
+{GUCEF_TRACE;
+
+    m_written.Add( index );
+    if ( DRN_GRIDRUN_VALUES == kind )
+        m_present.Add( index );
+    else
+        m_present.Remove( index );
+    if ( DRN_GRIDRUN_NOT_VISIBLE == kind )
+        m_notVisible.Add( index );
+    else
+    if ( 0 != m_notVisible.GetCount() )
+        m_notVisible.Remove( index );
+    m_rxSequences[ index ] = deltaSequence;
+    m_rxSequenceValid.Add( index );
+    m_revisions[ index ] = named ? revision : m_revisions[ index ] + 1;
+    m_writers[ index ] = writer;
+    ForgetEncoded( index );
+    changed.push_back( index );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The values of a run in the format DRN_GRIDFORMAT_RUNS */
+bool
+CDRNVariantGridStore::ReadRunValues( CDRNWireReader& reader, UInt32 firstIndex, UInt32 length, UInt32 deltaSequence, bool reliable, bool snapshot, UInt32 ownerPeerId, GUCEF::vector< UInt32 >& changed )
+{GUCEF_TRACE;
+
+    UInt32 valueSize = 0;
+    UInt8* packed = GetPackedValues( valueSize );
+    bool isBool = CORE::DATATABLE_TYPE_BOOL == m_plan.valueType;
+    UInt32 revision = 0;
+    UInt32 writer = ownerPeerId;
+    for ( UInt32 i=firstIndex; i<firstIndex+length; ++i )
+    {
+        if ( reliable && ( !reader.ReadVarUInt32( revision ) || !reader.ReadVarUInt32( writer ) ) )
+            return false;
+        bool isFresh = IsFresh( i, deltaSequence, reliable, snapshot );
+        if ( GUCEF_NULL != packed )
+        {
+            const UInt8* value = reader.GetCurrentPtr();
+            if ( !reader.SkipBytes( valueSize ) || ( isBool && *value > 1 ) )
+                return false;
+            if ( isFresh )
+                memcpy( packed + (size_t) i * valueSize, value, valueSize );
+        }
+        else
+        {
+            bool removed = false;
+            if ( !DecodeValue( reader, DRN_GRIDFORMAT_RUNS, i, isFresh, removed ) || removed )
+                return false;
+        }
+        if ( isFresh )
+            TakeKey( i, DRN_GRIDRUN_VALUES, deltaSequence, reliable, revision, writer, changed );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNVariantGridStore::ReadChanges( CDRNWireReader& reader                ,
+                                   TDRNGridFormat format                 ,
+                                   UInt32 deltaSequence                  ,
+                                   bool reliable                         ,
+                                   bool snapshot                         ,
+                                   UInt32 ownerPeerId                    ,
+                                   GUCEF::vector< UInt32 >& changed      )
+{GUCEF_TRACE;
+
+    UInt32 keyCount = GetKeyCount();
+    if ( DRN_GRIDFORMAT_VALUES == format )
+    {
+        UInt16 count = 0;
+        if ( !reader.ReadUInt16( count ) )
+            return false;
+        for ( UInt32 i=0; i<count; ++i )
+        {
+            UInt32 index = 0;
+            UInt32 revision = 0;
+            UInt32 writer = ownerPeerId;
+            if ( !reader.ReadVarUInt32( index ) || index >= keyCount )
+                return false;
+            if ( reliable && ( !reader.ReadVarUInt32( revision ) || !reader.ReadVarUInt32( writer ) ) )
+                return false;
+            bool isFresh = IsFresh( index, deltaSequence, reliable, snapshot );
+            bool removed = false;
+            if ( !DecodeValue( reader, format, index, isFresh, removed ) )
+                return false;
+            if ( isFresh )
+                TakeKey( index, removed ? DRN_GRIDRUN_REMOVED : DRN_GRIDRUN_VALUES, deltaSequence, reliable, revision, writer, changed );
+        }
+        return true;
+    }
+
+    UInt32 position = 0;
+    while ( reader.GetRemaining() > 0 )
+    {
+        UInt32 firstIndex = 0;
+        UInt32 length = 0;
+        TDRNGridRunKind kind = DRN_GRIDRUN_VALUES;
+        if ( !CDRNGridRunCodec::ReadRun( reader, position, firstIndex, length, kind ) || position > keyCount )
+            return false;
+        if ( DRN_GRIDRUN_VALUES == kind )
+        {
+            if ( !ReadRunValues( reader, firstIndex, length, deltaSequence, reliable, snapshot, ownerPeerId, changed ) )
+                return false;
+            continue;
+        }
+        for ( UInt32 i=firstIndex; i<firstIndex+length; ++i )
+            if ( IsFresh( i, deltaSequence, reliable, snapshot ) )
+                TakeKey( i, kind, deltaSequence, false, 0, ownerPeerId, changed );
+    }
+    return !reader.HasFailed();
+}
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      NAMESPACE                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+}; /* namespace DRN */
+}; /* namespace GUCEF */
+
+/*-------------------------------------------------------------------------*/

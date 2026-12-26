@@ -79,6 +79,10 @@ namespace DRN {
  *  and reports entries it will never get with GapEvent (raised at the end of the tick, before EntriesAvailableEvent).
  *  A subscription can start at a sequence (CDRNSubscribeOptions, SetResumeFromSeq()): while the serving side still
  *  retains that entry, every entry from there arrives once and in order.
+ *
+ *  With a leader election the publisher keeps every entry until those who serve it say that their subscribers have it,
+ *  so that a new host can serve all of them from where they are: no entry is lost or comes twice when the host is lost.
+ *  An entry counts as outstanding until then.
  *  The methods are thread-safe through the lock of the node.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNDataStream : public CDRNDataItem
@@ -185,15 +189,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataStream : public CDRNDataItem
     CDRNDataStream( CDRNReplicator& replicator, const CDRNDataStreamSettings& settings );
     virtual ~CDRNDataStream();
 
-    virtual void OnSubscriberAdded( UInt32 peerId, UInt32 flags, CDRNWireReader& params ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnSubscriberAdded( UInt32 peerId, UInt32 flags, CDRNWireReader& params ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnSubscriberRemoved( UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void OnSubscriberLost( UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual UInt32 GetSubscriberPeerId( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnItemMessage( UInt32 fromPeerId, UInt8 msgClass, UInt32 opcode, CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool OnSendTick( UInt64 nodeNow ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnEndOfTick( UInt64 nodeNow ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual void WriteAnnounceSettings( CDRNWireWriter& writer ) const GUCEF_VIRTUAL_OVERRIDE;
-    virtual void ReadAnnounceSettings( CDRNWireReader& reader ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void WriteAnnounceSettings( CDRNWireWriter& writer, bool isExtended ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void WriteSubscribeParams( CDRNWireWriter& writer ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnResubscribe( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsAnswered( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsExpectedPublicData( UInt8 lane, UInt8 msgClass, UInt32 opcode, const CDRNWireReader& body ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsDue( UInt64 nodeNow ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual Float32 GetPriority( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -214,6 +221,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataStream : public CDRNDataItem
         UInt64 fromSeq;             /**< asked for, 0 = the retained history */
         UInt64 nextSendSeq;
         UInt64 creditSeq;           /**< entries before this one may be sent */
+        UInt64 confirmedSeq;        /**< with a leader election: it and those it serves have the entries before this one */
+        bool servesOthers;          /**< the same: it passes the entries on */
+        bool isAskedFor;            /**< serving replica: what it needs from before m_firstSeq was asked for upstream */
+        bool isWithheld;            /**< it subscribed after the entries were held, or did not say what it has since then */
+        bool isConfirmed;           /**< it said what it has after that */
 
         CSubscriber( void );
     };
@@ -231,6 +243,26 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataStream : public CDRNDataItem
     bool PushToRing( const void* data, UInt32 dataSize );
     void TrimRing( void );
     UInt64 GetSendFrom( const CSubscriber& subscriber ) const;
+
+    /** The first entry the subscriber can still ask for: with a leader election it is kept, not only what was not sent */
+    UInt64 GetNeededFrom( const CSubscriber& subscriber ) const;
+    bool CanStart( const CSubscriber& subscriber ) const;
+    /** Keeps what a subscriber still needs although it is gone or tells another position. isFirm: it holds the publisher back */
+    void HoldEntriesOf( const CSubscriber& subscriber, bool isFirm );
+    void ReleaseHeldEntries( UInt64 nodeNow );
+
+    /** There is no host: what the members that the last one served need is kept */
+    void OnHostSuspended( UInt32 hostPeerId );
+
+    /** There is a host again. isHost: it is this member */
+    void OnHostResumed( bool isHost );
+
+    /** The host heard every member that is there: a subscription here that it needs for them has arrived */
+    void OnHostSettled( void );
+    void Rewind( UInt64 nodeNow );
+
+    /** The entries before it arrived here and at all that are served from here, 0 while that is not known */
+    UInt64 GetConfirmedSeq( void ) const;
     void StartSubscriber( CSubscriber& subscriber );
     bool SendEntries( CSubscriber& subscriber );
     void OnEntries( CDRNWireReader& reader );
@@ -265,7 +297,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataStream : public CDRNDataItem
     bool m_snapshotKnown;
     bool m_snapshotJustCompleted;
     bool m_awaitingSnapshotBegin;   /**< a SUBSCRIBE went out: entries of an earlier subscription are not taken */
+    UInt64 m_requestedWindow;       /**< the window of the last SUBSCRIBE */
+    UInt32 m_beginsDue;             /**< SNAPSHOT_BEGIN that can still come: one for a SUBSCRIBE */
+    UInt64 m_creditLimit;           /**< entries from this one on were not asked for: they are not taken */
+    bool m_isCreditExceeded;        /**< that happened, and was logged */
     UInt64 m_lastCreditSent;
+    UInt64 m_lastConfirmedSent;
+    bool m_lastServesOthers;
     bool m_creditSent;
     bool m_arrived;                 /**< entries arrived this tick */
     UInt64 m_entriesReceived;
@@ -276,6 +314,17 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataStream : public CDRNDataItem
     UInt64 m_gapCount;
     UInt64 m_missedEntryCount;
     TGapVector m_pendingGaps;       /**< raised at the end of the tick */
+
+    // with a leader election
+    UInt64 m_heldFrom;              /**< kept for subscribers that lost their link and come back, here or at another host, 0 = none */
+    bool m_isHostSettled;           /**< OnHostSettled() since the entries are held */
+    bool m_isWithholdDue;           /**< as a new host: say once that it is not known yet what the members here have */
+    bool m_isHeldFirm;              /**< more than one member may need them: the publisher waits rather than drop them */
+    UInt64 m_heldSince;
+    UInt64 m_rewindTo;              /**< a subscriber here needs the entries from this one on, 0 = none */
+    UInt64 m_nextRewindTime;
+    bool m_isRewinding;             /**< the last SUBSCRIBE asks for entries that were here before */
+    UInt64 m_queueFrom;             /**< entries before this one were given to the application */
 };
 
 /*-------------------------------------------------------------------------//

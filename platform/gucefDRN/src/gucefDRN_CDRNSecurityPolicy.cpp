@@ -76,6 +76,9 @@ static const UInt8 PolicyEncodingVersion = 2;
 /** The encoding version of a policy with allowPublicItems: version 2 and two bytes after the anomaly thresholds */
 static const UInt8 PolicyEncodingVersionPublicItems = 3;
 
+static const UInt32 DefaultMaxGridKeys = 65536;
+static const UInt32 DefaultMaxRelayRealms = 1024;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -244,6 +247,8 @@ CDRNPolicyLimits::CDRNPolicyLimits( void )
     , maxHandshakesPerAddressPerMinute( 120 )
     , maxFragmentGroups( 64 )
     , maxFragmentBytes( 32 * 1024 * 1024 )
+    , maxGridKeys( DefaultMaxGridKeys )
+    , maxRelayRealms( DefaultMaxRelayRealms )
 {GUCEF_TRACE;
 
 }
@@ -262,7 +267,9 @@ CDRNPolicyLimits::operator==( const CDRNPolicyLimits& other ) const
            maxPendingHandshakes == other.maxPendingHandshakes                           &&
            maxHandshakesPerAddressPerMinute == other.maxHandshakesPerAddressPerMinute   &&
            maxFragmentGroups == other.maxFragmentGroups                                 &&
-           maxFragmentBytes == other.maxFragmentBytes;
+           maxFragmentBytes == other.maxFragmentBytes                                   &&
+           maxGridKeys == other.maxGridKeys                                             &&
+           maxRelayRealms == other.maxRelayRealms;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -513,7 +520,9 @@ CDRNSecurityPolicy::IsWeakerThan( const CDRNSecurityPolicy& minimum, CORE::CStri
            IsLimitWeaker( limits.maxPendingHandshakes, minimumLimits.maxPendingHandshakes, "maxPendingHandshakes", why ) ||
            IsLimitWeaker( limits.maxHandshakesPerAddressPerMinute, minimumLimits.maxHandshakesPerAddressPerMinute, "maxHandshakesPerAddressPerMinute", why ) ||
            IsLimitWeaker( limits.maxFragmentGroups, minimumLimits.maxFragmentGroups, "maxFragmentGroups", why ) ||
-           IsLimitWeaker( limits.maxFragmentBytes, minimumLimits.maxFragmentBytes, "maxFragmentBytes", why );
+           IsLimitWeaker( limits.maxFragmentBytes, minimumLimits.maxFragmentBytes, "maxFragmentBytes", why ) ||
+           IsLimitWeaker( limits.maxGridKeys, minimumLimits.maxGridKeys, "maxGridKeys", why ) ||
+           IsLimitWeaker( limits.maxRelayRealms, minimumLimits.maxRelayRealms, "maxRelayRealms", why );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -743,6 +752,14 @@ CDRNSecurityPolicy::GetCanonicalEncoding( CORE::CDynamicBuffer& encoding ) const
             ++d;
         }
     }
+
+    // the limits of grids and relays, after the denied ciphers; with their defaults the encoding is that of the versions before
+    if ( DefaultMaxGridKeys != limits.maxGridKeys || DefaultMaxRelayRealms != limits.maxRelayRealms )
+    {
+        writer.WriteUInt8( 3 );
+        writer.WriteVarUInt32( limits.maxGridKeys );
+        writer.WriteVarUInt32( limits.maxRelayRealms );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -809,6 +826,8 @@ CDRNSecurityPolicy::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = limitsNode->SetAttribute( "maxHandshakesPerAddressPerMinute", limits.maxHandshakesPerAddressPerMinute ) && totalSuccess;
     totalSuccess = limitsNode->SetAttribute( "maxFragmentGroups", limits.maxFragmentGroups ) && totalSuccess;
     totalSuccess = limitsNode->SetAttribute( "maxFragmentBytes", limits.maxFragmentBytes ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxGridKeys", limits.maxGridKeys ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxRelayRealms", limits.maxRelayRealms ) && totalSuccess;
 
     CORE::CDataNode* anomaliesNode = cfg.FindOrAddChild( "Anomalies" );
     if ( GUCEF_NULL == anomaliesNode )
@@ -881,6 +900,8 @@ CDRNSecurityPolicy::LoadConfig( const CORE::CDataNode& cfg )
         limits.maxHandshakesPerAddressPerMinute = limitsNode->GetAttributeValueOrChildValueByName( "maxHandshakesPerAddressPerMinute" ).AsUInt32( limits.maxHandshakesPerAddressPerMinute, true );
         limits.maxFragmentGroups = limitsNode->GetAttributeValueOrChildValueByName( "maxFragmentGroups" ).AsUInt32( limits.maxFragmentGroups, true );
         limits.maxFragmentBytes = limitsNode->GetAttributeValueOrChildValueByName( "maxFragmentBytes" ).AsUInt32( limits.maxFragmentBytes, true );
+        limits.maxGridKeys = limitsNode->GetAttributeValueOrChildValueByName( "maxGridKeys" ).AsUInt32( limits.maxGridKeys, true );
+        limits.maxRelayRealms = limitsNode->GetAttributeValueOrChildValueByName( "maxRelayRealms" ).AsUInt32( limits.maxRelayRealms, true );
     }
 
     const CORE::CDataNode* anomaliesNode = cfg.FindChild( "Anomalies" );

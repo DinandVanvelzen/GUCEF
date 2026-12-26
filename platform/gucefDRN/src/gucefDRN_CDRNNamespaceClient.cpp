@@ -104,7 +104,8 @@ class CDRNNamespaceClient::CState
 {
     public:
 
-    CDRNSession* session;
+    CDRNSessionLifetimePtr lifetime;
+    CDRNSession* session;       /**< only used while a CSessionHold holds it */
     UInt32 peerId;
     UInt32 defaultTimeoutMs;
     mutable MT::CMutex lock;
@@ -117,8 +118,39 @@ class CDRNNamespaceClient::CState
     bool haveShares;
     GUCEF::vector< CDRNNamespaceShareInfo > knownShares;    /**< what the last SHARES answered: the capabilities a share announced */
 
-    CState( CDRNSession& s, UInt32 peer ) : session( &s ), peerId( peer ), defaultTimeoutMs( 15000 ), lock(), haveInfo( false ), info(), threadPoolName( CDRNNamespaceClient::DefaultThreadPoolName )
+    CState( CDRNSession& s, UInt32 peer ) : lifetime( s.GetLifetime() ), session( &s ), peerId( peer ), defaultTimeoutMs( 15000 ), lock(), haveInfo( false ), info(), threadPoolName( CDRNNamespaceClient::DefaultThreadPoolName )
         , requestGate( 0 ), listingGate( 0 ), selfThrottle( true ), haveShares( false ), knownShares() {}
+
+    /** Keeps the session from being destroyed for as long as the object lives: taken by a call before it uses the session */
+    class CSessionHold
+    {
+        public:
+
+        explicit CSessionHold( CState& s ) : sessionLifetime( *s.lifetime ), held( GUCEF_NULL != s.lifetime->Hold() ) {}
+
+        ~CSessionHold()
+        {GUCEF_TRACE;
+
+            if ( held )
+                sessionLifetime.Release();
+        }
+
+        bool IsHeld( void ) const { return held; }
+
+        private:
+
+        CSessionHold( const CSessionHold& src );
+        CSessionHold& operator=( const CSessionHold& src );
+
+        CDRNSessionLifetime& sessionLifetime;
+        bool held;
+    };
+
+    static CDRNNamespaceResult SessionGone( void )
+    {GUCEF_TRACE;
+
+        return CDRNNamespaceResult( DRN_NSRESULT_UNAVAILABLE, DRN_RESSTATUS_LINK_LOST, "the session is gone" );
+    }
 
     /** A place among the listings the member allows, kept for as long as the object lives */
     class CListingTurn
@@ -572,6 +604,12 @@ class CDRNNamespaceClient::CCallJob : public CIDRNResourceIoJob
     {GUCEF_TRACE;
 
         CDRNNamespaceResponse& out = *response;
+        CState::CSessionHold hold( *state );
+        if ( !hold.IsHeld() )
+        {
+            out.result = CState::SessionGone();
+            return;
+        }
         switch ( operation )
         {
             case OP_NEGOTIATE:  { out.result = state->Negotiate( out.info, timeoutInMs ); break; }
@@ -671,6 +709,9 @@ CDRNNamespaceResult
 CDRNNamespaceClient::Negotiate( CDRNNamespaceInfo& info, UInt32 timeoutInMs )
 {GUCEF_TRACE;
 
+    CState::CSessionHold hold( *m_state );
+    if ( !hold.IsHeld() )
+        return CState::SessionGone();
     return m_state->Negotiate( info, timeoutInMs );
 }
 
@@ -817,6 +858,12 @@ CDRNNamespaceResult
 CDRNNamespaceClient::Shares( GUCEF::vector< CDRNNamespaceShareInfo >& shares, UInt32 timeoutInMs )
 {GUCEF_TRACE;
 
+    CState::CSessionHold hold( *m_state );
+    if ( !hold.IsHeld() )
+    {
+        shares.clear();
+        return CState::SessionGone();
+    }
     return m_state->Shares( shares, timeoutInMs );
 }
 
@@ -827,6 +874,12 @@ CDRNNamespaceClient::Stat( const CORE::CString& share, const CORE::CString::Stri
                            TEntryVector& results, UInt32 timeoutInMs )
 {GUCEF_TRACE;
 
+    CState::CSessionHold hold( *m_state );
+    if ( !hold.IsHeld() )
+    {
+        results.clear();
+        return CState::SessionGone();
+    }
     return m_state->Stat( share, paths, knownRevisions, results, timeoutInMs );
 }
 
@@ -837,6 +890,12 @@ CDRNNamespaceClient::List( const CORE::CString& share, const CORE::CString& dir,
                            const CORE::CString& ifRevisionNot, CDRNNamespaceListPage& page, UInt32 timeoutInMs )
 {GUCEF_TRACE;
 
+    CState::CSessionHold hold( *m_state );
+    if ( !hold.IsHeld() )
+    {
+        page.Clear();
+        return CState::SessionGone();
+    }
     return m_state->List( share, dir, cursor, maxEntries, ifRevisionNot, page, timeoutInMs );
 }
 
@@ -847,6 +906,14 @@ CDRNNamespaceClient::ListAll( const CORE::CString& share, const CORE::CString& d
                               bool& changedDuringListing, UInt32 maxTotalEntries, UInt32 pageEntries, UInt32 maxRestarts, UInt32 timeoutInMs )
 {GUCEF_TRACE;
 
+    CState::CSessionHold hold( *m_state );
+    if ( !hold.IsHeld() )
+    {
+        entries.clear();
+        dirRevision.Clear();
+        changedDuringListing = false;
+        return CState::SessionGone();
+    }
     return m_state->ListAll( share, dir, entries, dirRevision, changedDuringListing, maxTotalEntries, pageEntries, maxRestarts, timeoutInMs );
 }
 
@@ -857,6 +924,12 @@ CDRNNamespaceClient::OpenArchive( const CORE::CString& share, const CORE::CStrin
                                   CDRNNamespaceEntry& entry, UInt32 timeoutInMs )
 {GUCEF_TRACE;
 
+    CState::CSessionHold hold( *m_state );
+    if ( !hold.IsHeld() )
+    {
+        entry.Clear();
+        return CState::SessionGone();
+    }
     return m_state->Archive( true, share, path, expectedRevision, entry, timeoutInMs );
 }
 
@@ -866,6 +939,12 @@ CDRNNamespaceResult
 CDRNNamespaceClient::CloseArchive( const CORE::CString& share, const CORE::CString& path, CDRNNamespaceEntry& entry, UInt32 timeoutInMs )
 {GUCEF_TRACE;
 
+    CState::CSessionHold hold( *m_state );
+    if ( !hold.IsHeld() )
+    {
+        entry.Clear();
+        return CState::SessionGone();
+    }
     return m_state->Archive( false, share, path, CORE::CString::Empty, entry, timeoutInMs );
 }
 

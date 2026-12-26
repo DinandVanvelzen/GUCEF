@@ -40,6 +40,16 @@
 #define GUCEF_DRN_CIDRNAUTHENTICATOR_H
 #endif /* GUCEF_DRN_CIDRNAUTHENTICATOR_H ? */
 
+#ifndef GUCEF_DRN_CIDRNCONGESTIONCONTROLLER_H
+#include "gucefDRN_CIDRNCongestionController.h"
+#define GUCEF_DRN_CIDRNCONGESTIONCONTROLLER_H
+#endif /* GUCEF_DRN_CIDRNCONGESTIONCONTROLLER_H ? */
+
+#ifndef GUCEF_DRN_CIDRNMACHINERY_H
+#include "gucefDRN_CIDRNMachinery.h"
+#define GUCEF_DRN_CIDRNMACHINERY_H
+#endif /* GUCEF_DRN_CIDRNMACHINERY_H ? */
+
 #ifndef GUCEF_DRN_MACROS_H
 #include "gucefDRN_macros.h"
 #define GUCEF_DRN_MACROS_H
@@ -69,6 +79,8 @@ class CDRNSessionRegistry;
  *  authenticators are registered here, plugins register more. The "drn" database backend (CDRNDatabaseClient) is
  *  registered with the database client factory of gucefCOMCORE, the "drn" RPC transport and listener
  *  (CDRNRpcTransport, CDRNRpcTransportListener) with its RPC transport and listener factories.
+ *  The machineries "balanced", "latency" and "throughput" and the congestion controllers "model", "fixed", "transport"
+ *  and "none" are registered here as well, under their static names.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNGlobal
 {
@@ -81,6 +93,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNGlobal
     CDRNChannelListenerFactory& GetChannelListenerFactory( void );
 
     CDRNAuthenticatorFactory& GetAuthenticatorFactory( void );
+
+    /** What makes the sending and receiving half of a link, by the name in its CDRNLinkPlan */
+    CDRNMachineryFactory& GetMachineryFactory( void );
+
+    CDRNCongestionControllerFactory& GetCongestionControllerFactory( void );
 
     CDRNSessionRegistry& GetSessionRegistry( void );
 
@@ -105,6 +122,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNGlobal
     CDRNChannelFactory* m_channelFactory;
     CDRNChannelListenerFactory* m_channelListenerFactory;
     CDRNAuthenticatorFactory* m_authenticatorFactory;
+    CDRNMachineryFactory* m_machineryFactory;
+    CDRNCongestionControllerFactory* m_congestionControllerFactory;
     CDRNSessionRegistry* m_sessionRegistry;
 };
 

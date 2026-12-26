@@ -3586,7 +3586,7 @@ PerformDRNNamespaceTests( void )
         ASSERT_TRUE( 48 == DRN::DRN_RES_NS_OPEN_ARCHIVE && 49 == DRN::DRN_RES_NS_CLOSE_ARCHIVE && 50 == DRN::DRN_RES_NS_RESERVED_FIRST && 63 == DRN::DRN_RES_NS_RESERVED_LAST );
         ASSERT_TRUE( 0x20 == DRN::DRN_NS_CAP_OPEN_ARCHIVE && 0x10 == DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE && 0x20 == DRN::DRN_NS_ENTRYFLAG_SUB_ARCHIVE_OPEN );
         ASSERT_TRUE( 28 == (UInt32) DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE && 29 == (UInt32) DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED && 30 == (UInt32) DRN::DRN_RESSTATUS_LIMIT_REACHED );
-        ASSERT_TRUE( 5 == DRN::DRN_PROTOCOL_VERSION_MINOR && 5 == DRN::DRN_PROTOCOL_MINOR_LOCKSTEP && 4 == DRN::DRN_PROTOCOL_MINOR_OPEN_ARCHIVE && 3 == DRN::DRN_PROTOCOL_MINOR_NAMESPACE );
+        ASSERT_TRUE( 6 == DRN::DRN_PROTOCOL_VERSION_MINOR && 6 == DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION && 5 == DRN::DRN_PROTOCOL_MINOR_LOCKSTEP && 4 == DRN::DRN_PROTOCOL_MINOR_OPEN_ARCHIVE && 3 == DRN::DRN_PROTOCOL_MINOR_NAMESPACE );
         ASSERT_TRUE( 0 == strcmp( "NOT_AN_ARCHIVE", DRN::CDRNResourceTransferResult::StatusToString( DRN::DRN_RESSTATUS_NOT_AN_ARCHIVE ) ) );
         ASSERT_TRUE( 0 == strcmp( "ARCHIVE_DAMAGED", DRN::CDRNResourceTransferResult::StatusToString( DRN::DRN_RESSTATUS_ARCHIVE_DAMAGED ) ) );
         ASSERT_TRUE( 0 == strcmp( "LIMIT_REACHED", DRN::CDRNResourceTransferResult::StatusToString( DRN::DRN_RESSTATUS_LIMIT_REACHED ) ) );
@@ -4115,6 +4115,115 @@ PerformDRNNamespaceTests( void )
             ASSERT_TRUE( 0 == fileSystem->GetLeaseCount() && 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
             ASSERT_TRUE( fileSystem->GetOpens() >= 1 );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Session lifetime: a session or its node may be destroyed while calls of a namespace client are queued or under way; they end without an answer, later calls say the session is gone" )
+    try
+    {
+        CORE::CString root = TestDirectory( "sessiongone" );
+        MakeArchiveTree( root );
+        CArchiveFileSystem* fileSystem = GUCEF_NEW CArchiveFileSystem();
+        CORE::TFileSystemAccessPtr fileSystemPtr = fileSystem->CreateSharedPtr();
+
+        // a pool of one thread that the test keeps busy: what is queued behind that starts when the test lets it
+        const CORE::CString poolName = "gucefDRN_TestApp.SessionGone";
+        CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
+        CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( poolName );
+        REQUIRE_TRUE( !pool.IsNULL() );
+        pool->SetDesiredMaxTotalNrOfThreads( 1 );
+        pool->SetDesiredMinNrOfWorkerThreads( 1 );
+        for ( UInt32 i=0; i<500 && 1 != pool->GetActiveNrOfWorkerThreads(); ++i )
+            MT::ThreadDelay( 5 );
+        REQUIRE_TRUE( 1 == pool->GetActiveNrOfWorkerThreads() );
+
+        // queued, not yet started: once with the session destroyed, once with its node
+        for ( UInt32 withNode=0; withNode<2; ++withNode )
+        {
+            CNsFixture fixture( 0 == withNode ? "ns_gone1" : "ns_gone2" );
+            REQUIRE_TRUE( fixture.Start() );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            DRN::CDRNNamespaceEntry entry;
+            REQUIRE_TRUE( client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry ).IsOk() );
+            client.SetThreadPoolName( poolName );
+
+            CWakeProbeJob* blocker = GUCEF_NEW CWakeProbeJob();
+            DRN::CIDRNResourceIoJobPtr blockerPtr( blocker );
+            CORE::CFutureResult blocked = DRN::CDRNResourceIoTaskConsumer::Queue( poolName, blockerPtr );
+            REQUIRE_TRUE( blocked.HasAFuture() );
+            DRN::CDRNNamespaceResponsePtr response;
+            CORE::CFutureResult future = client.CloseArchiveAsync( "packs", "a.pak", response );
+            REQUIRE_TRUE( future.HasAFuture() );
+            ASSERT_FALSE( future.IsReady() );
+
+            if ( 0 == withNode )
+            {
+                DRN::CDRNSession* session = fixture.group.sessions[ 1 ];
+                fixture.group.sessions.resize( 1 );
+                fixture.group.nodes[ 1 ]->DestroySession( session );
+            }
+            else
+            {
+                DRN::CDRNNode* node = fixture.group.nodes[ 1 ];
+                fixture.group.sessions.resize( 1 );
+                fixture.group.nodes.resize( 1 );
+                GUCEF_DELETE node;
+            }
+
+            blocker->gateOpen.Store( 1 );
+            future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == response->result.code && response->entries.empty() );
+
+            // every call of the client that is left says the same
+            DRN::CDRNNamespaceInfo info;
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == client.Negotiate( info ).code );
+            GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == client.Shares( shares ).code && shares.empty() );
+            TEntries entries;
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == client.Stat( "packs", Strings1( "a.pak" ), TStrings(), entries ).code && entries.empty() );
+            DRN::CDRNNamespaceListPage page;
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == client.List( "packs", "", "", 0, "", page ).code && page.entries.empty() );
+            CORE::CString dirRevision;
+            bool changed = false;
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == client.ListAll( "packs", "", entries, dirRevision, changed ).code && entries.empty() );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == client.OpenArchive( "packs", "a.pak", CORE::CString::Empty, entry ).code );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == client.CloseArchive( "packs", "a.pak", entry ).code );
+            future = client.ListAllAsync( "packs", "", response );
+            future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == response->result.code );
+        }
+
+        // under way, waiting for the member's answer
+        {
+            fileSystem->m_slowMs = 1500;
+            CNsFixture fixture( "ns_gone3" );
+            REQUIRE_TRUE( fixture.Start() );
+            REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
+            DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
+            DRN::CDRNNamespaceInfo info;
+            REQUIRE_TRUE( client.Negotiate( info ).IsOk() );
+            GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
+            REQUIRE_TRUE( client.Shares( shares ).IsOk() );
+            DRN::CDRNNamespaceResponsePtr response;
+            CORE::CFutureResult future = client.OpenArchiveAsync( "packs", "slow.pak", CORE::CString::Empty, response, 20000 );
+            PumpFor( 300 );
+            ASSERT_TRUE( 1 == fixture.Server().GetNamespaceServingCount( 0 ) );
+            DRN::CDRNSession* session = fixture.group.sessions[ 1 ];
+            fixture.group.sessions.resize( 1 );
+            fixture.group.nodes[ 1 ]->DestroySession( session );
+            future.Await( 15000 ); REQUIRE_TRUE( future.IsReady() );
+            ASSERT_TRUE( DRN::DRN_NSRESULT_UNAVAILABLE == response->result.code );
+            PumpFor( 1500 );    // the open of the member ends: nobody is left to hold what it makes
+            ASSERT_TRUE( 0 == fixture.Server().GetArchiveLeaseCount( 0 ) );
+        }
+
+        ASSERT_TRUE( pool->RequestAllThreadsToStop( true, false, 5000 ) );
+        taskManager.UnregisterThreadPool( poolName );
     }
     catch ( ... )
     {

@@ -51,7 +51,8 @@ enum TDRNRelayBindResult
     DRN_RELAY_BIND_OK           = 0,
     DRN_RELAY_BIND_ID_TAKEN     = 1,    /**< another link has the asked for id in the realm */
     DRN_RELAY_BIND_REFUSED      = 2,    /**< the token was not accepted */
-    DRN_RELAY_BIND_NO_SERVICE   = 3     /**< the node does not relay */
+    DRN_RELAY_BIND_NO_SERVICE   = 3,    /**< the node does not relay */
+    DRN_RELAY_BIND_FULL         = 4     /**< the relay has as many realms as its security policy allows (maxRelayRealms) */
 };
 
 /*-------------------------------------------------------------------------//
@@ -67,11 +68,24 @@ class CDRNNode;
  *  id in a realm {realm, id (0 = assign one), token}; FORWARD {to id, packet} is passed to the link bound under that
  *  id as FORWARD {from id, packet}, untouched, so the packet header of the end to end link (sequences, times, acks)
  *  stays intact. One binding per link. A cap on the bytes per second per realm keeps a realm from taking it all.
- *  Forwarding looks bindings up by link id and peer id, without maps. Run by the node (relayEnabled), on its thread.
+ *  A realm is there as long as something is bound in it, and the security policy limits how many there are.
+ *  Packets are passed on unreliably, whatever lane they came on, and dropped for a peer that does not keep up: nothing
+ *  piles up in the relay.
+ *
+ *  A member of a session can bind over the link it has with this node in the session (CDRNRelayClient::BindOverLink()),
+ *  under its own peer id of the session only. Such a link can carry bindings both ways, so what goes to the relay has
+ *  ToRelayFlag in the peer id of its FORWARD.
+ *  Run by the node (relayEnabled), on its thread.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNRelayService
 {
     public:
+
+    /** In the peer id of a FORWARD over the link of a session: it goes to the relay service, not to its client */
+    static const UInt32 ToRelayFlag = 0x10000;
+
+    /** A packet for a peer whose link has more than this waiting to be sent is dropped */
+    static const UInt32 MaxForwardBacklogBytes = 1024 * 1024;
 
     explicit CDRNRelayService( CDRNNode& node );
 
@@ -85,6 +99,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
     void Tick( UInt64 nodeNow );
 
     UInt32 GetBindingCount( void ) const;
+
+    UInt32 GetRealmCount( void ) const;
 
     UInt64 GetForwardedBytes( void ) const;
 
@@ -112,9 +128,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
     {
         public:
         CORE::CString name;
-        TBindingVector bindings;        /**< the fixed peer ids, by peer id */
-        TBindingVector automaticBindings;   /**< the peer ids the relay handed out, by peer id less the first automatic id */
-        UInt32 bindingCount;
+        TBindingVector bindings;        /**< in ascending order of peer id */
         UInt32 nextPeerId;
         Int64 budget;                   /**< bytes it may still forward, refilled per second */
         UInt64 lastRefill;
@@ -128,13 +142,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
     CDRNRelayService& operator=( const CDRNRelayService& src );
 
     void OnBind( CDRNPeerLink* link, CDRNWireReader& reader );
-    void OnForward( CDRNPeerLink* link, const CDRNLinkMessage& message, CDRNWireReader& reader );
+    void OnForward( CDRNPeerLink* link, CDRNWireReader& reader );
     void Unbind( CDRNPeerLink* link );
+
+    /** The place of a peer id in the bindings of a realm, or where it would come */
+    static UInt32 FindPlace( const CRealm& realm, UInt32 peerId );
 
     /** The binding of a peer id in a realm, NULL when it is free */
     static CBinding* FindBinding( const CRealm& realm, UInt32 peerId );
 
-    static void SetBinding( CRealm& realm, UInt32 peerId, CBinding* binding );
+    CRealm* FindRealm( const CORE::CString& realmName ) const;
+
+    /** Whether a link may bind here: one that a peer made, or one of a session */
+    static bool MayBind( const CDRNPeerLink& link );
 
     /**
      *  Whether the link of a binding is gone without the relay having seen it close: closed, or silent for longer
@@ -146,7 +166,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
 
     CDRNNode* m_node;
     TRealmMap m_realms;
-    TBindingVector m_bindingsByLinkId;
+    TBindingVector m_bindingsByLinkId;  /**< of the links that peers made: this node gave those their ids */
+    TBindingVector m_bindingsOfOwnLinks;    /**< of the links that this node made */
     UInt32 m_bindingCount;
     UInt64 m_forwardedBytes;
     UInt64 m_droppedBytes;

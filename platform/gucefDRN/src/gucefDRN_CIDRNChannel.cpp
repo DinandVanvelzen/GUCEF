@@ -150,6 +150,50 @@ CIDRNChannel::GetQueuedSendBytes( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CIDRNChannel::IsRelayed( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIDRNChannel::OnPeerMessage( UInt32 /* opcode */, CDRNWireReader& /* reader */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIDRNChannel::TakePeerMessage( UInt32& /* opcode */, CORE::CDynamicBuffer& /* payload */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CIDRNChannel::SetPeerLinkState( bool /* isInitiator */, UInt64 /* lastReceive */, UInt32 /* lossPermille */ )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CIDRNChannel::GetRouteNumber( void ) const
+{GUCEF_TRACE;
+
+    return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
 const CORE::CString&
 CIDRNChannel::GetClassTypeName( void ) const
 {GUCEF_TRACE;

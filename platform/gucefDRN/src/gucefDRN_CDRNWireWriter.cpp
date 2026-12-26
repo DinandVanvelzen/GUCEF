@@ -63,6 +63,14 @@ CDRNWireWriter::CDRNWireWriter( CORE::CDynamicBuffer& buffer, UInt32 startOffset
 UInt8*
 CDRNWireWriter::MakeRoom( UInt32 size )
 {GUCEF_TRACE;
+    // writes go straight into the buffer's memory while it has room, nothing about the buffer is kept between writes
+    UInt8* claimed = m_buffer->TryClaimRoom( m_offset, size );
+    if ( GUCEF_NULL != claimed )
+    {
+        m_offset += size;
+        return claimed;
+    }
+
     UInt32 required = m_offset + size;
     UInt32 bufferSize = m_buffer->GetBufferSize();
     if ( required > bufferSize )

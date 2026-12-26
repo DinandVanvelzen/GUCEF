@@ -121,11 +121,15 @@ Who is a member of a session is for its sequencer to say, in both topologies: ME
 
 In a peer-to-peer session a new member links with every earlier one:
 
-- **Proof:** the sequencer gives each pair a random ticket. The new member proves its peer id with it, bound to the link; nobody else gets the place, and a proven member replaces a link of its own that the other side still takes for alive. Tickets are as secret as the links that carry them: use encryption.
+- **Proof:** the sequencer gives each pair a random ticket. The new member proves its peer id with it, bound to the link; nobody else gets the place, and a proven member replaces a link of its own that the other side still takes for alive. The member it links with proves itself the same way. Tickets are as secret as the links that carry them: use encryption.
 - **Older nodes:** a member or sequencer that does not know tickets works as ever. Such a member is taken at its word when it is announced and has no link; the link it has is not replaced.
 - **Lost links:** a link that fails or is lost is made again after `directLinkRetryMs`, twice as long after every failure up to `directLinkRetryMaxMs`. Meanwhile messages, grids and streams go through the sequencer.
 
-Tests: `gucefDRN_TestApp sessions`.
+With a leader election (`CDRNSessionSettings::leaderElection`) both ends always prove themselves. In a client-server session the members then have links that stand by: one packet a second, no data. In a session with more than `maxStandbyMembers` members that many of them, the leader included, are linked with everybody.
+
+A member can hide its address from the others with `CDRNSessionSettings::relayOnly`: see [Security](docs/Security.md).
+
+Tests: `gucefDRN_TestApp sessions standbylinks relayonly`.
 
 ## Lockstep
 

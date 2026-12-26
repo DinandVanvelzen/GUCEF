@@ -79,7 +79,8 @@ enum EDRNLockstepEndReason
     DRN_LOCKSTEP_END_STATE_FAILED       = 8 ,   /**< joining again: the state did not arrive or does not load */
     DRN_LOCKSTEP_END_STREAM_BLOCKED     = 9 ,   /**< host: a subscriber keeps the turn stream from going on */
     DRN_LOCKSTEP_END_CLIENT_FAILED      = 10 ,  /**< the application could not begin the run */
-    DRN_LOCKSTEP_END_CUT_OFF            = 11    /**< host: no other member was heard from any more, see CDRNLockstepSettings::ContinuesAlone() */
+    DRN_LOCKSTEP_END_CUT_OFF            = 11 ,  /**< host: no other member was heard from any more, see CDRNLockstepSettings::ContinuesAlone() */
+    DRN_LOCKSTEP_END_BY_VOTE            = 12    /**< the members of the session decided it (DRN_LEAVE_BY_VOTE) */
 };
 typedef enum EDRNLockstepEndReason TDRNLockstepEndReason;
 
@@ -91,7 +92,8 @@ enum EDRNLockstepDropReason
     DRN_LOCKSTEP_DROP_VOTED             = 2 ,   /**< the others voted to go on without it */
     DRN_LOCKSTEP_DROP_TIMEOUT           = 3 ,   /**< it was waited for too long */
     DRN_LOCKSTEP_DROP_PROTOCOL_ERROR    = 4 ,   /**< it sent what it may not send */
-    DRN_LOCKSTEP_DROP_BY_HOST           = 5     /**< the application of the host dropped it */
+    DRN_LOCKSTEP_DROP_BY_HOST           = 5 ,   /**< the application of the host dropped it */
+    DRN_LOCKSTEP_DROP_ALONE             = 6     /**< of two members the other one goes on alone (CDRNDroppedMemberInfo::REASON_ALONE) */
 };
 typedef enum EDRNLockstepDropReason TDRNLockstepDropReason;
 

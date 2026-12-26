@@ -531,10 +531,11 @@ PerformDRNEncryptionTests( void )
         CLinkedPair udp;
         UInt16 port = NextTestPort();
         REQUIRE_TRUE( udp.Setup( EncryptionNodeSettings(), EncryptionNodeSettings(), LoopbackEndpoint( "lossy-udp", port ), LoopbackEndpoint( "lossy-udp", port, "?tamper=0.2" ) ) );
-        SendNumbered( udp.linkA, DRN::DRN_LANE_RELIABLE_ORDERED, 200 );
-        CMessageCountCondition all( udp.recorderB, 200 );
+        // ten messages to a packet: with 1000 of them it is certain in practice that some packets are changed
+        SendNumbered( udp.linkA, DRN::DRN_LANE_RELIABLE_ORDERED, 1000 );
+        CMessageCountCondition all( udp.recorderB, 1000 );
         ASSERT_TRUE( PumpUntil( all, 15000 ) );
-        ASSERT_TRUE( ArrivedInOrder( udp.recorderB, 200 ) );
+        ASSERT_TRUE( ArrivedInOrder( udp.recorderB, 1000 ) );
         CDRNLossyChannel* lossy = GetLossyChannel( udp.linkA );
         REQUIRE_TRUE( GUCEF_NULL != lossy );
         ASSERT_TRUE( lossy->GetTamperedCount() > 0 );

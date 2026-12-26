@@ -74,6 +74,50 @@ PortOf( const DRN::CDRNEndpoint& endpoint )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+GUCEF::UInt32 CDRNMemoryChannel::peerMessagesToSend = 0;
+GUCEF::vector< GUCEF::UInt32 > CDRNMemoryChannel::peerMessages;
+GUCEF::UInt32 CDRNMemoryChannel::linkStatesOfInitiators = 0;
+GUCEF::UInt32 CDRNMemoryChannel::linkStatesOfAcceptors = 0;
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNMemoryChannel::OnPeerMessage( GUCEF::UInt32 opcode, GUCEF::DRN::CDRNWireReader& reader )
+{
+    GUCEF::UInt32 number = 0;
+    if ( GUCEF::DRN::DRN_LINK_RELAY_ROUTE != opcode || !reader.ReadVarUInt32( number ) )
+        return false;
+    peerMessages.push_back( number );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNMemoryChannel::TakePeerMessage( GUCEF::UInt32& opcode, GUCEF::CORE::CDynamicBuffer& payload )
+{
+    if ( 0 == peerMessagesToSend )
+        return false;
+    opcode = GUCEF::DRN::DRN_LINK_RELAY_ROUTE;
+    GUCEF::DRN::CDRNWireWriter writer( payload );
+    writer.WriteVarUInt32( peerMessagesToSend-- );
+    payload.SetDataSize( writer.GetOffset() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNMemoryChannel::SetPeerLinkState( bool isInitiator, GUCEF::UInt64 /* lastReceive */, GUCEF::UInt32 /* lossPermille */ )
+{
+    if ( isInitiator )
+        ++linkStatesOfInitiators;
+    else
+        ++linkStatesOfAcceptors;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CDRNMemoryChannel::CDRNMemoryChannel( void )
     : DRN::CIDRNChannel()
     , m_capabilities()

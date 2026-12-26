@@ -982,7 +982,7 @@ PerformDRNSecurityTests( void )
 
         // a fragment of a 16 MB message as the first packet
         COMCORE::CTCPClientSocket fragmenter( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
-        REQUIRE_TRUE( fragmenter.ConnectTo( "127.0.0.1", port ) );
+        REQUIRE_TRUE( fragmenter.ConnectTo( LoopbackHost(), port ) );
         CLinkCountCondition oneLink( node, 1 );
         REQUIRE_TRUE( PumpUntil( oneLink, 3000 ) );
         CORE::CDynamicBuffer packet;
@@ -997,7 +997,7 @@ PerformDRNSecurityTests( void )
 
         // a frame that announces a packet of a megabyte: not collected before the peer authenticated
         COMCORE::CTCPClientSocket bigSender( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
-        REQUIRE_TRUE( bigSender.ConnectTo( "127.0.0.1", port ) );
+        REQUIRE_TRUE( bigSender.ConnectTo( LoopbackHost(), port ) );
         PumpFor( 100 );
         frameHeaderSize = DRN::CDRNStreamFramer::WriteFrameHeader( 1024 * 1024, frameHeader );
         ASSERT_TRUE( bigSender.Send( frameHeader, frameHeaderSize ) );
@@ -1074,7 +1074,7 @@ PerformDRNSecurityTests( void )
         {
             COMCORE::CTCPClientSocket* client = GUCEF_NEW COMCORE::CTCPClientSocket( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
             silentClients.push_back( client );
-            client->ConnectTo( "127.0.0.1", port );
+            client->ConnectTo( LoopbackHost(), port );
         }
         UInt64 start = DRN::CDRNClock::NowInMilliseconds();
         while ( node.GetRefusedAcceptCount() < 5 && DRN::CDRNClock::NowInMilliseconds() - start < 3000 )
@@ -1100,7 +1100,7 @@ PerformDRNSecurityTests( void )
         {
             COMCORE::CTCPClientSocket* client = GUCEF_NEW COMCORE::CTCPClientSocket( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
             silentClients.push_back( client );
-            client->ConnectTo( "127.0.0.1", ratePort );
+            client->ConnectTo( LoopbackHost(), ratePort );
         }
         start = DRN::CDRNClock::NowInMilliseconds();
         while ( rateNode.GetRefusedAcceptCount() < 2 && DRN::CDRNClock::NowInMilliseconds() - start < 3000 )
@@ -1149,7 +1149,8 @@ PerformDRNSecurityTests( void )
         UInt16 port = NextTestPort();
         REQUIRE_TRUE( listener.Listen( LoopbackEndpoint( "udp", port ) ) );
         REQUIRE_TRUE( listener.IsUsingStatelessCookies() );
-        COMCORE::CIPv4Address listenerAddress( "127.0.0.1", port );
+        const COMCORE::CIPAddress::EFamily family = IsLoopbackIPv6() ? COMCORE::CIPAddress::FamilyIPv6 : COMCORE::CIPAddress::FamilyIPv4;
+        const COMCORE::CIPAddress listenerAddress = COMCORE::CIPAddress::GetLoopback( family, port );
 
         // a HELLO of an address that never sees the answer, as a spoofed source: answered with a cookie, nothing kept
         CORE::CDynamicBuffer hello;
@@ -1161,7 +1162,7 @@ PerformDRNSecurityTests( void )
         COMCORE::CUDPSocket source( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
         CDatagramRecorder sourceDatagrams;
         sourceDatagrams.SubscribeTo( &source );
-        REQUIRE_TRUE( source.Open( (UInt16) 0 ) );
+        REQUIRE_TRUE( source.Open( COMCORE::CIPAddress::GetAny( family ) ) );
         for ( UInt32 i=0; i<20; ++i )
             source.SendPacketTo( listenerAddress, hello.GetConstBufferPtr(), (UInt16) hello.GetDataSize() );
         ASSERT_TRUE( PumpUntil( sourceDatagrams.count, 20, 3000 ) );
@@ -1189,7 +1190,7 @@ PerformDRNSecurityTests( void )
         echo.CopyFrom( 0, sizeof( cookie ), cookie );
         echo.CopyFrom( sizeof( cookie ), hello.GetDataSize(), hello.GetConstBufferPtr() );
         COMCORE::CUDPSocket otherSource( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
-        REQUIRE_TRUE( otherSource.Open( (UInt16) 0 ) );
+        REQUIRE_TRUE( otherSource.Open( COMCORE::CIPAddress::GetAny( family ) ) );
         otherSource.SendPacketTo( listenerAddress, echo.GetConstBufferPtr(), (UInt16) echo.GetDataSize() );
         PumpFor( 100 );
         ASSERT_TRUE( 2 == listener.GetInvalidCookieCount() );
@@ -1318,7 +1319,7 @@ PerformDRNSecurityTests( void )
     {
         // the address
         DRN::CDRNBanList addressBans;
-        addressBans.Ban( DRN::DRN_BAN_ADDRESS, "127.0.0.1", 0, "test" );
+        addressBans.Ban( DRN::DRN_BAN_ADDRESS, LoopbackHost(), 0, "test" );
         DRN::CDRNNode host;
         REQUIRE_TRUE( host.SetSettings( SecurityNodeSettings() ) );
         host.SetBanList( &addressBans );

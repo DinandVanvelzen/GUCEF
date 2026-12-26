@@ -90,6 +90,7 @@ CDRNNodeSettings::CDRNNodeSettings( void )
     , securityPolicy()
     , staticPrivateKey()
     , staticKeyFile()
+    , relayRoute()
 {GUCEF_TRACE;
 
 }
@@ -123,6 +124,7 @@ CDRNNodeSettings::CDRNNodeSettings( const CDRNNodeSettings& src )
     , securityPolicy( src.securityPolicy )
     , staticPrivateKey( src.staticPrivateKey )
     , staticKeyFile( src.staticKeyFile )
+    , relayRoute( src.relayRoute )
 {GUCEF_TRACE;
 
 }
@@ -168,6 +170,7 @@ CDRNNodeSettings::operator=( const CDRNNodeSettings& src )
         securityPolicy = src.securityPolicy;
         staticPrivateKey = src.staticPrivateKey;
         staticKeyFile = src.staticKeyFile;
+        relayRoute = src.relayRoute;
     }
     return *this;
 }
@@ -223,6 +226,8 @@ CDRNNodeSettings::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = GUCEF_NULL != authNode && auth.SaveConfig( *authNode ) && totalSuccess;
     CORE::CDataNode* policyNode = cfg.FindOrAddChild( "SecurityPolicy" );
     totalSuccess = GUCEF_NULL != policyNode && securityPolicy.SaveConfig( *policyNode ) && totalSuccess;
+    CORE::CDataNode* relayRouteNode = cfg.FindOrAddChild( "RelayRoute" );
+    totalSuccess = GUCEF_NULL != relayRouteNode && relayRoute.SaveConfig( *relayRouteNode ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -267,6 +272,9 @@ CDRNNodeSettings::LoadConfig( const CORE::CDataNode& cfg )
     const CORE::CDataNode* policyNode = cfg.FindChild( "SecurityPolicy" );
     if ( GUCEF_NULL != policyNode )
         securityPolicy.LoadConfig( *policyNode );
+    const CORE::CDataNode* relayRouteNode = cfg.FindChild( "RelayRoute" );
+    if ( GUCEF_NULL != relayRouteNode && !relayRoute.LoadConfig( *relayRouteNode ) )
+        return false;
     return true;
 }
 

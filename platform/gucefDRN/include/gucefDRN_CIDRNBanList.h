@@ -113,6 +113,11 @@ class GUCEF_DRN_EXPORT_CPP CIDRNBanList
 
     bool IsUserBanned( const CORE::CString& userId, CDRNBanEntry* entry = GUCEF_NULL ) const;
 
+    /**
+     *  @param address the host of the peer itself, not what a node counts it by: a ban of a prefix holds for the
+     *      addresses in it. An implementation may refuse an IPv6 address for an IPv4 address it carries (6to4, NAT64,
+     *      Teredo, IPv4 compatible), never allow it for that one: the carried address is the sender's claim.
+     */
     bool IsAddressBanned( const CORE::CString& address, CDRNBanEntry* entry = GUCEF_NULL ) const;
 
     bool IsPublicKeyBanned( const UInt8* key, UInt32 keySize, CDRNBanEntry* entry = GUCEF_NULL ) const;

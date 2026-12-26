@@ -70,8 +70,10 @@ class CDRNSession;
  *  node on that thread while it waits (CDRNNode::PumpUntil()), so it is answered, or ends at its timeout. They never
  *  pump the application's pulse generator. The asynchronous calls (...Async) queue the same call as a task on the pool of the resource transfer
  *  settings and return a CORE::CFutureResult; what they deliver is in the CDRNNamespaceResponse they hand out, to be read
- *  once the future is ready. All calls may be made from several threads at once. The session (its node) has to outlive
- *  the client and the calls under way; stopping the node ends calls under way with UNAVAILABLE.
+ *  once the future is ready. All calls may be made from several threads at once. Stopping the node ends calls under way
+ *  with UNAVAILABLE. The session has to be there when the client is made; it, or its node, may be destroyed while the
+ *  client is still there and while calls are queued or under way: they end with UNAVAILABLE, as every call that follows
+ *  does. The destruction of the session waits for the calls that are under way (CDRNNode::DestroySession()).
  *
  *  Limits. The first call asks the member for its limits (Negotiate(), also callable on its own); a call that goes beyond
  *  them is shrunk to them: Stat() splits a long list of paths into batches, List() asks no more entries than a page may

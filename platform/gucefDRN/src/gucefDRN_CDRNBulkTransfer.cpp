@@ -59,6 +59,11 @@
 #define GUCEF_DRN_CDRNWIREWRITER_H
 #endif /* GUCEF_DRN_CDRNWIREWRITER_H ? */
 
+#ifndef GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#include "gucefDRN_CDRNLeadershipProtocol.h"
+#define GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H
+#endif /* GUCEF_DRN_CDRNLEADERSHIPPROTOCOL_H ? */
+
 #ifndef GUCEF_DRN_CDRNNODE_H
 #include "gucefDRN_CDRNNode.h"
 #define GUCEF_DRN_CDRNNODE_H
@@ -95,6 +100,15 @@ static const UInt32 MaxUnackedForChunks = 64;
 /** Bytes waiting to be sent on a link (stream queue and channel) before a transfer waits: stream channels have no acks */
 static const UInt32 MaxSendBacklogForChunks = 1024 * 1024;
 
+/** Last byte of OFFER and ACCEPT: the member knows DRN_BULK_PROGRESS and goes on after a repeated OFFER or ACCEPT */
+static const UInt8 BulkCanGoOn = 0x01;
+
+/** A receiver tells how far it is after so many bytes */
+static const UInt32 ProgressInterval = CDRNBulkTransfer::WindowThroughHost / 4;
+
+/** Completed transfers that are remembered after they were released */
+static const UInt32 MaxRememberedTransfers = 64;
+
 /** Block size of the hash task reading a file */
 static const UInt32 HashReadSize = 64 * 1024;
 
@@ -104,6 +118,14 @@ static const UInt32 HashReadSize = 64 * 1024;
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+const UInt32 CDRNBulkTransfer::MaxSizeInMemory;
+const UInt32 CDRNBulkTransfer::MaxReceivedRanges;
+const UInt32 CDRNBulkTransfer::ChunkSize;
+const UInt32 CDRNBulkTransfer::MaxTextLength;
+const UInt32 CDRNBulkTransfer::WindowThroughHost;
+const UInt32 CDRNBulkTransferManager::MaxIncomingPerMember;
+const UInt32 CDRNBulkTransferManager::MaxStoppedPerMember;
+const UInt32 CDRNBulkTransferManager::MaxForwardBacklog;
 const CORE::CEvent CDRNBulkTransfer::ProgressEvent = "GUCEF::DRN::CDRNBulkTransfer::ProgressEvent";
 const CORE::CEvent CDRNBulkTransfer::CompletedEvent = "GUCEF::DRN::CDRNBulkTransfer::CompletedEvent";
 const CORE::CEvent CDRNBulkTransfer::FailedEvent = "GUCEF::DRN::CDRNBulkTransfer::FailedEvent";
@@ -279,10 +301,15 @@ CDRNBulkTransfer::CDRNBulkTransfer( CDRNBulkTransferManager& manager )
     , m_resumeOffset( 0 )
     , m_nextOffset( 0 )
     , m_bytesDone( 0 )
+    , m_received()
     , m_progressDue( false )
     , m_hashFuture( CORE::TASKSTATUS_UNDEFINED )
     , m_failureReason()
     , m_chunk()
+    , m_isHandedOut( false )
+    , m_canGoOn( false )
+    , m_confirmedOffset( 0 )
+    , m_route()
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -313,7 +340,9 @@ void
 CDRNBulkTransfer::Emit( const CORE::CEvent& eventid, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    EmitToApplication( eventid, eventData );
+    // nobody can observe a transfer that the application does not have, and it can go at any time
+    if ( m_isHandedOut )
+        EmitToApplication( eventid, eventData );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -457,9 +486,7 @@ CDRNBulkTransfer::Accept( const CORE::CString& targetFilePath )
     }
     m_bytesDone = m_resumeOffset;
 
-    UInt8 body[ 16 ];
-    UInt32 bodySize = CDRNWireWriter::EncodeVarUInt64( m_resumeOffset, body );
-    m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_ACCEPT, m_info.peerId, m_info.transferId, body, bodySize );
+    SendAccept( m_resumeOffset );
     m_state = TRANSFERSTATE_TRANSFERRING;
     if ( m_bytesDone >= m_info.size )
     {
@@ -480,14 +507,17 @@ CDRNBulkTransfer::Accept( void )
     MT::CScopeMutex lock( m_manager->GetSession().GetNode().GetLock() );
     if ( !m_info.isIncoming || TRANSFERSTATE_OFFERED != m_state )
         return false;
+    if ( m_info.size > MaxSizeInMemory )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransfer: \"" << m_info.name << "\" has " << m_info.size << " bytes, too many to receive into memory" );
+        return false;
+    }
 
     m_toFile = false;
     m_data.SetDataSize( 0 );
     m_resumeOffset = 0;
     m_bytesDone = 0;
-    UInt8 body[ 16 ];
-    UInt32 bodySize = CDRNWireWriter::EncodeVarUInt64( 0, body );
-    m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_ACCEPT, m_info.peerId, m_info.transferId, body, bodySize );
+    SendAccept( 0 );
     m_state = TRANSFERSTATE_TRANSFERRING;
     if ( 0 == m_info.size )
     {
@@ -535,13 +565,8 @@ CDRNBulkTransfer::Fail( const CORE::CString& reason, bool tellPeer )
     m_file.Close();
     if ( tellPeer )
     {
-        m_manager->m_txBuffer.SetDataSize( 0 );
-        CDRNWireWriter writer( m_manager->m_txBuffer );
-        writer.WriteString( reason );
-        CORE::CDynamicBuffer body;
-        body.CopyFrom( writer.GetOffset(), m_manager->m_txBuffer.GetConstBufferPtr() );
-        UInt32 senderPeerId = m_info.isIncoming ? m_info.peerId : m_manager->GetSession().GetLocalPeerId();
-        m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_CANCEL, senderPeerId, m_info.transferId, body.GetConstBufferPtr(), body.GetDataSize() );
+        const UInt32 localPeerId = m_manager->GetSession().GetLocalPeerId();
+        m_manager->SendCancel( m_info.peerId, localPeerId, m_info.isIncoming ? m_info.peerId : localPeerId, m_info.transferId, reason );
     }
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransfer: \"" << m_info.name << "\" " << ( m_info.isIncoming ? "from " : "to " ) << m_info.peerId << " failed: " << reason );
     CORE::TCloneableString eventData( reason );
@@ -594,6 +619,8 @@ CDRNBulkTransfer::SendChunks( void )
     {
         if ( !m_manager->CanSendChunk( m_info.peerId ) )
             break;
+        if ( m_canGoOn && m_nextOffset - m_confirmedOffset >= WindowThroughHost && m_manager->IsThroughHost( m_info.peerId ) )
+            break;
         UInt64 left = m_info.size - m_nextOffset;
         UInt32 size = left < ChunkSize ? (UInt32) left : ChunkSize;
         if ( !ReadSource( m_nextOffset, size, m_chunk ) )
@@ -622,6 +649,130 @@ CDRNBulkTransfer::SendChunks( void )
 /*-------------------------------------------------------------------------*/
 
 void
+CDRNBulkTransfer::SendOffer( void )
+{GUCEF_TRACE;
+
+    m_manager->m_txBuffer.SetDataSize( 0 );
+    CDRNWireWriter writer( m_manager->m_txBuffer );
+    writer.WriteString( m_info.name );
+    writer.WriteVarUInt64( m_info.size );
+    writer.WriteBytes( m_sha256, sizeof( m_sha256 ) );
+    writer.WriteUInt8( BulkCanGoOn );
+    m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_OFFER, m_manager->GetSession().GetLocalPeerId(), m_info.transferId,
+                     m_manager->m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBulkTransfer::SendAccept( UInt64 offset )
+{GUCEF_TRACE;
+
+    UInt8 body[ 16 ];
+    UInt32 bodySize = CDRNWireWriter::EncodeVarUInt64( offset, body );
+    body[ bodySize++ ] = BulkCanGoOn;
+    m_confirmedOffset = offset;
+    m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_ACCEPT, m_info.peerId, m_info.transferId, body, bodySize );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNBulkTransfer::GetReceivedPrefix( void ) const
+{GUCEF_TRACE;
+
+    return !m_received.empty() && m_received[ 0 ].begin <= m_resumeOffset ? m_received[ 0 ].end : m_resumeOffset;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBulkTransfer::SendState( void )
+{GUCEF_TRACE;
+
+    // receiver: what the sender may have missed. What it does not know of stays unanswered until there is something to say
+    switch ( m_state )
+    {
+        case TRANSFERSTATE_TRANSFERRING:
+        {
+            SendAccept( GetReceivedPrefix() );
+            break;
+        }
+        case TRANSFERSTATE_COMPLETED:
+        {
+            const UInt8 hashOk = 1;
+            m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_DONE, m_info.peerId, m_info.transferId, &hashOk, 1 );
+            break;
+        }
+        case TRANSFERSTATE_FAILED:
+        {
+            m_manager->SendCancel( m_info.peerId, m_manager->GetSession().GetLocalPeerId(), m_info.peerId, m_info.transferId, m_failureReason );
+            break;
+        }
+        default:
+            break;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBulkTransfer::OnRouteChanged( void )
+{GUCEF_TRACE;
+
+    // what was under way over the former link, or at the former host, may be lost. The two ends notice it in any order,
+    // and the message of the one that notices it last arrives
+    if ( m_info.isIncoming )
+    {
+        if ( m_canGoOn )
+            SendState();
+        return;
+    }
+    if ( TRANSFERSTATE_OFFERED == m_state || ( m_canGoOn && ( TRANSFERSTATE_TRANSFERRING == m_state || TRANSFERSTATE_VERIFYING == m_state ) ) )
+        SendOffer();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** @return how many of the bytes had not arrived before */
+UInt64
+CDRNBulkTransfer::AddReceivedRange( UInt64 begin, UInt64 end )
+{GUCEF_TRACE;
+
+    // chunks arrive nearly in order: the ranges the new one touches are at the end
+    size_t last = m_received.size();
+    while ( last > 0 && m_received[ last-1 ].begin > end )
+        --last;
+    size_t first = last;
+    UInt64 known = 0;
+    CReceivedRange joined;
+    joined.begin = begin;
+    joined.end = end;
+    while ( first > 0 && m_received[ first-1 ].end >= begin )
+    {
+        --first;
+        const CReceivedRange& range = m_received[ first ];
+        known += range.end - range.begin;
+        if ( range.begin < joined.begin )
+            joined.begin = range.begin;
+        if ( range.end > joined.end )
+            joined.end = range.end;
+    }
+    if ( first == last )
+    {
+        m_received.insert( m_received.begin() + first, joined );
+    }
+    else
+    {
+        m_received[ first ] = joined;
+        m_received.erase( m_received.begin() + first + 1, m_received.begin() + last );
+    }
+    return ( joined.end - joined.begin ) - known;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDRNBulkTransfer::OnChunk( CDRNWireReader& reader )
 {GUCEF_TRACE;
     UInt64 offset = 0;
@@ -629,11 +780,13 @@ CDRNBulkTransfer::OnChunk( CDRNWireReader& reader )
         return;
     const UInt8* bytes = reader.GetCurrentPtr();
     UInt32 size = reader.GetRemaining();
-    if ( offset < m_resumeOffset || offset + size > m_info.size )
+    if ( offset < m_resumeOffset || offset > m_info.size || size > m_info.size - offset )
     {
         Fail( "a chunk outside of the transfer", true );
         return;
     }
+    if ( 0 == size )
+        return;
     if ( m_toFile )
     {
         if ( 0 != m_file.Setpos( offset ) || size != m_file.Write( bytes, 1, size ) )
@@ -644,9 +797,24 @@ CDRNBulkTransfer::OnChunk( CDRNWireReader& reader )
     }
     else
     {
-        m_data.CopyFrom( (UInt32) offset, size, bytes );
+        // offset and size fit 32 bits, see MaxSizeInMemory. What a gap before the chunk skips is zero until it arrives
+        const UInt32 oldSize = m_data.GetDataSize();
+        if ( size != m_data.CopyFrom( (UInt32) offset, size, bytes ) )
+        {
+            Fail( "no memory for what arrives", true );
+            return;
+        }
+        if ( offset > oldSize )
+            memset( static_cast< UInt8* >( m_data.GetBufferPtr() ) + oldSize, 0, (UInt32) offset - oldSize );
     }
-    m_bytesDone += size;
+
+    // bytes that arrive again do not count again: the transfer is complete when every byte is there
+    m_bytesDone += AddReceivedRange( offset, offset + size );
+    if ( m_received.size() > MaxReceivedRanges )
+    {
+        Fail( "the chunks leave too many gaps", true );
+        return;
+    }
     m_progressDue = true;
 
     if ( m_bytesDone >= m_info.size )
@@ -669,11 +837,18 @@ CDRNBulkTransfer::OnMessage( UInt32 opcode, CDRNWireReader& reader )
         case DRN_BULK_ACCEPT:
         {
             UInt64 resumeOffset = 0;
-            if ( m_info.isIncoming || TRANSFERSTATE_OFFERED != m_state || !reader.ReadVarUInt64( resumeOffset ) )
+            const bool isRepeated = m_canGoOn && ( TRANSFERSTATE_TRANSFERRING == m_state || TRANSFERSTATE_VERIFYING == m_state );
+            if ( m_info.isIncoming || ( TRANSFERSTATE_OFFERED != m_state && !isRepeated ) || !reader.ReadVarUInt64( resumeOffset ) )
                 return;
-            m_resumeOffset = resumeOffset > m_info.size ? m_info.size : resumeOffset;
-            m_nextOffset = m_resumeOffset;
-            m_bytesDone = m_resumeOffset;
+            UInt8 abilities = 0;
+            m_canGoOn = reader.ReadUInt8( abilities ) && 0 != ( abilities & BulkCanGoOn );
+            if ( resumeOffset > m_info.size )
+                resumeOffset = m_info.size;
+            if ( !isRepeated )
+                m_resumeOffset = resumeOffset;
+            m_nextOffset = resumeOffset;
+            m_confirmedOffset = resumeOffset;
+            m_bytesDone = resumeOffset;
             m_state = TRANSFERSTATE_TRANSFERRING;
             if ( m_nextOffset >= m_info.size )
                 m_state = TRANSFERSTATE_VERIFYING;
@@ -683,6 +858,13 @@ CDRNBulkTransfer::OnMessage( UInt32 opcode, CDRNWireReader& reader )
         {
             if ( m_info.isIncoming )
                 OnChunk( reader );
+            break;
+        }
+        case DRN_BULK_PROGRESS:
+        {
+            UInt64 offset = 0;
+            if ( !m_info.isIncoming && reader.ReadVarUInt64( offset ) && offset > m_confirmedOffset && offset <= m_nextOffset )
+                m_confirmedOffset = offset;
             break;
         }
         case DRN_BULK_DONE:
@@ -699,7 +881,7 @@ CDRNBulkTransfer::OnMessage( UInt32 opcode, CDRNWireReader& reader )
         case DRN_BULK_CANCEL:
         {
             CORE::CString reason;
-            reader.ReadString( reason );
+            CDRNLeadershipProtocol::ReadBoundedString( reader, reason, MaxTextLength );
             Fail( "the other end stopped: " + reason, false );
             break;
         }
@@ -713,6 +895,16 @@ CDRNBulkTransfer::OnMessage( UInt32 opcode, CDRNWireReader& reader )
 void
 CDRNBulkTransfer::Tick( UInt64 /* nodeNow */ )
 {GUCEF_TRACE;
+    // the last route counts until there is another one
+    CDRNPeerLinkPtr route = m_manager->GetRouteTo( m_info.peerId );
+    if ( !route.IsNULL() && route.GetPointerAlways() != ( m_route.IsNULL() ? GUCEF_NULL : m_route.GetPointerAlways() ) )
+    {
+        const bool isFirst = m_route.IsNULL();
+        m_route = route;
+        if ( !isFirst )
+            OnRouteChanged();
+    }
+
     if ( TRANSFERSTATE_HASHING == m_state || ( TRANSFERSTATE_VERIFYING == m_state && m_info.isIncoming ) )
     {
         UInt8 digest[ CORE::CSha256::DigestSize ];
@@ -731,13 +923,7 @@ CDRNBulkTransfer::Tick( UInt64 /* nodeNow */ )
                 m_info.size = size;
                 m_state = TRANSFERSTATE_OFFERED;
 
-                m_manager->m_txBuffer.SetDataSize( 0 );
-                CDRNWireWriter writer( m_manager->m_txBuffer );
-                writer.WriteString( m_info.name );
-                writer.WriteVarUInt64( m_info.size );
-                writer.WriteBytes( m_sha256, sizeof( m_sha256 ) );
-                m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_OFFER, m_manager->GetSession().GetLocalPeerId(), m_info.transferId,
-                                 m_manager->m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
+                SendOffer();
             }
             else
             {
@@ -756,6 +942,18 @@ CDRNBulkTransfer::Tick( UInt64 /* nodeNow */ )
     if ( TRANSFERSTATE_TRANSFERRING == m_state && !m_info.isIncoming )
         SendChunks();
 
+    if ( TRANSFERSTATE_TRANSFERRING == m_state && m_info.isIncoming && m_canGoOn && m_manager->IsThroughHost( m_info.peerId ) )
+    {
+        const UInt64 prefix = GetReceivedPrefix();
+        if ( prefix >= m_confirmedOffset + ProgressInterval )
+        {
+            UInt8 body[ 16 ];
+            const UInt32 bodySize = CDRNWireWriter::EncodeVarUInt64( prefix, body );
+            if ( m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_PROGRESS, m_info.peerId, m_info.transferId, body, bodySize ) )
+                m_confirmedOffset = prefix;
+        }
+    }
+
     if ( m_progressDue )
     {
         m_progressDue = false;
@@ -773,6 +971,8 @@ CDRNBulkTransferManager::CDRNBulkTransferManager( CDRNSession& session )
     , m_transfers()
     , m_retired()
     , m_nextTransferId( 1 )
+    , m_completed()
+    , m_stopped()
     , m_txBuffer()
 {GUCEF_TRACE;
 
@@ -841,6 +1041,8 @@ CDRNBulkTransferManager::Reset( void )
     // the application's pulse generator, whose handlers may take the node lock (CDRNApplicationNotifier)
     m_retired.insert( m_retired.end(), m_transfers.begin(), m_transfers.end() );
     m_transfers.clear();
+    m_completed.clear();
+    m_stopped.clear();
     m_nextTransferId = 1;
 }
 
@@ -855,7 +1057,13 @@ CDRNBulkTransferManager::AddOutgoing( UInt32 toPeerId, const CORE::CString& name
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransferManager: Cannot offer \"" << name << "\" to member " << toPeerId );
         return GUCEF_NULL;
     }
+    if ( name.ByteSize() > CDRNBulkTransfer::MaxTextLength + 1 )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransferManager: A name of " << name.ByteSize() << " bytes is too long for a transfer" );
+        return GUCEF_NULL;
+    }
     CDRNBulkTransfer* transfer = GUCEF_NEW CDRNBulkTransfer( *this );
+    transfer->m_isHandedOut = true;
     transfer->m_info.peerId = toPeerId;
     transfer->m_info.transferId = m_nextTransferId++;
     transfer->m_info.name = name;
@@ -925,7 +1133,10 @@ CDRNBulkTransferManager::GetIncoming( UInt32 fromPeerId, UInt32 transferId ) con
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-    return FindTransfer( fromPeerId, transferId, true );
+    CDRNBulkTransfer* transfer = FindTransfer( fromPeerId, transferId, true );
+    if ( GUCEF_NULL != transfer )
+        transfer->m_isHandedOut = true;
+    return transfer;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -943,6 +1154,15 @@ CDRNBulkTransferManager::Release( CDRNBulkTransfer* transfer )
             {
                 if ( CDRNBulkTransfer::TRANSFERSTATE_COMPLETED != transfer->m_state && CDRNBulkTransfer::TRANSFERSTATE_FAILED != transfer->m_state )
                     return false;
+                if ( transfer->m_info.isIncoming && transfer->m_canGoOn && CDRNBulkTransfer::TRANSFERSTATE_COMPLETED == transfer->m_state )
+                {
+                    CCompletedTransfer completed;
+                    completed.peerId = transfer->m_info.peerId;
+                    completed.transferId = transfer->m_info.transferId;
+                    if ( m_completed.size() >= MaxRememberedTransfers )
+                        m_completed.erase( m_completed.begin() );
+                    m_completed.push_back( completed );
+                }
                 m_transfers.erase( m_transfers.begin() + i );
                 released = true;
                 break;
@@ -958,13 +1178,78 @@ CDRNBulkTransferManager::Release( CDRNBulkTransfer* transfer )
 
 /*-------------------------------------------------------------------------*/
 
+CDRNPeerLinkPtr
+CDRNBulkTransferManager::GetRouteTo( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    CDRNPeerLinkPtr link = m_session->GetLinkToMember( peerId );
+    if ( link.IsNULL() && !m_session->IsSequencer() )
+        link = m_session->GetLinkToMember( m_session->GetSequencerPeerId() );
+    return link;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBulkTransferManager::IsThroughHost( UInt32 peerId ) const
+{GUCEF_TRACE;
+
+    return !m_session->IsSequencer() && m_session->GetLinkToMember( peerId ).IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBulkTransferManager::SendCancel( UInt32 toPeerId, UInt32 fromPeerId, UInt32 senderPeerId, UInt32 transferId, const CORE::CString& reason )
+{GUCEF_TRACE;
+
+    CDRNPeerLinkPtr link = GetRouteTo( toPeerId );
+    if ( link.IsNULL() )
+        return;
+    m_txBuffer.SetDataSize( 0 );
+    CDRNWireWriter writer( m_txBuffer );
+    writer.WriteVarUInt32( fromPeerId );
+    writer.WriteVarUInt32( toPeerId );
+    writer.WriteVarUInt32( senderPeerId );
+    writer.WriteVarUInt32( transferId );
+    writer.WriteString( reason );
+    link->Send( DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_BULK, DRN_BULK_CANCEL, m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBulkTransferManager::PassOn( CDRNPeerLink& target, UInt32 fromPeerId, UInt32 toPeerId, UInt32 senderPeerId, UInt32 transferId, const CDRNLinkMessage& message )
+{GUCEF_TRACE;
+
+    const std::pair< UInt32, UInt32 > transfer( senderPeerId, transferId );
+    TStoppedMap::const_iterator stopped = m_stopped.find( fromPeerId );
+    const bool isAnyStopped = stopped != m_stopped.end();
+    if ( isAnyStopped && (*stopped).second.find( transfer ) != (*stopped).second.end() )
+        return;
+
+    // a sender that does not wait for its receiver fills the memory of the host with what the receiver cannot take yet.
+    // Both ends are told once, an answer to every message would wait there as well
+    if ( target.GetSendBacklogBytes() >= MaxForwardBacklog || target.GetUnackedCount() >= MaxForwardBacklog / CDRNBulkTransfer::ChunkSize )
+    {
+        if ( isAnyStopped && (*stopped).second.size() >= MaxStoppedPerMember )
+            return;
+        m_stopped[ fromPeerId ].insert( transfer );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransferManager: Transfer " << transferId << " of member " << senderPeerId << " to member " << toPeerId << " is stopped, too much waits for the receiver" );
+        const CORE::CString reason = "the receiver is too slow for the sender";
+        SendCancel( fromPeerId, toPeerId, senderPeerId, transferId, reason );
+        SendCancel( toPeerId, fromPeerId, senderPeerId, transferId, reason );
+        return;
+    }
+    target.Send( message.lane, DRN_MSGCLASS_BULK, message.opcode, message.payload.GetConstBufferPtr(), message.payload.GetDataSize() );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CDRNBulkTransferManager::Send( UInt32 toPeerId, UInt8 lane, UInt32 opcode, UInt32 senderPeerId, UInt32 transferId, const void* body, UInt32 bodySize )
 {GUCEF_TRACE;
-    // directly when there is a link with the member, else through the sequencer
-    CDRNPeerLinkPtr link = m_session->GetLinkToMember( toPeerId );
-    if ( link.IsNULL() && !m_session->IsSequencer() )
-        link = m_session->GetLinkToMember( m_session->GetSequencerPeerId() );
+    CDRNPeerLinkPtr link = GetRouteTo( toPeerId );
     if ( link.IsNULL() )
         return false;
 
@@ -981,9 +1266,7 @@ CDRNBulkTransferManager::Send( UInt32 toPeerId, UInt8 lane, UInt32 opcode, UInt3
 bool
 CDRNBulkTransferManager::CanSendChunk( UInt32 toPeerId ) const
 {GUCEF_TRACE;
-    CDRNPeerLinkPtr link = m_session->GetLinkToMember( toPeerId );
-    if ( link.IsNULL() && !m_session->IsSequencer() )
-        link = m_session->GetLinkToMember( m_session->GetSequencerPeerId() );
+    CDRNPeerLinkPtr link = GetRouteTo( toPeerId );
     if ( link.IsNULL() )
         return false;
     return link->GetUnackedCount() < MaxUnackedForChunks && link->GetSendBacklogBytes() < MaxSendBacklogForChunks;
@@ -1013,7 +1296,7 @@ CDRNBulkTransferManager::OnSessionMessage( CDRNSession& session, CDRNPeerLink& /
         {
             CDRNPeerLinkPtr target = session.GetLinkToMember( toPeerId );
             if ( !target.IsNULL() )
-                target->Send( message.lane, DRN_MSGCLASS_BULK, message.opcode, message.payload.GetConstBufferPtr(), message.payload.GetDataSize() );
+                PassOn( *target, fromPeerId, toPeerId, senderPeerId, transferId, message );
         }
         return;
     }
@@ -1024,29 +1307,94 @@ CDRNBulkTransferManager::OnSessionMessage( CDRNSession& session, CDRNPeerLink& /
 
     if ( DRN_BULK_OFFER == message.opcode )
     {
-        if ( !incoming || GUCEF_NULL != FindTransfer( senderPeerId, transferId, true ) )
-            return;
-        CDRNBulkTransfer* transfer = GUCEF_NEW CDRNBulkTransfer( *this );
-        transfer->m_info.peerId = senderPeerId;
-        transfer->m_info.transferId = transferId;
-        transfer->m_info.isIncoming = true;
-        if ( !reader.ReadString( transfer->m_info.name ) || !reader.ReadVarUInt64( transfer->m_info.size ) ||
-             !reader.ReadBytes( transfer->m_sha256, CORE::CSha256::DigestSize ) )
-        {
-            GUCEF_DELETE transfer;
-            return;
-        }
-        transfer->m_state = CDRNBulkTransfer::TRANSFERSTATE_OFFERED;
-        m_transfers.push_back( transfer );
-
-        CDRNBulkTransferEventData eventData( transfer->m_info );
-        Emit( IncomingTransferEvent, &eventData );
+        if ( incoming )
+            HandleOffer( senderPeerId, transferId, reader );
         return;
     }
 
     CDRNBulkTransfer* transfer = FindTransfer( incoming ? senderPeerId : fromPeerId, transferId, incoming );
     if ( GUCEF_NULL != transfer )
         transfer->OnMessage( message.opcode, reader );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBulkTransferManager::HandleOffer( UInt32 senderPeerId, UInt32 transferId, CDRNWireReader& reader )
+{GUCEF_TRACE;
+
+    const UInt32 localPeerId = m_session->GetLocalPeerId();
+    CORE::CString name;
+    UInt64 size = 0;
+    UInt8 sha256[ CORE::CSha256::DigestSize ];
+    UInt8 abilities = 0;
+    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, name, CDRNBulkTransfer::MaxTextLength ) || !reader.ReadVarUInt64( size ) || !reader.ReadBytes( sha256, sizeof( sha256 ) ) )
+    {
+        SendCancel( senderPeerId, localPeerId, senderPeerId, transferId, "the offer cannot be read" );
+        return;
+    }
+    const bool canGoOn = reader.ReadUInt8( abilities ) && 0 != ( abilities & BulkCanGoOn );
+
+    CDRNBulkTransfer* known = FindTransfer( senderPeerId, transferId, true );
+    if ( GUCEF_NULL != known )
+    {
+        // the sender asks how far it is. Another content under a number that is in use is no transfer
+        if ( canGoOn && known->m_canGoOn && size == known->m_info.size && 0 == memcmp( sha256, known->m_sha256, sizeof( sha256 ) ) )
+            known->SendState();
+        return;
+    }
+    for ( UInt32 i=0; i<m_completed.size(); ++i )
+    {
+        if ( m_completed[ i ].peerId == senderPeerId && m_completed[ i ].transferId == transferId )
+        {
+            const UInt8 hashOk = 1;
+            Send( senderPeerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_DONE, senderPeerId, transferId, &hashOk, 1 );
+            return;
+        }
+    }
+
+    // finished transfers that the application never asked for make room, those it has are its own to release
+    UInt32 openCount = 0;
+    UInt32 unusedCount = 0;
+    size_t oldestUnused = 0;
+    for ( size_t i=0; i<m_transfers.size(); ++i )
+    {
+        const CDRNBulkTransfer& transfer = *m_transfers[ i ];
+        if ( !transfer.m_info.isIncoming || transfer.m_info.peerId != senderPeerId )
+            continue;
+        if ( CDRNBulkTransfer::TRANSFERSTATE_COMPLETED != transfer.m_state && CDRNBulkTransfer::TRANSFERSTATE_FAILED != transfer.m_state )
+        {
+            ++openCount;
+            continue;
+        }
+        if ( !transfer.m_isHandedOut && 1 == ++unusedCount )
+            oldestUnused = i;
+    }
+    if ( openCount >= MaxIncomingPerMember )
+    {
+        SendCancel( senderPeerId, localPeerId, senderPeerId, transferId, "too many transfers are offered at the same time" );
+        return;
+    }
+    if ( openCount + unusedCount >= MaxIncomingPerMember )
+    {
+        CDRNBulkTransfer* unused = m_transfers[ oldestUnused ];
+        m_transfers.erase( m_transfers.begin() + oldestUnused );
+        GUCEF_DELETE unused;
+    }
+
+    CDRNBulkTransfer* transfer = GUCEF_NEW CDRNBulkTransfer( *this );
+    transfer->m_info.peerId = senderPeerId;
+    transfer->m_info.transferId = transferId;
+    transfer->m_info.isIncoming = true;
+    transfer->m_info.name = name;
+    transfer->m_info.size = size;
+    transfer->m_canGoOn = canGoOn;
+    memcpy( transfer->m_sha256, sha256, sizeof( sha256 ) );
+    transfer->m_state = CDRNBulkTransfer::TRANSFERSTATE_OFFERED;
+    m_transfers.push_back( transfer );
+
+    CDRNBulkTransferEventData eventData( transfer->m_info );
+    Emit( IncomingTransferEvent, &eventData );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1064,6 +1412,7 @@ void
 CDRNBulkTransferManager::OnMemberLeft( CDRNSession& /* session */, UInt32 peerId )
 {GUCEF_TRACE;
 
+    m_stopped.erase( peerId );
     for ( UInt32 i=0; i<m_transfers.size(); ++i )
         if ( m_transfers[ i ]->m_info.peerId == peerId )
             m_transfers[ i ]->Fail( "the member left", false );
@@ -1075,6 +1424,7 @@ void
 CDRNBulkTransferManager::OnSessionClosed( CDRNSession& /* session */ )
 {GUCEF_TRACE;
 
+    m_stopped.clear();
     for ( UInt32 i=0; i<m_transfers.size(); ++i )
         m_transfers[ i ]->Fail( "the session closed", false );
 }
