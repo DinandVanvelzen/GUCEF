@@ -13,6 +13,8 @@
         </Linker>
         <Preprocessor>
             <Define String="CEGUIDIRECT3D10RENDERER_EXPORTS" />
+            <!-- the min and max macros of the Windows headers break std::min and std::max -->
+            <Define String="NOMINMAX" />
         </Preprocessor>
     </Module>
 </ModuleInfoEntry>

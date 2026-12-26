@@ -4,18 +4,24 @@
             <Dependency Name="CEGUI" />
             <Dependency Name="CEGUI.Includes" />
             <Dependency Name="lua" />
-            <Dependency Name="tolua" />
             <Dependency Name="toluapp" />
         </Dependencies>
         <Linker>
             <Dependency Name="CEGUI" />
             <Dependency Name="lua" />
-            <Dependency Name="tolua" />
             <Dependency Name="toluapp" />
         </Linker>
         <Preprocessor>
-            <Define String="LUA_BUILD_AS_DLL" />
             <Define String="CEGUILUASCRIPTMODULE_EXPORTS" />
+        </Preprocessor>
+        <!-- upstream marks its API only on Windows, elsewhere it expects the default visibility -->
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=default -fno-visibility-inlines-hidden" />
+        </Compiler>
+    </Module>
+    <Module Platform="mswin">
+        <Preprocessor>
+            <Define String="LUA_BUILD_AS_DLL" />
         </Preprocessor>
     </Module>
 </ModuleInfoEntry>

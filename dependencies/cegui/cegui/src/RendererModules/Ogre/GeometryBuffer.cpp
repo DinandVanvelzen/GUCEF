@@ -26,14 +26,27 @@
  ***************************************************************************/
 #include "CEGUI/RendererModules/Ogre/GeometryBuffer.h"
 #include "CEGUI/RendererModules/Ogre/Texture.h"
+#include "CEGUI/RendererModules/Ogre/OgreMacros.h"
 #include "CEGUI/Vertex.h"
 #include "CEGUI/RenderEffect.h"
 
 #include <OgreRenderSystem.h>
 #include <OgreQuaternion.h>
 #include <OgreHardwareBufferManager.h>
+/* DV edit: Ogre 14 sets the filtering and addressing of a texture unit with a sampler. Upstream has no fix */
+#if !defined(CEGUI_USE_OGRE_HLMS) && OGRE_VERSION >= 0xE0000
 #include <OgreTextureManager.h>
 #include <OgreTextureUnitState.h>
+#define CEGUI_OGRE_USES_SAMPLER
+#endif
+
+#ifdef CEGUI_USE_OGRE_HLMS
+#include <OgreHlmsSamplerblock.h>
+#include <OgreRenderTarget.h>
+#include <OgreViewport.h>
+#endif
+
+
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -63,20 +76,32 @@ static const Ogre::LayerBlendModeEx S_alphaBlendMode =
 };
 
 //----------------------------------------------------------------------------//
-static const Ogre::Sampler::UVWAddressingMode S_textureAddressMode =
+#if !defined(CEGUI_USE_OGRE_HLMS) && !defined(CEGUI_OGRE_USES_SAMPLER)
+static const Ogre::TextureUnitState::UVWAddressingMode S_textureAddressMode =
 {
     Ogre::TextureUnitState::TAM_CLAMP,
     Ogre::TextureUnitState::TAM_CLAMP,
     Ogre::TextureUnitState::TAM_CLAMP
 };
+#endif
 
 //----------------------------------------------------------------------------//
 // Helper to allocate a vertex buffer and initialse a Ogre::RenderOperation
-static void initialiseRenderOp(Ogre::RenderOperation& rop,
-                               Ogre::HardwareVertexBufferSharedPtr& vb,
-                               size_t count)
+static void initialiseRenderOp(
+#ifdef CEGUI_USE_OGRE_HLMS
+    Ogre::v1::RenderOperation& rop,
+    Ogre::v1::HardwareVertexBufferSharedPtr& vb,
+#else
+    Ogre::RenderOperation& rop,
+    Ogre::HardwareVertexBufferSharedPtr& vb,
+#endif
+    size_t count)
 {
     using namespace Ogre;
+
+#ifdef CEGUI_USE_OGRE_HLMS
+    using namespace Ogre::v1;
+#endif
 
     // basic initialisation of render op
     rop.vertexData = OGRE_NEW VertexData();
@@ -104,12 +129,19 @@ static void initialiseRenderOp(Ogre::RenderOperation& rop,
 
 //----------------------------------------------------------------------------//
 // Helper to cleanup what initialiseRenderOp did.
-static void cleanupRenderOp(Ogre::RenderOperation& rop,
-                            Ogre::HardwareVertexBufferSharedPtr& vb)
+static void cleanupRenderOp(
+#ifdef CEGUI_USE_OGRE_HLMS
+        Ogre::v1::RenderOperation& rop,
+        Ogre::v1::HardwareVertexBufferSharedPtr& vb
+#else
+        Ogre::RenderOperation& rop,
+        Ogre::HardwareVertexBufferSharedPtr& vb
+#endif
+    )
 {
     OGRE_DELETE rop.vertexData;
     rop.vertexData = 0;
-    vb.setNull();
+    OGRE_RESET(vb);
 }
 
 //----------------------------------------------------------------------------//
@@ -117,7 +149,6 @@ OgreGeometryBuffer::OgreGeometryBuffer(OgreRenderer& owner,
                                        Ogre::RenderSystem& rs) :
     d_owner(owner),
     d_renderSystem(rs),
-    d_textureSampler(Ogre::TextureManager::getSingleton().createSampler()),
     d_activeTexture(0),
     d_clipRect(0, 0, 0, 0),
     d_clippingActive(true),
@@ -129,9 +160,12 @@ OgreGeometryBuffer::OgreGeometryBuffer(OgreRenderer& owner,
     d_matrixValid(false),
     d_sync(false)
 {
-    d_textureSampler->setFiltering(Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_POINT);
-    d_textureSampler->setAddressingMode(S_textureAddressMode);
     initialiseRenderOp(d_renderOp, d_hwBuffer, 64);
+#ifdef CEGUI_OGRE_USES_SAMPLER
+    d_textureSampler = Ogre::TextureManager::getSingleton().createSampler();
+    d_textureSampler->setFiltering(Ogre::FO_LINEAR, Ogre::FO_LINEAR, Ogre::FO_POINT);
+    d_textureSampler->setAddressingMode(Ogre::TAM_CLAMP);
+#endif
 }
 
 //----------------------------------------------------------------------------//
@@ -150,6 +184,17 @@ void OgreGeometryBuffer::draw() const
     d_owner.setupRenderingBlendMode(d_blendMode);
     d_owner.updateShaderParams();
 
+#ifdef CEGUI_USE_OGRE_HLMS
+    Ogre::Viewport* previousViewport = d_renderSystem._getViewport();
+    Ogre::Viewport* currentViewport = d_owner.getOgreRenderTarget()->getViewport(0);
+
+    Rectf previousClipRect;
+    previousClipRect.left(currentViewport->getScissorLeft());
+    previousClipRect.top(currentViewport->getScissorTop());
+    previousClipRect.right(currentViewport->getScissorWidth());
+    previousClipRect.bottom(currentViewport->getScissorHeight());
+#endif
+
     const int pass_count = d_effect ? d_effect->getPassCount() : 1;
     for (int pass = 0; pass < pass_count; ++pass)
     {
@@ -163,18 +208,48 @@ void OgreGeometryBuffer::draw() const
         for ( ; i != d_batches.end(); ++i)
         {
             // Set up clipping for this buffer
+#ifdef CEGUI_USE_OGRE_HLMS
+            if (i->clip)
+            {
+                int actualWidth = currentViewport->getActualWidth();
+                int actualHeight = currentViewport->getActualHeight();
+                float scissorsLeft = d_clipRect.left() / actualWidth;
+                float scissorsTop = d_clipRect.top() / actualHeight;
+                float scissorsWidth = (d_clipRect.right() - d_clipRect.left()) / actualWidth;
+                float scissorsHeight = (d_clipRect.bottom() - d_clipRect.top()) / actualHeight;
+                currentViewport->setScissors(scissorsLeft, scissorsTop, scissorsWidth, scissorsHeight);
+            }
+            else
+            {
+                currentViewport->setScissors(previousClipRect.left(), previousClipRect.top(),
+                                                previousClipRect.right(), previousClipRect.bottom());
+            }
+            
+            d_renderSystem._setViewport(currentViewport);
+#else
             d_renderSystem.setScissorTest(
                 i->clip, d_clipRect.left(), d_clipRect.top(),
                          d_clipRect.right(), d_clipRect.bottom());
+#endif
 
             d_renderOp.vertexData->vertexStart = pos;
             d_renderOp.vertexData->vertexCount = i->vertexCount;
+#ifdef CEGUI_USE_OGRE_HLMS
+            d_renderSystem._setTexture(0, true, i->texture.get());
+#else
             d_renderSystem._setTexture(0, true, i->texture);
+#endif
             initialiseTextureStates();
             d_renderSystem._render(d_renderOp);
             pos += i->vertexCount;
         }
     }
+
+#ifdef CEGUI_USE_OGRE_HLMS
+    currentViewport->setScissors(previousClipRect.left(), previousClipRect.top(),
+                                    previousClipRect.right(), previousClipRect.bottom());
+    d_renderSystem._setViewport(previousViewport);
+#endif
 
     // clean up RenderEffect
     if (d_effect)
@@ -358,8 +433,13 @@ void OgreGeometryBuffer::syncHardwareBuffer() const
     // copy vertex data into hw buffer
     if (required_size > 0)
     {
+#ifdef CEGUI_USE_OGRE_HLMS
+        std::memcpy(d_hwBuffer->lock(Ogre::v1::HardwareVertexBuffer::HBL_DISCARD),
+                    &d_vertices[0], sizeof(OgreVertex) * d_vertices.size());
+#else
         std::memcpy(d_hwBuffer->lock(Ogre::HardwareVertexBuffer::HBL_DISCARD),
                     &d_vertices[0], sizeof(OgreVertex) * d_vertices.size());
+#endif
 
         d_hwBuffer->unlock();
     }
@@ -382,12 +462,26 @@ void OgreGeometryBuffer::initialiseTextureStates() const
     using namespace Ogre;
     d_renderSystem._setTextureCoordCalculation(0, TEXCALC_NONE);
     d_renderSystem._setTextureCoordSet(0, 0);
+#ifdef CEGUI_USE_OGRE_HLMS
+    d_renderSystem._setTextureMatrix(0, Matrix4::IDENTITY);
+    d_renderSystem._setTextureBlendMode(0, S_colourBlendMode);
+    d_renderSystem._setTextureBlendMode(0, S_alphaBlendMode);
+    d_renderSystem._disableTextureUnitsFrom(1);
+
+    d_renderSystem._setHlmsSamplerblock(0, d_owner.getHlmsSamplerblock());
+#else
+#ifdef CEGUI_OGRE_USES_SAMPLER
     d_renderSystem._setSampler(0, *d_textureSampler);
+#else
+    d_renderSystem._setTextureUnitFiltering(0, FO_LINEAR, FO_LINEAR, FO_POINT);
+    d_renderSystem._setTextureAddressingMode(0, S_textureAddressMode);
+#endif
     d_renderSystem._setTextureMatrix(0, Matrix4::IDENTITY);
     d_renderSystem._setAlphaRejectSettings(CMPF_ALWAYS_PASS, 0, false);
     d_renderSystem._setTextureBlendMode(0, S_colourBlendMode);
     d_renderSystem._setTextureBlendMode(0, S_alphaBlendMode);
     d_renderSystem._disableTextureUnitsFrom(1);
+#endif
 }
 
 //----------------------------------------------------------------------------//

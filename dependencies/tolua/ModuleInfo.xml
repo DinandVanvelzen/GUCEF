@@ -8,6 +8,10 @@
         </Linker>
         <Preprocessor>
         </Preprocessor>
+        <!-- upstream marks its API only on Windows, elsewhere it expects the default visibility -->
+        <Compiler>
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=default" />
+        </Compiler>
     </Module>
     <Module Platform="mswin">
         <Preprocessor>

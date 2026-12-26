@@ -16,3 +16,6 @@ pcredemo.c
 pcrecpp_unittest.cc
 pcreposix.c
 dftables.c
+pcre_printint.c
+pcre16_printint.c
+pcre32_printint.c

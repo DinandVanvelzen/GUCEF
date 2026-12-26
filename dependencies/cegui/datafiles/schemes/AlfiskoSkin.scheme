@@ -3,7 +3,8 @@
     <Font filename="DejaVuSans-12.font" />
     <Imageset filename="AlfiskoSkin.imageset" />
     <LookNFeel filename="AlfiskoSkin.looknfeel" />
-    <WindowRendererSet filename="CEGUICoreWindowRendererSet" />
+    <!-- DV edit: the name of the module in our build -->
+    <WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
 
     <FalagardMapping windowType="AlfiskoSkin/Label" targetType="DefaultWindow" renderer="Core/Default" lookNFeel="AlfiskoSkin/Label" />
     <FalagardMapping windowType="AlfiskoSkin/Button" targetType="CEGUI/PushButton" renderer="Core/Button" lookNFeel="AlfiskoSkin/Button" />

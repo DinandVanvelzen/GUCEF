@@ -24,8 +24,7 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
-#include <GL/glew.h>
-
+#include "CEGUI/RendererModules/OpenGL/GL.h"
 #include "CEGUI/RendererModules/OpenGL/ShaderManager.h"
 #include "CEGUI/RendererModules/OpenGL/GL3Renderer.h"
 #include "CEGUI/RendererModules/OpenGL/Texture.h"
@@ -42,9 +41,7 @@
 #include "CEGUI/Logger.h"
 #include "CEGUI/RendererModules/OpenGL/StateChangeWrapper.h"
 
-#include <sstream>
 #include <algorithm>
-#include <cstring>
 
 // Start of CEGUI namespace section
 namespace CEGUI
@@ -60,8 +57,6 @@ namespace CEGUI
 #ifndef APIENTRY
 #   define APIENTRY
 #endif
-//! Dummy function for if real ones are not present (saves testing each render)
-static void APIENTRY activeTextureDummy(GLenum) {}
 
 //----------------------------------------------------------------------------//
 // template specialised class that does the real work for us
@@ -147,31 +142,37 @@ void OpenGL3Renderer::destroy(OpenGL3Renderer& renderer)
 
 //----------------------------------------------------------------------------//
 OpenGL3Renderer::OpenGL3Renderer() :
+    OpenGLRendererBase(true),
     d_shaderStandard(0),
     d_openGLStateChanger(0),
     d_shaderManager(0)
 {
-    initialiseRendererIDString();
-    initialiseGLExtensions();
-    initialiseTextureTargetFactory();
-    initialiseOpenGLShaders();
-
-    d_openGLStateChanger = CEGUI_NEW_AO OpenGL3StateChangeWrapper(*this);
+    init();
+    CEGUI_UNUSED(d_s3tcSupported);
+    // d_s3tcSupported is unused, but must be preserved to avoid breaking ABI
 }
 
 //----------------------------------------------------------------------------//
 OpenGL3Renderer::OpenGL3Renderer(const Sizef& display_size) :
-    OpenGLRendererBase(display_size),
+    OpenGLRendererBase(display_size, true),
     d_shaderStandard(0),
     d_openGLStateChanger(0),
     d_shaderManager(0)
 {
+    init();
+}
+
+//----------------------------------------------------------------------------//
+void OpenGL3Renderer::init()
+{
+    if (      OpenGLInfo::getSingleton().isUsingOpenglEs()
+          &&  OpenGLInfo::getSingleton().verMajor() < 2)
+        CEGUI_THROW(RendererException("Only version 2 and up of OpenGL ES is "
+                                      "supported by this type of renderer."));
     initialiseRendererIDString();
-    initialiseGLExtensions();
     initialiseTextureTargetFactory();
     initialiseOpenGLShaders();
-
-    d_openGLStateChanger = CEGUI_NEW_AO OpenGL3StateChangeWrapper(*this);
+    d_openGLStateChanger = CEGUI_NEW_AO OpenGL3StateChangeWrapper();
 }
 
 //----------------------------------------------------------------------------//
@@ -185,9 +186,10 @@ OpenGL3Renderer::~OpenGL3Renderer()
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::initialiseRendererIDString()
 {
-    d_rendererID = 
-        "CEGUI::OpenGL3Renderer - Official OpenGL 3.2 core based "
-        "renderer module.";
+    d_rendererID = OpenGLInfo::getSingleton().isUsingDesktopOpengl()
+        ?  "CEGUI::OpenGL3Renderer - Official OpenGL 3.2 core based "
+           "renderer module."
+        :  "CEGUI::OpenGL3Renderer - OpenGL ES 2 renderer module.";
 }
 //----------------------------------------------------------------------------//
 OpenGLGeometryBufferBase* OpenGL3Renderer::createGeometryBuffer_impl()
@@ -201,101 +203,60 @@ TextureTarget* OpenGL3Renderer::createTextureTarget_impl()
     return d_textureTargetFactory->create(*this);
 }
 
-#define WIDTH 800
-#define HEIGHT 600
-#define OFFSET 200
-
-void drawline (float x1, float y1, float x2, float y2)
-{
-    glBegin (GL_LINES);
-    glVertex2f (x1, y1);
-    glVertex2f (x2, y2);
-    glEnd();
-}
-
-void drawgrid()
-{
-    glClearColor (1.0, 1.0, 1.0, 1.0);
-    glColor3ub (240, 57, 53);
-
-    for (float i = 0; i < HEIGHT; i += 10)
-    {
-        if ((int) i % 100 == 0) glLineWidth (3.0);
-        else if ((int) i % 50 == 0) glLineWidth (2.0);
-        else glLineWidth (1.0);
-        drawline (0, i, (float) WIDTH, i);
-    }
-
-    for (float i = 0; i < WIDTH; i += 10)
-    {
-        if ((int) i % 100 == 0) glLineWidth (3.0);
-        else if ((int) i % 50 == 0) glLineWidth (2.0);
-        else glLineWidth (1.0);
-        drawline (i, 0, i, (float) HEIGHT);
-    }
-}
-
-
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::beginRendering()
 {
-    // do required set-up.  yes, it really is this minimal ;)
-    //glEnable(GL_SCISSOR_TEST);
-    //glEnable(GL_BLEND);
+    // Deprecated OpenGL 2 client states may mess up rendering. They are not added here
+    // since they are deprecated and thus do not fit in a OpenGL Core renderer. However
+    // this information may be relevant for people combining deprecated and modern
+    // functions. In that case disable client states like this: glDisableClientState(GL_VERTEX_ARRAY);
 
-//glDisable(GL_BLEND);
-//glColor4f( 0.75, 0.75, 0.75, 1.0f);
-//glDisable(GL_CULL_FACE);
-//glDisable(GL_LIGHTING); 
-glClear(GL_COLOR_BUFFER_BIT);
-
-//glDisable(GL_TEXTURE_2D);
-
-
-//glClear (GL_COLOR_BUFFER_BIT);
-//glMatrixMode (GL_PROJECTION);
-//glLoadIdentity();
-//glOrtho (0.0, 5.0, 0.0, 5.0, -2.0, 2.0);
-//glOrtho(0, WIDTH, 0, HEIGHT, -2.0, 2.0);
-
-
-//glMatrixMode (GL_MODELVIEW);
-//glLoadIdentity();
-
-//glClearColor (1.0, 1.0, 1.0, 1.0);
-//glColor3ub (240, 57, 53);
-
-//drawgrid();
-//glFlush();
-
-
-    // force set blending ops to get to a known state.
-    //setupRenderingBlendMode(BM_NORMAL, true);
+    d_openGLStateChanger->reset();
 
     // if enabled, restores a subset of the GL state back to default values.
     if (d_initExtraStates)
         setupExtraStates();
 
-    d_shaderStandard->bind();
+    glEnable(GL_SCISSOR_TEST);
+    glEnable(GL_BLEND);
 
-    d_openGLStateChanger->reset();
+    // force set blending ops to get to a known state.
+    setupRenderingBlendMode(BM_NORMAL, true);
+
+    d_shaderStandard->bind();
 }
 
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::endRendering()
 {
-    d_shaderStandard->unbind();
+    glUseProgram(0);
+
+    if (d_initExtraStates)
+        setupExtraStates();
+
+    glDisable(GL_BLEND);
+    glDisable(GL_SCISSOR_TEST);
 }
 
 //----------------------------------------------------------------------------//
 void OpenGL3Renderer::setupExtraStates()
 {
     glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D, 0);
 
-    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+    if (OpenGLInfo::getSingleton().isPolygonModeSupported())
+        glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
 
     glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
+    
+    d_openGLStateChanger->blendFunc(GL_ONE, GL_ZERO);
+
+    if (OpenGLInfo::getSingleton().isVaoSupported())
+        d_openGLStateChanger->bindVertexArray(0);
+    glUseProgram(0);
+    d_openGLStateChanger->bindBuffer(GL_ELEMENT_ARRAY_BUFFER, 0);
+    d_openGLStateChanger->bindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
 //----------------------------------------------------------------------------//
@@ -388,43 +349,9 @@ void OpenGL3Renderer::initialiseOpenGLShaders()
 }
 
 //----------------------------------------------------------------------------//
-void OpenGL3Renderer::initialiseGLExtensions()
-{
-    glewExperimental = GL_TRUE;
-
-    GLenum err = glewInit();
-    if(err != GLEW_OK)
-    {
-        std::ostringstream err_string;
-        //Problem: glewInit failed, something is seriously wrong.
-        err_string << "failed to initialise the GLEW library. "
-            << glewGetErrorString(err);
-
-        CEGUI_THROW(RendererException(err_string.str().c_str()));
-    }
-    //Clear the useless error glew produces as of version 1.7.0, when using OGL3.2 Core Profile
-    glGetError();
-
-    // Why do we do this and not use GLEW_EXT_texture_compression_s3tc?
-    // Because of glewExperimental, of course!
-    int ext_count;
-    glGetIntegerv(GL_NUM_EXTENSIONS, &ext_count);
-    for(int i = 0; i < ext_count; ++i)
-    {
-        if (!std::strcmp(
-                reinterpret_cast<const char*>(glGetStringi(GL_EXTENSIONS, i)),
-                                              "GL_EXT_texture_compression_s3tc"))
-        {
-            d_s3tcSupported = true;
-            break;
-        }
-    }
-}
-
-//----------------------------------------------------------------------------//
 bool OpenGL3Renderer::isS3TCSupported() const
 {
-    return d_s3tcSupported;
+    return OpenGLInfo::getSingleton().isS3tcSupported();
 }
 
 //----------------------------------------------------------------------------//

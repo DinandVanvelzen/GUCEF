@@ -2,7 +2,13 @@
     <Module Name="pcre" Type="SharedLibrary" Platform="All" >
         <Preprocessor>
             <Define String="HAVE_CONFIG_H" />
+            <!-- CEGUI compiles its expressions as UTF-8 -->
+            <Define String="SUPPORT_UTF" />
         </Preprocessor>
+        <!-- upstream marks its API only on Windows, elsewhere it expects the default visibility -->
+        <Compiler>
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=default" />
+        </Compiler>
     </Module>
     <Module Platform="mswin" >
         <Preprocessor>

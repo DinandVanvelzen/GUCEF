@@ -12,5 +12,9 @@
         <Preprocessor>
             <Define String="CEGUIOGRERENDERER_EXPORTS" />
         </Preprocessor>
+        <!-- upstream marks its API only on Windows, elsewhere it expects the default visibility -->
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=default -fno-visibility-inlines-hidden" />
+        </Compiler>
     </Module>
 </ModuleInfoEntry>

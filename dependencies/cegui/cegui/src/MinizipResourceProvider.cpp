@@ -26,11 +26,7 @@
  *   ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
  *   OTHER DEALINGS IN THE SOFTWARE.
  ***************************************************************************/
-
 #include "CEGUI/MinizipResourceProvider.h"
-
-#ifdef CEGUI_HAS_MINIZIP_RESOURCE_PROVIDER
-
 #include "CEGUI/Logger.h"
 #include "CEGUI/Exceptions.h"
 
@@ -42,7 +38,7 @@
 #include <fstream>
 
 #if defined (__WIN32__) || defined(_WIN32)
-#   include <Shlwapi.h>
+#   include <shlwapi.h>
 #   define FNMATCH(p, s)    PathMatchSpec(s, p)
 #   ifdef _MSC_VER
 #       pragma comment(lib, "shlwapi.lib")
@@ -283,7 +279,5 @@ void MinizipResourceProvider::setLoadLocal(bool load)
 //----------------------------------------------------------------------------//
 
 } // End of  CEGUI namespace section
-
-#endif
 
 #endif

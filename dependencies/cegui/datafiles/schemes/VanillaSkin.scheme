@@ -2,7 +2,8 @@
 <GUIScheme version="5" name="VanillaSkin">
 	<Imageset filename="Vanilla.imageset" />
 	<LookNFeel filename="Vanilla.looknfeel" />
-	<WindowRendererSet filename="CEGUICoreWindowRendererSet" />
+	<!-- DV edit: the name of the module in our build -->
+	<WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
 
 	<FalagardMapping windowType="Vanilla/Label" targetType="DefaultWindow" renderer="Core/Default" lookNFeel="Vanilla/Label" />
 	<FalagardMapping windowType="Vanilla/Titlebar" targetType="CEGUI/Titlebar" renderer="Core/Titlebar" lookNFeel="Vanilla/Titlebar" />

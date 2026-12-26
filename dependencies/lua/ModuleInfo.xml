@@ -5,7 +5,21 @@
         <Linker>
         </Linker>
         <Preprocessor>
+        </Preprocessor>
+        <!-- upstream marks its API only on Windows, elsewhere it expects the default visibility -->
+        <Compiler>
+            <CompilerFlags CompilerName="GCC" Flags="-fvisibility=default" />
+        </Compiler>
+    </Module>
+    <Module Platform="mswin">
+        <!-- selects __declspec in luaconf.h, which other platforms do not have -->
+        <Preprocessor>
             <Define String="LUA_BUILD_AS_DLL" />
         </Preprocessor>
+    </Module>
+    <Module Platform="linux">
+        <Linker>
+            <Dependency Name="m" />
+        </Linker>
     </Module>
 </ModuleInfoEntry>

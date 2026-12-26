@@ -2,7 +2,8 @@
 <GUIScheme version="5" name="WindowsLookSkin">
 	<Imageset filename="WindowsLook.imageset" />
 	<LookNFeel filename="WindowsLook.looknfeel" />
-	<WindowRendererSet filename="CEGUICoreWindowRendererSet" />
+	<!-- DV edit: the name of the module in our build -->
+	<WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
 
 	<FalagardMapping windowType="WindowsLook/Label"       targetType="DefaultWindow"     renderer="Core/Default"      lookNFeel="WindowsLook/Label" />
 	<FalagardMapping windowType="WindowsLook/Button"      targetType="CEGUI/PushButton"  renderer="Core/Button"       lookNFeel="WindowsLook/Button" />

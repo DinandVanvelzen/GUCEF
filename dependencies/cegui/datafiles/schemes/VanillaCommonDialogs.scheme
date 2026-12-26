@@ -8,7 +8,8 @@
 <GUIScheme version="5" name="VanillaCommonDialogs">
 	<Font filename="DejaVuSans-10-NoScale.font" />
 	<LookNFeel filename="VanillaCommonDialogs.looknfeel" />
-	<WindowRendererSet filename="CEGUICoreWindowRendererSet" />
+	<!-- DV edit: the name of the module in our build -->
+	<WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
 	<FalagardMapping windowType="Vanilla/VerticalImageSliderThumb" targetType="CEGUI/Thumb" renderer="Core/Button"  lookNFeel="Vanilla/VerticalImageSliderThumb" />
 	<FalagardMapping windowType="Vanilla/VerticalImageSlider" targetType="CEGUI/Slider" renderer="Core/Slider" lookNFeel="Vanilla/VerticalImageSlider" />
 	<FalagardMapping windowType="Vanilla/HorizontalImageSliderThumb" targetType="CEGUI/Thumb" renderer="Core/Button"  lookNFeel="Vanilla/HorizontalImageSliderThumb" />

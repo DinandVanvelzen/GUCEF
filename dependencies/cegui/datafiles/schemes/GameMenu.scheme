@@ -5,7 +5,8 @@
 	<Font filename="Jura-13.font" />
     <Font filename="Jura-18.font" />
 	<LookNFeel filename="GameMenu.looknfeel" />
-	<WindowRendererSet filename="CEGUICoreWindowRendererSet" />
+	<!-- DV edit: the name of the module in our build -->
+	<WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
     
     <FalagardMapping windowType="GameMenu/Editbox" targetType="CEGUI/Editbox" renderer="Core/Editbox" lookNFeel="GameMenu/Editbox" />
 	

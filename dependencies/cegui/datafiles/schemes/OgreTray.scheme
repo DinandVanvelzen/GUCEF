@@ -3,7 +3,8 @@
     <Imageset filename="OgreTray.imageset" />
     <Font filename="DejaVuSans-12.font" />
     <LookNFeel filename="OgreTray.looknfeel" />
-    <WindowRendererSet filename="CEGUICoreWindowRendererSet" />
+    <!-- DV edit: the name of the module in our build -->
+    <WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
 
     <FalagardMapping windowType="OgreTray/Label"                targetType="DefaultWindow"          renderer="Core/Default"             lookNFeel="OgreTray/Label" />
     <FalagardMapping windowType="OgreTray/Button"               targetType="CEGUI/PushButton"       renderer="Core/Button"              lookNFeel="OgreTray/PushButton" />

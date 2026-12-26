@@ -93,9 +93,16 @@ LuaScriptModule::LuaScriptModule(lua_State* state) :
                 const luaL_Reg *lib = lualibs;
                 for (; lib->func; lib++)
                 {
+                    /* DV edit: since Lua 5.2 the open functions return their table and set no global, so the libraries were
+                       not reachable from scripts. luaL_requiref sets it. Upstream has no fix */
+                #if LUA_VERSION_NUM > 501
+                    luaL_requiref(d_state, lib->name[0] ? lib->name : LUA_GNAME, lib->func, 1);
+                    lua_pop(d_state, 1);
+                #else
                     lua_pushcfunction(d_state, lib->func);
                     lua_pushstring(d_state, lib->name);
                     lua_call(d_state, 1, 0);
+                #endif
                 }
         #else /* CEGUI_LUA_VER >= 51 */
             luaopen_base(d_state);

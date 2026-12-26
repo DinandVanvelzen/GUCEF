@@ -1,17 +1,29 @@
 Local patches of CEGUI in GUCEF
 ==============================
 
-The vendored CEGUI (0.8.3 according to `dependencies/README.txt`) differs from upstream in these places, each marked with
-a `DV edit` comment:
+The vendored CEGUI is version 0.8.7 with the Ogre renderer module of upstream branch `v0-8`, see `dependencies/README.txt`.
+It differs from upstream in these places, each marked with a `DV edit` comment:
 
-1. **iconv input buffer on glibc and macOS** (`cegui/include/CEGUI/Config.h`, `CEGUI_ICONV_USES_CONST_INBUF`): defined only when
-   neither `__linux__` nor `__APPLE__` is defined. The `iconv()` of glibc and of macOS takes a non-const input buffer, those of other systems a const one,
-   and CEGUI selects the type of the argument it passes with this define.
-   Marker: `// DV edit: the iconv of glibc and of macOS takes a non-const input buffer, those of other systems a const one`
-2. **`min` and `max` macros in the Direct3D 11 renderer** (`cegui/src/RendererModules/Direct3D11/GeometryBuffer.cpp`,
-   after the includes): `#undef min` and `#undef max`, the macros of the Windows headers, so that the code that follows
-   compiles. The marker comment has no text and the history of this edit does not state more; that is what can be
-   verified from the file. Marker: `// DV edit:`
-3. **Size of the pbuffer** (`cegui/src/RendererModules/OpenGL/GLXPBTextureTarget.cpp`, `initialisePBuffer`): the float
-   width and height are cast to int, since C++11 does not narrow them in an initializer list and clang refuses it.
-   Marker: `// DV edit: casts, a float is not narrowed to an int in a C++11 initializer list`
+1. **Configuration** (`cegui/include/CEGUI/Config.h`): the hand written equivalent of the header that the CMake build of
+   CEGUI makes from `Config.h.in`. FreeType fonts, the PCRE regular expressions and GLEW are enabled; the bidirectional
+   text, minizip and the default logger are not. Not a patch upstream could take.
+   * The postfix `_d` of debug modules is not used on macOS and Android, where our build gives none.
+   * `CEGUI_ICONV_USES_CONST_INBUF` is defined only when neither `__linux__` nor `__APPLE__` is: the `iconv()` of
+     glibc and of macOS takes a non-const input buffer. The CMake build of upstream detects this.
+2. **Standard libraries of Lua** (`cegui/src/ScriptModules/Lua/ScriptModule.cpp`): `luaL_requiref()` opens them for Lua
+   5.2 and later, whose open functions set no global. Without it a script has no `string`, `math`, `table`, `print` and so
+   on. Upstream has no fix.
+3. **Ogre 14** (`GeometryBuffer.h`, `GeometryBuffer.cpp`, `Texture.cpp` and `Renderer.cpp` of the Ogre renderer module): a
+   sampler for the filtering and addressing of the texture unit, `unload()` in place of the private
+   `freeInternalResources()`, and `getProjectionMatrixWithRSDepth()` in place of the removed `getProjectionMatrixRS()`.
+   Upstream supports Ogre up to 13 and has no fix.
+4. **Memory leak in the Ogre renderer module** (`Texture.cpp`, `loadFromMemory`): the copy of the pixels and the
+   `PixelBox` were never freed. Upstream has no fix.
+5. **Name of the window renderer module** (`datafiles/schemes/*.scheme`): `CEGUI.WindowRendererSets.Core`, the name of the
+   module in our build, in place of `CEGUICoreWindowRendererSet`. Not a patch upstream could take.
+
+Differences without a marker, since they leave files out: the fonts `Tnua-Libre.ttf` (GPL) and `mizufalp.ttf` (personal use
+only) with their sections of `datafiles/fonts/Legal.txt`, and the parts of the release named in `dependencies/README.txt`.
+What is set by the build instead of by an edit: `NOMINMAX` for the Direct3D and OpenGL renderer modules on Windows, the
+default symbol visibility for GCC and clang (`ModuleInfo.xml`), and the exclusion of `minibidi.cpp` and
+`MinizipResourceProvider.cpp` (`cegui/src/ProjectGenInstructions.xml`).

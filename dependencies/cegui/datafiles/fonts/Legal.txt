@@ -39,39 +39,6 @@ License: Open Font License (http://scripts.sil.org/OFL)
  
 ================================================================================
 
-The Tnua Libre font (Tnua-Libre.ttf):
---------------------------------------------------------------
-Copyright (C) 1999, 2000, 2004 Elad M. Mizrahi 
-<elamizrahi@gmail.com>
-
-This font is free software; you can redistribute it and/or modify
-it under the terms of the GNU General Public License as published by
-the Free Software Foundation; either version 2 of the License, or
-(at your option) any later version.
-
-This font is distributed in the hope that it will be useful,
-but WITHOUT ANY WARRANTY; without even the implied warranty of
-MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-GNU General Public License for more details.
-
-You should have received a copy of the GNU General Public License
-along with this font; if not, write to the Free Software
-Foundation, Inc., 675 Mass Ave, Cambridge, MA 02139, USA.
-
-As a special exception, if you create a document which uses
-this font, and embed this font or unaltered portions of this font into
-the document, this font does not by itself cause the resulting
-document to be covered by the GNU General Public License.  This
-exception does not however invalidate any other reasons why the
-document might be covered by the GNU General Public License.  If you
-modify this font, you may extend this exception to your version of the
-font, but you are not obligated to do so. If you do not wish to do so,
-delete this exception statement from your version.
---------------------------------------------------------------
-The GNU license file can be found in this folder (LicenseGPL.txt)
-
-================================================================================
-
 The pIqaD-HaSta font (Klingon-pIqaD-HaSta.ttf):
 --------------------------------------------------------------
 Copyright (c) 2005-07-17, Mike Neff (qa'vaj) (darqang99@gmail.com),
@@ -190,36 +157,6 @@ This Font Software is licensed under the SIL Open Font License, Version 1.1.
 The OFL license available in this folder (LicenseSIL.txt), and is also available
 with a FAQ at: http://scripts.sil.org/OFL
 
-
-===============================================================================
-
-MizuFontAlphabet font (mizufalp.ttf):
------------------------------------------------------------ 
-MizuFontAlphabet is designed by Mizu and sk89q. Typeface © 2004 The 
-Risen Realm (http://www.therisenrealm.com). All Rights Reserved.
-
-##########
-# LICENSE AGREEMENT
-##########
-
-This typeface is the property of The Risen Realm and its designers 
-and its use by you is covered under the terms of a license 
-agreement.
-
-This typeface may be used for only personal purposes. You may 
-distribute this software provided you keep it unmodified and 
-distributed for free. This software may not be sold alone or with 
-another product. This software may not be modified.
-
-You may locate The Risen Realm at http://www.therisenrealm.com.
-
-Pixel font best at 6 points.
-
-Font Vendor: The Risen Realm
-Font vendor Link: http://www.therisenrealm.com
-
-The official page of the MizuFontAlphabet font is at 
-http://www.therisenrealm.com/?page=font_mizufontalphabet
 
 ===============================================================================
 Jura font family (Jura-Regular.ttf, Jura-Medium.ttf, Jura-Light.ttf, Jura-DemiBold.ttf):

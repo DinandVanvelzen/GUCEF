@@ -3,6 +3,7 @@
 	<Imageset filename="TaharezLook.imageset" />
 	<Font filename="DejaVuSans-12.font" />
 	<LookNFeel filename="TaharezLook.looknfeel" />
+	<!-- DV edit: the name of the module in our build -->
 	<WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
 
 	<FalagardMapping windowType="TaharezLook/Label"       targetType="DefaultWindow"     renderer="Core/Default"      lookNFeel="TaharezLook/Label" />

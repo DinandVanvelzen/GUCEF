@@ -14,8 +14,16 @@
         <Preprocessor>
             <Define String="CEGUIOPENGLRENDERER_EXPORTS" />
         </Preprocessor>
+        <!-- upstream marks its API only on Windows, elsewhere it expects the default visibility -->
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-fvisibility=default -fno-visibility-inlines-hidden" />
+        </Compiler>
     </Module>
     <Module Platform="mswin">
+        <Preprocessor>
+            <!-- the min and max macros of the Windows headers break std::min and std::max -->
+            <Define String="NOMINMAX" />
+        </Preprocessor>
         <Linker>
             <Dependency Name="opengl32" />
         </Linker>

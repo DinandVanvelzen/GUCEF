@@ -1,8 +1,9 @@
 <PROJECTGENERATOR>
     <EXCLUDES PLATFORM="All">
-        <ITEM NAME="ImageCodecModules" TYPE="DIR" />
-        <ITEM NAME="XMLParserModules" TYPE="DIR" />
-        <ITEM NAME="implementations" TYPE="DIR" />
+        <!-- included by MinibidiVisualMapping.cpp when CEGUI_USE_MINIBIDI is defined -->
+        <ITEM NAME="minibidi.cpp" TYPE="FILE" />
+        <!-- resources come from the virtual file system -->
+        <ITEM NAME="MinizipResourceProvider.cpp" TYPE="FILE" />
         <ITEM NAME="IconvStringTranscoder.cpp" TYPE="FILE" />
         <ITEM NAME="Win32StringTranscoder.cpp" TYPE="FILE" />
     </EXCLUDES>

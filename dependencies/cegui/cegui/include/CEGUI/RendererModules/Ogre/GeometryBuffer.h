@@ -36,10 +36,16 @@
 #include <OgreColourValue.h>
 #include <OgreRenderOperation.h>
 #include <OgreTexture.h>
-#include <OgreTextureUnitState.h>
 
 #include <utility>
 #include <vector>
+
+#ifdef CEGUI_USE_OGRE_HLMS
+#include <OgreRenderable.h>
+#elif OGRE_VERSION >= 0xE0000
+/* DV edit: Ogre::SamplerPtr. Upstream has no fix */
+#include <OgreTextureUnitState.h>
+#endif
 
 // Ogre forward refs
 namespace Ogre
@@ -110,8 +116,6 @@ protected:
     OgreRenderer& d_owner;
     //! Ogre render system we're to use.
     Ogre::RenderSystem& d_renderSystem;
-    //! Texture sampler used for CEGUI's fixed-function rendering.
-    Ogre::SamplerPtr d_textureSampler;
     //! Texture that is set as active
     OgreTexture* d_activeTexture;
     //! rectangular clip region
@@ -132,10 +136,17 @@ protected:
     mutable Ogre::Matrix4 d_matrix;
     //! true when d_matrix is valid and up to date
     mutable bool d_matrixValid;
+#ifdef CEGUI_USE_OGRE_HLMS
+    //! Render operation for this buffer.
+    mutable Ogre::v1::RenderOperation d_renderOp;
+    //! H/W buffer where the vertices are rendered from.
+    mutable Ogre::v1::HardwareVertexBufferSharedPtr d_hwBuffer;
+#else
     //! Render operation for this buffer.
     mutable Ogre::RenderOperation d_renderOp;
     //! H/W buffer where the vertices are rendered from.
     mutable Ogre::HardwareVertexBufferSharedPtr d_hwBuffer;
+#endif
     //! whether the h/w buffer is in sync with the added geometry
     mutable bool d_sync;
     //! type of container that tracks BatchInfos.
@@ -146,6 +157,10 @@ protected:
     typedef std::vector<OgreVertex> VertexList;
     //! container where added geometry is stored.
     VertexList d_vertices;
+#if !defined(CEGUI_USE_OGRE_HLMS) && OGRE_VERSION >= 0xE0000
+    /* DV edit: the filtering and addressing of the texture unit, see GeometryBuffer.cpp. Upstream has no fix */
+    Ogre::SamplerPtr d_textureSampler;
+#endif
 };
 
 

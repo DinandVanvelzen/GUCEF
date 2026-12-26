@@ -5,7 +5,8 @@
     <Font filename="DejaVuSans-12-NoScale.font" />
     <Font filename="DejaVuSans-14-NoScale.font" />
 	<LookNFeel filename="SampleBrowser.looknfeel" />
-	<WindowRendererSet filename="CEGUICoreWindowRendererSet" />
+	<!-- DV edit: the name of the module in our build -->
+	<WindowRendererSet filename="CEGUI.WindowRendererSets.Core" />
 
 	<FalagardMapping windowType="SampleBrowserSkin/Label" targetType="DefaultWindow" renderer="Core/Default" lookNFeel="SampleBrowserSkin/Label" />
 	<FalagardMapping windowType="SampleBrowserSkin/SampleWindow" targetType="DefaultWindow" renderer="Core/Default" lookNFeel="SampleBrowserSkin/SampleWindow" />
