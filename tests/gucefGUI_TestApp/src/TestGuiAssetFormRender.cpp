@@ -81,7 +81,7 @@ DrawScene( GUI::TGuiContextPtr& contextPtr, GUITEST::TFormSceneBuilder builder, 
 }
 
 void
-CompareWithReference( const char* driverName, const char* formName, GUI::TGuiContextPtr ( *createContext )( void ), GUITEST::TFormSceneBuilder builder )
+CompareWithReference( const char* driverName, const char* formName, GUI::TGuiContextPtr ( *createContext )( void ), GUITEST::TFormSceneBuilder builder, Int32 tolerance )
 {
     CORE::CString title = CORE::CString( "Render (" ) + driverName + "): The " + formName + " has the same pixels as the software reference";
     GUCEF_TESTFW_TESTCASE( title.C_String() )
@@ -129,7 +129,7 @@ CompareWithReference( const char* driverName, const char* formName, GUI::TGuiCon
         {
             for ( Int32 x=0; x<640; ++x )
             {
-                if ( !Near( PixelAt( expected, x, y ), PixelAt( actual, x, y ) ) )
+                if ( !Near( PixelAt( expected, x, y ), PixelAt( actual, x, y ), tolerance ) )
                 {
                     if ( 0 == different )
                     {
@@ -168,11 +168,11 @@ CompareWithReference( const char* driverName, const char* formName, GUI::TGuiCon
 //-------------------------------------------------------------------------*/
 
 void
-RunFormRenderTests( const char* formName, GUITEST::TFormSceneBuilder builder )
+RunFormRenderTests( const char* formName, GUITEST::TFormSceneBuilder builder, Int32 tolerance )
 {GUCEF_TRACE;
 
-    CompareWithReference( "RmlUi", formName, &CreateRmlUiContext, builder );
-    CompareWithReference( "ImGui", formName, &CreateImGuiContext, builder );
+    CompareWithReference( "RmlUi", formName, &CreateRmlUiContext, builder, tolerance );
+    CompareWithReference( "ImGui", formName, &CreateImGuiContext, builder, tolerance );
 }
 
 /*-------------------------------------------------------------------------*/

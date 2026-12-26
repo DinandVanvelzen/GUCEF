@@ -225,8 +225,14 @@ class CTestItemDecorator : public GUI::CIContentItemDecorator
     UInt32 calls;
     CORE::CString lastFolder;
     CORE::CString segmentIconPath;
+    CORE::CString unlistedName;
 
-    CTestItemDecorator( void ) : GUI::CIContentItemDecorator(), specs(), askedPaths(), calls( 0 ), lastFolder(), segmentIconPath() {}
+    CTestItemDecorator( void ) : GUI::CIContentItemDecorator(), specs(), askedPaths(), calls( 0 ), lastFolder(), segmentIconPath(), unlistedName() {}
+
+    virtual bool IsItemListed( const CORE::CString& path ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        return unlistedName.IsNULLOrEmpty() || path.HasSubstr( unlistedName, false ) < 0;
+    }
 
     SSpec& Spec( const CORE::CString& name ) { return specs[ name ]; }
 
@@ -1560,6 +1566,34 @@ PerformGuiContentBrowserFormTests( void )
         for ( UInt32 i=0; i<scene.decorator.askedPaths.size(); ++i )
             ASSERT_TRUE( 1 == scene.decorator.CountAsked( scene.decorator.askedPaths[ i ] ) );
         ASSERT_TRUE( 0 == scene.decorator.CountAsked( scene.form.GetListedItem( 506 ).path ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Content browser decorations: A file the decorator does not list is left out after RefreshFilter, a folder never, and it is back without the decorator" )
+    try
+    {
+        CPackScene scene( 0 );
+        const UInt32 all = scene.form.GetListedCount();
+        ASSERT_TRUE( all > 2 && "b_open.zip" == scene.form.GetListedItem( 2 ).name );
+        scene.decorator.unlistedName = "b_open.zip";
+        scene.Frame( 16 );
+        ASSERT_TRUE( all == scene.form.GetListedCount() );
+        scene.form.RefreshFilter();
+        scene.Frame( 16 );
+        ASSERT_TRUE( all - 1 == scene.form.GetListedCount() && "b_open.zip" != scene.form.GetListedItem( 2 ).name );
+        // everything has this in its path: the folders stay
+        scene.decorator.unlistedName = "/";
+        scene.form.RefreshFilter();
+        scene.Frame( 16 );
+        ASSERT_TRUE( 1 == scene.form.GetListedCount() && scene.form.GetListedItem( 0 ).isDirectory );
+        scene.form.SetItemDecorator( GUCEF_NULL );
+        scene.form.RefreshFilter();
+        scene.Frame( 16 );
+        ASSERT_TRUE( all == scene.form.GetListedCount() );
     }
     catch ( ... )
     {

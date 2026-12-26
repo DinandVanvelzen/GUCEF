@@ -477,8 +477,11 @@ class CTestTypeResolver : public GUI::CIContentTypeResolver
 
 /*-------------------------------------------------------------------------*/
 
-/** Draws a scene with the reference renderer and with the RmlUi and ImGui drivers and compares the pixels (TestGuiAssetFormRender.cpp) */
-void RunFormRenderTests( const char* formName, GUCEF::GUITEST::TFormSceneBuilder builder );
+/**
+ *  Draws a scene with the reference renderer and with the RmlUi and ImGui drivers and compares the pixels (TestGuiAssetFormRender.cpp).
+ *  The tolerance is per colour channel; vector drawings need more of it, since RmlUi smooths their edges a second time
+ */
+void RunFormRenderTests( const char* formName, GUCEF::GUITEST::TFormSceneBuilder builder, GUCEF::Int32 tolerance = 2 );
 
 /** A context of the null driver at 640 x 480 with the layout lint font (9 x 22) as "Test" and the dark theme (TestGuiLayoutLint.cpp) */
 GUCEF::GUI::TGuiContextPtr CreateLayoutLintContext( void );

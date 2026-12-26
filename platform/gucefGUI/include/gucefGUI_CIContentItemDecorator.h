@@ -126,6 +126,13 @@ class GUCEF_GUI_PUBLIC_CPP CIContentItemDecorator : public CORE::CObservingNotif
      */
     virtual CString GetSegmentIconName( const CString& folderPath, const CString& segmentPath );
 
+    /**
+     *  Whether a file is listed, next to the filters of the form; folders are always listed. Asked for every file of the folder when the
+     *  list is made: it has to be cheap. The form is told with CContentBrowserForm::RefreshFilter() when the answers changed. The default
+     *  lists everything
+     */
+    virtual bool IsItemListed( const CString& path ) const;
+
     private:
 
     CIContentItemDecorator( const CIContentItemDecorator& src );

@@ -330,6 +330,9 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
 
     const CString& GetFilter( void ) const;
 
+    /** Applies the filters again, for a decorator that answers CIContentItemDecorator::IsItemListed() differently from now on */
+    void RefreshFilter( void );
+
     /** Only the files of the type (and the folders); empty for all types */
     void SetTypeFilter( const CString& typeName );
 

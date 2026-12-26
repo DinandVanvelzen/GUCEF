@@ -1192,6 +1192,41 @@
 #define GUCEF_GUI_CGUIGLOBAL_H
 #endif /* GUCEF_GUI_CGUIGLOBAL_H ? */
 
+#ifndef GUCEF_GUI_CDIAGRAMDRAWINGCACHE_H
+#include "gucefGUI_CDiagramDrawingCache.h"
+#define GUCEF_GUI_CDIAGRAMDRAWINGCACHE_H
+#endif /* GUCEF_GUI_CDIAGRAMDRAWINGCACHE_H ? */
+
+#ifndef GUCEF_GUI_CDIAGRAMCANVASLIMITS_H
+#include "gucefGUI_CDiagramCanvasLimits.h"
+#define GUCEF_GUI_CDIAGRAMCANVASLIMITS_H
+#endif /* GUCEF_GUI_CDIAGRAMCANVASLIMITS_H ? */
+
+#ifndef GUCEF_GUI_CDIAGRAMCANVAS_H
+#include "gucefGUI_CDiagramCanvas.h"
+#define GUCEF_GUI_CDIAGRAMCANVAS_H
+#endif /* GUCEF_GUI_CDIAGRAMCANVAS_H ? */
+
+#ifndef GUCEF_GUI_CDIAGRAMCANVASPAINTER_H
+#include "gucefGUI_CDiagramCanvasPainter.h"
+#define GUCEF_GUI_CDIAGRAMCANVASPAINTER_H
+#endif /* GUCEF_GUI_CDIAGRAMCANVASPAINTER_H ? */
+
+#ifndef GUCEF_GUI_CDIAGRAMFORMOPTIONS_H
+#include "gucefGUI_CDiagramFormOptions.h"
+#define GUCEF_GUI_CDIAGRAMFORMOPTIONS_H
+#endif /* GUCEF_GUI_CDIAGRAMFORMOPTIONS_H ? */
+
+#ifndef GUCEF_GUI_CDIAGRAMFORM_H
+#include "gucefGUI_CDiagramForm.h"
+#define GUCEF_GUI_CDIAGRAMFORM_H
+#endif /* GUCEF_GUI_CDIAGRAMFORM_H ? */
+
+#ifndef GUCEF_GUI_CDIAGRAMNODESEARCHFORM_H
+#include "gucefGUI_CDiagramNodeSearchForm.h"
+#define GUCEF_GUI_CDIAGRAMNODESEARCHFORM_H
+#endif /* GUCEF_GUI_CDIAGRAMNODESEARCHFORM_H ? */
+
 #endif /* __cplusplus ? */
 
 /*-------------------------------------------------------------------------//

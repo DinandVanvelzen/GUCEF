@@ -98,6 +98,15 @@ CIContentItemDecorator::GetSegmentIconName( const CString& folderPath, const CSt
     return CString::Empty;
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CIContentItemDecorator::IsItemListed( const CString& path ) const
+{GUCEF_TRACE;
+
+    return true;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

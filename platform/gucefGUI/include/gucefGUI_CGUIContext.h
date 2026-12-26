@@ -294,14 +294,15 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     /**
      *  Registers a vector drawing under a name. The drawing stays a drawing: COMMAND_VECTOR commands that name it are drawn from meshes the
      *  context makes of it at the real pixel size (GetVectorMesh()), never from pictures. Registering a name again replaces the drawing and
-     *  makes every mesh of the old one invalid. The context keeps the drawing alive
+     *  makes every mesh of the old one invalid. The context keeps the drawing alive. A drawing that only the commands of the
+     *  caller name is 'isPrivate': the other widgets are not drawn again for it. The caller gives such a drawing a new name when it changes
      */
-    bool RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingNoLockPtr& drawing );
+    bool RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingNoLockPtr& drawing, bool isPrivate = false );
 
     /** Reads a .gupvgfx drawing from a VFS path and registers it */
     bool LoadVectorDrawing( const CString& name, const CString& vfsPath );
 
-    bool UnregisterVectorDrawing( const CString& name );
+    bool UnregisterVectorDrawing( const CString& name, bool isPrivate = false );
 
     bool HasVectorDrawing( const CString& name ) const;
 
@@ -315,7 +316,12 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
      */
     VECTORGFX::TTessellatedMeshNoLockPtr GetVectorMesh( const CString& drawing, const CString& parameters, CDrawSurface::EVectorFit fit, Int32 width, Int32 height );
 
-    /** Goes up every time a registered vector drawing is replaced or removed */
+    /** The memory the kept meshes may take, in bytes (4 MB unless set); a widget that shows many drawings asks for more */
+    void SetVectorMeshBudget( UInt32 maxBytes );
+
+    UInt32 GetVectorMeshBudget( void ) const;
+
+    /** Goes up every time a registered vector drawing is replaced or removed, private ones not counted */
     UInt32 GetVectorRevision( void ) const;
 
     /** Registers a skin under a name (see CISkin); a name that exists is replaced. The skin is shared */

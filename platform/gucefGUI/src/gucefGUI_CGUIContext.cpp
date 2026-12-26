@@ -1060,7 +1060,7 @@ CGUIContext::GetImageLogicalSize( const CString& reference, Int32& width, Int32&
 /*-------------------------------------------------------------------------*/
 
 bool
-CGUIContext::RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingNoLockPtr& drawing )
+CGUIContext::RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawingNoLockPtr& drawing, bool isPrivate )
 {GUCEF_TRACE;
 
     if ( name.IsNULLOrEmpty() || drawing.IsNULL() )
@@ -1068,9 +1068,12 @@ CGUIContext::RegisterVectorDrawing( const CString& name, const VECTORGFX::TDrawi
     SVectorEntry& entry = m_vectorDrawings[ name ];
     entry.drawing = drawing;
     ++entry.revision;
-    ++m_vectorRevision;
     m_meshCache.Remove( name );
-    MarkAllWidgetsDirty();
+    if ( !isPrivate )
+    {
+        ++m_vectorRevision;
+        MarkAllWidgetsDirty();
+    }
     return true;
 }
 
@@ -1092,16 +1095,19 @@ CGUIContext::LoadVectorDrawing( const CString& name, const CString& vfsPath )
 /*-------------------------------------------------------------------------*/
 
 bool
-CGUIContext::UnregisterVectorDrawing( const CString& name )
+CGUIContext::UnregisterVectorDrawing( const CString& name, bool isPrivate )
 {GUCEF_TRACE;
 
     TVectorMap::iterator i = m_vectorDrawings.find( name );
     if ( i == m_vectorDrawings.end() )
         return false;
     m_vectorDrawings.erase( i );
-    ++m_vectorRevision;
     m_meshCache.Remove( name );
-    MarkAllWidgetsDirty();
+    if ( !isPrivate )
+    {
+        ++m_vectorRevision;
+        MarkAllWidgetsDirty();
+    }
     return true;
 }
 
@@ -1124,6 +1130,24 @@ CGUIContext::GetVectorDrawing( const CString& name ) const
     if ( i == m_vectorDrawings.end() )
         return VECTORGFX::TDrawingNoLockPtr();
     return (*i).second.drawing;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetVectorMeshBudget( UInt32 maxBytes )
+{GUCEF_TRACE;
+
+    m_meshCache.SetMaxBytes( maxBytes );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CGUIContext::GetVectorMeshBudget( void ) const
+{GUCEF_TRACE;
+
+    return m_meshCache.GetMaxBytes();
 }
 
 /*-------------------------------------------------------------------------*/

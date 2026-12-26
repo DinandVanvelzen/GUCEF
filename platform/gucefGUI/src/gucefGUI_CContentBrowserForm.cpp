@@ -1295,6 +1295,8 @@ CContentBrowserForm::ApplyFilters( void )
                 continue;
             if ( !m_typeFilter.IsNULLOrEmpty() && item.typeName != m_typeFilter )
                 continue;
+            if ( GUCEF_NULL != m_decorator && !m_decorator->IsItemListed( item.path ) )
+                continue;
         }
         m_listed.push_back( i );
     }
@@ -1544,6 +1546,20 @@ CContentBrowserForm::SetFilter( const CString& glob )
     ShowItems();
     NotifyObservers( FilterChangedEvent );
     if ( !before.empty() )
+        NotifySelectionChanged();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CContentBrowserForm::RefreshFilter( void )
+{GUCEF_TRACE;
+
+    const bool hadSelection = !m_selection.empty();
+    ApplyFilters();
+    m_selection.clear();
+    ShowItems();
+    if ( hadSelection )
         NotifySelectionChanged();
 }
 

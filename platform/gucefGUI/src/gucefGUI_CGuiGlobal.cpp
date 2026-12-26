@@ -77,6 +77,8 @@
 #include "gucefGUI_CNavigationHistory.h"
 #include "gucefGUI_CBreadcrumbBar.h"
 #include "gucefGUI_CTextEditor.h"
+#include "gucefGUI_CDiagramCanvas.h"
+#include "gucefGUI_CDiagramNodeSearchForm.h"
 #include "gucefGUI_CRadialMenu.h"
 #include "gucefGUI_CListMenu.h"
 #include "gucefGUI_CAsyncGridCsvExport.h"
@@ -176,6 +178,8 @@ CGuiGlobal::Initialize( void )
     CNavigationHistory::RegisterEvents();
     CBreadcrumbBar::RegisterEvents();
     CTextEditor::RegisterEvents();
+    CDiagramCanvas::RegisterEvents();
+    CDiagramNodeSearchForm::RegisterEvents();
     CRadialMenu::RegisterEvents();
     CLabel::RegisterEvents();
     CListbox::RegisterEvents();
@@ -199,6 +203,7 @@ CGuiGlobal::Initialize( void )
     m_widgetTypeRegistry = new CWidgetTypeRegistry();
     RegisterStandardWidgetTypes( *m_widgetTypeRegistry );
     CTextEditor::RegisterWidgetType( *m_widgetTypeRegistry );
+    CDiagramCanvas::RegisterWidgetType( *m_widgetTypeRegistry );
     CRadialMenu::RegisterWidgetType( *m_widgetTypeRegistry );
     CListMenu::RegisterWidgetType( *m_widgetTypeRegistry );
     m_fontRasterizerRegistry = new CFontRasterizerRegistry();

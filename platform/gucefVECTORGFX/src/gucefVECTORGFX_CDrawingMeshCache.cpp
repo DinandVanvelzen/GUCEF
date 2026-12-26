@@ -197,18 +197,12 @@ void
 CDrawingMeshCache::Remove( const CORE::CString& drawingName )
 {GUCEF_TRACE;
 
-    TEntryMap::iterator i = m_entries.begin();
-    while ( i != m_entries.end() )
+    // the keys of a drawing start with its name and the unit separator, so its entries stand together
+    TEntryMap::iterator i = m_entries.lower_bound( drawingName + "\x1f" );
+    while ( i != m_entries.end() && (*i).second.drawingName == drawingName )
     {
-        if ( (*i).second.drawingName == drawingName )
-        {
-            m_bytes -= (*i).second.bytes;
-            m_entries.erase( i++ );
-        }
-        else
-        {
-            ++i;
-        }
+        m_bytes -= (*i).second.bytes;
+        m_entries.erase( i++ );
     }
 }
 

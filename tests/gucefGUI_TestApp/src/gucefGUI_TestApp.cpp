@@ -45,6 +45,10 @@
 #endif /* GUCEF_TEST_LOG_CALLBACK_H ? */
 
 #include "gucefGUI_TestCommon.h"
+#include "gucefGUI_TestDiagramCanvas.h"
+#include "gucefGUI_TestDiagramForm.h"
+#include "gucefGUI_TestDiagramEditing.h"
+#include "gucefGUI_TestDiagramState.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -144,6 +148,10 @@ GUCEF_OSMAIN_BEGIN
         PerformGuiMenuRenderTests();
         PerformGuiActionAdapterTests();
         PerformGuiInputBindingPageTests();
+        PerformGuiDiagramCanvasTests();
+        PerformGuiDiagramFormTests();
+        PerformGuiDiagramEditingTests();
+        PerformGuiDiagramStateTests();
         // GUCEF_TEST_REPEAT_SPLITTER=<n> runs the suite of the splitters and the layout n times (to see that it does not depend on the order)
         for ( GUCEF::UInt32 repeat=1; repeat<GUCEF::CORE::StringToUInt32( GUCEF::CORE::CString( GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_REPEAT_SPLITTER" ).c_str() ), 1 ); ++repeat )
             PerformGuiSplitterTests();

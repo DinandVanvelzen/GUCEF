@@ -56,6 +56,15 @@
 #include "TestTextEffects.h"
 #include "TestTessellator.h"
 #include "TestSphere.h"
+#include "TestSceneDocument.h"
+#include "TestSceneIndex.h"
+#include "TestBoardModel.h"
+#include "TestBoardRouting.h"
+#include "TestBoardLayouts.h"
+#include "TestBoardDrawing.h"
+#include "TestBoardTools.h"
+#include "TestBoardEditing.h"
+#include "TestBoardState.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -99,6 +108,15 @@ GUCEF_OSMAIN_BEGIN
         PerformTextEffectsTests();
         PerformTessellatorTests();
         PerformSphereTests();
+        PerformSceneDocumentTests();
+        PerformSceneIndexTests();
+        PerformBoardModelTests();
+        PerformBoardRoutingTests();
+        PerformBoardLayoutTests();
+        PerformBoardDrawingTests();
+        PerformBoardToolTests();
+        PerformBoardEditingTests();
+        PerformBoardStateTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;
