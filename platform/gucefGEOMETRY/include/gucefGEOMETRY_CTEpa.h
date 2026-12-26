@@ -59,8 +59,10 @@ namespace GEOMETRY {
  *    curved shapes up to the small offset described under Accuracy in CTEpa.
  */
 template < typename T >
-struct SEpaResult
+class SEpaResult
 {
+    public:
+
     MATH::TMathStatus status;
     T depth;
     MATH::CTVector3D< T > normal;

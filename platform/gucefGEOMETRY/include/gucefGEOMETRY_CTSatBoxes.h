@@ -66,8 +66,10 @@ namespace GEOMETRY {
  *    boxes); separated: minus the largest separation (a lower bound of minus the distance).
  */
 template < typename T >
-struct SSatBoxesResult
+class SSatBoxesResult
 {
+    public:
+
     bool overlapping;
     UInt32 axis;
     MATH::CTVector3D< T > normal;

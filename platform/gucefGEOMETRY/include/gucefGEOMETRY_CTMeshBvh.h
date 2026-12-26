@@ -94,8 +94,10 @@ typedef enum EMeshFeature TMeshFeature;
 
 /** The closest point of a mesh to a query point */
 template < typename T >
-struct SMeshClosestPoint
+class SMeshClosestPoint
 {
+    public:
+
     MATH::CTPoint3D< T > point;     /**< on the mesh */
     T squaredDistance;              /**< from the query point */
     UInt32 triangle;                /**< the triangle that holds the point (index in the mesh) */

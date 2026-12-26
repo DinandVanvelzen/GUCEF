@@ -76,8 +76,10 @@ namespace GEOMETRY {
  *  weights of the point of the simplex nearest to the origin. The vertices are ordered oldest first.
  */
 template < typename T >
-struct SGjkSimplex
+class SGjkSimplex
 {
+    public:
+
     UInt32 count;
     MATH::CTVector3D< T > w[ 4 ];
     MATH::CTPoint3D< T > a[ 4 ];
@@ -100,8 +102,10 @@ struct SGjkSimplex
  *  it starts near the answer. A default (empty) cache is a cold start. One cache per pair; not shared between threads.
  */
 template < typename T >
-struct SGjkCache
+class SGjkCache
 {
+    public:
+
     UInt32 count;
     MATH::CTVector3D< T > directions[ 4 ];
 
@@ -131,8 +135,10 @@ struct SGjkCache
  *  - simplex: the final simplex (input of EPA); iterations: support evaluations of this query.
  */
 template < typename T >
-struct SGjkResult
+class SGjkResult
 {
+    public:
+
     MATH::TMathStatus status;
     bool overlapping;
     bool coresOverlapping;
@@ -166,8 +172,10 @@ struct SGjkResult
  *  - pointOnA, pointOnB: the contact points of A (at its position at the hit) and of B.
  */
 template < typename T >
-struct SGjkCastResult
+class SGjkCastResult
 {
+    public:
+
     MATH::TMathStatus status;
     bool hit;
     T fraction;

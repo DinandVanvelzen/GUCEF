@@ -91,8 +91,10 @@ template < typename T > class GUCEF_GEOMETRY_TEMPLATE_FORWARD CTSegment3D;
 /*-------------------------------------------------------------------------*/
 
 /** A face of the convex body of a plane-bounded volume: the plane it lies in and its corners, counter-clockwise seen from outside */
-struct SConvexBodyFace
+class SConvexBodyFace
 {
+    public:
+
     UInt32 planeIndex;                              /**< the index of the plane of the volume that the face lies in */
     GUCEF::vector< UInt32 > vertexIndices;          /**< indices into the vertex list of the body, in order around the face */
 

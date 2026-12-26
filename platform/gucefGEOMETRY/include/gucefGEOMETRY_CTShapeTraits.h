@@ -156,8 +156,10 @@ class CTShapeTraits< CTOrientedBox3D< T > > : public CTTransformableShapeTraits3
 
 /** The cache of a cylinder: its support adaptor (axis normalised once, stable for directions along the axis) */
 template < typename T >
-struct SCylinderShapeCache
+class SCylinderShapeCache
 {
+    public:
+
     CTCylinderSupport< T > support;
 
     SCylinderShapeCache( void ) : support( MATH::CTPoint3D< T >(), MATH::CTPoint3D< T >(), MATH::CTNumericTraits< T >::Zero() ) {}
@@ -183,8 +185,10 @@ class CTShapeTraits< CTCylinder< T > > : public CTTransformableShapeTraits3D< CT
 
 /** The cache of a cone: its support adaptor */
 template < typename T >
-struct SConeShapeCache
+class SConeShapeCache
 {
+    public:
+
     CTConeSupport< T > support;
 
     SConeShapeCache( void ) : support( MATH::CTPoint3D< T >(), MATH::CTVector3D< T >(), MATH::CTNumericTraits< T >::Zero(), MATH::CTNumericTraits< T >::Zero() ) {}

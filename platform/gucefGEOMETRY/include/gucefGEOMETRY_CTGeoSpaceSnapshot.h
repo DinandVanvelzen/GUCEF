@@ -90,8 +90,10 @@ namespace GEOMETRY {
  *  - The default snapshot is the identity placement with the GUCEF default axes (right +X, up +Y, forward -Z).
  */
 template < typename T >
-struct GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoSpaceSnapshot
+class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTGeoSpaceSnapshot
 {
+    public:
+
     MATH::CTMatrix4D< T > worldMatrix;
     MATH::CTPoint3D< T > worldPosition;
     MATH::CTQuaternion< T > worldRotation;

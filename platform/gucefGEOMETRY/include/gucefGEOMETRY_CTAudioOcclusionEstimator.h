@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
+
 #ifndef GUCEF_MATH_LOWDISCREPANCYSEQUENCES_H
 #include "gucefMATH_LowDiscrepancySequences.h"
 #define GUCEF_MATH_LOWDISCREPANCYSEQUENCES_H
@@ -61,8 +66,10 @@ namespace GEOMETRY {
  *  to an audio emitter (gucefAUDIO CAudioEmitter::SetOcclusion and SetObstruction).
  */
 template < typename T >
-struct GUCEF_GEOMETRY_TEMPLATE_PUBLIC SAudioOcclusionEstimate
+class GUCEF_GEOMETRY_TEMPLATE_PUBLIC SAudioOcclusionEstimate
 {
+    public:
+
     T occlusion;                    /**< 0 .. 1: the share of the sampled source to listener rays that are blocked */
     T obstruction;                  /**< 0 .. 1: 0 while the direct path is open, else 1 minus the open share of the offset paths (see the estimator) */
     bool directBlocked;             /**< the centre to centre path is blocked */
@@ -167,6 +174,12 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTAudioOcclusionEstimator
     void SetOpenShareForNoObstruction( const T& share );
     const T& GetOpenShareForNoObstruction( void ) const { return m_openShareForNoObstruction; }
 
+    /** Optional material-aware acoustic transmission [0..1] keyed by CTGeoObjectBase::GetUserId() (0 = opaque, 1 = transparent) */
+    void SetObjectUserIdTransmission( UInt64 userId, const T& transmission01 );
+    bool RemoveObjectUserIdTransmission( UInt64 userId );
+    void ClearMaterialTransmissions( void );
+    bool HasMaterialTransmissions( void ) const { return !m_materialTransmissions.empty(); }
+
     /** Estimates occlusion and obstruction between a source and a listener position; 'startIndex' rotates the sample pattern */
     void Estimate( const TPoint& source, const TPoint& listener, TEstimate& estimate, UInt32 startIndex = 0 ) const;
 
@@ -193,6 +206,7 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTAudioOcclusionEstimator
     UInt32 m_offsetPathCount;
     T m_offsetRadius;
     T m_openShareForNoObstruction;
+    GUCEF::map< UInt64, T > m_materialTransmissions;
 };
 
 /*-------------------------------------------------------------------------//
@@ -204,7 +218,8 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTAudioOcclusionEstimator
 template < typename T >
 CTAudioOcclusionEstimator< T >::CTAudioOcclusionEstimator( const TRayCaster* rayCaster )
     : m_rayCaster( rayCaster ), m_filter( GUCEF_NULL ), m_layerMask( 0xFFFFFFFFU ), m_rayCount( 32 ), m_sourceRadius( TTraits::Zero() ),
-      m_listenerRadius( TTraits::Zero() ), m_offsetPathCount( 8 ), m_offsetRadius( TTraits::One() ), m_openShareForNoObstruction( TTraits::One() )
+      m_listenerRadius( TTraits::Zero() ), m_offsetPathCount( 8 ), m_offsetRadius( TTraits::One() ), m_openShareForNoObstruction( TTraits::One() ),
+      m_materialTransmissions()
 {
 }
 
@@ -241,6 +256,44 @@ CTAudioOcclusionEstimator< T >::SetOpenShareForNoObstruction( const T& share )
 
 template < typename T >
 void
+CTAudioOcclusionEstimator< T >::SetObjectUserIdTransmission( UInt64 userId, const T& transmission01 )
+{
+    T clamped = transmission01;
+    if ( clamped < TTraits::Zero() )
+        clamped = TTraits::Zero();
+    else if ( clamped > TTraits::One() )
+        clamped = TTraits::One();
+    m_materialTransmissions[ userId ] = clamped;
+}
+
+/*-------------------------------------------------------------------------*/
+
+template < typename T >
+bool
+CTAudioOcclusionEstimator< T >::RemoveObjectUserIdTransmission( UInt64 userId )
+{
+    typename GUCEF::map< UInt64, T >::iterator it = m_materialTransmissions.find( userId );
+    if ( it != m_materialTransmissions.end() )
+    {
+        m_materialTransmissions.erase( it );
+        return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+template < typename T >
+void
+CTAudioOcclusionEstimator< T >::ClearMaterialTransmissions( void )
+{
+    m_materialTransmissions.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+template < typename T >
+void
 CTAudioOcclusionEstimator< T >::EstimateOcclusion( const TPoint& source, const TPoint& listener, TEstimate& estimate, UInt32 startIndex ) const
 {
     estimate.raysBlocked = 0;
@@ -253,7 +306,11 @@ CTAudioOcclusionEstimator< T >::EstimateOcclusion( const TPoint& source, const T
 
     const bool points = !( TTraits::Zero() < m_sourceRadius ) && !( TTraits::Zero() < m_listenerRadius );
     const UInt32 count = points ? 1 : m_rayCount;
+    const bool useMaterials = !m_materialTransmissions.empty();
     UInt32 blocked = 0;
+    T blockedFraction = TTraits::Zero();
+    GUCEF::vector< SGeoRayHit< T > > hits;
+
     for ( UInt32 i=0; i<count; ++i )
     {
         // each draw in its own statement: the order of evaluation of function arguments is not defined
@@ -264,12 +321,51 @@ CTAudioOcclusionEstimator< T >::EstimateOcclusion( const TPoint& source, const T
         const T u3 = MATH::Sobol< T >( index, 3 );
         const TPoint from = TTraits::Zero() < m_sourceRadius ? source + MATH::UniformSphere< T >( u0, u1 ) * m_sourceRadius : source;
         const TPoint to = TTraits::Zero() < m_listenerRadius ? listener + MATH::UniformSphere< T >( u2, u3 ) * m_listenerRadius : listener;
-        if ( !IsOpen( from, to ) )
-            ++blocked;
+
+        if ( !useMaterials )
+        {
+            if ( !IsOpen( from, to ) )
+            {
+                ++blocked;
+                blockedFraction += TTraits::One();
+            }
+        }
+        else
+        {
+            const TVector delta = to - from;
+            const T dist = delta.GetLength();
+            if ( dist <= TTraits::DefaultAbsoluteTolerance() )
+                continue;
+            const CTRay3D< T > ray( from, MATH::CTDirectionVector3D< T >( delta / dist ) );
+            hits.clear();
+            m_rayCaster->RaycastAll( ray, dist, m_layerMask, hits, false, m_filter );
+            T rayTrans = TTraits::One();
+            for ( size_t h = 0; h < hits.size(); ++h )
+            {
+                T hitTrans = TTraits::Zero();
+                if ( GUCEF_NULL != hits[ h ].object )
+                {
+                    typename GUCEF::map< UInt64, T >::const_iterator it = m_materialTransmissions.find( hits[ h ].object->GetUserId() );
+                    if ( it != m_materialTransmissions.end() )
+                        hitTrans = it->second;
+                }
+                rayTrans *= hitTrans;
+                if ( rayTrans <= TTraits::Zero() )
+                {
+                    rayTrans = TTraits::Zero();
+                    break;
+                }
+            }
+            if ( rayTrans < TTraits::One() )
+            {
+                ++blocked;
+                blockedFraction += ( TTraits::One() - rayTrans );
+            }
+        }
     }
     estimate.raysCast = count;
     estimate.raysBlocked = blocked;
-    estimate.occlusion = TTraits::FromInt32( (Int32) blocked ) / TTraits::FromInt32( (Int32) count );
+    estimate.occlusion = blockedFraction / TTraits::FromInt32( (Int32) count );
 }
 
 /*-------------------------------------------------------------------------*/

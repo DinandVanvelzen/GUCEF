@@ -71,8 +71,10 @@ namespace GEOMETRY {
  *  feature id names the features that produced the point (see the producer); 0 when not specified.
  */
 template < typename T >
-struct SContactPoint
+class SContactPoint
 {
+    public:
+
     MATH::CTPoint3D< T > pointOnA;
     MATH::CTPoint3D< T > pointOnB;
     T depth;

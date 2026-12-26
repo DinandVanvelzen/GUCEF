@@ -82,8 +82,10 @@ typedef enum ESegmentIntersection2D TSegmentIntersection2D;
 
 /** The intersection of two segments: for a point both points are equal, for an overlap they are the ends of the shared stretch */
 template < typename T >
-struct SSegmentIntersection2D
+class SSegmentIntersection2D
 {
+    public:
+
     MATH::CTPoint2D< T > first;
     MATH::CTPoint2D< T > second;
     T t;                                /**< the parameter of 'first' along the first segment, in [ 0, 1 ] */

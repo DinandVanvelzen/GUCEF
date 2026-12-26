@@ -331,6 +331,112 @@ MasksAndFilters( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** Per-material acoustic transmission attenuates rays multiplicatively and reverts cleanly when cleared */
+template < typename T >
+static bool
+MaterialTransmission( void )
+{
+    const CTPoint3D< T > source( (T) 0, (T) 0, (T) 0 );
+    const CTPoint3D< T > listener( (T) 0, (T) 0, (T) 10 );
+    SAudioOcclusionEstimate< T > estimate;
+
+    /* 1) Single partially transparent wall (transmission 0.6 -> occlusion 0.4) */
+    {
+        SOcclusionScene< T > scene;
+        scene.AddWall( 5.0, -50.0, 50.0, -50.0, 50.0, 0xFFFFFFFFU, 101ULL );
+        CTAudioOcclusionEstimator< T > estimator( &scene.caster );
+        if ( estimator.HasMaterialTransmissions() )
+            return false;
+
+        estimator.SetObjectUserIdTransmission( 101ULL, (T) 0.6 );
+        if ( !estimator.HasMaterialTransmissions() )
+            return false;
+
+        estimator.Estimate( source, listener, estimate );
+        if ( 1U != estimate.raysCast || 1U != estimate.raysBlocked || !Near( estimate.occlusion, 0.4, 1e-5 ) )
+            return false;
+
+        /* Clamping: < 0 clamps to 0 (opaque -> occlusion 1.0), > 1 clamps to 1 (transparent -> occlusion 0.0) */
+        estimator.SetObjectUserIdTransmission( 101ULL, (T) -0.5 );
+        estimator.Estimate( source, listener, estimate );
+        if ( !Near( estimate.occlusion, 1.0, 1e-5 ) )
+            return false;
+
+        estimator.SetObjectUserIdTransmission( 101ULL, (T) 2.5 );
+        estimator.Estimate( source, listener, estimate );
+        if ( !Near( estimate.occlusion, 0.0, 1e-5 ) || 0U != estimate.raysBlocked )
+            return false;
+
+        /* RemoveObjectUserIdTransmission returns true once, false second time, reverts wall to opaque */
+        if ( !estimator.RemoveObjectUserIdTransmission( 101ULL ) )
+            return false;
+        if ( estimator.RemoveObjectUserIdTransmission( 101ULL ) )
+            return false;
+        if ( estimator.HasMaterialTransmissions() )
+            return false;
+        estimator.Estimate( source, listener, estimate );
+        if ( !Near( estimate.occlusion, 1.0, 1e-5 ) )
+            return false;
+    }
+
+    /* 2) Two parallel walls: multiplicative transmission (0.5 * 0.5 = 0.25 -> occlusion 0.75) */
+    {
+        SOcclusionScene< T > scene;
+        scene.AddWall( 4.0, -50.0, 50.0, -50.0, 50.0, 0xFFFFFFFFU, 101ULL );
+        scene.AddWall( 6.0, -50.0, 50.0, -50.0, 50.0, 0xFFFFFFFFU, 102ULL );
+        CTAudioOcclusionEstimator< T > estimator( &scene.caster );
+        estimator.SetObjectUserIdTransmission( 101ULL, (T) 0.5 );
+        estimator.SetObjectUserIdTransmission( 102ULL, (T) 0.5 );
+        estimator.Estimate( source, listener, estimate );
+        if ( !Near( estimate.occlusion, 0.75, 1e-5 ) || 1U != estimate.raysBlocked )
+            return false;
+
+        /* ClearMaterialTransmissions reverts to binary HasLineOfSight fast path (occlusion 1.0) */
+        estimator.ClearMaterialTransmissions();
+        if ( estimator.HasMaterialTransmissions() )
+            return false;
+        estimator.Estimate( source, listener, estimate );
+        if ( !Near( estimate.occlusion, 1.0, 1e-5 ) )
+            return false;
+    }
+
+    /* 3) Transparent wall alone vs opaque wall behind transparent wall */
+    {
+        SOcclusionScene< T > scene;
+        scene.AddWall( 4.0, -50.0, 50.0, -50.0, 50.0, 0xFFFFFFFFU, 103ULL );
+        CTAudioOcclusionEstimator< T > estimator( &scene.caster );
+        estimator.SetObjectUserIdTransmission( 103ULL, (T) 1.0 );
+        estimator.Estimate( source, listener, estimate );
+        if ( !Near( estimate.occlusion, 0.0, 1e-5 ) || 0U != estimate.raysBlocked )
+            return false;
+
+        /* Add unregistered opaque wall behind transparent wall (1.0 * 0.0 = 0.0 -> occlusion 1.0) */
+        scene.AddWall( 6.0, -50.0, 50.0, -50.0, 50.0, 0xFFFFFFFFU, 104ULL );
+        estimator.Estimate( source, listener, estimate );
+        if ( !Near( estimate.occlusion, 1.0, 1e-5 ) || 1U != estimate.raysBlocked )
+            return false;
+    }
+
+    /* 4) Multi-ray sphere sampling with half-blocking glass wall: expected 0.5 * (1 - 0.6) = 0.2 within 1/sqrt(N) */
+    {
+        SOcclusionScene< T > scene;
+        scene.AddWall( 5.0, 0.0, 100.0, -100.0, 100.0, 0xFFFFFFFFU, 105ULL );
+        CTAudioOcclusionEstimator< T > estimator( &scene.caster );
+        estimator.SetObjectUserIdTransmission( 105ULL, (T) 0.6 );
+        estimator.SetSourceRadius( (T) 1 );
+        estimator.SetListenerRadius( (T) 1 );
+        estimator.SetRayCount( 128 );
+        estimator.Estimate( source, listener, estimate );
+        const Float64 bound = 1.0 / sqrt( 128.0 );
+        if ( 128U != estimate.raysCast || fabs( (Float64) estimate.occlusion - 0.2 ) > bound )
+            return false;
+    }
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The same arguments give bit identical estimates, the start index moves the pattern, settings are limited */
 template < typename T >
 static bool
@@ -553,6 +659,18 @@ PerformAudioOcclusionTests( void )
     {
         ASSERT_TRUE( MasksAndFilters< Float32 >() );
         ASSERT_TRUE( MasksAndFilters< Float64 >() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "AudioOcclusion: per-material acoustic transmission attenuates rays multiplicatively and reverts cleanly when cleared" )
+    try
+    {
+        ASSERT_TRUE( MaterialTransmission< Float32 >() );
+        ASSERT_TRUE( MaterialTransmission< Float64 >() );
     }
     catch( ... )
     {

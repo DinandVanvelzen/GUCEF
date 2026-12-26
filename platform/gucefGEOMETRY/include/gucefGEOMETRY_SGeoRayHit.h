@@ -69,8 +69,10 @@ enum EGeoRayHitFlags
  *  A plain value type with public members.
  */
 template < typename T >
-struct SGeoRayHit
+class SGeoRayHit
 {
+    public:
+
     typedef MATH::CTNumericTraits< T > TTraits;
 
     T distance;

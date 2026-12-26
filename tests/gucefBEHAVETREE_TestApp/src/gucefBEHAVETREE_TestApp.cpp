@@ -50,6 +50,7 @@
 #include "TestBehaveBehaviorTreeDefinition.h"
 #include "TestBehaveBehaviorTreeRuntime.h"
 #include "TestBehaveEnvQuery.h"
+#include "TestBehaveCrowdAndSteering.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -87,6 +88,7 @@ GUCEF_OSMAIN_BEGIN
         PerformBehaveBehaviorTreeDefinitionTests();
         PerformBehaveBehaviorTreeRuntimeTests();
         PerformBehaveEnvQueryTests();
+        PerformBehaveCrowdAndSteeringTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

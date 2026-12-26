@@ -163,8 +163,10 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTTubeCentreLineFitter
         FITSTATUS_DEGENERATE            /**< the centre line has no length */
     };
 
-    struct SParameters
+    class SParameters
     {
+        public:
+
         TPoint attachJoint;             /**< the joint the chain hangs from, inside the mesh */
         TVector attachUp;               /**< the up axis of the attach bone, transported along the chain */
         TPoint tip;                     /**< the clicked chain end on the surface */
@@ -183,8 +185,10 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTTubeCentreLineFitter
         }
     };
 
-    struct SResult
+    class SResult
     {
+        public:
+
         EFitStatus status;
         GUCEF::vector< TPoint > joints;         /**< N + 1 joints, attach joint first, tip last */
         GUCEF::vector< TVector > primaryAxes;   /**< per joint, unit, towards the child */
@@ -208,8 +212,10 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTTubeCentreLineFitter
         }
     };
 
-    struct SVolumeCentre
+    class SVolumeCentre
     {
+        public:
+
         TPoint centre;
         T localRadius;                  /**< half the inward chord, or the radius of the cross-section loop (sqrt( area / pi )) */
         bool usedCrossSection;

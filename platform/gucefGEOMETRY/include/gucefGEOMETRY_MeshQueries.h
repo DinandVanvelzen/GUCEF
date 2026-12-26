@@ -72,8 +72,10 @@ namespace GEOMETRY {
 
 /** The contact of one mesh triangle with a shape (MeshComputeContact) */
 template < typename T >
-struct SMeshTriangleContact
+class SMeshTriangleContact
 {
+    public:
+
     UInt32 triangle;
     CTContactManifold< T > manifold;
 

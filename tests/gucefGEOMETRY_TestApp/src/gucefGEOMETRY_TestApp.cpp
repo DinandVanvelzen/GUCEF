@@ -94,6 +94,7 @@
 #include "TestRayCaster.h"
 #include "TestAudioOcclusion.h"
 #include "TestImageSources.h"
+#include "TestPathfinding.h"
 #include "TestDebugDrawList.h"
 #include "TestTransformGizmo.h"
 #include "TestMeshGeodesicDistance.h"
@@ -183,6 +184,7 @@ GUCEF_OSMAIN_BEGIN
         PerformTransformGizmoTests();
         PerformMeshGeodesicDistanceTests();
         PerformTubeCentreLineFitterTests();
+        PerformPathfindingTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

@@ -156,8 +156,10 @@ class CTSpatialItemStore
 
     private:
 
-    struct SRecord
+    class SRecord
     {
+        public:
+
         TItem item;
         T lo[ Dim ];
         T hi[ Dim ];

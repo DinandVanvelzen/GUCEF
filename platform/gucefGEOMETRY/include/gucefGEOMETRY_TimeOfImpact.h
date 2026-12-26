@@ -68,8 +68,10 @@ typedef enum ETimeOfImpactState TTimeOfImpactState;
  *  (the contact normal of a hit). iterations counts the GJK queries.
  */
 template < typename T >
-struct SToiResult
+class SToiResult
 {
+    public:
+
     TTimeOfImpactState state;
     MATH::TMathStatus status;
     T time;

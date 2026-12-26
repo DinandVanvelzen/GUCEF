@@ -129,13 +129,6 @@ Larger( Float32 a, Float32 b )
 
 /*-------------------------------------------------------------------------*/
 
-/** 0 to 1 as a byte */
-GUCEF_GEOMETRY_FORCE_INLINE UInt8
-ToByte( Float32 value )
-{
-    return (UInt8) ( MATH::Clamp< Float32 >( value, 0.0f, 1.0f ) * 255.0f + 0.5f );
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** Rounds towards zero, so a limit that held before holds after it */
@@ -914,10 +907,10 @@ CSteppedSurfaceMesher::SetVertexValues( Int32 i, Int32 j, UInt32 a, UInt32 b, UI
     const UInt32 halfZ = (UInt32) ( 2 * ( j + CSteppedSurfaceShape::BorderCells ) ) + ( b >> 1 );
     const Float32 distance = 0.25f * ( ( m_distance.GetDistance( halfX, halfZ ) + m_distance.GetDistance( halfX + ( a & 1 ), halfZ ) ) +
                                        ( m_distance.GetDistance( halfX, halfZ + ( b & 1 ) ) + m_distance.GetDistance( halfX + ( a & 1 ), halfZ + ( b & 1 ) ) ) );
-    values[ 0 ] = ToByte( occlusion );
-    values[ 1 ] = ToByte( distance / (Float32) MaxEdgeDistance );
+    values[ 0 ] = MATH::NormalizedToByte( occlusion );
+    values[ 1 ] = MATH::NormalizedToByte( distance / (Float32) MaxEdgeDistance );
     values[ 2 ] = 0;
-    values[ 3 ] = ToByte( variation );
+    values[ 3 ] = MATH::NormalizedToByte( variation );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1311,10 +1304,10 @@ CSteppedSurfaceMesher::EmitColumn( UInt32 level, UInt32 highSide, CColumn& colum
         SetPosition( vertex, column.GetX() + Quantize( outX * move ), y, column.GetZ() + Quantize( outZ * move ) );
         SetNormal( vertex.normal, outX + outZ * slopeAlong, -slopeUp, outZ - outX * slopeAlong );
         const Float32 recess = move < 0.0f ? -move / m_half : 0.0f;
-        vertex.values[ 0 ] = ToByte( MATH::Lerp< Float32 >( column.GetOcclusion( lowSide ), column.GetOcclusion( highSide ), share ) * ( 1.0f - 0.5f * recess ) );
+        vertex.values[ 0 ] = MATH::NormalizedToByte( MATH::Lerp< Float32 >( column.GetOcclusion( lowSide ), column.GetOcclusion( highSide ), share ) * ( 1.0f - 0.5f * recess ) );
         vertex.values[ 1 ] = 0;
-        vertex.values[ 2 ] = ToByte( share );
-        vertex.values[ 3 ] = ToByte( column.GetVariation() );
+        vertex.values[ 2 ] = MATH::NormalizedToByte( share );
+        vertex.values[ 3 ] = MATH::NormalizedToByte( column.GetVariation() );
         if ( m_transition )
         {
             const Float32 oldLow = column.GetOldHeight( lowSide );
@@ -1590,7 +1583,7 @@ CSteppedSurfaceMesher::EmitLiquidCell( Int32 i, Int32 j, CSteppedSurfaceMeshPart
         SetPosition( vertex, ( 0.25f * (Float32) fineX + m_fineMoveX[ fine ] ) * m_cellSize, height, ( 0.25f * (Float32) fineZ + m_fineMoveZ[ fine ] ) * m_cellSize );
         SetNormal( vertex.normal, 0.0f, 1.0f, 0.0f );
         SetVertexValues( i, j, a, b, vertex.values );
-        vertex.values[ 2 ] = ToByte( ( height - m_nodes[ GetNodeIndex( i, j, a, b ) ].GetHeight() ) * 32.0f / 255.0f );
+        vertex.values[ 2 ] = MATH::NormalizedToByte( ( height - m_nodes[ GetNodeIndex( i, j, a, b ) ].GetHeight() ) * 32.0f / 255.0f );
         vertex.values[ 3 ] = cell.GetLiquidDirection();
         vertices[ n ] = part.AddVertex( vertex );
     }

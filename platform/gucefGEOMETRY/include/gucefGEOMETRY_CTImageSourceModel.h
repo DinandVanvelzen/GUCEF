@@ -120,8 +120,10 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTImageSourceWall
 
 /** One path of an image source model: the virtual source and where the sound reflects (an early reflection) */
 template < typename T >
-struct GUCEF_GEOMETRY_TEMPLATE_PUBLIC SImageSourcePath
+class GUCEF_GEOMETRY_TEMPLATE_PUBLIC SImageSourcePath
 {
+    public:
+
     typedef MATH::CTPoint3D< T > TPoint;
     typedef MATH::CTVector3D< T > TVector;
 

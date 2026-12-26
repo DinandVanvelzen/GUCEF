@@ -75,8 +75,10 @@ enum ERayCastFlags
  *  A plain value type with public members, the default value is all zeros with featureIndex -1.
  */
 template < typename T >
-struct SRayCastResult
+class SRayCastResult
 {
+    public:
+
     typedef MATH::CTNumericTraits< T > TTraits;
 
     T distance;

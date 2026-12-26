@@ -431,8 +431,10 @@ class CTCellGrid
         UInt32 next;
     };
 
-    struct SSlot
+    class SSlot
     {
+        public:
+
         Int32 key[ Dim ];
         UInt32 head;
         bool used;

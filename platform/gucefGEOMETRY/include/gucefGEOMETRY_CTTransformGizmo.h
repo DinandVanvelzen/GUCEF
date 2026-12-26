@@ -150,8 +150,10 @@ class GUCEF_GEOMETRY_TEMPLATE_PUBLIC CTTransformGizmo
         GIZMOHANDLE_ROTATE_VIEW
     };
 
-    struct SDelta
+    class SDelta
     {
+        public:
+
         TVector translation;
         TQuaternion rotation;           /**< about 'pivot' */
         TVector rotationAxis;           /**< unit; zero for a translation */

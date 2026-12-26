@@ -582,13 +582,13 @@ PerformBehaveEnvQueryTests( void )
     try
     {
         CTestEnvQueryWorld world;
-        BEHAVETREE::CEnvQueryTestDefinition far = MakeTest( BEHAVETREE::ENVQUERYTEST_DISTANCE, BEHAVETREE::ENVQUERYPURPOSE_SCORE );
-        BEHAVETREE::CEnvQueryTestDefinition near = MakeTest( BEHAVETREE::ENVQUERYTEST_DISTANCE, BEHAVETREE::ENVQUERYPURPOSE_SCORE );
-        near.SetScoringEquation( BEHAVETREE::ENVQUERYSCORING_INVERSE_LINEAR );
-        near.SetScoringFactor( 3.0f );
+        BEHAVETREE::CEnvQueryTestDefinition farTest = MakeTest( BEHAVETREE::ENVQUERYTEST_DISTANCE, BEHAVETREE::ENVQUERYPURPOSE_SCORE );
+        BEHAVETREE::CEnvQueryTestDefinition nearTest = MakeTest( BEHAVETREE::ENVQUERYTEST_DISTANCE, BEHAVETREE::ENVQUERYPURPOSE_SCORE );
+        nearTest.SetScoringEquation( BEHAVETREE::ENVQUERYSCORING_INVERSE_LINEAR );
+        nearTest.SetScoringFactor( 3.0f );
         BEHAVETREE::CEnvQueryOptionDefinition option( MakeGridGenerator() );
-        option.AddTest( far );
-        option.AddTest( near );
+        option.AddTest( farTest );
+        option.AddTest( nearTest );
         BEHAVETREE::CEnvQueryDefinition query( "two tests" );
         query.AddOption( option );
         BEHAVETREE::CEnvQueryInstance instance( query, world, 1 );

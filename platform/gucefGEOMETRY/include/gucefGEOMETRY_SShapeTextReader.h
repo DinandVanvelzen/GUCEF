@@ -76,8 +76,10 @@ namespace GEOMETRY {
  *  A cursor over the text form of a shape. All Try* members skip leading ASCII white space, return false when the
  *  text does not match and then leave the cursor where it was (TryScalar and TryValue may have skipped white space).
  */
-struct SShapeTextReader
+class SShapeTextReader
 {
+    public:
+
     const char* data;
     UInt32 length;
     UInt32 position;
