@@ -119,6 +119,11 @@ namespace Ogre
                 return;
             }
 
+            // DV edit: 0 is no answer of the driver but that of a call without a current context.
+            // There the fence cannot be waited for, upstream asked again for ever
+            if( waitRet == 0 )
+                return;
+
             if( waitRet == GL_WAIT_FAILED )
             {
                 OGRE_EXCEPT( Exception::ERR_RENDERINGAPI_ERROR,

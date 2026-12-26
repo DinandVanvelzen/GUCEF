@@ -821,8 +821,43 @@ namespace Ogre
 
         XGetWindowAttributes( xDisplay, mWindow, &windowAttrib );
 
+        // DV edit: see refreshDrawableSize()
+        const bool sizeChanges = mTexture &&
+                                 ( mTexture->getWidth() != static_cast<uint32>( windowAttrib.width ) ||
+                                   mTexture->getHeight() != static_cast<uint32>( windowAttrib.height ) );
+
         setFinalResolution( static_cast<uint32>( windowAttrib.width ),
                             static_cast<uint32>( windowAttrib.height ) );
+
+        if( sizeChanges )
+            refreshDrawableSize();  // DV edit
+    }
+    //-----------------------------------------------------------------------------------
+    void GLXWindow::refreshDrawableSize()
+    {
+        // DV edit: added. Software Mesa takes the size of a drawable at its first use after a swap and keeps it
+        // until the next one, also when the context leaves the drawable and comes back. A window that was used
+        // before it changed size would draw its next frame in buffers of the old size
+        const RenderSystem *renderSystem = Root::getSingleton().getRenderSystem();
+        const RenderSystemCapabilities *capabilities =
+            renderSystem ? renderSystem->getCapabilities() : 0;
+        if( mIsExternalGLControl || !mContext || !capabilities )
+            return;
+        const String deviceName = capabilities->getDeviceName();
+        if( deviceName.find( "llvmpipe" ) == String::npos &&
+            deviceName.find( "softpipe" ) == String::npos )
+        {
+            return;
+        }
+
+        Display *oldDisplay = glXGetCurrentDisplay();
+        const ::GLXDrawable oldDrawable = glXGetCurrentDrawable();
+        const ::GLXContext oldContext = glXGetCurrentContext();
+        mContext->setCurrent();
+        glXSwapBuffers( mGLSupport->getGLDisplay(), mContext->mDrawable );
+        mContext->endCurrent();
+        if( oldDisplay && oldContext )
+            glXMakeCurrent( oldDisplay, oldDrawable, oldContext );
     }
     //-----------------------------------------------------------------------------------
     void GLXWindow::swapBuffers()

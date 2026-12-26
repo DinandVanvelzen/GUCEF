@@ -25,9 +25,14 @@
 
 #include <math.h>
 
+#include <string.h>
+
 #include "OgreCamera.h"
 #include "OgreHighLevelGpuProgram.h"
 #include "OgreHighLevelGpuProgramManager.h"
+#include "OgreHlms.h"
+#include "OgreHlmsDatablock.h"
+#include "OgreHlmsManager.h"
 #include "OgreImage2.h"
 #include "OgreItem.h"
 #include "OgreLight.h"
@@ -37,12 +42,15 @@
 #include "OgreMeshManager2.h"
 #include "OgreRoot.h"
 #include "OgreSceneManager.h"
+#include "OgreTextureBox.h"
 #include "OgreTextureGpuManager.h"
 #include "Compositor/OgreCompositorManager2.h"
 #include "Compositor/OgreCompositorShadowNode.h"
 #include "Compositor/OgreCompositorWorkspace.h"
 #include "OgreRenderSystem.h"
 #include "OgreWindow.h"
+#include "Vao/OgreVaoManager.h"
+#include "Vao/OgreVertexBufferPacked.h"
 #include "OgreWindowEventUtilities.h"
 #include "OgrePixelFormatGpuUtils.h"
 #include "OgreStringConverter.h"
@@ -531,11 +539,18 @@ RunGlxResizeHelper( void )
     const bool read = standIn.ReadPixel( glxWindow, newWidth - 5, newHeight - 5, rgb );
     Check( "GL3.6", read && 0xFF0000 == rgb, "the swapped frame fills the X window at the new size: 0x" + GUCEF::CORE::UInt32ToString( rgb ) + " (decimal)" );
 
+    // software Mesa takes the size of a window when it is first used after a swap, such as here where it is made current
+    window->setVSync( false, 1u );
+
     // without the event pump: windowMovedOrResized() right after requestResolution() reads the size of the child from the server on the same connection
     window->requestResolution( newWidth + 40, newHeight + 30 );
     window->windowMovedOrResized();
     Check( "GL3.7", HasSize( window, newWidth + 40, newHeight + 30 ),
            "windowMovedOrResized() called right after requestResolution() takes the new size without the window event pump: " + SizeText( window ) );
+    colour = Ogre::ColourValue::Black;
+    const bool capturedFirst = fixture.CapturePixel( window, newWidth + 35, 5, colour );
+    Check( "GL3.8", capturedFirst && IsColour( colour, 1.0f, 0.0f, 0.0f ),
+           "the first frame after the resize fills the part that the window grew by: " + ColourText( colour ) );
     Ogre::WindowEventUtilities::messagePump();
 
     fixture.DestroyWindow( window );
@@ -1137,6 +1152,167 @@ RunGlslPreprocessorHelper( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether 16 bit values with a sign that go into a texture of the format come back from it as they went in */
+static bool
+KeepsSignedValues( CWindowFixture& fixture, const char* name, Ogre::PixelFormatGpu format, GUCEF::CORE::CString& problem )
+{GUCEF_TRACE;
+
+    static const GUCEF::Int16 values[] = { -32767, -16384, -1, 0, 1, 255, 16384, 32767 };
+    const GUCEF::UInt32 size = 4;
+    const GUCEF::UInt32 channels = Ogre::PixelFormatGpuUtils::getNumberOfComponents( format );
+    Ogre::Image2 before;
+    before.createEmptyImage( size, size, 1, Ogre::TextureTypes::Type2D, format );
+    for ( GUCEF::UInt32 y=0; y<size; ++y )
+    {
+        GUCEF::Int16* const row = reinterpret_cast< GUCEF::Int16* >( before.getData( 0 ).at( 0, y, 0 ) );
+        for ( GUCEF::UInt32 i=0; i<size*channels; ++i )
+            row[ i ] = values[ ( y * 3 + i ) % 8 ];
+    }
+
+    Ogre::TextureGpuManager* const textures = fixture.GetRenderSystem()->getTextureGpuManager();
+    Ogre::TextureGpu* const texture = textures->createTexture( name, Ogre::GpuPageOutStrategy::Discard, 0, Ogre::TextureTypes::Type2D );
+    bool isSame = true;
+    try
+    {
+        texture->setResolution( size, size );
+        texture->setPixelFormat( format );
+        texture->_transitionTo( Ogre::GpuResidency::Resident, (Ogre::uint8*) GUCEF_NULL );
+        before.uploadTo( texture, 0, 0 );
+        texture->notifyDataIsReady();
+        Ogre::Image2 after;
+        after.convertFromTexture( texture, 0, 0 );
+        for ( GUCEF::UInt32 y=0; y<size && isSame; ++y )
+            isSame = 0 == memcmp( before.getData( 0 ).at( 0, y, 0 ), after.getData( 0 ).at( 0, y, 0 ), size * channels * sizeof(GUCEF::Int16) );
+        if ( !isSame )
+            problem = "the values that come back are others";
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        isSame = false;
+        problem = e.getFullDescription().c_str();
+    }
+    textures->destroyTexture( texture );
+    return isSame;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** GL9: textures of 16 bits with a sign */
+static int
+RunSignedFormatsHelper( void )
+{GUCEF_TRACE;
+
+    CWindowFixture fixture;
+    GUCEF::CORE::CString failure;
+    Ogre::NameValuePairList options;
+    options[ "Interface" ] = HeadlessEglInterface;
+    if ( !SetupGl3Plus( fixture, options, failure ) )
+        return Skip( "the headless EGL interface of GL3Plus does not start here: " + failure );
+    Ogre::Window* window = fixture.CreateWindow( "formats", 16, 16, Ogre::NameValuePairList(), Ogre::ColourValue::Black, failure );
+    Check( "GL9.1", GUCEF_NULL != window, "a window is made: " + failure );
+    if ( GUCEF_NULL == window )
+        return HelperExitFail;
+
+    static const struct { const char* id; Ogre::PixelFormatGpu format; } formats[] = {
+        { "GL9.2", Ogre::PFG_R16_SNORM },
+        { "GL9.3", Ogre::PFG_RG16_SNORM },
+        { "GL9.4", Ogre::PFG_RG16_SINT },
+        { "GL9.5", Ogre::PFG_RGBA16_SNORM } };
+    for ( size_t i=0; i<sizeof(formats)/sizeof(formats[0]); ++i )
+    {
+        GUCEF::CORE::CString problem;
+        const bool isSame = KeepsSignedValues( fixture, formats[ i ].id, formats[ i ].format, problem );
+        Check( formats[ i ].id, isSame, GUCEF::CORE::CString( Ogre::PixelFormatGpuUtils::toString( formats[ i ].format ) ) + " keeps what is uploaded " + problem );
+    }
+
+    fixture.DestroyWindow( window );
+    fixture.Shutdown();
+    return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** GL10: an item that is given no datablock */
+static int
+RunNoDatablockHelper( void )
+{GUCEF_TRACE;
+
+    CWindowFixture fixture;
+    GUCEF::CORE::CString failure;
+    Ogre::NameValuePairList options;
+    options[ "Interface" ] = HeadlessEglInterface;
+    if ( !SetupGl3Plus( fixture, options, failure ) )
+        return Skip( "the headless EGL interface of GL3Plus does not start here: " + failure );
+    Ogre::Window* window = fixture.CreateWindow( "datablock", 16, 16, Ogre::NameValuePairList(), Ogre::ColourValue::Black, failure );
+    const bool ready = GUCEF_NULL != window && RegisterHlmsFromVfs( fixture.GetEnvironment(), failure );
+    Check( "GL10.1", ready, "a window and the HLMS are made: " + failure );
+    if ( !ready )
+        return HelperExitFail;
+
+    const Ogre::String group = Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME;
+    Ogre::v1::MeshPtr planeV1 = Ogre::v1::MeshManager::getSingleton().createPlane( "GucefTestShadowPlaneV1", group, Ogre::Plane( Ogre::Vector3::UNIT_Z, 0.0f ),
+                                                                                    1.0f, 1.0f, 1, 1, true, 1, 1.0f, 1.0f, Ogre::Vector3::UNIT_Y );
+    Ogre::MeshManager::getSingleton().createByImportingV1( "GucefTestShadowPlane", group, planeV1.get(), false, false, false )->load();
+    planeV1.reset();
+    Ogre::Item* const item = AddShadowPlane( fixture.GetSceneManager(), 0.0f, 0.0f, 1.0f, false );
+    Ogre::HlmsManager* const manager = fixture.GetRoot()->getHlmsManager();
+    Ogre::HlmsDatablock* const own = manager->getHlms( Ogre::HLMS_PBS )->createDatablock( "GucefTestOwnBlock", "GucefTestOwnBlock", Ogre::HlmsMacroblock(), Ogre::HlmsBlendblock(), Ogre::HlmsParamVec() );
+    Ogre::SubItem* const part = item->getSubItem( 0 );
+    part->setDatablock( own );
+    Check( "GL10.2", own == part->getDatablock() && 1 == own->getLinkedRenderables().size(), "the item has the datablock it is given" );
+    part->setDatablock( static_cast< Ogre::HlmsDatablock* >( GUCEF_NULL ) );
+    Check( "GL10.3", manager->getDefaultDatablock() == part->getDatablock() && own->getLinkedRenderables().empty(), "without a datablock it has the default one" );
+    Check( "GL10.4", RenderFrames( fixture, 2 ), "frames are made with it" );
+    part->_setNullDatablock();
+    part->setDatablock( static_cast< Ogre::HlmsDatablock* >( GUCEF_NULL ) );
+    Check( "GL10.5", manager->getDefaultDatablock() == part->getDatablock(), "it has the default one after its datablock was taken away too" );
+
+    fixture.GetSceneManager()->destroyAllItems();
+    fixture.DestroyWindow( window );
+    fixture.Shutdown();
+    return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** GL11: fences while no context is current */
+static int
+RunNoCurrentContextHelper( void )
+{GUCEF_TRACE;
+
+    CWindowFixture fixture;
+    GUCEF::CORE::CString failure;
+    Ogre::NameValuePairList options;
+    options[ "Interface" ] = HeadlessEglInterface;
+    if ( !SetupGl3Plus( fixture, options, failure ) )
+        return Skip( "the headless EGL interface of GL3Plus does not start here: " + failure );
+    Ogre::Window* window = fixture.CreateWindow( "context", 16, 16, Ogre::NameValuePairList(), Ogre::ColourValue::Black, failure );
+    Check( "GL11.1", GUCEF_NULL != window && RenderFrames( fixture, 5 ), "frames are made in a window: " + failure );
+    if ( GUCEF_NULL == window )
+        return HelperExitFail;
+
+    // more than a quarter of a staging buffer, so that the staging buffer has a fence until the end of the root
+    const size_t vertexCount = 512 * 1024;
+    Ogre::RenderSystem* const renderSystem = fixture.GetRenderSystem();
+    Ogre::VaoManager* const vaoManager = renderSystem->getVaoManager();
+    Ogre::VertexElement2Vec elements;
+    elements.push_back( Ogre::VertexElement2( Ogre::VET_FLOAT4, Ogre::VES_POSITION ) );
+    GUCEF::vector< GUCEF::Float32 > vertices( vertexCount * 4, 1.0f );
+    Ogre::VertexBufferPacked* const buffer = vaoManager->createVertexBuffer( elements, vertexCount, Ogre::BT_DEFAULT, GUCEF_NULL, false );
+    buffer->upload( &vertices[ 0 ], 0, vertexCount );
+
+    renderSystem->preExtraThreadsStarted();
+    vaoManager->waitForTailFrameToFinish();
+    Check( "GL11.2", true, "waiting for a frame ends without a current context" );
+
+    // the context is not made current again before the end
+    fixture.Shutdown();
+    Check( "GL11.3", GUCEF_NULL == Ogre::Root::getSingletonPtr(), "the root ends without a current context" );
+    return 0 == g_failedChecks ? HelperExitPass : HelperExitFail;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** GL7 and GL8: windows that are made after the last window was closed and beside another window */
 static int
 RunWindowSequenceHelper( const Ogre::NameValuePairList& options, const char* idPrefix )
@@ -1258,6 +1434,15 @@ RunWindowHelper( const GUCEF::CORE::CString& mode )
         else
         if ( "gl-glsl" == name )
             result = RunGlslPreprocessorHelper();
+        else
+        if ( "gl-signed-formats" == name )
+            result = RunSignedFormatsHelper();
+        else
+        if ( "gl-no-datablock" == name )
+            result = RunNoDatablockHelper();
+        else
+        if ( "gl-no-current-context" == name )
+            result = RunNoCurrentContextHelper();
         else
         if ( "gl-egl-sequence" == name )
         {
@@ -1525,12 +1710,15 @@ PerformWindowTests( void )
 
     static const char* const glxChecks[] = { "GL1.1", "GL1.2", "GL1.3", "GL1.4", "GL1.5", "GL1.6", "GL1.7", "GL1.8", GUCEF_NULL };
     static const char* const glxInputChecks[] = { "GL2.0", "GL2.1", "GL2.2", "GL2.3", "GL2.4", GUCEF_NULL };
-    static const char* const glxResizeChecks[] = { "GL3.0", "GL3.1", "GL3.2", "GL3.3", "GL3.4", "GL3.5", "GL3.6", "GL3.7", GUCEF_NULL };
+    static const char* const glxResizeChecks[] = { "GL3.0", "GL3.1", "GL3.2", "GL3.3", "GL3.4", "GL3.5", "GL3.6", "GL3.7", "GL3.8", GUCEF_NULL };
     static const char* const noDisplayChecks[] = { "GL4.1", "GL4.2", "GL4.3", GUCEF_NULL };
     static const char* const eglChecks[] = { "GL5.1", "GL5.2", "GL5.3", "GL5.4", "GL5.5", GUCEF_NULL };
     static const char* const glslChecks[] = { "GL6.1", "GL6.2", "GL6.3", "GL6.4", "GL6.5", "GL6.6", "GL6.7", "GL6.8", GUCEF_NULL };
     static const char* const eglSequenceChecks[] = { "GL7.1", "GL7.2", "GL7.3", "GL7.4", "GL7.5", "GL7.6", "GL7.7", GUCEF_NULL };
     static const char* const glxSequenceChecks[] = { "GL8.1", "GL8.2", "GL8.3", "GL8.4", "GL8.5", "GL8.6", "GL8.7", GUCEF_NULL };
+    static const char* const signedFormatChecks[] = { "GL9.1", "GL9.2", "GL9.3", "GL9.4", "GL9.5", GUCEF_NULL };
+    static const char* const noDatablockChecks[] = { "GL10.1", "GL10.2", "GL10.3", "GL10.4", "GL10.5", GUCEF_NULL };
+    static const char* const noContextChecks[] = { "GL11.1", "GL11.2", "GL11.3", GUCEF_NULL };
     static const char* const vulkanChecks[] = { "VK1.1", "VK1.2", "VK1.3", "VK1.4", "VK1.5", "VK1.6", "VK1.7", "VK1.8", "VK1.9", "VK1.10", "VK1.11", GUCEF_NULL };
     static const char* const vulkanInputChecks[] = { "VK2.0", "VK2.1", "VK2.2", "VK2.3", "VK2.4", GUCEF_NULL };
     static const char* const vulkanSizeChecks[] = { "VK3.1", "VK3.2", "VK3.3", GUCEF_NULL };
@@ -1707,6 +1895,84 @@ PerformWindowTests( void )
             GUCEF::CORE::CString log, output;
             const bool ran = RunWindowHelperProcess( "gl-glx-sequence", MakeX11Environment(), exitCode, log, output );
             AssertHelperChecks( "GL8", ran, exitCode, log, glxSequenceChecks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GL9: textures of 16 bits with a sign keep the values that are uploaded with GL3Plus" )
+        GUCEF_TESTFW_SKIP_IF( !noRendering.IsNULLOrEmpty(), noRendering.C_String() );
+        GUCEF_TESTFW_SKIP_IF( glPlugin.IsNULLOrEmpty(), "the GL3Plus render system library is not built" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            GUCEF::CORE::CProcess::TStringMap environment;
+            environment[ "DISPLAY" ] = "";
+            environment[ "WAYLAND_DISPLAY" ] = "";
+            environment[ "LIBGL_ALWAYS_SOFTWARE" ] = "1";
+            const GUCEF::CORE::CString mesaVendor = FindMesaEglVendor();
+            if ( !mesaVendor.IsNULLOrEmpty() )
+                environment[ "__EGL_VENDOR_LIBRARY_FILENAMES" ] = mesaVendor;
+            GUCEF::Int32 exitCode = -1;
+            GUCEF::CORE::CString log, output;
+            const bool ran = RunWindowHelperProcess( "gl-signed-formats", environment, exitCode, log, output );
+            AssertHelperChecks( "GL9", ran, exitCode, log, signedFormatChecks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GL10: a renderable that is given no datablock has the default one" )
+        GUCEF_TESTFW_SKIP_IF( !noRendering.IsNULLOrEmpty(), noRendering.C_String() );
+        GUCEF_TESTFW_SKIP_IF( glPlugin.IsNULLOrEmpty(), "the GL3Plus render system library is not built" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            GUCEF::CORE::CProcess::TStringMap environment;
+            environment[ "DISPLAY" ] = "";
+            environment[ "WAYLAND_DISPLAY" ] = "";
+            environment[ "LIBGL_ALWAYS_SOFTWARE" ] = "1";
+            const GUCEF::CORE::CString mesaVendor = FindMesaEglVendor();
+            if ( !mesaVendor.IsNULLOrEmpty() )
+                environment[ "__EGL_VENDOR_LIBRARY_FILENAMES" ] = mesaVendor;
+            GUCEF::Int32 exitCode = -1;
+            GUCEF::CORE::CString log, output;
+            const bool ran = RunWindowHelperProcess( "gl-no-datablock", environment, exitCode, log, output );
+            AssertHelperChecks( "GL10", ran, exitCode, log, noDatablockChecks, skipReason );
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        GUCEF_TESTFW_SKIP_IF( !skipReason.IsNULLOrEmpty(), skipReason.C_String() );
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "GL11: waiting for the graphics card and the end of the root do not hang while no context is current" )
+        GUCEF_TESTFW_SKIP_IF( !noRendering.IsNULLOrEmpty(), noRendering.C_String() );
+        GUCEF_TESTFW_SKIP_IF( glPlugin.IsNULLOrEmpty(), "the GL3Plus render system library is not built" );
+        GUCEF::CORE::CString skipReason;
+        try
+        {
+            GUCEF_TESTFW_ASSERT_FALSE( exePath.IsNULLOrEmpty() );
+            GUCEF::CORE::CProcess::TStringMap environment;
+            environment[ "DISPLAY" ] = "";
+            environment[ "WAYLAND_DISPLAY" ] = "";
+            environment[ "LIBGL_ALWAYS_SOFTWARE" ] = "1";
+            const GUCEF::CORE::CString mesaVendor = FindMesaEglVendor();
+            if ( !mesaVendor.IsNULLOrEmpty() )
+                environment[ "__EGL_VENDOR_LIBRARY_FILENAMES" ] = mesaVendor;
+            GUCEF::Int32 exitCode = -1;
+            GUCEF::CORE::CString log, output;
+            const bool ran = RunWindowHelperProcess( "gl-no-current-context", environment, exitCode, log, output );
+            AssertHelperChecks( "GL11", ran, exitCode, log, noContextChecks, skipReason );
         }
         catch ( ... )
         {

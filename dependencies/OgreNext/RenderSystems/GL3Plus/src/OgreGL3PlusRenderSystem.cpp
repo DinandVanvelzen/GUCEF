@@ -693,6 +693,11 @@ namespace Ogre
 
     void GL3PlusRenderSystem::shutdown()
     {
+        // DV edit: what follows waits for fences and frees objects of the context, which does nothing
+        // when another user of the thread has left it without a current context
+        if( mMainContext )
+            mMainContext->setCurrent();
+
         RenderSystem::shutdown();
 
         // Deleting the GLSL program factory

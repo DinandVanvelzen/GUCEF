@@ -78,7 +78,9 @@ namespace Ogre
             /// exceed the 65535 texel limit, it's likely too slow for phones anyway
             TexBufferPacked      *gridBuffer;
             ReadOnlyBufferPacked *globalLightListBuffer;
-            CachedGridBuffer() : gridBuffer( 0 ), globalLightListBuffer( 0 ) {}
+            /// DV edit: whether the grid was cleared because there was nothing to put into it
+            bool isGridEmpty;
+            CachedGridBuffer() : gridBuffer( 0 ), globalLightListBuffer( 0 ), isGridEmpty( false ) {}
         };
 
         typedef vector<CachedGridBuffer>::type CachedGridBufferVec;

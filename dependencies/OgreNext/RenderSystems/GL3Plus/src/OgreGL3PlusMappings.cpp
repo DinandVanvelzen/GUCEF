@@ -100,8 +100,9 @@ namespace Ogre
         case PFG_RG16_FLOAT:                    return GL_RG16F;
         case PFG_RG16_UNORM:                    return GL_RG16;
         case PFG_RG16_UINT:                     return GL_RG16UI;
-        case PFG_RG16_SNORM:                    return GL_RG16I;
-        case PFG_RG16_SINT:                     return GL_RG16_SNORM;
+        // DV edit: upstream has the formats of these two the wrong way round
+        case PFG_RG16_SNORM:                    return GL_RG16_SNORM;
+        case PFG_RG16_SINT:                     return GL_RG16I;
 
         case PFG_D32_FLOAT:                     return GL_DEPTH_COMPONENT32F;
         case PFG_R32_FLOAT:                     return GL_R32F;

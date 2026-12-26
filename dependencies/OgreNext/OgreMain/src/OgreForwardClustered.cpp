@@ -824,6 +824,7 @@ namespace Ogre
             gridBuffers.gridBuffer = mVaoManager->createTexBuffer(
                 PFG_R16_UINT, mWidth * mHeight * mNumSlices * mObjsPerCell * sizeof( uint16 ),
                 BT_DYNAMIC_PERSISTENT, 0, false );
+            gridBuffers.isGridEmpty = false;  // DV edit
         }
 
         const size_t bufferBytesNeeded =
@@ -845,6 +846,24 @@ namespace Ogre
 
         // Fill the first buffer with the light. The other buffer contains indexes into this list.
         fillGlobalLightListBuffer( camera, gridBuffers.globalLightListBuffer );
+
+        // DV edit: a grid without any objects has the same content every frame. It is cleared once, and is not
+        // mapped after that until there are objects: the buffer keeps the region that was mapped last
+        const bool isEmpty = 0u == numLights && 0u == numDecals && 0u == numCubemapProbes;
+        if( isEmpty && mDebugWireAabb.empty() )
+        {
+            if( !gridBuffers.isGridEmpty )
+            {
+                void *cells = gridBuffers.gridBuffer->map( 0, gridBuffers.gridBuffer->getNumElements() );
+                memset( cells, 0, gridBuffers.gridBuffer->getTotalSizeBytes() );
+                gridBuffers.gridBuffer->unmap( UO_KEEP_PERSISTENT );
+                gridBuffers.isGridEmpty = true;
+            }
+            deleteOldGridBuffers();
+            return;
+        }
+        gridBuffers.isGridEmpty = false;
+        // End of DV edit
 
         // Fill the indexes buffer
         mGridBuffer = reinterpret_cast<uint16 * RESTRICT_ALIAS>(

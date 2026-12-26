@@ -32,6 +32,7 @@
 #include "OgreMeshManager.h"
 #include "OgreMeshManager2.h"
 #include "OgreMesh2Serializer.h"
+#include "OgreMeshFileFormat.h"
 #include "OgreHardwareBufferManager.h"
 #include "OgreHardwareVertexBuffer.h"
 #include "OgreHardwareIndexBuffer.h"
@@ -287,6 +288,240 @@ SameVertexElements( const Ogre::VertexElement2Vec& a, const Ogre::VertexElement2
 
 /*-------------------------------------------------------------------------*/
 
+/** The bytes of a vertex or index buffer */
+template< typename TBuffer >
+static GUCEF::vector< GUCEF::UInt8 >
+ReadBuffer( TBuffer* buffer )
+{GUCEF_TRACE;
+
+    Ogre::AsyncTicketPtr ticket = buffer->readRequest( 0, buffer->getNumElements() );
+    const GUCEF::UInt8* data = static_cast< const GUCEF::UInt8* >( ticket->map() );
+    const GUCEF::vector< GUCEF::UInt8 > bytes( data, data + buffer->getNumElements() * buffer->getBytesPerElement() );
+    ticket->unmap();
+    return bytes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the levels of two submeshes have the same vertices, indices and shared vertex buffers */
+static bool
+HasSameLevels( const Ogre::VertexArrayObjectArray& a, const Ogre::VertexArrayObjectArray& b )
+{GUCEF_TRACE;
+
+    if ( a.size() != b.size() )
+        return false;
+    for ( size_t l=0; l<a.size(); ++l )
+    {
+        if ( a[ l ]->getOperationType() != b[ l ]->getOperationType() ||
+             !SameVertexElements( a[ l ]->getBaseVertexBuffer()->getVertexElements(), b[ l ]->getBaseVertexBuffer()->getVertexElements() ) ||
+             ReadBuffer( a[ l ]->getBaseVertexBuffer() ) != ReadBuffer( b[ l ]->getBaseVertexBuffer() ) ||
+             a[ l ]->getIndexBuffer()->getIndexType() != b[ l ]->getIndexBuffer()->getIndexType() ||
+             ReadBuffer( a[ l ]->getIndexBuffer() ) != ReadBuffer( b[ l ]->getIndexBuffer() ) )
+            return false;
+        for ( size_t k=0; k<l; ++k )
+            if ( ( a[ l ]->getBaseVertexBuffer() == a[ k ]->getBaseVertexBuffer() ) != ( b[ l ]->getBaseVertexBuffer() == b[ k ]->getBaseVertexBuffer() ) )
+                return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A v2 mesh of 4 levels, triangle fans in a plane: the levels 1 and 3 have vertices of their own, level 2 uses those of level 1 */
+static Ogre::MeshPtr
+MakeLevelMesh( const Ogre::String& name, const Ogre::String& group, Ogre::VaoManager* vaoManager, bool ownShadowBuffers )
+{GUCEF_TRACE;
+
+    static const size_t LevelCount = 4;
+    static const Ogre::uint32 Corners[ LevelCount ] = { 24, 12, 6, 3 };
+    static const size_t Sources[ LevelCount ] = { 0, 1, 1, 3 };
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( name, group );
+    Ogre::SubMesh* subMesh = mesh->createSubMesh();
+    Ogre::VertexElement2Vec elements;
+    elements.push_back( Ogre::VertexElement2( Ogre::VET_FLOAT3, Ogre::VES_POSITION ) );
+    elements.push_back( Ogre::VertexElement2( Ogre::VET_FLOAT2, Ogre::VES_TEXTURE_COORDINATES ) );
+    for ( int pass=0; pass<( ownShadowBuffers ? 2 : 1 ); ++pass )
+    {
+        for ( size_t l=0; l<LevelCount; ++l )
+        {
+            Ogre::VertexBufferPackedVec vertexBuffers;
+            if ( Sources[ l ] == l )
+            {
+                float* vertices = reinterpret_cast< float* >( OGRE_MALLOC_SIMD( Corners[ l ] * 5 * sizeof( float ), Ogre::MEMCATEGORY_GEOMETRY ) );
+                for ( Ogre::uint32 v=0; v<Corners[ l ]; ++v )
+                {
+                    const float angle = 6.2831853f * (float) v / (float) Corners[ l ];
+                    const float values[ 5 ] = { cosf( angle ), sinf( angle ), (float) l, (float) pass, (float) v };
+                    memcpy( vertices + v * 5, values, sizeof( values ) );
+                }
+                vertexBuffers.push_back( vaoManager->createVertexBuffer( elements, Corners[ l ], Ogre::BT_DEFAULT, vertices, true ) );
+            }
+            else
+                vertexBuffers = subMesh->mVao[ pass ][ Sources[ l ] ]->getVertexBuffers();
+            const Ogre::uint32 triangles = Corners[ l ] - 2;
+            Ogre::uint16* indices = reinterpret_cast< Ogre::uint16* >( OGRE_MALLOC_SIMD( triangles * 3 * sizeof( Ogre::uint16 ), Ogre::MEMCATEGORY_GEOMETRY ) );
+            for ( Ogre::uint32 t=0; t<triangles; ++t )
+            {
+                indices[ t * 3 ] = 0;
+                indices[ t * 3 + 1 ] = (Ogre::uint16) ( t + 1 );
+                indices[ t * 3 + 2 ] = (Ogre::uint16) ( t + 2 );
+            }
+            Ogre::IndexBufferPacked* indexBuffer = vaoManager->createIndexBuffer( Ogre::IndexBufferPacked::IT_16BIT, triangles * 3, Ogre::BT_DEFAULT, indices, true );
+            subMesh->mVao[ pass ].push_back( vaoManager->createVertexArrayObject( vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST ) );
+        }
+    }
+    if ( !ownShadowBuffers )
+        subMesh->mVao[ Ogre::VpShadow ] = subMesh->mVao[ Ogre::VpNormal ];
+    mesh->_setBounds( Ogre::Aabb( Ogre::Vector3( 0.0f, 0.0f, 1.5f ), Ogre::Vector3( 1.0f, 1.0f, 1.5f ) ), false );
+    mesh->_setBoundingSphereRadius( 4.0f );
+    return mesh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The indices of the bones in the vertices of MakeSkinnedMesh(), and the bones that they stand for */
+static const Ogre::uint16 SkinnedMeshBones[ 4 ] = { 7, 2, 11, 5 };
+static const Ogre::uint32 SkinnedMeshVertices = 60;
+
+/** A v2 mesh of loose triangles whose vertices have two bones each, with a level that uses the vertices of the first */
+static Ogre::MeshPtr
+MakeSkinnedMesh( const Ogre::String& name, const Ogre::String& group, Ogre::VaoManager* vaoManager )
+{GUCEF_TRACE;
+
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( name, group );
+    Ogre::SubMesh* subMesh = mesh->createSubMesh();
+    subMesh->mBlendIndexToBoneIndexMap.resize( 4 );
+    for ( size_t b=0; b<4; ++b )
+        subMesh->mBlendIndexToBoneIndexMap[ b ] = SkinnedMeshBones[ b ];
+    Ogre::VertexElement2Vec elements;
+    elements.push_back( Ogre::VertexElement2( Ogre::VET_UBYTE4, Ogre::VES_BLEND_INDICES ) );
+    elements.push_back( Ogre::VertexElement2( Ogre::VET_FLOAT2, Ogre::VES_BLEND_WEIGHTS ) );
+    elements.push_back( Ogre::VertexElement2( Ogre::VET_FLOAT3, Ogre::VES_POSITION ) );
+    const size_t stride = 6 * sizeof( float );
+    Ogre::uint8* vertices = reinterpret_cast< Ogre::uint8* >( OGRE_MALLOC_SIMD( SkinnedMeshVertices * stride, Ogre::MEMCATEGORY_GEOMETRY ) );
+    for ( Ogre::uint32 v=0; v<SkinnedMeshVertices; ++v )
+    {
+        const Ogre::uint8 bones[ 4 ] = { (Ogre::uint8) ( v % 4 ), (Ogre::uint8) ( ( v + 1 ) % 4 ), 0, 0 };
+        const float values[ 5 ] = { 0.75f, 0.25f, (float) v, (float) ( v % 3 ), 0.0f };
+        memcpy( vertices + v * stride, bones, sizeof( bones ) );
+        memcpy( vertices + v * stride + sizeof( bones ), values, sizeof( values ) );
+    }
+    Ogre::VertexBufferPackedVec vertexBuffers;
+    vertexBuffers.push_back( vaoManager->createVertexBuffer( elements, SkinnedMeshVertices, Ogre::BT_DEFAULT, vertices, true ) );
+    for ( Ogre::uint32 l=0; l<2; ++l )
+    {
+        const Ogre::uint32 indexCount = SkinnedMeshVertices / ( l + 1 );
+        Ogre::uint16* indices = reinterpret_cast< Ogre::uint16* >( OGRE_MALLOC_SIMD( indexCount * sizeof( Ogre::uint16 ), Ogre::MEMCATEGORY_GEOMETRY ) );
+        for ( Ogre::uint32 i=0; i<indexCount; ++i )
+            indices[ i ] = (Ogre::uint16) i;
+        Ogre::IndexBufferPacked* indexBuffer = vaoManager->createIndexBuffer( Ogre::IndexBufferPacked::IT_16BIT, indexCount, Ogre::BT_DEFAULT, indices, true );
+        subMesh->mVao[ Ogre::VpNormal ].push_back( vaoManager->createVertexArrayObject( vertexBuffers, indexBuffer, Ogre::OT_TRIANGLE_LIST ) );
+    }
+    subMesh->mVao[ Ogre::VpShadow ] = subMesh->mVao[ Ogre::VpNormal ];
+    mesh->_setBounds( Ogre::Aabb( Ogre::Vector3( 30.0f, 1.0f, 0.0f ), Ogre::Vector3( 30.0f, 1.0f, 1.0f ) ), false );
+    mesh->_setBoundingSphereRadius( 61.0f );
+    return mesh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a submesh has the two bones and weights per vertex of MakeSkinnedMesh() */
+static bool
+HasSkinnedMeshBones( Ogre::SubMesh* subMesh )
+{GUCEF_TRACE;
+
+    // sorted by vertex, the largest weight first
+    const Ogre::SubMesh::VertexBoneAssignmentVec& assignments = subMesh->getBoneAssignments();
+    if ( SkinnedMeshVertices * 2 != assignments.size() )
+        return false;
+    for ( Ogre::uint32 i=0; i<assignments.size(); ++i )
+    {
+        const Ogre::uint32 vertex = i / 2, influence = i % 2;
+        if ( vertex != assignments[ i ].vertexIndex || SkinnedMeshBones[ ( vertex + influence ) % 4 ] != assignments[ i ].boneIndex || ( 0 == influence ? 0.75f : 0.25f ) != assignments[ i ].weight )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The mesh as a file */
+static GUCEF::vector< GUCEF::UInt8 >
+ExportMesh( Ogre::MeshSerializer& serializer, const Ogre::MeshPtr& mesh )
+{GUCEF_TRACE;
+
+    Ogre::MemoryDataStream* stream = OGRE_NEW Ogre::MemoryDataStream( "OgreNextTestLevels.mesh", 64 * 1024 );
+    Ogre::DataStreamPtr streamPtr( stream );
+    serializer.exportMesh( mesh.get(), streamPtr );
+    return GUCEF::vector< GUCEF::UInt8 >( stream->getPtr(), stream->getPtr() + stream->tell() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Reads a mesh from the bytes of a file; false when the serializer refuses them */
+static bool
+ImportMesh( Ogre::MeshSerializer& serializer, GUCEF::vector< GUCEF::UInt8 > file, const Ogre::MeshPtr& mesh )
+{GUCEF_TRACE;
+
+    try
+    {
+        Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( "OgreNextTestLevels.mesh", &file[ 0 ], file.size(), false, true ) );
+        serializer.importMesh( stream, mesh.get() );
+        return true;
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "Mesh file refused: " << e.getDescription().c_str() );
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the serializer refuses the bytes of a file. The mesh that it was reading is destroyed, which has to be possible as well */
+static bool
+IsRefused( Ogre::MeshSerializer& serializer, const GUCEF::vector< GUCEF::UInt8 >& file )
+{GUCEF_TRACE;
+
+    Ogre::MeshPtr mesh = Ogre::MeshManager::getSingleton().createManual( "OgreNextTestCorrupt", Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME );
+    const bool isRead = ImportMesh( serializer, file, mesh );
+    Ogre::MeshManager::getSingleton().remove( mesh );
+    return !isRead;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Where the content of the chunks of a kind is in a file */
+static GUCEF::vector< size_t >
+FindChunks( const GUCEF::vector< GUCEF::UInt8 >& file, Ogre::uint16 id, Ogre::uint32 size )
+{GUCEF_TRACE;
+
+    GUCEF::vector< size_t > found;
+    for ( size_t at=0; at+6<=file.size(); ++at )
+    {
+        Ogre::uint16 chunk = 0;
+        Ogre::uint32 length = 0;
+        memcpy( &chunk, &file[ at ], sizeof( chunk ) );
+        memcpy( &length, &file[ at + sizeof( chunk ) ], sizeof( length ) );
+        if ( chunk == id && length == size )
+            found.push_back( at + 6 );
+    }
+    return found;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static GUCEF::vector< GUCEF::UInt8 >
+WithByte( const GUCEF::vector< GUCEF::UInt8 >& file, size_t at, GUCEF::UInt8 value )
+{GUCEF_TRACE;
+
+    GUCEF::vector< GUCEF::UInt8 > changed( file );
+    changed[ at ] = value;
+    return changed;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static const char* const TestSkeletonName = "OgreNextTestSkeleton";
 static const size_t TestSkeletonBones = 7;
 
@@ -524,6 +759,140 @@ PerformMeshTests( CEnvironment& env )
         catch ( const Ogre::Exception& e )
         {
             GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "T6: " << e.getFullDescription().c_str() );
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MS1: a level of detail with a vertex buffer of its own survives a v2 export and import, and so does one that uses the buffer of another level" )
+        GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == env.GetRoot() || GUCEF_NULL == env.GetRenderSystem(), "no Root and render system" );
+        try
+        {
+            const Ogre::String group = Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME;
+            Ogre::VaoManager* vaoManager = env.GetRenderSystem()->getVaoManager();
+            Ogre::MeshSerializer serializer( vaoManager );
+            for ( int round=0; round<2; ++round )
+            {
+                Ogre::MeshPtr mesh = MakeLevelMesh( "OgreNextTestLevels", group, vaoManager, 1 == round );
+                const GUCEF::vector< GUCEF::UInt8 > file = ExportMesh( serializer, mesh );
+                Ogre::MeshPtr again = Ogre::MeshManager::getSingleton().createManual( "OgreNextTestLevelsAgain", group );
+                const bool isRead = ImportMesh( serializer, file, again );
+                GUCEF_TESTFW_ASSERT_TRUE( isRead );
+                if ( isRead )
+                {
+                    GUCEF_TESTFW_ASSERT_TRUE( 1 == again->getNumSubMeshes() );
+                    GUCEF_TESTFW_ASSERT_TRUE( HasSameLevels( mesh->getSubMesh( 0 )->mVao[ Ogre::VpNormal ], again->getSubMesh( 0 )->mVao[ Ogre::VpNormal ] ) );
+                    GUCEF_TESTFW_ASSERT_TRUE( 0 == round || HasSameLevels( mesh->getSubMesh( 0 )->mVao[ Ogre::VpShadow ], again->getSubMesh( 0 )->mVao[ Ogre::VpShadow ] ) );
+                    GUCEF_TESTFW_ASSERT_TRUE( ( 1 == round ) == again->hasIndependentShadowMappingVaos() );
+                    GUCEF_TESTFW_ASSERT_TRUE( ExportMesh( serializer, again ) == file );
+                }
+                Ogre::MeshManager::getSingleton().remove( again );
+                Ogre::MeshManager::getSingleton().remove( mesh );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "MS1: " << e.getFullDescription().c_str() );
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MS2: a mesh file with broken levels of detail is refused" )
+        GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == env.GetRoot() || GUCEF_NULL == env.GetRenderSystem(), "no Root and render system" );
+        try
+        {
+            const Ogre::String group = Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME;
+            Ogre::VaoManager* vaoManager = env.GetRenderSystem()->getVaoManager();
+            Ogre::MeshSerializer serializer( vaoManager );
+            for ( int round=0; round<2; ++round )
+            {
+                Ogre::MeshPtr mesh = MakeLevelMesh( "OgreNextTestLevels", group, vaoManager, 1 == round );
+                const GUCEF::vector< GUCEF::UInt8 > file = ExportMesh( serializer, mesh );
+                Ogre::MeshManager::getSingleton().remove( mesh );
+                GUCEF_TESTFW_ASSERT_FALSE( IsRefused( serializer, file ) );
+
+                // the level that uses the buffer of level 1: itself, a later one, one that is not there
+                const GUCEF::vector< size_t > sources = FindChunks( file, Ogre::M_SUBMESH_M_GEOMETRY_EXTERNAL_SOURCE, 7 );
+                GUCEF_TESTFW_ASSERT_TRUE( (size_t) round + 1 == sources.size() );
+                for ( size_t i=0; i<sources.size(); ++i )
+                {
+                    GUCEF_TESTFW_ASSERT_TRUE( 1 == file[ sources[ i ] ] );
+                    GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, sources[ i ], 2 ) ) );
+                    GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, sources[ i ], 3 ) ) );
+                    GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, sources[ i ], 200 ) ) );
+                }
+
+                // the vertices of each level that has its own: header, source, bytes per vertex, vertices
+                static const Ogre::uint32 vertexCounts[ 3 ] = { 24, 12, 3 };
+                for ( size_t l=0; l<3; ++l )
+                {
+                    const Ogre::uint32 bufferSize = 6 + 2 + vertexCounts[ l ] * 20;
+                    const GUCEF::vector< size_t > buffers = FindChunks( file, Ogre::M_SUBMESH_M_GEOMETRY_VERTEX_BUFFER, bufferSize );
+                    // the geometry: header, number of vertices, number of sources, the declaration of two elements, the buffer
+                    const GUCEF::vector< size_t > geometries = FindChunks( file, Ogre::M_SUBMESH_M_GEOMETRY, 6 + 5 + 6 + 5 + bufferSize );
+                    GUCEF_TESTFW_ASSERT_TRUE( (size_t) round + 1 == buffers.size() && buffers.size() == geometries.size() );
+                    for ( size_t i=0; i<buffers.size() && i<geometries.size(); ++i )
+                    {
+                        GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, buffers[ i ], 1 ) ) );
+                        GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, buffers[ i ] + 1, 0 ) ) );
+                        GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, geometries[ i ] + 2, 255 ) ) );
+                        GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, geometries[ i ] + 3, 255 ) ) );
+                        GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, WithByte( file, geometries[ i ] + 4, 0 ) ) );
+                        // the file ends in the vertices
+                        GUCEF_TESTFW_ASSERT_TRUE( IsRefused( serializer, GUCEF::vector< GUCEF::UInt8 >( file.begin(), file.begin() + buffers[ i ] + 2 + 30 ) ) );
+                    }
+                }
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "MS2: " << e.getFullDescription().c_str() );
+            GUCEF_TESTFW_ERRORHERE;
+        }
+        catch ( ... )
+        {
+            GUCEF_TESTFW_ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MS3: the bone assignments of a mesh file are read, whether the vertex buffers keep a shadow copy or not" )
+        GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == env.GetRoot() || GUCEF_NULL == env.GetRenderSystem(), "no Root and render system" );
+        try
+        {
+            const Ogre::String group = Ogre::ResourceGroupManager::DEFAULT_RESOURCE_GROUP_NAME;
+            Ogre::VaoManager* vaoManager = env.GetRenderSystem()->getVaoManager();
+            Ogre::MeshSerializer serializer( vaoManager );
+            Ogre::MeshPtr mesh = MakeSkinnedMesh( "OgreNextTestSkinned", group, vaoManager );
+            const GUCEF::vector< GUCEF::UInt8 > file = ExportMesh( serializer, mesh );
+            for ( int round=0; round<2; ++round )
+            {
+                const bool isShadowed = 0 == round;
+                Ogre::MeshPtr again = Ogre::MeshManager::getSingleton().createManual( "OgreNextTestSkinnedAgain", group );
+                again->setVertexBufferPolicy( Ogre::BT_IMMUTABLE, isShadowed );
+                again->setIndexBufferPolicy( Ogre::BT_IMMUTABLE, isShadowed );
+                const bool isRead = ImportMesh( serializer, file, again );
+                GUCEF_TESTFW_ASSERT_TRUE( isRead );
+                if ( isRead )
+                {
+                    Ogre::SubMesh* const subMesh = again->getSubMesh( 0 );
+                    GUCEF_TESTFW_ASSERT_TRUE( isShadowed == ( GUCEF_NULL != subMesh->mVao[ Ogre::VpNormal ][ 0 ]->getBaseVertexBuffer()->getShadowCopy() ) );
+                    GUCEF_TESTFW_ASSERT_TRUE( HasSkinnedMeshBones( subMesh ) );
+                    GUCEF_TESTFW_ASSERT_TRUE( HasSameLevels( mesh->getSubMesh( 0 )->mVao[ Ogre::VpNormal ], subMesh->mVao[ Ogre::VpNormal ] ) );
+                }
+                Ogre::MeshManager::getSingleton().remove( again );
+            }
+            Ogre::MeshManager::getSingleton().remove( mesh );
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_ERROR_LOG( GUCEF::CORE::LOGLEVEL_NORMAL, "MS3: " << e.getFullDescription().c_str() );
             GUCEF_TESTFW_ERRORHERE;
         }
         catch ( ... )

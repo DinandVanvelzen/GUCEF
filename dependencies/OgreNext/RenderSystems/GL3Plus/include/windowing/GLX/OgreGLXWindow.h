@@ -108,6 +108,10 @@ namespace Ogre
         virtual void getCustomAttribute( IdString name, void *pData ) override;
 
         bool requiresTextureFlipping() const { return false; }
+
+    private:
+        /// DV edit: added. Makes software Mesa ask for the size of the drawable, see the source
+        void refreshDrawableSize();
     };
 }  // namespace Ogre
 

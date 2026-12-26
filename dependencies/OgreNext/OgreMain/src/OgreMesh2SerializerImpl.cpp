@@ -849,6 +849,11 @@ namespace Ogre
 
         SubMeshLodVec totalSubmeshLods;
         totalSubmeshLods.reserve( numLodLevels * numVaoPasses );
+        // DV edit: the data of these is given to createSubMeshVao(), which frees it or passes it on
+        size_t numLodsGivenAway = 0;
+        // DV edit: createSubMeshVao() frees the vertices of level 0 when the buffers have no shadow copy, but the
+        // bone assignments are read from them after it: a copy is kept for that
+        vector<uint8>::type skinnedVertices;
 
         // M_SUBMESH_LOD
         pushInnerChunk( stream );
@@ -874,6 +879,19 @@ namespace Ogre
                     submeshLods.push_back( totalSubmeshLods.back() );
                 }
 
+                // DV edit: see skinnedVertices
+                if( i == 0u && blendIndexToBoneIndexCount && !submeshLods.empty() &&
+                    !pMesh->isVertexBufferShadowed() )
+                {
+                    const SubMeshLod &firstLod = submeshLods[0];
+                    skinnedVertices.assign(
+                        firstLod.vertexBuffers[0],
+                        firstLod.vertexBuffers[0] +
+                            static_cast<size_t>( firstLod.numVertices ) *
+                                VaoManager::calculateVertexSize( firstLod.vertexDeclarations[0] ) );
+                }
+
+                numLodsGivenAway = totalSubmeshLods.size();
                 createSubMeshVao( sm, submeshLods, i );
                 submeshLods.clear();
             }
@@ -886,13 +904,18 @@ namespace Ogre
                 sm->mVao[VpNormal][0]->findBySemantic( VES_BLEND_INDICES, indexSource, unusedVar );
             if( indexElement )
             {
-                const uint8 *vertexData = totalSubmeshLods[0].vertexBuffers[indexSource];
+                // DV edit: see skinnedVertices
+                const uint8 *vertexData = skinnedVertices.empty()
+                                              ? totalSubmeshLods[0].vertexBuffers[indexSource]
+                                              : &skinnedVertices[0];
                 sm->_buildBoneAssignmentsFromVertexData( vertexData );
             }
         }
         catch( Exception & )
         {
-            SubMeshLodVec::iterator itor = totalSubmeshLods.begin();
+            // DV edit: see numLodsGivenAway
+            SubMeshLodVec::iterator itor =
+                totalSubmeshLods.begin() + static_cast<ptrdiff_t>( numLodsGivenAway );
             SubMeshLodVec::iterator endt = totalSubmeshLods.end();
 
             while( itor != endt )
@@ -1015,6 +1038,10 @@ namespace Ogre
 
         subLod->operationType = OT_TRIANGLE_LIST;
 
+        // DV edit: a level that has its own vertex buffer has no M_SUBMESH_M_GEOMETRY_EXTERNAL_SOURCE, which was
+        // the only place that set lodSource: M_SUBMESH_M_GEOMETRY sets it as well
+        bool hasExternalSource = false;
+
         uint16 streamID = readChunk( stream );
         while( !stream->eof() &&
                ( streamID == M_SUBMESH_M_GEOMETRY || streamID == M_SUBMESH_M_GEOMETRY_EXTERNAL_SOURCE ||
@@ -1023,7 +1050,7 @@ namespace Ogre
             switch( streamID )
             {
             case M_SUBMESH_M_GEOMETRY:
-                if( subLod->lodSource != currentLod )
+                if( hasExternalSource || !subLod->vertexDeclarations.empty() )
                 {
                     OGRE_EXCEPT(
                         Exception::ERR_INVALIDPARAMS,
@@ -1032,7 +1059,15 @@ namespace Ogre
                             pMesh->getName(),
                         "MeshSerializerImpl::readSubMeshLod" );
                 }
+                subLod->lodSource = currentLod;
                 readGeometry( stream, subLod );
+                // DV edit: createSubMeshVao() takes one source and needs its data
+                if( subLod->vertexBuffers.size() != 1u || !subLod->vertexBuffers[0] )
+                {
+                    OGRE_EXCEPT( Exception::ERR_INVALIDPARAMS,
+                                 "Submesh LOD without exactly one vertex buffer in " + pMesh->getName(),
+                                 "MeshSerializerImpl::readSubMeshLod" );
+                }
                 break;
 
             case M_SUBMESH_M_GEOMETRY_EXTERNAL_SOURCE:
@@ -1046,6 +1081,15 @@ namespace Ogre
                 }
 
                 readChar( stream, &subLod->lodSource );
+                hasExternalSource = true;
+                // DV edit: the source is a level that has been read
+                if( subLod->lodSource >= currentLod )
+                {
+                    OGRE_EXCEPT( Exception::ERR_INVALIDPARAMS,
+                                 "Submesh LOD uses the vertex buffer of a level that is not before it in " +
+                                     pMesh->getName(),
+                                 "MeshSerializerImpl::readSubMeshLod" );
+                }
                 break;
 
             case M_SUBMESH_LOD_OPERATION:
@@ -1170,6 +1214,13 @@ namespace Ogre
         uint8 bytesPerVertex;
         readChar( stream, &bytesPerVertex );
 
+        // DV edit: a corrupt file can name a source that there is no declaration for
+        if( source >= subLod->vertexDeclarations.size() )
+        {
+            OGRE_EXCEPT( Exception::ERR_INTERNAL_ERROR, "Vertex buffer without a vertex declaration",
+                         "MeshSerializerImpl::readVertexBuffer" );
+        }
+
         const VertexElement2Vec &vertexElements = subLod->vertexDeclarations[source];
 
         if( bytesPerVertex != VaoManager::calculateVertexSize( vertexElements ) )
@@ -1184,6 +1235,14 @@ namespace Ogre
             OGRE_EXCEPT( Exception::ERR_INTERNAL_ERROR,
                          "Two vertex buffer streams are assigned to the same source."
                          " This mesh is invalid.",
+                         "MeshSerializerImpl::readVertexBuffer" );
+        }
+
+        // DV edit: a corrupt or truncated file can have fewer vertices than it says
+        const size_t sizeBytes = static_cast<size_t>( bytesPerVertex ) * subLod->numVertices;
+        if( bytesPerVertex == 0u || ( stream->size() != 0u && sizeBytes > stream->size() - stream->tell() ) )
+        {
+            OGRE_EXCEPT( Exception::ERR_INTERNAL_ERROR, "The vertex buffer is not in the file",
                          "MeshSerializerImpl::readVertexBuffer" );
         }
 
@@ -2320,6 +2379,8 @@ edgeData->triangleFaceNormals.begin(); for ( ; t != edgeData->triangles.end(); +
 
         SubMeshLodVec totalSubmeshLods;
         totalSubmeshLods.reserve( numLodLevels * numVaoPasses );
+        // DV edit: the data of these is given to createSubMeshVao(), which frees it or passes it on
+        size_t numLodsGivenAway = 0;
 
         // M_SUBMESH_LOD
         pushInnerChunk( stream );
@@ -2345,13 +2406,16 @@ edgeData->triangleFaceNormals.begin(); for ( ; t != edgeData->triangles.end(); +
                     submeshLods.push_back( totalSubmeshLods.back() );
                 }
 
+                numLodsGivenAway = totalSubmeshLods.size();
                 createSubMeshVao( sm, submeshLods, i );
                 submeshLods.clear();
             }
         }
         catch( Exception & )
         {
-            SubMeshLodVec::iterator itor = totalSubmeshLods.begin();
+            // DV edit: see numLodsGivenAway
+            SubMeshLodVec::iterator itor =
+                totalSubmeshLods.begin() + static_cast<ptrdiff_t>( numLodsGivenAway );
             SubMeshLodVec::iterator endt = totalSubmeshLods.end();
 
             while( itor != endt )

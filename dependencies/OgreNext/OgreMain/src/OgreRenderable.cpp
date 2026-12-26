@@ -112,12 +112,16 @@ namespace Ogre
     //-----------------------------------------------------------------------------------
     void Renderable::setDatablock( HlmsDatablock *datablock )
     {
+        // DV edit: no datablock is the default one, as it is for a name that is empty or not known
+        if( !datablock )
+            datablock = Root::getSingleton().getHlmsManager()->getDefaultDatablock();
+
         if( mHlmsDatablock != datablock )
         {
             if( mHlmsDatablock )
                 mHlmsDatablock->_unlinkRenderable( this );
 
-            if( !datablock || datablock->getCreator()->getType() != HLMS_LOW_LEVEL )
+            if( datablock->getCreator()->getType() != HLMS_LOW_LEVEL )
                 mMaterial.reset();
 
             mHlmsDatablock = datablock;

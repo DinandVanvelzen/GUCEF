@@ -1,0 +1,12 @@
+<ModuleInfoEntry>
+    <Module Name="meshoptimizer" Type="StaticLibrary" Platform="All">
+        <ModuleMetaData>
+            <License>MIT</License>
+            <SemVer>1.3.0.0</SemVer>
+            <DescriptionHeadline>meshoptimizer (Arseny Kapoulkine): the mesh simplifier</DescriptionHeadline>
+            <DescriptionDetails>The simplifier of meshoptimizer 1.3 as released upstream, see dependencies/README.txt: meshoptimizer.h, simplifier.cpp and allocator.cpp are unmodified. Edge collapses ordered by a quadric error metric with vertex attributes, which keep the vertices of the source.</DescriptionDetails>
+        </ModuleMetaData>
+        <Preprocessor>
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

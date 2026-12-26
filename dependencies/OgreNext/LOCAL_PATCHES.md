@@ -335,6 +335,52 @@ Indirect light
     Markers: `// DV edit: the descriptor set of a texture that is replaced goes with it`,
     `// DV edit: also for a datablock whose last texture went`
 
+64. **Levels of detail with a vertex buffer of their own in a mesh file** (`OgreMain/src/OgreMesh2SerializerImpl.cpp`,
+    `readSubMeshLod()`, `readVertexBuffer()`, `readSubMesh()` of both versions): `writeSubMeshLod()` writes such a level with its
+    geometry, but upstream sets `lodSource` only when the level uses the buffer of another one, so the reader takes it for level 0
+    and refuses the file. The geometry sets it. The file format is the same. A level that names a later level, itself or none, a
+    vertex buffer without a declaration or beyond the end of the file, and a level without exactly one vertex buffer are
+    refused with an exception, and the clean up after it leaves the data that the vertex buffers already took over.
+    Test: `tests/OgreNext_TestApp` (`TestOgreNextMesh.cpp`).
+    Markers: `// DV edit: a level that has its own vertex buffer`, `// DV edit: the data of these is given to createSubMeshVao()`,
+    `// DV edit: see numLodsGivenAway`, `// DV edit: createSubMeshVao() takes one source`, `// DV edit: the source is a level that has been read`,
+    `// DV edit: a corrupt file can name a source`, `// DV edit: a corrupt or truncated file`
+65. **Signed 16 bit formats of two channels on OpenGL** (`RenderSystems/GL3Plus/src/OgreGL3PlusMappings.cpp`,
+    `GL3PlusMappings::get()`): upstream gives `PFG_RG16_SNORM` the integer format `GL_RG16I` and `PFG_RG16_SINT` the format
+    `GL_RG16_SNORM`. Uploads to such a texture fail, because the format of the data does not fit, and a shader cannot sample the
+    first one. Each has its own format. The mappings of the Vulkan and Direct3D 11 render systems are right.
+    Test: `tests/OgreNext_TestApp` (`TestOgreNextWindows.cpp`, GL9).
+    Markers: `// DV edit: upstream has the formats of these two the wrong way round`
+66. **A renderable that is given no datablock** (`OgreMain/src/OgreRenderable.cpp`, `Renderable::setDatablock( HlmsDatablock* )`):
+    upstream tests the argument for null in one place and dereferences it in the next line. Null gives the default datablock, as
+    `setDatablock( IdString )` does for an empty or unknown name. `_setNullDatablock()` still takes the datablock away.
+    Test: `tests/OgreNext_TestApp` (`TestOgreNextWindows.cpp`, GL10).
+    Markers: `// DV edit: no datablock is the default one`
+67. **Bone assignments of a mesh without shadow copies** (`OgreMain/src/OgreMesh2SerializerImpl.cpp`, `readSubMesh()`): the bone
+    assignments of a submesh are read from the vertices of level 0. `createSubMeshVao()` has freed them by then when the vertex
+    buffers of the mesh keep no shadow copy (`Mesh::setVertexBufferPolicy()`), so upstream reads freed memory. `readSubMesh()` keeps
+    a copy of them until the assignments are made; a mesh with shadow copies reads them from those.
+    Test: `tests/OgreNext_TestApp` (`TestOgreNextMesh.cpp`, MS3).
+    Markers: `// DV edit: createSubMeshVao() frees the vertices of level 0`, `// DV edit: see skinnedVertices`
+68. **Fences without a context** (`RenderSystems/GL3Plus/src/Vao/OgreGL3PlusStagingBuffer.cpp`, `wait()`,
+    `OgreGL3PlusVaoManager.cpp`, `waitFor()`, and `OgreGL3PlusRenderSystem.cpp`, `shutdown()`): the answer 0 of
+    `glClientWaitSync()`, which is that of a call without a current context, ends the wait. Upstream asks again for ever, so
+    the end of the `Root` hangs when a staging buffer has fences by then. `shutdown()` makes the main context current first,
+    so that the fences are waited for and the objects are freed.
+    Test: `tests/OgreNext_TestApp` (`TestOgreNextWindows.cpp`, GL11). Marker: `DV edit`
+69. **A clustered grid without objects** (`OgreMain/src/OgreForwardClustered.cpp`, `collectLights()`, and
+    `OgreMain/include/OgreForwardPlusBase.h`, `CachedGridBuffer::isGridEmpty`): without a light, decal or cubemap probe in
+    view the grid is cleared once and kept. Upstream goes through all of its cells every frame, which takes about a
+    millisecond of the processor for a grid of 16 x 8 x 24.
+    Test: `tests/pluginglueOGRENEXT_TestApp` (`TestOgreNextSceneContent.cpp`, "Clustered light grid"). Marker: `DV edit`
+70. **The first frame after a resize with software Mesa** (`RenderSystems/GL3Plus/src/windowing/GLX/OgreGLXWindow.cpp`,
+    `windowMovedOrResized()` and `refreshDrawableSize()`): llvmpipe and softpipe take the size of a drawable at its first use
+    after a swap and keep it until the next one. A window that was made current between its last swap and the resize draws
+    the next frame in buffers of the old size, and the part that it grew by stays black. The buffers are swapped once when
+    the size changes. The EGL window of `dependencies/Ogre` has the same edit.
+    Test: `tests/OgreNext_TestApp` (`TestOgreNextWindows.cpp`, GL3). Markers: `DV edit: see refreshDrawableSize()`,
+    `DV edit: added. Software Mesa takes the size`, `DV edit: added. Makes software Mesa ask`
+
 Upgrade checklist
 -----------------
 
