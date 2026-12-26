@@ -1,0 +1,36 @@
+<ModuleInfoEntry>
+    <Module Name="scenebridgeBEHAVETREE" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefSCENE bridge plugin binding scene entities to gucefBEHAVETREE and gucefGEOMETRY pathfinding</DescriptionHeadline>
+            <DescriptionDetails>Implements CGeometryPathfinderAdapter, CSceneEnvQueryWorld, and CSceneBehaveTreeBridge (SCENE::ISceneSystem in SCENEPHASE_FIXED_GAMEPLAY) connecting gucefGEOMETRY::CWalkableMesh/CPathGrid2D, gucefBEHAVETREE::CBehaveCrowdManager, Behavior Trees, and EQS to gucefSCENE without coupling gucefSCENE or gucefBEHAVETREE to each other.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefSCENE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="SCENEBRIDGEBEHAVETREE_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

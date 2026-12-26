@@ -1,0 +1,42 @@
+<ModuleInfoEntry>
+    <Module Name="scenebridgeOGRE" Type="SharedLibrary" Platform="mswin;linux" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefSCENE bridge plugin binding scene entities and .gupscene documents to Ogre 1.x</DescriptionHeadline>
+            <DescriptionDetails>Implements SCENE::ISceneRenderBridge (COgreSceneRenderBridge) and COgreGupSceneLoader to populate Ogre 1.x SceneManagers from canonical .gupscene and .gupscene.json documents with full node, mesh, material override, light, camera, particle, and userData parity. Shared by both runtime games and AssetWorkbenchStageOGRE.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="Ogre.CommonInclude" />
+            <Dependency Name="Ogre" />
+            <Dependency Name="OgreRTShaderSystem" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="Ogre" />
+            <Dependency Name="OgreRTShaderSystem" />
+        </Linker>
+        <Preprocessor>
+            <Define String="SCENEBRIDGEOGRE_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

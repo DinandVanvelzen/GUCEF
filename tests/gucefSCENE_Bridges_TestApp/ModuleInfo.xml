@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<ModuleInfoEntry>
+    <Module Name="gucefSCENE_Bridges_TestApp" Platform="All" Type="Executable" Tags="test" >
+        <Dependencies>
+            <Dependency Name="gucefTestHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefPHYSICS" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="scenebridgePHYSICS" />
+            <Dependency Name="scenebridgeANIMATION" />
+            <Dependency Name="scenebridgeAUDIO" />
+            <Dependency Name="scenebridgeBEHAVETREE" />
+            <Dependency Name="scenebridgeDRN" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefPHYSICS" />
+            <Dependency Name="gucefANIMATION" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefBEHAVETREE" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="scenebridgePHYSICS" />
+            <Dependency Name="scenebridgeANIMATION" />
+            <Dependency Name="scenebridgeAUDIO" />
+            <Dependency Name="scenebridgeBEHAVETREE" />
+            <Dependency Name="scenebridgeDRN" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_SCENE_BRIDGES_TESTAPP_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-ffp-contract=off" />
+            <CompilerFlags CompilerName="MSVC" Flags="/fp:precise" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

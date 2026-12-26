@@ -1,0 +1,40 @@
+<ModuleInfoEntry>
+    <Module Name="scenebridgePHYSICS" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefSCENE bridge plugin binding scene entities to gucefPHYSICS</DescriptionHeadline>
+            <DescriptionDetails>Implements SCENE::IScenePhysicsBridge backed by PHYSICS::CTBuiltinPhysicsScene, contact audio event synthesis, and LOD/streaming evaluation. gucefSCENE never depends on gucefPHYSICS.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefPHYSICS" />
+            <Dependency Name="gucefSCENE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefPHYSICS" />
+            <Dependency Name="gucefSCENE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="SCENEBRIDGEPHYSICS_BUILD_MODULE" />
+        </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-ffp-contract=off" />
+            <CompilerFlags CompilerName="MSVC" Flags="/fp:precise" />
+        </Compiler>
+    </Module>
+</ModuleInfoEntry>

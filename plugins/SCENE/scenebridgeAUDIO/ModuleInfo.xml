@@ -1,0 +1,36 @@
+<ModuleInfoEntry>
+    <Module Name="scenebridgeAUDIO" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefSCENE bridge plugin binding scene entities to gucefAUDIO</DescriptionHeadline>
+            <DescriptionDetails>Implements SCENE::ISceneAudioBridge synchronizing SAudioListenerComponent, SAudioEmitterRefComponent, Doppler ratio via AUDIO::CAudioSpatialMath, and physics contact audio event forwarding. gucefSCENE never depends on gucefAUDIO.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSCENE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefSCENE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="SCENEBRIDGEAUDIO_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

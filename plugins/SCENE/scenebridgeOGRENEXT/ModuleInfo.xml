@@ -1,0 +1,46 @@
+<ModuleInfoEntry>
+    <Module Name="scenebridgeOGRENEXT" Type="SharedLibrary" Platform="mswin;linux" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefSCENE bridge plugin binding scene entities and .gupscene documents to OgreNext</DescriptionHeadline>
+            <DescriptionDetails>Implements SCENE::ISceneRenderBridge (COgreNextSceneRenderBridge) and COgreNextGupSceneLoader (CIOgreNextSceneImporter) to populate OgreNext SceneManagers from canonical .gupscene and .gupscene.json documents with full node, v2/v1 Item, datablock override, light, and static/dynamic partitioning parity. Shared by both runtime games and AssetWorkbenchStageOGRENEXT.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefSCENE" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNextHlmsPbs" />
+            <Dependency Name="OgreNextHlmsUnlit" />
+            <Dependency Name="OgreNextMain" />
+        </Linker>
+        <Preprocessor>
+            <Define String="SCENEBRIDGEOGRENEXT_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

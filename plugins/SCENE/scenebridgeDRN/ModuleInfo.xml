@@ -1,0 +1,36 @@
+<ModuleInfoEntry>
+    <Module Name="scenebridgeDRN" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefSCENE replication bridge plugin using pure gucefDRN</DescriptionHeadline>
+            <DescriptionDetails>Implements SCENE::ISceneReplicationBridge, DRN::CIDRNRelevancePolicy (backed by GEOMETRY::CTSpatialHash), DRN::CIDRNLockstepClient, and DRN::CIDRNLeadershipUser directly on gucefDRN.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefSCENE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefDRN" />
+            <Dependency Name="gucefSCENE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="SCENEBRIDGEDRN_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>

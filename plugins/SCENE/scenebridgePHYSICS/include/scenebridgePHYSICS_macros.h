@@ -1,0 +1,46 @@
+/*
+ *  scenebridgePHYSICS: GUCEF scene bridge plugin for gucefPHYSICS
+ *
+ *  Copyright (C) 1998 - 2026.  Dinand Vanvelzen
+ *
+ *  Licensed under the Apache License, Version 2.0 (the "License");
+ *  you may not use this file except in compliance with the License.
+ *  You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ *  Unless required by applicable law or agreed to in writing, software
+ *  distributed under the License is distributed on an "AS IS" BASIS,
+ *  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ *  See the License for the specific language governing permissions and
+ *  limitations under the License.
+ */
+
+#ifndef GUCEF_SCENEBRIDGEPHYSICS_MACROS_H
+#define GUCEF_SCENEBRIDGEPHYSICS_MACROS_H
+
+#ifndef GUCEF_SCENE_MACROS_H
+#include "gucefSCENE_macros.h"
+#define GUCEF_SCENE_MACROS_H
+#endif /* GUCEF_SCENE_MACROS_H ? */
+
+#ifndef GUCEF_SCENEBRIDGEPHYSICS_CONFIG_H
+#include "scenebridgePHYSICS_config.h"
+#define GUCEF_SCENEBRIDGEPHYSICS_CONFIG_H
+#endif /* GUCEF_SCENEBRIDGEPHYSICS_CONFIG_H ? */
+
+#undef SCENEBRIDGEPHYSICS_EXPORTSPEC
+#ifdef SCENEBRIDGEPHYSICS_BUILD_MODULE
+  #define SCENEBRIDGEPHYSICS_EXPORTSPEC GUCEF_EXPORT
+#else
+  #define SCENEBRIDGEPHYSICS_EXPORTSPEC GUCEF_IMPORT
+#endif /* SCENEBRIDGEPHYSICS_BUILD_MODULE ? */
+
+#undef SCENEBRIDGEPHYSICS_PUBLIC_CPP
+#ifdef SCENEBRIDGEPHYSICS_PUBLIC_CPP_CODE
+  #define SCENEBRIDGEPHYSICS_PUBLIC_CPP SCENEBRIDGEPHYSICS_EXPORTSPEC
+#else
+  #define SCENEBRIDGEPHYSICS_PUBLIC_CPP GUCEF_HIDDEN
+#endif /* SCENEBRIDGEPHYSICS_PUBLIC_CPP_CODE ? */
+
+#endif /* GUCEF_SCENEBRIDGEPHYSICS_MACROS_H ? */
