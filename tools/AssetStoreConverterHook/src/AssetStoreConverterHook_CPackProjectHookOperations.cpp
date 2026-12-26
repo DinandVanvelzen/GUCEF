@@ -92,6 +92,11 @@
 #define GUCEF_ASSETSTORE_CASSETTOOLROOT_H
 #endif /* GUCEF_ASSETSTORE_CASSETTOOLROOT_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H
+#include "AssetConverterLib_CPackPublishTransfer.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
 #include "gucefASSETSTORE_CIAssetConversionObserver.h"
 #define GUCEF_ASSETSTORE_CIASSETCONVERSIONOBSERVER_H
@@ -116,6 +121,11 @@
 #include "AssetStoreConverterHook_CPipelineOperationRunner.h"
 #define ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H
 #endif /* ASSETSTORECONVERTERHOOK_CPIPELINEOPERATIONRUNNER_H ? */
+
+#ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#include "AssetStoreConverterHook_CStorePackConnection.h"
+#define ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#endif /* ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H ? */
 
 #include "AssetStoreConverterHook_CPackProjectHookOperations.h"
 
@@ -181,7 +191,7 @@ class CJobBuildObserver : public ASSETCONVERTER::CIPackBuildObserver
     ASSETSTORE::CIAssetConversionObserver* m_observer;
 };
 
-/** The project of a build that runs, so that a second build of it is refused */
+/** The project of a build or publication that runs, so that a second one of it is refused */
 class CBuildClaim
 {
     public:
@@ -327,7 +337,7 @@ ToolErrorOf( const CORE::CString& code )
         return CPipelineOperationCall::ErrorInvalidArguments;
     if ( TResult::CodeRefused == code )
         return CPipelineOperationCall::ErrorPathRefused;
-    if ( TProblem::CodeRevision == code )
+    if ( TProblem::CodeRevision == code || TResult::CodeExists == code )
         return CPipelineOperationCall::ErrorChangeConflict;
     if ( TProblem::CodeUnknownId == code )
         return CPipelineOperationCall::ErrorNotFound;
@@ -378,7 +388,7 @@ bool
 CPackProjectHookOperations::IsSupported( const CORE::CString& operation )
 {GUCEF_TRACE;
 
-    return ASSETCONVERTER::CPackProjectOperations::IsKnown( operation );
+    return ASSETCONVERTER::CPackProjectOperations::IsKnown( operation ) || ASSETCONVERTER::CPackPublishTransfer::Operation == operation;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -439,6 +449,8 @@ CPackProjectHookOperations::Run( CPipelineOperationCall& call )
     const CORE::CString& operation = call.request.operation;
     if ( !IsSupported( operation ) )
         return call.Fail( CPipelineOperationCall::ErrorUnsupported, "the converter has no operation \"" + operation + "\"" );
+    if ( ASSETCONVERTER::CPackPublishTransfer::Operation == operation )
+        return Receive( call );
     CORE::CString problem;
     if ( !call.settings.IsValid( problem ) )
         return call.Fail( CPipelineOperationCall::ErrorBackendUnavailable, "the operations are not configured: " + problem );
@@ -513,13 +525,13 @@ CPackProjectHookOperations::Run( CPipelineOperationCall& call )
     }
     try
     {
-        if ( TOps::Build != operation )
+        if ( TOps::Build != operation && TOps::Publish != operation )
             return RunOperation( call, host, arguments );
         CBuildClaim claim( m_buildLock, m_buildingProjects, projectPath );
         if ( !claim.IsHeld() )
         {
             call.Document().SetAttribute( "code", ASSETCONVERTER::CPackProjectOperationResult::CodeBusy );
-            return call.Fail( CPipelineOperationCall::ErrorBusy, "another build of the project runs" );
+            return call.Fail( CPipelineOperationCall::ErrorBusy, "another build or publication of the project runs" );
         }
         return RunOperation( call, host, arguments );
     }
@@ -533,6 +545,51 @@ CPackProjectHookOperations::Run( CPipelineOperationCall& call )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "PackProjectHookOperations: An exception ended " << operation );
         return call.Fail( CPipelineOperationCall::ErrorBackendUnavailable, "an exception ended the operation" );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+ASSETSTORE::TAssetStoreStatus
+CPackProjectHookOperations::Receive( CPipelineOperationCall& call )
+{GUCEF_TRACE;
+
+    typedef ASSETCONVERTER::CPackProjectOperationResult TResult;
+
+    CORE::CDataNode& document = call.Document();
+    document.SetName( "result" );
+    document.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    CORE::CString location;
+    CORE::CString code = TResult::CodeNotAvailable;
+    CORE::CString reason;
+    bool isDone = false;
+    try
+    {
+        CJobBuildObserver observer( call.observer );
+        isDone = CStorePackConnection::FindPublishFolder( call.request.service, call.settings.packPublishFolder, location, reason ) &&
+                 ASSETCONVERTER::CPackPublishTransfer::Receive( call.request.arguments, location, &observer, document, code, reason );
+    }
+    catch ( const timeout_exception& )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "PackProjectHookOperations: a publication met a lock that stayed busy" );
+        code = TResult::CodeBusy;
+        reason = "a lock stayed busy for longer than its wait";
+    }
+    catch ( ... )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "PackProjectHookOperations: An exception ended a publication" );
+        code = ASSETCONVERTER::CPackProjectProblem::CodeOutput;
+        reason = "an exception ended the publication";
+    }
+    if ( isDone )
+        return call.Succeed( CORE::CString::Empty );
+    document.SetAttribute( "code", code );
+    if ( TResult::CodeCancelled == code )
+    {
+        call.result.status = ASSETSTORE::ASSETSTORE_STATUS_CANCELLED;
+        call.result.message = reason;
+        return call.result.status;
+    }
+    return call.Fail( ToolErrorOf( code ), reason );
 }
 
 /*-------------------------------------------------------------------------*/

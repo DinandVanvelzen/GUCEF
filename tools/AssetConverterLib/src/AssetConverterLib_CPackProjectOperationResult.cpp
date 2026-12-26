@@ -55,6 +55,7 @@ const CORE::CString CPackProjectOperationResult::CodeRefused = "refused";
 const CORE::CString CPackProjectOperationResult::CodeNotAvailable = "not-available";
 const CORE::CString CPackProjectOperationResult::CodeCancelled = "cancelled";
 const CORE::CString CPackProjectOperationResult::CodeBusy = "busy";
+const CORE::CString CPackProjectOperationResult::CodeExists = "exists";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //

@@ -264,6 +264,36 @@
 #define ASSETCONVERTERLIB_CPLATFORMPROFILEVALUE_H
 #endif /* ASSETCONVERTERLIB_CPLATFORMPROFILEVALUE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCONTENTHASH_H
+#include "AssetConverterLib_CContentHash.h"
+#define ASSETCONVERTERLIB_CCONTENTHASH_H
+#endif /* ASSETCONVERTERLIB_CCONTENTHASH_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHCONTENT_H
+#include "AssetConverterLib_CPackPublishContent.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHCONTENT_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHCONTENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHLAYOUT_H
+#include "AssetConverterLib_CPackPublishLayout.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHLAYOUT_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHLAYOUT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CIPACKPUBLISHRECEIVER_H
+#include "AssetConverterLib_CIPackPublishReceiver.h"
+#define ASSETCONVERTERLIB_CIPACKPUBLISHRECEIVER_H
+#endif /* ASSETCONVERTERLIB_CIPACKPUBLISHRECEIVER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H
+#include "AssetConverterLib_CPackPublishTransfer.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHER_H
+#include "AssetConverterLib_CPackPublisher.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHER_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -307,6 +337,7 @@ const CORE::CString CPackProjectOperations::Flow = "packproject_flow";
 const CORE::CString CPackProjectOperations::Tree = "packproject_tree";
 const CORE::CString CPackProjectOperations::Build = "packproject_build";
 const CORE::CString CPackProjectOperations::Verify = "packproject_verify";
+const CORE::CString CPackProjectOperations::Publish = "packproject_publish";
 const CORE::CString CPackProjectOperations::Records = "packproject_records";
 const CORE::CString CPackProjectOperations::Compare = "packproject_compare";
 
@@ -542,6 +573,15 @@ class COperationCall
     bool GetTree( void );
     bool Build( void );
     bool Verify( void );
+    bool Publish( void );
+
+    /** A publication through the service of a store; what the store does not have is sent */
+    bool Send( CIPackPublishReceiver& receiver, const TPackPublishFileVector& content, const CORE::CString::StringSet& kept, const CORE::CDataNode& licences, CORE::CDataNode& answer, CORE::CString& code, CORE::CString& reason );
+
+    bool Restore( const CORE::CString& location, CIPackPublishReceiver* receiver );
+
+    /** The rest of the result of a publication from 'answer' (CPackPublishTransfer::WriteOutcome()) */
+    bool FinishPublication( const CORE::CDataNode& answer, bool isDone, const CORE::CString& code, const CORE::CString& reason, TPackProjectProblemVector& problems );
     bool ListRecords( void );
     bool Compare( void );
 
@@ -562,6 +602,12 @@ class COperationCall
     bool ResolveFile( const CORE::CString& name, const char* writtenExtension, CORE::CString& vfsPath );
     bool GetOutputFolder( CORE::CString& vfsFolder );
     bool LoadRecord( const CORE::CString& name, CPackBuildRecord& record, CORE::CString& vfsPath );
+
+    /** The folder for outputs, or the one below it that the argument "output" names */
+    bool GetOutputFolderOfArguments( CORE::CString& vfsFolder );
+
+    /** A finished output against its record, with the keys that the project has for it. The profiles are loaded */
+    bool VerifyOutput( const CPackBuildRecord& record, const CORE::CString& recordVfsPath, TPackProjectProblemVector& problems );
     bool GetPage( size_t total, size_t& first, size_t& end );
     bool CheckSelection( const CORE::CString::StringVector& packs, const CORE::CString::StringVector& variants, const CORE::CString::StringVector& items );
     bool PlanFor( const CPackProject& project, const CORE::CString::StringVector& packs, const CORE::CString::StringVector& variants, const CORE::CString::StringVector& items, bool locked, bool release, CPackBuildPlan& plan );
@@ -737,6 +783,25 @@ COperationCall::GetOutputFolder( CORE::CString& vfsFolder )
     CORE::CString reason;
     if ( !m_host.GetOutputFolder( m_path, vfsFolder, reason ) )
         return Fail( CPackProjectOperationResult::CodeRefused, reason );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COperationCall::GetOutputFolderOfArguments( CORE::CString& vfsFolder )
+{GUCEF_TRACE;
+
+    if ( !GetOutputFolder( vfsFolder ) )
+        return false;
+    const CORE::CString subFolder = Text( "output" );
+    if ( subFolder.IsNULLOrEmpty() )
+        return true;
+    const CORE::CString::StringVector folders( 1, vfsFolder );
+    CORE::CString path;
+    if ( !CPackProjectFolderHost::IsBelow( folders, CVfsPaths::Join( vfsFolder, subFolder ), path ) )
+        return Fail( CPackProjectOperationResult::CodeRefused, "The folder \"" + subFolder + "\" is not below the folder for outputs" );
+    vfsFolder = path;
     return true;
 }
 
@@ -998,6 +1063,7 @@ COperationCall::GetProject( void )
     CPackProject::WriteText( m_document, "titleId", m_project.GetTitleId() );
     m_document.SetAttribute( "cacheLimitInBytes", m_project.GetCacheLimitInBytes() );
     CPackProject::WriteObject( m_document, "view", m_project.GetView() );
+    m_project.GetLicence().WriteTo( m_document );
     WriteEntries( m_document, "targets", m_project.GetTargets() );
     WriteEntries( m_document, "mounts", m_project.GetMounts() );
     WriteEntries( m_document, "indexes", m_project.GetIndexes() );
@@ -1658,6 +1724,10 @@ COperationCall::CreateKeys( void )
     CORE::CDataNode document( "security", GUCEF_DATATYPE_OBJECT );
     CPackProject::ReadObject( configuration, "security", document );
     CPackBuildSecurityConfiguration security;
+    CPackBuildConfiguration resolved;
+    TPackProjectProblemVector unused;
+    CPackBuildConfigurationResolver::Resolve( m_project, m_project.GetPacks()[ p ], CORE::CString::Empty, CORE::CString::Empty, CPlatformProfile(), resolved, unused );
+    security.SetProtection( resolved.GetSecurity().GetProtection() );     // that of the preset; there is no output here, which is the problem left unused
     if ( !security.Deserialize( document ) )
         return Fail( CPackProjectProblem::CodeSchema, "The security settings of the pack cannot be read" );
 
@@ -1946,17 +2016,8 @@ COperationCall::Build( void )
     if ( !Open() )
         return false;
     CORE::CString folder;
-    if ( !GetOutputFolder( folder ) )
+    if ( !GetOutputFolderOfArguments( folder ) )
         return false;
-    const CORE::CString subFolder = Text( "output" );
-    if ( !subFolder.IsNULLOrEmpty() )
-    {
-        const CORE::CString::StringVector folders( 1, folder );
-        CORE::CString path;
-        if ( !CPackProjectFolderHost::IsBelow( folders, CVfsPaths::Join( folder, subFolder ), path ) )
-            return Fail( CPackProjectOperationResult::CodeRefused, "The folder \"" + subFolder + "\" is not below the folder for outputs" );
-        folder = path;
-    }
     CPackBuildPlan plan;
     if ( !PlanOfArguments( plan ) )
         return false;
@@ -2060,19 +2121,10 @@ COperationCall::Build( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-COperationCall::Verify( void )
+COperationCall::VerifyOutput( const CPackBuildRecord& record, const CORE::CString& recordVfsPath, TPackProjectProblemVector& problems )
 {GUCEF_TRACE;
 
-    if ( !Open() )
-        return false;
-    CPackBuildRecord record;
-    CORE::CString path;
-    if ( !LoadRecord( Text( "record" ), record, path ) )
-        return false;
-    LoadProfiles( GetProjectFolder() );
-
     // the keys of the pack as the project has it
-    TPackProjectProblemVector problems;
     CORE::CString target;
     CORE::CString variantId;
     CPackProjectVariantSelector::SplitVariantName( record.GetVariant(), target, variantId );
@@ -2085,7 +2137,7 @@ COperationCall::Verify( void )
     if ( GUCEF_NULL != pack && GUCEF_NULL != variant && CPlatformProfileResolver( m_profiles ).ResolveVariant( *variant, profile, digest, unused ) &&
          CPackBuildConfigurationResolver::Resolve( m_project, *pack, target, variantId, profile, configuration, unused ) &&
          !MayUseKeys( configuration.GetSecurity(), record.GetPackId(), record.GetVariant(), problems ) )
-        return FailWith( problems, CPackProjectProblem::CodeKey, "The keys of the pack cannot be used" );
+        return false;
 
     CPackBuildRunRequest request;
     request.SetProject( &m_project );
@@ -2093,13 +2145,310 @@ COperationCall::Verify( void )
     request.SetKeySource( m_host.GetKeySource() );
     request.SetObserver( m_request.GetObserver() );
     CPackBuildRun run;
-    const bool isWhole = run.Verify( request, path, problems );
+    return run.Verify( request, recordVfsPath, problems );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COperationCall::Verify( void )
+{GUCEF_TRACE;
+
+    if ( !Open() )
+        return false;
+    CPackBuildRecord record;
+    CORE::CString path;
+    if ( !LoadRecord( Text( "record" ), record, path ) )
+        return false;
+    LoadProfiles( GetProjectFolder() );
+    TPackProjectProblemVector problems;
+    const bool isWhole = VerifyOutput( record, path, problems );
     m_document.SetAttribute( "success", isWhole );
     m_document.SetAttribute( "entryCount", record.GetOutput().GetEntryCount() );
     CPackProject::WriteTextList( m_document, "files", record.GetOutput().GetFiles() );
     WriteProblems( m_document, problems );
     m_result.SetProblems( problems );
     return isWhole ? Succeed() : FailWith( problems, CPackProjectProblem::CodeOutput, "The output is not as its record says" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COperationCall::Publish( void )
+{GUCEF_TRACE;
+
+    if ( !Open() )
+        return false;
+    CORE::CString folder;
+    if ( !GetOutputFolderOfArguments( folder ) )
+        return false;
+    CORE::CString::StringVector packs;
+    CORE::CString::StringVector variants;
+    const CORE::CString::StringVector all;
+    CPackProject::ReadTextList( m_arguments, "packs", packs );
+    CPackProject::ReadTextList( m_arguments, "variants", variants );
+    if ( !CheckSelection( packs, variants, all ) )
+        return false;
+    CORE::CString location;
+    CORE::CString reason;
+    CIPackPublishReceiver* receiver = GUCEF_NULL;
+    if ( !m_host.GetPublishFolder( m_path, location, reason ) )
+    {
+        receiver = m_host.GetPublishReceiver();
+        if ( GUCEF_NULL == receiver )
+            return Fail( CPackProjectOperationResult::CodeNotAvailable, reason );
+    }
+    if ( !CPackPublishLayout::IsFolderName( m_project.GetName(), reason ) )
+        return Fail( CPackProjectProblem::CodePath, "The name of the project cannot be that of its folder in an asset store: " + reason );
+
+    if ( Flag( "restore" ) )
+        return Restore( location, receiver );
+
+    // the finished packs of the project as it is
+    const bool isDryRun = Flag( "dryRun" );
+    const CORE::CString digest = CContentHash::HashText( CPackProjectStorage::ToText( m_project ) );
+    TPackProjectProblemVector problems;
+    CPackPublishContent content( m_project );
+    CPackBuildPlan plan;
+    PlanFor( m_project, all, all, all, false, false, plan );
+    CORE::CString::StringSet folderOutputs;
+    for ( size_t o=0; o<plan.GetOutputs().size(); ++o )
+        if ( "guppack" != plan.GetOutputs()[ o ].GetConfiguration().GetOutputKind() )
+            folderOutputs.insert( plan.GetOutputs()[ o ].GetPackId() + "\n" + plan.GetOutputs()[ o ].GetVariant() );
+    CORE::CString::StringSet kept;
+    CORE::CString::StringVector names;
+    m_project.GetVariantNames( names );
+    CORE::CString::StringMap outputPaths;
+    for ( size_t p=0; p<m_project.GetPacks().size(); ++p )
+        for ( size_t n=0; n<names.size(); ++n )
+        {
+            CORE::CString target;
+            CORE::CString variant;
+            CORE::CString path;
+            if ( CPackProjectVariantSelector::SplitVariantName( names[ n ], target, variant ) && m_project.GetPacks()[ p ].IsBuiltFor( target, variant ) &&
+                 CPackPublishLayout::GetPackagePath( m_project, m_project.GetPacks()[ p ].GetId(), target, variant, path, reason ) )
+                outputPaths[ CVfsPaths::NameOf( m_project.GetPacks()[ p ].MakeOutputName( m_project.GetName(), target, variant ) ) ] = path;
+        }
+    reason.Clear();
+    content.SetOutputPaths( outputPaths );
+    CORE::CDataNode* outputs = m_document.AddChild( "outputs", GUCEF_DATATYPE_ARRAY );
+    const CORE::CString inLocation = CPackPublishLayout::GetProjectFolder( CORE::CString::Empty, m_project.GetName() );
+    UInt32 selected = 0;
+    for ( size_t p=0; p<m_project.GetPacks().size(); ++p )
+        for ( size_t n=0; n<names.size(); ++n )
+        {
+            const CPackProjectPack& pack = m_project.GetPacks()[ p ];
+            CORE::CString target;
+            CORE::CString variant;
+            if ( !CPackProjectVariantSelector::SplitVariantName( names[ n ], target, variant ) || !pack.IsBuiltFor( target, variant ) )
+                continue;
+            bool isSelected = variants.empty();
+            for ( size_t v=0; v<variants.size() && !isSelected; ++v )
+                isSelected = MatchesVariant( variants[ v ], names[ n ] );
+            if ( !isSelected || ( !packs.empty() && !Contains( packs, pack.GetId() ) ) )
+            {
+                kept.insert( pack.GetId() + "\n" + names[ n ] );
+                continue;
+            }
+            ++selected;
+            if ( GUCEF_NULL != m_request.GetObserver() && m_request.GetObserver()->IsCancelRequested() )
+                return Fail( CPackProjectOperationResult::CodeCancelled, "The publication was cancelled" );
+            CORE::CDataNode* node = outputs->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            node->SetAttribute( "pack", pack.GetId() );
+            node->SetAttribute( "variant", names[ n ] );
+            const CORE::CString recordPath = CPackBuildRun::MakeRecordPath( CVfsPaths::Join( folder, pack.MakeOutputName( m_project.GetName(), target, variant ) ) );
+            const CORE::CString named = "The pack \"" + pack.GetId() + "\" for \"" + names[ n ] + "\"";
+            CPackBuildRecord record;
+            CORE::CString problem;
+            if ( folderOutputs.end() != folderOutputs.find( pack.GetId() + "\n" + names[ n ] ) )
+                problem = named + " is built as a folder: a folder is for development, and what is published is a guppack";
+            else
+            if ( !VFS::CVfsGlobal::Instance()->GetVfs().FileExists( recordPath ) || !record.Load( recordPath ) || !record.GetOutput().IsSuccess() )
+                problem = named + " has not been built: build it before it is published";
+            else
+            if ( record.GetProjectName() != m_project.GetName() || record.GetPackId() != pack.GetId() || record.GetVariant() != names[ n ] || record.GetProjectDigest() != digest )
+                problem = named + " was built from another state of the project: build it again before it is published";
+            CORE::CString outputPath;
+            bool isUsable = problem.IsNULLOrEmpty();
+            if ( !isUsable )
+            {
+                problems.push_back( CPackProjectProblem::Make( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeOutput, problem ) );
+                problems.back().SetVariant( names[ n ] );
+            }
+            else
+            {
+                if ( GUCEF_NULL != m_request.GetObserver() )
+                    m_request.GetObserver()->OnProgress( selected - 1, (UInt32) ( m_project.GetPacks().size() * names.size() ), "Checking " + pack.GetId() + " " + names[ n ] );
+                isUsable = ( isDryRun || VerifyOutput( record, recordPath, problems ) ) && content.AddOutput( recordPath, record, outputPath, problems );
+            }
+            node->SetAttribute( "success", isUsable );
+            if ( !isUsable )
+                continue;
+            node->SetAttribute( "file", CVfsPaths::Join( inLocation, outputPath ) );
+            node->SetAttribute( "packedSize", record.GetOutput().GetPackedSize() );
+            node->SetAttribute( "development", record.IsDevelopment() );
+            if ( record.IsDevelopment() )
+            {
+                problems.push_back( CPackProjectProblem::Make( PACKPROBLEMSEVERITY_WARNING, CPackProjectProblem::CodeKey, named + " has the keys of a development build" ) );
+                problems.back().SetVariant( names[ n ] );
+            }
+        }
+    if ( 0 == selected )
+        problems.push_back( CPackProjectProblem::Make( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeOutput, "There is no pack for the variants that were asked for" ) );
+    content.AddProject( GetProjectFolder(), problems );
+    CIPackBuildSourceResolver* resolver = GetResolver();
+    if ( GUCEF_NULL != resolver )
+        content.AddSources( *resolver, plan, problems );
+    content.Check( problems );
+
+    CORE::CDataNode answer( "answer", GUCEF_DATATYPE_OBJECT );
+    bool isDone = false;
+    CORE::CString code;
+    if ( 0 == CPackProjectProblem::CountErrors( problems ) )
+    {
+        CORE::CDataNode licences( "licence", GUCEF_DATATYPE_OBJECT );
+        content.DescribeLicences( licences );
+        if ( GUCEF_NULL != receiver )
+            isDone = Send( *receiver, content.GetFiles(), kept, licences, answer, code, reason );
+        else
+        {
+            CPackPublisher publisher( location, m_project.GetName() );
+            publisher.SetLicences( licences, m_request.GetAuthor() );
+            bool isBusy = false;
+            isDone = ( isDryRun || publisher.Begin( isBusy, reason ) ) && publisher.Compare( content, kept, m_request.GetObserver(), reason );
+            if ( isBusy )
+                code = CPackProjectOperationResult::CodeBusy;
+            if ( isDone )
+                CPackPublishTransfer::WriteOutcome( publisher, answer );
+            if ( isDone && !isDryRun && publisher.NeedsReplace() && !Flag( "replace" ) )
+            {
+                isDone = false;
+                code = CPackProjectOperationResult::CodeExists;
+                reason = CPackPublishTransfer::MakeExistsReason( publisher.GetCount( CPackPublishFile::StateDiffers ), m_project.GetName() );
+            }
+            else
+            if ( isDone && !isDryRun )
+            {
+                bool isWritten = false;
+                isDone = publisher.Publish( Flag( "replace" ), m_request.GetObserver(), isWritten, reason );
+                answer.SetAttribute( "published", isWritten );
+            }
+        }
+    }
+    return FinishPublication( answer, isDone, code, reason, problems );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COperationCall::Send( CIPackPublishReceiver& receiver, const TPackPublishFileVector& content, const CORE::CString::StringSet& kept, const CORE::CDataNode& licences, CORE::CDataNode& answer, CORE::CString& code, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    TPackPublishFileVector files( content );
+    if ( !CPackPublisher::Measure( files, m_request.GetObserver(), reason ) )
+        return false;
+    CORE::CDataNode request( "arguments", GUCEF_DATATYPE_OBJECT );
+    CPackPublishTransfer::WriteRequest( m_project.GetName(), files, kept, licences, Flag( "replace" ), true, request );
+    request.SetAttribute( CPackPublishTransfer::Owner, m_request.GetAuthor() );
+    if ( !receiver.Send( request, TPackPublishFileVector(), m_request.GetObserver(), answer, code, reason ) )
+        return false;
+    if ( !CPackPublishTransfer::ReadStates( answer, files ) )
+    {
+        reason = "The asset store gave an answer that is not one to a publication";
+        return false;
+    }
+    if ( Flag( "dryRun" ) )
+        return true;
+    const UInt32 differing = CPackPublishTransfer::ReadCount( answer, CPackPublishFile::StateDiffers );
+    if ( 0 != differing && !Flag( "replace" ) )
+    {
+        code = CPackProjectOperationResult::CodeExists;
+        reason = CPackPublishTransfer::MakeExistsReason( differing, m_project.GetName() );
+        return false;
+    }
+
+    // what the store does not have goes with the request; the store compares again before it writes
+    TPackPublishFileVector missing;
+    for ( size_t f=0; f<files.size(); ++f )
+        if ( CPackPublishFile::StateSame != files[ f ].GetState() )
+            missing.push_back( files[ f ] );
+    request.SetAttribute( "dryRun", false );
+    CORE::CDataNode outcome( "answer", GUCEF_DATATYPE_OBJECT );
+    const bool isDone = receiver.Send( request, missing, m_request.GetObserver(), outcome, code, reason );
+    if ( GUCEF_NULL != outcome.FindChild( "counts" ) )
+        answer = outcome;
+    return isDone;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COperationCall::Restore( const CORE::CString& location, CIPackPublishReceiver* receiver )
+{GUCEF_TRACE;
+
+    const char* const others[] = { "packs", "variants", "output", "replace" };
+    for ( size_t o=0; o<sizeof( others ) / sizeof( others[ 0 ] ); ++o )
+        if ( m_arguments.IsAttribute( others[ o ] ) || GUCEF_NULL != m_arguments.FindChild( others[ o ] ) )
+            return Fail( CPackProjectOperationResult::CodeArguments, CORE::CString( "\"restore\" puts the whole previous generation back: it does not go with \"" ) + others[ o ] + "\"" );
+    CORE::CDataNode request;
+    CORE::CDataNode answer( "answer", GUCEF_DATATYPE_OBJECT );
+    CORE::CString code;
+    CORE::CString reason;
+    TPackProjectProblemVector problems;
+    CPackPublishTransfer::WriteRestoreRequest( m_project.GetName(), Flag( "dryRun" ), request );
+    request.SetAttribute( CPackPublishTransfer::Owner, m_request.GetAuthor() );
+    const bool isDone = GUCEF_NULL != receiver ? receiver->Send( request, TPackPublishFileVector(), m_request.GetObserver(), answer, code, reason ) :
+                                                 CPackPublishTransfer::Receive( request, location, m_request.GetObserver(), answer, code, reason );
+    m_document.AddChild( "outputs", GUCEF_DATATYPE_ARRAY );
+    return FinishPublication( answer, isDone, code, reason, problems );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COperationCall::FinishPublication( const CORE::CDataNode& answer, bool isDone, const CORE::CString& code, const CORE::CString& reason, TPackProjectProblemVector& problems )
+{GUCEF_TRACE;
+
+    const bool isDryRun = Flag( "dryRun" );
+    const bool isRestore = Flag( "restore" );
+    const UInt32 replaced = CPackPublishTransfer::ReadCount( answer, CPackPublishFile::StateDiffers );
+    const UInt32 surplus = CPackPublishTransfer::ReadCount( answer, CPackPublishFile::StateSurplus );
+    m_document.SetAttribute( "publication", CPackPublishLayout::GetProjectFolder( CORE::CString::Empty, m_project.GetName() ) );
+    m_document.SetAttribute( "published", CPackProject::ReadFlag( answer, "published", false ) );
+    const char* const lists[] = { "counts", "files" };
+    for ( size_t l=0; l<2; ++l )
+    {
+        const CORE::CDataNode* list = answer.FindChild( lists[ l ] );
+        if ( GUCEF_NULL != list )
+            *m_document.AddChild( lists[ l ], list->GetNodeType() ) = *list;
+    }
+    if ( 0 != surplus && !Flag( "replace" ) && !isRestore )
+        problems.push_back( CPackProjectProblem::Make( PACKPROBLEMSEVERITY_WARNING, CPackProjectProblem::CodeOutput, CORE::UInt32ToString( surplus ) +
+                                                       " files of earlier publications are no longer part of the project: a publication with \"replace\" takes them away" ) );
+    if ( isDone && !isDryRun && ( Flag( "replace" ) || isRestore ) && 0 != replaced + surplus )
+        m_document.SetAttribute( "previous", CVfsPaths::Join( CPackPublishLayout::GetGenerationsFolder( CORE::CString::Empty, m_project.GetName() ), CPackPublisher::PreviousFolderName ) );
+    if ( isDone )
+    {
+        const CORE::CString wouldBe = isDryRun ? " would be " : " ";
+        CORE::CString summary = isRestore ? "The previous generation: " : "";
+        summary += CORE::UInt32ToString( CPackPublishTransfer::ReadCount( answer, CPackPublishFile::StateNew ) ) + " files" + wouldBe + "added, " + CORE::UInt32ToString( replaced ) + wouldBe + "replaced, ";
+        if ( isRestore )
+            summary += CORE::UInt32ToString( surplus ) + wouldBe + "taken away, ";
+        summary += CORE::UInt32ToString( CPackPublishTransfer::ReadCount( answer, CPackPublishFile::StateSame ) ) + " are there already";
+        m_document.SetAttribute( "summary", summary );
+    }
+    CORE::CString failure = code;
+    if ( !isDone && ( failure.IsNULLOrEmpty() || CPackProjectProblem::CodeOutput == failure ) && GUCEF_NULL != m_request.GetObserver() && m_request.GetObserver()->IsCancelRequested() )
+        failure = CPackProjectOperationResult::CodeCancelled;
+    m_document.SetAttribute( "cancelled", !isDone && CPackProjectOperationResult::CodeCancelled == failure );
+    WriteProblemCounts( m_document, problems );
+    WriteProblems( m_document, problems );
+    m_result.SetProblems( problems );
+    if ( isDone )
+        return Succeed();
+    if ( 0 != CPackProjectProblem::CountErrors( problems ) )
+        return FailWith( problems, CPackProjectProblem::CodeOutput, "The project cannot be published" );
+    return Fail( failure.IsNULLOrEmpty() ? CPackProjectProblem::CodeOutput : failure, reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2269,6 +2618,7 @@ COperationCall::Run( void )
         { &CPackProjectOperations::Tree, &COperationCall::GetTree },
         { &CPackProjectOperations::Build, &COperationCall::Build },
         { &CPackProjectOperations::Verify, &COperationCall::Verify },
+        { &CPackProjectOperations::Publish, &COperationCall::Publish },
         { &CPackProjectOperations::Records, &COperationCall::ListRecords },
         { &CPackProjectOperations::Compare, &COperationCall::Compare } };
     for ( size_t o=0; o<sizeof( operations ) / sizeof( operations[ 0 ] ); ++o )
@@ -2364,6 +2714,7 @@ CPackProjectOperations::GetNames( CORE::CString::StringVector& names )
     names.push_back( Tree );
     names.push_back( Build );
     names.push_back( Verify );
+    names.push_back( Publish );
     names.push_back( Records );
     names.push_back( Compare );
 }
@@ -2397,7 +2748,7 @@ bool
 CPackProjectOperations::IsJob( const CORE::CString& operation )
 {GUCEF_TRACE;
 
-    return operation == Build || operation == Verify;
+    return operation == Build || operation == Verify || operation == Publish;
 }
 
 /*-------------------------------------------------------------------------*/

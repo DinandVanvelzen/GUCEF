@@ -65,6 +65,7 @@ CPipelineOperationSettings::CPipelineOperationSettings( void )
     , packReleaseKeys()
     , packOutputVfsFolder()
     , packCacheVfsFolder()
+    , packPublishFolder()
 {GUCEF_TRACE;
 
 }
@@ -143,6 +144,7 @@ CPipelineOperationSettings::Serialize( CORE::CDataNode& domRootNode             
     ASSETCONVERTER::CPackProject::WriteTextList( domRootNode, "packReleaseKeys", packReleaseKeys );
     success = domRootNode.SetAttribute( "packOutputVfsFolder", packOutputVfsFolder ) && success;
     success = domRootNode.SetAttribute( "packCacheVfsFolder", packCacheVfsFolder ) && success;
+    success = domRootNode.SetAttribute( "packPublishFolder", packPublishFolder ) && success;
     return success;
 }
 
@@ -181,6 +183,7 @@ CPipelineOperationSettings::Deserialize( const CORE::CDataNode& domRootNode     
     ASSETCONVERTER::CPackProject::ReadTextList( domRootNode, "packReleaseKeys", packReleaseKeys );
     packOutputVfsFolder = domRootNode.GetAttributeValueOrChildValueByName( "packOutputVfsFolder" ).AsString( defaults.packOutputVfsFolder, true );
     packCacheVfsFolder = domRootNode.GetAttributeValueOrChildValueByName( "packCacheVfsFolder" ).AsString( defaults.packCacheVfsFolder, true );
+    packPublishFolder = domRootNode.GetAttributeValueOrChildValueByName( "packPublishFolder" ).AsString( defaults.packPublishFolder, true );
     return true;
 }
 

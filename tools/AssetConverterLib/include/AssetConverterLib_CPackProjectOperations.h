@@ -97,6 +97,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectOperations
     static const CORE::CString Tree;
     static const CORE::CString Build;   /**< a job */
     static const CORE::CString Verify;   /**< a job */
+    static const CORE::CString Publish;   /**< a job */
     static const CORE::CString Records;
     static const CORE::CString Compare;
 

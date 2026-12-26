@@ -327,6 +327,35 @@ PerformAssetConverterPipelineTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Pipeline: what was imported while a program of the importer was missing is imported again once it is there, and stays when the program goes" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        const CORE::CString manifest = WriteStandardPack( "missingtool", CORE::CString::Empty );
+        CAssetPipeline pipeline;
+        CConversionReport report;
+        GetStubImporter().missingTools.push_back( "unpacker" );
+        ASSERT_TRUE( RunPack( manifest, pipeline, report ) );
+        ASSERT_TRUE( RunPack( manifest, pipeline, report ) );
+        ASSERT_TRUE( HasActivity( pipeline, "props/rock.stub", ACTIVITYACTION_CACHED, ACTIVITYREASON_UNCHANGED ) );
+        GetStubImporter().missingTools.clear();
+        ASSERT_TRUE( RunPack( manifest, pipeline, report ) );
+        const CImportActivityEntry* entry = FindActivity( pipeline, "props/rock.stub" );
+        ASSERT_TRUE( GUCEF_NULL != entry && ACTIVITYACTION_IMPORTED == entry->action && ACTIVITYREASON_VERSION_CHANGED == entry->reason && "missingTool:stub:unpacker 1 -> 0" == entry->detail );
+        ASSERT_TRUE( RunPack( manifest, pipeline, report ) );
+        ASSERT_TRUE( HasActivity( pipeline, "props/rock.stub", ACTIVITYACTION_CACHED, ACTIVITYREASON_UNCHANGED ) );
+        GetStubImporter().missingTools.push_back( "unpacker" );
+        ASSERT_TRUE( RunPack( manifest, pipeline, report ) );
+        ASSERT_TRUE( HasActivity( pipeline, "props/rock.stub", ACTIVITYACTION_CACHED, ACTIVITYREASON_UNCHANGED ) );
+        GetStubImporter().missingTools.clear();
+    }
+    catch ( ... )
+    {
+        GetStubImporter().missingTools.clear();
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Pipeline: presets by glob and the per-asset override reach the importer, the post-processors and the sidecar" )
     GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
     try

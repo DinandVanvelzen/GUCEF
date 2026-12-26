@@ -60,8 +60,10 @@ const CORE::CString CAssetPackProjectOperations::Flow = "packproject_flow";
 const CORE::CString CAssetPackProjectOperations::Tree = "packproject_tree";
 const CORE::CString CAssetPackProjectOperations::Build = "packproject_build";
 const CORE::CString CAssetPackProjectOperations::Verify = "packproject_verify";
+const CORE::CString CAssetPackProjectOperations::Publish = "packproject_publish";
 const CORE::CString CAssetPackProjectOperations::Records = "packproject_records";
 const CORE::CString CAssetPackProjectOperations::Compare = "packproject_compare";
+const CORE::CString CAssetPackProjectOperations::Receive = "packproject_receive";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -74,7 +76,7 @@ CAssetPackProjectOperations::GetNames( CORE::CString::StringVector& names )
 {GUCEF_TRACE;
 
     static const CORE::CString* const operations[] = { &List, &Get, &Create, &Edit, &Items, &ItemsEdit, &CsvImport, &CsvExport, &IndexImport, &References,
-                                                       &SuggestSources, &Saved, &WorkflowUpdate, &KeyCreate, &ProfileList, &ProfileGet, &Plan, &Flow, &Tree, &Build, &Verify, &Records, &Compare };
+                                                       &SuggestSources, &Saved, &WorkflowUpdate, &KeyCreate, &ProfileList, &ProfileGet, &Plan, &Flow, &Tree, &Build, &Verify, &Publish, &Records, &Compare };
     for ( size_t i=0; i<sizeof( operations ) / sizeof( operations[ 0 ] ); ++i )
         names.push_back( *operations[ i ] );
 }
@@ -90,7 +92,7 @@ CAssetPackProjectOperations::IsKnown( const CORE::CString& operation )
     for ( size_t i=0; i<names.size(); ++i )
         if ( names[ i ] == operation )
             return true;
-    return false;
+    return operation == Receive;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -108,7 +110,7 @@ bool
 CAssetPackProjectOperations::IsJob( const CORE::CString& operation )
 {GUCEF_TRACE;
 
-    return operation == Build || operation == Verify;
+    return operation == Build || operation == Verify || operation == Publish || operation == Receive;
 }
 
 /*-------------------------------------------------------------------------*/

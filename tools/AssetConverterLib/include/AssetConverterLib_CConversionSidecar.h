@@ -125,6 +125,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
     /** <intermediate>/<asset path without its extension>.conversion.json */
     static CORE::CString GetPath( const CORE::CString& intermediateDir, const CORE::CString& assetPath );
 
+    /** The intermediate folder of the sidecar of an asset; empty when the path is not that of its sidecar */
+    static CORE::CString GetIntermediateDir( const CORE::CString& sidecarPath, const CORE::CString& assetPath );
+
     static void Build( const CAssetScene& scene                     ,
                        const CConversionReportEntry& entry          ,
                        const CORE::CString::StringVector& layers    ,
@@ -245,8 +248,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CConversionSidecar
     /** Reads the "runtimeVirtualTextureVolumes" list of a sidecar (the node indices in 'node' and 'terrainNode'); a sidecar without it gives an empty result. False when an entry cannot be read */
     static bool ReadRuntimeVirtualTextureVolumes( const CORE::CDataNode& sidecar, CAssetRuntimeVirtualTextureVolume::TRuntimeVirtualTextureVolumeVector& volumes );
 
-    /** Reads the "audioEffects" list of a sidecar; a sidecar without it gives an empty result. False when an entry cannot be read */
-    static bool ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects );
+    /**
+     *  Reads the "audioEffects" list of a sidecar; a sidecar without it gives an empty result. False when an entry cannot be read. The clips are
+     *  as the sidecar has them: relative to the intermediate folder. With 'intermediateDir' they are the VFS paths of the files below that folder
+     */
+    static bool ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects, const CORE::CString& intermediateDir = CORE::CString::Empty );
+
+    /**
+     *  Where a file is that a sidecar or a record of the converter names: at its path, else below the intermediate folder with as much of the end of
+     *  the path as there is a file for. A conversion can record the folder it worked in before its files were put in place. Empty when there is none
+     */
+    static CORE::CString LocateFile( const CORE::CString& intermediateDir, const CORE::CString& recordedPath );
 
     /** Reads the "soundEmitters" list of a sidecar (node index in 'node'); a sidecar without it gives an empty result */
     static bool ReadSoundEmitters( const CORE::CDataNode& sidecar, CAssetSoundEmitter::TSoundEmitterVector& emitters );

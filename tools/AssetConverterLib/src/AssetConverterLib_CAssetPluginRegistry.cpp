@@ -37,6 +37,11 @@
 #define ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H
+#include "AssetConverterLib_CFoliageLevelsPostProcessor.h"
+#define ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
@@ -163,6 +168,7 @@ CAssetPluginRegistry::RegisterBuiltIns( void )
                                             TAssetPostProcessorPtr( GUCEF_NEW CArrangeModelPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CSimplifyMeshesPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CTransferSurfacePostProcessor() ),
+                                            TAssetPostProcessorPtr( GUCEF_NEW CFoliageLevelsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CNameHintsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CGenerateTangentsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CPruneEmptyNodesPostProcessor() ),

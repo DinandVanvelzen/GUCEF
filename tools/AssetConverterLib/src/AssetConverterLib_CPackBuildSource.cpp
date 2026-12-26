@@ -60,6 +60,8 @@ CPackBuildSource::CPackBuildSource( void )
     , m_intermediateStale( false )
     , m_cooked()
     , m_licence()
+    , m_restrictions()
+    , m_isLicenceKnown( false )
     , m_reason()
 {GUCEF_TRACE;
 

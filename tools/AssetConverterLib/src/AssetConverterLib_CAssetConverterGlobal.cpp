@@ -209,7 +209,8 @@ CAssetConverterGlobal::GetConverterVersion( void )
     // 3: the cook targets are no part of the cache key, the cache entry lists the cooker versions in "cookedBy"
     // 4: baked textures are named after their contents alone
     // 5: the sky names the ground sphere of the atmosphere
-    return 5;
+    // 6: mappings and role space clips of skeletons that face -Z have their own forward
+    return 6;
 }
 
 /*-------------------------------------------------------------------------*/

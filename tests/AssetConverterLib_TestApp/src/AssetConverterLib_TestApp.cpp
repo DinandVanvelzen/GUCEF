@@ -77,6 +77,7 @@
 #include "TestAssetTextureEncoder.h"
 #include "TestTextureSizeRule.h"
 #include "TestAssetIndexOrder.h"
+#include "TestFoliageLevels.h"
 #include "TestMeshSimplifier.h"
 #include "TestSurfaceTransfer.h"
 #include "TestSurfaceTransferBake.h"
@@ -98,6 +99,7 @@
 #include "TestPackBuildCache.h"
 #include "TestPackBuildRun.h"
 #include "TestPackProjectOperations.h"
+#include "TestPackProjectPublish.h"
 #include "TestPackProjectScript.h"
 
 /*-------------------------------------------------------------------------//
@@ -191,6 +193,7 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetIndexOrderTests();
             PerformArrangeModelTests();
             PerformMeshSimplifierTests();
+            PerformFoliageLevelTests();
             PerformSurfaceTransferTests();
             PerformSurfaceTransferBakeTests();
             PerformViewAwareReductionTests();
@@ -211,6 +214,7 @@ GUCEF_OSMAIN_BEGIN
             PerformPackBuildCacheTests();
             PerformPackBuildRunTests();
             PerformPackProjectOperationTests();
+            PerformPackProjectPublishTests();
             PerformPackProjectScriptTests();
             PerformAssetConverterCliTests();
         }

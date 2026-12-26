@@ -142,6 +142,11 @@
 #define ASSETCONVERTERLIB_CPACKBUILDPLAN_H
 #endif /* ASSETCONVERTERLIB_CPACKBUILDPLAN_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHFILE_H
+#include "AssetConverterLib_CPackPublishFile.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHFILE_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHFILE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -253,6 +258,8 @@ const CORE::CString CPackWorkspace::ActionUnlink = "pack.unlink";
 const CORE::CString CPackWorkspace::ActionAcceptChange = "pack.acceptchange";
 const CORE::CString CPackWorkspace::ActionStartBuild = "pack.startbuild";
 const CORE::CString CPackWorkspace::ActionCancelBuild = "pack.cancelbuild";
+const CORE::CString CPackWorkspace::ActionPublish = "pack.publish";
+const CORE::CString CPackWorkspace::ActionRestorePublished = "pack.restorepublished";
 const CORE::CString CPackWorkspace::ActionReplan = "pack.replan";
 const CORE::CString CPackWorkspace::ActionCopyScript = "pack.copyscript";
 const CORE::CString CPackWorkspace::ActionSavePicture = "pack.savepicture";
@@ -336,6 +343,8 @@ const SMenuEntry g_menuEntries[] =
     { &CPackWorkspace::ActionBuild, "Build: show the plan" },
     { &CPackWorkspace::ActionStartBuild, "Start the build" },
     { &CPackWorkspace::ActionCancelBuild, "Cancel the build" },
+    { &CPackWorkspace::ActionPublish, "Publish the packs to the asset store" },
+    { &CPackWorkspace::ActionRestorePublished, "Restore the previous publication..." },
     { &CPackWorkspace::ActionReplan, "Make the plan again" },
     { &CPackWorkspace::ActionComparePack, "Compare the tree with a built pack..." },
     { &CPackWorkspace::ActionEndComparison, "End the comparison" }
@@ -400,6 +409,8 @@ CPackWorkspace::CPackWorkspace( CWorkbenchShell& shell, CPackProjectSession& ses
     , m_linkBar( GUCEF_NULL )
     , m_picker( GUCEF_NULL )
     , m_saveQuestion( GUCEF_NULL )
+    , m_publishQuestion( GUCEF_NULL )
+    , m_isRestoreQuestion( false )
     , m_pendingAction()
     , m_lastBadge()
     , m_loadedProject()
@@ -424,6 +435,7 @@ CPackWorkspace::CPackWorkspace( CWorkbenchShell& shell, CPackProjectSession& ses
     SubscribeTo( m_session, CPackProjectSession::LookingForChangedEvent, callback );
     SubscribeTo( m_session, CPackProjectSession::ProjectChangedEvent, callback );
     SubscribeTo( m_session, CPackProjectSession::OperationFinishedEvent, callback );
+    SubscribeTo( m_session, CPackProjectSession::PublishFinishedEvent, callback );
 }
 /*-------------------------------------------------------------------------*/
 
@@ -449,6 +461,8 @@ CPackWorkspace::Shutdown( void )
     }
     GUCEF_DELETE m_saveQuestion;
     m_saveQuestion = GUCEF_NULL;
+    GUCEF_DELETE m_publishQuestion;
+    m_publishQuestion = GUCEF_NULL;
     GUCEF_DELETE m_picker;
     m_picker = GUCEF_NULL;
     GUCEF_DELETE m_linkBar;
@@ -701,6 +715,7 @@ CPackLinkBar* CPackWorkspace::GetLinkBar( void ) const { return m_linkBar; }
 CPackItemPickerForm* CPackWorkspace::GetItemPicker( void ) const { return m_picker; }
 GUI::CFileSystemDialogForm* CPackWorkspace::GetDialog( EDialog dialog ) const { return dialog < DIALOG_COUNT ? m_dialogs[ dialog ] : GUCEF_NULL; }
 GUI::CMessageBoxForm* CPackWorkspace::GetSaveQuestion( void ) const { return m_saveQuestion; }
+GUI::CMessageBoxForm* CPackWorkspace::GetPublishQuestion( void ) const { return m_publishQuestion; }
 bool CPackWorkspace::IsOnlyInProject( void ) const { return m_onlyInProject; }
 /*-------------------------------------------------------------------------*/
 
@@ -1098,6 +1113,81 @@ CPackWorkspace::AskFirst( const CORE::CString& pendingAction )
 
 
 bool
+CPackWorkspace::MakePublishQuestion( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL != m_publishQuestion || GUCEF_NULL == m_context )
+        return GUCEF_NULL != m_publishQuestion;
+    m_publishQuestion = GUCEF_NEW GUI::CMessageBoxForm( m_context );
+    if ( !m_publishQuestion->Build() )
+    {
+        GUCEF_DELETE m_publishQuestion;
+        m_publishQuestion = GUCEF_NULL;
+        return false;
+    }
+    TEventCallback callback( this, &CPackWorkspace::OnPublishQuestionClosed );
+    SubscribeTo( m_publishQuestion, GUI::CMessageBoxForm::ClosedEvent, callback );
+    return true;
+}
+/*-------------------------------------------------------------------------*/
+
+
+bool
+CPackWorkspace::AskToRestorePublished( void )
+{GUCEF_TRACE;
+
+    if ( !MakePublishQuestion() )
+        return false;
+    m_isRestoreQuestion = true;
+    m_publishQuestion->Open( "Restore the previous publication?", "Put the previous generation of " + m_session->GetProject().GetName() + " back in the asset store?\n\nWhat is there takes its place, so that a second restore brings it back. The project that is open stays as it is.", GUI::CMessageBoxForm::MESSAGEBOXBUTTONS_YES_NO );
+    return true;
+}
+/*-------------------------------------------------------------------------*/
+
+
+void
+CPackWorkspace::AskToReplacePublished( void )
+{GUCEF_TRACE;
+
+    if ( !MakePublishQuestion() )
+        return;
+    m_isRestoreQuestion = false;
+    // the first files say what it is about; the report has all of them
+    const UInt32 maxShown = 8;
+    CORE::CString text = "The asset store has other files of " + m_session->GetProject().GetName() + ":\n";
+    const CORE::CDataNode* files = m_session->GetPublishResult().GetDocument().FindChild( "files" );
+    UInt32 count = 0;
+    if ( GUCEF_NULL != files )
+    {
+        for ( CORE::CDataNode::const_iterator f = files->ConstBegin(); f != files->ConstEnd(); ++f )
+        {
+            if ( ASSETCONVERTER::CPackPublishFile::StateDiffers == ASSETCONVERTER::CPackProject::ReadText( *(*f), "state" ) && ++count <= maxShown )
+                text += ASSETCONVERTER::CPackProject::ReadText( *(*f), "path" ) + "\n";
+        }
+    }
+    if ( count > maxShown )
+        text += "and " + CORE::UInt32ToString( count - maxShown ) + " more\n";
+    m_publishQuestion->Open( "Replace the published files?", text + "\nYes replaces them and keeps them as the previous generation. No leaves the asset store as it is.", GUI::CMessageBoxForm::MESSAGEBOXBUTTONS_YES_NO );
+}
+/*-------------------------------------------------------------------------*/
+
+
+void
+CPackWorkspace::OnPublishQuestionClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    if ( GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES != m_publishQuestion->GetResult() )
+        return;
+    CORE::CString reason;
+    CORE::CDataNode restore( "arguments", GUCEF_DATATYPE_OBJECT );
+    restore.SetAttribute( "restore", true );
+    if ( m_isRestoreQuestion ? !m_session->BeginPublish( restore, reason ) : !m_session->BeginReplacingPublish( reason ) )
+        Report( m_isRestoreQuestion ? "The previous publication is not restored" : "The packs are not published", reason );
+}
+/*-------------------------------------------------------------------------*/
+
+
+bool
 CPackWorkspace::AskToSave( bool isQuitting )
 {GUCEF_TRACE;
 
@@ -1196,6 +1286,8 @@ CPackWorkspace::RunWorkbenchAction( const CORE::CString& actionId, const CORE::C
         return argument.IsNULLOrEmpty() ? ShowDialog( DIALOG_EXPORT ) : ExportTable( argument );
     if ( ActionComparePack == actionId )
         return argument.IsNULLOrEmpty() ? ShowDialog( DIALOG_COMPARE ) : ComparePack( argument );
+    if ( ActionRestorePublished == actionId )
+        return AskToRestorePublished();
     if ( ActionFindSource == actionId )
     {
         FindSource();
@@ -1344,6 +1436,19 @@ CPackWorkspace::OnSessionEvent( CORE::CNotifier* notifier, const CORE::CEvent& e
         }
         if ( !result.IsSuccess() && !result.GetMessage().IsNULLOrEmpty() && ASSETCONVERTER::CPackProjectOperationResult::CodeCancelled != result.GetCode() && GUCEF_NULL != m_shell->GetReport() )
             m_shell->GetReport()->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_session->GetProjectPath(), "The pack project is not changed", result.GetMessage() );
+        return;
+    }
+    if ( CPackProjectSession::PublishFinishedEvent == eventId )
+    {
+        const ASSETCONVERTER::CPackProjectOperationResult& result = m_session->GetPublishResult();
+        if ( ASSETCONVERTER::CPackProjectOperationResult::CodeExists == result.GetCode() )
+            AskToReplacePublished();
+        else
+        if ( result.IsSuccess() )
+            m_session->Tell( ASSETCONVERTER::CPackProject::ReadText( result.GetDocument(), "summary" ) );
+        else
+        if ( ASSETCONVERTER::CPackProjectOperationResult::CodeCancelled != result.GetCode() )
+            Report( ASSETCONVERTER::CPackProject::ReadFlag( m_session->GetPublishArguments(), "restore", false ) ? "The previous publication is not restored" : "The packs are not published", result.GetMessage() );
         return;
     }
     if ( GUCEF_NULL != m_linkBar )

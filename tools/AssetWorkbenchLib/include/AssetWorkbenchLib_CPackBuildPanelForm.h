@@ -91,6 +91,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackBuildPanelForm : public CPackPageForm
     void SetScope( EScope scope );
     void SetKind( EKind kind );
 
+    /** The packs and variants of the choice of what is built: the arguments of a publication */
+    void GetScopeArguments( CORE::CDataNode& arguments ) const;
+
     /** The arguments of "packproject_build" for the choices */
     void GetBuildArguments( CORE::CDataNode& arguments ) const;
 

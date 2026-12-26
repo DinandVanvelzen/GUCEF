@@ -52,6 +52,7 @@ namespace ASSETCONVERTER {
 const CORE::CString CPackProjectPlacement::FormatAuto = "auto";
 const CORE::CString CPackProjectPlacement::FormatCopy = "copy";
 const CORE::CString CPackProjectPlacement::FormatEngine = "engine";
+const CORE::CString CPackProjectPlacement::FormatIntermediate = "intermediate";
 const CORE::CString CPackProjectPlacement::ClassTypeName = "GUCEF::ASSETCONVERTER::CPackProjectPlacement";
 
 /*-------------------------------------------------------------------------//

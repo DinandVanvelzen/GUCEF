@@ -34,6 +34,46 @@
 #define ASSETCONVERTERLIB_TESTAPP_TESTSUPPORT_H
 #endif /* ASSETCONVERTERLIB_TESTAPP_TESTSUPPORT_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#ifndef GUCEF_ANIMATION_CANIMATIONCLIP_H
+#include "gucefANIMATION_CAnimationClip.h"
+#define GUCEF_ANIMATION_CANIMATIONCLIP_H
+#endif /* GUCEF_ANIMATION_CANIMATIONCLIP_H ? */
+
+#ifndef GUCEF_ANIMATION_CANIMATIONRESOURCELOADER_H
+#include "gucefANIMATION_CAnimationResourceLoader.h"
+#define GUCEF_ANIMATION_CANIMATIONRESOURCELOADER_H
+#endif /* GUCEF_ANIMATION_CANIMATIONRESOURCELOADER_H ? */
+
+#ifndef GUCEF_ANIMATION_CANIMATIONJSONCODEC_H
+#include "gucefANIMATION_CAnimationJsonCodec.h"
+#define GUCEF_ANIMATION_CANIMATIONJSONCODEC_H
+#endif /* GUCEF_ANIMATION_CANIMATIONJSONCODEC_H ? */
+
+#ifndef GUCEF_ANIMATION_CRETARGETER_H
+#include "gucefANIMATION_CRetargeter.h"
+#define GUCEF_ANIMATION_CRETARGETER_H
+#endif /* GUCEF_ANIMATION_CRETARGETER_H ? */
+
+#ifndef GUCEF_ANIMATION_CRIGMAPPING_H
+#include "gucefANIMATION_CRigMapping.h"
+#define GUCEF_ANIMATION_CRIGMAPPING_H
+#endif /* GUCEF_ANIMATION_CRIGMAPPING_H ? */
+
+#ifndef GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H
+#include "gucefANIMATION_CRigProfileRegistry.h"
+#define GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H
+#endif /* GUCEF_ANIMATION_CRIGPROFILEREGISTRY_H ? */
+
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
 #ifndef GUCEF_GUPPACK_H
 #include "gucefGUPPACK.h"
 #define GUCEF_GUPPACK_H
@@ -615,6 +655,33 @@ CRigKeySource::GetSecret( const CPackBuildKeyRequest& request, CORE::CSecureBuff
 
 /*-------------------------------------------------------------------------*/
 
+/** A source with the joints of a humanoid in a T pose facing +Z, in metres, and a clip */
+static CORE::CString
+MakeHumanoidStub( void )
+{GUCEF_TRACE;
+
+    static const char* const joints[] =
+    {
+        "Hips -1 0 1 0", "Spine 0 0 0.1 0", "Chest 1 0 0.15 0", "Neck 2 0 0.25 0", "Head 3 0 0.1 0",
+        "LeftShoulder 2 0.05 0.2 0", "LeftUpperArm 5 0.1 0 0", "LeftLowerArm 6 0.28 0 0", "LeftHand 7 0.26 0 0",
+        "LeftUpperLeg 0 0.09 -0.05 0", "LeftLowerLeg 9 0 -0.45 0", "LeftFoot 10 0 -0.45 0", "LeftToes 11 0 -0.05 0.12",
+        "RightShoulder 2 -0.05 0.2 0", "RightUpperArm 13 -0.1 0 0", "RightLowerArm 14 -0.28 0 0", "RightHand 15 -0.26 0 0",
+        "RightUpperLeg 0 -0.09 -0.05 0", "RightLowerLeg 17 0 -0.45 0", "RightFoot 18 0 -0.45 0", "RightToes 19 0 -0.05 0.12"
+    };
+    CORE::CString text = "{ \"rig\": true, \"animations\": [ \"idle\" ], \"nodes\": [ ";
+    for ( size_t j=0; j<sizeof( joints ) / sizeof( joints[ 0 ] ); ++j )
+    {
+        const CORE::CString::StringVector parts = CORE::CString( joints[ j ] ).ParseElements( ' ', false );
+        text += ( 0 == j ? "{ \"name\": \"" : ", { \"name\": \"" ) + parts[ 0 ] + "\"";
+        if ( "-1" != parts[ 1 ] )
+            text += ", \"parent\": " + parts[ 1 ];
+        text += ", \"position\": [ " + parts[ 2 ] + ", " + parts[ 3 ] + ", " + parts[ 4 ] + " ] }";
+    }
+    return text + " ] }";
+}
+
+/*-------------------------------------------------------------------------*/
+
 static bool
 Holds( const CORE::CDynamicBuffer& bytes, const void* data, UInt32 size )
 {GUCEF_TRACE;
@@ -732,6 +799,142 @@ PerformPackBuildRunTests( void )
         }
         catch ( ... )
         {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Clips and the skeleton they play on are packed as the converter writes them: no cooker takes part" )
+        try
+        {
+            CPackBuildRig rig;
+            REQUIRE( rig.SetUp( "runclips" ) );
+            const CORE::CString nodes = "{ \"nodes\": [ { \"name\": \"Hip\" }, { \"name\": \"Spine\", \"parent\": 0, \"position\": [ 0, 1, 0 ] } ], \"rig\": true, \"animations\": ";
+            REQUIRE( WriteWorkFile( "runclips/articles/rig/walk.stub", nodes + "[ \"AS_Walk\" ] }" ) && WriteWorkFile( "runclips/articles/rig/all.stub", nodes + "[ \"run\", \"jump\" ] }" ) );
+            // the place says the name of a clip that is alone, and which clip of several
+            REQUIRE( GUCEF_NULL != rig.AddItem( "walk", "animation", "rig/walk.stub", "rig/clips/walk.gucanim", CPackProjectPlacement::FormatAuto ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "jump", "animation", "rig/all.stub", "rig/clips/jump.gucanim", CPackProjectPlacement::FormatAuto ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "skeleton", "skeleton", "rig/all.stub", "rig/rig.gucskel.json", CPackProjectPlacement::FormatAuto ) );
+
+            const CORE::CString& variant = CPackBuildRig::HighVariant;
+            REQUIRE( rig.Build( "out", variant ) );
+            REQUIRE( GUCEF_NULL == rig.FindStep( "walk", "cook", variant ) && GUCEF_NULL != rig.FindStep( "walk", "convert", variant ) );
+            const CORE::CString pack = rig.PackPath( "out", variant );
+            REQUIRE( CPackBuildRig::Mount( pack, "runpack" ) );
+            const ANIMATION::CAnimationResourceLoader loader;
+            ANIMATION::TSkeletonDefinitionPtr skeleton;
+            ANIMATION::TAnimationClipPtr walk, jump;
+            REQUIRE( loader.LoadSkeleton( "runpack/rig/rig.gucskel.json", skeleton ) && loader.LoadClip( "runpack/rig/clips/walk.gucanim", walk ) && loader.LoadClip( "runpack/rig/clips/jump.gucanim", jump ) );
+            REQUIRE( 2 == skeleton->GetBoneCount() && walk->GetInfo().name == "AS_Walk" && jump->GetInfo().name == "jump" );
+            skeleton.Unlink();
+            walk.Unlink();
+            jump.Unlink();
+            CPackBuildRig::Unmount( "runpack" );
+            REQUIRE( rig.Verify( CPackBuildRun::MakeRecordPath( pack ) ) );
+            REQUIRE( rig.Plan( variant ) && 0 == rig.CountToRun() );
+
+            // the clips of a rig with a profile are in roles: the mapping that gives the bones their roles goes with them
+            const CORE::CString humanoid = MakeHumanoidStub();
+            REQUIRE( WriteWorkFile( "runclips/articles/rig/hero.stub", humanoid ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "heroskeleton", "skeleton", "rig/hero.stub", "hero/hero.gucskel.json", CPackProjectPlacement::FormatAuto ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "heromapping", "skeleton", "rig/hero.stub", "hero/hero.rigmap.json", CPackProjectPlacement::FormatAuto ) );
+            REQUIRE( rig.Build( "out", variant ) && CPackBuildRig::Mount( rig.PackPath( "out", variant ), "runpack" ) );
+            {
+                VFS::TBasicVfsResourcePtr resource = GetVfs().GetFile( "runpack/hero/hero.rigmap.json", "rb", false );
+                REQUIRE( !resource.IsNULL() && !resource->GetAccess().IsNULL() );
+                CORE::IOAccessPtr access = resource->GetAccess();
+                ANIMATION::CRigMapping mapping;
+                REQUIRE( loader.LoadSkeleton( "runpack/hero/hero.gucskel.json", skeleton ) );
+                REQUIRE( ANIMATION::CAnimationJsonCodec().ReadRigMapping( *access.GetPointerAlways(), mapping ) && !mapping.bindings.empty() );
+                ANIMATION::CRigProfileRegistry profiles;
+                const ANIMATION::CRetargeter retargeter( profiles );
+                REQUIRE( mapping.ValidateAgainst( profiles, *skeleton ) && !retargeter.Bind( CORE::CString::Empty, *skeleton, mapping ).IsNULL() );
+                skeleton.Unlink();
+            }
+            CPackBuildRig::Unmount( "runpack" );
+            // two nodes are no rig of a profile: there is no mapping to pack
+            REQUIRE( GUCEF_NULL != rig.AddItem( "nomapping", "skeleton", "rig/all.stub", "rig/rig.rigmap.json", CPackProjectPlacement::FormatAuto ) );
+            REQUIRE( rig.Plan( variant ) && !rig.Run( "out" ) && rig.HasProblem( CPackProjectProblem::CodeStepFailed, "mapping" ) );
+
+            REQUIRE( GUCEF_NULL != rig.AddItem( "swim", "animation", "rig/all.stub", "rig/clips/swim.gucanim", CPackProjectPlacement::FormatAuto ) );
+            REQUIRE( rig.Plan( variant ) && !rig.Run( "out" ) && rig.HasProblem( CPackProjectProblem::CodeStepFailed, "none is named" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "A texture and a sound whose source is a package that no codec reads: converted first, then made as any other" )
+        try
+        {
+            CPackBuildRig rig;
+            REQUIRE( rig.SetUp( "runpackages" ) );
+            REQUIRE( WriteTestPng( rig.folder + "/articles/packages/wall.png", 8, 8, 200, 100, 50, 255 ) && GetVfs().CopyFileContent( rig.folder + "/articles/sounds/tone.wav", rig.folder + "/articles/packages/hum.wav", true ) );
+            REQUIRE( WriteWorkFile( "runpackages/articles/packages/wall.stub", "{ \"picture\": \"wall.png\" }" ) );
+            REQUIRE( WriteWorkFile( "runpackages/articles/packages/mask.stub", "{ \"picture\": \"wall.png\", \"pictureUsage\": \"mask\" }" ) );
+            REQUIRE( WriteWorkFile( "runpackages/articles/packages/hum.stub", "{ \"sounds\": [ \"hum.wav\" ] }" ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "wall", "texture", "packages/wall.stub", "packages/wall.dds", "dds:bc7" ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "mask", "texture", "packages/mask.stub", "packages/mask.dds", "dds:bc7" ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "wallpicture", "image", "packages/wall.stub", "packages/wall.png", "png" ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "hum", "audio", "packages/hum.stub", "packages/hum.ogg", CPackProjectPlacement::FormatAuto ) );
+
+            const CORE::CString& variant = CPackBuildRig::HighVariant;
+            REQUIRE( rig.Plan( variant ) );
+            const char* const ids[] = { "wall", "mask", "wallpicture", "hum" };
+            const char* const operations[] = { "texture", "texture", "image", "audio" };
+            for ( size_t i=0; i<4; ++i )
+            {
+                const CPackBuildStep* step = rig.FindStep( ids[ i ], operations[ i ], variant );
+                REQUIRE( GUCEF_NULL != step && 1 == step->GetInputSteps().size() && step->GetInputSteps()[ 0 ].HasSubstr( "/convert", true ) > 0 );
+            }
+            REQUIRE( rig.Run( "out" ) );
+            const CORE::CString pack = rig.PackPath( "out", variant );
+            REQUIRE( CPackBuildRig::Mount( pack, "runpack" ) );
+            REQUIRE( StartsWith( "runpack/packages/wall.dds", "DDS " ) && StartsWith( "runpack/packages/wall.png", "\x89PNG" ) && StartsWith( "runpack/packages/hum.ogg", "OggS" ) );
+            // the numbers of a mask are no colours: the converter knows, the item does not say so
+            CORE::CDynamicBuffer colours( true );
+            CORE::CDynamicBuffer numbers( true );
+            REQUIRE( GetVfs().LoadFile( colours, "runpack/packages/wall.dds" ) && GetVfs().LoadFile( numbers, "runpack/packages/mask.dds" ) );
+            CORE::CDynamicBufferAccess coloursAccess( &colours, false );
+            CORE::CDynamicBufferAccess numbersAccess( &numbers, false );
+            IMAGE::CDdsFile coloursFile;
+            IMAGE::CDdsFile numbersFile;
+            REQUIRE( coloursFile.Load( coloursAccess ) && numbersFile.Load( numbersAccess ) );
+            REQUIRE( IMAGE::CDdsFile::FORMAT_BC7_SRGB == coloursFile.GetFormat() && IMAGE::CDdsFile::FORMAT_BC7 == numbersFile.GetFormat() );
+            CPackBuildRig::Unmount( "runpack" );
+            REQUIRE( rig.Verify( CPackBuildRun::MakeRecordPath( pack ) ) );
+            REQUIRE( rig.Plan( variant ) && 0 == rig.CountToRun() );
+
+            // a package with two sounds is not one sound
+            REQUIRE( WriteWorkFile( "runpackages/articles/packages/both.stub", "{ \"sounds\": [ \"hum.wav\", \"../sounds/click.wav\" ] }" ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "both", "audio", "packages/both.stub", "packages/both.ogg", CPackProjectPlacement::FormatAuto ) );
+            REQUIRE( rig.Plan( variant ) && !rig.Run( "out" ) && rig.HasProblem( CPackProjectProblem::CodeUnreadable, "holds 2 sound files" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "What was converted while a program of the importer was missing is reported and not taken from the cache once the program is there" )
+        try
+        {
+            CPackBuildRig rig;
+            REQUIRE( rig.SetUp( "runtools" ) );
+            REQUIRE( WriteTestPng( rig.folder + "/articles/packages/wall.png", 8, 8, 200, 100, 50, 255 ) );
+            REQUIRE( WriteWorkFile( "runtools/articles/packages/wall.stub", "{ \"picture\": \"wall.png\" }" ) );
+            REQUIRE( GUCEF_NULL != rig.AddItem( "wall", "texture", "packages/wall.stub", "packages/wall.dds", "dds:bc7" ) );
+            const CORE::CString& variant = CPackBuildRig::HighVariant;
+            GetStubImporter().missingTools.push_back( "unpacker" );
+            REQUIRE( rig.Plan( variant ) && rig.Run( "out" ) && rig.HasProblem( CPackProjectProblem::CodeCodecMissing, "without the program \"unpacker\"" ) );
+            REQUIRE( rig.Plan( variant ) && 0 == rig.CountToRun() );
+            GetStubImporter().missingTools.clear();
+            REQUIRE( rig.Plan( variant ) && 0 < rig.CountToRun() );
+            REQUIRE( rig.Run( "out" ) && !rig.HasProblem( CPackProjectProblem::CodeCodecMissing, "unpacker" ) );
+        }
+        catch ( ... )
+        {
+            GetStubImporter().missingTools.clear();
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END;

@@ -99,6 +99,7 @@ CPackProjectFolderHost::CPackProjectFolderHost( void )
     : m_projectFolders()
     , m_outputFolder()
     , m_cacheFolder()
+    , m_publishFolder()
     , m_sourceResolver()
     , m_folderResolver()
     , m_keySource()
@@ -266,6 +267,15 @@ CPackProjectFolderHost::SetCacheFolder( const CORE::CString& vfsFolder )
 /*-------------------------------------------------------------------------*/
 
 void
+CPackProjectFolderHost::SetPublishFolder( const CORE::CString& vfsFolder )
+{GUCEF_TRACE;
+
+    m_publishFolder = vfsFolder;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CPackProjectFolderHost::SetSourceResolver( const TIPackBuildSourceResolverPtr& resolver )
 {GUCEF_TRACE;
 
@@ -326,6 +336,18 @@ CPackProjectFolderHost::GetCacheFolder( const CORE::CString& projectVfsPath, COR
 {GUCEF_TRACE;
 
     vfsFolder = !m_cacheFolder.IsNULLOrEmpty() ? m_cacheFolder : CVfsPaths::Join( CVfsPaths::FolderOf( projectVfsPath ), DefaultCacheFolder );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectFolderHost::GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    if ( m_publishFolder.IsNULLOrEmpty() )
+        return CIPackProjectHost::GetPublishFolder( projectVfsPath, vfsFolder, reason );
+    vfsFolder = m_publishFolder;
     return true;
 }
 

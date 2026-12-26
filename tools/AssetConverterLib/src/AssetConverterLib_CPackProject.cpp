@@ -66,7 +66,7 @@ const CORE::CString CPackProject::ClassTypeName = "GUCEF::ASSETCONVERTER::CPackP
 
 namespace {
 
-const char* const ProjectMembers = "format,formatVersion,name,titleId,cacheLimitInBytes,mounts,targets,packs,items,indexes,saved,diagrams,view";
+const char* const ProjectMembers = "format,formatVersion,name,titleId,cacheLimitInBytes,licence,mounts,targets,packs,items,indexes,saved,diagrams,view";
 
 /** Orders positions of items by the ids of the items */
 class CItemIdOrder
@@ -176,6 +176,7 @@ CPackProject::CPackProject( void )
     , m_name()
     , m_titleId()
     , m_cacheLimitInBytes( 0 )
+    , m_licence()
     , m_mounts()
     , m_targets()
     , m_packs()
@@ -415,9 +416,16 @@ CPackProject::Validate( TPackProjectProblemVector& problems ) const
     CORE::CString::StringVector variantNames;
     GetVariantNames( variantNames );
 
+    CORE::CString licenceReason;
+    if ( !m_licence.IsValid( licenceReason ) )
+        AddProblem( problems, PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeSchema, licenceReason, "/licence" );
     GUCEF::set< CORE::CString > mountNames;
     for ( size_t i=0; i<m_mounts.size(); ++i )
+    {
         CheckId( mountNames, m_mounts[ i ].GetName(), "mounts", MakePlace( "/mounts", i ), problems );
+        if ( !m_mounts[ i ].GetLicence().IsValid( licenceReason ) )
+            AddProblem( problems, PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeSchema, licenceReason, MakePlace( "/mounts", i ) + "/licence" );
+    }
     GUCEF::set< CORE::CString > targetIds;
     for ( size_t i=0; i<m_targets.size(); ++i )
     {
@@ -537,6 +545,7 @@ CPackProject::Serialize( CORE::CDataNode& domRootNode, const CORE::CDataNodeSeri
     domRootNode.SetAttribute( "titleId", m_titleId );
     if ( 0 != m_cacheLimitInBytes )
         domRootNode.SetAttribute( "cacheLimitInBytes", m_cacheLimitInBytes );
+    m_licence.WriteTo( domRootNode );
 
     bool success = WriteArray( domRootNode, "mounts", m_mounts, settings );
     success = WriteArray( domRootNode, "targets", m_targets, settings ) && success;
@@ -570,6 +579,7 @@ CPackProject::Deserialize( const CORE::CDataNode& domRootNode, const CORE::CData
     m_name = ReadText( domRootNode, "name" );
     m_titleId = ReadText( domRootNode, "titleId" );
     m_cacheLimitInBytes = ReadNumber( domRootNode, "cacheLimitInBytes", 0 );
+    m_licence.ReadFrom( domRootNode );
     bool success = ReadArray( domRootNode, "mounts", m_mounts, settings );
     success = ReadArray( domRootNode, "targets", m_targets, settings ) && success;
     success = ReadArray( domRootNode, "packs", m_packs, settings ) && success;

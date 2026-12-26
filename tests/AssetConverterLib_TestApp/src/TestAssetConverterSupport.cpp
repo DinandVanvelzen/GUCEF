@@ -189,6 +189,7 @@ CStubImporter::CStubImporter( void )
     , version( 1 )
     , importCount( 0 )
     , activeImports( 0 )
+    , missingTools()
     , timedOut()
 {GUCEF_TRACE;
 
@@ -218,6 +219,7 @@ CStubImporter::GetActiveImports( void ) const
 
 CORE::CString CStubImporter::GetName( void ) const { return "stub"; }
 UInt32 CStubImporter::GetVersion( void ) const { return version; }
+void CStubImporter::GetMissingTools( CORE::CString::StringVector& names ) const { names = missingTools; }
 
 /*-------------------------------------------------------------------------*/
 
@@ -255,7 +257,7 @@ CStubImporter::GetDefaultSettings( CORE::CDataNode& settings ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& /* context */, CAssetScene& out, CConversionReport& report )
+CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& context, CAssetScene& out, CConversionReport& report )
 {GUCEF_TRACE;
 
     {
@@ -329,6 +331,39 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& /* conte
         }
     }
 
+    // an asset that is a texture
+    const CORE::CString picture = source.GetAttributeValueOrChildValueByName( "picture" ).AsString();
+    if ( !picture.IsNULLOrEmpty() )
+    {
+        TTextureUsage usage = TEXTUREUSAGE_COLOUR;
+        FromString( source.GetAttributeValueOrChildValueByName( "pictureUsage" ).AsString(), usage );
+        AddTexture( out, textures, CVfsPaths::Join( folder, picture ), usage );
+    }
+
+    // an asset that is a sound: the audio file is written to the intermediate, as the importers of engine packages do
+    CORE::CString::StringVector sounds;
+    source.GetValuesOfChildByName( "sounds", sounds );
+    for ( size_t s=0; s<sounds.size(); ++s )
+    {
+        const CORE::CString file = CVfsPaths::Join( context.GetManifest().GetIntermediatePath(), "embedded/" + CVfsPaths::StemOf( vfsPath ) + "/" + CVfsPaths::NameOf( sounds[ s ] ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        vfs.CreateDir( CVfsPaths::FolderOf( file ) );
+        if ( !vfs.CopyFileContent( CVfsPaths::Join( folder, sounds[ s ] ), file, true ) )
+        {
+            report.AddError( "stub", vfsPath, "the sound cannot be copied" );
+            return false;
+        }
+        report.AddOutputFile( file, CORE::CString::StringVector() );
+        out.AddDependency( CVfsPaths::Join( folder, sounds[ s ] ) );
+        CAssetAudioEffect effect;
+        effect.name = CVfsPaths::StemOf( sounds[ s ] );
+        effect.definition.id = effect.name;
+        AUDIO::SAudioFxVariation variation;
+        variation.clip = file;
+        effect.definition.variations.push_back( variation );
+        out.audioEffects.push_back( effect );
+    }
+
     const CORE::CDataNode* nodes = source.FindChild( "nodes" );
     if ( GUCEF_NULL != nodes )
     {
@@ -380,6 +415,19 @@ CStubImporter::Import( const CORE::CString& vfsPath, CAssetPackContext& /* conte
             }
             ++i;
         }
+    }
+
+    // a rig without a mesh: every node is a joint
+    if ( source.GetAttributeValueOrChildValueByName( "rig" ).AsBool( false ) )
+    {
+        CAssetSkin skin;
+        skin.name = "rig";
+        for ( size_t n=0; n<out.nodes.size(); ++n )
+        {
+            skin.joints.push_back( (UInt32) n );
+            skin.inverseBindMatrices.push_back( out.GetWorldMatrix( (UInt32) n ).Inverse() );
+        }
+        out.skins.push_back( skin );
     }
 
     CORE::CString::StringVector animations;

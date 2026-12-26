@@ -52,6 +52,11 @@
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#include "AssetWorkbenchLib_CWorkbenchReduction.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_H
 #include "AssetWorkbenchLib.h"
 #define ASSETWORKBENCHLIB_H
@@ -872,6 +877,19 @@ TestPackDesignerSurface( void )
             const CSurfacePainter::CFacts* const facts = inspection.GetFacts( CSurfaceInspectionJob::SIDE_SOURCE );
             ASSERT_TRUE( GUCEF_NULL != facts && facts->mostImportance > 2.4f );
             const CORE::CString key = CORE::CString( "part." ) + CModelPartImportance::CPart::KindToString( part.kind ) + "." + part.name;
+            // a reduction of the source of the item takes the importance along
+            CORE::CString source;
+            CORE::CDataNode reductionSettings;
+            CWorkbenchReduction& reduction = *shell.GetReduction();
+            ASSERT_TRUE( session.GetSourcePath( "cube", source, problem ) && shell.OpenAsset( source ) && fixture.WaitWhileBusy() );
+            ASSERT_TRUE( CWorkbenchReduction::MakeSettings( "50%", CORE::CString::Empty, CORE::CString::Empty, reductionSettings, problem ) && reduction.Reduce( reductionSettings, problem ) );
+            for ( UInt32 i=0; i<4000 && reduction.IsBusy(); ++i )
+            {
+                fixture.Frames( 1 );
+                MT::ThreadDelay( 5 );
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PackDesignerSurface: reduction: " << problem << reduction.GetProblem() << reduction.GetReport() );
+            ASSERT_TRUE( !reduction.IsBusy() && reduction.GetReport().HasSubstr( "importance of the parts", true ) >= 0 );
             ASSERT_TRUE( fixture.Workspaces().SwitchTo( CPackWorkspace::WorkspaceId ) && fixture.WaitWhileBusy() );
             ASSERT_TRUE( "2.5" == rows.GetValue( key ) );
             ASSERT_TRUE( SetValue( rows, part.name, "3" ) && fixture.WaitWhileBusy() && "3" == rows.GetValue( key ) );
@@ -893,6 +911,122 @@ TestPackDesignerSurface( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+static void
+TestPackDesignerPublish( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Pack designer: Publish puts the built packs in the asset store, asks before it replaces files that differ, and No leaves them" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        const char* const plugins[] = { "codecspluginZSTD", "vfspluginGUPPACK" };
+        for ( size_t p=0; p<sizeof( plugins ) / sizeof( plugins[ 0 ] ); ++p )
+        {
+            ASSERT_TRUE( pluginControl.AddPluginFromDir( CORE::CString( "$MODULEDIR$/" ) + plugins[ p ] + "_d", "PackPublish", true ) ||
+                         pluginControl.AddPluginFromDir( CORE::CString( "$MODULEDIR$/" ) + plugins[ p ], "PackPublish", true ) );
+        }
+        CPackDesignerFixture fixture( "pack_publish" );
+        ASSERT_TRUE( fixture.ready );
+        if ( !fixture.ready )
+            return;
+        CAssetSourcesSettings settings;
+        const CORE::CString storeDir = fixture.dir + "_store";
+        CORE::DeleteDir( storeDir, true );
+        CORE::CreateDirs( storeDir );
+        settings.primaryStore.locations[ 0 ].vfsRoot = "avpack/publish";
+        settings.primaryStore.locations[ 0 ].fileSystemPath = storeDir;
+        settings.primaryStore.database.database = "avpack/publish/catalogue";
+        const CORE::CString published = storeDir + "/projects/example/";
+        ASSERT_TRUE( fixture.shell->InitializeSources( settings ) );
+        CPackWorkspace& workspace = *fixture.shell->GetPackWorkspace();
+        CPackProjectSession& session = fixture.Session();
+        ASSERT_TRUE( !workspace.IsPackActionEnabled( CPackWorkspace::ActionPublish ) );
+        ASSERT_TRUE( fixture.OpenProject() );
+
+        // a text is packed as it is: no converter and no codec for pictures or sounds is needed
+        CORE::CDataNode operations( "operations", GUCEF_DATATYPE_ARRAY );
+        const ASSETCONVERTER::CPackProject project( session.GetProject() );
+        for ( size_t i=0; i<project.GetItems().size(); ++i )
+        {
+            if ( "readme" == project.GetItems()[ i ].GetId() )
+                continue;
+            CORE::CDataNode* operation = operations.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            operation->SetAttribute( "action", CORE::CString( "remove" ) );
+            operation->SetAttribute( "id", project.GetItems()[ i ].GetId() );
+        }
+        CORE::CString message;
+        // the index first: the item that it is made of stays while it is there
+        CORE::CDataNode indexes( "operations", GUCEF_DATATYPE_ARRAY );
+        CORE::CDataNode* index = indexes.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        index->SetAttribute( "remove", CORE::CString( "index" ) );
+        index->SetAttribute( "id", CORE::CString( "resources" ) );
+        session.EditProject( indexes, message );
+        ASSERT_TRUE( fixture.WaitWhileBusy() );
+        const bool isEdited = session.EditItems( operations, message );
+        if ( !isEdited )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "PackDesignerPublish: " << message );
+        ASSERT_TRUE( isEdited && fixture.WaitWhileBusy() );
+
+        ASSERT_TRUE( workspace.RunPackAction( CPackWorkspace::ActionStartBuild ) && fixture.WaitWhileBusy() );
+        ASSERT_TRUE( session.GetBuildResult().IsSuccess() );
+        ASSERT_TRUE( workspace.RunPackAction( CPackWorkspace::ActionPublish ) );
+        ASSERT_TRUE( !workspace.IsPackActionEnabled( CPackWorkspace::ActionPublish ) );
+        ASSERT_TRUE( fixture.WaitWhileBusy() && session.GetPublishResult().IsSuccess() );
+        if ( !session.GetPublishResult().IsSuccess() )
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "PackDesignerPublish: " << session.GetBuildResult().GetMessage() << " / " << session.GetPublishResult().GetMessage() );
+        ASSERT_TRUE( GUCEF_NULL == workspace.GetPublishQuestion() );
+        ASSERT_TRUE( CORE::FileExists( published + "packages/desktop/modern/assets.guppack" ) );
+        ASSERT_TRUE( 0 == fixture.CheckLayout( "published" ) );
+
+        const CORE::CString readme = published + "sources/articles/texts/readme.txt";
+        ASSERT_TRUE( CORE::WriteStringAsTextFile( readme, "changed by hand" ) );
+        for ( UInt32 round=0; round<2; ++round )
+        {
+            ASSERT_TRUE( workspace.RunPackAction( CPackWorkspace::ActionPublish ) && fixture.WaitWhileBusy() );
+            GUI::CMessageBoxForm* question = workspace.GetPublishQuestion();
+            ASSERT_TRUE( GUCEF_NULL != question && question->IsOpen() );
+            if ( GUCEF_NULL == question )
+                return;
+            ASSERT_TRUE( 0 == fixture.CheckLayout( "publish_question" ) );
+            question->Choose( 0 == round ? GUI::CMessageBoxForm::MESSAGEBOXRESULT_NO : GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES );
+            ASSERT_TRUE( fixture.WaitWhileBusy() );
+            CORE::CString text;
+            ASSERT_TRUE( CORE::LoadTextFileAsString( readme, text ) );
+            ASSERT_TRUE( ( 0 == round ) == ( text.HasSubstr( "changed by hand", true ) >= 0 ) );
+        }
+        ASSERT_TRUE( session.GetPublishResult().IsSuccess() );
+        ASSERT_TRUE( CORE::FileExists( storeDir + "/generations/projects/example/previous/sources/articles/texts/readme.txt" ) );
+
+        // the previous generation comes back after a question
+        for ( UInt32 round=0; round<2; ++round )
+        {
+            ASSERT_TRUE( workspace.RunPackAction( CPackWorkspace::ActionRestorePublished ) );
+            GUI::CMessageBoxForm* question = workspace.GetPublishQuestion();
+            ASSERT_TRUE( GUCEF_NULL != question && question->IsOpen() );
+            if ( GUCEF_NULL == question )
+                return;
+            ASSERT_TRUE( 0 == fixture.CheckLayout( "restore_question" ) );
+            question->Choose( 0 == round ? GUI::CMessageBoxForm::MESSAGEBOXRESULT_NO : GUI::CMessageBoxForm::MESSAGEBOXRESULT_YES );
+            ASSERT_TRUE( fixture.WaitWhileBusy() );
+            CORE::CString text;
+            ASSERT_TRUE( CORE::LoadTextFileAsString( readme, text ) );
+            ASSERT_TRUE( ( 1 == round ) == ( text.HasSubstr( "changed by hand", true ) >= 0 ) );
+        }
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "PackPublish" );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      API                                                                //
@@ -911,6 +1045,7 @@ PerformAssetWorkbenchPackDesignerTests( void )
     TestPackDesignerConsole();
     TestPackDesignerKeys();
     TestPackDesignerSurface();
+    TestPackDesignerPublish();
     CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "PackSurfaceImporters" );
 }
 

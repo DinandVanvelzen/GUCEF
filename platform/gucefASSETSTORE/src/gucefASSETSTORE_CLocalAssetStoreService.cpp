@@ -612,6 +612,8 @@ DescribePipelineSubKind( const CAssetPipelineRequest& request )
         return "pack-build";
     if ( CAssetPackProjectOperations::Verify == request.operation )
         return "pack-verify";
+    if ( CAssetPackProjectOperations::Publish == request.operation || CAssetPackProjectOperations::Receive == request.operation )
+        return "pack-publish";
     return "convert";
 }
 
@@ -1436,6 +1438,7 @@ CLocalAssetStoreService::GetLocationInfos( TAssetLocationInfoVector& locations )
         CAssetLocationInfo info;
         info.location = settings.locations[ i ];
         info.online = IsCatalogueAvailable() && m_store->IsLocationOnline( settings.locations[ i ].locationId );
+        info.isDefault = settings.locations[ i ].locationId == settings.defaultLocationId;
         locations.push_back( info );
     }
 }
@@ -8821,6 +8824,9 @@ CLocalAssetStoreService::GetRestrictionsOfPath( const CORE::CString& vfsPath, CO
     flags.clear();
     if ( GUCEF_NULL == m_store )
         return false;
+    // a published project has its licence in a file of its own, which changes without the catalogue
+    if ( m_store->IsProjectPath( vfsPath ) )
+        return m_store->GetRestrictionsOfVfsPath( vfsPath.ReplaceChar( '\\', '/' ), flags );
     // the answer per pack folder (per directory outside the pack folders) is kept while the catalogue does not change
     const UInt64 revision = m_revisionKept.Load();
     const CORE::CString path = vfsPath.ReplaceChar( '\\', '/' );
@@ -8855,6 +8861,12 @@ CLocalAssetStoreService::TryGetRestrictionsOfPathKept( const CORE::CString& vfsP
     inPack = false;
     if ( GUCEF_NULL == m_store )
         return false;
+    // the licence of a published project is one small file, which is read each time: no query of the catalogue either
+    if ( m_store->IsProjectPath( vfsPath ) )
+    {
+        inPack = m_store->GetRestrictionsOfVfsPath( vfsPath.ReplaceChar( '\\', '/' ), flags );
+        return true;
+    }
 
     // no query of the catalogue here: the key is made from the settings of the locations and the path alone
     const CORE::CString cacheKey = MakeRestrictionKey( vfsPath.ReplaceChar( '\\', '/' ) );

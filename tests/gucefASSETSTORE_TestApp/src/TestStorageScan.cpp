@@ -1865,8 +1865,8 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             WriteText( s.Original( "V/Real/SM_Real_01.fbx" ), "triangles=10;vertices=8" );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted );
-            const char* const areas[] = { "original", "intermediate", "gucef-ogre3d", "staging", "generations" };
-            for ( UInt32 a=0; a<5; ++a )
+            const char* const areas[] = { "original", "intermediate", "gucef-ogre3d", "projects", "staging", "generations" };
+            for ( UInt32 a=0; a<6; ++a )
                 if ( vfs.DirExists( s.root + "/" + areas[ a ] ) )
                     ASSERT_TRUE( vfs.DeleteDir( s.root + "/" + areas[ a ], true ) );
             // the catalogue of this case lies beside the location, whose root is empty now

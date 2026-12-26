@@ -114,6 +114,9 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPackProjectHookHost : public ASSETCONV
 
     virtual bool GetCacheFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The folder of the setting "packPublishFolder", else the default location of the store of the service */
+    virtual bool GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual ASSETCONVERTER::CIPackBuildSourceResolver* GetSourceResolver( const ASSETCONVERTER::CPackProject& project, const CORE::CString& projectVfsPath ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual ASSETCONVERTER::CIPackBuildKeySource* GetKeySource( void ) GUCEF_VIRTUAL_OVERRIDE;

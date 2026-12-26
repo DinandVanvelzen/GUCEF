@@ -712,6 +712,61 @@ AddSecondModel( CToolProgram& tools )
 
 /*-------------------------------------------------------------------------*/
 
+/** Publishes through the tools into the store: once, and once more with nothing left to write */
+void
+PublishWithTools( const CPackProjectBench& bench, CToolProgram& tools )
+{GUCEF_TRACE;
+
+    const CString published = CombinePath( bench.folder, "store/projects/sample" );
+    REQUIRE( tools.Call( Op::Publish, "{" + Project + ",\"dryRun\":true}" ) );
+    REQUIRE( tools.WaitForJob( tools.Get( "jobId" ), "completed", 60000 ) );
+    ASSERT_FALSE( DirExists( published ) );
+    for ( UInt32 round=0; round<2; ++round )
+    {
+        REQUIRE( tools.Call( Op::Publish, "{" + Project + "}" ) );
+        const CString jobId = tools.Get( "jobId" );
+        REQUIRE( tools.WaitForJob( jobId, "completed", 60000 ) );
+        REQUIRE( tools.Call( "job_result", "{\"jobId\":\"" + jobId + "\"}" ) );
+        ASSERT_TRUE( FileExists( CombinePath( published, "sample.packproject.json" ) ) && FileExists( CombinePath( published, "publication.json" ) ) );
+        ASSERT_TRUE( FileExists( CombinePath( published, "packages/desktop/assets.guppack" ) ) );
+        ASSERT_FALSE( DirExists( CombinePath( bench.folder, "store/generations/projects/sample/previous" ) ) );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The exit code of a publication with the command line, of what BuildWithCommandLine() made */
+Int32
+PublishWithCommandLine( const CPackProjectBench& bench, const CString& store, bool replace )
+{GUCEF_TRACE;
+
+    CProcess::TStringVector arguments;
+    arguments.push_back( "--pack-publish" );
+    arguments.push_back( "--pack-project" );
+    arguments.push_back( CombinePath( bench.folder, "projects/sample/sample.packproject.json" ) );
+    arguments.push_back( "--out" );
+    arguments.push_back( CombinePath( bench.folder, "machine/out" ) );
+    arguments.push_back( "--key-folder" );
+    arguments.push_back( CombinePath( bench.dataDir, "packkeys" ) );
+    arguments.push_back( "--store" );
+    arguments.push_back( store );
+    arguments.push_back( "--store-settings" );
+    arguments.push_back( CombinePath( bench.folder, "machine.json" ) );
+    arguments.push_back( "--log" );
+    arguments.push_back( CombinePath( bench.folder, "machine-publish.log" ) );
+    if ( replace )
+        arguments.push_back( "--replace" );
+    CProcess converter;
+    Int32 exitCode = -1;
+    if ( !converter.Launch( FindProgram( "AssetConverter" ), arguments ) )
+        return exitCode;
+    if ( !converter.WaitForExit( 240000, exitCode ) )
+        converter.Terminate( false, 0 );
+    return exitCode;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A build machine: the command line converter with the project file and a store, with an empty cache and a model that has no intermediate */
 void
 BuildWithCommandLine( const CPackProjectBench& bench, const CString& store, const CDataNode& settings )
@@ -932,13 +987,14 @@ PerformPackProjectHookTests( void )
             settings.packReleaseKeys.push_back( "release" );
             settings.packOutputVfsFolder = "packprojects/out";
             settings.packCacheVfsFolder = "packprojects/cache";
+            settings.packPublishFolder = CombinePath( bench.folder, "location" );
             CDataNode node( "PipelineOperations", GUCEF_DATATYPE_OBJECT );
             CDataNodeSerializableSettings serializer;
             CPipelineOperationSettings back;
             CString problem;
             REQUIRE( settings.Serialize( node, serializer ) && back.Deserialize( node, serializer ) && back.IsValid( problem ) );
             ASSERT_TRUE( back.packKeyFolder == settings.packKeyFolder && back.packKeyFiles == settings.packKeyFiles && back.packReleaseKeys == settings.packReleaseKeys );
-            ASSERT_TRUE( back.packOutputVfsFolder == settings.packOutputVfsFolder && back.packCacheVfsFolder == settings.packCacheVfsFolder );
+            ASSERT_TRUE( back.packOutputVfsFolder == settings.packOutputVfsFolder && back.packCacheVfsFolder == settings.packCacheVfsFolder && back.packPublishFolder == settings.packPublishFolder );
             back.packKeyFiles[ "nothing" ] = CString::Empty;
             ASSERT_FALSE( back.IsValid( problem ) );
 
@@ -995,6 +1051,20 @@ PerformPackProjectHookTests( void )
             const CDataNode* files = b.answer.document.FindChild( "files" );
             REQUIRE( GUCEF_NULL != files && files->HasChildren() );
             ASSERT_TRUE( "projects:out/sample-base-desktop-plain.guppack" == (*files->ConstBegin())->GetValue().AsString() );
+
+            // a publication into the folder of the settings: not without it, and other files only with leave
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != b.Run( Op::Publish, "{" + Project + "}", true ) );
+            CreateDirs( settings.packPublishFolder );
+            REQUIRE( ASSETSTORE_STATUS_OK == b.Run( Op::Publish, "{" + Project + "}", true ) );
+            const CString published = CombinePath( settings.packPublishFolder, "projects/sample" );
+            ASSERT_TRUE( FileExists( CombinePath( published, "packages/desktop/assets.guppack" ) ) && FileExists( CombinePath( published, "sources/material/readme.txt" ) ) );
+            REQUIRE( WriteDiskFile( CombinePath( published, "sources/material/readme.txt" ), "changed by hand" ) );
+            ASSERT_TRUE( b.Refuses( Op::Publish, "{" + Project + "}", true, "change-conflict" ) );
+            REQUIRE( ASSETSTORE_STATUS_OK == b.Run( Op::Publish, "{" + Project + ",\"replace\":true}", true ) );
+            ASSERT_TRUE( FileExists( CombinePath( settings.packPublishFolder, "generations/projects/sample/previous/sources/material/readme.txt" ) ) );
+            settings.packPublishFolder.Clear();
+            b.hook.SetOperationSettings( settings );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK != b.Run( Op::Publish, "{" + Project + "}", true ) );
 
             // a project that is open in the program: read and changed there, its file stays
             CDynamicBuffer before( true );
@@ -1061,6 +1131,7 @@ PerformPackProjectHookTests( void )
                 const CString jobId = tools.Get( "jobId" );
                 REQUIRE( tools.WaitForJob( jobId, "completed", 240000 ) );
                 CheckBuild( tools, jobId );
+                PublishWithTools( bench, tools );
                 // a release build takes no development key
                 REQUIRE( tools.Call( Op::Build, "{" + Project + ",\"release\":true}" ) );
                 ASSERT_TRUE( tools.WaitForJob( tools.Get( "jobId" ), "failed", 60000 ) );
@@ -1108,6 +1179,9 @@ PerformPackProjectHookTests( void )
             CDataNode machine( GUCEF_DATATYPE_OBJECT );
             bench.MakeStoreConfig().Serialize( *machine.AddChild( "AssetStoreService", GUCEF_DATATYPE_OBJECT ), serializer );
             BuildWithCommandLine( bench, CombinePath( bench.folder, "store" ), machine );
+            ASSERT_TRUE( 3 == PublishWithCommandLine( bench, CombinePath( bench.folder, "store" ), false ) );      // the project got another model
+            ASSERT_TRUE( 0 == PublishWithCommandLine( bench, CombinePath( bench.folder, "store" ), true ) );
+            ASSERT_TRUE( FileExists( CombinePath( bench.folder, "store/generations/projects/sample/previous/sample.packproject.json" ) ) );
             // closed groups: the reads stay
             REQUIRE( bench.SaveExposure( false ) );
             {
@@ -1212,6 +1286,8 @@ PerformPackProjectHookTests( void )
                     REQUIRE( tools.Connect( toolPort, tokenFile ) );
                     REQUIRE( tools.WaitForJob( jobId, "completed", 240000 ) );
                     CheckBuild( tools, jobId );
+                    // the service has the store, so the publication is its job
+                    PublishWithTools( bench, tools );
                     AddSecondModel( tools );
                     transcript += tools.transcript;
                 }
@@ -1221,6 +1297,11 @@ PerformPackProjectHookTests( void )
                 remote->SetAttribute( "credentialsDirectory", CombinePath( bench.folder, "device/credentials" ) );
                 remote->SetAttribute( "credentialsSlot", "assettools-mcp" );
                 BuildWithCommandLine( bench, "127.0.0.1:" + ToString( sessionPort ), machine );
+                // the project got another model: the service of the store writes for the command line, when it may replace files
+                ASSERT_TRUE( 3 == PublishWithCommandLine( bench, "127.0.0.1:" + ToString( sessionPort ), false ) );
+                ASSERT_FALSE( FileExists( CombinePath( bench.folder, "store/generations/projects/sample/previous/sample.packproject.json" ) ) );
+                ASSERT_TRUE( 0 == PublishWithCommandLine( bench, "127.0.0.1:" + ToString( sessionPort ), true ) );
+                ASSERT_TRUE( FileExists( CombinePath( bench.folder, "store/generations/projects/sample/previous/sample.packproject.json" ) ) );
             }
             catch ( ... )
             {

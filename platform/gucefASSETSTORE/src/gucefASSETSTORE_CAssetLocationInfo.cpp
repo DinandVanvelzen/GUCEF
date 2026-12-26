@@ -48,6 +48,7 @@ CAssetLocationInfo::CAssetLocationInfo( void )
     : CORE::CIDataNodeSerializable()
     , location()
     , online( false )
+    , isDefault( false )
 {GUCEF_TRACE;
 
 }
@@ -78,6 +79,7 @@ CAssetLocationInfo::Serialize( CORE::CDataNode& domRootNode                     
     bool success = true;
     success = location.Serialize( *domRootNode.AddChild( "location", GUCEF_DATATYPE_OBJECT ), settings ) && success;
     success = domRootNode.SetAttribute( "online", online ) && success;
+    success = domRootNode.SetAttribute( "isDefault", isDefault ) && success;
     return success;
 }
 
@@ -93,6 +95,7 @@ CAssetLocationInfo::Deserialize( const CORE::CDataNode& domRootNode             
     if ( GUCEF_NULL != locationNode )
         location.Deserialize( *locationNode, settings );
     online = domRootNode.GetAttributeValueOrChildValueByName( "online" ).AsBool( online, true );
+    isDefault = domRootNode.GetAttributeValueOrChildValueByName( "isDefault" ).AsBool( isDefault, true );
     return true;
 }
 

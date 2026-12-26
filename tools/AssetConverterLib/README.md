@@ -23,7 +23,9 @@ register in `CAssetPluginRegistry`. The command line tool is `tools/AssetConvert
 | `CMeshSimplifier`, `CMeshSimplifySettings`, `CMeshSimplifyWeights`, `CMeshSimplifyLevel` | a mesh with fewer triangles: to a number, to a part or as far as the surface may move. It wraps the simplifier of meshoptimizer (`dependencies/meshoptimizer`, MIT) |
 | `CMeshSimplifyGuide`, `CSilhouetteFinder` | what the maker of a reduction knows of its use: vertices that have to stay, such as those of the outline from the views of a game, and whether the mesh gets a new texture layout |
 | `CHiddenTriangleFinder` | the triangles of a mesh that no view and no light from a lowest elevation reaches |
-| `CFoliageCardReducer` | the loose cards of foliage: two near ones become a larger one, so that a crown stays dense |
+| `CFoliageCardReducer` | the loose cards of foliage: each gets fewer triangles within its outline, copies of a layer go; no card grows or stands for another |
+| `CFoliageClusterBuilder` | puts the leaves of a tree into groups and bakes each onto a few new planes: the cluster cards of the middle distances |
+| `CFoliageLevelsPostProcessor` | the post-processor `FoliageLevels`: gives every tree its level of cluster cards, see "Levels of trees" |
 | `CSimplifyMeshesPostProcessor` | the post-processor `SimplifyMeshes`: reduces the meshes of an asset when the rules, a preset, an override or the command line give it a target |
 | `CTransferSurfacePostProcessor` | the post-processor `TransferSurface`: bakes the surface of a mesh onto what a reduction left of it, see "Baking the surface onto a reduced mesh" |
 | `CSurfaceTransferSettings`, `CSurfaceTransferSource` | the settings of `TransferSurface`, and the meshes before their reduction (`CAssetScene::surfaceTransferSource`), for a step that brings the surface of the source onto the reduced mesh |
@@ -50,6 +52,9 @@ variants of the target platforms. A build gives one output, a guppack or a folde
 | `CIPackBuildKeySource`, `CPackBuildFileKeySource`, `CPackBuildKeyChain` | the keys of a build by name; projects, plans, records and logs hold names only |
 | `CPackBuildRun`, `CPackBuildRecord` | the build itself and what it did |
 | `CPackProjectOperations`, `CPackProjectOperationSchemas`, `CIPackProjectHost`, `CPackProjectFolderHost` | every action on projects by name, with JSON schemas of the arguments and the results |
+| `CPackPublishLayout`, `CPackPublishContent`, `CPackPublisher` | a publication: its paths in a storage location, its files, and the exchange with what is there |
+| `CPackProjectLicence` | what a project or one of its folder mounts states about the licence of its own files: a name and the restrictions, where an empty list means none |
+| `CIPackPublishReceiver`, `CPackPublishTransfer` | a publication to a store of another machine: the way there, and the request and its check on the other side |
 | `CPackProjectScript`, `CPackProjectCommandLine` | the operations from a file and from the command line |
 
 `CPackBuildFolderSourceResolver` traces a picked file of a store layout ("original", "intermediate" and an area per cook target) through the
@@ -306,18 +311,25 @@ and its reference pose are used; otherwise those of the muscle table of gucefANI
 ## Reducing triangles
 
 `"SimplifyMeshes": { "ratio": 0.25 }` in the `rules` of a pack, in a preset or in an `.import.json` override reduces the meshes of the assets it holds
-for. `triangles` (for the whole asset), `ratio` and `maxDeviation` (a part of the largest side of the mesh) end the reduction; the other settings are
+for. `triangles` (of what is seen of the asset at once: of one with authored levels of detail it is the first level, and the others are reduced by the same part), `ratio` and `maxDeviation` (a part of the largest side of the mesh) end the reduction; the other settings are
 described in `AssetConverterLib_CMeshSimplifySettings.h`. The largest deviation of the settings is a limit that every vertex of the source is measured against, and normals and texture count towards it too; the result reports the measured distance. Small separate parts go when the target needs it, `removeParts` set to false keeps them. The source files are not written: the intermediate has the reduced meshes.
 
 - The vertices that stay are vertices of the source, so their normals, texture coordinates, skin weights and morph targets are exact.
+  A corner whose normal is more than 60 degrees off its triangle, where the source had one that fits, has that of a face that is gone: it gets a vertex with the normal of the faces that are there.
 - Texture seams, hard edges and borders between materials stay closed. When the target cannot be met with the seams kept, `crossSeams` lets edges
   collapse over them, and the triangles there get the texture coordinates of one side.
+- A reduction that makes a dent of more than 2 % of the largest side is made again with less weight on the normals, texture coordinates and colours: with few triangles a box
+  keeps its sides, and the texture on them is less exact.
 - The skin is weighed by where two poses put the vertices, so that the bends of a character keep their triangles.
-- Many small loose cards with a masked, blended or double sided material are reduced as foliage. `"foliage": "off"` is right for fences and signs.
+- Meshes that are only the shape of a collider do not count and stay as they are.
+- Many small loose cards with a masked, blended or double sided material are reduced as foliage; when the scene does not have the material the shape decides. Copies of a layer at the same
+  place go first, then each card gets fewer triangles within its outline, the front and the back alike. When every card has its fewest triangles the reduction ends above its target:
+  no card is left out for another to stand in for it. `"foliage": "off"` is right for fences and signs. `maxCardScale` in older settings is read and has no effect.
 - `levels` lists the triangles of the further levels of detail, `"levels": [ 1000, 300 ]`. The cooker makes them from the reduced mesh and computes the
   screen sizes at which they take over from their deviation, unless `screenSizes` gives them: `[ 0.12, 0.05 ]`, shares of the height of the picture. `pixelError` (8 by default) is how many pixels, at 1080
   lines, a level may be off where it takes over: with 2 the change is hard to see and the level takes over further away. `levelWeights`, such as
-  `{ "normalWeight": 1, "uvWeight": 1 }`, weighs the reduction of these levels only; the mesh itself keeps the weights beside it. A mesh that has levels of its own keeps those.
+  `{ "normalWeight": 1, "uvWeight": 1 }`, weighs the reduction of these levels only; the mesh itself keeps the weights beside it. An asset that has levels of its own keeps those and their
+  screen sizes: the numbers are then the triangles of its levels after the first, in their order, and a level without a number is reduced by the same part as the first.
 
 An asset whose settings also have `TransferSurface`, with another method than `leave`, keeps the meshes as they were before the reduction in
 `CAssetScene::surfaceTransferSource` until the step that takes their surface has run. No file holds them. The reduction then goes by the view of these settings, `seenFrom`:
@@ -337,13 +349,32 @@ elevations, directions and distances, the field of view and height of the screen
 
 | Value of a view | Meaning |
 |---|---|
-| `difference` | the average difference of the pixels that one of the meshes covers |
+| `difference` | the average difference of the pixels that one of the meshes covers, over 16 pixels at least: what covers less hardly shows |
 | `localDifference` | the same in the small square that differs most: a lost part that is small against the mesh shows here |
 | added flicker | how much more the result changes than the source when the picture moves by half a pixel: what glitters in motion |
 | `outlineDifference` | the part of the area that only one of the meshes covers; for information, without a limit |
 
 0 is the same and 1 is as different as can be. `MakeContactSheet()` puts the pictures of all views on one, with a red frame around the views above a limit, and
 `Report()` writes the largest values to the conversion report, as a warning when a limit is passed. The default limits are starting values.
+
+## Levels of trees
+
+`FoliageLevels` is in every stack, behind the reduction. A mesh whose leaves are loose cards and whose sphere is at least `minRadius` is a tree:
+
+- The first level loses the cards that no view and no light reaches.
+- The second level is made of cluster cards: the leaves are put into at most `maxClusters` groups, and each group is baked onto new planes, with colour, opacity and
+  normals in one atlas. The opacity of a plane is set so that its leaves cover on average what they cover in the first level. The trunk is reduced beside them.
+- The far level is the impostor that the cooker of the engine makes.
+- Further levels that the asset has itself are left out: they show other leaves and pop.
+
+```json
+"FoliageLevels": { "enabled": true, "minRadius": 2, "screenRelativeHeight": 0.22, "triangles": 400, "maxClusters": 40, "atlasSize": 1024,
+                   "texelsPerUnit": 80, "maxCorners": 8, "lowestElevation": 35, "removeUnseen": true, "matte": true }
+```
+
+`"enabled": false` leaves the levels as they are. `matte` takes the mirror reflection off the leaves in all levels: the normals of cards are those of the crown, so many
+face away from the camera and would show the sky, each level in its own way. `AssetConverterLib_CFoliageLevelSettings.h` describes every value. A tree whose
+material is a graph, or whose leaves glow, gets no cluster level; the report says so.
 
 ## Baking the surface onto a reduced mesh
 
@@ -395,8 +426,10 @@ The report names the method and what decided. The limits are starting values; an
 - **Masks.** `"masks": [ "team" ]` carries further textures of the source over as data, `surface<mesh>_mask<number>`: a mask of that name of the material (`CAssetMaterial::masks`, in glTF the extension
   `GUCEF_materials_masks`), or the picture that the source material has in a property of that name, where an importer gives its path (Unity, Godot). Submeshes without it get 0. The new material has the masks under
   the same names. The cookers do not read them.
+- **Normals.** A reduced mesh that is laid out again gets normals of its own shape, smooth but for edges above 80 degrees: every hard edge is a border of two islands. The normal map has the hard edges
+  of the source. Islands lie `textureSize` / 256 texels apart, 2 at least.
 
-After the bake the result is compared with the source, as described above: `surface<mesh>_comparison.png` is the sheet and `surface<mesh>_comparison.json` holds the
+After the bake the result is compared with the source, as described above, with up to 64 rays per pixel for a small picture, where few rays would show their own places and not the meshes: `surface<mesh>_comparison.png` is the sheet and `surface<mesh>_comparison.json` holds the
 values of every view. A value above a limit is a warning in the report. The files stay in the intermediate and are not cooked. `"comparison": { "enabled": false }` leaves them out.
 The conversion report of the asset lists the method, the size, the use of the texture and the part of the rays that missed as `transferredSurfaces`.
 

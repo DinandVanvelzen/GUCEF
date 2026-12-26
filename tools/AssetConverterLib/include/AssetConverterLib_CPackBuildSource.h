@@ -120,6 +120,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildSource
     const CORE::CString& GetLicence( void ) const { return m_licence; }
     void SetLicence( const CORE::CString& value ) { m_licence = value; }
 
+    /** Whether the asset store said what the licence restricts */
+    bool IsLicenceKnown( void ) const { return m_isLicenceKnown; }
+
+    /** The restriction flags of the licence as the asset store has them; not serialised */
+    const CORE::CString::StringSet& GetRestrictions( void ) const { return m_restrictions; }
+    void SetRestrictions( const CORE::CString::StringSet& value ) { m_restrictions = value; m_isLicenceKnown = true; }
+
     /** Why it is not available */
     const CORE::CString& GetReason( void ) const { return m_reason; }
     CORE::CString& GetReason( void ) { return m_reason; }
@@ -141,6 +148,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildSource
     bool m_intermediateStale;
     CORE::CDataNode m_cooked;
     CORE::CString m_licence;
+    CORE::CString::StringSet m_restrictions;
+    bool m_isLicenceKnown;
     CORE::CString m_reason;
 };
 

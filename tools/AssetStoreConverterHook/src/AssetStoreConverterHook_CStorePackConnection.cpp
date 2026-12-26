@@ -87,6 +87,26 @@
 #define GUCEF_ASSETSTORE_CREMOTEFILESSETTINGS_H
 #endif /* GUCEF_ASSETSTORE_CREMOTEFILESSETTINGS_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCONTENTHASH_H
+#include "AssetConverterLib_CContentHash.h"
+#define ASSETCONVERTERLIB_CCONTENTHASH_H
+#endif /* ASSETCONVERTERLIB_CCONTENTHASH_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CCONVERTERHOOKSETTINGS_H
 #include "AssetStoreConverterHook_CConverterHookSettings.h"
 #define ASSETSTORECONVERTERHOOK_CCONVERTERHOOKSETTINGS_H
@@ -132,6 +152,7 @@ CStorePackConnection::CStorePackConnection( void )
     , m_service()
     , m_hook( GUCEF_NULL )
     , m_remoteFiles( GUCEF_NULL )
+    , m_publishReceiver()
 {GUCEF_TRACE;
 
 }
@@ -220,6 +241,75 @@ CStorePackConnection::CreateResolver( const CORE::CString& mountName )
     CStorePackSourceResolver* resolver = GUCEF_NEW CStorePackSourceResolver( *service, mountName );
     resolver->SetRemoteFiles( m_remoteFiles );
     return ASSETCONVERTER::TIPackBuildSourceResolverPtr( resolver );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStorePackConnection::GetPublishFolder( CORE::CString& vfsFolder, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    return FindPublishFolder( GetService(), CORE::CString::Empty, vfsFolder, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+ASSETCONVERTER::CIPackPublishReceiver*
+CStorePackConnection::GetPublishReceiver( void )
+{GUCEF_TRACE;
+
+    return m_publishReceiver.For( GetService(), CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CStorePackConnection::FindPublishFolder( ASSETSTORE::CIAssetStoreService* service, const CORE::CString& diskFolder, CORE::CString& vfsFolder, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    vfsFolder.Clear();
+    if ( !diskFolder.IsNULLOrEmpty() )
+    {
+        const CORE::CString disk = CORE::RelativePath( diskFolder );
+        const CORE::CString mountPoint = ".packpublish/" + ASSETCONVERTER::CContentHash::HashText( disk ).SubstrToIndex( 16 );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        // of two calls at once one mounts it: what counts is that it is there
+        if ( CORE::DirExists( disk ) && ( vfs.DirExists( mountPoint ) || vfs.MountArchive( mountPoint, disk, VFS::CVFS::FileSystemArchiveTypeName, mountPoint, true, false, disk ) || vfs.DirExists( mountPoint ) ) )
+        {
+            vfsFolder = mountPoint;
+            return true;
+        }
+        reason = "The folder to publish to does not exist or cannot be used";
+        return false;
+    }
+    if ( GUCEF_NULL == service )
+    {
+        reason = "No asset store is open";
+        return false;
+    }
+    if ( !service->IsInProcess() )
+    {
+        reason = "The files of an asset store of another machine can only be read here: its service publishes. Or name the folder of its storage location (setting \"packPublishFolder\", option --publish-to)";
+        return false;
+    }
+    ASSETSTORE::CAssetLocationPage page;
+    if ( ASSETSTORE::ASSETSTORE_STATUS_OK != service->GetLocations( page ) || page.entries.empty() )
+    {
+        reason = "The asset store has no storage location";
+        return false;
+    }
+    size_t chosen = 0;
+    for ( size_t l=0; l<page.entries.size(); ++l )
+        if ( page.entries[ l ].isDefault )
+            chosen = l;
+    const ASSETSTORE::CAssetLocationInfo& info = page.entries[ chosen ];
+    if ( !info.online || !info.location.writeable || info.location.vfsRoot.IsNULLOrEmpty() )
+    {
+        reason = "The storage location \"" + info.location.locationId + "\" of the asset store " + ( info.online ? "cannot be written" : "is not online" );
+        return false;
+    }
+    vfsFolder = ASSETCONVERTER::CVfsPaths::Normalize( info.location.vfsRoot );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

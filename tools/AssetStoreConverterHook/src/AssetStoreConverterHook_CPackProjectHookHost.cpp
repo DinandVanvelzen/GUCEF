@@ -86,6 +86,11 @@
 #define GUCEF_ASSETSTORE_CASSETROOTEDPATH_H
 #endif /* GUCEF_ASSETSTORE_CASSETROOTEDPATH_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#include "AssetStoreConverterHook_CStorePackConnection.h"
+#define ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#endif /* ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKSOURCERESOLVER_H
 #include "AssetStoreConverterHook_CStorePackSourceResolver.h"
 #define ASSETSTORECONVERTERHOOK_CSTOREPACKSOURCERESOLVER_H
@@ -262,6 +267,15 @@ CPackProjectHookHost::GetCacheFolder( const CORE::CString& projectVfsPath, CORE:
 
     vfsFolder = GetWorkFolder( projectVfsPath, m_settings.packCacheVfsFolder, ".packcache", ASSETSTORE::CAssetToolRoot::KindOutput );
     return !vfsFolder.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectHookHost::GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    return CStorePackConnection::FindPublishFolder( m_service, m_settings.packPublishFolder, vfsFolder, reason );
 }
 
 /*-------------------------------------------------------------------------*/

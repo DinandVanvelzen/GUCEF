@@ -519,7 +519,7 @@ CWorkbenchToolCatalogue::BuildInputSchema( const CORE::CString& name )
         S::AddProperty( schema, "triangles", S::Integer( 2, 100000000, "The triangles the whole model may have" ) );
         S::AddProperty( schema, "ratio", S::Number( 0.0001, 0.9999, "The part of the triangles of every mesh that stays" ) );
         S::AddProperty( schema, "maxDeviation", S::Number( 0.000001, 1.0, "How far the surface may move, as a part of the largest side of a mesh" ) );
-        S::AddProperty( schema, "foliage", S::Enum( foliage, "Whether loose cards of leaves are merged into larger ones; default auto" ) );
+        S::AddProperty( schema, "foliage", S::Enum( foliage, "Whether loose cards of leaves only lose triangles; default auto" ) );
         S::AddProperty( schema, "view", S::Enum( views, "What is shown afterwards; default reduced after a reduction" ) );
         S::AddProperty( schema, "save", S::Boolean( "Saves the copy in a new folder of the cache of the workbench; the answer has its path" ) );
         S::AddProperty( schema, "waitMs", S::Integer( 0, 60000, "Default 20000" ) );

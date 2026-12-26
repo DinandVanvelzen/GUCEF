@@ -60,6 +60,10 @@ namespace ASSETCONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CIPackPublishReceiver;
+
+/*-------------------------------------------------------------------------*/
+
 /** Makes the resolver for a mount that stands for an asset store; implemented where there is a connection to a store */
 class ASSETCONVERTERLIB_PUBLIC_CPP CIPackBuildStoreSource
 {
@@ -71,6 +75,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIPackBuildStoreSource
 
     /** NULL when no store is open */
     virtual TIPackBuildSourceResolverPtr CreateResolver( const CORE::CString& mountName ) = 0;
+
+    /** The VFS folder of the storage location that pack projects are published to; false with the reason when the store has none here */
+    virtual bool GetPublishFolder( CORE::CString& vfsFolder, CORE::CString& reason );
+
+    /** The way to an asset store that this program cannot write itself, when there is no folder to publish to; owned by this, NULL for none */
+    virtual CIPackPublishReceiver* GetPublishReceiver( void );
 
     private:
 

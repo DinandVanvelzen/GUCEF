@@ -65,6 +65,9 @@ build are in `AssetConverterLib`; this library shows and edits it.
   made the edit, and the history names who did it. The file is written by a save only.
 - In every other workspace the menus of an asset link it to an item, add it as a new item or keep it for later. The tray of what
   was kept is a preference of the user and stays when the workbench is closed.
+- "Publish" puts the built packs, the project and its own sources in the asset store. It asks before it replaces files that differ. With a store
+  of another machine the files go to its service, which writes them; `packPublishFolder` of the asset sources names a folder on this computer in its place.
+  "Restore the previous publication..." exchanges the publication with the one before it, after a question.
 - The console command `pack` opens, saves, undoes, switches the view, links and runs an operation.
 - The tools `packproject_*` of the agent access work on the open project: its folder is the tool root `packproject`, and an edit goes
   into the history of the session. This needs the store of the workbench itself; with a remote store in use the tools work on the
@@ -73,8 +76,8 @@ build are in `AssetConverterLib`; this library shows and edits it.
 
 ## Reducing triangles
 
-Edit, "Reduce triangles..." opens a form over the 3D view: how many triangles stay (`25%`, `0.25`, `4000`), how far the surface may move,
-whether the leaf cards of foliage are merged, and what happens to the textures (`auto`, `keep`, `rebake`, `newLayout`, or `off`) with their size and the
+Edit, "Reduce triangles..." (with the importance of the parts when the model is the source of an item of the open pack project) opens a form over the 3D view: how many triangles stay (`25%`, `0.25`, `4000`), how far the surface may move,
+whether the leaf cards of foliage are kept as cards that only lose triangles, and what happens to the textures (`auto`, `keep`, `rebake`, `newLayout`, or `off`) with their size and the
 size of a pixel on the model at the nearest view. `CWorkbenchReduction` converts the source of the shown model with the post-processor `SimplifyMeshes`
 of `AssetConverterLib` in the folder `reduce` of the cache and shows the result in the place of the model, with the camera as it is and the triangle
 counts of both. The saved rig edits of the model are applied, as in every conversion of it.
@@ -84,6 +87,8 @@ counts of both. The saved rig edits of the model are applied, as in every conver
 - "Inspect..." opens the inspection of the surface, see below.
 - "Keep for asset" puts the reduction into the import settings (`conversion-override`) of an asset of a store pack, in its working copy. It is published
   as a revision like the other changes.
+
+A tree gets its cluster cards in the same conversion (`FoliageLevels` of `AssetConverterLib`): they are in the levels of the reduced model.
 
 The model itself is never written. The console has `reduce <target> [<largest deviation>] [foliage=auto|on|off] [textures=<method>] [size=<texels>] [pixel=<metres>]`, `reduce original|reduced`,
 `reduce save [<folder>]`, `reduce keep` and `reduce form|close`. The agent tool `mesh_reduce` reduces, switches the view and saves, into the

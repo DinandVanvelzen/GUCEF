@@ -473,6 +473,7 @@ CPrimaryAssetStore::EnsureAreaFolders( const CORE::CString& locationId )
     areas.insert( areas.begin(), CPackStorageLayout::OriginalArea );
     areas.push_back( CPackStorageLayout::StagingArea );
     areas.push_back( CPackStorageLayout::GenerationsArea );
+    areas.push_back( CPackStorageLayout::ProjectsArea );
     for ( size_t a=0; a<areas.size(); ++a )
     {
         const CORE::CString folder = JoinVfs( root, areas[ a ] );
@@ -3504,6 +3505,33 @@ CPrimaryAssetStore::FindPackOfVfsPath( const CORE::CString& vfsPath, CAssetPackR
 
 /*-------------------------------------------------------------------------*/
 
+/** The project folder below the projects area for a path in a location; empty for a path that is of no project */
+static CORE::CString
+FindProjectOfPath( const CORE::CString& relativePath )
+{GUCEF_TRACE;
+
+    const CORE::CString published = CPackStorageLayout::ProjectsArea + "/";
+    const CORE::CString replaced = CPackStorageLayout::GenerationsArea + "/" + published;
+    const CORE::CString written = CPackStorageLayout::StagingArea + "/publish-";
+    const CORE::CString* const starts[] = { &published, &replaced, &written };
+    for ( size_t s=0; s<sizeof( starts ) / sizeof( starts[ 0 ] ); ++s )
+        if ( 0 == relativePath.HasSubstr( *starts[ s ], true ) )
+            return relativePath.CutChars( starts[ s ]->Length(), true ).SubstrToChar( '/', true );
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPrimaryAssetStore::IsProjectPath( const CORE::CString& vfsPath ) const
+{GUCEF_TRACE;
+
+    const CORE::CString locationId = FindLocationOfVfsPath( vfsPath );
+    return !locationId.IsNULLOrEmpty() && !FindProjectOfPath( NormalizeVfsPath( vfsPath ).CutChars( GetLocationRoot( locationId ).Length() + 1, true ) ).IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPrimaryAssetStore::GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const
 {GUCEF_TRACE;
@@ -3514,6 +3542,28 @@ CPrimaryAssetStore::GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE
         return false;
     const CORE::CString root = GetLocationRoot( locationId );
     const CORE::CString path = NormalizeVfsPath( vfsPath );
+    const CORE::CString project = FindProjectOfPath( path.CutChars( root.Length() + 1, true ) );
+    if ( !project.IsNULLOrEmpty() )
+    {
+        // without a licence record that can be read nobody but the owner gets the files
+        CORE::CDataNode record;
+        const CORE::CString recordPath = root + "/" + CPackStorageLayout::ProjectsArea + "/" + project + "/" + CPackStorageLayout::ProjectLicenceFileName;
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        const CORE::CDataNode* restrictions = GUCEF_NULL;
+        if ( vfs.FileExists( recordPath ) && vfs.LoadFile( record, recordPath, "json" ) )
+            restrictions = record.FindChild( "sources" );
+        if ( GUCEF_NULL == restrictions )
+        {
+            flags.insert( CAssetLicence::NoRedistribution );
+            flags.insert( CAssetLicence::NoMachineLearning );
+            return true;
+        }
+        restrictions = record.FindChild( "restrictions" );
+        if ( GUCEF_NULL != restrictions )
+            for ( CORE::CDataNode::const_iterator r = restrictions->ConstBegin(); r != restrictions->ConstEnd(); ++r )
+                flags.insert( (*r)->GetValue().AsString( CORE::CString::Empty, true ) );
+        return true;
+    }
     CORE::CString packId;
     const CORE::CString areaKey = GetPackFolderOfVfsPath( vfsPath );
     CORE::CDataTableQuery packQuery;

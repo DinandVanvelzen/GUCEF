@@ -120,6 +120,9 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPackProjectHookOperations
     CPackProjectHookOperations( const CPackProjectHookOperations& src );              /**< not implemented */
     CPackProjectHookOperations& operator=( const CPackProjectHookOperations& src );   /**< not implemented */
 
+    /** Writes a publication that a client of the service sent (CPackPublishTransfer::Receive()) */
+    ASSETSTORE::TAssetStoreStatus Receive( CPipelineOperationCall& call );
+
     ASSETSTORE::TAssetStoreStatus RunOperation( CPipelineOperationCall& call, CPackProjectHookHost& host, const CORE::CDataNode& arguments );
 
     MT::CMutex m_projectLock;

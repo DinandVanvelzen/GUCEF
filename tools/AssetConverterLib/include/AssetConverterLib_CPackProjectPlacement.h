@@ -96,6 +96,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectPlacement : public CORE::CIDataNo
     static const CORE::CString FormatAuto;   /**< the profile decides */
     static const CORE::CString FormatCopy;   /**< the bytes of the picked stage */
     static const CORE::CString FormatEngine;   /**< the native output of the cooker of the variant's engine */
+    static const CORE::CString FormatIntermediate;   /**< a file of the intermediate that the engine reads as it is: the one with the name or, when there is only one, the ending of the place */
     static const CORE::CString ClassTypeName;   /**< "GUCEF::ASSETCONVERTER::CPackProjectPlacement" */
 
     CPackProjectPlacement( void );
@@ -107,7 +108,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectPlacement : public CORE::CIDataNo
     CORE::CString& GetPath( void ) { return m_path; }
     void SetPath( const CORE::CString& value ) { m_path = value; }
 
-    /** "auto", "copy", "engine", "<codec>" or "<container>:<encoding>" */
+    /** "auto", "copy", "engine", "intermediate", "<codec>" or "<container>:<encoding>" */
     const CORE::CString& GetFormat( void ) const { return m_format; }
     CORE::CString& GetFormat( void ) { return m_format; }
     void SetFormat( const CORE::CString& value ) { m_format = value; }

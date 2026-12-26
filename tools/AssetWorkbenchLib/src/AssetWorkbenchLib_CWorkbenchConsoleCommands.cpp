@@ -1947,6 +1947,12 @@ CWorkbenchConsoleCommands::RunPackOperation( const CORE::CString& operation, con
         m_console.AppendLine( isStarted ? CORE::CString( "The build is started as a job" ) : problem );
         return isStarted;
     }
+    if ( ASSETCONVERTER::CPackProjectOperations::Publish == operation )
+    {
+        const bool isStarted = session->BeginPublish( arguments, problem );
+        m_console.AppendLine( isStarted ? CORE::CString( "The publication is started as a job" ) : problem );
+        return isStarted;
+    }
     if ( session->IsOpen() && CPackProjectSession::NeedsSources( operation, arguments ) )
     {
         if ( 0 != m_packOperation )

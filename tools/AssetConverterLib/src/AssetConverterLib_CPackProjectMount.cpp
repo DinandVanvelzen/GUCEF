@@ -63,6 +63,7 @@ CPackProjectMount::CPackProjectMount( void )
     , m_kind( PACKMOUNTKIND_FOLDER )
     , m_storeId()
     , m_path()
+    , m_licence()
     , m_unknownMembers()
 {GUCEF_TRACE;
 
@@ -86,6 +87,7 @@ CPackProjectMount::Serialize( CORE::CDataNode& domRootNode, const CORE::CDataNod
     CPackProject::WriteText( domRootNode, "storeId", m_storeId );
     if ( PACKMOUNTKIND_FOLDER == m_kind || !m_path.IsNULLOrEmpty() )
         domRootNode.SetAttribute( "path", m_path );
+    m_licence.WriteTo( domRootNode );
     CPackProject::WriteUnknown( domRootNode, m_unknownMembers );
     return true;
 }
@@ -99,7 +101,8 @@ CPackProjectMount::Deserialize( const CORE::CDataNode& domRootNode, const CORE::
     m_name = CPackProject::ReadText( domRootNode, "name" );
     m_storeId = CPackProject::ReadText( domRootNode, "storeId" );
     m_path = CPackProject::ReadText( domRootNode, "path" );
-    CPackProject::ReadUnknown( domRootNode, "name,kind,storeId,path", m_unknownMembers );
+    m_licence.ReadFrom( domRootNode );
+    CPackProject::ReadUnknown( domRootNode, "name,kind,storeId,path,licence", m_unknownMembers );
     return PackMountKindFromString( CPackProject::ReadText( domRootNode, "kind" ), m_kind );
 }
 

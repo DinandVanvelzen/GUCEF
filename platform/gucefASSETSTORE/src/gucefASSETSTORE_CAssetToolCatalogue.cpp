@@ -290,6 +290,8 @@ const C::SEntry g_tools[] =
       "Builds the packs of a pack project with development keys; release keys only when the host allows them by name." },
     { "packproject_verify", "convert", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_ADDITIVE, true, false, "Verify a finished pack",
       "Checks a finished pack against its build record: signature, entries and content." },
+    { "packproject_publish", "convert", C::FAMILY_JOB_START, COM::MCP_TOOLEFFECT_DESTRUCTIVE, true, false, "Publish a pack project",
+      "Puts the finished packs of a project, the project file and its sources in the asset store. Refuses when files there differ, unless replace is true; those are kept as the previous generation. dryRun only compares." },
     { "packproject_records", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Build records",
       "The build records of the packs of a project, or one of them with its steps and sizes. Paged with cursor." },
     { "packproject_compare", "read", C::FAMILY_PACK_PROJECT, COM::MCP_TOOLEFFECT_READ_ONLY, true, false, "Compare builds or profiles",

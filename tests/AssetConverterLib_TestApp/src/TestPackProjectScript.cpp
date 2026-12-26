@@ -327,6 +327,57 @@ PerformPackProjectScriptTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Command line: a publication goes to a folder of a store, and replaces only when it is told to" )
+        try
+        {
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "clipublish" ) );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            const CORE::CString publish = projectWords + "--pack-publish --publish-to @store";
+            const CORE::CString published = "work/clipublish/store/projects/example/";
+            CORE::CString output;
+            CORE::CDataNode answer;
+            ASSERT_TRUE( C::ExitSuccess != RunCommand( "clipublish", publish, output ) );      // there is no such folder
+            REQUIRE( vfs.CreateDir( "work/clipublish/store" ) );
+            ASSERT_TRUE( C::ExitFailures == RunCommand( "clipublish", publish, output ) );     // nothing is built
+            ASSERT_TRUE( C::ExitSuccess != RunCommand( "clipublish", projectWords + "--pack-publish", output ) );
+            ASSERT_TRUE( -1 == RunCommand( "clipublish", projectWords + "--pack-build --publish-to @store", output ) );
+            ASSERT_TRUE( -1 == RunCommand( "clipublish", projectWords + "--pack-build --replace", output ) );
+            REQUIRE( C::ExitSuccess == RunCommand( "clipublish", projectWords + "--pack-build", output ) );
+            REQUIRE( C::ExitSuccess == RunCommand( "clipublish", publish + " --dry-run", output ) );
+            ASSERT_FALSE( vfs.DirExists( "work/clipublish/store/projects" ) );
+            REQUIRE( C::ExitSuccess == RunCommand( "clipublish", publish + " --variant desktop/legacy --json", output ) );
+            REQUIRE( CCanonicalJson::Parse( output, answer ) );
+            ASSERT_TRUE( 0 > output.HasSubstr( "packpublish", true ) && 0 <= output.HasSubstr( "projects/example/packages/desktop/legacy/assets.guppack", true ) );
+            ASSERT_TRUE( vfs.FileExists( published + "packages/desktop/legacy/assets.guppack" ) && !vfs.FileExists( published + "packages/desktop/modern/assets.guppack" ) );
+
+            REQUIRE( b.Call( CPackProjectOperations::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"remove\",\"id\":\"readme\"}]}" ) );
+            REQUIRE( C::ExitSuccess == RunCommand( "clipublish", projectWords + "--pack-build", output ) );
+            ASSERT_TRUE( C::ExitRefused == RunCommand( "clipublish", publish, output ) );
+            ASSERT_TRUE( 0 <= output.HasSubstr( "differs example.packproject.json", true ) );
+            ASSERT_TRUE( C::ExitSuccess == RunCommand( "clipublish", publish + " --replace", output ) );
+            ASSERT_TRUE( vfs.FileExists( "work/clipublish/store/generations/projects/example/previous/packages/desktop/legacy/assets.guppack" ) );
+
+            // and back
+            ASSERT_TRUE( -1 == RunCommand( "clipublish", publish + " --restore --replace", output ) && -1 == RunCommand( "clipublish", projectWords + "--pack-build --restore", output ) );
+            const CORE::CString project = ReadVfsText( published + "example.packproject.json" );
+            ASSERT_TRUE( C::ExitSuccess == RunCommand( "clipublish", publish + " --restore", output ) && project != ReadVfsText( published + "example.packproject.json" ) );
+            ASSERT_TRUE( C::ExitSuccess == RunCommand( "clipublish", publish + " --restore", output ) && project == ReadVfsText( published + "example.packproject.json" ) );
+
+            // a script builds and publishes
+            const CORE::CString script = "{\"format\":\"gucef-pack-script\",\"formatVersion\":1,\"parameters\":{\"project\":\"example.packproject.json\"},\"steps\":["
+                "{\"op\":\"packproject_build\",\"with\":{\"project\":\"${project}\"}},"
+                "{\"op\":\"packproject_publish\",\"id\":\"publish\",\"with\":{\"project\":\"${project}\"}}]}";
+            REQUIRE( WriteWorkFile( "clipublish/run.packscript.json", script ) && vfs.CreateDir( "work/clipublish/second" ) );
+            REQUIRE( C::ExitSuccess == RunCommand( "clipublish", "--pack-run @run.packscript.json --publish-to @second --json", output ) );
+            ASSERT_TRUE( vfs.FileExists( "work/clipublish/second/projects/example/packages/desktop/modern/assets.guppack" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     CPackBuildRig::UnloadPlugins();
 }
 

@@ -63,6 +63,7 @@ CAssetSourcesSettings::CAssetSourcesSettings( void )
     , conversion()
     , keyringIdleLockInSeconds( 900 )
     , credentialFolder()
+    , packPublishFolder()
     , serviceMode( LocalServiceMode )
     , serviceSettings( "service", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
@@ -188,6 +189,7 @@ CAssetSourcesSettings::Save( CORE::CDataNode& globalConfig ) const
     section->SetAttribute( "conversionEnabled", conversionEnabled );
     section->SetAttribute( "keyringIdleLockInSeconds", keyringIdleLockInSeconds );
     section->SetAttribute( "credentialFolder", credentialFolder );
+    section->SetAttribute( "packPublishFolder", packPublishFolder );
     CORE::CDataNodeSerializableSettings serializerSettings;
     CORE::CDataNode* store = section->AddChild( "primaryStore" );
     CORE::CDataNode* downloadNode = section->AddChild( "downloads" );
@@ -218,6 +220,7 @@ CAssetSourcesSettings::Load( const CORE::CDataNode& globalConfig )
     conversionEnabled = section->GetAttributeValueOrChildValueByName( "conversionEnabled" ).AsBool( conversionEnabled, true );
     keyringIdleLockInSeconds = section->GetAttributeValueOrChildValueByName( "keyringIdleLockInSeconds" ).AsUInt32( keyringIdleLockInSeconds, true );
     credentialFolder = section->GetAttributeValueOrChildValueByName( "credentialFolder" ).AsString( credentialFolder, false );
+    packPublishFolder = section->GetAttributeValueOrChildValueByName( "packPublishFolder" ).AsString( packPublishFolder, false );
     const CORE::CString preference = section->GetAttributeValueOrChildValueByName( "formatPreference" ).AsString( CORE::CString::Empty, true );
     if ( !preference.IsNULLOrEmpty() )
     {

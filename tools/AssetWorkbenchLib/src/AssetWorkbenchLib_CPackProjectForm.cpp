@@ -1179,7 +1179,7 @@ CPackProjectForm::IsPackActionEnabled( const CORE::CString& actionId ) const
         return GUCEF_NULL != item && ASSETCONVERTER::PACKITEMSTATUS_CHANGED == m_session->GetItemStatus( m_itemId );
     if ( CPackWorkspace::ActionBuild == actionId || CPackWorkspace::ActionViewConfiguration == actionId || CPackWorkspace::ActionRemovePack == actionId )
         return !m_session->GetProject().GetPacks().empty();
-    if ( CPackWorkspace::ActionStartBuild == actionId )
+    if ( CPackWorkspace::ActionStartBuild == actionId || CPackWorkspace::ActionPublish == actionId || CPackWorkspace::ActionRestorePublished == actionId )
         return !m_session->IsBuilding() && !m_session->GetProject().GetPacks().empty();
     if ( CPackWorkspace::ActionCancelBuild == actionId )
         return m_session->IsBuilding();
@@ -1293,6 +1293,14 @@ CPackProjectForm::RunPackAction( const CORE::CString& actionId, const CORE::CStr
         CORE::CDataNode arguments( "arguments", GUCEF_DATATYPE_OBJECT );
         m_build->GetBuildArguments( arguments );
         success = m_session->BeginBuild( arguments, message );
+    }
+    else
+    if ( CPackWorkspace::ActionPublish == actionId )
+    {
+        CORE::CDataNode arguments( "arguments", GUCEF_DATATYPE_OBJECT );
+        m_build->GetScopeArguments( arguments );
+        m_buildFold->SetFolded( false );
+        success = m_session->BeginPublish( arguments, message );
     }
     else
     if ( CPackWorkspace::ActionCancelBuild == actionId )

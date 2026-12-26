@@ -202,7 +202,7 @@ PerformPackProjectToolTests( void )
             Op::GetNames( operations );
             CString::StringVector catalogued;
             CAssetToolSet::GetToolNames( catalogued );
-            ASSERT_TRUE( 23 == operations.size() && catalogued.size() > operations.size() );
+            ASSERT_TRUE( 24 == operations.size() && catalogued.size() > operations.size() );
             for ( size_t o=0; o<operations.size(); ++o )
                 ASSERT_TRUE( catalogued[ catalogued.size() - operations.size() + o ] == operations[ o ] );
 

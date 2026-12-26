@@ -76,6 +76,8 @@ namespace ASSETSTORECONVERTER {
  *    keys; empty by default.
  *  - "packOutputVfsFolder", "packCacheVfsFolder": the folders for the finished packs and for the build cache of the pack
  *    projects; empty for folders next to the project.
+ *  - "packPublishFolder": a folder of the disk that is the folder of a storage location of the asset store, for pack projects that
+ *    are published from a computer whose asset store is a service of another machine; empty for the default location of the store.
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationSettings : public CORE::CIDataNodeSerializable
 {
@@ -95,6 +97,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CPipelineOperationSettings : public COR
     CORE::CString::StringVector packReleaseKeys;
     CORE::CString packOutputVfsFolder;
     CORE::CString packCacheVfsFolder;
+    CORE::CString packPublishFolder;
 
     CPipelineOperationSettings( void );
 

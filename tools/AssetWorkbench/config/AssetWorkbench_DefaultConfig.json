@@ -16,6 +16,7 @@
         "conversionEnabled": true,
         "keyringIdleLockInSeconds": 900,
         "credentialFolder": "",
+        "packPublishFolder": "",
         "conversion": {
             "cookProfile": { "name": "desktop" },
             "cookTarget": "",

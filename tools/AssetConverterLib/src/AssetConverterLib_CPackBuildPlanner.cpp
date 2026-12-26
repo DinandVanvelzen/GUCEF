@@ -355,12 +355,26 @@ AddMapEntry( CORE::CDataNode& map, const CPackBuildPathMapEntry& entry, size_t i
 
 /*-------------------------------------------------------------------------*/
 
+/** Whether the place is for a file of gucefANIMATION, which every engine plays as the converter writes it */
+bool
+IsAnimationFile( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    static const char* const endings[] = { ".gucanim", ".gucskel.json", ".animgraph.json", ".rigmap.json" };
+    for ( size_t e=0; e<sizeof( endings ) / sizeof( endings[ 0 ] ); ++e )
+        if ( path.EndsWith( endings[ e ] ) )
+            return true;
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The operation that makes a format, empty when nothing here knows it */
 CORE::CString
 GetOperationOfFormat( const CORE::CString& format )
 {GUCEF_TRACE;
 
-    if ( format == CPackProjectPlacement::FormatCopy )
+    if ( format == CPackProjectPlacement::FormatCopy || format == CPackProjectPlacement::FormatIntermediate )
         return CPackBuildStep::OperationCopy;
     if ( format == CPackProjectPlacement::FormatEngine )
         return CPackBuildStep::OperationCook;
@@ -424,6 +438,23 @@ HasPartsOfItem( const CORE::CDataNode& rules )
 
     const CORE::CDataNode* const importance = rules.FindChild( CSurfaceImportance::SettingsName );
     return GUCEF_NULL != importance && CPackProject::ReadFlag( *importance, SettingOfItem, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the source of a picture, a texture or a sound is not such a file but holds one, as the package of an engine does */
+bool
+NeedsConversion( const CPackBuildSource& source, const CORE::CString& operation )
+{GUCEF_TRACE;
+
+    if ( CPackBuildStep::OperationImage != operation && CPackBuildStep::OperationTexture != operation && CPackBuildStep::OperationAudio != operation )
+        return false;
+    const CORE::CString kind = GetKindOfExtension( CVfsPaths::ExtensionOf( source.GetLink().GetAssetPath() ) );
+    if ( "image" == kind || "texture" == kind || "audio" == kind || "video" == kind )
+        return false;
+
+    // a source that is not here can still have its conversion in the cache
+    return source.GetOriginalVfsPath().IsNULLOrEmpty() || CPackBuildConvertStepExecutor::HasImporter( source.GetOriginalVfsPath() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1678,7 +1709,7 @@ CPlanBuilder::PlaceItem( const CPackProjectItem& item, size_t outputIndex )
         return;
     }
 
-    if ( item.GetLink().IsFolder() && CPackBuildStep::OperationCopy != operation )
+    if ( item.GetLink().IsFolder() && CPackProjectPlacement::FormatCopy != format )
     {
         m_blockedItems.insert( item.GetId() );
         if ( isReported )
@@ -1690,6 +1721,18 @@ CPlanBuilder::PlaceItem( const CPackProjectItem& item, size_t outputIndex )
     entry.SetItemId( item.GetId() );
     entry.SetPackPath( placement->GetPath() );
     const CORE::CString engine = ReadProfileText( profile.GetDefaults(), "engine" );
+    if ( CPackProjectPlacement::FormatIntermediate == format )
+    {
+        CPackBuildStep step;
+        step.SetOperation( operation );
+        step.SetItemId( item.GetId() );
+        step.SetSettings( CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT ) );
+        step.GetSettings().SetAttribute( "file", CVfsPaths::NameOf( placement->GetPath() ) );
+        ApplyPin( item, variant, step );
+        step.GetInputSteps().push_back( AddConversion( item, "gltf", variant ) );
+        entry.SetStepId( AddStep( step, variant, GUCEF_NULL ) );
+    }
+    else
     if ( CPackBuildStep::OperationCopy == operation )
     {
         // the bytes of the stage that was picked
@@ -1767,7 +1810,7 @@ CPlanBuilder::PlaceItem( const CPackProjectItem& item, size_t outputIndex )
                 AddProblem( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeCodecMissing, "The pinned step \"" + operation + "\" cannot make the format \"" + format + "\"", item.GetId(), variant );
             return;
         }
-        step.GetInputSteps().push_back( AddSource( item, variant ) );
+        step.GetInputSteps().push_back( NeedsConversion( source, operation ) ? AddConversion( item, "gltf", variant ) : AddSource( item, variant ) );
         entry.SetStepId( AddStep( step, variant, GUCEF_NULL ) );
         if ( !IsSameContainer( CVfsPaths::ExtensionOf( entry.GetPackPath() ), ContainerOf( format ) ) )
             entry.SetPackPath( CVfsPaths::WithoutExtension( entry.GetPackPath() ) + "." + ContainerOf( format ) );
@@ -2429,6 +2472,9 @@ CPackBuildPlanner::SelectFormat( const CPackProjectItem& item, const CPackProjec
         else
         if ( "video" == item.GetType() )
             ofProfile = ReadProfileText( profile.GetDefaults(), "video.format" );
+        else
+        if ( ( "animation" == item.GetType() || "skeleton" == item.GetType() ) && IsAnimationFile( placement.GetPath() ) )
+            ofProfile = CPackProjectPlacement::FormatIntermediate;
         else
         if ( "model" == item.GetType() || "material" == item.GetType() || "scene" == item.GetType() || "particle" == item.GetType() || "animation" == item.GetType() || "skeleton" == item.GetType() || "prefab" == item.GetType() )
             ofProfile = CPackProjectPlacement::FormatEngine;

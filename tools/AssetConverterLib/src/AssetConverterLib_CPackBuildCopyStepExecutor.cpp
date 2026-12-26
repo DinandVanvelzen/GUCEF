@@ -27,6 +27,16 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_VFS_H
+#include "gucefVFS.h"
+#define GUCEF_VFS_H
+#endif /* GUCEF_VFS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#include "AssetConverterLib_CPackBuildMediaInput.h"
+#define ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKBUILDSTEP_H
 #include "AssetConverterLib_CPackBuildStep.h"
 #define ASSETCONVERTERLIB_CPACKBUILDSTEP_H
@@ -136,7 +146,23 @@ CPackBuildCopyStepExecutor::Execute( const CPackBuildStepContext& context, CPack
         return Fail( context, CPackProjectProblem::CodeStepFailed, "The step was cancelled", result );
     const CORE::CString contentClass = CPackProject::ReadText( GetSettings( context ), "contentClass" );
     result.SetContentClass( contentClass.IsNULLOrEmpty() ? CORE::CString( "data" ) : contentClass );
-    return CopyInput( context, CVfsPaths::NameOf( GetInputPath( context ) ), result );
+    if ( !CPackBuildMediaInput::IsConverted( context ) )
+        return CopyInput( context, CVfsPaths::NameOf( GetInputPath( context ) ), result );
+
+    // one file of the intermediate, with the name of its place
+    const CORE::CString name = CPackProject::ReadText( GetSettings( context ), "file" );
+    CORE::CString path, problem;
+    if ( name.IsNULLOrEmpty() )
+        return CopyInput( context, CVfsPaths::NameOf( GetInputPath( context ) ), result );
+    if ( !CPackBuildMediaInput::FindFile( context, name, path, problem ) )
+        return Fail( context, CPackProjectProblem::CodeStepFailed, problem, result );
+    const CORE::CString target = CVfsPaths::Join( context.GetOutputVfsFolder(), name );
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    vfs.CreateDir( context.GetOutputVfsFolder() );
+    if ( !vfs.CopyFileContent( path, target, true ) )
+        return Fail( context, CPackProjectProblem::CodeStepFailed, "\"" + path + "\" cannot be copied to \"" + target + "\"", result );
+    SetResult( name, result );
+    return true;
 }
 
 /*-------------------------------------------------------------------------//

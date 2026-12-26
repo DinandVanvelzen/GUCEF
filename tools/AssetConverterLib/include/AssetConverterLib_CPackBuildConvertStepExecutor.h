@@ -99,10 +99,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildConvertStepExecutor : public CIPack
     static bool Describe( const CORE::CString& intermediateVfsFolder, const CORE::CString& sourceVfsFolder, const CORE::CString& assetPath,
                           CPackBuildStepResult& result, CORE::CString::StringVector& missing, CORE::CString& reason );
 
+    /** Whether an importer that is loaded reads the file */
+    static bool HasImporter( const CORE::CString& path );
+
     /** The folder of the source pack: that of the original without the path of the asset; empty when there is no original */
     static CORE::CString GetSourceFolder( const CPackBuildSource& source );
 
     private:
+
+    /** A warning per outside program that the importer needs and does not find; 'exception' ends its text */
+    static void WarnOfMissingTools( const CPackBuildStepContext& context, const CORE::CString& exception, CPackBuildStepResult& result );
 
     CPackBuildConvertStepExecutor( const CPackBuildConvertStepExecutor& src );              /**< not implemented */
     CPackBuildConvertStepExecutor& operator=( const CPackBuildConvertStepExecutor& src );   /**< not implemented */

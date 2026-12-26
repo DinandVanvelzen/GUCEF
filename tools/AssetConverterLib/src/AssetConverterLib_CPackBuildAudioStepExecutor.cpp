@@ -27,6 +27,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#include "AssetConverterLib_CPackBuildMediaInput.h"
+#define ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKBUILDSTEP_H
 #include "AssetConverterLib_CPackBuildStep.h"
 #define ASSETCONVERTERLIB_CPACKBUILDSTEP_H
@@ -265,7 +270,7 @@ CPackBuildAudioStepExecutor::IsBlocked( const CPackBuildStepContext& context, CO
 {GUCEF_TRACE;
 
     reason.Clear();
-    const CORE::CString input = GetInputPath( context );
+    const CORE::CString input = CPackBuildMediaInput::IsConverted( context ) ? CORE::CString::Empty : GetInputPath( context );
     const CORE::CString sourceType = CVfsPaths::ExtensionOf( input ).Lowercase();
     const CORE::CString targetType = GetTargetType( GetSettings( context ), input );
     AUDIO::CAudioCodecRegistry::TAudioCodecPtr codec;
@@ -286,8 +291,9 @@ void
 CPackBuildAudioStepExecutor::GetPluginVersions( const CPackBuildStepContext& context, CORE::CDataNode& versions ) const
 {GUCEF_TRACE;
 
+    // the sound of an intermediate has no loss: what it is made of tells all there is to its codec
     versions.Clear();
-    const CORE::CString input = GetInputPath( context );
+    const CORE::CString input = CPackBuildMediaInput::IsConverted( context ) ? CORE::CString::Empty : GetInputPath( context );
     AddVersion( CVfsPaths::ExtensionOf( input ).Lowercase(), versions );
     AddVersion( GetTargetType( GetSettings( context ), input ), versions );
 }
@@ -306,7 +312,9 @@ CPackBuildAudioStepExecutor::Execute( const CPackBuildStepContext& context, CPac
         return Fail( context, CPackProjectProblem::CodeStepFailed, "The step was cancelled", result );
 
     const CORE::CDataNode& settings = GetSettings( context );
-    const CORE::CString input = GetInputPath( context );
+    CORE::CString input = GetInputPath( context );
+    if ( CPackBuildMediaInput::IsConverted( context ) && !CPackBuildMediaInput::FindSound( context, input, reason ) )
+        return Fail( context, CPackProjectProblem::CodeUnreadable, reason, result );
     const CORE::CString sourceType = CVfsPaths::ExtensionOf( input ).Lowercase();
     const CORE::CString targetType = GetTargetType( settings, input );
     result.SetContentClass( GetContentClass( CPackProject::ReadText( settings, "usage" ) ) );

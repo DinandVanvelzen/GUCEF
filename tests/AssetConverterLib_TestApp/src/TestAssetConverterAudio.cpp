@@ -168,6 +168,21 @@ PerformAssetConverterAudioTests( void )
             ASSERT_TRUE( old.Deserialize( legacy ) && SOUNDEMITTERTRIGGER_PER_PARTICLE == old.trigger );
         }
 
+        // the clips are relative to the intermediate, so that the files of a conversion can be put in another place; a path that was recorded with the first place is found by its end
+        const CORE::CString place = "work/audiosidecar/second";
+        ASSERT_TRUE( WriteWorkFile( "audiosidecar/second/embedded/fx/boom.flac", "sound" ) );
+        CORE::CDataNode moved;
+        scene.audioEffects.resize( 1 );
+        scene.soundEmitters.clear();
+        scene.audioEffects[ 0 ].definition.variations[ 0 ].clip = "work/audiosidecar/first/embedded/fx/boom.flac";
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "work/audiosidecar/first", moved );
+        ASSERT_TRUE( CConversionSidecar::ReadAudioEffects( moved, effects ) && 1 == effects.size() && "embedded/fx/boom.flac" == effects[ 0 ].definition.variations[ 0 ].clip );
+        ASSERT_TRUE( CConversionSidecar::ReadAudioEffects( moved, effects, place ) && 1 == effects.size() && place + "/embedded/fx/boom.flac" == effects[ 0 ].definition.variations[ 0 ].clip );
+        CConversionSidecar::Build( scene, entry, CORE::CString::StringVector(), "licence", context, "elsewhere", moved );
+        ASSERT_TRUE( CConversionSidecar::ReadAudioEffects( moved, effects, place ) && 1 == effects.size() && place + "/embedded/fx/boom.flac" == effects[ 0 ].definition.variations[ 0 ].clip );
+        ASSERT_TRUE( place == CConversionSidecar::GetIntermediateDir( CConversionSidecar::GetPath( place, "fx/boom.uasset" ), "fx/boom.uasset" ) );
+        ASSERT_TRUE( CConversionSidecar::GetIntermediateDir( place + "/other.conversion.json", "fx/boom.uasset" ).IsNULLOrEmpty() );
+
         // an asset without sounds has no lists
         CAssetScene plain;
         plain.AddNode( "Root" );

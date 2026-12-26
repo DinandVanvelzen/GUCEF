@@ -80,6 +80,11 @@
 #define ASSETCONVERTERLIB_CPACKPROJECTSAVEDLINK_H
 #endif /* ASSETCONVERTERLIB_CPACKPROJECTSAVEDLINK_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKPUBLISHRECEIVER_H
+#include "AssetStoreConverterHook_CStorePackPublishReceiver.h"
+#define ASSETSTORECONVERTERHOOK_CSTOREPACKPUBLISHRECEIVER_H
+#endif /* ASSETSTORECONVERTERHOOK_CSTOREPACKPUBLISHRECEIVER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPLATFORMPROFILEREGISTRY_H
 #include "AssetConverterLib_CPlatformProfileRegistry.h"
 #define ASSETCONVERTERLIB_CPLATFORMPROFILEREGISTRY_H
@@ -161,6 +166,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackProjectSession : public CORE::CObserving
     static const CORE::CEvent OperationFinishedEvent;   /**< TCloneableUInt32: the id of BeginOperation(); GetLastResult() has the result */
     static const CORE::CEvent MessageEvent;             /**< TCloneableString: what a link or a saved asset led to, for people */
     static const CORE::CEvent BuildChangedEvent;        /**< a build began, went on or ended */
+    static const CORE::CEvent PublishFinishedEvent;     /**< GetPublishResult() has the result */
     static const CORE::CEvent TrayChangedEvent;         /**< the links that the user saved without an open project changed */
 
     static const CORE::CString AuthorUser;              /**< "user" */
@@ -183,6 +189,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackProjectSession : public CORE::CObserving
 
     /** Whether the store of SetStore() is this one */
     bool HasStore( const ASSETSTORE::TAssetStoreServicePtr& service, const ASSETSTORE::CIRemoteFileSource* remoteFiles ) const;
+
+    /** A folder of the disk to publish to in place of the default location of the store; empty for that one */
+    void SetPublishFolder( const CORE::CString& diskFolder );
 
     /** Where the keys of the packs are. Waits for what runs with the earlier one */
     void SetCredentialStore( AUTH::ICredentialStore* store );
@@ -376,9 +385,26 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackProjectSession : public CORE::CObserving
     /** Begins "packproject_build" with the arguments; false with the reason when a build runs */
     bool BeginBuild( const CORE::CDataNode& arguments, CORE::CString& reason );
 
+    /** Begins "packproject_publish" with the arguments in the place of a build: one of the two runs at a time, with the same progress */
+    bool BeginPublish( const CORE::CDataNode& arguments, CORE::CString& reason );
+
+    /** Begins the last publication once more, with leave to replace the files that differ */
+    bool BeginReplacingPublish( CORE::CString& reason );
+
+    /** Whether a build or a publication runs */
     bool IsBuilding( void ) const;
 
+    /** Whether what runs, or ran last, is a publication */
+    bool IsPublishing( void ) const;
+
+    /** Of what runs, also of a publication */
     void CancelBuild( void );
+
+    /** Of the last publication; without success and without a code before the first one ended */
+    const ASSETCONVERTER::CPackProjectOperationResult& GetPublishResult( void ) const;
+
+    /** Of the last BeginPublish() */
+    const CORE::CDataNode& GetPublishArguments( void ) const { return m_publishArguments; }
 
     void GetBuildProgress( UInt32& stepsDone, UInt32& stepsTotal, CORE::CString& activity ) const;
 
@@ -409,6 +435,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackProjectSession : public CORE::CObserving
     virtual bool GetOutputFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool GetCacheFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual ASSETCONVERTER::CIPackPublishReceiver* GetPublishReceiver( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual ASSETCONVERTER::CIPackBuildSourceResolver* GetSourceResolver( const ASSETCONVERTER::CPackProject& project, const CORE::CString& projectVfsPath ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -519,12 +549,15 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackProjectSession : public CORE::CObserving
     void StartNext( void );
     void StartPlan( void );
     void FinishOperation( void );
+    bool BeginJob( const CORE::CString& operation, const CORE::CDataNode& arguments, const CORE::CString& activity, CORE::CString& reason );
     void AddAction( const CORE::CString& operation, const CORE::CDataNode& arguments );
     void WaitForTasks( void );
 
     const CAssetMounter* m_mounter;
     ASSETSTORE::TAssetStoreServicePtr m_service;
     const ASSETSTORE::CIRemoteFileSource* m_remoteFiles;
+    CORE::CString m_publishFolder;
+    ASSETSTORECONVERTER::CStorePackPublishReceiver m_publishReceiver;
     AUTH::ICredentialStore* m_credentials;
     ASSETCONVERTER::TIPackBuildKeySourcePtr m_keySource;
     ASSETCONVERTER::TIPackBuildSourceResolverPtr m_resolver;
@@ -570,6 +603,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackProjectSession : public CORE::CObserving
     TAssetLoadJobPtr m_buildJob;
     ASSETCONVERTER::CPackProjectOperationResult m_result;
     ASSETCONVERTER::CPackProjectOperationResult m_buildResult;
+    ASSETCONVERTER::CPackProjectOperationResult m_publishResult;
+    CORE::CDataNode m_publishArguments;
+    bool m_isPublishing;
     UInt32 m_nextOperationId;
 
     mutable MT::CMutex m_buildLock;

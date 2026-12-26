@@ -62,7 +62,7 @@ const char* const g_product[] =
 };
 
 /** Of the profile product alone, so that the union stays within its budget */
-const char* const g_productOnly[] = { "packproject_get", GUCEF_NULL };
+const char* const g_productOnly[] = { "packproject_get", "packproject_publish", GUCEF_NULL };
 
 const char* const g_find[] =
 {

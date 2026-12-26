@@ -65,6 +65,11 @@
 #define ASSETCONVERTERLIB_ETYPES_H
 #endif /* ASSETCONVERTERLIB_ETYPES_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H
+#include "AssetConverterLib_CPackProjectLicence.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H ? */
+
 #ifndef ASSETCONVERTERLIB_EPACKTYPES_H
 #include "AssetConverterLib_EPackTypes.h"
 #define ASSETCONVERTERLIB_EPACKTYPES_H
@@ -112,6 +117,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectMount : public CORE::CIDataNodeSe
     CORE::CString& GetPath( void ) { return m_path; }
     void SetPath( const CORE::CString& value ) { m_path = value; }
 
+    /** Of the files of a folder, in the place of the licence of the project */
+    const CPackProjectLicence& GetLicence( void ) const { return m_licence; }
+    CPackProjectLicence& GetLicence( void ) { return m_licence; }
+
     /** Members of the document that this version does not know; written back as they were */
     const CORE::CDataNode& GetUnknownMembers( void ) const { return m_unknownMembers; }
     void SetUnknownMembers( const CORE::CDataNode& value ) { m_unknownMembers = value; }
@@ -132,6 +141,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectMount : public CORE::CIDataNodeSe
     TPackMountKind m_kind;
     CORE::CString m_storeId;
     CORE::CString m_path;
+    CPackProjectLicence m_licence;
     CORE::CDataNode m_unknownMembers;
 };
 

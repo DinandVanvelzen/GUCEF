@@ -154,6 +154,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#include "AssetStoreConverterHook_CStorePackConnection.h"
+#define ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H
+#endif /* ASSETSTORECONVERTERHOOK_CSTOREPACKCONNECTION_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKSOURCERESOLVER_H
 #include "AssetStoreConverterHook_CStorePackSourceResolver.h"
 #define ASSETSTORECONVERTERHOOK_CSTOREPACKSOURCERESOLVER_H
@@ -204,6 +209,7 @@ const CORE::CEvent CPackProjectSession::LookingForChangedEvent = "GUCEF::ASSETWO
 const CORE::CEvent CPackProjectSession::OperationFinishedEvent = "GUCEF::ASSETWORKBENCH::CPackProjectSession::OperationFinishedEvent";
 const CORE::CEvent CPackProjectSession::MessageEvent = "GUCEF::ASSETWORKBENCH::CPackProjectSession::MessageEvent";
 const CORE::CEvent CPackProjectSession::BuildChangedEvent = "GUCEF::ASSETWORKBENCH::CPackProjectSession::BuildChangedEvent";
+const CORE::CEvent CPackProjectSession::PublishFinishedEvent = "GUCEF::ASSETWORKBENCH::CPackProjectSession::PublishFinishedEvent";
 const CORE::CEvent CPackProjectSession::TrayChangedEvent = "GUCEF::ASSETWORKBENCH::CPackProjectSession::TrayChangedEvent";
 
 const CORE::CString CPackProjectSession::ToolRootId = "packproject";
@@ -252,6 +258,7 @@ CopyWithoutItems( const CPackProject& project, CPackProject& copy )
     copy.SetSaved( project.GetSaved() );
     copy.SetDiagrams( project.GetDiagrams() );
     copy.SetView( project.GetView() );
+    copy.GetLicence() = project.GetLicence();
     copy.SetUnknownMembers( project.GetUnknownMembers() );
 }
 
@@ -419,6 +426,8 @@ class CPackProjectSession::CCallHost : public CIPackProjectHost
 
     void SetRemoteFiles( const ASSETSTORE::CIRemoteFileSource* value ) { m_remoteFiles = value; }
 
+    void SetPublishFolder( const CORE::CString& value ) { m_publishFolder = value; }
+
     void SetSharedKeySource( const TIPackBuildKeySourcePtr& value ) { m_keySource = value; }
 
     const TIPackBuildSourceResolverPtr& GetResolver( void ) const { return m_resolver; }
@@ -431,6 +440,8 @@ class CPackProjectSession::CCallHost : public CIPackProjectHost
         , m_sourceFolders()
         , m_service()
         , m_remoteFiles( GUCEF_NULL )
+        , m_publishFolder()
+        , m_publishReceiver()
         , m_keySource()
         , m_resolver()
     {GUCEF_TRACE;
@@ -472,6 +483,18 @@ class CPackProjectSession::CCallHost : public CIPackProjectHost
 
         vfsFolder = CVfsPaths::Join( CVfsPaths::FolderOf( projectVfsPath ), CacheFolderName );
         return true;
+    }
+
+    virtual bool GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return ASSETSTORECONVERTER::CStorePackConnection::FindPublishFolder( m_service.GetPointerAlways(), m_publishFolder, vfsFolder, reason );
+    }
+
+    virtual CIPackPublishReceiver* GetPublishReceiver( void ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return m_publishReceiver.For( m_service.GetPointerAlways(), m_publishFolder );
     }
 
     virtual CIPackBuildSourceResolver* GetSourceResolver( const CPackProject& project, const CORE::CString& projectVfsPath ) GUCEF_VIRTUAL_OVERRIDE
@@ -542,6 +565,8 @@ class CPackProjectSession::CCallHost : public CIPackProjectHost
     CORE::CString::StringMap m_sourceFolders;
     ASSETSTORE::TAssetStoreServicePtr m_service;
     const ASSETSTORE::CIRemoteFileSource* m_remoteFiles;
+    CORE::CString m_publishFolder;
+    ASSETSTORECONVERTER::CStorePackPublishReceiver m_publishReceiver;
     TIPackBuildKeySourcePtr m_keySource;
     TIPackBuildSourceResolverPtr m_resolver;
 };
@@ -818,6 +843,8 @@ CPackProjectSession::CPackProjectSession( void )
     , m_mounter( GUCEF_NULL )
     , m_service()
     , m_remoteFiles( GUCEF_NULL )
+    , m_publishFolder()
+    , m_publishReceiver()
     , m_credentials( GUCEF_NULL )
     , m_keySource()
     , m_resolver()
@@ -858,6 +885,9 @@ CPackProjectSession::CPackProjectSession( void )
     , m_buildJob()
     , m_result()
     , m_buildResult()
+    , m_publishResult()
+    , m_publishArguments( "arguments", GUCEF_DATATYPE_OBJECT )
+    , m_isPublishing( false )
     , m_nextOperationId( 1 )
     , m_buildLock()
     , m_buildSteps()
@@ -895,6 +925,7 @@ CPackProjectSession::RegisterEvents( void )
     OperationFinishedEvent.Initialize();
     MessageEvent.Initialize();
     BuildChangedEvent.Initialize();
+    PublishFinishedEvent.Initialize();
     TrayChangedEvent.Initialize();
 }
 
@@ -921,6 +952,15 @@ CPackProjectSession::SetStore( const ASSETSTORE::TAssetStoreServicePtr& service,
     m_remoteFiles = remoteFiles;
     if ( m_open )
         RequestPlan();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackProjectSession::SetPublishFolder( const CORE::CString& diskFolder )
+{GUCEF_TRACE;
+
+    m_publishFolder = diskFolder;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1434,6 +1474,7 @@ CPackProjectSession::MakeCallHost( CCallHost& host ) const
     host.SetSourceFolders( m_sourceFolders );
     host.SetService( m_service );
     host.SetRemoteFiles( m_remoteFiles );
+    host.SetPublishFolder( m_publishFolder );
     host.SetSharedKeySource( m_keySource );
 }
 
@@ -1459,6 +1500,8 @@ class CEditHost : public CIPackProjectHost
     virtual void GetProjectFolders( CORE::CString::StringVector& vfsFolders ) const GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; m_host->GetProjectFolders( vfsFolders ); }
     virtual bool GetOutputFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; return m_host->GetOutputFolder( projectVfsPath, vfsFolder, reason ); }
     virtual bool GetCacheFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder ) GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; return m_host->GetCacheFolder( projectVfsPath, vfsFolder ); }
+    virtual bool GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; return m_host->GetPublishFolder( projectVfsPath, vfsFolder, reason ); }
+    virtual CIPackPublishReceiver* GetPublishReceiver( void ) GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; return m_host->GetPublishReceiver(); }
     virtual CIPackBuildSourceResolver* GetSourceResolver( const CPackProject& project, const CORE::CString& projectVfsPath ) GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; return GUCEF_NULL; }
     virtual CIPackBuildKeySource* GetKeySource( void ) GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; return m_host->GetKeySource(); }
     virtual bool MayUseKey( const CORE::CString& name, bool isDevelopment ) const GUCEF_VIRTUAL_OVERRIDE {GUCEF_TRACE; return m_host->MayUseKey( name, isDevelopment ); }
@@ -1529,7 +1572,7 @@ CPackProjectSession::NeedsSources( const CORE::CString& operation, const CORE::C
         return "add" == CPackProject::ReadText( arguments, "action" );
     if ( O::Items == operation )
         return CPackProject::ReadFlag( arguments, "planned", true );
-    return O::Plan == operation || O::Flow == operation || O::Tree == operation || O::Build == operation || O::Verify == operation || O::WorkflowUpdate == operation ||
+    return O::Plan == operation || O::Flow == operation || O::Tree == operation || O::Build == operation || O::Verify == operation || O::Publish == operation || O::WorkflowUpdate == operation ||
            O::IndexImport == operation || O::References == operation || O::SuggestSources == operation || O::CsvImport == operation;
 }
 
@@ -2471,9 +2514,52 @@ bool
 CPackProjectSession::BeginBuild( const CORE::CDataNode& arguments, CORE::CString& reason )
 {GUCEF_TRACE;
 
+    if ( !BeginJob( CPackProjectOperations::Build, arguments, "Building the packs of ", reason ) )
+        return false;
+    m_buildResult = CPackProjectOperationResult();
+    CORE::CDataNode action( arguments );
+    action.SetAttribute( "project", m_vfsPath );
+    AddAction( CPackProjectOperations::Build, action );
+    NotifyObservers( BuildChangedEvent );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectSession::BeginPublish( const CORE::CDataNode& arguments, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode wanted( arguments );
+    if ( !BeginJob( CPackProjectOperations::Publish, wanted, "Publishing ", reason ) )
+        return false;
+    m_publishResult = CPackProjectOperationResult();
+    m_publishArguments = wanted;
+    NotifyObservers( BuildChangedEvent );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectSession::BeginReplacingPublish( CORE::CString& reason )
+{GUCEF_TRACE;
+
+    CORE::CDataNode arguments( m_publishArguments );
+    arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    arguments.SetAttribute( "replace", true );
+    return BeginPublish( arguments, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectSession::BeginJob( const CORE::CString& operation, const CORE::CDataNode& arguments, const CORE::CString& activity, CORE::CString& reason )
+{GUCEF_TRACE;
+
     if ( !m_open || !m_buildJob.IsNULL() )
     {
-        reason = m_open ? "A build is running" : "No pack project is open";
+        reason = !m_open ? "No pack project is open" : m_isPublishing ? "A publication is running" : "A build is running";
         return false;
     }
     {
@@ -2484,23 +2570,22 @@ CPackProjectSession::BeginBuild( const CORE::CDataNode& arguments, CORE::CString
         m_buildActivity.Clear();
         m_buildChanged = false;
     }
-    m_buildResult = CPackProjectOperationResult();
+    const bool isPublish = CPackProjectOperations::Publish == operation;
     COperationJob* job = GUCEF_NEW COperationJob();
     m_buildJob = TAssetLoadJobPtr( job );
     job->SetSession( this );
     job->SetIsBuild( true );
     MakeCallHost( job->GetHost() );
-    job->GetRequest().SetOperation( CPackProjectOperations::Build );
+    job->GetRequest().SetOperation( operation );
     job->GetRequest().SetArguments( arguments );
     job->GetRequest().GetArguments().SetNodeType( GUCEF_DATATYPE_OBJECT );
     job->GetRequest().GetArguments().SetAttribute( "project", m_vfsPath );
     job->GetRequest().SetAuthor( AuthorUser );
     job->GetRequest().SetMayWrite( true );
-    AddAction( job->GetRequest().GetOperation(), job->GetRequest().GetArguments() );
+    m_isPublishing = isPublish;
     CAssetLoader& loader = GetLoader( m_buildLoader, "PackProjectBuild", JobKind );
-    loader.DescribeNext( JobKind, "build", m_vfsPath );
-    loader.Begin( m_buildJob, "Building the packs of " + m_project.GetName() );
-    NotifyObservers( BuildChangedEvent );
+    loader.DescribeNext( JobKind, isPublish ? "publish" : "build", m_vfsPath );
+    loader.Begin( m_buildJob, activity + m_project.GetName() );
     return true;
 }
 
@@ -2511,6 +2596,24 @@ CPackProjectSession::IsBuilding( void ) const
 {GUCEF_TRACE;
 
     return !m_buildJob.IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectSession::IsPublishing( void ) const
+{GUCEF_TRACE;
+
+    return m_isPublishing;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CPackProjectOperationResult&
+CPackProjectSession::GetPublishResult( void ) const
+{GUCEF_TRACE;
+
+    return m_publishResult;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2628,15 +2731,23 @@ CPackProjectSession::Update( void )
         const bool isOver = !m_buildLoader->IsBusy();
         if ( isOver )
         {
+            const COperationJob* job = static_cast< const COperationJob* >( m_buildJob.GetPointerAlways() );
+            CPackProjectOperationResult& result = m_isPublishing ? m_publishResult : m_buildResult;
             if ( CAssetLoader::OUTCOME_SUCCEEDED == m_buildLoader->GetLastOutcome() )
-                m_buildResult = static_cast< COperationJob* >( m_buildJob.GetPointerAlways() )->GetResult();
+                result = job->GetResult();
             else
-                m_buildResult.SetError( CPackProjectOperationResult::CodeCancelled, "The build was cancelled" );
+                result.SetError( CPackProjectOperationResult::CodeCancelled, m_isPublishing ? "The publication was cancelled" : "The build was cancelled" );
+            // a script has the publication that was done, not one that was refused before it
+            if ( m_isPublishing && m_publishResult.IsSuccess() )
+                AddAction( CPackProjectOperations::Publish, job->GetRequest().GetArguments() );
             m_buildJob.Unlink();
-            RequestPlan();
+            if ( !m_isPublishing )
+                RequestPlan();
         }
         if ( isOver || isChanged )
             NotifyObservers( BuildChangedEvent );
+        if ( isOver && m_isPublishing )
+            NotifyObservers( PublishFinishedEvent );
     }
 }
 
@@ -2717,6 +2828,26 @@ CPackProjectSession::GetCacheFolder( const CORE::CString& projectVfsPath, CORE::
 
     CCallHost host;
     return host.GetCacheFolder( projectVfsPath, vfsFolder );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectSession::GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    CCallHost host;
+    MakeCallHost( host );
+    return host.GetPublishFolder( projectVfsPath, vfsFolder, reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIPackPublishReceiver*
+CPackProjectSession::GetPublishReceiver( void )
+{GUCEF_TRACE;
+
+    return m_publishReceiver.For( m_service.GetPointerAlways(), m_publishFolder );
 }
 
 /*-------------------------------------------------------------------------*/

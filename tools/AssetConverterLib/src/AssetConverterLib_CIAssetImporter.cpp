@@ -53,6 +53,24 @@ CIAssetImporter::~CIAssetImporter()
 
 /*-------------------------------------------------------------------------*/
 
+void
+CIAssetImporter::GetMissingTools( CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    names.clear();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CIAssetImporter::GetMissingToolKey( const CORE::CString& importerName, const CORE::CString& toolName )
+{GUCEF_TRACE;
+
+    return "missingTool:" + importerName + ':' + toolName;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CIAssetImporter::ConsumesArchive( const CORE::CString& vfsPath, CAssetPackContext& context ) const
 {GUCEF_TRACE;

@@ -75,6 +75,7 @@
  *  "skip" makes the import report the reason as skipped and declare the asset skipped (CConversionReport::SetCurrentAssetSkipped());
  *  with "unmarked" it reports the reason only, as an import that fails without an error.
  *
+ *  { "picture": "wall.png", "pictureUsage": "mask" } is an asset that is a texture, { "sounds": [ "click.wav" ] } one that holds sounds.
  *  Paths are relative to the folder of the .stub file. A node with a mesh gets a box of the size with normals and UVs,
  *  no tangents. The settings of the asset go into the extras of the scene ("settings"), so the tests see what reached
  *  the importer. Its version can be changed by the tests, which changes the cache keys.
@@ -86,6 +87,7 @@ class CStubImporter : public GUCEF::ASSETCONVERTER::CIAssetImporter
     GUCEF::UInt32 version;
     GUCEF::UInt32 importCount;
     GUCEF::UInt32 activeImports;                            /**< imports at work now, under the lock of the stub (GetActiveImports()) */
+    GUCEF::CORE::CString::StringVector missingTools;        /**< what GetMissingTools() names */
     GUCEF::CORE::CString::StringSet timedOut;               /**< the sources that "timeoutOnce" made throw already */
 
     CStubImporter( void );
@@ -96,6 +98,7 @@ class CStubImporter : public GUCEF::ASSETCONVERTER::CIAssetImporter
 
     virtual GUCEF::CORE::CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual void GetMissingTools( GUCEF::CORE::CString::StringVector& names ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool CanImport( const GUCEF::CORE::CString& vfsPath, GUCEF::ASSETCONVERTER::CAssetPackContext& context ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool Import( const GUCEF::CORE::CString& vfsPath, GUCEF::ASSETCONVERTER::CAssetPackContext& context, GUCEF::ASSETCONVERTER::CAssetScene& out, GUCEF::ASSETCONVERTER::CConversionReport& report ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IndexPack( GUCEF::ASSETCONVERTER::CAssetPackContext& context ) GUCEF_VIRTUAL_OVERRIDE;

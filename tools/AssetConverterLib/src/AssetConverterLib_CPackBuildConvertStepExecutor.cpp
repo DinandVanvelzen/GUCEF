@@ -267,34 +267,6 @@ FindImporter( const CORE::CString& vfsPath )
 
 /*-------------------------------------------------------------------------*/
 
-/**
- *  Where a recorded file is: at its path, else below the folder with as much of the end of the path as there is a file for. A
- *  conversion can record the folder it worked in before its files were put in place
- */
-CORE::CString
-LocateBelow( const CORE::CString& recordedPath, const CORE::CString& folder )
-{GUCEF_TRACE;
-
-    const CORE::CString path = CVfsPaths::Normalize( recordedPath );
-    CORE::CString relative;
-    if ( CVfsPaths::MakeRelative( folder, path, relative ) && !relative.IsNULLOrEmpty() )
-        return GetVfs().FileExists( path ) ? path : CORE::CString::Empty;
-    CORE::CString rest = path;
-    while ( !rest.IsNULLOrEmpty() )
-    {
-        const CORE::CString candidate = CVfsPaths::Join( folder, rest );
-        if ( GetVfs().FileExists( candidate ) )
-            return candidate;
-        const Int32 separator = rest.HasChar( '/', true );
-        if ( separator < 0 )
-            break;
-        rest = rest.CutChars( (UInt32) separator + 1, true );
-    }
-    return CORE::CString::Empty;
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** The path below the source pack of a file it was made from: dependencies have the path they were read by */
 void
 AddDependency( CORE::CDataNode& dependencies, const CORE::CString& intermediateFolder, const CORE::CString& sourceFolder, const CORE::CString& recordedPath, const CORE::CString& recordedHash )
@@ -306,7 +278,7 @@ AddDependency( CORE::CDataNode& dependencies, const CORE::CString& intermediateF
         return;
     if ( !GetVfs().FileExists( path ) && !sourceFolder.IsNULLOrEmpty() )
     {
-        const CORE::CString located = LocateBelow( path, sourceFolder );
+        const CORE::CString located = CConversionSidecar::LocateFile( sourceFolder, path );
         if ( !located.IsNULLOrEmpty() )
             path = located;
     }
@@ -427,7 +399,13 @@ CPackBuildConvertStepExecutor::GetPluginVersions( const CPackBuildStepContext& c
         versions.SetAttribute( "exporter:" + exporter->GetName(), exporter->GetVersion() );
     const TAssetImporterPtr importer = FindImporter( GetInputPath( context ) );
     if ( !importer.IsNULL() )
+    {
         versions.SetAttribute( "importer:" + importer->GetName(), importer->GetVersion() );
+        CORE::CString::StringVector missingTools;
+        importer->GetMissingTools( missingTools );
+        for ( size_t i=0; i<missingTools.size(); ++i )
+            versions.SetAttribute( CIAssetImporter::GetMissingToolKey( importer->GetName(), missingTools[ i ] ), (UInt32) 1 );
+    }
 
     // the post-processors that the rules of the item set to work
     const CORE::CDataNode* rules = GetSettings( context ).FindChild( "rules" );
@@ -439,6 +417,15 @@ CPackBuildConvertStepExecutor::GetPluginVersions( const CPackBuildStepContext& c
         if ( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetPostProcessor( (*r)->GetName(), processor ) )
             versions.SetAttribute( "postProcessor:" + processor->GetName(), processor->GetVersion() );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackBuildConvertStepExecutor::HasImporter( const CORE::CString& path )
+{GUCEF_TRACE;
+
+    return !FindImporter( path ).IsNULL();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -500,7 +487,7 @@ CPackBuildConvertStepExecutor::Describe( const CORE::CString& intermediateVfsFol
         {
             if ( entry.files[ f ].IsCooked() )
                 continue;
-            const CORE::CString path = LocateBelow( entry.files[ f ].path, folder );
+            const CORE::CString path = CConversionSidecar::LocateFile( folder, entry.files[ f ].path );
             CORE::CString relative;
             if ( path.IsNULLOrEmpty() || !CVfsPaths::MakeRelative( folder, path, relative ) )
             {
@@ -609,6 +596,7 @@ CPackBuildConvertStepExecutor::Execute( const CPackBuildStepContext& context, CP
         if ( complete )
         {
             result.GetDetails().SetAttribute( "vfsFolder", folder );
+            WarnOfMissingTools( context, ", unless the owner of the source converted it with the program", result );
             return true;
         }
     }
@@ -674,7 +662,23 @@ CPackBuildConvertStepExecutor::Execute( const CPackBuildStepContext& context, CP
             return Fail( context, CPackProjectProblem::CodeStepFailed, skipped.IsNULLOrEmpty() ? reason : "The conversion of \"" + link.GetAssetPath() + "\" made nothing: " + skipped, result );
         }
     }
+    WarnOfMissingTools( context, CORE::CString::Empty, result );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackBuildConvertStepExecutor::WarnOfMissingTools( const CPackBuildStepContext& context, const CORE::CString& exception, CPackBuildStepResult& result )
+{GUCEF_TRACE;
+
+    const TAssetImporterPtr importer = FindImporter( GetInputPath( context ) );
+    if ( importer.IsNULL() )
+        return;
+    CORE::CString::StringVector names;
+    importer->GetMissingTools( names );
+    for ( size_t i=0; i<names.size(); ++i )
+        Warn( context, CPackProjectProblem::CodeCodecMissing, "\"" + context.GetItem()->GetLink().GetAssetPath() + "\" is converted without the program \"" + names[ i ] + "\": what needs it is left out" + exception, result );
 }
 
 /*-------------------------------------------------------------------------//

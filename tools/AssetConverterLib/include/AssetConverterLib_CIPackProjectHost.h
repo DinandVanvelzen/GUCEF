@@ -62,6 +62,7 @@ namespace ASSETCONVERTER {
 
 class CIPackBuildKeySource;
 class CIPackBuildSourceResolver;
+class CIPackPublishReceiver;
 class CPackProject;
 
 /*-------------------------------------------------------------------------*/
@@ -83,6 +84,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIPackProjectHost
     virtual bool GetOutputFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) = 0;
 
     virtual bool GetCacheFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder ) = 0;
+
+    /** The VFS folder of the storage location of an asset store that projects are published to; a host without one says why */
+    virtual bool GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason );
+
+    /** The way to an asset store that this program cannot write itself, when there is no folder to publish to; owned by the host, NULL for none */
+    virtual CIPackPublishReceiver* GetPublishReceiver( void );
 
     /** Owned by the host, valid until the operation ends */
     virtual CIPackBuildSourceResolver* GetSourceResolver( const CPackProject& project, const CORE::CString& projectVfsPath ) = 0;

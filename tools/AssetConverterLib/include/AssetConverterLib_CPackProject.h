@@ -65,6 +65,11 @@
 #define ASSETCONVERTERLIB_CPACKPROJECTPROBLEM_H
 #endif /* ASSETCONVERTERLIB_CPACKPROJECTPROBLEM_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H
+#include "AssetConverterLib_CPackProjectLicence.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKPROJECTMOUNT_H
 #include "AssetConverterLib_CPackProjectMount.h"
 #define ASSETCONVERTERLIB_CPACKPROJECTMOUNT_H
@@ -143,6 +148,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProject : public CORE::CIDataNodeSeriali
     /** 0 takes the limit of the user */
     UInt64 GetCacheLimitInBytes( void ) const { return m_cacheLimitInBytes; }
     void SetCacheLimitInBytes( UInt64 value ) { m_cacheLimitInBytes = value; }
+
+    /** Of the files of the folder mounts, for a publication */
+    const CPackProjectLicence& GetLicence( void ) const { return m_licence; }
+    CPackProjectLicence& GetLicence( void ) { return m_licence; }
 
     const TPackProjectMountVector& GetMounts( void ) const { return m_mounts; }
     TPackProjectMountVector& GetMounts( void ) { return m_mounts; }
@@ -272,6 +281,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProject : public CORE::CIDataNodeSeriali
     CORE::CString m_name;
     CORE::CString m_titleId;
     UInt64 m_cacheLimitInBytes;
+    CPackProjectLicence m_licence;
     TPackProjectMountVector m_mounts;
     TPackProjectTargetVector m_targets;
     TPackProjectPackVector m_packs;

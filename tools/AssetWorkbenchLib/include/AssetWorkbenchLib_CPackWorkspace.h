@@ -113,6 +113,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     static const CORE::CString ActionAcceptChange;
     static const CORE::CString ActionStartBuild;
     static const CORE::CString ActionCancelBuild;
+    static const CORE::CString ActionPublish;
+    static const CORE::CString ActionRestorePublished;
     static const CORE::CString ActionReplan;
     static const CORE::CString ActionCopyScript;
     static const CORE::CString ActionSavePicture;
@@ -214,6 +216,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     GUI::CFileSystemDialogForm* GetDialog( EDialog dialog ) const;
     GUI::CMessageBoxForm* GetSaveQuestion( void ) const;
 
+    /** The question whether files in the asset store are replaced, by those that differ or by the previous generation; NULL before it was asked */
+    GUI::CMessageBoxForm* GetPublishQuestion( void ) const;
+
     virtual bool RunPackAction( const CORE::CString& actionId, const CORE::CString& argument = CORE::CString::Empty ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool IsPackActionEnabled( const CORE::CString& actionId ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void SelectItem( const CORE::CString& itemId ) GUCEF_VIRTUAL_OVERRIDE;
@@ -235,6 +240,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     bool ShowDialog( EDialog dialog );
     bool RunWorkbenchAction( const CORE::CString& actionId, const CORE::CString& argument );
     bool AskFirst( const CORE::CString& pendingAction );
+    void AskToReplacePublished( void );
+    bool AskToRestorePublished( void );
+    bool MakePublishQuestion( void );
     bool ShowItemPicker( const CORE::CString& vfsPath );
     void FindSource( void );
     void Report( const CORE::CString& title, const CORE::CString& details );
@@ -250,6 +258,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     void OnSessionEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnDialogAccepted( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSaveQuestionClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnPublishQuestionClosed( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnItemChosen( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
 
     CWorkbenchShell* m_shell;
@@ -260,6 +269,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     CPackItemPickerForm* m_picker;
     GUI::CFileSystemDialogForm* m_dialogs[ DIALOG_COUNT ];
     GUI::CMessageBoxForm* m_saveQuestion;
+    GUI::CMessageBoxForm* m_publishQuestion;
+    bool m_isRestoreQuestion;               /**< what m_publishQuestion asks: the previous generation back, or the files that differ */
     CORE::CString m_pendingAction;          /**< what goes on when the question about the changes is answered */
     CORE::CString m_lastBadge;
     CORE::CString m_loadedProject;          /**< of the last session; it is opened when the workspace is first entered */

@@ -58,6 +58,7 @@ class CPackSessionBench : public GUCEF::CORE::CObserver
     GUCEF::UInt32 projectChanges;
     GUCEF::UInt32 planChanges;
     GUCEF::UInt32 finishedOperations;
+    GUCEF::UInt32 finishedPublications;
     GUCEF::UInt32 messages;
 
     CPackSessionBench( void );

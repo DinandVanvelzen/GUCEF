@@ -175,6 +175,7 @@ namespace {
 const char* const OutputMount = "packoutput";
 const char* const CacheMount = "packcache";
 const char* const PictureMount = "packpicture";
+const char* const PublishMount = "packpublish";
 const char* const ArchivePrefix = "PackProjectCommandLine/";
 const char* const ScriptVerb = "script";
 const char* const ThreadPoolName = "PackProjectCommand";
@@ -308,6 +309,23 @@ class CCommandLineHost : public CPackProjectFolderHost
 
     }
 
+    virtual bool GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        if ( CPackProjectFolderHost::GetPublishFolder( projectVfsPath, vfsFolder, reason ) )
+            return true;
+        if ( GUCEF_NULL != m_store )
+            return m_store->GetPublishFolder( vfsFolder, reason );
+        reason = "Give the asset store with --store, or the folder of its storage location with --publish-to";
+        return false;
+    }
+
+    virtual CIPackPublishReceiver* GetPublishReceiver( void ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        return GUCEF_NULL != m_store ? m_store->GetPublishReceiver() : GUCEF_NULL;
+    }
+
     virtual CIPackBuildSourceResolver* GetSourceResolver( const CPackProject& project, const CORE::CString& projectVfsPath ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
@@ -399,6 +417,8 @@ GetExitCodeOfCode( const CORE::CString& code )
         return CPackProjectCommandLine::ExitKey;
     if ( CPackProjectOperationResult::CodeBusy == code )
         return CPackProjectCommandLine::ExitBusy;
+    if ( CPackProjectOperationResult::CodeExists == code )
+        return CPackProjectCommandLine::ExitRefused;
     if ( HasCode( unreadable, sizeof( unreadable ) / sizeof( unreadable[ 0 ] ), code ) )
         return CPackProjectCommandLine::ExitUnreadable;
     if ( HasCode( incomplete, sizeof( incomplete ) / sizeof( incomplete[ 0 ] ), code ) )
@@ -444,8 +464,12 @@ MakeSummary( const CORE::CString& operation, const CPackProjectOperationResult& 
         CPackProject::ReadTextList( output, "files", files );
         for ( size_t f=0; f<files.size(); ++f )
             text += " " + files[ f ];
-        text += "\n";
+        const CORE::CString file = CPackProject::ReadText( output, "file" );
+        text += ( file.IsNULLOrEmpty() ? CORE::CString() : " " + file ) + "\n";
     }
+    const CORE::CDataNode* published = CPackProjectOperations::Publish == operation ? result.GetDocument().FindChild( "files" ) : GUCEF_NULL;
+    for ( CORE::CDataNode::const_iterator f = GUCEF_NULL != published ? published->ConstBegin() : result.GetDocument().ConstEnd(); GUCEF_NULL != published && f != published->ConstEnd(); ++f )
+        text += CPackProject::ReadText( *(*f), "state" ) + " " + CPackProject::ReadText( *(*f), "path" ) + "\n";
     const CORE::CDataNode* changes = result.GetDocument().FindChild( "changes" );
     for ( CORE::CDataNode::const_iterator c = GUCEF_NULL != changes ? changes->ConstBegin() : result.GetDocument().ConstEnd(); GUCEF_NULL != changes && c != changes->ConstEnd(); ++c )
         text += CPackProject::ReadText( *(*c), "change" ) + " " + CPackProject::ReadText( *(*c), "kind" ) + " " + CPackProject::ReadText( *(*c), "id" ) + "\n";
@@ -496,6 +520,7 @@ CPackProjectCommandLine::CPackProjectCommandLine( void )
     , m_observer( GUCEF_NULL )
     , m_outputFolder()
     , m_cacheFolder()
+    , m_publishFolder()
     , m_reportFile()
     , m_json( false )
     , m_dryRun( false )
@@ -545,6 +570,7 @@ CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
     CORE::CString::StringVector packs;
     CORE::CString::StringVector variants;
     bool isReplaced = false;
+    bool isRestored = false;
     UInt32 verbs = 0;
     reason.Clear();
     for ( int i=1; i<argc; ++i )
@@ -554,7 +580,7 @@ CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
         const CORE::CString value = hasValue ? CORE::CString( argv[ i+1 ] ) : CORE::CString::Empty;
         CORE::CString name;
         CORE::CString content;
-        CORE::CString* text = "--pack-project" == option ? &m_projectFile : "--out" == option ? &m_outputFolder : "--cache" == option ? &m_cacheFolder : "--report" == option ? &m_reportFile :
+        CORE::CString* text = "--pack-project" == option ? &m_projectFile : "--out" == option ? &m_outputFolder : "--cache" == option ? &m_cacheFolder : "--publish-to" == option ? &m_publishFolder : "--report" == option ? &m_reportFile :
                               "--key-folder" == option ? &m_keyFolder : "--store" == option ? &m_store : "--store-settings" == option ? &m_storeSettingsFile :
                               "--bootstrap" == option ? &m_bootstrapFile : "--config" == option ? &m_configFile : "--log" == option ? &m_logFile : GUCEF_NULL;
         bool takesValue = true;
@@ -617,9 +643,9 @@ CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
         else
         {
             takesValue = false;
-            if ( "--pack-build" == option || "--pack-validate" == option || "--pack-update" == option )
+            if ( "--pack-build" == option || "--pack-publish" == option || "--pack-validate" == option || "--pack-update" == option )
             {
-                m_verb = "--pack-build" == option ? CPackProjectOperations::Build : "--pack-update" == option ? CPackProjectOperations::WorkflowUpdate : CPackProjectOperations::Plan;
+                m_verb = "--pack-build" == option ? CPackProjectOperations::Build : "--pack-publish" == option ? CPackProjectOperations::Publish : "--pack-update" == option ? CPackProjectOperations::WorkflowUpdate : CPackProjectOperations::Plan;
                 ++verbs;
             }
             else if ( "--locked" == option || "--release" == option )
@@ -628,6 +654,8 @@ CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
                 m_dryRun = true;
             else if ( "--replace" == option )
                 isReplaced = true;
+            else if ( "--restore" == option )
+                isRestored = true;
             else if ( "--json" == option )
                 m_json = true;
             else
@@ -646,7 +674,7 @@ CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
     }
     if ( 1 != verbs )
     {
-        reason = "Give one of --pack-build, --pack-validate, --pack-update, --pack-verify, --pack-import-csv, --pack-export-csv, --pack-flow and --pack-run";
+        reason = "Give one of --pack-build, --pack-publish, --pack-validate, --pack-update, --pack-verify, --pack-import-csv, --pack-export-csv, --pack-flow and --pack-run";
         return false;
     }
     if ( m_projectFile.IsNULLOrEmpty() && ScriptVerb != m_verb )
@@ -655,6 +683,7 @@ CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
         return false;
     }
     const bool isBuild = CPackProjectOperations::Build == m_verb;
+    const bool isPublish = CPackProjectOperations::Publish == m_verb;
     const bool isPlan = CPackProjectOperations::Plan == m_verb;
     const bool isFlow = CPackProjectOperations::Flow == m_verb;
     const bool isImport = CPackProjectOperations::CsvImport == m_verb;
@@ -669,31 +698,39 @@ CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
         m_outputFolder.Clear();
     }
     CORE::CString stray;
-    if ( !packs.empty() && !isBuild && !isPlan )
+    if ( !packs.empty() && !isBuild && !isPlan && !isPublish )
         stray = "--pack";
-    if ( !variants.empty() && !isBuild && !isPlan && !isFlow )
+    if ( !variants.empty() && !isBuild && !isPlan && !isFlow && !isPublish )
         stray = "--variant";
     if ( m_arguments.IsAttribute( "threads" ) && !isBuild )
         stray = "--threads";
     if ( ( m_arguments.IsAttribute( "locked" ) || m_arguments.IsAttribute( "release" ) ) && !isBuild && !isPlan )
         stray = "--locked or --release";
-    if ( isReplaced && !isImport )
+    if ( isReplaced && !isImport && !isPublish )
         stray = "--replace";
-    if ( m_dryRun && !isBuild && !isImport && CPackProjectOperations::WorkflowUpdate != m_verb )
+    if ( isRestored && ( !isPublish || isReplaced || !packs.empty() || !variants.empty() ) )
+        stray = "--restore";
+    if ( !m_publishFolder.IsNULLOrEmpty() && !isPublish && ScriptVerb != m_verb )
+        stray = "--publish-to";
+    if ( m_dryRun && !isBuild && !isImport && !isPublish && CPackProjectOperations::WorkflowUpdate != m_verb )
         stray = "--dry-run";
     if ( m_scriptParameters.GetAttCount() > 0 && ScriptVerb != m_verb )
         stray = "--set";
     if ( !stray.IsNULLOrEmpty() )
     {
-        reason = "The option " + stray + " does not belong to the verb that was given";
+        reason = "The option " + stray + " does not belong to the verb and the options that were given";
         return false;
     }
     CPackProject::WriteTextList( m_arguments, "packs", packs );
     CPackProject::WriteTextList( m_arguments, "variants", variants );
     if ( isPlan )
         m_arguments.SetAttribute( "steps", false );
-    if ( isBuild && m_dryRun )
+    if ( ( isBuild || isPublish ) && m_dryRun )
         m_arguments.SetAttribute( "dryRun", true );
+    if ( isPublish && isReplaced )
+        m_arguments.SetAttribute( "replace", true );
+    if ( isRestored )
+        m_arguments.SetAttribute( "restore", true );
     if ( isImport )
         m_arguments.SetAttribute( "mode", CORE::CString( PackTableImportModeToString( isReplaced ? PACKTABLEIMPORTMODE_REPLACE : PACKTABLEIMPORTMODE_MERGE ) ) );
     if ( isImport || CPackProjectOperations::WorkflowUpdate == m_verb )
@@ -770,6 +807,7 @@ CPackProjectCommandLine::Run( CORE::CString& output )
     if ( !mounts.Mount( mainFolder, projectMount, true, false, reason ) ||
          ( !m_outputFolder.IsNULLOrEmpty() && !mounts.Mount( m_outputFolder, OutputMount, true, !m_dryRun, reason ) ) ||
          ( !m_cacheFolder.IsNULLOrEmpty() && !mounts.Mount( m_cacheFolder, CacheMount, true, true, reason ) ) ||
+         ( !m_publishFolder.IsNULLOrEmpty() && !mounts.Mount( m_publishFolder, PublishMount, true, false, reason ) ) ||
          ( !m_pictureFile.IsNULLOrEmpty() && !mounts.Mount( pictureFolder, PictureMount, true, true, reason ) ) )
         result.SetError( CPackProjectProblem::CodeUnreadable, reason );
     else
@@ -784,6 +822,8 @@ CPackProjectCommandLine::Run( CORE::CString& output )
             host.SetOutputFolder( OutputMount );
         if ( !m_cacheFolder.IsNULLOrEmpty() )
             host.SetCacheFolder( CacheMount );
+        if ( !m_publishFolder.IsNULLOrEmpty() )
+            host.SetPublishFolder( PublishMount );
         if ( !m_pictureFile.IsNULLOrEmpty() )
             host.AddProjectFolder( PictureMount );
         CPackProjectOperations operations( host );
@@ -946,6 +986,10 @@ CPackProjectCommandLine::GetUsage( void )
         "  --pack-project <file>            the project\n"
         "  --pack-build                     builds the packs; with --pack <id>, --variant <target/variant, * for any>, --out <folder>,\n"
         "                                   --cache <folder>, --locked, --release, --threads <n> and --dry-run\n"
+        "  --pack-publish                   puts the finished packs, the project and its sources in an asset store, below projects/<name>;\n"
+        "                                   with --publish-to <folder of the storage location> or --store, --pack, --variant, --out <folder>,\n"
+        "                                   --replace (files that differ; they are kept as the previous generation) and --dry-run;\n"
+        "                                   or --restore: puts the previous generation back, which takes the place of the present one\n"
         "  --pack-validate                  plans and tells what is wrong; with --pack, --variant, --locked and --release\n"
         "  --pack-update                    stores the workflows and profile digests that --locked compares; with --dry-run\n"
         "  --pack-verify <record>           checks an output against its build record, a path below --out\n"
@@ -959,7 +1003,7 @@ CPackProjectCommandLine::GetUsage( void )
         "  --json                           one JSON document on standard output, the log on standard error\n"
         "  --report <file>                  writes the same document to a file\n"
         "  --bootstrap <ini>, --config <json>, --log <file>, --log-level <n>\n"
-        "Exit codes: 0 done, 1 wrong use, 2 the project cannot be read, 4 a step or an output failed, 5 another run holds a lock,\n"
+        "Exit codes: 0 done, 1 wrong use, 2 the project cannot be read, 3 other files are published and --replace is not given, 4 a step or an output failed, 5 another run holds a lock,\n"
         "6 open, changed or blocked items or references, 7 a key is missing or wrong, 8 a locked build found a difference\n";
 }
 

@@ -67,7 +67,7 @@ class CPackProjectOperationResult;
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The verbs of the command line for pack projects: --pack-build, --pack-validate, --pack-import-csv, --pack-export-csv,
+ *  The verbs of the command line for pack projects: --pack-build, --pack-publish, --pack-validate, --pack-import-csv, --pack-export-csv,
  *  --pack-flow, --pack-update, --pack-verify and --pack-run. Each is an operation of CPackProjectOperations. With --json the result is one JSON
  *  document on standard output.
  *
@@ -80,7 +80,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectCommandLine
     static const Int32 ExitSuccess = 0;
     static const Int32 ExitUsage = 1;   /**< wrong use */
     static const Int32 ExitUnreadable = 2;   /**< the project cannot be read */
-    static const Int32 ExitRefused = 3;   /**< not used by the verbs: a licence never stops a build */
+    static const Int32 ExitRefused = 3;   /**< other files are published, and nothing says to replace them */
     static const Int32 ExitFailures = 4;   /**< a step or an output failed */
     static const Int32 ExitBusy = 5;   /**< another run holds a lock */
     static const Int32 ExitIncomplete = 6;   /**< open, changed or blocked items, or references that cannot be mapped */
@@ -157,6 +157,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectCommandLine
     const CORE::CString& GetCacheFolder( void ) const { return m_cacheFolder; }
     void SetCacheFolder( const CORE::CString& value ) { m_cacheFolder = value; }
 
+    /** The folder of the storage location that a project is published to; empty for the one of the store */
+    const CORE::CString& GetPublishFolder( void ) const { return m_publishFolder; }
+    void SetPublishFolder( const CORE::CString& value ) { m_publishFolder = value; }
+
     const CORE::CString& GetReportFile( void ) const { return m_reportFile; }
     void SetReportFile( const CORE::CString& value ) { m_reportFile = value; }
 
@@ -206,6 +210,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectCommandLine
     CIPackBuildObserver* m_observer;
     CORE::CString m_outputFolder;
     CORE::CString m_cacheFolder;
+    CORE::CString m_publishFolder;
     CORE::CString m_reportFile;
     bool m_json;
     bool m_dryRun;

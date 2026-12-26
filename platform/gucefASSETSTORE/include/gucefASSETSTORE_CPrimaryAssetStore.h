@@ -568,6 +568,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPrimaryAssetStore : public CIAssetStoreProvid
      */
     bool GetRestrictionsOfVfsPath( const CORE::CString& vfsPath, CORE::CString::StringSet& flags ) const;
 
+    /** Whether the path is in the folder of a published project, or in that of what a publication of it replaced or writes */
+    bool IsProjectPath( const CORE::CString& vfsPath ) const;
+
     /** The folder of the pack that holds a VFS path of layout version 2 as "<root of the location>/<folder of the pack>"; empty for a path that is in no pack folder of that layout */
     CORE::CString GetPackFolderOfVfsPath( const CORE::CString& vfsPath ) const;
 

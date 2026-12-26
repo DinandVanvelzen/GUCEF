@@ -137,12 +137,13 @@ CPackBuildPanelForm::Build( GUI::CWidget* placeholder )
     m_scopeBox = CWorkbenchWidgets::MakeCombobox( *m_gui, "pack.Build.Scope", placeholder, "0,8 0,30", "0,210 0,26", "What is built" );
     m_kindBox = CWorkbenchWidgets::MakeCombobox( *m_gui, "pack.Build.Kind", placeholder, "0,224 0,30", "0,180 0,26", "Development: with development keys. Release: refuses development keys and open items. Locked: only what the records have, and stops at a difference" );
     GUI::CWidget* start = MakeActionButton( "pack.Build.Start", placeholder, "0,410 0,29", "0,90 0,28", "Start", "Runs the steps of the plan and writes the packs, in the background", CPackWorkspace::ActionStartBuild );
-    GUI::CWidget* cancel = MakeActionButton( "pack.Build.Cancel", placeholder, "0,504 0,29", "0,90 0,28", "Cancel", "Stops the build after the steps that run; their results are kept", CPackWorkspace::ActionCancelBuild );
-    m_progress = CWorkbenchWidgets::MakeLabel( *m_gui, "pack.Build.Progress", placeholder, "0,604 0,30", "1,-612 0,26", CORE::CString::Empty );
+    GUI::CWidget* cancel = MakeActionButton( "pack.Build.Cancel", placeholder, "0,504 0,29", "0,90 0,28", "Cancel", "Stops the build after the steps that run; their results are kept. A publication that is stopped changes nothing", CPackWorkspace::ActionCancelBuild );
+    GUI::CWidget* publish = MakeActionButton( "pack.Build.Publish", placeholder, "0,598 0,29", "0,90 0,28", "Publish", "Puts the finished packs, the project and its own sources in the asset store. Files that differ there are replaced only when you say so", CPackWorkspace::ActionPublish );
+    m_progress = CWorkbenchWidgets::MakeLabel( *m_gui, "pack.Build.Progress", placeholder, "0,698 0,30", "1,-706 0,26", CORE::CString::Empty );
     m_model = GUCEF_NEW CPackValueTableModel( GUCEF_NULL, "Problem", "Item", "Variant", "Severity" );
     m_modelPtr = GUI::TTableViewModelPtr( m_model );
     m_problems = CWorkbenchWidgets::MakeGrid( *m_gui, "pack.Build.Problems", placeholder, "0,4 0,62", "1,-8 1,-66", "The problems of the plan and of the last build; a click shows the item" );
-    if ( GUCEF_NULL == m_plan || GUCEF_NULL == m_scopeBox || GUCEF_NULL == m_kindBox || GUCEF_NULL == start || GUCEF_NULL == cancel || GUCEF_NULL == m_progress || GUCEF_NULL == m_problems )
+    if ( GUCEF_NULL == m_plan || GUCEF_NULL == m_scopeBox || GUCEF_NULL == m_kindBox || GUCEF_NULL == start || GUCEF_NULL == cancel || GUCEF_NULL == publish || GUCEF_NULL == m_progress || GUCEF_NULL == m_problems )
         return false;
     m_problems->SetModel( m_modelPtr );
     GUI::CCombobox::TStringVector scopes;
@@ -185,13 +186,12 @@ CPackBuildPanelForm::SetKind( EKind kind )
 /*-------------------------------------------------------------------------*/
 
 void
-CPackBuildPanelForm::GetBuildArguments( CORE::CDataNode& arguments ) const
+CPackBuildPanelForm::GetScopeArguments( CORE::CDataNode& arguments ) const
 {GUCEF_TRACE;
 
     arguments.Clear();
     arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
     const Int32 scope = GUCEF_NULL != m_scopeBox ? m_scopeBox->GetSelectedIndex() : (Int32) SCOPE_ALL;
-    const Int32 kind = GUCEF_NULL != m_kindBox ? m_kindBox->GetSelectedIndex() : (Int32) KIND_DEVELOPMENT;
     CORE::CString::StringVector names;
     if ( scope >= SCOPE_PACK && GUCEF_NULL != m_host && !m_host->GetShownPack().IsNULLOrEmpty() )
     {
@@ -203,6 +203,15 @@ CPackBuildPanelForm::GetBuildArguments( CORE::CDataNode& arguments ) const
         names.assign( 1, m_host->GetShownVariant() );
         ASSETCONVERTER::CPackProject::WriteTextList( arguments, "variants", names );
     }
+}
+/*-------------------------------------------------------------------------*/
+
+void
+CPackBuildPanelForm::GetBuildArguments( CORE::CDataNode& arguments ) const
+{GUCEF_TRACE;
+
+    GetScopeArguments( arguments );
+    const Int32 kind = GUCEF_NULL != m_kindBox ? m_kindBox->GetSelectedIndex() : (Int32) KIND_DEVELOPMENT;
     if ( KIND_RELEASE == kind )
         arguments.SetAttribute( "release", true );
     if ( KIND_LOCKED == kind )
@@ -257,25 +266,28 @@ CORE::CString
 CPackBuildPanelForm::GetBuildText( void ) const
 {GUCEF_TRACE;
 
+    const bool isPublish = m_session->IsPublishing();
     if ( m_session->IsBuilding() )
     {
         UInt32 done = 0;
         UInt32 total = 0;
         CORE::CString activity;
         m_session->GetBuildProgress( done, total, activity );
-        CORE::CString text = "Building";
+        CORE::CString text = isPublish ? "Publishing" : "Building";
         if ( total > 0 )
             text += " " + CORE::UInt32ToString( done ) + " of " + CORE::UInt32ToString( total );
         return activity.IsNULLOrEmpty() ? text : text + ": " + activity;
     }
-    const ASSETCONVERTER::CPackProjectOperationResult& result = m_session->GetBuildResult();
+    const ASSETCONVERTER::CPackProjectOperationResult& result = isPublish ? m_session->GetPublishResult() : m_session->GetBuildResult();
+    if ( isPublish && result.IsSuccess() )
+        return ASSETCONVERTER::CPackProject::ReadText( result.GetDocument(), "summary" );
     if ( result.IsSuccess() )
         return "The last build succeeded";
     if ( result.GetCode().IsNULLOrEmpty() )
         return CORE::CString();
     if ( ASSETCONVERTER::CPackProjectOperationResult::CodeCancelled == result.GetCode() )
-        return "The last build was cancelled";
-    return "The last build failed: " + result.GetMessage();
+        return isPublish ? "The last publication was cancelled" : "The last build was cancelled";
+    return ( isPublish ? CORE::CString( "Not published: " ) : CORE::CString( "The last build failed: " ) ) + result.GetMessage();
 }
 /*-------------------------------------------------------------------------*/
 
@@ -289,6 +301,8 @@ CPackBuildPanelForm::ShowProblems( void )
         AddProblems( *m_model, m_session->GetPlan().GetProblems(), "" );
         if ( !m_session->IsBuilding() && !m_session->GetBuildResult().IsSuccess() )
             AddProblems( *m_model, m_session->GetBuildResult().GetProblems(), " (build)" );
+        if ( !m_session->IsBuilding() && m_session->IsPublishing() )
+            AddProblems( *m_model, m_session->GetPublishResult().GetProblems(), " (publish)" );
     }
     m_model->End();
 }

@@ -590,6 +590,9 @@ class CBuildRunner
 
     bool StageOutput( const CPackBuildPlanOutput& output, CPackBuildStagedContent& content, CPackBuildRecord& record, TPackProjectProblemVector& problems );
 
+    /** Adds what the steps before the given one reported about their results, every step of 'reported' once */
+    void AddProblemsOfInputs( const CPackBuildStep& step, const CPackBuildPlanOutput& output, const CORE::CString& itemId, CORE::CString::StringSet& reported, TPackProjectProblemVector& problems );
+
     /** Every reference of the index files of the output leads to a file of a pack of the variant */
     bool CheckReferences( const CPackBuildPlanOutput& output, const CPackBuildStagedContent& content, TPackProjectProblemVector& problems );
 
@@ -1276,6 +1279,37 @@ CBuildRunner::DescribeItem( const CPackBuildPlanOutput& output, const CORE::CStr
 
 /*-------------------------------------------------------------------------*/
 
+void
+CBuildRunner::AddProblemsOfInputs( const CPackBuildStep& step, const CPackBuildPlanOutput& output, const CORE::CString& itemId, CORE::CString::StringSet& reported, TPackProjectProblemVector& problems )
+{GUCEF_TRACE;
+
+    GUCEF::vector< CORE::CString > queue;
+    for ( size_t i=0; i<step.GetInputSteps().size(); ++i )
+        queue.push_back( step.GetInputSteps()[ i ] );
+    for ( size_t q=0; q<queue.size(); ++q )
+    {
+        const CORE::CString stepId = queue[ q ];
+        const TIndexMap::const_iterator at = m_stepAt.find( stepId );
+        if ( m_stepAt.end() == at || !reported.insert( stepId ).second )
+            continue;
+        const CPackBuildStep& input = m_plan.GetSteps()[ (*at).second ];
+        for ( size_t i=0; i<input.GetInputSteps().size(); ++i )
+            queue.push_back( input.GetInputSteps()[ i ] );
+        const TPackBuildStepOutputMap::const_iterator result = m_results.find( stepId );
+        if ( m_results.end() == result )
+            continue;
+        const TPackProjectProblemVector& found = (*result).second.GetResult().GetProblems();
+        for ( size_t p=0; p<found.size(); ++p )
+        {
+            problems.push_back( found[ p ] );
+            problems.back().SetItemId( input.GetItemId().IsNULLOrEmpty() ? itemId : input.GetItemId() );
+            problems.back().SetVariant( output.GetVariant() );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CBuildRunner::StageOutput( const CPackBuildPlanOutput& output, CPackBuildStagedContent& content, CPackBuildRecord& record, TPackProjectProblemVector& problems )
 {GUCEF_TRACE;
@@ -1288,8 +1322,11 @@ CBuildRunner::StageOutput( const CPackBuildPlanOutput& output, CPackBuildStagedC
     TSizeMap counts;
     CORE::CString::StringSet staged;
     CORE::CString::StringSet leftOut;
+    CORE::CString::StringSet reported;
     bool isComplete = true;
     GUCEF::map< CORE::CString, TPackBuildStagedFileVector > filesOfItem;
+    for ( size_t e=0; e<output.GetEntries().size(); ++e )
+        reported.insert( output.GetEntries()[ e ].GetStepId() );   // these are reported with their entry
     for ( size_t e=0; e<output.GetEntries().size(); ++e )
     {
         const CPackBuildPlanEntry& entry = output.GetEntries()[ e ];
@@ -1332,6 +1369,7 @@ CBuildRunner::StageOutput( const CPackBuildPlanOutput& output, CPackBuildStagedC
             problems.back().SetItemId( item.GetId() );
             problems.back().SetVariant( output.GetVariant() );
         }
+        AddProblemsOfInputs( step, output, item.GetId(), reported, problems );
 
         TPackBuildPlanEntryVector places;
         CPackBuildPlanner::MakeCompanionEntries( step, result, entry, places );

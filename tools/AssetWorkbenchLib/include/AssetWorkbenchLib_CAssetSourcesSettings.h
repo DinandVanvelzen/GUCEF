@@ -105,6 +105,8 @@ namespace ASSETWORKBENCH {
  *    - "keyringIdleLockInSeconds": the saved passwords of the sign in locks again when they were not used for this long (900;
  *      0 never); "credentialFolder": where the sessions and the saved passwords are kept, empty for the folder "Auth" of the
  *      settings folder of the workbench. Only the folder is a setting: no password, code, cookie or token is ever in the settings.
+ *    - "packPublishFolder": a folder of the disk that pack projects are published to in place of the default location of the primary
+ *      store: the folder of a storage location of a remote service, as this computer reaches it. Empty by default.
  *    - "service": how the asset store is reached (ASSETSTORE::CIAssetStoreService): "mode" is "local" (the default: the store,
  *      the downloads and the online stores in the process of the workbench, made from the settings above) or the id of another
  *      implementation ("remote": a service on a server, available only in a build that registers such an implementation; the
@@ -127,6 +129,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesSettings
     ASSETSTORECONVERTER::CConverterHookSettings conversion;
     UInt32 keyringIdleLockInSeconds;
     CORE::CString credentialFolder;
+    CORE::CString packPublishFolder;                        /**< empty for the default location of the primary store */
     CORE::CString serviceMode;                              /**< "local" (the default), or the id of another implementation of the service */
     CORE::CDataNode serviceSettings;                        /**< the object "service": what an implementation other than the local one needs */
     ASSETSTORE::CRemoteFilesSettings remoteFiles;           /**< the object "remoteFiles": the files of a remote store service: the block cache (folder, limit, 20 GB by default), read ahead and the bounds of the lists */

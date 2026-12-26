@@ -112,6 +112,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectFolderHost : public CIPackProject
     /** Empty for ".packcache" next to the project */
     void SetCacheFolder( const CORE::CString& vfsFolder );
 
+    /** The storage location of an asset store that projects are published to; empty for none */
+    void SetPublishFolder( const CORE::CString& vfsFolder );
+
     /** Not set: the mounts of the project as folders */
     void SetSourceResolver( const TIPackBuildSourceResolverPtr& resolver );
 
@@ -127,6 +130,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectFolderHost : public CIPackProject
     virtual bool GetOutputFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool GetCacheFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool GetPublishFolder( const CORE::CString& projectVfsPath, CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CIPackBuildSourceResolver* GetSourceResolver( const CPackProject& project, const CORE::CString& projectVfsPath ) GUCEF_VIRTUAL_OVERRIDE;
 
@@ -146,6 +151,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectFolderHost : public CIPackProject
     CORE::CString::StringVector m_projectFolders;
     CORE::CString m_outputFolder;
     CORE::CString m_cacheFolder;
+    CORE::CString m_publishFolder;
     TIPackBuildSourceResolverPtr m_sourceResolver;
     TIPackBuildSourceResolverPtr m_folderResolver;     /**< of the project that was asked for last */
     TIPackBuildKeySourcePtr m_keySource;

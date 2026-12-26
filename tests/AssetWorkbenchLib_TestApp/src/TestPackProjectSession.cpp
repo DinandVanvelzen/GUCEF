@@ -52,6 +52,11 @@
 #define GUCEF_CORE_CLONEABLES_H
 #endif /* GUCEF_CORE_CLONEABLES_H ? */
 
+#ifndef GUCEF_AUDIO_CAUDIOGLOBAL_H
+#include "gucefAUDIO_CAudioGlobal.h"
+#define GUCEF_AUDIO_CAUDIOGLOBAL_H
+#endif /* GUCEF_AUDIO_CAUDIOGLOBAL_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
 #include "AssetConverterLib_CCanonicalJson.h"
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
@@ -166,6 +171,7 @@ CPackSessionBench::LoadBuildPlugins( void )
     static bool isLoaded = false;
     if ( isLoaded )
         return true;
+    AUDIO::CAudioGlobal::Instance();     // the registry of the plugins for audio codecs
     CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
     const char* const plugins[] = { "codecspluginZSTD", "vfspluginGUPPACK", "imgpluginFreeImage", "imgcompresspluginSQUISH", "imgcompresspluginBC7ENC", "audiocodecpluginOGG", "audiocodecpluginFLAC" };
     for ( size_t i=0; i<sizeof( plugins ) / sizeof( plugins[ 0 ] ); ++i )
@@ -189,6 +195,7 @@ CPackSessionBench::CPackSessionBench( void )
     , projectChanges( 0 )
     , planChanges( 0 )
     , finishedOperations( 0 )
+    , finishedPublications( 0 )
     , messages( 0 )
 {GUCEF_TRACE;
 
@@ -218,6 +225,9 @@ CPackSessionBench::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& even
     else
     if ( CPackProjectSession::OperationFinishedEvent == eventId )
         ++finishedOperations;
+    else
+    if ( CPackProjectSession::PublishFinishedEvent == eventId )
+        ++finishedPublications;
     else
     if ( CPackProjectSession::MessageEvent == eventId )
     {
@@ -645,6 +655,58 @@ PerformPackProjectSessionTests( void )
             for ( CORE::CDataNode::const_iterator s = scriptSteps->ConstBegin(); s != scriptSteps->ConstEnd(); ++s )
                 ++stepCount;
             REQUIRE( 3 == stepCount );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "A publication runs in the place of a build, asks before it replaces, and is in the script when it was done" )
+        try
+        {
+            REQUIRE( CPackSessionBench::LoadBuildPlugins() );
+            CPackSessionBench bench;
+            REQUIRE( bench.SetUp( "publish" ) );
+            REQUIRE( bench.EditItem( "{\"action\":\"remove\",\"id\":\"cube\"}" ) );
+            REQUIRE( bench.EditItem( "{\"action\":\"remove\",\"id\":\"intro\"}" ) );
+            REQUIRE( bench.session.WaitUntilIdle( 60000 ) );
+            CORE::CDataNode arguments( "arguments", GUCEF_DATATYPE_OBJECT );
+            CORE::CString reason;
+
+            // without a store and without a folder there is no place for it
+            REQUIRE( bench.session.BeginPublish( arguments, reason ) && bench.session.IsBuilding() && bench.session.IsPublishing() );
+            REQUIRE( !bench.session.BeginBuild( arguments, reason ) && !reason.IsNULLOrEmpty() );
+            REQUIRE( bench.session.WaitUntilIdle( 60000 ) && !bench.session.GetPublishResult().IsSuccess() );
+            const CORE::CString store = bench.folder + "/location";
+            CORE::CreateDirs( store );
+            bench.session.SetPublishFolder( store );
+            REQUIRE( bench.session.BeginBuild( arguments, reason ) && !bench.session.IsPublishing() );
+            REQUIRE( bench.session.WaitUntilIdle( 120000 ) && bench.session.GetBuildResult().IsSuccess() );
+            REQUIRE( bench.session.BeginPublish( arguments, reason ) && bench.session.WaitUntilIdle( 60000 ) );
+            if ( !bench.session.GetPublishResult().IsSuccess() )
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "PackProjectSessionTests: " << bench.session.GetPublishResult().GetMessage() );
+            REQUIRE( bench.session.GetPublishResult().IsSuccess() && bench.session.GetBuildResult().IsSuccess() );
+            const CORE::CString readme = store + "/projects/example/sources/articles/texts/readme.txt";
+            REQUIRE( CORE::FileExists( store + "/projects/example/packages/desktop/modern/assets.guppack" ) && CORE::FileExists( readme ) );
+
+            REQUIRE( CORE::WriteStringAsTextFile( readme, "changed by hand" ) );
+            REQUIRE( bench.session.BeginPublish( arguments, reason ) && bench.session.WaitUntilIdle( 60000 ) );
+            REQUIRE( CPackProjectOperationResult::CodeExists == bench.session.GetPublishResult().GetCode() );
+            REQUIRE( bench.session.BeginReplacingPublish( reason ) && bench.session.WaitUntilIdle( 60000 ) );
+            REQUIRE( bench.session.GetPublishResult().IsSuccess() && 4 == bench.finishedPublications );
+            REQUIRE( CORE::FileExists( store + "/generations/projects/example/previous/sources/articles/texts/readme.txt" ) );
+
+            // the two that were done, not the ones that were refused
+            CORE::CString script;
+            CORE::CDataNode parsed;
+            bench.session.CopyLastActionsAsScript( script );
+            REQUIRE( CCanonicalJson::Parse( script, parsed ) && GUCEF_NULL != parsed.FindChild( "steps" ) );
+            UInt32 published = 0;
+            const CORE::CDataNode* steps = parsed.FindChild( "steps" );
+            for ( CORE::CDataNode::const_iterator s = steps->ConstBegin(); s != steps->ConstEnd(); ++s )
+                published += CPackProjectOperations::Publish == CPackProject::ReadText( *(*s), "op" ) ? 1 : 0;
+            REQUIRE( 2 == published );
         }
         catch ( ... )
         {

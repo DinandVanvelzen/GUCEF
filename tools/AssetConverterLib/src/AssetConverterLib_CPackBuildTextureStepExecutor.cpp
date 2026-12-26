@@ -27,6 +27,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETTEXTURE_H
+#include "AssetConverterLib_CAssetTexture.h"
+#define ASSETCONVERTERLIB_CASSETTEXTURE_H
+#endif /* ASSETCONVERTERLIB_CASSETTEXTURE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
 #include "AssetConverterLib_CPackBuildFolderContent.h"
 #define ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
@@ -36,6 +41,11 @@
 #include "AssetConverterLib_CPackBuildFolderTextures.h"
 #define ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H
 #endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#include "AssetConverterLib_CPackBuildMediaInput.h"
+#define ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H ? */
 
 #ifndef ASSETCONVERTERLIB_CPACKBUILDSTEP_H
 #include "AssetConverterLib_CPackBuildStep.h"
@@ -412,7 +422,10 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
         return ExecuteFolder( context, result );
 
     const CORE::CDataNode& settings = GetSettings( context );
-    const CORE::CString input = GetInputPath( context );
+    CORE::CString input = GetInputPath( context );
+    CAssetTexture converted;
+    if ( CPackBuildMediaInput::IsConverted( context ) && !CPackBuildMediaInput::FindPicture( context, converted, input, reason ) )
+        return Fail( context, CPackProjectProblem::CodeUnreadable, reason, result );
     const CORE::CString usage = CPackProject::ReadText( settings, "usage" );
     const bool isNormalMap = "normalmap" == usage;
     result.SetContentClass( isNormalMap ? "normal" : "colour" );
@@ -426,7 +439,7 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
     CTextureEncodeSettings encode;
     if ( !ChooseFormat( settings, !isOpaque, encode.container, encode.format, problem ) )
         return Fail( context, CPackProjectProblem::CodeStepFailed, problem, result );
-    const bool isLinear = isNormalMap || "linear" == CPackProject::ReadText( settings, "colourSpace" );
+    const bool isLinear = isNormalMap || CPackBuildMediaInput::IsLinear( settings, converted );
     encode.quality = (Float32) ReadReal( settings, "quality", encode.quality );
     encode.colourSpace = isLinear ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB;
     encode.content = isNormalMap ? IMAGE::IMAGECONTENT_NORMALMAP : ( isLinear ? IMAGE::IMAGECONTENT_DATA : IMAGE::IMAGECONTENT_COLOUR );

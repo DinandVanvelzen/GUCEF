@@ -84,7 +84,7 @@ const char* const PackProjectGetOutput[] =
     "\"note\",\"warning\",\"error\"]},\"code\":{\"type\":\"string\",\"minLength\":1},\"text\":{\"type\":\"string\"},",
     "\"itemId\":{\"type\":\"string\"},\"variant\":{\"type\":\"string\"},\"place\":{\"type\":\"string\"},\"path\":{",
     "\"type\":\"string\"}},\"required\":[\"severity\",\"code\",\"text\"]}},\"titleId\":{\"type\":\"string\"},",
-    "\"view\":{\"type\":\"object\"},",
+    "\"view\":{\"type\":\"object\"},\"licence\":{\"type\":\"object\"},",
     "\"cacheLimitInBytes\":{\"type\":\"integer\",\"minimum\":0},\"savedCount\":{\"type\":\"integer\",\"minimum\":0}},",
     "\"required\":[\"project\",\"revision\",\"name\"]}",
     GUCEF_NULL
@@ -124,7 +124,7 @@ const char* const PackProjectEditInput[] =
     "\"string\",\"description\":\"the id or name of the entry; of a diagram the id of its item\"},\"parent\":{",
     "\"type\":\"string\",\"description\":\"the target of a variant\"},\"value\":{\"type\":\"object\",\"description\":",
     "\"the members to set; the others stay, and a member with null goes. settings: name, titleId, ",
-    "cacheLimitInBytes, view (pixelSizeAtNearest in metres, gives the textures of models their size). mount: kind (assetStore or folder), storeId, path. variant: profile, overrides. ",
+    "cacheLimitInBytes, view (pixelSizeAtNearest in metres, gives the textures of models their size), licence (name, restrictions) of the files of the folder mounts. mount: kind (assetStore or folder), storeId, path, licence. variant: profile, overrides. ",
     "pack: variants, outputName, configuration. index: item, codec, references, roots, ignoreRoots, onMissing\"}},\"additionalProperties\":false},",
     "\"minItems\":1}},\"required\":[\"project\",\"operations\"],\"additionalProperties\":false}",
     GUCEF_NULL
@@ -556,6 +556,41 @@ const char* const PackProjectVerifyOutput[] =
     GUCEF_NULL
 };
 
+const char* const PackProjectPublishInput[] =
+{
+    "{\"type\":\"object\",\"properties\":{\"project\":{\"type\":\"string\",\"description\":\"the project:",
+    " a path below a project folder of the host, or its name\",\"minLength\":1},\"packs\":{\"type\":\"array\",",
+    "\"items\":{\"type\":\"string\",\"minLength\":1}},\"variants\":{\"type\":\"array\",\"items\":{\"type\":\"string\",",
+    "\"minLength\":1},\"description\":\"selectors such as windows/*; none for all\"},\"output\":{\"type\":\"string\",",
+    "\"description\":\"the folder below the output folder of the host that the packs were built in\"},",
+    "\"replace\":{\"type\":\"boolean\",\"description\":\"true replaces files in the asset store that differ and ke",
+    "eps them as the previous generation; without it a difference refuses the publication\",\"default\":",
+    "false},\"restore\":{\"type\":\"boolean\",\"description\":\"true puts the previous generation back; the present one takes its place\"},\"dryRun\":{\"type\":\"boolean\",\"description\":\"true compares and writes nothing\"}},\"required\":",
+    "[\"project\"],\"additionalProperties\":false}",
+    GUCEF_NULL
+};
+
+const char* const PackProjectPublishOutput[] =
+{
+    "{\"type\":\"object\",\"properties\":{\"summary\":{\"type\":\"string\"},",
+    "\"publication\":{\"type\":\"string\",\"description\":",
+    "\"the folder of the project in the storage location\"},\"published\":{\"type\":\"boolean\",\"description\":",
+    "\"whether anything was written\"},\"outputs\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{",
+    "\"pack\":{\"type\":\"string\",\"minLength\":1},\"variant\":{\"type\":\"string\",\"minLength\":1},\"success\":{\"type\":",
+    "\"boolean\"},\"file\":{\"type\":\"string\"},\"packedSize\":{\"type\":\"integer\",\"minimum\":0},\"development\":{",
+    "\"type\":\"boolean\"}},\"required\":[\"pack\",\"variant\",\"success\"]}},\"counts\":{\"type\":\"object\",",
+    "\"description\":\"the number of files that are new, same, differs or surplus\"},\"files\":{\"type\":\"array\",",
+    "\"items\":{\"type\":\"object\"},\"description\":\"those that are not the same,",
+    " with their path below the folder of the project and their state\"},\"previous\":{\"type\":\"string\",",
+    "\"description\":\"the folder with the files that were replaced\"},\"cancelled\":{\"type\":\"boolean\"},",
+    "\"problems\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"severity\":{\"type\":\"string\",",
+    "\"enum\":[\"note\",\"warning\",\"error\"]},\"code\":{\"type\":\"string\",\"minLength\":1},\"text\":{\"type\":\"string\"},",
+    "\"itemId\":{\"type\":\"string\"},\"variant\":{\"type\":\"string\"},\"place\":{\"type\":\"string\"},\"path\":{\"type\":",
+    "\"string\"}},\"required\":[\"severity\",\"code\",\"text\"]}},\"problemCount\":{\"type\":\"integer\",\"minimum\":0},",
+    "\"warningCount\":{\"type\":\"integer\",\"minimum\":0}},\"required\":[\"outputs\",\"problems\",\"problemCount\"]}",
+    GUCEF_NULL
+};
+
 const char* const PackProjectRecordsInput[] =
 {
     "{\"type\":\"object\",\"properties\":{\"project\":{\"type\":\"string\",\"description\":",
@@ -622,6 +657,7 @@ const SOperationSchemas OperationSchemas[] =
     { "packproject_tree", PackProjectTreeInput, PackProjectTreeOutput },
     { "packproject_build", PackProjectBuildInput, PackProjectBuildOutput },
     { "packproject_verify", PackProjectVerifyInput, PackProjectVerifyOutput },
+    { "packproject_publish", PackProjectPublishInput, PackProjectPublishOutput },
     { "packproject_records", PackProjectRecordsInput, PackProjectRecordsOutput },
     { "packproject_compare", PackProjectCompareInput, PackProjectCompareOutput }
 };

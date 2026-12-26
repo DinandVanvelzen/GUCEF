@@ -65,6 +65,10 @@ namespace ASSETSTORE {
  *    <location>/generations/<pack folder>/previous  the previous generation of the regenerated intermediate and cooked outputs of
  *                                                   the pack, kept for a rollback (CAssetPackGenerations)
  *    <location>/revisions/<pack folder>/...         the history of the adjusted revisions of the assets of the pack (CAssetRevisionStore)
+ *    <location>/projects/<project>/...              not part of a pack: a published pack project with its finished packs in
+ *                                                   "packages/<target>", its project file and its sources (CPackPublishLayout of
+ *                                                   AssetConverterLib); what a publication replaced is in
+ *                                                   <location>/generations/projects/<project>/previous
  *
  *  The cooked area is the area of a target of the target table (CAssetTargetTable): "gucef-ogre3d" is the area of the default
  *  target "ogre"; another enabled target has an area of its own with the same structure ("gucef-ogrenext").
@@ -100,6 +104,8 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CPackStorageLayout
     static const CORE::CString StagingArea;             /**< "staging" */
     static const CORE::CString GenerationsArea;         /**< "generations": the previous generation of the regenerated outputs of a pack (CAssetPackGenerations), not one of the three areas */
     static const CORE::CString RevisionsArea;           /**< "revisions": the revision store of the packs (CAssetRevisionStore), not one of the areas of the files of a pack */
+    static const CORE::CString ProjectsArea;            /**< "projects": the published pack projects, each in a folder of its own; not one of the areas of the files of a pack */
+    static const CORE::CString ProjectLicenceFileName;  /**< "licence.json": in the folder of a published project, its owner, its sources with their licences, and all that those restrict */
     static const CORE::CString RootPathMarker;          /**< "layout2:" */
     static const CORE::CString RigEditSuffix;           /**< ".rigedit.json": the rig edit document of an asset, an authored input of the intermediate area */
     static const CORE::CString RigTemplatesFileName;    /**< "rig-templates.json": the rig templates and clip candidates of the clip harvest, in the intermediate area of the default location beside the pack folders */

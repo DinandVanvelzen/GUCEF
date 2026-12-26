@@ -40,6 +40,11 @@
 #define GUCEF_ASSETSTORE_CIASSETSTORESERVICE_H
 #endif /* GUCEF_ASSETSTORE_CIASSETSTORESERVICE_H ? */
 
+#ifndef ASSETSTORECONVERTERHOOK_CSTOREPACKPUBLISHRECEIVER_H
+#include "AssetStoreConverterHook_CStorePackPublishReceiver.h"
+#define ASSETSTORECONVERTERHOOK_CSTOREPACKPUBLISHRECEIVER_H
+#endif /* ASSETSTORECONVERTERHOOK_CSTOREPACKPUBLISHRECEIVER_H ? */
+
 #ifndef ASSETSTORECONVERTERHOOK_MACROS_H
 #include "AssetStoreConverterHook_macros.h"
 #define ASSETSTORECONVERTERHOOK_MACROS_H
@@ -104,6 +109,18 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CStorePackConnection : public ASSETCONV
     /** The store that is open as the source of a mount; NULL while nothing is open. The connection outlives it */
     virtual ASSETCONVERTER::TIPackBuildSourceResolverPtr CreateResolver( const CORE::CString& mountName ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool GetPublishFolder( CORE::CString& vfsFolder, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The service of a remote store, which writes for this program */
+    virtual ASSETCONVERTER::CIPackPublishReceiver* GetPublishReceiver( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  The VFS folder of the storage location that pack projects are published to: 'diskFolder' when it is given, which is mounted
+     *  for as long as the program runs, else the default location of a store of this process while it is online and can be written.
+     *  The files of a store of another machine can be read only: its service publishes (CStorePackPublishReceiver). 'service' may be NULL
+     */
+    static bool FindPublishFolder( ASSETSTORE::CIAssetStoreService* service, const CORE::CString& diskFolder, CORE::CString& vfsFolder, CORE::CString& reason );
+
     /** Whether the text is "<host>:<port>" and not a folder */
     static bool IsRemoteAddress( const CORE::CString& store );
 
@@ -119,6 +136,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CStorePackConnection : public ASSETCONV
     ASSETSTORE::TAssetStoreServicePtr m_service;
     CPipelineConverterHook* m_hook;                /**< converts for a local store; outlives the service */
     ASSETSTORE::CRemoteAssetShares* m_remoteFiles;
+    CStorePackPublishReceiver m_publishReceiver;
 };
 
 /*-------------------------------------------------------------------------//

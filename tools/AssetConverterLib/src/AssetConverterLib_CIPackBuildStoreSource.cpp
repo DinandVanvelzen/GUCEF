@@ -51,6 +51,26 @@ CIPackBuildStoreSource::~CIPackBuildStoreSource()
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CIPackBuildStoreSource::GetPublishFolder( CORE::CString& vfsFolder, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    vfsFolder.Clear();
+    reason = "The asset store has no folder that pack projects can be published to";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIPackPublishReceiver*
+CIPackBuildStoreSource::GetPublishReceiver( void )
+{GUCEF_TRACE;
+
+    return GUCEF_NULL;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

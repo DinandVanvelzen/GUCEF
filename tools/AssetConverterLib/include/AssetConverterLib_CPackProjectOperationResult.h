@@ -76,6 +76,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectOperationResult
     static const CORE::CString CodeNotAvailable;
     static const CORE::CString CodeCancelled;
     static const CORE::CString CodeBusy;     /**< another run uses what the operation needs */
+    static const CORE::CString CodeExists;   /**< other files are where the operation writes, and it was not told to replace them */
 
     CPackProjectOperationResult( void );
 

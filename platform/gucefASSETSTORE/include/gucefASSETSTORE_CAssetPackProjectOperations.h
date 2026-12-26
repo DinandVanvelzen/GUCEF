@@ -84,8 +84,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetPackProjectOperations
     static const CORE::CString Tree;
     static const CORE::CString Build;   /**< a job */
     static const CORE::CString Verify;   /**< a job */
+    static const CORE::CString Publish;   /**< a job */
     static const CORE::CString Records;
     static const CORE::CString Compare;
+    static const CORE::CString Receive;             /**< "packproject_receive": the store side of a publication of a client whose project is on another machine. A job without a tool: not in GetNames() */
 
     /** In a fixed order */
     static void GetNames( CORE::CString::StringVector& names );

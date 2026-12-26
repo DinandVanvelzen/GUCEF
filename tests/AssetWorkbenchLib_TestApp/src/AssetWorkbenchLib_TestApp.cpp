@@ -80,6 +80,7 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchPhotoAnimation.h"
 #include "TestAssetWorkbenchHeadless.h"
 #include "TestPackProjectSession.h"
+#include "TestPackProjectRemotePublish.h"
 #include "TestPackWorkspace.h"
 #include "TestSurfaceInspection.h"
 #include "TestPackFlowDiagram.h"
@@ -115,6 +116,7 @@ const CSuiteEntry g_suites[] =
     { "PHOTOANIMATION", PerformAssetWorkbenchPhotoAnimationTests },
     { "HEADLESS", PerformAssetWorkbenchHeadlessTests },
     { "PACKPROJECTSESSION", PerformPackProjectSessionTests },
+    { "PACKPROJECTREMOTEPUBLISH", PerformPackProjectRemotePublishTests },
     { "PACKWORKSPACE", PerformPackWorkspaceTests },
     { "PACKFLOWDIAGRAM", PerformPackFlowDiagramTests },
     { "SURFACEINSPECTION", PerformSurfaceInspectionTests },

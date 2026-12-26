@@ -27,6 +27,16 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETTEXTURE_H
+#include "AssetConverterLib_CAssetTexture.h"
+#define ASSETCONVERTERLIB_CASSETTEXTURE_H
+#endif /* ASSETCONVERTERLIB_CASSETTEXTURE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#include "AssetConverterLib_CPackBuildMediaInput.h"
+#define ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDMEDIAINPUT_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKBUILDSTEP_H
 #include "AssetConverterLib_CPackBuildStep.h"
 #define ASSETCONVERTERLIB_CPACKBUILDSTEP_H
@@ -197,7 +207,7 @@ CPackBuildImageStepExecutor::IsBlocked( const CPackBuildStepContext& context, CO
 {GUCEF_TRACE;
 
     reason.Clear();
-    const CORE::CString input = GetInputPath( context );
+    const CORE::CString input = CPackBuildMediaInput::IsConverted( context ) ? CORE::CString::Empty : GetInputPath( context );
     const CORE::CString sourceType = CVfsPaths::ExtensionOf( input ).Lowercase();
     const CORE::CString targetType = GetTargetType( GetSettings( context ), input );
     IMAGE::CImageCodecCapabilities::SImageCodecInfo info;
@@ -216,8 +226,9 @@ void
 CPackBuildImageStepExecutor::GetPluginVersions( const CPackBuildStepContext& context, CORE::CDataNode& versions ) const
 {GUCEF_TRACE;
 
+    // the picture of an intermediate has no loss: what it is made of tells all there is to its codec
     versions.Clear();
-    const CORE::CString input = GetInputPath( context );
+    const CORE::CString input = CPackBuildMediaInput::IsConverted( context ) ? CORE::CString::Empty : GetInputPath( context );
     const CORE::CString sourceType = CVfsPaths::ExtensionOf( input ).Lowercase();
     if ( !sourceType.IsNULLOrEmpty() )
         versions.SetAttribute( "read." + sourceType, GetCodecModule( sourceType ) );
@@ -240,7 +251,10 @@ CPackBuildImageStepExecutor::Execute( const CPackBuildStepContext& context, CPac
         return Fail( context, CPackProjectProblem::CodeStepFailed, "The step was cancelled", result );
 
     const CORE::CDataNode& settings = GetSettings( context );
-    const CORE::CString input = GetInputPath( context );
+    CORE::CString input = GetInputPath( context );
+    CAssetTexture converted;
+    if ( CPackBuildMediaInput::IsConverted( context ) && !CPackBuildMediaInput::FindPicture( context, converted, input, reason ) )
+        return Fail( context, CPackProjectProblem::CodeUnreadable, reason, result );
     const CORE::CString sourceType = CVfsPaths::ExtensionOf( input ).Lowercase();
     const CORE::CString targetType = GetTargetType( settings, input );
     const UInt32 maxSize = (UInt32) CPackProject::ReadNumber( settings, "maxSize", 0 );
@@ -276,7 +290,7 @@ CPackBuildImageStepExecutor::Execute( const CPackBuildStepContext& context, CPac
 
     IMAGE::CImageConversionSettings conversion;
     conversion.SetMaxSize( maxSize );
-    conversion.SetColourSpace( isNormalMap || "linear" == CPackProject::ReadText( settings, "colourSpace" ) ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB );
+    conversion.SetColourSpace( isNormalMap || CPackBuildMediaInput::IsLinear( settings, converted ) ? IMAGE::COLOURSPACE_LINEAR : IMAGE::COLOURSPACE_SRGB );
     CORE::CDynamicBuffer file;
     IMAGE::CImageConversionResult outcome;
     {

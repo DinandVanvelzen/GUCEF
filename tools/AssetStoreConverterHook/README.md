@@ -37,6 +37,7 @@ are those of the pipeline operations (`CPipelineOperationSettings`):
 | `packKeyFolder`, `packKeyFiles` | where keys are, by name; no answer has a key or a path of one |
 | `packReleaseKeys` | the names of keys a build may use although they are no development keys; empty by default |
 | `packOutputVfsFolder`, `packCacheVfsFolder` | the finished packs and the build cache; empty for the folders `build` and `.packcache` next to the project |
+| `packPublishFolder` | a folder of the disk that is a storage location, for `packproject_publish` and `packproject_receive`; empty for the default location of the store |
 
 - Answers have rooted paths (`<root id>:<path>`). Notes of a project and descriptions of a store are marked as untrusted text.
 - One build of a project runs at a time; another one is refused as busy.

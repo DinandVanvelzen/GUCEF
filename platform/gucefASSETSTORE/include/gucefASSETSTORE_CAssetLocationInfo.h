@@ -64,6 +64,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLocationInfo : public CORE::CIDataNodeSe
 
     CAssetStorageLocation location;
     bool online;
+    bool isDefault;     /**< new packs go to it, and pack projects are published to it */
 
     CAssetLocationInfo( void );
     virtual ~CAssetLocationInfo() GUCEF_VIRTUAL_OVERRIDE;

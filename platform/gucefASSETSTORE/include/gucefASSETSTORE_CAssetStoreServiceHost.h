@@ -288,6 +288,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
     CORE::CString PrepareRevisionCall( const DRNUTILS::CRemoteServicePrincipal& principal, CAssetServiceCall& call );
     /** A publication or a make-current: the upload it names is committed (the digests checked) and given to the service as the folder of the content, and released after */
     TAssetStoreStatus PublishRevision( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceDocument& result );
+    /**
+     *  The store side of a publication of a pack project (CAssetPackProjectOperations::Receive): the upload it names is committed (the
+     *  digests checked) and given to the job as the folder of the content; it is released when the job ended. The host says who publishes
+     */
+    TAssetStoreStatus StartPublication( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, const CAssetPipelineRequest& request, CAssetServiceResult& result );
+    /** Releases the upload of a publication whose job ended */
+    void ReleasePublication( const CORE::CString& jobId );
     /** A range of a file of a revision, through the licence gates of the pack (the content gate for the machine role) */
     TAssetStoreStatus GetRevisionFile( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, CAssetServiceDocument& result );
     /** The operations of the service that the device may call: those its roles do not allow are taken out */
@@ -340,6 +347,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHost : public CORE::CObservi
     CAssetShareDecision* m_shareDecision;               /**< owned; made at Attach() when there is a share name */
     GUCEF::map< CORE::CString, CORE::CString > m_shares;    /**< the shares served: name to the VFS root; under m_shareLock */
     mutable MT::CMutex m_shareLock;                     /**< serializes the updates of the shares (the location events can come from any thread) */
+    CORE::CString::StringMap m_publications;    /**< job: the upload with the content of the publication */
     TJobThrottleMap m_jobs;
     CORE::CString::StringSet m_inFlight;
     CORE::CTimer m_timer;

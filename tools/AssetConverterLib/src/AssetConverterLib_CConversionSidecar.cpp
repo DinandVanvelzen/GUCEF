@@ -37,6 +37,16 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_VFS_CVFSGLOBAL_H
+#include "gucefVFS_CVfsGlobal.h"
+#define GUCEF_VFS_CVFSGLOBAL_H
+#endif /* GUCEF_VFS_CVFSGLOBAL_H ? */
+
+#ifndef GUCEF_VFS_CVFS_H
+#include "gucefVFS_CVFS.h"
+#define GUCEF_VFS_CVFS_H
+#endif /* GUCEF_VFS_CVFS_H ? */
+
 #include "AssetConverterLib_CConversionSidecar.h"
 
 /*-------------------------------------------------------------------------//
@@ -87,6 +97,17 @@ CConversionSidecar::GetPath( const CORE::CString& intermediateDir, const CORE::C
 {GUCEF_TRACE;
 
     return CVfsPaths::Join( intermediateDir, CVfsPaths::WithoutExtension( assetPath ) + ".conversion.json" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CConversionSidecar::GetIntermediateDir( const CORE::CString& sidecarPath, const CORE::CString& assetPath )
+{GUCEF_TRACE;
+
+    const CORE::CString path = CVfsPaths::Normalize( sidecarPath );
+    const CORE::CString ending = "/" + CVfsPaths::Normalize( GetPath( CORE::CString::Empty, assetPath ) );
+    return path.EndsWith( ending ) ? path.CutChars( ending.Length(), false ) : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -164,6 +185,7 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
         {
             CORE::CDataNode* level = levels->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
             level->SetAttribute( "node", NodeName( scene, (Int32) scene.lodGroups[ g ].levels[ l ].node ) );
+            level->SetAttribute( "nodeIndex", scene.lodGroups[ g ].levels[ l ].node );
             level->SetAttribute( "screenRelativeHeight", scene.lodGroups[ g ].levels[ l ].screenRelativeHeight );
         }
         scene.lodGroups[ g ].SerializeSettings( *group );
@@ -456,6 +478,14 @@ CConversionSidecar::Build( const CAssetScene& scene                     ,
             CAssetAudioEffect effect = scene.audioEffects[ a ];
             if ( effect.definition.id.IsNULLOrEmpty() )
                 effect.definition.id = effect.name.IsNULLOrEmpty() ? "audio" + CORE::UInt32ToString( (UInt32) a ) : effect.name;
+            GUCEF::vector< CORE::CString > clips;
+            effect.definition.GetClips( clips );
+            for ( size_t c=0; c<clips.size(); ++c )
+            {
+                CORE::CString relative;
+                if ( CVfsPaths::MakeRelative( intermediateDir, clips[ c ], relative ) && !relative.IsNULLOrEmpty() )
+                    effect.definition.ReplaceClip( clips[ c ], relative );
+            }
             effect.Serialize( *sounds->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT ) );
         }
     }
@@ -640,6 +670,10 @@ CConversionSidecar::ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetS
     GUCEF::map< CORE::CString, UInt32 > nodeByName;
     for ( size_t n=scene.nodes.size(); n>0; --n )
         nodeByName[ scene.nodes[ n - 1 ].name ] = (UInt32) ( n - 1 );
+    // names are not unique: the root of a mesh asset has the name of the node that shows the mesh, and a level is what shows a mesh
+    for ( size_t n=scene.nodes.size(); n>0; --n )
+        if ( scene.nodes[ n - 1 ].mesh >= 0 )
+            nodeByName[ scene.nodes[ n - 1 ].name ] = (UInt32) ( n - 1 );
     for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
     {
         CAssetLodGroup group;
@@ -649,9 +683,16 @@ CConversionSidecar::ReadLodGroups( const CORE::CDataNode& sidecar, const CAssetS
         {
             for ( const CORE::CDataNode* level = levels->GetFirstChild(); GUCEF_NULL != level; level = level->GetNext() )
             {
-                GUCEF::map< CORE::CString, UInt32 >::const_iterator found = nodeByName.find( level->GetAttributeValueOrChildValueByName( "node" ).AsString() );
+                const CORE::CString nodeName = level->GetAttributeValueOrChildValueByName( "node" ).AsString();
+                const Float32 height = level->GetAttributeValueOrChildValueByName( "screenRelativeHeight" ).AsFloat32( -1.0f );
+                // the index counts when the node there has the name: the scene can hold other nodes than the one that was written
+                const Int32 index = level->GetAttributeValueOrChildValueByName( "nodeIndex" ).AsInt32( -1 );
+                GUCEF::map< CORE::CString, UInt32 >::const_iterator found = nodeByName.find( nodeName );
+                if ( index >= 0 && (size_t) index < scene.nodes.size() && scene.nodes[ (size_t) index ].name == nodeName )
+                    group.AddLevel( (UInt32) index, height );
+                else
                 if ( found != nodeByName.end() )
-                    group.AddLevel( (*found).second, level->GetAttributeValueOrChildValueByName( "screenRelativeHeight" ).AsFloat32( -1.0f ) );
+                    group.AddLevel( (*found).second, height );
             }
         }
         group.DeserializeSettings( *entry );
@@ -1045,7 +1086,7 @@ CConversionSidecar::ReadTerrains( const CORE::CDataNode& sidecar           ,
 }
 
 bool
-CConversionSidecar::ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects )
+CConversionSidecar::ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudioEffect::TAudioEffectVector& effects, const CORE::CString& intermediateDir )
 {GUCEF_TRACE;
 
     effects.clear();
@@ -1058,9 +1099,43 @@ CConversionSidecar::ReadAudioEffects( const CORE::CDataNode& sidecar, CAssetAudi
         CAssetAudioEffect effect;
         if ( !effect.Deserialize( *entry ) )
             ok = false;
+        GUCEF::vector< CORE::CString > clips;
+        if ( !intermediateDir.IsNULLOrEmpty() )
+            effect.definition.GetClips( clips );
+        for ( size_t c=0; c<clips.size(); ++c )
+        {
+            const CORE::CString located = LocateFile( intermediateDir, clips[ c ] );
+            if ( !located.IsNULLOrEmpty() )
+                effect.definition.ReplaceClip( clips[ c ], located );
+        }
         effects.push_back( effect );
     }
     return ok;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CConversionSidecar::LocateFile( const CORE::CString& intermediateDir, const CORE::CString& recordedPath )
+{GUCEF_TRACE;
+
+    const VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    const CORE::CString path = CVfsPaths::Normalize( recordedPath );
+    CORE::CString relative;
+    if ( CVfsPaths::MakeRelative( intermediateDir, path, relative ) && !relative.IsNULLOrEmpty() )
+        return vfs.FileExists( path ) ? path : CORE::CString::Empty;
+    CORE::CString rest = path;
+    while ( !rest.IsNULLOrEmpty() )
+    {
+        const CORE::CString candidate = CVfsPaths::Join( intermediateDir, rest );
+        if ( vfs.FileExists( candidate ) )
+            return candidate;
+        const Int32 separator = rest.HasChar( '/', true );
+        if ( separator < 0 )
+            break;
+        rest = rest.CutChars( (UInt32) separator + 1, true );
+    }
+    return CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -205,6 +205,21 @@ SetEntry( GUCEF::vector< T >& entries, const CORE::CString& ( T::*getId )( void 
 
 /*-------------------------------------------------------------------------*/
 
+/** A licence with a name and no restrictions would be taken for one without any: it has to say so */
+bool
+CheckLicence( const CPackProjectLicence& licence, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    if ( !licence.IsValid( reason ) )
+        return false;
+    if ( licence.IsStated() || licence.GetName().IsNULLOrEmpty() )
+        return true;
+    reason = "A licence needs its \"restrictions\"; an empty list says that there are none";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A selector with a name of its parts replaced: 'part' 0 for the target, 1 for the variant below 'target' */
 void
 RenameInSelector( CORE::CString& selector, const CORE::CString& target, const CORE::CString& variant, const CORE::CString& newTarget, const CORE::CString& newVariant )
@@ -484,6 +499,7 @@ MakeSettingsDocument( const CPackProject& project, TDocumentMap& documents )
     document.SetAttribute( "titleId", project.GetTitleId() );
     document.SetAttribute( "cacheLimitInBytes", project.GetCacheLimitInBytes() );
     CPackProject::WriteObject( document, "view", project.GetView() );
+    project.GetLicence().WriteTo( document );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -715,14 +731,18 @@ CPackProjectEditor::Set( CPackProject& project, const CORE::CString& kind, const
         document.SetAttribute( "titleId", project.GetTitleId() );
         document.SetAttribute( "cacheLimitInBytes", project.GetCacheLimitInBytes() );
         CPackProject::WriteObject( document, "view", project.GetView() );
+        project.GetLicence().WriteTo( document );
         CORE::CDataNode present( document );
         MergePatch( document, value );
         for ( CORE::CDataNode::TAttributeMap::const_iterator a = document.AttributeBegin(); a != document.AttributeEnd(); ++a )
             if ( !present.IsAttribute( (*a).first ) )
                 reason = "The settings of a project have no member \"" + (*a).first + "\"";
         for ( CORE::CDataNode::const_iterator c = document.ConstBegin(); c != document.ConstEnd(); ++c )
-            if ( "view" != (*c)->GetName() )
-                reason = "The settings of a project are the name, the title id, the limit of the cache and the view";
+            if ( "view" != (*c)->GetName() && CPackProjectLicence::MemberName != (*c)->GetName() )
+                reason = "The settings of a project are the name, the title id, the limit of the cache, the view and the licence";
+        CPackProjectLicence licence;
+        licence.ReadFrom( document );
+        CheckLicence( licence, reason );
         CORE::CDataNode view;
         CPackProject::ReadObject( document, "view", view );
         if ( view.IsAttribute( "pixelSizeAtNearest" ) && !( view.GetAttributeValue( "pixelSizeAtNearest" ).AsFloat32( -1.0f ) >= 0.0f ) )
@@ -733,6 +753,7 @@ CPackProjectEditor::Set( CPackProject& project, const CORE::CString& kind, const
         project.SetTitleId( CPackProject::ReadText( document, "titleId" ) );
         project.SetCacheLimitInBytes( CPackProject::ReadNumber( document, "cacheLimitInBytes", 0 ) );
         project.SetView( view );
+        project.GetLicence() = licence;
         if ( project.GetName().IsNULLOrEmpty() )
             reason = "A project needs a name";
         return reason.IsNULLOrEmpty();
@@ -751,6 +772,8 @@ CPackProjectEditor::Set( CPackProject& project, const CORE::CString& kind, const
             return false;
         }
         if ( !SetEntry( project.GetMounts(), &CPackProjectMount::GetName, &CPackProjectMount::SetName, "name", id, value, newId, reason ) )
+            return false;
+        if ( !CheckLicence( project.GetMounts()[ FindEntry( project.GetMounts(), &CPackProjectMount::GetName, newId ) ].GetLicence(), reason ) )
             return false;
         for ( size_t i=0; newId != id && i<project.GetItems().size(); ++i )
             if ( project.GetItems()[ i ].GetLink().GetMount() == id )

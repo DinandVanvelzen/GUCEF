@@ -245,6 +245,7 @@ CAssetStoreServiceHost::CAssetStoreServiceHost( DRNUTILS::CRemoteServiceHost& ho
     , m_shareDecision( GUCEF_NULL )
     , m_shares()
     , m_shareLock()
+    , m_publications()
     , m_jobs()
     , m_inFlight()
     , m_timer( host.GetPulseGenerator(), 100 )
@@ -1029,6 +1030,21 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
         return status;
     }
 
+    // a publication of a pack project: its content comes as an upload
+    if ( Op::StartPipelineJob == operation )
+    {
+        CAssetPipelineRequest request;
+        call.GetRecord( "request", request );
+        if ( CAssetPackProjectOperations::Receive == request.operation )
+        {
+            CAssetServiceResult* answer = GUCEF_NEW CAssetServiceResult();
+            result = answer;
+            const TAssetStoreStatus status = StartPublication( principal, call, request, *answer );
+            message = answer->message;
+            return status;
+        }
+    }
+
     // the pictures of the assets are content: the licence gate applies as to the blocks of the files
     if ( Op::GetThumbnails == operation || Op::PutThumbnail == operation )
     {
@@ -1454,6 +1470,76 @@ CAssetStoreServiceHost::PublishRevision( const DRNUTILS::CRemoteServicePrincipal
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreServiceHost: " << call.operation << " (" << request.mode << ") of pack " << request.packId << " by device "
                << principal.deviceId << ": " << AssetStoreStatusToString( status ) );
     return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetStoreServiceHost::StartPublication( const DRNUTILS::CRemoteServicePrincipal& principal, const CAssetServiceCall& call, const CAssetPipelineRequest& request, CAssetServiceResult& result )
+{GUCEF_TRACE;
+
+    result.Clear();
+    CAssetPipelineRequest stamped( request );
+    const CORE::CString uploadId = request.arguments.GetAttributeValueOrChildValueByName( "uploadId" ).AsString( CORE::CString::Empty, true );
+    const CORE::CString said = CleanAuthorName( request.arguments.GetAttributeValueOrChildValueByName( "owner" ).AsString( CORE::CString::Empty, true ) );
+    const CORE::CString deviceName = CleanAuthorName( principal.deviceName );
+    stamped.arguments.DelAttribute( "uploadId" );
+    // where the content is and who publishes are said by the host, whatever the client sent
+    stamped.arguments.DelAttribute( "contentFolder" );
+    stamped.arguments.SetAttribute( "owner", ( deviceName.IsNULLOrEmpty() ? principal.deviceId : deviceName + " [" + principal.deviceId + "]" ) + ( said.IsNULLOrEmpty() ? CORE::CString::Empty : " via " + said ) );
+    if ( !uploadId.IsNULLOrEmpty() )
+    {
+        CORE::CString staged;
+        CORE::CString detail;
+        if ( !m_stagingOpen || !m_staging.Commit( principal.deviceId, uploadId, staged, detail, result.message ) )
+        {
+            result.status = m_stagingOpen ? StatusOfStagingDetail( detail ) : ASSETSTORE_STATUS_NOT_FOUND;
+            result.message = m_stagingOpen ? detail + ": " + result.message : CORE::CString( "this service takes no uploads" );
+            return result.status;
+        }
+        MT::CScopeMutex lock( m_lock );
+        m_uploadIndexes.erase( uploadId );
+        stamped.arguments.SetAttribute( "contentFolder", m_settings.stagingVfsRoot + "/" + uploadId + "/files" );
+    }
+    if ( !principal.HasRole( "owner" ) || principal.HasRole( "mcp" ) || IsLearningPrincipal( principal ) )
+        stamped.machineCaller = true;
+    const CORE::CString commandId = call.commandId.IsNULLOrEmpty() ? CORE::CString::Empty : principal.deviceId + ":" + call.commandId;
+    const TAssetStoreStatus status = m_service->StartPipelineJob( commandId, stamped, result );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "AssetStoreServiceHost: a publication by device " << principal.deviceId << ": " << AssetStoreStatusToString( status ) );
+    if ( uploadId.IsNULLOrEmpty() )
+        return status;
+    if ( ASSETSTORE_STATUS_OK != status )
+    {
+        m_staging.Release( uploadId );
+        return status;
+    }
+    {
+        MT::CScopeMutex lock( m_lock );
+        m_publications[ result.id ] = uploadId;
+    }
+    // the job may have ended before it was in the list
+    CAssetJobEntry job;
+    if ( ASSETSTORE_STATUS_OK != m_service->GetJob( result.id, job ) || job.IsEnded() )
+        ReleasePublication( result.id );
+    return status;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetStoreServiceHost::ReleasePublication( const CORE::CString& jobId )
+{GUCEF_TRACE;
+
+    CORE::CString uploadId;
+    {
+        MT::CScopeMutex lock( m_lock );
+        const CORE::CString::StringMap::iterator p = m_publications.find( jobId );
+        if ( p == m_publications.end() )
+            return;
+        uploadId = (*p).second;
+        m_publications.erase( p );
+    }
+    m_staging.Release( uploadId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1977,6 +2063,8 @@ CAssetStoreServiceHost::OnServiceEvent( CORE::CNotifier* notifier, const CORE::C
         if ( GUCEF_NULL == job )
             return;
         ids.push_back( job->jobId );
+        if ( CIAssetStoreService::JobRemovedEvent == eventId || job->IsEnded() )
+            ReleasePublication( job->jobId );
         if ( CIAssetStoreService::JobRemovedEvent == eventId )
         {
             {

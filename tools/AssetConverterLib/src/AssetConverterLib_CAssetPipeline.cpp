@@ -111,6 +111,11 @@
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H
+#include "AssetConverterLib_CFoliageLevelsPostProcessor.h"
+#define ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CFOLIAGELEVELSPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
 #include "AssetConverterLib_CTransferSurfacePostProcessor.h"
 #define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
@@ -1687,6 +1692,23 @@ CAssetPipeline::GetCurrentPluginVersion( const CORE::CString& pluginKey, UInt32&
         version = plugin->GetVersion();
         return true;
     }
+    if ( "missingTool" == role )
+    {
+        // 1 as long as the tool is missing, as in the key; anything else makes what was imported without it out of date
+        const Int32 toolColon = name.HasChar( ':', true );
+        TAssetImporterPtr plugin;
+        if ( toolColon <= 0 || !plugins.TryGetImporter( name.SubstrFromRange( 0, (UInt32) toolColon ), plugin ) )
+            return false;
+        CORE::CString::StringVector tools;
+        plugin->GetMissingTools( tools );
+        version = 0;
+        for ( size_t i=0; i<tools.size(); ++i )
+        {
+            if ( CIAssetImporter::GetMissingToolKey( plugin->GetName(), tools[ i ] ) == pluginKey )
+                version = 1;
+        }
+        return true;
+    }
     if ( "exporter" == role )
     {
         TAssetExporterPtr plugin;
@@ -2031,6 +2053,10 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     if ( scene.provenance.sourceFormat.IsNULLOrEmpty() )
         scene.provenance.sourceFormat = CVfsPaths::ExtensionOf( job.assetPath );
     current.plugins[ "importer:" + job.importer->GetName() ] = job.importer->GetVersion();
+    CORE::CString::StringVector missingTools;
+    job.importer->GetMissingTools( missingTools );
+    for ( size_t i=0; i<missingTools.size(); ++i )
+        current.plugins[ CIAssetImporter::GetMissingToolKey( job.importer->GetName(), missingTools[ i ] ) ] = 1;
     current.plugins[ ConverterPluginKey ] = CAssetConverterGlobal::GetConverterVersion();
 
     // the normalisation
@@ -2054,7 +2080,8 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
     }
     // the rig edits run first, on the normalised scene their coordinates are in; they are only active for an asset with a document. A model
     // is made of parts of the asset and the meshes are reduced after them, as they have the vertices by number, and before tangents are made; then the reduced
-    // meshes get the surface of what they were. Only for an asset whose settings ask for it
+    // meshes get the surface of what they were, for an asset whose settings ask for it. Then trees get their levels of detail
+    PutFirst( CFoliageLevelsPostProcessor::TypeName, stack );
     PutFirst( CTransferSurfacePostProcessor::TypeName, stack );
     PutFirst( CSimplifyMeshesPostProcessor::TypeName, stack );
     PutFirst( CArrangeModelPostProcessor::TypeName, stack );

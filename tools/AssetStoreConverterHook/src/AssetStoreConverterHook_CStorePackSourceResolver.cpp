@@ -564,6 +564,7 @@ CStorePackSourceResolver::Resolve( const ASSETCONVERTER::CPackProjectLink& link,
     if ( link.GetSourcePack().IsNULLOrEmpty() || !FindPack( link.GetSourcePack(), link.GetAssetPath(), pack ) )
         return true;
     source.SetLicence( !pack.licence.name.IsNULLOrEmpty() ? pack.licence.name : pack.licence.licenceClass );
+    source.SetRestrictions( pack.licence.restrictions );
     if ( !source.GetOriginalVfsPath().IsNULLOrEmpty() )
         return true;
     ASSETSTORE::CAssetRecord asset;

@@ -27,6 +27,36 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H
+#include "AssetConverterLib_CPackProjectLicence.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTLICENCE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETLICENCE_H
+#include "gucefASSETSTORE_CAssetLicence.h"
+#define GUCEF_ASSETSTORE_CASSETLICENCE_H
+#endif /* GUCEF_ASSETSTORE_CASSETLICENCE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHLAYOUT_H
+#include "AssetConverterLib_CPackPublishLayout.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHLAYOUT_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHLAYOUT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H
+#include "AssetConverterLib_CPackPublishTransfer.h"
+#define ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H
+#endif /* ASSETCONVERTERLIB_CPACKPUBLISHTRANSFER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#include "gucefASSETSTORE_CAssetPackProjectOperations.h"
+#define GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H
+#endif /* GUCEF_ASSETSTORE_CASSETPACKPROJECTOPERATIONS_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
+#include "gucefASSETSTORE_CPackStorageLayout.h"
+#define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
+#endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
+
 #ifndef GUCEF_CORE_H
 #include "gucefCORE.h"
 #define GUCEF_CORE_H
@@ -96,6 +126,30 @@ PerformPackProjectSchemaTests( void )
             ASSERT_TRUE( ASSETCONVERTER::CPackProjectOperationSchemas::BuildOutputSchema( name, converterResult ) && ASSETSTORE::CAssetPackProjectToolSchemas::BuildOutputSchema( name, storeResult ) );
             ASSERT_TRUE( ASSETCONVERTER::CCanonicalJson::ToJson( converterResult ) == ASSETCONVERTER::CCanonicalJson::ToJson( storeResult ) );
         }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "The areas of a storage location that a publication writes are those of the store" )
+    try
+    {
+        ASSERT_TRUE( ASSETCONVERTER::CPackPublishLayout::ProjectsArea == ASSETSTORE::CPackStorageLayout::ProjectsArea );
+        ASSERT_TRUE( ASSETCONVERTER::CPackPublishLayout::GenerationsArea == ASSETSTORE::CPackStorageLayout::GenerationsArea );
+        ASSERT_TRUE( ASSETCONVERTER::CPackPublishLayout::StagingArea == ASSETSTORE::CPackStorageLayout::StagingArea );
+        ASSERT_TRUE( ASSETCONVERTER::CPackPublishLayout::LicenceFileName == ASSETSTORE::CPackStorageLayout::ProjectLicenceFileName );
+        ASSERT_TRUE( ASSETCONVERTER::CPackPublishTransfer::Operation == ASSETSTORE::CAssetPackProjectOperations::Receive );
+
+        // the restrictions that a project can state are flags of the store
+        const CORE::CString* const flags[] = { &ASSETSTORE::CAssetLicence::NoMachineLearning, &ASSETSTORE::CAssetLicence::AttributionRequired, &ASSETSTORE::CAssetLicence::NoCommercialUse,
+                                               &ASSETSTORE::CAssetLicence::NoRedistribution, &ASSETSTORE::CAssetLicence::EditorialOnly };
+        CORE::CString::StringSet known;
+        ASSETCONVERTER::CPackProjectLicence::GetKnownRestrictions( known );
+        ASSERT_TRUE( sizeof( flags ) / sizeof( flags[ 0 ] ) == known.size() );
+        for ( size_t f=0; f<sizeof( flags ) / sizeof( flags[ 0 ] ); ++f )
+            ASSERT_TRUE( known.end() != known.find( *flags[ f ] ) );
     }
     catch ( ... )
     {

@@ -205,7 +205,7 @@ PerformPackProjectContractTests( void )
     {
         CORE::CString::StringVector names;
         CPackProjectOperations::GetNames( names );
-        ASSERT_TRUE( 23 == names.size() );
+        ASSERT_TRUE( 24 == names.size() );
         for ( size_t i=0; i<names.size(); ++i )
         {
             CORE::CDataNode input;

@@ -101,6 +101,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIAssetImporter
 
     virtual UInt32 GetVersion( void ) const = 0;
 
+    /**
+     *  The outside programs that this importer starts and that are not there now. What they would have read is left out of the import, so each
+     *  goes into the cache key of what is imported meanwhile (GetMissingToolKey()): the import is done again once the program is there. The
+     *  default needs none.
+     */
+    virtual void GetMissingTools( CORE::CString::StringVector& names ) const;
+
+    /** The name in a cache key of a tool that GetMissingTools() names */
+    static CORE::CString GetMissingToolKey( const CORE::CString& importerName, const CORE::CString& toolName );
+
     /** Whether the file at the VFS path is a source this importer reads as an asset */
     virtual bool CanImport( const CORE::CString& vfsPath, CAssetPackContext& context ) const = 0;
 

@@ -1107,7 +1107,7 @@ PerformRevisionUnitTests( void )
             // the layout: the default target is the cooked area as before, a disabled target has no area
             ASSERT_TRUE( CPackStorageLayout::CookedArea == CPackStorageLayout::GetDefaultTargetArea() && "gucef-ogre3d" == CPackStorageLayout::GetTargetArea( "ogre" ) );
             ASSERT_TRUE( CPackStorageLayout::GetTargetArea( "ogrenext" ).IsNULLOrEmpty() && !CPackStorageLayout::IsAreaName( "gucef-ogrenext" ) );
-            ASSERT_TRUE( !CPackStorageLayout::IsAreaName( CPackStorageLayout::RevisionsArea ) && !CPackStorageLayout::IsAreaName( CPackStorageLayout::GenerationsArea ) );
+            ASSERT_TRUE( !CPackStorageLayout::IsAreaName( CPackStorageLayout::RevisionsArea ) && !CPackStorageLayout::IsAreaName( CPackStorageLayout::GenerationsArea ) && !CPackStorageLayout::IsAreaName( CPackStorageLayout::ProjectsArea ) );
             CString::StringVector areas;
             CPackStorageLayout::GetTargetAreas( areas );
             ASSERT_TRUE( 1 == areas.size() && "gucef-ogre3d" == areas[ 0 ] );

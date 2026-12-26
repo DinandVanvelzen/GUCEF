@@ -236,7 +236,7 @@ PerformAssetToolsMcpFakeTests( void )
             CAssetToolSet::GetToolNames( expected );
             const CString::StringSet listed( names.begin(), names.end() );
             const CString::StringSet catalogued( expected.begin(), expected.end() );
-            ASSERT_TRUE( listed == catalogued && 100 == names.size() && 100 == listed.size() );
+            ASSERT_TRUE( listed == catalogued && 101 == names.size() && 101 == listed.size() );
             // the clip harvest: the templates are a read tool; the harvest job and the decisions on candidates are tools of the group anim
             const CAssetToolCatalogue::SEntry* harvest = CAssetToolCatalogue::Find( "harvest_templates" );
             ASSERT_TRUE( GUCEF_NULL != harvest && CString( "read" ) == harvest->group && CAssetToolCatalogue::FAMILY_PIPELINE_QUERY == harvest->family &&
@@ -1582,7 +1582,7 @@ PerformAssetToolsMcpFakeTests( void )
             ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "anim", names ) && 15 == names.size() );
             ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "publish", names ) && 8 == names.size() );
             ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "workflow", names ) && 44 == names.size() );
-            ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "product", names ) && 12 == names.size() );
+            ASSERT_TRUE( CAssetToolsProfile::GetToolNames( "product", names ) && 13 == names.size() );
             ASSERT_TRUE( CAssetToolsProfile::Contains( "rig", "store_search" ) && CAssetToolsProfile::Contains( "anim", "store_search" ) &&
                          CAssetToolsProfile::Contains( "rig", "job_result" ) && CAssetToolsProfile::Contains( "publish", "changes_rebase" ) );
             ASSERT_TRUE( !CAssetToolsProfile::GetToolNames( "full", names ) && !CAssetToolsProfile::GetToolNames( "tiny", names ) );
@@ -1605,7 +1605,7 @@ PerformAssetToolsMcpFakeTests( void )
             CString::StringVector catalogued;
             CAssetToolSet::GetToolNames( catalogued );
             const char* const profiles[] = { "find", "rig", "anim", "publish", "product", "workflow", "full" };
-            const UInt32 expected[] = { 11, 3, 2, 6, 12, 23, 100 };
+            const UInt32 expected[] = { 11, 3, 2, 6, 13, 23, 101 };
             for ( UInt32 p=0; p<7; ++p )
             {
                 exposure.profile = profiles[ p ];

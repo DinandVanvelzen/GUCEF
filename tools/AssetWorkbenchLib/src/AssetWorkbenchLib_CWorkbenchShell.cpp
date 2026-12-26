@@ -3509,6 +3509,7 @@ CWorkbenchShell::SyncPackProjectTools( void )
             settings.roots.erase( settings.roots.begin() + ( r-1 ) );
     if ( !root.vfsPath.IsNULLOrEmpty() )
         settings.roots.push_back( root );
+    settings.packPublishFolder = m_sources->GetSettings().packPublishFolder;
     hook->SetOperationSettings( settings );
     hook->GetPackProjectOperations().SetOpenProjects( root.vfsPath.IsNULLOrEmpty() ? GUCEF_NULL : m_packSession );
 }
@@ -5984,6 +5985,7 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
     {
         m_packSession->SetStore( GUCEF_NULL != m_sources ? m_sources->GetServicePtr() : ASSETSTORE::TAssetStoreServicePtr(),
                                  GUCEF_NULL != m_sources ? m_sources->GetRemoteFiles() : GUCEF_NULL );
+        m_packSession->SetPublishFolder( GUCEF_NULL != m_sources ? m_sources->GetSettings().packPublishFolder : CORE::CString() );
         m_packSession->Update();
         SyncPackProjectTools();
         m_packWorkspace->Update();
