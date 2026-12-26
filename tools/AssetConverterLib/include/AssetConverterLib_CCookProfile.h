@@ -98,6 +98,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CCookProfile
     CORE::CString container;            /**< the file format of block compressed textures where the format allows both: "dds" or "ktx"; ASTC and ETC2 are always "ktx" */
     Float32 textureQuality;             /**< 0 (fast) to 1 (best), for the encoder */
     UInt32 maxTextureSize;              /**< the largest side in pixels, 0 for no limit */
+    Float32 textureScale;               /**< above 0 to 1: the part of the size of its textures that the output gets, for a screen with fewer pixels; also of a texture below maxTextureSize, see CTextureSizeRule */
+    Float32 pixelSizeAtNearest;         /**< the size of a pixel in metres on a surface that faces the camera at its nearest: textures get the size that this needs (CTextureSizeRule); 0: not known */
+    Float32 texelsPerPixel;             /**< the texels for each pixel of that view: above 1 for what is looked at closely, below for what repeats */
     bool generateMips;
     Float32 lodBias;
     UInt32 minLod;                      /**< the first level that is kept of an asset whose LOD settings do not say it */

@@ -76,8 +76,10 @@ namespace UNREAL {
  *     One whose red and blue are equal in every pixel is kept as it is stored. Without a codec for PNG it is not converted.
  *   - TSCF_None with the formats TSF_G8, TSF_BGRA8, TSF_RGBA8, TSF_RGBA16, TSF_G16, TSF_RGBA16F, TSF_BGRE8 and TSF_RGBE8: raw pixels,
  *     written as a PNG file; 16 bit and shared exponent channels are reduced to 8 bits (values above 1 are clipped) and the
- *     report says so. TSF_RGBA16F (curve atlases) is written as a half float DDS file that holds every value (SResult::halfFloat);
- *     the pixels of ConvertWithPixels() are its 8 bit reduction.
+ *     report says so. TSF_RGBA16F follows what the engine builds: a curve atlas and a texture whose compression settings keep
+ *     floats (HDR, see CUnrealTextureReader::STextureSource::IsBuiltWith8Bits()) are written as a half float DDS file that holds
+ *     every value (SResult::halfFloat), and the pixels of ConvertWithPixels() are its linear 8 bit reduction; any other texture
+ *     is a PNG file, its colour channels sRGB encoded when the texture is an sRGB one.
  *   - TSCF_UEDELTA, the form of the MetaHuman textures of UE 5.6 and later: raw pixels behind a row prediction, reversed by
  *     CUnrealDeltaTextureDecoder and then written as the raw formats are. Formats and sizes whose layout is not established are
  *     reported as unsupported with the reason, before the payload is read.

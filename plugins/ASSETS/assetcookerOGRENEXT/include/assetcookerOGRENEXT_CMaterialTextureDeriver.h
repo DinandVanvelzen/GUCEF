@@ -100,8 +100,23 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CMaterialTextureDeriver
      *  One channel of a texture with data as a picture of its own: the PBS reads roughness, metalness and the weight of the detail maps from the
      *  red channel of a texture each, linear
      *  @param suffix what the channel holds, for the name of the texture
+     *  @param reader READER_ROUGHNESS for a roughness
      */
-    bool CookChannel( const ASSETCONVERTER::CAssetTextureReference& reference, TChannel channel, const CORE::CString& suffix, CORE::CString& name );
+    bool CookChannel( const ASSETCONVERTER::CAssetTextureReference& reference, TChannel channel, const CORE::CString& suffix, CORE::CString& name,
+                      ASSETCONVERTER::CTextureCooker::TReader reader = ASSETCONVERTER::CTextureCooker::READER_RED );
+
+    /**
+     *  The roughness of a material with a normal map as a picture of its own, with the relief that the normal map loses when it is made smaller
+     *  (CTextureCooker::CookRoughness()). The roughness factor is in the texels: the datablock has 1
+     *  @param metalRoughness the texture with the roughness in green, drawn with the same texture coordinates as the normal map; one that is not used when the
+     *         roughness is the same everywhere
+     *  @param factor the roughness factor, or the roughness itself without a texture
+     *  @return false when the roughness needs no such texture
+     */
+    bool CookRoughness( const ASSETCONVERTER::CAssetTextureReference& metalRoughness, Float32 factor, const ASSETCONVERTER::CAssetTextureReference& normal, CORE::CString& name );
+
+    /** Whether a channel has one value to the eye over the whole picture, and that value from 0 to 1: a factor of the material can take the place of the texture */
+    bool IsFlatChannel( const ASSETCONVERTER::CAssetTextureReference& reference, TChannel channel, Float32& value );
 
     /** The colours of an sRGB texture multiplied, in linear light, by its alpha; the texture as it is when its alpha is 1 everywhere */
     bool CookPremultiplied( const ASSETCONVERTER::CAssetTextureReference& reference, CORE::CString& name );

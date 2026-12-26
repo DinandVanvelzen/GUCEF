@@ -168,6 +168,7 @@ CInMemoryBuilder::BuildDatablocks( const ASSETCONVERTER::CAssetScene& scene, con
     for ( size_t m=0; m<plain.materials.size(); ++m )
     {
         ASSETCONVERTER::CAssetMaterial& material = plain.materials[ m ];
+        material.SelectTangentFrame( true );
         GUCEF::vector< ASSETCONVERTER::CAssetTextureReference* > references;
         material.GetTextureReferences( references );
         for ( size_t r=0; r<references.size() && !hasTextures; ++r )

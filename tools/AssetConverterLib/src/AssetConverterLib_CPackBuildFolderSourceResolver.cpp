@@ -117,6 +117,11 @@
 #define ASSETCONVERTERLIB_CPACKPROJECTPLACEMENT_H
 #endif /* ASSETCONVERTERLIB_CPACKPROJECTPLACEMENT_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#include "AssetConverterLib_CPackBuildFolderContent.h"
+#define ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -694,13 +699,44 @@ CPackBuildFolderSourceResolver::Trace( const CORE::CString& mount, const CORE::C
         if ( !CVfsPaths::MakeRelative( folder, wanted, relative ) )
             relative = wanted;
         const CORE::CString file = CVfsPaths::Join( folder, relative );
-        if ( relative.IsNULLOrEmpty() || !vfs.FileExists( file ) )
+        const bool isFolder = !relative.IsNULLOrEmpty() && !vfs.FileExists( file ) && vfs.DirExists( file );
+        if ( relative.IsNULLOrEmpty() || ( !isFolder && !vfs.FileExists( file ) ) )
             continue;
 
         CPackProjectLink traced;
         traced.SetMount( mount );
         traced.SetPickedPath( relative );
         traced.SetIsExactFile( exactFile );
+        if ( isFolder )
+        {
+            // a folder is taken as it is: what is in it has no original of its own that the item could name
+            CStorePlace place;
+            traced.SetIsFolder( true );
+            traced.SetPickedStage( PACKASSETSTAGE_ORIGINAL );
+            traced.SetAssetPath( relative );
+            if ( SplitStorePath( folder, relative, store, place ) )
+            {
+                if ( OriginalAreaName != place.GetArea() || place.GetRest().IsNULLOrEmpty() )
+                {
+                    reason = "The folder \"" + relative + "\" is not one of the originals of a source pack";
+                    return false;
+                }
+                traced.SetSourcePack( place.GetPack() );
+                traced.SetAssetPath( place.GetRest() );
+            }
+            else
+            if ( store )
+            {
+                reason = "The folder \"" + relative + "\" is not in a source pack of the store";
+                return false;
+            }
+            CPackBuildFolderContent content;
+            if ( !content.Read( file, traced.GetWithout(), reason ) )
+                return false;
+            traced.SetSha256( content.GetDigest() );
+            link = traced;
+            return true;
+        }
         CORE::CString original = file;
         CStorePlace place;
         if ( SplitStorePath( folder, relative, store, place ) )
@@ -807,25 +843,31 @@ CPackBuildFolderSourceResolver::Resolve( const CPackProjectLink& link, CPackBuil
         place.SetRest( link.GetAssetPath() );
         const bool inStore = !link.GetSourcePack().IsNULLOrEmpty();
         const CORE::CString original = CVfsPaths::Join( inStore ? place.GetFolder( OriginalAreaName ) : folder, link.GetAssetPath() );
-        const bool there = !link.GetAssetPath().IsNULLOrEmpty() && vfs.FileExists( original );
+        // a folder that is picked in another mount says nothing of the original
+        const bool isFolder = link.IsFolder() && link.GetPickedMount().IsNULLOrEmpty();
+        const bool there = !link.GetAssetPath().IsNULLOrEmpty() && ( isFolder ? vfs.DirExists( original ) : vfs.FileExists( original ) );
         if ( !there && !( inStore && ( vfs.DirExists( place.GetFolder( OriginalAreaName ) ) || vfs.DirExists( place.GetFolder( IntermediateAreaName ) ) ) ) )
             continue;
         if ( there )
         {
-            source.SetOriginalSha256( CContentHash::HashFile( original ) );
+            CPackBuildFolderContent content;
+            CORE::CString contentReason;
+            if ( isFolder )
+                content.Read( original, link.GetWithout(), contentReason );
+            source.SetOriginalSha256( isFolder ? content.GetDigest() : CContentHash::HashFile( original ) );
             if ( source.GetOriginalSha256().IsNULLOrEmpty() )
-                source.SetReason( "The original \"" + link.GetAssetPath() + "\" cannot be read" );
+                source.SetReason( isFolder ? contentReason : "The original \"" + link.GetAssetPath() + "\" cannot be read" );
             else
             {
                 source.SetOriginalVfsPath( original );
-                source.SetOriginalSize( vfs.GetFileSize( original ) );
+                source.SetOriginalSize( isFolder ? content.GetSizeInBytes() : (UInt64) vfs.GetFileSize( original ) );
                 const bool changed = !link.GetSha256().IsNULLOrEmpty() && !link.GetSha256().Equals( source.GetOriginalSha256(), false );
                 source.SetAvailability( changed ? PACKSOURCEAVAILABILITY_CHANGED : PACKSOURCEAVAILABILITY_AVAILABLE );
                 if ( changed )
-                    source.SetReason( "The original \"" + link.GetAssetPath() + "\" is not the file that was linked: its SHA-256 differs" );
+                    source.SetReason( CORE::CString( isFolder ? "The files of the folder \"" : "The original \"" ) + link.GetAssetPath() + ( isFolder ? "\" are not those that were linked: their SHA-256 differs" : "\" is not the file that was linked: its SHA-256 differs" ) );
             }
         }
-        if ( inStore )
+        if ( inStore && !isFolder )
             DescribeOutputs( m_areas, place, source.GetOriginalVfsPath(), source );
         if ( there )
             return true;

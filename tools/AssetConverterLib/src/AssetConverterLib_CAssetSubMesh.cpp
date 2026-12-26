@@ -158,6 +158,237 @@ CAssetSubMesh::ReverseWinding( void )
     }
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** Multiplies the vectors of a stream of 'stride' values each with the upper three rows of a matrix (its translation when 'isPoint'); at unit length when 'isUnit' */
+static void
+TransformStream( const MATH::TFloat32Matrix4D& matrix, GUCEF::vector< Float32 >& stream, UInt32 stride, bool isPoint, bool isUnit )
+{GUCEF_TRACE;
+
+    for ( size_t v=0; v+2<stream.size(); v+=stride )
+    {
+        const Float32 x = stream[ v ], y = stream[ v + 1 ], z = stream[ v + 2 ];
+        Float32 moved[ 3 ];
+        for ( UInt32 r=0; r<3; ++r )
+            moved[ r ] = ( ( matrix( r, 0 ) * x + matrix( r, 1 ) * y ) + matrix( r, 2 ) * z ) + ( isPoint ? matrix( r, 3 ) : 0.0f );
+        const Float32 length = isUnit ? sqrtf( ( moved[ 0 ] * moved[ 0 ] + moved[ 1 ] * moved[ 1 ] ) + moved[ 2 ] * moved[ 2 ] ) : 1.0f;
+        for ( UInt32 r=0; r<3; ++r )
+            stream[ v + r ] = length > 0.0f ? moved[ r ] / length : moved[ r ];
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSubMesh::Transform( const MATH::TFloat32Matrix4D& matrix )
+{GUCEF_TRACE;
+
+    // the normals go with the transposed inverse: the cofactors with the sign of the determinant
+    MATH::TFloat32Matrix4D normalMatrix = matrix;
+    Float32 determinant = 0.0f;
+    for ( UInt32 r=0; r<3; ++r )
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const UInt32 r1 = ( r + 1 ) % 3, r2 = ( r + 2 ) % 3, c1 = ( c + 1 ) % 3, c2 = ( c + 2 ) % 3;
+            normalMatrix( r, c ) = matrix( r1, c1 ) * matrix( r2, c2 ) - matrix( r1, c2 ) * matrix( r2, c1 );
+            if ( 0 == r )
+                determinant += matrix( r, c ) * normalMatrix( r, c );
+        }
+    const bool isMirrored = determinant < 0.0f;
+    // the deltas of the normals keep their size next to a normal of unit length: the scale of the matrix goes out
+    const Float32 scale = 0.0f != determinant ? powf( fabsf( determinant ), -2.0f / 3.0f ) * ( isMirrored ? -1.0f : 1.0f ) : 1.0f;
+    for ( UInt32 r=0; r<3; ++r )
+        for ( UInt32 c=0; c<3; ++c )
+            normalMatrix( r, c ) *= scale;
+
+    TransformStream( matrix, positions, 3, true, false );
+    TransformStream( normalMatrix, normals, 3, false, true );
+    TransformStream( matrix, tangents, 4, false, true );
+    for ( size_t m=0; m<morphTargets.size(); ++m )
+    {
+        TransformStream( matrix, morphTargets[ m ].positionDeltas, 3, false, false );
+        TransformStream( normalMatrix, morphTargets[ m ].normalDeltas, 3, false, false );
+        TransformStream( matrix, morphTargets[ m ].tangentDeltas, 3, false, false );
+    }
+    if ( isMirrored )
+    {
+        for ( size_t v=3; v<tangents.size(); v+=4 )
+            tangents[ v ] = -tangents[ v ];
+        ReverseWinding();
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether two streams of a vertex have the same number of values, or are both not there */
+static bool
+IsSameWidth( const CAssetSubMesh::TFloatVector& a, UInt32 verticesOfA, const CAssetSubMesh::TFloatVector& b, UInt32 verticesOfB )
+{GUCEF_TRACE;
+
+    return a.size() % verticesOfA == 0 && b.size() % verticesOfB == 0 && a.size() / verticesOfA == b.size() / verticesOfB;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetSubMesh::Append( const CAssetSubMesh& other )
+{GUCEF_TRACE;
+
+    const UInt32 vertices = GetVertexCount();
+    const UInt32 added = other.GetVertexCount();
+    if ( this == &other || materialIndex != other.materialIndex || coloursAreBaseColour != other.coloursAreBaseColour || hiddenBy != other.hiddenBy ||
+         influencesPerVertex != other.influencesPerVertex || !morphTargets.empty() || !other.morphTargets.empty() || 0 == vertices || 0 == added )
+        return false;
+    bool isSame = IsSameWidth( normals, vertices, other.normals, added ) && IsSameWidth( tangents, vertices, other.tangents, added ) &&
+                  IsSameWidth( colours, vertices, other.colours, added ) && IsSameWidth( masks, vertices, other.masks, added ) &&
+                  joints.size() == (size_t) vertices * influencesPerVertex && other.joints.size() == (size_t) added * influencesPerVertex &&
+                  weights.size() == joints.size() && other.weights.size() == other.joints.size();
+    for ( UInt32 u=0; u<MaxUvSets; ++u )
+        isSame = isSame && IsSameWidth( uvSets[ u ], vertices, other.uvSets[ u ], added );
+    if ( !isSame )
+        return false;
+
+    positions.insert( positions.end(), other.positions.begin(), other.positions.end() );
+    normals.insert( normals.end(), other.normals.begin(), other.normals.end() );
+    tangents.insert( tangents.end(), other.tangents.begin(), other.tangents.end() );
+    for ( UInt32 u=0; u<MaxUvSets; ++u )
+        uvSets[ u ].insert( uvSets[ u ].end(), other.uvSets[ u ].begin(), other.uvSets[ u ].end() );
+    colours.insert( colours.end(), other.colours.begin(), other.colours.end() );
+    masks.insert( masks.end(), other.masks.begin(), other.masks.end() );
+    joints.insert( joints.end(), other.joints.begin(), other.joints.end() );
+    weights.insert( weights.end(), other.weights.begin(), other.weights.end() );
+    indices.reserve( indices.size() + other.indices.size() );
+    for ( size_t i=0; i<other.indices.size(); ++i )
+        indices.push_back( vertices + other.indices[ i ] );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CAssetSubMesh::Clip( const Float32 low[ 3 ], const Float32 high[ 3 ] )
+{GUCEF_TRACE;
+
+    joints.clear();
+    weights.clear();
+    influencesPerVertex = 0;
+    morphTargets.clear();
+    const UInt32 vertices = GetVertexCount();
+    if ( 0 == vertices )
+        return;
+
+    // the streams of the vertices, with what one vertex has of each
+    TFloatVector* streams[ 5 + MaxUvSets ] = { &positions, &normals, &tangents, &colours, &masks };
+    size_t widths[ 5 + MaxUvSets ];
+    size_t width = 0;
+    for ( UInt32 s=0; s<5+MaxUvSets; ++s )
+    {
+        if ( s >= 5 )
+            streams[ s ] = &uvSets[ s-5 ];
+        widths[ s ] = streams[ s ]->size() / vertices;
+        width += widths[ s ];
+    }
+
+    TFloatVector corners( vertices * width );
+    for ( UInt32 v=0; v<vertices; ++v )
+    {
+        size_t at = v * width;
+        for ( UInt32 s=0; s<5+MaxUvSets; ++s )
+            for ( size_t c=0; c<widths[ s ]; ++c )
+                corners[ at++ ] = ( *streams[ s ] )[ v * widths[ s ] + c ];
+    }
+
+    // a corner that a cut makes is known by the plane and the ends of the edge: both triangles of the edge get the same
+    TUInt32Vector newIndices;
+    TUInt32Vector polygon;
+    TUInt32Vector rest;
+    typedef GUCEF::map< UInt32, UInt32 > TCornerMap;
+    typedef GUCEF::map< UInt32, TCornerMap > TEdgeMap;
+    TEdgeMap cuts[ 6 ];
+    for ( size_t t=0; t+2<indices.size(); t+=3 )
+    {
+        if ( indices[ t ] >= vertices || indices[ t+1 ] >= vertices || indices[ t+2 ] >= vertices )
+            continue;
+        polygon.assign( indices.begin() + t, indices.begin() + t + 3 );
+        for ( UInt32 p=0; p<6 && !polygon.empty(); ++p )
+        {
+            const UInt32 axis = p / 2;
+            const Float32 side = 0 == p % 2 ? 1.0f : -1.0f;
+            const Float32 border = 0 == p % 2 ? low[ axis ] : high[ axis ];
+            rest.clear();
+            for ( size_t i=0; i<polygon.size(); ++i )
+            {
+                const UInt32 a = polygon[ i ];
+                const UInt32 b = polygon[ ( i + 1 ) % polygon.size() ];
+                const Float32 before = side * ( corners[ a * width + axis ] - border );
+                const Float32 after = side * ( corners[ b * width + axis ] - border );
+                if ( before >= 0.0f )
+                    rest.push_back( a );
+                if ( !( before > 0.0f && after < 0.0f ) && !( before < 0.0f && after > 0.0f ) )
+                    continue;
+                TCornerMap& ofEdge = cuts[ p ][ a < b ? a : b ];
+                const UInt32 otherEnd = a < b ? b : a;
+                TCornerMap::const_iterator made = ofEdge.find( otherEnd );
+                if ( made == ofEdge.end() )
+                {
+                    const UInt32 corner = (UInt32) ( corners.size() / width );
+                    const Float32 share = before / ( before - after );
+                    corners.resize( corners.size() + width );
+                    for ( size_t c=0; c<width; ++c )
+                        corners[ corner * width + c ] = corners[ a * width + c ] + share * ( corners[ b * width + c ] - corners[ a * width + c ] );
+                    corners[ corner * width + axis ] = border;
+                    made = ofEdge.insert( TCornerMap::value_type( otherEnd, corner ) ).first;
+                }
+                rest.push_back( (*made).second );
+            }
+            polygon.swap( rest );
+        }
+        for ( size_t i=2; i<polygon.size(); ++i )
+        {
+            newIndices.push_back( polygon[ 0 ] );
+            newIndices.push_back( polygon[ i-1 ] );
+            newIndices.push_back( polygon[ i ] );
+        }
+    }
+
+    for ( UInt32 s=0; s<5+MaxUvSets; ++s )
+        streams[ s ]->clear();
+    indices.clear();
+    const UInt32 unused = (UInt32) -1;
+    TUInt32Vector numbers( corners.size() / width, unused );
+    UInt32 count = 0;
+    for ( size_t i=0; i<newIndices.size(); ++i )
+    {
+        const UInt32 corner = newIndices[ i ];
+        if ( unused == numbers[ corner ] )
+        {
+            numbers[ corner ] = count++;
+            size_t at = corner * width;
+            for ( UInt32 s=0; s<5+MaxUvSets; ++s )
+                for ( size_t c=0; c<widths[ s ]; ++c )
+                    streams[ s ]->push_back( corners[ at++ ] );
+        }
+        indices.push_back( numbers[ corner ] );
+    }
+
+    // the blend of two directions is shorter than they are
+    for ( size_t n=0; n+2<normals.size(); n+=3 )
+    {
+        const Float32 length = sqrtf( normals[ n ] * normals[ n ] + normals[ n+1 ] * normals[ n+1 ] + normals[ n+2 ] * normals[ n+2 ] );
+        for ( UInt32 c=0; c<3 && length > 0.0f; ++c )
+            normals[ n+c ] /= length;
+    }
+    for ( size_t n=0; n+3<tangents.size(); n+=4 )
+    {
+        const Float32 length = sqrtf( tangents[ n ] * tangents[ n ] + tangents[ n+1 ] * tangents[ n+1 ] + tangents[ n+2 ] * tangents[ n+2 ] );
+        for ( UInt32 c=0; c<3 && length > 0.0f; ++c )
+            tangents[ n+c ] /= length;
+        tangents[ n+3 ] = tangents[ n+3 ] < 0.0f ? -1.0f : 1.0f;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Appends the values of one vertex of a stream with 'width' values per vertex, when the stream is there */
 static void
 CopyVertex( const CAssetSubMesh::TFloatVector& source, CAssetSubMesh::TFloatVector& target, UInt32 vertex, UInt32 width, UInt32 vertexCount )

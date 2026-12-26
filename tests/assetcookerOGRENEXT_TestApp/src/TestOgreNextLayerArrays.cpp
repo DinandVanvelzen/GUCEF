@@ -347,8 +347,8 @@ PerformOgreNextLayerArrayTests( void )
     try
     {
         ASSERT_TRUE( IsNearValue( CLayerArrayCook::WidenRoughness( 0.0625f, 1.0f ), 0.5f ) && IsNearValue( CLayerArrayCook::WidenRoughness( 0.0f, 1.0f ), 0.0f ) );
-        // ( 3 x 0.8 - 0.8^3 ) / ( 1 - 0.8^2 ) = 5.2444, whose lobe has the square of the width 0.09534
-        ASSERT_TRUE( IsNearValue( CLayerArrayCook::WidenRoughness( 0.0f, 0.8f ), 0.55567f, 0.001f ) );
+        // 2 / ( ( 3 x 0.8 - 0.8^3 ) / ( 1 - 0.8^2 ) ) = 0.38136 is the square of the width
+        ASSERT_TRUE( IsNearValue( CLayerArrayCook::WidenRoughness( 0.0f, 0.8f ), 0.78584f, 0.001f ) );
         Float32 last = 0.5f;
         for ( UInt32 i=1; i<=10; ++i )
         {
@@ -357,6 +357,36 @@ PerformOgreNextLayerArrayTests( void )
             last = roughness;
         }
         ASSERT_TRUE( 1.0f == last );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Layer arrays: the widened roughness is that of the slopes of the facets on the normals that were averaged" )
+    try
+    {
+        // the slopes of the facets of a lobe of the width a have the mean square a^2, and those of the normals below them come on top
+        for ( UInt32 i=1; i<=4; ++i )
+        {
+            const Float64 spread = 0.04 * i;
+            Float64 weights = 0.0, slopes = 0.0, upward = 0.0;
+            for ( Int32 y=-50; y<=50; ++y )
+                for ( Int32 x=-50; x<=50; ++x )
+                {
+                    const Float64 u = x * 0.1, v = y * 0.1;
+                    const Float64 weight = exp( -0.5 * ( u * u + v * v ) );
+                    const Float64 square = ( u * u + v * v ) * spread * spread;
+                    weights += weight;
+                    slopes += weight * square;
+                    upward += weight / sqrt( 1.0 + square );
+                }
+            const Float64 lobe = 0.15 * 0.15;
+            const Float32 widened = CLayerArrayCook::WidenRoughness( (Float32) lobe, (Float32) ( upward / weights ) );
+            const Float64 expected = sqrt( lobe + slopes / weights );
+            ASSERT_TRUE( fabs( widened * widened - expected ) < 0.03 * expected );
+        }
     }
     catch ( ... )
     {

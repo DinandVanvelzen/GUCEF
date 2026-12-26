@@ -73,6 +73,7 @@ namespace {
 
 typedef SFX::CImpostorMath TMath;
 typedef TMath::TVector3 TVec;
+typedef ASSETCONVERTER::CMaterialSurfaceSampler TSampler;
 typedef GUCEF::vector< UInt8 > TUInt8Vector;
 
 Float32
@@ -97,12 +98,6 @@ ToUnorm( Float32 value )
     return (UInt8) ( c * 255.0f + 0.5f );
 }
 
-TVec
-Cross( const TVec& a, const TVec& b )
-{
-    return TVec( a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x );
-}
-
 Float32
 Dot( const TVec& a, const TVec& b )
 {
@@ -118,60 +113,11 @@ Normalised( const TVec& v, const TVec& fallback )
     return TVec( v.x / length, v.y / length, v.z / length );
 }
 
-Int32
-WrapIndex( Int32 index, Int32 size, CImpostorBaker::SMap::EWrap mode )
-{
-    if ( CImpostorBaker::SMap::WRAP_CLAMP == mode )
-        return index < 0 ? 0 : ( index >= size ? size - 1 : index );
-    if ( CImpostorBaker::SMap::WRAP_MIRROR == mode )
-    {
-        const Int32 period = 2 * size;
-        const Int32 m = ( index % period + period ) % period;
-        return m < size ? m : period - 1 - m;
-    }
-    return ( index % size + size ) % size;
-}
-
-/** The bilinear texel of an image at the texture coordinates (u, v) of a map: transform and wrap modes applied; 'decode' decodes the colour channels as sRGB; out holds RGBA */
-void
-Sample( const CImpostorBaker::SImage& image, const CImpostorBaker::SMap& map, Float32 u, Float32 v, bool decode, Float32 out[ 4 ] )
-{
-    map.Transform( u, v );
-    const Float32 x = u * (Float32) image.width - 0.5f;
-    const Float32 y = v * (Float32) image.height - 0.5f;
-    const Float32 fx = floorf( x ), fy = floorf( y );
-    const Float32 wx = x - fx, wy = y - fy;
-    out[ 0 ] = out[ 1 ] = out[ 2 ] = out[ 3 ] = 0.0f;
-    for ( UInt32 k=0; k<4; ++k )
-    {
-        const Int32 ix = (Int32) fx + (Int32) ( k & 1 ), iy = (Int32) fy + (Int32) ( k >> 1 );
-        const UInt32 px = (UInt32) WrapIndex( ix, (Int32) image.width, map.wrapS );
-        const UInt32 py = (UInt32) WrapIndex( iy, (Int32) image.height, map.wrapT );
-        const Float32 weight = ( ( k & 1 ) ? wx : 1.0f - wx ) * ( ( k >> 1 ) ? wy : 1.0f - wy );
-        const UInt8* texel = &image.rgba[ ( (size_t) py * image.width + px ) * 4 ];
-        for ( UInt32 c=0; c<3; ++c )
-            out[ c ] += weight * ( decode ? SrgbToLinear( texel[ c ] ) : (Float32) texel[ c ] / 255.0f );
-        out[ 3 ] += weight * (Float32) texel[ 3 ] / 255.0f;
-    }
-}
-
-/** The interpolated texture coordinates of a set at a hit; false when a vertex of the triangle has none */
-bool
-HitUv( const GUCEF::vector< Float32 >* uvs, const GUCEF::vector< UInt8 >* has, UInt32 set, UInt32 i0, UInt32 i1, UInt32 i2, Float32 w0, Float32 w1, Float32 w2, Float32& u, Float32& v )
-{
-    if ( set >= ASSETCONVERTER::CAssetSubMesh::MaxUvSets || 0 == has[ set ][ i0 ] || 0 == has[ set ][ i1 ] || 0 == has[ set ][ i2 ] )
-        return false;
-    const GUCEF::vector< Float32 >& values = uvs[ set ];
-    u = w0 * values[ i0*2 ] + w1 * values[ i1*2 ] + w2 * values[ i2*2 ];
-    v = w0 * values[ i0*2+1 ] + w1 * values[ i1*2+1 ] + w2 * values[ i2*2+1 ];
-    return true;
-}
-
 /** A triangle of the concatenated sub meshes */
 struct STriangle
 {
-    UInt32 surface;
-    UInt32 vertex[ 3 ];     /**< into the concatenated vertex arrays */
+    UInt32 subMesh;
+    UInt32 triangle;        /**< of the sub mesh */
 };
 
 }
@@ -181,74 +127,6 @@ struct STriangle
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
-
-CImpostorBaker::SImage::SImage( void )
-    : width( 0 )
-    , height( 0 )
-    , rgba()
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CImpostorBaker::SImage::IsEmpty( void ) const
-{GUCEF_TRACE;
-
-    return 0 == width || 0 == height || rgba.size() < (size_t) width * height * 4;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CImpostorBaker::SMap::SMap( void )
-    : uvSet( 0 )
-    , hasTransform( false )
-    , rotation( 0.0f )
-    , wrapS( WRAP_REPEAT )
-    , wrapT( WRAP_REPEAT )
-{GUCEF_TRACE;
-
-    offset[ 0 ] = offset[ 1 ] = 0.0f;
-    tiling[ 0 ] = tiling[ 1 ] = 1.0f;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CImpostorBaker::SMap::Transform( Float32& u, Float32& v ) const
-{GUCEF_TRACE;
-
-    if ( !hasTransform )
-        return;
-    // KHR_texture_transform: T * R * S with R = [ cos sin; -sin cos ]
-    const Float32 su = u * ( 0.0f != tiling[ 0 ] ? tiling[ 0 ] : 1.0f );
-    const Float32 sv = v * ( 0.0f != tiling[ 1 ] ? tiling[ 1 ] : 1.0f );
-    const Float32 c = cosf( rotation ), s = sinf( rotation );
-    u = offset[ 0 ] + c * su + s * sv;
-    v = offset[ 1 ] - s * su + c * sv;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CImpostorBaker::SSurface::SSurface( void )
-    : baseColour()
-    , baseColourMap()
-    , normal()
-    , normalMap()
-    , normalScale( 1.0f )
-    , alphaMasked( false )
-    , alphaBlended( false )
-    , alphaCutoff( 0.5f )
-    , doubleSided( false )
-    , useVertexColours( false )
-    , hasEmission( false )
-{GUCEF_TRACE;
-
-    baseColourFactor[ 0 ] = baseColourFactor[ 1 ] = baseColourFactor[ 2 ] = baseColourFactor[ 3 ] = 1.0f;
-}
-
-/*-------------------------------------------------------------------------*/
 
 CImpostorBaker::SSettings::SSettings( void )
     : framesPerSide( 8 )
@@ -294,7 +172,7 @@ CImpostorBaker::~CImpostorBaker()
 /*-------------------------------------------------------------------------*/
 
 bool
-CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVector& surfaces, const SSettings& settings, SResult& result, CORE::CString& problem )
+CImpostorBaker::Bake( const ASSETCONVERTER::CMaterialSurfaceSampler& surfaces, const SSettings& settings, SResult& result, CORE::CString& problem )
 {GUCEF_TRACE;
 
     result = SResult();
@@ -305,14 +183,16 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVect
         return false;
     }
     const UInt32 frameSize = settings.atlasSize / n;
+    if ( GUCEF_NULL == surfaces.GetMesh() )
+    {
+        problem = "the mesh has no triangles";
+        return false;
+    }
+    const ASSETCONVERTER::CAssetMesh& mesh = *surfaces.GetMesh();
 
     // the triangles of all sub meshes in one mesh
     GEOMETRY::TFloat32TriangleMesh triangleMesh;
     GUCEF::vector< STriangle > triangles;
-    GUCEF::vector< Float32 > normals, tangents, colours;
-    GUCEF::vector< Float32 > uvs[ ASSETCONVERTER::CAssetSubMesh::MaxUvSets ];
-    GUCEF::vector< UInt8 > hasNormal, hasTangent, hasColour;
-    GUCEF::vector< UInt8 > hasUv[ ASSETCONVERTER::CAssetSubMesh::MaxUvSets ];
     Float32 minimum[ 3 ] = { 0, 0, 0 }, maximum[ 3 ] = { 0, 0, 0 };
     bool first = true;
     bool anyBlended = false;
@@ -321,14 +201,14 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVect
         const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
         const UInt32 vertexCount = (UInt32) ( subMesh.positions.size() / 3 );
         const UInt32 offset = triangleMesh.GetVertexCount();
-        if ( s < surfaces.size() && surfaces[ s ].hasEmission && !subMesh.indices.empty() )
+        const TSampler::CSurface& surface = surfaces.GetSurface( (UInt32) s );
+        if ( !subMesh.indices.empty() && ( surface.emissionFactor[ 0 ] > 0.0f || surface.emissionFactor[ 1 ] > 0.0f || surface.emissionFactor[ 2 ] > 0.0f ) )
         {
             problem = "sub mesh " + CORE::UInt32ToString( (UInt32) s ) + " has emission, which the atlases cannot carry: they hold base colour, coverage, normal and depth, and a lit impostor scales the base colour with the light";
             return false;
         }
-        if ( s < surfaces.size() && surfaces[ s ].alphaBlended && !subMesh.indices.empty() )
+        if ( ASSETCONVERTER::ALPHAMODE_BLEND == surface.alphaMode && !subMesh.indices.empty() )
             anyBlended = true;
-        const UInt32 colourComponents = vertexCount > 0 ? (UInt32) ( subMesh.colours.size() / vertexCount ) : 0;
         for ( UInt32 v=0; v<vertexCount; ++v )
         {
             triangleMesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( subMesh.positions[ v*3 ], subMesh.positions[ v*3+1 ], subMesh.positions[ v*3+2 ] ) );
@@ -339,31 +219,15 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVect
                 if ( first || p > maximum[ c ] ) maximum[ c ] = p;
             }
             first = false;
-            const bool withNormal = subMesh.normals.size() >= (size_t) vertexCount * 3;
-            const bool withTangent = subMesh.tangents.size() >= (size_t) vertexCount * 4;
-            const bool withColour = colourComponents >= 3;
-            hasNormal.push_back( withNormal ? 1 : 0 );
-            hasTangent.push_back( withTangent ? 1 : 0 );
-            hasColour.push_back( withColour ? 1 : 0 );
-            for ( UInt32 c=0; c<3; ++c ) normals.push_back( withNormal ? subMesh.normals[ v*3+c ] : 0.0f );
-            for ( UInt32 c=0; c<4; ++c ) tangents.push_back( withTangent ? subMesh.tangents[ v*4+c ] : 0.0f );
-            for ( UInt32 c=0; c<4; ++c ) colours.push_back( withColour && c < colourComponents ? subMesh.colours[ (size_t) v*colourComponents+c ] : 1.0f );
-            for ( UInt32 set=0; set<ASSETCONVERTER::CAssetSubMesh::MaxUvSets; ++set )
-            {
-                const bool withUv = subMesh.uvSets[ set ].size() >= (size_t) vertexCount * 2;
-                hasUv[ set ].push_back( withUv ? 1 : 0 );
-                for ( UInt32 c=0; c<2; ++c ) uvs[ set ].push_back( withUv ? subMesh.uvSets[ set ][ v*2+c ] : 0.0f );
-            }
         }
         for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
         {
             if ( subMesh.indices[ i ] >= vertexCount || subMesh.indices[ i+1 ] >= vertexCount || subMesh.indices[ i+2 ] >= vertexCount )
                 continue;
             STriangle triangle;
-            triangle.surface = (UInt32) s;
-            for ( UInt32 k=0; k<3; ++k )
-                triangle.vertex[ k ] = offset + subMesh.indices[ i + k ];
-            triangleMesh.AddTriangle( triangle.vertex[ 0 ], triangle.vertex[ 1 ], triangle.vertex[ 2 ] );
+            triangle.subMesh = (UInt32) s;
+            triangle.triangle = (UInt32) ( i / 3 );
+            triangleMesh.AddTriangle( offset + subMesh.indices[ i ], offset + subMesh.indices[ i+1 ], offset + subMesh.indices[ i+2 ] );
             triangles.push_back( triangle );
         }
     }
@@ -401,7 +265,6 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVect
     const size_t texelCount = (size_t) settings.atlasSize * settings.atlasSize;
     result.albedoAlpha.assign( texelCount * 4, 0 );
     result.normalDepth.assign( texelCount * 4, 0 );
-    const SSurface defaultSurface;
     const Float32 epsilon = 1.0e-4f * radius;
 
     for ( UInt32 fy=0; fy<n; ++fy )
@@ -439,30 +302,27 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVect
                         if ( !bvh.RayCast( GEOMETRY::CTRay3D< Float32 >( GEOMETRY::CTRay3D< Float32 >::TPoint( origin.x, origin.y, origin.z ), rayUnit ), 4.0f * radius - travelled, hit ) || hit.featureIndex < 0 )
                             break;
                         const STriangle& triangle = triangles[ (size_t) hit.featureIndex ];
-                        const SSurface& surface = triangle.surface < surfaces.size() ? surfaces[ triangle.surface ] : defaultSurface;
-                        const Float32 w1 = hit.u, w2 = hit.v, w0 = 1.0f - w1 - w2;
-                        const UInt32 i0 = triangle.vertex[ 0 ], i1 = triangle.vertex[ 1 ], i2 = triangle.vertex[ 2 ];
-                        const GEOMETRY::TFloat32TriangleMesh::TPoint& p0 = triangleMesh.vertices[ i0 ];
-                        const GEOMETRY::TFloat32TriangleMesh::TPoint& p1 = triangleMesh.vertices[ i1 ];
-                        const GEOMETRY::TFloat32TriangleMesh::TPoint& p2 = triangleMesh.vertices[ i2 ];
-                        const TVec e1( p1.x - p0.x, p1.y - p0.y, p1.z - p0.z ), e2( p2.x - p0.x, p2.y - p0.y, p2.z - p0.z );
-                        const TVec geometric = Normalised( Cross( e1, e2 ), TVec( 0.0f, 1.0f, 0.0f ) );
-                        const bool backFace = Dot( geometric, TVec( rayDirection.x, rayDirection.y, rayDirection.z ) ) > 0.0f;
+                        const TSampler::CSurface& surface = surfaces.GetSurface( triangle.subMesh );
+                        TSampler::CHit at;
+                        at.subMesh = triangle.subMesh;
+                        at.triangle = triangle.triangle;
+                        at.u = hit.u;
+                        at.v = hit.v;
+                        TVec geometric( 0.0f, 1.0f, 0.0f );
+                        surfaces.GetFaceNormal( at.subMesh, at.triangle, geometric );
+                        const bool backFace = Dot( geometric, rayDirection ) > 0.0f;
                         const Float32 hitAt = hit.distance;
                         const TVec hitPoint( origin.x + rayDirection.x * hitAt, origin.y + rayDirection.y * hitAt, origin.z + rayDirection.z * hitAt );
 
-                        // the colour of the hit: base colour factor, texture of its UV set and transform, vertex colours
+                        const bool blends = ASSETCONVERTER::ALPHAMODE_BLEND == surface.alphaMode;
+                        bool rejects = backFace && !surface.doubleSided;
                         Float32 colour[ 4 ] = { 1.0f, 1.0f, 1.0f, 1.0f };
-                        Float32 u = 0.0f, v = 0.0f;
-                        if ( !surface.baseColour.IsEmpty() && HitUv( uvs, hasUv, surface.baseColourMap.uvSet, i0, i1, i2, w0, w1, w2, u, v ) )
-                            Sample( surface.baseColour, surface.baseColourMap, u, v, true, colour );
-                        for ( UInt32 c=0; c<4; ++c )
-                            colour[ c ] *= surface.baseColourFactor[ c ];
-                        if ( surface.useVertexColours && 0 != hasColour[ i0 ] && 0 != hasColour[ i1 ] && 0 != hasColour[ i2 ] )
-                            for ( UInt32 c=0; c<4; ++c )
-                                colour[ c ] *= w0 * colours[ i0*4+c ] + w1 * colours[ i1*4+c ] + w2 * colours[ i2*4+c ];
-                        const bool rejects = surface.alphaMasked && colour[ 3 ] < surface.alphaCutoff;
-                        if ( ( backFace && !surface.doubleSided ) || rejects || ( surface.alphaBlended && colour[ 3 ] <= 0.0f ) )
+                        if ( !rejects )
+                        {
+                            surfaces.SampleColour( at, colour );
+                            rejects = ( ASSETCONVERTER::ALPHAMODE_MASK == surface.alphaMode && colour[ 3 ] < surface.alphaCutoff ) || ( blends && colour[ 3 ] <= 0.0f );
+                        }
+                        if ( rejects )
                         {
                             // the ray goes on behind the hit
                             travelled += hitAt + epsilon;
@@ -470,59 +330,12 @@ CImpostorBaker::Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVect
                             continue;
                         }
 
-                        // the normal of the hit
                         TVec normal = geometric;
-                        if ( 0 != hasNormal[ i0 ] && 0 != hasNormal[ i1 ] && 0 != hasNormal[ i2 ] )
-                        {
-                            normal = Normalised( TVec( w0 * normals[ i0*3 ] + w1 * normals[ i1*3 ] + w2 * normals[ i2*3 ],
-                                                        w0 * normals[ i0*3+1 ] + w1 * normals[ i1*3+1 ] + w2 * normals[ i2*3+1 ],
-                                                        w0 * normals[ i0*3+2 ] + w1 * normals[ i1*3+2 ] + w2 * normals[ i2*3+2 ] ), geometric );
-                        }
-                        Float32 nu = 0.0f, nv = 0.0f;
-                        if ( !surface.normal.IsEmpty() && HitUv( uvs, hasUv, surface.normalMap.uvSet, i0, i1, i2, w0, w1, w2, nu, nv ) )
-                        {
-                            const GUCEF::vector< Float32 >& setUvs = uvs[ surface.normalMap.uvSet ];
-                            TVec tangent( 0.0f, 0.0f, 0.0f );
-                            Float32 handedness = 1.0f;
-                            if ( 0 != hasTangent[ i0 ] && 0 != hasTangent[ i1 ] && 0 != hasTangent[ i2 ] )
-                            {
-                                tangent = TVec( w0 * tangents[ i0*4 ] + w1 * tangents[ i1*4 ] + w2 * tangents[ i2*4 ],
-                                                w0 * tangents[ i0*4+1 ] + w1 * tangents[ i1*4+1 ] + w2 * tangents[ i2*4+1 ],
-                                                w0 * tangents[ i0*4+2 ] + w1 * tangents[ i1*4+2 ] + w2 * tangents[ i2*4+2 ] );
-                                handedness = tangents[ i0*4+3 ] < 0.0f ? -1.0f : 1.0f;
-                            }
-                            else
-                            {
-                                const Float32 du1 = setUvs[ i1*2 ] - setUvs[ i0*2 ], dv1 = setUvs[ i1*2+1 ] - setUvs[ i0*2+1 ];
-                                const Float32 du2 = setUvs[ i2*2 ] - setUvs[ i0*2 ], dv2 = setUvs[ i2*2+1 ] - setUvs[ i0*2+1 ];
-                                const Float32 determinant = du1 * dv2 - du2 * dv1;
-                                if ( fabsf( determinant ) > 1.0e-12f )
-                                {
-                                    // texture v runs down, the tangent frame of the normal map has its green axis up
-                                    tangent = TVec( ( e1.x * dv2 - e2.x * dv1 ) / determinant, ( e1.y * dv2 - e2.y * dv1 ) / determinant, ( e1.z * dv2 - e2.z * dv1 ) / determinant );
-                                    const TVec bitangent( ( e2.x * du1 - e1.x * du2 ) / determinant, ( e2.y * du1 - e1.y * du2 ) / determinant, ( e2.z * du1 - e1.z * du2 ) / determinant );
-                                    handedness = Dot( Cross( normal, tangent ), bitangent ) < 0.0f ? 1.0f : -1.0f;
-                                }
-                            }
-                            tangent = TVec( tangent.x - normal.x * Dot( normal, tangent ), tangent.y - normal.y * Dot( normal, tangent ), tangent.z - normal.z * Dot( normal, tangent ) );
-                            if ( Dot( tangent, tangent ) > 1.0e-12f )
-                            {
-                                tangent = Normalised( tangent, tangent );
-                                TVec bitangent = Cross( normal, tangent );
-                                bitangent = TVec( bitangent.x * handedness, bitangent.y * handedness, bitangent.z * handedness );
-                                Float32 texel[ 4 ];
-                                Sample( surface.normal, surface.normalMap, nu, nv, false, texel );
-                                const Float32 nx = ( 2.0f * texel[ 0 ] - 1.0f ) * surface.normalScale, ny = ( 2.0f * texel[ 1 ] - 1.0f ) * surface.normalScale, nz = 2.0f * texel[ 2 ] - 1.0f;
-                                normal = Normalised( TVec( tangent.x * nx + bitangent.x * ny + normal.x * nz,
-                                                           tangent.y * nx + bitangent.y * ny + normal.y * nz,
-                                                           tangent.z * nx + bitangent.z * ny + normal.z * nz ), normal );
-                            }
-                        }
+                        surfaces.SampleNormal( at, normal );
                         if ( backFace )
                             normal = TVec( -normal.x, -normal.y, -normal.z );
 
                         // opaque and masked surfaces end the ray, alpha blended ones let a share of it through
-                        const bool blends = surface.alphaBlended;
                         const Float32 alpha = blends ? ( colour[ 3 ] >= 1.0f ? 1.0f : colour[ 3 ] ) : 1.0f;
                         const Float32 weight = ( 1.0f - opacity ) * alpha;
                         for ( UInt32 c=0; c<3; ++c )

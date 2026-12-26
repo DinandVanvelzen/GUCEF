@@ -141,6 +141,8 @@ CPackProjectItem::Serialize( CORE::CDataNode& domRootNode, const CORE::CDataNode
         success = m_link.Serialize( *domRootNode.AddChild( "link" ), settings ) && success;
     if ( 0 != m_workflow.GetPlannerVersion() || !m_workflow.GetTrunk().empty() || !m_workflow.GetBranches().empty() || CPackProject::HasMembers( m_workflow.GetUnknownMembers() ) )
         success = m_workflow.Serialize( *domRootNode.AddChild( "workflow" ), settings ) && success;
+    if ( !m_parts.empty() )
+        CSurfacePart::Serialize( m_parts, *domRootNode.AddChild( "parts", GUCEF_DATATYPE_ARRAY ) );
     CPackProject::WriteUnknown( domRootNode, m_unknownMembers );
     return success;
 }
@@ -165,7 +167,15 @@ CPackProjectItem::Deserialize( const CORE::CDataNode& domRootNode, const CORE::C
     const CORE::CDataNode* workflowNode = domRootNode.FindChild( "workflow" );
     if ( GUCEF_NULL != workflowNode )
         success = m_workflow.Deserialize( *workflowNode, settings ) && success;
-    CPackProject::ReadUnknown( domRootNode, "id,type,required,usage,notes,placements,link,workflow", m_unknownMembers );
+    m_parts.clear();
+    const CORE::CDataNode* const partsNode = domRootNode.FindChild( "parts" );
+    CORE::CString problem;
+    if ( GUCEF_NULL != partsNode && !CSurfacePart::Deserialize( *partsNode, m_parts, problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PackProjectItem: the parts of " << m_id << " cannot be read: " << problem );
+        success = false;
+    }
+    CPackProject::ReadUnknown( domRootNode, "id,type,required,usage,notes,placements,link,workflow,parts", m_unknownMembers );
     return success;
 }
 

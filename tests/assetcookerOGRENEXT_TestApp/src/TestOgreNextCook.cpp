@@ -690,6 +690,19 @@ PerformOgreNextCookTests( void )
         const CORE::CString meshData = FindCookedFile( report, "work/cook/out", ".collision.bin" );
         ASSERT_TRUE( IsSameTestFile( "work/cook/out/" + meshData, "work/cook/ogre/" + meshData ) );
 
+        // an asset with an output path of its own: nothing that is made of it has the name of the source
+        CCookSettings placed( settings );
+        placed.assets.resize( 1 );
+        placed.assets[ 0 ].outputPath = "parts/gate";
+        CConversionReport placedNext;
+        CConversionReport placedOgre;
+        ASSERT_TRUE( CookTestAssets( "ogrenext", "cook", "placednext", placed, placedNext ) && CookTestAssets( "ogre", "cook", "placedogre", placed, placedOgre ) );
+        ASSERT_TRUE( !FindCookedFile( placedNext, "work/cook/placednext", "/parts/gate/gate.material.json" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( !FindCookedFile( placedOgre, "work/cook/placedogre", "/parts/gate/gate.material" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( FindCookedFile( placedNext, "work/cook/placednext", "house.material.json" ).IsNULLOrEmpty() && FindCookedFile( placedOgre, "work/cook/placedogre", "house.material" ).IsNULLOrEmpty() );
+        const CORE::CString placedMaterial = ReadTestText( "work/cook/placednext/" + FindCookedFile( placedNext, "work/cook/placednext", "gate.material.json" ) );
+        ASSERT_TRUE( placedMaterial.HasSubstr( "parts_gate_" ) >= 0 && placedMaterial.HasSubstr( "house" ) < 0 );
+
         // the sounds do not depend on the engine
         static const char* const soundSuffixes[] = { ".gupafx", ".gupsfx", "/crackle.wav" };
         for ( size_t s=0; s<3; ++s )

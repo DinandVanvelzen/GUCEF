@@ -46,8 +46,10 @@
 #endif /* GUCEF_CORE_H ? */
 
 #include "TestLightBakeModule.h"
+#include "TestBakeParallelRunner.h"
 #include "TestBakeSceneModel.h"
 #include "TestUvAtlas.h"
+#include "TestUvChartPacker.h"
 #include "TestLightmapRasteriser.h"
 #include "TestLightmapBaker.h"
 #include "TestLightmapFilters.h"
@@ -85,8 +87,10 @@ GUCEF_OSMAIN_BEGIN
         GUCEF::CORE::AppendToPath( xmlPath, "gucefLIGHTBAKE_TestApp_Results.xml" );
 
         PerformLightBakeModuleTests();
+        PerformBakeParallelRunnerTests();
         PerformBakeSceneModelTests();
         PerformUvAtlasTests();
+        PerformUvChartPackerTests();
         PerformLightmapRasteriserTests();
         PerformLightmapBakerTests();
         PerformLightmapFiltersTests();

@@ -96,6 +96,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CIAssetCooker
      */
     virtual bool SupportsRule( const CORE::CString& ruleName ) const;
 
+    /**
+     *  Whether the shaders of the target normalise the normal and the tangent per pixel before they turn a normal map, instead of using them as
+     *  they are interpolated (the default). A bake for the target needs to know (CSurfaceTransferSettings::ETangentFrame)
+     */
+    virtual bool UsesNormalisedTangentFrame( void ) const;
+
     virtual bool Cook( const CORE::CString& intermediateDir, const CORE::CString& outDir, const CCookSettings& settings, CConversionReport& report ) = 0;
 
     /**

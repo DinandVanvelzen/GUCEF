@@ -36,10 +36,10 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
-#ifndef ASSETCONVERTERLIB_CASSETMESH_H
-#include "AssetConverterLib_CAssetMesh.h"
-#define ASSETCONVERTERLIB_CASSETMESH_H
-#endif /* ASSETCONVERTERLIB_CASSETMESH_H ? */
+#ifndef ASSETCONVERTERLIB_CMATERIALSURFACESAMPLER_H
+#include "AssetConverterLib_CMaterialSurfaceSampler.h"
+#define ASSETCONVERTERLIB_CMATERIALSURFACESAMPLER_H
+#endif /* ASSETCONVERTERLIB_CMATERIALSURFACESAMPLER_H ? */
 
 #ifndef GUCEF_SFX_CIMPOSTORMATH_H
 #include "gucefSFX_CImpostorMath.h"
@@ -85,19 +85,16 @@ namespace OGRECOMMON {
  *
  *  The view is evaluated on the CPU, deterministically: every texel casts a ray along -direction at the triangles of the
  *  mesh (the bounding volume hierarchy of gucefGEOMETRY), the nearest accepted hit shades the texel. Back faces of a
- *  single sided surface and texels of a masked surface below the alpha cutoff do not stop the ray. The base colour is the
- *  bilinear sample of the base colour image (taken as sRGB) at the interpolated texture coordinates 0 times the base colour
- *  factor, written to the albedo atlas as sRGB; the normal is the interpolated vertex normal turned by the normal image in
- *  the tangent frame of the vertex tangents (else of the texture coordinates of the triangle), flipped on the back face of
- *  a double sided surface. The colour and normal of uncovered texels are copied from covered texels nearby ('dilation'
- *  texels at most) inside their frame, so bilinear sampling at the silhouette does not darken; their coverage stays 0.
+ *  single sided surface and texels of a masked surface below the alpha cutoff do not stop the ray. The colour, the opacity and the
+ *  normal of a hit are those of ASSETCONVERTER::CMaterialSurfaceSampler, read from the largest picture. The colour is written to the
+ *  albedo atlas as sRGB; the normal is flipped on the back face of a double sided surface. The colour and normal of uncovered texels
+ *  are copied from covered texels nearby ('dilation' texels at most) inside their frame, so bilinear sampling at the silhouette does
+ *  not darken; their coverage stays 0.
  *
- *  Texture coordinates follow the material as glTF defines it: every texture has its UV set (0 to 3), its KHR_texture_transform
- *  (uv' = T * R * S * uv, tiling 0 taken as 1) and its wrap modes. The vertex colours (COLOR_0) multiply the base colour when the
- *  surface asks for it. Alpha blended surfaces are composited front to back along the ray: the colour of a texel is the
- *  composite colour, its coverage the accumulated opacity, and the normal and depth are those of the layer that contributes
- *  most (a stack of translucent layers has no single surface); the result is marked 'blended', which the impostor material
- *  has to draw with alpha blending and without depth write, as the material of the surface does. A ray stops at the first
+ *  Alpha blended surfaces are composited front to back along the ray: the colour of a texel is the composite colour, its coverage the
+ *  accumulated opacity, and the normal and depth are those of the layer that contributes most (a stack of translucent layers has no
+ *  single surface); the result is marked 'blended', which the impostor material has to draw with alpha blending and without depth
+ *  write, as the material of the surface does. A ray stops at the first
  *  opaque or masked hit.
  *
  *  Refused (Bake returns false and names the sub mesh): a surface with emission. The atlases carry base colour, coverage, normal
@@ -107,55 +104,6 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorBaker
 {
     public:
 
-    /** Straight RGBA8 pixels, row 0 at the top */
-    struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SImage
-    {
-        UInt32 width;
-        UInt32 height;
-        GUCEF::vector< UInt8 > rgba;
-
-        SImage( void );
-        bool IsEmpty( void ) const;
-    };
-
-    /** How an image is looked up: the UV set, the KHR_texture_transform and the wrap modes of the texture */
-    struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SMap
-    {
-        enum EWrap { WRAP_CLAMP = 0, WRAP_REPEAT, WRAP_MIRROR };
-
-        UInt32 uvSet;                       /**< 0 to 3 */
-        bool hasTransform;
-        Float32 offset[ 2 ];
-        Float32 tiling[ 2 ];
-        Float32 rotation;                   /**< radians */
-        EWrap wrapS;
-        EWrap wrapT;
-
-        SMap( void );
-
-        /** The texture coordinates after the transform */
-        void Transform( Float32& u, Float32& v ) const;
-    };
-
-    /** What the sub mesh of the same index is shaded with */
-    struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SSurface
-    {
-        SImage baseColour;                  /**< empty: only the factor */
-        SMap baseColourMap;
-        SImage normal;                      /**< empty: the vertex normals */
-        SMap normalMap;
-        Float32 baseColourFactor[ 4 ];      /**< linear RGBA */
-        Float32 normalScale;
-        bool alphaMasked;                   /**< coverage from the alpha below the cutoff is 0 */
-        bool alphaBlended;                  /**< composited along the ray */
-        Float32 alphaCutoff;
-        bool doubleSided;
-        bool useVertexColours;              /**< the vertex colours of the sub mesh multiply the base colour and alpha */
-        bool hasEmission;                   /**< emission cannot be carried: Bake refuses the surface */
-
-        SSurface( void );
-    };
-    typedef GUCEF::vector< SSurface > TSurfaceVector;
     typedef GUCEF::vector< IMAGE::TPixelMapPtr > TPixelMapPtrVector;
 
     struct GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP SSettings
@@ -190,11 +138,16 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorBaker
     ~CImpostorBaker();
 
     /**
-     *  Bakes the atlases of a mesh; 'surfaces' holds one entry per sub mesh (a missing entry is a white opaque single sided
-     *  surface). False, with the reason in 'problem', for a mesh without triangles, a size that is not a multiple of the
-     *  frames per side or a bounding sphere of radius 0.
+     *  The maps that a sampler needs for a bake: the EMaps bits of ASSETCONVERTER::CMaterialSurfaceSampler::SetMesh(). A bake uses no
+     *  mipmaps of the pictures
      */
-    bool Bake( const ASSETCONVERTER::CAssetMesh& mesh, const TSurfaceVector& surfaces, const SSettings& settings, SResult& result, CORE::CString& problem );
+    static const UInt32 SurfaceMaps = ASSETCONVERTER::CMaterialSurfaceSampler::MAP_COLOUR | ASSETCONVERTER::CMaterialSurfaceSampler::MAP_NORMAL;
+
+    /**
+     *  Bakes the atlases of the mesh of the sampler. False, with the reason in 'problem', for a sampler without a mesh with triangles, a
+     *  size that is not a multiple of the frames per side or a bounding sphere of radius 0.
+     */
+    bool Bake( const ASSETCONVERTER::CMaterialSurfaceSampler& surfaces, const SSettings& settings, SResult& result, CORE::CString& problem );
 
     /**
      *  The box that stands for the mesh (the body of SFX::CImpostorDefinition), from the points of the surface that the frames see: their mean,

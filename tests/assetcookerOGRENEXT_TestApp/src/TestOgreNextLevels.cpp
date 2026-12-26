@@ -249,6 +249,19 @@ TestAuthoredLevels( void )
         BuildLodScene( scene );
         CConversionReport report;
         ASSERT_TRUE( CookLevels( "lodsource", scene, "source", GUCEF_NULL, report ) );
+        CAssetScene unstatedScene( scene );
+        for ( size_t g=0; g<unstatedScene.lodGroups.size(); ++g )
+            for ( size_t l=0; l<unstatedScene.lodGroups[ g ].levels.size(); ++l )
+                unstatedScene.lodGroups[ g ].levels[ l ].screenRelativeHeight = -1.0f;
+        // the simpler levels are off the surface of the first one
+        for ( size_t m=1; m<3; ++m )
+        {
+            GUCEF::vector< Float32 >& positions = unstatedScene.meshes[ m ].subMeshes[ 0 ].positions;
+            for ( size_t p=1; p<positions.size(); p+=3 )
+                positions[ p ] += 0.1f * (Float32) m;
+        }
+        CConversionReport unstatedReport;
+        ASSERT_TRUE( CookLevels( "lodunstated", unstatedScene, "source", GUCEF_NULL, unstatedReport ) );
         ASSERT_TRUE( 0 == CountReportedErrors( report ) );
         ASSERT_TRUE( ReportHasItem( report, REPORTITEM_INFO, "2 authored level(s) of detail" ) );
         const CORE::CString path = FindMesh( "lodsource", "CrateHigh", report );
@@ -287,6 +300,15 @@ TestAuthoredLevels( void )
         }
         const CTestOgreNextReadMesh grid( environment, gridPath );
         ASSERT_TRUE( grid.Get() && 1 == grid.Get()->getNumLodLevels() );
+
+        // levels that state no height have one below that of the level before them
+        const CTestOgreNextReadMesh unstated( environment, FindMesh( "lodunstated", "CrateHigh", unstatedReport ) );
+        ASSERT_TRUE( unstated.Get() && 3 == unstated.Get()->getNumLodLevels() );
+        if ( unstated.Get() && 3 == unstated.Get()->getNumLodLevels() )
+        {
+            const Float32 middleValue = fabsf( GetLevelValue( unstated.Get(), 1 ) ), lastValue = fabsf( GetLevelValue( unstated.Get(), 2 ) );
+            ASSERT_TRUE( middleValue < QuarterPi * 0.99f && lastValue < middleValue && lastValue > 0.0f );
+        }
     }
     catch ( ... )
     {

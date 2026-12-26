@@ -510,6 +510,81 @@ PerformRetargetTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Retarget: The clips of a rig whose arms hang at rest play on it through the mapping that the auto mapper proposes" )
+    try
+    {
+        STestBodyOptions options;
+        options.turnedFrames = true;
+        options.seed = 5;
+        options.armDrop = 90.0f;
+        CSkeletonDefinition* hanging = GUCEF_NEW CSkeletonDefinition();
+        const TSkeletonDefinitionPtr hangingPtr( Share( hanging ) );
+        TTestRoleMap bones;
+        ASSERT_TRUE( MakeBody( options, *hanging, bones ) );
+
+        // the arms do hang
+        CReferencePoseSolver::TTransformVector bind;
+        CReferencePoseSolver::GetReferenceModelPose( *hanging, CRigMapping::TCorrectionMap(), bind );
+        const Int32 shoulder = hanging->FindBone( BoneOf( bones, "LeftUpperArm" ) );
+        const Int32 hand = hanging->FindBone( BoneOf( bones, "LeftHand" ) );
+        ASSERT_TRUE( shoulder >= 0 && hand >= 0 );
+        ASSERT_TRUE( DegreesBetween( TVector( bind[ hand ].position.x - bind[ shoulder ].position.x, bind[ hand ].position.y - bind[ shoulder ].position.y,
+                                              bind[ hand ].position.z - bind[ shoulder ].position.z ), TVector( 0.0f, -1.0f, 0.0f ) ) < 1.0f );
+
+        // the role space clip as the converter writes it: against the T pose of the profile
+        const CRigAutoMapper mapper( registry );
+        CRigMappingProposal made;
+        ASSERT_TRUE( mapper.Propose( *hanging, made ) );
+        CRigMapping converterMapping = made.mapping;
+        ASSERT_TRUE( CReferencePoseSolver().Solve( *hanging, registry, converterMapping ) );
+        CAnimationClip clip;
+        CAnimationClip roles;
+        ASSERT_TRUE( BuildSourceClip( *hanging, bones, BodyMotions, BodyMotionCount, true, false, clip ) );
+        ASSERT_TRUE( retargeter.ToRoleSpace( clip, *hanging, converterMapping, "humanoid", roles ) );
+
+        // as an application binds it at run time: the proposal for the profile of the clip, as it is
+        CRigMappingProposal proposal;
+        ASSERT_TRUE( mapper.ProposeForProfile( *hanging, "humanoid", proposal ) );
+        const TRetargetBindingPtr retarget = retargeter.Bind( "humanoid", *hanging, proposal.mapping );
+        ASSERT_FALSE( retarget.IsNULL() );
+        CClipBinding source;
+        CClipBinding played;
+        ASSERT_TRUE( source.Bind( TAnimationClipPtr( Share( GUCEF_NEW CAnimationClip( clip ) ) ), hangingPtr ) );
+        ASSERT_TRUE( played.Bind( TAnimationClipPtr( Share( GUCEF_NEW CAnimationClip( roles ) ) ), hangingPtr, retarget ) );
+        CClipBinding::SState sourceState;
+        CClipBinding::SState playedState;
+        source.PrepareState( sourceState );
+        played.PrepareState( playedState );
+        const UInt32 boneCount = hanging->GetBoneCount();
+        CPose localA( boneCount );
+        CPose localB( boneCount );
+        CModelSpacePose modelA( boneCount );
+        CModelSpacePose modelB( boneCount );
+        Float32 worstLimb = 0.0f;
+        Float32 worstJoint = 0.0f;
+        for ( UInt32 f=0; f<FrameCount; f += 3 )
+        {
+            const Float32 t = static_cast< Float32 >( f ) / FrameRate;
+            ASSERT_TRUE( SampleModel( source, sourceState, t, localA, modelA ) );
+            ASSERT_TRUE( SampleModel( played, playedState, t, localB, modelB ) );
+            const Float32 error = LimbDirectionError( *hanging, modelA, bones, *hanging, modelB, bones );
+            worstLimb = error > worstLimb ? error : worstLimb;
+            for ( UInt32 b=0; b<boneCount; ++b )
+            {
+                const Float32 d = ( modelA.GetTranslation( b ) - modelB.GetTranslation( b ) ).GetLength();
+                worstJoint = d > worstJoint ? d : worstJoint;
+            }
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestRetarget: hanging arms through the proposal: worst limb direction " << worstLimb << " degrees, worst joint " << worstJoint << " m" );
+        ASSERT_TRUE( worstLimb < 0.1f );
+        ASSERT_TRUE( worstJoint < 1.0e-3f );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     // the target: an A-pose humanoid with other bone frames, 1.25 times as large with arms 1.3 times longer still
     STestBodyOptions targetOptions;
     targetOptions.turnedFrames = true;

@@ -126,8 +126,8 @@ CReflectionProbeBaker::Bake( const TVector3& position, UInt32 probeIndex, IMAGE:
 
     CCubeRowProcessor processor( m_tracer, position, probeIndex, size, faces, cancelFlag );
     CBakeParallelRunner runner;
-    runner.Run( 6 * size, processor, m_tracer.GetSettings().GetThreadCount(), cancelFlag );
-    if ( GUCEF_NULL != cancelFlag && cancelFlag->Load() )
+    const UInt32 processed = runner.Run( 6 * size, processor, m_tracer.GetSettings().GetThreadCount(), cancelFlag );
+    if ( processed < 6 * size || ( GUCEF_NULL != cancelFlag && cancelFlag->Load() ) )
         return false;
 
     const Float32* const facePointers[ 6 ] = { &faces[ 0 ][ 0 ], &faces[ 1 ][ 0 ], &faces[ 2 ][ 0 ], &faces[ 3 ][ 0 ], &faces[ 4 ][ 0 ], &faces[ 5 ][ 0 ] };

@@ -274,6 +274,24 @@ WriteTestPng( const CORE::CString& vfsPath, UInt32 width, UInt32 height, UInt8 r
 /*-------------------------------------------------------------------------*/
 
 bool
+WriteReliefPng( const CORE::CString& vfsPath, UInt32 side, UInt8 lean )
+{GUCEF_TRACE;
+
+    IMAGE::TPixelMapPtr picture( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, side, side, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+    UInt8* texels = static_cast< UInt8* >( picture->GetDataPtr() );
+    for ( UInt32 i=0; i<side*side; ++i )
+    {
+        texels[ i*4 ] = (UInt8) ( 0 == i % 2 ? 128 + lean : 128 - lean );
+        texels[ i*4+1 ] = 128;
+        texels[ i*4+2 ] = (UInt8) ( 128.0f + sqrtf( 127.0f * 127.0f - (Float32) lean * lean ) );
+        texels[ i*4+3 ] = 255;
+    }
+    return CTextureBaker::SavePng( vfsPath, *picture );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 ReadTestPicture( const CORE::CString& vfsPath, UInt32& width, UInt32& height, UInt8 firstTexel[ 4 ] )
 {GUCEF_TRACE;
 

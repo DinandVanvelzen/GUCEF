@@ -126,7 +126,7 @@ static CTestType T( const char* name, const CTestType& a ) { return CTestType( n
 
 /** A package with one Texture2D whose source is the given payload; oodle selects a buffer of method 3 (blocks of 1 KiB), else method 0 */
 static void
-BuildTexturePackage( const char* compressionFormat, const char* format, UInt32 width, UInt32 height, const GUCEF::vector< UInt8 >& source, bool oodle, GUCEF::vector< UInt8 >& bytes, const char* className = "Texture2D" )
+BuildTexturePackage( const char* compressionFormat, const char* format, UInt32 width, UInt32 height, const GUCEF::vector< UInt8 >& source, bool oodle, GUCEF::vector< UInt8 >& bytes, const char* className = "Texture2D", const char* compressionSettings = "TC_Normalmap", bool srgb = false )
 {
     CTestPackageWriter writer( -9, 522, 1018 );
     writer.packageName = "/Game/Textures/T_Test";
@@ -155,8 +155,8 @@ BuildTexturePackage( const char* compressionFormat, const char* format, UInt32 w
         p.None();
     }
     p.End( o );
-    o = p.Begin( "CompressionSettings", T( "ByteProperty", T( "TextureCompressionSettings" ) ) ); writer.names.WriteName( body, "TC_Normalmap" ); p.End( o );
-    o = p.Begin( "SRGB", T( "BoolProperty" ), false ); p.End( o );
+    o = p.Begin( "CompressionSettings", T( "ByteProperty", T( "TextureCompressionSettings" ) ) ); writer.names.WriteName( body, compressionSettings ); p.End( o );
+    o = p.Begin( "SRGB", T( "BoolProperty" ), srgb ); p.End( o );
     p.None();
     const Int64 scriptEnd = (Int64) body.Size();
     body.Bool32( false );
@@ -586,6 +586,45 @@ PerformUnrealTextureTests( void )
             if ( GUCEF_NULL != texels )
                 for ( UInt32 i=0; i<8; ++i )
                     ASSERT_TRUE( raw[ i * 2 ] == texels[ i * 2 ] && raw[ i * 2 + 1 ] == texels[ i * 2 + 1 ] );
+        }
+
+        // a half float source of a texture that the engine builds with 8 bits is an 8 bit PNG file, its colours sRGB encoded as the engine
+        // does; a texture whose compression settings keep floats stays a half float DDS file
+        {
+            // linear: 0.25, 0.5, 1 with alpha 0.25, then 0.002, 0.002, 2 (clipped) with alpha 0.5
+            const UInt16 halves[ 8 ] = { 0x3400, 0x3800, 0x3C00, 0x3400, 0x1819, 0x1819, 0x4000, 0x3800 };
+            GUCEF::vector< UInt8 > raw( 16 ), bytes, pixels, file, fromFile;
+            for ( UInt32 i=0; i<8; ++i )
+            {
+                raw[ i * 2 ] = (UInt8) ( halves[ i ] & 0xFF );
+                raw[ i * 2 + 1 ] = (UInt8) ( halves[ i ] >> 8 );
+            }
+            const UInt8 encoded[ 8 ] = { 137, 188, 255, 64, 7, 7, 255, 128 };
+            const UInt8 linear[ 8 ] = { 64, 128, 255, 64, 1, 1, 255, 128 };
+            class SCase { public: const char* settings; bool srgb; const UInt8* expected; };
+            const SCase cases[] = { { "TC_Default", true, encoded }, { "TC_BC7", true, encoded }, { "TC_Default", false, linear }, { "TC_Masks", false, linear } };
+            for ( UInt32 c=0; c<4; ++c )
+            {
+                BuildTexturePackage( "TSCF_None", "TSF_RGBA16F", 2, 1, raw, false, bytes, "Texture2D", cases[ c ].settings, cases[ c ].srgb );
+                CUnrealPackage package;
+                ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
+                CUnrealTextureConverter::SResult result;
+                ASSERT_TRUE( CUnrealTextureConverter::ConvertWithPixels( package, 0, GUCEF_NULL, GUCEF_NULL, folder, result, pixels ) );
+                ASSERT_TRUE( !result.halfFloat && result.reducedTo8Bit && 8 == result.bitsPerChannel && 4 == result.channels );
+                ASSERT_TRUE( result.file.HasSubstr( ".png" ) > 0 );
+                ASSERT_TRUE( 8 == pixels.size() && 0 == memcmp( &pixels[ 0 ], cases[ c ].expected, 8 ) );
+                ASSERT_TRUE( ReadVfsFile( result.file, file ) && DecodeStoredPng( file, 2, 1, 4, fromFile ) && fromFile == pixels );
+            }
+            const char* const floatSettings[] = { "TC_HDR", "TC_HDR_Compressed", "TC_HalfFloat" };
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                BuildTexturePackage( "TSCF_None", "TSF_RGBA16F", 2, 1, raw, false, bytes, "Texture2D", floatSettings[ c ], false );
+                CUnrealPackage package;
+                ASSERT_TRUE( package.OpenMemory( &bytes[ 0 ], (UInt32) bytes.size(), "T_Test.uasset" ) );
+                CUnrealTextureConverter::SResult result;
+                ASSERT_TRUE( CUnrealTextureConverter::Convert( package, 0, GUCEF_NULL, GUCEF_NULL, folder, result ) );
+                ASSERT_TRUE( result.halfFloat && result.file.HasSubstr( ".dds" ) > 0 );
+            }
         }
 
         // forms that are not known, formats that are not handled

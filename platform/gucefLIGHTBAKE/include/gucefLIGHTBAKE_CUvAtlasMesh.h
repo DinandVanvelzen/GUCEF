@@ -47,6 +47,7 @@ namespace LIGHTBAKE {
 //-------------------------------------------------------------------------*/
 
 class CUvAtlas;
+class CUvChartPacker;
 
 /**
  *  The lightmap unwrap of one mesh: the vertices after the charts were split along their seams, each naming the
@@ -75,6 +76,7 @@ class GUCEF_LIGHTBAKE_PUBLIC_CPP CUvAtlasMesh
     private:
 
     friend class CUvAtlas;
+    friend class CUvChartPacker;
 
     GUCEF::vector< UInt32 > m_sourceVertices;
     GUCEF::vector< TVector2 > m_uvs;

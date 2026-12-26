@@ -94,8 +94,9 @@ namespace ASSETCONVERTER {
  *
  *  A caller whose reader is the GPU says so with a TReader. It gets the block format of the profile with its mipmaps
  *  (CTextureEncoder) as <name>[.<kind>].dds or .ktx, where the kind tells apart what one source is used for: "normal",
- *  "normalxyz", "normalag", "mask", "red", "opacity", "cut<cutoff of 0 to 255>", the name of the format where the usage of the texture asks for another one than the kind
- *  has, and the wrap modes "clamp" and "mirror". A name follows from the texture, its use and the profile alone, not from the order
+ *  "normalxyz", "normalag", "mask", "red", "roughness", "opacity", "cut<cutoff of 0 to 255>", the name of the format where the usage of the texture asks for another one than the kind
+ *  has, and the wrap modes "clamp" and "mirror". A texture that needs less than the profile gives (CAssetTexture::maxSize) has its side before
+ *  the kind (".s512"), as another asset can need the same source larger. A name follows from the texture, its use and the profile alone, not from the order
  *  in which assets are cooked. The format depends on the usage of the
  *  texture, on what the reader needs and on whether the picture has alpha. Without the compressor plugin of the format the
  *  picture is written as for READER_PICTURE, which is reported.
@@ -136,6 +137,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
         READER_OPACITY      ,   /**< a shader that uses the alpha of the texture as opacity */
         READER_NORMAL_XY    ,   /**< a normal map stage that computes z from x and y */
         READER_RED          ,   /**< a shader that uses the red channel only */
+        READER_ROUGHNESS    ,   /**< as READER_RED, of a channel with a perceptual roughness: its mipmaps average the width of the lobe and not the number */
         READER_NORMAL_XA_Y      /**< as READER_NORMAL_XY, of a stage that takes x from red times alpha: a format with blocks for alpha has x there (CTextureEncodeSettings::isNormalInAlpha) */
     };
     typedef enum EReader TReader;
@@ -222,8 +224,38 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
     /** A texture made with the operations of the texture from its sources; its resource name in 'name'. 'alphaCutoff' as for Cook() */
     bool CookDerived( const CAssetTexture& derived, CORE::CString& name, CConversionReport& report, TReader reader = READER_PICTURE, Float32 alphaCutoff = -1.0f );
 
+    /**
+     *  A texture with a roughness in one channel, for a surface that is drawn with a normal map. What the normal map loses when it is made smaller,
+     *  for the profile and in its mipmaps, goes into the roughness of the level that lacks it (IMAGE::CNormalVariance), so that highlights
+     *  get wider instead of glittering. Both sources are decoded in their full size, also block compressed ones, whose own mipmaps know
+     *  nothing of each other. The texture has the size of the larger of the two as they are cooked, and a name that follows from both.
+     *
+     *  A surface with one roughness everywhere gets a texture only when the relief adds more than LeastRoughnessGain somewhere, and so does
+     *  a texture that is written without mipmaps.
+     *
+     *  @param surface the texture as for CookDerived(), with every factor in its operations: the factors of the reader have to be 1. Without
+     *         sources: the surface is the same everywhere and has the values of 'flatValues'
+     *  @param flatValues red, green, blue and alpha for a surface without sources, else NULL
+     *  @param roughnessChannel 0 to 3; 0 for a surface whose operations leave one channel
+     *  @param normals the normal map: a picture that is drawn with the same texture coordinates
+     *  @param normalScale the scale of the normal map in the material
+     *  @return false, with 'name' unchanged, when there is no texture: the relief adds too little, or a source cannot be read. The caller cooks the
+     *          material as if there was no normal map
+     */
+    bool CookRoughness( const CAssetTexture& surface, const Float32* flatValues, UInt32 roughnessChannel, const CAssetTexture& normals, Float32 normalScale,
+                        TReader reader, CORE::CString& name, CConversionReport& report );
+
+    /** What a relief has to add to a roughness, from 0 to 1, to be worth a texture that would not be there without it */
+    static const Float32 LeastRoughnessGain;
+
     /** Whether the main source of the texture has no alpha channel or an alpha of 1 everywhere (results are kept per source) */
     bool HasOpaqueAlpha( const CAssetTexture& texture );
+
+    /**
+     *  Whether a channel (0 to 3) of the main source of the texture has one value to the eye: its values differ by 4 of 255 at most. 'value', 0 to 1, is then the
+     *  one in the middle: a material can have it in the place of the texture (results are kept per source)
+     */
+    bool IsFlatChannel( const CAssetTexture& texture, UInt32 channel, Float32& value );
 
     /**
      *  Writes, once per cook, a generated round dot (white, colour and alpha falling off smoothly to the edge) and gives its
@@ -250,8 +282,23 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
     /** One remark per format the profile asks for and there is no compressor for. Not an approximation: the pictures lose nothing */
     void ReportMissingFormat( const CORE::CString& format, const CORE::CString& writtenAs, CConversionReport& report );
 
-    /** Brings the picture to the largest size of the profile; false, reported, when that fails */
-    bool FitPicture( IMAGE::TPixelMapPtr& picture, const CAssetTexture& texture, CConversionReport& report ) const;
+    /** The size in which a texture is cooked whose picture has the given one */
+    void GetFittedSize( const CAssetTexture& texture, UInt32 width, UInt32 height, UInt32& fittedWidth, UInt32& fittedHeight ) const;
+
+    /** The largest side in which a texture is cooked whose picture has the given size, 0 when that is the size of the picture */
+    UInt32 GetSideLimit( const CAssetTexture& texture, UInt32 width, UInt32 height ) const;
+
+    /** Whether the profile or the texture can ask for another size than that of the picture */
+    bool MayChangeSize( const CAssetTexture& texture ) const;
+
+    /** ".s512" for a texture that is cooked smaller than the profile asks for, as another model can need the same source larger; else empty */
+    CORE::CString GetSizeSuffix( const CAssetTexture& texture, UInt32 width, UInt32 height ) const;
+
+    /** Brings the picture to the size of GetFittedSize() as its content asks for, colour weighed by an alpha that is opacity; false, reported, when that fails */
+    bool FitPicture( IMAGE::TPixelMapPtr& picture, const CAssetTexture& texture, IMAGE::TImageContent content, bool isAlphaOpacity, CConversionReport& report ) const;
+
+    /** What the pixels of a texture are for the reader */
+    static IMAGE::TImageContent GetContent( const CAssetTexture& texture, TReader reader );
 
     /** "", ".normal", ".mask.clamp": what tells the files of one source apart that are encoded in another way */
     CORE::CString GetKindSuffix( const CAssetTexture& texture, TReader reader, Float32 alphaCutoff, bool hasAlpha, const CORE::CString& format ) const;
@@ -287,7 +334,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
     /** Reports once that there is no image compressor for the format of the profile for light */
     void CheckLightFormat( CConversionReport& report );
 
-    bool FitToProfile( const CORE::CString& vfsPath, const CAssetTexture& texture, CConversionReport& report );
+    bool FitToProfile( const CORE::CString& vfsPath, const CAssetTexture& texture, TReader reader, CConversionReport& report );
 
     CTextureCooker( const CTextureCooker& src );              /**< not implemented */
     CTextureCooker& operator=( const CTextureCooker& src );   /**< not implemented */
@@ -306,11 +353,13 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureCooker
     CTextureBaker m_baker;
     TStringMap m_cooked;            /**< source VFS path to the resource name written for it */
     GUCEF::map< CORE::CString, bool > m_opaqueAlpha;    /**< HasOpaqueAlpha() per source */
+    GUCEF::map< CORE::CString, GUCEF::vector< Float32 > > m_flatChannels;   /**< IsFlatChannel() per source: the values of the four channels, below 0 for one that varies */
     typedef GUCEF::map< CORE::CString, std::pair< UInt32, UInt32 > > TSizeMap;
     TSizeMap m_floatSizes;          /**< the size of the pictures CookFloatPicture() wrote, per source and kind */
     TStringMap m_owners;            /**< lower case resource name to what it was written from: the source VFS path, or the contents and settings of block compressed files */
     TStringMap m_blockFormats;      /**< the resource names of block compressed textures to their format */
     GUCEF::set< CORE::CString > m_normalsInAlpha;       /**< the resource names of the textures with x of a normal in alpha */
+    GUCEF::set< CORE::CString > m_withoutRelief;        /**< the keys of CookRoughness() that gave no texture */
     GUCEF::set< CORE::CString > m_missingFormats;       /**< the formats ReportMissingFormat() has reported */
     UInt32 m_written;
 };

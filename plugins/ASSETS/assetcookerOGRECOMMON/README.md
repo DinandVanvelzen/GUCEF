@@ -34,7 +34,8 @@ What the asset cookers of the Ogre lines share. A cooker turns the engine-neutra
 | `CLodReductionPlan`, `CLodReductionLevel` | the search for the reductions and heights that meet the LOD settings of an asset |
 | `CIReducibleMesh` | the mesh of an engine that the search reduces |
 | `CLodGeneratorSettings` | which generator makes the levels of a mesh and its options, and the least that a level has to save |
-| `CSimplifiedLevels` | the levels of a mesh as the mesh simplifier of `AssetConverterLib` makes them, each from the full detail |
+| `CSimplifiedLevels` | the levels of a mesh as the mesh simplifier of `AssetConverterLib` makes them, each from the full detail; a level can have weights of its own (`SimplifyMeshes`, `levelWeights`) |
+| `CImpostorBaker`, `CImpostorCook` | the atlases of an impostor, with the surfaces read by `CMaterialSurfaceSampler` of `AssetConverterLib`, and the files of the last level of a mesh that draws it |
 | `CLodSettingsFacts`, `CMeshLodDocument` | the LOD settings beside an asset, and the `.meshlod.json` file with what a mesh file cannot hold |
 
 ## What belongs here

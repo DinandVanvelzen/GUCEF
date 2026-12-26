@@ -4,7 +4,11 @@ Images and textures: pixel maps, image containers, the codec registry and codec 
 
 ## Main classes
 
-`CImage`, `CPixelMap`; `CImageCodecRegistry`, `CImageCodecPluginManager`, `CIImageCodec`; `CImageCompressorRegistry`, `CImageCompressor`, `CBcBlockDecoder`; `CImageConverter`; `CSpriteSheet`; `CImageUpscalerRegistry`.
+`CImage`, `CPixelMap`; `CImageCodecRegistry`, `CImageCodecPluginManager`, `CIImageCodec`; `CImageCompressorRegistry`, `CImageCompressor`, `CBcBlockDecoder`; `CImageConverter`; `CPixelMapResampler`, `CContentResampler`, `CMipChainGenerator`, `CNormalVariance`; `CSpriteSheet`; `CImageUpscalerRegistry`.
+
+`CMipChainGenerator` makes mipmaps and resizes (`Resize`) by what a picture is: linear light for sRGB, colour weighted by opacity, normals of unit length with the depth made anew for maps of two channels, perceptual roughness averaged as the variance of its slopes.
+
+`CContentResampler` resizes a picture once by the same rules. `CNormalVariance` gives the roughness for the relief that the levels of a normal map lose: `MakeRoughnessLevels` makes the mipmaps of a roughness map that belongs to that normal map, from the normals of full size at every level.
 
 ## Dependencies and users
 

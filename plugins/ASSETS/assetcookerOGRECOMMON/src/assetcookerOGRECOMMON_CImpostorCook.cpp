@@ -32,11 +32,6 @@
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
 
-#ifndef ASSETCONVERTERLIB_CTEXTUREBAKER_H
-#include "AssetConverterLib_CTextureBaker.h"
-#define ASSETCONVERTERLIB_CTEXTUREBAKER_H
-#endif /* ASSETCONVERTERLIB_CTEXTUREBAKER_H ? */
-
 #ifndef ASSETCONVERTERLIB_CDATAFILECODEC_H
 #include "AssetConverterLib_CDataFileCodec.h"
 #define ASSETCONVERTERLIB_CDATAFILECODEC_H
@@ -68,23 +63,6 @@
 namespace GUCEF {
 namespace ASSETCOOKER {
 namespace OGRECOMMON {
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      UTILITIES                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-static CImpostorBaker::SMap::EWrap
-ToWrap( IMAGE::TWrapMode mode )
-{
-    switch ( mode )
-    {
-        case IMAGE::WRAPMODE_CLAMP : return CImpostorBaker::SMap::WRAP_CLAMP;
-        case IMAGE::WRAPMODE_MIRROR : return CImpostorBaker::SMap::WRAP_MIRROR;
-        default : return CImpostorBaker::SMap::WRAP_REPEAT;
-    }
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -154,9 +132,10 @@ CImpostorCook::CImpostorCook( const ASSETCONVERTER::CAssetScene& scene, COutputN
     , m_addFileContext( GUCEF_NULL )
     , m_addReference( GUCEF_NULL )
     , m_addReferenceContext( GUCEF_NULL )
-    , m_images()
+    , m_surfaces()
 {GUCEF_TRACE;
 
+    m_surfaces.SetUsesMipmaps( false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -255,123 +234,23 @@ CImpostorCook::GetReport( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CImpostorCook::LoadImage( const ASSETCONVERTER::CAssetTextureReference& reference, CImpostorBaker::SImage& image, CImpostorBaker::SMap& map, const CORE::CString& materialName, CORE::CString& problem )
+CImpostorCook::MakeSurfaces( const ASSETCONVERTER::CAssetMesh& mesh, bool& lit, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    image = CImpostorBaker::SImage();
-    if ( !reference.IsUsed() )
-        return true;
-    if ( reference.textureIndex < 0 || (size_t) reference.textureIndex >= m_scene.textures.size() )
-        return true;
-    const ASSETCONVERTER::CAssetTexture& texture = m_scene.textures[ reference.textureIndex ];
-    if ( texture.IsCube() )
-    {
-        problem = "the material " + materialName + " uses the cube texture " + texture.name + ", which has no texture coordinates to bake";
+    if ( !m_surfaces.SetMesh( m_scene, mesh, m_report, problem, CImpostorBaker::SurfaceMaps ) )
         return false;
-    }
-    if ( reference.texCoord >= ASSETCONVERTER::CAssetSubMesh::MaxUvSets )
-    {
-        problem = "the material " + materialName + " reads " + texture.name + " with the UV set " + CORE::UInt32ToString( reference.texCoord ) + ", which a mesh does not have";
-        return false;
-    }
-    map.uvSet = reference.texCoord;
-    map.hasTransform = reference.hasTransform;
-    map.offset[ 0 ] = reference.offset[ 0 ]; map.offset[ 1 ] = reference.offset[ 1 ];
-    map.tiling[ 0 ] = reference.tiling[ 0 ]; map.tiling[ 1 ] = reference.tiling[ 1 ];
-    map.rotation = reference.rotation;
-    map.wrapS = ToWrap( texture.wrapS );
-    map.wrapT = ToWrap( texture.wrapT );
-    if ( texture.missing || texture.sources.empty() || texture.sources[ 0 ].IsNULLOrEmpty() )
-        return true;    // the material is cooked without the texture, so is its impostor
-
-    TImageMap::const_iterator known = m_images.find( reference.textureIndex );
-    if ( known != m_images.end() )
-    {
-        image = (*known).second;
-        return true;
-    }
-    IMAGE::TPixelMapPtr picture;
-    CORE::CString why;
-    if ( !ASSETCONVERTER::CTextureBaker::LoadPicture( ASSETCONVERTER::CVfsPaths::Normalize( texture.sources[ 0 ] ), picture, why ) || picture.IsNULL() )
-    {
-        m_report.AddWarning( m_sourceName, texture.name, "the picture cannot be read for the impostor (" + why + "): the impostor is baked without it" );
-        return true;
-    }
-    const UInt32 channels = picture->GetNumberOfChannelsPerPixel();
-    if ( GUCEF::DATATYPE_UINT8 != picture->GetPixelComponentDataType() || ( 1 != channels && 3 != channels && 4 != channels ) || 0 == picture->GetPixelCount() )
-    {
-        problem = "the picture of " + texture.name + " has no 8 bit channels in the order red green blue (alpha) or grey";
-        return false;
-    }
-    image.width = picture->GetWidthInPixels();
-    image.height = picture->GetHeightInPixels();
-    image.rgba.resize( (size_t) image.width * image.height * 4 );
-    const UInt8* source = static_cast< const UInt8* >( picture->GetDataPtr() );
-    for ( size_t p=0; p<(size_t) image.width * image.height; ++p )
-    {
-        const UInt8* in = source + p * channels;
-        UInt8* out = &image.rgba[ p * 4 ];
-        out[ 0 ] = in[ 0 ];
-        out[ 1 ] = channels >= 3 ? in[ 1 ] : in[ 0 ];
-        out[ 2 ] = channels >= 3 ? in[ 2 ] : in[ 0 ];
-        out[ 3 ] = 4 == channels ? in[ 3 ] : 255;
-    }
-    m_images[ reference.textureIndex ] = image;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CImpostorCook::MakeSurfaces( const ASSETCONVERTER::CAssetMesh& mesh, CImpostorBaker::TSurfaceVector& surfaces, bool& lit, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    surfaces.clear();
     bool anyLit = false, anyUnlit = false, notCarried = false;
     for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
     {
-        const ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        CImpostorBaker::SSurface surface;
-        const UInt32 vertexCount = (UInt32) ( subMesh.positions.size() / 3 );
-        surface.useVertexColours = subMesh.HasBaseColourTint() && vertexCount > 0 && subMesh.colours.size() >= (size_t) vertexCount * 3;
-        const Int32 index = subMesh.materialIndex;
-        if ( index >= 0 && (size_t) index < m_scene.materials.size() )
-        {
-            const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ index ];
-            if ( GUCEF_NULL != material.extensions.FindChild( "GUCEF_material_graph" ) )
-            {
-                problem = "the material " + material.name + " of sub mesh " + CORE::UInt32ToString( (UInt32) s ) + " is a material graph, which has no fixed base colour to bake";
-                return false;
-            }
-            if ( ASSETCONVERTER::CAssetMaterial::DOMAIN_SURFACE != material.domain )
-            {
-                problem = "the material " + material.name + " of sub mesh " + CORE::UInt32ToString( (UInt32) s ) + " is not a surface material";
-                return false;
-            }
-            for ( UInt32 c=0; c<4; ++c )
-                surface.baseColourFactor[ c ] = material.baseColorFactor[ c ];
-            surface.alphaMasked = ASSETCONVERTER::ALPHAMODE_MASK == material.alphaMode;
-            surface.alphaBlended = ASSETCONVERTER::ALPHAMODE_BLEND == material.alphaMode;
-            surface.alphaCutoff = material.alphaCutoff;
-            surface.doubleSided = material.doubleSided;
-            const Float32 emissive = std::max( material.emissiveFactor[ 0 ], std::max( material.emissiveFactor[ 1 ], material.emissiveFactor[ 2 ] ) ) * material.emissiveStrength;
-            surface.hasEmission = !material.unlit && emissive > 0.0f;
-            if ( !LoadImage( material.baseColorTexture, surface.baseColour, surface.baseColourMap, material.name, problem ) )
-                return false;
-            if ( !material.unlit )
-            {
-                if ( !LoadImage( material.normalTexture, surface.normal, surface.normalMap, material.name, problem ) )
-                    return false;
-                surface.normalScale = material.normalTexture.scale;
-                notCarried = notCarried || material.metallicRoughnessTexture.IsUsed() || material.occlusionTexture.IsUsed() || material.metallicFactor > 0.0f || material.roughnessFactor < 1.0f;
-            }
-            ( material.unlit ? anyUnlit : anyLit ) = true;
-        }
-        else
+        const Int32 index = mesh.subMeshes[ s ].materialIndex;
+        if ( index < 0 || (size_t) index >= m_scene.materials.size() )
         {
             anyLit = true;
+            continue;
         }
-        surfaces.push_back( surface );
+        const ASSETCONVERTER::CAssetMaterial& material = m_scene.materials[ index ];
+        ( material.unlit ? anyUnlit : anyLit ) = true;
+        notCarried = notCarried || ( !material.unlit && ( material.metallicRoughnessTexture.IsUsed() || material.occlusionTexture.IsUsed() || material.metallicFactor > 0.0f || material.roughnessFactor < 1.0f ) );
     }
     if ( anyLit && anyUnlit )
     {
@@ -463,10 +342,9 @@ CImpostorCook::Cook( UInt32 meshIndex, const CORE::CString& meshName, CORE::CStr
         return OUTCOME_FAILED;
     }
 
-    CImpostorBaker::TSurfaceVector surfaces;
     bool lit = true;
     CORE::CString problem;
-    if ( !MakeSurfaces( mesh, surfaces, lit, problem ) )
+    if ( !MakeSurfaces( mesh, lit, problem ) )
     {
         m_report.AddSkipped( m_sourceName, label, "no impostor: " + problem );
         return OUTCOME_SKIPPED;
@@ -478,7 +356,7 @@ CImpostorCook::Cook( UInt32 meshIndex, const CORE::CString& meshName, CORE::CStr
     settings.dilation = m_settings.dilation;
     CImpostorBaker baker;
     CImpostorBaker::SResult result;
-    if ( !baker.Bake( mesh, surfaces, settings, result, problem ) )
+    if ( !baker.Bake( m_surfaces, settings, result, problem ) )
     {
         m_report.AddSkipped( m_sourceName, label, "no impostor: " + problem );
         return OUTCOME_SKIPPED;

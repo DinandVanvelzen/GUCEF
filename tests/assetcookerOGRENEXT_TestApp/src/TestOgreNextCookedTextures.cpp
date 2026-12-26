@@ -83,6 +83,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTROOTSETUP_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTROOTSETUP_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRENEXT_COGRENEXTCOOKER_H
+#include "assetcookerOGRENEXT_COgreNextCooker.h"
+#define GUCEF_ASSETCOOKER_OGRENEXT_COGRENEXTCOOKER_H
+#endif /* GUCEF_ASSETCOOKER_OGRENEXT_COGRENEXTCOOKER_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRENEXT_CHLMSMATERIALWRITER_H
 #include "assetcookerOGRENEXT_CHlmsMaterialWriter.h"
 #define GUCEF_ASSETCOOKER_OGRENEXT_CHLMSMATERIALWRITER_H
@@ -575,7 +580,7 @@ StopEngine( void )
 
 /** A plane with tangents that fills most of the view of a camera, lit from the side */
 void
-DrawDatablock( const Ogre::String& datablockName, const CViewLight& viewLight, TPixelVector& pixels )
+DrawDatablock( const Ogre::String& datablockName, const CViewLight& viewLight, TPixelVector& pixels, const Ogre::String& meshName = PlaneMesh )
 {GUCEF_TRACE;
 
     Ogre::Root& root = Ogre::Root::getSingleton();
@@ -598,7 +603,7 @@ DrawDatablock( const Ogre::String& datablockName, const CViewLight& viewLight, T
     Ogre::SceneNode* lightNode = sceneManager->getRootSceneNode()->createChildSceneNode();
     lightNode->attachObject( light );
     light->setDirection( Ogre::Vector3( -0.5f, -0.2f, -1.0f ).normalisedCopy() );
-    Ogre::Item* item = sceneManager->createItem( PlaneMesh, group );
+    Ogre::Item* item = sceneManager->createItem( Ogre::MeshManager::getSingleton().getByName( meshName ) );
     item->setDatablock( root.getHlmsManager()->getDatablock( datablockName ) );
     sceneManager->getRootSceneNode()->createChildSceneNode()->attachObject( item );
     Ogre::Camera* camera = sceneManager->createCamera( "camera" );
@@ -788,6 +793,153 @@ TestOcclusion( const CORE::CString& document )
 
 /*-------------------------------------------------------------------------*/
 
+/** A square that faces the camera, whose normals point away from its middle for a 'splay' above 0 */
+CAssetMesh
+MakeFrameSquare( const CORE::CString& name, Float32 splay )
+{GUCEF_TRACE;
+
+    CAssetSubMesh square;
+    for ( UInt32 c=0; c<4; ++c )
+    {
+        const Float32 x = 1 == c || 2 == c ? 1.0f : -1.0f, y = c >= 2 ? 1.0f : -1.0f;
+        const Float32 length = sqrtf( 1.0f + 2.0f * splay * splay );
+        const Float32 values[ 6 ] = { 1.5f * x, 1.5f * y, 0.0f, x * splay / length, y * splay / length, 1.0f / length };
+        square.positions.insert( square.positions.end(), values, values + 3 );
+        square.normals.insert( square.normals.end(), values + 3, values + 6 );
+        square.uvSets[ 0 ].push_back( 0.5f + 0.5f * x );
+        square.uvSets[ 0 ].push_back( 0.5f - 0.5f * y );
+    }
+    static const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
+    square.indices.assign( indices, indices + 6 );
+    CMeshPreparation::GenerateTangents( square, 0 );
+    CAssetMesh mesh;
+    mesh.name = name;
+    mesh.subMeshes.push_back( square );
+    return mesh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const char* const FrameMaterials[ 3 ] = { "frameNone", "frameNormalised", "frameInterpolated" };
+
+/** Bakes a flat square onto one whose normals are far apart, for both frames, and writes a material with each normal map and one without */
+bool
+CookFrames( CORE::CString& document )
+{GUCEF_TRACE;
+
+    const CORE::CString folder( WorkFolder );
+    const CAssetMesh flat = MakeFrameSquare( "flat", 0.0f ), splayed = MakeFrameSquare( "splayed", 0.6f );
+    CMaterialSurfaceSampler surfaces;
+    if ( !surfaces.SetGeometry( flat ) )
+        return false;
+    CAssetScene scene;
+    for ( UInt32 m=0; m<3; ++m )
+    {
+        CAssetMaterial material;
+        material.name = FrameMaterials[ m ];
+        material.metallicFactor = 0.0f;
+        material.roughnessFactor = 0.5f;
+        if ( m > 0 )
+        {
+            CSurfaceTransferSettings settings;
+            settings.tangentFrame = 1 == m ? CSurfaceTransferSettings::TANGENTFRAME_NORMALISED : CSurfaceTransferSettings::TANGENTFRAME_INTERPOLATED;
+            CSurfaceTransferBaker::CInput input;
+            input.source = &surfaces;
+            input.target = &splayed;
+            input.side = 256;
+            CSurfaceTransferBaker::CResult baked;
+            CORE::CString problem;
+            CAssetTexture texture;
+            texture.name = material.name;
+            texture.usage = TEXTUREUSAGE_NORMAL;
+            texture.sources.push_back( folder + "/src/" + material.name + ".png" );
+            texture.bakedPath = texture.sources[ 0 ];
+            if ( !CSurfaceTransferBaker::Bake( input, settings, baked, problem ) || baked.normal.IsNULL() || !CTextureBaker::SavePng( texture.bakedPath, *baked.normal ) )
+                return false;
+            material.normalTexture = CAssetTextureReference( (Int32) scene.textures.size() );
+            scene.textures.push_back( texture );
+        }
+        scene.materials.push_back( material );
+    }
+    // pictures as they are: the loss of a compression is not what is measured
+    CCookProfile profile;
+    profile.alphaTextureFormat.Clear();
+    for ( UInt32 u=0; u<TEXTUREUSAGE_COUNT; ++u )
+        profile.textureFormats[ u ] = "png";
+    CMaterialTextureDeriver::AdaptFormats( profile );
+    CConversionReport report;
+    report.SelectAsset( "asset" );
+    CMaterialPlanTable plans( scene, report );
+    CTextureCooker textures( folder + "/out/frames", "frames", folder + "/inter", folder + "/src", profile, "ogrenext" );
+    CHlmsMaterialWriter writer( scene, plans, textures, profile, "frames/asset", report );
+    for ( UInt32 m=0; m<3; ++m )
+        writer.AddMaterial( FrameMaterials[ m ], (Int32) m );
+    document = writer.GetText();
+    return 0 == CountReportedErrors( report );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The average difference of the channels of two views in steps of 8 bits */
+Float32
+GetAverageDifference( const TPixelVector& a, const TPixelVector& b )
+{GUCEF_TRACE;
+
+    UInt64 sum = 0;
+    for ( size_t i=0; i<a.size() && i<b.size(); ++i )
+        sum += (UInt64) abs( (Int32) a[ i ] - (Int32) b[ i ] );
+    return a.empty() ? 0.0f : (Float32) sum / (Float32) ( a.size() / 4 * 3 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestFrames( const CORE::CString& document )
+{GUCEF_TRACE;
+
+    Ogre::String copy = document.STL_String();
+    Ogre::DataStreamPtr stream( OGRE_NEW Ogre::MemoryDataStream( "frames.material.json", &copy[ 0 ], copy.size(), false, true ) );
+    Ogre::Root::getSingleton().getHlmsManager()->parseScript( stream, ResourceGroup );
+
+    // the meshes as the cooker makes them: the packed tangent frame is part of what the bake has to agree with
+    CAssetScene scene;
+    scene.meshes.push_back( MakeFrameSquare( "flat", 0.0f ) );
+    scene.meshes.push_back( MakeFrameSquare( "splayed", 0.6f ) );
+    for ( Int32 m=0; m<2; ++m )
+    {
+        const UInt32 node = scene.AddNode( scene.meshes[ (size_t) m ].name );
+        scene.nodes[ node ].mesh = m;
+    }
+    COgreNextCooker cooker;
+    ASSERT_TRUE( cooker.UsesNormalisedTangentFrame() );
+    CORE::CDataNode options( "options" ), built;
+    options.SetAttribute( "name", CORE::CString( "frames" ) );
+    CConversionReport report;
+    const bool isBuilt = cooker.BuildInMemory( scene, options, built, report );
+    ASSERT_TRUE( isBuilt );
+    Ogre::String names[ 2 ];
+    for ( CORE::CDataNode::const_iterator i = built.ConstBegin(); i != built.ConstEnd(); ++i )
+        if ( (*i)->GetName() == "mesh" )
+            names[ "1" == (*i)->GetAttributeValue( "mesh" ).AsString() ? 1 : 0 ] = (*i)->GetAttributeValue( "name" ).AsString().STL_String();
+    ASSERT_TRUE( !names[ 0 ].empty() && !names[ 1 ].empty() );
+    if ( isBuilt && !names[ 0 ].empty() && !names[ 1 ].empty() )
+    {
+        const CViewLight light( 0.0f, 0.0f, 3.0f );
+        TPixelVector wanted, without, normalised, interpolated;
+        DrawDatablock( FrameMaterials[ 0 ], light, wanted, names[ 0 ] );
+        DrawDatablock( FrameMaterials[ 0 ], light, without, names[ 1 ] );
+        DrawDatablock( FrameMaterials[ 1 ], light, normalised, names[ 1 ] );
+        DrawDatablock( FrameMaterials[ 2 ], light, interpolated, names[ 1 ] );
+        const Float32 differences[ 3 ] = { GetAverageDifference( wanted, without ), GetAverageDifference( wanted, normalised ), GetAverageDifference( wanted, interpolated ) };
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Cooked textures, frames: difference to a flat square without a map " << differences[ 0 ] << ", baked for normalised frames " << differences[ 1 ]
+            << ", for interpolated ones " << differences[ 2 ] );
+        ASSERT_TRUE( differences[ 0 ] > 5.0f );
+        ASSERT_TRUE( differences[ 1 ] < 0.7f );
+        ASSERT_TRUE( differences[ 2 ] > 2.0f * differences[ 1 ] );
+    }
+    cooker.ReleaseInMemory( built );
+}
+
 } // namespace
 
 /*-------------------------------------------------------------------------*/
@@ -802,6 +954,7 @@ PerformOgreNextCookedTextureTests( void )
     GetPresetCases( cases );
     CORE::CString::StringVector documents;
     CORE::CString occlusionDocument;
+    CORE::CString framesDocument;
     bool isCooked = false;
     GUCEF_TESTFW_TESTCASE( "Cooked textures: materials with textures of every kind are cooked with every preset" )
     try
@@ -823,6 +976,7 @@ PerformOgreNextCookedTextureTests( void )
         }
         ASSERT_TRUE( isCooked );
         ASSERT_TRUE( CookOcclusion( occlusionDocument ) );
+        ASSERT_TRUE( CookFrames( framesDocument ) );
         ASSERT_TRUE( CookLightCube( "desktop" ) && CookLightCube( "mobile" ) );
         ASSERT_TRUE( CookColourCube( "desktop", "/Tones.cube.dds" ) && CookColourCube( "mobile", "/Tones.png" ) );
     }
@@ -914,6 +1068,22 @@ PerformOgreNextCookedTextureTests( void )
     try
     {
         TestOcclusion( occlusionDocument );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Cooked textures: " << e.getFullDescription() );
+        ERRORHERE;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Cooked textures: a normal map that is baked for normalised frames makes a large square with splayed normals look flat" )
+    try
+    {
+        TestFrames( framesDocument );
     }
     catch ( const Ogre::Exception& e )
     {

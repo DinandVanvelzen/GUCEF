@@ -40,31 +40,11 @@ namespace ASSETCONVERTER {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      UTILITIES                                                          //
+//      GLOBAL VARS                                                        //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace {
-
-/** Reads a number that has to be from 'minimum' to 'maximum'; one that is not leaves the value as it is and names the problem */
-bool
-ReadNumber( const CORE::CDataNode& node, const char* name, Float32 minimum, Float32 maximum, Float32& value, CORE::CString& problem )
-{GUCEF_TRACE;
-
-    const CORE::CVariant given = node.GetAttributeValueOrChildValueByName( name );
-    if ( !given.IsInitialized() )
-        return true;
-    const Float32 number = given.AsFloat32( minimum - 1.0f, true );
-    if ( number >= minimum && number <= maximum )
-    {
-        value = number;
-        return true;
-    }
-    problem = CORE::CString( name ) + " is " + given.AsString() + ", it has to be from " + CORE::FloatToString( minimum ) + " to " + CORE::FloatToString( maximum );
-    return false;
-}
-
-}
+const Float32 CMeshSimplifySettings::DefaultPixelError = 8.0f;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -76,6 +56,10 @@ CMeshSimplifySettings::CMeshSimplifySettings( void )
     : triangles( 0 )
     , ratio( 0.0f )
     , maxDeviation( 0.0f )
+    , levels()
+    , screenSizes()
+    , pixelError( DefaultPixelError )
+    , levelWeights()
     , minTriangles( 0 )
     , normalWeight( 0.5f )
     , uvWeight( 1.0f )
@@ -140,6 +124,23 @@ CMeshSimplifySettings::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "ratio", ratio );
     if ( maxDeviation > 0.0f )
         node.SetAttribute( "maxDeviation", maxDeviation );
+    if ( !levels.empty() )
+    {
+        CORE::CString::StringVector counts;
+        for ( size_t l=0; l<levels.size(); ++l )
+            counts.push_back( CORE::UInt32ToString( levels[ l ] ) );
+        node.SetValuesOfChildByName( "levels", counts );
+    }
+    if ( !screenSizes.empty() )
+    {
+        CORE::CString::StringVector sizes;
+        for ( size_t s=0; s<screenSizes.size(); ++s )
+            sizes.push_back( CORE::FloatToString( screenSizes[ s ] ) );
+        node.SetValuesOfChildByName( "screenSizes", sizes );
+    }
+    if ( !levelWeights.IsEmpty() )
+        levelWeights.Serialize( *node.AddChild( "levelWeights", GUCEF_DATATYPE_OBJECT ) );
+    node.SetAttribute( "pixelError", pixelError );
     node.SetAttribute( "minTriangles", minTriangles );
     node.SetAttribute( "normalWeight", normalWeight );
     node.SetAttribute( "uvWeight", uvWeight );
@@ -164,14 +165,68 @@ CMeshSimplifySettings::Deserialize( const CORE::CDataNode& node, CORE::CString& 
     lockBorders = node.GetAttributeValueOrChildValueByName( "lockBorders" ).AsBool( lockBorders, true );
     removeParts = node.GetAttributeValueOrChildValueByName( "removeParts" ).AsBool( removeParts, true );
     crossSeams = node.GetAttributeValueOrChildValueByName( "crossSeams" ).AsBool( crossSeams, true );
-    bool valid = ReadNumber( node, "ratio", 0.0f, 1.0f, ratio, problem );
-    valid = ReadNumber( node, "maxDeviation", 0.0f, 1.0f, maxDeviation, problem ) && valid;
-    valid = ReadNumber( node, "normalWeight", 0.0f, 100.0f, normalWeight, problem ) && valid;
-    valid = ReadNumber( node, "uvWeight", 0.0f, 100.0f, uvWeight, problem ) && valid;
-    valid = ReadNumber( node, "colourWeight", 0.0f, 100.0f, colourWeight, problem ) && valid;
-    valid = ReadNumber( node, "skinWeight", 0.0f, 100.0f, skinWeight, problem ) && valid;
-    valid = ReadNumber( node, "morphWeight", 0.0f, 100.0f, morphWeight, problem ) && valid;
-    valid = ReadNumber( node, "maxCardScale", 1.0f, 100.0f, maxCardScale, problem ) && valid;
+    bool valid = CMeshSimplifyWeights::ReadNumber( node, "ratio", 0.0f, 1.0f, ratio, problem );
+    valid = CMeshSimplifyWeights::ReadNumber( node, "maxDeviation", 0.0f, 1.0f, maxDeviation, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "normalWeight", 0.0f, 100.0f, normalWeight, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "uvWeight", 0.0f, 100.0f, uvWeight, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "colourWeight", 0.0f, 100.0f, colourWeight, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "skinWeight", 0.0f, 100.0f, skinWeight, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "morphWeight", 0.0f, 100.0f, morphWeight, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "maxCardScale", 1.0f, 100.0f, maxCardScale, problem ) && valid;
+    valid = CMeshSimplifyWeights::ReadNumber( node, "pixelError", 0.1f, 100.0f, pixelError, problem ) && valid;
+    const CORE::CDataNode* weights = node.FindChild( "levelWeights" );
+    if ( GUCEF_NULL != weights )
+    {
+        CORE::CString weightProblem;
+        if ( !levelWeights.Deserialize( *weights, weightProblem ) )
+        {
+            problem = "levelWeights: " + weightProblem;
+            valid = false;
+        }
+    }
+    else
+    if ( node.GetAttributeValue( "levelWeights" ).IsInitialized() )
+    {
+        problem = "levelWeights has to be an object with weights";
+        valid = false;
+    }
+    CORE::CString::StringVector counts;
+    if ( GUCEF_NULL != node.FindChild( "levels" ) )
+    {
+        node.GetValuesOfChildByName( "levels", counts );
+        levels.clear();
+    }
+    for ( size_t l=0; l<counts.size(); ++l )
+    {
+        const UInt32 count = CORE::StringToUInt32( counts[ l ], 0 );
+        if ( 0 == count || ( !levels.empty() && count >= levels.back() ) || ( levels.empty() && triangles > 0 && count >= triangles ) )
+        {
+            problem = "levels has " + counts[ l ] + ", every level needs triangles and fewer of them than the one before it";
+            valid = false;
+            break;
+        }
+        levels.push_back( count );
+    }
+    if ( GUCEF_NULL != node.FindChild( "screenSizes" ) )
+    {
+        CORE::CString::StringVector sizes;
+        node.GetValuesOfChildByName( "screenSizes", sizes );
+        screenSizes.clear();
+        for ( size_t s=0; s<sizes.size(); ++s )
+            screenSizes.push_back( CORE::StringToFloat( sizes[ s ], 0.0f ) );
+    }
+    for ( size_t s=0; s<screenSizes.size(); ++s )
+        if ( !( screenSizes[ s ] > 0.0f ) || ( s > 0 && screenSizes[ s ] >= screenSizes[ s-1 ] ) )
+        {
+            problem = "screenSizes have to be above 0 and fall from level to level";
+            valid = false;
+            break;
+        }
+    if ( !screenSizes.empty() && screenSizes.size() != levels.size() )
+    {
+        problem = "screenSizes has " + CORE::ToString( (UInt32) screenSizes.size() ) + " sizes for " + CORE::ToString( (UInt32) levels.size() ) + " levels";
+        valid = false;
+    }
     const CORE::CString mode = node.GetAttributeValueOrChildValueByName( "foliage" ).AsString( FoliageToString( foliage ), true );
     if ( !StringToFoliage( mode, foliage ) )
     {

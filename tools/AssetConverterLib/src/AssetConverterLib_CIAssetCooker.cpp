@@ -63,6 +63,15 @@ CIAssetCooker::GetMaxBonesPerSubMesh( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CIAssetCooker::UsesNormalisedTangentFrame( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CIAssetCooker::SupportsRule( const CORE::CString& /* ruleName */ ) const
 {GUCEF_TRACE;
 

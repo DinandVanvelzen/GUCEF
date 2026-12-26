@@ -40,6 +40,11 @@
 #define GUCEF_IMAGE_CDDSFILE_H
 #endif /* GUCEF_IMAGE_CDDSFILE_H ? */
 
+#ifndef GUCEF_IMAGE_CNORMALVARIANCE_H
+#include "gucefIMAGE_CNormalVariance.h"
+#define GUCEF_IMAGE_CNORMALVARIANCE_H
+#endif /* GUCEF_IMAGE_CNORMALVARIANCE_H ? */
+
 #ifndef GUCEF_IMAGE_CPIXELMAP_H
 #include "gucefIMAGE_CPixelMap.h"
 #define GUCEF_IMAGE_CPIXELMAP_H
@@ -164,15 +169,7 @@ Float32
 CLayerArrayCook::WidenRoughness( Float32 roughness4, Float32 length )
 {GUCEF_TRACE;
 
-    // the concentration of the distribution whose mean has this length, Banerjee et al. 2005; a lobe of the width 1 / ( 2 x it ) is added to the square of the width
-    Float32 widened = roughness4;
-    if ( length < 0.9999f )
-    {
-        const Float32 r = length > 0.0001f ? length : 0.0001f;
-        const Float32 concentration = ( 3.0f * r - r * r * r ) / ( 1.0f - r * r );
-        widened += 0.5f / concentration;
-    }
-    return sqrtf( sqrtf( MATH::Clamp( widened, 0.0f, 1.0f ) ) );
+    return IMAGE::CNormalVariance::GetRoughness( sqrtf( sqrtf( MATH::Clamp( roughness4, 0.0f, 1.0f ) ) ), length );
 }
 
 /*-------------------------------------------------------------------------*/

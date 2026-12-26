@@ -280,6 +280,114 @@ TestBothTargets( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** A pack in work/<folder> of one square whose normals point away from its middle, with a relief, that is baked with the settings */
+static bool
+WriteBakedPack( const CORE::CString& folder, const CORE::CString& frame )
+{GUCEF_TRACE;
+
+    const CORE::CString root = "work/" + folder;
+    if ( !WritePack( folder ) )
+        return false;
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    WriteTestPicture( root + "/src/models/relief.png", 160, 110, 230, 255, 60 );
+    CAssetScene scene;
+    scene.name = "square";
+    CAssetTexture texture;
+    texture.name = "relief";
+    texture.usage = TEXTUREUSAGE_NORMAL;
+    texture.sources.push_back( root + "/src/models/relief.png" );
+    texture.bakedPath = texture.sources[ 0 ];
+    scene.textures.push_back( texture );
+    CAssetMaterial material;
+    material.name = "Relief";
+    material.normalTexture = CAssetTextureReference( 0 );
+    scene.materials.push_back( material );
+    CAssetSubMesh square;
+    for ( UInt32 c=0; c<4; ++c )
+    {
+        const Float32 x = 1 == c || 2 == c ? 1.0f : -1.0f, y = c >= 2 ? 1.0f : -1.0f;
+        const Float32 values[ 6 ] = { x, y, 0.0f, 0.5f * x, 0.5f * y, 0.70710678f };
+        square.positions.insert( square.positions.end(), values, values + 3 );
+        square.normals.insert( square.normals.end(), values + 3, values + 6 );
+        square.uvSets[ 0 ].push_back( 0.5f + 0.5f * x );
+        square.uvSets[ 0 ].push_back( 0.5f - 0.5f * y );
+    }
+    static const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
+    square.indices.assign( indices, indices + 6 );
+    square.materialIndex = 0;
+    CAssetMesh mesh;
+    mesh.name = "square";
+    mesh.subMeshes.push_back( square );
+    scene.meshes.push_back( mesh );
+    scene.nodes[ scene.AddNode( "square" ) ].mesh = 0;
+    TAssetExporterPtr exporter;
+    CConversionReport report;
+    report.SelectAsset( "models" );
+    CORE::CDataNode manifest;
+    if ( !CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetExporter( "gltf", exporter ) || !exporter->Export( scene, root + "/src/models", report ) || !CCanonicalJson::Load( root + "/pack.assetpack.json", manifest ) )
+        return false;
+    CORE::CDataNode* const settings = manifest.AddChild( "rules", GUCEF_DATATYPE_OBJECT )->AddChild( "TransferSurface", GUCEF_DATATYPE_OBJECT );
+    settings->SetAttribute( "method", "newLayout" );
+    settings->SetAttribute( "textureSize", 32 );
+    settings->AddChild( "comparison", GUCEF_DATATYPE_OBJECT )->SetAttribute( "enabled", false );
+    if ( !frame.IsNULLOrEmpty() )
+        settings->SetAttribute( "tangentFrame", frame );
+    CORE::CString::StringVector assets;
+    assets.push_back( "models/square.gltf" );
+    manifest.SetValuesOfChildByName( "assets", assets );
+    vfs.DeleteFile( root + "/pack.assetpack.json", true );
+    return CCanonicalJson::Store( root + "/pack.assetpack.json", manifest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The normal map of the baked square among the cooked files of a target: the only texture, as the rest of the surface is even */
+static CORE::CString
+FindNormalMap( const CConversionReport& report, const CORE::CString& folder, const CORE::CString& target )
+{GUCEF_TRACE;
+
+    const CORE::CString::StringSet files = ListCookedFiles( report, target );
+    for ( CORE::CString::StringSet::const_iterator f = files.begin(); f != files.end(); ++f )
+        if ( 0 == (*f).HasSubstr( "textures/" ) )
+            return "work/" + folder + "/" + target + "/" + (*f);
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestFrameOfTargets( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Command line: a pack manifest with one bake gives each engine the normal map for its own tangent frame" )
+    try
+    {
+        static const char* const frames[ 3 ] = { "", "interpolated", "normalised" };
+        CORE::CString maps[ 3 ][ 2 ];
+        for ( UInt32 f=0; f<3; ++f )
+        {
+            const CORE::CString folder = "frame" + CORE::UInt32ToString( f );
+            CConversionReport report;
+            ASSERT_TRUE( WriteBakedPack( folder, frames[ f ] ) );
+            ASSERT_TRUE( CAssetConverterApp::ExitSuccess == RunConverter( folder, "ogre,ogrenext", report ) && 0 == CountReportedErrors( report ) );
+            maps[ f ][ 0 ] = FindNormalMap( report, folder, "ogre" );
+            maps[ f ][ 1 ] = FindNormalMap( report, folder, "ogrenext" );
+            ASSERT_TRUE( !maps[ f ][ 0 ].IsNULLOrEmpty() && !maps[ f ][ 1 ].IsNULLOrEmpty() );
+        }
+        // the frames differ, and without a frame in the settings each engine has its own
+        ASSERT_FALSE( IsSameTestFile( maps[ 1 ][ 0 ], maps[ 2 ][ 0 ] ) || IsSameTestFile( maps[ 1 ][ 1 ], maps[ 2 ][ 1 ] ) );
+        ASSERT_TRUE( IsSameTestFile( maps[ 0 ][ 0 ], maps[ 1 ][ 0 ] ) );
+        ASSERT_TRUE( IsSameTestFile( maps[ 0 ][ 1 ], maps[ 2 ][ 1 ] ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformOgreNextCommandLineTests( void )
 {GUCEF_TRACE;
@@ -288,6 +396,7 @@ PerformOgreNextCommandLineTests( void )
     LoadCookTestPlugin( "assetcookerOGRE", CommandLinePluginGroup );
     LoadCookTestPlugin( "assetcookerOGRENEXT", CommandLinePluginGroup );
     TestBothTargets();
+    TestFrameOfTargets();
     UnloadCookTestPlugins( CommandLinePluginGroup );
 }
 

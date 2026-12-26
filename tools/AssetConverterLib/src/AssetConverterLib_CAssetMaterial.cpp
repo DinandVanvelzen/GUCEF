@@ -98,8 +98,10 @@ CAssetMaterial::CAssetMaterial( void )
     , roughnessFactor( 1.0f )
     , metallicRoughnessTexture()
     , normalTexture()
+    , normalisedNormalTexture()
     , occlusionTexture()
     , emissiveTexture()
+    , masks()
     , emissiveStrength( 1.0f )
     , alphaMode( ALPHAMODE_OPAQUE )
     , alphaCutoff( 0.5f )
@@ -165,9 +167,37 @@ CAssetMaterial::HasSameAppearance( const CAssetMaterial& other ) const
     if ( ALPHAMODE_MASK == alphaMode && alphaCutoff != other.alphaCutoff )
         return false;
     if ( baseColorTexture != other.baseColorTexture || metallicRoughnessTexture != other.metallicRoughnessTexture ||
-         normalTexture != other.normalTexture || occlusionTexture != other.occlusionTexture || emissiveTexture != other.emissiveTexture )
+         normalTexture != other.normalTexture || normalisedNormalTexture != other.normalisedNormalTexture || occlusionTexture != other.occlusionTexture || emissiveTexture != other.emissiveTexture )
+        return false;
+    if ( masks != other.masks )
         return false;
     return CCanonicalJson::ToJson( extensions ) == CCanonicalJson::ToJson( other.extensions );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetMaterial::SelectTangentFrame( bool isNormalised )
+{GUCEF_TRACE;
+
+    if ( !normalisedNormalTexture.IsUsed() )
+        return false;
+    if ( isNormalised )
+        normalTexture = normalisedNormalTexture;
+    normalisedNormalTexture = CAssetTextureReference();
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CAssetMaterialMask*
+CAssetMaterial::FindMask( const CORE::CString& maskName ) const
+{GUCEF_TRACE;
+
+    for ( size_t m=0; m<masks.size(); ++m )
+        if ( masks[ m ].name == maskName )
+            return &masks[ m ];
+    return GUCEF_NULL;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -182,6 +212,9 @@ CAssetMaterial::GetTextureReferences( GUCEF::vector< const CAssetTextureReferenc
     references.push_back( &normalTexture );
     references.push_back( &occlusionTexture );
     references.push_back( &emissiveTexture );
+    references.push_back( &normalisedNormalTexture );
+    for ( size_t m=0; m<masks.size(); ++m )
+        references.push_back( &masks[ m ].texture );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -196,6 +229,9 @@ CAssetMaterial::GetTextureReferences( GUCEF::vector< CAssetTextureReference* >& 
     references.push_back( &normalTexture );
     references.push_back( &occlusionTexture );
     references.push_back( &emissiveTexture );
+    references.push_back( &normalisedNormalTexture );
+    for ( size_t m=0; m<masks.size(); ++m )
+        references.push_back( &masks[ m ].texture );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -253,9 +289,20 @@ CAssetMaterial::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "roughnessFactor", roughnessFactor );
     SetReference( node, "metallicRoughnessTexture", metallicRoughnessTexture );
     SetReference( node, "normalTexture", normalTexture );
+    SetReference( node, "normalisedNormalTexture", normalisedNormalTexture );
     SetReference( node, "occlusionTexture", occlusionTexture );
     SetFloats( node, "emissiveFactor", emissiveFactor, 3 );
     SetReference( node, "emissiveTexture", emissiveTexture );
+    if ( !masks.empty() )
+    {
+        CORE::CDataNode* const list = node.AddChild( "masks", GUCEF_DATATYPE_ARRAY );
+        for ( size_t m=0; m<masks.size(); ++m )
+        {
+            CORE::CDataNode* const mask = list->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+            mask->SetAttribute( "name", masks[ m ].name );
+            SetReference( *mask, "texture", masks[ m ].texture );
+        }
+    }
     node.SetAttribute( "emissiveStrength", emissiveStrength );
     node.SetAttribute( "alphaMode", ToString( alphaMode ) );
     node.SetAttribute( "alphaCutoff", alphaCutoff );
@@ -296,9 +343,18 @@ CAssetMaterial::Deserialize( const CORE::CDataNode& node )
     material.roughnessFactor = node.GetAttributeValueOrChildValueByName( "roughnessFactor" ).AsFloat32( 1.0f );
     GetReference( node, "metallicRoughnessTexture", material.metallicRoughnessTexture );
     GetReference( node, "normalTexture", material.normalTexture );
+    GetReference( node, "normalisedNormalTexture", material.normalisedNormalTexture );
     GetReference( node, "occlusionTexture", material.occlusionTexture );
     GetFloats( node, "emissiveFactor", material.emissiveFactor, 3 );
     GetReference( node, "emissiveTexture", material.emissiveTexture );
+    const CORE::CDataNode* const list = node.FindChild( "masks" );
+    for ( const CORE::CDataNode* entry = GUCEF_NULL != list ? list->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != entry; entry = entry->GetNext() )
+    {
+        CAssetMaterialMask mask;
+        mask.name = entry->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+        GetReference( *entry, "texture", mask.texture );
+        material.masks.push_back( mask );
+    }
     material.emissiveStrength = node.GetAttributeValueOrChildValueByName( "emissiveStrength" ).AsFloat32( 1.0f );
     FromString( node.GetAttributeValueOrChildValueByName( "alphaMode" ).AsString(), material.alphaMode );
     material.alphaCutoff = node.GetAttributeValueOrChildValueByName( "alphaCutoff" ).AsFloat32( 0.5f );

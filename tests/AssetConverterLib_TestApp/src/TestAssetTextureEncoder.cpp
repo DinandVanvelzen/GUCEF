@@ -499,6 +499,260 @@ TestBlockSources( void )
 
 /*-------------------------------------------------------------------------*/
 
+/** Normals that lean 'slope' to the four sides in turn, a texel each: as an average they are flat */
+IMAGE::TPixelMapPtr
+MakeRelief( UInt32 side, Float32 slope )
+{GUCEF_TRACE;
+
+    IMAGE::TPixelMapPtr picture( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, side, side, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+    UInt8* texel = static_cast< UInt8* >( picture->GetDataPtr() );
+    const Float32 z = 1.0f / sqrtf( 1.0f + 2.0f * slope * slope );
+    for ( UInt32 y=0; y<side; ++y )
+        for ( UInt32 x=0; x<side; ++x, texel+=4 )
+        {
+            texel[ 0 ] = (UInt8) ( 128.0f + 127.0f * ( 0 == x % 2 ? slope : -slope ) * z );
+            texel[ 1 ] = (UInt8) ( 128.0f + 127.0f * ( 0 == y % 2 ? slope : -slope ) * z );
+            texel[ 2 ] = (UInt8) ( 128.0f + 127.0f * z );
+            texel[ 3 ] = 255;
+        }
+    return picture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The red of the first texel of a level of a file in BC4 from 0 to 1; -1 when there is none */
+Float32
+GetRedOfLevel( IMAGE::CDdsFile& dds, UInt32 level )
+{GUCEF_TRACE;
+
+    IMAGE::TPixelMapPtr decoded;
+    CORE::CString problem;
+    if ( level >= dds.GetMipCount() ||
+         !IMAGE::CBlockCompression::DecodeLevel( IMAGE::CBlockCompression::FORMAT_BC4_UNORM, dds.GetLevelData( 0, level ), dds.GetLevelSize( level ), std::max( 1u, dds.GetWidth() >> level ), std::max( 1u, dds.GetHeight() >> level ), decoded, problem ) ||
+         decoded.IsNULL() )
+        return -1.0f;
+    return static_cast< const UInt8* >( decoded->GetDataPtr() )[ 0 ] / 255.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+StoreBlocks( const CORE::CString& vfsPath, const IMAGE::CPixelMap& picture, const char* format, IMAGE::TImageContent content )
+{GUCEF_TRACE;
+
+    CTextureEncodeSettings settings;
+    settings.format = format;
+    settings.container = "dds";
+    settings.content = content;
+    settings.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+    CORE::CDynamicBuffer file;
+    CORE::CString problem;
+    return CTextureEncoder::Encode( picture, settings, file, problem ) && VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( vfsPath, file, 0, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The roughness of a surface has the relief that its normal map loses, in a texture for each pair of the two */
+void
+TestRoughnessWithRelief( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Texture cooker: a roughness has the relief that the levels of its normal map lose, in one texture for each normal map" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        const CORE::CString folder( "work/textureencoder/relief" );
+        const UInt32 side = 64;
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( folder + "/src" );
+        IMAGE::TPixelMapPtr smooth( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, side, side, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+        UInt8* texel = static_cast< UInt8* >( smooth->GetDataPtr() );
+        for ( UInt32 t=0; t<side*side; ++t, texel+=4 )
+        {
+            texel[ 0 ] = texel[ 1 ] = texel[ 2 ] = 77;
+            texel[ 3 ] = 255;
+        }
+        ASSERT_TRUE( CTextureBaker::SavePng( folder + "/src/smooth.png", *smooth ) );
+        ASSERT_TRUE( CTextureBaker::SavePng( folder + "/src/even.png", *MakeRelief( side, 0.0f ) ) );
+        ASSERT_TRUE( CTextureBaker::SavePng( folder + "/src/rough.png", *MakeRelief( side, 0.5f ) ) );
+
+        CAssetTexture surface;
+        surface.name = "surface";
+        surface.usage = TEXTUREUSAGE_MASK;
+        surface.sources.push_back( folder + "/src/smooth.png" );
+        CAssetTexture normals[ 2 ];
+        const char* const names[ 2 ] = { "even", "rough" };
+        for ( UInt32 n=0; n<2; ++n )
+        {
+            normals[ n ].name = names[ n ];
+            normals[ n ].usage = TEXTUREUSAGE_NORMAL;
+            normals[ n ].sources.push_back( folder + "/src/" + names[ n ] + ".png" );
+        }
+
+        // the largest size of the second profile leaves a quarter of the texels of a side
+        for ( UInt32 p=0; p<2; ++p )
+        {
+            CCookProfile profile( "desktop" );
+            profile.maxTextureSize = 0 == p ? 0 : 16;
+            CTextureCooker cooker( folder + ( 0 == p ? "/full/pack" : "/small/pack" ), "pack", folder + "/inter", folder + "/src", profile, "test" );
+            CConversionReport report;
+            report.SelectAsset( "asset" );
+            CORE::CString cooked[ 2 ];
+            IMAGE::CDdsFile files[ 2 ];
+            for ( UInt32 n=0; n<2; ++n )
+            {
+                ASSERT_TRUE( cooker.CookRoughness( surface, GUCEF_NULL, 0, normals[ n ], 1.0f, CTextureCooker::READER_ROUGHNESS, cooked[ n ], report ) );
+                ASSERT_TRUE( EndsWith( cooked[ n ], ".roughness.dds" ) && "BC4" == cooker.GetBlockFormat( cooked[ n ] ) );
+                ASSERT_TRUE( LoadDds( cooker.ToVfsPath( cooked[ n ] ), files[ n ] ) );
+                ASSERT_TRUE( ( 0 == p ? 64u : 16u ) == files[ n ].GetWidth() && ( 0 == p ? 7u : 5u ) == files[ n ].GetMipCount() );
+            }
+            ASSERT_TRUE( cooked[ 0 ] != cooked[ 1 ] );
+            for ( UInt32 l=0; l<files[ 0 ].GetMipCount(); ++l )
+                ASSERT_TRUE( fabsf( GetRedOfLevel( files[ 0 ], l ) - 0.302f ) < 0.02f );
+            // the first level of the full size lacks nothing; every smaller one has all of the relief
+            const Float32 first = GetRedOfLevel( files[ 1 ], 0 );
+            const Float32 second = GetRedOfLevel( files[ 1 ], 1 );
+            ASSERT_TRUE( 0 == p ? fabsf( first - 0.302f ) < 0.02f : first > 0.6f );
+            ASSERT_TRUE( second > 0.6f && fabsf( second - GetRedOfLevel( files[ 1 ], files[ 1 ].GetMipCount() - 1 ) ) < 0.02f );
+
+            // the same pair is there already, another scale of the normals is another texture
+            const UInt32 written = cooker.GetWrittenCount();
+            CORE::CString again;
+            ASSERT_TRUE( cooker.CookRoughness( surface, GUCEF_NULL, 0, normals[ 1 ], 1.0f, CTextureCooker::READER_ROUGHNESS, again, report ) && again == cooked[ 1 ] && written == cooker.GetWrittenCount() );
+            ASSERT_TRUE( cooker.CookRoughness( surface, GUCEF_NULL, 0, normals[ 1 ], 0.5f, CTextureCooker::READER_ROUGHNESS, again, report ) && again != cooked[ 1 ] );
+
+            // the normal map itself keeps its length when it is made smaller
+            CORE::CString picture;
+            IMAGE::TPixelMapPtr normal;
+            ASSERT_TRUE( cooker.Cook( normals[ 1 ], picture, report ) && CTextureBaker::LoadPicture( cooker.ToVfsPath( picture ), normal ) && !normal.IsNULL() );
+            if ( !normal.IsNULL() )
+            {
+                const UInt8* value = static_cast< const UInt8* >( normal->GetDataPtr() );
+                const Float32 x = ( value[ 0 ] - 127.5f ) / 127.5f, y = ( value[ 1 ] - 127.5f ) / 127.5f, z = ( value[ 2 ] - 127.5f ) / 127.5f;
+                ASSERT_TRUE( fabsf( sqrtf( x * x + y * y + z * z ) - 1.0f ) < 0.02f );
+            }
+            ASSERT_FALSE( report.HasFailures() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texture cooker: block compressed sources of a roughness and its normal map are made again, not copied" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        const CORE::CString folder( "work/textureencoder/reliefblocks" );
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( folder + "/src" );
+        const Float32 grey[ 4 ] = { 0.3f, 0.3f, 0.3f, 1.0f };
+        IMAGE::CPixelMap small( grey, 1, 1, IMAGE::PSF_RGBA, GUCEF::DATATYPE_LE_FLOAT32 );
+        IMAGE::TPixelMapPtr smooth;
+        CTextureEncodeSettings data;
+        data.content = IMAGE::IMAGECONTENT_DATA;
+        data.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+        ASSERT_TRUE( CTextureEncoder::Resize( small, 64, 64, data, smooth ) );
+        ASSERT_TRUE( StoreBlocks( folder + "/src/smooth.dds", *smooth, "BC4", IMAGE::IMAGECONTENT_DATA ) );
+        ASSERT_TRUE( StoreBlocks( folder + "/src/rough.dds", *MakeRelief( 64, 0.5f ), "BC5", IMAGE::IMAGECONTENT_NORMALMAP ) );
+        CAssetTexture surface;
+        surface.name = "surface";
+        surface.usage = TEXTUREUSAGE_MASK;
+        surface.sources.push_back( folder + "/src/smooth.dds" );
+        CAssetTexture normals;
+        normals.name = "rough";
+        normals.usage = TEXTUREUSAGE_NORMAL;
+        normals.sources.push_back( folder + "/src/rough.dds" );
+        CCookProfile profile( "desktop" );
+        profile.maxTextureSize = 0;
+        CTextureCooker cooker( folder + "/out/pack", "pack", folder + "/inter", folder + "/src", profile, "test" );
+        CConversionReport report;
+        report.SelectAsset( "asset" );
+        CORE::CString alone, pair;
+        IMAGE::CDdsFile source, copied, made;
+        ASSERT_TRUE( cooker.Cook( surface, alone, report, CTextureCooker::READER_ROUGHNESS ) );
+        ASSERT_TRUE( cooker.CookRoughness( surface, GUCEF_NULL, 0, normals, 1.0f, CTextureCooker::READER_ROUGHNESS, pair, report ) );
+        ASSERT_TRUE( LoadDds( surface.sources[ 0 ], source ) && LoadDds( cooker.ToVfsPath( alone ), copied ) && LoadDds( cooker.ToVfsPath( pair ), made ) );
+        ASSERT_TRUE( HasSameBlocks( copied, 0, source, 0 ) );
+        ASSERT_FALSE( HasSameBlocks( made, 0, source, 0 ) );
+        ASSERT_TRUE( GetRedOfLevel( source, 3 ) > 0.0f && GetRedOfLevel( made, 3 ) > GetRedOfLevel( source, 3 ) + 0.2f );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texture cooker: one roughness everywhere gets a texture only for a relief that adds enough" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        const CORE::CString folder( "work/textureencoder/reliefflat" );
+        VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( folder + "/src" );
+        CTextureCooker cooker( folder + "/out/pack", "pack", folder + "/inter", folder + "/src", CCookProfile( "desktop" ), "test" );
+        CConversionReport report;
+        report.SelectAsset( "asset" );
+        CAssetTexture surface;
+        surface.name = "surface";
+        surface.usage = TEXTUREUSAGE_MASK;
+        surface.operations.push_back( CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+        // the relief, the roughness, and whether that is worth a texture
+        const Float32 slopes[ 3 ] = { 0.05f, 0.5f, 0.5f };
+        const Float32 values[ 3 ] = { 0.6f, 0.4f, 1.0f };
+        for ( UInt32 i=0; i<3; ++i )
+        {
+            CAssetTexture normals;
+            normals.name = "normals" + CORE::UInt32ToString( i );
+            normals.usage = TEXTUREUSAGE_NORMAL;
+            normals.sources.push_back( folder + "/src/" + normals.name + ".png" );
+            ASSERT_TRUE( CTextureBaker::SavePng( normals.sources[ 0 ], *MakeRelief( 32, slopes[ i ] ) ) );
+            const Float32 flat[ 4 ] = { values[ i ], values[ i ], values[ i ], 1.0f };
+            CORE::CString name( "unchanged" );
+            for ( UInt32 again=0; again<2; ++again )
+                ASSERT_TRUE( ( 1 == i ) == cooker.CookRoughness( surface, flat, 0, normals, 1.0f, CTextureCooker::READER_ROUGHNESS, name, report ) );
+            ASSERT_TRUE( ( 1 == i ) == ( "unchanged" != name ) );
+            IMAGE::CDdsFile dds;
+            if ( 1 == i )
+                ASSERT_TRUE( LoadDds( cooker.ToVfsPath( name ), dds ) && 32 == dds.GetWidth() && fabsf( GetRedOfLevel( dds, 0 ) - 0.4f ) < 0.02f && GetRedOfLevel( dds, 2 ) > 0.6f );
+        }
+        ASSERT_TRUE( 1 == cooker.GetWrittenCount() && !report.HasFailures() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Texture encoder: a mask that is made smaller stays between its values" )
+    try
+    {
+        IMAGE::TPixelMapPtr mask( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 64, 64, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+        UInt8* texel = static_cast< UInt8* >( mask->GetDataPtr() );
+        for ( UInt32 t=0; t<64*64; ++t, texel+=4 )
+        {
+            texel[ 0 ] = texel[ 1 ] = texel[ 2 ] = 0 == ( ( t % 64 ) / 8 ) % 2 ? 64 : 192;
+            texel[ 3 ] = 255;
+        }
+        CTextureEncodeSettings settings;
+        settings.content = IMAGE::IMAGECONTENT_DATA;
+        settings.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+        IMAGE::TPixelMapPtr resized;
+        ASSERT_TRUE( CTextureEncoder::Resize( *mask, 24, 24, settings, resized ) && 24 == resized->GetWidthInPixels() );
+        const UInt8* value = resized.IsNULL() ? GUCEF_NULL : static_cast< const UInt8* >( resized->GetDataPtr() );
+        UInt32 outside = 0;
+        for ( UInt32 t=0; t<24*24 && GUCEF_NULL != value; ++t )
+            if ( value[ t * 4 ] < 64 || value[ t * 4 ] > 192 )
+                ++outside;
+        ASSERT_TRUE( 0 == outside );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Normals in BC3 with x in the blocks of alpha are nearer to the picture than with x in red, for a stage that takes x = red * alpha */
 void
 TestNormalsInAlpha( void )
@@ -884,6 +1138,7 @@ PerformAssetTextureEncoderTests( void )
         TestPieces();
     TestCubeCooking();
     TestBlockSources();
+    TestRoughnessWithRelief();
     TestNormalsInAlpha();
     TestLightCooking();
 

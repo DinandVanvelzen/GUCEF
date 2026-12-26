@@ -104,6 +104,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectEditor
     /** Traces a file; refused when its kind is not the one of 'itemType', of which empty is any */
     bool Trace( const CORE::CString& mount, const CORE::CString& path, bool exactFile, const CORE::CString& itemType, CPackProjectLink& link, CORE::CString& reason );
 
+    /** The link that an operation asks for: Trace(), with the files left out of a folder and the original of what was made outside of the project */
+    bool TraceOperation( const CORE::CDataNode& operation, const CORE::CString& itemType, CPackProjectLink& link, CORE::CString& reason );
+
     /** Gives the project a title id and each output a pack id where there is none; false without random numbers */
     static bool CompleteIds( CPackProject& project );
 

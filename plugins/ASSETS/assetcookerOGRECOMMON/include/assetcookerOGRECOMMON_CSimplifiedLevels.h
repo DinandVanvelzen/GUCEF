@@ -50,6 +50,11 @@
 #define ASSETCONVERTERLIB_CMESHSIMPLIFIER_H
 #endif /* ASSETCONVERTERLIB_CMESHSIMPLIFIER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#include "AssetConverterLib_CMeshSimplifyWeights.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H ? */
+
 #ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYLEVEL_H
 #include "AssetConverterLib_CMeshSimplifyLevel.h"
 #define ASSETCONVERTERLIB_CMESHSIMPLIFYLEVEL_H
@@ -96,6 +101,8 @@ namespace OGRECOMMON {
  *  an engine is used: a cooker takes the mesh (GetMesh()), which can have more vertices than the source behind those of the source, and per
  *  submesh the triangles of every level (GetLevels()).
  *
+ *  A level that has weights of its own (CLodReductionLevel::GetWeights()) is reduced with these over those of the settings.
+ *
  *  A reduction is taken as a part of the triangles. A level that has no fewer triangles than the one before is left out.
  */
 class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CSimplifiedLevels : public CIReducibleMesh
@@ -139,15 +146,28 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CSimplifiedLevels : public CIRedu
 
     virtual bool CollectLevel( UInt32 level, TFloatVector& positions, TUInt32Vector& indices ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual bool UsesWeights( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
-    typedef GUCEF::map< UInt32, ASSETCONVERTER::CMeshSimplifyLevel > TMadeLevelMap;
+    typedef std::pair< UInt32, UInt32 > TMadeKey;   /**< the simplifier, and the number of triangles that was asked for */
+    typedef GUCEF::vector< TMadeKey > TMadeKeyVector;
+    typedef GUCEF::map< TMadeKey, ASSETCONVERTER::CMeshSimplifyLevel > TMadeLevelMap;
+    typedef GUCEF::vector< ASSETCONVERTER::CMeshSimplifyWeights > TWeightsVector;
 
     CSimplifiedLevels( const CSimplifiedLevels& src );              /**< not implemented */
     CSimplifiedLevels& operator=( const CSimplifiedLevels& src );   /**< not implemented */
 
-    /** The level of a number of triangles, made once */
-    const ASSETCONVERTER::CMeshSimplifyLevel& GetMade( UInt32 targetTriangles );
+    void DeleteSimplifiers( void );
+
+    /** A simplifier for each of the weights, on the mesh without the vertices of levels */
+    void StartSimplifiers( void );
+
+    /** Has a simplifier for each of 'weights'; levels made with others are gone */
+    void UseWeights( const TWeightsVector& weights );
+
+    /** The level of a simplifier and a number of triangles, made once */
+    const ASSETCONVERTER::CMeshSimplifyLevel& GetMade( const TMadeKey& key );
 
     UInt32 ToTarget( Float32 reduction ) const;
 
@@ -161,9 +181,10 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CSimplifiedLevels : public CIRedu
     ASSETCONVERTER::CConversionReport& m_report;
     ASSETCONVERTER::CAssetMesh m_source;
     ASSETCONVERTER::CAssetMesh m_mesh;
-    ASSETCONVERTER::CMeshSimplifier* m_simplifier;
-    TMadeLevelMap m_made;               /**< by the number of triangles that was asked for */
-    TUInt32Vector m_targets;            /**< of the levels in use */
+    TWeightsVector m_weights;           /**< per simplifier what it weighs otherwise than the settings */
+    GUCEF::vector< ASSETCONVERTER::CMeshSimplifier* > m_simplifiers;
+    TMadeLevelMap m_made;
+    TMadeKeyVector m_targets;           /**< of the levels in use */
     TFloatVector m_values;
     GUCEF::vector< TIndicesVector > m_levels;
     UInt32 m_triangles;

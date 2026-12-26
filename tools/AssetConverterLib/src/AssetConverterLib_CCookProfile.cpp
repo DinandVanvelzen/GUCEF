@@ -125,6 +125,9 @@ CCookProfile::ApplyPreset( const CORE::CString& presetName )
     container = preset.container;
     textureQuality = 0.5f;
     maxTextureSize = preset.maxTextureSize;
+    textureScale = 1.0f;
+    pixelSizeAtNearest = 0.0f;
+    texelsPerPixel = 1.0f;
     generateMips = true;
     lodBias = preset.lodBias;
     minLod = preset.minLod;
@@ -176,6 +179,12 @@ CCookProfile::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "container", container );
     node.SetAttribute( "textureQuality", textureQuality );
     node.SetAttribute( "maxTextureSize", maxTextureSize );
+    if ( 1.0f != textureScale )
+        node.SetAttribute( "textureScale", textureScale );
+    if ( pixelSizeAtNearest > 0.0f )
+        node.SetAttribute( "pixelSizeAtNearest", pixelSizeAtNearest );
+    if ( 1.0f != texelsPerPixel )
+        node.SetAttribute( "texelsPerPixel", texelsPerPixel );
     node.SetAttribute( "generateMips", generateMips );
     node.SetAttribute( "lodBias", lodBias );
     node.SetAttribute( "minLod", minLod );
@@ -217,6 +226,13 @@ CCookProfile::Deserialize( const CORE::CDataNode& node )
     profile.container = node.GetAttributeValueOrChildValueByName( "container" ).AsString( profile.container );
     profile.textureQuality = std::min( std::max( node.GetAttributeValueOrChildValueByName( "textureQuality" ).AsFloat32( profile.textureQuality ), 0.0f ), 1.0f );
     profile.maxTextureSize = node.GetAttributeValueOrChildValueByName( "maxTextureSize" ).AsUInt32( profile.maxTextureSize );
+    const Float32 textureScale = node.GetAttributeValueOrChildValueByName( "textureScale" ).AsFloat32( profile.textureScale );
+    if ( textureScale > 0.0f )
+        profile.textureScale = std::min( textureScale, 1.0f );
+    profile.pixelSizeAtNearest = std::max( node.GetAttributeValueOrChildValueByName( "pixelSizeAtNearest" ).AsFloat32( profile.pixelSizeAtNearest ), 0.0f );
+    const Float32 texelsPerPixel = node.GetAttributeValueOrChildValueByName( "texelsPerPixel" ).AsFloat32( profile.texelsPerPixel );
+    if ( texelsPerPixel > 0.0f )
+        profile.texelsPerPixel = texelsPerPixel;
     profile.generateMips = node.GetAttributeValueOrChildValueByName( "generateMips" ).AsBool( profile.generateMips );
     profile.lodBias = node.GetAttributeValueOrChildValueByName( "lodBias" ).AsFloat32( profile.lodBias );
     profile.minLod = node.GetAttributeValueOrChildValueByName( "minLod" ).AsUInt32( profile.minLod );

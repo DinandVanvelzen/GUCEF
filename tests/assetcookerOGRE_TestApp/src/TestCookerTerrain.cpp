@@ -799,6 +799,20 @@ PerformCookerTerrainTests( void )
             MakeWorkFolder( folder );
             CAssetScene scene;
             BuildTerrainScene( scene, folder, 3, &TwoLayerWeight, true, false );
+            // the first two layers have a roughness texture, the normals of the first one lose their relief at the size of the slices
+            const CORE::CString data = "work/" + folder + "/data/";
+            ASSERT_TRUE( WriteTestPng( data + "mask.png", 64, 64, 255, 77, 0, 255 ) && WriteReliefPng( data + "normal0.png", 64, 80 ) );
+            CAssetTexture mask;
+            mask.name = "mask";
+            mask.usage = TEXTUREUSAGE_MASK;
+            mask.sources.push_back( data + "mask.png" );
+            for ( UInt32 l=0; l<2; ++l )
+            {
+                CAssetMaterial& material = scene.materials[ scene.terrains[ 0 ].layers[ l ].material ];
+                material.roughnessFactor = 1.0f;
+                material.metallicRoughnessTexture = CAssetTextureReference( (Int32) scene.textures.size() );
+            }
+            scene.textures.push_back( mask );
             CCookSettings settings;
             settings.profile = CCookProfile( "web" );
             settings.profile.name = "desktop";      // the folder that LoadCooked() reads
@@ -829,6 +843,15 @@ PerformCookerTerrainTests( void )
                 IMAGE::CDdsFile dds;
                 ASSERT_TRUE( dds.Load( access ) && 32 == dds.GetWidth() && 32 == dds.GetHeight() && 6 == dds.GetMipCount() );
                 ASSERT_TRUE( IMAGE::CDdsFile::FORMAT_BC3_SRGB == dds.GetFormat() );
+            }
+            if ( 0 == run )
+            {
+                // green is the roughness
+                UInt32 width = 0, height = 0;
+                GUCEF::vector< UInt8 > relief, even;
+                ASSERT_TRUE( ReadRgba( profileDir + "/" + definition.layers[ 0 ].GetSurfaceSlice(), width, height, relief ) && 32 == width && 32 == height );
+                ASSERT_TRUE( ReadRgba( profileDir + "/" + definition.layers[ 1 ].GetSurfaceSlice(), width, height, even ) );
+                ASSERT_TRUE( !relief.empty() && !even.empty() && NearByte( even[ 1 ], 77, 6 ) && relief[ 1 ] > even[ 1 ] + 40 );
             }
             if ( 0 == run )
                 ASSERT_TRUE( definition.layers[ 0 ].GetAlbedoSpecularSlice() != definition.layers[ 1 ].GetAlbedoSpecularSlice() );

@@ -56,10 +56,10 @@
 #define GUCEF_IMAGE_CIMAGECODECCAPABILITIES_H
 #endif /* GUCEF_IMAGE_CIMAGECODECCAPABILITIES_H ? */
 
-#ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#include "gucefIMAGE_CPixelMapResampler.h"
-#define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
+#ifndef GUCEF_IMAGE_CMIPCHAINGENERATOR_H
+#include "gucefIMAGE_CMipChainGenerator.h"
+#define GUCEF_IMAGE_CMIPCHAINGENERATOR_H
+#endif /* GUCEF_IMAGE_CMIPCHAINGENERATOR_H ? */
 
 #include "gucefIMAGE_CImageConverter.h"
 
@@ -200,8 +200,13 @@ FitImage( CImage& image, const CImageConversionSettings& settings, CImageConvers
         if ( 0 == newHeight ) newHeight = 1;
         const bool isFloat = DATATYPE_LE_FLOAT32 == source->GetPixelComponentDataType() || DATATYPE_LE_FLOAT64 == source->GetPixelComponentDataType();
         const TColourSpace colourSpace = isFloat ? COLOURSPACE_LINEAR : settings.GetColourSpace();
+        CMipChainSettings fit;
+        fit.colourSpace = colourSpace;
+        fit.content = COLOURSPACE_SRGB == colourSpace ? IMAGECONTENT_COLOUR : IMAGECONTENT_DATA;
+        fit.wrapMode = WRAPMODE_CLAMP;
+        fit.alphaWeighted = true;
         TPixelMapPtr scaled;
-        if ( !CPixelMapResampler::Resample( *source, newWidth, newHeight, RESAMPLEFILTER_KAISER, colourSpace, WRAPMODE_CLAMP, scaled ) || scaled.IsNULL() )
+        if ( !CMipChainGenerator::Resize( *source, newWidth, newHeight, fit, scaled ) || scaled.IsNULL() )
         {
             result.SetFailed( "a picture could not be scaled to the largest size" );
             return false;

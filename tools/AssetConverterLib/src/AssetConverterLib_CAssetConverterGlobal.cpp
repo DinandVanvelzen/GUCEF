@@ -92,6 +92,11 @@
 #define ASSETCONVERTERLIB_CTEXTUREENCODETASKCONSUMER_H
 #endif /* ASSETCONVERTERLIB_CTEXTUREENCODETASKCONSUMER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPIECETASKCONSUMER_H
+#include "AssetConverterLib_CPieceTaskConsumer.h"
+#define ASSETCONVERTERLIB_CPIECETASKCONSUMER_H
+#endif /* ASSETCONVERTERLIB_CPIECETASKCONSUMER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPLATFORMPROFILEREGISTRY_H
 #include "AssetConverterLib_CPlatformProfileRegistry.h"
 #define ASSETCONVERTERLIB_CPLATFORMPROFILEREGISTRY_H
@@ -214,6 +219,7 @@ CAssetConverterGlobal::CAssetConverterGlobal( void )
     , m_encodedTextureLedger( GUCEF_NULL )
     , m_taskFactory( GUCEF_NULL )
     , m_textureEncodeTaskFactory( GUCEF_NULL )
+    , m_pieceTaskFactory( GUCEF_NULL )
     , m_skinWeightMethodFactory( GUCEF_NULL )
     , m_envelopeVisibilityFactory( GUCEF_NULL )
     , m_geodesicFactory( GUCEF_NULL )
@@ -247,6 +253,8 @@ CAssetConverterGlobal::Initialize( void )
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CAssetConversionTaskConsumer::TaskType, m_taskFactory );
     m_textureEncodeTaskFactory = GUCEF_NEW TTextureEncodeTaskConsumerFactory();
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CTextureEncodeTaskConsumer::TaskType, m_textureEncodeTaskFactory );
+    m_pieceTaskFactory = GUCEF_NEW TPieceTaskConsumerFactory();
+    CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CPieceTaskConsumer::TaskType, m_pieceTaskFactory );
 
     m_platformProfileRegistry = GUCEF_NEW CPlatformProfileRegistry();
     m_packBuildStepRegistry = GUCEF_NEW CPackBuildStepRegistry();
@@ -279,6 +287,9 @@ CAssetConverterGlobal::~CAssetConverterGlobal()
     GUCEF_DELETE m_platformProfileRegistry;
     m_platformProfileRegistry = GUCEF_NULL;
 
+    CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CPieceTaskConsumer::TaskType );
+    GUCEF_DELETE m_pieceTaskFactory;
+    m_pieceTaskFactory = GUCEF_NULL;
     CORE::CCoreGlobal::Instance()->GetTaskManager().UnregisterTaskConsumerFactory( CTextureEncodeTaskConsumer::TaskType );
     GUCEF_DELETE m_textureEncodeTaskFactory;
     m_textureEncodeTaskFactory = GUCEF_NULL;

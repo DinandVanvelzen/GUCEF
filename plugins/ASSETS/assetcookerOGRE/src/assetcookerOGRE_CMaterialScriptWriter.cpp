@@ -156,6 +156,7 @@ CMaterialScriptWriter::CMaterialScriptWriter( const ASSETCONVERTER::CAssetScene&
     , m_skinning()
     , m_hasVertexTint( false )
     , m_factors()
+    , m_movedMaterials()
 {GUCEF_TRACE;
 
 }
@@ -394,6 +395,7 @@ CMaterialScriptWriter::CookNormal( const ASSETCONVERTER::CAssetMaterial& materia
     derived.usage = ASSETCONVERTER::TEXTUREUSAGE_NORMAL;
     derived.wrapS = source.wrapS;
     derived.wrapT = source.wrapT;
+    derived.maxSize = source.maxSize;
     if ( !source.sources.empty() )
         derived.sources.push_back( source.sources[ 0 ] );
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::NormalScale( reference.scale ) );
@@ -401,6 +403,33 @@ CMaterialScriptWriter::CookNormal( const ASSETCONVERTER::CAssetMaterial& materia
     if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_NORMAL_XA_Y ) )
         return false;
     m_report.AddInfo( SourceName, material.name, "the normal scale " + FormatNumber( reference.scale ) + " is folded into a derived normal map" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialScriptWriter::IsPairOfNormalMap( const ASSETCONVERTER::CAssetMaterial& material, const ASSETCONVERTER::CAssetTextureReference& reference ) const
+{GUCEF_TRACE;
+
+    const ASSETCONVERTER::CAssetTextureReference& normal = material.normalTexture;
+    if ( !IsPicture( normal ) || !IsPicture( reference ) || normal.texCoord != reference.texCoord || !HasSameTransform( normal, reference ) )
+        return false;
+    const ASSETCONVERTER::CAssetTexture& normals = m_scene.textures[ normal.textureIndex ];
+    const ASSETCONVERTER::CAssetTexture& other = m_scene.textures[ reference.textureIndex ];
+    return normals.wrapS == other.wrapS && normals.wrapT == other.wrapT;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialScriptWriter::CookRelief( const ASSETCONVERTER::CAssetMaterial& material, const ASSETCONVERTER::CAssetTexture& surface, const Float32* flatValues, CORE::CString& name )
+{GUCEF_TRACE;
+
+    if ( !m_textures.CookRoughness( surface, flatValues, 1, m_scene.textures[ material.normalTexture.textureIndex ], material.normalTexture.scale,
+                                    ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS, name, m_report ) )
+        return false;
+    AddReference( name );
     return true;
 }
 
@@ -421,21 +450,28 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
     const bool fullStrength = !hasAo || IsOne( ao.scale );
     const bool factors = !IsOne( material.metallicFactor ) || !IsOne( material.roughnessFactor ) || !fullStrength;
 
+    CORE::CString name;
     if ( !hasMr && !hasAo )
-        return CORE::CString::Empty;
+    {
+        // the factors are values that a sequence can move: in a texture they are not
+        bool isMoved = false;
+        for ( size_t m=0; m<m_movedMaterials.size() && !isMoved; ++m )
+            isMoved = &m_scene.materials[ m_movedMaterials[ m ] ] == &material;
+        if ( isMoved || !IsPicture( material.normalTexture ) )
+            return CORE::CString::Empty;
+        const Float32 flatValues[ 4 ] = { 1.0f, material.roughnessFactor, material.metallicFactor, 1.0f };
+        ASSETCONVERTER::CAssetTexture flat;
+        flat.name = material.name + " ORM";
+        flat.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
+        flat.wrapS = m_scene.textures[ material.normalTexture.textureIndex ].wrapS;
+        flat.wrapT = m_scene.textures[ material.normalTexture.textureIndex ].wrapT;
+        reference = material.normalTexture;
+        return CookRelief( material, flat, flatValues, name ) ? name : CORE::CString::Empty;
+    }
     reference = hasMr ? mr : ao;
+    const bool isPair = IsPairOfNormalMap( material, reference );
     if ( hasMr && hasAo && ( mr.texCoord != ao.texCoord || !HasSameTransform( mr, ao ) ) )
         m_report.AddApproximation( SourceName, material.name, "the occlusion texture is read with the UV set and the transform of the metal-roughness texture: the two share a texture" );
-
-    CORE::CString name;
-    if ( hasMr && !factors && ( !hasAo || aoInMr ) )
-    {
-        // the texture of the intermediate as it is: G roughness, B metallic and, packed in already, R occlusion
-        if ( !CookTexture( mr, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
-            return CORE::CString::Empty;
-        occlusion = aoInMr;
-        return name;
-    }
 
     // a derived texture: R occlusion, G roughness, B metallic, with the factors folded in
     const ASSETCONVERTER::CAssetTexture& first = m_scene.textures[ hasMr ? mr.textureIndex : ao.textureIndex ];
@@ -444,6 +480,7 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
     derived.usage = ASSETCONVERTER::TEXTUREUSAGE_MASK;
     derived.wrapS = first.wrapS;
     derived.wrapT = first.wrapT;
+    derived.maxSize = first.maxSize;
     Int32 sources[ 4 ] = { -1, -1, -1, -1 };
     UInt32 channels[ 4 ] = { 0, 1, 2, 3 };
     if ( hasMr )
@@ -462,6 +499,9 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
         {
             derived.sources.push_back( m_scene.textures[ ao.textureIndex ].sources.empty() ? CORE::CString::Empty : m_scene.textures[ ao.textureIndex ].sources[ 0 ] );
             sources[ 0 ] = (Int32) derived.sources.size() - 1;
+            // the larger of the two; when nothing is known of one nothing is known of both
+            const UInt32 maxSize = m_scene.textures[ ao.textureIndex ].maxSize;
+            derived.maxSize = 0 == maxSize || 0 == derived.maxSize ? 0 : std::max( derived.maxSize, maxSize );
         }
         channels[ 0 ] = 0;
     }
@@ -484,6 +524,20 @@ CMaterialScriptWriter::GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& 
         derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x4, 1.0f, material.metallicFactor ) );
     }
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+    if ( isPair && CookRelief( material, derived, GUCEF_NULL, name ) )
+    {
+        occlusion = hasAo;
+        return name;
+    }
+
+    if ( hasMr && !factors && ( !hasAo || aoInMr ) )
+    {
+        // the texture of the intermediate as it is: G roughness, B metallic and, packed in already, R occlusion
+        if ( !CookTexture( mr, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
+            return CORE::CString::Empty;
+        occlusion = aoInMr;
+        return name;
+    }
     if ( !CookDerived( derived, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
         return CORE::CString::Empty;
     occlusion = hasAo;
@@ -511,6 +565,23 @@ CMaterialScriptWriter::GetEmissive( const ASSETCONVERTER::CAssetMaterial& materi
     if ( !CookTexture( reference, name, ASSETCONVERTER::CTextureCooker::READER_ALL_CHANNELS ) )
         return CORE::CString::Empty;
     return name;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMaterialScriptWriter::SetSequences( const ASSETCONVERTER::CAssetSequence::TSequenceVector& sequences )
+{GUCEF_TRACE;
+
+    m_movedMaterials.clear();
+    for ( UInt32 m=0; m<m_scene.materials.size(); ++m )
+    {
+        bool isMoved = false;
+        for ( size_t s=0; s<sequences.size() && !isMoved; ++s )
+            isMoved = sequences[ s ].HasTrackOfMaterial( m );
+        if ( isMoved )
+            m_movedMaterials.push_back( m );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1201,6 +1272,7 @@ CMaterialScriptWriter::AddParticleMaterial( const CORE::CString& materialName, c
             derived.usage = source.usage;
             derived.wrapS = source.wrapS;
             derived.wrapT = source.wrapT;
+            derived.maxSize = source.maxSize;
             derived.sources.push_back( source.sources.empty() ? CORE::CString::Empty : source.sources[ 0 ] );
             const Int32 sources[ 4 ] = { 0, 0, 0, 0 };
             const UInt32 channels[ 4 ] = { 0, 0, 0, 0 };     // grey masks: also those with a single channel

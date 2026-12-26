@@ -28,6 +28,16 @@
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #ifndef ASSETCONVERTERLIB_TESTAPP_TESTSUPPORT_H
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTSCHEMA_H
+#include "AssetConverterLib_CPackProjectSchema.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTSCHEMA_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTSCHEMA_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#include "AssetConverterLib_CSurfaceImportance.h"
+#define ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H ? */
+
 #include "TestAssetConverterSupport.h"
 #define ASSETCONVERTERLIB_TESTAPP_TESTSUPPORT_H
 #endif /* ASSETCONVERTERLIB_TESTAPP_TESTSUPPORT_H ? */
@@ -135,6 +145,15 @@ PerformPackBuildPlannerTests( void )
                     REQUIRE( isBefore );
                 }
             }
+
+            // a model in a folder with its own name: the files that are made for it are named after the place
+            REQUIRE( !rig.FindStep( "box", "cook", high )->GetSettings().IsAttribute( "outputPath" ) && "models" == CPackProject::ReadText( rig.FindStep( "box", "cook", high )->GetSettings(), "resourcePath" ) );
+            rig.FindItem( "box" )->GetPlacements()[ 0 ].SetPath( "models/props/crate/crate.mesh" );
+            REQUIRE( rig.Plan() );
+            REQUIRE( "crate" == CPackProject::ReadText( rig.FindStep( "box", "cook", high )->GetSettings(), "outputPath" ) );
+            REQUIRE( "models/props" == CPackProject::ReadText( rig.FindStep( "box", "cook", high )->GetSettings(), "resourcePath" ) );
+            REQUIRE( CPackBuildCookStepExecutor::MakeOutputPath( "models/box/box.mesh", "models/box.stub" ).IsNULLOrEmpty() );
+            rig.FindItem( "box" )->GetPlacements()[ 0 ].SetPath( "models/box.mesh" );
 
             // one variant, and one item with what it needs
             REQUIRE( rig.Plan( high ) && 1 == rig.plan.GetOutputs().size() && high == rig.plan.GetOutputs()[ 0 ].GetVariant() );
@@ -257,6 +276,134 @@ PerformPackBuildPlannerTests( void )
             rig.locked = false;
             rig.release = true;
             REQUIRE( !rig.Plan() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "The view of a project goes to the cooks, and a variant can have another one" )
+        try
+        {
+            CPackBuildRig rig;
+            REQUIRE( rig.SetUp( "planview" ) );
+            TPackProjectProblemVector problems;
+            CORE::CDataNode view;
+            REQUIRE( CCanonicalJson::Parse( "{\"pixelSizeAtNearest\":0.25}", view ) );
+            rig.project.SetView( view );
+            CPackProject loaded;
+            REQUIRE( CPackProjectStorage::Parse( CPackProjectStorage::ToText( rig.project ), loaded, problems ) );
+            REQUIRE( Near( 0.25f, loaded.GetView().GetAttributeValue( "pixelSizeAtNearest" ).AsFloat32() ) );
+            rig.project = loaded;
+            CORE::CDataNode overrides;
+            REQUIRE( CCanonicalJson::Parse( "{\"engine\":\"stubcook\",\"cook\":{\"pixelSizeAtNearest\":0.5,\"textureScale\":0.5}}", overrides ) );
+            for ( size_t v=0; v<2; ++v )
+                if ( "modern" == rig.project.GetTargets()[ 0 ].GetVariants()[ v ].GetId() )
+                    rig.project.GetTargets()[ 0 ].GetVariants()[ v ].SetOverrides( overrides );
+            REQUIRE( rig.Plan() );
+            const CPackBuildStep* low = rig.FindStep( "box", "cook", CPackBuildRig::LowVariant );
+            const CPackBuildStep* high = rig.FindStep( "box", "cook", CPackBuildRig::HighVariant );
+            REQUIRE( GUCEF_NULL != low && GUCEF_NULL != high && low != high );
+            CORE::CVariant value;
+            REQUIRE( CPlatformProfileResolver::FindValue( low->GetSettings(), "profile.pixelSizeAtNearest", value ) && Near( 0.25f, value.AsFloat32() ) );
+            REQUIRE( CPlatformProfileResolver::FindValue( high->GetSettings(), "profile.pixelSizeAtNearest", value ) && Near( 0.5f, value.AsFloat32() ) );
+            REQUIRE( CPlatformProfileResolver::FindValue( high->GetSettings(), "profile.textureScale", value ) && Near( 0.5f, value.AsFloat32() ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "The view of a project and the frame of the engine go to a conversion that transfers a surface, unless it has its own" )
+        try
+        {
+            CPackBuildRig rig;
+            REQUIRE( rig.SetUp( "plantransfer" ) );
+            CORE::CDataNode view, overrides;
+            REQUIRE( CCanonicalJson::Parse( "{\"pixelSizeAtNearest\":0.25}", view ) );
+            REQUIRE( CCanonicalJson::Parse( "{\"engine\":\"stubcook\",\"cook\":{\"pixelSizeAtNearest\":0.5}}", overrides ) );
+            rig.project.SetView( view );
+            for ( size_t v=0; v<2; ++v )
+                if ( "modern" == rig.project.GetTargets()[ 0 ].GetVariants()[ v ].GetId() )
+                    rig.project.GetTargets()[ 0 ].GetVariants()[ v ].SetOverrides( overrides );
+            for ( UInt32 own=0; own<2; ++own )
+            {
+                CPackProjectWorkflowStep step;
+                CORE::CDataNode settings;
+                REQUIRE( CCanonicalJson::Parse( 0 == own ? "{\"rules\":{\"TransferSurface\":{}}}" : "{\"rules\":{\"TransferSurface\":{\"pixelSizeAtNearest\":2,\"tangentFrame\":\"normalised\"}}}", settings ) );
+                step.SetOperation( "convert" );
+                step.SetSettings( settings );
+                CPackProjectItem* item = rig.project.FindItem( "box" );
+                REQUIRE( GUCEF_NULL != item );
+                item->GetWorkflow().GetTrunk().clear();
+                step.SetId( "convert" );
+                step.SetIsPinned( true );
+                item->GetWorkflow().GetTrunk().push_back( step );
+                REQUIRE( rig.Plan() );
+                const CPackBuildStep* low = rig.FindStep( "box", "convert", CPackBuildRig::LowVariant );
+                const CPackBuildStep* high = rig.FindStep( "box", "convert", CPackBuildRig::HighVariant );
+                REQUIRE( GUCEF_NULL != low && GUCEF_NULL != high );
+                CORE::CVariant value;
+                REQUIRE( CPlatformProfileResolver::FindValue( low->GetSettings(), "rules.TransferSurface.pixelSizeAtNearest", value ) && Near( 0 == own ? 0.25f : 2.0f, value.AsFloat32() ) );
+                REQUIRE( CPlatformProfileResolver::FindValue( high->GetSettings(), "rules.TransferSurface.pixelSizeAtNearest", value ) && Near( 0 == own ? 0.5f : 2.0f, value.AsFloat32() ) );
+                REQUIRE( CPlatformProfileResolver::FindValue( low->GetSettings(), "rules.TransferSurface.tangentFrame", value ) && ( 0 == own ? "interpolated" : "normalised" ) == value.AsString() );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "Pack project: an item keeps its parts, the schema knows them, and a conversion that bakes gets them unless it has its own" )
+        try
+        {
+            CPackBuildRig rig;
+            REQUIRE( rig.SetUp( "planparts" ) );
+            CPackProjectItem* const item = rig.project.FindItem( "box" );
+            REQUIRE( GUCEF_NULL != item );
+            CSurfacePart::TPartVector parts;
+            parts.push_back( CSurfacePart( CSurfacePart::KIND_JOINT, "head", 2.0f ) );
+            item->SetParts( parts );
+            CORE::CDataNode written( "item", GUCEF_DATATYPE_OBJECT );
+            CPackProjectItem read;
+            REQUIRE( item->Serialize( written, CORE::CDataNodeSerializableSettings() ) && read.Deserialize( written, CORE::CDataNodeSerializableSettings() ) );
+            REQUIRE( 1 == read.GetParts().size() && "head" == read.GetParts()[ 0 ].name && GUCEF_NULL == read.GetUnknownMembers().FindChild( "parts" ) );
+
+            const char* const start = "{ \"format\": \"gucef-pack-project\", \"formatVersion\": 1, \"name\": \"a\", \"titleId\": \"00000000000000000000000000000001\", \"items\": [ { \"id\": \"x\", \"type\": \"model\", \"parts\": [ { \"kind\": ";
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                CORE::CDataNode document;
+                TPackProjectProblemVector problems;
+                REQUIRE( CCanonicalJson::Parse( CORE::CString( start ) + ( 0 == i ? "\"joint\", \"name\": \"head\", \"importance\": 2 } ] } ] }" : "\"joint\", \"name\": \"head\", \"importance\": 9 } ] } ] }" ), document ) );
+                REQUIRE( ( 0 == i ) == CPackProjectSchema::Validate( CPackProjectSchema::GetProjectSchema(), document, problems ) );
+            }
+
+            const char* const rules[] = { "{\"rules\":{\"TransferSurface\":{}}}", "{\"rules\":{\"SimplifyMeshes\":{\"ratio\":0.5}}}", "{\"rules\":{}}", "{\"rules\":{\"TransferSurface\":{},\"SurfaceImportance\":{\"parts\":[]}}}" };
+            for ( UInt32 i=0; i<4; ++i )
+            {
+                CPackProjectWorkflowStep step;
+                CORE::CDataNode settings;
+                REQUIRE( CCanonicalJson::Parse( rules[ i ], settings ) );
+                step.SetId( "convert" );
+                step.SetOperation( "convert" );
+                step.SetSettings( settings );
+                step.SetIsPinned( true );
+                item->GetWorkflow().GetTrunk().clear();
+                item->GetWorkflow().GetTrunk().push_back( step );
+                REQUIRE( rig.Plan() );
+                const CPackBuildStep* const planned = rig.FindStep( "box", "convert", CPackBuildRig::LowVariant );
+                REQUIRE( GUCEF_NULL != planned );
+                const CORE::CDataNode* const plannedRules = planned->GetSettings().FindChild( "rules" );
+                const CORE::CDataNode* const importance = GUCEF_NULL != plannedRules ? plannedRules->FindChild( CSurfaceImportance::SettingsName ) : GUCEF_NULL;
+                CSurfacePart::TPartVector given;
+                CORE::CString problem;
+                const CORE::CDataNode* const list = GUCEF_NULL != importance ? importance->FindChild( CSurfaceImportance::SettingParts ) : GUCEF_NULL;
+                REQUIRE( GUCEF_NULL == list || CSurfacePart::Deserialize( *list, given, problem ) );
+                REQUIRE( given.size() == ( i < 2 ? 1u : 0u ) && ( GUCEF_NULL != importance ) == ( 2 != i ) );
+            }
         }
         catch ( ... )
         {

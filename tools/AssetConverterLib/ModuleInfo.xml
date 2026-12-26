@@ -25,6 +25,7 @@
             <Dependency Name="gucefGUPPACK" />
             <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefLIGHTBAKE" />
             <Dependency Name="meshoptimizer" />
         </Dependencies>
         <Linker>
@@ -40,10 +41,15 @@
             <Dependency Name="gucefGUPPACK" />
             <Dependency Name="gucefVECTORGFX" />
             <Dependency Name="gucefVIDEO" />
+            <Dependency Name="gucefLIGHTBAKE" />
             <Dependency Name="meshoptimizer" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETCONVERTERLIB_BUILD_MODULE" />
         </Preprocessor>
+        <Compiler>
+            <CompilerFlags CompilerName="G++" Flags="-ffp-contract=off" />
+            <CompilerFlags CompilerName="MSVC" Flags="/fp:precise" />
+        </Compiler>
     </Module>
 </ModuleInfoEntry>

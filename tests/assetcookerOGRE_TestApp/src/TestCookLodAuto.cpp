@@ -39,6 +39,11 @@
 #define ASSETCONVERTERLIB_CSURFACEDEVIATION_H
 #endif /* ASSETCONVERTERLIB_CSURFACEDEVIATION_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
 #include "assetcookerOGRECOMMON_CLodTable.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
@@ -361,6 +366,59 @@ PerformCookLodAutoTests( void )
         }
         mesh.reset();
         DropOgreGroup( Group );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "SimplifyMeshes: its pixel error and the weights of its levels reach the cooked mesh, whose first level stays as it is" )
+    try
+    {
+        CAssetScene source;
+        UInt32 ball = 0;
+        BuildBallScene( source, 32, 64, ball );
+        static const char* const texts[ 3 ] = { "{\"triangles\":2000,\"levels\":[400,60]}", "{\"triangles\":2000,\"levels\":[400,60],\"pixelError\":2}",
+                                                "{\"triangles\":2000,\"levels\":[400,60],\"levelWeights\":{\"normalWeight\":0,\"uvWeight\":20}}" };
+        static const Float32 pixelErrors[ 3 ] = { 8.0f, 2.0f, 8.0f };
+        GUCEF::vector< UInt8 > indices[ 3 ][ 3 ];
+        const Float32 radius = 0.5f * sqrtf( 3.0f ) * 100.0f;
+        for ( UInt32 r=0; r<3; ++r )
+        {
+            CAssetScene scene( source );
+            CORE::CDataNode settings;
+            CConversionReport report;
+            CSimplifyMeshesPostProcessor processor;
+            ASSERT_TRUE( CCanonicalJson::Parse( texts[ r ], settings ) && processor.Process( scene, settings, report ) );
+            Ogre::MeshPtr mesh = CookBall( "lodsimplifymeshes" + CORE::UInt32ToString( r ), "auto", scene, report );
+            ASSERT_TRUE( mesh && 3 == mesh->getNumLodLevels() );
+            if ( mesh && 3 == mesh->getNumLodLevels() )
+            {
+                Float32 previous = 1.0f;
+                for ( UInt32 l=0; l<3; ++l )
+                {
+                    const Ogre::IndexData& data = 0 == l ? *mesh->getSubMesh( 0 )->indexData : *mesh->getSubMesh( 0 )->mLodFaceList[ l-1 ];
+                    indices[ r ][ l ].resize( data.indexCount * data.indexBuffer->getIndexSize() );
+                    data.indexBuffer->readData( data.indexStart * data.indexBuffer->getIndexSize(), indices[ r ][ l ].size(), &indices[ r ][ l ][ 0 ] );
+                    if ( 0 == l )
+                        continue;
+                    const Float32 deviation = TDeviation::Compute( *mesh, 0, l ) * 100.0f;
+                    Float32 expected = TLodTable::UnrealAutoScreenSize( deviation, pixelErrors[ r ], radius );
+                    if ( expected >= previous )
+                        expected = previous * 0.999f;
+                    previous = expected;
+                    const Float32 value = TLodTable::ToStrategyValue( expected, 0.0f );
+                    ASSERT_TRUE( fabsf( (Float32) mesh->getLodLevel( (unsigned short) l ).userValue - value ) <= 0.02f * value );
+                }
+            }
+            mesh.reset();
+            DropOgreGroup( Group );
+        }
+        // the pixel error changes heights only, the weights the further levels only
+        for ( UInt32 l=0; l<3; ++l )
+            ASSERT_TRUE( !indices[ 0 ][ l ].empty() && indices[ 0 ][ l ] == indices[ 1 ][ l ] );
+        ASSERT_TRUE( indices[ 0 ][ 0 ] == indices[ 2 ][ 0 ] && indices[ 0 ][ 1 ] != indices[ 2 ][ 1 ] );
     }
     catch ( ... )
     {

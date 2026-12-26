@@ -27,6 +27,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CTEXTURESIZERULE_H
+#include "AssetConverterLib_CTextureSizeRule.h"
+#define ASSETCONVERTERLIB_CTEXTURESIZERULE_H
+#endif /* ASSETCONVERTERLIB_CTEXTURESIZERULE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCONVERSIONREPORT_H
 #include "AssetConverterLib_CConversionReport.h"
 #define ASSETCONVERTERLIB_CCONVERSIONREPORT_H
@@ -122,7 +127,7 @@ namespace OGRENEXT {
 
 const CORE::CString COgreNextCooker::TargetName = "ogrenext";
 const CORE::CString COgreNextCooker::CookedAreaName = "gucef-ogrenext";
-const UInt32 COgreNextCooker::Version = 15;    /**< 3: levels of detail, morph targets; 4: block compressed textures with their mipmaps; 5: welded, ordered and packed vertices, occlusion maps, texture names by content, the whole animation of sprite sheets; 6: tangents by the rules of MikkTSpace, keys within the tolerance of the profile, the particle scale of the profile, generated levels that save enough; 7: material graphs, sequences, looks, baked lighting, foliage, instance batch files, virtual texture volumes, decals; 8: vertex colours of the base colour; 9: impostors; 10: the ambient light times pi; 11: the look names the ground sphere of the atmosphere; 12: light in BC6H, cubes of floating point faces in one file; 13: a slice of a decal graph for each node, tracks of material factors, the body of an impostor; 14: the texture coordinates of the generated levels; 15: generated levels of the simplifier */
+const UInt32 COgreNextCooker::Version = 18;    /**< 3: levels of detail, morph targets; 4: block compressed textures with their mipmaps; 5: welded, ordered and packed vertices, occlusion maps, texture names by content, the whole animation of sprite sheets; 6: tangents by the rules of MikkTSpace, keys within the tolerance of the profile, the particle scale of the profile, generated levels that save enough; 7: material graphs, sequences, looks, baked lighting, foliage, instance batch files, virtual texture volumes, decals; 8: vertex colours of the base colour; 9: impostors; 10: the ambient light times pi; 11: the look names the ground sphere of the atmosphere; 12: light in BC6H, cubes of floating point faces in one file; 13: a slice of a decal graph for each node, tracks of material factors, the body of an impostor; 14: the texture coordinates of the generated levels; 15: generated levels of the simplifier; 16: heights for authored levels that state none, maps of one value as the value of the material; 17: the relief of a normal map in the roughness of its material, masks without ringing, pixel error and weights of the generated levels, impostors read textures with operations, of 16 bits and normal maps of two channels, all of the relief in the roughness of the layer arrays; 18: the normal map that is baked for the normalised tangent frame */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -170,6 +175,15 @@ COgreNextCooker::GetMaxBonesPerSubMesh( void ) const
 {GUCEF_TRACE;
 
     return 0;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextCooker::UsesNormalisedTangentFrame( void ) const
+{GUCEF_TRACE;
+
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -297,6 +311,9 @@ COgreNextCooker::Cook( const CORE::CString& intermediateDir                 ,
         reader.AddMissingNormals( scene, report );
         reader.AddAuthoredClips( asset.assetPath, scene, report );
         OGRECOMMON::CAssetLodPlan::BakeLevelTransforms( scene );
+        for ( size_t m=0; m<scene.materials.size(); ++m )
+            scene.materials[ m ].SelectTangentFrame( UsesNormalisedTangentFrame() );
+        ASSETCONVERTER::CTextureSizeRule::Apply( scene, settings.profile, TargetName, asset.assetPath, report );
 
         CORE::CDataNode sidecar;
         OGRECOMMON::CIntermediateReader::ReadSidecar( asset, sidecar );

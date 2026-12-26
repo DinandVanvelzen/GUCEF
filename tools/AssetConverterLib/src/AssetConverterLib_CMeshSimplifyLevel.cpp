@@ -54,6 +54,7 @@ CMeshSimplifyLevel::CMeshSimplifyLevel( void )
     , cards( 0 )
     , addedVertices( 0 )
     , crossedSeams( false )
+    , movedVertices( 0 )
 {GUCEF_TRACE;
 
 }
@@ -89,6 +90,8 @@ CMeshSimplifyLevel::ToString( void ) const
         text += ", " + CORE::UInt32ToString( sourceCards ) + " to " + CORE::UInt32ToString( cards ) + " cards of foliage";
     if ( crossedSeams )
         text += ", over hard edges or seams of the texture";
+    if ( movedVertices > 0 )
+        text += ", " + CORE::UInt32ToString( movedVertices ) + " vertices moved to fit the surface";
     return text;
 }
 

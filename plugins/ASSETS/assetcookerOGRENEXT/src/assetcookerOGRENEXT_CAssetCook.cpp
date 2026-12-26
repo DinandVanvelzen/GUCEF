@@ -263,7 +263,7 @@ CAssetCook::CAssetCook( const COgreNextCookEnvironment& environment             
     , m_profileDir( ASSETCONVERTER::CVfsPaths::Normalize( profileDir ) )
     , m_textures( textures )
     , m_report( report )
-    , m_names( settings.resourcePath, settings.variantFolder, asset.assetPath, materialNames )
+    , m_names( settings.resourcePath, settings.variantFolder, asset.GetOutputPath(), materialNames )
     , m_lodPlan( settings, COgreNextCooker::TargetName, report )
     , m_scene( GUCEF_NULL )
     , m_plans( GUCEF_NULL )

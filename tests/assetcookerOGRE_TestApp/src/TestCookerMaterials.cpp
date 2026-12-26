@@ -238,6 +238,169 @@ PerformCookerMaterialsTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Materials: the metal-roughness texture of a material with a normal map has the relief that the smaller normal map lacks, also for factors without a texture that no sequence moves" )
+    try
+    {
+        MakeWorkFolder( "relief" );
+        ASSERT_TRUE( WriteTestPng( "work/relief/src/tex/orm.png", 16, 16, 10, 100, 50, 255 ) );
+        ASSERT_TRUE( WriteReliefPng( "work/relief/src/tex/low.png", 16, 40 ) && WriteReliefPng( "work/relief/src/tex/high.png", 16, 80 ) );
+        CAssetScene scene;
+        const char* const textures[ 3 ] = { "orm", "low", "high" };
+        for ( UInt32 t=0; t<3; ++t )
+        {
+            CAssetTexture texture;
+            texture.name = textures[ t ];
+            texture.usage = 0 == t ? TEXTUREUSAGE_MASK : TEXTUREUSAGE_NORMAL;
+            texture.sources.push_back( CORE::CString( "work/relief/src/tex/" ) + textures[ t ] + ".png" );
+            scene.textures.push_back( texture );
+        }
+        const char* const names[ 6 ] = { "PairLow", "PairHigh", "Factors", "Moved", "Rough", "Apart" };
+        for ( UInt32 m=0; m<6; ++m )
+        {
+            CAssetMaterial material;
+            material.name = names[ m ];
+            material.metallicFactor = 0.5f;
+            material.roughnessFactor = 4 == m ? 1.0f : 0.5f;
+            material.normalTexture = CAssetTextureReference( 0 == m ? 1 : 2 );
+            if ( m < 2 || 5 == m )
+                material.metallicRoughnessTexture = CAssetTextureReference( 0, 5 == m ? 1u : 0u );
+            scene.materials.push_back( material );
+        }
+        CAssetSequence sequence;
+        CAssetSequence::SMaterialTrack track;
+        track.material = 3;
+        track.parameter = "roughnessFactor";
+        sequence.materials.push_back( track );
+        scene.sequences.push_back( sequence );
+
+        CCookSettings settings;
+        settings.profile.maxTextureSize = 4;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "relief", "Materials/Relief.fbx", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport reliefReport;
+        ASSERT_TRUE( CookIntermediate( "relief", settings, reliefReport ) && !reliefReport.HasFailures() );
+        const CORE::CString text = ReadVfsText( GetProfileDir( "relief" ) + "/pack/Materials/Relief/Relief.material" );
+
+        // green of the texture in the part of the script of each material, -1 without one
+        Int32 roughness[ 6 ] = { -1, -1, -1, -1, -1, -1 };
+        CORE::CString files[ 6 ];
+        for ( UInt32 m=0; m<6; ++m )
+        {
+            const Int32 start = text.HasSubstr( "material \"materials_relief_" + CORE::CString( names[ m ] ).Lowercase() + "\"" );
+            ASSERT_TRUE( start >= 0 );
+            if ( start < 0 )
+                continue;
+            CORE::CString part = text.SubstrFromRange( (UInt32) start + 9, text.Length() );
+            const Int32 end = part.HasSubstr( "\nmaterial " );
+            if ( end > 0 )
+                part = part.SubstrFromRange( 0, (UInt32) end );
+            // a texture with a UV set of its own is in a texture unit
+            const CORE::CString stage( 5 == m ? "texture_unit MetalRoughness" : "lighting_stage metal_roughness texture \"" );
+            const Int32 found = part.HasSubstr( stage );
+            if ( found < 0 )
+                continue;
+            part = part.SubstrFromRange( (UInt32) found + stage.Length(), part.Length() );
+            if ( 5 == m )
+                part = part.SubstrFromRange( (UInt32) part.HasSubstr( "texture \"" ) + 9, part.Length() );
+            files[ m ] = part.SubstrFromRange( 0, (UInt32) part.HasSubstr( "\"" ) );
+            UInt32 width = 0, height = 0;
+            UInt8 texel[ 4 ] = { 0, 0, 0, 0 };
+            ASSERT_TRUE( ReadTestPicture( GetProfileDir( "relief" ) + "/" + files[ m ], width, height, texel ) && 4 == width );
+            roughness[ m ] = texel[ 1 ];
+            // the metalness has its factor and no relief
+            ASSERT_TRUE( ( 2 == m ? 128 : 25 ) == texel[ 2 ] || ( 2 == m ? 127 : 26 ) == texel[ 2 ] );
+        }
+        // 100 times the factor is 50: the relief makes it rougher, the higher one more so
+        ASSERT_TRUE( files[ 0 ] != files[ 1 ] && roughness[ 0 ] > 60 && roughness[ 1 ] > roughness[ 0 ] + 10 );
+        ASSERT_TRUE( roughness[ 2 ] > 128 + 10 );
+        ASSERT_TRUE( -1 == roughness[ 3 ] && -1 == roughness[ 4 ] );
+        ASSERT_TRUE( 49 <= roughness[ 5 ] && roughness[ 5 ] <= 51 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Materials: with a view the textures of a model have the size that its surface needs, those made for it as well" )
+    try
+    {
+        MakeWorkFolder( "view" );
+        ASSERT_TRUE( WriteTestPng( "work/view/src/tex/paint.png", 128, 128, 10, 100, 50, 255 ) && WriteTestPng( "work/view/src/tex/orm.png", 128, 128, 10, 100, 50, 255 ) &&
+                     WriteReliefPng( "work/view/src/tex/bumps.png", 128, 40 ) );
+        CAssetScene scene;
+        const char* const textures[ 3 ] = { "paint", "orm", "bumps" };
+        for ( UInt32 t=0; t<3; ++t )
+        {
+            CAssetTexture texture;
+            texture.name = textures[ t ];
+            texture.usage = 0 == t ? TEXTUREUSAGE_COLOUR : ( 1 == t ? TEXTUREUSAGE_MASK : TEXTUREUSAGE_NORMAL );
+            texture.sources.push_back( CORE::CString( "work/view/src/tex/" ) + textures[ t ] + ".png" );
+            scene.textures.push_back( texture );
+        }
+        CAssetMaterial material;
+        material.name = "Painted";
+        material.baseColorTexture = CAssetTextureReference( 0 );
+        material.metallicRoughnessTexture = CAssetTextureReference( 1 );
+        material.normalTexture = CAssetTextureReference( 2 );
+        scene.materials.push_back( material );
+
+        // a square of 1 metre a side that covers its textures once
+        CAssetSubMesh square;
+        square.materialIndex = 0;
+        const Float32 corners[ 4 ][ 2 ] = { { 0.0f, 0.0f }, { 0.0f, 1.0f }, { 1.0f, 1.0f }, { 1.0f, 0.0f } };
+        for ( UInt32 v=0; v<4; ++v )
+        {
+            const Float32 position[ 3 ] = { corners[ v ][ 0 ], 0.0f, corners[ v ][ 1 ] };
+            const Float32 normal[ 3 ] = { 0.0f, 1.0f, 0.0f };
+            const Float32 tangent[ 4 ] = { 1.0f, 0.0f, 0.0f, 1.0f };
+            square.positions.insert( square.positions.end(), position, position + 3 );
+            square.normals.insert( square.normals.end(), normal, normal + 3 );
+            square.tangents.insert( square.tangents.end(), tangent, tangent + 4 );
+            square.uvSets[ 0 ].insert( square.uvSets[ 0 ].end(), corners[ v ], corners[ v ] + 2 );
+        }
+        const UInt32 indices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
+        square.indices.assign( indices, indices + 6 );
+        CAssetMesh mesh;
+        mesh.name = "Square";
+        mesh.subMeshes.push_back( square );
+        scene.meshes.push_back( mesh );
+        CAssetNode node;
+        node.name = "Square";
+        node.mesh = 0;
+        scene.nodes.push_back( node );
+
+        CCookSettings settings;
+        settings.profile.pixelSizeAtNearest = 1.0f / 32.0f;
+        CCookSettings::SAsset asset;
+        ASSERT_TRUE( MakeIntermediate( scene, "view", "Materials/View.fbx", asset ) );
+        settings.assets.push_back( asset );
+        CConversionReport viewReport;
+        ASSERT_TRUE( CookIntermediate( "view", settings, viewReport ) && !viewReport.HasFailures() );
+        ASSERT_TRUE( ReportHas( viewReport, REPORTITEM_INFO, "32 texels per metre" ) );
+        CORE::CString text = ReadVfsText( GetProfileDir( "view" ) + "/pack/Materials/View/View.material" );
+        UInt32 count = 0;
+        Int32 found = text.HasSubstr( ".png\"" );
+        while ( found > 0 )
+        {
+            const CORE::CString before = text.SubstrFromRange( 0, (UInt32) found + 4 );
+            const CORE::CString file = before.SubstrFromRange( (UInt32) before.HasSubstr( "\"", false ) + 1, before.Length() );
+            UInt32 width = 0, height = 0;
+            UInt8 texel[ 4 ] = { 0, 0, 0, 0 };
+            ASSERT_TRUE( file.HasSubstr( ".s32" ) > 0 && ReadTestPicture( GetProfileDir( "view" ) + "/" + file, width, height, texel ) && 32 == width && 32 == height );
+            ++count;
+            text = text.SubstrFromRange( (UInt32) found + 5, text.Length() );
+            found = text.HasSubstr( ".png\"" );
+        }
+        ASSERT_TRUE( count >= 3 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Materials: the normal map is a texture unit with the RTSS normal map sub render state" )
     try
     {

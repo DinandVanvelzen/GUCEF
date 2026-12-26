@@ -181,6 +181,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectCommandLine
 
     static CORE::CString GetUsage( void );
 
+    /** The JSON document for a command line that did not get to an operation; empty when the arguments do not ask for one ("--json") */
+    static CORE::CString MakeRefusal( int argc, char** argv, const CORE::CString& reason, Int32 exitCode );
+
     private:
 
     CORE::CString m_projectFile;

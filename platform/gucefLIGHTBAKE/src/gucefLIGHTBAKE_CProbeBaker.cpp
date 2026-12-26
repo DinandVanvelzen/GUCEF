@@ -175,8 +175,8 @@ CProbeBaker::BakeField( CBakedProbeField& field, const MT::CTAtomic< bool >* can
 
     CProbeCellProcessor processor( *this, field, cancelFlag, progressCells );
     CBakeParallelRunner runner;
-    runner.Run( field.GetCellCount(), processor, m_tracer.GetSettings().GetThreadCount(), cancelFlag );
-    return !( GUCEF_NULL != cancelFlag && cancelFlag->Load() );
+    const UInt32 processed = runner.Run( field.GetCellCount(), processor, m_tracer.GetSettings().GetThreadCount(), cancelFlag );
+    return processed == field.GetCellCount() && !( GUCEF_NULL != cancelFlag && cancelFlag->Load() );
 }
 
 /*-------------------------------------------------------------------------//

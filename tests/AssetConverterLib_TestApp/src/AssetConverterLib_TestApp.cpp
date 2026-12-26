@@ -64,6 +64,7 @@
 #include "TestAssetRuntimeVirtualTexture.h"
 #include "TestAssetDecal.h"
 #include "TestAssetCameraSequence.h"
+#include "TestArrangeModel.h"
 #include "TestAssetCameraScene.h"
 #include "TestAssetSceneClone.h"
 #include "TestAssetClothGroomRig.h"
@@ -74,8 +75,16 @@
 #include "TestAssetMaterialData.h"
 #include "TestAssetCookPreparation.h"
 #include "TestAssetTextureEncoder.h"
+#include "TestTextureSizeRule.h"
 #include "TestAssetIndexOrder.h"
 #include "TestMeshSimplifier.h"
+#include "TestSurfaceTransfer.h"
+#include "TestSurfaceTransferBake.h"
+#include "TestViewAwareReduction.h"
+#include "TestSurfaceImportance.h"
+#include "TestSurfaceTuner.h"
+#include "TestMaterialSurfaceSampler.h"
+#include "TestSurfaceComparison.h"
 #include "TestAssetSceneMath.h"
 #include "TestPackProjectContract.h"
 #include "TestPackProjectModel.h"
@@ -178,8 +187,17 @@ GUCEF_OSMAIN_BEGIN
             PerformAssetMaterialDataTests();
             PerformAssetCookPreparationTests();
             PerformAssetTextureEncoderTests();
+            PerformTextureSizeRuleTests();
             PerformAssetIndexOrderTests();
+            PerformArrangeModelTests();
             PerformMeshSimplifierTests();
+            PerformSurfaceTransferTests();
+            PerformSurfaceTransferBakeTests();
+            PerformViewAwareReductionTests();
+            PerformSurfaceTunerTests();
+            PerformSurfaceImportanceTests();
+            PerformMaterialSurfaceSamplerTests();
+            PerformSurfaceComparisonTests();
             PerformAssetSceneMathTests();
             PerformPackProjectContractTests();
             PerformPackProjectModelTests();

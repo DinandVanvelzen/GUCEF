@@ -42,6 +42,11 @@
 #define GUCEF_ANIMATION_CANIMATIONGLOBAL_H
 #endif /* GUCEF_ANIMATION_CANIMATIONGLOBAL_H ? */
 
+#ifndef GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H
+#include "gucefANIMATION_CReferencePoseSolver.h"
+#define GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H
+#endif /* GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H ? */
+
 #include "gucefANIMATION_CRigAutoMapper.h"
 
 /*-------------------------------------------------------------------------//
@@ -573,6 +578,11 @@ CRigAutoMapper::ProposeFrom( const CSkeletonDefinition& skeleton                
 
     proposal.fit = bestFit;
     Fill( skeleton, bones, best, proposal );
+
+    // role space is relative to the reference pose of the profile: without the corrections that turn the bind pose into
+    // it, a binding would take the bind pose (arms that hang) for the reference pose (a T pose)
+    if ( !CReferencePoseSolver().Solve( skeleton, *m_profiles, proposal.mapping ) )
+        proposal.warnings.push_back( "the reference corrections of the mapping cannot be solved" );
     return true;
 }
 

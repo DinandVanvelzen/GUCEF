@@ -52,6 +52,21 @@
 #define ASSETCONVERTERLIB_CPACKBUILDSOURCE_H
 #endif /* ASSETCONVERTERLIB_CPACKBUILDSOURCE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#include "AssetConverterLib_CPackBuildFolderContent.h"
+#define ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDREFERENCEINDEX_H
+#include "AssetConverterLib_CPackBuildReferenceIndex.h"
+#define ASSETCONVERTERLIB_CPACKBUILDREFERENCEINDEX_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDREFERENCEINDEX_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDSTEPREGISTRY_H
+#include "AssetConverterLib_CPackBuildStepRegistry.h"
+#define ASSETCONVERTERLIB_CPACKBUILDSTEPREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDSTEPREGISTRY_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKBUILDSTEP_H
 #include "AssetConverterLib_CPackBuildStep.h"
 #define ASSETCONVERTERLIB_CPACKBUILDSTEP_H
@@ -297,6 +312,40 @@ FindWorkflowStep( CPackProjectWorkflow& workflow, const CORE::CString& stepId )
 
 /*-------------------------------------------------------------------------*/
 
+/** The step that a plan takes the pinned settings of an operation from, else the first one with the operation */
+CPackProjectWorkflowStep*
+FindWorkflowStepOfOperation( CPackProjectWorkflow& workflow, const CORE::CString& operation )
+{GUCEF_TRACE;
+
+    CPackProjectWorkflowStep* first = GUCEF_NULL;
+    for ( size_t s=0; s<workflow.GetTrunk().size(); ++s )
+    {
+        if ( workflow.GetTrunk()[ s ].GetOperation() != operation )
+            continue;
+        if ( workflow.GetTrunk()[ s ].IsPinned() )
+            return &workflow.GetTrunk()[ s ];
+        first = GUCEF_NULL != first ? first : &workflow.GetTrunk()[ s ];
+    }
+    for ( size_t b=0; b<workflow.GetBranches().size(); ++b )
+        for ( size_t s=0; s<workflow.GetBranches()[ b ].GetSteps().size() && GUCEF_NULL == first; ++s )
+            if ( workflow.GetBranches()[ b ].GetSteps()[ s ].GetOperation() == operation )
+                first = &workflow.GetBranches()[ b ].GetSteps()[ s ];
+    return first;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a person can set how a step works */
+bool
+HasOwnSettings( const CORE::CString& operation )
+{GUCEF_TRACE;
+
+    return CPackBuildStep::OperationSource != operation && CPackBuildStep::OperationFetch != operation && CPackBuildStep::OperationCopy != operation &&
+           CPackBuildStep::OperationRewrite != operation && CPackBuildStep::OperationPack != operation;
+}
+
+/*-------------------------------------------------------------------------*/
+
 typedef GUCEF::map< CORE::CString, CORE::CDataNode > TDocumentMap;
 
 template < class T >
@@ -403,7 +452,7 @@ class CChangeList
             differs = true;
             Add( kind, (*b).first, "changed", members );
             if ( GUCEF_NULL != rebuilt && ( members.end() != members.find( "link" ) || members.end() != members.find( "placements" ) || members.end() != members.find( "type" ) ||
-                                            members.end() != members.find( "usage" ) || members.end() != members.find( "workflow" ) ) )
+                                            members.end() != members.find( "usage" ) || members.end() != members.find( "workflow" ) || members.end() != members.find( "parts" ) ) )
                 rebuilt->push_back( (*b).first );
         }
         for ( TDocumentMap::const_iterator a = after.begin(); a != after.end(); ++a )
@@ -434,6 +483,7 @@ MakeSettingsDocument( const CPackProject& project, TDocumentMap& documents )
     document = CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT );
     document.SetAttribute( "titleId", project.GetTitleId() );
     document.SetAttribute( "cacheLimitInBytes", project.GetCacheLimitInBytes() );
+    CPackProject::WriteObject( document, "view", project.GetView() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -578,12 +628,77 @@ CPackProjectEditor::Trace( const CORE::CString& mount, const CORE::CString& path
     }
     const CAssetKindRegistry& kinds = CAssetConverterGlobal::Instance()->GetPluginRegistry().GetKinds();
     const CORE::CString kind = CAssetKindRegistry::GetKindId( kinds.GetKindOfPath( traced.GetAssetPath() ) );
-    if ( !itemType.IsNULLOrEmpty() && kind != CAssetKindRegistry::GetKindId( ASSETKIND_OTHER ) && MakeKindGroup( kind ) != MakeKindGroup( itemType ) )
+    if ( !itemType.IsNULLOrEmpty() && traced.IsFolder() != ( CPackBuildFolderContent::ItemType == itemType ) )
+    {
+        reason = "\"" + path + ( traced.IsFolder() ? "\" is a folder, which needs an item of the type \"folder\"" : "\" is a file and the item is a folder" );
+        return false;
+    }
+    // the ending of a container does not tell what it holds: the conversion does
+    if ( !traced.IsFolder() && !itemType.IsNULLOrEmpty() && kind != CAssetKindRegistry::GetKindId( ASSETKIND_OTHER ) &&
+         kind != CAssetKindRegistry::GetKindId( ASSETKIND_PACKAGE ) && MakeKindGroup( kind ) != MakeKindGroup( itemType ) )
     {
         reason = "The file is of the kind \"" + kind + "\" and the item needs \"" + itemType + "\"";
         return false;
     }
     link = traced;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectEditor::TraceOperation( const CORE::CDataNode& operation, const CORE::CString& itemType, CPackProjectLink& link, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    const CORE::CString originalPath = CPackProject::ReadText( operation, "originalPath" );
+    CPackProjectLink traced;
+    if ( !Trace( CPackProject::ReadText( operation, "mount" ), CPackProject::ReadText( operation, "path" ), CPackProject::ReadFlag( operation, "exactFile", false ),
+                 itemType, traced, reason ) )
+        return false;
+
+    CORE::CString::StringVector without;
+    CPackProject::ReadTextList( operation, "without", without );
+    if ( !without.empty() )
+    {
+        if ( !traced.IsFolder() )
+        {
+            reason = "Files can be left out of a folder only";
+            return false;
+        }
+        traced.SetWithout( without );
+        traced.GetSha256().Clear();
+        CPackBuildSource source;
+        if ( !m_resolver->Resolve( traced, source ) || source.GetOriginalSha256().IsNULLOrEmpty() )
+        {
+            reason = source.GetReason();
+            return false;
+        }
+        traced.SetSha256( source.GetOriginalSha256() );
+    }
+    if ( originalPath.IsNULLOrEmpty() )
+    {
+        link = traced;
+        return true;
+    }
+
+    // the item is about the original; what is packed was made from it elsewhere
+    if ( !traced.GetSourcePack().IsNULLOrEmpty() )
+    {
+        reason = "What was made from an original outside of the project cannot be a file of a store";
+        return false;
+    }
+    CPackProjectLink original;
+    if ( !Trace( CPackProject::ReadText( operation, "originalMount" ), originalPath, false, CORE::CString::Empty, original, reason ) )
+        return false;
+    original.SetPickedMount( traced.GetMount() );
+    original.SetPickedStage( PACKASSETSTAGE_ORIGINAL );
+    original.GetPickedTarget().Clear();
+    original.SetPickedPath( traced.GetAssetPath() );
+    original.SetPickedSha256( traced.GetSha256() );
+    original.SetIsExactFile( true );
+    original.SetIsFolder( traced.IsFolder() );
+    original.SetWithout( traced.GetWithout() );
+    link = original;
     return true;
 }
 
@@ -599,18 +714,25 @@ CPackProjectEditor::Set( CPackProject& project, const CORE::CString& kind, const
         document.SetAttribute( "name", project.GetName() );
         document.SetAttribute( "titleId", project.GetTitleId() );
         document.SetAttribute( "cacheLimitInBytes", project.GetCacheLimitInBytes() );
+        CPackProject::WriteObject( document, "view", project.GetView() );
         CORE::CDataNode present( document );
         MergePatch( document, value );
         for ( CORE::CDataNode::TAttributeMap::const_iterator a = document.AttributeBegin(); a != document.AttributeEnd(); ++a )
             if ( !present.IsAttribute( (*a).first ) )
                 reason = "The settings of a project have no member \"" + (*a).first + "\"";
-        if ( document.HasChildren() )
-            reason = "The settings of a project are the name, the title id and the limit of the cache";
+        for ( CORE::CDataNode::const_iterator c = document.ConstBegin(); c != document.ConstEnd(); ++c )
+            if ( "view" != (*c)->GetName() )
+                reason = "The settings of a project are the name, the title id, the limit of the cache and the view";
+        CORE::CDataNode view;
+        CPackProject::ReadObject( document, "view", view );
+        if ( view.IsAttribute( "pixelSizeAtNearest" ) && !( view.GetAttributeValue( "pixelSizeAtNearest" ).AsFloat32( -1.0f ) >= 0.0f ) )
+            reason = "The size of a pixel at the nearest view is a number of metres that is not below 0";
         if ( !reason.IsNULLOrEmpty() )
             return false;
         project.SetName( CPackProject::ReadText( document, "name" ) );
         project.SetTitleId( CPackProject::ReadText( document, "titleId" ) );
         project.SetCacheLimitInBytes( CPackProject::ReadNumber( document, "cacheLimitInBytes", 0 ) );
+        project.SetView( view );
         if ( project.GetName().IsNULLOrEmpty() )
             reason = "A project needs a name";
         return reason.IsNULLOrEmpty();
@@ -623,11 +745,19 @@ CPackProjectEditor::Set( CPackProject& project, const CORE::CString& kind, const
     CORE::CString newId;
     if ( "mount" == kind )
     {
+        if ( CPackBuildReferenceIndex::PackSource == ( value.IsAttribute( "name" ) ? CPackProject::ReadText( value, "name" ) : id ) + ":/" )
+        {
+            reason = "\"pack\" stands for the places in the packs and cannot be the name of a mount";
+            return false;
+        }
         if ( !SetEntry( project.GetMounts(), &CPackProjectMount::GetName, &CPackProjectMount::SetName, "name", id, value, newId, reason ) )
             return false;
         for ( size_t i=0; newId != id && i<project.GetItems().size(); ++i )
             if ( project.GetItems()[ i ].GetLink().GetMount() == id )
                 project.GetItems()[ i ].GetLink().SetMount( newId );
+        for ( size_t i=0; newId != id && i<project.GetItems().size(); ++i )
+            if ( project.GetItems()[ i ].GetLink().GetPickedMount() == id )
+                project.GetItems()[ i ].GetLink().SetPickedMount( newId );
         for ( size_t s=0; newId != id && s<project.GetSaved().size(); ++s )
             if ( project.GetSaved()[ s ].GetLink().GetMount() == id )
                 project.GetSaved()[ s ].GetLink().SetMount( newId );
@@ -674,7 +804,7 @@ CPackProjectEditor::Set( CPackProject& project, const CORE::CString& kind, const
             return false;
         CPackProjectPack& pack = project.GetPacks()[ FindEntry( project.GetPacks(), &CPackProjectPack::GetId, newId ) ];
         if ( isNew && pack.GetVariants().empty() )
-            pack.GetVariants().push_back( "*" );
+            pack.GetVariants().push_back( "*/*" );
         for ( size_t i=0; newId != id && i<project.GetItems().size(); ++i )
             for ( size_t p=0; p<project.GetItems()[ i ].GetPlacements().size(); ++p )
                 if ( project.GetItems()[ i ].GetPlacements()[ p ].GetPackId() == id )
@@ -712,7 +842,7 @@ CPackProjectEditor::Remove( CPackProject& project, const CORE::CString& kind, co
     {
         UInt32 uses = 0;
         for ( size_t i=0; i<project.GetItems().size(); ++i )
-            uses += project.GetItems()[ i ].GetLink().IsLinked() && project.GetItems()[ i ].GetLink().GetMount() == id ? 1 : 0;
+            uses += project.GetItems()[ i ].GetLink().IsLinked() && ( project.GetItems()[ i ].GetLink().GetMount() == id || project.GetItems()[ i ].GetLink().GetPickedMount() == id ) ? 1 : 0;
         for ( size_t s=0; s<project.GetSaved().size(); ++s )
             uses += project.GetSaved()[ s ].GetLink().GetMount() == id ? 1 : 0;
         if ( uses > 0 )
@@ -801,9 +931,7 @@ CPackProjectEditor::ChangeItem( CPackProject& project, const CORE::CString& acti
 {GUCEF_TRACE;
 
     const CORE::CDataNodeSerializableSettings settings;
-    const CORE::CString mount = CPackProject::ReadText( operation, "mount" );
     const CORE::CString path = CPackProject::ReadText( operation, "path" );
-    const bool exactFile = CPackProject::ReadFlag( operation, "exactFile", false );
     CORE::CDataNode given;
     CPackProject::ReadObject( operation, "item", given );
     given.SetNodeType( GUCEF_DATATYPE_OBJECT );
@@ -840,8 +968,10 @@ CPackProjectEditor::ChangeItem( CPackProject& project, const CORE::CString& acti
         }
         if ( isNew )
         {
-            if ( !path.IsNULLOrEmpty() && !Trace( mount, path, exactFile, item.GetType(), item.GetLink(), reason ) )
+            if ( !path.IsNULLOrEmpty() && !TraceOperation( operation, item.GetType(), item.GetLink(), reason ) )
                 return false;
+            if ( item.GetType().IsNULLOrEmpty() && item.GetLink().IsFolder() )
+                item.SetType( CPackBuildFolderContent::ItemType );
             if ( item.GetType().IsNULLOrEmpty() && item.GetLink().IsLinked() )
                 item.SetType( CAssetKindRegistry::GetKindId( CAssetConverterGlobal::Instance()->GetPluginRegistry().GetKinds().GetKindOfPath( item.GetLink().GetAssetPath() ) ) );
             if ( item.GetId().IsNULLOrEmpty() )
@@ -927,7 +1057,7 @@ CPackProjectEditor::ChangeItem( CPackProject& project, const CORE::CString& acti
             reason = "A link needs a mount and a path";
             return false;
         }
-        return Trace( mount, path, exactFile, item->GetType(), item->GetLink(), reason );
+        return TraceOperation( operation, item->GetType(), item->GetLink(), reason );
     }
     if ( "unlink" == action )
     {
@@ -945,15 +1075,43 @@ CPackProjectEditor::ChangeItem( CPackProject& project, const CORE::CString& acti
         item->GetLink().SetSha256( source.GetOriginalSha256() );
         if ( 0 != source.GetLink().GetRevision() )
             item->GetLink().SetRevision( source.GetLink().GetRevision() );
+        CPackProjectLink picked;
+        if ( item->GetLink().GetPickedLink( picked ) )
+        {
+            CPackBuildSource content;
+            if ( !m_resolver->Resolve( picked, content ) || content.GetOriginalSha256().IsNULLOrEmpty() )
+            {
+                reason = "What was made from the original cannot be read here" + ( content.GetReason().IsNULLOrEmpty() ? CORE::CString::Empty : ": " + content.GetReason() );
+                return false;
+            }
+            item->GetLink().SetPickedSha256( content.GetOriginalSha256() );
+        }
         return true;
     }
     if ( "pin" == action || "unpin" == action )
     {
         const CORE::CString stepId = CPackProject::ReadText( operation, "stepId" );
-        CPackProjectWorkflowStep* step = FindWorkflowStep( item->GetWorkflow(), stepId );
+        const CORE::CString stepOperation = CPackProject::ReadText( operation, "operation" );
+        CPackProjectWorkflowStep* step = stepOperation.IsNULLOrEmpty() ? FindWorkflowStep( item->GetWorkflow(), stepId ) : FindWorkflowStepOfOperation( item->GetWorkflow(), stepOperation );
+        if ( GUCEF_NULL == step && !stepOperation.IsNULLOrEmpty() && "pin" == action )
+        {
+            // the workflow is made with a plan: the step gets its place in it then
+            CPackProjectWorkflowStep added;
+            added.SetOperation( stepOperation );
+            added.SetSettings( CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT ) );
+            UInt32 number = (UInt32) item->GetWorkflow().GetTrunk().size() + 1;
+            while ( GUCEF_NULL != FindWorkflowStep( item->GetWorkflow(), "s" + CORE::UInt32ToString( number ) ) )
+                ++number;
+            added.SetId( "s" + CORE::UInt32ToString( number ) );
+            if ( !CAssetConverterGlobal::Instance()->GetPackBuildStepRegistry().Find( stepOperation ).IsNULL() && HasOwnSettings( stepOperation ) )
+            {
+                item->GetWorkflow().GetTrunk().push_back( added );
+                step = &item->GetWorkflow().GetTrunk().back();
+            }
+        }
         if ( GUCEF_NULL == step )
         {
-            reason = "The workflow of the item has no step \"" + stepId + "\"";
+            reason = stepOperation.IsNULLOrEmpty() ? "The workflow of the item has no step \"" + stepId + "\"" : "There is no step \"" + stepOperation + "\" with settings of its own";
             return false;
         }
         if ( "unpin" == action )
@@ -961,8 +1119,7 @@ CPackProjectEditor::ChangeItem( CPackProject& project, const CORE::CString& acti
             step->SetIsPinned( false );
             return true;
         }
-        if ( CPackBuildStep::OperationSource == step->GetOperation() || CPackBuildStep::OperationFetch == step->GetOperation() || CPackBuildStep::OperationCopy == step->GetOperation() ||
-             CPackBuildStep::OperationRewrite == step->GetOperation() || CPackBuildStep::OperationPack == step->GetOperation() )
+        if ( !HasOwnSettings( step->GetOperation() ) )
         {
             reason = "A step \"" + step->GetOperation() + "\" has no settings of its own";
             return false;

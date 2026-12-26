@@ -279,7 +279,7 @@ GetCookTestFolder( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-WriteTestPicture( const CORE::CString& vfsPath, UInt8 r, UInt8 g, UInt8 b, UInt8 a )
+WriteTestPicture( const CORE::CString& vfsPath, UInt8 r, UInt8 g, UInt8 b, UInt8 a, UInt8 step )
 {GUCEF_TRACE;
 
     static const UInt32 size = 8;
@@ -287,9 +287,10 @@ WriteTestPicture( const CORE::CString& vfsPath, UInt8 r, UInt8 g, UInt8 b, UInt8
     UInt8* texels = static_cast< UInt8* >( picture->GetDataPtr() );
     for ( UInt32 i=0; i<size*size*4; i+=4 )
     {
-        texels[ i ] = r;
-        texels[ i+1 ] = g;
-        texels[ i+2 ] = b;
+        const UInt8 less = i >= size*size*2 ? step : 0;     // the lower half is darker
+        texels[ i ] = r > less ? (UInt8) ( r - less ) : 0;
+        texels[ i+1 ] = g > less ? (UInt8) ( g - less ) : 0;
+        texels[ i+2 ] = b > less ? (UInt8) ( b - less ) : 0;
         texels[ i+3 ] = a;
     }
     return CTextureBaker::SavePng( vfsPath, *picture );

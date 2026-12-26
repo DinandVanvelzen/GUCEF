@@ -105,6 +105,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildReferenceIndex
 {
     public:
 
+    static const CORE::CString PackSource;      /**< "pack:/" */
+
     CPackBuildReferenceIndex( void );
 
     ~CPackBuildReferenceIndex();
@@ -129,6 +131,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildReferenceIndex
 
     /** "<mount>:/<path>" of the original of an item, empty for an item without one */
     static CORE::CString MakeItemSourcePath( const CPackProjectItem& item );
+
+    /** Whether a source path is "pack:/<path>": a root with the source "pack:/" stands for the places in the packs, for index files that name those */
+    static bool GetPlaceInPacks( const CORE::CString& sourcePath, CORE::CString& packPath );
 
     /** The path with "/" and without "." and ".." segments; false when it leaves its start */
     static bool NormalisePath( const CORE::CString& path, CORE::CString& normalised );

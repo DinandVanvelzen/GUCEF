@@ -172,6 +172,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProject : public CORE::CIDataNodeSeriali
     CORE::CDataNode& GetDiagrams( void ) { return m_diagrams; }
     void SetDiagrams( const CORE::CDataNode& value ) { m_diagrams = value; }
 
+    /** How the product looks at its models: "pixelSizeAtNearest" in metres (CCookProfile::pixelSizeAtNearest), for every cook that has no value of its own */
+    const CORE::CDataNode& GetView( void ) const { return m_view; }
+    CORE::CDataNode& GetView( void ) { return m_view; }
+    void SetView( const CORE::CDataNode& value ) { m_view = value; }
+
     const CORE::CDataNode& GetUnknownMembers( void ) const { return m_unknownMembers; }
     CORE::CDataNode& GetUnknownMembers( void ) { return m_unknownMembers; }
     void SetUnknownMembers( const CORE::CDataNode& value ) { m_unknownMembers = value; }
@@ -274,6 +279,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProject : public CORE::CIDataNodeSeriali
     TPackProjectIndexVector m_indexes;
     TPackProjectSavedLinkVector m_saved;
     CORE::CDataNode m_diagrams;
+    CORE::CDataNode m_view;
     CORE::CDataNode m_unknownMembers;
 };
 

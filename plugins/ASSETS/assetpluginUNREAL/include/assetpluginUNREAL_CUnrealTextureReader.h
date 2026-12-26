@@ -89,6 +89,13 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealTextureReader
         bool IsNormalMap( void ) const;
 
         /**
+         *  Whether the compression settings make the engine build the texture with 8 bits per channel, whatever the source holds
+         *  (the default, normal maps, masks, grey scale and alpha). The others (HDR, half and single floats, displacement) can
+         *  keep the values of a float source.
+         */
+        bool IsBuiltWith8Bits( void ) const;
+
+        /**
          *  Whether the image file of the source holds blue in its red channel and red in its blue channel. The engine makes the PNG file
          *  of a TSF_BGRA8 source of the bytes of its pixels as if they were RGBA, and reads it back the same way. The PNG files of the
          *  other formats, JPEG files and raw pixels have the channels their format says.

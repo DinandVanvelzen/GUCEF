@@ -152,7 +152,7 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP CLayerArrayCook
 
     /**
      *  The roughness of a texel that covers normals of several directions. 'roughness4' is the mean of the fourth power of the roughness, which is the square of the
-     *  width of the GGX lobe, 'length' the length of the mean of the unit normals. The normals are taken as a von Mises-Fisher distribution, whose width is added
+     *  width of the GGX lobe, 'length' the length of the mean of the unit normals. Their spread is added by IMAGE::CNormalVariance
      */
     static Float32 WidenRoughness( Float32 roughness4, Float32 length );
 

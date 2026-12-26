@@ -75,6 +75,11 @@
 #define ASSETCONVERTERLIB_CPACKPROJECTLINK_H
 #endif /* ASSETCONVERTERLIB_CPACKPROJECTLINK_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSURFACEPART_H
+#include "AssetConverterLib_CSurfacePart.h"
+#define ASSETCONVERTERLIB_CSURFACEPART_H
+#endif /* ASSETCONVERTERLIB_CSURFACEPART_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKPROJECTWORKFLOW_H
 #include "AssetConverterLib_CPackProjectWorkflow.h"
 #define ASSETCONVERTERLIB_CPACKPROJECTWORKFLOW_H
@@ -133,6 +138,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectItem : public CORE::CIDataNodeSer
     CPackProjectWorkflow& GetWorkflow( void ) { return m_workflow; }
     void SetWorkflow( const CPackProjectWorkflow& value ) { m_workflow = value; }
 
+    /** The parts of a model with their importance, for a conversion that reduces it or bakes its surface (CSurfaceImportance); empty for the usual ones */
+    const CSurfacePart::TPartVector& GetParts( void ) const { return m_parts; }
+    void SetParts( const CSurfacePart::TPartVector& value ) { m_parts = value; }
+
     const CORE::CDataNode& GetUnknownMembers( void ) const { return m_unknownMembers; }
     void SetUnknownMembers( const CORE::CDataNode& value ) { m_unknownMembers = value; }
 
@@ -159,6 +168,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectItem : public CORE::CIDataNodeSer
     TPackProjectPlacementVector m_placements;
     CPackProjectLink m_link;
     CPackProjectWorkflow m_workflow;
+    CSurfacePart::TPartVector m_parts;
     CORE::CDataNode m_unknownMembers;
 };
 

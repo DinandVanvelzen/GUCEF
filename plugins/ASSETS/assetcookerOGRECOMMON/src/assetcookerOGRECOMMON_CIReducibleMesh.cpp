@@ -52,6 +52,15 @@ CIReducibleMesh::~CIReducibleMesh()
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CIReducibleMesh::UsesWeights( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

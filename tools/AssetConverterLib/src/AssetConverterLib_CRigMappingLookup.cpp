@@ -74,11 +74,6 @@
 #define GUCEF_ANIMATION_CRIGAUTOMAPPER_H
 #endif /* GUCEF_ANIMATION_CRIGAUTOMAPPER_H ? */
 
-#ifndef GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H
-#include "gucefANIMATION_CReferencePoseSolver.h"
-#define GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H
-#endif /* GUCEF_ANIMATION_CREFERENCEPOSESOLVER_H ? */
-
 #ifndef GUCEF_ANIMATION_CANIMATIONJSONCODEC_H
 #include "gucefANIMATION_CAnimationJsonCodec.h"
 #define GUCEF_ANIMATION_CANIMATIONJSONCODEC_H
@@ -280,11 +275,7 @@ CRigMappingLookup::Propose( const ANIMATION::CSkeletonDefinition& skeleton     ,
 {GUCEF_TRACE;
 
     const ANIMATION::CRigAutoMapper mapper( profiles );
-    if ( !mapper.Propose( skeleton, proposal ) || proposal.mapping.bindings.empty() )
-        return false;
-    if ( !ANIMATION::CReferencePoseSolver().Solve( skeleton, profiles, proposal.mapping ) )
-        proposal.warnings.push_back( "the reference corrections of the mapping cannot be solved" );
-    return true;
+    return mapper.Propose( skeleton, proposal ) && !proposal.mapping.bindings.empty();
 }
 
 /*-------------------------------------------------------------------------*/

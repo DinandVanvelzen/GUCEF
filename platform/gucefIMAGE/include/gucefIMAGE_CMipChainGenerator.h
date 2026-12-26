@@ -56,7 +56,9 @@ namespace IMAGE {
  *
  *  Colour content is filtered in linear light when the colour space is sRGB. Normal maps (the red, green and
  *  blue channels are x, y and z) are renormalised to unit length after filtering and are always filtered
- *  linearly. Data (masks, roughness, ...) is filtered linearly, each channel independent. With an alpha
+ *  linearly. Data (masks, metalness, ...) is filtered linearly, each channel independent. Roughness is
+ *  filtered as its fourth power, the square of the width of the lobe, and never with a filter that has
+ *  negative weights: the triangle filter takes the place of those. With an alpha
  *  coverage cutoff the alpha of each level is scaled until the fraction of texels above the cutoff equals
  *  that of level 0, which keeps alpha tested foliage and fences from thinning out with distance.
  *
@@ -65,6 +67,9 @@ namespace IMAGE {
  *  they cover: the colour of transparent texels does not bleed into the edges of a sprite. A texel whose
  *  filtered alpha is 0 gets a colour of 0. Alpha coverage scaling is applied to the alpha after the division.
  *  Normal maps and data have no colour to weigh and are filtered as without it.
+ *
+ *  A normal map whose z has the lowest value in every texel is one of two channels, as BC5 is decoded: its z follows
+ *  from x and y before it is filtered.
  */
 class GUCEF_IMAGE_EXPORT_CPP CMipChainGenerator
 {
@@ -80,6 +85,12 @@ class GUCEF_IMAGE_EXPORT_CPP CMipChainGenerator
 
     /** Replaces the mip levels of every frame of the image by level 0 and the generated levels; the image is not changed when it fails */
     static bool Generate( CImage& image, const CMipChainSettings& settings );
+
+    /**
+     *  Makes the picture that takes the place of level 0 in another size, filtered as the levels are: normals have unit length and
+     *  colour is weighed by alpha when the settings ask for it. Texels that cover nothing get the plain average of the colour.
+     */
+    static bool Resize( const CPixelMap& picture, UInt32 width, UInt32 height, const CMipChainSettings& settings, TPixelMapPtr& result );
 
     /** The number of levels of a chain, level 0 included: levels are added while their larger side is at least 'minimumSize' */
     static UInt32 GetLevelCount( UInt32 width, UInt32 height, UInt32 minimumSize );

@@ -26,20 +26,15 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_MT_CTATOMIC_H
-#include "gucefMT_CTAtomic.h"
-#define GUCEF_MT_CTATOMIC_H
-#endif /* GUCEF_MT_CTATOMIC_H ? */
-
 #ifndef GUCEF_CORE_CTASKCONSUMER_H
 #include "gucefCORE_CTaskConsumer.h"
 #define GUCEF_CORE_CTASKCONSUMER_H
 #endif /* GUCEF_CORE_CTASKCONSUMER_H ? */
 
-#ifndef GUCEF_LIGHTBAKE_CIBAKEWORKPROCESSOR_H
-#include "gucefLIGHTBAKE_CIBakeWorkProcessor.h"
-#define GUCEF_LIGHTBAKE_CIBAKEWORKPROCESSOR_H
-#endif /* GUCEF_LIGHTBAKE_CIBAKEWORKPROCESSOR_H ? */
+#ifndef GUCEF_LIGHTBAKE_CBAKEWORKSHARE_H
+#include "gucefLIGHTBAKE_CBakeWorkShare.h"
+#define GUCEF_LIGHTBAKE_CBAKEWORKSHARE_H
+#endif /* GUCEF_LIGHTBAKE_CBAKEWORKSHARE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -57,14 +52,13 @@ namespace LIGHTBAKE {
 //-------------------------------------------------------------------------*/
 
 /**
- *  A task of the thread pool that takes work items from a shared counter until none are left or the
- *  cancel flag is set, and hands each to the processor. One cycle does all of it.
+ *  A task of the thread pool that takes work items of a run until none are left. One cycle does all of it.
  */
 class GUCEF_LIGHTBAKE_PUBLIC_CPP CBakeWorkerTask : public CORE::CTaskConsumer
 {
     public:
 
-    CBakeWorkerTask( CIBakeWorkProcessor& processor, MT::CTAtomic< UInt32 >& nextItem, UInt32 itemCount, const MT::CTAtomic< bool >* cancelFlag );
+    explicit CBakeWorkerTask( const TBakeWorkSharePtr& share );
 
     virtual ~CBakeWorkerTask() GUCEF_VIRTUAL_OVERRIDE;
 
@@ -76,18 +70,12 @@ class GUCEF_LIGHTBAKE_PUBLIC_CPP CBakeWorkerTask : public CORE::CTaskConsumer
 
     virtual void OnTaskEnded( CORE::CTaskPtr task, bool wasForced ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** Takes items in the calling thread until none are left: the cycle of the task, also used without a pool */
-    void Work( void );
-
     private:
 
     CBakeWorkerTask( const CBakeWorkerTask& src );
     CBakeWorkerTask& operator=( const CBakeWorkerTask& src );
 
-    CIBakeWorkProcessor* m_processor;
-    MT::CTAtomic< UInt32 >* m_nextItem;
-    UInt32 m_itemCount;
-    const MT::CTAtomic< bool >* m_cancelFlag;
+    TBakeWorkSharePtr m_share;
 };
 
 /*-------------------------------------------------------------------------//

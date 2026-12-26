@@ -57,6 +57,16 @@
 #define ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H
 #endif /* ASSETCONVERTERLIB_CLEVELTEXTUREFITTER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYGUIDE_H
+#include "AssetConverterLib_CMeshSimplifyGuide.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYGUIDE_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYGUIDE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CVERTEXSTREAMSAMPLER_H
+#include "AssetConverterLib_CVertexStreamSampler.h"
+#define ASSETCONVERTERLIB_CVERTEXSTREAMSAMPLER_H
+#endif /* ASSETCONVERTERLIB_CVERTEXSTREAMSAMPLER_H ? */
+
 #include "AssetConverterLib_CMeshSimplifier.h"
 
 #ifndef ASSETCONVERTERLIB_CSURFACEDEVIATION_H
@@ -117,6 +127,12 @@ static const Float32 AnyError = 1000.0f;
 
 /** How often a reduction with a largest deviation is made again when a vertex is further off */
 static const UInt32 LargestDeviationTries = 8;
+
+/** What the normals count for when a normal map brings them back, against a reduction that has none */
+static const Float32 BakedNormalPart = 0.5f;
+
+/** A vertex that moved less than this part of the size of the mesh is where it was */
+static const Float32 LeastMove = 1.0e-6f;
 
 /** A result with more of the target than this misses it */
 static const Float32 TargetTolerance = 1.05f;
@@ -230,7 +246,7 @@ IsLeafMaterial( const CAssetScene& scene, Int32 material )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CMeshSimplifier::CMeshSimplifier( const CAssetScene& scene, CAssetMesh& mesh, const CMeshSimplifySettings& settings )
+CMeshSimplifier::CMeshSimplifier( const CAssetScene& scene, CAssetMesh& mesh, const CMeshSimplifySettings& settings, const CMeshSimplifyGuide* guide )
     : m_mesh( mesh )
     , m_settings( settings )
     , m_starts()
@@ -242,6 +258,10 @@ CMeshSimplifier::CMeshSimplifier( const CAssetScene& scene, CAssetMesh& mesh, co
     , m_indices()
     , m_subMeshFlags()
     , m_seamFlags()
+    , m_importantFlags()
+    , m_isMoving( false )
+    , m_movedPositions()
+    , m_movedAttributes()
     , m_scale( 0.0f )
     , m_triangles( 0 )
     , m_keptTriangles( 0 )
@@ -303,6 +323,8 @@ CMeshSimplifier::CMeshSimplifier( const CAssetScene& scene, CAssetMesh& mesh, co
     }
     FindPlaces( m_positions, m_places );
     FindSeams();
+    if ( GUCEF_NULL != guide )
+        AddImportance( *guide );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -558,6 +580,33 @@ CMeshSimplifier::FindSeams( void )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CMeshSimplifier::AddImportance( const CMeshSimplifyGuide& guide )
+{GUCEF_TRACE;
+
+    // the simplifier reads the flag at one vertex of a place: all of them have it
+    TFlagVector isImportant( m_places.size(), 0 );
+    bool hasAny = false;
+    for ( size_t s=0; s<m_mesh.subMeshes.size() && s<guide.isImportant.size(); ++s )
+        for ( UInt32 v=0; v<guide.isImportant[ s ].size() && m_starts[ s ] + v < m_starts[ s+1 ]; ++v )
+            if ( 0 != guide.isImportant[ s ][ v ] )
+            {
+                isImportant[ m_places[ m_starts[ s ] + v ] ] = meshopt_SimplifyVertex_Priority;
+                hasAny = true;
+            }
+    if ( !hasAny )
+        return;
+    m_importantFlags.resize( m_places.size() );
+    for ( size_t v=0; v<m_places.size(); ++v )
+    {
+        m_importantFlags[ v ] = isImportant[ m_places[ v ] ];
+        m_subMeshFlags[ v ] |= m_importantFlags[ v ];
+        m_seamFlags[ v ] |= m_importantFlags[ v ];
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CMeshSimplifier::KeepSubMeshes( TUInt32Vector& indices ) const
 {GUCEF_TRACE;
@@ -639,13 +688,96 @@ CMeshSimplifier::ReduceSurface( UInt32 targetIndices, Float32 maxError, UInt32 o
 /*-------------------------------------------------------------------------*/
 
 void
+CMeshSimplifier::CollapseMoving( const TUInt32Vector& source, UInt32 targetIndices, UInt32 options, TFloatVector& positions, TFloatVector& attributes, TUInt32Vector& indices, Float32& error ) const
+{GUCEF_TRACE;
+
+    indices = source;
+    float relativeError = 0.0f;
+    // no edge holds but the borders of the submeshes
+    options |= meshopt_SimplifyPermissive;
+    if ( m_settings.lockBorders )
+        options |= meshopt_SimplifyLockBorder;
+    const size_t count = meshopt_simplifyWithUpdate( &indices[ 0 ], indices.size(), &positions[ 0 ], positions.size() / 3, 3 * sizeof( Float32 ), &attributes[ 0 ], AttributeCount * sizeof( Float32 ),
+                                                     m_weights, AttributeCount, &m_subMeshFlags[ 0 ], targetIndices, AnyError, options, &relativeError );
+    indices.resize( count );
+    error = relativeError;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMeshSimplifier::ReduceMovingSurface( UInt32 targetIndices, TUInt32Vector& indices )
+{GUCEF_TRACE;
+
+    m_movedPositions = m_positions;
+    m_movedAttributes = m_attributes;
+    Float32 error = 0.0f;
+    CollapseMoving( m_indices, targetIndices, m_settings.removeParts ? meshopt_SimplifyPrune : 0, m_movedPositions, m_movedAttributes, indices, error );
+    if ( m_settings.removeParts && ( indices.empty() || error > LargestPart ) )
+    {
+        // as in ReduceSurface(): only small parts may go. Where that takes more triangles the parts all stay
+        m_movedPositions = m_positions;
+        m_movedAttributes = m_attributes;
+        CollapseMoving( m_indices, targetIndices, 0, m_movedPositions, m_movedAttributes, indices, error );
+    }
+    return !indices.empty() && KeepSubMeshes( indices );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshSimplifier::MoveVertices( const CAssetMesh& original, CMeshSimplifyLevel& level )
+{GUCEF_TRACE;
+
+    if ( m_movedPositions.empty() )
+        return;
+    CVertexStreamSampler streams( original );
+    for ( UInt32 s=0; s<(UInt32) m_mesh.subMeshes.size(); ++s )
+    {
+        CAssetSubMesh& subMesh = m_mesh.subMeshes[ s ];
+        GUCEF::vector< bool > isDone( subMesh.GetVertexCount(), false );
+        for ( size_t i=0; i<level.indices[ s ].size(); ++i )
+        {
+            const UInt32 vertex = level.indices[ s ][ i ], own = m_starts[ s ] + vertex;
+            if ( own >= m_starts[ s+1 ] || isDone[ vertex ] )
+                continue;
+            isDone[ vertex ] = true;
+            Float32* const position = &subMesh.positions[ (size_t) vertex * 3 ];
+            const Float32* const moved = &m_movedPositions[ (size_t) m_places[ own ] * 3 ];
+            const MATH::TFloat32Vector3D from( position[ 0 ], position[ 1 ], position[ 2 ] ), to( moved[ 0 ], moved[ 1 ], moved[ 2 ] );
+            if ( !to.IsFinite() )
+                continue;
+            if ( subMesh.HasNormals() )
+            {
+                const Float32* const attributes = &m_movedAttributes[ (size_t) own * AttributeCount + ATTRIBUTE_NORMAL ];
+                MATH::TFloat32Vector3D normal( attributes[ 0 ], attributes[ 1 ], attributes[ 2 ] );
+                if ( normal.IsFinite() && normal.TryNormalize( normal, 1.0e-3f ) )
+                {
+                    subMesh.normals[ (size_t) vertex*3 ] = normal.x;
+                    subMesh.normals[ (size_t) vertex*3+1 ] = normal.y;
+                    subMesh.normals[ (size_t) vertex*3+2 ] = normal.z;
+                }
+            }
+            if ( !( ( to - from ).GetLength() > LeastMove * m_scale ) )
+                continue;
+            for ( UInt32 c=0; c<3; ++c )
+                position[ c ] = moved[ c ];
+            streams.Sample( s, to, subMesh, vertex );
+            ++level.movedVertices;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CMeshSimplifier::ChooseSurface( UInt32 targetIndices, Float32 maxError, TUInt32Vector& surface, bool& crossedSeams ) const
 {GUCEF_TRACE;
 
     crossedSeams = false;
     const Float32 enough = (Float32) targetIndices * TargetTolerance;
     Float32 error = 0.0f;
-    if ( !ReduceSurface( targetIndices, maxError, 0, GUCEF_NULL, surface, error ) )
+    if ( !ReduceSurface( targetIndices, maxError, 0, m_importantFlags.empty() ? GUCEF_NULL : &m_importantFlags, surface, error ) )
     {
         surface = m_indices;
         error = 0.0f;
@@ -715,7 +847,14 @@ CMeshSimplifier::MakeLevel( UInt32 targetTriangles, CMeshSimplifyLevel& level )
     {
         const UInt32 targetIndices = (UInt32) ( (Float64) target * surfaceTriangles / reducible + 0.5 ) * 3;
         Float32 maxError = hasDeviation ? m_settings.maxDeviation : AnyError;
-        ChooseSurface( targetIndices, maxError, surface, level.crossedSeams );
+        if ( !m_isMoving )
+            ChooseSurface( targetIndices, maxError, surface, level.crossedSeams );
+        else
+        if ( !ReduceMovingSurface( targetIndices, surface ) )
+        {
+            surface = m_indices;
+            m_movedPositions.clear();
+        }
         if ( hasDeviation )
         {
             // the error of the reduction is a mean over the triangles around a vertex: a single vertex can be further off
@@ -789,6 +928,15 @@ void
 CMeshSimplifier::MeasureDeviation( CMeshSimplifyLevel& level ) const
 {GUCEF_TRACE;
 
+    MeasureDeviation( m_mesh, level );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshSimplifier::MeasureDeviation( const CAssetMesh& full, CMeshSimplifyLevel& level ) const
+{GUCEF_TRACE;
+
     level.deviation = -1.0f;
     TFloatVector source, reduced;
     TUInt32Vector sourceIndices, reducedIndices;
@@ -796,7 +944,7 @@ CMeshSimplifier::MeasureDeviation( CMeshSimplifyLevel& level ) const
     {
         if ( GUCEF_NULL != m_foliage[ s ] )
             continue;
-        CSurfaceDeviation::AppendPart( m_mesh.subMeshes[ s ].positions, m_mesh.subMeshes[ s ].indices, source, sourceIndices );
+        CSurfaceDeviation::AppendPart( full.subMeshes[ s ].positions, full.subMeshes[ s ].indices, source, sourceIndices );
         CSurfaceDeviation::AppendPart( m_mesh.subMeshes[ s ].positions, level.indices[ s ], reduced, reducedIndices );
     }
     if ( !source.empty() && !reducedIndices.empty() )
@@ -806,16 +954,33 @@ CMeshSimplifier::MeasureDeviation( CMeshSimplifyLevel& level ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CMeshSimplifier::Simplify( const CAssetScene& scene, const CAssetMesh& mesh, const CMeshSimplifySettings& settings, UInt32 targetTriangles, CAssetMesh& reduced, CMeshSimplifyLevel& level )
+CMeshSimplifier::Simplify( const CAssetScene& scene, const CAssetMesh& mesh, const CMeshSimplifySettings& settings, UInt32 targetTriangles, CAssetMesh& reduced, CMeshSimplifyLevel& level, const CMeshSimplifyGuide* guide )
 {GUCEF_TRACE;
 
     CAssetMesh source( mesh );
     reduced = mesh;
+    const bool isMoving = GUCEF_NULL != guide && guide->isLaidOutAgain && !( settings.maxDeviation > 0.0f );
+    CMeshSimplifySettings used( settings );
+    if ( isMoving )
     {
-        CMeshSimplifier simplifier( scene, source, settings );
+        used.normalWeight *= BakedNormalPart;
+        for ( size_t s=0; s<source.subMeshes.size(); ++s )
+        {
+            for ( UInt32 u=0; u<CAssetSubMesh::MaxUvSets; ++u )
+                source.subMeshes[ s ].uvSets[ u ].clear();
+            source.subMeshes[ s ].tangents.clear();
+            for ( size_t t=0; t<source.subMeshes[ s ].morphTargets.size(); ++t )
+                source.subMeshes[ s ].morphTargets[ t ].tangentDeltas.clear();
+        }
+    }
+    {
+        CMeshSimplifier simplifier( scene, source, used, guide );
+        simplifier.m_isMoving = isMoving;
         if ( !simplifier.MakeLevel( targetTriangles, level ) )
             return false;
-        simplifier.MeasureDeviation( level );
+        if ( isMoving )
+            simplifier.MoveVertices( mesh, level );
+        simplifier.MeasureDeviation( mesh, level );
     }
     reduced.subMeshes.clear();
     for ( size_t s=0; s<source.subMeshes.size(); ++s )

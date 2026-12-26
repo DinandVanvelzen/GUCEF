@@ -230,6 +230,11 @@
 #define ASSETCONVERTERLIB_CASSETBAKEDLIGHTING_H
 #endif /* ASSETCONVERTERLIB_CASSETBAKEDLIGHTING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSURFACETRANSFERSOURCE_H
+#include "AssetConverterLib_CSurfaceTransferSource.h"
+#define ASSETCONVERTERLIB_CSURFACETRANSFERSOURCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACETRANSFERSOURCE_H ? */
+
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -324,6 +329,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetScene
     CORE::CDataNode settings;
     CORE::CDataNode extras;
     CORE::CDataNode normalisation;
+    CSurfaceTransferSource surfaceTransferSource;   /**< the meshes before their reduction, for a later step that takes their surface over; neither the sidecar nor the exporters write them */
     CORE::CDataNode rig;                            /**< the facts of the rig that only the sidecar carries ("rig"): the roles of bones and the outcome of rig edits (CRigEditPostProcessor); not exported */
 
     CAssetScene( void );

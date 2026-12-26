@@ -35,6 +35,11 @@
 #define GUCEF_MATH_CFLOAT16_H
 #endif /* GUCEF_MATH_CFLOAT16_H ? */
 
+#ifndef GUCEF_MATH_COLOURFUNCTIONS_H
+#include "gucefMATH_ColourFunctions.h"
+#define GUCEF_MATH_COLOURFUNCTIONS_H
+#endif /* GUCEF_MATH_COLOURFUNCTIONS_H ? */
+
 #ifndef GUCEF_IMAGE_CPNGIMAGECODEC_H
 #include "gucefIMAGE_CPngImageCodec.h"
 #define GUCEF_IMAGE_CPNGIMAGECODEC_H
@@ -157,9 +162,12 @@ HexOfStart( const UInt8* bytes, UInt32 size )
 
 /*-------------------------------------------------------------------------*/
 
-/** Raw pixels of the source to the channels and bits of a PNG file; false for the formats that are not handled */
+/**
+ *  Raw pixels of the source to the channels and bits of a PNG file; false for the formats that are not handled. 'encodeSrgb'
+ *  applies the sRGB transfer function to the colour channels of a float source, which holds linear values
+ */
 static bool
-ConvertRaw( const CUnrealTextureReader::STextureSource& source, const UInt8* data, GUCEF::vector< UInt8 >& pixels, UInt32& channels, UInt32& bits, bool& reduced )
+ConvertRaw( const CUnrealTextureReader::STextureSource& source, const UInt8* data, bool encodeSrgb, GUCEF::vector< UInt8 >& pixels, UInt32& channels, UInt32& bits, bool& reduced )
 {GUCEF_TRACE;
 
     const size_t count = (size_t) source.width * source.height;
@@ -214,6 +222,8 @@ ConvertRaw( const CUnrealTextureReader::STextureSource& source, const UInt8* dat
             const UInt16 half = (UInt16) ( (UInt32) data[ i * 2 ] | ( (UInt32) data[ i * 2 + 1 ] << 8 ) );
             Float32 value = MATH::CFloat16::FromBits( half ).ToFloat32();
             value = value > 0.0f ? ( value < 1.0f ? value : 1.0f ) : 0.0f;     // NaN is 0 too
+            if ( encodeSrgb && 3 != i % 4 )
+                value = MATH::LinearToSrgb( value );
             pixels[ i ] = (UInt8) ( value * 255.0f + 0.5f );
         }
         return true;
@@ -247,7 +257,7 @@ bool
 CUnrealTextureConverter::DecodeRawPixels( const CUnrealTextureReader::STextureSource& source, const UInt8* data, GUCEF::vector< UInt8 >& pixels, UInt32& channels, UInt32& bitsPerChannel, bool& reducedTo8Bit )
 {GUCEF_TRACE;
 
-    return ConvertRaw( source, data, pixels, channels, bitsPerChannel, reducedTo8Bit );
+    return ConvertRaw( source, data, false, pixels, channels, bitsPerChannel, reducedTo8Bit );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -490,8 +500,11 @@ CUnrealTextureConverter::ConvertSource( CUnrealPackage& package                 
         }
         if ( delta && !CUnrealDeltaTextureDecoder::Decode( source.format, source.width, source.height, static_cast< UInt8* >( data.GetBufferPtr() ), data.GetDataSize(), result.error ) )
             return false;
+        // the engine builds the texture as its compression settings say, whatever the source holds. A curve atlas holds values
+        const bool halfFloats = "TSF_RGBA16F" == source.format;
+        const bool keepsHalfFloats = halfFloats && ( !source.IsBuiltWith8Bits() || "CurveLinearColorAtlas" == package.GetClassName( package.GetExports()[ exportIndex ] ) );
         GUCEF::vector< UInt8 > pixels;
-        if ( !ConvertRaw( source, bytes, pixels, result.channels, result.bitsPerChannel, result.reducedTo8Bit ) )
+        if ( !ConvertRaw( source, bytes, halfFloats && !keepsHalfFloats && source.srgb, pixels, result.channels, result.bitsPerChannel, result.reducedTo8Bit ) )
         {
             result.unsupported = true;
             result.error = "The source pixel format " + source.format + " is not supported";
@@ -499,9 +512,9 @@ CUnrealTextureConverter::ConvertSource( CUnrealPackage& package                 
         }
         result.width = source.width;
         result.height = source.height;
-        if ( "TSF_RGBA16F" == source.format && !folder.IsNULLOrEmpty() )
+        if ( keepsHalfFloats && !folder.IsNULLOrEmpty() )
         {
-            // half floats stay half floats: a half float DDS file holds every value of the source (curve atlases hold values above 1)
+            // half floats stay half floats: a half float DDS file holds every value of the source (light and curves go above 1)
             GUCEF::vector< Float32 > texels( (size_t) source.width * source.height * 4 );
             for ( size_t i=0; i<texels.size(); ++i )
                 texels[ i ] = MATH::CFloat16::FromBits( (UInt16) ( (UInt32) bytes[ i * 2 ] | ( (UInt32) bytes[ i * 2 + 1 ] << 8 ) ) ).ToFloat32();

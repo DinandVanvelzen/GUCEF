@@ -14,14 +14,23 @@ register in `CAssetPluginRegistry`. The command line tool is `tools/AssetConvert
 | `CMeshPreparation`, `CLevelTextureFitter`, `CIndexOrderOptimiser`, `CBoneSubsetSplitter`, `CTextureCooker`, `CTextureBaker` | what the cookers share |
 | `CTextureEncoder`, `CTextureEncodeSettings`, `CEncodedTextureLedger` | block compressed texture files with their mipmaps |
 | `CCookProfile`, `CCookSettings` | the settings of a cook |
+| `CTextureSizeRule` | the size that a texture needs, from the surface it is on and the nearest view |
 | `CConversionReport`, `CConversionSidecar` | what a conversion tells, and the data beside an intermediate |
 | `CPackIndex...` | the index of a pack |
 | `CRigEdit...`, `CSkinWeight...`, `CRig...` | edits of rigs and skin weights |
 | `CCookPhaseLock` | one cook at a time in the process, for pipeline runs and for code that calls a cooker directly |
 | `CPackProject...`, `CPlatformProfile...`, `CPackBuild...` | pack projects: what a product needs, and the packs that are built from it |
-| `CMeshSimplifier`, `CMeshSimplifySettings`, `CMeshSimplifyLevel` | a mesh with fewer triangles: to a number, to a part or as far as the surface may move. It wraps the simplifier of meshoptimizer (`dependencies/meshoptimizer`, MIT) |
+| `CMeshSimplifier`, `CMeshSimplifySettings`, `CMeshSimplifyWeights`, `CMeshSimplifyLevel` | a mesh with fewer triangles: to a number, to a part or as far as the surface may move. It wraps the simplifier of meshoptimizer (`dependencies/meshoptimizer`, MIT) |
+| `CMeshSimplifyGuide`, `CSilhouetteFinder` | what the maker of a reduction knows of its use: vertices that have to stay, such as those of the outline from the views of a game, and whether the mesh gets a new texture layout |
+| `CHiddenTriangleFinder` | the triangles of a mesh that no view and no light from a lowest elevation reaches |
 | `CFoliageCardReducer` | the loose cards of foliage: two near ones become a larger one, so that a crown stays dense |
 | `CSimplifyMeshesPostProcessor` | the post-processor `SimplifyMeshes`: reduces the meshes of an asset when the rules, a preset, an override or the command line give it a target |
+| `CTransferSurfacePostProcessor` | the post-processor `TransferSurface`: bakes the surface of a mesh onto what a reduction left of it, see "Baking the surface onto a reduced mesh" |
+| `CSurfaceTransferSettings`, `CSurfaceTransferSource` | the settings of `TransferSurface`, and the meshes before their reduction (`CAssetScene::surfaceTransferSource`), for a step that brings the surface of the source onto the reduced mesh |
+| `CSurfaceImportance`, `CSurfacePart` | how much the detail of each vertex matters, from the named parts of a model |
+| `CSurfaceTuner` | what the colour of a baked texture is multiplied with, by occlusion, height and curvature |
+| `CMaterialSurfaceSampler` | what the materials of a mesh show at a point of its surface: colour, opacity, normal, roughness, metalness, occlusion and emission, with texture transforms, wrap modes, vertex colours and the mipmap that fits a footprint; for a bake, an impostor or a comparison by rays |
+| `CSurfaceComparison` | how much a mesh looks different from the mesh it was made from: pictures of both by rays, values per view with limits, a contact sheet |
 
 ## Pack projects
 
@@ -64,6 +73,29 @@ The table has a line per placement. `TargetFormat` `exclude` is a placement that
 `ItemId` and no `PackPath` is an item without a place. In a merge an empty cell changes nothing; in a replace an empty cell of a column
 that the table has clears the value. A column that the table does not have never changes anything.
 
+### Items and their sources
+
+An item names its role, and its placement is where the product finds it. The link goes to the original; what is made from it are the steps.
+
+- A path in `store` picks a file of any stage: the link is to its original, and the converter makes the intermediate when the store has none that fits.
+  A container (`.uasset`, `.zip`, ...) can be the source of a model.
+- A link to a folder makes an item of the type `folder`: everything in it is packed under the path of the placement. `without` leaves files
+  out, by name or by path below the folder, with `*` and `?`. Folder items with one place are put together; two files with one path must be equal.
+  With a pinned `texture` step the DDS files of the folder get another size and format on the way into the pack (see Steps); the folder stays as it is.
+- `originalMount` and `originalPath` are for content that something outside of the project made: `mount` and `path` are what is packed, the original
+  is what it came from. Both are watched for changes.
+- `pin` with an `operation` in place of a step id gives settings to a kind of step (`convert`, `cook`, `texture`, ...) of an item, also before
+  the item has a workflow. The `rules` of a `convert` step are those of a pack manifest, for this item only: `ArrangeModel` and `SimplifyMeshes` take
+  one element out of a large source and give it its size and its levels, and `TransferSurface` gives it textures of its own.
+- `parts` of an item say how much the detail of its parts matters for `SimplifyMeshes` and `TransferSurface`, see "The importance of parts".
+- `defaults.cook` of a platform profile and the pinned `cook` settings of an item go to the cooker. Sizes of textures have no limit unless one of
+  them has `maxTextureSize`, `textureScale` or `pixelSizeAtNearest`.
+- `view.pixelSizeAtNearest` of a project is the size of a pixel, in metres, on a surface that faces the camera at the nearest that a product shows it.
+  With it the cooks give every texture of a model the size that its surface needs (see "Sizes of textures"). A platform profile and an item can have
+  another value in `cook`.
+- A cooked model is named after its placement: `props/lamp/lamp.mesh` brings `props/lamp/lamp.material.json` and `props/textures/...`, whatever the
+  source is called.
+
 ### References in index files
 
 A project declares its index files (`indexes`): the codec, where references stand (`select`), how a value is built (`form`, such as
@@ -80,6 +112,7 @@ and proposes items for files that are not in the list; `CPackBuildReferenceRewri
 
 A value without `{root}` uses the root with an empty name, and without one is relative to the folder of the file. Under
 `"onMissing": "removeEntry"` the entry of an optional item that a variant leaves out goes: the element at the level of the last `*`.
+A root whose `source` starts with `pack:/` stands for a place in the packs: the references are compared with what is packed, and the file is packed as it is.
 A plugin registers a codec of its own in `CPackBuildReferenceCodecRegistry`; of two with one name the last one is used.
 
 ### Platform profiles
@@ -107,11 +140,12 @@ loaded is blocked, with the name of the plugin as the reason. The same input and
 |---|---|
 | `image` | `format` (a file type; that of the input when it is absent), `maxSize`, `usage`, `colourSpace` (`linear` for data) |
 | `texture` | `format`: `<container>:<encoding>` such as `dds:bc7`, `ktx:astc_6x6` or `ktx:etc2`, or `auto`, `dds` or `ktx` with `bitsPerPixel` and `textureFamilies`; `maxSize`, `mipmaps` (true), `quality` (0 to 1), `usage`, `colourSpace`, `wrap` (`repeat`, `clamp`), `alphaIsOpacity` (true), `normalInAlpha` (true) |
+| `texture` of a folder | `maxSize`, `formats` (`colour`, `alpha`, `normal`, `mask`, `data`, each such as `dds:bc7`; absent: that of the file), `quality`, `shrinkFlat` (true: a texture of one value becomes one of 4x4 texels), `rules` (`match` names or paths with `*` and `?`, and other values for them, or `keep`). The names of the files stay. `CPackBuildFolderTextures` |
 | `audio` | `format` (`ogg`, `opus`, `flac`, `wav`), `sampleRate` and `channels` as the most, `quality` (0 to 1, Vorbis), `kilobitsPerSecond` (Opus, and Vorbis without a quality), `usage` |
 | `video` | `format` (`webm:vp9`), `maxWidth`, `maxHeight`, `maxFps`, `kilobitsPerSecond`, `quality` (0 to 1), `audioKilobitsPerSecond`, `speed` (0 to 10) |
 | `copy` | `contentClass` for the record |
 
-- `usage` is that of the item: `ui`, `normalmap`, `music`, `effect` or `speech`. Normals are scaled as linear data and get a format with two
+- `usage` is that of the item: `ui`, `normalmap`, `music`, `effect` or `speech`. Normals are scaled as directions and get a format with two
   precise channels. In a format with alpha blocks (BC3, ETC2_RGBA) x is stored in alpha, see `CTextureEncodeSettings::isNormalInAlpha`.
 - Whether a picture has alpha is known when it is decoded, so `auto` can give another format of the same file type for it.
 - A DDS file is written with sides that are a multiple of 4. Blocks of a DDS source that fit the settings are taken over as they are.
@@ -232,7 +266,30 @@ material graphs read them.
 - DDS files name the sRGB format for colours. KTX files (version 1) always name the linear format, because the readers of the engines do
   not know the sRGB codes: the material asks for sRGB sampling.
 - The mipmaps of colours are made in linear light, those of cut-outs without the colour of invisible texels, those of normals are
-  normalised.
+  normalised. Masks are filtered without ringing, and a perceptual roughness is averaged by the width of its highlight.
+- A normal map that is made smaller loses relief, and highlights begin to glitter. `CTextureCooker::CookRoughness` puts what every level
+  loses into the roughness of that level (`IMAGE::CNormalVariance`). The texture belongs to the pair of a roughness and a normal map: two
+  materials with one roughness and two normal maps have two textures. A block compressed source of such a pair is decoded and compressed
+  again. A surface with one roughness gets a texture when the relief adds more than 0.02 to it.
+
+### Sizes of textures
+
+A cook profile has these settings beside `maxTextureSize`; in a pack project they stand in `cook`:
+
+| Setting | Meaning |
+|---|---|
+| `pixelSizeAtNearest` | the size of a pixel of the nearest view on the surface, in metres. 0, the default: textures have no size of their own |
+| `texelsPerPixel` | the texels for a pixel at that view, 1 by default |
+| `textureScale` | above 0 to 1: makes every texture smaller that has more than 64 texels a side, also one below `maxTextureSize`. The profile of a handheld has 0.5 |
+
+`CTextureSizeRule` measures the triangles of every mesh as the nodes and the instance batches show it. The side of a texture is
+`texelsPerPixel * sqrt( surface / cover ) / pixelSizeAtNearest`, to the nearest power of two, where the cover is the part of the texture that the
+surface uses, above 1 for a layout that repeats. 3 square metres on 0.7 of a texture with pixels of 8.4 mm need 256 texels at 1 texel per pixel and 512
+at 1.5. The place that needs the most counts, and no picture is made larger. The report of the asset has the texels per metre.
+
+A texture keeps the size of the profile when the meshes do not tell what it needs: on terrain, decals, particles and hair, in material graphs,
+detail maps and the environment, without texture coordinates, and as a palette, whose triangles cover nothing of it. A texture that is
+smaller than the profile asks for has its side in the name of its file (`wall.s512.dds`), as another asset can need the same source larger.
 
 ## Files of an earlier cook
 
@@ -257,3 +314,118 @@ described in `AssetConverterLib_CMeshSimplifySettings.h`. The largest deviation 
   collapse over them, and the triangles there get the texture coordinates of one side.
 - The skin is weighed by where two poses put the vertices, so that the bends of a character keep their triangles.
 - Many small loose cards with a masked, blended or double sided material are reduced as foliage. `"foliage": "off"` is right for fences and signs.
+- `levels` lists the triangles of the further levels of detail, `"levels": [ 1000, 300 ]`. The cooker makes them from the reduced mesh and computes the
+  screen sizes at which they take over from their deviation, unless `screenSizes` gives them: `[ 0.12, 0.05 ]`, shares of the height of the picture. `pixelError` (8 by default) is how many pixels, at 1080
+  lines, a level may be off where it takes over: with 2 the change is hard to see and the level takes over further away. `levelWeights`, such as
+  `{ "normalWeight": 1, "uvWeight": 1 }`, weighs the reduction of these levels only; the mesh itself keeps the weights beside it. A mesh that has levels of its own keeps those.
+
+An asset whose settings also have `TransferSurface`, with another method than `leave`, keeps the meshes as they were before the reduction in
+`CAssetScene::surfaceTransferSource` until the step that takes their surface has run. No file holds them. The reduction then goes by the view of these settings, `seenFrom`:
+
+- Triangles that no view and no light from `lowestElevation` and `lowestLight` (15 degrees above the horizon) or higher reaches go first: the bottom of a box, the inside of a shell. The
+  mesh keeps them when a clip or a skeleton moves it, when it has morph targets, or when a collider, a cloth or something else uses its triangles. `"removeHidden": false` keeps them always.
+- The vertices of the outline from these views stay longer. `"keepOutlines": false` turns that off.
+- A mesh that is certain to get a new texture layout, by `"method": "newLayout"` or as less than 30 % of its triangles stay, loses the old layout first: no seam holds an edge, normals count
+  half, and the vertices move to where they fit the source best, with the weights, colours and morph targets of that place. If the new layout fails, the mesh is reduced again with the old one and the
+  report has a warning.
+
+## Comparing a mesh with its source
+
+`CSurfaceComparison::Compare()` draws two meshes with their materials from the same directions, at the size they have on a screen at some distances, and
+measures how much the pictures differ. It needs no graphics card: the pictures are made by rays on the processor, with one light. The settings have the
+elevations, directions and distances, the field of view and height of the screen, the light, and a limit for each of these values:
+
+| Value of a view | Meaning |
+|---|---|
+| `difference` | the average difference of the pixels that one of the meshes covers |
+| `localDifference` | the same in the small square that differs most: a lost part that is small against the mesh shows here |
+| added flicker | how much more the result changes than the source when the picture moves by half a pixel: what glitters in motion |
+| `outlineDifference` | the part of the area that only one of the meshes covers; for information, without a limit |
+
+0 is the same and 1 is as different as can be. `MakeContactSheet()` puts the pictures of all views on one, with a red frame around the views above a limit, and
+`Report()` writes the largest values to the conversion report, as a warning when a limit is passed. The default limits are starting values.
+
+## Baking the surface onto a reduced mesh
+
+`"TransferSurface": {}` beside `SimplifyMeshes` gives the reduced meshes a texture layout of their own, with textures that rays take from the meshes as
+they were before the reduction. It runs behind `ArrangeModel` and `SimplifyMeshes` and before the other steps. The pictures are PNG files in
+`embedded/<asset>/` of the intermediate, `surface<mesh>_colour`, `_normal`, `_normal_normalised`, `_surface` (occlusion, roughness, metalness) and `_emission`; the cookers size
+and compress them like others.
+
+```json
+"TransferSurface": { "method": "auto", "textureSize": 0, "quality": 1.5, "pixelSizeAtNearest": 0.01, "seenFrom": { "lowestElevation": 15, "lowestLight": 15 },
+                     "tangentFrame": "auto", "comparison": { "enabled": true, "maxDifference": 0.08 } }
+```
+
+| `method` | Layout | Textures |
+|---|---|---|
+| `auto` | the best of the others, see below | |
+| `leave`, `keep` | as it is | as they are |
+| `rebake` | as it is, when it is inside the texture and does not overlap | baked |
+| `pack` | the islands of all materials of a kind move to one texture | baked |
+| `newLayout` | new islands | baked |
+
+`auto` measures what the reduction did to the mesh (`CSurfaceTransferMethodSelector`) and takes the first that holds:
+
+1. `leave` when the texture repeats and the mesh has more than 150 square metres;
+2. `keep` when 30 % of the triangles or more are left, no seam was crossed, there is one material, the islands use half of the texture or more, and the
+   normals are within 8 degrees of the source for 95 % of the surface. A mesh that was not reduced and has one material without textures is kept too;
+3. `rebake` when only the normals are off and the layout neither repeats nor overlaps;
+4. `pack` when only the number of materials is too high and the layouts do not repeat;
+5. `newLayout` otherwise.
+
+The report names the method and what decided. The limits are starting values; an item for which they choose wrong gets its `method` in its own rules.
+
+- **Kinds of material.** Submeshes share a texture set when their materials are drawn alike: opaque, cut-out, one or two sided, unlit. Blended materials,
+  foliage cards, graphs and extensions that a bake cannot carry keep their materials; the report says which.
+- **Size.** `textureSize` is the side in texels. With 0 it comes from the surface of the mesh, `quality` (texels per pixel) and `pixelSizeAtNearest`
+  (metres). A pack project gives the size from its `view`, or from `cook.pixelSizeAtNearest` of the profile or the item. Without a view the size follows
+  the texels of the source, up to 1024, with a note in the report.
+- **Tangent frame.** A normal map is right for the frame of the shader that reads it only: `interpolated` for a shader that uses normal, tangent and
+  bitangent as they arrive, `normalised` for one that normalises them per pixel, as the PBS of Ogre-Next does. With `"tangentFrame": "auto"`, the default, the material gets a normal map for each
+  (`CAssetMaterial::normalisedNormalTexture`), and the cooker takes the one of its engine (`CIAssetCooker::UsesNormalisedTangentFrame()`): the one intermediate of a pack manifest is right for all of its
+  cook targets. A pack project cooks a bake for one engine and bakes the frame of that one only.
+- **Rays.** They follow a cage around the reduced mesh, up to `maxDistance` of its largest side to both sides, `samplesPerSide` squared per texel. A cut-out lets them
+  through, back faces and parts that follow other joints do not count, and a texel without a hit takes the closest point of the source.
+- In a new layout sides that face up get 1.3 times the texels per metre of upright ones, and sides that face down half.
+- **Hidden triangles.** A mesh that was not reduced loses the triangles that no view of `seenFrom` shows with a new layout, so that they take no texels; see "Reducing triangles".
+- **Tuning.** `CSurfaceTuner` changes the colours a little so that a model reads better from above and from afar: `colourOcclusion` (0.35) darkens places that light does not reach,
+  `heightGradient` (0.1) darkens the feet by 10 % and lightens the top by 5 %, `curvature` (0.1) lightens edges and darkens creases by 10 %. 0 turns one off, and with
+  all at 0 the colours are those of the source. Unlit materials are not tuned. The report and `transferredSurfaces` name the strengths. The comparison with the source counts the tuning as a difference.
+- **Masks.** `"masks": [ "team" ]` carries further textures of the source over as data, `surface<mesh>_mask<number>`: a mask of that name of the material (`CAssetMaterial::masks`, in glTF the extension
+  `GUCEF_materials_masks`), or the picture that the source material has in a property of that name, where an importer gives its path (Unity, Godot). Submeshes without it get 0. The new material has the masks under
+  the same names. The cookers do not read them.
+
+After the bake the result is compared with the source, as described above: `surface<mesh>_comparison.png` is the sheet and `surface<mesh>_comparison.json` holds the
+values of every view. A value above a limit is a warning in the report. The files stay in the intermediate and are not cooked. `"comparison": { "enabled": false }` leaves them out.
+The conversion report of the asset lists the method, the size, the use of the texture and the part of the rays that missed as `transferredSurfaces`.
+
+A mesh whose vertices a cloth addresses by number keeps its textures.
+
+## The importance of parts
+
+`"SurfaceImportance"` in the same places gives named parts of a model more or less of the detail. An item of a pack project has the list as its `parts`; the planner puts it into the
+rules of a conversion with `SimplifyMeshes` or `TransferSurface` that has no `SurfaceImportance` of its own.
+
+```json
+"SurfaceImportance": { "parts": [ { "kind": "joint", "name": "head", "importance": 2 }, { "kind": "material", "name": "under*", "importance": 0 } ] }
+```
+
+| `kind` | What it names |
+|---|---|
+| `node` | the meshes of a node and of those below it |
+| `submesh` | the number of a submesh, or the name of its mesh, a slash and the number |
+| `material` | the submeshes with a material |
+| `joint` | what follows a joint of the skeleton or one below it, by the weights of the vertices |
+
+- `importance` goes from 0 to 4; everything else has 1. Where parts overlap the last one counts. In a name `*` stands for any characters, and upper and lower case are the same.
+- A reduction keeps the vertices of parts above 1 longer. The number of triangles stays that of `SimplifyMeshes`.
+- A new layout gives a part its importance times the texels per metre, and no less than a quarter. A size that follows from the view grows and shrinks with it. The other methods keep the islands as they are.
+- Without a list, what follows a joint called head or hand (`Head`, `LeftHand`, `hand_r`) gets 1.5 when the surface is transferred. `"parts": []` turns that off.
+- A name that nothing in the asset has is a warning, a value that is not allowed an error.
+
+## Arranging a model
+
+`"ArrangeModel": { ... }` in the same places makes one model of what is wanted of an asset: `nodes`, `withoutNodes`, `withoutMaterials` and `clip`
+choose the parts, `turn`, `origin`, `fit`, `scale` and `stretch` place and size them. `AssetConverterLib_CArrangeModelSettings.h` describes each. A name that
+nothing has and a member that is not known are errors. It runs before the triangles are reduced.

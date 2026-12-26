@@ -63,8 +63,8 @@ namespace ASSETCONVERTER {
  *
  *  Restriction flags ("restrictions", a list of names) state what the licence does not allow besides conversion, with
  *  the names the primary store uses for the restriction flags of its licences (gucefASSETSTORE CAssetLicence):
- *  noMachineLearning (no training on the assets and no use as reference by learning systems: no content of the pack
- *  goes to an LLM), attributionRequired, noCommercialUse, noRedistribution and editorialOnly. Other names are kept as
+ *  noMachineLearning (no training on the assets and no use as reference by learning systems: the content of the pack
+ *  does not go to a consumer that learns from it; a client that only views it is not one), attributionRequired, noCommercialUse, noRedistribution and editorialOnly. Other names are kept as
  *  they are. Absent means "none stated", which is not the same as "allowed": readers that need an allowance decide
  *  for themselves how to treat a record without the flag. The flags do not change AllowsConversion().
  */

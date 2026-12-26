@@ -470,7 +470,8 @@ CUnrealImporter::GetVersion( void ) const
     //     the raw animation tracks of engine 5.0 and 5.1, skeletal meshes with sections that a cloth simulation moves
     // 18: PNG sources of BGRA pixels are written with red first
     // 19: the static switches of material instances of the engine versions 4 to 5.1
-    return 19;
+    // 20: half float texture sources are half float DDS files only where the engine keeps floats, else 8 bit PNG files
+    return 20;
 }
 
 /*-------------------------------------------------------------------------*/

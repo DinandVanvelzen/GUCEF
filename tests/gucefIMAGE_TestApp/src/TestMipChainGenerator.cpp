@@ -340,6 +340,63 @@ PerformMipChainGeneratorTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "MipChain: A resized normal map has unit length, one of two channels gets its z, and hidden colour does not bleed" )
+    try
+    {
+        IMAGE::CMipChainSettings settings;
+        settings.content = IMAGE::IMAGECONTENT_NORMALMAP;
+        settings.wrapMode = IMAGE::WRAPMODE_CLAMP;
+        IMAGE::TPixelMapPtr normals = MakeNormalMap( 64, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8, false );
+        IMAGE::TPixelMapPtr resized, resizedTwo, plain;
+        ASSERT_TRUE( IMAGE::CMipChainGenerator::Resize( *normals, 12, 12, settings, resized ) );
+        ASSERT_TRUE( 12 == resized->GetWidthInPixels() && 12 == resized->GetHeightInPixels() && LargestNormalError( *resized, false ) < 0.02f );
+        ASSERT_TRUE( IMAGE::CPixelMapResampler::Resample( *normals, 12, 12, settings.filter, IMAGE::COLOURSPACE_LINEAR, settings.wrapMode, plain ) );
+        ASSERT_TRUE( LargestNormalError( *plain, false ) > 0.03f );
+        ASSERT_FALSE( IMAGE::CMipChainGenerator::Resize( *normals, 0, 12, settings, plain ) );
+
+        // the same normals without their z, as BC5 is decoded
+        IMAGE::CPixelMap twoChannels( *normals );
+        UInt8* texels = static_cast< UInt8* >( twoChannels.GetDataPtr() );
+        for ( UInt32 i=0; i<twoChannels.GetPixelCount(); ++i )
+            texels[ i * 4 + 2 ] = 0;
+        ASSERT_TRUE( IMAGE::CMipChainGenerator::Resize( twoChannels, 12, 12, settings, resizedTwo ) );
+        const UInt8* whole = static_cast< const UInt8* >( resized->GetDataPtr() );
+        const UInt8* restored = static_cast< const UInt8* >( resizedTwo->GetDataPtr() );
+        Int32 largest = 0;
+        for ( UInt32 i=0; i<12*12*4; ++i )
+        {
+            const Int32 difference = (Int32) whole[ i ] - (Int32) restored[ i ];
+            largest = std::max( largest, difference < 0 ? -difference : difference );
+        }
+        ASSERT_TRUE( largest <= 6 );
+
+        // a red half that covers beside a green one that does not
+        IMAGE::CPixelMap sprite( GUCEF_NULL, 16, 16, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+        texels = static_cast< UInt8* >( sprite.GetDataPtr() );
+        for ( UInt32 i=0; i<256; ++i )
+        {
+            const bool isCovering = i % 16 < 7;
+            texels[ i * 4 ] = isCovering ? 200 : 0;
+            texels[ i * 4 + 1 ] = isCovering ? 0 : 200;
+            texels[ i * 4 + 2 ] = 0;
+            texels[ i * 4 + 3 ] = isCovering ? 255 : 0;
+        }
+        IMAGE::CMipChainSettings colour;
+        colour.filter = IMAGE::RESAMPLEFILTER_BOX;
+        colour.wrapMode = IMAGE::WRAPMODE_CLAMP;
+        colour.alphaWeighted = true;
+        IMAGE::TPixelMapPtr small;
+        ASSERT_TRUE( IMAGE::CMipChainGenerator::Resize( sprite, 4, 4, colour, small ) );
+        const UInt8* edge = static_cast< const UInt8* >( small->GetDataPtr() ) + 4;
+        ASSERT_TRUE( edge[ 0 ] >= 198 && edge[ 1 ] <= 2 && edge[ 3 ] > 150 && edge[ 3 ] < 230 );
+        ASSERT_TRUE( edge[ 8 ] <= 2 && edge[ 9 ] >= 198 && 0 == edge[ 11 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "MipChain: Alpha coverage leaves the alpha of a picture that keeps its coverage by itself" )
     try
     {

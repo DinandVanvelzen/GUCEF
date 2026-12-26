@@ -30,6 +30,16 @@
 #define ASSETCONVERTERLIB_CIASSETPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CIASSETPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CHIDDENTRIANGLEFINDER_H
+#include "AssetConverterLib_CHiddenTriangleFinder.h"
+#define ASSETCONVERTERLIB_CHIDDENTRIANGLEFINDER_H
+#endif /* ASSETCONVERTERLIB_CHIDDENTRIANGLEFINDER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYLEVEL_H
+#include "AssetConverterLib_CMeshSimplifyLevel.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYLEVEL_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYLEVEL_H ? */
+
 #ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H
 #include "AssetConverterLib_CMeshSimplifySettings.h"
 #define ASSETCONVERTERLIB_CMESHSIMPLIFYSETTINGS_H
@@ -50,10 +60,19 @@ namespace ASSETCONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CSurfaceTransferSettings;
+
 /**
  *  "SimplifyMeshes": reduces the meshes of an asset to fewer triangles (CMeshSimplifier). It is in every stack, behind the rig edits, and active
- *  for an asset whose settings ask for a reduction (CMeshSimplifySettings::HasTarget()): in the rules, a preset or an override of the pack, or with
+ *  for an asset whose settings ask for a reduction (CMeshSimplifySettings::HasTarget()) or name levels of detail (CMeshSimplifySettings::levels): in the rules, a preset or an override of the pack, or with
  *  --simplify on the command line. The source is only read: what is smaller is the intermediate, and what is cooked from it.
+ *
+ *  An asset whose settings have "TransferSurface", with another method than "leave", keeps every mesh that was reduced as it was before
+ *  (CAssetScene::surfaceTransferSource), for the step that brings its surface onto the reduced one and then clears it. The reduction then goes by the view of
+ *  those settings ("seenFrom"): triangles that no view shows go first, the vertices of the outlines stay longer, and a mesh that is certain to get a new
+ *  texture layout loses the old one and may move its vertices (CMeshSimplifyGuide).
+ *
+ *  Parts of the model that the rule "SurfaceImportance" gives more than 1 keep more of their vertices (CSurfaceImportance).
  *
  *  The render mesh of a cloth stays as it is, since the cloth has its vertices by number.
  */
@@ -78,6 +97,22 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSimplifyMeshesPostProcessor : public CIAsset
 
     /** Reduces the meshes of the scene; the number of meshes that have fewer triangles */
     static UInt32 SimplifyScene( CAssetScene& scene, const CMeshSimplifySettings& settings, CConversionReport& report );
+
+    /**
+     *  Reduces a mesh for the later step that takes its surface.
+     *  @param mesh the index in the scene, for the nodes that show it
+     *  @param shown what is reduced: that mesh, without the triangles that are left out
+     *  @param hidden per submesh per triangle of 'shown' whether no view shows it; empty for none
+     *  @param isLaidOutAgain as of CMeshSimplifyGuide
+     *  @param reduced as of CMeshSimplifier::Simplify(), like the returned value
+     */
+    static bool ReduceForTransfer( const CAssetScene& scene, UInt32 mesh, const CAssetMesh& shown, const CHiddenTriangleFinder::TTrianglesVector& hidden, const CMeshSimplifySettings& settings, const CSurfaceTransferSettings& transfer, UInt32 targetTriangles, bool isLaidOutAgain, CAssetMesh& reduced, CMeshSimplifyLevel& level );
+
+    /** Whether the settings of the asset have a later step that takes the surface of the meshes before their reduction */
+    static bool KeepsSource( const CAssetScene& scene );
+
+    /** States the levels of detail of the settings for the nodes with a mesh: the cooker makes them. The number of nodes that have them */
+    static UInt32 AddLevels( CAssetScene& scene, const CMeshSimplifySettings& settings, CConversionReport& report );
 
     /**
      *  Puts an option of a command line into the settings: "simplify" with a number of triangles (2 or more), a part (0.25) or a percentage (25%),

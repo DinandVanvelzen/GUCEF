@@ -109,6 +109,10 @@ class GUCEF_ASSETPLUGIN_GLTF_EXPORT_CPP CGltfSceneReader
     CORE::CString ExtractEmbeddedImage( const cgltf_image& image, UInt32 index );
     void ReadMaterials( void );
     void ReadTextureReference( const cgltf_texture_view& view, ASSETCONVERTER::CAssetTextureReference& reference, ASSETCONVERTER::TTextureUsage usage );
+
+    /** The same for the texture info of an extension that cgltf does not read. Null, or a texture that is not there, changes nothing */
+    void ReadTextureReference( const CORE::CDataNode* info, ASSETCONVERTER::CAssetTextureReference& reference, ASSETCONVERTER::TTextureUsage usage );
+
     void ReadMeshes( void );
     bool ReadPrimitive( const cgltf_mesh& mesh, UInt32 meshIndex, UInt32 primitiveIndex, ASSETCONVERTER::CAssetSubMesh& subMesh );
     void ReadMorphTargets( const cgltf_mesh& mesh, const cgltf_primitive& primitive, ASSETCONVERTER::CAssetSubMesh& subMesh );

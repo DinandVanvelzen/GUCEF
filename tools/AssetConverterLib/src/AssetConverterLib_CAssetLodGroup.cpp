@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
+
 #include "AssetConverterLib_CAssetLodGroup.h"
 
 /*-------------------------------------------------------------------------//
@@ -48,6 +53,7 @@ CAssetLodGroup::SGeneratedLevel::SGeneratedLevel( void )
     , pixelError( 8.0f )
     , baseLevel( 0 )
     , criterion( "triangles" )
+    , weights()
 {GUCEF_TRACE;
 
 }
@@ -117,6 +123,8 @@ CAssetLodGroup::SerializeSettings( CORE::CDataNode& group ) const
             entry->SetAttribute( "pixelError", level.pixelError );
             entry->SetAttribute( "baseLevel", level.baseLevel );
             entry->SetAttribute( "criterion", level.criterion );
+            if ( !level.weights.IsEmpty() )
+                level.weights.Serialize( *entry->AddChild( "weights", GUCEF_DATATYPE_OBJECT ) );
         }
     }
     if ( autoScreenSize )
@@ -155,6 +163,10 @@ CAssetLodGroup::DeserializeSettings( const CORE::CDataNode& group )
             level.pixelError = (*i)->GetAttributeValueOrChildValueByName( "pixelError" ).AsFloat32( 8.0f );
             level.baseLevel = (*i)->GetAttributeValueOrChildValueByName( "baseLevel" ).AsUInt32( 0 );
             level.criterion = (*i)->GetAttributeValueOrChildValueByName( "criterion" ).AsString( "triangles" );
+            const CORE::CDataNode* weights = (*i)->FindChild( "weights" );
+            CORE::CString problem;
+            if ( GUCEF_NULL != weights && !level.weights.Deserialize( *weights, problem ) )
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "AssetLodGroup: The weights of LOD " << level.lodIndex << ": " << problem );
             generated.push_back( level );
             ++i;
         }

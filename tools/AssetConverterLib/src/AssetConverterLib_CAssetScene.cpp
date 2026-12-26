@@ -66,6 +66,50 @@ RemapList( const TIndexMap& map, GUCEF::vector< UInt32 >& list )
     list = result;
 }
 
+/**
+ *  Gives the influences of the vertices the new joints. An influence of a removed joint goes (joint 0, weight 0), and a vertex that lost
+ *  weight that way is normalised again
+ */
+void
+RemapMeshJoints( const TIndexMap& jointMap, CAssetMesh& mesh )
+{
+    for ( size_t sm=0; sm<mesh.subMeshes.size(); ++sm )
+    {
+        CAssetSubMesh& subMesh = mesh.subMeshes[ sm ];
+        const UInt32 influences = subMesh.influencesPerVertex;
+        if ( 0 == influences || subMesh.joints.size() != subMesh.weights.size() )
+            continue;
+        const size_t vertexCount = subMesh.joints.size() / influences;
+        for ( size_t v=0; v<vertexCount; ++v )
+        {
+            bool lost = false;
+            Float32 sum = 0.0f;
+            for ( UInt32 k=0; k<influences; ++k )
+            {
+                const size_t at = v * influences + k;
+                const Int32 joint = Remap( jointMap, (Int32) subMesh.joints[ at ] );
+                if ( joint < 0 )
+                {
+                    if ( subMesh.weights[ at ] > 0.0f )
+                        lost = true;
+                    subMesh.joints[ at ] = 0;
+                    subMesh.weights[ at ] = 0.0f;
+                }
+                else
+                {
+                    subMesh.joints[ at ] = (UInt32) joint;
+                }
+                sum += subMesh.weights[ at ];
+            }
+            if ( lost && sum > 0.0f )
+            {
+                for ( UInt32 k=0; k<influences; ++k )
+                    subMesh.weights[ v * influences + k ] /= sum;
+            }
+        }
+    }
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -122,6 +166,7 @@ CAssetScene::CAssetScene( void )
     , settings( "settings", GUCEF_DATATYPE_OBJECT )
     , extras( "extras", GUCEF_DATATYPE_OBJECT )
     , normalisation( "normalisation", GUCEF_DATATYPE_OBJECT )
+    , surfaceTransferSource()
     , rig( "rig", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
@@ -570,8 +615,7 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
         skin.skeletonRoot = Remap( map, skin.skeletonRoot );
     }
 
-    // the joint indices of the submeshes of a skinned mesh follow the joints of its skin; an influence of a removed
-    // joint goes (joint 0, weight 0) and a vertex that lost weight that way is normalised again
+    // the joint indices of the submeshes of a skinned mesh, and of its source, follow the joints of its skin
     GUCEF::vector< bool > meshDone( meshes.size(), false );
     for ( size_t n=0; n<nodes.size(); ++n )
     {
@@ -583,42 +627,10 @@ CAssetScene::RemoveNodes( const TUInt32Set& nodesToRemove )
             continue;
         meshDone[ meshIndex ] = true;
         const TIndexMap& jointMap = jointMaps[ skinIndex ];
-        CAssetMesh& mesh = meshes[ meshIndex ];
-        for ( size_t sm=0; sm<mesh.subMeshes.size(); ++sm )
-        {
-            CAssetSubMesh& subMesh = mesh.subMeshes[ sm ];
-            const UInt32 influences = subMesh.influencesPerVertex;
-            if ( 0 == influences || subMesh.joints.size() != subMesh.weights.size() )
-                continue;
-            const size_t vertexCount = subMesh.joints.size() / influences;
-            for ( size_t v=0; v<vertexCount; ++v )
-            {
-                bool lost = false;
-                Float32 sum = 0.0f;
-                for ( UInt32 k=0; k<influences; ++k )
-                {
-                    const size_t at = v * influences + k;
-                    const Int32 joint = Remap( jointMap, (Int32) subMesh.joints[ at ] );
-                    if ( joint < 0 )
-                    {
-                        if ( subMesh.weights[ at ] > 0.0f )
-                            lost = true;
-                        subMesh.joints[ at ] = 0;
-                        subMesh.weights[ at ] = 0.0f;
-                    }
-                    else
-                    {
-                        subMesh.joints[ at ] = (UInt32) joint;
-                    }
-                    sum += subMesh.weights[ at ];
-                }
-                if ( lost && sum > 0.0f )
-                {
-                    for ( UInt32 k=0; k<influences; ++k )
-                        subMesh.weights[ v * influences + k ] /= sum;
-                }
-            }
-        }
+        RemapMeshJoints( jointMap, meshes[ meshIndex ] );
+        CAssetMesh* source = surfaceTransferSource.FindMesh( (UInt32) meshIndex );
+        if ( GUCEF_NULL != source )
+            RemapMeshJoints( jointMap, *source );
     }
 
     for ( size_t a=0; a<animations.size(); ++a )
@@ -834,6 +846,7 @@ CAssetScene::RemoveMeshes( const TUInt32Set& meshesToRemove )
     if ( 0 == removedCount )
         return 0;
     meshes = kept;
+    surfaceTransferSource.RemapMeshes( map );
     for ( size_t n=0; n<nodes.size(); ++n )
     {
         nodes[ n ].mesh = Remap( map, nodes[ n ].mesh );
@@ -970,6 +983,7 @@ CAssetScene::RemoveMaterials( const TUInt32Set& materialsToRemove )
     for ( size_t m=0; m<meshes.size(); ++m )
         for ( size_t s=0; s<meshes[ m ].subMeshes.size(); ++s )
             meshes[ m ].subMeshes[ s ].materialIndex = Remap( map, meshes[ m ].subMeshes[ s ].materialIndex );
+    surfaceTransferSource.RemapMaterials( map );
     for ( size_t p=0; p<particleSystems.size(); ++p )
     {
         particleSystems[ p ].renderer.material = Remap( map, particleSystems[ p ].renderer.material );
@@ -1294,6 +1308,7 @@ CAssetScene::ReplaceMaterial( UInt32 from, UInt32 to )
         for ( size_t s=0; s<meshes[ m ].subMeshes.size(); ++s )
             if ( meshes[ m ].subMeshes[ s ].materialIndex == (Int32) from )
                 meshes[ m ].subMeshes[ s ].materialIndex = (Int32) to;
+    surfaceTransferSource.ReplaceMaterial( from, to );
     for ( size_t p=0; p<particleSystems.size(); ++p )
     {
         if ( particleSystems[ p ].renderer.material == (Int32) from )

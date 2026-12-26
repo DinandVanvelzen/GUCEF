@@ -50,6 +50,7 @@ CLodReductionLevel::CLodReductionLevel( void )
     , m_meshLevel( 0 )
     , m_measuresVertices( false )
     , m_heightStated( false )
+    , m_weights()
 {GUCEF_TRACE;
 
 }
@@ -160,6 +161,24 @@ CLodReductionLevel::SetMaxDeviation( Float32 deviation )
 {GUCEF_TRACE;
 
     m_maxDeviation = deviation;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const ASSETCONVERTER::CMeshSimplifyWeights&
+CLodReductionLevel::GetWeights( void ) const
+{GUCEF_TRACE;
+
+    return m_weights;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLodReductionLevel::SetWeights( const ASSETCONVERTER::CMeshSimplifyWeights& weights )
+{GUCEF_TRACE;
+
+    m_weights = weights;
 }
 
 /*-------------------------------------------------------------------------*/

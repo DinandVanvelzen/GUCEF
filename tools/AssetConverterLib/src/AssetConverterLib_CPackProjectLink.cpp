@@ -68,6 +68,10 @@ CPackProjectLink::CPackProjectLink( void )
     , m_pickedTarget()
     , m_pickedPath()
     , m_exactFile( false )
+    , m_pickedMount()
+    , m_pickedSha256()
+    , m_folder( false )
+    , m_without()
     , m_unresolvedPath()
     , m_licence()
     , m_unknownMembers()
@@ -89,6 +93,24 @@ CPackProjectLink::IsLinked( void ) const
 {GUCEF_TRACE;
 
     return !m_assetPath.IsNULLOrEmpty();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackProjectLink::GetPickedLink( CPackProjectLink& link ) const
+{GUCEF_TRACE;
+
+    link = CPackProjectLink();
+    if ( m_pickedMount.IsNULLOrEmpty() )
+        return false;
+    link.m_mount = m_pickedMount;
+    link.m_assetPath = m_pickedPath;
+    link.m_pickedPath = m_pickedPath;
+    link.m_sha256 = m_pickedSha256;
+    link.m_folder = m_folder;
+    link.m_without = m_without;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -119,6 +141,12 @@ CPackProjectLink::Serialize( CORE::CDataNode& domRootNode, const CORE::CDataNode
         CPackProject::WriteText( *picked, "path", m_pickedPath );
         if ( m_exactFile )
             picked->SetAttribute( "exactFile", true );
+        CPackProject::WriteText( *picked, "mount", m_pickedMount );
+        CPackProject::WriteText( *picked, "sha256", m_pickedSha256 );
+        if ( m_folder )
+            picked->SetAttribute( "folder", true );
+        if ( !m_without.empty() )
+            CPackProject::WriteTextList( *picked, "without", m_without );
         const CORE::CDataNode* extra = m_unknownMembers.FindChild( "picked" );
         if ( GUCEF_NULL != extra )
             CPackProject::WriteUnknown( *picked, *extra );
@@ -162,8 +190,12 @@ CPackProjectLink::Deserialize( const CORE::CDataNode& domRootNode, const CORE::C
         m_pickedTarget = CPackProject::ReadText( *picked, "target" );
         m_pickedPath = CPackProject::ReadText( *picked, "path" );
         m_exactFile = CPackProject::ReadFlag( *picked, "exactFile", false );
+        m_pickedMount = CPackProject::ReadText( *picked, "mount" );
+        m_pickedSha256 = CPackProject::ReadText( *picked, "sha256" );
+        m_folder = CPackProject::ReadFlag( *picked, "folder", false );
+        CPackProject::ReadTextList( *picked, "without", m_without );
         CORE::CDataNode extra;
-        CPackProject::ReadUnknown( *picked, "stage,target,path,exactFile", extra );
+        CPackProject::ReadUnknown( *picked, "stage,target,path,exactFile,mount,sha256,folder,without", extra );
         if ( CPackProject::HasMembers( extra ) )
         {
             extra.SetName( "picked" );

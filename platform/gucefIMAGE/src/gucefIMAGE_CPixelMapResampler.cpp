@@ -225,6 +225,15 @@ ComputeAxisWeights( UInt32 sourceSize, UInt32 targetSize, TResampleFilter filter
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+TResampleFilter
+CPixelMapResampler::GetFilterWithoutRinging( TResampleFilter filter )
+{GUCEF_TRACE;
+
+    return RESAMPLEFILTER_KAISER == filter || RESAMPLEFILTER_LANCZOS3 == filter ? RESAMPLEFILTER_TRIANGLE : filter;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPixelMapResampler::ResampleChannels( const Float32* source                           ,
                                       UInt32 sourceWidth                              ,

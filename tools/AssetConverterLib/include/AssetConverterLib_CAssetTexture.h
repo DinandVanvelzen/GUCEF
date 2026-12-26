@@ -95,6 +95,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTexture
     TTextureUsage usage;
     IMAGE::TWrapMode wrapS;
     IMAGE::TWrapMode wrapT;
+    UInt32 maxSize;                         /**< the largest side in pixels that the texture needs, 0 when nothing is known: a cook does not have to give it more */
 
     // the baked result, filled by the baker
     CORE::CString bakedPath;                /**< VFS path of the baked file */
@@ -125,7 +126,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetTexture
     /** Adds a green flip at the end of the chain: the normalisation of DirectX normal maps */
     void AddGreenFlip( void );
 
-    /** Name, sources, operations, usage, wrap modes and the baked file (without the sizes, which the summary has); the shape and faces of a cube */
+    /** Name, sources, operations, usage, wrap modes, the largest size it needs and the baked file (without the sizes, which the summary has); the shape and faces of a cube */
     bool Serialize( CORE::CDataNode& node ) const;
     bool Deserialize( const CORE::CDataNode& node );
 };

@@ -127,7 +127,8 @@ The setting `layerArrays` makes three array textures of materials of the asset, 
 
 - The slice of a material is its place in the list. All slices have one size, a power of two of at most 4096, `size` and the texture size of the profile.
 - The height is that of the extension `GUCEF_terrain_layer` of the material (`heightTexture` with `heightChannel`, or `heightConstant`), as for the terrain of Ogre 1.x.
-- The mipmaps widen the roughness by the variation of the normals that a texel covers, so distant relief does not glitter.
+- The mipmaps widen the roughness by the variation of the normals that a texel covers, so distant relief does not glitter. The amount is that of
+  `IMAGE::CNormalVariance`, as for the roughness textures of materials.
 - `isWall` turns the rows, because a wall has the rows of its layers going up and the ground along +Z.
 - Profiles with formats of KTX files, and converters without the compressors, get RGBA8 and RG8, with a report. The metalness of a layer is a value of the surface.
 
@@ -178,6 +179,7 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
   (`CAuthoredLodMesh`). Levels that cannot be merged stay meshes of their own, listed in `lodMeshes` of `.scene.gucef.json`.
 - An authored level whose node stands elsewhere than that of the first level is moved, turned and scaled into its place. A skinned level stays, as
   its bones place it.
+- An authored level without a stated switch height gets one from its deviation from the first level.
 - The levels that a source does not have are made by the mesh simplifier of `AssetConverterLib` (`CMeshSimplifier`): it weighs the normals, the texture
   coordinates, the skin and the morph targets beside the surface, keeps seams and the borders between materials closed, and merges the leaf
   cards of foliage into larger ones. `"method": "engine"` in the rules `generator` of the `lod` settings asks for the generator of OgreNext instead, and so
@@ -223,7 +225,7 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 | hidden faces | PBS that writes no colour and no depth |
 
 - The PBS reads roughness and metalness from the red channel of a texture each: they are derived from the metal-roughness
-  texture of glTF.
+  texture of glTF. A channel that is the same everywhere becomes the value of the material, without a texture.
 - The PBS has no transform for its texture coordinates (except those of detail maps): it is applied to the UV sets of the
   mesh, with an extra set for a second transform of the same coordinates. The Unlit has a matrix for it.
 - The PBS of OgreNext has no slot for an occlusion texture. A datablock carries it in `detail_diffuse3` with a weight of 0, and its strength in
@@ -242,6 +244,8 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 
 ## Textures
 
+- The roughness of a material with a normal map is a texture with the relief that the smaller levels of the map lose. The roughness factor is in
+  its texels and the datablock has 1; a track of the factor is scaled for that. The two maps have to share UV set and wrap modes.
 - `desktop` writes BC7 for colours, BC5 for normals and BC4 for masks: the datablock reads one channel of a mask.
 - The PBS reads a BC3 normal map as one with x in alpha, and BC1 has too few bits for normals: a profile with these has BC5
   normals here, and BC4 for masks in BC1 (`CMaterialTextureDeriver::AdaptFormats()`).
@@ -253,6 +257,9 @@ The settings are those of the cook profile (`CCookProfile` of `AssetConverterLib
 - OgreNext samples the textures of the colour slots as sRGB, also those of KTX files, which name the linear format.
 - `tests/assetcookerOGRENEXT_TestApp` draws the textures of every preset with OpenGL and no display, and compares them with the
   pictures. ASTC needs a driver that has it, such as the software renderer of Mesa.
+
+The PBS normalises normal and tangent per pixel, so the cooker answers true to `UsesNormalisedTangentFrame()` and takes the `normalisedNormalTexture` of a material that has one: normal maps that `TransferSurface` bakes for this
+cooker have to be made for that frame.
 
 ## Relation to the other modules
 

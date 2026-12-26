@@ -176,6 +176,7 @@ CLodReductionPlan::Build( const ASSETCONVERTER::CAssetLodGroup::TGeneratedVector
         level.SetRemaining( level.GetTarget() );
         level.SetPixelError( source.pixelError );
         level.SetMaxDeviation( source.maxDeviation );
+        level.SetWeights( source.weights );
         // a source that computes the heights again stores what it computed when it saved the mesh
         level.SetHeightStated( source.screenRelativeHeight > 0.0f );
         // a height that is not stated follows from the deviation of the generated level; until then it falls with the levels
@@ -201,6 +202,11 @@ CLodReductionPlan::Apply( CIReducibleMesh& mesh, Float32 unitsToCentimetres, Flo
     if ( 0 == baseTriangles )
         return false;
     const UInt32 planned = (UInt32) m_levels.size();
+    bool hasWeights = false;
+    for ( UInt32 l=0; l<planned; ++l )
+        hasWeights = hasWeights || !m_levels[ l ].GetWeights().IsEmpty();
+    if ( hasWeights && !mesh.UsesWeights() )
+        report.AddApproximation( reportSource, subject, "the weights of the levels of detail are for the simplifier: the generator of the engine makes the levels without them" );
 
     // the reductions that keep the wanted shares, found by measuring the levels that they make
     for ( UInt32 pass=0; pass<MaxPasses; ++pass )

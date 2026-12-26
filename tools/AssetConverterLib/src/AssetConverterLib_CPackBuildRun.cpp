@@ -166,6 +166,11 @@
 #define ASSETCONVERTERLIB_CPACKBUILDPLAN_H
 #endif /* ASSETCONVERTERLIB_CPACKBUILDPLAN_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#include "AssetConverterLib_CPackBuildFolderContent.h"
+#define ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKBUILDPLANNER_H
 #include "AssetConverterLib_CPackBuildPlanner.h"
 #define ASSETCONVERTERLIB_CPACKBUILDPLANNER_H
@@ -267,7 +272,6 @@ namespace {
 
 const char* const DefaultPoolName = "PackBuild";
 const char* const RecordEnding = ".build.json";
-const char* const PackSource = "pack:/";
 const UInt32 VideoThreads = 4;                                      // what the video encoder uses by itself
 const UInt64 ImageMemoryBudget = (UInt64) 2 * 1024 * 1024 * 1024;   // for the pictures that are encoded at a time
 const UInt64 BytesPerImageTexel = 24;                               // the picture, a copy in floating point and the result
@@ -840,6 +844,25 @@ CBuildRunner::FindResults( void )
             found.GetResult().GetDetails().SetNodeType( GUCEF_DATATYPE_OBJECT );
             const CORE::CString digest = CPackBuildStep::OperationFetch == step.GetOperation() ? CPackProject::ReadText( step.GetSettings(), "sha256" ) : step.GetKey();
             CPackProject::WriteText( found.GetResult().GetDetails(), "digest", digest );
+            if ( !path.IsNULLOrEmpty() && CPackProject::ReadFlag( step.GetSettings(), "folder", false ) )
+            {
+                CPackBuildFolderContent content;
+                CORE::CString::StringVector without;
+                CORE::CString reason;
+                CPackProject::ReadTextList( step.GetSettings(), "without", without );
+                found.GetResult().GetDetails().SetAttribute( "folder", true );
+                found.SetVfsFolder( path );
+                if ( content.Read( path, without, reason ) )
+                {
+                    found.GetResult().SetIsSuccess( true );
+                    found.GetResult().SetMainFile( content.GetFiles().front() );
+                    found.GetResult().GetFiles() = content.GetFiles();
+                    found.SetFiles( content.GetDigests() );
+                    found.SetSizeInBytes( content.GetSizeInBytes() );
+                    m_isVerified[ s ] = content.GetDigest() == step.GetKey();
+                }
+            }
+            else
             if ( !path.IsNULLOrEmpty() )
             {
                 found.GetResult().SetIsSuccess( true );
@@ -890,14 +913,27 @@ CBuildRunner::Verify( size_t step )
     if ( CPackBuildStep::OperationSource == made.GetOperation() )
     {
         const CORE::CString path = CVfsPaths::Join( result.GetVfsFolder(), result.GetResult().GetMainFile() );
-        if ( CContentHash::HashFile( path ) != made.GetKey() )
+        const bool isFolder = CPackProject::ReadFlag( made.GetSettings(), "folder", false );
+        CPackBuildFolderContent content;
+        CORE::CString digest;
+        if ( isFolder )
+        {
+            CORE::CString::StringVector without;
+            CORE::CString reason;
+            CPackProject::ReadTextList( made.GetSettings(), "without", without );
+            if ( content.Read( result.GetVfsFolder(), without, reason ) )
+                digest = content.GetDigest();
+        }
+        else
+            digest = CContentHash::HashFile( path );
+        if ( digest != made.GetKey() )
         {
             TPackProjectProblemVector problems( 1, CPackProjectProblem::Make( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeItemChanged, "The original \"" + CPackProject::ReadText( made.GetSettings(), "path" ) + "\" changed after the plan was made", made.GetItemId() ) );
             result.GetVfsFolder().Clear();
             FailStep( step, problems, CORE::CString::Empty );
             return false;
         }
-        result.SetSizeInBytes( (UInt64) GetVfs().GetFileSize( path ) );
+        result.SetSizeInBytes( isFolder ? content.GetSizeInBytes() : (UInt64) GetVfs().GetFileSize( path ) );
         m_isVerified[ step ] = true;
         return true;
     }
@@ -1384,7 +1420,7 @@ MakePackedIndex( const CPackProjectIndex& index )
     CPackProjectIndex packed( index );
     for ( size_t r=0; r<packed.GetRoots().size(); ++r )
         if ( packed.GetRoots()[ r ].GetSource() != "relative" )
-            packed.GetRoots()[ r ].SetSource( PackSource + packed.GetRoots()[ r ].GetPack() );
+            packed.GetRoots()[ r ].SetSource( CPackBuildReferenceIndex::PackSource + packed.GetRoots()[ r ].GetPack() );
     return packed;
 }
 
@@ -1397,13 +1433,13 @@ CheckPackedIndex( const CPackProjectIndex& index, const CORE::CDynamicBuffer& by
 
     TPackBuildReferenceVector references;
     TPackBuildReferenceUseVector uses;
-    bool isWhole = CPackBuildReferenceIndex::Find( MakePackedIndex( index ), bytes, PackSource + packPath, references, uses, problems );
+    bool isWhole = CPackBuildReferenceIndex::Find( MakePackedIndex( index ), bytes, CPackBuildReferenceIndex::PackSource + packPath, references, uses, problems );
     for ( size_t u=0; u<uses.size(); ++u )
     {
         CORE::CString path;
         if ( uses[ u ].IsIgnored() || uses[ u ].GetSourcePath().IsNULLOrEmpty() )
             continue;
-        path = CVfsPaths::Normalize( uses[ u ].GetSourcePath().CutChars( CORE::CString( PackSource ).Length(), true ) );
+        path = CVfsPaths::Normalize( uses[ u ].GetSourcePath().CutChars( CPackBuildReferenceIndex::PackSource.Length(), true ) );
         if ( paths.end() != paths.find( path ) )
             continue;
         AddError( problems, CPackProjectProblem::CodeReference, "The reference \"" + uses[ u ].GetValue() + "\" of the finished index leads to no file of the packs", index.GetItemId(), variant );

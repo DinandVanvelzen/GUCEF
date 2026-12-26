@@ -84,6 +84,7 @@ const char* const PackProjectGetOutput[] =
     "\"note\",\"warning\",\"error\"]},\"code\":{\"type\":\"string\",\"minLength\":1},\"text\":{\"type\":\"string\"},",
     "\"itemId\":{\"type\":\"string\"},\"variant\":{\"type\":\"string\"},\"place\":{\"type\":\"string\"},\"path\":{",
     "\"type\":\"string\"}},\"required\":[\"severity\",\"code\",\"text\"]}},\"titleId\":{\"type\":\"string\"},",
+    "\"view\":{\"type\":\"object\"},",
     "\"cacheLimitInBytes\":{\"type\":\"integer\",\"minimum\":0},\"savedCount\":{\"type\":\"integer\",\"minimum\":0}},",
     "\"required\":[\"project\",\"revision\",\"name\"]}",
     GUCEF_NULL
@@ -123,9 +124,9 @@ const char* const PackProjectEditInput[] =
     "\"string\",\"description\":\"the id or name of the entry; of a diagram the id of its item\"},\"parent\":{",
     "\"type\":\"string\",\"description\":\"the target of a variant\"},\"value\":{\"type\":\"object\",\"description\":",
     "\"the members to set; the others stay, and a member with null goes. settings: name, titleId, ",
-    "cacheLimitInBytes. mount: kind (assetStore or folder), storeId, path. variant: profile, overrides. ",
+    "cacheLimitInBytes, view (pixelSizeAtNearest in metres, gives the textures of models their size). mount: kind (assetStore or folder), storeId, path. variant: profile, overrides. ",
     "pack: variants, outputName, configuration. index: item, codec, references, roots, ignoreRoots, onMissing\"}},\"additionalProperties\":false},",
-    "\"minItems\":1,\"maxItems\":500}},\"required\":[\"project\",\"operations\"],\"additionalProperties\":false}",
+    "\"minItems\":1}},\"required\":[\"project\",\"operations\"],\"additionalProperties\":false}",
     GUCEF_NULL
 };
 
@@ -173,8 +174,14 @@ const char* const PackProjectItemsEditInput[] =
     "\"operations\":{\"type\":\"array\",\"items\":{\"type\":\"object\",\"properties\":{\"action\":{\"type\":",
     "\"string\",\"enum\":[\"add\",\"change\",\"remove\",\"link\",\"unlink\",\"accept\",\"pin\",\"unpin\"]},\"id\":{",
     "\"type\":\"string\"},\"item\":{\"type\":\"object\"},\"mount\":{\"type\":\"string\"},\"path\":{\"type\":",
-    "\"string\"},\"exactFile\":{\"type\":\"boolean\"},\"stepId\":{\"type\":\"string\"},\"settings\":{\"type\":",
-    "\"object\"}},\"required\":[\"action\"],\"additionalProperties\":false},\"minItems\":1,\"maxItems\":500}},",
+    "\"string\"},\"exactFile\":{\"type\":\"boolean\"},\"without\":{\"type\":\"array\",\"items\":{\"type\":\"string\",\"minLength\":1},\"description\":",
+    "\"for a link to a folder: the files that are left out, names or paths below it with * and ?\"},\"originalMount\":{\"type\":\"string\"},",
+    "\"originalPath\":{\"type\":\"string\",\"description\":",
+    "\"the original of a file or folder that something outside of the project made from it; mount and path are what is packed\"},",
+    "\"operation\":{\"type\":\"string\",\"description\":",
+    "\"for pin: the kind of step (convert, cook, texture, ...) in place of the id, also before there is a workflow\"},",
+    "\"stepId\":{\"type\":\"string\"},\"settings\":{\"type\":",
+    "\"object\"}},\"required\":[\"action\"],\"additionalProperties\":false},\"minItems\":1}},",
     "\"required\":[\"project\",\"operations\"],\"additionalProperties\":false}",
     GUCEF_NULL
 };

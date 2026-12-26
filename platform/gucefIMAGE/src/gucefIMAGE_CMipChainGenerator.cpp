@@ -134,6 +134,25 @@ UnpremultiplyByAlpha( Float32* values, UInt32 pixelCount, UInt32 channelCount, U
     }
 }
 
+/** Gives a normal map with two channels its z: one whose z is the lowest value in every texel, which no normal of a surface has, as the block formats of two channels are decoded */
+void
+RestoreNormalDepth( Float32* values, UInt32 pixelCount, UInt32 channelCount, UInt32 xIndex, UInt32 yIndex, UInt32 zIndex, bool signedValues )
+{
+    const Float32 scale = signedValues ? 1.0f : 2.0f;
+    const Float32 bias = signedValues ? 0.0f : -1.0f;
+    for ( UInt32 i=0; i<pixelCount; ++i )
+        if ( values[ (size_t) i * channelCount + zIndex ] * scale + bias > -0.999f )
+            return;
+    for ( UInt32 i=0; i<pixelCount; ++i )
+    {
+        Float32* texel = values + (size_t) i * channelCount;
+        const Float32 x = texel[ xIndex ] * scale + bias;
+        const Float32 y = texel[ yIndex ] * scale + bias;
+        const Float32 rest = 1.0f - x * x - y * y;
+        texel[ zIndex ] = ( ( rest > 0.0f ? (Float32) sqrt( (Float64) rest ) : 0.0f ) - bias ) / scale;
+    }
+}
+
 /** Makes every texel of a normal map unit length again; 'signedValues' tells if the components are -1..1 or 0..1 */
 void
 RenormaliseNormals( Float32* values, UInt32 pixelCount, UInt32 channelCount, UInt32 xIndex, UInt32 yIndex, UInt32 zIndex, bool signedValues )
@@ -165,6 +184,186 @@ RenormaliseNormals( Float32* values, UInt32 pixelCount, UInt32 channelCount, UIn
         }
     }
 }
+
+/** Perceptual roughness to the square of the width of the lobe, which is what adds up over a surface */
+void
+ToLobeVariance( Float32* values, size_t valueCount )
+{
+    for ( size_t i=0; i<valueCount; ++i )
+    {
+        const Float32 squared = values[ i ] * values[ i ];
+        values[ i ] = squared * squared;
+    }
+}
+
+/** The opposite of ToLobeVariance() */
+void
+FromLobeVariance( Float32* values, size_t valueCount )
+{
+    for ( size_t i=0; i<valueCount; ++i )
+        values[ i ] = values[ i ] > 0.0f ? (Float32) sqrt( sqrt( (Float64) values[ i ] ) ) : 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Makes smaller pictures of one picture as its content asks for */
+class CLevelMaker
+{
+    public:
+
+    CLevelMaker( const CPixelMap& picture, const CMipChainSettings& settings )
+        : m_picture( picture )
+        , m_settings( settings )
+        , m_format( picture.GetPixelStorageFormat() )
+        , m_channelCount( 0 )
+        , m_colourChannels( 0 )
+        , m_alphaIndex( -1 )
+        , m_xIndex( 0 )
+        , m_zIndex( 2 )
+        , m_space( COLOURSPACE_LINEAR )
+        , m_isWeighted( false )
+        , m_keepsCoverage( false )
+        , m_coverage( 0.0 )
+        , m_source()
+        , m_plain()
+    {GUCEF_TRACE;
+
+    }
+
+    /** False, with the reason in the log, for a picture that no levels can be made of */
+    bool IsUsable( void )
+    {GUCEF_TRACE;
+
+        if ( PSF_PALETTE_INDICES == m_format )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MipChainGenerator: Palette pictures cannot get a mip chain, convert them to RGB or RGBA first" );
+            return false;
+        }
+        if ( !CPixelMapChannelAccess::IsSupported( m_picture ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MipChainGenerator: The storage format or data type of the picture is not supported" );
+            return false;
+        }
+        // The channels of a normal map: red, green and blue are x, y and z
+        if ( IMAGECONTENT_NORMALMAP == m_settings.content )
+        {
+            if ( 0 == CPixelMapChannelAccess::GetColourChannelCount( m_format ) || CPixelMapChannelAccess::IsHueBased( m_format ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MipChainGenerator: A normal map needs a picture with red, green and blue channels" );
+                return false;
+            }
+            if ( PSF_BGR == m_format || PSF_BGRA == m_format )
+            {
+                m_xIndex = 2;
+                m_zIndex = 0;
+            }
+        }
+        m_channelCount = CPixelMap::GetChannelCountForFormat( m_format );
+        m_colourChannels = CPixelMapChannelAccess::GetColourChannelCount( m_format );
+        m_alphaIndex = CPixelMapChannelAccess::GetAlphaChannelIndex( m_format );
+        // Colour is filtered in linear light when it is stored as sRGB; normal maps and data are linear
+        m_space = IMAGECONTENT_COLOUR == m_settings.content ? m_settings.colourSpace : COLOURSPACE_LINEAR;
+        m_keepsCoverage = m_settings.alphaCoverageCutoff >= 0.0f && m_alphaIndex >= 0;
+        m_isWeighted = m_settings.alphaWeighted && IMAGECONTENT_COLOUR == m_settings.content && m_alphaIndex >= 0 && m_colourChannels > 0;
+        return true;
+    }
+
+    /** Reads the picture. With 'keepPlain' its colour without the weights of the alpha stays available for Make() */
+    bool Prepare( bool keepPlain = false )
+    {GUCEF_TRACE;
+
+        const UInt32 pixelCount = m_picture.GetPixelCount();
+        if ( 0 == pixelCount || !CPixelMapChannelAccess::Read( m_picture, m_source ) )
+            return false;
+        if ( m_keepsCoverage )
+            m_coverage = (Float64) CountAboveCutoff( &m_source[ 0 ], pixelCount, m_channelCount, (UInt32) m_alphaIndex, 1.0f, m_settings.alphaCoverageCutoff ) / (Float64) pixelCount;
+        CPixelMapChannelAccess::ToWorkingSpace( &m_source[ 0 ], pixelCount, m_format, m_space );
+        if ( IMAGECONTENT_NORMALMAP == m_settings.content )
+            RestoreNormalDepth( &m_source[ 0 ], pixelCount, m_channelCount, m_xIndex, 1, m_zIndex, m_settings.normalMapSigned );
+        if ( IMAGECONTENT_ROUGHNESS == m_settings.content )
+            ToLobeVariance( &m_source[ 0 ], m_source.size() );
+        // in the working space the colour is red, green and blue, in linear light when it is stored as sRGB
+        if ( m_isWeighted )
+        {
+            if ( keepPlain )
+                m_plain = m_source;
+            PremultiplyByAlpha( &m_source[ 0 ], pixelCount, m_channelCount, m_colourChannels, (UInt32) m_alphaIndex );
+        }
+        return true;
+    }
+
+    bool Make( UInt32 width, UInt32 height, TPixelMapPtr& result ) const
+    {GUCEF_TRACE;
+
+        CPixelMapChannelAccess::TFloatVector filtered;
+        if ( !Filter( m_source, width, height, filtered ) )
+            return false;
+        const UInt32 pixelCount = width * height;
+        if ( m_isWeighted )
+        {
+            UnpremultiplyByAlpha( &filtered[ 0 ], pixelCount, m_channelCount, m_colourChannels, (UInt32) m_alphaIndex );
+            if ( !m_plain.empty() )
+            {
+                CPixelMapChannelAccess::TFloatVector plain;
+                if ( !Filter( m_plain, width, height, plain ) )
+                    return false;
+                for ( size_t p=0; p<filtered.size(); p+=m_channelCount )
+                    if ( filtered[ p + m_alphaIndex ] <= NoAlpha )
+                        for ( UInt32 c=0; c<m_colourChannels; ++c )
+                            filtered[ p + c ] = plain[ p + c ];
+            }
+        }
+        if ( IMAGECONTENT_NORMALMAP == m_settings.content )
+            RenormaliseNormals( &filtered[ 0 ], pixelCount, m_channelCount, m_xIndex, 1, m_zIndex, m_settings.normalMapSigned );
+        if ( IMAGECONTENT_ROUGHNESS == m_settings.content )
+            FromLobeVariance( &filtered[ 0 ], filtered.size() );
+        if ( m_keepsCoverage )
+        {
+            const UInt32 wantedCount = (UInt32) floor( m_coverage * (Float64) pixelCount + 0.5 );
+            const Float32 scale = FindAlphaScale( &filtered[ 0 ], pixelCount, m_channelCount, (UInt32) m_alphaIndex, m_settings.alphaCoverageCutoff, wantedCount );
+            for ( UInt32 i=0; i<pixelCount; ++i )
+            {
+                Float32& alpha = filtered[ (size_t) i * m_channelCount + m_alphaIndex ];
+                alpha *= scale;
+                if ( alpha > 1.0f )
+                    alpha = 1.0f;
+            }
+        }
+        CPixelMapChannelAccess::FromWorkingSpace( &filtered[ 0 ], pixelCount, m_format, m_space );
+        TPixelMapPtr level( GUCEF_NEW CPixelMap( GUCEF_NULL, width, height, m_format, m_picture.GetPixelComponentDataType() ) );
+        if ( !CPixelMapChannelAccess::Write( &filtered[ 0 ], *level ) )
+            return false;
+        result = level;
+        return true;
+    }
+
+    private:
+
+    bool Filter( const CPixelMapChannelAccess::TFloatVector& values, UInt32 width, UInt32 height, CPixelMapChannelAccess::TFloatVector& filtered ) const
+    {GUCEF_TRACE;
+
+        return CPixelMapResampler::ResampleChannels( &values[ 0 ], m_picture.GetWidthInPixels(), m_picture.GetHeightInPixels(), m_channelCount, width, height,
+                                                     IMAGECONTENT_ROUGHNESS == m_settings.content ? CPixelMapResampler::GetFilterWithoutRinging( m_settings.filter ) : m_settings.filter, m_settings.wrapMode, filtered );
+    }
+
+    CLevelMaker( const CLevelMaker& src );               /**< not implemented */
+    CLevelMaker& operator=( const CLevelMaker& src );    /**< not implemented */
+
+    const CPixelMap& m_picture;
+    const CMipChainSettings& m_settings;
+    TPixelStorageFormat m_format;
+    UInt32 m_channelCount;
+    UInt32 m_colourChannels;
+    Int32 m_alphaIndex;
+    UInt32 m_xIndex;
+    UInt32 m_zIndex;
+    TColourSpace m_space;
+    bool m_isWeighted;
+    bool m_keepsCoverage;
+    Float64 m_coverage;
+    CPixelMapChannelAccess::TFloatVector m_source;
+    CPixelMapChannelAccess::TFloatVector m_plain;       /**< empty unless asked for: the source without the weights of the alpha */
+};
 
 }
 
@@ -203,99 +402,24 @@ CMipChainGenerator::Generate( const CPixelMap& level0, const CMipChainSettings& 
 {GUCEF_TRACE;
 
     levels.clear();
-
-    if ( PSF_PALETTE_INDICES == level0.GetPixelStorageFormat() )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MipChainGenerator: Palette pictures cannot get a mip chain, convert them to RGB or RGBA first" );
+    const UInt32 width = level0.GetWidthInPixels();
+    const UInt32 height = level0.GetHeightInPixels();
+    CLevelMaker maker( level0, settings );
+    if ( !maker.IsUsable() )
         return false;
-    }
-    if ( !CPixelMapChannelAccess::IsSupported( level0 ) )
-    {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MipChainGenerator: The storage format or data type of the picture is not supported" );
-        return false;
-    }
-
-    const TPixelStorageFormat format = level0.GetPixelStorageFormat();
-    const TBuildinDataType dataType = level0.GetPixelComponentDataType();
-    const UInt32 channelCount = CPixelMap::GetChannelCountForFormat( format );
-    const UInt32 width = level0.GetWidthInPixels(), height = level0.GetHeightInPixels();
-    const UInt32 pixelCount = level0.GetPixelCount();
-
-    // The channels of a normal map: red, green and blue are x, y and z
-    UInt32 xIndex = 0, yIndex = 1, zIndex = 2;
-    if ( IMAGECONTENT_NORMALMAP == settings.content )
-    {
-        if ( 0 == CPixelMapChannelAccess::GetColourChannelCount( format ) || CPixelMapChannelAccess::IsHueBased( format ) )
-        {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "MipChainGenerator: A normal map needs a picture with red, green and blue channels" );
-            return false;
-        }
-        if ( PSF_BGR == format || PSF_BGRA == format )
-        {
-            xIndex = 2; zIndex = 0;
-        }
-    }
 
     // Level 0 is kept as it is
     TPixelMapPtrVector result;
     result.push_back( TPixelMapPtr( GUCEF_NEW CPixelMap( level0 ) ) );
-
     const UInt32 levelCount = GetLevelCount( width, height, settings.minimumSize );
     if ( levelCount > 1 )
     {
-        // Colour is filtered in linear light when it is stored as sRGB; normal maps and data are linear
-        const TColourSpace storedSpace = IMAGECONTENT_COLOUR == settings.content ? settings.colourSpace : COLOURSPACE_LINEAR;
-
-        CPixelMapChannelAccess::TFloatVector source;
-        if ( !CPixelMapChannelAccess::Read( level0, source ) )
+        if ( !maker.Prepare() )
             return false;
-
-        const Int32 alphaIndex = CPixelMapChannelAccess::GetAlphaChannelIndex( format );
-        const bool keepCoverage = settings.alphaCoverageCutoff >= 0.0f && alphaIndex >= 0;
-        Float64 coverage = 0.0;
-        if ( keepCoverage )
-        {
-            coverage = (Float64) CountAboveCutoff( &source[ 0 ], pixelCount, channelCount, (UInt32) alphaIndex, 1.0f, settings.alphaCoverageCutoff ) / (Float64) pixelCount;
-        }
-        CPixelMapChannelAccess::ToWorkingSpace( &source[ 0 ], pixelCount, format, storedSpace );
-
-        // in the working space the colour is red, green and blue, in linear light when it is stored as sRGB
-        const UInt32 colourChannels = CPixelMapChannelAccess::GetColourChannelCount( format );
-        const bool weighByAlpha = settings.alphaWeighted && IMAGECONTENT_COLOUR == settings.content && alphaIndex >= 0 && colourChannels > 0;
-        if ( weighByAlpha )
-            PremultiplyByAlpha( &source[ 0 ], pixelCount, channelCount, colourChannels, (UInt32) alphaIndex );
-
-        CPixelMapChannelAccess::TFloatVector filtered;
         for ( UInt32 level=1; level<levelCount; ++level )
         {
-            const UInt32 levelWidth = HalveSide( width, level ), levelHeight = HalveSide( height, level );
-            if ( !CPixelMapResampler::ResampleChannels( &source[ 0 ], width, height, channelCount, levelWidth, levelHeight, settings.filter, settings.wrapMode, filtered ) )
-                return false;
-
-            const UInt32 levelPixelCount = levelWidth * levelHeight;
-            if ( weighByAlpha )
-                UnpremultiplyByAlpha( &filtered[ 0 ], levelPixelCount, channelCount, colourChannels, (UInt32) alphaIndex );
-
-            if ( IMAGECONTENT_NORMALMAP == settings.content )
-                RenormaliseNormals( &filtered[ 0 ], levelPixelCount, channelCount, xIndex, yIndex, zIndex, settings.normalMapSigned );
-
-            if ( keepCoverage )
-            {
-                UInt32 wantedCount = (UInt32) floor( coverage * (Float64) levelPixelCount + 0.5 );
-                Float32 scale = FindAlphaScale( &filtered[ 0 ], levelPixelCount, channelCount, (UInt32) alphaIndex, settings.alphaCoverageCutoff, wantedCount );
-                for ( UInt32 i=0; i<levelPixelCount; ++i )
-                {
-                    Float32& alpha = filtered[ (size_t) i * channelCount + alphaIndex ];
-                    alpha *= scale;
-                    if ( alpha > 1.0f )
-                        alpha = 1.0f;
-                }
-            }
-
-            CPixelMapChannelAccess::FromWorkingSpace( &filtered[ 0 ], levelPixelCount, format, storedSpace );
-
-            TPixelMapPtr levelMap( GUCEF_NEW CPixelMap( GUCEF_NULL, levelWidth, levelHeight, format, dataType ) );
-            if ( !CPixelMapChannelAccess::Write( &filtered[ 0 ], *levelMap ) )
+            TPixelMapPtr levelMap;
+            if ( !maker.Make( HalveSide( width, level ), HalveSide( height, level ), levelMap ) )
                 return false;
             result.push_back( levelMap );
         }
@@ -303,6 +427,16 @@ CMipChainGenerator::Generate( const CPixelMap& level0, const CMipChainSettings& 
 
     levels = result;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMipChainGenerator::Resize( const CPixelMap& picture, UInt32 width, UInt32 height, const CMipChainSettings& settings, TPixelMapPtr& result )
+{GUCEF_TRACE;
+
+    CLevelMaker maker( picture, settings );
+    return width > 0 && height > 0 && maker.IsUsable() && maker.Prepare( true ) && maker.Make( width, height, result );
 }
 
 /*-------------------------------------------------------------------------*/

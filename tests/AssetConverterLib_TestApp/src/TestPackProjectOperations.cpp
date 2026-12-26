@@ -32,7 +32,27 @@
 #define GUCEF_CORE_CJSONSCHEMAVALIDATOR_H
 #endif /* GUCEF_CORE_CJSONSCHEMAVALIDATOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#include "AssetConverterLib_CTextureEncoder.h"
+#define ASSETCONVERTERLIB_CTEXTUREENCODER_H
+#endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */
+
 #ifndef ASSETCONVERTERLIB_TESTAPP_TESTPACKPROJECTOPERATIONS_H
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
+#ifndef GUCEF_IMAGE_CDDSFILE_H
+#include "gucefIMAGE_CDdsFile.h"
+#define GUCEF_IMAGE_CDDSFILE_H
+#endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTCOMMANDLINE_H
+#include "AssetConverterLib_CPackProjectCommandLine.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTCOMMANDLINE_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTCOMMANDLINE_H ? */
+
 #include "TestPackProjectOperations.h"
 #define ASSETCONVERTERLIB_TESTAPP_TESTPACKPROJECTOPERATIONS_H
 #endif /* ASSETCONVERTERLIB_TESTAPP_TESTPACKPROJECTOPERATIONS_H ? */
@@ -63,6 +83,50 @@ using namespace GUCEF::ASSETCONVERTER;
 /*-------------------------------------------------------------------------*/
 
 static const char* const ProjectFileName = "example.packproject.json";
+
+/*-------------------------------------------------------------------------*/
+
+/** Stores a DDS file: a checked picture, or one of a single value */
+static bool
+WriteTestDds( const CORE::CString& path, UInt32 size, const CORE::CString& format, bool isColour, bool isFlat )
+{GUCEF_TRACE;
+
+    IMAGE::CPixelMap picture( GUCEF_NULL, size, size, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
+    UInt8* texels = static_cast< UInt8* >( picture.GetDataPtr() );
+    for ( UInt32 y=0; y<size; ++y )
+        for ( UInt32 x=0; x<size; ++x, texels+=4 )
+        {
+            texels[ 0 ] = isFlat ? 128 : (UInt8) ( ( ( x / 16 + y / 16 ) % 2 ) * 180 + 40 );
+            texels[ 1 ] = isFlat ? 128 : (UInt8) ( x * 255 / size );
+            texels[ 2 ] = 255;
+            texels[ 3 ] = 255;
+        }
+    CTextureEncodeSettings encode;
+    encode.container = "dds";
+    encode.format = format;
+    encode.quality = 0.2f;
+    encode.colourSpace = isColour ? IMAGE::COLOURSPACE_SRGB : IMAGE::COLOURSPACE_LINEAR;
+    encode.content = isColour ? IMAGE::IMAGECONTENT_COLOUR : IMAGE::IMAGECONTENT_DATA;
+    CORE::CDynamicBuffer file;
+    CORE::CString problem;
+    return CTextureEncoder::Encode( picture, encode, file, problem ) && VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( path, file, 0, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether a DDS file has a format, a size and all of its mipmaps */
+static bool
+IsTestDds( const CORE::CString& path, IMAGE::CDdsFile::TFormat format, UInt32 size )
+{GUCEF_TRACE;
+
+    CORE::CDynamicBuffer file;
+    if ( !VFS::CVfsGlobal::Instance()->GetVfs().LoadFile( file, path ) )
+        return false;
+    CORE::CDynamicBufferAccess access( &file, false );
+    IMAGE::CDdsFile texture;
+    return texture.Load( access ) && format == texture.GetFormat() && size == texture.GetWidth() && size == texture.GetHeight() &&
+           IMAGE::CDdsFile::GetFullMipCount( size, size, 1 ) == texture.GetMipCount();
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -229,6 +293,17 @@ CPackOperationBench::Find( const char* array, const char* member, const CORE::CS
     return GUCEF_NULL;
 }
 
+CORE::CString
+CPackOperationBench::GetPackPath( const CORE::CString& variant ) const
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* output = Find( "outputs", "variant", variant );
+    CORE::CString::StringVector files;
+    if ( GUCEF_NULL != output )
+        CPackProject::ReadTextList( *output, "files", files );
+    return files.empty() ? CORE::CString::Empty : files.front();
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -348,6 +423,8 @@ PerformPackProjectOperationTests( void )
             ASSERT_TRUE( text == b.GetProjectText() );
 
             REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"change\",\"id\":\"second\",\"item\":{\"notes\":\"a note\"}}]}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"change\",\"id\":\"second\",\"item\":{\"parts\":[{\"kind\":\"joint\",\"name\":\"head\",\"importance\":2}]}}]}" ) );
+            REQUIRE( !b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"change\",\"id\":\"second\",\"item\":{\"parts\":[{\"kind\":\"face\",\"name\":\"head\"}]}}]}" ) );
             REQUIRE( b.Call( O::Items, "{\"text\":\"a note\"}" ) && 1 == b.Count( "items" ) );
             REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"unlink\",\"id\":\"second\"},{\"action\":\"remove\",\"id\":\"second\"}]}" ) );
             REQUIRE( b.Call( O::Get, "{}" ) && 8 == b.Number( "itemCount" ) );
@@ -359,6 +436,12 @@ PerformPackProjectOperationTests( void )
             REQUIRE( b.Call( O::Edit, "{\"apply\":true,\"operations\":[{\"remove\":\"variant\",\"parent\":\"desktop\",\"id\":\"third\"},{\"set\":\"settings\",\"value\":{\"name\":\"other\"}}]}" ) );
             REQUIRE( b.Call( O::Get, "{}" ) );
             ASSERT_TRUE( "other" == b.Text( "name" ) );
+            REQUIRE( b.Call( O::Edit, "{\"apply\":true,\"operations\":[{\"set\":\"settings\",\"value\":{\"view\":{\"pixelSizeAtNearest\":0.25}}}]}" ) );
+            REQUIRE( b.Call( O::Edit, "{\"apply\":true,\"operations\":[{\"set\":\"settings\",\"value\":{\"name\":\"another\"}}]}" ) );
+            REQUIRE( !b.Call( O::Edit, "{\"apply\":true,\"operations\":[{\"set\":\"settings\",\"value\":{\"view\":{\"pixelSizeAtNearest\":-1}}}]}" ) );
+            REQUIRE( b.Call( O::Get, "{}" ) && GUCEF_NULL != b.result.GetDocument().FindChild( "view" ) && Near( 0.25f, b.result.GetDocument().FindChild( "view" )->GetAttributeValue( "pixelSizeAtNearest" ).AsFloat32() ) );
+            REQUIRE( b.Call( O::Edit, "{\"apply\":true,\"operations\":[{\"set\":\"settings\",\"value\":{\"view\":null}}]}" ) );
+            REQUIRE( b.Call( O::Get, "{}" ) && GUCEF_NULL == b.result.GetDocument().FindChild( "view" ) );
 
             // a file changed since the item was linked
             REQUIRE( WriteTestPng( b.rig.folder + "/articles/pictures/frame.png", 8, 8, 1, 2, 3, 255 ) );
@@ -511,6 +594,253 @@ PerformPackProjectOperationTests( void )
             const CORE::CString stepId = CPackProject::ReadText( *step, "id" );
             REQUIRE( b.Call( O::Build, "{\"steps\":[\"" + stepId + "\"]}" ) && 0 == b.Count( "outputs" ) );
             ASSERT_TRUE( b.Refuses( O::Build, "{\"steps\":[\"nobody\"]}", CPackProjectProblem::CodeUnknownId ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Command line: a line that is refused gives a JSON document with the reason when JSON is asked for" )
+        try
+        {
+            char program[] = "AssetConverter", verify[] = "--pack-verify", record[] = "some.build.json", json[] = "--json";
+            char* argv[] = { program, verify, record, json };
+            CPackProjectCommandLine command;
+            CORE::CString reason;
+            ASSERT_FALSE( command.Parse( 4, argv, reason ) );
+            CORE::CDataNode document;
+            REQUIRE( CCanonicalJson::Parse( CPackProjectCommandLine::MakeRefusal( 4, argv, reason, CPackProjectCommandLine::ExitUsage ), document ) );
+            ASSERT_FALSE( document.GetAttributeValue( "success" ).AsBool( true ) );
+            ASSERT_TRUE( 0 <= document.GetAttributeValue( "message" ).AsString().HasSubstr( "--pack-project", true ) && 1 == document.GetAttributeValue( "exitCode" ).AsInt32() );
+            ASSERT_TRUE( CPackProjectCommandLine::MakeRefusal( 3, argv, reason, CPackProjectCommandLine::ExitUsage ).IsNULLOrEmpty() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Operations: the textures of a folder get the sizes and the formats of its texture settings under their own names" )
+        try
+        {
+            typedef IMAGE::CDdsFile D;
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "optextures" ) );
+            const CORE::CString media = "work/optextures/articles/media/";
+            REQUIRE( WriteWorkFile( "optextures/articles/media/a.txt", "names colour.dds" ) && WriteWorkFile( "optextures/articles/media/deep/b.txt", "b" ) );
+            REQUIRE( WriteTestDds( media + "colour.dds", 256, "BC7", true, false ) && WriteTestDds( media + "deep/normal.dds", 256, "BC5", false, false ) );
+            REQUIRE( WriteTestDds( media + "deep/mask.dds", 256, "BC4", false, false ) && WriteTestDds( media + "flat.dds", 128, "BC4", false, true ) );
+            REQUIRE( WriteTestDds( media + "sign_one.dds", 256, "BC7", true, false ) && WriteTestDds( media + "kept.dds", 256, "BC7", true, false ) && WriteTestDds( media + "small.dds", 32, "BC5", false, false ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"media\","
+                                           "\"item\":{\"id\":\"media\",\"placements\":[{\"pack\":\"base\",\"path\":\"media\",\"format\":\"auto\"}]}},"
+                                           "{\"action\":\"pin\",\"id\":\"media\",\"operation\":\"texture\",\"settings\":{\"maxSize\":128,\"formats\":{\"colour\":\"dds:bc1\"},\"quality\":0.2,"
+                                           "\"rules\":[{\"match\":[\"sign_*\"],\"maxSize\":64,\"formats\":{\"colour\":\"dds:bc7\"}},{\"match\":[\"kept.dds\"],\"keep\":true}]}}]}" ) );
+            REQUIRE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) );
+            REQUIRE( CPackBuildRig::Mount( b.GetPackPath( "desktop/modern" ), "runpack" ) );
+            ASSERT_TRUE( "names colour.dds" == ReadVfsText( "runpack/media/a.txt" ) );
+            ASSERT_TRUE( IsTestDds( "runpack/media/colour.dds", D::FORMAT_BC1_SRGB, 128 ) );
+            ASSERT_TRUE( IsTestDds( "runpack/media/deep/normal.dds", D::FORMAT_BC5, 128 ) );
+            ASSERT_TRUE( IsTestDds( "runpack/media/deep/mask.dds", D::FORMAT_BC4, 128 ) );
+            ASSERT_TRUE( IsTestDds( "runpack/media/flat.dds", D::FORMAT_BC4, 4 ) );
+            ASSERT_TRUE( IsTestDds( "runpack/media/sign_one.dds", D::FORMAT_BC7_SRGB, 64 ) );
+            ASSERT_TRUE( IsTestDds( "runpack/media/kept.dds", D::FORMAT_BC7_SRGB, 256 ) );
+            ASSERT_TRUE( IsTestDds( "runpack/media/small.dds", D::FORMAT_BC5, 32 ) );
+            CPackBuildRig::Unmount( "runpack" );
+            ASSERT_TRUE( IsTestDds( media + "colour.dds", D::FORMAT_BC7_SRGB, 256 ) );
+
+            // a setting that does not exist and a format that is none of blocks stop the build with their name
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"pin\",\"id\":\"media\",\"operation\":\"texture\",\"settings\":{\"maximumSize\":128}}]}" ) );
+            ASSERT_FALSE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) );
+            ASSERT_TRUE( 0 <= b.allResults.HasSubstr( "maximumSize", true ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"pin\",\"id\":\"media\",\"operation\":\"texture\",\"settings\":{\"formats\":{\"colour\":\"png\"}}}]}" ) );
+            ASSERT_FALSE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Operations: a folder is one item, packed with everything in it but what is left out, and changes with its files" )
+        try
+        {
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "opfolder" ) );
+            VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+            REQUIRE( WriteWorkFile( "opfolder/articles/media/one.txt", "one" ) && WriteWorkFile( "opfolder/articles/media/deep/two.txt", "two" ) && WriteWorkFile( "opfolder/articles/media/deep/notes.md", "notes" ) );
+            ASSERT_FALSE( b.Call( O::ItemsEdit, "{\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"media\",\"item\":{\"id\":\"wrong\",\"type\":\"image\"}}]}" ) );
+            ASSERT_FALSE( b.Call( O::ItemsEdit, "{\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"media\",\"without\":[\"*\"],\"item\":{\"id\":\"empty\"}}]}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"media\",\"without\":[\"*.md\"],"
+                                           "\"item\":{\"id\":\"media\",\"placements\":[{\"pack\":\"base\",\"path\":\"engine/media\",\"format\":\"auto\"}]}}]}" ) );
+            REQUIRE( b.Call( O::Items, "{\"type\":\"folder\"}" ) && 1 == b.Count( "items" ) );
+            REQUIRE( b.Call( O::Tree, "{\"pack\":\"base\",\"variant\":\"desktop/modern\"}" ) );
+            ASSERT_TRUE( GUCEF_NULL != b.Find( "entries", "path", "engine/media/one.txt" ) && GUCEF_NULL != b.Find( "entries", "path", "engine/media/deep/two.txt" ) );
+            ASSERT_TRUE( GUCEF_NULL == b.Find( "entries", "path", "engine/media/deep/notes.md" ) );
+            REQUIRE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) && 1 == b.Count( "outputs" ) );
+            REQUIRE( CPackBuildRig::Mount( b.GetPackPath( "desktop/modern" ), "runpack" ) );
+            ASSERT_TRUE( "one" == ReadVfsText( "runpack/engine/media/one.txt" ) && "two" == ReadVfsText( "runpack/engine/media/deep/two.txt" ) && !vfs.FileExists( "runpack/engine/media/deep/notes.md" ) );
+            CPackBuildRig::Unmount( "runpack" );
+
+            // a file that is left out changes nothing; one that is added does
+            REQUIRE( WriteWorkFile( "opfolder/articles/media/other.md", "more notes" ) );
+            REQUIRE( b.Call( O::Items, "{\"status\":\"changed\"}" ) && 0 == b.Count( "items" ) );
+            REQUIRE( WriteWorkFile( "opfolder/articles/media/three.txt", "three" ) );
+            REQUIRE( b.Call( O::Items, "{\"status\":\"changed\"}" ) && 1 == b.Count( "items" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"accept\",\"id\":\"media\"}]}" ) );
+            REQUIRE( b.Call( O::Tree, "{\"pack\":\"base\",\"variant\":\"desktop/modern\"}" ) && GUCEF_NULL != b.Find( "entries", "path", "engine/media/three.txt" ) );
+
+            // two folders with one place are put together, but no file of one replaces that of the other
+            REQUIRE( WriteWorkFile( "opfolder/articles/extra/one.txt", "one" ) && WriteWorkFile( "opfolder/articles/extra/four.txt", "four" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"extra\","
+                                           "\"item\":{\"id\":\"extra\",\"placements\":[{\"pack\":\"base\",\"path\":\"engine/media\",\"format\":\"auto\"}]}}]}" ) );
+            REQUIRE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) );
+            REQUIRE( CPackBuildRig::Mount( b.GetPackPath( "desktop/modern" ), "runpack" ) );
+            ASSERT_TRUE( "one" == ReadVfsText( "runpack/engine/media/one.txt" ) && "four" == ReadVfsText( "runpack/engine/media/four.txt" ) && "three" == ReadVfsText( "runpack/engine/media/three.txt" ) );
+            CPackBuildRig::Unmount( "runpack" );
+            REQUIRE( WriteWorkFile( "opfolder/articles/extra/one.txt", "another one" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"accept\",\"id\":\"extra\"}]}" ) );
+            ASSERT_FALSE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) );
+            ASSERT_TRUE( 0 <= b.allResults.HasSubstr( "engine/media/one.txt", true ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Operations: what was made from an original elsewhere is packed as it is, with the link to the original" )
+        try
+        {
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "opmade" ) );
+            REQUIRE( WriteWorkFile( "opmade/made/lamp/lamp.txt", "made of the box" ) );
+            ASSERT_FALSE( b.Call( O::Edit, "{\"operations\":[{\"set\":\"mount\",\"id\":\"pack\",\"value\":{\"kind\":\"folder\",\"path\":\"made\"}}]}" ) );
+            REQUIRE( b.Call( O::Edit, "{\"apply\":true,\"operations\":[{\"set\":\"mount\",\"id\":\"made\",\"value\":{\"kind\":\"folder\",\"path\":\"made\"}}]}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"add\",\"mount\":\"made\",\"path\":\"lamp\",\"originalMount\":\"articles\",\"originalPath\":\"models/box.stub\","
+                                           "\"item\":{\"id\":\"lamp\",\"placements\":[{\"pack\":\"base\",\"path\":\"models/lamp\",\"format\":\"auto\"}]}}]}" ) );
+            CPackProject project;
+            CORE::CString revision;
+            TPackProjectProblemVector problems;
+            REQUIRE( CPackProjectStorage::Load( b.GetProjectPath(), project, revision, problems ) );
+            const CPackProjectLink* link = GUCEF_NULL;
+            for ( size_t i=0; i<project.GetItems().size(); ++i )
+                if ( "lamp" == project.GetItems()[ i ].GetId() )
+                    link = &project.GetItems()[ i ].GetLink();
+            REQUIRE( GUCEF_NULL != link );
+            ASSERT_TRUE( "articles" == link->GetMount() && "models/box.stub" == link->GetAssetPath() && "made" == link->GetPickedMount() && link->IsFolder() );
+            ASSERT_TRUE( 64 == link->GetSha256().Length() && 64 == link->GetPickedSha256().Length() && link->GetSha256() != link->GetPickedSha256() );
+            REQUIRE( b.Call( O::Plan, "{\"steps\":false}" ) && 0 == b.Number( "problemCount" ) );
+            REQUIRE( b.Call( O::Tree, "{\"pack\":\"base\",\"variant\":\"desktop/modern\"}" ) && GUCEF_NULL != b.Find( "entries", "path", "models/lamp/lamp.txt" ) );
+            ASSERT_FALSE( b.Call( O::Edit, "{\"operations\":[{\"remove\":\"mount\",\"id\":\"made\"}]}" ) );
+
+            // both the original and what was made from it are watched
+            REQUIRE( WriteWorkFile( "opmade/made/lamp/lamp.txt", "made again" ) );
+            REQUIRE( b.Call( O::Plan, "{\"steps\":false}" ) && 0 < b.Number( "problemCount" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"accept\",\"id\":\"lamp\"}]}" ) );
+            REQUIRE( b.Call( O::Plan, "{\"steps\":false}" ) && 0 == b.Number( "problemCount" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Operations: an item has rules of its own for its conversion, given before there is a workflow" )
+        try
+        {
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "oprules" ) );
+            ASSERT_FALSE( b.Call( O::ItemsEdit, "{\"operations\":[{\"action\":\"pin\",\"id\":\"box\",\"operation\":\"nobody\",\"settings\":{}}]}" ) );
+            ASSERT_FALSE( b.Call( O::ItemsEdit, "{\"operations\":[{\"action\":\"pin\",\"id\":\"box\",\"operation\":\"source\",\"settings\":{}}]}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"pin\",\"id\":\"box\",\"operation\":\"convert\",\"settings\":{\"rules\":{\"ArrangeModel\":{\"nodes\":[\"nobody\"]}}}}]}" ) );
+            ASSERT_FALSE( b.Call( O::Build, "{\"items\":[\"box\"],\"variants\":[\"desktop/modern\"]}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"pin\",\"id\":\"box\",\"operation\":\"convert\",\"settings\":{\"rules\":{\"ArrangeModel\":{\"nodes\":[\"box\"],\"scale\":2}}}}]}" ) );
+            // a source that has nothing for the importer says why
+            REQUIRE( WriteWorkFile( "oprules/articles/models/empty.stub", "{\"skip\":\"nothing to convert in it\"}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"models/empty.stub\","
+                                           "\"item\":{\"id\":\"empty\",\"type\":\"model\",\"placements\":[{\"pack\":\"base\",\"path\":\"models/empty.mesh\",\"format\":\"auto\"}]}}]}" ) );
+            ASSERT_FALSE( b.Call( O::Build, "{\"items\":[\"empty\"],\"variants\":[\"desktop/modern\"]}" ) );
+            ASSERT_TRUE( 0 <= b.allResults.HasSubstr( "nothing to convert in it", true ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"remove\",\"id\":\"empty\"}]}" ) );
+            REQUIRE( b.Call( O::WorkflowUpdate, "{\"apply\":true}" ) && b.Call( O::Plan, "{\"locked\":true}" ) && 0 == b.Number( "problemCount" ) );
+            REQUIRE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) && 1 == b.Count( "outputs" ) );
+            REQUIRE( b.Call( O::Plan, "{\"items\":[\"box\"],\"variants\":[\"desktop/modern\"]}" ) );
+            const CORE::CDataNode* step = b.Find( "steps", "op", "convert" );
+            REQUIRE( GUCEF_NULL != step );
+            ASSERT_TRUE( 0 <= CCanonicalJson::ToJson( *step ).HasSubstr( "ArrangeModel", true ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Operations: an index that names places in the packs is checked against them and packed as it is" )
+        try
+        {
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "opplaces" ) );
+            REQUIRE( WriteWorkFile( "opplaces/articles/tables/places.json", "{\"models\":{\"box\":{\"file\":\"/root/models/box.mesh\"}},\"texts\":{\"readme\":{\"file\":\"/root/texts/readme.txt\"}}}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"tables/places.json\","
+                                           "\"item\":{\"id\":\"places\",\"type\":\"data\",\"placements\":[{\"pack\":\"base\",\"path\":\"tables/places.json\",\"format\":\"copy\"}]}}]}" ) );
+            REQUIRE( b.Call( O::Edit, "{\"apply\":true,\"operations\":[{\"set\":\"index\",\"id\":\"places\",\"value\":{\"item\":\"places\",\"codec\":\"json\",\"onMissing\":\"error\","
+                                      "\"references\":[{\"select\":\"models/*/file\",\"form\":\"/{root}/{path}\"},{\"select\":\"texts/*/file\",\"form\":\"/{root}/{path}\"}],"
+                                      "\"roots\":{\"root\":{\"source\":\"pack:/\",\"pack\":\"\"}}}}]}" ) );
+            REQUIRE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) && 1 == b.Count( "outputs" ) );
+            REQUIRE( CPackBuildRig::Mount( b.GetPackPath( "desktop/modern" ), "runpack" ) );
+            ASSERT_TRUE( 0 <= ReadVfsText( "runpack/tables/places.json" ).HasSubstr( "/root/models/box.mesh", true ) );
+            CPackBuildRig::Unmount( "runpack" );
+
+            // a place where nothing is
+            REQUIRE( WriteWorkFile( "opplaces/articles/tables/places.json", "{\"models\":{\"box\":{\"file\":\"/root/models/gone.mesh\"}}}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[{\"action\":\"accept\",\"id\":\"places\"}]}" ) );
+            ASSERT_FALSE( b.Call( O::Build, "{\"variants\":[\"desktop/modern\"]}" ) );
+            ASSERT_TRUE( 0 <= b.allResults.HasSubstr( "models/gone.mesh", true ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Operations: a project that is made from nothing builds, a new pack is for every variant, and a container can be the source of a model" )
+        try
+        {
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "opnew" ) );
+            REQUIRE( WriteWorkFile( "opnew/articles/models/crate.zip", "a container" ) );
+            REQUIRE( b.Call( O::Create, "{\"project\":\"fresh\",\"name\":\"Fresh\",\"apply\":true}" ) );
+            REQUIRE( b.Call( O::Edit, "{\"project\":\"fresh\",\"apply\":true,\"operations\":[{\"set\":\"mount\",\"id\":\"articles\",\"value\":{\"kind\":\"folder\",\"path\":\"articles\"}},"
+                                      "{\"set\":\"target\",\"id\":\"desktop\",\"value\":{}},{\"set\":\"variant\",\"parent\":\"desktop\",\"id\":\"modern\",\"value\":{\"profile\":\"example-desktop-2026\"}},"
+                                      "{\"set\":\"pack\",\"id\":\"added\",\"value\":{}}]}" ) );
+            ASSERT_TRUE( 0 == b.Count( "problems" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"project\":\"fresh\",\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"models/crate.zip\",\"item\":{\"id\":\"crate\",\"type\":\"model\"}}]}" ) );
+            REQUIRE( b.Call( O::ItemsEdit, "{\"project\":\"fresh\",\"apply\":true,\"operations\":[{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"texts/readme.txt\","
+                                           "\"item\":{\"id\":\"readme\",\"placements\":[{\"pack\":\"added\",\"path\":\"texts/readme.txt\",\"format\":\"copy\"}]}}]}" ) );
+            REQUIRE( b.Call( O::Plan, "{\"project\":\"fresh\",\"steps\":false}" ) && 1 == b.Count( "outputs" ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Operations: one call takes as many items as a project needs" )
+        try
+        {
+            CPackOperationBench b;
+            REQUIRE( b.SetUp( "opmany" ) );
+            CORE::CString operations;
+            for ( UInt32 i=0; i<1200; ++i )
+            {
+                const CORE::CString number = CORE::UInt32ToString( i );
+                operations += ( 0 == i ? CORE::CString() : CORE::CString( "," ) ) + "{\"action\":\"add\",\"mount\":\"articles\",\"path\":\"texts/readme.txt\",\"item\":{\"id\":\"text" + number +
+                              "\",\"placements\":[{\"pack\":\"base\",\"path\":\"texts/many/" + number + ".txt\",\"format\":\"copy\"}]}}";
+            }
+            REQUIRE( b.Call( O::ItemsEdit, "{\"apply\":true,\"operations\":[" + operations + "]}" ) );
+            REQUIRE( b.Call( O::Get, "{}" ) && 1208 == b.Number( "itemCount" ) );
+            REQUIRE( b.Call( O::Plan, "{\"steps\":false}" ) && 0 == b.Number( "problemCount" ) );
         }
         catch( ... )
         {

@@ -114,6 +114,17 @@ CUnrealTextureReader::STextureSource::IsNormalMap( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CUnrealTextureReader::STextureSource::IsBuiltWith8Bits( void ) const
+{GUCEF_TRACE;
+
+    return "TC_Default" == compressionSettings || "TC_Normalmap" == compressionSettings || "TC_Masks" == compressionSettings ||
+           "TC_Grayscale" == compressionSettings || "TC_Alpha" == compressionSettings || "TC_BC7" == compressionSettings ||
+           "TC_LQ" == compressionSettings || "TC_EditorIcon" == compressionSettings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUnrealTextureReader::STextureSource::HasSwappedRedAndBlue( void ) const
 {GUCEF_TRACE;
 

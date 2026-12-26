@@ -650,7 +650,10 @@ CompareScenes( const CAssetScene& a, const CAssetScene& b, CORE::CString& proble
             CHECK( Near( x.emissiveFactor[ c ], y.emissiveFactor[ c ] ), "emissive" + at );
         CHECK( Near( x.metallicFactor, y.metallicFactor ) && Near( x.roughnessFactor, y.roughnessFactor ) && Near( x.emissiveStrength, y.emissiveStrength ) && Near( x.alphaCutoff, y.alphaCutoff ), "material factors" + at );
         CHECK( SameReference( x.baseColorTexture, y.baseColorTexture ) && SameReference( x.metallicRoughnessTexture, y.metallicRoughnessTexture ) && SameReference( x.normalTexture, y.normalTexture ) &&
-               SameReference( x.occlusionTexture, y.occlusionTexture ) && SameReference( x.emissiveTexture, y.emissiveTexture ), "texture references" + at );
+               SameReference( x.normalisedNormalTexture, y.normalisedNormalTexture ) && SameReference( x.occlusionTexture, y.occlusionTexture ) && SameReference( x.emissiveTexture, y.emissiveTexture ), "texture references" + at );
+        CHECK( x.masks.size() == y.masks.size(), "mask count" + at );
+        for ( size_t k=0; k<x.masks.size() && k<y.masks.size(); ++k )
+            CHECK( x.masks[ k ].name == y.masks[ k ].name && SameReference( x.masks[ k ].texture, y.masks[ k ].texture ), "masks" + at );
         CHECK( CCanonicalJson::ToJson( x.extensions ) == CCanonicalJson::ToJson( y.extensions ), "material extensions" + at );
     }
     CHECK( a.textures.size() == b.textures.size(), "texture count" );

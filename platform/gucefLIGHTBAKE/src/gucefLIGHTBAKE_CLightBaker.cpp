@@ -193,10 +193,19 @@ CLightBaker::BakeLightmaps( CBakeResult& result )
     {
         ReportProgress( BAKESTAGE_LIGHTMAPS, (Float32) p / (Float32) pageCount );
         rasteriser.Rasterise( m_scene, result.m_atlas, p, hasDirection, hasShadowMask, result.m_pages[ p ] );
-        result.m_bakedTexelCount += baker.Bake( p, result.m_pages[ p ], &m_cancelFlag, GUCEF_NULL );
+        const UInt32 bakedTexels = baker.Bake( p, result.m_pages[ p ], &m_cancelFlag, GUCEF_NULL );
+        result.m_bakedTexelCount += bakedTexels;
         if ( m_cancelFlag.Load() )
         {
             result.m_isCancelled = true;
+            return false;
+        }
+        UInt32 coveredTexels = 0;
+        for ( UInt32 t=0; t<result.m_pages[ p ].GetTexelCount(); ++t )
+            coveredTexels += result.m_pages[ p ].IsCovered( t ) ? 1 : 0;
+        if ( bakedTexels != coveredTexels )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "LightBaker: " << coveredTexels - bakedTexels << " texels of lightmap page " << p << " could not be baked" );
             return false;
         }
 

@@ -124,6 +124,31 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CTextureEncoder
                         CORE::CDynamicBuffer& file              ,
                         CORE::CString& problem                  );
 
+    /** Brings a picture to another size as its content asks for: normals of unit length, colour by its opacity, data and roughness without ringing */
+    static bool Resize( const IMAGE::CPixelMap& picture, UInt32 width, UInt32 height, const CTextureEncodeSettings& settings, IMAGE::TPixelMapPtr& resized );
+
+    /**
+     *  The levels of a texture with a roughness in one channel, made for the normal map that it is drawn with: every level has the relief in
+     *  its roughness that the normals lose at the size of the level, see IMAGE::CNormalVariance. The other channels are data
+     *  @param surface the picture with the roughness, in the largest size that there is; one texel for a surface that is the same everywhere
+     *  @param roughnessChannel 0 to 3 for red, green, blue and alpha; 0 for a picture of one channel
+     *  @param normals the normal map in the largest size that there is, of the same texture coordinates
+     *  @param width the size of the first level; for a BC format it is brought to a multiple of 4
+     *  @param settings the format, the wrap mode and whether there are mipmaps count
+     *  @param levels for EncodeLevels()
+     *  @param largestGain the most that the relief adds to the roughness of a texel of the levels
+     */
+    static bool MakeRoughnessLevels( const IMAGE::CPixelMap& surface                        ,
+                                     UInt32 roughnessChannel                                ,
+                                     const IMAGE::CPixelMap& normals                        ,
+                                     Float32 normalScale                                    ,
+                                     UInt32 width                                           ,
+                                     UInt32 height                                          ,
+                                     const CTextureEncodeSettings& settings                 ,
+                                     IMAGE::CMipChainGenerator::TPixelMapPtrVector& levels  ,
+                                     Float32& largestGain                                   ,
+                                     CORE::CString& problem                                 );
+
     /**
      *  As Encode(), of levels that are made already: RGBA with 8 bits per channel, the largest first. The members of the settings
      *  that say how levels are made are not used. For a BC format the sides of the first level have to be a multiple of 4

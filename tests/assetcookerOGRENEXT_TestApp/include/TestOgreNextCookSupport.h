@@ -86,7 +86,7 @@ GUCEF::CORE::CString ReadTestText( const GUCEF::CORE::CString& vfsPath );
 bool IsSameTestFile( const GUCEF::CORE::CString& first, const GUCEF::CORE::CString& second );
 
 /** A PNG of 8 x 8 texels of one value */
-bool WriteTestPicture( const GUCEF::CORE::CString& vfsPath, GUCEF::UInt8 r, GUCEF::UInt8 g, GUCEF::UInt8 b, GUCEF::UInt8 a );
+bool WriteTestPicture( const GUCEF::CORE::CString& vfsPath, GUCEF::UInt8 r, GUCEF::UInt8 g, GUCEF::UInt8 b, GUCEF::UInt8 a, GUCEF::UInt8 step = 0 );
 
 /** The first texel of a picture; the channels that it does not have are 255. False when it cannot be read */
 bool ReadTestTexel( const GUCEF::CORE::CString& vfsPath, GUCEF::UInt8 texel[ 4 ], GUCEF::UInt32& channels );

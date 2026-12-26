@@ -105,6 +105,9 @@ are at least `staticInstanceMinimum` of them (cook setting, 8). 0 turns this off
 - A cube texture is one `.cube.dds` file with its six faces when the format is one of DDS, else six files in the format of its usage.
 - The other presets have the formats of the table in `tools/AssetConverterLib/README.md`. Names end in what the texture was made
   for, such as `.opacity.dds` or `.normal.dds`.
+- The roughness of a material with a normal map has the relief that the smaller levels of the map lose. The two have to share UV set, transform
+  and wrap modes. A material without a metal-roughness texture gets one when the relief is worth it, unless a sequence moves its factors.
+  The surface slices of terrain layers have the relief of the normals of the layer.
 - `tests/assetcookerOGRE_TestApp` draws the textures of every preset and compares them with the pictures. A desktop driver often
   has no ASTC in OpenGL. The software renderer of Mesa has it: `__EGL_VENDOR_LIBRARY_FILENAMES=<path of 50_mesa.json>
   LIBGL_ALWAYS_SOFTWARE=1`. `GUCEF_TEST_OGRE_GLES2=1` draws with OpenGL ES, when the plugin `OgreRenderSystem_GLES2` is beside the

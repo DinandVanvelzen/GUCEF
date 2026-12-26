@@ -190,10 +190,8 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorCook
 
     private:
 
-    /** The picture of a texture slot with its lookup; false, with the reason, when the slot cannot be baked (a cube texture); true with an empty image for a slot without a texture or without its file */
-    bool LoadImage( const ASSETCONVERTER::CAssetTextureReference& reference, CImpostorBaker::SImage& image, CImpostorBaker::SMap& map, const CORE::CString& materialName, CORE::CString& problem );
-
-    bool MakeSurfaces( const ASSETCONVERTER::CAssetMesh& mesh, CImpostorBaker::TSurfaceVector& surfaces, bool& lit, CORE::CString& problem );
+    /** Sets the sampler up for the mesh; false, with the reason, for a mesh whose surfaces cannot be baked */
+    bool MakeSurfaces( const ASSETCONVERTER::CAssetMesh& mesh, bool& lit, CORE::CString& problem );
 
     /** The file of the levels of an atlas in the block format, RGBA8 without one */
     bool WriteAtlas( const CImpostorBaker::TPixelMapPtrVector& levels, bool isNormal, const CORE::CString& format, const CORE::CString& label, CORE::CDynamicBuffer& file );
@@ -204,8 +202,6 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorCook
     CImpostorCook& operator=( const CImpostorCook& src );   /**< not implemented */
 
     private:
-
-    typedef GUCEF::map< Int32, CImpostorBaker::SImage > TImageMap;
 
     const ASSETCONVERTER::CAssetScene& m_scene;
     COutputNames& m_names;
@@ -220,7 +216,7 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CImpostorCook
     void* m_addFileContext;
     TReferenceCallback m_addReference;
     void* m_addReferenceContext;
-    TImageMap m_images;
+    ASSETCONVERTER::CMaterialSurfaceSampler m_surfaces;
 };
 
 /*-------------------------------------------------------------------------//

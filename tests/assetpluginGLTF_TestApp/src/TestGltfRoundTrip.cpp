@@ -96,7 +96,7 @@ PerformGltfRoundTripTests( void )
         TAssetImporterPtr importer;
         TAssetExporterPtr exporter;
         ASSERT_TRUE( GetPlugins( importer, exporter ) );
-        ASSERT_TRUE( 6 == importer->GetVersion() && 5 == exporter->GetVersion() );
+        ASSERT_TRUE( 8 == importer->GetVersion() && 7 == exporter->GetVersion() );
         CAssetPackContext context;
         ASSERT_TRUE( importer->CanImport( "pack/model.gltf", context ) && importer->CanImport( "pack/model.GLB", context ) );
         ASSERT_FALSE( importer->CanImport( "pack/model.fbx", context ) || importer->CanImport( "pack/model", context ) );
@@ -113,6 +113,16 @@ PerformGltfRoundTripTests( void )
         MakeWorkFolder( "rt" );
         CAssetScene source;
         BuildFullScene( source, "full" );
+        CAssetTextureReference& otherFrame = source.materials[ 0 ].normalisedNormalTexture;
+        otherFrame = CAssetTextureReference( 0, 1 );
+        otherFrame.scale = 0.7f;
+        otherFrame.hasTransform = true;
+        otherFrame.offset[ 1 ] = 0.125f;
+        otherFrame.tiling[ 0 ] = 4.0f;
+        otherFrame.rotation = 0.25f;
+        source.materials[ 0 ].masks.push_back( CAssetMaterialMask( "team", CAssetTextureReference( 0, 1 ) ) );
+        source.materials[ 0 ].masks.push_back( CAssetMaterialMask( "dirt", otherFrame ) );
+        source.materials[ 0 ].masks.back().texture.scale = 1.0f;
         CConversionReport report;
         CAssetScene result;
         ASSERT_TRUE( RoundTrip( source, "work/rt/out", result, report ) );
@@ -638,7 +648,7 @@ PerformGltfRoundTripTests( void )
         const CORE::CString gltfHash = CContentHash::HashFile( "work/det/one/full.gltf" );
         const CORE::CString binHash = CContentHash::HashFile( "work/det/one/full.bin" );
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "Golden: full.gltf " << gltfHash << " full.bin " << binHash );
-        ASSERT_TRUE( "380b723bc7f64a07cd335bebc726f4453c9196f822f84ec75e165e63b52ce687" == gltfHash );
+        ASSERT_TRUE( "3188846903f46d7361fa45030a513025b259d256c6f4089d8caa8da563befd2a" == gltfHash );
         ASSERT_TRUE( "fa0558d083c0a08525e51bf013e61448d24a421d68eeff7b3c5064aab7aef1a3" == binHash );
     }
     catch ( ... )

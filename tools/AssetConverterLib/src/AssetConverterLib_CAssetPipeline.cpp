@@ -101,10 +101,20 @@
 #define ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CRIGEDITPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H
+#include "AssetConverterLib_CArrangeModelPostProcessor.h"
+#define ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#include "AssetConverterLib_CTransferSurfacePostProcessor.h"
+#define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H ? */
 
 #ifndef ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
 #include "AssetConverterLib_CAuthoredInputFiles.h"
@@ -2042,9 +2052,12 @@ CAssetPipeline::ConvertAsset( CAssetConversionJob& job )
         for ( size_t i=0; i<names.size(); ++i )
             stack.push_back( CPluginStackEntry( names[ i ] ) );
     }
-    // the rig edits run first, on the normalised scene their coordinates are in; they are only active for an asset with a document. The meshes
-    // are reduced after them, as they have the vertices by number, and before tangents are made; only for an asset whose settings ask for it
+    // the rig edits run first, on the normalised scene their coordinates are in; they are only active for an asset with a document. A model
+    // is made of parts of the asset and the meshes are reduced after them, as they have the vertices by number, and before tangents are made; then the reduced
+    // meshes get the surface of what they were. Only for an asset whose settings ask for it
+    PutFirst( CTransferSurfacePostProcessor::TypeName, stack );
     PutFirst( CSimplifyMeshesPostProcessor::TypeName, stack );
+    PutFirst( CArrangeModelPostProcessor::TypeName, stack );
     PutFirst( CRigEditPostProcessor::TypeName, stack );
     for ( size_t i=0; i<stack.size(); ++i )
     {

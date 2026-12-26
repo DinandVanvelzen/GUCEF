@@ -108,7 +108,9 @@ namespace OGRE {
  *  The metal-roughness stage reads roughness from G, metalness from B and, with "occlusion",
  *  ambient occlusion from R, and ignores the factors when it has a texture: a separate occlusion texture or factors
  *  other than 1 are therefore baked into a derived texture (CTextureCooker::CookDerived) that packs occlusion, roughness
- *  and metalness with the factors folded in. An emissive texture with a factor other than 1 is derived the same way
+ *  and metalness with the factors folded in. With a normal map on the same texture coordinates the roughness of that texture
+ *  also has the relief that the normal map loses when it is made smaller (CTextureCooker::CookRoughness), and a material with
+ *  one roughness everywhere gets a texture when that is worth it and no sequence moves its factors. An emissive texture with a factor other than 1 is derived the same way
  *  (the factor applied to the sRGB values with an exponent of 1/2.2; values above 1 clamp, which is reported).
  *  A base colour texture that is a cube texture (the six faces of CTextureCooker::CookCube) is written as a texture unit with
  *  'texture "<base>.png" cubic' and 'env_map cubic_reflection' (no UV set, wrap mode or transform); a normal, metal-roughness,
@@ -207,6 +209,9 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     /** The cook of material graphs; none (the default): the graph of a material is not applied. Not owned, valid while the writer is used */
     void SetGraphCook( OGRECOMMON::CMaterialGraphCook* graphCook );
 
+    /** The sequences of the asset, whose material tracks move factors: those stay values of the material. Without this call no factor is moved */
+    void SetSequences( const ASSETCONVERTER::CAssetSequence::TSequenceVector& sequences );
+
     /**
      *  Whether the runtime that loads the cooked materials has the subsurface compositor (pluginglueOGRE CSubsurfaceCompositor::IsSupported()).
      *  Only then the materials with a subsurface profile are written with 'split on'. false (the default): the option is not written
@@ -256,6 +261,12 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
 
     /** The cooked metal-roughness texture, empty for none, with the reference that has its UV set and transform */
     CORE::CString GetMetalRoughness( const ASSETCONVERTER::CAssetMaterial& material, bool& occlusion, ASSETCONVERTER::CAssetTextureReference& reference );
+
+    /** Whether the normal map of the material is a picture with the texture coordinates, transform and wrap modes of the reference */
+    bool IsPairOfNormalMap( const ASSETCONVERTER::CAssetMaterial& material, const ASSETCONVERTER::CAssetTextureReference& reference ) const;
+
+    /** The metal-roughness texture with the relief in its roughness that the normal map of the material loses when it is made smaller; false when there is no such texture */
+    bool CookRelief( const ASSETCONVERTER::CAssetMaterial& material, const ASSETCONVERTER::CAssetTexture& surface, const Float32* flatValues, CORE::CString& name );
 
     /** The cooked normal map with the scale of the reference applied; false when there is none */
     bool CookNormal( const ASSETCONVERTER::CAssetMaterial& material, CORE::CString& name );
@@ -317,6 +328,7 @@ class GUCEF_ASSETCOOKER_OGRE_EXPORT_CPP CMaterialScriptWriter
     CORE::CString m_skinning;           /**< the gucef_skinning line of the material being added, empty for none */
     bool m_hasVertexTint;               /**< the base colour of the material being added is multiplied with the vertex colours */
     OGRECOMMON::CMaterialFactors m_factors;
+    GUCEF::vector< UInt32 > m_movedMaterials;   /**< the materials of the scene that have a track in a sequence */
 };
 
 /*-------------------------------------------------------------------------//

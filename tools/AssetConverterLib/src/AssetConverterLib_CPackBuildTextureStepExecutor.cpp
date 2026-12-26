@@ -27,6 +27,16 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#include "AssetConverterLib_CPackBuildFolderContent.h"
+#define ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H
+#include "AssetConverterLib_CPackBuildFolderTextures.h"
+#define ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKBUILDSTEP_H
 #include "AssetConverterLib_CPackBuildStep.h"
 #define ASSETCONVERTERLIB_CPACKBUILDSTEP_H
@@ -91,11 +101,6 @@
 #include "gucefIMAGE_CDdsFile.h"
 #define GUCEF_IMAGE_CDDSFILE_H
 #endif /* GUCEF_IMAGE_CDDSFILE_H ? */
-
-#ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#include "gucefIMAGE_CPixelMapResampler.h"
-#define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
 
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
 #include "gucefVFS_CVfsGlobal.h"
@@ -260,8 +265,21 @@ bool
 CPackBuildTextureStepExecutor::IsBlocked( const CPackBuildStepContext& context, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    // whether the picture has alpha is only known when it is decoded: both formats have to be there
     reason.Clear();
+    if ( IsOfFolder( context ) )
+    {
+        CORE::CString::StringSet formats;
+        CPackBuildFolderTextures::GetFormats( GetSettings( context ), formats );
+        for ( CORE::CString::StringSet::const_iterator f = formats.begin(); f != formats.end(); ++f )
+            if ( !CTextureEncoder::IsAvailable( *f ) )
+            {
+                reason = "No compressor for " + *f + " textures is loaded, plugin " + CTextureEncoder::GetPluginName( *f );
+                return true;
+            }
+        return false;
+    }
+
+    // whether the picture has alpha is only known when it is decoded: both formats have to be there
     for ( UInt32 withAlpha=0; withAlpha<2; ++withAlpha )
     {
         CORE::CString container;
@@ -284,6 +302,14 @@ CPackBuildTextureStepExecutor::GetPluginVersions( const CPackBuildStepContext& c
 
     versions.Clear();
     versions.SetAttribute( "textureEncoder", (UInt32) CTextureEncoder::Version );
+    if ( IsOfFolder( context ) )
+    {
+        // a file that is only made smaller keeps its format
+        static const char* const formats[] = { "BC1", "BC3", "BC4", "BC5", "BC7" };
+        for ( size_t f=0; f<sizeof( formats ) / sizeof( formats[ 0 ] ); ++f )
+            versions.SetAttribute( formats[ f ], CTextureEncoder::GetPluginName( formats[ f ] ) );
+        return;
+    }
     for ( UInt32 withAlpha=0; withAlpha<2; ++withAlpha )
     {
         CORE::CString container;
@@ -292,6 +318,81 @@ CPackBuildTextureStepExecutor::GetPluginVersions( const CPackBuildStepContext& c
         if ( ChooseFormat( GetSettings( context ), 1 == withAlpha, container, encoding, problem ) )
             versions.SetAttribute( encoding, CTextureEncoder::GetPluginName( encoding ) );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackBuildTextureStepExecutor::IsOfFolder( const CPackBuildStepContext& context )
+{GUCEF_TRACE;
+
+    return CPackProject::ReadFlag( GetSettings( context ), "folder", false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackBuildTextureStepExecutor::ExecuteFolder( const CPackBuildStepContext& context, CPackBuildStepResult& result )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode& settings = GetSettings( context );
+    CORE::CString problem;
+    if ( !CPackBuildFolderTextures::Check( settings, problem ) )
+        return Fail( context, CPackProjectProblem::CodeStepFailed, problem, result );
+
+    // the input is the first file of the folder
+    const CORE::CString main = CPackProject::ReadText( settings, "main" );
+    const CORE::CString input = GetInputPath( context );
+    CORE::CString::StringVector without;
+    CPackProject::ReadTextList( settings, "without", without );
+    CPackBuildFolderContent content;
+    if ( main.IsNULLOrEmpty() || !input.EndsWith( "/" + main ) || !content.Read( input.CutChars( main.Length() + 1, false ), without, problem ) )
+        return Fail( context, CPackProjectProblem::CodeUnreadable, "The folder cannot be read: " + problem, result );
+    const CORE::CString folder = input.CutChars( main.Length() + 1, false );
+
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    UInt32 made = 0;
+    UInt32 kept = 0;
+    UInt64 sizeBefore = 0;
+    UInt64 sizeAfter = 0;
+    for ( size_t f=0; f<content.GetFiles().size(); ++f )
+    {
+        if ( IsCancelRequested( context ) )
+            return Fail( context, CPackProjectProblem::CodeStepFailed, "The step was cancelled", result );
+        const CORE::CString& name = content.GetFiles()[ f ];
+        const CORE::CString source = CVfsPaths::Join( folder, name );
+        const CORE::CString target = CVfsPaths::Join( context.GetOutputVfsFolder(), name );
+        vfs.CreateDir( CVfsPaths::FolderOf( target ) );
+
+        CORE::CDynamicBuffer file;
+        IMAGE::CDdsFile blocks;
+        if ( LoadBlocks( source, blocks ) && CPackBuildFolderTextures::USE_NONE != CPackBuildFolderTextures::GetUse( blocks ) )
+        {
+            CORE::CDataNode ofFile;
+            CPackBuildFolderTextures::GetSettingsOfFile( settings, name, ofFile );
+            if ( !CPackBuildFolderTextures::Make( ofFile, source, blocks, file, problem ) )
+                return Fail( context, CPackProjectProblem::CodeStepFailed, "The texture \"" + name + "\" of the folder cannot be made: " + problem, result );
+            const UInt64 before = (UInt64) vfs.GetFileSize( source );
+            sizeBefore += before;
+            sizeAfter += file.GetDataSize() > 0 ? (UInt64) file.GetDataSize() : before;
+            if ( file.GetDataSize() > 0 )
+                ++made;
+            else
+                ++kept;
+        }
+        const bool isStored = file.GetDataSize() > 0 ? vfs.StoreAsFile( target, file, 0, true ) : vfs.CopyFileContent( source, target, true );
+        if ( !isStored )
+            return Fail( context, CPackProjectProblem::CodeStepFailed, "The result cannot be written to \"" + target + "\"", result );
+    }
+    SetResult( content.GetFiles().front(), result );
+    result.GetFiles() = content.GetFiles();
+    result.SetContentClass( "data" );
+    result.GetDetails().SetAttribute( "folder", true );
+    result.GetDetails().SetAttribute( "texturesMade", made );
+    result.GetDetails().SetAttribute( "texturesKept", kept );
+    result.GetDetails().SetAttribute( "texturesSizeBefore", sizeBefore );
+    result.GetDetails().SetAttribute( "texturesSize", sizeAfter );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -306,6 +407,9 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
         return Fail( context, CPackProjectProblem::CodeCodecMissing, reason, result );
     if ( IsCancelRequested( context ) )
         return Fail( context, CPackProjectProblem::CodeStepFailed, "The step was cancelled", result );
+
+    if ( IsOfFolder( context ) )
+        return ExecuteFolder( context, result );
 
     const CORE::CDataNode& settings = GetSettings( context );
     const CORE::CString input = GetInputPath( context );
@@ -370,7 +474,7 @@ CPackBuildTextureStepExecutor::Execute( const CPackBuildStepContext& context, CP
         if ( width != picture->GetWidthInPixels() || height != picture->GetHeightInPixels() )
         {
             IMAGE::TPixelMapPtr scaled;
-            if ( !IMAGE::CPixelMapResampler::Resample( *picture, width, height, IMAGE::RESAMPLEFILTER_KAISER, encode.colourSpace, encode.wrapMode, scaled ) || scaled.IsNULL() )
+            if ( !CTextureEncoder::Resize( *picture, width, height, encode, scaled ) )
                 return Fail( context, CPackProjectProblem::CodeStepFailed, "The picture cannot be scaled", result );
             result.GetDetails().SetAttribute( "scaledFrom", CORE::ToString( picture->GetWidthInPixels() ) + "x" + CORE::ToString( picture->GetHeightInPixels() ) );
             picture = scaled;

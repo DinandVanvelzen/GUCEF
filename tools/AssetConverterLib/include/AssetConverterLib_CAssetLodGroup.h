@@ -35,6 +35,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#include "AssetConverterLib_CMeshSimplifyWeights.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H ? */
+
 #ifndef ASSETCONVERTERLIB_MACROS_H
 #include "AssetConverterLib_macros.h"
 #define ASSETCONVERTERLIB_MACROS_H
@@ -92,6 +97,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetLodGroup
         Float32 pixelError;                 /**< the pixel error the source uses to compute the screen size of the level */
         UInt32 baseLevel;                   /**< the lodIndex of the level the reduction starts from */
         CORE::CString criterion;            /**< what ends the reduction: "triangles", "vertices" or "any" */
+        CMeshSimplifyWeights weights;       /**< what the reduction weighs otherwise than the rules of the cooker have it */
 
         SGeneratedLevel( void );
     };

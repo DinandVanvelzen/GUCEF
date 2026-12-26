@@ -106,6 +106,19 @@ IsNear( Float32 a, Float32 b )
 
 /*-------------------------------------------------------------------------*/
 
+/** What a track of a factor is multiplied by for the value of the slot, which leaves out what is in the texels and has the value of a flat texture */
+static Float32
+GetFactorScale( const CORE::CDataNode& datablock, const char* slotName, Float32 factor )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* slot = datablock.FindChild( slotName );
+    if ( GUCEF_NULL == slot || factor <= CHlmsMaterialWriter::MinimumRoughness )
+        return 1.0f;
+    return slot->GetAttributeValueOrChildValueByName( "value" ).AsFloat32( factor ) / factor;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static bool
 IsBlack( const Float32* colour )
 {GUCEF_TRACE;
@@ -388,9 +401,9 @@ CHlmsMaterialWriter::AddFactors( const CORE::CDataNode& datablock, Int32 materia
     // a texture that its factor makes useless is not written: with another factor the surface would lack it
     const bool hasMetalRoughness = plan.GetTexture( CMaterialPlan::TEXTURESLOT_METALROUGHNESS ).IsUsed();
     if ( !hasMetalRoughness || material.roughnessFactor > MinimumRoughness )
-        m_factors.Add( materialIndex, TDefinition::RoughnessFactor, 0, 1, materialName, TDefinition::RoughnessFactor, 1.0f );
+        m_factors.Add( materialIndex, TDefinition::RoughnessFactor, 0, 1, materialName, TDefinition::RoughnessFactor, GetFactorScale( datablock, "roughness", material.roughnessFactor ) );
     if ( datablock.GetAttributeValue( "workflow" ).AsString().Equals( "metallic" ) && ( !hasMetalRoughness || material.metallicFactor > 0.0f ) )
-        m_factors.Add( materialIndex, TDefinition::MetallicFactor, 0, 1, materialName, TDefinition::MetallicFactor, 1.0f );
+        m_factors.Add( materialIndex, TDefinition::MetallicFactor, 0, 1, materialName, TDefinition::MetallicFactor, GetFactorScale( datablock, "metalness", material.metallicFactor ) );
     if ( !plan.GetTexture( CMaterialPlan::TEXTURESLOT_EMISSIVE ).IsUsed() || ( !IsBlack( material.emissiveFactor ) && material.emissiveStrength > 0.0f ) )
         m_factors.Add( materialIndex, TDefinition::EmissiveFactor, 0, 3, materialName, TDefinition::EmissiveFactor, material.emissiveStrength );
 }
@@ -886,15 +899,37 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
     const ASSETCONVERTER::CAssetTextureReference& metalRoughness = plan.GetTexture( CMaterialPlan::TEXTURESLOT_METALROUGHNESS );
     const UInt32 metalRoughnessUvSet = plan.GetUvSet( CMaterialPlan::TEXTURESLOT_METALROUGHNESS );
     CORE::CDataNode* roughness = datablock.AddChild( "roughness", GUCEF_DATATYPE_OBJECT );
-    roughness->SetAttribute( "value", std::max( material.roughnessFactor, MinimumRoughness ) );
-    if ( metalRoughness.IsUsed() && material.roughnessFactor > MinimumRoughness && m_textures.CookChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_GREEN, "roughness", name ) )
-        WriteTexture( *roughness, name, metalRoughness, metalRoughnessUvSet );
+    // a map with one value is a factor and no texture
+    Float32 flat = 1.0f;
+    const bool isFlatRoughness = metalRoughness.IsUsed() && m_textures.IsFlatChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_GREEN, flat );
+    const bool hasRoughnessMap = metalRoughness.IsUsed() && !isFlatRoughness;
+    const Float32 roughnessValue = isFlatRoughness ? material.roughnessFactor * flat : material.roughnessFactor;
+    // the relief that the normal map loses with the distance makes the surface rougher; the two have to cover the same part of the surface
+    const ASSETCONVERTER::CAssetTextureReference& relief = plan.GetTexture( CMaterialPlan::TEXTURESLOT_NORMAL );
+    const UInt32 reliefUvSet = plan.GetUvSet( CMaterialPlan::TEXTURESLOT_NORMAL );
+    const bool isPair = relief.IsUsed() && ( !hasRoughnessMap || ( reliefUvSet == metalRoughnessUvSet &&
+                        m_scene.textures[ relief.textureIndex ].wrapS == m_scene.textures[ metalRoughness.textureIndex ].wrapS &&
+                        m_scene.textures[ relief.textureIndex ].wrapT == m_scene.textures[ metalRoughness.textureIndex ].wrapT ) );
+    if ( isPair && material.roughnessFactor > MinimumRoughness &&
+         m_textures.CookRoughness( hasRoughnessMap ? metalRoughness : ASSETCONVERTER::CAssetTextureReference(), roughnessValue, relief, name ) )
+    {
+        roughness->SetAttribute( "value", 1.0f );
+        WriteTexture( *roughness, name, hasRoughnessMap ? metalRoughness : relief, hasRoughnessMap ? metalRoughnessUvSet : reliefUvSet );
+    }
+    else
+    {
+        roughness->SetAttribute( "value", std::max( roughnessValue, MinimumRoughness ) );
+        if ( hasRoughnessMap && material.roughnessFactor > MinimumRoughness &&
+             m_textures.CookChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_GREEN, "roughness", name, ASSETCONVERTER::CTextureCooker::READER_ROUGHNESS ) )
+            WriteTexture( *roughness, name, metalRoughness, metalRoughnessUvSet );
+    }
     // without metal the slot, which is that of the specular colour as well, stays free
     if ( material.metallicFactor > 0.0f || !datablock.GetAttributeValue( "workflow" ).AsString().Equals( "specular_ogre" ) )
     {
         CORE::CDataNode* metalness = datablock.AddChild( "metalness", GUCEF_DATATYPE_OBJECT );
-        metalness->SetAttribute( "value", material.metallicFactor );
-        if ( metalRoughness.IsUsed() && material.metallicFactor > 0.0f && m_textures.CookChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_BLUE, "metalness", name ) )
+        const bool isFlatMetal = metalRoughness.IsUsed() && m_textures.IsFlatChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_BLUE, flat );
+        metalness->SetAttribute( "value", isFlatMetal ? material.metallicFactor * flat : material.metallicFactor );
+        if ( !isFlatMetal && metalRoughness.IsUsed() && material.metallicFactor > 0.0f && m_textures.CookChannel( metalRoughness, CMaterialTextureDeriver::CHANNEL_BLUE, "metalness", name ) )
             WriteTexture( *metalness, name, metalRoughness, metalRoughnessUvSet );
     }
 
@@ -924,7 +959,8 @@ CHlmsMaterialWriter::WriteLit( CORE::CDataNode& datablock, const ASSETCONVERTER:
 
     // the slot and the values by which the PBS of pluginglueOGRENEXT (COgreNextHlmsPbs) knows an occlusion map; the stock PBS adds nothing for a weight of 0
     const ASSETCONVERTER::CAssetTextureReference& occlusion = plan.GetTexture( CMaterialPlan::TEXTURESLOT_OCCLUSION );
-    if ( occlusion.IsUsed() && m_textures.CookChannel( occlusion, CMaterialTextureDeriver::CHANNEL_RED, "occlusion", name ) )
+    const bool isOpen = occlusion.IsUsed() && m_textures.IsFlatChannel( occlusion, CMaterialTextureDeriver::CHANNEL_RED, flat ) && flat > 0.98f;
+    if ( occlusion.IsUsed() && !isOpen && m_textures.CookChannel( occlusion, CMaterialTextureDeriver::CHANNEL_RED, "occlusion", name ) )
     {
         CORE::CDataNode* slot = datablock.AddChild( "detail_diffuse3", GUCEF_DATATYPE_OBJECT );
         const Float32 strength[ 2 ] = { std::min( occlusion.scale, 1.0f ), 0.0f };

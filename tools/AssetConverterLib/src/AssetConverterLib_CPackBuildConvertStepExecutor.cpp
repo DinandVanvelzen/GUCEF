@@ -169,6 +169,11 @@
 #define ASSETCONVERTERLIB_CPACKPROJECTPROBLEM_H
 #endif /* ASSETCONVERTERLIB_CPACKPROJECTPROBLEM_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H
+#include "AssetConverterLib_CPlatformProfileResolver.h"
+#define ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H
+#endif /* ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -314,9 +319,9 @@ AddDependency( CORE::CDataNode& dependencies, const CORE::CString& intermediateF
 
 /*-------------------------------------------------------------------------*/
 
-/** The errors of a run in one line */
+/** What the items of one kind of a run say in one line, empty for none */
 CORE::CString
-DescribeErrors( const CConversionReport& report )
+DescribeItems( const CConversionReport& report, TReportItemKind kind )
 {GUCEF_TRACE;
 
     CORE::CString text;
@@ -327,7 +332,7 @@ DescribeErrors( const CConversionReport& report )
         for ( size_t i=0; i<entries[ e ].items.size(); ++i )
         {
             const CConversionReportItem& item = entries[ e ].items[ i ];
-            if ( REPORTITEM_ERROR != item.kind )
+            if ( kind != item.kind )
                 continue;
             ++count;
             if ( count > MaxNamedErrors )
@@ -335,10 +340,23 @@ DescribeErrors( const CConversionReport& report )
             text += CORE::CString( text.IsNULLOrEmpty() ? "" : "; " ) + ( item.subject.IsNULLOrEmpty() ? CORE::CString::Empty : item.subject + ": " ) + item.message;
         }
     }
-    if ( report.HasNothingMatched() && text.IsNULLOrEmpty() )
-        text = "no importer reads the file";
     if ( count > MaxNamedErrors )
         text += " and " + CORE::UInt32ToString( (UInt32) ( count - MaxNamedErrors ) ) + " more";
+    return text;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The errors of a run in one line; without errors why assets were left out */
+CORE::CString
+DescribeErrors( const CConversionReport& report )
+{GUCEF_TRACE;
+
+    CORE::CString text = DescribeItems( report, REPORTITEM_ERROR );
+    if ( text.IsNULLOrEmpty() )
+        text = DescribeItems( report, REPORTITEM_SKIPPED );
+    if ( report.HasNothingMatched() && text.IsNULLOrEmpty() )
+        text = "no importer reads the file";
     return text.IsNULLOrEmpty() ? CORE::CString( "the converter gave no reason" ) : text;
 }
 
@@ -410,6 +428,17 @@ CPackBuildConvertStepExecutor::GetPluginVersions( const CPackBuildStepContext& c
     const TAssetImporterPtr importer = FindImporter( GetInputPath( context ) );
     if ( !importer.IsNULL() )
         versions.SetAttribute( "importer:" + importer->GetName(), importer->GetVersion() );
+
+    // the post-processors that the rules of the item set to work
+    const CORE::CDataNode* rules = GetSettings( context ).FindChild( "rules" );
+    if ( GUCEF_NULL == rules )
+        return;
+    for ( CORE::CDataNode::const_iterator r = rules->ConstBegin(); r != rules->ConstEnd(); ++r )
+    {
+        TAssetPostProcessorPtr processor;
+        if ( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetPostProcessor( (*r)->GetName(), processor ) )
+            versions.SetAttribute( "postProcessor:" + processor->GetName(), processor->GetVersion() );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -555,7 +584,8 @@ CPackBuildConvertStepExecutor::Execute( const CPackBuildStepContext& context, CP
     const CPackProjectLink& link = context.GetItem()->GetLink();
     CORE::CString::StringVector missing;
     CPackBuildSource source;
-    if ( context.GetResolver()->MakeIntermediate( link, context.GetObserver(), source ) && !source.GetIntermediateVfsFolder().IsNULLOrEmpty() )
+    const CORE::CDataNode* rules = GetSettings( context ).FindChild( "rules" );
+    if ( GUCEF_NULL == rules && context.GetResolver()->MakeIntermediate( link, context.GetObserver(), source ) && !source.GetIntermediateVfsFolder().IsNULLOrEmpty() )
     {
         // the owner of the source made it, for every build after this one too; also those of the assets it uses
         const CORE::CString folder = source.GetIntermediateVfsFolder();
@@ -608,6 +638,8 @@ CPackBuildConvertStepExecutor::Execute( const CPackBuildStepContext& context, CP
     manifest.exporter = CPackProject::ReadText( GetSettings( context ), "to" );
     manifest.intermediate = "/" + context.GetOutputVfsFolder();
     manifest.output = manifest.intermediate;
+    if ( GUCEF_NULL != rules )
+        CPlatformProfileResolver::Merge( manifest.rules, *rules );
     CPipelineCancel observer( context.GetObserver() );
     CAssetPipelineOptions options;
     options.threads = 1;
@@ -637,7 +669,10 @@ CPackBuildConvertStepExecutor::Execute( const CPackBuildStepContext& context, CP
         if ( !success )
             return Fail( context, CPackProjectProblem::CodeStepFailed, "The conversion of \"" + missing.front() + "\" failed: " + DescribeErrors( report ), result );
         if ( !Describe( context.GetOutputVfsFolder(), sourceFolder, link.GetAssetPath(), result, missing, reason ) )
-            return Fail( context, CPackProjectProblem::CodeStepFailed, reason, result );
+        {
+            const CORE::CString skipped = DescribeItems( report, REPORTITEM_SKIPPED );
+            return Fail( context, CPackProjectProblem::CodeStepFailed, skipped.IsNULLOrEmpty() ? reason : "The conversion of \"" + link.GetAssetPath() + "\" made nothing: " + skipped, result );
+        }
     }
     return true;
 }

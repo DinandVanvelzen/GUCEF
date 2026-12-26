@@ -65,11 +65,6 @@
 #define GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H
 #endif /* GUCEF_PLUGINGLUE_OGRE_CTERRAINDEFINITION_H ? */
 
-#ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#include "gucefIMAGE_CPixelMapResampler.h"
-#define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
-
 #ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
 #include "AssetConverterLib_CTextureEncoder.h"
 #define ASSETCONVERTERLIB_CTEXTUREENCODER_H
@@ -603,7 +598,9 @@ CTerrainCooker::CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPA
         for ( size_t l=0; l<definition.layers.size(); ++l )
         {
             TLayer& layer = definition.layers[ l ];
-            const CORE::CString source = pictures[ l ].IsNULL() ? CORE::CString::Empty : ( layer.*( kind.getPicture ) )();
+            // the roughness of the surface, in green, gets the relief that the normals of the layer lose when they are made smaller
+            const bool hasRelief = 2 == k && !pictures[ l ].IsNULL() && !layer.GetNormalHeight().IsNULLOrEmpty();
+            const CORE::CString source = pictures[ l ].IsNULL() ? CORE::CString::Empty : ( layer.*( kind.getPicture ) )() + ( hasRelief ? "|" + layer.GetNormalHeight() : CORE::CString::Empty );
             TNameMap::const_iterator known = slices.find( source );
             if ( known != slices.end() )
             {
@@ -622,16 +619,26 @@ CTerrainCooker::CookSlices( PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPA
                     texels[ t ] = kind.fill[ t % 4 ];
             }
             else
+            if ( hasRelief )
+            {
+                IMAGE::TPixelMapPtr normals;
+                IMAGE::CMipChainGenerator::TPixelMapPtrVector levels;
+                Float32 gain = 0.0f;
+                isMade = ASSETCONVERTER::CTextureBaker::LoadPicture( m_textures.ToVfsPath( layer.GetNormalHeight() ), normals, problem ) && !normals.IsNULL() &&
+                         ASSETCONVERTER::CTextureEncoder::MakeRoughnessLevels( *pictures[ l ], 1, *normals, 1.0f, side, side, settings, levels, gain, problem ) &&
+                         ASSETCONVERTER::CTextureEncoder::EncodeLevels( levels, settings, bytes, problem );
+            }
+            else
             {
                 IMAGE::TPixelMapPtr rgba( GUCEF_NEW IMAGE::CPixelMap( *pictures[ l ] ) );
                 isMade = rgba->ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 );
                 slice = rgba;
                 if ( isMade && ( side != rgba->GetWidthInPixels() || side != rgba->GetHeightInPixels() ) )
-                    isMade = IMAGE::CPixelMapResampler::Resample( *rgba, side, side, IMAGE::RESAMPLEFILTER_KAISER, kind.colourSpace, settings.wrapMode, slice ) && !slice.IsNULL();
+                    isMade = ASSETCONVERTER::CTextureEncoder::Resize( *rgba, side, side, settings, slice );
                 if ( !isMade )
                     problem = "the picture cannot be resampled";
             }
-            isMade = isMade && ASSETCONVERTER::CTextureEncoder::Encode( *slice, settings, bytes, problem );
+            isMade = isMade && ( hasRelief || ASSETCONVERTER::CTextureEncoder::Encode( *slice, settings, bytes, problem ) );
             const CORE::CString name = m_names.MakeFileName( m_base + "_l" + CORE::UInt32ToString( (UInt32) l ) + "_" + kind.name + "_slice", settings.container, "slice" );
             const CORE::CString path = m_textures.ToVfsPath( name );
             VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();

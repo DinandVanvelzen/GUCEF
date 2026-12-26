@@ -90,6 +90,9 @@ class GUCEF_IMAGE_EXPORT_CPP CPixelMapResampler
                                   TWrapMode wrapMode                              ,
                                   CPixelMapChannelAccess::TFloatVector& result    );
 
+    /** The filter for values that may not get ringing: the triangle filter for one with negative weights (Kaiser, Lanczos), else the filter itself */
+    static TResampleFilter GetFilterWithoutRinging( TResampleFilter filter );
+
     private:
 
     CPixelMapResampler( void );

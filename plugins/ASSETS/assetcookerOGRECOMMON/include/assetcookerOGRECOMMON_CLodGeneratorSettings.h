@@ -76,7 +76,8 @@ namespace OGRECOMMON {
  *    the engine. "auto" (the default) takes the simplifier, unless one of the options that only the generator of the engine has is given:
  *    preventHoles, preventBreakingLines, outsideWeight or outsideWalkAngle. The reduction methods "constant" and "collapseCost" of a
  *    table are of the engine too.
- *  - simplifier: the weights and switches of ASSETCONVERTER::CMeshSimplifySettings. Its triangles and ratio do not count here.
+ *  - simplifier: the weights and switches of ASSETCONVERTER::CMeshSimplifySettings. Its triangles and ratio do not count here,
+ *    and neither do its pixelError and levelWeights, which are for "SimplifyMeshes"; the levelWeights of that go over the weights given here.
  *  - preventHoles: no edge is collapsed that takes triangles away without closing the gap. "auto" (the default) does so for a mesh
  *    with a material that is masked or drawn from both sides: leaves, fences, cloth, whose thin parts get holes otherwise. true
  *    and false hold for every mesh.

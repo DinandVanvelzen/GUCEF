@@ -105,7 +105,8 @@ CSimplifiedLevels::CSimplifiedLevels( const ASSETCONVERTER::CAssetScene& scene, 
     , m_report( report )
     , m_source( mesh )
     , m_mesh( mesh )
-    , m_simplifier( GUCEF_NULL )
+    , m_weights()
+    , m_simplifiers()
     , m_made()
     , m_targets()
     , m_values()
@@ -113,7 +114,6 @@ CSimplifiedLevels::CSimplifiedLevels( const ASSETCONVERTER::CAssetScene& scene, 
     , m_triangles( mesh.GetTriangleCount() )
 {GUCEF_TRACE;
 
-    m_simplifier = GUCEF_NEW ASSETCONVERTER::CMeshSimplifier( m_scene, m_mesh, m_settings.GetSimplifySettings() );
     if ( !m_settings.GetProblem().IsNULLOrEmpty() )
         m_report.AddWarning( m_reportSource, m_subject, "the settings of the generator of the levels of detail: " + m_settings.GetProblem() );
 }
@@ -121,18 +121,56 @@ CSimplifiedLevels::CSimplifiedLevels( const ASSETCONVERTER::CAssetScene& scene, 
 CSimplifiedLevels::~CSimplifiedLevels()
 {GUCEF_TRACE;
 
-    GUCEF_DELETE m_simplifier;
+    DeleteSimplifiers();
+}
+/*-------------------------------------------------------------------------*/
+void
+CSimplifiedLevels::DeleteSimplifiers( void )
+{GUCEF_TRACE;
+
+    for ( size_t w=0; w<m_simplifiers.size(); ++w )
+        GUCEF_DELETE m_simplifiers[ w ];
+    m_simplifiers.clear();
+}
+/*-------------------------------------------------------------------------*/
+void
+CSimplifiedLevels::StartSimplifiers( void )
+{GUCEF_TRACE;
+
+    // each of them reads the mesh as it is without the vertices of the levels
+    if ( !m_simplifiers.empty() )
+    {
+        DeleteSimplifiers();
+        m_mesh = m_source;
+        m_made.clear();
+    }
+    for ( size_t w=0; w<m_weights.size(); ++w )
+    {
+        ASSETCONVERTER::CMeshSimplifySettings settings( m_settings.GetSimplifySettings() );
+        m_weights[ w ].ApplyTo( settings );
+        m_simplifiers.push_back( GUCEF_NEW ASSETCONVERTER::CMeshSimplifier( m_scene, m_mesh, settings ) );
+    }
+}
+/*-------------------------------------------------------------------------*/
+void
+CSimplifiedLevels::UseWeights( const TWeightsVector& weights )
+{GUCEF_TRACE;
+
+    if ( m_weights == weights )
+        return;
+    m_weights = weights;
+    StartSimplifiers();
 }
 /*-------------------------------------------------------------------------*/
 const ASSETCONVERTER::CMeshSimplifyLevel&
-CSimplifiedLevels::GetMade( UInt32 targetTriangles )
+CSimplifiedLevels::GetMade( const TMadeKey& key )
 {GUCEF_TRACE;
 
-    TMadeLevelMap::iterator found = m_made.find( targetTriangles );
+    TMadeLevelMap::iterator found = m_made.find( key );
     if ( found != m_made.end() )
         return (*found).second;
-    ASSETCONVERTER::CMeshSimplifyLevel& level = m_made[ targetTriangles ];
-    m_simplifier->MakeLevel( targetTriangles, level );
+    ASSETCONVERTER::CMeshSimplifyLevel& level = m_made[ key ];
+    m_simplifiers[ key.first ]->MakeLevel( key.second, level );
     return level;
 }
 /*-------------------------------------------------------------------------*/
@@ -150,10 +188,20 @@ CSimplifiedLevels::GenerateLevels( const CLodReductionPlan& plan )
 
     m_targets.clear();
     m_values.clear();
+    TWeightsVector weights;
+    TUInt32Vector simplifiers;
+    for ( UInt32 l=0; l<plan.GetLevels().size(); ++l )
+    {
+        const TWeightsVector::iterator used = std::find( weights.begin(), weights.end(), plan.GetLevels()[ l ].GetWeights() );
+        simplifiers.push_back( (UInt32) ( used - weights.begin() ) );
+        if ( used == weights.end() )
+            weights.push_back( plan.GetLevels()[ l ].GetWeights() );
+    }
+    UseWeights( weights );
     UInt32 triangles = m_triangles;
     for ( UInt32 l=0; l<plan.GetLevels().size(); ++l )
     {
-        const UInt32 target = ToTarget( plan.GetReduction( l ) );
+        const TMadeKey target( simplifiers[ l ], ToTarget( plan.GetReduction( l ) ) );
         const ASSETCONVERTER::CMeshSimplifyLevel& level = GetMade( target );
         if ( level.triangles >= triangles || 0 == level.triangles )
             continue;
@@ -195,12 +243,13 @@ CSimplifiedLevels::MakeTable( const CLodTable::TLevelVector& sourceLevels, Float
 
     m_targets.clear();
     m_values.clear();
+    UseWeights( TWeightsVector( 1 ) );
     CLodTable::TLevelVector levels( sourceLevels ), made, kept;
     CLodTable::SortByHeight( levels );
     CLodTable::TUInt32Vector triangles( 1, m_triangles );
     for ( size_t l=0; l<levels.size(); ++l )
     {
-        const ASSETCONVERTER::CMeshSimplifyLevel& level = GetMade( ToTarget( levels[ l ].GetReduction() ) );
+        const ASSETCONVERTER::CMeshSimplifyLevel& level = GetMade( TMadeKey( 0, ToTarget( levels[ l ].GetReduction() ) ) );
         if ( level.triangles >= triangles.back() || 0 == level.triangles )
             continue;
         triangles.push_back( level.triangles );
@@ -214,7 +263,7 @@ CSimplifiedLevels::MakeTable( const CLodTable::TLevelVector& sourceLevels, Float
                                                      CORE::UInt32ToString( (UInt32) ( m_settings.GetMinimumSaving() * 100.0f + 0.5f ) ) + " percent of the triangles of the level before (minimumSaving)" );
     for ( size_t l=0; l<kept.size(); ++l )
     {
-        m_targets.push_back( ToTarget( kept[ l ].GetReduction() ) );
+        m_targets.push_back( TMadeKey( 0, ToTarget( kept[ l ].GetReduction() ) ) );
         m_values.push_back( CLodTable::ToStrategyValue( kept[ l ].GetScreenRelativeHeight(), lodBias ) );
     }
     return Finish();
@@ -248,25 +297,26 @@ CSimplifiedLevels::Finish( void )
     for ( TMadeLevelMap::const_iterator m=m_made.begin(); m!=m_made.end(); ++m )
         hasSpare = hasSpare || ( (*m).second.addedVertices > 0 && std::find( m_targets.begin(), m_targets.end(), (*m).first ) == m_targets.end() );
     if ( hasSpare )
-    {
-        GUCEF_DELETE m_simplifier;
-        m_simplifier = GUCEF_NULL;
-        m_mesh = m_source;
-        m_made.clear();
-        m_simplifier = GUCEF_NEW ASSETCONVERTER::CMeshSimplifier( m_scene, m_mesh, m_settings.GetSimplifySettings() );
-    }
+        StartSimplifiers();
 
     m_levels.clear();
     m_levels.resize( m_mesh.subMeshes.size() );
     for ( size_t l=0; l<m_targets.size(); ++l )
     {
         ASSETCONVERTER::CMeshSimplifyLevel level( GetMade( m_targets[ l ] ) );
-        m_simplifier->MeasureDeviation( level );
+        m_simplifiers[ m_targets[ l ].first ]->MeasureDeviation( level );
         for ( size_t s=0; s<m_levels.size(); ++s )
             m_levels[ s ].push_back( level.indices[ s ].empty() ? TUInt32Vector( 3, 0 ) : level.indices[ s ] );
         m_report.AddInfo( m_reportSource, m_subject, "level of detail " + CORE::UInt32ToString( (UInt32) l + 1 ) + ": " + level.ToString() );
     }
     return (UInt32) m_targets.size();
+}
+/*-------------------------------------------------------------------------*/
+bool
+CSimplifiedLevels::UsesWeights( void ) const
+{GUCEF_TRACE;
+
+    return true;
 }
 /*-------------------------------------------------------------------------*/
 const ASSETCONVERTER::CAssetMesh&

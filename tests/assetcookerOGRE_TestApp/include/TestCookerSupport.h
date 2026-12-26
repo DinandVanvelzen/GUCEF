@@ -85,6 +85,9 @@ bool VfsFileExists( const GUCEF::CORE::CString& vfsPath );
 /** Writes an RGBA PNG through the VFS, every texel the colour */
 bool WriteTestPng( const GUCEF::CORE::CString& vfsPath, GUCEF::UInt32 width, GUCEF::UInt32 height, GUCEF::UInt8 r, GUCEF::UInt8 g, GUCEF::UInt8 b, GUCEF::UInt8 a );
 
+/** Writes a normal map whose normals lean 'lean' of 127 to one side and the other from texel to texel: as an average they are flat */
+bool WriteReliefPng( const GUCEF::CORE::CString& vfsPath, GUCEF::UInt32 side, GUCEF::UInt8 lean );
+
 /** The size and the first texel of a picture of the VFS */
 bool ReadTestPicture( const GUCEF::CORE::CString& vfsPath, GUCEF::UInt32& width, GUCEF::UInt32& height, GUCEF::UInt8 firstTexel[ 4 ] );
 

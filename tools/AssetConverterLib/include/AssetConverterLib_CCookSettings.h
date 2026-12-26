@@ -65,6 +65,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CCookSettings
         CORE::CString assetPath;                /**< the path of the asset in the pack, for CConversionReport::SelectAsset() */
         CORE::CString sidecarFile;              /**< VFS path of its <asset>.conversion.json */
         CORE::CString::StringVector files;      /**< VFS paths of every file of its intermediate */
+        CORE::CString outputPath;               /**< the path that the cooked files take their folder and names from ("rocks/large"); empty: that of the asset */
+
+        const CORE::CString& GetOutputPath( void ) const { return outputPath.IsNULLOrEmpty() ? assetPath : outputPath; }
     };
     typedef GUCEF::vector< SAsset > TAssetVector;
 

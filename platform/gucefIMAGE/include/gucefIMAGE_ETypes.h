@@ -139,7 +139,8 @@ enum EImageContent
 {
     IMAGECONTENT_COLOUR = 0 ,
     IMAGECONTENT_NORMALMAP ,
-    IMAGECONTENT_DATA          /**< masks, roughness, metallic, occlusion: linear, never treated as colour */
+    IMAGECONTENT_DATA      ,   /**< masks, metallic, occlusion: linear, never treated as colour */
+    IMAGECONTENT_ROUGHNESS     /**< every channel is a perceptual roughness: its fourth power is filtered, which is the square of the width of the lobe */
 };
 typedef enum EImageContent TImageContent;
 
@@ -205,6 +206,7 @@ inline CString ToString( TImageContent value )
     {
         case IMAGECONTENT_NORMALMAP : return CString( "normalmap" );
         case IMAGECONTENT_DATA : return CString( "data" );
+        case IMAGECONTENT_ROUGHNESS : return CString( "roughness" );
         default : return CString( "colour" );
     }
 }
@@ -214,6 +216,7 @@ inline bool FromString( const CString& name, TImageContent& value )
     if ( name.Equals( "colour", false ) || name.Equals( "color", false ) ) { value = IMAGECONTENT_COLOUR; return true; }
     if ( name.Equals( "normalmap", false ) ) { value = IMAGECONTENT_NORMALMAP; return true; }
     if ( name.Equals( "data", false ) ) { value = IMAGECONTENT_DATA; return true; }
+    if ( name.Equals( "roughness", false ) ) { value = IMAGECONTENT_ROUGHNESS; return true; }
     return false;
 }
 

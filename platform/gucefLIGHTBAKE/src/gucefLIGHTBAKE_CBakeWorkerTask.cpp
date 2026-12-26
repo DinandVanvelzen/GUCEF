@@ -40,12 +40,9 @@ namespace LIGHTBAKE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CBakeWorkerTask::CBakeWorkerTask( CIBakeWorkProcessor& processor, MT::CTAtomic< UInt32 >& nextItem, UInt32 itemCount, const MT::CTAtomic< bool >* cancelFlag )
+CBakeWorkerTask::CBakeWorkerTask( const TBakeWorkSharePtr& share )
     : CORE::CTaskConsumer()
-    , m_processor( &processor )
-    , m_nextItem( &nextItem )
-    , m_itemCount( itemCount )
-    , m_cancelFlag( cancelFlag )
+    , m_share( share )
 {GUCEF_TRACE;
 }
 
@@ -76,28 +73,11 @@ CBakeWorkerTask::GetClassTypeName( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-void
-CBakeWorkerTask::Work( void )
-{GUCEF_TRACE;
-
-    for ( ; ; )
-    {
-        if ( GUCEF_NULL != m_cancelFlag && m_cancelFlag->Load() )
-            return;
-        const UInt32 item = m_nextItem->FetchAdd( 1 );
-        if ( item >= m_itemCount )
-            return;
-        m_processor->ProcessItem( item );
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CBakeWorkerTask::OnTaskCycle( CORE::CTaskPtr )
 {GUCEF_TRACE;
 
-    Work();
+    m_share->Work();
     return true;
 }
 

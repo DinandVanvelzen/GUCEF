@@ -45,6 +45,11 @@
 #define GUCEF_VFS_H
 #endif /* GUCEF_VFS_H ? */
 
+#ifndef GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#include "gucefSFX_CLevelSequenceDefinition.h"
+#define GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H
+#endif /* GUCEF_SFX_CLEVELSEQUENCEDEFINITION_H ? */
+
 #ifndef ASSETCONVERTERLIB_H
 #include "AssetConverterLib.h"
 #define ASSETCONVERTERLIB_H
@@ -97,6 +102,7 @@ using namespace GUCEF::ASSETCOOKER::OGRENEXT;
 namespace {
 
 const char* const EnginePluginGroup = "assetcookerOGRENEXT_TestApp_Engine";
+const char* const ReliefPluginGroup = "assetcookerOGRENEXT_TestApp_Relief";
 const char* const TextureFolder = "work/material/inter";
 
 /*-------------------------------------------------------------------------*/
@@ -226,10 +232,11 @@ WriteTexturesOfMaterials( void )
 
     const CORE::CString folder = CORE::CString( TextureFolder ) + "/";
     return WriteTestPicture( folder + "albedo.png", 200, 100, 50, 128 ) &&
-           WriteTestPicture( folder + "orm.png", 255, 128, 64, 255 ) &&
+           WriteTestPicture( folder + "orm.png", 255, 128, 64, 255, 32 ) &&
+           WriteTestPicture( folder + "even.png", 255, 128, 64, 255 ) &&
            WriteTestPicture( folder + "normal.png", 128, 128, 255, 255 ) &&
            WriteTestPicture( folder + "emissive.png", 10, 20, 30, 255 ) &&
-           WriteTestPicture( folder + "occlusion.png", 77, 77, 77, 255 );
+           WriteTestPicture( folder + "occlusion.png", 77, 77, 77, 255, 32 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -366,12 +373,100 @@ TestPbsValues( void )
         for ( size_t r=0; r<references.size(); ++r )
             ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().FileExists( references[ r ] ) );
         ASSERT_TRUE( 0 == CountReportedErrors( cook.GetReport() ) );
+
+        // maps with one value become the values of the material
+        CAssetScene evenScene;
+        BuildMoreMaterials( evenScene );
+        evenScene.textures[ 1 ].sources[ 0 ] = CORE::CString( TextureFolder ) + "/even.png";
+        CMaterialCook even( evenScene );
+        ASSERT_TRUE( even.CookAll() );
+        ASSERT_TRUE( even.GetText( "pbs", "Metal", "roughness", "texture" ).IsNULLOrEmpty() && even.GetText( "pbs", "Metal", "metalness", "texture" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( even.GetText( "pbs", "Metal", "detail_diffuse3", "texture" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( IsNearValue( even.GetNumber( "pbs", "Metal", "roughness", "value" ), 128.0f / 255.0f ) && IsNearValue( even.GetNumber( "pbs", "Metal", "metalness", "value" ), 64.0f / 255.0f ) );
+        ASSERT_TRUE( IsNearValue( even.GetNumber( "pbs", "Factored", "metalness", "value" ), 32.0f / 255.0f ) );
     }
     catch ( ... )
     {
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Two materials with one metal-roughness texture and a normal map each, and two without that texture */
+static void
+TestReliefInRoughness( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Materials: the roughness of a material with a normal map has the relief of that map, with the factor in the texels" )
+    try
+    {
+        CAssetScene scene;
+        const CORE::CString folder = CORE::CString( TextureFolder ) + "/";
+        const char* const files[ 3 ] = { "orm.png", "relief0.png", "relief1.png" };
+        for ( UInt32 t=0; t<3; ++t )
+        {
+            CAssetTexture texture;
+            texture.name = files[ t ];
+            texture.usage = 0 == t ? TEXTUREUSAGE_MASK : TEXTUREUSAGE_NORMAL;
+            texture.sources.push_back( folder + files[ t ] );
+            scene.textures.push_back( texture );
+            if ( 0 == t )
+                continue;
+            // the normals lean to one side and the other from texel to texel
+            IMAGE::TPixelMapPtr picture( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 16, 16, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+            UInt8* texels = static_cast< UInt8* >( picture->GetDataPtr() );
+            const UInt8 lean = (UInt8) ( 40 * t );
+            for ( UInt32 i=0; i<16*16; ++i )
+            {
+                texels[ i * 4 ] = (UInt8) ( 0 == i % 2 ? 128 + lean : 128 - lean );
+                texels[ i * 4 + 1 ] = 128;
+                texels[ i * 4 + 2 ] = (UInt8) ( 128.0f + sqrtf( 127.0f * 127.0f - (Float32) lean * lean ) );
+                texels[ i * 4 + 3 ] = 255;
+            }
+            ASSERT_TRUE( CTextureBaker::SavePng( folder + files[ t ], *picture ) );
+        }
+        const char* const names[ 5 ] = { "PairA", "PairB", "Even", "Rough", "Apart" };
+        for ( UInt32 m=0; m<5; ++m )
+        {
+            CAssetMaterial material;
+            material.name = names[ m ];
+            material.metallicFactor = 0.0f;
+            material.roughnessFactor = 3 == m ? 1.0f : 0.5f;
+            material.normalTexture = CAssetTextureReference( 0 == m ? 1 : 2 );
+            if ( m < 2 || 4 == m )
+                material.metallicRoughnessTexture = CAssetTextureReference( 0, 4 == m ? 1u : 0u );
+            scene.materials.push_back( material );
+        }
+        // the mipmaps have the relief, and block compressed textures have mipmaps
+        const char* const plugins[ 2 ] = { "imgcompresspluginSQUISH", "imgcompresspluginBC7ENC" };
+        for ( UInt32 p=0; p<2; ++p )
+            ASSERT_TRUE( LoadCookTestPlugin( plugins[ p ], ReliefPluginGroup ) );
+        CMaterialCook cook( scene, "work/material/relief" );
+        ASSERT_TRUE( cook.CookAll() && 0 == CountReportedErrors( cook.GetReport() ) );
+        CORE::CString textures[ 5 ];
+        for ( UInt32 m=0; m<5; ++m )
+            textures[ m ] = cook.GetText( "pbs", names[ m ], "roughness", "texture" );
+        for ( UInt32 m=0; m<3; ++m )
+        {
+            ASSERT_TRUE( textures[ m ].HasSubstr( ".roughness.dds" ) > 0 && IsNearValue( cook.GetNumber( "pbs", names[ m ], "roughness", "value" ), 1.0f ) );
+            ASSERT_TRUE( textures[ m ] != textures[ ( m + 1 ) % 3 ] );
+        }
+        ASSERT_TRUE( textures[ 3 ].IsNULLOrEmpty() && IsNearValue( cook.GetNumber( "pbs", "Rough", "roughness", "value" ), 1.0f ) );
+        // a factor of the scene that is in the texels is no part of the value of the datablock
+        const ASSETCOOKER::OGRECOMMON::CMaterialFactors::TTargetVector* targets = cook.GetWriter().GetFactors().Find( 2, SFX::CLevelSequenceDefinition::RoughnessFactor, 0 );
+        ASSERT_TRUE( GUCEF_NULL != targets && !targets->empty() );
+        if ( GUCEF_NULL != targets && !targets->empty() )
+            ASSERT_TRUE( IsNearValue( (*targets)[ 0 ].GetScale(), 2.0f ) );
+        ASSERT_TRUE( !textures[ 4 ].IsNULLOrEmpty() && IsNearValue( cook.GetNumber( "pbs", "Apart", "roughness", "value" ), 0.5f ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( ReliefPluginGroup );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -586,6 +681,7 @@ PerformOgreNextMaterialTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
     TestPbsValues();
+    TestReliefInRoughness();
     TestUnlitValues();
     TestDocument();
     TestDatablocks();

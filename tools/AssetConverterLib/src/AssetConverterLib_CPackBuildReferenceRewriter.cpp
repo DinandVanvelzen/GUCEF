@@ -253,6 +253,14 @@ CPackBuildReferenceRewriter::RewriteFile( const CPackProjectIndex& index, const 
         const CPackBuildReferenceUse& use = uses[ i ];
         if ( use.IsIgnored() || use.GetSourcePath().IsNULLOrEmpty() )
             continue;
+        CORE::CString packPath;
+        if ( CPackBuildReferenceIndex::GetPlaceInPacks( use.GetSourcePath(), packPath ) )
+        {
+            // it names the place already; the plan and the finished pack tell whether something is there
+            if ( GUCEF_NULL != described )
+                (*described)[ i ].SetNewValue( reference.GetValue() );
+            continue;
+        }
 
         CPackBuildReferenceForm form;
         CORE::CDataNode oldParts;

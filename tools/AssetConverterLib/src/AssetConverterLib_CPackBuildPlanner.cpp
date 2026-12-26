@@ -100,6 +100,16 @@
 #define ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H
 #endif /* ASSETCONVERTERLIB_CAUTHOREDINPUTFILES_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#include "AssetConverterLib_CPackBuildFolderContent.h"
+#define ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERCONTENT_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H
+#include "AssetConverterLib_CPackBuildFolderTextures.h"
+#define ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDFOLDERTEXTURES_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -214,6 +224,31 @@
 #include "AssetConverterLib_CPlatformProfileResolver.h"
 #define ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H
 #endif /* ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CIASSETCOOKER_H
+#include "AssetConverterLib_CIAssetCooker.h"
+#define ASSETCONVERTERLIB_CIASSETCOOKER_H
+#endif /* ASSETCONVERTERLIB_CIASSETCOOKER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#include "AssetConverterLib_CSurfaceImportance.h"
+#define ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#include "AssetConverterLib_CSurfaceTransferSettings.h"
+#define ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#endif /* ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#include "AssetConverterLib_CTransferSurfacePostProcessor.h"
+#define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H ? */
 
 #include "AssetConverterLib_CPackBuildPlanner.h"
 
@@ -379,6 +414,20 @@ GetAudioUsage( const CPackProjectItem& item )
 
 /*-------------------------------------------------------------------------*/
 
+/** Marks the rule with the parts of an item, against one that a step has of its own */
+const char* const SettingOfItem = "ofItem";
+
+/** Whether the rules have the parts that the item gave them */
+bool
+HasPartsOfItem( const CORE::CDataNode& rules )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* const importance = rules.FindChild( CSurfaceImportance::SettingsName );
+    return GUCEF_NULL != importance && CPackProject::ReadFlag( *importance, SettingOfItem, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The settings of a step that a project stores; the others follow from the machine or from the placement */
 void
 MakeStoredSettings( const CPackBuildStep& step, CORE::CDataNode& settings )
@@ -390,6 +439,14 @@ MakeStoredSettings( const CPackBuildStep& step, CORE::CDataNode& settings )
     if ( CPackBuildStep::OperationConvert == step.GetOperation() )
     {
         CPackProject::WriteText( settings, "to", CPackProject::ReadText( step.GetSettings(), "to" ) );
+        const CORE::CDataNode* rules = step.GetSettings().FindChild( "rules" );
+        if ( GUCEF_NULL != rules )
+        {
+            CORE::CDataNode stored( *rules );
+            if ( HasPartsOfItem( stored ) )
+                stored.DelChild( CSurfaceImportance::SettingsName );
+            CPackProject::WriteObject( settings, "rules", stored );
+        }
         return;
     }
     if ( CPackBuildStep::OperationCook == step.GetOperation() )
@@ -778,6 +835,7 @@ class CPlanBuilder
         , m_stepOfIdentity()
         , m_outputs()
         , m_reported()
+        , m_places()
     {GUCEF_TRACE;
 
     }
@@ -788,6 +846,8 @@ class CPlanBuilder
 
     typedef GUCEF::map< CORE::CString, CVariantValues > TValuesMap;
     typedef GUCEF::map< CORE::CString, CPackBuildSource > TSourceMap;
+    typedef GUCEF::map< CORE::CString, std::pair< size_t, size_t > > TPlaceMap;
+    typedef GUCEF::map< CORE::CString, TPlaceMap > TPlacesMap;
 
     CPlanBuilder( const CPlanBuilder& src );              /**< not implemented */
     CPlanBuilder& operator=( const CPlanBuilder& src );   /**< not implemented */
@@ -819,8 +879,13 @@ class CPlanBuilder
 
     CORE::CString AddSource( const CPackProjectItem& item, const CORE::CString& variant );
 
+    CORE::CString AddSourceOf( const CPackProjectItem& item, const CPackProjectLink& link, const CPackBuildSource& source, const CORE::CString& variant );
+
     CORE::CString AddExactSource( const CPackProjectItem& item, const CORE::CString& variant );
 
+    CORE::CString AddFolderTextures( const CPackProjectItem& item, const CORE::CString& variant, const CORE::CString& folderStep );
+    void AddViewOfTransfer( const CORE::CString& variant, CPackBuildStep& step ) const;
+    static void AddParts( const CPackProjectItem& item, CPackBuildStep& step );
     CORE::CString AddConversion( const CPackProjectItem& item, const CORE::CString& format, const CORE::CString& variant );
 
     CORE::CString AddCook( const CPackProjectItem& item, const CPackProjectPlacement& placement, const CORE::CString& variant );
@@ -837,6 +902,12 @@ class CPlanBuilder
     void CheckPaths( void );
 
     void AddRewrites( void );
+
+    /** The entry with the place in an output of the variant, GUCEF_NULL for none */
+    const CPackBuildPlanEntry* FindPlace( const CORE::CString& variant, const CORE::CString& packPath );
+
+    /** Whether everything that comes with the files of the variant is known */
+    bool AreAllPlacesKnown( const CORE::CString& variant ) const;
 
     void AddRewrite( const CPackProjectIndex* index, size_t outputIndex, size_t entryIndex, const CPackBuildPathMap& pathMap, CORE::CString::StringSet& named );
 
@@ -869,6 +940,7 @@ class CPlanBuilder
     TTextMap m_stepOfIdentity;
     TPackBuildStepOutputMap m_outputs;
     CORE::CString::StringSet m_reported;
+    TPlacesMap m_places;                /**< per variant the output and the entry of each place, once the entries are complete */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -1213,22 +1285,58 @@ CORE::CString
 CPlanBuilder::AddSource( const CPackProjectItem& item, const CORE::CString& variant )
 {GUCEF_TRACE;
 
-    const CPackBuildSource& source = GetSource( item );
+    return AddSourceOf( item, item.GetLink(), GetSource( item ), variant );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPlanBuilder::AddSourceOf( const CPackProjectItem& item, const CPackProjectLink& link, const CPackBuildSource& source, const CORE::CString& variant )
+{GUCEF_TRACE;
+
     CPackBuildStep step;
     step.SetOperation( CPackBuildStep::OperationSource );
     step.SetItemId( item.GetId() );
     step.SetSettings( CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT ) );
-    CPackProject::WriteText( step.GetSettings(), "mount", item.GetLink().GetMount() );
-    CPackProject::WriteText( step.GetSettings(), "sourcePack", item.GetLink().GetSourcePack() );
-    CPackProject::WriteText( step.GetSettings(), "path", item.GetLink().GetAssetPath() );
-    CPackProject::WriteText( step.GetSettings(), "sha256", item.GetLink().GetSha256() );
+    CPackProject::WriteText( step.GetSettings(), "mount", link.GetMount() );
+    CPackProject::WriteText( step.GetSettings(), "sourcePack", link.GetSourcePack() );
+    CPackProject::WriteText( step.GetSettings(), "path", link.GetAssetPath() );
+    CPackProject::WriteText( step.GetSettings(), "sha256", link.GetSha256() );
 
     CPackBuildCacheEntry output;
-    output.GetResult().SetMainFile( CVfsPaths::NameOf( item.GetLink().GetAssetPath() ) );
+    output.GetResult().SetMainFile( CVfsPaths::NameOf( link.GetAssetPath() ) );
     output.GetResult().GetFiles().push_back( output.GetResult().GetMainFile() );
     output.GetResult().SetContentClass( "data" );
     output.GetResult().GetDetails().SetNodeType( GUCEF_DATATYPE_OBJECT );
-    if ( !source.GetOriginalVfsPath().IsNULLOrEmpty() )
+    const bool isFolder = link.IsFolder() && link.GetPickedMount().IsNULLOrEmpty();
+    CPackBuildFolderContent content;
+    CORE::CString contentReason;
+    if ( isFolder )
+    {
+        step.GetSettings().SetAttribute( "folder", true );
+        CPackProject::WriteTextList( step.GetSettings(), "without", link.GetWithout() );
+        output.GetResult().GetDetails().SetAttribute( "folder", true );
+    }
+    if ( isFolder && !source.GetOriginalVfsPath().IsNULLOrEmpty() && content.Read( source.GetOriginalVfsPath(), link.GetWithout(), contentReason ) )
+    {
+        output.SetVfsFolder( source.GetOriginalVfsPath() );
+        output.GetResult().SetMainFile( content.GetFiles().front() );
+        output.GetResult().GetFiles() = content.GetFiles();
+        output.GetResult().SetIsSuccess( true );
+        output.SetSizeInBytes( content.GetSizeInBytes() );
+        output.SetFiles( content.GetDigests() );
+        output.GetResult().GetDetails().SetAttribute( "digest", content.GetDigest() );
+        step.SetKey( content.GetDigest() );
+        step.GetInputFiles().push_back( source.GetOriginalVfsPath() );
+        step.SetResultVfsFolder( output.GetVfsFolder() );
+        step.SetResultFiles( output.GetResult().GetFiles() );
+        step.SetEstimatedSize( output.GetSizeInBytes() );
+        step.SetState( PACKBUILDSTEPSTATE_EXISTS );
+        if ( PACKSOURCEAVAILABILITY_CHANGED == source.GetAvailability() )
+            step.SetReason( source.GetReason() );
+        return AddStep( step, variant, &output );
+    }
+    if ( !isFolder && !source.GetOriginalVfsPath().IsNULLOrEmpty() )
     {
         output.SetVfsFolder( CVfsPaths::FolderOf( source.GetOriginalVfsPath() ) );
         output.GetResult().SetMainFile( CVfsPaths::NameOf( source.GetOriginalVfsPath() ) );
@@ -1251,10 +1359,10 @@ CPlanBuilder::AddSource( const CPackProjectItem& item, const CORE::CString& vari
     }
 
     // the digest of the link tells what is made from it
-    if ( !item.GetLink().GetSha256().IsNULLOrEmpty() )
-        output.GetResult().GetDetails().SetAttribute( "digest", item.GetLink().GetSha256() );
-    step.SetKey( item.GetLink().GetSha256() );
-    step.SetReason( source.GetReason() );
+    if ( !link.GetSha256().IsNULLOrEmpty() )
+        output.GetResult().GetDetails().SetAttribute( "digest", link.GetSha256() );
+    step.SetKey( link.GetSha256() );
+    step.SetReason( contentReason.IsNULLOrEmpty() ? source.GetReason() : contentReason );
     if ( PACKSOURCEAVAILABILITY_FETCHABLE != source.GetAvailability() )
     {
         step.SetState( PACKBUILDSTEPSTATE_MISSING_SOURCE );
@@ -1276,6 +1384,19 @@ CPlanBuilder::AddSource( const CPackProjectItem& item, const CORE::CString& vari
 CORE::CString
 CPlanBuilder::AddExactSource( const CPackProjectItem& item, const CORE::CString& variant )
 {GUCEF_TRACE;
+
+    CPackProjectLink picked;
+    if ( item.GetLink().GetPickedLink( picked ) )
+    {
+        // made from the original by something outside of the project
+        CPackBuildSource content;
+        if ( !m_request->GetResolver()->Resolve( picked, content ) && content.GetReason().IsNULLOrEmpty() )
+            content.SetReason( "There is no mount \"" + picked.GetMount() + "\"" );
+        content.SetLink( picked );
+        if ( PACKSOURCEAVAILABILITY_CHANGED == content.GetAvailability() && m_changedItems.insert( item.GetId() ).second && IsWanted( item.GetId() ) )
+            AddProblem( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeItemChanged, content.GetReason(), item.GetId() );
+        return AddSourceOf( item, picked, content, variant );
+    }
 
     // the area and the source pack are the start of the path in the mount: what is before them is the root of the store
     const CPackBuildSource& source = GetSource( item );
@@ -1335,6 +1456,81 @@ CPlanBuilder::ApplyPin( const CPackProjectItem& item, const CORE::CString& varia
 
 /*-------------------------------------------------------------------------*/
 
+/** The step after a folder that makes its textures in the size and format of the pack, for an item with settings for it; else the step of the folder */
+CORE::CString
+CPlanBuilder::AddFolderTextures( const CPackProjectItem& item, const CORE::CString& variant, const CORE::CString& folderStep )
+{GUCEF_TRACE;
+
+    const CORE::CString mainFile = m_outputs[ folderStep ].GetResult().GetMainFile();
+    if ( GUCEF_NULL == FindPinned( item.GetWorkflow(), variant, CPackBuildStep::OperationTexture ) || mainFile.IsNULLOrEmpty() || !m_outputs[ folderStep ].GetResult().IsSuccess() )
+        return folderStep;
+    CPackBuildStep step;
+    step.SetOperation( CPackBuildStep::OperationTexture );
+    step.SetItemId( item.GetId() );
+    step.SetSettings( CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT ) );
+    CopyValue( m_values[ variant ].GetProfile().GetDefaults(), "image.maxSize", step.GetSettings(), "maxSize" );
+    ApplyPin( item, variant, step );
+    step.GetSettings().SetAttribute( "folder", true );
+    step.GetSettings().SetAttribute( "main", mainFile );
+    CPackProject::WriteTextList( step.GetSettings(), "without", item.GetLink().GetWithout() );
+    CORE::CString problem;
+    if ( !CPackBuildFolderTextures::Check( step.GetSettings(), problem ) )
+    {
+        if ( IsWanted( item.GetId() ) )
+            AddProblem( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeStepFailed, problem, item.GetId(), variant );
+        return CORE::CString::Empty;
+    }
+    step.GetInputSteps().push_back( folderStep );
+    return AddStep( step, variant, GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What a bake of textures needs to know of the product and the engine, for a conversion that asks for one and does not say it itself */
+void
+CPlanBuilder::AddViewOfTransfer( const CORE::CString& variant, CPackBuildStep& step ) const
+{GUCEF_TRACE;
+
+    CORE::CDataNode* const rules = step.GetSettings().FindChild( "rules" );
+    CORE::CDataNode* const transfer = GUCEF_NULL != rules ? rules->FindChild( CTransferSurfacePostProcessor::TypeName ) : GUCEF_NULL;
+    if ( GUCEF_NULL == transfer )
+        return;
+    const TValuesMap::const_iterator found = m_values.find( variant );
+    const CORE::CDataNode* const values = found != m_values.end() ? &(*found).second.GetProfile().GetDefaults() : GUCEF_NULL;
+    if ( !transfer->GetAttributeValueOrChildValueByName( "pixelSizeAtNearest" ).IsInitialized() )
+    {
+        Float32 pixelSize = m_project->GetView().GetAttributeValueOrChildValueByName( "pixelSizeAtNearest" ).AsFloat32( 0.0f, true );
+        const CORE::CDataNode* const cook = GUCEF_NULL != values ? values->FindChild( "cook" ) : GUCEF_NULL;
+        if ( GUCEF_NULL != cook )
+            pixelSize = cook->GetAttributeValueOrChildValueByName( "pixelSizeAtNearest" ).AsFloat32( pixelSize, true );
+        if ( pixelSize > 0.0f )
+            transfer->SetAttribute( "pixelSizeAtNearest", pixelSize );
+    }
+    TAssetCookerPtr cooker;
+    if ( !transfer->GetAttributeValueOrChildValueByName( "tangentFrame" ).IsInitialized() && GUCEF_NULL != values &&
+         CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetCooker( ReadProfileText( *values, "engine" ), cooker ) )
+        transfer->SetAttribute( "tangentFrame", CSurfaceTransferSettings::TangentFrameToString( cooker->UsesNormalisedTangentFrame() ? CSurfaceTransferSettings::TANGENTFRAME_NORMALISED
+                                                                                                                                         : CSurfaceTransferSettings::TANGENTFRAME_INTERPOLATED ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The parts of the item, for a conversion that reduces its meshes or bakes their surface. A rule for the parts in the step itself goes before those of the item */
+void
+CPlanBuilder::AddParts( const CPackProjectItem& item, CPackBuildStep& step )
+{GUCEF_TRACE;
+
+    CORE::CDataNode* const rules = step.GetSettings().FindChild( "rules" );
+    if ( GUCEF_NULL == rules || item.GetParts().empty() || GUCEF_NULL != rules->FindChild( CSurfaceImportance::SettingsName ) ||
+         ( GUCEF_NULL == rules->FindChild( CSimplifyMeshesPostProcessor::TypeName ) && GUCEF_NULL == rules->FindChild( CTransferSurfacePostProcessor::TypeName ) ) )
+        return;
+    CORE::CDataNode* const importance = rules->AddChild( CSurfaceImportance::SettingsName, GUCEF_DATATYPE_OBJECT );
+    importance->SetAttribute( SettingOfItem, true );
+    CSurfacePart::Serialize( item.GetParts(), *importance->AddChild( CSurfaceImportance::SettingParts, GUCEF_DATATYPE_ARRAY ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 CPlanBuilder::AddConversion( const CPackProjectItem& item, const CORE::CString& format, const CORE::CString& variant )
 {GUCEF_TRACE;
@@ -1347,6 +1543,8 @@ CPlanBuilder::AddConversion( const CPackProjectItem& item, const CORE::CString& 
     step.SetSettings( CORE::CDataNode( "settings", GUCEF_DATATYPE_OBJECT ) );
     step.GetSettings().SetAttribute( "to", format );
     ApplyPin( item, variant, step );
+    AddViewOfTransfer( variant, step );
+    AddParts( item, step );
 
     // an intermediate names the files it shares with its source by the way from one folder to the other
     CORE::CDataNode links( "links", GUCEF_DATATYPE_OBJECT );
@@ -1392,13 +1590,34 @@ CPlanBuilder::AddCook( const CPackProjectItem& item, const CPackProjectPlacement
         return CORE::CString::Empty;
     }
     profile.name = profileName;
+    // the view is that of the product; a platform profile and an item can have another one
+    profile.pixelSizeAtNearest = std::max( m_project->GetView().GetAttributeValueOrChildValueByName( "pixelSizeAtNearest" ).AsFloat32( 0.0f ), 0.0f );
     CORE::CDataNode document( "profile", GUCEF_DATATYPE_OBJECT );
     profile.Serialize( document );
+    const CORE::CDataNode* changes[] = { values.GetDefaults().FindChild( "cook" ), step.GetSettings().FindChild( "cook" ) };
+    for ( size_t c=0; c<2; ++c )
+    {
+        if ( GUCEF_NULL == changes[ c ] )
+            continue;
+        CORE::CDataNode change( *changes[ c ] );
+        change.DelAttribute( "name" );
+        change.DelAttribute( "preset" );
+        CPlatformProfileResolver::Merge( document, change );
+        profile.Deserialize( document );
+        document = CORE::CDataNode( "profile", GUCEF_DATATYPE_OBJECT );
+        profile.Serialize( document );
+    }
+    step.GetSettings().DelChild( "cook" );
     CPackProject::WriteObject( step.GetSettings(), "profile", document );
     CPackProject::WriteText( step.GetSettings(), "resourcePath", CPackBuildCookStepExecutor::MakeResourcePath( placement.GetPath(), item.GetLink().GetAssetPath() ) );
+    const CORE::CString outputPath = CPackBuildCookStepExecutor::MakeOutputPath( placement.GetPath(), item.GetLink().GetAssetPath() );
+    if ( !outputPath.IsNULLOrEmpty() )
+        step.GetSettings().SetAttribute( "outputPath", outputPath );
     step.GetSettings().SetAttribute( "file", CVfsPaths::NameOf( placement.GetPath() ) );
     step.GetSettings().SetAttribute( "place", placement.GetPath() );
     step.GetInputSteps().push_back( AddConversion( item, "gltf", variant ) );
+    if ( GUCEF_NULL != m_plan->GetSteps()[ m_stepAt[ step.GetInputSteps().front() ] ].GetSettings().FindChild( "rules" ) )
+        step.GetSettings().SetAttribute( "ownConversion", true );
     return AddStep( step, variant, GUCEF_NULL );
 }
 
@@ -1459,6 +1678,14 @@ CPlanBuilder::PlaceItem( const CPackProjectItem& item, size_t outputIndex )
         return;
     }
 
+    if ( item.GetLink().IsFolder() && CPackBuildStep::OperationCopy != operation )
+    {
+        m_blockedItems.insert( item.GetId() );
+        if ( isReported )
+            AddProblem( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeCodecMissing, "A folder is packed as it is and cannot be made into \"" + format + "\"", item.GetId(), variant );
+        return;
+    }
+
     CPackBuildPlanEntry entry;
     entry.SetItemId( item.GetId() );
     entry.SetPackPath( placement->GetPath() );
@@ -1472,6 +1699,9 @@ CPlanBuilder::PlaceItem( const CPackProjectItem& item, size_t outputIndex )
                 AddProblem( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeCookerMissing, "The picked file was made for \"" + item.GetLink().GetPickedTarget() + "\" and the variant uses \"" + engine + "\"", item.GetId(), variant );
             return;
         }
+        if ( !item.GetLink().GetPickedMount().IsNULLOrEmpty() )
+            entry.SetStepId( AddExactSource( item, variant ) );
+        else
         if ( PACKASSETSTAGE_ORIGINAL == item.GetLink().GetPickedStage() )
             entry.SetStepId( AddSource( item, variant ) );
         else
@@ -1545,6 +1775,17 @@ CPlanBuilder::PlaceItem( const CPackProjectItem& item, size_t outputIndex )
     if ( entry.GetStepId().IsNULLOrEmpty() )
         return;
     entry.SetFormat( format );
+    if ( item.GetLink().IsFolder() )
+    {
+        const CORE::CString mainFile = m_outputs[ entry.GetStepId() ].GetResult().GetMainFile();
+        entry.SetStepId( AddFolderTextures( item, variant, entry.GetStepId() ) );
+        if ( entry.GetStepId().IsNULLOrEmpty() )
+            return;
+        // the first file stands for the folder; the others are its companions
+        entry.SetPackPath( CVfsPaths::Join( placement->GetPath(), mainFile ) );
+        m_plan->GetOutputs()[ outputIndex ].GetEntries().push_back( entry );
+        return;
+    }
 
     // a target that cannot read a file has no use for it
     CORE::CString::StringVector runtimeCodecs;
@@ -1642,7 +1883,7 @@ CPlanBuilder::AddCompanions( void )
         {
             const CPackBuildPlanEntry entry = output.GetEntries()[ e ];
             const CPackBuildStep& step = m_plan->GetSteps()[ m_stepAt[ entry.GetStepId() ] ];
-            if ( CPackBuildStep::OperationCook != step.GetOperation() && CPackBuildStep::OperationConvert != step.GetOperation() )
+            if ( CPackBuildStep::OperationCook != step.GetOperation() && CPackBuildStep::OperationConvert != step.GetOperation() && !CPackProject::ReadFlag( step.GetSettings(), "folder", false ) )
                 continue;
             if ( PACKBUILDSTEPSTATE_EXISTS != step.GetState() )
             {
@@ -1704,6 +1945,36 @@ CPlanBuilder::CheckPaths( void )
 
 /*-------------------------------------------------------------------------*/
 
+const CPackBuildPlanEntry*
+CPlanBuilder::FindPlace( const CORE::CString& variant, const CORE::CString& packPath )
+{GUCEF_TRACE;
+
+    TPlacesMap::iterator places = m_places.find( variant );
+    if ( places == m_places.end() )
+    {
+        places = m_places.insert( TPlacesMap::value_type( variant, TPlaceMap() ) ).first;
+        for ( size_t o=0; o<m_plan->GetOutputs().size(); ++o )
+            for ( size_t e=0; m_plan->GetOutputs()[ o ].GetVariant() == variant && e<m_plan->GetOutputs()[ o ].GetEntries().size(); ++e )
+                (*places).second[ m_plan->GetOutputs()[ o ].GetEntries()[ e ].GetPackPath() ] = std::pair< size_t, size_t >( o, e );
+    }
+    const TPlaceMap::const_iterator found = (*places).second.find( packPath );
+    return found == (*places).second.end() ? GUCEF_NULL : &m_plan->GetOutputs()[ (*found).second.first ].GetEntries()[ (*found).second.second ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPlanBuilder::AreAllPlacesKnown( const CORE::CString& variant ) const
+{GUCEF_TRACE;
+
+    for ( size_t o=0; o<m_plan->GetOutputs().size(); ++o )
+        if ( m_plan->GetOutputs()[ o ].GetVariant() == variant && !m_plan->GetOutputs()[ o ].AreDependenciesKnown() )
+            return false;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CPlanBuilder::AddRewrite( const CPackProjectIndex* index, size_t outputIndex, size_t entryIndex, const CPackBuildPathMap& pathMap, CORE::CString::StringSet& named )
 {GUCEF_TRACE;
@@ -1750,10 +2021,35 @@ CPlanBuilder::AddRewrite( const CPackProjectIndex* index, size_t outputIndex, si
         TPackProjectProblemVector problems;
         CORE::CDynamicBuffer rewritten;
         const CPackBuildReferenceRewriter rewriter;
-        const bool fits = GUCEF_NULL != index ? rewriter.Rewrite( *m_project, declaration, bytes, pathMap, rewritten, problems )
+        bool fits = GUCEF_NULL != index ? rewriter.Rewrite( *m_project, declaration, bytes, pathMap, rewritten, problems )
                                               : rewriter.RewriteDrawing( sourcePath, bytes, pathMap, rewritten, problems );
         if ( isReported )
             AddProblems( problems, variant );
+
+        // a reference to a place in the packs: what is there is an item or comes with one
+        for ( size_t u=0; u<uses.size(); ++u )
+        {
+            CORE::CString packPath;
+            if ( uses[ u ].IsIgnored() || !CPackBuildReferenceIndex::GetPlaceInPacks( uses[ u ].GetSourcePath(), packPath ) )
+                continue;
+            const CPackBuildPlanEntry* target = FindPlace( variant, packPath );
+            if ( GUCEF_NULL != target )
+            {
+                named.insert( target->GetItemId() );
+                continue;
+            }
+            if ( !AreAllPlacesKnown( variant ) )
+                continue;
+            fits = false;
+            if ( isReported )
+            {
+                CPackProjectProblem problem = CPackProjectProblem::Make( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeReference, "Nothing in the packs has the place \"" + packPath + "\"", item.GetId() );
+                problem.SetVariant( variant );
+                problem.SetPlace( uses[ u ].GetPlace() );
+                problem.SetPath( packPath );
+                m_plan->GetProblems().push_back( problem );
+            }
+        }
 
         bool ambiguous = false;
         for ( size_t u=0; u<uses.size(); ++u )
@@ -2106,7 +2402,7 @@ CPackBuildPlanner::SelectFormat( const CPackProjectItem& item, const CPackProjec
     {
         format = CPackProjectPlacement::FormatCopy;
         CORE::CString ofProfile;
-        if ( item.GetLink().IsExactFile() )
+        if ( item.GetLink().IsExactFile() || item.GetLink().IsFolder() )
             return format;
         if ( "image" == item.GetType() || "texture" == item.GetType() )
         {
@@ -2202,6 +2498,11 @@ CPackBuildPlanner::FindInStore( const CPackBuildSource& source, const CPackBuild
     reason.Clear();
     if ( CPackBuildStep::OperationConvert == step.GetOperation() )
     {
+        if ( GUCEF_NULL != step.GetSettings().FindChild( "rules" ) )
+        {
+            reason = "converted here because the item has rules of its own";
+            return false;
+        }
         if ( source.GetIntermediateVfsPath().IsNULLOrEmpty() || !TakesExtension( CPackProject::ReadText( step.GetSettings(), "to" ), CVfsPaths::ExtensionOf( source.GetIntermediateVfsPath() ) ) )
             return false;
         if ( source.IsIntermediateStale() )
@@ -2222,6 +2523,11 @@ CPackBuildPlanner::FindInStore( const CPackBuildSource& source, const CPackBuild
     else
     if ( CPackBuildStep::OperationCook == step.GetOperation() )
     {
+        if ( CPackProject::ReadFlag( step.GetSettings(), "ownConversion", false ) || GUCEF_NULL != step.GetSettings().FindChild( "rules" ) )
+        {
+            reason = "cooked here because the item has rules of its own";
+            return false;
+        }
         CCookProfile profile;
         const CORE::CDataNode* document = step.GetSettings().FindChild( "profile" );
         if ( GUCEF_NULL == document || !profile.Deserialize( *document ) ||
@@ -2409,7 +2715,8 @@ CPackBuildPlanner::MakeCompanionEntries( const CPackBuildStep& step, const CPack
 
     entries.clear();
     const bool isCook = CPackBuildStep::OperationCook == step.GetOperation();
-    if ( !isCook && CPackBuildStep::OperationConvert != step.GetOperation() )
+    const bool isFolder = CPackProject::ReadFlag( output.GetResult().GetDetails(), "folder", false );
+    if ( !isCook && !isFolder && CPackBuildStep::OperationConvert != step.GetOperation() )
         return;
     CORE::CString::StringVector files;
     if ( isCook )
@@ -2418,11 +2725,17 @@ CPackBuildPlanner::MakeCompanionEntries( const CPackBuildStep& step, const CPack
         files = output.GetResult().GetFiles();
     const CORE::CString resourcePath = CPackProject::ReadFlag( output.GetResult().GetDetails(), "isResourceName", false ) ? CORE::CString::Empty : CPackProject::ReadText( step.GetSettings(), "resourcePath" );
     const CORE::CString mainFolder = CVfsPaths::FolderOf( output.GetResult().GetMainFile() );
+    CORE::CString placeOfFolder;
+    if ( isFolder && mainEntry.GetPackPath().Length() > output.GetResult().GetMainFile().Length() )
+        placeOfFolder = mainEntry.GetPackPath().CutChars( output.GetResult().GetMainFile().Length() + 1, false );
     for ( size_t f=0; f<files.size(); ++f )
     {
         CPackBuildPlanEntry entry;
         if ( isCook )
             entry.SetPackPath( CVfsPaths::Join( resourcePath, files[ f ] ) );
+        else
+        if ( isFolder )
+            entry.SetPackPath( CVfsPaths::Join( placeOfFolder, files[ f ] ) );
         else
         {
             CORE::CString relative = files[ f ];

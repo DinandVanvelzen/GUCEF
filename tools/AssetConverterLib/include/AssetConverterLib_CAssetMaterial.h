@@ -40,6 +40,11 @@
 #define ASSETCONVERTERLIB_CASSETTEXTUREREFERENCE_H
 #endif /* ASSETCONVERTERLIB_CASSETTEXTUREREFERENCE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETMATERIALMASK_H
+#include "AssetConverterLib_CAssetMaterialMask.h"
+#define ASSETCONVERTERLIB_CASSETMATERIALMASK_H
+#endif /* ASSETCONVERTERLIB_CASSETMATERIALMASK_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETDECAL_H
 #include "AssetConverterLib_CAssetDecal.h"
 #define ASSETCONVERTERLIB_CASSETDECAL_H
@@ -76,6 +81,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterial
 {
     public:
 
+    typedef GUCEF::vector< CAssetMaterialMask > TMaskVector;
+
     /** What the material is for: the surface of a mesh, or the paint of a decal that is projected onto surfaces */
     enum EDomain
     {
@@ -99,9 +106,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterial
     Float32 roughnessFactor;
     CAssetTextureReference metallicRoughnessTexture;   /**< G roughness, B metallic */
     CAssetTextureReference normalTexture;              /**< OpenGL convention, green up */
+    CAssetTextureReference normalisedNormalTexture;    /**< the normal map for a renderer that normalises the tangent frame per pixel, see SelectTangentFrame(); unused: normalTexture is for all */
     CAssetTextureReference occlusionTexture;           /**< R occlusion */
     Float32 emissiveFactor[ 3 ];
     CAssetTextureReference emissiveTexture;
+    TMaskVector masks;                                 /**< further textures by name, in the order of the source */
     Float32 emissiveStrength;                          /**< KHR_materials_emissive_strength, 1 without */
     TAlphaMode alphaMode;
     Float32 alphaCutoff;
@@ -125,7 +134,19 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetMaterial
     /** Whether the two render the same: every resolved value, texture and extension; the names and the sources are not compared */
     bool HasSameAppearance( const CAssetMaterial& other ) const;
 
-    /** The texture references of the slots, for walks over every slot */
+    /**
+     *  Leaves the one normal map that is made for the tangent frame of a renderer. A normal map that was baked for a mesh gives the wanted
+     *  normals only with the frame that it was baked for: a baked material can have one for each.
+     *  @param isNormalised whether the pixel shader normalises the normal and the tangent (CIAssetCooker::UsesNormalisedTangentFrame()); otherwise
+     *         it uses them as they are interpolated
+     *  @return whether the material had a normal map for each
+     */
+    bool SelectTangentFrame( bool isNormalised );
+
+    /** The further texture of a name, GUCEF_NULL for none */
+    const CAssetMaterialMask* FindMask( const CORE::CString& maskName ) const;
+
+    /** The texture references of the slots, for walks over every slot; those of the masks are the last ones. The result is valid until the masks change */
     void GetTextureReferences( GUCEF::vector< const CAssetTextureReference* >& references ) const;
     void GetTextureReferences( GUCEF::vector< CAssetTextureReference* >& references );
 

@@ -50,6 +50,11 @@
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H
 #endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CLODTABLE_H ? */
 
+#ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H
+#include "assetcookerOGRECOMMON_CSimplifiedLevels.h"
+#define GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H
+#endif /* GUCEF_ASSETCOOKER_OGRECOMMON_CSIMPLIFIEDLEVELS_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_CSKELETONPLAN_H
 #include "assetcookerOGRECOMMON_CSkeletonPlan.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_CSKELETONPLAN_H
@@ -109,6 +114,74 @@ MakeGenerated( UInt32 lodIndex, UInt32 baseLevel, Float32 percentTriangles, Floa
     level.pixelError = 8.0f;
     level.criterion = "triangles";
     return level;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A hilly square of n x n quads, whose normals and texture coordinates do not follow the hills */
+void
+MakeHills( CAssetMesh& mesh, UInt32 n )
+{GUCEF_TRACE;
+
+    mesh.name = "hills";
+    mesh.subMeshes.resize( 1 );
+    CAssetSubMesh& subMesh = mesh.subMeshes[ 0 ];
+    for ( UInt32 r=0; r<=n; ++r )
+        for ( UInt32 c=0; c<=n; ++c )
+        {
+            const Float32 x = (Float32) c / (Float32) n, y = (Float32) r / (Float32) n, tilt = 0.6f * sinf( 23.0f * y );
+            subMesh.positions.push_back( x );
+            subMesh.positions.push_back( y );
+            subMesh.positions.push_back( 0.1f * sinf( 9.0f * x ) );
+            subMesh.normals.push_back( 0.0f );
+            subMesh.normals.push_back( tilt );
+            subMesh.normals.push_back( sqrtf( 1.0f - tilt * tilt ) );
+            subMesh.uvSets[ 0 ].push_back( x );
+            subMesh.uvSets[ 0 ].push_back( y );
+        }
+    for ( UInt32 r=0; r<n; ++r )
+        for ( UInt32 c=0; c<n; ++c )
+        {
+            const UInt32 a = r * ( n + 1 ) + c;
+            const UInt32 corners[ 6 ] = { a, a + 1, a + n + 1, a + n + 1, a + 1, a + n + 2 };
+            subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
+        }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A mesh of an engine whose generator makes no level */
+class CEngineMesh : public CIReducibleMesh
+{
+    public:
+
+    CEngineMesh( void ) : CIReducibleMesh() {}
+
+    virtual bool GenerateLevels( const CLodReductionPlan& /* plan */ ) GUCEF_VIRTUAL_OVERRIDE { return true; }
+
+    virtual void GetStrategyValues( TFloatVector& values ) const GUCEF_VIRTUAL_OVERRIDE { values.clear(); }
+
+    virtual bool CollectLevel( UInt32 level, TFloatVector& positions, TUInt32Vector& indices ) const GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        positions.assign( 9, 0.0f );
+        indices.assign( 3, 0 );
+        return 0 == level;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CountReported( const CConversionReport& report, TReportItemKind kind, const CORE::CString& text )
+{GUCEF_TRACE;
+
+    UInt32 count = 0;
+    for ( size_t e=0; e<report.GetEntries().size(); ++e )
+        for ( size_t i=0; i<report.GetEntries()[ e ].items.size(); ++i )
+            if ( kind == report.GetEntries()[ e ].items[ i ].kind && report.GetEntries()[ e ].items[ i ].message.HasSubstr( text ) >= 0 )
+                ++count;
+    return count;
 }
 
 } // namespace
@@ -271,6 +344,108 @@ PerformCookPlanTests( void )
         plan.GetTable( table );
         ASSERT_TRUE( 1 == table.size() && IsClose( table[ 0 ].GetScreenRelativeHeight(), CLodTable::UnrealAutoScreenSize( 4.0f, 8.0f, 100.0f ) ) && IsClose( table[ 0 ].GetReduction(), 0.5f ) );
         ASSERT_FALSE( plan.UpdateHeights( deviations, 100.0f, "somecooker", "mesh", report ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CLodReductionPlan: with a pixel error of 2 the height is that of 2 pixels, a quarter of that of 8 for a distance that is large against the mesh" )
+    try
+    {
+        // the deviation in centimetres, of a mesh with a radius of 100, and what the part of the height for 8 pixels has to be
+        static const Float32 deviations[ 3 ] = { 100.0f, 20.0f, 1.0f };
+        for ( UInt32 d=0; d<3; ++d )
+        {
+            Float32 heights[ 2 ] = { 0.0f, 0.0f };
+            for ( UInt32 e=0; e<2; ++e )
+            {
+                CAssetLodGroup::TGeneratedVector generated;
+                generated.push_back( MakeGenerated( 1, 0, 0.5f, -1.0f ) );
+                generated[ 0 ].pixelError = 0 == e ? 8.0f : 2.0f;
+                CConversionReport report;
+                CLodReductionPlan plan;
+                ASSERT_TRUE( plan.Build( generated, 0.0f, "somecooker", "mesh", report ) );
+                plan.MatchLevels( CLodTable::TFloatVector( 1, plan.GetStrategyValue( 0 ) ) );
+                plan.UpdateHeights( CLodTable::TFloatVector( 1, deviations[ d ] ), 100.0f, "somecooker", "mesh", report );
+                heights[ e ] = plan.GetLevels()[ 0 ].GetHeight();
+            }
+            const Float32 wanted = std::min( CLodTable::UnrealAutoScreenSize( deviations[ d ], 2.0f, 100.0f ), 0.999f );
+            ASSERT_TRUE( IsClose( heights[ 1 ], wanted ) );
+            const Float32 part = heights[ 1 ] / heights[ 0 ];
+            ASSERT_TRUE( 0 == d ? part > 0.25f && part < 0.26f : ( 1 == d ? part > 0.25f && part < 0.3f : part > 0.3f && part <= 1.0f ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CSimplifiedLevels: the weights of a level change that level only, the mesh keeps its triangles, and the same input gives the same levels" )
+    try
+    {
+        CAssetScene scene;
+        CAssetMesh mesh;
+        MakeHills( mesh, 40 );
+        CAssetLodGroup::TGeneratedVector generated;
+        generated.push_back( MakeGenerated( 1, 0, 0.3f, 0.5f ) );
+        generated.push_back( MakeGenerated( 2, 0, 0.1f, 0.2f ) );
+
+        // no weights, those of the default settings, others for the second level, others for both, and that once more
+        const CLodGeneratorSettings settings;
+        CMeshSimplifyWeights same, other;
+        same.SetWeight( CMeshSimplifyWeights::WEIGHT_NORMAL, settings.GetSimplifySettings().normalWeight );
+        other.SetWeight( CMeshSimplifyWeights::WEIGHT_NORMAL, 0.0f );
+        other.SetWeight( CMeshSimplifyWeights::WEIGHT_UV, 0.0f );
+        CIReducibleMesh::TUInt32Vector levels[ 5 ][ 2 ];
+        for ( UInt32 r=0; r<5; ++r )
+        {
+            generated[ 0 ].weights = r > 2 ? other : ( 1 == r ? same : CMeshSimplifyWeights() );
+            generated[ 1 ].weights = r > 1 ? other : ( 1 == r ? same : CMeshSimplifyWeights() );
+            CConversionReport report;
+            CSimplifiedLevels simplified( scene, mesh, settings, "somecooker", "hills", report );
+            CLodTable::TLevelVector table;
+            ASSERT_TRUE( 2 == simplified.MakeGenerated( generated, 100.0f, 0.0f, table ) );
+            const CAssetSubMesh& made = simplified.GetMesh().subMeshes[ 0 ];
+            ASSERT_TRUE( mesh.subMeshes[ 0 ].indices == made.indices && made.positions.size() >= mesh.subMeshes[ 0 ].positions.size() );
+            ASSERT_TRUE( std::equal( mesh.subMeshes[ 0 ].positions.begin(), mesh.subMeshes[ 0 ].positions.end(), made.positions.begin() ) );
+            ASSERT_TRUE( 1 == simplified.GetLevels().size() && 2 == simplified.GetLevels()[ 0 ].size() );
+            for ( UInt32 l=0; l<2 && 2 == simplified.GetLevels()[ 0 ].size(); ++l )
+            {
+                levels[ r ][ l ] = simplified.GetLevels()[ 0 ][ l ];
+                for ( size_t i=0; i<levels[ r ][ l ].size(); ++i )
+                    ASSERT_TRUE( levels[ r ][ l ][ i ] < made.GetVertexCount() );
+            }
+            ASSERT_TRUE( 0 == CountReported( report, REPORTITEM_APPROXIMATION, "are for the simplifier" ) );
+        }
+        ASSERT_TRUE( levels[ 0 ][ 0 ] == levels[ 1 ][ 0 ] && levels[ 0 ][ 1 ] == levels[ 1 ][ 1 ] );
+        ASSERT_TRUE( levels[ 0 ][ 0 ] == levels[ 2 ][ 0 ] && levels[ 0 ][ 1 ] != levels[ 2 ][ 1 ] );
+        ASSERT_TRUE( levels[ 0 ][ 0 ] != levels[ 3 ][ 0 ] && levels[ 2 ][ 1 ] == levels[ 3 ][ 1 ] );
+        ASSERT_TRUE( levels[ 3 ][ 0 ] == levels[ 4 ][ 0 ] && levels[ 3 ][ 1 ] == levels[ 4 ][ 1 ] );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CLodReductionPlan: weights of the levels are reported for a generator that does not have them" )
+    try
+    {
+        for ( UInt32 r=0; r<2; ++r )
+        {
+            CAssetLodGroup::TGeneratedVector generated;
+            generated.push_back( MakeGenerated( 1, 0, 0.5f, 0.5f ) );
+            if ( 1 == r )
+                generated[ 0 ].weights.SetWeight( CMeshSimplifyWeights::WEIGHT_SKIN, 2.0f );
+            CConversionReport report;
+            CLodReductionPlan plan;
+            CEngineMesh mesh;
+            ASSERT_TRUE( plan.Build( generated, 0.0f, "somecooker", "mesh", report ) && plan.Apply( mesh, 100.0f, 1.0f, "somecooker", "mesh", report ) );
+            ASSERT_TRUE( r == CountReported( report, REPORTITEM_APPROXIMATION, "are for the simplifier" ) );
+        }
     }
     catch ( ... )
     {

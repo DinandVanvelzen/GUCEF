@@ -37,6 +37,11 @@
 #define ASSETCONVERTERLIB_CPACKPROJECTINDEX_H
 #endif /* ASSETCONVERTERLIB_CPACKPROJECTINDEX_H ? */
 
+#ifndef ASSETCONVERTERLIB_CVFSPATHS_H
+#include "AssetConverterLib_CVfsPaths.h"
+#define ASSETCONVERTERLIB_CVFSPATHS_H
+#endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
+
 #include "AssetConverterLib_CPackBuildReferenceIndex.h"
 
 #ifndef GUCEF_VFS_CVFSGLOBAL_H
@@ -99,6 +104,10 @@ namespace ASSETCONVERTER {
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
+
+const CORE::CString CPackBuildReferenceIndex::PackSource = "pack:/";
+
+/*-------------------------------------------------------------------------*/
 
 namespace {
 
@@ -167,6 +176,19 @@ CPackBuildReferenceIndex::NormalisePath( const CORE::CString& path, CORE::CStrin
             normalised += "/";
         normalised += pieces[ i ];
     }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPackBuildReferenceIndex::GetPlaceInPacks( const CORE::CString& sourcePath, CORE::CString& packPath )
+{GUCEF_TRACE;
+
+    packPath.Clear();
+    if ( !sourcePath.StartsWith( PackSource ) )
+        return false;
+    packPath = CVfsPaths::Normalize( sourcePath.CutChars( PackSource.Length(), true ) );
     return true;
 }
 
@@ -382,10 +404,13 @@ CPackBuildReferenceIndex::Read( const CPackProject& project, const CPackProjectI
             continue;
         if ( !use.IsIgnored() )
         {
+            // what is at a place in the packs is known when they are made: it can come with another file
+            CORE::CString packPath;
             TItemBySourceMap::const_iterator item = items.find( use.GetSourcePath() );
             if ( item != items.end() )
                 use.SetItemId( (*item).second );
             else
+            if ( !GetPlaceInPacks( use.GetSourcePath(), packPath ) )
             {
                 CPackProjectProblem problem = CPackProjectProblem::Make( PACKPROBLEMSEVERITY_ERROR, CPackProjectProblem::CodeReference,
                                                                          "The reference leads to a file that is no item of the shopping list", index.GetItemId() );
@@ -437,8 +462,10 @@ CPackBuildReferenceIndex::ProposeItems( const CPackProject& project, const TPack
         const Int32 colon = use.GetSourcePath().HasChar( ':', true );
         if ( colon < 1 )
             continue;
-        const CORE::CString mount = use.GetSourcePath().SubstrToIndex( (UInt32) colon, true );
         CORE::CString assetPath;
+        if ( GetPlaceInPacks( use.GetSourcePath(), assetPath ) )
+            continue;   // a place says nothing of a source
+        const CORE::CString mount = use.GetSourcePath().SubstrToIndex( (UInt32) colon, true );
         NormalisePath( use.GetSourcePath().CutChars( (UInt32) colon + 1, true, 0 ), assetPath );
 
         CPackProjectItem item;

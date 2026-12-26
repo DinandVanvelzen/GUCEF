@@ -105,7 +105,7 @@ CMissingTexturesValidator::Validate( const CAssetScene& scene, const CORE::CData
         if ( scene.textures[ t ].missing )
             report.AddItem( severity, TypeName, scene.textures[ t ].name, "is missing: " + ( scene.textures[ t ].sources.empty() ? CORE::CString( "no source" ) : scene.textures[ t ].sources[ 0 ] ) );
     }
-    static const char* const slots[] = { "baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture" };
+    static const char* const slots[] = { "baseColorTexture", "metallicRoughnessTexture", "normalTexture", "occlusionTexture", "emissiveTexture", "normalisedNormalTexture" };
     for ( size_t m=0; m<scene.materials.size(); ++m )
     {
         GUCEF::vector< const CAssetTextureReference* > references;
@@ -113,7 +113,7 @@ CMissingTexturesValidator::Validate( const CAssetScene& scene, const CORE::CData
         for ( size_t r=0; r<references.size(); ++r )
         {
             if ( references[ r ]->IsUsed() && (size_t) references[ r ]->textureIndex >= scene.textures.size() )
-                report.AddItem( severity, TypeName, scene.materials[ m ].name, CORE::CString( slots[ r ] ) + " refers to texture " + CORE::Int32ToString( references[ r ]->textureIndex ) + ", which is not there" );
+                report.AddItem( severity, TypeName, scene.materials[ m ].name, ( r < sizeof( slots ) / sizeof( slots[ 0 ] ) ? CORE::CString( slots[ r ] ) : "the mask " + scene.materials[ m ].masks[ r - sizeof( slots ) / sizeof( slots[ 0 ] ) ].name ) + " refers to texture " + CORE::Int32ToString( references[ r ]->textureIndex ) + ", which is not there" );
         }
     }
     return true;

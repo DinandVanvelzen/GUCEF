@@ -55,6 +55,8 @@
 #include "TestImageConverter.h"
 #include "TestPixelMapResampler.h"
 #include "TestMipChainGenerator.h"
+#include "TestContentResampler.h"
+#include "TestNormalVariance.h"
 #include "TestChannelOperations.h"
 #include "TestPixelMapCompositor.h"
 #include "TestImageCompressorRegistry.h"
@@ -113,6 +115,8 @@ GUCEF_OSMAIN_BEGIN
         PerformImageCodecPluginTests();
         PerformPixelMapResamplerTests();
         PerformMipChainGeneratorTests();
+        PerformContentResamplerTests();
+        PerformNormalVarianceTests();
         PerformChannelOperationsTests();
         PerformPixelMapCompositorTests();
         PerformImageCompressorRegistryTests();

@@ -32,10 +32,20 @@
 #define ASSETCONVERTERLIB_CGENERATETANGENTSPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CGENERATETANGENTSPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H
+#include "AssetConverterLib_CArrangeModelPostProcessor.h"
+#define ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CARRANGEMODELPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#include "AssetConverterLib_CTransferSurfacePostProcessor.h"
+#define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H ? */
 
 #ifndef ASSETCONVERTERLIB_CPRUNEEMPTYNODESPOSTPROCESSOR_H
 #include "AssetConverterLib_CPruneEmptyNodesPostProcessor.h"
@@ -150,7 +160,9 @@ CAssetPluginRegistry::RegisterBuiltIns( void )
 {GUCEF_TRACE;
 
     TAssetPostProcessorPtr processors[] = { TAssetPostProcessorPtr( GUCEF_NEW CRigEditPostProcessor() ),
+                                            TAssetPostProcessorPtr( GUCEF_NEW CArrangeModelPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CSimplifyMeshesPostProcessor() ),
+                                            TAssetPostProcessorPtr( GUCEF_NEW CTransferSurfacePostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CNameHintsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CGenerateTangentsPostProcessor() ),
                                             TAssetPostProcessorPtr( GUCEF_NEW CPruneEmptyNodesPostProcessor() ),

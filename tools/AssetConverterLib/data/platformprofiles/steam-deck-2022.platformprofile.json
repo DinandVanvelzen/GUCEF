@@ -4,6 +4,9 @@
     ],
     "class": "handheld",
     "defaults": {
+        "cook": {
+            "textureScale": 0.5
+        },
         "video": {
             "format": "webm:vp9",
             "maxFps": 60,

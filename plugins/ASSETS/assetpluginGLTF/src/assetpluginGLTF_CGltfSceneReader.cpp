@@ -622,6 +622,39 @@ CGltfSceneReader::ReadTextureReference( const cgltf_texture_view& view, ASSETCON
 /*-------------------------------------------------------------------------*/
 
 void
+CGltfSceneReader::ReadTextureReference( const CORE::CDataNode* info, ASSETCONVERTER::CAssetTextureReference& reference, ASSETCONVERTER::TTextureUsage usage )
+{GUCEF_TRACE;
+
+    const Int32 index = GetValue( info, "index" ).AsInt32( -1, true );
+    if ( index < 0 || (size_t) index >= m_scene.textures.size() )
+        return;
+    reference = ASSETCONVERTER::CAssetTextureReference( index, GetValue( info, "texCoord" ).AsUInt32( 0, true ) );
+    reference.scale = GetValue( info, "scale" ).AsFloat32( 1.0f, true );
+    const CORE::CDataNode* const transform = GetMember( GetMember( info, "extensions" ), "KHR_texture_transform" );
+    if ( GUCEF_NULL != transform )
+    {
+        reference.hasTransform = true;
+        CORE::CDataNode::TVariantVector offset, tiling;
+        transform->GetValuesOfChildByName( "offset", offset );
+        transform->GetValuesOfChildByName( "scale", tiling );
+        for ( UInt32 c=0; c<2; ++c )
+        {
+            reference.offset[ c ] = c < offset.size() ? offset[ c ].AsFloat32( 0.0f, true ) : 0.0f;
+            reference.tiling[ c ] = c < tiling.size() ? tiling[ c ].AsFloat32( 1.0f, true ) : 1.0f;
+        }
+        reference.rotation = GetValue( transform, "rotation" ).AsFloat32( 0.0f, true );
+        reference.texCoord = GetValue( transform, "texCoord" ).AsUInt32( reference.texCoord, true );
+    }
+    if ( !m_textureUsageFixed[ (size_t) index ] )
+    {
+        m_scene.textures[ (size_t) index ].usage = usage;
+        m_textureUsageFixed[ (size_t) index ] = true;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CGltfSceneReader::ReadMaterials( void )
 {GUCEF_TRACE;
 
@@ -687,11 +720,21 @@ CGltfSceneReader::ReadMaterials( void )
         const CORE::CDataNode* extensions = GetMember( GetElement( &m_json, "materials", m ), "extensions" );
         if ( GUCEF_NULL != extensions )
         {
+            ReadTextureReference( GetMember( GetMember( extensions, "GUCEF_materials_tangent_frame" ), "normalisedNormalTexture" ), material.normalisedNormalTexture, ASSETCONVERTER::TEXTUREUSAGE_NORMAL );
+            const CORE::CDataNode* const masks = GetMember( GetMember( extensions, "GUCEF_materials_masks" ), "masks" );
+            for ( const CORE::CDataNode* entry = GUCEF_NULL != masks ? masks->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != entry; entry = entry->GetNext() )
+            {
+                ASSETCONVERTER::CAssetMaterialMask mask;
+                mask.name = GetValue( entry, "name" ).AsString( CORE::CString::Empty, true );
+                ReadTextureReference( GetMember( entry, "texture" ), mask.texture, ASSETCONVERTER::TEXTUREUSAGE_MASK );
+                if ( !mask.name.IsNULLOrEmpty() )
+                    material.masks.push_back( mask );
+            }
             CORE::CDataNode::const_iterator e = extensions->ConstBegin();
             while ( e != extensions->ConstEnd() )
             {
                 const CORE::CString& name = (*e)->GetName();
-                if ( name != "KHR_materials_emissive_strength" && name != "KHR_materials_unlit" && name != "KHR_texture_transform" )
+                if ( name != "KHR_materials_emissive_strength" && name != "KHR_materials_unlit" && name != "KHR_texture_transform" && name != "GUCEF_materials_tangent_frame" && name != "GUCEF_materials_masks" )
                 {
                     CORE::CDataNode* copy = material.extensions.AddChild( *(*e) );
                     copy->SetName( name );

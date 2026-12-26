@@ -67,6 +67,9 @@ class CPackOperationBench
 
     GUCEF::CORE::CString GetProjectText( void ) const;
 
+    /** The pack that the last result, of a build, names for the variant */
+    GUCEF::CORE::CString GetPackPath( const GUCEF::CORE::CString& variant ) const;
+
     /** A member of the last result */
     GUCEF::CORE::CString Text( const char* name ) const;
 

@@ -85,7 +85,7 @@ CPassThroughCook::Cook( const ASSETCONVERTER::CCookSettings& settings         ,
 
     // the stem of a socket set is the name before its compound extension: fx/hero.sockets.json goes to fx/hero/hero.sockets.json
     const bool isEffect = ASSETCONVERTER::ASSETKIND_EFFECT == kind;
-    CORE::CString namePath = asset.assetPath;
+    CORE::CString namePath = asset.GetOutputPath();
     if ( !isEffect && namePath.Lowercase().EndsWith( ".sockets.json" ) )
         namePath = namePath.SubstrFromRange( 0, namePath.Length() - 13 ) + ".json";
     COutputNames names( settings.resourcePath, settings.variantFolder, namePath, &materialNames );

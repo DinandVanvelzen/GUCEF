@@ -79,6 +79,9 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CIReducibleMesh
      */
     virtual bool CollectLevel( UInt32 level, TFloatVector& positions, TUInt32Vector& indices ) const = 0;
 
+    /** Whether the reduction can weigh as CLodReductionLevel::GetWeights() says; false by default: the generators of the engines cannot */
+    virtual bool UsesWeights( void ) const;
+
     private:
 
     CIReducibleMesh( const CIReducibleMesh& src );              /**< not implemented */

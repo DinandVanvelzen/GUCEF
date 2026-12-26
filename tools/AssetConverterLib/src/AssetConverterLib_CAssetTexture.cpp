@@ -61,6 +61,7 @@ CAssetTexture::CAssetTexture( void )
     , usage( TEXTUREUSAGE_COLOUR )
     , wrapS( IMAGE::WRAPMODE_REPEAT )
     , wrapT( IMAGE::WRAPMODE_REPEAT )
+    , maxSize( 0 )
     , bakedPath()
     , width( 0 )
     , height( 0 )
@@ -164,6 +165,8 @@ CAssetTexture::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "usage", ToString( usage ) );
     node.SetAttribute( "wrapS", WrapModeName( wrapS ) );
     node.SetAttribute( "wrapT", WrapModeName( wrapT ) );
+    if ( maxSize > 0 )
+        node.SetAttribute( "maxSize", maxSize );
     node.SetAttribute( "colourSpace", IMAGE::ToString( GetColourSpace() ) );
     if ( !bakedPath.IsNULLOrEmpty() )
         node.SetAttribute( "baked", bakedPath );
@@ -202,6 +205,7 @@ CAssetTexture::Deserialize( const CORE::CDataNode& node )
     FromString( node.GetAttributeValueOrChildValueByName( "usage" ).AsString(), texture.usage );
     IMAGE::FromString( node.GetAttributeValueOrChildValueByName( "wrapS" ).AsString(), texture.wrapS );
     IMAGE::FromString( node.GetAttributeValueOrChildValueByName( "wrapT" ).AsString(), texture.wrapT );
+    texture.maxSize = node.GetAttributeValueOrChildValueByName( "maxSize" ).AsUInt32( 0 );
     texture.bakedPath = node.GetAttributeValueOrChildValueByName( "baked" ).AsString();
     texture.missing = node.GetAttributeValueOrChildValueByName( "missing" ).AsBool( false );
     *this = texture;

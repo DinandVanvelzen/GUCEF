@@ -91,6 +91,9 @@ class GUCEF_ASSETCOOKER_OGRENEXT_EXPORT_CPP COgreNextCooker : public ASSETCONVER
     /** The array textures of layers (CLayerArrayCook::SettingName) */
     virtual bool SupportsRule( const CORE::CString& ruleName ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** True: the pixel shader of the PBS normalises both */
+    virtual bool UsesNormalisedTangentFrame( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool Cook( const CORE::CString& intermediateDir                 ,
                        const CORE::CString& outDir                          ,
                        const ASSETCONVERTER::CCookSettings& settings        ,

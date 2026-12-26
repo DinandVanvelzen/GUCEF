@@ -135,6 +135,25 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectLink : public CORE::CIDataNodeSer
     bool IsExactFile( void ) const { return m_exactFile; }
     void SetIsExactFile( bool value ) { m_exactFile = value; }
 
+    /** The mount of the picked file when that is another one than that of the original: the file is made from the original by something outside of the project. Empty for the same mount */
+    const CORE::CString& GetPickedMount( void ) const { return m_pickedMount; }
+    void SetPickedMount( const CORE::CString& value ) { m_pickedMount = value; }
+
+    /** The digest of the picked content when it is in another mount; that of the original is GetSha256() */
+    const CORE::CString& GetPickedSha256( void ) const { return m_pickedSha256; }
+    void SetPickedSha256( const CORE::CString& value ) { m_pickedSha256 = value; }
+
+    /** What is picked is a folder with everything in it. Its digest is that of the names and the digests of its files */
+    bool IsFolder( void ) const { return m_folder; }
+    void SetIsFolder( bool value ) { m_folder = value; }
+
+    /** The files that are left out of a folder: names or paths below it, "*" and "?" free */
+    const CORE::CString::StringVector& GetWithout( void ) const { return m_without; }
+    void SetWithout( const CORE::CString::StringVector& value ) { m_without = value; }
+
+    /** The picked content of another mount as a link of its own; false when it is in the mount of the original */
+    bool GetPickedLink( CPackProjectLink& link ) const;
+
     /** The source path of a table that could not be resolved on this machine */
     const CORE::CString& GetUnresolvedPath( void ) const { return m_unresolvedPath; }
     void SetUnresolvedPath( const CORE::CString& value ) { m_unresolvedPath = value; }
@@ -170,6 +189,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackProjectLink : public CORE::CIDataNodeSer
     CORE::CString m_pickedTarget;
     CORE::CString m_pickedPath;
     bool m_exactFile;
+    CORE::CString m_pickedMount;
+    CORE::CString m_pickedSha256;
+    bool m_folder;
+    CORE::CString::StringVector m_without;
     CORE::CString m_unresolvedPath;
     CORE::CString m_licence;
     CORE::CDataNode m_unknownMembers;

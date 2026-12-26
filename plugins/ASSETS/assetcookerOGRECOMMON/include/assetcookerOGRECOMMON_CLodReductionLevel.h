@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#include "AssetConverterLib_CMeshSimplifyWeights.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H ? */
+
 #ifndef GUCEF_ASSETCOOKER_OGRECOMMON_MACROS_H
 #include "assetcookerOGRECOMMON_macros.h"
 #define GUCEF_ASSETCOOKER_OGRECOMMON_MACROS_H
@@ -83,6 +88,11 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CLodReductionLevel
 
     void SetMaxDeviation( Float32 deviation );
 
+    /** What the reduction weighs otherwise than the rules of the cooker have it */
+    const ASSETCONVERTER::CMeshSimplifyWeights& GetWeights( void ) const;
+
+    void SetWeights( const ASSETCONVERTER::CMeshSimplifyWeights& weights );
+
     /** The level of the mesh that was made of this level; 0 when the generator made none */
     UInt32 GetMeshLevel( void ) const;
 
@@ -109,6 +119,7 @@ class GUCEF_ASSETCOOKER_OGRECOMMON_PRIVATE_CPP CLodReductionLevel
     UInt32 m_meshLevel;
     bool m_measuresVertices;
     bool m_heightStated;
+    ASSETCONVERTER::CMeshSimplifyWeights m_weights;
 };
 
 /*-------------------------------------------------------------------------//

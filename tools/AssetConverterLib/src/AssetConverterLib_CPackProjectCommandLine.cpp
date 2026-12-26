@@ -518,6 +518,26 @@ CPackProjectCommandLine::IsPackCommandLine( int argc, char** argv )
 
 /*-------------------------------------------------------------------------*/
 
+CORE::CString
+CPackProjectCommandLine::MakeRefusal( int argc, char** argv, const CORE::CString& reason, Int32 exitCode )
+{GUCEF_TRACE;
+
+    bool isWanted = false;
+    for ( int i=1; i<argc && !isWanted; ++i )
+        isWanted = CORE::CString( "--json" ) == argv[ i ];
+    if ( !isWanted )
+        return CORE::CString::Empty;
+    CORE::CDataNode document;
+    document.SetNodeType( GUCEF_DATATYPE_OBJECT );
+    document.SetAttribute( "success", false );
+    document.SetAttribute( "code", CORE::CString( ExitUsage == exitCode ? "usage" : "unreadable" ) );
+    document.SetAttribute( "message", reason );
+    document.SetAttribute( "exitCode", exitCode );
+    return CCanonicalJson::ToJson( document );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CPackProjectCommandLine::Parse( int argc, char** argv, CORE::CString& reason )
 {GUCEF_TRACE;

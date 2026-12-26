@@ -53,6 +53,11 @@
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#include "AssetConverterLib_CConversionSidecar.h"
+#define ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H
+#endif /* ASSETCONVERTERLIB_CCONVERSIONSIDECAR_H ? */
+
 #include "assetcookerOGRE_CMaterialScriptWriter.h"
 #include "assetcookerOGRE_CSkeletonCooker.h"
 #include "assetcookerOGRE_CMeshCooker.h"
@@ -210,7 +215,7 @@ CAssetCook::CAssetCook( const ASSETCONVERTER::CCookSettings& settings       ,
     , m_profileDir( ASSETCONVERTER::CVfsPaths::Normalize( profileDir ) )
     , m_textures( textures )
     , m_report( report )
-    , m_names( settings.resourcePath, settings.variantFolder, asset.assetPath, materialNames )
+    , m_names( settings.resourcePath, settings.variantFolder, asset.GetOutputPath(), materialNames )
     , m_scene( GUCEF_NULL )
     , m_materialNames()
     , m_defaultMaterialName()
@@ -790,6 +795,11 @@ CAssetCook::Cook( const ASSETCONVERTER::CAssetScene& scene, const CORE::CDataNod
     {
         m_materialScript = m_names.MakeFileName( stem, "material", "asset" );
         CMaterialScriptWriter script( scene, m_textures, m_settings.profile, m_report );
+        // a scene read back from the intermediate has its sequences in the sidecar; one that cannot be read is reported by the cook of the sequences
+        ASSETCONVERTER::CAssetSequence::TSequenceVector sidecarSequences;
+        if ( scene.sequences.empty() )
+            ASSETCONVERTER::CConversionSidecar::ReadSequences( sidecar, sidecarSequences );
+        script.SetSequences( scene.sequences.empty() ? sidecarSequences : scene.sequences );
         // the graphs of the materials: .gupmatgraph and .gupmpc files in the codec of the cook setting
         const CMaterialGraphChecker graphChecker;
         OGRECOMMON::CMaterialGraphCook graphs( scene, m_names, m_textures, m_report, SourceName, graphChecker );

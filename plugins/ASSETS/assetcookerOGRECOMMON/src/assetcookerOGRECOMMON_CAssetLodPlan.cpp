@@ -53,78 +53,6 @@ namespace OGRECOMMON {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
-//      UTILITIES                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-namespace {
-
-/** Multiplies the vectors of a stream of 'stride' values each with the upper three rows of a matrix (its translation when 'isPoint'); at unit length when 'isUnit' */
-void
-TransformStream( const MATH::TFloat32Matrix4D& matrix, GUCEF::vector< Float32 >& stream, UInt32 stride, bool isPoint, bool isUnit )
-{GUCEF_TRACE;
-
-    for ( size_t v=0; v+2<stream.size(); v+=stride )
-    {
-        const Float32 x = stream[ v ], y = stream[ v + 1 ], z = stream[ v + 2 ];
-        Float32 moved[ 3 ];
-        for ( UInt32 r=0; r<3; ++r )
-            moved[ r ] = ( ( matrix( r, 0 ) * x + matrix( r, 1 ) * y ) + matrix( r, 2 ) * z ) + ( isPoint ? matrix( r, 3 ) : 0.0f );
-        const Float32 length = isUnit ? sqrtf( ( moved[ 0 ] * moved[ 0 ] + moved[ 1 ] * moved[ 1 ] ) + moved[ 2 ] * moved[ 2 ] ) : 1.0f;
-        for ( UInt32 r=0; r<3; ++r )
-            stream[ v + r ] = length > 0.0f ? moved[ r ] / length : moved[ r ];
-    }
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-TransformMesh( const MATH::TFloat32Matrix4D& matrix, ASSETCONVERTER::CAssetMesh& mesh )
-{GUCEF_TRACE;
-
-    // the normals go with the transposed inverse: the cofactors with the sign of the determinant
-    MATH::TFloat32Matrix4D normalMatrix = matrix;
-    Float32 determinant = 0.0f;
-    for ( UInt32 r=0; r<3; ++r )
-        for ( UInt32 c=0; c<3; ++c )
-        {
-            const UInt32 r1 = ( r + 1 ) % 3, r2 = ( r + 2 ) % 3, c1 = ( c + 1 ) % 3, c2 = ( c + 2 ) % 3;
-            normalMatrix( r, c ) = matrix( r1, c1 ) * matrix( r2, c2 ) - matrix( r1, c2 ) * matrix( r2, c1 );
-            if ( 0 == r )
-                determinant += matrix( r, c ) * normalMatrix( r, c );
-        }
-    const bool isMirrored = determinant < 0.0f;
-    // the deltas of the normals keep their size next to a normal of unit length: the scale of the matrix goes out
-    const Float32 scale = 0.0f != determinant ? powf( fabsf( determinant ), -2.0f / 3.0f ) * ( isMirrored ? -1.0f : 1.0f ) : 1.0f;
-    for ( UInt32 r=0; r<3; ++r )
-        for ( UInt32 c=0; c<3; ++c )
-            normalMatrix( r, c ) *= scale;
-
-    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
-    {
-        ASSETCONVERTER::CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
-        TransformStream( matrix, subMesh.positions, 3, true, false );
-        TransformStream( normalMatrix, subMesh.normals, 3, false, true );
-        TransformStream( matrix, subMesh.tangents, 4, false, true );
-        for ( size_t m=0; m<subMesh.morphTargets.size(); ++m )
-        {
-            TransformStream( matrix, subMesh.morphTargets[ m ].positionDeltas, 3, false, false );
-            TransformStream( normalMatrix, subMesh.morphTargets[ m ].normalDeltas, 3, false, false );
-            TransformStream( matrix, subMesh.morphTargets[ m ].tangentDeltas, 3, false, false );
-        }
-        if ( isMirrored )
-        {
-            for ( size_t v=3; v<subMesh.tangents.size(); v+=4 )
-                subMesh.tangents[ v ] = -subMesh.tangents[ v ];
-            subMesh.ReverseWinding();
-        }
-    }
-}
-
-}
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
@@ -301,14 +229,17 @@ CAssetLodPlan::AddAuthoredLevels( const ASSETCONVERTER::CAssetScene& scene, cons
             continue;
         CLodTable::TLevelVector& levels = m_levels[ firstNode ];
         Float32 height = group.levels[ l ].screenRelativeHeight;
-        if ( m_auto && height <= 0.0f && group.autoScreenSize && firstMesh >= 0 && levelMesh >= 0 )
+        if ( height <= 0.0f && firstMesh >= 0 && levelMesh >= 0 )
         {
-            // the source computes the screen size of a level without one from its deviation, with the default pixel error
+            // the screen size of a level without one follows from its deviation, with the default pixel error
             height = CLodTable::AuthoredLevelHeight( scene.meshes[ (size_t) firstMesh ], scene.meshes[ (size_t) levelMesh ], 8.0f, 100.0f );
             if ( !levels.empty() && height >= levels.back().GetScreenRelativeHeight() )
                 height = levels.back().GetScreenRelativeHeight() * 0.999f;
-            m_report.AddInfo( m_reportSource, group.name, "level " + CORE::UInt32ToString( (UInt32) l ) + " states no screen size: " + CORE::FloatToString( height ) + " from its deviation as the source computes it" );
+            m_report.AddInfo( m_reportSource, group.name, "level " + CORE::UInt32ToString( (UInt32) l ) + " states no screen size: " + CORE::FloatToString( height ) + " from its deviation" );
         }
+        else
+        if ( height <= 0.0f )
+            height = levels.empty() ? 0.5f : levels.back().GetScreenRelativeHeight() * 0.5f;
         CLodLevel level;
         level.SetScreenRelativeHeight( height );
         level.SetHysteresis( m_facts.GetHysteresis( (UInt32) l ) );
@@ -361,7 +292,9 @@ CAssetLodPlan::BakeLevelTransforms( ASSETCONVERTER::CAssetScene& scene )
                 scene.nodes[ levelNode ].mesh = (Int32) scene.meshes.size();
                 scene.meshes.push_back( copy );
             }
-            TransformMesh( offset, scene.meshes[ (size_t) scene.nodes[ levelNode ].mesh ] );
+            ASSETCONVERTER::CAssetMesh& moved = scene.meshes[ (size_t) scene.nodes[ levelNode ].mesh ];
+            for ( size_t s=0; s<moved.subMeshes.size(); ++s )
+                moved.subMeshes[ s ].Transform( offset );
         }
     }
 }

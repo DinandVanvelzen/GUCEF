@@ -38,11 +38,6 @@
 #define GUCEF_CORE_DVOSWRAP_H
 #endif /* GUCEF_CORE_DVOSWRAP_H ? */
 
-#ifndef GUCEF_MT_DVMTOSWRAP_H
-#include "gucefMT_dvmtoswrap.h"
-#define GUCEF_MT_DVMTOSWRAP_H
-#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
-
 #include "gucefLIGHTBAKE_CBakeWorkerTask.h"
 #include "gucefLIGHTBAKE_CBakeParallelRunner.h"
 
@@ -71,7 +66,6 @@ UInt32
 CBakeParallelRunner::Run( UInt32 itemCount, CIBakeWorkProcessor& processor, UInt32 workerCount, const MT::CTAtomic< bool >* cancelFlag ) const
 {GUCEF_TRACE;
 
-    MT::CTAtomic< UInt32 > nextItem( 0 );
     if ( 0 == itemCount )
         return 0;
 
@@ -83,33 +77,24 @@ CBakeParallelRunner::Run( UInt32 itemCount, CIBakeWorkProcessor& processor, UInt
     if ( workers > itemCount )
         workers = itemCount;
 
-    // the worker tasks share the counter; they are done when the futures are ready
+    // the run waits for the items that are worked on, never for a task: one that has no thread yet, or whose thread ended by an exception
+    // or a stop of the pool, may never get to an end that a future shows
+    TBakeWorkSharePtr share( GUCEF_NEW CBakeWorkShare( processor, itemCount, cancelFlag ) );
     typedef CORE::CTSharedPtr< CBakeWorkerTask, MT::CMutex > TWorkerTaskPtr;
-    GUCEF::vector< CORE::CFutureResult > futures;
     CORE::ThreadPoolPtr pool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetThreadPool();
     if ( workers > 1 && !pool.IsNULL() )
     {
         for ( UInt32 i=0; i<workers; ++i )
         {
-            TWorkerTaskPtr task( GUCEF_NEW CBakeWorkerTask( processor, nextItem, itemCount, cancelFlag ) );
-            CORE::CFutureResult future = pool->StartTaskWithConsumer( task );
-            if ( future.HasAFuture() )
-                futures.push_back( future );
+            TWorkerTaskPtr task( GUCEF_NEW CBakeWorkerTask( share ) );
+            pool->StartTaskWithConsumer( task );
         }
     }
 
     // the calling thread works as well: it also covers a pool that cannot start the tasks
-    CBakeWorkerTask local( processor, nextItem, itemCount, cancelFlag );
-    local.Work();
-
-    for ( size_t i=0; i<futures.size(); ++i )
-    {
-        while ( !futures[ i ].IsReady() )
-            MT::ThreadDelay( 1 );
-    }
-
-    const UInt32 taken = nextItem.Load();
-    return taken > itemCount ? itemCount : taken;
+    share->Work();
+    share->Close();
+    return share->GetProcessedItemCount();
 }
 
 /*-------------------------------------------------------------------------//

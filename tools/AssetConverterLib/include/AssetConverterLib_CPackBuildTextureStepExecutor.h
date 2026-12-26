@@ -73,7 +73,8 @@ class CPackBuildStepResult;
 /**
  *  Makes a texture of a block format with its mipmaps. Settings: "format" ("<container>:<encoding>", or "auto", "dds" or "ktx"
  *  with "bitsPerPixel" and "textureFamilies"), "maxSize", "mipmaps", "quality", "usage", "colourSpace", "wrap",
- *  "alphaIsOpacity" and "normalInAlpha".
+ *  "alphaIsOpacity" and "normalInAlpha". With "folder" the input is a folder, whose textures are made again with the settings of CPackBuildFolderTextures and
+ *  whose other files are taken over; "main" is the path of the input in it.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildTextureStepExecutor : public CIPackBuildStepExecutor
 {
@@ -94,6 +95,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildTextureStepExecutor : public CIPack
     virtual bool Execute( const CPackBuildStepContext& context, CPackBuildStepResult& result ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
+
+    static bool IsOfFolder( const CPackBuildStepContext& context );
+
+    bool ExecuteFolder( const CPackBuildStepContext& context, CPackBuildStepResult& result );
 
     CPackBuildTextureStepExecutor( const CPackBuildTextureStepExecutor& src );              /**< not implemented */
     CPackBuildTextureStepExecutor& operator=( const CPackBuildTextureStepExecutor& src );   /**< not implemented */

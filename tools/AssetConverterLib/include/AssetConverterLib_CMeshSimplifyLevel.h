@@ -66,6 +66,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifyLevel
     UInt32 cards;                   /**< those of the level */
     UInt32 addedVertices;           /**< the vertices that the level needed behind those of the submeshes */
     bool crossedSeams;              /**< hard edges or seams of the texture went */
+    UInt32 movedVertices;           /**< the vertices that are not at the place of one of the full detail */
 
     CMeshSimplifyLevel( void );
 

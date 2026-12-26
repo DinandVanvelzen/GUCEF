@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_MATH_MATRICES_H
+#include "gucefMATH_matrices.h"
+#define GUCEF_MATH_MATRICES_H
+#endif /* GUCEF_MATH_MATRICES_H ? */
+
 #ifndef ASSETCONVERTERLIB_CASSETMORPHTARGET_H
 #include "AssetConverterLib_CAssetMorphTarget.h"
 #define ASSETCONVERTERLIB_CASSETMORPHTARGET_H
@@ -109,6 +114,24 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CAssetSubMesh
 
     /** Turns every triangle over (front faces become back faces): needed when a conversion mirrors */
     void ReverseWinding( void );
+
+    /**
+     *  Moves the vertices by the matrix (its upper three rows; it applies to column vectors): positions, normals, tangents and the
+     *  deltas of the morph targets. A matrix that mirrors turns the triangles over, so that front faces stay front faces.
+     */
+    void Transform( const MATH::TFloat32Matrix4D& matrix );
+
+    /**
+     *  Adds the vertices and the triangles of another submesh behind those of this one. False, with nothing changed, when the two do not have
+     *  the same vertex streams, material, use of the colours and hidden face sets, or when one of them has morph targets.
+     */
+    bool Append( const CAssetSubMesh& other );
+
+    /**
+     *  Cuts away what is not between the corners 'low' and 'high': a triangle over the border is cut, with new vertices on the border that
+     *  have the blend of all streams. The cut stays open. The influences and the morph targets of the submesh go.
+     */
+    void Clip( const Float32 low[ 3 ], const Float32 high[ 3 ] );
 
     /**
      *  Copies the given triangles (indices of triangles of this submesh) into 'out' with only the vertices they use, in the

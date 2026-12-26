@@ -30,6 +30,11 @@
 #define GUCEF_CORE_CDATANODE_H
 #endif /* GUCEF_CORE_CDATANODE_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#include "AssetConverterLib_CMeshSimplifyWeights.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H ? */
+
 #ifndef ASSETCONVERTERLIB_MACROS_H
 #include "AssetConverterLib_macros.h"
 #define ASSETCONVERTERLIB_MACROS_H
@@ -55,11 +60,22 @@ namespace ASSETCONVERTER {
  *
  *      "SimplifyMeshes": { "ratio": 0.25, "maxDeviation": 0.01, "foliage": "auto" }
  *
- *  What ends the reduction, of which one has to be given; the first that is met counts:
+ *  What ends the reduction, of which one has to be given for a reduction; the first that is met counts:
  *  - triangles: the triangles that the whole asset may have; every mesh gets its share.
  *  - ratio: the part of the triangles of every mesh that stays, above 0 and below 1.
  *  - maxDeviation: how far the surface may move, as a part of the largest side of the mesh; normals and texture count too. For the cards of foliage it is the
  *    distance between two cards that become one.
+ *
+ *  The levels of detail after the first:
+ *  - levels: the triangles that the whole asset has in each of them, fewer in every next one ("levels": [ 5500, 2400 ]). The cooker makes them from the
+ *    reduced mesh and computes the screen sizes at which they take over; they are not in the intermediate as meshes. A mesh that has levels of its own keeps those.
+ *  - screenSizes: the screen size at which each of the levels takes over, falling: the diameter of the sphere around the mesh as a part of the height of the
+ *    picture ("screenSizes": [ 0.1, 0.04 ]). At a distance d and a vertical field of view f it is diameter / ( 2 d tan( f / 2 ) ). Without it the cooker computes them.
+ *  - pixelError: how many pixels, at 1080 lines, the surface of a level may be off where it takes over, from 0.1 to 100, 8 by default. The cooker computes the
+ *    screen sizes from it and from the measured deviation, so it does not count for screenSizes. A smaller one lets the levels take over further away.
+ *  - levelWeights: weights for the reduction of these levels only ("levelWeights": { "normalWeight": 1, "uvWeight": 1 }), with the names of those below. What is
+ *    not given is as the rules of the cooker have it ("lod": { "generator": { "simplifier": ... } }), whose defaults are the ones here. The mesh itself
+ *    may need others: when its surface is transferred to a new texture the shape counts more, while the levels show that texture and need their normals.
  *
  *  What it takes care of:
  *  - minTriangles: a mesh with fewer triangles stays as it is.
@@ -86,9 +102,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifySettings
     };
     typedef enum EFoliage TFoliage;
 
+    typedef GUCEF::vector< UInt32 > TUInt32Vector;
+    typedef GUCEF::vector< Float32 > TFloat32Vector;
+
     UInt32 triangles;           /**< 0: not given */
     Float32 ratio;              /**< 0: not given */
     Float32 maxDeviation;       /**< 0: not given */
+    TUInt32Vector levels;       /**< empty: the cooker decides */
+    TFloat32Vector screenSizes; /**< empty: the cooker computes them; else one for each of the levels */
+    Float32 pixelError;         /**< for the screen sizes that the cooker computes */
+    CMeshSimplifyWeights levelWeights;  /**< for the levels, not for the mesh itself */
     UInt32 minTriangles;
     Float32 normalWeight;
     Float32 uvWeight;
@@ -100,6 +123,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifySettings
     bool crossSeams;
     TFoliage foliage;
     Float32 maxCardScale;
+
+    static const Float32 DefaultPixelError;
 
     CMeshSimplifySettings( void );
 

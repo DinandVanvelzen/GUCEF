@@ -72,6 +72,8 @@ static const char* const ExtLod = "MSFT_lod";
 static const char* const ExtPhysicsShape = "OMI_physics_shape";
 static const char* const ExtPhysicsBody = "OMI_physics_body";
 static const char* const ExtPhysicsRigidBodies = "KHR_physics_rigid_bodies";
+static const char* const ExtTangentFrame = "GUCEF_materials_tangent_frame";
+static const char* const ExtMasks = "GUCEF_materials_masks";
 static const char* const ExtInstanceBatch = "GUCEF_instance_batch";
 static const char* const ExtDecal = "GUCEF_decal";
 static const char* const ExtCloth = "GUCEF_cloth";
@@ -203,7 +205,9 @@ CGltfSceneWriter::GetVersion( void )
     // 4: the arrays of cloths, grooms and rig logics (extensions GUCEF_cloth, GUCEF_groom, GUCEF_rig_logic) and of baked lighting
     //    (extension GUCEF_baked_lighting, the extras "gucefLightmapBinding" of nodes and the lightmap facts of meshes)
     // 5: vertex colours that are not for the base colour as the attribute _COLOR_0
-    return 5;
+    // 6: the second normal map of materials (extension GUCEF_materials_tangent_frame)
+    // 7: the further textures of materials (extension GUCEF_materials_masks)
+    return 7;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1113,12 +1117,13 @@ CGltfSceneWriter::WriteMaterials( void )
         while ( e != material.extensions.ConstEnd() )
         {
             const CORE::CString& name = (*e)->GetName();
-            if ( !name.IsNULLOrEmpty() && name != ExtEmissiveStrength && name != ExtUnlit && name != ExtTextureTransform )
+            if ( !name.IsNULLOrEmpty() && name != ExtEmissiveStrength && name != ExtUnlit && name != ExtTextureTransform && name != ExtTangentFrame && name != ExtMasks )
                 passThrough.push_back( *e );
             ++e;
         }
         const bool strength = 1.0f != material.emissiveStrength;
-        if ( strength || material.unlit || !passThrough.empty() )
+        const bool hasBothFrames = material.normalisedNormalTexture.IsUsed() && (size_t) material.normalisedNormalTexture.textureIndex < m_scene.textures.size();
+        if ( strength || material.unlit || hasBothFrames || !material.masks.empty() || !passThrough.empty() )
         {
             m_writer.Key( "extensions" );
             m_writer.BeginObject();
@@ -1135,6 +1140,31 @@ CGltfSceneWriter::WriteMaterials( void )
                 m_extensionsUsed.insert( ExtUnlit );
                 m_writer.Key( ExtUnlit );
                 m_writer.BeginObject();
+                m_writer.EndObject();
+            }
+            if ( hasBothFrames )
+            {
+                m_extensionsUsed.insert( ExtTangentFrame );
+                m_writer.Key( ExtTangentFrame );
+                m_writer.BeginObject();
+                WriteTextureInfo( "normalisedNormalTexture", material.normalisedNormalTexture, true, false );
+                m_writer.EndObject();
+            }
+            if ( !material.masks.empty() )
+            {
+                m_extensionsUsed.insert( ExtMasks );
+                m_writer.Key( ExtMasks );
+                m_writer.BeginObject();
+                m_writer.Key( "masks" );
+                m_writer.BeginArray();
+                for ( size_t k=0; k<material.masks.size(); ++k )
+                {
+                    m_writer.BeginObject();
+                    m_writer.Member( "name", material.masks[ k ].name );
+                    WriteTextureInfo( "texture", material.masks[ k ].texture, false, false );
+                    m_writer.EndObject();
+                }
+                m_writer.EndArray();
                 m_writer.EndObject();
             }
             for ( size_t p=0; p<passThrough.size(); ++p )

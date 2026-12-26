@@ -161,6 +161,11 @@
 #define ASSETCONVERTERLIB_CTEXTUREENCODER_H
 #endif /* ASSETCONVERTERLIB_CTEXTUREENCODER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H
+#include "AssetConverterLib_CPlatformProfileResolver.h"
+#define ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H
+#endif /* ASSETCONVERTERLIB_CPLATFORMPROFILERESOLVER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
 #define ASSETCONVERTERLIB_CVFSPATHS_H
@@ -424,7 +429,23 @@ CPackBuildCookStepExecutor::MakeResourcePath( const CORE::CString& packPath, con
     const CORE::CString assetFolder = CVfsPaths::WithoutExtension( CVfsPaths::Normalize( assetPath ) );
     if ( folder == assetFolder )
         return CORE::CString::Empty;
-    return folder.EndsWith( "/" + assetFolder ) ? folder.CutChars( assetFolder.Length() + 1, false ) : folder;
+    if ( folder.EndsWith( "/" + assetFolder ) )
+        return folder.CutChars( assetFolder.Length() + 1, false );
+    return MakeOutputPath( packPath, assetPath ).IsNULLOrEmpty() ? folder : CVfsPaths::FolderOf( folder );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CPackBuildCookStepExecutor::MakeOutputPath( const CORE::CString& packPath, const CORE::CString& assetPath )
+{GUCEF_TRACE;
+
+    const CORE::CString folder = CVfsPaths::FolderOf( packPath );
+    const CORE::CString assetFolder = CVfsPaths::WithoutExtension( CVfsPaths::Normalize( assetPath ) );
+    const CORE::CString name = CVfsPaths::NameOf( folder );
+    if ( name.IsNULLOrEmpty() || folder == assetFolder || folder.EndsWith( "/" + assetFolder ) || !CVfsPaths::NameOf( packPath ).StartsWith( name + "." ) )
+        return CORE::CString::Empty;
+    return name;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -626,7 +647,10 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
     cook.resourcePath = CPackProject::ReadText( settings, "resourcePath" );
     cook.variantFolder = cook.resourcePath;
     cook.sourceRoot = CPackProject::ReadText( intermediate.GetDetails(), "sourceFolder" );
-    const CAssetPackManifest manifest;
+    CAssetPackManifest manifest;
+    const CORE::CDataNode* rules = settings.FindChild( "rules" );
+    if ( GUCEF_NULL != rules )
+        CPlatformProfileResolver::Merge( manifest.rules, *rules );
     cook.lodPolicy = manifest.GetLodPolicy();
     cook.colliderPolicy = manifest.GetColliderPolicy();
     manifest.GetPackSettings( cook.settings );
@@ -639,6 +663,8 @@ CPackBuildCookStepExecutor::Execute( const CPackBuildStepContext& context, CPack
         {
             CCookSettings::SAsset asset;
             asset.assetPath = CPackProject::ReadText( *(*a), "path" );
+            if ( assetPath.IsNULLOrEmpty() )
+                asset.outputPath = CPackProject::ReadText( settings, "outputPath" );
             asset.sidecarFile = CConversionSidecar::GetPath( intermediateFolder, asset.assetPath );
             CORE::CString::StringVector files;
             CPackProject::ReadTextList( *(*a), "files", files );

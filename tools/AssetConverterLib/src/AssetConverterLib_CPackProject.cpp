@@ -66,7 +66,7 @@ const CORE::CString CPackProject::ClassTypeName = "GUCEF::ASSETCONVERTER::CPackP
 
 namespace {
 
-const char* const ProjectMembers = "format,formatVersion,name,titleId,cacheLimitInBytes,mounts,targets,packs,items,indexes,saved,diagrams";
+const char* const ProjectMembers = "format,formatVersion,name,titleId,cacheLimitInBytes,mounts,targets,packs,items,indexes,saved,diagrams,view";
 
 /** Orders positions of items by the ids of the items */
 class CItemIdOrder
@@ -157,6 +157,9 @@ MakeContentKey( const CPackProjectItem& item, const CPackProjectPlacement& place
 
     if ( !item.GetLink().IsLinked() )
         return "item:" + item.GetId();
+    // folders with one place are put together: their files are compared one by one when they are known
+    if ( item.GetLink().IsFolder() )
+        return "folder";
     return item.GetLink().GetSha256() + "|" + ( item.GetLink().IsExactFile() ? item.GetLink().GetPickedPath() : CORE::CString::Empty ) + "|" + placement.GetFormat();
 }
 
@@ -180,6 +183,7 @@ CPackProject::CPackProject( void )
     , m_indexes()
     , m_saved()
     , m_diagrams()
+    , m_view()
     , m_unknownMembers()
 {GUCEF_TRACE;
 
@@ -551,6 +555,7 @@ CPackProject::Serialize( CORE::CDataNode& domRootNode, const CORE::CDataNodeSeri
     success = WriteArray( domRootNode, "indexes", m_indexes, settings ) && success;
     success = WriteArray( domRootNode, "saved", m_saved, settings ) && success;
     WriteObject( domRootNode, "diagrams", m_diagrams );
+    WriteObject( domRootNode, "view", m_view );
     WriteUnknown( domRootNode, m_unknownMembers );
     return success;
 }
@@ -572,6 +577,7 @@ CPackProject::Deserialize( const CORE::CDataNode& domRootNode, const CORE::CData
     success = ReadArray( domRootNode, "indexes", m_indexes, settings ) && success;
     success = ReadArray( domRootNode, "saved", m_saved, settings ) && success;
     ReadObject( domRootNode, "diagrams", m_diagrams );
+    ReadObject( domRootNode, "view", m_view );
     ReadUnknown( domRootNode, ProjectMembers, m_unknownMembers );
     return success;
 }

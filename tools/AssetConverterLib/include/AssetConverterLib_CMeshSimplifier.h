@@ -62,6 +62,7 @@ namespace ASSETCONVERTER {
 
 class CAssetScene;
 class CFoliageCardReducer;
+class CMeshSimplifyGuide;
 
 /*-------------------------------------------------------------------------*/
 
@@ -77,6 +78,10 @@ class CFoliageCardReducer;
  *  2. When that misses the target or costs much more than it has to, hard edges may go; then seams of the texture as well
  *     (CMeshSimplifySettings::crossSeams), whose triangles CLevelTextureFitter gives the coordinates of one side.
  *
+ *  With a CMeshSimplifyGuide some vertices are harder to remove than others, and a mesh whose texture layout is made again has no seams to keep: its
+ *  vertices move to where they fit the full detail best, and get the influences, colours and morph targets of that place
+ *  (CVertexStreamSampler). Submesh borders stay closed.
+ *
  *  Leaves and other loose cards are reduced by CFoliageCardReducer. Both share the target by their triangles.
  *
  *  A level is made from the full detail, whatever levels were made before it. Submeshes with incomplete streams stay as they are.
@@ -88,8 +93,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     typedef CAssetSubMesh::TFloatVector TFloatVector;
     typedef CAssetSubMesh::TUInt32Vector TUInt32Vector;
 
-    /** 'mesh' has the full detail. It has to stay alive, and only the simplifier may change it as long as levels are made */
-    CMeshSimplifier( const CAssetScene& scene, CAssetMesh& mesh, const CMeshSimplifySettings& settings );
+    /**
+     *  'mesh' has the full detail. It has to stay alive, and only the simplifier may change it as long as levels are made. Of the guide only the
+     *  important vertices count: levels share the vertices of the mesh, so none can move
+     */
+    CMeshSimplifier( const CAssetScene& scene, CAssetMesh& mesh, const CMeshSimplifySettings& settings, const CMeshSimplifyGuide* guide = GUCEF_NULL );
 
     ~CMeshSimplifier();
 
@@ -106,9 +114,11 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     /**
      *  A reduced copy of the mesh, with only the vertices it uses. Submeshes without triangles are left out.
      *  @param targetTriangles as of MakeLevel()
+     *  @param guide what the use of the result adds; without one the result only depends on the mesh and the settings. A mesh that is laid out again has no texture
+     *         coordinates and tangents afterwards
      *  @return false when the reduction gains nothing; 'reduced' is a copy of the mesh then
      */
-    static bool Simplify( const CAssetScene& scene, const CAssetMesh& mesh, const CMeshSimplifySettings& settings, UInt32 targetTriangles, CAssetMesh& reduced, CMeshSimplifyLevel& level );
+    static bool Simplify( const CAssetScene& scene, const CAssetMesh& mesh, const CMeshSimplifySettings& settings, UInt32 targetTriangles, CAssetMesh& reduced, CMeshSimplifyLevel& level, const CMeshSimplifyGuide* guide = GUCEF_NULL );
 
     /** Gives per vertex the first vertex at its place */
     static void FindPlaces( const TFloatVector& positions, TUInt32Vector& places );
@@ -136,11 +146,26 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     /** Marks the places that triangles of several submeshes share, and those with a seam of the texture */
     void FindSeams( void );
 
+    /** Adds the important vertices of the guide to the flags of the seams */
+    void AddImportance( const CMeshSimplifyGuide& guide );
+
     /** One reduction of triangles that are not empty; 'error' receives the deviation as a part of the largest side of the mesh */
     void Collapse( const TUInt32Vector& source, UInt32 targetIndices, Float32 maxError, UInt32 options, const TFlagVector* flags, TUInt32Vector& indices, Float32& error ) const;
 
     /** Reduces the triangles that are no cards; false when the result cannot be used */
     bool ReduceSurface( UInt32 targetIndices, Float32 maxError, UInt32 options, const TFlagVector* flags, TUInt32Vector& indices, Float32& error ) const;
+
+    /** Collapse() with vertices that move: the positions and attributes are read and written */
+    void CollapseMoving( const TUInt32Vector& source, UInt32 targetIndices, UInt32 options, TFloatVector& positions, TFloatVector& attributes, TUInt32Vector& indices, Float32& error ) const;
+
+    /** ReduceSurface() with vertices that move, into m_movedPositions and m_movedAttributes */
+    bool ReduceMovingSurface( UInt32 targetIndices, TUInt32Vector& indices );
+
+    /** Gives the vertices of the level the places of the last ReduceMovingSurface(), and the other streams of 'original', the mesh with its full detail, there */
+    void MoveVertices( const CAssetMesh& original, CMeshSimplifyLevel& level );
+
+    /** Measures the deviation of a level from the triangles of 'full' */
+    void MeasureDeviation( const CAssetMesh& full, CMeshSimplifyLevel& level ) const;
 
     /** The best of the reductions that keep the seams and that do not */
     void ChooseSurface( UInt32 targetIndices, Float32 maxError, TUInt32Vector& surface, bool& crossedSeams ) const;
@@ -165,6 +190,10 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     TUInt32Vector m_indices;            /**< the triangles of the surface */
     TFlagVector m_subMeshFlags;
     TFlagVector m_seamFlags;
+    TFlagVector m_importantFlags;       /**< without the seams; empty when no vertex is important */
+    bool m_isMoving;                    /**< vertices move and texture coordinates are gone */
+    TFloatVector m_movedPositions;
+    TFloatVector m_movedAttributes;
     Float32 m_scale;                    /**< the largest side of the mesh */
     UInt32 m_triangles;
     UInt32 m_keptTriangles;

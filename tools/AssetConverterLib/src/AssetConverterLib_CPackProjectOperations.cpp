@@ -997,6 +997,7 @@ COperationCall::GetProject( void )
     m_document.SetAttribute( "name", m_project.GetName() );
     CPackProject::WriteText( m_document, "titleId", m_project.GetTitleId() );
     m_document.SetAttribute( "cacheLimitInBytes", m_project.GetCacheLimitInBytes() );
+    CPackProject::WriteObject( m_document, "view", m_project.GetView() );
     WriteEntries( m_document, "targets", m_project.GetTargets() );
     WriteEntries( m_document, "mounts", m_project.GetMounts() );
     WriteEntries( m_document, "indexes", m_project.GetIndexes() );

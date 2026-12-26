@@ -53,7 +53,8 @@ namespace LIGHTBAKE {
 
 /**
  *  Runs work items on the thread pool of the task manager: it starts a number of worker tasks that share
- *  the items, and returns when all workers are done. Without a usable pool the items run on the calling thread.
+ *  the items, works on them in the calling thread as well, and returns when all items are done. Without a usable pool, or with one
+ *  whose threads are all busy, the items run on the calling thread, so a task of the pool can call it.
  */
 class GUCEF_LIGHTBAKE_PUBLIC_CPP CBakeParallelRunner
 {
@@ -63,7 +64,7 @@ class GUCEF_LIGHTBAKE_PUBLIC_CPP CBakeParallelRunner
 
     /**
      *  Processes the items 0 ... itemCount - 1 with 'workerCount' tasks (0: one per logical CPU). A set cancel flag
-     *  stops the taking of new items. Returns the number of items that were processed.
+     *  stops the taking of new items. Returns the number of items that were processed: an item that throws is logged and does not count.
      */
     UInt32 Run( UInt32 itemCount, CIBakeWorkProcessor& processor, UInt32 workerCount, const MT::CTAtomic< bool >* cancelFlag ) const;
 };

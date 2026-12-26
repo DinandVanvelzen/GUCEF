@@ -178,7 +178,7 @@ PerformOgreNextCookerPluginTests( void )
         TAssetCookerPtr byAlias;
         ASSERT_TRUE( GetRegistry().TryGetCooker( "gucef-ogrenext", byAlias ) && byAlias.GetPointerAlways() == cooker.GetPointerAlways() );
         if ( !cooker.IsNULL() )
-            ASSERT_TRUE( "ogrenext" == cooker->GetTargetName() && 15 == cooker->GetVersion() && 0 == cooker->GetMaxBonesPerSubMesh() &&
+            ASSERT_TRUE( "ogrenext" == cooker->GetTargetName() && 18 == cooker->GetVersion() && 0 == cooker->GetMaxBonesPerSubMesh() &&
                          cooker->SupportsRule( "layerArrays" ) && !cooker->SupportsRule( "lod" ) );
         cooker.Unlink();
         byAlias.Unlink();

@@ -52,15 +52,25 @@
 #define GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H
 #endif /* GUCEF_IMAGE_CIMAGECOMPRESSORREGISTRY_H ? */
 
-#ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#include "gucefIMAGE_CPixelMapResampler.h"
-#define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
-#endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
-
 #ifndef GUCEF_IMAGE_CDDSFILE_H
 #include "gucefIMAGE_CDdsFile.h"
 #define GUCEF_IMAGE_CDDSFILE_H
 #endif /* GUCEF_IMAGE_CDDSFILE_H ? */
+
+#ifndef GUCEF_IMAGE_CNORMALVARIANCE_H
+#include "gucefIMAGE_CNormalVariance.h"
+#define GUCEF_IMAGE_CNORMALVARIANCE_H
+#endif /* GUCEF_IMAGE_CNORMALVARIANCE_H ? */
+
+#ifndef GUCEF_IMAGE_CPIXELMAPCHANNELACCESS_H
+#include "gucefIMAGE_CPixelMapChannelAccess.h"
+#define GUCEF_IMAGE_CPIXELMAPCHANNELACCESS_H
+#endif /* GUCEF_IMAGE_CPIXELMAPCHANNELACCESS_H ? */
+
+#ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
+#include "gucefIMAGE_CPixelMapResampler.h"
+#define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
+#endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
 
 #ifndef GUCEF_IMAGE_CKTX1IMAGECODEC_H
 #include "gucefIMAGE_CKtx1ImageCodec.h"
@@ -168,6 +178,39 @@ ToBlockMultiple( UInt32 size )
 
 /*-------------------------------------------------------------------------*/
 
+/** How the pixels are filtered when they are made smaller. A mask gets no ringing, so data has a filter without negative weights */
+IMAGE::CMipChainSettings
+GetMipSettings( const CTextureEncodeSettings& settings )
+{GUCEF_TRACE;
+
+    IMAGE::CMipChainSettings mips;
+    mips.colourSpace = settings.colourSpace;
+    mips.content = settings.content;
+    mips.wrapMode = settings.wrapMode;
+    if ( IMAGE::IMAGECONTENT_DATA == settings.content )
+        mips.filter = IMAGE::CPixelMapResampler::GetFilterWithoutRinging( mips.filter );
+    return mips;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The picture as RGBA with 8 bits per channel. A format without alpha gets an opaque picture: BC1 makes transparent texels black */
+bool
+ToRgba( const IMAGE::CPixelMap& picture, bool keepsAlpha, IMAGE::TPixelMapPtr& rgba )
+{GUCEF_TRACE;
+
+    rgba = IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( picture ) );
+    if ( 0 == picture.GetPixelCount() || !rgba->ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) )
+        return false;
+    UInt8* pixels = static_cast< UInt8* >( rgba->GetDataPtr() );
+    const UInt32 count = rgba->GetPixelCount();
+    for ( UInt32 p=0; p<count && !keepsAlpha; ++p )
+        pixels[ (size_t) p * 4 + 3 ] = 255;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 WriteDds( const CTextureEncodeSettings& settings, bool isOpaque, UInt32 width, UInt32 height, const TBufferVector& blocks, CORE::CIOAccess& output )
 {GUCEF_TRACE;
@@ -219,7 +262,7 @@ WriteKtx( const CTextureEncodeSettings& settings, UInt32 width, UInt32 height, c
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-const UInt32 CTextureEncoder::Version = 1;
+const UInt32 CTextureEncoder::Version = 3;
 /*-------------------------------------------------------------------------*/
 
 bool
@@ -366,10 +409,7 @@ CTextureEncoder::MakeLevels( const IMAGE::CPixelMap& picture, const CTextureEnco
 {GUCEF_TRACE;
 
     levels.clear();
-    IMAGE::CMipChainSettings mips;
-    mips.colourSpace = settings.colourSpace;
-    mips.content = settings.content;
-    mips.wrapMode = settings.wrapMode;
+    IMAGE::CMipChainSettings mips = GetMipSettings( settings );
     if ( !settings.generateMips )
     {
         levels.push_back( IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( picture ) ) );
@@ -409,6 +449,17 @@ CTextureEncoder::MakeLevels( const IMAGE::CPixelMap& picture, const CTextureEnco
 /*-------------------------------------------------------------------------*/
 
 bool
+CTextureEncoder::Resize( const IMAGE::CPixelMap& picture, UInt32 width, UInt32 height, const CTextureEncodeSettings& settings, IMAGE::TPixelMapPtr& resized )
+{GUCEF_TRACE;
+
+    IMAGE::CMipChainSettings mips = GetMipSettings( settings );
+    mips.alphaWeighted = settings.isAlphaOpacity;
+    return IMAGE::CMipChainGenerator::Resize( picture, width, height, mips, resized ) && !resized.IsNULL();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
                          const CTextureEncodeSettings& settings  ,
                          CORE::CDynamicBuffer& file              ,
@@ -429,19 +480,11 @@ CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
         return false;
     }
 
-    // RGBA with 8 bits per channel. A format without alpha gets an opaque picture: BC1 makes transparent texels black
-    IMAGE::TPixelMapPtr rgba( GUCEF_NEW IMAGE::CPixelMap( picture ) );
-    if ( 0 == picture.GetPixelCount() || !rgba->ConvertFormatTo( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) )
+    IMAGE::TPixelMapPtr rgba;
+    if ( !ToRgba( picture, family->channels >= 4, rgba ) )
     {
         problem = "the picture cannot be brought to RGBA";
         return false;
-    }
-    if ( family->channels < 4 )
-    {
-        UInt8* pixels = static_cast< UInt8* >( rgba->GetDataPtr() );
-        const UInt32 count = rgba->GetPixelCount();
-        for ( UInt32 p=0; p<count; ++p )
-            pixels[ (size_t) p * 4 + 3 ] = 255;
     }
     if ( 0 == settings.format.HasSubstr( "BC" ) )
     {
@@ -449,9 +492,8 @@ CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
         const UInt32 height = ToBlockMultiple( rgba->GetHeightInPixels() );
         if ( width != rgba->GetWidthInPixels() || height != rgba->GetHeightInPixels() )
         {
-            const IMAGE::TColourSpace space = IMAGE::IMAGECONTENT_COLOUR == settings.content ? settings.colourSpace : IMAGE::COLOURSPACE_LINEAR;
             IMAGE::TPixelMapPtr resampled;
-            if ( !IMAGE::CPixelMapResampler::Resample( *rgba, width, height, IMAGE::RESAMPLEFILTER_KAISER, space, settings.wrapMode, resampled ) || resampled.IsNULL() )
+            if ( !Resize( *rgba, width, height, settings, resampled ) )
             {
                 problem = "the picture cannot be brought to a size of whole blocks";
                 return false;
@@ -476,6 +518,99 @@ CTextureEncoder::Encode( const IMAGE::CPixelMap& picture         ,
     }
     return EncodeLevels( levels, settings, file, problem );
 }
+/*-------------------------------------------------------------------------*/
+
+bool
+CTextureEncoder::MakeRoughnessLevels( const IMAGE::CPixelMap& surface                        ,
+                                      UInt32 roughnessChannel                                ,
+                                      const IMAGE::CPixelMap& normals                        ,
+                                      Float32 normalScale                                    ,
+                                      UInt32 width                                           ,
+                                      UInt32 height                                          ,
+                                      const CTextureEncodeSettings& settings                 ,
+                                      IMAGE::CMipChainGenerator::TPixelMapPtrVector& levels  ,
+                                      Float32& largestGain                                   ,
+                                      CORE::CString& problem                                 )
+{GUCEF_TRACE;
+
+    levels.clear();
+    problem.Clear();
+    if ( 0 == settings.format.HasSubstr( "BC" ) )
+    {
+        width = ToBlockMultiple( width );
+        height = ToBlockMultiple( height );
+    }
+
+    // the channels in the order red, green, blue, alpha, with the values as they are
+    const bool isSingle = 1 == surface.GetNumberOfChannelsPerPixel();
+    IMAGE::TPixelMapPtr ordered;
+    const IMAGE::CPixelMap* roughness = &surface;
+    if ( IMAGE::PSF_BGR == surface.GetPixelStorageFormat() || IMAGE::PSF_BGRA == surface.GetPixelStorageFormat() )
+    {
+        if ( !ToRgba( surface, true, ordered ) )
+        {
+            problem = "the picture with the roughness cannot be brought to RGBA";
+            return false;
+        }
+        roughness = ordered.GetPointerAlways();
+    }
+    const bool isNormalSigned = IMAGE::CPixelMapChannelAccess::IsSignedInteger( normals.GetPixelComponentDataType() );
+    IMAGE::CNormalVariance::TPixelMapPtrVector widened;
+    if ( !IMAGE::CNormalVariance::MakeRoughnessLevels( normals, isNormalSigned, normalScale, roughness, roughnessChannel, 1.0f, settings.wrapMode, width, height,
+                                                       settings.generateMips ? IMAGE::CMipChainGenerator::GetLevelCount( width, height, 1 ) : 1, widened, largestGain ) )
+    {
+        problem = "the roughness cannot be made of its picture and the normal map";
+        return false;
+    }
+
+    const SFormatFamily* family = FindFamily( settings.format );
+    const bool keepsAlpha = GUCEF_NULL == family || family->channels >= 4;
+    IMAGE::CMipChainGenerator::TPixelMapPtrVector made;
+    if ( isSingle )
+    {
+        for ( size_t l=0; l<widened.size(); ++l )
+        {
+            IMAGE::TPixelMapPtr level;
+            if ( !ToRgba( *widened[ l ], keepsAlpha, level ) )
+            {
+                problem = "a level of the roughness cannot be brought to RGBA";
+                return false;
+            }
+            made.push_back( level );
+        }
+        levels.swap( made );
+        return true;
+    }
+
+    CTextureEncodeSettings data( settings );
+    data.content = IMAGE::IMAGECONTENT_DATA;
+    data.colourSpace = IMAGE::COLOURSPACE_LINEAR;
+    data.isAlphaOpacity = false;
+    IMAGE::TPixelMapPtr rgba;
+    bool ok = ToRgba( surface, keepsAlpha, rgba );
+    if ( ok && ( width != rgba->GetWidthInPixels() || height != rgba->GetHeightInPixels() ) )
+    {
+        IMAGE::TPixelMapPtr resized;
+        ok = Resize( *rgba, width, height, data, resized );
+        rgba = resized;
+    }
+    if ( !ok || !MakeLevels( *rgba, data, made, problem ) || made.size() != widened.size() )
+    {
+        problem = "the levels of the channels beside the roughness cannot be made";
+        return false;
+    }
+    for ( size_t l=0; l<made.size(); ++l )
+    {
+        UInt8* texels = static_cast< UInt8* >( made[ l ]->GetDataPtr() );
+        const UInt8* values = static_cast< const UInt8* >( widened[ l ]->GetDataPtr() );
+        const size_t count = (size_t) made[ l ]->GetPixelCount();
+        for ( size_t p=0; p<count; ++p )
+            texels[ p * 4 + roughnessChannel ] = values[ p ];
+    }
+    levels.swap( made );
+    return true;
+}
+
 /*-------------------------------------------------------------------------*/
 
 bool

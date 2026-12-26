@@ -146,6 +146,8 @@ void
 WriteOutput( const GUCEF::CORE::CString& text )
 {GUCEF_TRACE;
 
+    if ( text.IsNULLOrEmpty() )
+        return;
     fwrite( text.C_String(), 1, text.ByteSize() > 0 ? text.ByteSize() - 1 : 0, stdout );
     if ( !text.EndsWith( "\n" ) )
         fwrite( "\n", 1, 1, stdout );
@@ -176,6 +178,7 @@ RunPackCommand( int argc, char** argv )
     {
         GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, reason << "\n" << ASSETCONVERTER::CPackProjectCommandLine::GetUsage() );
         CORE::CCoreGlobal::Instance()->GetLogManager().FlushBootstrapLogEntriesToLogs();
+        WriteOutput( ASSETCONVERTER::CPackProjectCommandLine::MakeRefusal( argc, argv, reason, exitCode ) );
     }
     else
     {
@@ -199,6 +202,7 @@ RunPackCommand( int argc, char** argv )
             {
                 GUCEF_CONSOLE_LOG( CORE::LOGLEVEL_IMPORTANT, reason );
                 exitCode = ASSETCONVERTER::CPackProjectCommandLine::ExitUnreadable;
+                WriteOutput( ASSETCONVERTER::CPackProjectCommandLine::MakeRefusal( argc, argv, reason, exitCode ) );
             }
             else
             {

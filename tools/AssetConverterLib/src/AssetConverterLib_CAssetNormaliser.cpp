@@ -370,9 +370,10 @@ CAssetNormaliser::FlipNormalMapGreen( CAssetScene& scene )
     GUCEF::set< Int32 > normalMaps;
     for ( size_t m=0; m<scene.materials.size(); ++m )
     {
-        const Int32 texture = scene.materials[ m ].normalTexture.textureIndex;
-        if ( texture >= 0 && (size_t) texture < scene.textures.size() )
-            normalMaps.insert( texture );
+        const Int32 textures[ 2 ] = { scene.materials[ m ].normalTexture.textureIndex, scene.materials[ m ].normalisedNormalTexture.textureIndex };
+        for ( UInt32 t=0; t<2; ++t )
+            if ( textures[ t ] >= 0 && (size_t) textures[ t ] < scene.textures.size() )
+                normalMaps.insert( textures[ t ] );
     }
     GUCEF::set< Int32 >::const_iterator i = normalMaps.begin();
     while ( i != normalMaps.end() )

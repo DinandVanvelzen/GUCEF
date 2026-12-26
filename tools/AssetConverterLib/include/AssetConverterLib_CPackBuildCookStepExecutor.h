@@ -106,9 +106,17 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CPackBuildCookStepExecutor : public CIPackBui
 
     /**
      *  The resource path that a cook for a place in a pack uses. The cooked files of an asset lie in a folder with its name, so a
-     *  place in such a folder gives the folder above it, and the files name each other as those of a store do
+     *  place in such a folder gives the folder above it, and the files name each other as those of a store do. The same goes for a
+     *  place in a folder with the name of the file itself (MakeOutputPath())
      */
     static CORE::CString MakeResourcePath( const CORE::CString& packPath, const CORE::CString& assetPath );
+
+    /**
+     *  What the files of the asset are named after for a place in a pack: "large" for "rocks/large/large.mesh", so that the materials
+     *  are "rocks/large/large.material.json" and nothing in the pack tells where the source was. Empty, for the path of the asset, for
+     *  a place in a folder with another name than the file and for the place that a cook of the store has
+     */
+    static CORE::CString MakeOutputPath( const CORE::CString& packPath, const CORE::CString& assetPath );
 
     /**
      *  The files of the result that the main file needs: those it names, directly and through others, and those that no other

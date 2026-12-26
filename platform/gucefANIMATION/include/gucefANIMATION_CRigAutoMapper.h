@@ -91,6 +91,9 @@ class CSkeletonDefinition;
  *  Generic names ("Bone_012") are mapped by structure alone. When most bones that name a side lie on the other side,
  *  the skeleton faces backwards and its forward axis is turned around before the structural stage.
  *
+ *  The mapping of a proposal carries the reference corrections of CReferencePoseSolver, so that it binds as it is: the
+ *  rest pose of the skeleton (arms that hang, for one) need not be the reference pose of the profile.
+ *
  *  The fit of a candidate weighs the share of the bones that got a role twice against the share of the required roles
  *  that got a bone, both counted by confidence, less a little for names that conflict and for long chains left over.
  */

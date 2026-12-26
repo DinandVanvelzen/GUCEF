@@ -57,6 +57,11 @@
 #define ASSETCONVERTERLIB_CSURFACEDEVIATION_H
 #endif /* ASSETCONVERTERLIB_CSURFACEDEVIATION_H ? */
 
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#include "AssetConverterLib_CMeshSimplifyWeights.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFYWEIGHTS_H ? */
+
 #include "TestAssetConverterSupport.h"
 #include "TestMeshSimplifier.h"
 
@@ -297,6 +302,31 @@ GetSurfaceArea( const CAssetSubMesh& subMesh, const TUInt32Vector& indices )
     }
     return area;
 }
+
+/*-------------------------------------------------------------------------*/
+
+/** A post-processor that notes the triangles of the source of the large mesh of the test, which one asset has */
+class CSourceSpy : public CIAssetPostProcessor
+{
+    public:
+
+    UInt32 sourceTriangles;
+
+    CSourceSpy( void ) : CIAssetPostProcessor(), sourceTriangles( 0 ) {}
+
+    virtual CORE::CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE { return "SourceSpy"; }
+
+    virtual UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE { return 1; }
+
+    virtual bool Process( CAssetScene& scene, const CORE::CDataNode& /* settings */, CConversionReport& /* report */ ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        const CAssetMesh* const source = scene.surfaceTransferSource.FindMesh( 0 );
+        if ( GUCEF_NULL != source && source->GetTriangleCount() > 1000 )
+            sourceTriangles = source->GetTriangleCount();
+        return true;
+    }
+};
 
 /*-------------------------------------------------------------------------*/
 
@@ -694,6 +724,66 @@ PerformMeshSimplifierTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Post-processor: the levels of the settings are stated for the cooker, with or without a reduction; levels of the asset stay" )
+    try
+    {
+        CAssetScene scene;
+        scene.name = "ball";
+        scene.meshes.resize( 1 );
+        scene.meshes[ 0 ].subMeshes.resize( 1 );
+        MakeBall( scene.meshes[ 0 ].subMeshes[ 0 ], 64, 32, 0, 32 );
+        const UInt32 node = scene.AddNode( "ball" );
+        scene.nodes[ node ].mesh = 0;
+        CAssetScene untouched( scene );
+
+        CORE::CDataNode settings;
+        CConversionReport report;
+        CSimplifyMeshesPostProcessor postProcessor;
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"triangles\":2000,\"levels\":[1000,250]}", settings ) );
+        ASSERT_TRUE( postProcessor.IsActiveFor( scene, settings ) && postProcessor.Process( scene, settings, report ) );
+        const Float32 triangles = (Float32) scene.meshes[ 0 ].GetTriangleCount();
+        ASSERT_TRUE( triangles <= 2100.0f && 1 == scene.lodGroups.size() && 0 == scene.nodes[ node ].lodGroup );
+        ASSERT_TRUE( 1 == scene.lodGroups[ 0 ].levels.size() && 2 == scene.lodGroups[ 0 ].generated.size() && scene.lodGroups[ 0 ].autoScreenSize );
+        ASSERT_TRUE( Near( scene.lodGroups[ 0 ].generated[ 0 ].percentTriangles * triangles, 1000.0f, 1.0f ) );
+        ASSERT_TRUE( Near( scene.lodGroups[ 0 ].generated[ 1 ].percentTriangles * triangles, 250.0f, 1.0f ) && 2 == scene.lodGroups[ 0 ].generated[ 1 ].lodIndex );
+
+        // levels alone; one that the mesh is under already is not made
+        settings = CORE::CDataNode();
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"levels\":[100000,250]}", settings ) );
+        scene = untouched;
+        ASSERT_TRUE( postProcessor.IsActiveFor( scene, settings ) && postProcessor.Process( scene, settings, report ) );
+        ASSERT_TRUE( untouched.meshes[ 0 ].GetTriangleCount() == scene.meshes[ 0 ].GetTriangleCount() && 1 == scene.lodGroups[ 0 ].generated.size() );
+
+        // the asset has levels
+        scene = untouched;
+        scene.lodGroups.resize( 1 );
+        scene.lodGroups[ 0 ].AddLevel( node, 0.5f );
+        scene.lodGroups[ 0 ].AddLevel( node, 0.1f );
+        ASSERT_TRUE( postProcessor.Process( scene, settings, report ) && 2 == scene.lodGroups[ 0 ].levels.size() && scene.lodGroups[ 0 ].generated.empty() );
+
+        // the screen heights of the levels
+        settings = CORE::CDataNode();
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"levels\":[1000,250],\"screenSizes\":[0.2,0.05]}", settings ) );
+        scene = untouched;
+        ASSERT_TRUE( postProcessor.Process( scene, settings, report ) && 2 == scene.lodGroups[ 0 ].generated.size() );
+        ASSERT_TRUE( Near( scene.lodGroups[ 0 ].generated[ 0 ].screenRelativeHeight, 0.2f, 0.0001f ) && Near( scene.lodGroups[ 0 ].generated[ 1 ].screenRelativeHeight, 0.05f, 0.0001f ) );
+        settings = CORE::CDataNode();
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"levels\":[1000,250],\"screenSizes\":[0.05,0.2]}", settings ) );
+        scene = untouched;
+        ASSERT_FALSE( postProcessor.Process( scene, settings, report ) );
+
+        // levels that do not get smaller are refused
+        settings = CORE::CDataNode();
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"levels\":[250,250]}", settings ) );
+        scene = untouched;
+        ASSERT_FALSE( postProcessor.Process( scene, settings, report ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Simplifier: the post-processor shares the triangles of an asset, leaves cloths alone and refuses wrong settings" )
     try
     {
@@ -741,6 +831,184 @@ PerformMeshSimplifierTests( void )
         wrong.SetAttribute( "ratio", "7" );
         ASSERT_TRUE( processor.IsActiveFor( scene, wrong ) );
         ASSERT_FALSE( processor.Process( scene, wrong, report ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Post-processor: the pixel error and the weights of the levels reach the levels only, and are written only when they are given" )
+    try
+    {
+        CAssetScene source;
+        source.name = "ball";
+        source.meshes.resize( 1 );
+        source.meshes[ 0 ].subMeshes.resize( 1 );
+        MakeBall( source.meshes[ 0 ].subMeshes[ 0 ], 64, 32, 0, 32 );
+        source.nodes[ source.AddNode( "ball" ) ].mesh = 0;
+
+        static const char* const texts[ 2 ] = { "{\"triangles\":2000,\"levels\":[1000,250]}",
+            "{\"triangles\":2000,\"levels\":[1000,250],\"pixelError\":1.5,\"levelWeights\":{\"normalWeight\":2,\"uvWeight\":0}}" };
+        CAssetScene scenes[ 2 ];
+        for ( UInt32 r=0; r<2; ++r )
+        {
+            CORE::CDataNode settings;
+            CConversionReport report;
+            CSimplifyMeshesPostProcessor postProcessor;
+            scenes[ r ] = source;
+            ASSERT_TRUE( CCanonicalJson::Parse( texts[ r ], settings ) && postProcessor.Process( scenes[ r ], settings, report ) );
+            ASSERT_TRUE( 1 == scenes[ r ].lodGroups.size() && 2 == scenes[ r ].lodGroups[ 0 ].generated.size() );
+        }
+        // the mesh itself is the same
+        const CAssetSubMesh& plain = scenes[ 0 ].meshes[ 0 ].subMeshes[ 0 ];
+        const CAssetSubMesh& weighed = scenes[ 1 ].meshes[ 0 ].subMeshes[ 0 ];
+        ASSERT_TRUE( plain.positions == weighed.positions && plain.normals == weighed.normals && plain.uvSets[ 0 ] == weighed.uvSets[ 0 ] && plain.indices == weighed.indices );
+
+        for ( UInt32 l=0; l<2; ++l )
+        {
+            const CAssetLodGroup::SGeneratedLevel& without = scenes[ 0 ].lodGroups[ 0 ].generated[ l ];
+            const CAssetLodGroup::SGeneratedLevel& with = scenes[ 1 ].lodGroups[ 0 ].generated[ l ];
+            ASSERT_TRUE( 8.0f == without.pixelError && without.weights.IsEmpty() );
+            ASSERT_TRUE( 1.5f == with.pixelError && 2.0f == with.weights.GetWeight( CMeshSimplifyWeights::WEIGHT_NORMAL ) && 0.0f == with.weights.GetWeight( CMeshSimplifyWeights::WEIGHT_UV ) );
+            ASSERT_FALSE( with.weights.IsGiven( CMeshSimplifyWeights::WEIGHT_SKIN ) );
+        }
+        for ( UInt32 r=0; r<2; ++r )
+        {
+            CORE::CDataNode written( "group", GUCEF_DATATYPE_OBJECT );
+            scenes[ r ].lodGroups[ 0 ].SerializeSettings( written );
+            const CORE::CString text = CCanonicalJson::ToJson( written );
+            ASSERT_TRUE( ( 1 == r ) == ( text.HasSubstr( "weights" ) >= 0 ) );
+            CORE::CDataNode parsed;
+            ASSERT_TRUE( CCanonicalJson::Parse( text, parsed ) );
+            CAssetLodGroup read;
+            read.DeserializeSettings( parsed );
+            ASSERT_TRUE( 2 == read.generated.size() );
+            if ( 2 == read.generated.size() )
+                ASSERT_TRUE( read.generated[ 1 ].weights == scenes[ r ].lodGroups[ 0 ].generated[ 1 ].weights && read.generated[ 1 ].pixelError == scenes[ r ].lodGroups[ 0 ].generated[ 1 ].pixelError );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Settings: the pixel error and the weights of the levels are read over what is there, and wrong ones are refused" )
+    try
+    {
+        CORE::CString problem;
+        CMeshSimplifySettings settings;
+        ASSERT_TRUE( 8.0f == settings.pixelError && settings.levelWeights.IsEmpty() );
+        CORE::CDataNode first, second;
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"pixelError\":2,\"levelWeights\":{\"normalWeight\":1}}", first ) && settings.Deserialize( first, problem ) );
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"levelWeights\":{\"skinWeight\":3}}", second ) && settings.Deserialize( second, problem ) );
+        ASSERT_TRUE( 2.0f == settings.pixelError && 1.0f == settings.levelWeights.GetWeight( CMeshSimplifyWeights::WEIGHT_NORMAL ) && 3.0f == settings.levelWeights.GetWeight( CMeshSimplifyWeights::WEIGHT_SKIN ) );
+        CORE::CDataNode written( "settings", GUCEF_DATATYPE_OBJECT );
+        settings.Serialize( written );
+        CMeshSimplifySettings read;
+        ASSERT_TRUE( read.Deserialize( written, problem ) && read.pixelError == settings.pixelError && read.levelWeights == settings.levelWeights );
+
+        CMeshSimplifySettings applied;
+        settings.levelWeights.ApplyTo( applied );
+        ASSERT_TRUE( 1.0f == applied.normalWeight && 3.0f == applied.skinWeight && read.uvWeight == applied.uvWeight && read.colourWeight == applied.colourWeight && read.morphWeight == applied.morphWeight );
+
+        static const char* const wrong[] = { "{\"pixelError\":0}", "{\"pixelError\":101}", "{\"pixelError\":\"small\"}", "{\"levelWeights\":2}",
+            "{\"levelWeights\":{\"normalWeight\":-1}}", "{\"levelWeights\":{\"normalWeight\":101}}", "{\"levelWeights\":{\"normal\":1}}" };
+        for ( size_t w=0; w<sizeof( wrong ) / sizeof( wrong[ 0 ] ); ++w )
+        {
+            CORE::CDataNode node;
+            CMeshSimplifySettings refused;
+            problem.Clear();
+            ASSERT_TRUE( CCanonicalJson::Parse( wrong[ w ], node ) );
+            ASSERT_FALSE( refused.Deserialize( node, problem ) );
+            ASSERT_FALSE( problem.IsNULLOrEmpty() );
+            ASSERT_TRUE( 8.0f == refused.pixelError && refused.levelWeights.IsEmpty() );
+        }
+        CORE::CDataNode options( "options", GUCEF_DATATYPE_OBJECT );
+        ASSERT_TRUE( CSimplifyMeshesPostProcessor::ReadOption( "simplify-set", "pixelError=2", options, problem ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Post-processor: a mesh that is reduced keeps its source for a transfer of its surface, and only for that" )
+    try
+    {
+        CAssetScene source;
+        source.meshes.resize( 2 );
+        source.meshes[ 0 ].name = "ball";
+        source.meshes[ 0 ].subMeshes.resize( 1 );
+        MakeBall( source.meshes[ 0 ].subMeshes[ 0 ], 32, 16, 0, 16 );
+        source.meshes[ 1 ].name = "square";
+        source.meshes[ 1 ].subMeshes.resize( 1 );
+        MakeSquare( source.meshes[ 1 ].subMeshes[ 0 ], 2 );
+        CORE::CDataNode settings;
+        ASSERT_TRUE( CCanonicalJson::Parse( "{\"ratio\":0.5,\"minTriangles\":100}", settings ) );
+
+        static const char* const rules[ 4 ] = { "{}", "{\"TransferSurface\":{\"method\":\"leave\"}}", "{\"TransferSurface\":{}}", "{\"TransferSurface\":{\"method\":\"newLayout\"}}" };
+        CAssetScene reduced[ 4 ];
+        for ( UInt32 r=0; r<4; ++r )
+        {
+            reduced[ r ] = source;
+            CConversionReport report;
+            CSimplifyMeshesPostProcessor processor;
+            ASSERT_TRUE( CCanonicalJson::Parse( rules[ r ], reduced[ r ].settings ) );
+            ASSERT_TRUE( processor.Process( reduced[ r ], settings, report ) );
+            ASSERT_TRUE( reduced[ r ].meshes[ 0 ].GetTriangleCount() < source.meshes[ 0 ].GetTriangleCount() );
+            // without a transfer the view does not count
+            if ( r < 2 )
+                ASSERT_TRUE( reduced[ r ].meshes[ 0 ].subMeshes[ 0 ].positions == reduced[ 0 ].meshes[ 0 ].subMeshes[ 0 ].positions && reduced[ r ].meshes[ 0 ].subMeshes[ 0 ].indices == reduced[ 0 ].meshes[ 0 ].subMeshes[ 0 ].indices );
+            ASSERT_TRUE( ( r > 1 ? 1u : 0u ) == reduced[ r ].surfaceTransferSource.GetCount() );
+        }
+        // the ball as it was, also when it is reduced again; the square was not reduced
+        CConversionReport report;
+        CSimplifyMeshesPostProcessor again;
+        const UInt32 once = reduced[ 2 ].meshes[ 0 ].GetTriangleCount();
+        ASSERT_TRUE( again.Process( reduced[ 2 ], settings, report ) && reduced[ 2 ].meshes[ 0 ].GetTriangleCount() < once );
+        const CAssetMesh* const kept = reduced[ 2 ].surfaceTransferSource.FindMesh( 0 );
+        ASSERT_TRUE( GUCEF_NULL != kept && GUCEF_NULL == reduced[ 2 ].surfaceTransferSource.FindMesh( 1 ) );
+        if ( GUCEF_NULL != kept )
+            ASSERT_TRUE( kept->subMeshes[ 0 ].positions == source.meshes[ 0 ].subMeshes[ 0 ].positions && kept->subMeshes[ 0 ].indices == source.meshes[ 0 ].subMeshes[ 0 ].indices );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Post-processor: in a conversion the source meshes are gone behind the transfer of the surface, a transfer that keeps the textures changes nothing, and one that bakes writes its pictures and the comparison" )
+    GUCEF_TESTFW_SKIP_BELOW_CPP( 201402L, "it needs imgpluginFreeImage, which is built with C++14 or later" );
+    try
+    {
+        CAssetPluginRegistry& plugins = CAssetConverterGlobal::Instance()->GetPluginRegistry();
+        CSourceSpy* const spy = GUCEF_NEW CSourceSpy();
+        const TAssetPostProcessorPtr spyPtr( spy );
+        ASSERT_TRUE( plugins.RegisterPostProcessor( spyPtr ) );
+        static const char* const names[ 3 ] = { "sourcegone", "sourcekept", "sourcebaked" };
+        static const char* const transfers[ 3 ] = { "", ", \"TransferSurface\": { \"method\": \"keep\", \"seenFrom\": { \"removeHidden\": false, \"keepOutlines\": false } }", ", \"TransferSurface\": { \"method\": \"newLayout\", \"textureSize\": 64 }" };
+        CORE::CString intermediates[ 3 ];
+        for ( UInt32 r=0; r<3; ++r )
+        {
+            const CORE::CString name = names[ r ];
+            const CORE::CString manifest = WriteStandardPack( name, "\"rules\": { \"SimplifyMeshes\": { \"ratio\": 0.25 }" + CORE::CString( transfers[ r ] ) +
+                " }, \"postProcessors\": { \"stub\": [ \"SourceSpy\" ] }" );
+            WriteWorkFile( name + "/src/props/sheet.stub", "{ \"nodes\": [ { \"name\": \"Sheet\", \"mesh\": true, \"grid\": 40, \"material\": 0 } ], \"materials\": [ { \"name\": \"SheetMaterial\", \"baseColor\": \"rock.png\" } ] }" );
+            spy->sourceTriangles = 0;
+            CConversionReport report;
+            CAssetPipeline pipeline;
+            CAssetPackManifest pack;
+            ASSERT_TRUE( pack.Load( manifest ) && pipeline.RunPack( pack, CAssetPipelineOptions(), report ) );
+            ASSERT_TRUE( 0 == spy->sourceTriangles );
+            intermediates[ r ] = ReadVfsText( "work/" + name + "/intermediate/props/sheet.gltf" );
+        }
+        ASSERT_TRUE( !intermediates[ 0 ].IsNULLOrEmpty() && intermediates[ 0 ] == intermediates[ 1 ] );
+        ASSERT_TRUE( !intermediates[ 2 ].IsNULLOrEmpty() && intermediates[ 0 ] != intermediates[ 2 ] );
+        ASSERT_FALSE( ReadVfsText( "work/sourcebaked/intermediate/embedded/props/sheet/surface0_comparison.json" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( ReadVfsText( "work/sourcekept/intermediate/embedded/props/sheet/surface0_comparison.json" ).IsNULLOrEmpty() );
+        plugins.UnregisterPostProcessor( "SourceSpy" );
     }
     catch ( ... )
     {

@@ -22,6 +22,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
@@ -47,6 +49,31 @@
 #define ASSETCONVERTERLIB_CMESHSIMPLIFIER_H
 #endif /* ASSETCONVERTERLIB_CMESHSIMPLIFIER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#include "AssetConverterLib_CSurfaceTransferSettings.h"
+#define ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#endif /* ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACETRANSFERMETHODSELECTOR_H
+#include "AssetConverterLib_CSurfaceTransferMethodSelector.h"
+#define ASSETCONVERTERLIB_CSURFACETRANSFERMETHODSELECTOR_H
+#endif /* ASSETCONVERTERLIB_CSURFACETRANSFERMETHODSELECTOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#include "AssetConverterLib_CSurfaceImportance.h"
+#define ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSILHOUETTEFINDER_H
+#include "AssetConverterLib_CSilhouetteFinder.h"
+#define ASSETCONVERTERLIB_CSILHOUETTEFINDER_H
+#endif /* ASSETCONVERTERLIB_CSILHOUETTEFINDER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#include "AssetConverterLib_CTransferSurfacePostProcessor.h"
+#define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H ? */
+
 #include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
 
 /*-------------------------------------------------------------------------//
@@ -66,6 +93,39 @@ namespace ASSETCONVERTER {
 
 const CORE::CString CSimplifyMeshesPostProcessor::TypeName = "SimplifyMeshes";
 const CORE::CString CSimplifyMeshesPostProcessor::ExtrasName = "reducedMeshes";
+
+/** The settings of the step that takes the surface of the source meshes */
+static const CORE::CString TransferSettingsName = "TransferSurface";
+
+/** The outlines get no more than one vertex per this many triangles of the target: a closed mesh has one vertex per two */
+static const UInt32 TrianglesPerOutlineVertex = 6;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      UTILITIES                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** Marks the vertices of the important parts of a mesh. The parts were checked before */
+void
+MarkImportantParts( const CAssetScene& scene, UInt32 mesh, const CAssetMesh& shown, bool usesNames, CMeshSimplifyGuide& guide )
+{GUCEF_TRACE;
+
+    CSurfacePart::TPartVector parts;
+    CORE::CString problem;
+    bool isOpen = true;
+    CSurfaceImportance::ReadParts( scene, parts, isOpen, problem );
+    const CSurfaceImportance importance( scene, mesh, parts, isOpen && usesNames );
+    if ( importance.IsEven() )
+        return;
+    guide.isImportant.resize( shown.subMeshes.size() );
+    for ( size_t s=0; s<shown.subMeshes.size(); ++s )
+        importance.MarkVertices( (UInt32) s, shown.subMeshes[ s ], guide.isImportant[ s ] );
+}
+
+}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -101,7 +161,9 @@ UInt32
 CSimplifyMeshesPostProcessor::GetVersion( void ) const
 {GUCEF_TRACE;
 
-    return 1;
+    // 5: with a transfer of the surface the reduction goes by the view
+    // 6: important parts keep more vertices
+    return 6;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -113,7 +175,7 @@ CSimplifyMeshesPostProcessor::IsActiveFor( const CAssetScene& scene, const CORE:
     CMeshSimplifySettings simplify;
     CORE::CString problem;
     // settings that are not allowed are for Process() to report
-    return ( !simplify.Deserialize( settings, problem ) || simplify.HasTarget() ) && !scene.meshes.empty();
+    return ( !simplify.Deserialize( settings, problem ) || simplify.HasTarget() || !simplify.levels.empty() ) && !scene.meshes.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -129,8 +191,85 @@ CSimplifyMeshesPostProcessor::Process( CAssetScene& scene, const CORE::CDataNode
         report.AddError( TypeName, "settings", problem );
         return false;
     }
+    if ( simplify.HasTarget() && !CSurfaceImportance::CheckParts( scene, TypeName, report ) )
+        return false;
     SimplifyScene( scene, simplify, report );
+    AddLevels( scene, simplify, report );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSimplifyMeshesPostProcessor::KeepsSource( const CAssetScene& scene )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* transfer = scene.settings.FindChild( TransferSettingsName );
+    if ( GUCEF_NULL == transfer )
+        return false;
+    CSurfaceTransferSettings::TMethod method = CSurfaceTransferSettings::METHOD_AUTO;
+    CSurfaceTransferSettings::StringToMethod( transfer->GetAttributeValueOrChildValueByName( "method" ).AsString(), method );
+    return CSurfaceTransferSettings::METHOD_LEAVE != method;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CSimplifyMeshesPostProcessor::AddLevels( CAssetScene& scene, const CMeshSimplifySettings& settings, CConversionReport& report )
+{GUCEF_TRACE;
+
+    UInt32 assetTriangles = 0;
+    for ( size_t m=0; m<scene.meshes.size(); ++m )
+        assetTriangles += scene.meshes[ m ].GetTriangleCount();
+    if ( settings.levels.empty() || 0 == assetTriangles )
+        return 0;
+
+    UInt32 changed = 0;
+    for ( size_t n=0; n<scene.nodes.size(); ++n )
+    {
+        if ( scene.nodes[ n ].mesh < 0 )
+            continue;
+        CAssetLodGroup* group = GUCEF_NULL;
+        bool hasLevels = false;
+        for ( size_t g=0; g<scene.lodGroups.size(); ++g )
+            for ( size_t l=0; l<scene.lodGroups[ g ].levels.size(); ++l )
+                if ( scene.lodGroups[ g ].levels[ l ].node == n )
+                {
+                    group = &scene.lodGroups[ g ];
+                    hasLevels = group->levels.size() > 1;
+                }
+        if ( hasLevels )
+        {
+            report.AddSkipped( TypeName, scene.nodes[ n ].name, "the asset has levels of detail of its own: those of the settings are not made" );
+            continue;
+        }
+        if ( GUCEF_NULL == group )
+        {
+            scene.nodes[ n ].lodGroup = (Int32) scene.lodGroups.size();
+            scene.lodGroups.push_back( CAssetLodGroup() );
+            group = &scene.lodGroups.back();
+            group->name = scene.nodes[ n ].name;
+            group->AddLevel( (UInt32) n, -1.0f );
+        }
+        group->generated.clear();
+        group->autoScreenSize = true;
+        for ( size_t l=0; l<settings.levels.size(); ++l )
+        {
+            // a mesh that has no more triangles than the level is good for it as it is
+            if ( settings.levels[ l ] >= assetTriangles )
+                continue;
+            CAssetLodGroup::SGeneratedLevel level;
+            level.lodIndex = (UInt32) group->generated.size() + 1;
+            level.screenRelativeHeight = l < settings.screenSizes.size() ? settings.screenSizes[ l ] : -1.0f;
+            level.percentTriangles = (Float32) settings.levels[ l ] / (Float32) assetTriangles;
+            level.criterion = "triangles";
+            level.pixelError = settings.pixelError;
+            level.weights = settings.levelWeights;
+            group->generated.push_back( level );
+        }
+        ++changed;
+    }
+    return changed;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -141,6 +280,12 @@ CSimplifyMeshesPostProcessor::SimplifyScene( CAssetScene& scene, const CMeshSimp
 
     if ( !settings.HasTarget() )
         return 0;
+    const bool keepsSource = KeepsSource( scene );
+    CSurfaceTransferSettings transfer;
+    CORE::CString problem;
+    // settings that are not allowed are for the later step to report
+    if ( keepsSource )
+        transfer.Deserialize( *scene.settings.FindChild( TransferSettingsName ), problem );
     UInt32 assetTriangles = 0, reducedMeshes = 0;
     for ( size_t m=0; m<scene.meshes.size(); ++m )
         assetTriangles += scene.meshes[ m ].GetTriangleCount();
@@ -154,16 +299,54 @@ CSimplifyMeshesPostProcessor::SimplifyScene( CAssetScene& scene, const CMeshSimp
             report.AddSkipped( TypeName, scene.meshes[ m ].name, "a cloth addresses the vertices by their number: the mesh is not reduced" );
             continue;
         }
+        const UInt32 target = settings.GetTargetTriangles( triangles, assetTriangles );
         CAssetMesh reduced;
         CMeshSimplifyLevel level;
-        if ( !CMeshSimplifier::Simplify( scene, scene.meshes[ m ], settings, settings.GetTargetTriangles( triangles, assetTriangles ), reduced, level ) )
+        UInt32 hiddenCount = 0;
+        bool isReduced = false;
+        if ( keepsSource )
+        {
+            CHiddenTriangleFinder::TTrianglesVector hidden, none;
+            if ( transfer.removesHidden )
+                hiddenCount = CHiddenTriangleFinder::Find( scene, (UInt32) m, transfer.GetLowestView(), hidden );
+            CAssetMesh shown( scene.meshes[ m ] );
+            const bool isRemoved = hiddenCount > 0 && CHiddenTriangleFinder::CanRemove( scene, (UInt32) m );
+            if ( isRemoved )
+                CHiddenTriangleFinder::Remove( shown, hidden );
+            else
+                hiddenCount = 0;
+            // the method is only certain before the reduction when so few triangles are left
+            const bool isNewLayout = !( settings.maxDeviation > 0.0f ) && ( CSurfaceTransferSettings::METHOD_NEWLAYOUT == transfer.method ||
+                                     ( CSurfaceTransferSettings::METHOD_AUTO == transfer.method && (Float32) target < CSurfaceTransferMethodSelector::LeastTrianglePart * (Float32) shown.GetTriangleCount() ) ) &&
+                                     CTransferSurfacePostProcessor::CanReplaceLayout( scene, (UInt32) m );
+            isReduced = ReduceForTransfer( scene, (UInt32) m, shown, isRemoved ? none : hidden, settings, transfer, target, isNewLayout, reduced, level );
+            if ( isReduced || isRemoved )
+            {
+                if ( scene.surfaceTransferSource.AddMesh( (UInt32) m, scene.meshes[ m ] ) && isRemoved )
+                    scene.surfaceTransferSource.SetHiddenTriangles( (UInt32) m, hidden );
+                if ( isReduced && isNewLayout )
+                    scene.surfaceTransferSource.SetNeedsLayout( (UInt32) m, target );
+            }
+            if ( !isReduced && isRemoved )
+                reduced = shown;
+        }
+        else
+        {
+            // without a transfer only parts that the settings name count
+            CMeshSimplifyGuide guide;
+            MarkImportantParts( scene, (UInt32) m, scene.meshes[ m ], false, guide );
+            isReduced = CMeshSimplifier::Simplify( scene, scene.meshes[ m ], settings, target, reduced, level, &guide );
+        }
+        if ( !isReduced && 0 == hiddenCount )
         {
             report.AddInfo( TypeName, scene.meshes[ m ].name, "the mesh has no triangles to spare for these settings: it stays as it is" );
             continue;
         }
         scene.meshes[ m ] = reduced;
         ++reducedMeshes;
-        const CORE::CString text = level.ToString();
+        CORE::CString text = isReduced ? level.ToString() : CORE::CString( "the rest has no triangles to spare for these settings" );
+        if ( hiddenCount > 0 )
+            text = CORE::UInt32ToString( hiddenCount ) + " triangles that no view shows are left out; " + text;
         report.AddInfo( TypeName, scene.meshes[ m ].name, text );
 
         // the sidecar tells it too: a conversion that is taken from the cache has no report of its steps
@@ -174,9 +357,25 @@ CSimplifyMeshesPostProcessor::SimplifyScene( CAssetScene& scene, const CMeshSimp
         made->SetAttribute( "mesh", scene.meshes[ m ].name );
         made->SetAttribute( "sourceTriangles", triangles );
         made->SetAttribute( "triangles", scene.meshes[ m ].GetTriangleCount() );
+        if ( hiddenCount > 0 )
+            made->SetAttribute( "hiddenTriangles", hiddenCount );
         made->SetAttribute( "result", text );
     }
     return reducedMeshes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSimplifyMeshesPostProcessor::ReduceForTransfer( const CAssetScene& scene, UInt32 mesh, const CAssetMesh& shown, const CHiddenTriangleFinder::TTrianglesVector& hidden, const CMeshSimplifySettings& settings, const CSurfaceTransferSettings& transfer, UInt32 targetTriangles, bool isLaidOutAgain, CAssetMesh& reduced, CMeshSimplifyLevel& level )
+{GUCEF_TRACE;
+
+    CMeshSimplifyGuide guide;
+    guide.isLaidOutAgain = isLaidOutAgain;
+    if ( transfer.keepsOutlines )
+        CSilhouetteFinder::Find( scene, mesh, shown, hidden, transfer.GetLowestView(), std::max( 1u, targetTriangles / TrianglesPerOutlineVertex ), guide.isImportant );
+    MarkImportantParts( scene, mesh, shown, true, guide );
+    return CMeshSimplifier::Simplify( scene, shown, settings, targetTriangles, reduced, level, &guide );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -119,6 +119,7 @@ CMaterialTextureDeriver::MakeDerived( const ASSETCONVERTER::CAssetTextureReferen
     derived.usage = usage;
     derived.wrapS = source.wrapS;
     derived.wrapT = source.wrapT;
+    derived.maxSize = source.maxSize;
     if ( !source.sources.empty() )
         derived.sources.push_back( source.sources[ 0 ] );
     return derived;
@@ -139,7 +140,7 @@ CMaterialTextureDeriver::CookDerived( const ASSETCONVERTER::CAssetTexture& deriv
 /*-------------------------------------------------------------------------*/
 
 bool
-CMaterialTextureDeriver::CookChannel( const ASSETCONVERTER::CAssetTextureReference& reference, TChannel channel, const CORE::CString& suffix, CORE::CString& name )
+CMaterialTextureDeriver::CookChannel( const ASSETCONVERTER::CAssetTextureReference& reference, TChannel channel, const CORE::CString& suffix, CORE::CString& name, ASSETCONVERTER::CTextureCooker::TReader reader )
 {GUCEF_TRACE;
 
     if ( !CMaterialPlan::IsPicture( m_scene, reference ) )
@@ -147,7 +148,43 @@ CMaterialTextureDeriver::CookChannel( const ASSETCONVERTER::CAssetTextureReferen
     ASSETCONVERTER::CAssetTexture derived = MakeDerived( reference, suffix, ASSETCONVERTER::TEXTUREUSAGE_MASK );
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ExtractChannel( (UInt32) channel ) );
     derived.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
-    return CookDerived( derived, ASSETCONVERTER::CTextureCooker::READER_RED, name );
+    return CookDerived( derived, reader, name );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialTextureDeriver::CookRoughness( const ASSETCONVERTER::CAssetTextureReference& metalRoughness, Float32 factor, const ASSETCONVERTER::CAssetTextureReference& normal, CORE::CString& name )
+{GUCEF_TRACE;
+
+    if ( !CMaterialPlan::IsPicture( m_scene, normal ) )
+        return false;
+    const ASSETCONVERTER::CAssetTexture& normals = m_scene.textures[ normal.textureIndex ];
+    const bool isPicture = CMaterialPlan::IsPicture( m_scene, metalRoughness );
+    const Float32 flatValues[ 4 ] = { factor, factor, factor, 1.0f };
+    ASSETCONVERTER::CAssetTexture surface = MakeDerived( isPicture ? metalRoughness : normal, "roughness", ASSETCONVERTER::TEXTUREUSAGE_MASK );
+    if ( isPicture )
+    {
+        surface.operations.push_back( ASSETCONVERTER::CTextureOperation::ExtractChannel( (UInt32) CHANNEL_GREEN ) );
+        if ( 1.0f != factor )
+            surface.operations.push_back( ASSETCONVERTER::CTextureOperation::ScaleBias( 0x1, factor, 0.0f ) );
+    }
+    else
+        surface.sources.clear();
+    surface.operations.push_back( ASSETCONVERTER::CTextureOperation::ColourSpaceTag( IMAGE::COLOURSPACE_LINEAR ) );
+    if ( !m_textures.CookRoughness( surface, isPicture ? GUCEF_NULL : flatValues, 0, normals, normal.scale, ASSETCONVERTER::CTextureCooker::READER_ROUGHNESS, name, m_report ) )
+        return false;
+    AddReference( name );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMaterialTextureDeriver::IsFlatChannel( const ASSETCONVERTER::CAssetTextureReference& reference, TChannel channel, Float32& value )
+{GUCEF_TRACE;
+
+    return CMaterialPlan::IsPicture( m_scene, reference ) && m_textures.IsFlatChannel( m_scene.textures[ reference.textureIndex ], (UInt32) channel, value );
 }
 
 /*-------------------------------------------------------------------------*/
