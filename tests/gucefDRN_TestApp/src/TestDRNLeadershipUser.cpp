@@ -320,6 +320,19 @@ TestSizeOfBlocks( DRN::TDRNTopology topology )
     }                                                   \
     GUCEF_TESTFW_TESTCASE_END
 
+/** The same for a case that only the long run has */
+#define LEADERSHIPUSER_LONG_TESTCASE( name, call )      \
+    GUCEF_TESTFW_LONG_TESTCASE( name )                  \
+    try                                                 \
+    {                                                   \
+        call;                                           \
+    }                                                   \
+    catch ( ... )                                       \
+    {                                                   \
+        ERRORHERE;                                      \
+    }                                                   \
+    GUCEF_TESTFW_TESTCASE_END
+
 void
 PerformDRNLeadershipUserTests( void )
 {GUCEF_TRACE;
@@ -331,10 +344,10 @@ PerformDRNLeadershipUserTests( void )
     {
         LEADERSHIPUSER_TESTCASE( "Leadership user: The state of the members goes on when the leader is lost", TestStateGoesOn( topologies[ t ], false ) )
         LEADERSHIPUSER_TESTCASE( "Leadership user: The state of the leader goes on when it hands over", TestStateGoesOn( topologies[ t ], true ) )
-        LEADERSHIPUSER_TESTCASE( "Leadership user: One that is not ready in time does not lead", TestElectedMemberCannot( topologies[ t ], false ) )
-        LEADERSHIPUSER_TESTCASE( "Leadership user: One that cannot take over does not lead", TestElectedMemberCannot( topologies[ t ], true ) )
+        LEADERSHIPUSER_LONG_TESTCASE( "Leadership user: One that is not ready in time does not lead", TestElectedMemberCannot( topologies[ t ], false ) )
+        LEADERSHIPUSER_LONG_TESTCASE( "Leadership user: One that cannot take over does not lead", TestElectedMemberCannot( topologies[ t ], true ) )
         LEADERSHIPUSER_TESTCASE( "Leadership user: The new leader asks the members before it leads", TestNewLeaderAsksMembers( topologies[ t ] ) )
-        LEADERSHIPUSER_TESTCASE( "Leadership user: One that cannot go on leaves the session", TestMemberCannotGoOn( topologies[ t ] ) )
-        LEADERSHIPUSER_TESTCASE( "Leadership user: The size of a block is limited", TestSizeOfBlocks( topologies[ t ] ) )
+        LEADERSHIPUSER_LONG_TESTCASE( "Leadership user: One that cannot go on leaves the session", TestMemberCannotGoOn( topologies[ t ] ) )
+        LEADERSHIPUSER_LONG_TESTCASE( "Leadership user: The size of a block is limited", TestSizeOfBlocks( topologies[ t ] ) )
     }
 }

@@ -1295,7 +1295,7 @@ PerformDRNReconnectTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Reconnect: What others say of where a member is" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Reconnect: What others say of where a member is" )
     try
     {
         for ( UInt32 t=0; t<2; ++t )
@@ -1318,7 +1318,7 @@ PerformDRNReconnectTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Reconnect: The others are asked and told, at growing intervals" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Reconnect: The others are asked and told, at growing intervals" )
     try
     {
         for ( UInt32 t=0; t<2; ++t )
@@ -1330,7 +1330,7 @@ PerformDRNReconnectTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Reconnect: Switched off nothing is tried" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Reconnect: Switched off nothing is tried" )
     try
     {
         TestSwitchedOff();
@@ -1341,7 +1341,7 @@ PerformDRNReconnectTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Reconnect: Who hears a member the leader misses tells the others" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Reconnect: Who hears a member the leader misses tells the others" )
     try
     {
         for ( UInt32 t=0; t<2; ++t )
@@ -1364,7 +1364,7 @@ PerformDRNReconnectTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Reconnect: Two sides that went on apart meet, the one with more progress stays" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Reconnect: Two sides that went on apart meet, the one with more progress stays" )
     try
     {
         for ( UInt32 t=0; t<2; ++t )
@@ -1390,7 +1390,7 @@ PerformDRNReconnectTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Reconnect: The application of the side that ends can leave instead" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Reconnect: The application of the side that ends can leave instead" )
     try
     {
         for ( UInt32 t=0; t<2; ++t )
@@ -1402,7 +1402,7 @@ PerformDRNReconnectTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Reconnect: Who joined the side that ends goes on there" )
+    GUCEF_TESTFW_LONG_TESTCASE( "Reconnect: Who joined the side that ends goes on there" )
     try
     {
         for ( UInt32 t=0; t<2; ++t )

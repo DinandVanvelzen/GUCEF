@@ -1272,7 +1272,7 @@ PerformDRNStandbyLinksTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "StandbyLinks: Links that stand by are kept alive with few messages" )
+    GUCEF_TESTFW_LONG_TESTCASE( "StandbyLinks: Links that stand by are kept alive with few messages" )
     try
     {
         TestEchoesOfStandbyLinks();
@@ -1283,7 +1283,7 @@ PerformDRNStandbyLinksTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "StandbyLinks: In a large session some are linked with everybody, and are replaced" )
+    GUCEF_TESTFW_LONG_TESTCASE( "StandbyLinks: In a large session some are linked with everybody, and are replaced" )
     try
     {
         TestLargeSession();
@@ -1305,7 +1305,7 @@ PerformDRNStandbyLinksTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "StandbyLinks: Who joins under another leader is linked, and the links are made with new tickets" )
+    GUCEF_TESTFW_LONG_TESTCASE( "StandbyLinks: Who joins under another leader is linked, and the links are made with new tickets" )
     try
     {
         for ( UInt32 i=0; i<2; ++i )
@@ -1351,7 +1351,7 @@ PerformDRNStandbyLinksTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "StandbyLinks: A ticket of an earlier term does not replace a link" )
+    GUCEF_TESTFW_LONG_TESTCASE( "StandbyLinks: A ticket of an earlier term does not replace a link" )
     try
     {
         for ( UInt32 i=0; i<2; ++i )

@@ -988,7 +988,7 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayOnly: With two relays, and without an election" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayOnly: With two relays, and without an election" )
     try
     {
         TestAddressStaysHidden( DRN::DRN_TOPOLOGY_PEER_TO_PEER, 1, 2, true );
@@ -1001,7 +1001,7 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayOnly: Who finds the node at its address does not learn which node it is" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayOnly: Who finds the node at its address does not learn which node it is" )
     try
     {
         for ( UInt32 i=0; i<2; ++i )
@@ -1046,7 +1046,7 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayOnly: Nor when the policy has everybody link through relays" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayOnly: Nor when the policy has everybody link through relays" )
     try
     {
         TestRelayOfAnotherMember( true );
@@ -1068,7 +1068,7 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayOnly: Links over a relay carry messages whether the relay and the ends have the features of a link or not" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayOnly: Links over a relay carry messages whether the relay and the ends have the features of a link or not" )
     try
     {
         TestMinorsAtARelay();
@@ -1090,7 +1090,7 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayOnly: Others are told of a relay bound after the join" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayOnly: Others are told of a relay bound after the join" )
     try
     {
         TestBoundAfterTheJoin();
@@ -1101,7 +1101,7 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayOnly: It ends only by a call, and only without contact with anybody" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayOnly: It ends only by a call, and only without contact with anybody" )
     try
     {
         TestEndRelayOnly();
@@ -1125,7 +1125,7 @@ PerformDRNRelayOnlyTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayOnly: No endpoint of others turns off the relays of the platform" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayOnly: No endpoint of others turns off the relays of the platform" )
     try
     {
         TestParametersForThePlatform();

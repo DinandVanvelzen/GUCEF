@@ -893,7 +893,7 @@ PerformRouteNetworkTests( void )
         const UInt32 cut = variant % 3;
         CORE::CString name = CORE::CString( "RelayRoute: the way between the relay and the end that " ) + ( 0 == member ? "made" : "accepted" ) + " the link is cut for " + cutNames[ cut ] +
                              ", the link goes on over the other relay";
-        GUCEF_TESTFW_TESTCASE( name.C_String() )
+        GUCEF_TESTFW_LONG_TESTCASE( name.C_String() )
         try
         {
             CRelayNet net;
@@ -978,7 +978,7 @@ PerformRouteNetworkTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "RelayRoute: a relay that loses packets for 10 s is left, seen by the end that does not choose" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayRoute: a relay that loses packets for 10 s is left, seen by the end that does not choose" )
     try
     {
         CRelayNet net;
@@ -1178,7 +1178,7 @@ PerformRouteNetworkTests( void )
 static void
 PerformBindingTests( void )
 {
-    GUCEF_TESTFW_TESTCASE( "RelayRoute: a binding is made as soon as the relay is there, tells once that it is lost, and is asked for again at once" )
+    GUCEF_TESTFW_LONG_TESTCASE( "RelayRoute: a binding is made as soon as the relay is there, tells once that it is lost, and is asked for again at once" )
     try
     {
         CRelayNet net;

@@ -1463,7 +1463,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AskedAgainClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AskedAgainClientServer" )
     try
     {
         TestAskedAgain( Topologies[ 0 ] );
@@ -1471,7 +1471,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "AskedAgainPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "AskedAgainPeerToPeer" )
     try
     {
         TestAskedAgain( Topologies[ 1 ] );
@@ -1495,7 +1495,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MemberBackClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MemberBackClientServer" )
     try
     {
         TestMemberBack( Topologies[ 0 ] );
@@ -1503,7 +1503,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "MemberBackPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "MemberBackPeerToPeer" )
     try
     {
         TestMemberBack( Topologies[ 1 ] );
@@ -1511,7 +1511,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SecondMissingClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SecondMissingClientServer" )
     try
     {
         TestSecondMissing( Topologies[ 0 ] );
@@ -1519,7 +1519,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "SecondMissingPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "SecondMissingPeerToPeer" )
     try
     {
         TestSecondMissing( Topologies[ 1 ] );
@@ -1535,7 +1535,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "TwoAskLeaderPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "TwoAskLeaderPeerToPeer" )
     try
     {
         TestTwoAskLeader( Topologies[ 1 ] );
@@ -1543,7 +1543,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "TwoAskMemberClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "TwoAskMemberClientServer" )
     try
     {
         TestTwoAskMember( Topologies[ 0 ] );
@@ -1559,7 +1559,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "TwoBackClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "TwoBackClientServer" )
     try
     {
         TestTwoBack( Topologies[ 0 ] );
@@ -1567,7 +1567,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "TwoBackPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "TwoBackPeerToPeer" )
     try
     {
         TestTwoBack( Topologies[ 1 ] );
@@ -1583,7 +1583,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueLeaderPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueLeaderPeerToPeer" )
     try
     {
         TestContinueLeader( Topologies[ 1 ] );
@@ -1591,7 +1591,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueNeverReadyClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueNeverReadyClientServer" )
     try
     {
         TestContinueNeverReady( Topologies[ 0 ] );
@@ -1599,7 +1599,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueNeverReadyPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueNeverReadyPeerToPeer" )
     try
     {
         TestContinueNeverReady( Topologies[ 1 ] );
@@ -1607,7 +1607,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueAsksFirstClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueAsksFirstClientServer" )
     try
     {
         TestContinueAsksFirst( Topologies[ 0 ] );
@@ -1615,7 +1615,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueAsksFirstPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueAsksFirstPeerToPeer" )
     try
     {
         TestContinueAsksFirst( Topologies[ 1 ] );
@@ -1655,7 +1655,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ElectionFailedClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ElectionFailedClientServer" )
     try
     {
         TestElectionFailed( Topologies[ 0 ] );
@@ -1663,7 +1663,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ElectionFailedPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ElectionFailedPeerToPeer" )
     try
     {
         TestElectionFailed( Topologies[ 1 ] );
@@ -1671,7 +1671,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ConfirmationClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ConfirmationClientServer" )
     try
     {
         TestConfirmation( Topologies[ 0 ] );
@@ -1679,7 +1679,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ConfirmationPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ConfirmationPeerToPeer" )
     try
     {
         TestConfirmation( Topologies[ 1 ] );
@@ -1687,7 +1687,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ConfirmationAfterLeavingClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ConfirmationAfterLeavingClientServer" )
     try
     {
         TestConfirmationAfterLeaving( Topologies[ 0 ] );
@@ -1695,7 +1695,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ConfirmationAfterLeavingPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ConfirmationAfterLeavingPeerToPeer" )
     try
     {
         TestConfirmationAfterLeaving( Topologies[ 1 ] );
@@ -1751,7 +1751,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UndecidedChoiceClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "UndecidedChoiceClientServer" )
     try
     {
         TestNoMajority( Topologies[ 0 ], true );
@@ -1759,7 +1759,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "WaitWithoutEndClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "WaitWithoutEndClientServer" )
     try
     {
         TestNoMajority( Topologies[ 0 ], false );
@@ -1767,7 +1767,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueMemberClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueMemberClientServer" )
     try
     {
         TestContinueMember( Topologies[ 0 ], 0 );
@@ -1775,7 +1775,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueMemberReadyLaterClientServer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueMemberReadyLaterClientServer" )
     try
     {
         TestContinueMember( Topologies[ 0 ], 20 );
@@ -1783,7 +1783,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "UndecidedChoicePeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "UndecidedChoicePeerToPeer" )
     try
     {
         TestNoMajority( Topologies[ 1 ], true );
@@ -1791,7 +1791,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "WaitWithoutEndPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "WaitWithoutEndPeerToPeer" )
     try
     {
         TestNoMajority( Topologies[ 1 ], false );
@@ -1807,7 +1807,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ContinueMemberReadyLaterPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ContinueMemberReadyLaterPeerToPeer" )
     try
     {
         TestContinueMember( Topologies[ 1 ], 20 );
@@ -1824,7 +1824,7 @@ PerformDRNMemberVoteTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "ForgedForwardPeerToPeer" )
+    GUCEF_TESTFW_LONG_TESTCASE( "ForgedForwardPeerToPeer" )
     try
     {
         TestForgedForward( Topologies[ 1 ], false );
