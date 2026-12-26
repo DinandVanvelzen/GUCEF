@@ -110,6 +110,7 @@ defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESY
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestArrangeModel.h",
       "include/TestAssetCameraScene.h",
       "include/TestAssetCameraSequence.h",
       "include/TestAssetClothGroomRig.h",
@@ -147,6 +148,7 @@ configuration( { "LINUX32" } )
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
       "include/TestBakedLighting.h",
+      "include/TestMaterialSurfaceSampler.h",
       "include/TestMeshSimplifier.h",
       "include/TestPackBuildCache.h",
       "include/TestPackBuildKeys.h",
@@ -160,12 +162,20 @@ configuration( { "LINUX32" } )
       "include/TestPackProjectOperations.h",
       "include/TestPackProjectScript.h",
       "include/TestPackProjectTable.h",
-      "include/TestPlatformProfiles.h"
+      "include/TestPlatformProfiles.h",
+      "include/TestSurfaceComparison.h",
+      "include/TestSurfaceImportance.h",
+      "include/TestSurfaceTransfer.h",
+      "include/TestSurfaceTransferBake.h",
+      "include/TestSurfaceTuner.h",
+      "include/TestTextureSizeRule.h",
+      "include/TestViewAwareReduction.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
       "src/TestAssetCameraSequence.cpp",
       "src/TestAssetClothGroomRig.cpp",
@@ -203,6 +213,7 @@ configuration( { "LINUX32" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
       "src/TestPackBuildKeys.cpp",
@@ -216,7 +227,14 @@ configuration( { "LINUX32" } )
       "src/TestPackProjectOperations.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
-      "src/TestPlatformProfiles.cpp"
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
     } )
 
 
@@ -224,6 +242,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestArrangeModel.h",
       "include/TestAssetCameraScene.h",
       "include/TestAssetCameraSequence.h",
       "include/TestAssetClothGroomRig.h",
@@ -261,6 +280,7 @@ configuration( { "LINUX64" } )
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
       "include/TestBakedLighting.h",
+      "include/TestMaterialSurfaceSampler.h",
       "include/TestMeshSimplifier.h",
       "include/TestPackBuildCache.h",
       "include/TestPackBuildKeys.h",
@@ -274,12 +294,20 @@ configuration( { "LINUX64" } )
       "include/TestPackProjectOperations.h",
       "include/TestPackProjectScript.h",
       "include/TestPackProjectTable.h",
-      "include/TestPlatformProfiles.h"
+      "include/TestPlatformProfiles.h",
+      "include/TestSurfaceComparison.h",
+      "include/TestSurfaceImportance.h",
+      "include/TestSurfaceTransfer.h",
+      "include/TestSurfaceTransferBake.h",
+      "include/TestSurfaceTuner.h",
+      "include/TestTextureSizeRule.h",
+      "include/TestViewAwareReduction.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
       "src/TestAssetCameraSequence.cpp",
       "src/TestAssetClothGroomRig.cpp",
@@ -317,6 +345,7 @@ configuration( { "LINUX64" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
       "src/TestPackBuildKeys.cpp",
@@ -330,7 +359,14 @@ configuration( { "LINUX64" } )
       "src/TestPackProjectOperations.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
-      "src/TestPlatformProfiles.cpp"
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
     } )
 
 
@@ -338,6 +374,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestArrangeModel.h",
       "include/TestAssetCameraScene.h",
       "include/TestAssetCameraSequence.h",
       "include/TestAssetClothGroomRig.h",
@@ -375,6 +412,7 @@ configuration( { "WIN32" } )
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
       "include/TestBakedLighting.h",
+      "include/TestMaterialSurfaceSampler.h",
       "include/TestMeshSimplifier.h",
       "include/TestPackBuildCache.h",
       "include/TestPackBuildKeys.h",
@@ -388,12 +426,20 @@ configuration( { "WIN32" } )
       "include/TestPackProjectOperations.h",
       "include/TestPackProjectScript.h",
       "include/TestPackProjectTable.h",
-      "include/TestPlatformProfiles.h"
+      "include/TestPlatformProfiles.h",
+      "include/TestSurfaceComparison.h",
+      "include/TestSurfaceImportance.h",
+      "include/TestSurfaceTransfer.h",
+      "include/TestSurfaceTransferBake.h",
+      "include/TestSurfaceTuner.h",
+      "include/TestTextureSizeRule.h",
+      "include/TestViewAwareReduction.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
       "src/TestAssetCameraSequence.cpp",
       "src/TestAssetClothGroomRig.cpp",
@@ -431,6 +477,7 @@ configuration( { "WIN32" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
       "src/TestPackBuildKeys.cpp",
@@ -444,7 +491,14 @@ configuration( { "WIN32" } )
       "src/TestPackProjectOperations.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
-      "src/TestPlatformProfiles.cpp"
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
     } )
 
 
@@ -452,6 +506,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestArrangeModel.h",
       "include/TestAssetCameraScene.h",
       "include/TestAssetCameraSequence.h",
       "include/TestAssetClothGroomRig.h",
@@ -489,6 +544,7 @@ configuration( { "WIN64" } )
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
       "include/TestBakedLighting.h",
+      "include/TestMaterialSurfaceSampler.h",
       "include/TestMeshSimplifier.h",
       "include/TestPackBuildCache.h",
       "include/TestPackBuildKeys.h",
@@ -502,12 +558,20 @@ configuration( { "WIN64" } )
       "include/TestPackProjectOperations.h",
       "include/TestPackProjectScript.h",
       "include/TestPackProjectTable.h",
-      "include/TestPlatformProfiles.h"
+      "include/TestPlatformProfiles.h",
+      "include/TestSurfaceComparison.h",
+      "include/TestSurfaceImportance.h",
+      "include/TestSurfaceTransfer.h",
+      "include/TestSurfaceTransferBake.h",
+      "include/TestSurfaceTuner.h",
+      "include/TestTextureSizeRule.h",
+      "include/TestViewAwareReduction.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
       "src/TestAssetCameraSequence.cpp",
       "src/TestAssetClothGroomRig.cpp",
@@ -545,6 +609,7 @@ configuration( { "WIN64" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
       "src/TestPackBuildKeys.cpp",
@@ -558,12 +623,19 @@ configuration( { "WIN64" } )
       "src/TestPackProjectOperations.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
-      "src/TestPlatformProfiles.cpp"
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../dependencies/dr_libs", "../../dependencies/facebook/zstd/lib", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libparsifal/include", "../../dependencies/libparsifal/include/libparsifal", "../../dependencies/lz4/lz4/lib", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetpluginGLTF/include", "../../plugins/AUDIO/audiocodecpluginFLAC/include", "../../plugins/AUDIO/audiocodecpluginMP3/include", "../../plugins/CORE/codecspluginLZ4/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/dstorepluginPARSIFALXML/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/VFS/vfspluginGUPPACK/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../dependencies/dr_libs", "../../dependencies/facebook/zstd/lib", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/jpcy/xatlas/source", "../../dependencies/jpcy/xatlas/source/xatlas", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libparsifal/include", "../../dependencies/libparsifal/include/libparsifal", "../../dependencies/lz4/lz4/lib", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefLIGHTBAKE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetpluginGLTF/include", "../../plugins/AUDIO/audiocodecpluginFLAC/include", "../../plugins/AUDIO/audiocodecpluginMP3/include", "../../plugins/CORE/codecspluginLZ4/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/dstorepluginPARSIFALXML/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/VFS/vfspluginGUPPACK/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/linux", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )

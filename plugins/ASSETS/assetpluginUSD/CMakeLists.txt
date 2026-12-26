@@ -104,6 +104,14 @@ set( SOURCE_FILES
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
+# The minimum C++ standard of assetpluginUSD and the modules it depends on
+set( MODULE_MIN_CPP_STANDARD 11 )
+GUCEF_cpp_standard_is_below( "${MODULE_MIN_CPP_STANDARD}" MODULE_CPP_STANDARD_TOO_LOW )
+if ( MODULE_CPP_STANDARD_TOO_LOW )
+  GUCEF_add_skipped_module( assetpluginUSD "${MODULE_MIN_CPP_STANDARD}" )
+  return()
+endif()
+
 set( MODULE_NAME "assetpluginUSD" )
 if( EMSCRIPTEN32 )
   add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
@@ -127,6 +135,7 @@ if ( EMSCRIPTEN64 )
 endif( EMSCRIPTEN64 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+GUCEF_dependency_include_directories( xatlas ../../../dependencies/jpcy/xatlas/source ../../../dependencies/jpcy/xatlas/source/xatlas )
 GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
@@ -134,6 +143,7 @@ GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/incl
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../../platform/gucefLIGHTBAKE/include )
 GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )

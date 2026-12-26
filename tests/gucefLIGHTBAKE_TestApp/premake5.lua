@@ -48,6 +48,7 @@ defines( { "GUCEF_LIGHTBAKE_TESTAPP_BUILD_MODULE", "MODULE_CONSENSUS_NAME=gucefL
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/TestBakeParallelRunner.h",
   "include/TestBakeSceneModel.h",
   "include/TestLightBakeModule.h",
   "include/TestLightmapBaker.h",
@@ -56,7 +57,8 @@ files( {
   "include/TestProbeBaker.h",
   "include/TestReflectionProbeBaker.h",
   "include/TestSceneBuilders.h",
-  "include/TestUvAtlas.h"
+  "include/TestUvAtlas.h",
+  "include/TestUvChartPacker.h"
  } )
 
 
@@ -64,6 +66,7 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestBakeParallelRunner.cpp",
   "src/TestBakeSceneModel.cpp",
   "src/TestLightBakeModule.cpp",
   "src/TestLightmapBaker.cpp",
@@ -72,6 +75,7 @@ files( {
   "src/TestProbeBaker.cpp",
   "src/TestReflectionProbeBaker.cpp",
   "src/TestUvAtlas.cpp",
+  "src/TestUvChartPacker.cpp",
   "src/gucefLIGHTBAKE_TestApp.cpp"
  } )
 

@@ -1,6 +1,7 @@
 common/include/*
 common/test/include/*
 dependencies/FreeImage/*
+dependencies/jpcy/xatlas/*
 dependencies/libarchive/*
 dependencies/meshoptimizer/*
 dependencies/minizip/*
@@ -15,6 +16,7 @@ platform/gucefGEOMETRY/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*

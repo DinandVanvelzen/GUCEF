@@ -332,6 +332,7 @@ configuration( { "LINUX32" } )
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
+      "include/TestSurfaceInspection.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -359,7 +360,8 @@ configuration( { "LINUX32" } )
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
       "src/TestPackProjectSession.cpp",
-      "src/TestPackWorkspace.cpp"
+      "src/TestPackWorkspace.cpp",
+      "src/TestSurfaceInspection.cpp"
     } )
 
 
@@ -387,6 +389,7 @@ configuration( { "LINUX64" } )
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
+      "include/TestSurfaceInspection.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -414,7 +417,8 @@ configuration( { "LINUX64" } )
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
       "src/TestPackProjectSession.cpp",
-      "src/TestPackWorkspace.cpp"
+      "src/TestPackWorkspace.cpp",
+      "src/TestSurfaceInspection.cpp"
     } )
 
 
@@ -542,6 +546,7 @@ configuration( { "WIN32" } )
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
+      "include/TestSurfaceInspection.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -569,7 +574,8 @@ configuration( { "WIN32" } )
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
       "src/TestPackProjectSession.cpp",
-      "src/TestPackWorkspace.cpp"
+      "src/TestPackWorkspace.cpp",
+      "src/TestSurfaceInspection.cpp"
     } )
 
 
@@ -597,6 +603,7 @@ configuration( { "WIN64" } )
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
+      "include/TestSurfaceInspection.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
       "include/TestWorkbenchRemoteWorld.h"
@@ -624,7 +631,8 @@ configuration( { "WIN64" } )
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
       "src/TestPackProjectSession.cpp",
-      "src/TestPackWorkspace.cpp"
+      "src/TestPackWorkspace.cpp",
+      "src/TestSurfaceInspection.cpp"
     } )
 
 
@@ -639,7 +647,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/include", "../../dependencies/facebook/zstd/lib", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libarchive/libarchive", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/COMCORE/dbpluginVFSTABLES/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/tablecodecpluginPARQUET/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginGUPPACK/include", "../../plugins/VFS/vfspluginISO9660/include", "../../plugins/VFS/vfspluginLIBARCHIVE/include", "../../plugins/VFS/vfspluginUNITYPACKAGE/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/include", "../../dependencies/facebook/zstd/lib", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/jpcy/xatlas/source", "../../dependencies/jpcy/xatlas/source/xatlas", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libarchive/libarchive", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefLIGHTBAKE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/COMCORE/dbpluginVFSTABLES/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/tablecodecpluginPARQUET/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginGUPPACK/include", "../../plugins/VFS/vfspluginISO9660/include", "../../plugins/VFS/vfspluginLIBARCHIVE/include", "../../plugins/VFS/vfspluginUNITYPACKAGE/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )

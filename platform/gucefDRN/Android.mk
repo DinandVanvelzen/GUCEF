@@ -23,13 +23,21 @@ LOCAL_MODULE_FILENAME := libgucefDRN
 
 LOCAL_SRC_FILES := \
   src/gucefDRN.cpp \
+  src/gucefDRN_CDRNAckRanges.cpp \
   src/gucefDRN_CDRNAnonymousAuthenticator.cpp \
   src/gucefDRN_CDRNApplicationNotifier.cpp \
+  src/gucefDRN_CDRNBalancedLinkReceiver.cpp \
+  src/gucefDRN_CDRNBalancedLinkSender.cpp \
+  src/gucefDRN_CDRNBalancedMachinery.cpp \
   src/gucefDRN_CDRNBanList.cpp \
   src/gucefDRN_CDRNBulkTransfer.cpp \
   src/gucefDRN_CDRNByteTokens.cpp \
   src/gucefDRN_CDRNClock.cpp \
+  src/gucefDRN_CDRNConnectionSet.cpp \
+  src/gucefDRN_CDRNConnectionSettings.cpp \
+  src/gucefDRN_CDRNConnectivityChecker.cpp \
   src/gucefDRN_CDRNConnector.cpp \
+  src/gucefDRN_CDRNContribution.cpp \
   src/gucefDRN_CDRNCrypto.cpp \
   src/gucefDRN_CDRNDataGrid.cpp \
   src/gucefDRN_CDRNDataGridPendingWrite.cpp \
@@ -41,16 +49,59 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNDataStream.cpp \
   src/gucefDRN_CDRNDataStreamSettings.cpp \
   src/gucefDRN_CDRNDatabaseClient.cpp \
+  src/gucefDRN_CDRNDeliverySample.cpp \
+  src/gucefDRN_CDRNDroppedMemberInfo.cpp \
+  src/gucefDRN_CDRNElectionOutput.cpp \
   src/gucefDRN_CDRNEndpoint.cpp \
   src/gucefDRN_CDRNEndpointList.cpp \
+  src/gucefDRN_CDRNFigureService.cpp \
   src/gucefDRN_CDRNFileResourceSink.cpp \
   src/gucefDRN_CDRNFileSystemAccessResourceProvider.cpp \
   src/gucefDRN_CDRNFileSystemResourceProvider.cpp \
+  src/gucefDRN_CDRNFixedController.cpp \
   src/gucefDRN_CDRNGlobal.cpp \
+  src/gucefDRN_CDRNGridChangeList.cpp \
+  src/gucefDRN_CDRNGridKeySettings.cpp \
+  src/gucefDRN_CDRNGridPlan.cpp \
+  src/gucefDRN_CDRNGridPlanSettings.cpp \
+  src/gucefDRN_CDRNGridRunCodec.cpp \
+  src/gucefDRN_CDRNGridStoreSelector.cpp \
   src/gucefDRN_CDRNIOAccessResourceSink.cpp \
+  src/gucefDRN_CDRNInstantRunoff.cpp \
+  src/gucefDRN_CDRNItemsLostInfo.cpp \
   src/gucefDRN_CDRNLatencyInfo.cpp \
+  src/gucefDRN_CDRNLatencyLinkReceiver.cpp \
+  src/gucefDRN_CDRNLatencyLinkSender.cpp \
+  src/gucefDRN_CDRNLatencyMachinery.cpp \
   src/gucefDRN_CDRNLatencyMeter.cpp \
+  src/gucefDRN_CDRNLeaderAggregate.cpp \
+  src/gucefDRN_CDRNLeaderBallot.cpp \
+  src/gucefDRN_CDRNLeaderChangeInfo.cpp \
+  src/gucefDRN_CDRNLeaderCheck.cpp \
+  src/gucefDRN_CDRNLeaderElection.cpp \
+  src/gucefDRN_CDRNLeaderElectionSettings.cpp \
+  src/gucefDRN_CDRNLeaderFetch.cpp \
+  src/gucefDRN_CDRNLeaderFigures.cpp \
+  src/gucefDRN_CDRNLeaderLinkFigures.cpp \
+  src/gucefDRN_CDRNLeaderNumber.cpp \
+  src/gucefDRN_CDRNLeaderParticipant.cpp \
+  src/gucefDRN_CDRNLeaderRanking.cpp \
+  src/gucefDRN_CDRNLeaderRankingSettings.cpp \
+  src/gucefDRN_CDRNLeaderRoster.cpp \
+  src/gucefDRN_CDRNLeaderRosterMember.cpp \
+  src/gucefDRN_CDRNLeaderScore.cpp \
+  src/gucefDRN_CDRNLeaderService.cpp \
+  src/gucefDRN_CDRNLeaderSuspicion.cpp \
+  src/gucefDRN_CDRNLeaderTakeOver.cpp \
+  src/gucefDRN_CDRNLeaderTakeOverAck.cpp \
+  src/gucefDRN_CDRNLeaderView.cpp \
+  src/gucefDRN_CDRNLeaderViewReference.cpp \
+  src/gucefDRN_CDRNLeadershipBlock.cpp \
+  src/gucefDRN_CDRNLeadershipProtocol.cpp \
+  src/gucefDRN_CDRNLeadershipUsers.cpp \
   src/gucefDRN_CDRNLinkMonitor.cpp \
+  src/gucefDRN_CDRNLinkMove.cpp \
+  src/gucefDRN_CDRNLinkPlan.cpp \
   src/gucefDRN_CDRNLinkReliability.cpp \
   src/gucefDRN_CDRNLockstep.cpp \
   src/gucefDRN_CDRNLockstepDesyncInfo.cpp \
@@ -66,7 +117,20 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNLockstepStallInfo.cpp \
   src/gucefDRN_CDRNLockstepTurn.cpp \
   src/gucefDRN_CDRNLockstepTurnQueue.cpp \
+  src/gucefDRN_CDRNLossRecovery.cpp \
+  src/gucefDRN_CDRNMemberContact.cpp \
+  src/gucefDRN_CDRNMemberReturnInfo.cpp \
+  src/gucefDRN_CDRNMemberVote.cpp \
+  src/gucefDRN_CDRNMemberVoteCast.cpp \
+  src/gucefDRN_CDRNMemberVoteChoice.cpp \
+  src/gucefDRN_CDRNMemberVoteInfo.cpp \
+  src/gucefDRN_CDRNMemberVoteResult.cpp \
+  src/gucefDRN_CDRNMemberVoteService.cpp \
   src/gucefDRN_CDRNMemoryResourceSink.cpp \
+  src/gucefDRN_CDRNMeshLinks.cpp \
+  src/gucefDRN_CDRNMessageRepeater.cpp \
+  src/gucefDRN_CDRNMissingMemberInfo.cpp \
+  src/gucefDRN_CDRNModelController.cpp \
   src/gucefDRN_CDRNNamespaceClient.cpp \
   src/gucefDRN_CDRNNamespaceCodec.cpp \
   src/gucefDRN_CDRNNamespaceEntry.cpp \
@@ -77,21 +141,37 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNNamespaceResult.cpp \
   src/gucefDRN_CDRNNamespaceShareInfo.cpp \
   src/gucefDRN_CDRNNamespaceShareSettings.cpp \
+  src/gucefDRN_CDRNNoController.cpp \
   src/gucefDRN_CDRNNode.cpp \
   src/gucefDRN_CDRNNodePulseDriver.cpp \
   src/gucefDRN_CDRNNodeSettings.cpp \
   src/gucefDRN_CDRNNodeTask.cpp \
+  src/gucefDRN_CDRNOutgoingMessage.cpp \
+  src/gucefDRN_CDRNPacer.cpp \
   src/gucefDRN_CDRNPacketCodec.cpp \
   src/gucefDRN_CDRNPacketProtection.cpp \
+  src/gucefDRN_CDRNPathBudget.cpp \
+  src/gucefDRN_CDRNPathMemory.cpp \
+  src/gucefDRN_CDRNPathMtuSearch.cpp \
   src/gucefDRN_CDRNPeerLimits.cpp \
   src/gucefDRN_CDRNPeerLink.cpp \
+  src/gucefDRN_CDRNPlanBuilder.cpp \
+  src/gucefDRN_CDRNPlanPresets.cpp \
+  src/gucefDRN_CDRNPlanSettings.cpp \
+  src/gucefDRN_CDRNPlanValues.cpp \
   src/gucefDRN_CDRNPublishedColumn.cpp \
   src/gucefDRN_CDRNPublishedTable.cpp \
   src/gucefDRN_CDRNPublishedTableMeta.cpp \
   src/gucefDRN_CDRNPublishedTableSchema.cpp \
   src/gucefDRN_CDRNPublishedTableSettings.cpp \
   src/gucefDRN_CDRNReachabilityManager.cpp \
+  src/gucefDRN_CDRNReceiveAllowance.cpp \
+  src/gucefDRN_CDRNReceiveGroups.cpp \
+  src/gucefDRN_CDRNReconnector.cpp \
   src/gucefDRN_CDRNRelayChannel.cpp \
+  src/gucefDRN_CDRNRelayPathInfo.cpp \
+  src/gucefDRN_CDRNRelayRoute.cpp \
+  src/gucefDRN_CDRNRelayRouteSettings.cpp \
   src/gucefDRN_CDRNRelayService.cpp \
   src/gucefDRN_CDRNReplicator.cpp \
   src/gucefDRN_CDRNRequestGate.cpp \
@@ -112,12 +192,18 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNResourceTransferSettings.cpp \
   src/gucefDRN_CDRNResourceTransferStats.cpp \
   src/gucefDRN_CDRNResourceTreeStore.cpp \
+  src/gucefDRN_CDRNRosterService.cpp \
   src/gucefDRN_CDRNRpcSessionComponent.cpp \
   src/gucefDRN_CDRNRpcTransport.cpp \
   src/gucefDRN_CDRNRpcTransportListener.cpp \
   src/gucefDRN_CDRNRpcTransportSettings.cpp \
+  src/gucefDRN_CDRNRunoffCount.cpp \
+  src/gucefDRN_CDRNRunoffResult.cpp \
   src/gucefDRN_CDRNSecurityPolicy.cpp \
+  src/gucefDRN_CDRNSendGroups.cpp \
+  src/gucefDRN_CDRNSendScheduler.cpp \
   src/gucefDRN_CDRNSession.cpp \
+  src/gucefDRN_CDRNSessionLifetime.cpp \
   src/gucefDRN_CDRNSessionRecorder.cpp \
   src/gucefDRN_CDRNSessionRegistry.cpp \
   src/gucefDRN_CDRNSessionSettings.cpp \
@@ -130,11 +216,18 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNTablePublisherUpdateScope.cpp \
   src/gucefDRN_CDRNTcpChannel.cpp \
   src/gucefDRN_CDRNTcpChannelListener.cpp \
+  src/gucefDRN_CDRNThroughputLinkReceiver.cpp \
+  src/gucefDRN_CDRNThroughputLinkSender.cpp \
+  src/gucefDRN_CDRNThroughputMachinery.cpp \
   src/gucefDRN_CDRNTokenAuthenticator.cpp \
+  src/gucefDRN_CDRNTransportController.cpp \
   src/gucefDRN_CDRNUdpChannel.cpp \
   src/gucefDRN_CDRNUdpChannelListener.cpp \
+  src/gucefDRN_CDRNUdpSendBatch.cpp \
+  src/gucefDRN_CDRNUpstreamBudget.cpp \
   src/gucefDRN_CDRNUriResourceProvider.cpp \
   src/gucefDRN_CDRNVariantCodec.cpp \
+  src/gucefDRN_CDRNVariantGridStore.cpp \
   src/gucefDRN_CDRNVotePolicy.cpp \
   src/gucefDRN_CDRNWebSocketChannel.cpp \
   src/gucefDRN_CDRNWebSocketChannelListener.cpp \
@@ -146,14 +239,24 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CIDRNBanList.cpp \
   src/gucefDRN_CIDRNChannel.cpp \
   src/gucefDRN_CIDRNChannelListener.cpp \
+  src/gucefDRN_CIDRNCongestionController.cpp \
+  src/gucefDRN_CIDRNElectionWitness.cpp \
+  src/gucefDRN_CIDRNGridStore.cpp \
   src/gucefDRN_CIDRNLatencyMeter.cpp \
+  src/gucefDRN_CIDRNLeaderFigureSource.cpp \
+  src/gucefDRN_CIDRNLeadershipUser.cpp \
+  src/gucefDRN_CIDRNLinkReceiver.cpp \
+  src/gucefDRN_CIDRNLinkSender.cpp \
   src/gucefDRN_CIDRNLockstepClient.cpp \
+  src/gucefDRN_CIDRNMachinery.cpp \
   src/gucefDRN_CIDRNNamespaceEnumerator.cpp \
   src/gucefDRN_CIDRNPeerLimitPolicy.cpp \
+  src/gucefDRN_CIDRNRelevancePolicy.cpp \
   src/gucefDRN_CIDRNResourceIoJob.cpp \
   src/gucefDRN_CIDRNResourceProvider.cpp \
   src/gucefDRN_CIDRNResourceSink.cpp \
   src/gucefDRN_CIDRNSessionComponent.cpp \
+  src/gucefDRN_CIDRNSessionPart.cpp \
   src/gucefDRN_CIDRNWaitCondition.cpp \
   src/gucefDRN_CIDRNWriteValidator.cpp
 

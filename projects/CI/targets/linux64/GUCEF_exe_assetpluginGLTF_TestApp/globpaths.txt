@@ -2,6 +2,7 @@ common/include/*
 common/test/include/*
 dependencies/FreeImage/*
 dependencies/cgltf/*
+dependencies/jpcy/xatlas/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/meshoptimizer/*
@@ -12,6 +13,7 @@ platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*

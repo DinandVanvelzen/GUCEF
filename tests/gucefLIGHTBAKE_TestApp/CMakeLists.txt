@@ -12,6 +12,7 @@
 # Configuration for module: gucefLIGHTBAKE_TestApp
 
 set( HEADER_FILES 
+  include/TestBakeParallelRunner.h
   include/TestBakeSceneModel.h
   include/TestLightBakeModule.h
   include/TestLightmapBaker.h
@@ -21,9 +22,11 @@ set( HEADER_FILES
   include/TestReflectionProbeBaker.h
   include/TestSceneBuilders.h
   include/TestUvAtlas.h
+  include/TestUvChartPacker.h
 )
 
 set( SOURCE_FILES 
+  src/TestBakeParallelRunner.cpp
   src/TestBakeSceneModel.cpp
   src/TestLightBakeModule.cpp
   src/TestLightmapBaker.cpp
@@ -32,6 +35,7 @@ set( SOURCE_FILES
   src/TestProbeBaker.cpp
   src/TestReflectionProbeBaker.cpp
   src/TestUvAtlas.cpp
+  src/TestUvChartPacker.cpp
   src/gucefLIGHTBAKE_TestApp.cpp
 )
 

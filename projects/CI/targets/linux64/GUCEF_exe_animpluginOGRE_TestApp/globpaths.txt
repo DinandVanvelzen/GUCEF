@@ -12,6 +12,7 @@ dependencies/Ogre/RenderSystems/GL3Plus/*
 dependencies/Ogre/RenderSystems/GLSupport/*
 dependencies/Ogre/include/*
 dependencies/cgltf/*
+dependencies/jpcy/xatlas/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/meshoptimizer/*
@@ -25,6 +26,7 @@ platform/gucefGEOMETRY/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*

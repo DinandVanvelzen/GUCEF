@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestArrangeModel.h
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
@@ -52,6 +53,7 @@ if (LINUX32)
     include/TestAssetSceneMath.h
     include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
+    include/TestMaterialSurfaceSampler.h
     include/TestMeshSimplifier.h
     include/TestPackBuildCache.h
     include/TestPackBuildKeys.h
@@ -66,6 +68,13 @@ if (LINUX32)
     include/TestPackProjectScript.h
     include/TestPackProjectTable.h
     include/TestPlatformProfiles.h
+    include/TestSurfaceComparison.h
+    include/TestSurfaceImportance.h
+    include/TestSurfaceTransfer.h
+    include/TestSurfaceTransferBake.h
+    include/TestSurfaceTuner.h
+    include/TestTextureSizeRule.h
+    include/TestViewAwareReduction.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -73,6 +82,7 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestArrangeModel.cpp
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
@@ -110,6 +120,7 @@ if (LINUX32)
     src/TestAssetSceneMath.cpp
     src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
+    src/TestMaterialSurfaceSampler.cpp
     src/TestMeshSimplifier.cpp
     src/TestPackBuildCache.cpp
     src/TestPackBuildKeys.cpp
@@ -124,6 +135,13 @@ if (LINUX32)
     src/TestPackProjectScript.cpp
     src/TestPackProjectTable.cpp
     src/TestPlatformProfiles.cpp
+    src/TestSurfaceComparison.cpp
+    src/TestSurfaceImportance.cpp
+    src/TestSurfaceTransfer.cpp
+    src/TestSurfaceTransferBake.cpp
+    src/TestSurfaceTuner.cpp
+    src/TestTextureSizeRule.cpp
+    src/TestViewAwareReduction.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -131,6 +149,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestArrangeModel.h
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
@@ -168,6 +187,7 @@ elseif (LINUX64)
     include/TestAssetSceneMath.h
     include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
+    include/TestMaterialSurfaceSampler.h
     include/TestMeshSimplifier.h
     include/TestPackBuildCache.h
     include/TestPackBuildKeys.h
@@ -182,6 +202,13 @@ elseif (LINUX64)
     include/TestPackProjectScript.h
     include/TestPackProjectTable.h
     include/TestPlatformProfiles.h
+    include/TestSurfaceComparison.h
+    include/TestSurfaceImportance.h
+    include/TestSurfaceTransfer.h
+    include/TestSurfaceTransferBake.h
+    include/TestSurfaceTuner.h
+    include/TestTextureSizeRule.h
+    include/TestViewAwareReduction.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -189,6 +216,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestArrangeModel.cpp
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
@@ -226,6 +254,7 @@ elseif (LINUX64)
     src/TestAssetSceneMath.cpp
     src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
+    src/TestMaterialSurfaceSampler.cpp
     src/TestMeshSimplifier.cpp
     src/TestPackBuildCache.cpp
     src/TestPackBuildKeys.cpp
@@ -240,6 +269,13 @@ elseif (LINUX64)
     src/TestPackProjectScript.cpp
     src/TestPackProjectTable.cpp
     src/TestPlatformProfiles.cpp
+    src/TestSurfaceComparison.cpp
+    src/TestSurfaceImportance.cpp
+    src/TestSurfaceTransfer.cpp
+    src/TestSurfaceTransferBake.cpp
+    src/TestSurfaceTuner.cpp
+    src/TestTextureSizeRule.cpp
+    src/TestViewAwareReduction.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -247,6 +283,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestArrangeModel.h
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
@@ -284,6 +321,7 @@ elseif (WIN32)
     include/TestAssetSceneMath.h
     include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
+    include/TestMaterialSurfaceSampler.h
     include/TestMeshSimplifier.h
     include/TestPackBuildCache.h
     include/TestPackBuildKeys.h
@@ -298,6 +336,13 @@ elseif (WIN32)
     include/TestPackProjectScript.h
     include/TestPackProjectTable.h
     include/TestPlatformProfiles.h
+    include/TestSurfaceComparison.h
+    include/TestSurfaceImportance.h
+    include/TestSurfaceTransfer.h
+    include/TestSurfaceTransferBake.h
+    include/TestSurfaceTuner.h
+    include/TestTextureSizeRule.h
+    include/TestViewAwareReduction.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -305,6 +350,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestArrangeModel.cpp
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
@@ -342,6 +388,7 @@ elseif (WIN32)
     src/TestAssetSceneMath.cpp
     src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
+    src/TestMaterialSurfaceSampler.cpp
     src/TestMeshSimplifier.cpp
     src/TestPackBuildCache.cpp
     src/TestPackBuildKeys.cpp
@@ -356,6 +403,13 @@ elseif (WIN32)
     src/TestPackProjectScript.cpp
     src/TestPackProjectTable.cpp
     src/TestPlatformProfiles.cpp
+    src/TestSurfaceComparison.cpp
+    src/TestSurfaceImportance.cpp
+    src/TestSurfaceTransfer.cpp
+    src/TestSurfaceTransferBake.cpp
+    src/TestSurfaceTuner.cpp
+    src/TestTextureSizeRule.cpp
+    src/TestViewAwareReduction.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -363,6 +417,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestArrangeModel.h
     include/TestAssetCameraScene.h
     include/TestAssetCameraSequence.h
     include/TestAssetClothGroomRig.h
@@ -400,6 +455,7 @@ elseif (WIN64)
     include/TestAssetSceneMath.h
     include/TestAssetTextureEncoder.h
     include/TestBakedLighting.h
+    include/TestMaterialSurfaceSampler.h
     include/TestMeshSimplifier.h
     include/TestPackBuildCache.h
     include/TestPackBuildKeys.h
@@ -414,6 +470,13 @@ elseif (WIN64)
     include/TestPackProjectScript.h
     include/TestPackProjectTable.h
     include/TestPlatformProfiles.h
+    include/TestSurfaceComparison.h
+    include/TestSurfaceImportance.h
+    include/TestSurfaceTransfer.h
+    include/TestSurfaceTransferBake.h
+    include/TestSurfaceTuner.h
+    include/TestTextureSizeRule.h
+    include/TestViewAwareReduction.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -421,6 +484,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetConverterLib_TestApp.cpp
+    src/TestArrangeModel.cpp
     src/TestAssetCameraScene.cpp
     src/TestAssetCameraSequence.cpp
     src/TestAssetClothGroomRig.cpp
@@ -458,6 +522,7 @@ elseif (WIN64)
     src/TestAssetSceneMath.cpp
     src/TestAssetTextureEncoder.cpp
     src/TestBakedLighting.cpp
+    src/TestMaterialSurfaceSampler.cpp
     src/TestMeshSimplifier.cpp
     src/TestPackBuildCache.cpp
     src/TestPackBuildKeys.cpp
@@ -472,6 +537,13 @@ elseif (WIN64)
     src/TestPackProjectScript.cpp
     src/TestPackProjectTable.cpp
     src/TestPlatformProfiles.cpp
+    src/TestSurfaceComparison.cpp
+    src/TestSurfaceImportance.cpp
+    src/TestSurfaceTransfer.cpp
+    src/TestSurfaceTransferBake.cpp
+    src/TestSurfaceTuner.cpp
+    src/TestTextureSizeRule.cpp
+    src/TestViewAwareReduction.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -481,6 +553,25 @@ endif ()
 
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
+
+# The minimum C++ standard of AssetConverterLib_TestApp and the modules it depends on
+if ( LINUX32 )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( LINUX32 )
+if ( LINUX64 )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( LINUX64 )
+if ( WIN32 )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( WIN32 )
+if ( WIN64 )
+  set( MODULE_MIN_CPP_STANDARD 11 )
+endif( WIN64 )
+GUCEF_cpp_standard_is_below( "${MODULE_MIN_CPP_STANDARD}" MODULE_CPP_STANDARD_TOO_LOW )
+if ( MODULE_CPP_STANDARD_TOO_LOW )
+  GUCEF_add_skipped_module( AssetConverterLib_TestApp "${MODULE_MIN_CPP_STANDARD}" )
+  return()
+endif()
 
 
 if( LINUX32 )
@@ -533,6 +624,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
   GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
   GUCEF_dependency_include_directories( freetype ../../dependencies/freetype/include ../../dependencies/freetype/include/freetype ../../dependencies/freetype/include/freetype/config ../../dependencies/freetype/include/freetype/internal ../../dependencies/freetype/include/freetype/internal/services ../../dependencies/freetype/src ../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
   GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
   GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
@@ -555,6 +647,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
@@ -587,6 +680,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
   GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
   GUCEF_dependency_include_directories( freetype ../../dependencies/freetype/include ../../dependencies/freetype/include/freetype ../../dependencies/freetype/include/freetype/config ../../dependencies/freetype/include/freetype/internal ../../dependencies/freetype/include/freetype/internal/services ../../dependencies/freetype/src ../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
   GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
   GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
@@ -609,6 +703,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
@@ -641,6 +736,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
   GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
   GUCEF_dependency_include_directories( freetype ../../dependencies/freetype/include ../../dependencies/freetype/include/freetype ../../dependencies/freetype/include/freetype/config ../../dependencies/freetype/include/freetype/internal ../../dependencies/freetype/include/freetype/internal/services ../../dependencies/freetype/src ../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
   GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
   GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
@@ -663,6 +759,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
@@ -695,6 +792,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
   GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
   GUCEF_dependency_include_directories( freetype ../../dependencies/freetype/include ../../dependencies/freetype/include/freetype ../../dependencies/freetype/include/freetype/config ../../dependencies/freetype/include/freetype/internal ../../dependencies/freetype/include/freetype/internal/services ../../dependencies/freetype/src ../../dependencies/freetype/src/winfonts )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
   GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
   GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
@@ -717,6 +815,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )

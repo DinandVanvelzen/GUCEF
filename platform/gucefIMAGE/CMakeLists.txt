@@ -23,6 +23,7 @@ set( HEADER_FILES
   include/gucefIMAGE_CBlockImageCompressor.h
   include/gucefIMAGE_CBlockRowEncoder.h
   include/gucefIMAGE_CChannelOperations.h
+  include/gucefIMAGE_CContentResampler.h
   include/gucefIMAGE_CCubemapPrefilter.h
   include/gucefIMAGE_CDdsFile.h
   include/gucefIMAGE_CDdsImageCodec.h
@@ -52,6 +53,7 @@ set( HEADER_FILES
   include/gucefIMAGE_CMipChainSettings.h
   include/gucefIMAGE_CMipLevelFileSet.h
   include/gucefIMAGE_CMmpxImageUpscaler.h
+  include/gucefIMAGE_CNormalVariance.h
   include/gucefIMAGE_CPixel.h
   include/gucefIMAGE_CPixelMap.h
   include/gucefIMAGE_CPixelMapBlur.h
@@ -85,6 +87,7 @@ set( SOURCE_FILES
   src/gucefIMAGE_CBlockRowEncoder.cpp
   src/gucefIMAGE_CCPluginImageCodecItem.cpp
   src/gucefIMAGE_CChannelOperations.cpp
+  src/gucefIMAGE_CContentResampler.cpp
   src/gucefIMAGE_CCubemapPrefilter.cpp
   src/gucefIMAGE_CDdsFile.cpp
   src/gucefIMAGE_CDdsImageCodec.cpp
@@ -112,6 +115,7 @@ set( SOURCE_FILES
   src/gucefIMAGE_CMipChainSettings.cpp
   src/gucefIMAGE_CMipLevelFileSet.cpp
   src/gucefIMAGE_CMmpxImageUpscaler.cpp
+  src/gucefIMAGE_CNormalVariance.cpp
   src/gucefIMAGE_CPixel.cpp
   src/gucefIMAGE_CPixelMap.cpp
   src/gucefIMAGE_CPixelMapBlur.cpp

@@ -31,6 +31,7 @@ dependencies/etcpak/*
 dependencies/freetype/include/*
 dependencies/freetype/src/*
 dependencies/imgui/*
+dependencies/jpcy/xatlas/source/*
 dependencies/libogg/*
 dependencies/libsquish/*
 dependencies/libvorbis/*
@@ -54,6 +55,7 @@ platform/gucefGUI/include/*
 platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/include/*
+platform/gucefLIGHTBAKE/include/*
 platform/gucefMATERIAL/include/*
 platform/gucefMATH/include/*
 platform/gucefMATH/src/*

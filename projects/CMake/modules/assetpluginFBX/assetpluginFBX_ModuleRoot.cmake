@@ -11,6 +11,11 @@
 
 # Packages of the modules assetpluginFBX depends on
 set( MODULE_DEPENDENCIES AssetConverterLib gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS ufbx )
+
+# The minimum C++ standard of assetpluginFBX and the modules it depends on
+set( MODULE_MIN_CPP_STANDARD 11 )
+GUCEF_check_min_cpp_standard( assetpluginFBX "${MODULE_MIN_CPP_STANDARD}" )
+
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

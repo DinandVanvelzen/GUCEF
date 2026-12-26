@@ -32,6 +32,7 @@ LOCAL_SRC_FILES := \
   src/gucefLIGHTBAKE_CBakeScene.cpp \
   src/gucefLIGHTBAKE_CBakeSettings.cpp \
   src/gucefLIGHTBAKE_CBakeSky.cpp \
+  src/gucefLIGHTBAKE_CBakeWorkShare.cpp \
   src/gucefLIGHTBAKE_CBakeWorkerTask.cpp \
   src/gucefLIGHTBAKE_CBakedProbeField.cpp \
   src/gucefLIGHTBAKE_CBakedReflectionProbe.cpp \
@@ -48,7 +49,8 @@ LOCAL_SRC_FILES := \
   src/gucefLIGHTBAKE_CProbeBaker.cpp \
   src/gucefLIGHTBAKE_CReflectionProbeBaker.cpp \
   src/gucefLIGHTBAKE_CUvAtlas.cpp \
-  src/gucefLIGHTBAKE_CUvAtlasMesh.cpp
+  src/gucefLIGHTBAKE_CUvAtlasMesh.cpp \
+  src/gucefLIGHTBAKE_CUvChartPacker.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \

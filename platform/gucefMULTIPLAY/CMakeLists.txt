@@ -50,7 +50,11 @@ set( HEADER_FILES
   include/gucefMULTIPLAY_CLinkProof.h
   include/gucefMULTIPLAY_CLobbyChatService.h
   include/gucefMULTIPLAY_CLobbyCreateParams.h
+  include/gucefMULTIPLAY_CLobbyElectionWitness.h
+  include/gucefMULTIPLAY_CLobbyGameResult.h
+  include/gucefMULTIPLAY_CLobbyHostReport.h
   include/gucefMULTIPLAY_CLobbyPresentation.h
+  include/gucefMULTIPLAY_CLobbyRelayOnlyInfo.h
   include/gucefMULTIPLAY_CLobbyRules.h
   include/gucefMULTIPLAY_CLobbyServiceListingProvider.h
   include/gucefMULTIPLAY_CLobbySettingsSchema.h
@@ -146,7 +150,11 @@ set( SOURCE_FILES
   src/gucefMULTIPLAY_CLinkProof.cpp
   src/gucefMULTIPLAY_CLobbyChatService.cpp
   src/gucefMULTIPLAY_CLobbyCreateParams.cpp
+  src/gucefMULTIPLAY_CLobbyElectionWitness.cpp
+  src/gucefMULTIPLAY_CLobbyGameResult.cpp
+  src/gucefMULTIPLAY_CLobbyHostReport.cpp
   src/gucefMULTIPLAY_CLobbyPresentation.cpp
+  src/gucefMULTIPLAY_CLobbyRelayOnlyInfo.cpp
   src/gucefMULTIPLAY_CLobbyRules.cpp
   src/gucefMULTIPLAY_CLobbyServiceListingProvider.cpp
   src/gucefMULTIPLAY_CLobbySettingsSchema.cpp

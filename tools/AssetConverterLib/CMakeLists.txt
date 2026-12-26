@@ -13,6 +13,8 @@
 
 set( HEADER_FILES 
   include/AssetConverterLib.h
+  include/AssetConverterLib_CArrangeModelPostProcessor.h
+  include/AssetConverterLib_CArrangeModelSettings.h
   include/AssetConverterLib_CAssetAnimation.h
   include/AssetConverterLib_CAssetAnimationChannel.h
   include/AssetConverterLib_CAssetAnimationEvent.h
@@ -57,6 +59,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CAssetLookVolume.h
   include/AssetConverterLib_CAssetMaterial.h
   include/AssetConverterLib_CAssetMaterialGraph.h
+  include/AssetConverterLib_CAssetMaterialMask.h
   include/AssetConverterLib_CAssetMesh.h
   include/AssetConverterLib_CAssetMorphTarget.h
   include/AssetConverterLib_CAssetMorphWeightBinder.h
@@ -138,6 +141,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CGeodesicSkinWeightMethod.h
   include/AssetConverterLib_CHairConverter.h
   include/AssetConverterLib_CHairRootBinder.h
+  include/AssetConverterLib_CHiddenTriangleFinder.h
   include/AssetConverterLib_CIAssetCooker.h
   include/AssetConverterLib_CIAssetExporter.h
   include/AssetConverterLib_CIAssetImporter.h
@@ -153,6 +157,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CIPackBuildStoreSource.h
   include/AssetConverterLib_CIPackIndexObserver.h
   include/AssetConverterLib_CIPackProjectHost.h
+  include/AssetConverterLib_CIPieceProcessor.h
   include/AssetConverterLib_CISkinWeightMethod.h
   include/AssetConverterLib_CIesProfileReader.h
   include/AssetConverterLib_CImportActivityEntry.h
@@ -166,11 +171,15 @@ set( HEADER_FILES
   include/AssetConverterLib_CLicenceRecord.h
   include/AssetConverterLib_CMaterialGraphExporter.h
   include/AssetConverterLib_CMaterialGraphTemplateBuilder.h
+  include/AssetConverterLib_CMaterialSurfaceSampler.h
   include/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.h
   include/AssetConverterLib_CMeshPreparation.h
   include/AssetConverterLib_CMeshSimplifier.h
+  include/AssetConverterLib_CMeshSimplifyGuide.h
   include/AssetConverterLib_CMeshSimplifyLevel.h
   include/AssetConverterLib_CMeshSimplifySettings.h
+  include/AssetConverterLib_CMeshSimplifyWeights.h
+  include/AssetConverterLib_CMeshViewSet.h
   include/AssetConverterLib_CMissingTexturesValidator.h
   include/AssetConverterLib_CModule.h
   include/AssetConverterLib_CNameHintsPostProcessor.h
@@ -190,8 +199,10 @@ set( HEADER_FILES
   include/AssetConverterLib_CPackBuildFetchStepExecutor.h
   include/AssetConverterLib_CPackBuildFileKeySource.h
   include/AssetConverterLib_CPackBuildFlowPicture.h
+  include/AssetConverterLib_CPackBuildFolderContent.h
   include/AssetConverterLib_CPackBuildFolderOutput.h
   include/AssetConverterLib_CPackBuildFolderSourceResolver.h
+  include/AssetConverterLib_CPackBuildFolderTextures.h
   include/AssetConverterLib_CPackBuildGupPackOutput.h
   include/AssetConverterLib_CPackBuildImageStepExecutor.h
   include/AssetConverterLib_CPackBuildJsonReferenceCodec.h
@@ -305,6 +316,8 @@ set( HEADER_FILES
   include/AssetConverterLib_CPackProjectWorkflowStep.h
   include/AssetConverterLib_CPackRedoRequest.h
   include/AssetConverterLib_CPackWorkGate.h
+  include/AssetConverterLib_CPieceTaskConsumer.h
+  include/AssetConverterLib_CPieceWork.h
   include/AssetConverterLib_CPlatformProfile.h
   include/AssetConverterLib_CPlatformProfileRegistry.h
   include/AssetConverterLib_CPlatformProfileResolver.h
@@ -323,6 +336,7 @@ set( HEADER_FILES
   include/AssetConverterLib_CRigMirrorPlane.h
   include/AssetConverterLib_CRigQualityAnalyzer.h
   include/AssetConverterLib_CSceneMath.h
+  include/AssetConverterLib_CSilhouetteFinder.h
   include/AssetConverterLib_CSimplifyMeshesPostProcessor.h
   include/AssetConverterLib_CSizeReport.h
   include/AssetConverterLib_CSkinInfluence.h
@@ -330,7 +344,18 @@ set( HEADER_FILES
   include/AssetConverterLib_CSkinWeightSolver.h
   include/AssetConverterLib_CSkinWeightTransfer.h
   include/AssetConverterLib_CSourceMaterial.h
+  include/AssetConverterLib_CSurfaceComparison.h
   include/AssetConverterLib_CSurfaceDeviation.h
+  include/AssetConverterLib_CSurfaceImportance.h
+  include/AssetConverterLib_CSurfacePart.h
+  include/AssetConverterLib_CSurfacePicturePainter.h
+  include/AssetConverterLib_CSurfaceTransferBaker.h
+  include/AssetConverterLib_CSurfaceTransferCage.h
+  include/AssetConverterLib_CSurfaceTransferMethodSelector.h
+  include/AssetConverterLib_CSurfaceTransferSettings.h
+  include/AssetConverterLib_CSurfaceTransferShape.h
+  include/AssetConverterLib_CSurfaceTransferSource.h
+  include/AssetConverterLib_CSurfaceTuner.h
   include/AssetConverterLib_CTextureBaker.h
   include/AssetConverterLib_CTextureCooker.h
   include/AssetConverterLib_CTextureEncodeSettings.h
@@ -339,9 +364,12 @@ set( HEADER_FILES
   include/AssetConverterLib_CTextureEncoder.h
   include/AssetConverterLib_CTextureFileResolver.h
   include/AssetConverterLib_CTextureOperation.h
+  include/AssetConverterLib_CTextureSizeRule.h
   include/AssetConverterLib_CTextureSizeValidator.h
+  include/AssetConverterLib_CTransferSurfacePostProcessor.h
   include/AssetConverterLib_CTransformChannelBuilder.h
   include/AssetConverterLib_CTriangleBudgetValidator.h
+  include/AssetConverterLib_CVertexStreamSampler.h
   include/AssetConverterLib_CVfsPaths.h
   include/AssetConverterLib_CWeightChannelSampler.h
   include/AssetConverterLib_EPackTypes.h
@@ -354,6 +382,8 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/AssetConverterLib.cpp
+  src/AssetConverterLib_CArrangeModelPostProcessor.cpp
+  src/AssetConverterLib_CArrangeModelSettings.cpp
   src/AssetConverterLib_CAssetAnimation.cpp
   src/AssetConverterLib_CAssetAnimationChannel.cpp
   src/AssetConverterLib_CAssetAnimationEvent.cpp
@@ -398,6 +428,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CAssetLookVolume.cpp
   src/AssetConverterLib_CAssetMaterial.cpp
   src/AssetConverterLib_CAssetMaterialGraph.cpp
+  src/AssetConverterLib_CAssetMaterialMask.cpp
   src/AssetConverterLib_CAssetMesh.cpp
   src/AssetConverterLib_CAssetMorphTarget.cpp
   src/AssetConverterLib_CAssetMorphWeightBinder.cpp
@@ -479,6 +510,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp
   src/AssetConverterLib_CHairConverter.cpp
   src/AssetConverterLib_CHairRootBinder.cpp
+  src/AssetConverterLib_CHiddenTriangleFinder.cpp
   src/AssetConverterLib_CIAssetCooker.cpp
   src/AssetConverterLib_CIAssetExporter.cpp
   src/AssetConverterLib_CIAssetImporter.cpp
@@ -494,6 +526,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CIPackBuildStoreSource.cpp
   src/AssetConverterLib_CIPackIndexObserver.cpp
   src/AssetConverterLib_CIPackProjectHost.cpp
+  src/AssetConverterLib_CIPieceProcessor.cpp
   src/AssetConverterLib_CISkinWeightMethod.cpp
   src/AssetConverterLib_CIesProfileReader.cpp
   src/AssetConverterLib_CImportActivityEntry.cpp
@@ -507,11 +540,15 @@ set( SOURCE_FILES
   src/AssetConverterLib_CLicenceRecord.cpp
   src/AssetConverterLib_CMaterialGraphExporter.cpp
   src/AssetConverterLib_CMaterialGraphTemplateBuilder.cpp
+  src/AssetConverterLib_CMaterialSurfaceSampler.cpp
   src/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.cpp
   src/AssetConverterLib_CMeshPreparation.cpp
   src/AssetConverterLib_CMeshSimplifier.cpp
+  src/AssetConverterLib_CMeshSimplifyGuide.cpp
   src/AssetConverterLib_CMeshSimplifyLevel.cpp
   src/AssetConverterLib_CMeshSimplifySettings.cpp
+  src/AssetConverterLib_CMeshSimplifyWeights.cpp
+  src/AssetConverterLib_CMeshViewSet.cpp
   src/AssetConverterLib_CMissingTexturesValidator.cpp
   src/AssetConverterLib_CModule.cpp
   src/AssetConverterLib_CNameHintsPostProcessor.cpp
@@ -531,8 +568,10 @@ set( SOURCE_FILES
   src/AssetConverterLib_CPackBuildFetchStepExecutor.cpp
   src/AssetConverterLib_CPackBuildFileKeySource.cpp
   src/AssetConverterLib_CPackBuildFlowPicture.cpp
+  src/AssetConverterLib_CPackBuildFolderContent.cpp
   src/AssetConverterLib_CPackBuildFolderOutput.cpp
   src/AssetConverterLib_CPackBuildFolderSourceResolver.cpp
+  src/AssetConverterLib_CPackBuildFolderTextures.cpp
   src/AssetConverterLib_CPackBuildGupPackOutput.cpp
   src/AssetConverterLib_CPackBuildImageStepExecutor.cpp
   src/AssetConverterLib_CPackBuildJsonReferenceCodec.cpp
@@ -646,6 +685,8 @@ set( SOURCE_FILES
   src/AssetConverterLib_CPackProjectWorkflowStep.cpp
   src/AssetConverterLib_CPackRedoRequest.cpp
   src/AssetConverterLib_CPackWorkGate.cpp
+  src/AssetConverterLib_CPieceTaskConsumer.cpp
+  src/AssetConverterLib_CPieceWork.cpp
   src/AssetConverterLib_CPlatformProfile.cpp
   src/AssetConverterLib_CPlatformProfileRegistry.cpp
   src/AssetConverterLib_CPlatformProfileResolver.cpp
@@ -664,6 +705,7 @@ set( SOURCE_FILES
   src/AssetConverterLib_CRigMirrorPlane.cpp
   src/AssetConverterLib_CRigQualityAnalyzer.cpp
   src/AssetConverterLib_CSceneMath.cpp
+  src/AssetConverterLib_CSilhouetteFinder.cpp
   src/AssetConverterLib_CSimplifyMeshesPostProcessor.cpp
   src/AssetConverterLib_CSizeReport.cpp
   src/AssetConverterLib_CSkinInfluence.cpp
@@ -671,7 +713,18 @@ set( SOURCE_FILES
   src/AssetConverterLib_CSkinWeightSolver.cpp
   src/AssetConverterLib_CSkinWeightTransfer.cpp
   src/AssetConverterLib_CSourceMaterial.cpp
+  src/AssetConverterLib_CSurfaceComparison.cpp
   src/AssetConverterLib_CSurfaceDeviation.cpp
+  src/AssetConverterLib_CSurfaceImportance.cpp
+  src/AssetConverterLib_CSurfacePart.cpp
+  src/AssetConverterLib_CSurfacePicturePainter.cpp
+  src/AssetConverterLib_CSurfaceTransferBaker.cpp
+  src/AssetConverterLib_CSurfaceTransferCage.cpp
+  src/AssetConverterLib_CSurfaceTransferMethodSelector.cpp
+  src/AssetConverterLib_CSurfaceTransferSettings.cpp
+  src/AssetConverterLib_CSurfaceTransferShape.cpp
+  src/AssetConverterLib_CSurfaceTransferSource.cpp
+  src/AssetConverterLib_CSurfaceTuner.cpp
   src/AssetConverterLib_CTextureBaker.cpp
   src/AssetConverterLib_CTextureCooker.cpp
   src/AssetConverterLib_CTextureEncodeSettings.cpp
@@ -680,9 +733,12 @@ set( SOURCE_FILES
   src/AssetConverterLib_CTextureEncoder.cpp
   src/AssetConverterLib_CTextureFileResolver.cpp
   src/AssetConverterLib_CTextureOperation.cpp
+  src/AssetConverterLib_CTextureSizeRule.cpp
   src/AssetConverterLib_CTextureSizeValidator.cpp
+  src/AssetConverterLib_CTransferSurfacePostProcessor.cpp
   src/AssetConverterLib_CTransformChannelBuilder.cpp
   src/AssetConverterLib_CTriangleBudgetValidator.cpp
+  src/AssetConverterLib_CVertexStreamSampler.cpp
   src/AssetConverterLib_CVfsPaths.cpp
   src/AssetConverterLib_CWeightChannelSampler.cpp
   src/AssetConverterLib_EPackTypes.cpp
@@ -699,15 +755,30 @@ set( SOURCE_FILES
 # For ease of use make a variable that has all files for this module
 set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFORM_SOURCE_FILES} )
 
+# The minimum C++ standard of AssetConverterLib and the modules it depends on
+set( MODULE_MIN_CPP_STANDARD 11 )
+GUCEF_cpp_standard_is_below( "${MODULE_MIN_CPP_STANDARD}" MODULE_CPP_STANDARD_TOO_LOW )
+if ( MODULE_CPP_STANDARD_TOO_LOW )
+  GUCEF_add_skipped_module( AssetConverterLib "${MODULE_MIN_CPP_STANDARD}" )
+  return()
+endif()
+
 set( MODULE_NAME "AssetConverterLib" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO meshoptimizer )
-target_link_libraries( ${MODULE_NAME} PUBLIC gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO meshoptimizer )
+add_dependencies( ${MODULE_NAME} gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefLIGHTBAKE gucefMATERIAL gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO meshoptimizer )
+target_link_libraries( ${MODULE_NAME} PUBLIC gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefLIGHTBAKE gucefMATERIAL gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO meshoptimizer )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETCONVERTERLIB_BUILD_MODULE;MODULE_CONSENSUS_NAME=AssetConverterLib;MODULE_NAME=AssetConverterLib;MODULE_SEMVER=0_1_0_0" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-ffp-contract=off> )
+endif()
+if ( MSVC )
+  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise )
+endif()
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
 GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -715,6 +786,7 @@ GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
 GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
 GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )

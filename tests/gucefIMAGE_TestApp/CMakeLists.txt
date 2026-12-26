@@ -17,6 +17,7 @@ if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     include/TestBlockCompression.h
     include/TestChannelOperations.h
+    include/TestContentResampler.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
     include/TestDdsImageCodec.h
@@ -31,6 +32,7 @@ if (LINUX32)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestNormalVariance.h
     include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
@@ -45,6 +47,7 @@ if (LINUX32)
   set( PLATFORM_SOURCE_FILES 
     src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
+    src/TestContentResampler.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
@@ -59,6 +62,7 @@ if (LINUX32)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestNormalVariance.cpp
     src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
@@ -75,6 +79,7 @@ elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     include/TestBlockCompression.h
     include/TestChannelOperations.h
+    include/TestContentResampler.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
     include/TestDdsImageCodec.h
@@ -89,6 +94,7 @@ elseif (LINUX64)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestNormalVariance.h
     include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
@@ -103,6 +109,7 @@ elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
     src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
+    src/TestContentResampler.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
@@ -117,6 +124,7 @@ elseif (LINUX64)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestNormalVariance.cpp
     src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
@@ -133,6 +141,7 @@ elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     include/TestBlockCompression.h
     include/TestChannelOperations.h
+    include/TestContentResampler.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
     include/TestDdsImageCodec.h
@@ -147,6 +156,7 @@ elseif (WIN32)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestNormalVariance.h
     include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
@@ -161,6 +171,7 @@ elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
     src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
+    src/TestContentResampler.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
@@ -175,6 +186,7 @@ elseif (WIN32)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestNormalVariance.cpp
     src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp
@@ -191,6 +203,7 @@ elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     include/TestBlockCompression.h
     include/TestChannelOperations.h
+    include/TestContentResampler.h
     include/TestCubemapPrefilter.h
     include/TestDdsFile.h
     include/TestDdsImageCodec.h
@@ -205,6 +218,7 @@ elseif (WIN64)
     include/TestKtx2ImageCodec.h
     include/TestMipChainGenerator.h
     include/TestMipLevelFileSet.h
+    include/TestNormalVariance.h
     include/TestPixelMapCompositor.h
     include/TestPixelMapConversion.h
     include/TestPixelMapResampler.h
@@ -219,6 +233,7 @@ elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
     src/TestBlockCompression.cpp
     src/TestChannelOperations.cpp
+    src/TestContentResampler.cpp
     src/TestCubemapPrefilter.cpp
     src/TestDdsFile.cpp
     src/TestDdsImageCodec.cpp
@@ -233,6 +248,7 @@ elseif (WIN64)
     src/TestKtx2ImageCodec.cpp
     src/TestMipChainGenerator.cpp
     src/TestMipLevelFileSet.cpp
+    src/TestNormalVariance.cpp
     src/TestPixelMapCompositor.cpp
     src/TestPixelMapConversion.cpp
     src/TestPixelMapResampler.cpp

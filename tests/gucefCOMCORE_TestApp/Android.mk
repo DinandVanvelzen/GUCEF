@@ -33,6 +33,7 @@ LOCAL_SRC_FILES := \
   src/TestDatabaseClientFake.cpp \
   src/TestDatabaseClientTransactional.cpp \
   src/TestDatabaseTransaction.cpp \
+  src/TestIPAddressFamilies.cpp \
   src/TestRpcCodec.cpp \
   src/TestRpcContract.cpp \
   src/TestRpcEndpoint.cpp \
@@ -43,6 +44,7 @@ LOCAL_SRC_FILES := \
   src/TestSocketInheritance.cpp \
   src/TestSocketReadiness.cpp \
   src/TestTcpSocketThreads.cpp \
+  src/TestUdpBatches.cpp \
   src/gucefCOMCORE_TestApp.cpp
 
 LOCAL_C_INCLUDES := \

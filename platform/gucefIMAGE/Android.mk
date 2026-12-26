@@ -33,6 +33,7 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CBlockRowEncoder.cpp \
   src/gucefIMAGE_CCPluginImageCodecItem.cpp \
   src/gucefIMAGE_CChannelOperations.cpp \
+  src/gucefIMAGE_CContentResampler.cpp \
   src/gucefIMAGE_CCubemapPrefilter.cpp \
   src/gucefIMAGE_CDdsFile.cpp \
   src/gucefIMAGE_CDdsImageCodec.cpp \
@@ -60,6 +61,7 @@ LOCAL_SRC_FILES := \
   src/gucefIMAGE_CMipChainSettings.cpp \
   src/gucefIMAGE_CMipLevelFileSet.cpp \
   src/gucefIMAGE_CMmpxImageUpscaler.cpp \
+  src/gucefIMAGE_CNormalVariance.cpp \
   src/gucefIMAGE_CPixel.cpp \
   src/gucefIMAGE_CPixelMap.cpp \
   src/gucefIMAGE_CPixelMapBlur.cpp \

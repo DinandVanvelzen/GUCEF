@@ -62,6 +62,7 @@ files( {
   "include/TestDatabaseClientFake.h",
   "include/TestDatabaseClientTransactional.h",
   "include/TestDatabaseTransaction.h",
+  "include/TestIPAddressFamilies.h",
   "include/TestNoTlsProvider.h",
   "include/TestRpcAllocationCounter.h",
   "include/TestRpcCodec.h",
@@ -79,7 +80,8 @@ files( {
   "include/TestServiceDiscovery.h",
   "include/TestSocketInheritance.h",
   "include/TestSocketReadiness.h",
-  "include/TestTcpSocketThreads.h"
+  "include/TestTcpSocketThreads.h",
+  "include/TestUdpBatches.h"
  } )
 
 
@@ -99,6 +101,7 @@ files( {
   "src/TestDatabaseClientFake.cpp",
   "src/TestDatabaseClientTransactional.cpp",
   "src/TestDatabaseTransaction.cpp",
+  "src/TestIPAddressFamilies.cpp",
   "src/TestRpcCodec.cpp",
   "src/TestRpcContract.cpp",
   "src/TestRpcEndpoint.cpp",
@@ -109,6 +112,7 @@ files( {
   "src/TestSocketInheritance.cpp",
   "src/TestSocketReadiness.cpp",
   "src/TestTcpSocketThreads.cpp",
+  "src/TestUdpBatches.cpp",
   "src/gucefCOMCORE_TestApp.cpp"
  } )
 

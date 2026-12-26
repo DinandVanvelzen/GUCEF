@@ -27,6 +27,7 @@ dependencies/flic/*
 dependencies/freetype/*
 dependencies/hiredis/*
 dependencies/imgui/*
+dependencies/jpcy/xatlas/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
@@ -64,6 +65,7 @@ platform/gucefGUI/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*

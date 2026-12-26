@@ -21,6 +21,7 @@ LOCAL_MODULE := gucefLIGHTBAKE_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/TestBakeParallelRunner.cpp \
   src/TestBakeSceneModel.cpp \
   src/TestLightBakeModule.cpp \
   src/TestLightmapBaker.cpp \
@@ -29,6 +30,7 @@ LOCAL_SRC_FILES := \
   src/TestProbeBaker.cpp \
   src/TestReflectionProbeBaker.cpp \
   src/TestUvAtlas.cpp \
+  src/TestUvChartPacker.cpp \
   src/gucefLIGHTBAKE_TestApp.cpp
 
 LOCAL_C_INCLUDES := \

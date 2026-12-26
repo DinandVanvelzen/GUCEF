@@ -82,6 +82,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CInspectedModel.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
@@ -92,6 +93,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CMeshReductionForm.h
     include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelPartImportance.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
@@ -206,6 +208,12 @@ if (LINUX32)
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
+    include/AssetWorkbenchLib_CSurfaceInspectionForm.h
+    include/AssetWorkbenchLib_CSurfaceInspectionJob.h
+    include/AssetWorkbenchLib_CSurfaceInspectionSubject.h
+    include/AssetWorkbenchLib_CSurfaceInspectionView.h
+    include/AssetWorkbenchLib_CSurfacePainter.h
+    include/AssetWorkbenchLib_CSurfaceTransferReport.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
@@ -284,6 +292,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchSurfaceInspection.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
@@ -385,6 +394,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CInspectedModel.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
@@ -395,6 +405,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CMeshReductionForm.cpp
     src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelPartImportance.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
@@ -509,6 +520,12 @@ if (LINUX32)
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionForm.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionJob.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionSubject.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionView.cpp
+    src/AssetWorkbenchLib_CSurfacePainter.cpp
+    src/AssetWorkbenchLib_CSurfaceTransferReport.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
@@ -587,6 +604,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchSurfaceInspection.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
@@ -681,6 +699,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CInspectedModel.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
@@ -691,6 +710,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CMeshReductionForm.h
     include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelPartImportance.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
@@ -805,6 +825,12 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
+    include/AssetWorkbenchLib_CSurfaceInspectionForm.h
+    include/AssetWorkbenchLib_CSurfaceInspectionJob.h
+    include/AssetWorkbenchLib_CSurfaceInspectionSubject.h
+    include/AssetWorkbenchLib_CSurfaceInspectionView.h
+    include/AssetWorkbenchLib_CSurfacePainter.h
+    include/AssetWorkbenchLib_CSurfaceTransferReport.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
@@ -883,6 +909,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchSurfaceInspection.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
@@ -984,6 +1011,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CInspectedModel.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
@@ -994,6 +1022,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CMeshReductionForm.cpp
     src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelPartImportance.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
@@ -1108,6 +1137,12 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionForm.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionJob.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionSubject.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionView.cpp
+    src/AssetWorkbenchLib_CSurfacePainter.cpp
+    src/AssetWorkbenchLib_CSurfaceTransferReport.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
@@ -1186,6 +1221,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchSurfaceInspection.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
@@ -1280,6 +1316,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CInspectedModel.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
@@ -1290,6 +1327,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CMeshReductionForm.h
     include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelPartImportance.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
@@ -1404,6 +1442,12 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
+    include/AssetWorkbenchLib_CSurfaceInspectionForm.h
+    include/AssetWorkbenchLib_CSurfaceInspectionJob.h
+    include/AssetWorkbenchLib_CSurfaceInspectionSubject.h
+    include/AssetWorkbenchLib_CSurfaceInspectionView.h
+    include/AssetWorkbenchLib_CSurfacePainter.h
+    include/AssetWorkbenchLib_CSurfaceTransferReport.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
@@ -1482,6 +1526,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchSurfaceInspection.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
@@ -1583,6 +1628,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CInspectedModel.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
@@ -1593,6 +1639,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CMeshReductionForm.cpp
     src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelPartImportance.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
@@ -1707,6 +1754,12 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionForm.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionJob.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionSubject.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionView.cpp
+    src/AssetWorkbenchLib_CSurfacePainter.cpp
+    src/AssetWorkbenchLib_CSurfaceTransferReport.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
@@ -1785,6 +1838,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchSurfaceInspection.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
@@ -1879,6 +1933,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CIWorkbenchStage.h
     include/AssetWorkbenchLib_CIWorkbenchStageBackend.h
     include/AssetWorkbenchLib_CImportWorkspace.h
+    include/AssetWorkbenchLib_CInspectedModel.h
     include/AssetWorkbenchLib_CJointEditTool.h
     include/AssetWorkbenchLib_CJointPickTool.h
     include/AssetWorkbenchLib_CLibrarySyncController.h
@@ -1889,6 +1944,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CMeshReductionForm.h
     include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
+    include/AssetWorkbenchLib_CModelPartImportance.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
     include/AssetWorkbenchLib_CModule.h
@@ -2003,6 +2059,12 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CStoreConnectionTaskConsumer.h
     include/AssetWorkbenchLib_CStoreConnectionTaskData.h
     include/AssetWorkbenchLib_CStoreItemOpenLookup.h
+    include/AssetWorkbenchLib_CSurfaceInspectionForm.h
+    include/AssetWorkbenchLib_CSurfaceInspectionJob.h
+    include/AssetWorkbenchLib_CSurfaceInspectionSubject.h
+    include/AssetWorkbenchLib_CSurfaceInspectionView.h
+    include/AssetWorkbenchLib_CSurfacePainter.h
+    include/AssetWorkbenchLib_CSurfaceTransferReport.h
     include/AssetWorkbenchLib_CTextureView.h
     include/AssetWorkbenchLib_CThumbnailProvider.h
     include/AssetWorkbenchLib_CViewPresetTracker.h
@@ -2081,6 +2143,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchStateFolder.h
     include/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.h
     include/AssetWorkbenchLib_CWorkbenchStoreConnection.h
+    include/AssetWorkbenchLib_CWorkbenchSurfaceInspection.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindow.h
     include/AssetWorkbenchLib_CWorkbenchTargetWindowSet.h
     include/AssetWorkbenchLib_CWorkbenchTool.h
@@ -2182,6 +2245,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CIWorkbenchStage.cpp
     src/AssetWorkbenchLib_CIWorkbenchStageBackend.cpp
     src/AssetWorkbenchLib_CImportWorkspace.cpp
+    src/AssetWorkbenchLib_CInspectedModel.cpp
     src/AssetWorkbenchLib_CJointEditTool.cpp
     src/AssetWorkbenchLib_CJointPickTool.cpp
     src/AssetWorkbenchLib_CLibrarySyncController.cpp
@@ -2192,6 +2256,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CMeshReductionForm.cpp
     src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
+    src/AssetWorkbenchLib_CModelPartImportance.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
     src/AssetWorkbenchLib_CModule.cpp
@@ -2306,6 +2371,12 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CStoreConnectionTaskConsumer.cpp
     src/AssetWorkbenchLib_CStoreConnectionTaskData.cpp
     src/AssetWorkbenchLib_CStoreItemOpenLookup.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionForm.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionJob.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionSubject.cpp
+    src/AssetWorkbenchLib_CSurfaceInspectionView.cpp
+    src/AssetWorkbenchLib_CSurfacePainter.cpp
+    src/AssetWorkbenchLib_CSurfaceTransferReport.cpp
     src/AssetWorkbenchLib_CTextureView.cpp
     src/AssetWorkbenchLib_CThumbnailProvider.cpp
     src/AssetWorkbenchLib_CViewPresetTracker.cpp
@@ -2384,6 +2455,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchStateFolder.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreAssetOpen.cpp
     src/AssetWorkbenchLib_CWorkbenchStoreConnection.cpp
+    src/AssetWorkbenchLib_CWorkbenchSurfaceInspection.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindow.cpp
     src/AssetWorkbenchLib_CWorkbenchTargetWindowSet.cpp
     src/AssetWorkbenchLib_CWorkbenchTool.cpp
@@ -2483,6 +2555,7 @@ endif( WIN64 )
 
 if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
@@ -2499,6 +2572,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
@@ -2514,6 +2588,7 @@ endif( LINUX32 )
 
 if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
@@ -2530,6 +2605,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
@@ -2545,6 +2621,7 @@ endif( LINUX64 )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
@@ -2561,6 +2638,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
@@ -2576,6 +2654,7 @@ endif( WIN32 )
 
 if ( WIN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( xatlas ../../dependencies/jpcy/xatlas/source ../../dependencies/jpcy/xatlas/source/xatlas )
   GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
@@ -2592,6 +2671,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../platform/gucefLIGHTBAKE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )

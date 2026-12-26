@@ -84,6 +84,7 @@ dependencies/glm/*
 dependencies/glslang/*
 dependencies/imgui/*
 dependencies/jasper/src/libjasper/*
+dependencies/jpcy/xatlas/source/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/libarchive/*
@@ -134,6 +135,7 @@ platform/gucefGUI/*
 platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/*
+platform/gucefLIGHTBAKE/include/*
 platform/gucefMATERIAL/include/*
 platform/gucefMATH/include/*
 platform/gucefMATH/src/*

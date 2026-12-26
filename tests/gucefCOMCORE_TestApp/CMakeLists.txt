@@ -26,6 +26,7 @@ set( HEADER_FILES
   include/TestDatabaseClientFake.h
   include/TestDatabaseClientTransactional.h
   include/TestDatabaseTransaction.h
+  include/TestIPAddressFamilies.h
   include/TestNoTlsProvider.h
   include/TestRpcAllocationCounter.h
   include/TestRpcCodec.h
@@ -44,6 +45,7 @@ set( HEADER_FILES
   include/TestSocketInheritance.h
   include/TestSocketReadiness.h
   include/TestTcpSocketThreads.h
+  include/TestUdpBatches.h
 )
 
 set( SOURCE_FILES 
@@ -59,6 +61,7 @@ set( SOURCE_FILES
   src/TestDatabaseClientFake.cpp
   src/TestDatabaseClientTransactional.cpp
   src/TestDatabaseTransaction.cpp
+  src/TestIPAddressFamilies.cpp
   src/TestRpcCodec.cpp
   src/TestRpcContract.cpp
   src/TestRpcEndpoint.cpp
@@ -69,6 +72,7 @@ set( SOURCE_FILES
   src/TestSocketInheritance.cpp
   src/TestSocketReadiness.cpp
   src/TestTcpSocketThreads.cpp
+  src/TestUdpBatches.cpp
   src/gucefCOMCORE_TestApp.cpp
 )
 

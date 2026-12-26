@@ -11,6 +11,11 @@
 
 # Packages of the modules assetpluginGODOT depends on
 set( MODULE_DEPENDENCIES AssetConverterLib gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS )
+
+# The minimum C++ standard of assetpluginGODOT and the modules it depends on
+set( MODULE_MIN_CPP_STANDARD 11 )
+GUCEF_check_min_cpp_standard( assetpluginGODOT "${MODULE_MIN_CPP_STANDARD}" )
+
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

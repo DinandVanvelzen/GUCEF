@@ -53,6 +53,7 @@ files( {
   "include/gucefLIGHTBAKE_CBakeScene.h",
   "include/gucefLIGHTBAKE_CBakeSettings.h",
   "include/gucefLIGHTBAKE_CBakeSky.h",
+  "include/gucefLIGHTBAKE_CBakeWorkShare.h",
   "include/gucefLIGHTBAKE_CBakeWorkerTask.h",
   "include/gucefLIGHTBAKE_CBakedProbeField.h",
   "include/gucefLIGHTBAKE_CBakedReflectionProbe.h",
@@ -70,6 +71,7 @@ files( {
   "include/gucefLIGHTBAKE_CReflectionProbeBaker.h",
   "include/gucefLIGHTBAKE_CUvAtlas.h",
   "include/gucefLIGHTBAKE_CUvAtlasMesh.h",
+  "include/gucefLIGHTBAKE_CUvChartPacker.h",
   "include/gucefLIGHTBAKE_ETypes.h",
   "include/gucefLIGHTBAKE_config.h",
   "include/gucefLIGHTBAKE_macros.h"
@@ -90,6 +92,7 @@ files( {
   "src/gucefLIGHTBAKE_CBakeScene.cpp",
   "src/gucefLIGHTBAKE_CBakeSettings.cpp",
   "src/gucefLIGHTBAKE_CBakeSky.cpp",
+  "src/gucefLIGHTBAKE_CBakeWorkShare.cpp",
   "src/gucefLIGHTBAKE_CBakeWorkerTask.cpp",
   "src/gucefLIGHTBAKE_CBakedProbeField.cpp",
   "src/gucefLIGHTBAKE_CBakedReflectionProbe.cpp",
@@ -106,7 +109,8 @@ files( {
   "src/gucefLIGHTBAKE_CProbeBaker.cpp",
   "src/gucefLIGHTBAKE_CReflectionProbeBaker.cpp",
   "src/gucefLIGHTBAKE_CUvAtlas.cpp",
-  "src/gucefLIGHTBAKE_CUvAtlasMesh.cpp"
+  "src/gucefLIGHTBAKE_CUvAtlasMesh.cpp",
+  "src/gucefLIGHTBAKE_CUvChartPacker.cpp"
  } )
 
 

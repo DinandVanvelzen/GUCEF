@@ -11,6 +11,11 @@
 
 # Packages of the modules AssetStoreService depends on
 set( MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefDRN gucefDRNUTILS gucefGEOMETRY gucefHeaders gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
+
+# The minimum C++ standard of AssetStoreService and the modules it depends on
+set( MODULE_MIN_CPP_STANDARD 11 )
+GUCEF_check_min_cpp_standard( AssetStoreService "${MODULE_MIN_CPP_STANDARD}" )
+
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

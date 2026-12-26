@@ -60,7 +60,11 @@ LOCAL_SRC_FILES := \
   src/gucefMULTIPLAY_CLinkProof.cpp \
   src/gucefMULTIPLAY_CLobbyChatService.cpp \
   src/gucefMULTIPLAY_CLobbyCreateParams.cpp \
+  src/gucefMULTIPLAY_CLobbyElectionWitness.cpp \
+  src/gucefMULTIPLAY_CLobbyGameResult.cpp \
+  src/gucefMULTIPLAY_CLobbyHostReport.cpp \
   src/gucefMULTIPLAY_CLobbyPresentation.cpp \
+  src/gucefMULTIPLAY_CLobbyRelayOnlyInfo.cpp \
   src/gucefMULTIPLAY_CLobbyRules.cpp \
   src/gucefMULTIPLAY_CLobbyServiceListingProvider.cpp \
   src/gucefMULTIPLAY_CLobbySettingsSchema.cpp \

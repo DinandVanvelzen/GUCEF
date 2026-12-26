@@ -1,6 +1,7 @@
 common/include/*
 common/test/include/*
 dependencies/assimp/*
+dependencies/jpcy/xatlas/*
 dependencies/meshoptimizer/*
 dependencies/pugixml/*
 dependencies/zlib/*
@@ -10,6 +11,7 @@ platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*

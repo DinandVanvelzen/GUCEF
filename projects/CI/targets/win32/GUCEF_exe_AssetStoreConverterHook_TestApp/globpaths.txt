@@ -22,6 +22,7 @@ dependencies/cgltf/*
 dependencies/dr_libs/*
 dependencies/etcpak/*
 dependencies/facebook/zstd/*
+dependencies/jpcy/xatlas/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libogg/*
@@ -50,6 +51,7 @@ platform/gucefGEOMETRY/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*

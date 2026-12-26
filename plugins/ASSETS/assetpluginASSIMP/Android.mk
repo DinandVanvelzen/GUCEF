@@ -116,6 +116,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/assimp/contrib/utf8cpp/source \
   $(MY_MODULE_PATH)/../../../dependencies/assimp/contrib/utf8cpp/source/utf8 \
   $(MY_MODULE_PATH)/../../../dependencies/assimp/include \
+  $(MY_MODULE_PATH)/../../../dependencies/jpcy/xatlas/source \
+  $(MY_MODULE_PATH)/../../../dependencies/jpcy/xatlas/source/xatlas \
   $(MY_MODULE_PATH)/../../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../../dependencies/pugixml/src \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
@@ -127,6 +129,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefLIGHTBAKE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \

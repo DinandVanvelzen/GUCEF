@@ -33,6 +33,7 @@ set( HEADER_FILES
   include/gucefCOMCORE_CDatabaseClientSettings.h
   include/gucefCOMCORE_CDatabaseTableResult.h
   include/gucefCOMCORE_CDatabaseTransaction.h
+  include/gucefCOMCORE_CDestructionWatch.h
   include/gucefCOMCORE_CDiscoveryAnswerLimiter.h
   include/gucefCOMCORE_CDiscoveryClientBase.h
   include/gucefCOMCORE_CDiscoveryClientFactory.h
@@ -54,6 +55,7 @@ set( HEADER_FILES
   include/gucefCOMCORE_CIMessage.h
   include/gucefCOMCORE_CIMessageTransformer.h
   include/gucefCOMCORE_CINetworkInterface.h
+  include/gucefCOMCORE_CIPAddress.h
   include/gucefCOMCORE_CIPortMapper.h
   include/gucefCOMCORE_CIPv4Address.h
   include/gucefCOMCORE_CIPv4Info.h
@@ -133,6 +135,8 @@ set( HEADER_FILES
   include/gucefCOMCORE_CTlsProviderRegistry.h
   include/gucefCOMCORE_CTlsServerSettings.h
   include/gucefCOMCORE_CTlsSettings.h
+  include/gucefCOMCORE_CUdpDatagram.h
+  include/gucefCOMCORE_CUdpIPv4Datagram.h
   include/gucefCOMCORE_ETypes.h
   include/gucefCOMCORE_ITlsProvider.h
   include/gucefCOMCORE_ITlsSession.h
@@ -187,6 +191,7 @@ set( SOURCE_FILES
   src/gucefCOMCORE_CIMessage.cpp
   src/gucefCOMCORE_CIMessageTransformer.cpp
   src/gucefCOMCORE_CINetworkInterface.cpp
+  src/gucefCOMCORE_CIPAddress.cpp
   src/gucefCOMCORE_CIPortMapper.cpp
   src/gucefCOMCORE_CIPv4Address.cpp
   src/gucefCOMCORE_CIPv4Info.cpp
@@ -265,6 +270,8 @@ set( SOURCE_FILES
   src/gucefCOMCORE_CTlsProviderRegistry.cpp
   src/gucefCOMCORE_CTlsServerSettings.cpp
   src/gucefCOMCORE_CTlsSettings.cpp
+  src/gucefCOMCORE_CUdpDatagram.cpp
+  src/gucefCOMCORE_CUdpIPv4Datagram.cpp
   src/gucefCOMCORE_ITlsProvider.cpp
   src/gucefCOMCORE_ITlsSession.cpp
   src/gucefCOMCORE_RpcEventData.cpp

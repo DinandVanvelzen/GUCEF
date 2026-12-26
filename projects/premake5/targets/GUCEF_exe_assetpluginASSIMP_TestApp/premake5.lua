@@ -22,6 +22,7 @@ workspace( "GUCEF_exe_assetpluginASSIMP_TestApp" )
 
 filter "LINUX32"
   include( "dependencies/assimp" )
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/pugixml" )
   include( "dependencies/zlib" )
@@ -31,6 +32,7 @@ filter "LINUX32"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
@@ -43,6 +45,7 @@ filter "LINUX32"
 
 filter "LINUX64"
   include( "dependencies/assimp" )
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/pugixml" )
   include( "dependencies/zlib" )
@@ -52,6 +55,7 @@ filter "LINUX64"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
@@ -64,6 +68,7 @@ filter "LINUX64"
 
 filter "WIN32"
   include( "dependencies/assimp" )
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/pugixml" )
   include( "dependencies/zlib" )
@@ -73,6 +78,7 @@ filter "WIN32"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
@@ -85,6 +91,7 @@ filter "WIN32"
 
 filter "WIN64"
   include( "dependencies/assimp" )
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/pugixml" )
   include( "dependencies/zlib" )
@@ -94,6 +101,7 @@ filter "WIN64"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )

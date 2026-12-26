@@ -23,6 +23,8 @@ LOCAL_MODULE_FILENAME := libAssetConverterLib
 
 LOCAL_SRC_FILES := \
   src/AssetConverterLib.cpp \
+  src/AssetConverterLib_CArrangeModelPostProcessor.cpp \
+  src/AssetConverterLib_CArrangeModelSettings.cpp \
   src/AssetConverterLib_CAssetAnimation.cpp \
   src/AssetConverterLib_CAssetAnimationChannel.cpp \
   src/AssetConverterLib_CAssetAnimationEvent.cpp \
@@ -67,6 +69,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CAssetLookVolume.cpp \
   src/AssetConverterLib_CAssetMaterial.cpp \
   src/AssetConverterLib_CAssetMaterialGraph.cpp \
+  src/AssetConverterLib_CAssetMaterialMask.cpp \
   src/AssetConverterLib_CAssetMesh.cpp \
   src/AssetConverterLib_CAssetMorphTarget.cpp \
   src/AssetConverterLib_CAssetMorphWeightBinder.cpp \
@@ -148,6 +151,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
   src/AssetConverterLib_CHairConverter.cpp \
   src/AssetConverterLib_CHairRootBinder.cpp \
+  src/AssetConverterLib_CHiddenTriangleFinder.cpp \
   src/AssetConverterLib_CIAssetCooker.cpp \
   src/AssetConverterLib_CIAssetExporter.cpp \
   src/AssetConverterLib_CIAssetImporter.cpp \
@@ -163,6 +167,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CIPackBuildStoreSource.cpp \
   src/AssetConverterLib_CIPackIndexObserver.cpp \
   src/AssetConverterLib_CIPackProjectHost.cpp \
+  src/AssetConverterLib_CIPieceProcessor.cpp \
   src/AssetConverterLib_CISkinWeightMethod.cpp \
   src/AssetConverterLib_CIesProfileReader.cpp \
   src/AssetConverterLib_CImportActivityEntry.cpp \
@@ -176,11 +181,15 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CLicenceRecord.cpp \
   src/AssetConverterLib_CMaterialGraphExporter.cpp \
   src/AssetConverterLib_CMaterialGraphTemplateBuilder.cpp \
+  src/AssetConverterLib_CMaterialSurfaceSampler.cpp \
   src/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.cpp \
   src/AssetConverterLib_CMeshPreparation.cpp \
   src/AssetConverterLib_CMeshSimplifier.cpp \
+  src/AssetConverterLib_CMeshSimplifyGuide.cpp \
   src/AssetConverterLib_CMeshSimplifyLevel.cpp \
   src/AssetConverterLib_CMeshSimplifySettings.cpp \
+  src/AssetConverterLib_CMeshSimplifyWeights.cpp \
+  src/AssetConverterLib_CMeshViewSet.cpp \
   src/AssetConverterLib_CMissingTexturesValidator.cpp \
   src/AssetConverterLib_CModule.cpp \
   src/AssetConverterLib_CNameHintsPostProcessor.cpp \
@@ -200,8 +209,10 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackBuildFetchStepExecutor.cpp \
   src/AssetConverterLib_CPackBuildFileKeySource.cpp \
   src/AssetConverterLib_CPackBuildFlowPicture.cpp \
+  src/AssetConverterLib_CPackBuildFolderContent.cpp \
   src/AssetConverterLib_CPackBuildFolderOutput.cpp \
   src/AssetConverterLib_CPackBuildFolderSourceResolver.cpp \
+  src/AssetConverterLib_CPackBuildFolderTextures.cpp \
   src/AssetConverterLib_CPackBuildGupPackOutput.cpp \
   src/AssetConverterLib_CPackBuildImageStepExecutor.cpp \
   src/AssetConverterLib_CPackBuildJsonReferenceCodec.cpp \
@@ -315,6 +326,8 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackProjectWorkflowStep.cpp \
   src/AssetConverterLib_CPackRedoRequest.cpp \
   src/AssetConverterLib_CPackWorkGate.cpp \
+  src/AssetConverterLib_CPieceTaskConsumer.cpp \
+  src/AssetConverterLib_CPieceWork.cpp \
   src/AssetConverterLib_CPlatformProfile.cpp \
   src/AssetConverterLib_CPlatformProfileRegistry.cpp \
   src/AssetConverterLib_CPlatformProfileResolver.cpp \
@@ -333,6 +346,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CRigMirrorPlane.cpp \
   src/AssetConverterLib_CRigQualityAnalyzer.cpp \
   src/AssetConverterLib_CSceneMath.cpp \
+  src/AssetConverterLib_CSilhouetteFinder.cpp \
   src/AssetConverterLib_CSimplifyMeshesPostProcessor.cpp \
   src/AssetConverterLib_CSizeReport.cpp \
   src/AssetConverterLib_CSkinInfluence.cpp \
@@ -340,7 +354,18 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CSkinWeightSolver.cpp \
   src/AssetConverterLib_CSkinWeightTransfer.cpp \
   src/AssetConverterLib_CSourceMaterial.cpp \
+  src/AssetConverterLib_CSurfaceComparison.cpp \
   src/AssetConverterLib_CSurfaceDeviation.cpp \
+  src/AssetConverterLib_CSurfaceImportance.cpp \
+  src/AssetConverterLib_CSurfacePart.cpp \
+  src/AssetConverterLib_CSurfacePicturePainter.cpp \
+  src/AssetConverterLib_CSurfaceTransferBaker.cpp \
+  src/AssetConverterLib_CSurfaceTransferCage.cpp \
+  src/AssetConverterLib_CSurfaceTransferMethodSelector.cpp \
+  src/AssetConverterLib_CSurfaceTransferSettings.cpp \
+  src/AssetConverterLib_CSurfaceTransferShape.cpp \
+  src/AssetConverterLib_CSurfaceTransferSource.cpp \
+  src/AssetConverterLib_CSurfaceTuner.cpp \
   src/AssetConverterLib_CTextureBaker.cpp \
   src/AssetConverterLib_CTextureCooker.cpp \
   src/AssetConverterLib_CTextureEncodeSettings.cpp \
@@ -349,9 +374,12 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CTextureEncoder.cpp \
   src/AssetConverterLib_CTextureFileResolver.cpp \
   src/AssetConverterLib_CTextureOperation.cpp \
+  src/AssetConverterLib_CTextureSizeRule.cpp \
   src/AssetConverterLib_CTextureSizeValidator.cpp \
+  src/AssetConverterLib_CTransferSurfacePostProcessor.cpp \
   src/AssetConverterLib_CTransformChannelBuilder.cpp \
   src/AssetConverterLib_CTriangleBudgetValidator.cpp \
+  src/AssetConverterLib_CVertexStreamSampler.cpp \
   src/AssetConverterLib_CVfsPaths.cpp \
   src/AssetConverterLib_CWeightChannelSampler.cpp \
   src/AssetConverterLib_EPackTypes.cpp \
@@ -361,6 +389,8 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../dependencies/jpcy/xatlas/source \
+  $(MY_MODULE_PATH)/../../dependencies/jpcy/xatlas/source/xatlas \
   $(MY_MODULE_PATH)/../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
@@ -371,6 +401,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
   $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
+  $(MY_MODULE_PATH)/../../platform/gucefLIGHTBAKE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
@@ -383,6 +414,8 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS := -DASSETCONVERTERLIB_BUILD_MODULE -DMODULE_CONSENSUS_NAME=AssetConverterLib -DMODULE_NAME=AssetConverterLib -DMODULE_SEMVER=0_1_0_0
 
+LOCAL_CPPFLAGS +=-ffp-contract=off
+
 
 LOCAL_SHARED_LIBRARIES := \
   gucefANIMATION \
@@ -391,6 +424,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefGEOMETRY \
   gucefGUPPACK \
   gucefIMAGE \
+  gucefLIGHTBAKE \
   gucefMATERIAL \
   gucefMATH \
   gucefMT \

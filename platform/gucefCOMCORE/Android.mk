@@ -62,6 +62,7 @@ LOCAL_SRC_FILES := \
   src/gucefCOMCORE_CIMessage.cpp \
   src/gucefCOMCORE_CIMessageTransformer.cpp \
   src/gucefCOMCORE_CINetworkInterface.cpp \
+  src/gucefCOMCORE_CIPAddress.cpp \
   src/gucefCOMCORE_CIPortMapper.cpp \
   src/gucefCOMCORE_CIPv4Address.cpp \
   src/gucefCOMCORE_CIPv4Info.cpp \
@@ -140,6 +141,8 @@ LOCAL_SRC_FILES := \
   src/gucefCOMCORE_CTlsProviderRegistry.cpp \
   src/gucefCOMCORE_CTlsServerSettings.cpp \
   src/gucefCOMCORE_CTlsSettings.cpp \
+  src/gucefCOMCORE_CUdpDatagram.cpp \
+  src/gucefCOMCORE_CUdpIPv4Datagram.cpp \
   src/gucefCOMCORE_ITlsProvider.cpp \
   src/gucefCOMCORE_ITlsSession.cpp \
   src/gucefCOMCORE_RpcEventData.cpp \

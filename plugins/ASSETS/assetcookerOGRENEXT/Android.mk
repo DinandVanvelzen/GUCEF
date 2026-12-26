@@ -96,6 +96,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/RenderSystems/NULL/include \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/include \
+  $(MY_MODULE_PATH)/../../../dependencies/jpcy/xatlas/source \
+  $(MY_MODULE_PATH)/../../../dependencies/jpcy/xatlas/source/xatlas \
   $(MY_MODULE_PATH)/../../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
@@ -108,6 +110,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefLIGHTBAKE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \

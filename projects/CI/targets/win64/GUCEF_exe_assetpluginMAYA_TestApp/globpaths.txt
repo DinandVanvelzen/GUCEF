@@ -1,5 +1,6 @@
 common/include/*
 common/test/include/*
+dependencies/jpcy/xatlas/*
 dependencies/meshoptimizer/*
 platform/gucefANIMATION/*
 platform/gucefAUDIO/*
@@ -7,6 +8,7 @@ platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*

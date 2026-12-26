@@ -21,6 +21,7 @@ workspace( "GUCEF_exe_assetpluginUSD_TestApp" )
   --
 
 filter "LINUX32"
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/lz4/lz4" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/minizip" )
@@ -32,6 +33,7 @@ filter "LINUX32"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
@@ -45,6 +47,7 @@ filter "LINUX32"
   include( "tools/AssetConverterLib" )
 
 filter "LINUX64"
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/lz4/lz4" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/minizip" )
@@ -56,6 +59,7 @@ filter "LINUX64"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
@@ -69,6 +73,7 @@ filter "LINUX64"
   include( "tools/AssetConverterLib" )
 
 filter "WIN32"
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/lz4/lz4" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/minizip" )
@@ -80,6 +85,7 @@ filter "WIN32"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )
@@ -93,6 +99,7 @@ filter "WIN32"
   include( "tools/AssetConverterLib" )
 
 filter "WIN64"
+  include( "dependencies/jpcy/xatlas" )
   include( "dependencies/lz4/lz4" )
   include( "dependencies/meshoptimizer" )
   include( "dependencies/minizip" )
@@ -104,6 +111,7 @@ filter "WIN64"
   include( "platform/gucefGEOMETRY" )
   include( "platform/gucefGUPPACK" )
   include( "platform/gucefIMAGE" )
+  include( "platform/gucefLIGHTBAKE" )
   include( "platform/gucefMATERIAL" )
   include( "platform/gucefMATH" )
   include( "platform/gucefMT" )

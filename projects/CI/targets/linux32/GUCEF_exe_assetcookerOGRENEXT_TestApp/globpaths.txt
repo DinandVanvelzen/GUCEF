@@ -23,6 +23,7 @@ dependencies/astc-encoder/*
 dependencies/bc7enc_rdo/*
 dependencies/cgltf/*
 dependencies/etcpak/*
+dependencies/jpcy/xatlas/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libsquish/*
@@ -37,6 +38,7 @@ platform/gucefGEOMETRY/*
 platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
+platform/gucefLIGHTBAKE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
