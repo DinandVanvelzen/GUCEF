@@ -150,9 +150,15 @@ class GUCEF_GEOMETRY_PUBLIC_CPP CSteppedSurfaceQuery
     typedef GUCEF::vector< Float32 > TFloatVector;
 
     enum { FloatsPerTriangle = 9 };
+    enum { StartsPerSide = 4 };     /**< the parts along one side of a cell that have a triangle to start with */
+    enum { StartsPerCell = StartsPerSide * StartsPerSide };
+
+    /** What the area beside an edge may be for a place that still counts as on it */
+    Float32 GetTolerance( void ) const;
 
     GUCEF::vector< const CSteppedSurfaceMesh* > m_chunks;
     GUCEF::vector< TFloatVector > m_groundTriangles;    /**< per chunk the corners of the triangles of the ground, in the order of its indices, so that a height does not read the whole vertices */
+    GUCEF::vector< UInt8 > m_firstTriangles;            /**< per part of each cell the triangle of the cell where a search starts */
     GUCEF::vector< CBox > m_chunkBoxes;
     GUCEF::vector< CBox > m_blockBoxes;     /**< the blocks of all chunks, those without surface are inside out */
     Int32 m_firstCellX;

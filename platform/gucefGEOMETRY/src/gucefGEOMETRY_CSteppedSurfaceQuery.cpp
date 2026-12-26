@@ -71,6 +71,38 @@ GetArea( Float32 px, Float32 pz, Float32 qx, Float32 qz, Float32 rx, Float32 rz 
     return ( qz - pz ) * ( rx - px ) - ( qx - px ) * ( rz - pz );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Finds the triangle that has the place in it when seen from above, trying the one at 'start' first and going round.
+ *  @param corners   nine numbers per triangle
+ *  @param height    receives the height there
+ *  @return the triangle, or 'count' when there is none
+ */
+GUCEF_GEOMETRY_FORCE_INLINE UInt32
+FindTriangle( const Float32* corners, UInt32 count, UInt32 start, Float32 x, Float32 z, Float32 tolerance, Float32& height )
+{
+    for ( UInt32 tried=0, n=start; tried<count; ++tried, n = n+1 < count ? n+1 : 0 )
+    {
+        const Float32* a = corners + (size_t) n * 9;
+        const Float32* b = a + 3;
+        const Float32* c = b + 3;
+        const Float32 weightA = GetArea( b[ 0 ], b[ 2 ], c[ 0 ], c[ 2 ], x, z );
+        if ( weightA < -tolerance )
+            continue;
+        const Float32 weightB = GetArea( c[ 0 ], c[ 2 ], a[ 0 ], a[ 2 ], x, z );
+        if ( weightB < -tolerance )
+            continue;
+        const Float32 weightC = GetArea( a[ 0 ], a[ 2 ], b[ 0 ], b[ 2 ], x, z );
+        const Float32 sum = weightA + weightB + weightC;
+        if ( weightC < -tolerance || !( sum > 0.0f ) )
+            continue;
+        height = ( a[ 1 ] * weightA + b[ 1 ] * weightB + c[ 1 ] * weightC ) / sum;
+        return n;
+    }
+    return count;
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -159,6 +191,7 @@ CSteppedSurfaceQuery::CBox::IsMetByRay( const Float32* origin, const Float32* di
 CSteppedSurfaceQuery::CSteppedSurfaceQuery( void )
     : m_chunks()
     , m_groundTriangles()
+    , m_firstTriangles()
     , m_chunkBoxes()
     , m_blockBoxes()
     , m_firstCellX( 0 )
@@ -190,9 +223,20 @@ CSteppedSurfaceQuery::SetChunks( Int32 firstCellX, Int32 firstCellZ, UInt32 chun
     const size_t count = (size_t) chunksX * chunksZ;
     m_chunks.assign( count, static_cast< const CSteppedSurfaceMesh* >( GUCEF_NULL ) );
     m_groundTriangles.assign( count, TFloatVector() );
+    m_firstTriangles.assign( count * cellsPerChunk * cellsPerChunk * StartsPerCell, 0 );
     m_chunkBoxes.assign( count, CBox() );
     m_blockBoxes.assign( count * m_blocksPerSide * m_blocksPerSide, CBox() );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CSteppedSurfaceQuery::GetTolerance( void ) const
+{GUCEF_TRACE;
+
+    // a point on the line between two triangles belongs to both
+    return 1.0e-5f * m_cellSize * m_cellSize;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -253,6 +297,33 @@ CSteppedSurfaceQuery::SetChunk( UInt32 chunkX, UInt32 chunkZ, const CSteppedSurf
         for ( UInt32 axis=0; axis<3; ++axis )
             triangles[ n * 3 + axis ] = corner[ axis ];
     }
+    // where to start looking in each part of a cell; the triangles of a square follow each other, so the first of the two
+    const Float32 tolerance = GetTolerance();
+    const Float32 step = m_cellSize / (Float32) StartsPerSide;
+    UInt8* start = &m_firstTriangles[ chunk * m_cellsPerChunk * m_cellsPerChunk * StartsPerCell ];
+    for ( UInt32 j=0; j<m_cellsPerChunk; ++j )
+    {
+        for ( UInt32 i=0; i<m_cellsPerChunk; ++i )
+        {
+            const CSteppedSurfaceCellRange& range = mesh->GetCellRange( i, j );
+            const UInt32 count = range.GetGroundIndexCount() / 3;
+            UInt32 last = 0;
+            for ( UInt32 part=0; part<StartsPerCell; ++part, ++start )
+            {
+                *start = 0;
+                if ( 0 == count )
+                    continue;
+                const Float32 x = (Float32) i * m_cellSize + ( (Float32) ( part % StartsPerSide ) + 0.5f ) * step;
+                const Float32 z = (Float32) j * m_cellSize + ( (Float32) ( part / StartsPerSide ) + 0.5f ) * step;
+                Float32 height = 0.0f;
+                const UInt32 found = FindTriangle( &triangles[ (size_t) range.GetGroundFirstIndex() * 3 ], count, last, x, z, tolerance, height );
+                if ( found >= count )
+                    continue;
+                last = found & ~1u;
+                *start = (UInt8) ( last < 256 ? last : 0 );
+            }
+        }
+    }
     if ( isFirst )
         m_chunks[ chunk ] = GUCEF_NULL;    // nothing to hit
     return true;
@@ -297,36 +368,26 @@ CSteppedSurfaceQuery::TryGetCellHeight( Int32 cellX, Int32 cellZ, Float32 x, Flo
     const Float32 localX = x - (Float32) mesh->GetFirstCellX() * m_cellSize;
     const Float32 localZ = z - (Float32) mesh->GetFirstCellZ() * m_cellSize;
     const Float32* const corners = &m_groundTriangles[ chunk ][ (size_t) range.GetGroundFirstIndex() * 3 ];
-    // a point on the line between two triangles belongs to both
-    const Float32 tolerance = 1.0e-5f * m_cellSize * m_cellSize;
-    for ( UInt32 n=0; n<range.GetGroundIndexCount(); n+=3 )
+    const Float32 toPart = (Float32) StartsPerSide / m_cellSize;
+    const Int32 partX = (Int32) ( ( localX - (Float32) i * m_cellSize ) * toPart );
+    const Int32 partZ = (Int32) ( ( localZ - (Float32) j * m_cellSize ) * toPart );
+    const UInt32 count = range.GetGroundIndexCount() / 3;
+    UInt32 start = 0;
+    if ( partX >= 0 && partX < StartsPerSide && partZ >= 0 && partZ < StartsPerSide )
+        start = m_firstTriangles[ ( ( (size_t) chunk * m_cellsPerChunk + j ) * m_cellsPerChunk + i ) * StartsPerCell + (size_t) ( partZ * StartsPerSide + partX ) ];
+    const UInt32 n = FindTriangle( corners, count, start < count ? start : 0, localX, localZ, GetTolerance(), height );
+    if ( n >= count )
+        return false;
+    if ( GUCEF_NULL != normal )
+        *normal = GetTriangle( mesh->GetGround( 0 ), range.GetGroundFirstIndex() + n * 3 ).GetNormal().AsVector();
+    if ( GUCEF_NULL != hit )
     {
-        const Float32* a = corners + n * 3;
-        const Float32* b = a + 3;
-        const Float32* c = b + 3;
-        const Float32 weightA = GetArea( b[ 0 ], b[ 2 ], c[ 0 ], c[ 2 ], localX, localZ );
-        if ( weightA < -tolerance )
-            continue;
-        const Float32 weightB = GetArea( c[ 0 ], c[ 2 ], a[ 0 ], a[ 2 ], localX, localZ );
-        if ( weightB < -tolerance )
-            continue;
-        const Float32 weightC = GetArea( a[ 0 ], a[ 2 ], b[ 0 ], b[ 2 ], localX, localZ );
-        const Float32 sum = weightA + weightB + weightC;
-        if ( weightC < -tolerance || !( sum > 0.0f ) )
-            continue;
-        height = ( a[ 1 ] * weightA + b[ 1 ] * weightB + c[ 1 ] * weightC ) / sum;
-        if ( GUCEF_NULL != normal )
-            *normal = GetTriangle( mesh->GetGround( 0 ), range.GetGroundFirstIndex() + n ).GetNormal().AsVector();
-        if ( GUCEF_NULL != hit )
-        {
-            hit->SetCellX( cellX );
-            hit->SetCellZ( cellZ );
-            hit->SetSurfaceType( range.GetSurfaceType() );
-            hit->SetSurfaceKind( SURFACEKIND_GROUND );
-        }
-        return true;
+        hit->SetCellX( cellX );
+        hit->SetCellZ( cellZ );
+        hit->SetSurfaceType( range.GetSurfaceType() );
+        hit->SetSurfaceKind( SURFACEKIND_GROUND );
     }
-    return false;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
