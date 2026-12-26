@@ -135,7 +135,7 @@ that is the share mounted on the node (through "Use a share for the library" abo
 * **Free space.** The space check of the library sync applies to the volume of the library location only (the share),
   not to the scratch folder: an item is admitted when the free space of that volume, less the items in flight and the
   item itself (each times the disk factor of the profile, default 2.0), stays above the reserve of the profile
-  (`reservePercent` of the volume size or `reserveBytes`, whichever is larger; defaults 5 percent and 20 GiB). A
+  (`reservePercent` of the volume size or `reserveBytes`, whichever is larger; no reserve by default). A
   scheduled or ordered sync that does not fit waits with the reason "waiting for disk space" and goes on when space is
   free.
 * **Volume information that cannot be read.** When the operating system reports no size and no free space for the
@@ -174,6 +174,7 @@ of a conversion.
 | `ConverterHook.cookTargets` | empty in the program, `ogre` and `ogrenext` in the site file | the cookers whose output the store keeps, in the order of the cook. It replaces `ConverterHook.cookTarget`, which names one; neither: the intermediate only. The target `ogrenext` needs its row enabled in `AssetStoreService.revisions.targets`. The name of the Ogre 1.x cooker is `ogre`; `gucef-ogre3d` (the folder its output goes to, and what the workbench sends for "Ogre runtime files") is accepted as an alias of it |
 | `AssetStoreService.primaryStore.indexAfterIngest` | `false` in the program, `true` in the site file | an ingest that left the pack without a pack index (nothing was converted, keep `original`, a converter that wrote none) has the converter hook build one, as the job `index-pack` does; a pack without a converter that can stays ingested without one |
 | `AssetStoreService.primaryStore.sources` | none: every source is `manual` | one object per source (an online store by its id, or `disk`): `{ "sourceId": "<store id>", "mode": "automatic" or "manual", "keep": "both" or "original" or "converted", "locationId": "" }`. `automatic`: every finished download of that store is ingested without being asked; `manual`: a download that was queued to be ingested is ingested, a pack that is only offered waits. A policy set through the service (a workbench, the `SetSourcePolicy` call) replaces the one of this file and is kept in the state file |
+| `AssetStoreService.licence.commercialAcquisitions` | `false` in the program, `true` in the site file | everything in the store was made by its owner or bought with a licence for commercial use: a licence that would be `noncommercial`, `editorial` or `unknown` (from a store's licence name or price tier, a licence file with the content, a stated class) is `royalty-free`; the flag against model training stays. A storage scan corrects the recorded licences accordingly |
 | `AssetStoreService.stateDirectory` | empty in the program, `/data/state/assetstore` in the site file | the folder of the files that carry the work over a restart, on the claim; mounted in the VFS at `assetstore-state`. Empty: nothing is kept |
 | `AssetStoreService.thumbnailsDirectory` | empty: the folder `thumbnails` in the default storage location | the folder on the disk (environment variables are resolved) that holds the stored pictures of the assets, mounted in the VFS at `assetstore-thumbnails/thumbnails`. Set it to keep the pictures elsewhere, for example on the fast claim while the library is on a share; the folder is made when it is missing. The pictures that are in the old folder are not moved: copy the folder `thumbnails` of the location over to the new folder, or let the workbenches render and put the pictures again. Only devices with the role `owner` may put or replace a picture; the other roles with access (`viewer`) read them |
 | `AssetStoreService.downloads.queueFilePath` | `assetstore-state/downloads.json` when `stateDirectory` is set | the queue of the downloads (VFS path, JSON); saved at each change of a job |
@@ -206,7 +207,7 @@ the keyring, and only their sessions receive the prompts.
   store go in the section `Stores.<store id>` of the site settings. A plugin that downloads over https needs the https
   client plugin `httpclientpluginCURL` (libcurl from `dependencies/curl`, the CA bundle of the `ca-certificates` package
   of the runtime image) in the image, and the pod needs outbound https (443) to the hosts of the store; in lan mode that
-  is the egress of the node. A store may set a size guard per item and format (`maxDownloadBytes`, `0` is no limit) and
+  is the egress of the node. A store may set a size guard per item and format (`maxDownloadBytes`; no guard by default, as with `0`) and
   a cache directory for large downloads (`chunkCacheDirectory`), which belongs on the claim, not on the 2Gi `/tmp`.
 * **Other stores that sign in on their web site** show as signed out with the message that the service has no browser;
   their sign in answers `BROWSER_UNAVAILABLE`. A session that was saved earlier or handed over (`ImportWebSession`,
@@ -252,9 +253,9 @@ The commands: `regen-intermediate` (importers again, then the cook; `--no-cook t
 store; `--allow-large true` for the size guard), `reprocess` (`--steps redownload,intermediate,target`),
 `reprocess-rollback`, `reprocess-plan`, `reprocess-status`, `reprocess-cancel`. Options: `--failed true`, `--statuses a,b`,
 `--kinds a,b`, `--assets <paths or globs>`, `--targets ogre`, `--accept-errors true`, `--dry-run true`, `--follow true`.
-Limits for machine callers (MCP): the child `reprocess` of the service configuration (`maxJobsPerPackPerHour` 4,
-`maxMachineJobsPerHour` 20, `maxMachineRedownloadsPerDay` 6; a device with the role `owner` and the admin command line
-are not held to them unless `limitOwner`).
+Limits for machine callers (MCP): the child `reprocess` of the service configuration (`maxJobsPerPackPerHour`,
+`maxPublishesPerPackPerHour`, `maxMachineJobsPerHour`, `maxMachineRedownloadsPerDay`; each 0, no maximum, unless the
+site sets it; a device with the role `owner` and the admin command line are not held to them unless `limitOwner`).
 
 **Parallel jobs.** Packs are independent of each other (the assets of one pack are converted together in one job), so the
 jobs of different packs run at the same time, within a budget of threads and memory that the service computes from the
@@ -271,7 +272,7 @@ site file (`AssetStoreService_site.json` has them with their automatic values):
 | `memoryPerJobMB` | 2048 | the least a job with a conversion step is estimated at |
 | `memoryLargestAssetFactor` | 4 | a job is estimated at this many times the largest asset of its pack when that is more than `memoryPerJobMB` |
 | `maxConcurrentWritesPerLocation` | 0: no limit | jobs that write to the staging of the same storage location at a time (`waiting for location`) |
-| `maxQueuedJobs` | 64 | jobs that wait or run; one more is refused as busy |
+| `maxQueuedJobs` | 0: no maximum | jobs that wait or run; with a maximum, one more is refused as busy |
 
 A running job shows `running (<threads> thread(s), <MB> MB)` in the job list, `reprocess-status` and the MCP `job_list`.
 The cook step of the Ogre target (Ogre is not thread safe there) runs for one job at a time; the imports and the

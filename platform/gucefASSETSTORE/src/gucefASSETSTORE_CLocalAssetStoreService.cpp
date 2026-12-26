@@ -89,6 +89,16 @@
 #define GUCEF_ASSETSTORE_CASSETINGESTEVENTDATA_H
 #endif /* GUCEF_ASSETSTORE_CASSETINGESTEVENTDATA_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETINGESTPIPELINE_H
+#include "gucefASSETSTORE_CAssetIngestPipeline.h"
+#define GUCEF_ASSETSTORE_CASSETINGESTPIPELINE_H
+#endif /* GUCEF_ASSETSTORE_CASSETINGESTPIPELINE_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETINGESTJOB_H
+#include "gucefASSETSTORE_CAssetIngestJob.h"
+#define GUCEF_ASSETSTORE_CASSETINGESTJOB_H
+#endif /* GUCEF_ASSETSTORE_CASSETINGESTJOB_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETCONVERSIONEVENTDATA_H
 #include "gucefASSETSTORE_CAssetConversionEventData.h"
 #define GUCEF_ASSETSTORE_CASSETCONVERSIONEVENTDATA_H
@@ -2559,7 +2569,7 @@ CLocalAssetStoreService::MakeDownloadEntry( const CAssetStoreDownloadJob& job, C
     }
     for ( size_t i=0; i<m_addJobs.size(); ++i )
         if ( m_addJobs[ i ].jobId == job.jobId )
-            entry.ingestRequested = m_addJobs[ i ].ingestRequested;
+            entry.ingestRequested = m_addJobs[ i ].ingestRequested || m_addJobs[ i ].ingestQueued;
     // the ingest that took the files of the download over, with the pack it made
     for ( size_t i=0; i<m_ingests.size() && job.forIngest; ++i )
     {
@@ -3229,20 +3239,18 @@ CLocalAssetStoreService::IngestFinishedDownload( const CAssetStoreDownloadJob& j
         automatic = ASSETINGEST_MODE_AUTOMATIC == m_config.primaryStore.GetPolicy( job.providerId ).mode;
         for ( size_t i=0; i<m_addJobs.size(); ++i )
         {
-            if ( m_addJobs[ i ].jobId == job.jobId && !m_addJobs[ i ].ingestRequested )
+            if ( m_addJobs[ i ].jobId == job.jobId && !m_addJobs[ i ].ingestRequested && !m_addJobs[ i ].ingestQueued )
             {
                 add = m_addJobs[ i ];
                 found = true;
-                // a source with the automatic policy is ingested by the store itself, on the event of the finished download; the
-                // download is accounted for either way, so that a restart does not ingest it again
+                // a source with the automatic policy is ingested by the store itself, on the event of the finished download. The
+                // queue of the ingests is in memory only: what is kept for a restart is said by the ingest once it runs
                 if ( storeOpen )
-                    m_addJobs[ i ].ingestRequested = true;
+                    m_addJobs[ i ].ingestQueued = true;
                 break;
             }
         }
     }
-    if ( found )
-        SaveServiceState();
     // an automatic source has the event of the store; at a start there is no event for a download that finished before
     if ( !found || !storeOpen || ( automatic && !atStart ) )
         return;
@@ -3252,6 +3260,49 @@ CLocalAssetStoreService::IngestFinishedDownload( const CAssetStoreDownloadJob& j
     request.locationId = add.locationId;
     m_store->IngestAsync( request );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: The download " << job.jobId << " is done, its ingest started" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::NoteDownloadIngested( const CORE::CString& downloadJobId )
+{GUCEF_TRACE;
+
+    bool changed = false;
+    {
+        MT::CScopeMutex lock( m_lock );
+        for ( size_t i=0; i<m_addJobs.size() && !changed; ++i )
+        {
+            if ( m_addJobs[ i ].jobId == downloadJobId && !m_addJobs[ i ].ingestRequested )
+            {
+                m_addJobs[ i ].ingestRequested = true;
+                changed = true;
+            }
+        }
+    }
+    if ( changed )
+        SaveServiceState();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CLocalAssetStoreService::GetStagedIngestDownloads( CORE::CString::StringSet& downloadJobIds ) const
+{GUCEF_TRACE;
+
+    downloadJobIds.clear();
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    CORE::CString::StringVector pending;
+    m_store->GetPendingIngests( pending );
+    for ( size_t p=0; p<pending.size(); ++p )
+    {
+        const CORE::CString manifestPath = CAssetIngestPipeline::FindManifest( *m_store, pending[ p ] );
+        CORE::CDataNode root;
+        CAssetIngestJob job;
+        CORE::CDataNodeSerializableSettings settings;
+        if ( !manifestPath.IsNULLOrEmpty() && vfs.LoadFile( root, manifestPath, "json" ) && job.Deserialize( root, settings ) && !job.request.downloadJobId.IsNULLOrEmpty() )
+            downloadJobIds.insert( job.request.downloadJobId );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3561,13 +3612,15 @@ CLocalAssetStoreService::ResumePendingWork( void )
     // the staging folders of downloads that failed, were cancelled or were left behind (after the syncs, so theirs are known)
     SweepDownloadStaging();
 
-    // the downloads of the queue file that finished with no ingest requested (the process ended between the two), and the add
-    // records of downloads that are gone from the queue
+    // the downloads of the queue file that finished and have no ingest that ran (the process ended before), and the add records
+    // of downloads that are gone from the queue
     TAddJobVector adds;
     {
         MT::CScopeMutex lock( m_lock );
         adds = m_addJobs;
     }
+    CORE::CString::StringSet staged;
+    GetStagedIngestDownloads( staged );
     CORE::CString::StringSet gone;
     UInt32 ingests = 0;
     for ( size_t a=0; a<adds.size(); ++a )
@@ -3580,6 +3633,11 @@ CLocalAssetStoreService::ResumePendingWork( void )
         }
         if ( !adds[ a ].ingestRequested && ASSETDOWNLOAD_STATE_DONE == job.state )
         {
+            if ( staged.end() != staged.find( job.jobId ) )
+            {
+                NoteDownloadIngested( job.jobId );      // it ran and stayed staged: resumed below, never ingested a second time
+                continue;
+            }
             IngestFinishedDownload( job, true );
             ++ingests;
         }
@@ -3595,7 +3653,7 @@ CLocalAssetStoreService::ResumePendingWork( void )
         SaveServiceState();
     }
     if ( ingests > 0 )
-        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: " << ingests << " finished download(s) had no ingest requested before the start, the ingest is started now" );
+        GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CLocalAssetStoreService: " << ingests << " finished download(s) had no ingest run before the start, the ingest is started now" );
 
     // the ingests that stayed staged: resumed from the step that did not complete, a limited number of starts each
     if ( !m_config.resumeIngestsOnStart )
@@ -3693,6 +3751,8 @@ CLocalAssetStoreService::NoteIngest( CORE::CICloneable* eventData, TAssetJobStat
         if ( ingest->name.IsNULLOrEmpty() )
             ingest->name = "Ingest " + data->ingestId.SubstrToIndex( data->ingestId.Length() > 8 ? 8 : data->ingestId.Length(), true );
     }
+    if ( !data->downloadJobId.IsNULLOrEmpty() )
+        NoteDownloadIngested( data->downloadJobId );
     NotifyJobChanged( IngestJobPrefix + data->ingestId );
 }
 

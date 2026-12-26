@@ -791,10 +791,13 @@ CPrimaryAssetStore::Open( UInt32 targetSchemaVersion )
     }
     if ( m_catalogue.GetSchemaVersion() >= 2 )
     {
-        // a catalogue made with an earlier seed gets the licence classes it does not know
+        // a catalogue made with an earlier seed gets the licence classes it does not know and the corrected licence rules
         bool added = false;
+        bool replaced = false;
         if ( hasSeed && ASSETSTORE_STATUS_OK != m_vocabulary.AddMissingLicenceClasses( m_catalogue, added ) )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "PrimaryAssetStore: The licence classes of the seed data cannot be added to the catalogue: " << m_catalogue.GetLastErrorMessage() );
+        if ( hasSeed && ASSETSTORE_STATUS_OK != m_vocabulary.ReplaceCorrectedLicenceRules( m_catalogue, replaced ) )
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "PrimaryAssetStore: The licence rules of the catalogue cannot be corrected: " << m_catalogue.GetLastErrorMessage() );
         status = m_vocabulary.LoadFromCatalogue( m_catalogue );
         if ( ASSETSTORE_STATUS_OK != status )
             return Fail( status, "The vocabulary cannot be read: " + m_catalogue.GetLastErrorMessage() );

@@ -540,7 +540,10 @@ PerformLibrarySyncUnitTests( void )
             CAssetLibrarySyncSpec spec;
             ASSERT_TRUE( CAssetLibrarySyncSpec::ModeRun == spec.mode && !spec.retryFailed && 0 == spec.maxItems );
             ASSERT_TRUE( !spec.profile.enabled && CAssetLibrarySyncProfile::OnStaleKeep == spec.profile.onStale && CAssetLibrarySyncProfile::OrderNewest == spec.profile.order );
-            ASSERT_TRUE( 5 == spec.profile.reservePercent && 20ULL * 1024 * 1024 * 1024 == spec.profile.reserveBytes && 2.0 == spec.profile.diskFactor && 5 == spec.profile.maxSyncAttempts );
+            ASSERT_TRUE( 2.0 == spec.profile.diskFactor );
+            // no limit unless the user sets one
+            ASSERT_TRUE( 0 == spec.profile.maxItemBytes && 0 == spec.profile.reservePercent && 0 == spec.profile.reserveBytes && 0 == spec.profile.maxSyncAttempts );
+            ASSERT_TRUE( 0 == spec.profile.maxStagedBytes && 0 == spec.profile.maxItemsPerHour && 0 == spec.profile.maxItemsPerDay && 0 == spec.profile.maxBytesPerDay );
             CString reason;
             ASSERT_FALSE( spec.IsValid( reason ) );
             ASSERT_FALSE( reason.IsNULLOrEmpty() );
@@ -808,6 +811,17 @@ PerformLibrarySyncUnitTests( void )
             guarded.AddListingPage( page );
             guarded.BuildPlan( 1800000000000LL, guardedPlan, guardedWork );
             ASSERT_TRUE( 0 == guardedPlan.GetCount( CAssetLibrarySyncItem::TooLarge ) && 1 == guardedPlan.queuedItems );
+            // without a size guard of the store (the default) nothing is too large, however large
+            CAssetStoreLibraryPage largePage;
+            largePage.items.push_back( MakeLibraryItem( "large-f", "Large F", fbx, 123000000000ULL ) );
+            CAssetLibrarySyncPlanner unguarded;
+            unguarded.Reset( spec );
+            unguarded.AddListingPage( largePage );
+            CAssetLibrarySyncPlan unguardedPlan;
+            CAssetLibrarySyncPlanner::TWorkItemVector unguardedWork;
+            unguarded.BuildPlan( 1800000000000LL, unguardedPlan, unguardedWork );
+            ASSERT_TRUE( 0 == unguardedPlan.GetCount( CAssetLibrarySyncItem::TooLarge ) && 1 == unguardedPlan.queuedItems && 1 == unguardedWork.size() );
+            ASSERT_TRUE( 123000000000ULL == unguardedPlan.estimatedBytes );
             // a plan line says the size is not known on the wire
             CDataNode lineNode( "item", GUCEF_DATATYPE_OBJECT );
             CDataNodeSerializableSettings settings;
@@ -837,7 +851,7 @@ PerformLibrarySyncUnitTests( void )
             CAssetStoreItem professional = MakeLibraryItem( "pro", "Pro", fbx, 100 );
             professional.licenceName = "Professional";
             CAssetStoreItem personal = MakeLibraryItem( "personal", "Personal", fbx, 100 );
-            personal.licenceName = "Personal";
+            personal.licenceName = "Personal Use Only";
             CAssetStoreItem ccBy = MakeLibraryItem( "ccby", "Cc By", fbx, 100 );
             ccBy.licenceName = "CC-BY";
             CAssetStoreItem mystery = MakeLibraryItem( "mystery", "Mystery", fbx, 100 );
@@ -879,6 +893,16 @@ PerformLibrarySyncUnitTests( void )
             planner.AddListingPage( page );
             planner.BuildPlan( 1800000000000LL, plan, worklist );
             ASSERT_TRUE( 1 == plan.queuedItems && 3 == plan.skipped[ "filter:licence" ] );
+            // with commercialAcquisitions what was bought is bought for commercial use: the listing says so as the packs will
+            CAssetLicenceSettings acquisitions;
+            acquisitions.commercialAcquisitions = true;
+            planner.Reset( spec );
+            planner.SetVocabulary( &vocabulary );
+            planner.SetLicenceClassifier( &normalizer );
+            planner.SetLicenceSettings( acquisitions );
+            planner.AddListingPage( page );
+            planner.BuildPlan( 1800000000000LL, plan, worklist );
+            ASSERT_TRUE( 3 == plan.queuedItems && 1 == plan.skipped[ "filter:licence" ] && 0 == plan.GetCount( "needs-licence-review" ) );
         }
         catch ( ... )
         {
@@ -2756,6 +2780,27 @@ OneCurrentPackEach( CPrimaryAssetStore& store, UInt32& current )
     return true;
 }
 
+/**
+ *  What the state file of the running service keeps of the ingest of a download: 1 it ran, 0 it did not, -1 the file has
+ *  no record of the download
+ */
+Int32
+KeptIngestRequested( const CString& downloadJobId )
+{
+    CDynamicBuffer content;
+    CDataNode state;
+    if ( !ReadVfsFile( "assetstore-state/service-state.json", content ) || 0 == content.GetDataSize() ||
+         !CAssetStoreJson::FromText( CString( static_cast< const char* >( content.GetConstBufferPtr() ), content.GetDataSize() ), state ) )
+        return -1;
+    const CDataNode* adds = state.FindChild( "addJobs" );
+    if ( GUCEF_NULL == adds )
+        return -1;
+    for ( CDataNode::const_iterator i=adds->ConstBegin(); i!=adds->ConstEnd(); ++i )
+        if ( downloadJobId == (*i)->GetAttributeValueOrChildValueByName( "jobId" ).AsString() )
+            return (*i)->GetAttributeValueOrChildValueByName( "ingestRequested" ).AsBool( false, true ) ? 1 : 0;
+    return -1;
+}
+
 /** The ids of a set of items as the itemIds of a spec */
 CString::StringVector
 SyncItemIds( UInt32 first, UInt32 last )
@@ -2984,6 +3029,109 @@ RunLibrarySyncRestartSuite( SSyncFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": an ingest that only waits in the queue is not kept as run: a process that ends then ingests the download at its next start; one that left a staged ingest is not ingested twice" ).C_String() )
+        try
+        {
+            CSyncLibraryWorld library;
+            AddSyncItem( library.server, 30, 1, 1700000030000LL, 30, true );
+            const CString stateDirectory = TestDirectory( fixture.label + "_lost_state" );
+            const CString lostDirectory = TestDirectory( fixture.label + "_lost_state_ended" );
+            const CString stagedDirectory = TestDirectory( fixture.label + "_lost_state_staged" );
+            DeleteDir( stateDirectory, true );
+            DeleteDir( lostDirectory, true );
+            DeleteDir( stagedDirectory, true );
+            CORE::CreateDirs( lostDirectory );
+            CORE::CreateDirs( stagedDirectory );
+
+            // a pool without a worker: what is queued on it waits
+            CAssetStoreServiceConfig config = MakeSyncServiceConfig( fixture, stateDirectory );
+            config.primaryStore.threadPoolName = fixture.label + "_lost_ingest";
+            ThreadPoolPtr pool = CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( config.primaryStore.threadPoolName );
+            ASSERT_TRUE( !pool.IsNULL() );
+            pool->SetDesiredMinNrOfWorkerThreads( 0 );
+            pool->SetDesiredMaxTotalNrOfThreads( 0 );
+
+            CSyncServiceProcess process;
+            ASSERT_TRUE( library.started && process.Start( config ) );
+            CAssetDownloadRequest download;
+            download.providerId = SyncStoreId;
+            download.itemId = "lib-30";
+            download.formatId = "fbx";
+            download.forIngest = true;
+            CAssetServiceResult queued;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->EnqueueDownload( CString::Empty, download, queued ) );
+            CAssetJobEntry job;
+            bool asked = false;
+            for ( UInt32 waited=0; waited<30000 && !asked; waited+=5 )
+            {
+                asked = ASSETSTORE_STATUS_OK == process.local->GetJob( queued.id, job ) && ASSETJOB_STATE_DONE == job.state && job.ingestRequested;
+                if ( !asked )
+                    PumpFor( 5 );
+            }
+            ASSERT_TRUE( asked );
+            PumpFor( 50 );
+            ASSERT_TRUE( 0 == KeptIngestRequested( queued.id ) );
+            ASSERT_TRUE( CORE::CopyFile( CORE::CombinePath( stateDirectory, "service-state.json" ), CORE::CombinePath( lostDirectory, "service-state.json" ), true ) );
+            ASSERT_TRUE( CORE::CopyFile( CORE::CombinePath( stateDirectory, "downloads.json" ), CORE::CombinePath( lostDirectory, "downloads.json" ), true ) );
+            ASSERT_TRUE( CORE::CopyFile( CORE::CombinePath( stateDirectory, "service-state.json" ), CORE::CombinePath( stagedDirectory, "service-state.json" ), true ) );
+            ASSERT_TRUE( CORE::CopyFile( CORE::CombinePath( stateDirectory, "downloads.json" ), CORE::CombinePath( stagedDirectory, "downloads.json" ), true ) );
+
+            // the ingest runs: from then on it is kept as run
+            pool->SetDesiredMaxTotalNrOfThreads( 2 );
+            bool kept = false;
+            for ( UInt32 waited=0; waited<30000 && !kept; waited+=10 )
+            {
+                PumpFor( 10 );
+                kept = 1 == KeptIngestRequested( queued.id );
+            }
+            ASSERT_TRUE( kept );
+            process.Stop();
+
+            // the process that ended before the ingest ran: the next one asks for it
+            ASSERT_TRUE( process.Start( MakeSyncServiceConfig( fixture, lostDirectory ) ) );
+            kept = false;
+            for ( UInt32 waited=0; waited<30000 && !kept; waited+=10 )
+            {
+                PumpFor( 10 );
+                kept = 1 == KeptIngestRequested( queued.id );
+            }
+            ASSERT_TRUE( kept );
+            process.Stop();
+
+            // the process that ended while the ingest ran: its staged ingest carries it, the download is not ingested a second time
+            const CString stagingFolder = fixture.base + "/main/staging/igtestlost0001";
+            CAssetIngestJob staged;
+            staged.ingestId = "igtestlost0001";
+            staged.request.sourceId = SyncStoreId;
+            staged.request.downloadJobId = queued.id;
+            CDataNode manifestNode( "ingest", GUCEF_DATATYPE_OBJECT );
+            CDataNodeSerializableSettings settings;
+            CString manifestText;
+            ASSERT_TRUE( staged.Serialize( manifestNode, settings ) && CAssetStoreJson::ToText( manifestNode, manifestText ) );
+            VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( fixture.base + "/main/staging" );
+            VFS::CVfsGlobal::Instance()->GetVfs().CreateDir( stagingFolder );
+            ASSERT_TRUE( WriteVfsFile( stagingFolder + "/" + CAssetIngestJob::ManifestFileName, manifestText ) );
+            CAssetStoreServiceConfig resumed = MakeSyncServiceConfig( fixture, stagedDirectory );
+            resumed.resumeIngestsOnStart = false;
+            ASSERT_TRUE( process.Start( resumed ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( 1 == KeptIngestRequested( queued.id ) );
+            CAssetJobPage jobs;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->ListJobs( CString::Empty, CIAssetStoreService::MaxPageEntries, jobs ) );
+            UInt32 ingests = 0;
+            for ( size_t j=0; j<jobs.entries.size(); ++j )
+                if ( "ingest" == jobs.entries[ j ].kind )
+                    ++ingests;
+            ASSERT_TRUE( 0 == ingests );
+            process.Stop();
+            VFS::CVfsGlobal::Instance()->GetVfs().DeleteDir( stagingFolder, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
     if ( ownAnalyzer )
         analyzers.Unregister( analyzer->GetName() );
 }
@@ -3176,7 +3324,7 @@ RunLibrarySyncDiskSuite( SSyncFixture& fixture )
                     CAssetStoreServiceConfig blocked = config;
                     blocked.primaryStore.scratchStagingPath = CombinePath( blocker, "scratch" );
                     ASSERT_TRUE( process.Start( blocked ) );
-                    // without a state directory the profile ends with the process: the default one keeps a reserve that a small volume of the temp folder cannot give
+                    // without a state directory the profile ends with the process
                     CAssetServiceResult setBlocked;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, MakeSyncTestProfile(), setBlocked ) );
                     AddSyncItem( library.server, 32, 1, 1700000032000LL, 0, true );
@@ -3853,6 +4001,10 @@ RunLibrarySyncPlanReuseSuite( SSyncFixture& fixture )
                 {
                     // a new item; its download was refused by the size guard of the store (as a plugin refuses a very large build)
                     AddSyncItem( library.server, 20, 1, 1700000020000LL, 0, true );
+                    TAssetStoreProviderPtr providerPtr;
+                    ASSERT_TRUE( process.local->GetStoreProvider( SyncStoreId, providerPtr ) && !providerPtr.IsNULL() );
+                    CFakeStoreProvider* provider = static_cast< CFakeStoreProvider* >( providerPtr.GetPointerAlways() );
+                    provider->SetMaxDownloadBytes( 2147483648ULL );
                     CString message;
                     CAssetJobEntry job;
                     CAssetServiceDocument result;
@@ -3886,6 +4038,31 @@ RunLibrarySyncPlanReuseSuite( SSyncFixture& fixture )
                     named.itemIds.push_back( "lib-20" );
                     ASSERT_TRUE( StartAndWait( *process.local, named, message, job, result ) && ASSETJOB_STATE_DONE == job.state );
                     ASSERT_TRUE( 1 == PlanValue( result, "queuedItems" ) && 1 == SyncCount( result, "run", "ingested" ) );
+
+                    // another item refused by the guard, with more failures than the profile allows: without a guard a plain run
+                    // (no allowLarge, no retryFailed, no items named) downloads it
+                    AddSyncItem( library.server, 21, 1, 1700000021000LL, 0, true );
+                    CAssetLibrarySyncProfile oneAttempt = MakeSyncTestProfile();
+                    oneAttempt.maxSyncAttempts = 1;
+                    CAssetServiceResult setProfile;
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, oneAttempt, setProfile ) );
+                    ASSERT_TRUE( StartAndWait( *process.local, MakeStoreProfileSpec( true ), message, job, result ) );
+                    observed.clear();
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.store->GetSyncStore().GetSyncItems( SyncStoreId, observed ) && observed.end() != observed.find( "lib-21" ) );
+                    CAssetSyncItemRecord skipped = observed[ "lib-21" ];
+                    CAssetLibrarySyncPlanner::NoteFailedAttempt( skipped, ASSETSTORE_STATUS_REFUSED, "the store could not plan the download: size guard: the format fbx is 12100000000 bytes in 3 files (an Unreal Engine build, sizes from its manifest), more than the limit of 2147483648 bytes; nothing of it is downloaded",
+                                                                 (Int64) CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), oneAttempt );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.store->GetSyncStore().WriteSyncItems( TAssetSyncItemRecordVector( 1, skipped ) ) );
+                    ASSERT_TRUE( StartAndWait( *process.local, MakeStoreProfileSpec( true ), message, job, result ) );
+                    ASSERT_TRUE( CAssetLibrarySyncItem::TooLarge == ItemState( *process.local, job.jobId, "lib-21" ) );
+                    provider->SetMaxDownloadBytes( 0 );
+                    ASSERT_TRUE( StartAndWait( *process.local, MakeStoreProfileSpec( false ), message, job, result ) && ASSETJOB_STATE_DONE == job.state );
+                    ASSERT_TRUE( 0 == SyncCount( result, "counts", "too-large" ) && CAssetLibrarySyncItem::Missing == ItemState( *process.local, job.jobId, "lib-21" ) );
+                    ASSERT_TRUE( 1 <= SyncCount( result, "run", "ingested" ) );
+                    ASSERT_TRUE( StartAndWait( *process.local, MakeStoreProfileSpec( true ), message, job, result ) );
+                    ASSERT_TRUE( CAssetLibrarySyncItem::Current == ItemState( *process.local, job.jobId, "lib-21" ) );
+                    CAssetServiceResult restoreProfile;
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, MakeSyncTestProfile(), restoreProfile ) );
                 }
             }
             catch ( ... )

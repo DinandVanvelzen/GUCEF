@@ -90,11 +90,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncProfile : public CORE::CIData
     CORE::CString onStale;                          /**< "keep" or "report" */
     CORE::CString order;                            /**< "newest", "oldest", "smallest" or "store" */
     bool adoptExisting;                             /**< packs from before the facts were kept get them from the first run that sees them */
-    UInt32 maxSyncAttempts;                         /**< failed downloads of an item before it is left out until a retry of the failed ones */
+    UInt32 maxSyncAttempts;                         /**< failed downloads of an item before it is left out until a retry of the failed ones, 0: no maximum */
     UInt32 retryBackoffMinutes;                     /**< the first wait after a failure, doubling up to 24 hours */
     UInt32 maxInFlightPerStore;                     /**< items queued and not ingested at a time; 0: max( 4, 2 x the downloads per store of the manager ) */
-    UInt32 reservePercent;                          /**< free space kept on the volume of the location, in percent of its size */
-    UInt64 reserveBytes;                            /**< free space kept on the volume of the location; the larger of the two applies */
+    UInt32 reservePercent;                          /**< free space kept on the volume of the location, in percent of its size, 0: none */
+    UInt64 reserveBytes;                            /**< free space kept on the volume of the location; the larger of the two applies, 0: none */
     Float64 diskFactor;                             /**< the bytes of an item on disk while it is staged and converted, as a factor of its size */
     UInt64 unknownSizeEstimateBytes;                /**< the estimate of an item whose size is not known when the store has no known sizes */
     UInt32 maxItemsPerHour;                         /**< 0: no maximum */

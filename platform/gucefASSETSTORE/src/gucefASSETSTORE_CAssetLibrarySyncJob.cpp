@@ -506,6 +506,7 @@ CAssetLibrarySyncJob::Begin( void )
     m_planner.Reset( m_spec );
     m_planner.SetVocabulary( &m_store->GetVocabulary() );
     m_planner.SetLicenceClassifier( m_provider->GetMetadataNormalizer() );
+    m_planner.SetLicenceSettings( m_store->GetLicenceSettings() );
     m_planner.SetMaxDownloadBytes( m_provider->GetMaxDownloadBytes() );
     ConfigureAdmission();
     Subscribe();
@@ -1564,6 +1565,7 @@ CAssetLibrarySyncJob::Restore( const CORE::CDataNode& checkpoint, CORE::CString&
         m_restoredRun = true;
         m_planner.SetVocabulary( &m_store->GetVocabulary() );
         m_planner.SetLicenceClassifier( m_provider->GetMetadataNormalizer() );
+        m_planner.SetLicenceSettings( m_store->GetLicenceSettings() );
         m_planner.SetMaxDownloadBytes( m_provider->GetMaxDownloadBytes() );
         ConfigureAdmission();
     }

@@ -141,7 +141,7 @@ CAssetStoreServiceConfigSettings::RegisterDescriptors( CAssetSettingsRegistry& r
     ok = ok && Add( registry, D::MakeUInt( rp + "reservedCores", R, 0, 1024, reprocess.reservedCores, "cores",
                                            "Logical cores the automatic threads per job leave to the service itself" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "maxQueuedJobs", R, 0, 100000, reprocess.maxQueuedJobs, "jobs",
-                                           "Reprocessing jobs that wait or run at a time; one more is refused as busy" ), reason );
+                                           "Reprocessing jobs that wait or run at a time; one more is refused as busy; 0: no maximum" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "maxJobsPerPackPerHour", R, 0, 1000000, reprocess.maxJobsPerPackPerHour, "jobs",
                                            "Reprocessing jobs of one pack in an hour for a machine caller; 0: no maximum" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "maxPublishesPerPackPerHour", R, 0, 1000000, reprocess.maxPublishesPerPackPerHour, "publications",
@@ -153,7 +153,7 @@ CAssetStoreServiceConfigSettings::RegisterDescriptors( CAssetSettingsRegistry& r
     ok = ok && Add( registry, D::MakeBool( rp + "limitOwner", R, reprocess.limitOwner,
                                            "The per pack and hourly limits apply to the devices with the role owner too" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "downloadTimeoutMinutes", R, 0, 525600, reprocess.downloadTimeoutMinutes, "minutes",
-                                           "A download again that takes longer is cancelled" ), reason );
+                                           "A download again that takes longer is cancelled; 0: no time limit" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "memoryBudgetMB", R, 0, 1073741824, reprocess.memoryBudgetMB, "MB",
                                            "The memory the running jobs may be estimated to need together. 0: automatic, 70 percent of the memory limit of the container or of the machine" ), reason );
     ok = ok && Add( registry, D::MakeUInt( rp + "memoryPerJobMB", R, 0, 1073741824, reprocess.memoryPerJobMB, "MB",
@@ -224,6 +224,8 @@ CAssetStoreServiceConfigSettings::RegisterDescriptors( CAssetSettingsRegistry& r
                                              "The licence class of content placed by hand or ingested from disk when nothing states one" ), reason );
     ok = ok && Add( registry, D::MakeBool( LicencePrefix + "bypassStoreRestrictions", I, service.licence.bypassStoreRestrictions,
                                            "What the owner asks for (a conversion, reprocessing) is not refused for the licence of content from an online store; the owner takes the responsibility. Each case is logged and noted. Other callers are served as before" ), reason );
+    ok = ok && Add( registry, D::MakeBool( LicencePrefix + "commercialAcquisitions", I, service.licence.commercialAcquisitions,
+                                           "Everything in the store was made by the owner or bought with a licence for commercial use: a licence that would be noncommercial, editorial or unknown is royalty-free. The model training flag stays" ), reason );
     return ok;
 }
 
@@ -350,6 +352,11 @@ CAssetStoreServiceConfigSettings::WriteValue( CAssetStoreServiceConfig& config, 
     if ( key == LicencePrefix + "bypassStoreRestrictions" )
     {
         config.licence.bypassStoreRestrictions = "true" == value;
+        return true;
+    }
+    if ( key == LicencePrefix + "commercialAcquisitions" )
+    {
+        config.licence.commercialAcquisitions = "true" == value;
         return true;
     }
     if ( 0 == key.HasSubstr( DownloadsPrefix ) )

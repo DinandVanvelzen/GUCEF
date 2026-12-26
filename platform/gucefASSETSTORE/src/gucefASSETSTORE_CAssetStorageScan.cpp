@@ -92,6 +92,31 @@
 #define GUCEF_ASSETSTORE_CASSETMANUALLICENCERESOLVER_H
 #endif /* GUCEF_ASSETSTORE_CASSETMANUALLICENCERESOLVER_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#include "gucefASSETSTORE_CAssetStoreGlobal.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREGLOBAL_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H
+#include "gucefASSETSTORE_CAssetStoreRegistry.h"
+#define GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H
+#endif /* GUCEF_ASSETSTORE_CASSETSTOREREGISTRY_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H
+#include "gucefASSETSTORE_CIAssetStoreProvider.h"
+#define GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H
+#endif /* GUCEF_ASSETSTORE_CIASSETSTOREPROVIDER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CIASSETMETADATANORMALIZER_H
+#include "gucefASSETSTORE_CIAssetMetadataNormalizer.h"
+#define GUCEF_ASSETSTORE_CIASSETMETADATANORMALIZER_H
+#endif /* GUCEF_ASSETSTORE_CIASSETMETADATANORMALIZER_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETVOCABULARY_H
+#include "gucefASSETSTORE_CAssetVocabulary.h"
+#define GUCEF_ASSETSTORE_CASSETVOCABULARY_H
+#endif /* GUCEF_ASSETSTORE_CASSETVOCABULARY_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
 #include "gucefASSETSTORE_CIAssetConverterHook.h"
 #define GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
@@ -864,7 +889,13 @@ CAssetStorageScan::TakeBaseline( const CORE::CString& locationId, const SKnownPa
             ++notFound;
 
     CORE::CString licenceNote;
-    CheckLicence( pack, licenceNote );
+    const bool licenceChanged = CheckLicence( pack, licenceNote );
+    if ( licenceChanged )
+    {
+        ++report.licenceChanges;
+        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionLicence, "the licence of the pack changed" );
+        m_observer->OnPackChanged( pack.packId, false );
+    }
     if ( ASSETSTORE_STATUS_OK != ReplaceFileRows( pack.packId, record ) || ASSETSTORE_STATUS_OK != SetBaselineTaken( pack.packId ) )
     {
         ++report.failed;
@@ -883,7 +914,8 @@ CAssetStorageScan::TakeBaseline( const CORE::CString& locationId, const SKnownPa
         text += ( text.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( "; " ) ) + licenceNote;
     if ( text.IsNULLOrEmpty() )
     {
-        ++report.unchanged;
+        if ( !licenceChanged )
+            ++report.unchanged;
         return;
     }
     ++report.differs;
@@ -956,6 +988,14 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
     CAssetPackRecord pack;
     if ( ASSETSTORE_STATUS_OK != m_store.GetPack( known.packId, pack ) )
         return;     // removed while the run went on
+    // whatever the files of the pack are: a licence record that the rules contradict is corrected
+    const bool corrected = CorrectLicence( pack );
+    if ( corrected )
+    {
+        ++report.licenceChanges;
+        report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionLicence, "the licence record of the pack was corrected to the class " + pack.licence.licenceClass );
+        m_observer->OnPackChanged( pack.packId, false );
+    }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const CORE::CString root = m_store.GetLocationRoot( locationId );
     const CPackStorageLayout layout( pack.rootPath );
@@ -998,7 +1038,8 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
             held = !(*row).second.missing;
         if ( !keepsOriginals || !held || ASSETPACK_STATE_MISSING == pack.state )
         {
-            ++report.unchanged;     // the originals went by the keep policy, or this is known already
+            if ( !corrected )
+                ++report.unchanged;     // the originals went by the keep policy, or this is known already
             return;
         }
         if ( !IsLocationReachable( locationId ) )
@@ -1038,7 +1079,8 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
     }
     if ( !keepsOriginals )
     {
-        ++report.unchanged;
+        if ( !corrected )
+            ++report.unchanged;
         if ( recovered )
             m_observer->OnPackChanged( pack.packId, false );
         return;
@@ -1167,7 +1209,7 @@ CAssetStorageScan::ScanPack( const CORE::CString& locationId, const SKnownPack& 
         ++report.licenceChanges;
         report.Add( locationId, known.packFolder, pack.packId, CAssetStorageScanEntry::ActionLicence, "the licence of the pack changed" );
     }
-    if ( !updatedPack && !recovered && !licenceChanged )
+    if ( !updatedPack && !recovered && !licenceChanged && !corrected )
         ++report.unchanged;
     else
         m_observer->OnPackChanged( pack.packId, false );
@@ -1211,6 +1253,7 @@ CAssetStorageScan::CheckLicence( const CAssetPackRecord& pack, CORE::CString& no
         CAssetLicence licence;
         CORE::CString resolved;
         CAssetManualLicenceResolver::Resolve( originalFolder, layout.GetSiteFolder(), m_store.GetVocabulary(), licenceSettings, scanSettings, licence, resolved );
+        licenceSettings.ApplyAcquisitionTerms( licence, m_store.GetVocabulary() );
         const bool fromFile = CAssetManualLicenceResolver::OriginVendorSetting != resolved && CAssetManualLicenceResolver::OriginDefault != resolved;
         if ( bySettings || fromFile )
         {
@@ -1235,6 +1278,63 @@ CAssetStorageScan::CheckLicence( const CAssetPackRecord& pack, CORE::CString& no
     row[ "licence_settings" ] = CORE::CVariant( "documents" != origin && "stated" != origin ? settingsBasis : CORE::CString::Empty );
     StoreScanRow( pack.packId, row );
     return changed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetStorageScan::CorrectLicence( CAssetPackRecord& pack )
+{GUCEF_TRACE;
+
+    const CAssetLicenceSettings settings = m_store.GetLicenceSettings();
+    if ( !CAssetLicenceSettings::IsNonCommercialClass( pack.licence.licenceClass ) )
+        return false;
+    // without the terms of the acquisition only a noncommercial record of content of an online store is judged again:
+    // content placed by hand follows its licence files and settings. The record changes only when the rules call the
+    // recorded name or address a licence that allows commercial use
+    const bool placedByHand = pack.sourceId == CPrimaryAssetStoreSettings::DiskSourceId;
+    if ( !settings.commercialAcquisitions && ( placedByHand || "noncommercial" != pack.licence.licenceClass ) )
+        return false;
+
+    CAssetStoreItem item;
+    item.providerId = pack.sourceId;
+    item.itemId = pack.sourceItemId;
+    item.title = pack.title;
+    item.licenceName = pack.licence.name;
+    item.licenceUrl = pack.licence.url;
+    item.licenceText = pack.licence.text;
+    item.licenceRestrictions = pack.licence.restrictions;
+    item.licenceRestrictions.erase( "noCommercialUse" );
+    item.licenceRestrictions.erase( "editorialOnly" );
+    item.licenceRestrictions.erase( "licenceToReview" );
+
+    const CAssetVocabulary& vocabulary = m_store.GetVocabulary();
+    CAssetLicence licence;
+    TAssetStoreProviderPtr provider;
+    if ( !placedByHand && CAssetStoreGlobal::Instance()->GetRegistry().TryGetProvider( pack.sourceId, provider ) && GUCEF_NULL != provider->GetMetadataNormalizer() )
+        provider->GetMetadataNormalizer()->ClassifyItemLicence( item, vocabulary, licence );
+    else
+    {
+        licence.name = item.licenceName;
+        licence.url = item.licenceUrl;
+        licence.text = item.licenceText;
+        licence.restrictions = item.licenceRestrictions;
+        vocabulary.ClassifyLicence( licence );
+    }
+    settings.ApplyAcquisitionTerms( licence, vocabulary );
+    if ( CAssetLicenceSettings::IsNonCommercialClass( licence.licenceClass ) )
+        return false;       // the rules say the same still
+
+    // the record keeps what names the licence; the class and its flags are what was wrong
+    CAssetLicence corrected( pack.licence );
+    corrected.licenceClass = licence.licenceClass;
+    corrected.restrictions = licence.restrictions;
+    if ( ASSETSTORE_STATUS_OK != ApplyLicence( pack, corrected ) )
+        return false;           // tried again at the next run
+    const CORE::CString packId = pack.packId;
+    if ( ASSETSTORE_STATUS_OK != m_store.GetPack( packId, pack ) )
+        pack.licence = corrected;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

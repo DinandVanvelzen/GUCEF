@@ -1095,6 +1095,17 @@ CAssetStoreServiceHost::Execute( const DRNUTILS::CRemoteServicePrincipal& princi
     {
         CRpcCallCancellation cancellation( rpcCall );
         render.observer = &cancellation;
+        // the renderer withholds the packs whose licence keeps their content from this caller. Set over what the client
+        // sent; a client that names flags itself only withholds more from itself
+        CORE::CString::StringSet withheld;
+        CAssetFileServingGate::GetWithheldRestrictions( MakeGateCaller( principal ), withheld );
+        if ( !withheld.empty() )
+        {
+            CORE::CString flags;
+            for ( CORE::CString::StringSet::const_iterator i = withheld.begin(); i != withheld.end(); ++i )
+                flags += ( flags.IsNULLOrEmpty() ? CORE::CString::Empty : CORE::CString( "," ) ) + (*i);
+            render.arguments.SetAttribute( CAssetContentExposureGate::WithheldRestrictionsArgument, flags );
+        }
         CAssetServiceDocument* answer = GUCEF_NEW CAssetServiceDocument();
         result = answer;
         status = m_service->RenderSheet( render, *answer );
@@ -1461,7 +1472,10 @@ CAssetStoreServiceHost::GetRevisionFile( const DRNUTILS::CRemoteServicePrincipal
         CORE::CString reason;
         if ( gateCaller.mcp && !gateCaller.owner )
         {
-            CAssetContentExposureGate gate( m_service.GetPointerAlways() );
+            // the machine role reads revision files of the packs the content gate allows it
+            CORE::CString::StringSet withheld;
+            CAssetFileServingGate::GetWithheldRestrictions( gateCaller, withheld );
+            CAssetContentExposureGate gate( m_service.GetPointerAlways(), withheld );
             if ( !gate.IsStoreAssetAllowed( assetId, reason ) )
             {
                 ++m_refusals;

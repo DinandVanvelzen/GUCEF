@@ -80,9 +80,10 @@ namespace ASSETSTORECONVERTER {
  *  operations) with an asset path, or an asset of the primary store.
  *
  *  The content gate comes first (ASSETSTORE::CAssetContentExposureGate): nothing of a pack that withholds its content
- *  is read for a capture. The files are only those of the asset in the stage that is shown: of the source the file, the
- *  files the conversion read with it and the files of the assets it uses; of the intermediate and the cooked stage the
- *  files the cache entry of the converter lists. Every file lies in the folder of its pack for that stage, also when
+ *  is read for a capture. The resolver is made with the restriction flags that keep content from who asked for the
+ *  render; a pack whose licence carries one of them withholds like any other. The files are only those of the asset in
+ *  the stage that is shown: of the source the file, the files the conversion read with it and the files of the assets it
+ *  uses; of the intermediate and the cooked stage the files the cache entry of the converter lists. Every file lies in the folder of its pack for that stage, also when
  *  symbolic links are followed; what does not is left out or refused. A file that also belongs to another converter pack
  *  that withholds its content, or a converter pack whose files are in a pack of the primary store that withholds, makes
  *  the whole target withheld: a pack cannot gain exposure through a second identity.
@@ -114,7 +115,8 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CCaptureTargetResolver
     CCaptureTargetResolver( ASSETSTORE::CIAssetStoreService& service  ,
                             const ASSETSTORE::TAssetToolRootVector& roots ,
                             UInt32 maxFiles                           ,
-                            UInt64 maxBytes                           );
+                            UInt64 maxBytes                           ,
+                            const CORE::CString::StringSet& withheldRestrictions = CORE::CString::StringSet() );
 
     /** Fills the target; for a WITHHELD target its owners name the packs the content is of */
     EResult Resolve( const SRequest& request, CCaptureTarget& target, CORE::CString& reason ) const;
@@ -165,6 +167,7 @@ class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CCaptureTargetResolver
     ASSETSTORE::TAssetToolRootVector m_roots;
     UInt32 m_maxFiles;
     UInt64 m_maxBytes;
+    CORE::CString::StringSet m_withheldRestrictions;
 };
 
 /*-------------------------------------------------------------------------//

@@ -64,9 +64,10 @@ namespace ASSETSTORECONVERTER {
  *  What the licence record of a converter pack allows: whether the
  *  pipeline converts the pack (the rules of CLicenceRecord::AllowsConversion(), as CAssetPipeline applies them) and
  *  whether content of the pack (pictures, geometry, files) may be shown to a client of the tools. Content is withheld,
- *  fail closed, when the pack has no licence record or the record cannot be read, when the record carries the
- *  restriction noMachineLearning, and, for the source stage only, when the conversion is refused. The reasons name no
- *  paths of the VFS or the disk.
+ *  fail closed, when the pack has no licence record or the record cannot be read, and, for the source stage only, when
+ *  the conversion is refused. The restriction flags of the record do not decide here: the flags that keep content from
+ *  a caller are applied by who knows the caller (ASSETSTORE::CAssetContentExposureGate). The reasons name no paths of
+ *  the VFS or the disk.
  */
 class ASSETSTORECONVERTERHOOK_PUBLIC_CPP CConverterLicenceDecision
 {

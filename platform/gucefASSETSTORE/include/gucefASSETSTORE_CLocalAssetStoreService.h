@@ -614,7 +614,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
         CORE::CString jobId;
         CORE::CString keep;
         CORE::CString locationId;
-        bool ingestRequested;
+        bool ingestRequested;       /**< an ingest of the download ran: kept in the state file */
+        bool ingestQueued;          /**< an ingest of the download was asked in this process: never kept, a queued ingest does not outlive it */
+
+        SAddJob( void ) : jobId(), keep(), locationId(), ingestRequested( false ), ingestQueued( false ) {}
     };
     typedef GUCEF::vector< SAddJob > TAddJobVector;
 
@@ -765,6 +768,10 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CLocalAssetStoreService : public CIAssetStoreS
     SConversion* FindConversionOfEventLocked( const CORE::CString& jobId, const CORE::CString& packId );
     TAssetStoreStatus StartConversionJob( const CORE::CString& packId, CORE::CString& jobId, bool machineCaller = false );
     void IngestFinishedDownload( const CAssetStoreDownloadJob& job, bool atStart = false );
+    /** Keeps that the ingest of a download ran: from here on its staged ingest carries it over a restart */
+    void NoteDownloadIngested( const CORE::CString& downloadJobId );
+    /** The downloads that the staged ingests of the primary store are of */
+    void GetStagedIngestDownloads( CORE::CString::StringSet& downloadJobIds ) const;
 
     /** The state folder of the settings: mounted in the VFS, true when the service keeps its restart state */
     bool MountStateDirectory( void );

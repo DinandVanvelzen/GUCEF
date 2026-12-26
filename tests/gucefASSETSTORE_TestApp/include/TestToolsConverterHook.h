@@ -46,8 +46,8 @@ namespace ASSETSTORETEST {
 
 /**
  *  The converter of the tests of the asset tool set on the in-process service: every pipeline operation but
- *  render_sheet, answered with small documents. licence_check: packs whose id starts with "nml" withhold content,
- *  with "refused" refuse the conversion; convert_pack steps through its assets with progress and stops when asked to
+ *  render_sheet, answered with small documents. licence_check: packs whose id starts with "nml" carry
+ *  noMachineLearning, with "held" withhold content, with "refused" refuse the conversion; convert_pack steps through its assets with progress and stops when asked to
  *  cancel; manifest_edit previews with a change token and applies only with it; read_resource serves the URI it is
  *  given; every document may carry the text of SetEcho() (for the redaction sweep).
  */

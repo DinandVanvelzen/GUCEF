@@ -1112,7 +1112,9 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
     world.bindingSettings.roles.insert( "mcp" );
     world.bindingSettings.roles.insert( "viewer" );
     CString error;
-    const bool started = world.StartServer( MakeConfig( fixture, hook ), error );
+    CAssetStoreServiceConfig serverConfig = MakeConfig( fixture, hook );
+    serverConfig.renderHook = &hook;
+    const bool started = world.StartServer( serverConfig, error );
     TAssetStoreServicePtr ownerPtr;
     TAssetStoreServicePtr mcpPtr;
     TAssetStoreServicePtr viewerPtr;
@@ -1286,6 +1288,129 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
+    // the licence flags per device. "mlexport" is the learning role of the world: it exports raw data into training
+    CString::StringSet learnerRoles;
+    learnerRoles.insert( "viewer" );
+    learnerRoles.insert( "mlexport" );
+    TAssetStoreServicePtr learnerPtr = world.MakeClient( "rv-learner", error, &learnerRoles, false );
+    CString::StringSet mcpLearnerRoles;
+    mcpLearnerRoles.insert( "mcp" );
+    mcpLearnerRoles.insert( "mlexport" );
+    TAssetStoreServicePtr mcpLearnerPtr = world.MakeClient( "rv-mcp-learner", error, &mcpLearnerRoles, false );
+    // the device of the tools of the owner: the roles owner and mcp
+    CString::StringSet toolRoles;
+    toolRoles.insert( "mcp" );
+    TAssetStoreServicePtr toolsPtr = world.MakeClient( "rv-tools", error, &toolRoles );
+
+    CString closedId;
+    CString keptId;
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": remote: the revision files of a noMachineLearning pack are for every device but those of a learning role, those of a noRedistribution pack are refused to a device without the owner role that is not of the machine role" ).C_String() )
+        try
+        {
+            ASSERT_TRUE( !learnerPtr.IsNULL() && !mcpLearnerPtr.IsNULL() && !toolsPtr.IsNULL() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == learnerPtr->Open() && ASSETSTORE_STATUS_OK == mcpLearnerPtr->Open() && ASSETSTORE_STATUS_OK == toolsPtr->Open() );
+
+            const CString closedFolder = fixture.base + "/incoming/Rev_Closed";
+            const CString keptFolder = fixture.base + "/incoming/Rev_Kept";
+            ASSERT_TRUE( WritePackFolder( closedFolder, "Rev Closed", true ) && WritePackFolder( keptFolder, "Rev Kept", false ) );
+            ASSERT_TRUE( WriteVfsFile( keptFolder + "/pack.json", CString( "{ \"title\": \"Rev Kept\", \"author\": \"Test Seller\", \"licence\": { \"name\": \"CC BY 4.0\", \"restrictions\": [ \"noRedistribution\" ] } }" ) ) );
+            const CString closedPack = IngestAndConvert( server, closedFolder );
+            const CString keptPack = IngestAndConvert( server, keptFolder );
+            ASSERT_TRUE( !closedPack.IsNULLOrEmpty() && !keptPack.IsNULLOrEmpty() );
+            closedId = AssetIdOf( store, closedPack, "SM_Rock_01" );
+            keptId = AssetIdOf( store, keptPack, "SM_Rock_01" );
+
+            const CString packs[] = { closedPack, keptPack };
+            const CString assets[] = { closedId, keptId };
+            for ( UInt32 p=0; p<2; ++p )
+            {
+                CAssetRevisionRequest publish = MakePublish( packs[ p ], assets[ p ], 0, "a mapping" );
+                publish.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapA ) );
+                publish.sourceVfsFolder = work;
+                CAssetServiceDocument applied;
+                ASSERT_TRUE( "applied" == PreviewAndApply( server, publish, false, applied ) );
+            }
+
+            const CString entry = "intermediate/SM_Rock_01.rigmap.json";
+            class CRead
+            {
+                public:
+
+                CIAssetStoreService* device;
+                bool closed;    /**< whether the device reads the file of the noMachineLearning pack */
+                bool kept;      /**< whether the device reads the file of the noRedistribution pack */
+            };
+            const CRead reads[] = { { ownerPtr.GetPointerAlways(), true, true },
+                                    { toolsPtr.GetPointerAlways(), true, true },
+                                    { mcpPtr.GetPointerAlways(), true, true },
+                                    { viewerPtr.GetPointerAlways(), true, false },
+                                    { learnerPtr.GetPointerAlways(), false, false },
+                                    { mcpLearnerPtr.GetPointerAlways(), false, true } };
+            for ( UInt32 r=0; r<6; ++r )
+            {
+                CAssetServiceDocument file;
+                ASSERT_TRUE( reads[ r ].closed == ( ASSETSTORE_STATUS_OK == reads[ r ].device->GetRevisionFile( closedId, 1, entry, 0, 0, file ) ) );
+                ASSERT_TRUE( reads[ r ].closed == !Text( file.document, "data" ).IsNULLOrEmpty() );
+                ASSERT_TRUE( reads[ r ].kept == ( ASSETSTORE_STATUS_OK == reads[ r ].device->GetRevisionFile( keptId, 1, entry, 0, 0, file ) ) );
+                ASSERT_TRUE( reads[ r ].kept == !Text( file.document, "data" ).IsNULLOrEmpty() );
+            }
+            CAssetServiceDocument open;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == mcpLearnerPtr->GetRevisionFile( rockId, 1, "intermediate/SM_Rock_01.rigmap.json", 0, 0, open ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": remote: a render for a device of a learning role is given noMachineLearning, whatever the client sent; no other device is given a flag" ).C_String() )
+        try
+        {
+            class CRender
+            {
+                public:
+
+                CIAssetStoreService* device;
+                const char* sent;       /**< what the client names itself, none when null */
+                const char* given;      /**< what the renderer is given */
+            };
+            const CRender renders[] = { { ownerPtr.GetPointerAlways(), GUCEF_NULL, "-" },
+                                        { toolsPtr.GetPointerAlways(), GUCEF_NULL, "-" },
+                                        { mcpPtr.GetPointerAlways(), GUCEF_NULL, "-" },
+                                        { viewerPtr.GetPointerAlways(), GUCEF_NULL, "-" },
+                                        { learnerPtr.GetPointerAlways(), GUCEF_NULL, "noMachineLearning" },
+                                        { learnerPtr.GetPointerAlways(), "", "noMachineLearning" },
+                                        { mcpLearnerPtr.GetPointerAlways(), "noRedistribution", "noMachineLearning" },
+                                        { toolsPtr.GetPointerAlways(), "noMachineLearning", "noMachineLearning" } };
+            for ( UInt32 r=0; r<8; ++r )
+            {
+                CAssetPipelineRequest request;
+                request.operation = CAssetPipelineOperations::RenderSheet;
+                request.arguments.SetName( "arguments" );
+                request.arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
+                request.arguments.SetAttribute( "tile", (UInt32) 256 );
+                if ( GUCEF_NULL != renders[ r ].sent )
+                    request.arguments.SetAttribute( "withheldRestrictions", renders[ r ].sent );
+                CAssetServiceDocument answer;
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == renders[ r ].device->RenderSheet( request, answer ) );
+                ASSERT_TRUE( CString( renders[ r ].given ) == hook.GetLastRenderRestrictions() );
+                // the same asked as a query of the pipeline
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == renders[ r ].device->RunPipelineQuery( request, answer ) );
+                ASSERT_TRUE( CString( renders[ r ].given ) == hook.GetLastRenderRestrictions() );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    if ( !learnerPtr.IsNULL() )
+        learnerPtr->Close();
+    if ( !mcpLearnerPtr.IsNULL() )
+        mcpLearnerPtr->Close();
+    if ( !toolsPtr.IsNULL() )
+        toolsPtr->Close();
     ownerPtr->Close();
     mcpPtr->Close();
     viewerPtr->Close();

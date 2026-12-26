@@ -132,6 +132,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetVocabulary
      */
     TAssetStoreStatus AddMissingLicenceClasses( CAssetCatalogue& catalogue, bool& added );
 
+    /**
+     *  A licence rule of the seed data that names the pattern it corrects ("replacesPattern") takes the place of the
+     *  rule of the catalogue of the same id that has exactly that pattern; every other rule of the catalogue stays.
+     *  'replaced' is set when one was written
+     */
+    TAssetStoreStatus ReplaceCorrectedLicenceRules( CAssetCatalogue& catalogue, bool& replaced );
+
     /** The restriction flags of a licence class */
     CORE::CString::StringSet GetClassRestrictions( const CORE::CString& licenceClass ) const;
 
@@ -208,6 +215,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetVocabulary
     private:
 
     TSeedRowMap m_seedRows;
+    CORE::CString::StringMap m_correctedPatterns;   /**< rule id of the seed to the pattern that its rule corrects */
     CAssetKeywordNormalizer m_normalizer;
     TMappingMap m_mappings;
     TRuleVector m_categoryRules;

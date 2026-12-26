@@ -581,9 +581,10 @@ CAssetToolContext::TakeQuota( TQuotaMap& quotas, const CORE::CString& subject, U
         if ( times[ i ] > now - windowMs )
             kept.push_back( times[ i ] );
     times = kept;
-    if ( times.size() >= maximum )
+    // a maximum of 0 is no maximum; the uses are counted either way, so that a maximum set later knows them
+    if ( maximum > 0 && times.size() >= maximum )
     {
-        nextAllowed = times.empty() ? CORE::CString::Empty : COM::CMcpJobInfo::UnixEpochUtcMsToText( times[ 0 ] + windowMs );
+        nextAllowed = COM::CMcpJobInfo::UnixEpochUtcMsToText( times[ times.size() - maximum ] + windowMs );
         return false;
     }
     if ( take )
@@ -988,6 +989,27 @@ CAssetToolContext::BoundResult( CORE::CDataNode& structured ) const
     }
     if ( cut )
         structured.SetAttribute( "truncated", true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CAssetToolContext::FitPage( CORE::CDataNode& structured, CORE::CDataNode& items )
+{GUCEF_TRACE;
+
+    // room for what is added after the page was fitted: the cursor and the count of withheld blocks
+    const UInt32 Reserve = 96;
+    const UInt32 maxResultBytes = GetMaxResultBytes();
+    m_redaction.RedactTree( structured );
+    UInt32 count = items.GetNrOfDirectChildNodes();
+    CORE::CString text;
+    COM::CJsonRpcEndpoint::ToJsonText( structured, text );
+    while ( count > 1 && text.ByteSize() - 1 + Reserve > maxResultBytes )
+    {
+        CutList( items, --count );
+        COM::CJsonRpcEndpoint::ToJsonText( structured, text );
+    }
+    return count;
 }
 
 /*-------------------------------------------------------------------------*/

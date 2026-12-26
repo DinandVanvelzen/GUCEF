@@ -101,21 +101,40 @@ ReadTriState( const CORE::CDataNode& arguments, const char* name, Int64& value )
         value = flag.AsBool( false, true ) ? 1 : 0;
 }
 
-/** "p<page index>" */
+/** "p<page index>", or "p<page index>.<skip>" for the rest of a page that was too large to show at once */
 bool
-ParsePageCursor( const CORE::CString& cursor, Int64& pageIndex )
+ParsePageCursor( const CORE::CString& cursor, Int64& pageIndex, UInt32& skip )
 {GUCEF_TRACE;
 
     pageIndex = 0;
+    skip = 0;
     if ( cursor.IsNULLOrEmpty() )
         return true;
     if ( cursor.Length() < 2 || 'p' != cursor[ 0 ] )
         return false;
+    UInt32 dot = 0;
     for ( UInt32 i=1; i<cursor.Length(); ++i )
+    {
+        if ( '.' == cursor[ i ] && 0 == dot && i > 1 && i + 1 < cursor.Length() )
+            dot = i;
+        else
         if ( cursor[ i ] < '0' || cursor[ i ] > '9' )
             return false;
-    pageIndex = (Int64) CORE::StringToUInt32( cursor.CutChars( 1, true ) );
+    }
+    pageIndex = (Int64) CORE::StringToUInt32( cursor.SubstrToIndex( 0 == dot ? cursor.Length() : dot, true ).CutChars( 1, true ) );
+    if ( 0 != dot )
+        skip = CORE::StringToUInt32( cursor.CutChars( dot + 1, true ) );
     return true;
+}
+
+/** The cursor of what follows a page of which the entries [skip, skip + shown) of its 'onPage' were given; empty: nothing */
+CORE::CString
+NextPageCursor( Int64 pageIndex, UInt32 skip, UInt32 shown, UInt32 onPage, bool morePages )
+{GUCEF_TRACE;
+
+    if ( skip + shown < onPage )
+        return "p" + CORE::ToString( (UInt32) pageIndex ) + "." + CORE::ToString( skip + shown );
+    return morePages ? "p" + CORE::ToString( (UInt32) pageIndex + 1 ) : CORE::CString::Empty;
 }
 
 void
@@ -233,7 +252,8 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
 {GUCEF_TRACE;
 
     Int64 pageIndex = 0;
-    if ( !ParsePageCursor( GetStringArgument( arguments, "cursor" ), pageIndex ) )
+    UInt32 skip = 0;
+    if ( !ParsePageCursor( GetStringArgument( arguments, "cursor" ), pageIndex, skip ) )
     {
         m_context.SetError( result, "invalid-arguments", "The cursor is not one this tool gave", false );
         return COM::MCP_EXECUTE_COMPLETE;
@@ -278,7 +298,7 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
     CORE::CDataNode document( GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* items = document.AddChild( "items", GUCEF_DATATYPE_ARRAY );
     CORE::CString::StringMap exposures;
-    for ( size_t i=0; i<page.hits.size(); ++i )
+    for ( size_t i=skip; i<page.hits.size(); ++i )
     {
         const CAssetSearchHit& hit = page.hits[ i ];
         CORE::CDataNode* item = items->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
@@ -330,11 +350,6 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
         }
     }
     document.SetAttribute( "total", page.total );
-    const UInt64 shown = ( (UInt64) pageIndex + 1 ) * (UInt64) limit;
-    if ( shown < page.total && !page.hits.empty() )
-        document.SetAttribute( "nextCursor", "p" + CORE::ToString( (UInt32) pageIndex + 1 ) );
-    else
-        SetNull( document, "nextCursor" );
     if ( !unclassified )
     {
         CORE::CDataNode* facets = document.AddChild( "facets", GUCEF_DATATYPE_OBJECT );
@@ -351,6 +366,11 @@ CAssetStoreReadTool::Search( const CORE::CDataNode& arguments, COM::CMcpToolResu
             ++f;
         }
     }
+    // the cursor follows what is shown: a page that does not fit the result budget goes on where it was cut
+    const UInt32 shown = m_context.FitPage( document, *items );
+    const UInt64 pageSize = page.pageSize > 0 ? page.pageSize : (UInt64) limit;
+    const bool morePages = ( (UInt64) pageIndex + 1 ) * pageSize < page.total && !page.hits.empty();
+    SetTextOrNull( document, "nextCursor", NextPageCursor( pageIndex, skip, shown, (UInt32) page.hits.size(), morePages ) );
     SetStructured( result, document );
     return COM::MCP_EXECUTE_COMPLETE;
 }
@@ -620,7 +640,8 @@ CAssetStoreReadTool::UploadList( const CORE::CDataNode& arguments, COM::CMcpTool
 {GUCEF_TRACE;
 
     Int64 pageIndex = 0;
-    if ( !ParsePageCursor( GetStringArgument( arguments, "cursor" ), pageIndex ) )
+    UInt32 skip = 0;
+    if ( !ParsePageCursor( GetStringArgument( arguments, "cursor" ), pageIndex, skip ) )
     {
         m_context.SetError( result, "invalid-arguments", "The cursor is not one this tool gave", false );
         return COM::MCP_EXECUTE_COMPLETE;
@@ -690,12 +711,13 @@ CAssetStoreReadTool::UploadList( const CORE::CDataNode& arguments, COM::CMcpTool
 
     CORE::CDataNode document( GUCEF_DATATYPE_OBJECT );
     CORE::CDataNode* items = document.AddChild( "items", GUCEF_DATATYPE_ARRAY );
-    const UInt64 first = (UInt64) pageIndex * (UInt64) limit;
+    const UInt64 first = (UInt64) pageIndex * (UInt64) limit + skip;
+    const UInt64 last = ( (UInt64) pageIndex + 1 ) * (UInt64) limit;
     UInt64 index = 0;
     UInt32 shown = 0;
     for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator n=names.begin(); n!=names.end(); ++n, ++index )
     {
-        if ( index < first || shown >= limit )
+        if ( index < first || index >= last )
             continue;
         ++shown;
         CORE::CDataNode* item = items->AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
@@ -725,7 +747,8 @@ CAssetStoreReadTool::UploadList( const CORE::CDataNode& arguments, COM::CMcpTool
         if ( leftOut > 0 )
             document.SetAttribute( "leftOut", leftOut );
     }
-    SetTextOrNull( document, "nextCursor", first + shown < (UInt64) names.size() ? "p" + CORE::UInt32ToString( (UInt32) ( pageIndex + 1 ) ) : CORE::CString::Empty );
+    const UInt32 fitting = m_context.FitPage( document, *items );
+    SetTextOrNull( document, "nextCursor", NextPageCursor( pageIndex, skip, fitting, skip + shown, last < (UInt64) names.size() ) );
     SetStructured( result, document );
     return COM::MCP_EXECUTE_COMPLETE;
 }

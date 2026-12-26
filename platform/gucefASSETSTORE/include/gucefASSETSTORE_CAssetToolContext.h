@@ -290,6 +290,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolContext
     /** Whether the tool is unavailable at the service, with the refusal */
     bool IsToolUnavailable( const CORE::CString& name, CORE::CString& refusal ) const;
 
+    /**
+     *  Cuts the entries of a page from their end until the document fits the result budget, and returns how many stay (at
+     *  least one of those there are). A paged tool calls this before it makes its cursor: the next page then starts at the
+     *  first entry that was not shown
+     */
+    UInt32 FitPage( CORE::CDataNode& structured, CORE::CDataNode& items );
+
     /** The fixed end of a result, see the class description */
     void FinishResult( COM::CMcpToolResult& result, const TContentTagVector& tags );
 

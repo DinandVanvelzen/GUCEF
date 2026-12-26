@@ -254,6 +254,7 @@ CAssetVocabulary::LoadSeed( const CORE::CString& seedVfsFolder, CORE::CString& e
             ++i;
         }
     }
+    CORE::CString::StringMap correctedPatterns;
     const CORE::CDataNode* licenceRules = vocabulary.FindChild( "licenceMap" );
     if ( GUCEF_NULL != licenceRules )
     {
@@ -268,6 +269,9 @@ CAssetVocabulary::LoadSeed( const CORE::CString& seedVfsFolder, CORE::CString& e
             row[ "restrictions" ] = CORE::CVariant( SetOf( *(*i), "restrictions" ) );
             row[ "priority" ] = CORE::CVariant( (*i)->GetAttributeValueOrChildValueByName( "priority" ).AsInt64( 0, true ) );
             licenceMap.push_back( row );
+            const CORE::CString corrected = TextOf( *(*i), "replacesPattern" ).Lowercase();
+            if ( !corrected.IsNULLOrEmpty() )
+                correctedPatterns[ TextOf( *(*i), "id" ) ] = corrected;
             ++i;
         }
     }
@@ -378,6 +382,7 @@ CAssetVocabulary::LoadSeed( const CORE::CString& seedVfsFolder, CORE::CString& e
     {
         MT::CScopeMutex lock( m_lock );
         m_seedRows = rows;
+        m_correctedPatterns = correctedPatterns;
     }
     BuildFromRows( rows );
     return true;
@@ -660,6 +665,46 @@ CAssetVocabulary::AddMissingLicenceClasses( CAssetCatalogue& catalogue, bool& ad
     added = true;
     GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetVocabulary: " << (UInt32) missing.size() << " licence class(es) of the seed data are added to the catalogue" );
     return catalogue.Write( "licence_map", missing );
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CAssetVocabulary::ReplaceCorrectedLicenceRules( CAssetCatalogue& catalogue, bool& replaced )
+{GUCEF_TRACE;
+
+    replaced = false;
+    CAssetCatalogue::TRowVector seed;
+    CORE::CString::StringMap correctedPatterns;
+    {
+        MT::CScopeMutex lock( m_lock );
+        TSeedRowMap::const_iterator rows = m_seedRows.find( "licence_map" );
+        if ( rows != m_seedRows.end() )
+            seed = (*rows).second;
+        correctedPatterns = m_correctedPatterns;
+    }
+    if ( correctedPatterns.empty() )
+        return ASSETSTORE_STATUS_OK;
+    CAssetCatalogue::TRowVector stored;
+    const TAssetStoreStatus status = catalogue.SelectAll( "licence_map", stored );
+    if ( ASSETSTORE_STATUS_OK != status )
+        return status;
+    CAssetCatalogue::TRowVector corrections;
+    for ( size_t r=0; r<stored.size(); ++r )
+    {
+        const CORE::CString ruleId = CAssetCatalogue::GetText( stored[ r ], "rule_id" );
+        CORE::CString::StringMap::const_iterator corrected = correctedPatterns.find( ruleId );
+        if ( corrected == correctedPatterns.end() || CAssetCatalogue::GetText( stored[ r ], "pattern" ) != (*corrected).second )
+            continue;
+        for ( size_t s=0; s<seed.size(); ++s )
+            if ( CAssetCatalogue::GetText( seed[ s ], "rule_id" ) == ruleId )
+                corrections.push_back( seed[ s ] );
+    }
+    if ( corrections.empty() )
+        return ASSETSTORE_STATUS_OK;
+    replaced = true;
+    GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetVocabulary: " << (UInt32) corrections.size() << " licence rule(s) of the catalogue are corrected by those of the seed data" );
+    return catalogue.Write( "licence_map", corrections );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -84,6 +84,17 @@ CAssetFileServingGate::SetService( CIAssetStoreService* service )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CAssetFileServingGate::GetWithheldRestrictions( const SCaller& caller, CORE::CString::StringSet& restrictions )
+{GUCEF_TRACE;
+
+    restrictions.clear();
+    if ( caller.learning )
+        restrictions.insert( CAssetLicence::NoMachineLearning );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CAssetFileServingGate::IsThumbnailPath( const CORE::CString& path )
 {GUCEF_TRACE;

@@ -1188,6 +1188,7 @@ CAssetIngestPipeline::Normalise( CAssetIngestJob& job, CORE::CString& message )
         job.pack.licence = licence;
         job.licenceOrigin = "stated";
     }
+    m_store.GetLicenceSettings().ApplyAcquisitionTerms( job.pack.licence, m_store.GetVocabulary() );
     NormaliseAssetNames( job );
     return ASSETSTORE_STATUS_OK;
 }
@@ -1421,8 +1422,10 @@ CAssetIngestPipeline::ChoosePackLayout( CAssetIngestJob& job )
     }
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     const bool sourceIsFile = vfs.FileExists( job.request.contentPath ) && !vfs.DirExists( job.request.contentPath );
-    const CORE::CString sourceName = job.request.sourceId == CPrimaryAssetStoreSettings::DiskSourceId || sourceIsFile ?
-                                     SourceNameOf( job ) : job.pack.title;
+    CORE::CString sourceName = job.request.sourceId == CPrimaryAssetStoreSettings::DiskSourceId || sourceIsFile ?
+                               SourceNameOf( job ) : job.pack.title;
+    // a title is one name whatever it has in it, not a path: "Police / Sheriff" is not the folder "Sheriff"
+    sourceName = sourceName.ReplaceChar( '/', '_' ).ReplaceChar( '\\', '_' );
     const CPackStorageLayout layout( CPackStorageLayout::MakeRootPath( m_store.ChoosePackFolder( job.locationId, job.pack.sourceId, sourceName, job.pack.packId ) ) );
     // the choice is kept before anything is written for it: a restart places the pack in the same folder, never in a second one
     job.pack.rootPath = layout.GetStoredRootPath();
@@ -2322,6 +2325,7 @@ CAssetIngestPipeline::Adopt( const CORE::CString& locationId, const CORE::CStrin
             {
                 job.pack.licence = documents->licence;
                 job.licenceOrigin = "documents";
+                m_store.GetLicenceSettings().ApplyAcquisitionTerms( job.pack.licence, m_store.GetVocabulary() );
             }
             if ( job.pack.seller.IsNULLOrEmpty() && sourceId == CPrimaryAssetStoreSettings::DiskSourceId )
             {

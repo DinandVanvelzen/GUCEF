@@ -66,8 +66,9 @@ class CToolsFakeService : public CFakeAssetStoreService
     void SetChangeAnswer( const GUCEF::CORE::CString& operation, GUCEF::ASSETSTORE::TAssetStoreStatus status, const GUCEF::CORE::CDataNode& document,
                           const GUCEF::CORE::CString& message = GUCEF::CORE::CString::Empty );
 
-    /** The licence decision of licence_check for a converter pack: allowed, or withheld with the reason */
-    void SetConverterLicence( const GUCEF::CORE::CString& packId, bool conversionAllowed, bool contentAllowed, const GUCEF::CORE::CString& reason );
+    /** The licence decision of licence_check for a converter pack: allowed, or withheld with the reason; 'restriction' is a flag the record carries */
+    void SetConverterLicence( const GUCEF::CORE::CString& packId, bool conversionAllowed, bool contentAllowed, const GUCEF::CORE::CString& reason,
+                              const GUCEF::CORE::CString& restriction = GUCEF::CORE::CString::Empty );
 
     void SetLicence( const GUCEF::CORE::CString& id, const GUCEF::ASSETSTORE::CAssetLicence& licence );
     void SetAsset( const GUCEF::ASSETSTORE::CAssetRecord& asset );

@@ -47,6 +47,7 @@
 #include "gucefASSETSTORE_CAssetPipelineOperations.h"
 #include "gucefASSETSTORE_CIAssetConversionObserver.h"
 #include "gucefASSETSTORE_CAssetRenderSheetTool.h"
+#include "gucefASSETSTORE_CAssetContentExposureGate.h"
 #include "CDynamicBufferAccess.h"
 #include "gucefIMAGE_CImage.h"
 #include "gucefIMAGE_CPngImageCodec.h"
@@ -144,13 +145,15 @@ HasPicture( const CAssetServiceDocument& result, UInt32 index )
 
 /** A request of render_sheet with targets given as JSON */
 CAssetPipelineRequest
-RenderRequest( const CString& targetsJson, UInt32 tile = 256 )
+RenderRequest( const CString& targetsJson, UInt32 tile = 256, const CString& withheldRestrictions = CString::Empty )
 {
     CAssetPipelineRequest request;
     request.operation = CAssetPipelineOperations::RenderSheet;
     request.arguments.SetName( "arguments" );
     request.arguments.SetNodeType( GUCEF_DATATYPE_OBJECT );
     request.arguments.SetAttribute( "tile", tile );
+    if ( !withheldRestrictions.IsNULLOrEmpty() )
+        request.arguments.SetAttribute( CAssetContentExposureGate::WithheldRestrictionsArgument, withheldRestrictions );
     CDataNode wrapper;
     if ( ASSETCONVERTER::CCanonicalJson::Parse( "{ \"value\": " + targetsJson + " }", wrapper ) && GUCEF_NULL != wrapper.FindChild( "value" ) )
     {
@@ -655,9 +658,9 @@ TestRenderCookTarget( void )
 static void
 TestRenderGate( void )
 {
-    GUCEF_TESTFW_TESTCASE( "Render hook, the content gate: a pack with noMachineLearning or without a licence record starts no child; a sheet that is cached is not given out once the "
-                           "licence changed, and is removed; a licence that changes while the child runs withholds the picture; the files of a withholding pack are not shown under another "
-                           "pack id, nor through a symbolic link" )
+    GUCEF_TESTFW_TESTCASE( "Render hook, the content gate: a render for a learning consumer of a pack with noMachineLearning, and any render of a pack without a licence record, starts no "
+                           "child; a sheet that is cached is not given out once the licence changed, and is removed; a licence that changes while the child runs withholds the picture; the files "
+                           "of a withholding pack are not shown under another pack id, nor through a symbolic link" )
     try
     {
         RENDER_TEST_NEEDS_SCRIPT;
@@ -667,15 +670,16 @@ TestRenderGate( void )
         ASSERT_TRUE( fixture.Start( hook, fixture.Settings() ) );
         ASSERT_TRUE( WriteGltfPack( CString( Base ) + "/packs/unrecorded", "Unrecorded", CString::Empty, 1 ) );
 
+        const CString learning( ASSETCONVERTER::CLicenceRecord::NoMachineLearning );
         CAssetServiceDocument result;
         ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "nml", "Models/SM_Tri_01.gltf" ) + ", " + Target( "unrecorded", "Models/SM_Tri_01.gltf" ) + ", " +
-                                                                        Target( "nml", "Models/SM_Tri_01.gltf", CString::Empty ) + " ]" ), result ) );
+                                                                        Target( "nml", "Models/SM_Tri_01.gltf", CString::Empty ) + " ]", 256, learning ), result ) );
         for ( UInt32 i=0; i<3; ++i )
             ASSERT_TRUE( !HasPicture( result, i ) && "true" == Attr( TargetOf( result, i ), "withheld" ) );
         ASSERT_TRUE( 0 == fixture.Runs() && 0 == hook.GetCache().GetEntryCount() );
 
         // cached while allowed, then the licence changes
-        const CAssetPipelineRequest request = RenderRequest( "[ " + Target( "plain", "Models/SM_Tri_01.gltf" ) + " ]" );
+        const CAssetPipelineRequest request = RenderRequest( "[ " + Target( "plain", "Models/SM_Tri_01.gltf" ) + " ]", 256, learning );
         ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( request, result ) && HasPicture( result, 0 ) && 1 == hook.GetCache().GetEntryCount() );
         ASSERT_TRUE( WriteRecord( RecordPath( "plain" ), "plain", ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) );
         ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( request, result ) );
@@ -686,7 +690,7 @@ TestRenderGate( void )
 
         // the licence changes while the child captures: the picture is neither given out nor kept
         fixture.Mode( "relicense" );
-        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "plain", "Models/SM_Tri_02.gltf" ) + " ]" ), result ) );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "plain", "Models/SM_Tri_02.gltf" ) + " ]", 256, learning ), result ) );
         ASSERT_TRUE( 3 == fixture.Runs() );
         ASSERT_TRUE( !HasPicture( result, 0 ) && "true" == Attr( TargetOf( result, 0 ), "withheld" ) && 0 == hook.GetCache().GetEntryCount() );
         fixture.Mode( CString::Empty );
@@ -694,16 +698,34 @@ TestRenderGate( void )
 
         // a pack whose sources take in those of the withholding pack shows nothing of them
         ASSERT_TRUE( WriteManifest( "everything", "everything", "packs" ) );
-        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "everything", "nml/Models/SM_Tri_01.gltf" ) + " ]" ), result ) );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "everything", "nml/Models/SM_Tri_01.gltf" ) + " ]", 256, learning ), result ) );
         ASSERT_TRUE( !HasPicture( result, 0 ) && "true" == Attr( TargetOf( result, 0 ), "withheld" ) && 3 == fixture.Runs() );
 
         #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
         // a symbolic link in the sources of a pack that leads into the sources of another one
         const CString link = CombinePath( fixture.disk, "packs/plain/Models/linked.gltf" );
         ASSERT_TRUE( 0 == ::symlink( "../../nml/Models/SM_Tri_01.gltf", link.C_String() ) );
-        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "plain", "Models/linked.gltf" ) + " ]" ), result ) );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "plain", "Models/linked.gltf" ) + " ]", 256, learning ), result ) );
         ASSERT_TRUE( !HasPicture( result, 0 ) && 3 == fixture.Runs() );
         #endif
+
+        // a client that views: the pack with noMachineLearning is shown, also under the pack id that takes in its files
+        const CString ofNml = "[ " + Target( "nml", "Models/SM_Tri_01.gltf" ) + " ]";
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( ofNml ), result ) && HasPicture( result, 0 ) && 4 == fixture.Runs() );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( "[ " + Target( "everything", "nml/Models/SM_Tri_01.gltf" ) + " ]" ), result ) );
+        ASSERT_TRUE( HasPicture( result, 0 ) );
+
+        // the sheet that is cached for it is not given to a learning consumer
+        const UInt32 runs = fixture.Runs();
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( ofNml, 256, learning ), result ) );
+        ASSERT_TRUE( !HasPicture( result, 0 ) && "true" == Attr( TargetOf( result, 0 ), "withheld" ) && runs == fixture.Runs() );
+
+        // noRedistribution withholds no picture, from a client that views and from a learning consumer
+        ASSERT_TRUE( WriteRecord( RecordPath( "plain" ), "plain", ASSETCONVERTER::CLicenceRecord::NoRedistribution ) );
+        const CString ofPlain = "[ " + Target( "plain", "Models/SM_Tri_01.gltf" ) + " ]";
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( ofPlain ), result ) && HasPicture( result, 0 ) );
+        ASSERT_TRUE( ASSETSTORE_STATUS_OK == hook.Render( RenderRequest( ofPlain, 256, learning ), result ) && HasPicture( result, 0 ) );
+        ASSERT_TRUE( WriteRecord( RecordPath( "plain" ), "plain", CString::Empty ) );
     }
     RENDER_TEST_END
 }
@@ -875,8 +897,9 @@ TestRenderThroughTools( void )
             toolSet.GetContext().GetExposureControl().SetState( exposure );
 
             CDataNode response;
-            const CString arguments = "{\"targets\":[{\"packId\":\"nml\",\"assetPath\":\"Models/SM_Tri_01.gltf\"},"
-                                      "{\"packId\":\"plain\",\"assetPath\":\"Models/SM_Tri_01.gltf\",\"stage\":\"source\"}]}";
+            const CString arguments = "{\"targets\":[{\"packId\":\"unrecorded\",\"assetPath\":\"Models/SM_Tri_01.gltf\"},"
+                                      "{\"packId\":\"plain\",\"assetPath\":\"Models/SM_Tri_01.gltf\",\"stage\":\"source\"},"
+                                      "{\"packId\":\"nml\",\"assetPath\":\"Models/SM_Tri_01.gltf\",\"stage\":\"source\"}]}";
             ASSERT_TRUE( rig.CallTool( "1", "render_sheet", arguments, response, 30000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
             const CDataNode* structured = TESTFW::CTestMcpRig::GetStructuredContent( response );
             const CDataNode* targets = GUCEF_NULL == structured ? GUCEF_NULL : structured->FindChild( "targets" );
@@ -886,6 +909,8 @@ TestRenderThroughTools( void )
                 ASSERT_TRUE( "true" == Attr( targets->GetChildAtIndex( 0 ), "withheld" ) );
                 const CDataNode* shown = targets->GetChildAtIndex( 1 );
                 ASSERT_TRUE( "source" == Attr( shown, "stage" ) && 64 == Attr( shown, "captureId" ).Length() && GUCEF_NULL != shown->FindChild( "bounds" ) );
+                const CDataNode* flagged = targets->GetChildAtIndex( 2 );
+                ASSERT_TRUE( "true" != Attr( flagged, "withheld" ) && 64 == Attr( flagged, "captureId" ).Length() );
             }
             CString text;
             COM::CJsonRpcEndpoint::ToJsonText( response, text );
@@ -984,8 +1009,12 @@ TestRenderSheetResource( void )
             ASSERT_TRUE( 0 <= list.HasSubstr( "assettools://sheets/{captureId}" ) );
             ASSERT_TRUE( rig.Request( "4", "resources/read", "\"uri\":\"assettools://sheets/neverrendered\"", response, 10000 ) && -32602 == TESTFW::CTestMcpRig::GetErrorCode( response ) );
 
-            // the licence changes: the resource refuses as the tool does, and gives the picture again once it may
+            // noMachineLearning does not withhold from a client that views
             ASSERT_TRUE( WriteRecord( RecordPath( "plain" ), "plain", ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) );
+            ASSERT_TRUE( rig.Request( "41", "resources/read", read, response, 30000 ) && 0 == TESTFW::CTestMcpRig::GetErrorCode( response ) && picture == BlobData( response ) );
+
+            // the licence changes to one that withholds: the resource refuses as the tool does, and gives the picture again once it may
+            ASSERT_TRUE( VFS::CVfsGlobal::Instance()->GetVfs().DeleteFile( CString( Base ) + "/licences/plain.licence.json", true ) );
             ASSERT_TRUE( rig.CallTool( "5", "render_sheet", arguments, response, 30000 ) );
             ASSERT_TRUE( ImageData( response ).IsNULLOrEmpty() );
             ASSERT_TRUE( rig.Request( "6", "resources/read", read, response, 30000 ) && -31003 == TESTFW::CTestMcpRig::GetErrorCode( response ) );
@@ -996,8 +1025,7 @@ TestRenderSheetResource( void )
             ASSERT_TRUE( rig.Request( "7", "resources/read", read, response, 30000 ) && 0 == TESTFW::CTestMcpRig::GetErrorCode( response ) && picture == BlobData( response ) );
 
             // a refusal that only the renderer sees: another pack that withholds takes the same files
-            ASSERT_TRUE( WriteRecord( RecordPath( "everything" ), "everything", ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) &&
-                         WriteManifest( "everything", "everything", "packs" ) );
+            ASSERT_TRUE( WriteManifest( "everything", "everything-without-record", "packs" ) );
             ASSERT_TRUE( rig.CallTool( "8", "render_sheet", arguments, response, 30000 ) );
             ASSERT_TRUE( ImageData( response ).IsNULLOrEmpty() );
             ASSERT_TRUE( rig.Request( "9", "resources/read", read, response, 30000 ) && -31003 == TESTFW::CTestMcpRig::GetErrorCode( response ) );

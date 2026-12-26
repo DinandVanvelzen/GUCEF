@@ -235,15 +235,10 @@ CAssetJobStartTool::BuildLocalUpload( const CORE::CDataNode& arguments, CAssetTo
     {
         // a link inside the folder must not bring in files from outside the root, with its licence class
         VFS::CVFS::TStringVector files;
-        vfs.GetFileList( files, vfsPath, true, true, CORE::CString::Empty, CAssetToolJobTaskConsumer::MaxUploadFiles + 1 );
-        if ( files.size() > CAssetToolJobTaskConsumer::MaxUploadFiles )
-        {
-            m_context.SetError( result, "invalid-arguments", "The folder " + path + " has more than " + CORE::ToString( (UInt32) CAssetToolJobTaskConsumer::MaxUploadFiles ) + " files", false );
-            return false;
-        }
+        vfs.GetFileList( files, vfsPath, true, true, CORE::CString::Empty );
         // a linked folder is checked itself: a listing of files need not go into it, what reads the folder may
         VFS::CVFS::TStringVector folders;
-        vfs.GetDirList( folders, vfsPath, true, true, CORE::CString::EmptyStringSet, CAssetToolJobTaskConsumer::MaxUploadFiles + 1 );
+        vfs.GetDirList( folders, vfsPath, true, true, CORE::CString::EmptyStringSet );
         files.insert( files.end(), folders.begin(), folders.end() );
         const CORE::CString base = CAssetRootedPath::NormalizeVfsPath( vfsPath ) + "/";
         for ( size_t f=0; f<files.size(); ++f )

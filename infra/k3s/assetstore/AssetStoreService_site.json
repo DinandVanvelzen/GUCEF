@@ -26,7 +26,7 @@
     "AssetStoreHost": {
         "roles": "owner",
         "signInRoles": "owner",
-        "maxUploadBytesPerSubject": 53687091200,
+        "maxUploadBytesPerSubject": 0,
         "uploadExpiryHours": 48
     },
     "Database": {
@@ -53,6 +53,7 @@
         "thumbnailsDirectory": "",
         "resumeIngestsOnStart": true,
         "ingestResumeAttempts": 3,
+        "licence": { "commercialAcquisitions": true },
         "downloads": {
             "queueFilePath": "assetstore-state/downloads.json",
             "autoSaveQueue": true
@@ -71,7 +72,7 @@
             "memoryPerJobMB": 2048,
             "memoryLargestAssetFactor": 4,
             "maxConcurrentWritesPerLocation": 0,
-            "maxQueuedJobs": 64
+            "maxQueuedJobs": 0
         }
     },
     "ConverterHook": {

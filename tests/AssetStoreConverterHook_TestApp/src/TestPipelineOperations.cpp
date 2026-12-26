@@ -940,8 +940,8 @@ PerformPipelineOperationTests( void )
             ASSERT_TRUE( "allowed" == Attr( Child( plain, "licence" ), "contentExposure" ) && BAttr( Child( plain, "licence" ), "conversionAllowed" ) );
             ASSERT_TRUE( IsNull( plain, "lastRun" ) && !BAttr( plain, "intermediateExists" ) );
             const CDataNode* nml = FindIn( &document, "items", "packId", "nml" );
-            ASSERT_TRUE( "withheld" == Attr( Child( nml, "licence" ), "contentExposure" ) && BAttr( Child( nml, "licence" ), "conversionAllowed" ) );
-            ASSERT_TRUE( Attr( Child( nml, "licence" ), "exposureReason" ).HasSubstr( "noMachineLearning" ) >= 0 );
+            ASSERT_TRUE( "allowed" == Attr( Child( nml, "licence" ), "contentExposure" ) && BAttr( Child( nml, "licence" ), "conversionAllowed" ) );
+            ASSERT_TRUE( IsNull( Child( nml, "licence" ), "exposureReason" ) );
             ASSERT_TRUE( ListHas( Child( nml, "licence" ), "restrictions", "noMachineLearning" ) );
             const CDataNode* missing = FindIn( &document, "items", "packId", "missing" );
             ASSERT_TRUE( "withheld" == Attr( Child( missing, "licence" ), "contentExposure" ) && !BAttr( Child( missing, "licence" ), "recordFound" ) );
@@ -1005,7 +1005,8 @@ PerformPipelineOperationTests( void )
             ASSERT_TRUE( Attr( &result.document, "message" ).HasSubstr( "manifests:a/dup.assetpack.json" ) >= 0 && Attr( &result.document, "message" ).HasSubstr( "manifests:b/dup-too.assetpack.json" ) >= 0 );
 
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, Request( CAssetPipelineOperations::LicenceCheck, "nml" ), result ) );
-            ASSERT_TRUE( "withheld" == Attr( &result.document, "contentExposure" ) && BAttr( &result.document, "conversionAllowed" ) );
+            ASSERT_TRUE( "allowed" == Attr( &result.document, "contentExposure" ) && BAttr( &result.document, "conversionAllowed" ) );
+            ASSERT_TRUE( ListHas( &result.document, "restrictions", "noMachineLearning" ) );
             CAssetPipelineRequest bySource = Request( CAssetPipelineOperations::LicenceCheck );
             bySource.sourcePath = "packs:plain";
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == Run( hook, bySource, result ) && "plain" == Attr( &result.document, "packId" ) && "allowed" == Attr( &result.document, "contentExposure" ) );
@@ -1702,7 +1703,7 @@ PerformPipelineOperationTests( void )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.RunPipelineQuery( Request( CAssetPipelineOperations::PackList ), document ) );
             ASSERT_TRUE( GUCEF_NULL != FindIn( &document.document, "items", "packId", "plain" ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.RunPipelineQuery( Request( CAssetPipelineOperations::LicenceCheck, "nml" ), document ) );
-            ASSERT_TRUE( "withheld" == Attr( &document.document, "contentExposure" ) );
+            ASSERT_TRUE( "allowed" == Attr( &document.document, "contentExposure" ) );
 
             // a preview through the query, the apply through the change
             CAssetPipelineRequest overrideWrite = Request( CAssetPipelineOperations::OverrideWrite, "plain" );
@@ -1835,7 +1836,7 @@ PerformPipelineOperationTests( void )
                 const CDataNode* content = TESTFW::CTestMcpRig::GetStructuredContent( response );
                 ASSERT_TRUE( GUCEF_NULL != FindIn( content, "items", "packId", "plain" ) && GUCEF_NULL != FindIn( content, "items", "packId", "nml" ) );
                 ASSERT_TRUE( MCPCALL( "licence_check", "{\"packId\":\"nml\"}", 10000 ) );
-                ASSERT_TRUE( "withheld" == Attr( TESTFW::CTestMcpRig::GetStructuredContent( response ), "contentExposure" ) );
+                ASSERT_TRUE( "allowed" == Attr( TESTFW::CTestMcpRig::GetStructuredContent( response ), "contentExposure" ) );
                 ASSERT_TRUE( MCPCALL( "convert_pack", "{\"packId\":\"ueonly\"}", 10000 ) && TESTFW::CTestMcpRig::IsToolError( response ) );
                 ASSERT_TRUE( "licence-refused" == Attr( Child( TESTFW::CTestMcpRig::GetStructuredContent( response ), "error" ), "code" ) );
                 ASSERT_TRUE( MCPCALL( "convert_pack", "{\"packId\":\"plain\",\"reimport\":true,\"waitMs\":60000}", 70000 ) );
@@ -1845,11 +1846,14 @@ PerformPipelineOperationTests( void )
                 ASSERT_TRUE( MCPCALL( "job_result", "{\"jobId\":\"" + jobId + "\",\"section\":\"assets\"}", 10000 ) );
                 ASSERT_TRUE( 3 == Count( TESTFW::CTestMcpRig::GetStructuredContent( response ), "items" ) );
                 ASSERT_TRUE( MCPCALL( "asset_report", "{\"packId\":\"plain\",\"assetPath\":\"Models/SM_Tri_03.gltf\"}", 10000 ) && !TESTFW::CTestMcpRig::IsToolError( response ) );
-                ASSERT_TRUE( MCPCALL( "render_sheet", "{\"targets\":[{\"packId\":\"nml\",\"assetPath\":\"Models/SM_Tri_01.gltf\"},{\"packId\":\"plain\",\"assetPath\":\"Models/SM_Tri_01.gltf\"}]}", 10000 ) );
+                ASSERT_TRUE( MCPCALL( "render_sheet", "{\"targets\":[{\"packId\":\"nosuchpack\",\"assetPath\":\"Models/SM_Tri_01.gltf\"},{\"packId\":\"nml\",\"assetPath\":\"Models/SM_Tri_01.gltf\"}]}", 10000 ) );
                 content = TESTFW::CTestMcpRig::GetStructuredContent( response );
                 ASSERT_TRUE( "false" == Attr( content, "supported" ) && GUCEF_NULL != Child( content, "targets" ) );
                 if ( GUCEF_NULL != Child( content, "targets" ) )
+                {
                     ASSERT_TRUE( "true" == Attr( Child( content, "targets" )->GetChildAtIndex( 0 ), "withheld" ) );
+                    ASSERT_TRUE( "true" != Attr( Child( content, "targets" )->GetChildAtIndex( 1 ), "withheld" ) );
+                }
                 ASSERT_TRUE( MCPCALL( "manifest_edit", "{\"packId\":\"plain\",\"operations\":[{\"op\":\"set\",\"path\":\"/title\",\"value\":\"Plain through MCP\"}]}", 10000 ) );
                 const CString token = Attr( TESTFW::CTestMcpRig::GetStructuredContent( response ), "changeToken" );
                 ASSERT_TRUE( !token.IsNULLOrEmpty() && "<none>" != token );

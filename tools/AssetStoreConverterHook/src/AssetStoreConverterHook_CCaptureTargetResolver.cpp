@@ -241,11 +241,13 @@ IsOfOtherTarget( const CORE::CString& recordedPath, const CORE::CString& ownArea
 CCaptureTargetResolver::CCaptureTargetResolver( ASSETSTORE::CIAssetStoreService& service  ,
                                                 const ASSETSTORE::TAssetToolRootVector& roots ,
                                                 UInt32 maxFiles                           ,
-                                                UInt64 maxBytes                           )
+                                                UInt64 maxBytes                           ,
+                                                const CORE::CString::StringSet& withheldRestrictions )
     : m_service( service )
     , m_roots( roots )
     , m_maxFiles( maxFiles )
     , m_maxBytes( maxBytes )
+    , m_withheldRestrictions( withheldRestrictions )
 {GUCEF_TRACE;
 
 }
@@ -431,7 +433,7 @@ bool
 CCaptureTargetResolver::IsGateOpen( const CCaptureTarget& target, const CORE::CString& stage, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    const ASSETSTORE::CAssetContentExposureGate gate( &m_service );
+    const ASSETSTORE::CAssetContentExposureGate gate( &m_service, m_withheldRestrictions );
     return gate.IsAllowed( target.converterPackId, target.storePackId, target.storeAssetId, stage, reason );
 }
 
@@ -451,8 +453,11 @@ CCaptureTargetResolver::CheckOtherIdentities( const CCaptureTarget& target, CORE
         if ( !target.converterPackId.IsNULLOrEmpty() && pack.packId == target.converterPackId && !pack.ambiguous )
             continue;
         CORE::CString why;
-        const bool sourceWithheld = pack.licence.IsStageWithheld( StageSource, why );
-        const bool otherWithheld = pack.licence.IsStageWithheld( StageCooked, why );
+        bool flagged = false;
+        for ( CORE::CString::StringSet::const_iterator r = m_withheldRestrictions.begin(); r != m_withheldRestrictions.end(); ++r )
+            flagged = flagged || ( pack.licence.recordFound && pack.licence.record.HasRestriction( (*r) ) );
+        const bool sourceWithheld = flagged || pack.licence.IsStageWithheld( StageSource, why );
+        const bool otherWithheld = flagged || pack.licence.IsStageWithheld( StageCooked, why );
         if ( !sourceWithheld && !otherWithheld )
             continue;
         const CORE::CString source = Normalize( pack.manifest.GetSourcePath() );

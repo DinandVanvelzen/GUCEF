@@ -953,6 +953,204 @@ RunDocumentTests( SScanFixture& fixture )
 
 /*-------------------------------------------------------------------------*/
 
+/** A folder of a pack of an online store whose catalogue row, to be adopted, records a noncommercial licence of this name */
+bool
+WriteNonCommercialPack( const CString& root, const CString& packFolder, const CString& packId, const CString& licenceName, const CString& restrictions )
+{
+    const CString inter = root + "/intermediate/" + packFolder;
+    return WriteText( root + "/original/" + packFolder + "/SM_" + packId + ".fbx", "triangles=10;vertices=8;id=" + packId ) &&
+           WriteText( inter + "/pack.assetpack.json", "{ \"id\": \"" + packId + "\", \"title\": \"Bought Pack " + packId + "\", \"store\": \"somestore\", \"licenceRecord\": \"lic-" + packId + "\" }" ) &&
+           WriteText( inter + "/licence/lic-" + packId + ".licence.json",
+                      "{ \"id\": \"lic-" + packId + "\", \"store\": \"somestore\", \"product\": \"Bought Pack\", \"licence\": \"" + licenceName + "\", "
+                      "\"restrictions\": [ " + restrictions + " ], \"notes\": \"made from the licence of the pack in the catalogue of the primary store (licence class noncommercial)\" }" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+RunAcquisitionTests( SScanFixture& fixture )
+{
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a recorded noncommercial licence of content of an online store is judged again by the rules as they are; what they say still, and content placed by hand, stay" ).C_String() )
+        try
+        {
+            CScanStore s( fixture, "acquisition" );
+            ASSERT_TRUE( s.opened );
+            ASSERT_TRUE( WriteNonCommercialPack( s.root, "somestore.example/Stale", "pkstale00001", "Standard License", "\"noCommercialUse\", \"noMachineLearning\"" ) );
+            ASSERT_TRUE( WriteNonCommercialPack( s.root, "somestore.example/Free", "pkfree000001", "CC BY-NC 4.0", "\"noCommercialUse\"" ) );
+            ASSERT_TRUE( WriteText( s.Original( "V/ByHand/SM_Hand_01.fbx" ), "triangles=1;vertices=3" ) );
+            ASSERT_TRUE( WriteText( s.Original( "V/ByHand/licence.json" ), "{ \"name\": \"CC BY-NC 4.0\" }" ) );
+            CAssetStorageScanReport report;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 3 == report.adopted );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Stale" ).licence.licenceClass );
+
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges );
+            const CAssetPackRecord stale = PackOfFolder( s.store, "somestore.example/Stale" );
+            ASSERT_TRUE( "royalty-free" == stale.licence.licenceClass && "Standard License" == stale.licence.name );
+            ASSERT_TRUE( !stale.licence.HasRestriction( "noCommercialUse" ) && stale.licence.HasRestriction( "noMachineLearning" ) && stale.licence.HasRestriction( "noRedistribution" ) );
+            CString::StringSet allowed;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPacksAllowingUse( "noCommercialUse", allowed ) && allowed.end() != allowed.find( stale.packId ) );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Free" ).licence.licenceClass );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "V/ByHand" ).licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
+
+            // what the store ingested under a rule that has since been corrected, and the scan has kept the facts of
+            CAssetVocabulary rules;
+            const CString::StringSet none;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == rules.AddLicenceRule( s.store.GetCatalogue(), "tier", "name", "*weekend tier*", "noncommercial", none, 0 ) );
+            s.store.Close();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Open() );
+            const CString staged = s.store.MakeDownloadStagingPath( "main" );
+            ASSERT_TRUE( WriteText( staged + "/SM_Tier_01.fbx", "triangles=1;vertices=8" ) );
+            CAssetIngestRequest request;
+            request.sourceId = "somestore";
+            request.contentPath = staged;
+            request.item.title = "Tiered";
+            request.item.licenceName = "Weekend Tier";
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( request, result ) );
+            CAssetPackRecord tiered;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, tiered ) && "noncommercial" == tiered.licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == rules.AddLicenceRule( s.store.GetCatalogue(), "tier", "name", "*weekend tier*", "royalty-free", none, 0 ) );
+            s.store.Close();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Open() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, tiered ) );
+            ASSERT_TRUE( "royalty-free" == tiered.licence.licenceClass && "Weekend Tier" == tiered.licence.name );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": with commercialAcquisitions every licence that would be noncommercial, editorial or unknown is royalty-free, those recorded and those of what comes later; the flag against model training stays" ).C_String() )
+        try
+        {
+            CScanStore s( fixture, "acquisitionterms" );
+            ASSERT_TRUE( s.opened );
+            CAssetStorageScanSettings settings = NoSettle();
+            settings.vendorLicences = "VendorEd=editorial";
+            s.store.SetStorageScanSettings( settings );
+            ASSERT_TRUE( WriteNonCommercialPack( s.root, "somestore.example/Tier", "pktier000001", "Personal", "\"noCommercialUse\", \"noMachineLearning\"" ) );
+            ASSERT_TRUE( WriteNonCommercialPack( s.root, "somestore.example/Free", "pkfree000002", "CC BY-NC 4.0", "\"noCommercialUse\"" ) );
+            ASSERT_TRUE( WriteText( s.Original( "V/ByHand/SM_Hand_01.fbx" ), "triangles=1;vertices=3" ) );
+            ASSERT_TRUE( WriteText( s.Original( "V/ByHand/licence.json" ), "{ \"name\": \"CC BY-NC 4.0\" }" ) );
+            ASSERT_TRUE( WriteText( s.Original( "VendorEd/News/SM_News_01.fbx" ), "triangles=1;vertices=4" ) );
+            CAssetStorageScanReport report;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 4 == report.adopted );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Tier" ).licence.licenceClass );
+
+            CAssetLicenceSettings licences;
+            licences.commercialAcquisitions = true;
+            s.store.SetLicenceSettings( licences );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 4 == report.licenceChanges );
+            const char* const folders[] = { "somestore.example/Tier", "somestore.example/Free", "V/ByHand", "VendorEd/News" };
+            for ( UInt32 f=0; f<4; ++f )
+            {
+                const CAssetPackRecord pack = PackOfFolder( s.store, folders[ f ] );
+                ASSERT_TRUE( "royalty-free" == pack.licence.licenceClass && !pack.licence.HasRestriction( "noCommercialUse" ) && !pack.licence.HasRestriction( "editorialOnly" ) );
+            }
+            ASSERT_TRUE( PackOfFolder( s.store, "somestore.example/Tier" ).licence.HasRestriction( "noMachineLearning" ) );
+            ASSERT_TRUE( "Personal" == PackOfFolder( s.store, "somestore.example/Tier" ).licence.name );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
+
+            // a licence file that is written again says what it said: the terms of the acquisition still hold
+            ASSERT_TRUE( WriteText( s.Original( "V/ByHand/licence.json" ), "{ \"name\": \"CC BY-NC 4.0\", \"note\": \"written again\" }" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
+            ASSERT_TRUE( "royalty-free" == PackOfFolder( s.store, "V/ByHand" ).licence.licenceClass );
+
+            // what comes later: placed by hand, and ingested with a class the caller states
+            ASSERT_TRUE( WriteText( s.Original( "V/Later/SM_Later_01.fbx" ), "triangles=1;vertices=5" ) );
+            ASSERT_TRUE( WriteText( s.Original( "V/Later/licence.json" ), "{ \"name\": \"CC BY-NC 4.0\" }" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted );
+            ASSERT_TRUE( "royalty-free" == PackOfFolder( s.store, "V/Later" ).licence.licenceClass );
+            const CString staged = s.store.MakeDownloadStagingPath( "main" );
+            ASSERT_TRUE( WriteText( staged + "/SM_Stated_01.fbx", "triangles=1;vertices=6" ) );
+            CAssetIngestRequest request;
+            request.sourceId = "somestore";
+            request.contentPath = staged;
+            request.licenceClass = "noncommercial";
+            request.item.title = "Stated";
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( request, result ) );
+            CAssetPackRecord ingested;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, ingested ) );
+            ASSERT_TRUE( "royalty-free" == ingested.licence.licenceClass && !ingested.licence.HasRestriction( "noCommercialUse" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a title with a slash is one name of the folder of its pack, not a path" ).C_String() )
+        try
+        {
+            CScanStore s( fixture, "foldernames" );
+            ASSERT_TRUE( s.opened );
+            const CString staged = s.store.MakeDownloadStagingPath( "main" );
+            ASSERT_TRUE( WriteText( staged + "/SM_Car_01.fbx", "triangles=1;vertices=7" ) );
+            CAssetIngestRequest request;
+            request.sourceId = "somestore";
+            request.contentPath = staged;
+            request.item.title = "Police / Sheriff";
+            CAssetIngestResult result;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( request, result ) );
+            CAssetPackRecord pack;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, pack ) && "Police / Sheriff" == pack.title );
+            const CString folder = CPackStorageLayout( pack.rootPath ).GetPackName();
+            GUCEF_LOG( LOGLEVEL_NORMAL, "folder of \"Police / Sheriff\": " << folder );
+            ASSERT_TRUE( folder.HasSubstr( "Police" ) >= 0 && folder.HasSubstr( "Sheriff" ) >= 0 && folder.HasChar( '/', true ) < 0 );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( ( fixture.label + ": a price tier \"Personal\" is no licence term; a catalogue with the earlier rule gets the corrected one, a rule that was changed there stays" ).C_String() )
+        try
+        {
+            CScanStore s( fixture, "licencerules" );
+            ASSERT_TRUE( s.opened );
+            CAssetLicence tier;
+            tier.name = "Personal";
+            s.store.GetVocabulary().ClassifyLicence( tier );
+            ASSERT_TRUE( "unknown" == tier.licenceClass && !tier.HasRestriction( "noCommercialUse" ) );
+            CAssetLicence use;
+            use.name = "Personal Use Only";
+            s.store.GetVocabulary().ClassifyLicence( use );
+            ASSERT_TRUE( "noncommercial" == use.licenceClass );
+
+            CAssetVocabulary earlier;
+            const CString::StringSet none;
+            const char* const patterns[] = { "*personal*", "*personal plan*" };
+            const char* const expected[] = { "unknown", "noncommercial" };
+            for ( UInt32 round=0; round<2; ++round )
+            {
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == earlier.AddLicenceRule( s.store.GetCatalogue(), "personal", "name", patterns[ round ], "noncommercial", none, 0 ) );
+                s.store.Close();
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Open() );
+                CAssetLicence licence;
+                licence.name = 0 == round ? "Personal" : "Personal Plan";
+                s.store.GetVocabulary().ClassifyLicence( licence );
+                ASSERT_TRUE( expected[ round ] == licence.licenceClass );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 RunLicenceTests( SScanFixture& fixture )
 {
@@ -2723,6 +2921,7 @@ RunStorageScanSuite( SScanFixture& fixture, bool withRemote )
     RunSettleTests( fixture );
     RunDocumentTests( fixture );
     RunLicenceTests( fixture );
+    RunAcquisitionTests( fixture );
     RunOwnershipTests( fixture, *probe.analyzer );
     RunUpgradeTests( fixture, *probe.analyzer );
     RunNestedArchiveTests( fixture );
@@ -2822,7 +3021,8 @@ PerformStorageScanPostgreSqlTests( void )
                 if ( !connection.IsNULL() )
                 {
                     MT::CScopeMutex lock( connection->GetLock(), GUCEF_MT_INFINITE_LOCK_TIMEOUT );
-                    static const char* const areas[] = { "areas", "offline", "adopt", "settle", "documents", "licences", "diskingest", "vocabulary", "claims", "resume", "service", "remote" };
+                    static const char* const areas[] = { "areas", "offline", "adopt", "settle", "documents", "licences", "diskingest", "vocabulary", "claims", "resume", "service", "remote",
+                                                  "acquisition", "acquisitionterms", "foldernames", "licencerules" };
                     for ( UInt32 a=0; a<sizeof( areas ) / sizeof( areas[ 0 ] ); ++a )
                     {
                         CString dropError;

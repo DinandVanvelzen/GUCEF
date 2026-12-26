@@ -40,14 +40,41 @@ namespace ASSETSTORE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      GLOBAL VARS                                                        //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+const CORE::CString CAssetContentExposureGate::WithheldRestrictionsArgument = "withheldRestrictions";
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CAssetContentExposureGate::CAssetContentExposureGate( CIAssetStoreService* service )
+CAssetContentExposureGate::CAssetContentExposureGate( CIAssetStoreService* service                    ,
+                                                      const CORE::CString::StringSet& withheldRestrictions )
     : m_service( service )
+    , m_withheldRestrictions( withheldRestrictions )
 {GUCEF_TRACE;
 
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetContentExposureGate::FindWithheldRestriction( const CORE::CString::StringSet& flags, CORE::CString& flag ) const
+{GUCEF_TRACE;
+
+    for ( CORE::CString::StringSet::const_iterator i = m_withheldRestrictions.begin(); i != m_withheldRestrictions.end(); ++i )
+    {
+        if ( flags.end() != flags.find( (*i) ) )
+        {
+            flag = (*i);
+            return true;
+        }
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -88,6 +115,14 @@ CAssetContentExposureGate::IsConverterPackAllowed( const CORE::CString& packId, 
             reason = "the licence of the pack does not allow content to be shown";
         return false;
     }
+    CORE::CString::StringSet restrictions;
+    answer.document.GetValuesOfChildByName( "restrictions", restrictions );
+    CORE::CString flag;
+    if ( FindWithheldRestriction( restrictions, flag ) )
+    {
+        reason = "the licence record carries " + flag;
+        return false;
+    }
     if ( "source" == stage && !answer.document.GetAttributeValueOrChildValueByName( "conversionAllowed" ).AsBool( false, true ) )
     {
         reason = "the licence refuses the conversion of the pack, so its source files are not shown";
@@ -119,9 +154,10 @@ CAssetContentExposureGate::IsStorePackAllowed( const CORE::CString& storePackId,
         reason = "the licence of the store pack is unknown";
         return false;
     }
-    if ( licence.restrictions.end() != licence.restrictions.find( CAssetLicence::NoMachineLearning ) )
+    CORE::CString flag;
+    if ( FindWithheldRestriction( licence.restrictions, flag ) )
     {
-        reason = "the licence carries noMachineLearning";
+        reason = "the licence carries " + flag;
         return false;
     }
     return true;

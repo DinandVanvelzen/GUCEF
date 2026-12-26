@@ -1238,6 +1238,14 @@ CAssetToolCatalogue::BuildDescriptor( const CORE::CString& name, const CAssetVoc
             descriptor.compactOmitArguments.insert( "items" );
             descriptor.compactOmitArguments.insert( "steps" );
         }
+        if ( CAssetPackProjectOperations::ItemsEdit == name )
+        {
+            // for files that were made outside of the project, folders in part and steps before there is a workflow
+            descriptor.compactOmitArguments.insert( "operations.without" );
+            descriptor.compactOmitArguments.insert( "operations.originalMount" );
+            descriptor.compactOmitArguments.insert( "operations.originalPath" );
+            descriptor.compactOmitArguments.insert( "operations.operation" );
+        }
     }
     return true;
 }

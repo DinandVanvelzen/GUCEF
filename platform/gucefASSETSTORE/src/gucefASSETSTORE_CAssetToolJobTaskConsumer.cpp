@@ -341,7 +341,7 @@ CAssetToolJobTaskConsumer::StartUpload( CORE::CTaskPtr task, const CORE::CDataNo
     {
         m_uploadFolder = vfsPath;
         VFS::CVFS::TStringVector files;
-        vfs.GetFileList( files, vfsPath, true, true, CORE::CString::Empty, MaxUploadFiles + 1 );
+        vfs.GetFileList( files, vfsPath, true, true, CORE::CString::Empty );
         for ( size_t f=0; f<files.size(); ++f )
             paths.push_back( files[ f ] );
     }
@@ -351,10 +351,9 @@ CAssetToolJobTaskConsumer::StartUpload( CORE::CTaskPtr task, const CORE::CDataNo
         m_uploadFolder = slash > 0 ? CAssetRootedPath::NormalizeVfsPath( vfsPath ).SubstrToIndex( (UInt32) slash, true ) : CORE::CString::Empty;
         paths.push_back( vfsPath );
     }
-    if ( paths.empty() || paths.size() > MaxUploadFiles )
+    if ( paths.empty() )
     {
-        FailRun( task, ASSETSTORE_STATUS_INVALID_ARGUMENT, paths.empty() ? CORE::CString( "the folder has no files" ) :
-                 "the folder has more than " + CORE::ToString( MaxUploadFiles ) + " files" );
+        FailRun( task, ASSETSTORE_STATUS_INVALID_ARGUMENT, "the folder has no files" );
         return true;
     }
     for ( size_t p=0; p<paths.size(); ++p )

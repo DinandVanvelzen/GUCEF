@@ -35,6 +35,11 @@
 #define GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H
 #endif /* GUCEF_ASSETSTORE_CIASSETCONVERTERHOOK_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CIASSETRENDERHOOK_H
+#include "gucefASSETSTORE_CIAssetRenderHook.h"
+#define GUCEF_ASSETSTORE_CIASSETRENDERHOOK_H
+#endif /* GUCEF_ASSETSTORE_CIASSETRENDERHOOK_H ? */
+
 namespace ASSETSTORETEST {
 
 /*-------------------------------------------------------------------------//
@@ -48,9 +53,11 @@ namespace ASSETSTORETEST {
  *  pack into a small file "<name>.gltf" below the converted folder of the request, writes a report there, and
  *  behaves as the mode says: convert, refuse, fail, not run (an IO error), or wait until it is asked to cancel. The
  *  "version" is what the record of a conversion keeps ("importer:test/<version>"); another version makes the
- *  conversions it made earlier stale.
+ *  conversions it made earlier stale. As a render hook (when a test gives it to the service as one) it makes no picture
+ *  and keeps the restriction flags the render request names.
  */
-class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
+class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook ,
+                           public GUCEF::ASSETSTORE::CIAssetRenderHook
 {
     public:
 
@@ -133,6 +140,10 @@ class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
     GUCEF::UInt32 GetActiveAtStart( const GUCEF::CORE::CString& packId ) const;
 
     virtual GUCEF::CORE::CString GetName( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual GUCEF::ASSETSTORE::TAssetStoreStatus Render( const GUCEF::ASSETSTORE::CAssetPipelineRequest& request ,
+                                                         GUCEF::ASSETSTORE::CAssetServiceDocument& result       ) GUCEF_VIRTUAL_OVERRIDE;
+    /** The flags the last render request named (CAssetContentExposureGate::WithheldRestrictionsArgument), "-" when it named none */
+    GUCEF::CORE::CString GetLastRenderRestrictions( void ) const;
     virtual GUCEF::CORE::CString GetProfileName( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool CanConvert( const GUCEF::ASSETSTORE::CAssetRecord& asset ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual GUCEF::ASSETSTORE::TAssetStoreStatus ConvertPack( const GUCEF::ASSETSTORE::CAssetConversionRequest& request ,
@@ -158,6 +169,7 @@ class CTestConverterHook : public GUCEF::ASSETSTORE::CIAssetConverterHook
     GUCEF::UInt32 m_waits;
     EIndexMode m_indexMode;
     GUCEF::UInt32 m_indexCalls;
+    GUCEF::CORE::CString m_renderRestrictions;
     GUCEF::UInt32 m_indexBuilds;
     GUCEF::CORE::CString::StringSet m_failingAssets;
     SLastRequest m_lastRequest;

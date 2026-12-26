@@ -24,7 +24,7 @@
     },
     "AssetStoreHost": {
         "roles": "owner",
-        "maxUploadBytesPerSubject": 53687091200,
+        "maxUploadBytesPerSubject": 0,
         "uploadExpiryHours": 48
     },
     "Database": {

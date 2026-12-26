@@ -100,7 +100,6 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetToolJobTaskConsumer : public CORE::CTask
     static const CORE::CString CompletedReference;      /**< "assetjob+completed": the work was carried out although the run ends cancelled (the cancellation came too late); the job is shown completed */
     static const char PackSeparator = '#';              /**< after the job of the service in a reference: the pack the ingest made, known before the service lists the ingest */
     static const UInt32 UploadBlockBytes = 4194304;     /**< the bytes of a file of an upload written per cycle */
-    static const UInt32 MaxUploadFiles = 10000;
     static const UInt32 FollowWaitMs = 120000;          /**< how long an import waits for the ingest of its finished download */
 
     /** For the factory template only: a task without a context fails at its start */

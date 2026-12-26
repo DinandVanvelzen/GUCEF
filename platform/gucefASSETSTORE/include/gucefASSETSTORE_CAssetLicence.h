@@ -53,7 +53,8 @@ namespace ASSETSTORE {
  *  The licence of a pack (table licences): its class, name, address and text, and its restriction
  *  flags. The flags are named; NoMachineLearning ("noMachineLearning") means no training on the assets and no use as
  *  reference by learning systems: packs with it are left out of every learning based feature (see
- *  CPrimaryAssetStore::GetPacksAllowingUse()). Classes and flags are set by the licence map of the vocabulary and by
+ *  CPrimaryAssetStore::GetPacksAllowingUse()). A client that views content through MCP does not learn from it: the flag
+ *  withholds nothing from it (CAssetContentExposureGate). Classes and flags are set by the licence map of the vocabulary and by
  *  the metadata normalisers.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLicence : public CORE::CIDataNodeSerializable

@@ -739,11 +739,12 @@ CAssetPackReprocessJob::Redownload( const CAssetPackRecord& pack, CORE::CDataNod
         }
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "AssetPackReprocessJob: " << m_jobId << " downloads the original of pack " << pack.packId << " again: item " << itemId << " (" << formatId << ") of store " << storeId << " as " << downloadJobId );
         node.SetAttribute( "downloadJobId", downloadJobId );
-        const Int64 deadline = NowUtcMs() + (Int64) m_service.m_reprocessGuard.GetSettings().downloadTimeoutMinutes * 60000;
+        const UInt32 timeoutMinutes = m_service.m_reprocessGuard.GetSettings().downloadTimeoutMinutes;
+        const Int64 deadline = NowUtcMs() + (Int64) timeoutMinutes * 60000;
         CAssetStoreDownloadJob job;
         while ( true )
         {
-            if ( IsCancelled() || NowUtcMs() > deadline )
+            if ( IsCancelled() || ( timeoutMinutes > 0 && NowUtcMs() > deadline ) )
             {
                 const bool cancelled = IsCancelled();
                 manager->Cancel( downloadJobId );

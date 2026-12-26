@@ -69,9 +69,9 @@ ParseCursor( const CORE::CString& cursor, UInt32& offset )
     return true;
 }
 
-/** A page of the entries of an array node into "items" of the result */
+/** A page of the entries of an array node into "items" of the result, of as many of them as the result budget holds */
 void
-PageList( const CORE::CDataNode* list, UInt32 offset, UInt32 limit, CORE::CDataNode& page )
+PageList( CAssetToolContext& context, const CORE::CDataNode* list, UInt32 offset, UInt32 limit, CORE::CDataNode& page )
 {GUCEF_TRACE;
 
     CORE::CDataNode* items = page.AddChild( "items", GUCEF_DATATYPE_ARRAY );
@@ -79,8 +79,10 @@ PageList( const CORE::CDataNode* list, UInt32 offset, UInt32 limit, CORE::CDataN
     for ( UInt32 i=offset; i<total && i<offset+limit; ++i )
         items->AddChild( *list->GetChildAtIndex( i ) );
     page.SetAttribute( "total", total );
-    if ( offset + limit < total )
-        page.SetAttribute( "nextCursor", "o" + CORE::ToString( offset + limit ) );
+    const UInt32 count = items->GetNrOfDirectChildNodes();
+    const UInt32 next = offset + ( count > 0 ? context.FitPage( page, *items ) : limit );
+    if ( next < total )
+        page.SetAttribute( "nextCursor", "o" + CORE::ToString( next ) );
     else
         page.SetAttribute( "nextCursor", CORE::CVariant() );
 }
@@ -200,7 +202,7 @@ CAssetJobTool::Compute( COM::CMcpRequestContext& context      ,
             all.AddChild( object );
         }
         CORE::CDataNode page( GUCEF_DATATYPE_OBJECT );
-        PageList( &all, offset, limit, page );
+        PageList( m_context, &all, offset, limit, page );
         SetStructured( result, page );
         return COM::MCP_EXECUTE_COMPLETE;
     }
@@ -286,7 +288,7 @@ CAssetJobTool::Compute( COM::CMcpRequestContext& context      ,
     }
     else
     {
-        PageList( document.document.FindChild( section ), offset, limit, page );
+        PageList( m_context, document.document.FindChild( section ), offset, limit, page );
     }
     SetStructured( result, page );
     return COM::MCP_EXECUTE_COMPLETE;

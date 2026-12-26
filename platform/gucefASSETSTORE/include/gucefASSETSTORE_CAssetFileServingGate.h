@@ -66,6 +66,9 @@ namespace ASSETSTORE {
  *  - A caller that exports raw data into a learning pipeline (a learning role of the host) never gets the content of a pack with
  *    noMachineLearning (answered as if it is not there).
  *
+ *  The last rule also holds where the host gives content through CAssetContentExposureGate (rendered pictures, the files of
+ *  a revision for the machine role): GetWithheldRestrictions() names the flags that gate is made with for a caller.
+ *
  *  A device with the owner role that is no learning role passes without a look at the catalogue. The pictures that a gated caller was
  *  allowed to see with GetThumbnails() are remembered per device, so reading their files afterwards is allowed (the file of a thumbnail
  *  is in no pack folder).
@@ -95,6 +98,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetFileServingGate
     explicit CAssetFileServingGate( CIAssetStoreService* service );
 
     void SetService( CIAssetStoreService* service );
+
+    /** The restriction flags with which the content gate decides for the caller: noMachineLearning for a learning role, else none */
+    static void GetWithheldRestrictions( const SCaller& caller, CORE::CString::StringSet& restrictions );
 
     /** The decision for the blocks of a file (a path of the service); 'reason' says it in plain words when it is not ALLOWED */
     EDecision CheckFile( const SCaller& caller, const CORE::CString& servicePath, CORE::CString& reason ) const;

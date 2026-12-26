@@ -68,7 +68,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStoreServiceHostSettings : public CORE::
     CORE::CString::StringSet learningRoles; /**< the device roles whose callers are machine learning consumers: packs with the licence flag noMachineLearning are not there for them (the pack index operations answer NOT_FOUND, searches leave the packs out). Machine operation is not machine learning: the MCP role (control, search, information) sees every pack, so no role is a learning role by default; a role that exports raw data to a training pipeline is named here; default empty */
     CORE::CString stagingDirectory;         /**< the folder of the upload staging on the file system; empty: uploads are not taken; default "" */
     CORE::CString stagingVfsRoot;           /**< where the staging folder is mounted in the VFS for the ingest of a committed upload; default "assetstore-service/staging" */
-    UInt64 maxUploadBytesPerSubject;        /**< bytes of uploads a device may have staged; default 50 GiB */
+    UInt64 maxUploadBytesPerSubject;        /**< bytes of uploads a device may have staged, 0 for no maximum; default 0 */
     UInt64 maxUploadBytesTotal;             /**< bytes of all staged uploads, 0 for no maximum; default 0 */
     UInt32 maxUploadsPerSubject;            /**< open uploads per device; default 2 */
     UInt32 uploadExpiryHours;               /**< an upload not committed is removed after this; default 48 */

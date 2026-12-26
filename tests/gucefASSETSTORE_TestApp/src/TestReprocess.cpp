@@ -1631,7 +1631,10 @@ RunReprocessBudgetTests( void )
         {
             const UInt64 mb = 1024 * 1024;
             CAssetReprocessSettings defaults;
-            ASSERT_TRUE( 0 == defaults.maxConcurrentJobs && 0 == defaults.threadsPerJob && 2 == defaults.reservedCores && 64 == defaults.maxQueuedJobs );
+            ASSERT_TRUE( 0 == defaults.maxConcurrentJobs && 0 == defaults.threadsPerJob && 2 == defaults.reservedCores );
+            // no limit unless the user sets one
+            ASSERT_TRUE( 0 == defaults.maxQueuedJobs && 0 == defaults.maxJobsPerPackPerHour && 0 == defaults.maxPublishesPerPackPerHour );
+            ASSERT_TRUE( 0 == defaults.maxMachineJobsPerHour && 0 == defaults.maxMachineRedownloadsPerDay && 0 == defaults.downloadTimeoutMinutes );
             ASSERT_TRUE( 0 == defaults.memoryBudgetMB && 2048 == defaults.memoryPerJobMB && 4 == defaults.memoryLargestAssetFactor && 0 == defaults.maxConcurrentWritesPerLocation );
             CAssetReprocessBudget budget;
             budget.Compute( defaults, 28, 6144 * mb, "given" );
@@ -1729,7 +1732,7 @@ RunReprocessBudgetTests( void )
             valid.SetAttribute( "limitOwner", "true" );
             valid.AddChildWithValue( "memoryBudgetMB", CVariant( (UInt32) 4096 ) );
             ASSERT_TRUE( settings.ApplyChanges( valid, errors ) && errors.empty() );
-            ASSERT_TRUE( 3 == settings.maxConcurrentJobs && settings.limitOwner && 4096 == settings.memoryBudgetMB && 64 == settings.maxQueuedJobs );
+            ASSERT_TRUE( 3 == settings.maxConcurrentJobs && settings.limitOwner && 4096 == settings.memoryBudgetMB && 0 == settings.maxQueuedJobs );
         }
         catch ( ... )
         {
@@ -1737,11 +1740,21 @@ RunReprocessBudgetTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Reprocess guard: publications of a pack are counted apart from its reprocessing jobs, each by its own limit with the same default; WouldAdmit() says it without counting" )
+    GUCEF_TESTFW_TESTCASE( "Reprocess guard: publications of a pack are counted apart from its reprocessing jobs, each by its own limit, none by default; WouldAdmit() says it without counting" )
         try
         {
             CAssetReprocessSettings settings;
-            ASSERT_TRUE( 4 == settings.maxJobsPerPackPerHour && 4 == settings.maxPublishesPerPackPerHour );
+            ASSERT_TRUE( 0 == settings.maxJobsPerPackPerHour && 0 == settings.maxPublishesPerPackPerHour );
+            CAssetReprocessGuard unlimited;
+            unlimited.Configure( settings );
+            TAssetStoreStatus unlimitedStatus = ASSETSTORE_STATUS_OK;
+            CString unlimitedReason;
+            for ( UInt32 i=0; i<100; ++i )
+            {
+                ASSERT_TRUE( unlimited.Admit( "pk1", true, false, 100, 100000000, unlimitedStatus, unlimitedReason ) );
+                ASSERT_TRUE( unlimited.Admit( "pk1", true, false, 100, 100000000, unlimitedStatus, unlimitedReason, true ) );
+                ASSERT_TRUE( unlimited.AdmitRedownload( true, 100000000, unlimitedReason ) );
+            }
             CDataNode changes( "reprocess", GUCEF_DATATYPE_OBJECT );
             changes.SetAttribute( "maxPublishesPerPackPerHour", "2" );
             changes.SetAttribute( "maxJobsPerPackPerHour", "1" );

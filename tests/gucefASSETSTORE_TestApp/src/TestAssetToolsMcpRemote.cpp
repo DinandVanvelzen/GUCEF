@@ -363,7 +363,8 @@ RunSideBySide( SToolsRemoteFixture& fixture )
             ASSERT_TRUE( SameOnBoth( local, remote, "pack_get", "{\"packId\":\"plain\"}", response ) && !CToolsFixture::IsToolError( response ) );
             ASSERT_TRUE( SameOnBoth( local, remote, "convert_plan", "{\"packId\":\"plain\"}", response ) && 0 == CToolsFixture::ProtocolError( response ) && !CToolsFixture::IsToolError( response ) );
             ASSERT_TRUE( "3" == CToolsFixture::Attr( CToolsFixture::Structured( response )->FindChild( "counts" ), "cook" ) );
-            ASSERT_TRUE( SameOnBoth( local, remote, "licence_check", "{\"packId\":\"nml-pack\"}", response ) && "withheld" == CToolsFixture::StructuredAttr( response, "contentExposure" ) );
+            ASSERT_TRUE( SameOnBoth( local, remote, "licence_check", "{\"packId\":\"nml-pack\"}", response ) && "allowed" == CToolsFixture::StructuredAttr( response, "contentExposure" ) );
+            ASSERT_TRUE( SameOnBoth( local, remote, "licence_check", "{\"packId\":\"held-pack\"}", response ) && "withheld" == CToolsFixture::StructuredAttr( response, "contentExposure" ) );
             ASSERT_TRUE( SameOnBoth( local, remote, "reprocess_plan", "{\"storePackId\":\"" + barrelPack + "\",\"operation\":\"pack_regenerate_intermediate\"}", response ) );
             ASSERT_TRUE( SameOnBoth( local, remote, "render_sheet", "{\"targets\":[{\"packId\":\"plain\",\"assetPath\":\"a.fbx\"}]}", response ) && "false" == CToolsFixture::StructuredAttr( response, "supported" ) );
 

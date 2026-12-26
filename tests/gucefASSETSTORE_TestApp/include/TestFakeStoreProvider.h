@@ -88,6 +88,9 @@ class CFakeStoreProvider : public GUCEF::ASSETSTORE::CIAssetStoreProvider
 
     GUCEF::UInt32 GetPlanCount( void ) const;
     GUCEF::UInt32 GetRenewCount( void ) const;
+    /** The size guard the plugin says it has; 0 (the default) for none */
+    void SetMaxDownloadBytes( GUCEF::UInt64 maxDownloadBytes );
+    virtual GUCEF::UInt64 GetMaxDownloadBytes( void ) const GUCEF_VIRTUAL_OVERRIDE;
     void SetToken( const GUCEF::CORE::CString& token );
     /** Tells the observers that the session changed (a sign in happened), as a store does after a sign in */
     void RaiseSessionChanged( void );
@@ -114,6 +117,7 @@ class CFakeStoreProvider : public GUCEF::ASSETSTORE::CIAssetStoreProvider
     GUCEF::AUTH::CSecretString m_token;
     GUCEF::UInt32 m_planCount;
     GUCEF::UInt32 m_renewCount;
+    GUCEF::UInt64 m_maxDownloadBytes;
     mutable GUCEF::MT::CMutex m_lock;
 };
 

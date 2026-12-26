@@ -314,6 +314,10 @@ CAssetOnlineStoreTool::Compute( COM::CMcpRequestContext& context      ,
             item->AddChild( MakeUntrusted( "sync-mark-reason", marks.entries[ m ].reason ) )->SetName( "reason" );
         }
         document.SetAttribute( "total", marks.total );
+        const UInt32 fitting = m_context.FitPage( document, *items );
+        if ( fitting < (UInt32) marks.entries.size() )
+            document.SetAttribute( "nextCursor", "o" + CORE::ToString( offset + fitting ) );
+        else
         if ( !marks.nextPageToken.IsNULLOrEmpty() )
             document.SetAttribute( "nextCursor", "o" + marks.nextPageToken );
         else
@@ -412,6 +416,11 @@ CAssetOnlineStoreTool::Compute( COM::CMcpRequestContext& context      ,
                 item->AddChild( MakeUntrusted( "store-title", (*l)->GetAttributeValueOrChildValueByName( "title" ).AsString() ) )->SetName( "title" );
             }
         }
+        const UInt32 lineCount = items->GetNrOfDirectChildNodes();
+        const UInt32 fitting = m_context.FitPage( document, *items );
+        if ( fitting < lineCount )
+            document.SetAttribute( "nextCursor", "o" + CORE::ToString( offset + fitting ) );
+        else
         if ( !lines.nextPageToken.IsNULLOrEmpty() )
             document.SetAttribute( "nextCursor", "o" + lines.nextPageToken );
         else
@@ -462,8 +471,10 @@ CAssetOnlineStoreTool::Compute( COM::CMcpRequestContext& context      ,
         SetTextOrNull( *item, "message", job.message );
     }
     document.SetAttribute( "total", matched );
-    if ( offset + limit < matched )
-        document.SetAttribute( "nextCursor", "o" + CORE::ToString( offset + limit ) );
+    const UInt32 queued = items->GetNrOfDirectChildNodes();
+    const UInt32 next = offset + ( queued > 0 ? m_context.FitPage( document, *items ) : limit );
+    if ( next < matched )
+        document.SetAttribute( "nextCursor", "o" + CORE::ToString( next ) );
     else
         SetNull( document, "nextCursor" );
     SetStructured( result, document );

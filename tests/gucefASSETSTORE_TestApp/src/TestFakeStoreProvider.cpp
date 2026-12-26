@@ -88,6 +88,7 @@ CFakeStoreProvider::CFakeStoreProvider( void )
     , m_token( CORE::CString( "stale-token" ) )
     , m_planCount( 0 )
     , m_renewCount( 0 )
+    , m_maxDownloadBytes( 0 )
     , m_lock()
 {
 }
@@ -290,6 +291,24 @@ CFakeStoreProvider::PlanDownload( const CORE::CString& itemId, const CORE::CStri
         plan.transfers.push_back( transfer );
     }
     return ASSETSTORE::ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CFakeStoreProvider::SetMaxDownloadBytes( UInt64 maxDownloadBytes )
+{
+    MT::CScopeMutex lock( m_lock );
+    m_maxDownloadBytes = maxDownloadBytes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CFakeStoreProvider::GetMaxDownloadBytes( void ) const
+{
+    MT::CScopeMutex lock( m_lock );
+    return m_maxDownloadBytes;
 }
 
 /*-------------------------------------------------------------------------*/

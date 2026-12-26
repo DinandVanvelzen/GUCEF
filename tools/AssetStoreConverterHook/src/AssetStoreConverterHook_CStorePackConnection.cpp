@@ -27,6 +27,16 @@
 #define ASSETSTORECONVERTERHOOK_CSTOREPACKSOURCERESOLVER_H
 #endif /* ASSETSTORECONVERTERHOOK_CSTOREPACKSOURCERESOLVER_H ? */
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -97,6 +107,19 @@
 
 namespace GUCEF {
 namespace ASSETSTORECONVERTER {
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      CONSTANTS                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+namespace {
+
+/** How long opening a remote store waits for its files to be online, as long as the default wait for its connection */
+const UInt32 ShareWaitInMs = 20000;
+
+} // anonymous namespace
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -324,6 +347,19 @@ CStorePackConnection::OpenRemote( const CORE::CString& address, const CORE::CDat
     if ( !m_remoteFiles->Open( "remote-assetstore" ) )
     {
         reason = "The files of the asset store at \"" + address + "\" cannot be mounted";
+        return false;
+    }
+
+    // a file asked for before the share is online is not found, which a build takes for a source that is not in the store
+    CORE::PulseGeneratorPtr pulse = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
+    for ( UInt32 waited=0; m_remoteFiles->IsOffline() && waited<ShareWaitInMs; ++waited )
+    {
+        pulse->ForceDirectPulse();
+        MT::PrecisionDelay( 1 );
+    }
+    if ( m_remoteFiles->IsOffline() )
+    {
+        reason = "The files of the asset store at \"" + address + "\" did not come online";
         return false;
     }
     return true;

@@ -368,12 +368,13 @@ CAssetManualLicenceResolver::MakeSettingsBasis( const CORE::CString& vendorFolde
     CORE::CString problem;
     CAssetStorageScanSettings::ParseVendorLicences( scanSettings.vendorLicences, vendors, problem );
     CAssetStorageScanSettings::TVendorLicenceMap::const_iterator vendor = vendors.find( vendorFolder.Lowercase() );
+    const CORE::CString terms = licenceSettings.commercialAcquisitions ? CORE::CString( ";commercial" ) : CORE::CString::Empty;
     if ( vendor == vendors.end() )
-        return "default=" + licenceSettings.manualDefaultClass;
+        return "default=" + licenceSettings.manualDefaultClass + terms;
     CORE::CString basis = "vendor=" + (*vendor).second.licenceClass + ":";
     for ( CORE::CString::StringSet::const_iterator f=(*vendor).second.restrictions.begin(); f!=(*vendor).second.restrictions.end(); ++f )
         basis += (*f) + ",";
-    return basis;
+    return basis + terms;
 }
 
 /*-------------------------------------------------------------------------//

@@ -61,9 +61,10 @@ namespace ASSETSTORE {
  *    group "read" is always on
  *  - allowedWriteTools: single write tools beyond the groups; deniedTools wins over both
  *  - exposePurchaseDetails: whether purchaser and order reference of licence records are shown
- *  - maxWritesPerHour (60), maxJobsPerDay (50) per principal; maxRows (100), maxUntrustedTextChars (500)
- *  - version 2: profile (full; CAssetToolsProfile), maxImportsPerDay (4), maxSessionEditsPerHour (600), maxPublishesPerDay (10),
- *    maxCapturesPerMinute (12), unattendedPublish (false: a publication or make-current needs the confirmation of a form;
+ *  - quotas per principal, each 0 (the default) for no maximum: maxWritesPerHour, maxJobsPerDay
+ *  - maxRows (100), maxUntrustedTextChars (500)
+ *  - version 2: profile (full; CAssetToolsProfile), maxImportsPerDay, maxSessionEditsPerHour, maxPublishesPerDay,
+ *    maxCapturesPerMinute (quotas as above), unattendedPublish (false: a publication or make-current needs the confirmation of a form;
  *    true: the change token of the preview is enough, within maxPublishesPerDay)
  *  Hard maxima bound the numbers, so an edited file cannot open the limits further than the code allows.
  */

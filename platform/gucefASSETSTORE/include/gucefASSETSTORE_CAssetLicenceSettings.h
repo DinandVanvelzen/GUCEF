@@ -40,6 +40,11 @@
 #define GUCEF_CORE_CSTRING_H
 #endif /* GUCEF_CORE_CSTRING_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETLICENCE_H
+#include "gucefASSETSTORE_CAssetLicence.h"
+#define GUCEF_ASSETSTORE_CASSETLICENCE_H
+#endif /* GUCEF_ASSETSTORE_CASSETLICENCE_H ? */
+
 #ifndef GUCEF_ASSETSTORE_MACROS_H
 #include "gucefASSETSTORE_macros.h"
 #define GUCEF_ASSETSTORE_MACROS_H
@@ -60,6 +65,10 @@ namespace ASSETSTORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CAssetVocabulary;
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  The licence settings of the primary store (the section "licence" of the settings of the service):
  *
@@ -69,6 +78,10 @@ namespace ASSETSTORE {
  *  - "bypassStoreRestrictions": content from online stores keeps its licence data and the rules that follow from it;
  *    with this setting an operation the owner asks for is not refused for a licence reason, and each such case is
  *    logged and noted. What other callers are given (the machine role, learning roles) is not affected. Default off.
+ *  - "commercialAcquisitions": everything in the store was made by the owner or bought by the owner with a licence for
+ *    commercial use. A licence that would be noncommercial, editorial or unknown, whatever it was judged from (the
+ *    name or price tier of a store, a licence file with the content, a stated class), is royalty-free; the flags
+ *    noCommercialUse, editorialOnly and licenceToReview go, the others (model training, engine) stay. Default off.
  */
 class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLicenceSettings : public CORE::CIDataNodeSerializable
 {
@@ -78,12 +91,19 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLicenceSettings : public CORE::CIDataNod
 
     CORE::CString manualDefaultClass;
     bool bypassStoreRestrictions;
+    bool commercialAcquisitions;
 
     CAssetLicenceSettings( void );
     virtual ~CAssetLicenceSettings() GUCEF_VIRTUAL_OVERRIDE;
 
     /** The note of an operation that went on although the licence refused it, with the reason of the refusal */
     static CORE::CString MakeBypassNote( const CORE::CString& reason );
+
+    /** Whether the class does not allow commercial use of content as it is: noncommercial, editorial or unknown */
+    static bool IsNonCommercialClass( const CORE::CString& licenceClass );
+
+    /** The licence as "commercialAcquisitions" has it; false when that is off or the licence allows commercial use already */
+    bool ApplyAcquisitionTerms( CAssetLicence& licence, const CAssetVocabulary& vocabulary ) const;
 
     virtual bool Serialize( CORE::CDataNode& domRootNode                        ,
                             const CORE::CDataNodeSerializableSettings& settings ) const GUCEF_VIRTUAL_OVERRIDE;

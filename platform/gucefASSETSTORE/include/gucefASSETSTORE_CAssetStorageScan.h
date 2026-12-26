@@ -175,6 +175,14 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetStorageScan
      *  says what would differ
      */
     bool CheckLicence( const CAssetPackRecord& pack, CORE::CString& notApplied );
+
+    /**
+     *  Judges the recorded licence of a pack that does not allow commercial use again, from its name, address and text:
+     *  by the rules of its store as they are (a price tier is no licence term), and by "commercialAcquisitions" of the
+     *  licence settings. A record that allows it then is written, keeping the flags that are not about commercial use
+     *  (model training, engine); 'pack' is read again. True when the record changed
+     */
+    bool CorrectLicence( CAssetPackRecord& pack );
     TAssetStoreStatus ApplyLicence( const CAssetPackRecord& pack, const CAssetLicence& licence );
 
     CAssetStorageScan( const CAssetStorageScan& src );              /**< not implemented */

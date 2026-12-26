@@ -48,12 +48,18 @@ namespace ASSETSTORE {
 /**
  *  The licence content gate of the asset tools: whether the content of a
  *  pack (pictures, geometry, raw files, audio) may be given to an MCP client. Metadata stays available either way.
- *  Content is withheld when any of these holds, the reason names the first that applies:
+ *  Content is withheld when any of these holds:
  *
- *  1. a converter pack without a licence record, or a store pack whose licence class is unknown;
- *  2. the record or the store licence carries noMachineLearning;
+ *  1. a converter pack without a licence record that can be read, or a store pack whose licence class is unknown;
+ *  2. the record or the store licence carries a restriction flag that the gate is made with: the flags that keep content
+ *     from the caller it decides for (CAssetFileServingGate::GetWithheldRestrictions());
  *  3. the record is refused for conversion and the stage asked for is "source";
  *  4. a reference that cannot be checked (the service does not answer): fail closed.
+ *
+ *  A gate made without flags decides for a client that views through MCP. That is machine operation, not machine
+ *  learning, so noMachineLearning withholds nothing from it. Learning consumers are known to the host of the service
+ *  only, which makes its gates with that flag and names the flags to the renderer in the render request
+ *  (WithheldRestrictionsArgument).
  *
  *  Every reference given must allow it: a target that names a converter pack and a store pack is withheld when either
  *  withholds. Asked through the service only (CIAssetStoreService: the licence_check operation of the converter
@@ -64,7 +70,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetContentExposureGate
 {
     public:
 
-    explicit CAssetContentExposureGate( CIAssetStoreService* service );
+    /** The argument of a render request that names the flags (comma separated) that keep content from the caller */
+    static const CORE::CString WithheldRestrictionsArgument;
+
+    explicit CAssetContentExposureGate( CIAssetStoreService* service ,
+                                        const CORE::CString::StringSet& withheldRestrictions = CORE::CString::StringSet() );
 
     void SetService( CIAssetStoreService* service );
 
@@ -89,7 +99,11 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetContentExposureGate
     CAssetContentExposureGate( const CAssetContentExposureGate& src );              /**< not implemented */
     CAssetContentExposureGate& operator=( const CAssetContentExposureGate& src );   /**< not implemented */
 
+    /** Whether one of the flags of a licence is one that withholds here; 'flag' names the first that does */
+    bool FindWithheldRestriction( const CORE::CString::StringSet& flags, CORE::CString& flag ) const;
+
     CIAssetStoreService* m_service;
+    CORE::CString::StringSet m_withheldRestrictions;
 };
 
 /*-------------------------------------------------------------------------//

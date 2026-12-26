@@ -129,13 +129,16 @@ CToolsTestConverterHook::RunPipelineOperation( const CAssetPipelineRequest& requ
 
     if ( CAssetPipelineOperations::LicenceCheck == request.operation )
     {
-        const bool withheld = 0 == request.packId.HasSubstr( "nml", true );
+        const bool withheld = 0 == request.packId.HasSubstr( "held", true );
+        CORE::CDataNode* restrictions = result.document.AddChild( "restrictions", GUCEF_DATATYPE_ARRAY );
+        if ( 0 == request.packId.HasSubstr( "nml", true ) )
+            restrictions->AddValueAsChild( CAssetLicence::NoMachineLearning );
         const bool refused = 0 == request.packId.HasSubstr( "refused", true );
         result.document.SetAttribute( "recordFound", true );
         result.document.SetAttribute( "conversionAllowed", !refused );
         result.document.SetAttribute( "reason", refused ? "the record says ueOnly" : "" );
         result.document.SetAttribute( "contentExposure", withheld ? "withheld" : "allowed" );
-        result.document.SetAttribute( "exposureReason", withheld ? "the record carries noMachineLearning" : "" );
+        result.document.SetAttribute( "exposureReason", withheld ? "the licence record of the pack cannot be read" : "" );
         return ASSETSTORE_STATUS_OK;
     }
     if ( CAssetPipelineOperations::PackList == request.operation )

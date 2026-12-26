@@ -81,17 +81,17 @@ CAssetLibrarySyncProfile::CAssetLibrarySyncProfile( void )
     , onStale( OnStaleKeep )
     , order( OrderNewest )
     , adoptExisting( true )
-    , maxSyncAttempts( 5 )
+    , maxSyncAttempts( 0 )
     , retryBackoffMinutes( 15 )
     , maxInFlightPerStore( 0 )
-    , reservePercent( 5 )
-    , reserveBytes( 20ULL * 1024 * 1024 * 1024 )
+    , reservePercent( 0 )
+    , reserveBytes( 0 )
     , diskFactor( 2.0 )
     , unknownSizeEstimateBytes( 1024ULL * 1024 * 1024 )
     , maxItemsPerHour( 0 )
     , maxItemsPerDay( 0 )
     , maxBytesPerDay( 0 )
-    , maxStagedBytes( 50ULL * 1024 * 1024 * 1024 )
+    , maxStagedBytes( 0 )
     , maxPendingIngests( 8 )
     , enrichInFlight( 1 )
     , indexAfter( true )
@@ -130,9 +130,6 @@ CAssetLibrarySyncProfile::IsValid( CORE::CString& reason ) const
     else
     if ( reservePercent > 100 )
         reason = "reservePercent is above 100";
-    else
-    if ( 0 == maxSyncAttempts )
-        reason = "maxSyncAttempts is 0";
     return reason.IsNULLOrEmpty();
 }
 

@@ -115,7 +115,7 @@
         { "id": "royalty-free", "matchOn": "name", "pattern": "*royalty*free*", "class": "royalty-free" },
         { "id": "extended", "matchOn": "name", "pattern": "*extended*", "class": "royalty-free" },
         { "id": "eula", "matchOn": "name", "pattern": "*eula*", "class": "royalty-free" },
-        { "id": "personal", "matchOn": "name", "pattern": "*personal*", "class": "noncommercial" },
+        { "id": "personal", "matchOn": "name", "pattern": "*personal*use*", "class": "noncommercial", "replacesPattern": "*personal*" },
         { "id": "no-ml-name", "matchOn": "name", "pattern": "*no*ai*", "restrictions": [ "noMachineLearning" ] },
         { "id": "no-ml-text", "matchOn": "text", "pattern": "*not*machine learning*", "restrictions": [ "noMachineLearning" ] },
         { "id": "no-ml-text-train", "matchOn": "text", "pattern": "*prohibit*train*", "restrictions": [ "noMachineLearning" ] },

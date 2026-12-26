@@ -157,7 +157,8 @@ CToolsFakeService::SetChangeAnswer( const CORE::CString& operation, TAssetStoreS
 /*-------------------------------------------------------------------------*/
 
 void
-CToolsFakeService::SetConverterLicence( const CORE::CString& packId, bool conversionAllowed, bool contentAllowed, const CORE::CString& reason )
+CToolsFakeService::SetConverterLicence( const CORE::CString& packId, bool conversionAllowed, bool contentAllowed, const CORE::CString& reason,
+                                        const CORE::CString& restriction )
 {
     CORE::CDataNode document( GUCEF_DATATYPE_OBJECT );
     document.SetAttribute( "packId", packId );
@@ -167,6 +168,9 @@ CToolsFakeService::SetConverterLicence( const CORE::CString& packId, bool conver
     document.SetAttribute( "reason", conversionAllowed ? CORE::CString::Empty : reason );
     document.SetAttribute( "contentExposure", contentAllowed ? "allowed" : "withheld" );
     document.SetAttribute( "exposureReason", contentAllowed ? CORE::CString::Empty : reason );
+    CORE::CDataNode* restrictions = document.AddChild( "restrictions", GUCEF_DATATYPE_ARRAY );
+    if ( !restriction.IsNULLOrEmpty() )
+        restrictions->AddValueAsChild( restriction );
     SetPipelineAnswer( CAssetPipelineOperations::LicenceCheck + "/" + packId, ASSETSTORE_STATUS_OK, document );
 }
 

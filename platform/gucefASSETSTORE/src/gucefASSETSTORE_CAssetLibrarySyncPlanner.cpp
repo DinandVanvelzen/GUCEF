@@ -184,6 +184,7 @@ CAssetLibrarySyncPlanner::CAssetLibrarySyncPlanner( void )
     : m_spec()
     , m_vocabulary( GUCEF_NULL )
     , m_normalizer( GUCEF_NULL )
+    , m_licenceSettings()
     , m_maxDownloadBytes( 0 )
     , m_importedAtMs( 0 )
     , m_listed()
@@ -256,6 +257,15 @@ CAssetLibrarySyncPlanner::SetLicenceClassifier( CIAssetMetadataNormalizer* norma
 /*-------------------------------------------------------------------------*/
 
 void
+CAssetLibrarySyncPlanner::SetLicenceSettings( const CAssetLicenceSettings& licenceSettings )
+{GUCEF_TRACE;
+
+    m_licenceSettings = licenceSettings;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CAssetLibrarySyncPlanner::SetMaxDownloadBytes( UInt64 maxDownloadBytes )
 {GUCEF_TRACE;
 
@@ -314,6 +324,7 @@ CAssetLibrarySyncPlanner::ClassifyLicence( const CAssetStoreItem& item ) const
         licence.restrictions = item.licenceRestrictions;
         m_vocabulary->ClassifyLicence( licence );
     }
+    m_licenceSettings.ApplyAcquisitionTerms( licence, *m_vocabulary );
     return licence.licenceClass.IsNULLOrEmpty() ? CORE::CString( "unknown" ) : licence.licenceClass;
 }
 
@@ -777,8 +788,10 @@ CAssetLibrarySyncPlanner::PlanItem( const SListed& listed, Int64 nowMs, UInt64 m
         return;
     }
 
-    // too large for the size guard of the store plugin: a format of known larger size, or one the guard refused for this revision before
-    if ( !line.queuedFormats.empty() && !( m_spec.allowLarge && m_selected.end() != m_selected.find( listed.itemId ) ) )
+    // too large for the size guard of the store plugin: a format of known larger size, or one the guard refused for this revision
+    // before. Without a guard nothing is too large, whatever an earlier run noted.
+    const bool guardRefusedBefore = hasSeen && IsSizeGuardRefusal( (*seen).second );
+    if ( m_maxDownloadBytes > 0 && !line.queuedFormats.empty() && !( m_spec.allowLarge && m_selected.end() != m_selected.find( listed.itemId ) ) )
     {
         UInt64 largest = 0;
         for ( size_t q=0; q<line.queuedFormats.size(); ++q )
@@ -786,27 +799,25 @@ CAssetLibrarySyncPlanner::PlanItem( const SListed& listed, Int64 nowMs, UInt64 m
                 if ( listed.formats[ f ].formatId == line.queuedFormats[ q ] && listed.formats[ f ].sizeKnown && listed.formats[ f ].bytes > largest )
                     largest = listed.formats[ f ].bytes;
         CORE::CString tooLarge;
-        if ( m_maxDownloadBytes > 0 && largest > m_maxDownloadBytes )
+        if ( largest > m_maxDownloadBytes )
         {
             tooLarge = "too large (" + DescribeBytes( largest ) + ", limit " + DescribeBytes( m_maxDownloadBytes ) + ")";
         }
         else
-        if ( hasSeen && CORE::CString( AssetStoreStatusToString( ASSETSTORE_STATUS_REFUSED ) ) == (*seen).second.lastStatus && (*seen).second.listedRevision == listed.revision )
+        if ( guardRefusedBefore && (*seen).second.listedRevision == listed.revision )
         {
             // the size the guard found (the manifest of a build says it): "... is <n> bytes ... the limit of <m> bytes"
             const UInt64 refused = NumberAfter( (*seen).second.lastError, " is " );
-            UInt64 limit = NumberAfter( (*seen).second.lastError, "limit of " );
-            if ( 0 == limit )
-                limit = m_maxDownloadBytes;
-            if ( refused > 0 && limit > 0 )
-                tooLarge = "too large (" + DescribeBytes( refused ) + ", limit " + DescribeBytes( limit ) + ")";
-            else
+            if ( 0 == refused )
                 tooLarge = "too large for the size guard of the store: " + (*seen).second.lastError;
+            else
+            if ( refused > m_maxDownloadBytes )
+                tooLarge = "too large (" + DescribeBytes( refused ) + ", limit " + DescribeBytes( m_maxDownloadBytes ) + ")";
         }
         if ( !tooLarge.IsNULLOrEmpty() )
         {
             line.state = CAssetLibrarySyncItem::TooLarge;
-            line.reason = tooLarge + "; to download it: --listing " + listed.itemId + " --allow-large, or a higher maxDownloadBytes of the store";
+            line.reason = tooLarge + "; to download it: --listing " + listed.itemId + " --allow-large, or a higher maxDownloadBytes of the store (0: no limit)";
             line.queuedFormats.clear();
             skipReason = "too-large";
             return;
@@ -816,15 +827,15 @@ CAssetLibrarySyncPlanner::PlanItem( const SListed& listed, Int64 nowMs, UInt64 m
     // 10 failed before
     if ( !line.queuedFormats.empty() && hasSeen && (*seen).second.attempts > 0 )
     {
-        // an item the user lets through the size guard is tried again at once when the guard was what failed it
+        // an item the size guard refused is tried again at once when the guard lets it through (lifted, raised, or allowLarge)
         const bool allowedLarge = m_spec.allowLarge && m_selected.end() != m_selected.find( listed.itemId ) &&
                                   CORE::CString( AssetStoreStatusToString( ASSETSTORE_STATUS_REFUSED ) ) == (*seen).second.lastStatus;
-        if ( m_spec.retryFailed || allowedLarge )
+        if ( m_spec.retryFailed || allowedLarge || guardRefusedBefore )
         {
             m_retried.insert( listed.itemId );
         }
         else
-        if ( (*seen).second.attempts >= profile.maxSyncAttempts )
+        if ( profile.maxSyncAttempts > 0 && (*seen).second.attempts >= profile.maxSyncAttempts )
         {
             line.state = CAssetLibrarySyncItem::FailedBefore;
             line.reason = "failed " + CORE::ToString( (*seen).second.attempts ) + " times: " + (*seen).second.lastError;
@@ -1323,6 +1334,16 @@ CAssetLibrarySyncPlanner::IsStoredPlanUsable( const CORE::CDataNode& storedPlan,
         }
     }
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetLibrarySyncPlanner::IsSizeGuardRefusal( const CAssetSyncItemRecord& record )
+{GUCEF_TRACE;
+
+    return record.attempts > 0 && CORE::CString( AssetStoreStatusToString( ASSETSTORE_STATUS_REFUSED ) ) == record.lastStatus &&
+           record.lastError.HasSubstr( "size guard", true ) >= 0;
 }
 
 /*-------------------------------------------------------------------------*/

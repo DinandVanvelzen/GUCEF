@@ -139,12 +139,6 @@ CConverterLicenceDecision::Decide( void )
         exposureReason = recordId.IsNULLOrEmpty() ? "the pack has no licence record" : "the licence record of the pack cannot be read";
         return;
     }
-    if ( record.HasRestriction( ASSETCONVERTER::CLicenceRecord::NoMachineLearning ) )
-    {
-        contentExposure = ExposureWithheld;
-        exposureReason = "the licence record carries " + ASSETCONVERTER::CLicenceRecord::NoMachineLearning;
-        return;
-    }
     contentExposure = ExposureAllowed;
     exposureReason.Clear();
 }

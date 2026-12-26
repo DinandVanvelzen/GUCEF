@@ -102,6 +102,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H
+#include "gucefASSETSTORE_CAssetContentExposureGate.h"
+#define GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H
+#endif /* GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H ? */
+
 #include "AssetStoreConverterHook_CWorkbenchProcessRenderHook.h"
 
 /*-------------------------------------------------------------------------//
@@ -1116,7 +1121,8 @@ CWorkbenchProcessRenderHook::Render( const ASSETSTORE::CAssetPipelineRequest& re
     RemoveStaleWorkFolders( false );
 
     // the gate and the files of every target, and what the cache has of them
-    const CCaptureTargetResolver resolver( *service, roots, maxFiles, maxBytes );
+    const CORE::CString::StringSet withheld = request.arguments.GetAttributeValueOrChildValueByName( ASSETSTORE::CAssetContentExposureGate::WithheldRestrictionsArgument ).AsString( CORE::CString::Empty, true ).ParseUniqueElements( ',', false );
+    const CCaptureTargetResolver resolver( *service, roots, maxFiles, maxBytes, withheld );
     const CORE::CString identity = GetWorkbenchIdentity();
     bool pending = false;
     for ( size_t j=0; j<jobs.size() && !IsCancelled( observer ); ++j )

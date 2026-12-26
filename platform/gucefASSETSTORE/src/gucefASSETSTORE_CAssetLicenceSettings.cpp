@@ -29,6 +29,11 @@
 
 #include "gucefASSETSTORE_CAssetLicenceSettings.h"
 
+#ifndef GUCEF_ASSETSTORE_CASSETVOCABULARY_H
+#include "gucefASSETSTORE_CAssetVocabulary.h"
+#define GUCEF_ASSETSTORE_CASSETVOCABULARY_H
+#endif /* GUCEF_ASSETSTORE_CASSETVOCABULARY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -54,6 +59,7 @@ CAssetLicenceSettings::CAssetLicenceSettings( void )
     : CORE::CIDataNodeSerializable()
     , manualDefaultClass( "owned" )
     , bypassStoreRestrictions( false )
+    , commercialAcquisitions( false )
 {GUCEF_TRACE;
 
 }
@@ -77,12 +83,39 @@ CAssetLicenceSettings::MakeBypassNote( const CORE::CString& reason )
 /*-------------------------------------------------------------------------*/
 
 bool
+CAssetLicenceSettings::IsNonCommercialClass( const CORE::CString& licenceClass )
+{GUCEF_TRACE;
+
+    return licenceClass.IsNULLOrEmpty() || "noncommercial" == licenceClass || "editorial" == licenceClass || "unknown" == licenceClass;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CAssetLicenceSettings::ApplyAcquisitionTerms( CAssetLicence& licence, const CAssetVocabulary& vocabulary ) const
+{GUCEF_TRACE;
+
+    if ( !commercialAcquisitions || !IsNonCommercialClass( licence.licenceClass ) )
+        return false;
+    licence.licenceClass = "royalty-free";
+    licence.restrictions.erase( "noCommercialUse" );
+    licence.restrictions.erase( "editorialOnly" );
+    licence.restrictions.erase( "licenceToReview" );
+    const CORE::CString::StringSet classRestrictions = vocabulary.GetClassRestrictions( licence.licenceClass );
+    licence.restrictions.insert( classRestrictions.begin(), classRestrictions.end() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CAssetLicenceSettings::Serialize( CORE::CDataNode& domRootNode                        ,
                                   const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
     bool success = domRootNode.SetAttribute( "manualDefaultClass", manualDefaultClass );
     success = domRootNode.SetAttribute( "bypassStoreRestrictions", bypassStoreRestrictions ) && success;
+    success = domRootNode.SetAttribute( "commercialAcquisitions", commercialAcquisitions ) && success;
     return success;
 }
 
@@ -95,6 +128,7 @@ CAssetLicenceSettings::Deserialize( const CORE::CDataNode& domRootNode          
 
     manualDefaultClass = domRootNode.GetAttributeValueOrChildValueByName( "manualDefaultClass" ).AsString( manualDefaultClass, true );
     bypassStoreRestrictions = domRootNode.GetAttributeValueOrChildValueByName( "bypassStoreRestrictions" ).AsBool( bypassStoreRestrictions, true );
+    commercialAcquisitions = domRootNode.GetAttributeValueOrChildValueByName( "commercialAcquisitions" ).AsBool( commercialAcquisitions, true );
     return true;
 }
 

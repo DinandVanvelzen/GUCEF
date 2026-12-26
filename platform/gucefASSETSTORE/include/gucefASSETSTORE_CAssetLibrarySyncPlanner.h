@@ -70,6 +70,11 @@
 #define GUCEF_ASSETSTORE_CASSETSYNCITEMRECORD_H
 #endif /* GUCEF_ASSETSTORE_CASSETSYNCITEMRECORD_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#include "gucefASSETSTORE_CAssetLicenceSettings.h"
+#define GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H
+#endif /* GUCEF_ASSETSTORE_CASSETLICENCESETTINGS_H ? */
+
 #ifndef GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H
 #include "gucefASSETSTORE_CAssetLibrarySyncSpec.h"
 #define GUCEF_ASSETSTORE_CASSETLIBRARYSYNCSPEC_H
@@ -149,6 +154,9 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncPlanner
      */
     void SetLicenceClassifier( CIAssetMetadataNormalizer* normalizer );
 
+    /** The licence settings of the primary store, whose terms of acquisition the listed licences follow as those of the packs do. Set before the listing */
+    void SetLicenceSettings( const CAssetLicenceSettings& licenceSettings );
+
     /** The size guard of the store plugin (CIAssetStoreProvider::GetMaxDownloadBytes()): a format of known larger size is "too-large"; 0 for none */
     void SetMaxDownloadBytes( UInt64 maxDownloadBytes );
 
@@ -219,6 +227,12 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncPlanner
      */
     TAssetStoreStatus WriteObservations( CAssetSyncMarkStore& syncStore, Int64 nowMs, bool adopt );
 
+    /**
+     *  Whether the failures of the record are the size guard of the store plugin having refused the download (status "refused",
+     *  a reason that names the size guard): no failure of the item once the guard lets it through
+     */
+    static bool IsSizeGuardRefusal( const CAssetSyncItemRecord& record );
+
     /** The bookkeeping of a failed download of an item: attempts, the time of the next one (doubling from the profile's backoff, at most a day), the status */
     static void NoteFailedAttempt( CAssetSyncItemRecord& record, TAssetStoreStatus status, const CORE::CString& message, Int64 nowMs, const CAssetLibrarySyncProfile& profile );
 
@@ -281,6 +295,7 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetLibrarySyncPlanner
     CAssetLibrarySyncSpec m_spec;
     const CAssetVocabulary* m_vocabulary;
     CIAssetMetadataNormalizer* m_normalizer;
+    CAssetLicenceSettings m_licenceSettings;
     UInt64 m_maxDownloadBytes;
     Int64 m_importedAtMs;                                            /**< the time of an imported listing, 0 for one read now */
     TListedVector m_listed;

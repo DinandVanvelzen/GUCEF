@@ -125,7 +125,7 @@ using namespace ASSETSTORETEST;
 namespace {
 
 /** The settings of the configuration of CAssetStoreServiceConfigSettings: 14 of the reprocessing, 8 of the downloads, 4 of the service */
-const UInt32 RegisteredSettingCount = 41;
+const UInt32 RegisteredSettingCount = 42;
 
 struct SSettingsFixture
 {
@@ -360,7 +360,7 @@ RunServiceSettingsUnitTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END;
 
-    GUCEF_TESTFW_TESTCASE( "Settings: the registry keeps one descriptor per key and refuses a key twice; the binding to the configuration registers 41 settings, reads and writes them, and leaves paths, pools and allowSettingsChanges out" )
+    GUCEF_TESTFW_TESTCASE( "Settings: the registry keeps one descriptor per key and refuses a key twice; the binding to the configuration registers 42 settings, reads and writes them, and leaves paths, pools and allowSettingsChanges out" )
         try
         {
             CAssetSettingsRegistry registry;
@@ -551,7 +551,7 @@ RunServiceSettingsSuite( SSettingsFixture& fixture )
             ASSERT_TRUE( RegisteredSettingCount == description.entries.size() && description.persistent && description.canChange && description.changesAllowed && description.callerMayChange );
             ASSERT_TRUE( "2" == ValueOf( description, "reprocess.maxConcurrentJobs" ) && CAssetSettingState::SourceSite == SourceOf( description, "reprocess.maxConcurrentJobs" ) );
             ASSERT_TRUE( "0" == description.Find( "reprocess.maxConcurrentJobs" )->descriptor.defaultValue && "2" == description.Find( "reprocess.maxConcurrentJobs" )->siteValue );
-            ASSERT_TRUE( "64" == ValueOf( description, "reprocess.maxQueuedJobs" ) && CAssetSettingState::SourceDefault == SourceOf( description, "reprocess.maxQueuedJobs" ) );
+            ASSERT_TRUE( "0" == ValueOf( description, "reprocess.maxQueuedJobs" ) && CAssetSettingState::SourceDefault == SourceOf( description, "reprocess.maxQueuedJobs" ) );
             ASSERT_TRUE( "3" == ValueOf( description, "downloads.maxAttempts" ) && "24" == ValueOf( description, "downloadStagingKeepHours" ) && "600" == ValueOf( description, "signInPromptSeconds" ) );
             ASSERT_TRUE( "<none>" == ValueOf( description, "allowSettingsChanges" ) && "<none>" == ValueOf( description, "stateDirectory" ) && "<none>" == ValueOf( description, "downloads.queueFilePath" ) );
             for ( size_t e=0; e<description.entries.size(); ++e )
@@ -583,7 +583,7 @@ RunServiceSettingsSuite( SSettingsFixture& fixture )
             CAssetSettingsChangeResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->SetSettings( "settings-set-1", request, result ) );
             ASSERT_TRUE( 3 == result.changes.size() && !result.noChange && !result.replayed && 1 == result.revision && "device:dev-owner" == result.caller );
-            ASSERT_TRUE( CAssetSettingChange::AppliedLive == result.Find( "reprocess.maxQueuedJobs" )->applied && "64" == result.Find( "reprocess.maxQueuedJobs" )->oldValue );
+            ASSERT_TRUE( CAssetSettingChange::AppliedLive == result.Find( "reprocess.maxQueuedJobs" )->applied && "0" == result.Find( "reprocess.maxQueuedJobs" )->oldValue );
             ASSERT_TRUE( "7" == result.Find( "downloads.maxConcurrentJobs" )->newValue && result.message.HasSubstr( "applies at once" ) >= 0 );
             ASSERT_TRUE( 10 == local->GetReprocessSettings().maxQueuedJobs && 7 == local->GetDownloadManager()->GetSettings().maxConcurrentJobs );
             CString value;
@@ -591,7 +591,7 @@ RunServiceSettingsSuite( SSettingsFixture& fixture )
             CAssetSettingsDescription description;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->DescribeSettings( admin, description ) && 1 == description.revision );
             ASSERT_TRUE( "10" == ValueOf( description, "reprocess.maxQueuedJobs" ) && CAssetSettingState::SourceOverridden == SourceOf( description, "reprocess.maxQueuedJobs" ) );
-            ASSERT_TRUE( "64" == description.Find( "reprocess.maxQueuedJobs" )->siteValue && !description.Find( "reprocess.maxQueuedJobs" )->hasPendingValue );
+            ASSERT_TRUE( "0" == description.Find( "reprocess.maxQueuedJobs" )->siteValue && !description.Find( "reprocess.maxQueuedJobs" )->hasPendingValue );
             ASSERT_TRUE( FileExists( CombinePath( stateDirectory, CAssetSettingsOverrideStore::OverridesFileName ) ) );
             ASSERT_TRUE( !FileExists( CombinePath( stateDirectory, CAssetSettingsOverrideStore::OverridesFileName + ".tmp" ) ) );
             ASSERT_TRUE( ReadDiskText( CombinePath( stateDirectory, CAssetSettingsOverrideStore::OverridesFileName ) ).HasSubstr( "reprocess.maxQueuedJobs" ) >= 0 );
@@ -601,7 +601,7 @@ RunServiceSettingsSuite( SSettingsFixture& fixture )
             // the audit: the device, its name, the key, the old and the new value
             CDataNode last;
             ASSERT_TRUE( 1 == CountAudit( *local, "settings-set", "reprocess.maxQueuedJobs", &last ) );
-            ASSERT_TRUE( "device:dev-owner" == Attr( last, "caller" ) && "owner device" == Attr( last, "callerName" ) && "64" == Attr( last, "oldValue" ) && "10" == Attr( last, "newValue" ) );
+            ASSERT_TRUE( "device:dev-owner" == Attr( last, "caller" ) && "owner device" == Attr( last, "callerName" ) && "0" == Attr( last, "oldValue" ) && "10" == Attr( last, "newValue" ) );
             ASSERT_TRUE( "remote client" == Attr( last, "origin" ) );
             setAudits = CountAudit( *local, "settings-set", CString::Empty );
             ASSERT_TRUE( 3 == setAudits );
@@ -719,8 +719,8 @@ RunServiceSettingsSuite( SSettingsFixture& fixture )
             request.keys.push_back( "downloads.maxConcurrentJobs" );
             CAssetSettingsChangeResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->ResetSettings( "settings-reset-1", request, result ) && 2 == result.changes.size() && "reset" == result.operation );
-            ASSERT_TRUE( "64" == result.Find( "reprocess.maxQueuedJobs" )->newValue && "10" == result.Find( "reprocess.maxQueuedJobs" )->oldValue && "4" == result.Find( "downloads.maxConcurrentJobs" )->newValue );
-            ASSERT_TRUE( 64 == local->GetReprocessSettings().maxQueuedJobs && 4 == local->GetDownloadManager()->GetSettings().maxConcurrentJobs );
+            ASSERT_TRUE( "0" == result.Find( "reprocess.maxQueuedJobs" )->newValue && "10" == result.Find( "reprocess.maxQueuedJobs" )->oldValue && "4" == result.Find( "downloads.maxConcurrentJobs" )->newValue );
+            ASSERT_TRUE( 0 == local->GetReprocessSettings().maxQueuedJobs && 4 == local->GetDownloadManager()->GetSettings().maxConcurrentJobs );
             CAssetSettingsDescription description;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->DescribeSettings( admin, description ) && CAssetSettingState::SourceDefault == SourceOf( description, "reprocess.maxQueuedJobs" ) );
             ASSERT_TRUE( ReadDiskText( CombinePath( stateDirectory, CAssetSettingsOverrideStore::OverridesFileName ) ).HasSubstr( "reprocess.maxQueuedJobs" ) < 0 );
@@ -782,7 +782,7 @@ RunServiceSettingsSuite( SSettingsFixture& fixture )
             const UInt32 refusals = CountAudit( *local, "settings-refused", CString::Empty );
             CAssetSettingsChangeResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == local->SetSettings( CString::Empty, WithValue( owner, "reprocess.maxQueuedJobs", "20" ), result ) );
-            ASSERT_TRUE( "settings changes by clients are switched off on this server" == result.message && result.changes.empty() && 64 == local->GetReprocessSettings().maxQueuedJobs );
+            ASSERT_TRUE( "settings changes by clients are switched off on this server" == result.message && result.changes.empty() && 0 == local->GetReprocessSettings().maxQueuedJobs );
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == local->ResetSettings( CString::Empty, WithKey( owner, "downloadStagingKeepHours" ), result ) );
             CDataNode last;
             ASSERT_TRUE( refusals + 2 == CountAudit( *local, "settings-refused", CString::Empty, &last ) && "device:dev-owner" == Attr( last, "caller" ) );

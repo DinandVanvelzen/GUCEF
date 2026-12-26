@@ -79,13 +79,13 @@ class GUCEF_ASSETSTORE_PUBLIC_CPP CAssetReprocessSettings : public CORE::CIDataN
     UInt32 maxConcurrentJobs;                   /**< reprocessing jobs that run at a time; the others wait their turn; default 0: automatic, a quarter of the logical cores, at least 1 and at most 8 */
     UInt32 threadsPerJob;                       /**< converter threads of one running job; default 0: automatic, the cores that are not reserved divided by the jobs at a time, at least 1 */
     UInt32 reservedCores;                       /**< logical cores the automatic threadsPerJob leaves to the service itself (sessions, ingests, the database), default 2 */
-    UInt32 maxQueuedJobs;                       /**< reprocessing jobs that wait or run at a time; one more is refused as busy, default 64 */
-    UInt32 maxJobsPerPackPerHour;               /**< reprocessing jobs of one pack in an hour, for a machine caller, default 4 */
-    UInt32 maxPublishesPerPackPerHour;          /**< publications of revisions of one pack in an hour (publish and make current), for a machine caller, default 4; counted apart from maxJobsPerPackPerHour */
-    UInt32 maxMachineJobsPerHour;               /**< reprocessing jobs of machine callers together in an hour, default 20 */
-    UInt32 maxMachineRedownloadsPerDay;         /**< downloads again of originals by machine callers together in a day, default 6 */
+    UInt32 maxQueuedJobs;                       /**< reprocessing jobs that wait or run at a time; one more is refused as busy, default 0: no maximum */
+    UInt32 maxJobsPerPackPerHour;               /**< reprocessing jobs of one pack in an hour, for a machine caller, default 0: no maximum */
+    UInt32 maxPublishesPerPackPerHour;          /**< publications of revisions of one pack in an hour (publish and make current), for a machine caller, default 0: no maximum; counted apart from maxJobsPerPackPerHour */
+    UInt32 maxMachineJobsPerHour;               /**< reprocessing jobs of machine callers together in an hour, default 0: no maximum */
+    UInt32 maxMachineRedownloadsPerDay;         /**< downloads again of originals by machine callers together in a day, default 0: no maximum */
     bool limitOwner;                            /**< the per pack and per hour limits apply to devices with the role owner too, default false */
-    UInt32 downloadTimeoutMinutes;              /**< a download again that takes longer is cancelled, default 360 */
+    UInt32 downloadTimeoutMinutes;              /**< a download again that takes longer is cancelled, default 0: no time limit */
     UInt32 memoryBudgetMB;                      /**< the memory the running jobs may be estimated to need together; default 0: automatic, 70 percent of the memory limit of the container (cgroup) or of the machine */
     UInt32 memoryPerJobMB;                      /**< the least memory a job with a conversion step is estimated to need, default 2048 */
     UInt32 memoryLargestAssetFactor;            /**< a job with a conversion step is estimated at this many times the largest asset of its pack when that is more than memoryPerJobMB, default 4; 0: memoryPerJobMB alone */

@@ -52,6 +52,11 @@
 #define TESTASSETSTORESUPPORT_H
 #endif /* TESTASSETSTORESUPPORT_H ? */
 
+#ifndef GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H
+#include "gucefASSETSTORE_CAssetContentExposureGate.h"
+#define GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H
+#endif /* GUCEF_ASSETSTORE_CASSETCONTENTEXPOSUREGATE_H ? */
+
 #ifndef TESTPACKINDEXDOCUMENT_H
 #include "TestPackIndexDocument.h"
 #define TESTPACKINDEXDOCUMENT_H
@@ -242,6 +247,26 @@ CORE::CString
 CTestConverterHook::GetName( void ) const
 {
     return "test converter";
+}
+
+/*-------------------------------------------------------------------------*/
+
+TAssetStoreStatus
+CTestConverterHook::Render( const CAssetPipelineRequest& request, CAssetServiceDocument& result )
+{
+    result.Clear();
+    MT::CScopeMutex lock( m_lock );
+    m_renderRestrictions = request.arguments.GetAttributeValueOrChildValueByName( CAssetContentExposureGate::WithheldRestrictionsArgument ).AsString( "-", true );
+    return ASSETSTORE_STATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CTestConverterHook::GetLastRenderRestrictions( void ) const
+{
+    MT::CScopeMutex lock( m_lock );
+    return m_renderRestrictions;
 }
 
 /*-------------------------------------------------------------------------*/
