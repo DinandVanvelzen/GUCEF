@@ -300,14 +300,14 @@ struct SExpectedRun
 
 static const SExpectedRun ExpectedRuns[] =
 {
-    { 1, false, 0x00000001u, 0xC01569CEu, 0x79E8BC49u },
-    { 2, false, 0xFFFFFFF0u, 0xC73578F7u, 0x001A3D9Bu },
-    { 3, false, 0x0000004Du, 0xA8336312u, 0x7C795D5Du },
-    { 4, false, 0x7FFFFFF0u, 0x0F3E98F2u, 0xDB0C5EFCu },
-    { 5, false, 0x000003E8u, 0x8AB7F681u, 0x04C9AA15u },
-    { 6, false, 0xFFFFFF00u, 0x007A08B7u, 0x9CDC7037u },
-    { 7, true, 0x00000001u, 0x072D59E9u, 0x56E915A6u },
-    { 8, true, 0xFFFFFFF0u, 0xDD67E50Au, 0x00258D64u }
+    { 1, false, 0x00000001u, 0x2C4FB828u, 0xBC0D7D85u },
+    { 2, false, 0xFFFFFFF0u, 0x577197CDu, 0xC3EAAFA7u },
+    { 3, false, 0x0000004Du, 0x57725618u, 0xC9D1B261u },
+    { 4, false, 0x7FFFFFF0u, 0x8B3645E0u, 0xA230D018u },
+    { 5, false, 0x000003E8u, 0x081D78ADu, 0x48A7BD5Du },
+    { 6, false, 0xFFFFFF00u, 0x0E03C729u, 0x48190A73u },
+    { 7, true, 0x00000001u, 0xF1C4AF03u, 0x8F9D13FAu },
+    { 8, true, 0xFFFFFFF0u, 0xED233898u, 0xDC354930u }
 };
 static const UInt32 ExpectedRunCount = sizeof( ExpectedRuns ) / sizeof( ExpectedRuns[ 0 ] );
 

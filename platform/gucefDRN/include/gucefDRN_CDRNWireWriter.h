@@ -58,7 +58,7 @@ namespace DRN {
 /**
  *  Writes the DRN wire encoding into a dynamic buffer.
  *
- *  Integers that are not varints are big endian. Varints are unsigned LEB128, signed values are zig-zag encoded.
+ *  Integers that are not varints are little endian. Varints are unsigned LEB128, signed values are zig-zag encoded.
  *  Strings are UTF-8 prefixed with their byte length as a varint. The buffer only grows: once it is large enough
  *  writing does not allocate. Offsets have 32 bits: who writes keeps the buffer below 4 GB. The logical data size of the buffer follows the furthest byte written.
  */

@@ -138,10 +138,10 @@ class CWireModel
         ++m_offset;
     }
 
-    void PutBigEndian( UInt64 value, UInt32 size )
+    void PutLittleEndian( UInt64 value, UInt32 size )
     {
-        for ( UInt32 i=size; i>0; --i )
-            Put( (UInt8) ( value >> ( 8 * ( i-1 ) ) ) );
+        for ( UInt32 i=0; i<size; ++i )
+            Put( (UInt8) ( value >> ( 8 * i ) ) );
     }
 
     void PutVar( UInt64 value )
@@ -179,17 +179,17 @@ class CWireModel
 
         switch ( type )
         {
-            case 0: { writer.WriteUInt8( (UInt8) value ); PutBigEndian( value, 1 ); break; }
-            case 1: { writer.WriteUInt16( (UInt16) value ); PutBigEndian( value, 2 ); break; }
-            case 2: { writer.WriteUInt32( (UInt32) value ); PutBigEndian( value, 4 ); break; }
-            case 3: { writer.WriteUInt64( value ); PutBigEndian( value, 8 ); break; }
+            case 0: { writer.WriteUInt8( (UInt8) value ); PutLittleEndian( value, 1 ); break; }
+            case 1: { writer.WriteUInt16( (UInt16) value ); PutLittleEndian( value, 2 ); break; }
+            case 2: { writer.WriteUInt32( (UInt32) value ); PutLittleEndian( value, 4 ); break; }
+            case 3: { writer.WriteUInt64( value ); PutLittleEndian( value, 8 ); break; }
             case 4:
             {
                 Float32 f = (Float32) (Int64) value;
                 UInt32 bits = 0;
                 memcpy( &bits, &f, 4 );
                 writer.WriteFloat32( f );
-                PutBigEndian( bits, 4 );
+                PutLittleEndian( bits, 4 );
                 break;
             }
             case 5:
@@ -198,7 +198,7 @@ class CWireModel
                 UInt64 bits = 0;
                 memcpy( &bits, &f, 8 );
                 writer.WriteFloat64( f );
-                PutBigEndian( bits, 8 );
+                PutLittleEndian( bits, 8 );
                 break;
             }
             case 6: { writer.WriteBool( 0 != ( value & 1 ) ); Put( (UInt8) ( value & 1 ) ); break; }
@@ -310,7 +310,7 @@ PerformDRNWireTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Wire: Fixed size integers are big endian, floats, strings and byte blocks round trip" )
+    GUCEF_TESTFW_TESTCASE( "Wire: Fixed size integers are little endian, floats, strings and byte blocks round trip" )
     try
     {
         CORE::CDynamicBuffer buffer;
@@ -328,9 +328,9 @@ PerformDRNWireTests( void )
         writer.WriteSizedBytes( blob, sizeof( blob ) );
 
         const UInt8* raw = static_cast< const UInt8* >( buffer.GetConstBufferPtr() );
-        ASSERT_TRUE( 0xAB == raw[ 0 ] && 0x12 == raw[ 1 ] && 0x34 == raw[ 2 ] );
-        ASSERT_TRUE( 0x89 == raw[ 3 ] && 0xEF == raw[ 6 ] );
-        ASSERT_TRUE( 0x01 == raw[ 7 ] && 0x08 == raw[ 14 ] );
+        ASSERT_TRUE( 0xAB == raw[ 0 ] && 0x34 == raw[ 1 ] && 0x12 == raw[ 2 ] );
+        ASSERT_TRUE( 0xEF == raw[ 3 ] && 0x89 == raw[ 6 ] );
+        ASSERT_TRUE( 0x08 == raw[ 7 ] && 0x01 == raw[ 14 ] );
 
         DRN::CDRNWireReader reader( buffer );
         UInt8 u8 = 0; UInt16 u16 = 0; UInt32 u32 = 0; UInt64 u64 = 0; Float32 f32 = 0; Float64 f64 = 0; bool b = false;

@@ -67,8 +67,12 @@ HmacUpdateString( CORE::CHmacSha256& hmac, const CORE::CString& str )
 {GUCEF_TRACE;
     CORE::CUtf8String utf8 = CORE::ToUtf8String( str );
     UInt32 size = utf8.ByteSize() > 0 ? utf8.ByteSize() - 1 : 0;
-    UInt8 sizeBytes[ 4 ] = { (UInt8) ( size >> 24 ), (UInt8) ( size >> 16 ), (UInt8) ( size >> 8 ), (UInt8) size };
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    hmac.Update( &size, 4 );
+    #else
+    UInt8 sizeBytes[ 4 ] = { (UInt8) size, (UInt8) ( size >> 8 ), (UInt8) ( size >> 16 ), (UInt8) ( size >> 24 ) };
     hmac.Update( sizeBytes, 4 );
+    #endif
     hmac.Update( utf8.C_String(), size );
 }
 

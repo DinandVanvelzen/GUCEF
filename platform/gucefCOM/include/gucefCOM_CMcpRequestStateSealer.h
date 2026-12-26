@@ -74,7 +74,7 @@ namespace COM {
  *  Two protections, chosen with a setting:
  *  - HMAC-SHA256 (MacCodec "hmac-sha256" of the codec registry): integrity only, the client can read the state.
  *        base64url( payload ) "." base64url( HMAC( payload ) )
- *        payload: 0x01, flags, expiry (UInt64 Unix ms, big endian), binding (32 bytes), [nonce (16 bytes)], state JSON
+ *        payload: 0x01, flags, expiry (UInt64 Unix ms, little endian), binding (32 bytes), [nonce (16 bytes)], state JSON
  *  - AEAD (an EncryptionCodec of the codec registry): integrity and confidentiality.
  *        base64url( 0x02, algorithm, nonce, ciphertext and tag )
  *        plaintext: flags, expiry, [nonce], state JSON; associated data: 0x02, algorithm, binding

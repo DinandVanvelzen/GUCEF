@@ -23,10 +23,22 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_COM_NETWORKBYTEORDER_H
-#include "gucefCOM_NetworkByteOrder.h"
-#define GUCEF_COM_NETWORKBYTEORDER_H
-#endif /* GUCEF_COM_NETWORKBYTEORDER_H ? */
+#include <string.h>
+
+#ifndef GUCEF_CORE_CBINARYWIREREADER_H
+#include "gucefCORE_CBinaryWireReader.h"
+#define GUCEF_CORE_CBINARYWIREREADER_H
+#endif /* GUCEF_CORE_CBINARYWIREREADER_H ? */
+
+#ifndef GUCEF_CORE_CBINARYWIREWRITER_H
+#include "gucefCORE_CBinaryWireWriter.h"
+#define GUCEF_CORE_CBINARYWIREWRITER_H
+#endif /* GUCEF_CORE_CBINARYWIREWRITER_H ? */
+
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
 #include "gucefCOM_CUdpDiscoveryCodec.h"
 
@@ -59,31 +71,45 @@ static const UInt8 BeaconMagic[ 4 ] = { 'G', 'D', 'S', 'C' };
 namespace {
 
 bool
-WriteString( CNetworkByteWriter& writer, const CORE::CString& str )
+WriteString( CORE::CBinaryWireWriter& writer, const CORE::CString& str )
 {GUCEF_TRACE;
 
-    UInt32 length = CNetworkByteWriter::GetStringByteLength( str );
+    CORE::CUtf8String utf8 = CORE::ToUtf8String( str );
+    UInt32 byteSize = utf8.ByteSize();
+    UInt32 length = byteSize > 0 ? byteSize - 1 : 0;
     if ( length > 0xFFFF )
         return false;
-    writer.WriteUInt16( (UInt16) length );
-    writer.WriteStringBytes( str );
+    writer.WriteFixed16( (UInt16) length );
+    if ( length > 0 )
+        writer.WriteBytes( utf8.C_String(), length );
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-ReadString( CNetworkByteReader& reader, CORE::CString& str )
+ReadString( CORE::CBinaryWireReader& reader, CORE::CString& str )
 {GUCEF_TRACE;
 
     UInt16 length = 0;
-    return reader.ReadUInt16( length ) && reader.ReadString( length, str );
+    if ( !reader.ReadFixed16( length ) || reader.GetRemaining() < length )
+        return false;
+    if ( 0 == length )
+    {
+        str.Clear();
+        return true;
+    }
+    const UInt8* ptr = reader.GetCurrentPtr();
+    if ( !reader.SkipBytes( length ) )
+        return false;
+    str.Set( reinterpret_cast< const char* >( ptr ), length );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-WriteHeader( CNetworkByteWriter& writer, CUdpDiscoveryCodec::TBeaconKind kind )
+WriteHeader( CORE::CBinaryWireWriter& writer, CUdpDiscoveryCodec::TBeaconKind kind )
 {GUCEF_TRACE;
 
     writer.WriteBytes( BeaconMagic, 4 );
@@ -115,23 +141,23 @@ CUdpDiscoveryCodec::EncodeQuery( const CORE::CString& serviceType ,
 {GUCEF_TRACE;
 
     beacon.SetDataSize( 0 );
-    CNetworkByteWriter writer( beacon );
+    CORE::CBinaryWireWriter writer( beacon );
     WriteHeader( writer, BEACONKIND_QUERY );
     if ( !WriteString( writer, serviceType ) )
         return false;
 
     // The rest of the fields, empty, so every beacon has the same layout
-    writer.WriteUInt16( 0 );    // instance id
-    writer.WriteUInt16( 0 );    // instance name
-    writer.WriteUInt16( 0 );    // ttl
-    writer.WriteUInt16( 0 );    // endpoints
-    writer.WriteUInt16( 0 );    // attributes
+    writer.WriteFixed16( 0 );    // instance id
+    writer.WriteFixed16( 0 );    // instance name
+    writer.WriteFixed16( 0 );    // ttl
+    writer.WriteFixed16( 0 );    // endpoints
+    writer.WriteFixed16( 0 );    // attributes
 
     if ( padToBytes > MaxBeaconSizeInBytes )
         padToBytes = MaxBeaconSizeInBytes;
-    while ( writer.GetSize() < padToBytes )
+    while ( writer.GetOffset() < padToBytes )
         writer.WriteUInt8( 0 );
-    return writer.GetSize() <= MaxBeaconSizeInBytes;
+    return !writer.HasFailed() && writer.GetOffset() <= MaxBeaconSizeInBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -143,7 +169,7 @@ CUdpDiscoveryCodec::EncodeEntry( TBeaconKind kind                         ,
 {GUCEF_TRACE;
 
     beacon.SetDataSize( 0 );
-    CNetworkByteWriter writer( beacon );
+    CORE::CBinaryWireWriter writer( beacon );
     WriteHeader( writer, kind );
 
     CORE::CString instanceId;
@@ -155,12 +181,12 @@ CUdpDiscoveryCodec::EncodeEntry( TBeaconKind kind                         ,
         return false;
 
     UInt32 ttl = BEACONKIND_GOODBYE == kind ? 0 : entry.GetTtlInSecs();
-    writer.WriteUInt16( ttl > 0xFFFF ? (UInt16) 0xFFFF : (UInt16) ttl );
+    writer.WriteFixed16( ttl > 0xFFFF ? (UInt16) 0xFFFF : (UInt16) ttl );
 
     const CORE::CString::StringVector& endpoints = entry.GetEndpoints();
     if ( endpoints.size() > 0xFFFF )
         return false;
-    writer.WriteUInt16( (UInt16) endpoints.size() );
+    writer.WriteFixed16( (UInt16) endpoints.size() );
     for ( size_t i=0; i<endpoints.size(); ++i )
     {
         if ( !WriteString( writer, endpoints[ i ] ) )
@@ -168,8 +194,8 @@ CUdpDiscoveryCodec::EncodeEntry( TBeaconKind kind                         ,
     }
 
     // Each value of a key is a pair of its own, which keeps keys with multiple values intact
-    UInt32 countOffset = writer.GetSize();
-    writer.WriteUInt16( 0 );
+    UInt32 countOffset = writer.GetOffset();
+    writer.WriteFixed16( 0 );
     UInt32 pairCount = 0;
     const CORE::CValueList& attributes = entry.GetAttributes();
     UInt32 keyCount = attributes.GetKeyCount();
@@ -183,14 +209,17 @@ CUdpDiscoveryCodec::EncodeEntry( TBeaconKind kind                         ,
                 return false;
             ++pairCount;
         }
-        if ( writer.GetSize() > MaxBeaconSizeInBytes )
+        if ( writer.GetOffset() > MaxBeaconSizeInBytes )
             return false;
     }
     if ( pairCount > 0xFFFF )
         return false;
-    writer.PatchUInt16( countOffset, (UInt16) pairCount );
+    UInt32 endOffset = writer.GetOffset();
+    writer.SetOffset( countOffset );
+    writer.WriteFixed16( (UInt16) pairCount );
+    writer.SetOffset( endOffset );
 
-    return writer.GetSize() <= MaxBeaconSizeInBytes;
+    return !writer.HasFailed() && writer.GetOffset() <= MaxBeaconSizeInBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -205,8 +234,9 @@ CUdpDiscoveryCodec::Decode( const void* data                    ,
     if ( !IsBeacon( data, dataSize ) )
         return false;
 
-    CNetworkByteReader reader( data, dataSize );
-    reader.Skip( 4 );
+    CORE::CBinaryWireReader reader( data, dataSize );
+    if ( !reader.SkipBytes( 4 ) )
+        return false;
 
     UInt8 version = 0;
     UInt8 kindValue = 0;
@@ -232,12 +262,12 @@ CUdpDiscoveryCodec::Decode( const void* data                    ,
     entry.SetInstanceName( str );
 
     UInt16 ttl = 0;
-    if ( !reader.ReadUInt16( ttl ) )
+    if ( !reader.ReadFixed16( ttl ) )
         return false;
     entry.SetTtlInSecs( ttl );
 
     UInt16 endpointCount = 0;
-    if ( !reader.ReadUInt16( endpointCount ) )
+    if ( !reader.ReadFixed16( endpointCount ) )
         return false;
     CORE::CString::StringVector& endpoints = entry.GetEndpoints();
     endpoints.clear();
@@ -250,7 +280,7 @@ CUdpDiscoveryCodec::Decode( const void* data                    ,
     }
 
     UInt16 pairCount = 0;
-    if ( !reader.ReadUInt16( pairCount ) )
+    if ( !reader.ReadFixed16( pairCount ) )
         return false;
     CORE::CValueList& attributes = entry.GetAttributes();
     attributes.DeleteAll();

@@ -76,7 +76,7 @@ GUCEF_MULTIPLAY_EXPORT_CPP const char* MatchContainerResultToString( TMatchConta
 
 /**
  *  The one binary form in which a turn goes from machine to machine: a file, a mail attachment or the text of a
- *  mail body (CMatchTextArmor carries these same bytes). Layout, numbers big endian:
+ *  mail body (CMatchTextArmor carries these same bytes). Layout, numbers little endian:
  *
  *      magic "GMTC" (4), version (1) = 1, flags (1: bit 0 payload is gzip), preview size (2), stored payload size (4),
  *      raw payload size (4), revision (4), base revision (4), base SHA-256 (32, zero when there is none),

@@ -63,8 +63,12 @@ void
 CMatchBinaryWriter::WriteUInt16( UInt16 value )
 {GUCEF_TRACE;
 
-    UInt8 bytes[ 2 ] = { (UInt8)( value >> 8 ), (UInt8) value };
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    m_target.Append( &value, 2 );
+    #else
+    UInt8 bytes[ 2 ] = { (UInt8) value, (UInt8)( value >> 8 ) };
     m_target.Append( bytes, 2 );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -73,8 +77,12 @@ void
 CMatchBinaryWriter::WriteUInt32( UInt32 value )
 {GUCEF_TRACE;
 
-    UInt8 bytes[ 4 ] = { (UInt8)( value >> 24 ), (UInt8)( value >> 16 ), (UInt8)( value >> 8 ), (UInt8) value };
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    m_target.Append( &value, 4 );
+    #else
+    UInt8 bytes[ 4 ] = { (UInt8) value, (UInt8)( value >> 8 ), (UInt8)( value >> 16 ), (UInt8)( value >> 24 ) };
     m_target.Append( bytes, 4 );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -83,8 +91,12 @@ void
 CMatchBinaryWriter::WriteUInt64( UInt64 value )
 {GUCEF_TRACE;
 
-    WriteUInt32( (UInt32)( value >> 32 ) );
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    m_target.Append( &value, 8 );
+    #else
     WriteUInt32( (UInt32)( value & 0xFFFFFFFFu ) );
+    WriteUInt32( (UInt32)( value >> 32 ) );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

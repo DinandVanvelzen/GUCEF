@@ -1244,8 +1244,12 @@ CDRNDataStream::SendEntries( CSubscriber& subscriber )
             ++seq;
         }
         UInt8* countPtr = static_cast< UInt8* >( m_txBuffer.GetBufferPtr() ) + countOffset;
-        countPtr[ 0 ] = (UInt8) ( count >> 8 );
-        countPtr[ 1 ] = (UInt8) count;
+        #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+        memcpy( countPtr, &count, 2 );
+        #else
+        countPtr[ 0 ] = (UInt8) count;
+        countPtr[ 1 ] = (UInt8) ( count >> 8 );
+        #endif
 
         UInt32 bytes = writer.GetOffset();
         SendMessage( subscriber.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_STREAM, DRN_STREAM_ENTRIES );

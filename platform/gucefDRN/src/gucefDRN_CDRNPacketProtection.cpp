@@ -326,8 +326,12 @@ CDRNPacketProtection::MakeNonce( UInt8 direction, UInt64 fullSequence, UInt8* no
 
     memset( nonce, 0, m_nonceSize );
     nonce[ 0 ] = direction;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( nonce + ( m_nonceSize - 8 ), &fullSequence, 8 );
+    #else
     for ( UInt32 i=0; i<8; ++i )
-        nonce[ m_nonceSize - 1 - i ] = (UInt8) ( fullSequence >> ( 8 * i ) );
+        nonce[ m_nonceSize - 8 + i ] = (UInt8) ( fullSequence >> ( 8 * i ) );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

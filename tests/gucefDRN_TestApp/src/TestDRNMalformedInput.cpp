@@ -1611,8 +1611,8 @@ RunValueTests( void )
         cases[ 3 ].bytes = "0501";                      cases[ 3 ].value = CORE::CVariant( (Int16) -1 );
         cases[ 4 ].bytes = "0904";                      cases[ 4 ].value = CORE::CVariant( (Int32) 2 );
         cases[ 5 ].bytes = "0d03";                      cases[ 5 ].value = CORE::CVariant( (Int64) -2 );
-        cases[ 6 ].bytes = "0f3fc00000";                cases[ 6 ].value = CORE::CVariant( (Float32) 1.5f );
-        cases[ 7 ].bytes = "113ff8000000000000";        cases[ 7 ].value = CORE::CVariant( (Float64) 1.5 );
+        cases[ 6 ].bytes = "0f0000c03f";                cases[ 6 ].value = CORE::CVariant( (Float32) 1.5f );
+        cases[ 7 ].bytes = "11000000000000f83f";        cases[ 7 ].value = CORE::CVariant( (Float64) 1.5 );
         cases[ 8 ].bytes = "01c8";                      cases[ 8 ].value = CORE::CVariant( (UInt8) 200 );
         cases[ 8 ].bytes = "01c801";
         cases[ 9 ].bytes = "0201";                      cases[ 9 ].value = CORE::CVariant( (Int8) -1 );

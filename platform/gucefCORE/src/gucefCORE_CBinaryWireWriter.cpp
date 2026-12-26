@@ -152,16 +152,37 @@ CBinaryWireWriter::WriteBool( bool value )
 /*-------------------------------------------------------------------------*/
 
 void
+CBinaryWireWriter::WriteFixed16( UInt16 value )
+{GUCEF_TRACE;
+
+    UInt8* dest = MakeRoom( 2 );
+    if ( GUCEF_NULL == dest )
+        return;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( dest, &value, 2 );
+    #else
+    dest[ 0 ] = (UInt8) value;
+    dest[ 1 ] = (UInt8) ( value >> 8 );
+    #endif
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CBinaryWireWriter::WriteFixed32( UInt32 value )
 {GUCEF_TRACE;
 
     UInt8* dest = MakeRoom( 4 );
     if ( GUCEF_NULL == dest )
         return;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( dest, &value, 4 );
+    #else
     dest[ 0 ] = (UInt8) value;
     dest[ 1 ] = (UInt8) ( value >> 8 );
     dest[ 2 ] = (UInt8) ( value >> 16 );
     dest[ 3 ] = (UInt8) ( value >> 24 );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

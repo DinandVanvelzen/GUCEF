@@ -221,7 +221,7 @@ CGucefLobbyAuthenticator::CreateProof( const DRN::CDRNAuthContext& context, CORE
             UInt8 providerSize = (UInt8)( providerName.ByteSize() - 1 );
             UInt8 kindSize = (UInt8)( kind.ByteSize() - 1 );
             UInt32 dataSize = data.ByteSize() - 1;
-            UInt8 dataSizeBytes[ 2 ] = { (UInt8)( ( dataSize >> 8 ) & 0xFF ), (UInt8)( dataSize & 0xFF ) };
+            UInt8 dataSizeBytes[ 2 ] = { (UInt8)( dataSize & 0xFF ), (UInt8)( ( dataSize >> 8 ) & 0xFF ) };
 
             CORE::CDynamicBuffer linkMessage;
             UInt8 linkSignature[ CPlayerIdentity::SignatureSize ];
@@ -313,7 +313,7 @@ CGucefLobbyAuthenticator::VerifyLinkProofs( const DRN::CDRNAuthContext& context 
         if ( offset + kindSize + 2 > proofsSize ) break;
         kindText = proofs + offset;
         offset += kindSize;
-        dataSize = ( (UInt32) proofs[ offset ] << 8 ) | proofs[ offset + 1 ];
+        dataSize = ( (UInt32) proofs[ offset ] ) | ( (UInt32) proofs[ offset + 1 ] << 8 );
         offset += 2;
         if ( offset + dataSize + CPlayerIdentity::SignatureSize > proofsSize ) break;
         dataText = proofs + offset;

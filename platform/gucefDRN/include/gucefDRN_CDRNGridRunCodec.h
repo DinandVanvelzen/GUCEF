@@ -81,7 +81,7 @@ enum TDRNGridRunKind
  *  content, all together: a reader refuses one with more, and a writer takes another delta. A value is written by the type both sides know since the setup:
  *
  *      BOOL, INT8, UINT8           1 byte
- *      INT16, UINT16               2 bytes, big endian
+ *      INT16, UINT16               2 bytes, little endian
  *      INT32, UINT32, DATE         4 bytes
  *      INT64, UINT64, TIMESTAMP    8 bytes
  *      FLOAT32, FLOAT64            4, 8 bytes; quantised: zig-zag varint of the value times 10^precision, and for what

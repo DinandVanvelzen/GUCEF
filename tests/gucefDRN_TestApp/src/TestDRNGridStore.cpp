@@ -928,11 +928,11 @@ PerformDRNGridStoreTests( void )
         TKeyVector hidden( 1, 2 );
         DRN::TDRNRelevanceVector relevance( 1, 0.0f );
 
-        static const UInt8 oldBody[] = { 0, 5, 2, DRN::CDRNVariantCodec::TagRemoved, 0xAC, 0x02, GUCEF_DATATYPE_UINT16, 0x82, 0x02, 0xAD, 0x02, GUCEF_DATATYPE_UINT16, 0x83, 0x02,
+        static const UInt8 oldBody[] = { 5, 0, 2, DRN::CDRNVariantCodec::TagRemoved, 0xAC, 0x02, GUCEF_DATATYPE_UINT16, 0x82, 0x02, 0xAD, 0x02, GUCEF_DATATYPE_UINT16, 0x83, 0x02,
                                          0xAE, 0x02, GUCEF_DATATYPE_UINT16, 0x84, 0x02, 0xAF, 0x02, DRN::CDRNVariantCodec::TagRemoved };
-        static const UInt8 oldReliableBody[] = { 0, 1, 5, 1, 7, GUCEF_DATATYPE_UINT16, 0x8B, 0x14 };
-        static const UInt8 runBody[] = { 2, 1 << 2 | 2, 0xA9, 0x02, 3 << 2, 1, 2, 1, 3, 1, 4, 0, 1 << 2 | 1 };
-        static const UInt8 runReliableBody[] = { 5, 1 << 2, 1, 7, 0x0A, 0x0B };
+        static const UInt8 oldReliableBody[] = { 1, 0, 5, 1, 7, GUCEF_DATATYPE_UINT16, 0x8B, 0x14 };
+        static const UInt8 runBody[] = { 2, 1 << 2 | 2, 0xA9, 0x02, 3 << 2, 2, 1, 3, 1, 4, 1, 0, 1 << 2 | 1 };
+        static const UInt8 runReliableBody[] = { 5, 1 << 2, 1, 7, 0x0B, 0x0A };
         for ( UInt32 n=0; n<4; ++n )
         {
             bool reliable = 1 == n % 2;

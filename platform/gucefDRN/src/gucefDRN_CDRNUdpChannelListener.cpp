@@ -482,16 +482,22 @@ CDRNUdpChannelListener::MakeCookieMac( UInt8 family, const void* address, UInt32
     memset( input, 0, sizeof( input ) );
     input[ 0 ] = family;
     memcpy( input + 1, address, addressSize );
-    input[ 17 ] = (UInt8) ( scope >> 24 );
-    input[ 18 ] = (UInt8) ( scope >> 16 );
-    input[ 19 ] = (UInt8) ( scope >> 8 );
-    input[ 20 ] = (UInt8) scope;
-    input[ 21 ] = (UInt8) ( port >> 8 );
-    input[ 22 ] = (UInt8) port;
-    input[ 23 ] = (UInt8) ( window >> 24 );
-    input[ 24 ] = (UInt8) ( window >> 16 );
-    input[ 25 ] = (UInt8) ( window >> 8 );
-    input[ 26 ] = (UInt8) window;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( input + 17, &scope, 4 );
+    memcpy( input + 21, &port, 2 );
+    memcpy( input + 23, &window, 4 );
+    #else
+    input[ 17 ] = (UInt8) scope;
+    input[ 18 ] = (UInt8) ( scope >> 8 );
+    input[ 19 ] = (UInt8) ( scope >> 16 );
+    input[ 20 ] = (UInt8) ( scope >> 24 );
+    input[ 21 ] = (UInt8) port;
+    input[ 22 ] = (UInt8) ( port >> 8 );
+    input[ 23 ] = (UInt8) window;
+    input[ 24 ] = (UInt8) ( window >> 8 );
+    input[ 25 ] = (UInt8) ( window >> 16 );
+    input[ 26 ] = (UInt8) ( window >> 24 );
+    #endif
     UInt8 full[ CORE::CSha256::DigestSize ];
     CORE::CHmacSha256::Mac( m_cookieSecret, sizeof( m_cookieSecret ), input, sizeof( input ), full );
     memcpy( mac, full, DRN_UDP_COOKIE_MAC_SIZE );
@@ -507,7 +513,12 @@ CDRNUdpChannelListener::IsCookieValid( const TAddress& source, const UInt8* cook
     if ( size < DRN_UDP_COOKIE_SIZE || DRN_UDP_COOKIE_ECHO != cookie[ 0 ] || DRN_UDP_COOKIE_VERSION != cookie[ 1 ] )
         return false;
 
-    UInt32 window = ( (UInt32) cookie[ 2 ] << 24 ) | ( (UInt32) cookie[ 3 ] << 16 ) | ( (UInt32) cookie[ 4 ] << 8 ) | (UInt32) cookie[ 5 ];
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    UInt32 window = 0;
+    memcpy( &window, cookie + 2, 4 );
+    #else
+    UInt32 window = (UInt32) cookie[ 2 ] | ( (UInt32) cookie[ 3 ] << 8 ) | ( (UInt32) cookie[ 4 ] << 16 ) | ( (UInt32) cookie[ 5 ] << 24 );
+    #endif
     UInt32 now = (UInt32) ( CDRNClock::NowInMilliseconds() / DRN_UDP_COOKIE_WINDOW_MS );
     if ( window != now && window + 1 != now )
         return false;
@@ -528,10 +539,14 @@ CDRNUdpChannelListener::SendHelloRetry( const TAddress& source )
     UInt8 retry[ DRN_UDP_COOKIE_SIZE ];
     retry[ 0 ] = DRN_UDP_HELLO_RETRY;
     retry[ 1 ] = DRN_UDP_COOKIE_VERSION;
-    retry[ 2 ] = (UInt8) ( window >> 24 );
-    retry[ 3 ] = (UInt8) ( window >> 16 );
-    retry[ 4 ] = (UInt8) ( window >> 8 );
-    retry[ 5 ] = (UInt8) window;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( retry + 2, &window, 4 );
+    #else
+    retry[ 2 ] = (UInt8) window;
+    retry[ 3 ] = (UInt8) ( window >> 8 );
+    retry[ 4 ] = (UInt8) ( window >> 16 );
+    retry[ 5 ] = (UInt8) ( window >> 24 );
+    #endif
     MakeCookieMac( source, window, retry + 6 );
     ++m_cookieRetries;
     SendTo( source, retry, sizeof( retry ) );

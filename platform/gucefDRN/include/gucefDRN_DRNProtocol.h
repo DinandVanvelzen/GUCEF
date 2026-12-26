@@ -61,7 +61,7 @@ static const UInt8 DRN_PROTOCOL_ID_MAC_0            = 0xD6;
 static const UInt8 DRN_PROTOCOL_ID_MAC_1            = 0xD7;
 static const UInt8 DRN_PROTOCOL_ID_PUBLIC_PLAIN     = 0xD8;
 
-static const UInt8 DRN_PROTOCOL_VERSION_MAJOR       = 2;
+static const UInt8 DRN_PROTOCOL_VERSION_MAJOR       = 3;   /**< 3: little-endian fixed-width wire and packed grid encoding */
 static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 7;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE); 5: lockstep sessions (DRN_MSGCLASS_LOCKSTEP, DRN_JOIN_FLAG_LOCKSTEP); 6: sessions that elect a leader (DRN_SESSION_ROSTER and up, DRN_JOIN_FLAG_LEADER_ELECTION), relay-only members, probes and relay routes (DRN_LINK_PROBE and up); 7: the features of a link (DRN_FEATURE_*) */
 
 /** The first minor of protocol 2 whose nodes take DRN_MSGCLASS_RPC */

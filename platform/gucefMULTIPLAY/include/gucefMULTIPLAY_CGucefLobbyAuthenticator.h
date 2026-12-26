@@ -69,7 +69,7 @@ namespace MULTIPLAY {
  *  The proof is one byte telling which, then the proof itself:
  *      PROOFKIND_IDENTITY  u8 has password, [32 bytes HMAC], 32 bytes public key, 64 bytes signature
  *      PROOFKIND_IDENTITY_LINKED   that of PROOFKIND_IDENTITY, followed by u8 count and per link proof: u8 length and
- *                          the provider name, u8 length and the kind of the proof, u16 (big endian) length and the
+ *                          the provider name, u8 length and the kind of the proof, u16 (little endian) length and the
  *                          proof data, 64 bytes signature of the key over MakeLinkChallenge()
  *      PROOFKIND_TOKEN     the signed token
  *      PROOFKIND_PASSWORD  32 bytes HMAC (no identity, refused when the server requires one)

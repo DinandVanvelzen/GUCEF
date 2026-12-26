@@ -786,8 +786,12 @@ CDRNPeerLink::ComputeTranscriptHash( void )
     const CORE::CDynamicBuffer* parts[ 2 ] = { &m_helloPayload, &m_challengePayload };
     for ( UInt32 i=0; i<2; ++i )
     {
-        UInt8 sizeBytes[ 4 ] = { (UInt8) ( sizes[ i ] >> 24 ), (UInt8) ( sizes[ i ] >> 16 ), (UInt8) ( sizes[ i ] >> 8 ), (UInt8) sizes[ i ] };
+        #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+        sha.Update( &sizes[ i ], 4 );
+        #else
+        UInt8 sizeBytes[ 4 ] = { (UInt8) sizes[ i ], (UInt8) ( sizes[ i ] >> 8 ), (UInt8) ( sizes[ i ] >> 16 ), (UInt8) ( sizes[ i ] >> 24 ) };
         sha.Update( sizeBytes, 4 );
+        #endif
         sha.Update( parts[ i ]->GetConstBufferPtr(), sizes[ i ] );
     }
     sha.Final( m_transcriptHash );

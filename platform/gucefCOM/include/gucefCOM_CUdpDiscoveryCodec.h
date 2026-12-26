@@ -62,7 +62,7 @@ namespace COM {
  *      ['G','D','S','C'][u8 version][u8 kind][string service type][string instance id][string instance name]
  *      [u16 ttl][u16 endpoint count][endpoint strings][u16 attribute count][attribute key and value strings]
  *
- *  Strings are a u16 length followed by that many bytes of UTF-8, integers are big endian.
+ *  Strings are a u16 length followed by that many bytes of UTF-8, integers are little endian.
  *  A query only has the service type, the strings and numbers after it are empty and 0.
  */
 class GUCEF_COM_PUBLIC_CPP CUdpDiscoveryCodec

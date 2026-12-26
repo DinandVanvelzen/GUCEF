@@ -58,6 +58,13 @@
 #include "TestDRNAllocationCounter.h"
 #include "TestDRNTransferPacing.h"
 
+#ifdef near
+#undef near
+#endif
+#ifdef far
+#undef far
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //

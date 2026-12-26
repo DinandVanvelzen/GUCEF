@@ -1838,7 +1838,7 @@ PerformDRNReplicationTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "announce", "mem" );
         REQUIRE_TRUE( group.Start( 2 ) );
         const CORE::CString longName = RepeatText( "n", DRN::CDRNReplicator::MaxItemNameLength + 1 );
-        const Float32 zero = 0.0f;
+        volatile Float32 zero = 0.0f;
         REQUIRE_TRUE( AnnounceRawGrid( group[ 0 ], 2, 77, 1, "stranger" ) );
         REQUIRE_TRUE( AnnounceRawGrid( group[ 0 ], 2, 9000000, 1, "far" ) );
         REQUIRE_TRUE( AnnounceRawGrid( group[ 0 ], 2, 1, 500, longName ) );
@@ -2026,7 +2026,7 @@ PerformDRNReplicationTests( void )
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "nankey", "mem" );
         REQUIRE_TRUE( group.Start( 3 ) );
-        const Float64 zero = 0.0;
+        volatile Float64 zero = 0.0;
         const CORE::CVariant nanKey( zero / zero );
         const CORE::CVariant nanKey32( (Float32) ( zero / zero ) );
         DRN::CDRNDataGridSettings settings;

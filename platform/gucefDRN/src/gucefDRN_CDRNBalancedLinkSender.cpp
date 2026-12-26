@@ -1871,10 +1871,15 @@ CDRNBalancedLinkSender::FinishPacket( CDRNWireWriter& writer, UInt64 now, const 
     headerSize += CDRNWireWriter::EncodeVarUInt64( header.sequence, headerBytes + headerSize );
     headerSize += CDRNWireWriter::EncodeVarUInt64( header.sendTime, headerBytes + headerSize );
     headerSize += CDRNWireWriter::EncodeVarUInt64( header.ackSequence, headerBytes + headerSize );
-    headerBytes[ headerSize++ ] = (UInt8) ( header.ackBits >> 24 );
-    headerBytes[ headerSize++ ] = (UInt8) ( header.ackBits >> 16 );
-    headerBytes[ headerSize++ ] = (UInt8) ( header.ackBits >> 8 );
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( headerBytes + headerSize, &header.ackBits, 4 );
+    headerSize += 4;
+    #else
     headerBytes[ headerSize++ ] = (UInt8) header.ackBits;
+    headerBytes[ headerSize++ ] = (UInt8) ( header.ackBits >> 8 );
+    headerBytes[ headerSize++ ] = (UInt8) ( header.ackBits >> 16 );
+    headerBytes[ headerSize++ ] = (UInt8) ( header.ackBits >> 24 );
+    #endif
     headerSize += CDRNWireWriter::EncodeVarUInt64( header.echoTime, headerBytes + headerSize );
     headerSize += CDRNWireWriter::EncodeVarUInt64( header.echoHold, headerBytes + headerSize );
     UInt32 packetStart = DRN_MAX_PACKET_HEADER_SIZE - headerSize;

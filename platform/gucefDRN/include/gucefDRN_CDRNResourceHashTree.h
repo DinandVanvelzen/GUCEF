@@ -56,7 +56,7 @@ namespace DRN {
  *  at the largest power of two below the leaf count, an empty resource hashing to SHA-256 of nothing). Kept as levels,
  *  an unpaired last node carried up unchanged, which gives the same root. An audit path proves one chunk against the
  *  root; the digest binds the root to the resource size:
- *      digest = SHA-256( "GUCEF.DRN.RES.TREE.1" || u64 big endian size || root )
+ *      digest = SHA-256( "GUCEF.DRN.RES.TREE.1" || u64 little endian size || root )
  *  Memory: about 64 bytes per chunk (1 MiB per GiB of resource).
  */
 class GUCEF_DRN_EXPORT_CPP CDRNResourceHashTree

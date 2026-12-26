@@ -118,8 +118,12 @@ void
 CDRNWireWriter::WriteUInt16( UInt16 value )
 {GUCEF_TRACE;
     UInt8* dest = MakeRoom( 2 );
-    dest[ 0 ] = (UInt8) ( value >> 8 );
-    dest[ 1 ] = (UInt8) value;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( dest, &value, 2 );
+    #else
+    dest[ 0 ] = (UInt8) value;
+    dest[ 1 ] = (UInt8) ( value >> 8 );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -128,10 +132,14 @@ void
 CDRNWireWriter::WriteUInt32( UInt32 value )
 {GUCEF_TRACE;
     UInt8* dest = MakeRoom( 4 );
-    dest[ 0 ] = (UInt8) ( value >> 24 );
-    dest[ 1 ] = (UInt8) ( value >> 16 );
-    dest[ 2 ] = (UInt8) ( value >> 8 );
-    dest[ 3 ] = (UInt8) value;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( dest, &value, 4 );
+    #else
+    dest[ 0 ] = (UInt8) value;
+    dest[ 1 ] = (UInt8) ( value >> 8 );
+    dest[ 2 ] = (UInt8) ( value >> 16 );
+    dest[ 3 ] = (UInt8) ( value >> 24 );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -140,11 +148,15 @@ void
 CDRNWireWriter::WriteUInt64( UInt64 value )
 {GUCEF_TRACE;
     UInt8* dest = MakeRoom( 8 );
-    for ( Int32 i=7; i>=0; --i )
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( dest, &value, 8 );
+    #else
+    for ( UInt32 i=0; i<8; ++i )
     {
         dest[ i ] = (UInt8) value;
         value >>= 8;
     }
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -152,9 +164,13 @@ CDRNWireWriter::WriteUInt64( UInt64 value )
 void
 CDRNWireWriter::WriteFloat32( Float32 value )
 {GUCEF_TRACE;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( MakeRoom( 4 ), &value, 4 );
+    #else
     UInt32 bits = 0;
     memcpy( &bits, &value, 4 );
     WriteUInt32( bits );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -162,9 +178,13 @@ CDRNWireWriter::WriteFloat32( Float32 value )
 void
 CDRNWireWriter::WriteFloat64( Float64 value )
 {GUCEF_TRACE;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( MakeRoom( 8 ), &value, 8 );
+    #else
     UInt64 bits = 0;
     memcpy( &bits, &value, 8 );
     WriteUInt64( bits );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

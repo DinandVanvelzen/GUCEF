@@ -98,7 +98,11 @@ CDRNWireReader::ReadUInt16( UInt16& value )
 {GUCEF_TRACE;
     if ( m_failed || m_size - m_pos < 2 )
         return Fail();
-    value = (UInt16) ( ( (UInt16) m_data[ m_pos ] << 8 ) | m_data[ m_pos+1 ] );
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( &value, m_data + m_pos, 2 );
+    #else
+    value = (UInt16) ( (UInt16) m_data[ m_pos ] | ( (UInt16) m_data[ m_pos+1 ] << 8 ) );
+    #endif
     m_pos += 2;
     return true;
 }
@@ -111,7 +115,11 @@ CDRNWireReader::ReadUInt32( UInt32& value )
     if ( m_failed || m_size - m_pos < 4 )
         return Fail();
     const UInt8* p = m_data + m_pos;
-    value = ( (UInt32) p[ 0 ] << 24 ) | ( (UInt32) p[ 1 ] << 16 ) | ( (UInt32) p[ 2 ] << 8 ) | (UInt32) p[ 3 ];
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( &value, p, 4 );
+    #else
+    value = (UInt32) p[ 0 ] | ( (UInt32) p[ 1 ] << 8 ) | ( (UInt32) p[ 2 ] << 16 ) | ( (UInt32) p[ 3 ] << 24 );
+    #endif
     m_pos += 4;
     return true;
 }
@@ -124,10 +132,14 @@ CDRNWireReader::ReadUInt64( UInt64& value )
     if ( m_failed || m_size - m_pos < 8 )
         return Fail();
     const UInt8* p = m_data + m_pos;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( &value, p, 8 );
+    #else
     UInt64 v = 0;
-    for ( UInt32 i=0; i<8; ++i )
+    for ( Int32 i=7; i>=0; --i )
         v = ( v << 8 ) | p[ i ];
     value = v;
+    #endif
     m_pos += 8;
     return true;
 }
@@ -137,11 +149,19 @@ CDRNWireReader::ReadUInt64( UInt64& value )
 bool
 CDRNWireReader::ReadFloat32( Float32& value )
 {GUCEF_TRACE;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    if ( m_failed || m_size - m_pos < 4 )
+        return Fail();
+    memcpy( &value, m_data + m_pos, 4 );
+    m_pos += 4;
+    return true;
+    #else
     UInt32 bits = 0;
     if ( !ReadUInt32( bits ) )
         return false;
     memcpy( &value, &bits, 4 );
     return true;
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -149,11 +169,19 @@ CDRNWireReader::ReadFloat32( Float32& value )
 bool
 CDRNWireReader::ReadFloat64( Float64& value )
 {GUCEF_TRACE;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    if ( m_failed || m_size - m_pos < 8 )
+        return Fail();
+    memcpy( &value, m_data + m_pos, 8 );
+    m_pos += 8;
+    return true;
+    #else
     UInt64 bits = 0;
     if ( !ReadUInt64( bits ) )
         return false;
     memcpy( &value, &bits, 8 );
     return true;
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

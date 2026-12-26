@@ -51,7 +51,7 @@ namespace MULTIPLAY {
 //-------------------------------------------------------------------------*/
 
 /**
- *  Appends values to a buffer in one fixed layout: whole numbers big endian, text and byte strings behind a
+ *  Appends values to a buffer in one fixed layout: whole numbers little endian, text and byte strings behind a
  *  32 bit length. Used for the bytes that are signed and for the container, where every machine must produce
  *  the same bytes for the same values.
  */

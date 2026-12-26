@@ -79,6 +79,7 @@ class GUCEF_CORE_PUBLIC_CPP CBinaryWireReader
 
     bool ReadUInt8( UInt8& value );
     bool ReadBool( bool& value );                   /**< one byte, 0 or 1; other values fail */
+    bool ReadFixed16( UInt16& value );              /**< little endian */
     bool ReadFixed32( UInt32& value );              /**< little endian */
     bool ReadFixed64( UInt64& value );              /**< little endian */
     bool ReadFloat32( Float32& value );

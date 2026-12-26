@@ -311,8 +311,12 @@ CDRNResourceHashTree::ComputeDigest( CDRNResourceHasher& hasher, UInt64 resource
 {GUCEF_TRACE;
 
     UInt8 size[ 8 ];
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( size, &resourceSize, 8 );
+    #else
     for ( UInt32 i=0; i<8; ++i )
-        size[ i ] = (UInt8) ( resourceSize >> ( 56 - 8 * i ) );
+        size[ i ] = (UInt8) ( resourceSize >> ( 8 * i ) );
+    #endif
     hasher.Begin();
     hasher.Update( DigestLabel, (UInt32) ( sizeof( DigestLabel ) - 1 ) );
     hasher.Update( size, sizeof( size ) );

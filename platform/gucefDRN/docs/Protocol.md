@@ -1,6 +1,6 @@
 # gucefDRN wire protocol
 
-Protocol version: major 2, minor 7. This describes what the code does. The names in parentheses are the classes a part comes from. Identifiers and numbers are in `gucefDRN_DRNProtocol.h`.
+Protocol version: major 3, minor 7. This describes what the code does. The names in parentheses are the classes a part comes from. Identifiers and numbers are in `gucefDRN_DRNProtocol.h`.
 
 ## Encoding
 
@@ -8,8 +8,8 @@ Protocol version: major 2, minor 7. This describes what the code does. The names
 
 | Notation | Bytes |
 |---|---|
-| `u8`, `u16`, `u32`, `u64` | unsigned, big endian |
-| `f32`, `f64` | IEEE 754, big endian |
+| `u8`, `u16`, `u32`, `u64` | unsigned, little endian |
+| `f32`, `f64` | IEEE 754, little endian |
 | `varint` | unsigned, 7 bits per byte, least significant first, top bit set on every byte but the last |
 | `zigzag` | signed: `(n << 1) ^ (n >> 63)` as a varint |
 | `bytes` | varint length, then that many bytes |
@@ -251,7 +251,7 @@ The method name is `anonymous` (empty proof) by default.
 
 Opening a packet restores the first byte to `0xD1`.
 
-**Nonce**, 12 bytes (24 for xchacha20-poly1305): byte 0 is the direction (0 initiator to acceptor, 1 the reverse), the last 8 bytes are the full sequence big endian, all other bytes are 0. The full sequence is `(wraps << 32) | header sequence`. The receiver takes the value closest to the highest it has seen.
+**Nonce**, 12 bytes (24 for xchacha20-poly1305): byte 0 is the direction (0 initiator to acceptor, 1 the reverse), the last 8 bytes are the full sequence little endian, all other bytes are 0. The full sequence is `(wraps << 32) | header sequence`. The receiver takes the value closest to the highest it has seen.
 
 **Key change**: after 2^31 packets or 64 GiB sent, a sender takes `HKDF-SHA256(salt = empty, ikm = current key, info = "DRN 2 rekey", 32)` and flips the key phase in the protocol byte. The receiver tries the current, the previous and the next key.
 
@@ -356,7 +356,7 @@ Every REPL and STREAM payload starts with `varint ownerPeerId, varint itemId`. T
 Two parts are for links whose nodes both announced the feature. A publisher decides per subscriber: in one grid it can send runs to one and values to another. Without the feature a delta with the flag is ignored.
 
 - `DRN_FEATURE_GRID_RUNS`: SNAPSHOT_BEGIN has the type of the values, a tag of the table below or 0 for any type, and bit `0x20` of the flags says that the body is runs up to the end of the message (`CDRNGridRunCodec`). A run is varint gap, varint (length * 4 + kind), content. The gap counts the keys left out since the run before. Kind 0: per key [varint revision, varint writerPeer when revisions], value; 1: the keys were removed, per key [varint revision, varint writerPeer when revisions]; 2: the keys are not visible to the subscriber. A message has at most 256 keys in runs without content (kind 2, and kind 1 without revisions); one with more is broken.
-- The values of a run have no tag: bool and 8 bits are 1 byte, 16, 32 and 64 bits 2, 4 and 8 bytes, big endian, floats f32 and f64. A quantised float is a zigzag of value * 10^precision; the lowest int64, followed by the f32 or f64, stands for what does not fit. Values of a grid of any type are written with their tag.
+- The values of a run have no tag: bool and 8 bits are 1 byte, 16, 32 and 64 bits 2, 4 and 8 bytes, little endian, floats f32 and f64. A quantised float is a zigzag of value * 10^precision; the lowest int64, followed by the f32 or f64, stands for what does not fit. Values of a grid of any type are written with their tag.
 - `DRN_FEATURE_COMMIT_NUMBERS`: bit `0x10` of the flags says that the number of the publisher's update follows, and how long before sessionTime it was made. The number goes up by one with every update that has changes.
 
 #### Values

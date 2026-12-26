@@ -112,24 +112,34 @@ const char* const HmacKeyInfo = "GUCEF MCP requestState HMAC-SHA256";
 const char* const AeadKeyInfo = "GUCEF MCP requestState AEAD";
 
 void
-PutUInt64BigEndian( UInt8* out, UInt64 value )
+PutUInt64LittleEndian( UInt8* out, UInt64 value )
 {GUCEF_TRACE;
 
-    for ( int i=7; i>=0; --i )
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( out, &value, 8 );
+    #else
+    for ( int i=0; i<8; ++i )
     {
         out[ i ] = (UInt8)( value & 0xFF );
         value >>= 8;
     }
+    #endif
 }
 
 UInt64
-GetUInt64BigEndian( const UInt8* in )
+GetUInt64LittleEndian( const UInt8* in )
 {GUCEF_TRACE;
 
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
     UInt64 value = 0;
-    for ( int i=0; i<8; ++i )
+    memcpy( &value, in, 8 );
+    return value;
+    #else
+    UInt64 value = 0;
+    for ( int i=7; i>=0; --i )
         value = ( value << 8 ) | in[ i ];
     return value;
+    #endif
 }
 
 bool
@@ -447,7 +457,7 @@ CMcpRequestStateSealer::Seal( const SBinding& binding           ,
     UInt8 bindingDigest[ BindingSize ];
     ComputeBinding( binding, bindingDigest );
     UInt8 header[ 8 ];
-    PutUInt64BigEndian( header, expiryUnixMs );
+    PutUInt64LittleEndian( header, expiryUnixMs );
     UInt8 nonce[ NonceSize ];
     if ( withNonce && !CORE::CRandom::GetRandomBytes( nonce, NonceSize ) )
     {
@@ -628,7 +638,7 @@ CMcpRequestStateSealer::Unseal( const CORE::CString& sealed     ,
 
     const UInt8* fields = static_cast< const UInt8* >( plain.GetConstBufferPtr() );
     const UInt8 flags = fields[ 0 ];
-    const UInt64 expiry = GetUInt64BigEndian( fields + 1 );
+    const UInt64 expiry = GetUInt64LittleEndian( fields + 1 );
     UInt32 offset = 9;
     if ( 0 != ( flags & ~FlagNonce ) )
         return UNSEAL_MALFORMED;

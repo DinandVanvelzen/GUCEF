@@ -94,6 +94,7 @@ class GUCEF_CORE_PUBLIC_CPP CBinaryWireWriter
 
     void WriteUInt8( UInt8 value );
     void WriteBool( bool value );                       /**< one byte, 0 or 1 */
+    void WriteFixed16( UInt16 value );                  /**< little endian */
     void WriteFixed32( UInt32 value );                  /**< little endian */
     void WriteFixed64( UInt64 value );                  /**< little endian */
     void WriteFloat32( Float32 value );                 /**< IEEE 754 little endian */

@@ -781,10 +781,15 @@ CDRNUnpacedLinkSender::FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, U
         headerSize += CDRNWireWriter::EncodeVarUInt64( header.sequence, p + headerSize );
         headerSize += CDRNWireWriter::EncodeVarUInt64( header.sendTime, p + headerSize );
         headerSize += CDRNWireWriter::EncodeVarUInt64( header.ackSequence, p + headerSize );
-        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 24 );
-        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 16 );
-        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 8 );
+        #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+        memcpy( p + headerSize, &header.ackBits, 4 );
+        headerSize += 4;
+        #else
         p[ headerSize++ ] = (UInt8) header.ackBits;
+        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 8 );
+        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 16 );
+        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 24 );
+        #endif
         headerSize += CDRNWireWriter::EncodeVarUInt64( header.echoTime, p + headerSize );
         headerSize += CDRNWireWriter::EncodeVarUInt64( header.echoHold, p + headerSize );
     }

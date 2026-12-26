@@ -1336,8 +1336,8 @@ CDRNVariantGridStore::WriteRuns( const CSubscriber& subscriber, bool reliable, U
     const UInt8* end = dest + bytes;
     if ( !runs )
     {
-        *dest++ = (UInt8) ( count >> 8 );
         *dest++ = (UInt8) count;
+        *dest++ = (UInt8) ( count >> 8 );
     }
     UInt32 position = 0;
     for ( size_t n=0; n<m_runs.size(); ++n )

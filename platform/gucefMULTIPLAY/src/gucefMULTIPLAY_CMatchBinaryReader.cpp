@@ -102,7 +102,15 @@ CMatchBinaryReader::ReadUInt16( void )
 {GUCEF_TRACE;
 
     const UInt8* p = Take( 2 );
-    return GUCEF_NULL == p ? 0 : (UInt16)( ( p[ 0 ] << 8 ) | p[ 1 ] );
+    if ( GUCEF_NULL == p )
+        return 0;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    UInt16 value = 0;
+    memcpy( &value, p, 2 );
+    return value;
+    #else
+    return (UInt16)( (UInt16) p[ 0 ] | ( (UInt16) p[ 1 ] << 8 ) );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -114,7 +122,13 @@ CMatchBinaryReader::ReadUInt32( void )
     const UInt8* p = Take( 4 );
     if ( GUCEF_NULL == p )
         return 0;
-    return ( (UInt32) p[ 0 ] << 24 ) | ( (UInt32) p[ 1 ] << 16 ) | ( (UInt32) p[ 2 ] << 8 ) | (UInt32) p[ 3 ];
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    UInt32 value = 0;
+    memcpy( &value, p, 4 );
+    return value;
+    #else
+    return (UInt32) p[ 0 ] | ( (UInt32) p[ 1 ] << 8 ) | ( (UInt32) p[ 2 ] << 16 ) | ( (UInt32) p[ 3 ] << 24 );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -123,9 +137,18 @@ UInt64
 CMatchBinaryReader::ReadUInt64( void )
 {GUCEF_TRACE;
 
-    UInt64 high = ReadUInt32();
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    const UInt8* p = Take( 8 );
+    if ( GUCEF_NULL == p )
+        return 0;
+    UInt64 value = 0;
+    memcpy( &value, p, 8 );
+    return value;
+    #else
     UInt64 low = ReadUInt32();
+    UInt64 high = ReadUInt32();
     return ( high << 32 ) | low;
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

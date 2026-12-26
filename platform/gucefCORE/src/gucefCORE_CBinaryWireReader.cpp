@@ -136,13 +136,35 @@ CBinaryWireReader::ReadBool( bool& value )
 /*-------------------------------------------------------------------------*/
 
 bool
+CBinaryWireReader::ReadFixed16( UInt16& value )
+{GUCEF_TRACE;
+
+    if ( m_failed || m_size - m_pos < 2 )
+        return Fail();
+    const UInt8* src = m_data + m_pos;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( &value, src, 2 );
+    #else
+    value = (UInt16) src[ 0 ] | ( (UInt16) src[ 1 ] << 8 );
+    #endif
+    m_pos += 2;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CBinaryWireReader::ReadFixed32( UInt32& value )
 {GUCEF_TRACE;
 
     if ( m_failed || m_size - m_pos < 4 )
         return Fail();
     const UInt8* src = m_data + m_pos;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( &value, src, 4 );
+    #else
     value = (UInt32) src[ 0 ] | ( (UInt32) src[ 1 ] << 8 ) | ( (UInt32) src[ 2 ] << 16 ) | ( (UInt32) src[ 3 ] << 24 );
+    #endif
     m_pos += 4;
     return true;
 }

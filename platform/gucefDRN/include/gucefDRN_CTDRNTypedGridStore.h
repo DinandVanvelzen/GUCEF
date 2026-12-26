@@ -119,7 +119,7 @@ class CTDRNTypedGridStore : public CDRNVariantGridStore
     ValueType Load( UInt32 index ) const;
     bool IsQuantised( const CDRNQuantisation& quantisation ) const;
 
-    GUCEF::vector< UInt8 > m_packedValues;      /**< big endian, sizeof( ValueType ) bytes per key */
+    GUCEF::vector< UInt8 > m_packedValues;      /**< little endian, sizeof( ValueType ) bytes per key */
     UInt32 m_quantisedCount;                    /**< keys whose value has a size of its own */
 };
 
@@ -247,6 +247,9 @@ CTDRNTypedGridStore< ValueType >::Store( UInt32 index, ValueType value )
 {GUCEF_TRACE;
 
     UInt8* dest = &m_packedValues[ (size_t) index * sizeof( ValueType ) ];
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( dest, &value, sizeof( ValueType ) );
+    #else
     switch ( sizeof( ValueType ) )
     {
         case 1:
@@ -258,25 +261,25 @@ CTDRNTypedGridStore< ValueType >::Store( UInt32 index, ValueType value )
         {
             UInt16 bits = 0;
             memcpy( &bits, &value, sizeof( ValueType ) );
-            dest[ 0 ] = (UInt8) ( bits >> 8 );
-            dest[ 1 ] = (UInt8) bits;
+            dest[ 0 ] = (UInt8) bits;
+            dest[ 1 ] = (UInt8) ( bits >> 8 );
             return;
         }
         case 4:
         {
             UInt32 bits = 0;
             memcpy( &bits, &value, sizeof( ValueType ) );
-            dest[ 0 ] = (UInt8) ( bits >> 24 );
-            dest[ 1 ] = (UInt8) ( bits >> 16 );
-            dest[ 2 ] = (UInt8) ( bits >> 8 );
-            dest[ 3 ] = (UInt8) bits;
+            dest[ 0 ] = (UInt8) bits;
+            dest[ 1 ] = (UInt8) ( bits >> 8 );
+            dest[ 2 ] = (UInt8) ( bits >> 16 );
+            dest[ 3 ] = (UInt8) ( bits >> 24 );
             return;
         }
         default:
         {
             UInt64 bits = 0;
             memcpy( &bits, &value, sizeof( ValueType ) );
-            for ( Int32 i=7; i>=0; --i )
+            for ( UInt32 i=0; i<8; ++i )
             {
                 dest[ i ] = (UInt8) bits;
                 bits >>= 8;
@@ -284,6 +287,7 @@ CTDRNTypedGridStore< ValueType >::Store( UInt32 index, ValueType value )
             return;
         }
     }
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -295,6 +299,9 @@ CTDRNTypedGridStore< ValueType >::Load( UInt32 index ) const
 
     const UInt8* src = &m_packedValues[ (size_t) index * sizeof( ValueType ) ];
     ValueType value = ValueType();
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( &value, src, sizeof( ValueType ) );
+    #else
     switch ( sizeof( ValueType ) )
     {
         case 1:
@@ -304,25 +311,26 @@ CTDRNTypedGridStore< ValueType >::Load( UInt32 index ) const
         }
         case 2:
         {
-            UInt16 bits = (UInt16) ( ( (UInt16) src[ 0 ] << 8 ) | src[ 1 ] );
+            UInt16 bits = (UInt16) ( (UInt16) src[ 0 ] | ( (UInt16) src[ 1 ] << 8 ) );
             memcpy( &value, &bits, sizeof( ValueType ) );
             break;
         }
         case 4:
         {
-            UInt32 bits = ( (UInt32) src[ 0 ] << 24 ) | ( (UInt32) src[ 1 ] << 16 ) | ( (UInt32) src[ 2 ] << 8 ) | (UInt32) src[ 3 ];
+            UInt32 bits = (UInt32) src[ 0 ] | ( (UInt32) src[ 1 ] << 8 ) | ( (UInt32) src[ 2 ] << 16 ) | ( (UInt32) src[ 3 ] << 24 );
             memcpy( &value, &bits, sizeof( ValueType ) );
             break;
         }
         default:
         {
             UInt64 bits = 0;
-            for ( UInt32 i=0; i<8; ++i )
+            for ( Int32 i=7; i>=0; --i )
                 bits = ( bits << 8 ) | src[ i ];
             memcpy( &value, &bits, sizeof( ValueType ) );
             break;
         }
     }
+    #endif
     return value;
 }
 
