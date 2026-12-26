@@ -80,33 +80,33 @@ class GUCEF_DRN_EXPORT_CPP CDRNNodeSettings : public CORE::CIConfigurable
     static const CORE::CString ClassTypeName;
     static const CORE::CString DefaultThreadPoolName;   /**< "gucef.drn" */
 
-    CORE::CString nodeId;                   /**< identifies the node, a random id by default */
-    CORE::CString serviceName;              /**< peers of another service are refused, default "drn" */
-    CDRNEndpointList listenEndpoints;       /**< listened on by Start() */
-    bool relayEnabled;                      /**< offer the relay service (CDRNRelayService) */
-    CORE::CString relayToken;               /**< the relay service wants this token in BIND, and the node binds with it; empty = none */
-    UInt32 relayMaxBytesPerSecondPerRealm;  /**< what the relay service forwards per realm, 0 = no limit */
-    UInt32 echoIntervalMs;                  /**< default 250 */
-    UInt32 latencyUpdateIntervalMs;         /**< default 1000 */
-    UInt32 handshakeTimeoutMs;              /**< per handshake step, default 5000 */
-    UInt32 linkTimeoutMs;                   /**< default 10000 */
-    UInt32 connectTimeoutMs;                /**< per endpoint candidate of the connector: for the first answer of the peer and again from there to the link, default 2000 */
-    UInt32 connectAttemptDelayMs;           /**< the connector tries the next endpoint beside one that has not answered for this long, default 250; as long as connectTimeoutMs: one after another */
-    UInt32 ackDelayMs;                      /**< datagram channels: longest wait before an acknowledgement goes out on its own, default 2 */
-    UInt32 ackEveryPackets;                 /**< datagram channels: acknowledge at once after this many packets, whatever ackDelayMs says, default 16. To a peer that takes no ranges at the latest after 32: a packet tells it of the last 33. 0 = only after ackDelayMs */
-    UInt32 minRetransmitTimeoutMs;          /**< datagram channels: shortest time without an acknowledgement after which a reliable message is sent again, default 50. It doubles while nothing at all is acknowledged */
-    UInt32 pulseIntervalMs;                 /**< how often the node works while it has links or connectors, default 5 */
-    UInt32 idlePulseIntervalMs;             /**< how often the node works without links and connectors, default 1000: traffic wakes it at once (sockets, WakeOwnThread()), this is for its timers (handshake windows, reaped channels) */
-    bool ownThread;                         /**< run the node on a thread of its own, default false */
-    CORE::CString threadPoolName;           /**< with ownThread: the task manager pool the node's dedicated task is set up on, default "gucef.drn" */
-    UInt32 firstSequence;                   /**< first packet sequence of every link, default 1 (for tests of the wrap) */
-    UInt8 protocolMinor;                    /**< the minor of protocol 2 the node announces, default DRN_PROTOCOL_VERSION_MINOR; a lower one makes it look like an older node to its peers (interoperation tests), not in the configuration */
-    CDRNAuthSettings auth;                  /**< the authenticator, for accepting and by default for connecting */
-    CDRNSecurityPolicy securityPolicy;      /**< the game's policy for the links: limits, channel types, authenticators, anomalies */
-    CORE::CString staticPrivateKey;         /**< the node's static x25519 key in hex; empty: from staticKeyFile */
-    CORE::CString staticKeyFile;            /**< file with the static key in hex, made when it does not exist; empty and no key: a new key per run */
-    CDRNRelayRouteSettings relayRoute;      /**< which relay a link uses when both ends are bound at several */
-    CDRNPlanSettings plan;                  /**< the machinery of the node's links: preset, machinery and values, section "Plan". Only the connection "main" and no channel of it: a node's links have one connection. Without any of them "balanced" */
+    CORE::CString m_nodeId;                   /**< identifies the node, a random id by default */
+    CORE::CString m_serviceName;              /**< peers of another service are refused, default "drn" */
+    CDRNEndpointList m_listenEndpoints;       /**< listened on by Start() */
+    bool m_relayEnabled;                      /**< offer the relay service (CDRNRelayService) */
+    CORE::CString m_relayToken;               /**< the relay service wants this token in BIND, and the node binds with it; empty = none */
+    UInt32 m_relayMaxBytesPerSecondPerRealm;  /**< what the relay service forwards per realm, 0 = no limit */
+    UInt32 m_echoIntervalMs;                  /**< default 250 */
+    UInt32 m_latencyUpdateIntervalMs;         /**< default 1000 */
+    UInt32 m_handshakeTimeoutMs;              /**< per handshake step, default 5000 */
+    UInt32 m_linkTimeoutMs;                   /**< default 10000 */
+    UInt32 m_connectTimeoutMs;                /**< per endpoint candidate of the connector: for the first answer of the peer and again from there to the link, default 2000 */
+    UInt32 m_connectAttemptDelayMs;           /**< the connector tries the next endpoint beside one that has not answered for this long, default 250; as long as connectTimeoutMs: one after another */
+    UInt32 m_ackDelayMs;                      /**< datagram channels: longest wait before an acknowledgement goes out on its own, default 2 */
+    UInt32 m_ackEveryPackets;                 /**< datagram channels: acknowledge at once after this many packets, whatever ackDelayMs says, default 16. To a peer that takes no ranges at the latest after 32: a packet tells it of the last 33. 0 = only after ackDelayMs */
+    UInt32 m_minRetransmitTimeoutMs;          /**< datagram channels: shortest time without an acknowledgement after which a reliable message is sent again, default 50. It doubles while nothing at all is acknowledged */
+    UInt32 m_pulseIntervalMs;                 /**< how often the node works while it has links or connectors, default 5 */
+    UInt32 m_idlePulseIntervalMs;             /**< how often the node works without links and connectors, default 1000: traffic wakes it at once (sockets, WakeOwnThread()), this is for its timers (handshake windows, reaped channels) */
+    bool m_ownThread;                         /**< run the node on a thread of its own, default false */
+    CORE::CString m_threadPoolName;           /**< with ownThread: the task manager pool the node's dedicated task is set up on, default "gucef.drn" */
+    UInt32 m_firstSequence;                   /**< first packet sequence of every link, default 1 (for tests of the wrap) */
+    UInt8 m_protocolMinor;                    /**< the minor of protocol 2 the node announces, default DRN_PROTOCOL_VERSION_MINOR; a lower one makes it look like an older node to its peers (interoperation tests), not in the configuration */
+    CDRNAuthSettings m_auth;                  /**< the authenticator, for accepting and by default for connecting */
+    CDRNSecurityPolicy m_securityPolicy;      /**< the game's policy for the links: limits, channel types, authenticators, anomalies */
+    CORE::CString m_staticPrivateKey;         /**< the node's static x25519 key in hex; empty: from staticKeyFile */
+    CORE::CString m_staticKeyFile;            /**< file with the static key in hex, made when it does not exist; empty and no key: a new key per run */
+    CDRNRelayRouteSettings m_relayRoute;      /**< which relay a link uses when both ends are bound at several */
+    CDRNPlanSettings m_plan;                  /**< the machinery of the node's links: preset, machinery and values, section "Plan". Only the connection "main" and no channel of it: a node's links have one connection. Without any of them "balanced" */
 
     CDRNNodeSettings( void );
     CDRNNodeSettings( const CDRNNodeSettings& src );

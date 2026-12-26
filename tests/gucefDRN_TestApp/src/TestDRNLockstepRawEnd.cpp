@@ -189,19 +189,19 @@ void
 CTestDRNLockstepRawEnd::OnSessionMessage( DRN::CDRNSession& /* session */, DRN::CDRNPeerLink& /* link */, UInt32 fromPeerId, const DRN::CDRNLinkMessage& message )
 {GUCEF_TRACE;
 
-    DRN::CDRNWireReader reader( message.payload );
+    DRN::CDRNWireReader reader( message.m_payload );
     UInt32 turnItemId = 0;
-    if ( DRN::DRN_LOCKSTEP_HELLO == message.opcode )
+    if ( DRN::DRN_LOCKSTEP_HELLO == message.m_opcode )
         helloFrom = fromPeerId;
     else
-    if ( DRN::DRN_LOCKSTEP_WELCOME == message.opcode )
+    if ( DRN::DRN_LOCKSTEP_WELCOME == message.m_opcode )
     {
         reader.ReadVarUInt32( turnItemId );
         reader.ReadVarUInt32( memberId );
         reader.ReadSizedBytes( token );
     }
     else
-    if ( DRN::DRN_LOCKSTEP_REFUSED == message.opcode )
+    if ( DRN::DRN_LOCKSTEP_REFUSED == message.m_opcode )
     {
         UInt8 code = 0;
         reader.ReadVarUInt32( turnItemId );

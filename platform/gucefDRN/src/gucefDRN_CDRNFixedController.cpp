@@ -83,7 +83,7 @@ void
 CDRNFixedController::ApplyPlan( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    m_bytesPerSecond = plan.fixedBytesPerSecond;
+    m_bytesPerSecond = plan.m_fixedBytesPerSecond;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -116,8 +116,8 @@ void
 CDRNFixedController::OnAcknowledged( const CDRNDeliverySample& sample )
 {GUCEF_TRACE;
 
-    if ( 0 != sample.minRttUs )
-        m_baseDelayUs = sample.minRttUs;        // one with losses only has none
+    if ( 0 != sample.m_minRttUs )
+        m_baseDelayUs = sample.m_minRttUs;        // one with losses only has none
 }
 
 /*-------------------------------------------------------------------------*/

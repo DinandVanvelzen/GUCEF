@@ -277,9 +277,9 @@ RunHalves( UInt32 seed, bool isStream, UInt32 firstSequence, CRunDigest& digest,
     for ( UInt32 e=0; e<2; ++e )
     {
         const DRN::CDRNLinkStats counted = ends[ e ].halves.GetStats();
-        const UInt64 values[] = { counted.packetsSent, counted.packetsReceived, counted.bytesSent, counted.bytesReceived, counted.messagesSent,
-                                  counted.messagesReceived, counted.packetsLost, counted.duplicatePackets, counted.tooOldPackets, counted.staleMessages,
-                                  counted.duplicateMessages, counted.packetsAcked, counted.messagesResent, counted.fragmentedMessages, counted.windowRefusedPackets };
+        const UInt64 values[] = { counted.m_packetsSent, counted.m_packetsReceived, counted.m_bytesSent, counted.m_bytesReceived, counted.m_messagesSent,
+                                  counted.m_messagesReceived, counted.m_packetsLost, counted.m_duplicatePackets, counted.m_tooOldPackets, counted.m_staleMessages,
+                                  counted.m_duplicateMessages, counted.m_packetsAcked, counted.m_messagesResent, counted.m_fragmentedMessages, counted.m_windowRefusedPackets };
         for ( size_t i=0; i<sizeof( values ) / sizeof( values[ 0 ] ); ++i )
             digest.Add( values[ i ] );
         stats[ e ] = counted;
@@ -469,17 +469,17 @@ class CDirectChannel : public DRN::CIDRNChannel
     /** As a connection */
     void SetIsStream( bool isReliable = true )
     {
-        m_capabilities.isReliable = isReliable;
-        m_capabilities.isDatagram = false;
-        m_capabilities.maxPacketSize = 0;
+        m_capabilities.m_isReliable = isReliable;
+        m_capabilities.m_isDatagram = false;
+        m_capabilities.m_maxPacketSize = 0;
     }
 
     CDirectChannel( void )
         : DRN::CIDRNChannel(), other( GUCEF_NULL ), route( 0 ), meter( GUCEF_NULL ), sent( 0 ), refused( 0 ), takesNothing( false ), sequences(), m_capabilities(), m_isConnected( true ), m_queue(), m_pulseGenerator()
     {
-        m_capabilities.isReliable = false;
-        m_capabilities.isDatagram = true;
-        m_capabilities.maxPacketSize = 1200;
+        m_capabilities.m_isReliable = false;
+        m_capabilities.m_isDatagram = true;
+        m_capabilities.m_maxPacketSize = 1200;
     }
 
     virtual ~CDirectChannel() { SignalUpcomingObserverDestruction(); }
@@ -571,19 +571,19 @@ class CLinkEnd : public CORE::CObserver
         if ( DRN::CDRNPeerLink::MessageReceivedEvent == eventid )
         {
             ++messages;
-            payloadBytes += static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData().payload.GetDataSize();
-            opcodes.push_back( static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData().opcode );
+            payloadBytes += static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData().m_payload.GetDataSize();
+            opcodes.push_back( static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData().m_opcode );
             if ( ticksOnMessage )
                 link->Tick( DRN::CDRNClock::NowInMicroseconds() );
         }
         if ( DRN::CDRNPeerLink::PeerLimitExceededEvent == eventid )
-            limit = static_cast< DRN::CDRNLinkAnomalyEventData* >( eventdata )->GetData().threshold;
+            limit = static_cast< DRN::CDRNLinkAnomalyEventData* >( eventdata )->GetData().m_threshold;
         if ( DRN::CDRNPeerLink::LatencyUpdateEvent == eventid )
             ++latencyUpdates;
         if ( DRN::CDRNPeerLink::LinkClosedEvent == eventid )
         {
             ++closed;
-            reason = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().reason;
+            reason = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().m_reason;
         }
     }
 
@@ -607,9 +607,9 @@ class CLinkEnds
     {
         ends[ 0 ].channel->other = ends[ 1 ].channel;
         ends[ 1 ].channel->other = ends[ 0 ].channel;
-        settings[ 0 ].nodeId = "a";
-        settings[ 1 ].nodeId = "b";
-        settings[ 0 ].requireEncryption = settings[ 1 ].requireEncryption = false;
+        settings[ 0 ].m_nodeId = "a";
+        settings[ 1 ].m_nodeId = "b";
+        settings[ 0 ].m_requireEncryption = settings[ 1 ].m_requireEncryption = false;
     }
 
     ~CLinkEnds()
@@ -750,17 +750,17 @@ PerformDRNLinkSenderTests( void )
             RunHalves( run.seed, run.isStream, run.firstSequence, digest, stats );
             ASSERT_TRUE( run.low == digest.GetLow() );
             ASSERT_TRUE( run.high == digest.GetHigh() );
-            all.duplicatePackets += stats[ 0 ].duplicatePackets;
-            all.staleMessages += stats[ 0 ].staleMessages;
-            all.duplicateMessages += stats[ 0 ].duplicateMessages;
-            all.messagesResent += stats[ 0 ].messagesResent;
-            all.fragmentedMessages += stats[ 0 ].fragmentedMessages;
-            all.packetsLost += stats[ 0 ].packetsLost;
+            all.m_duplicatePackets += stats[ 0 ].m_duplicatePackets;
+            all.m_staleMessages += stats[ 0 ].m_staleMessages;
+            all.m_duplicateMessages += stats[ 0 ].m_duplicateMessages;
+            all.m_messagesResent += stats[ 0 ].m_messagesResent;
+            all.m_fragmentedMessages += stats[ 0 ].m_fragmentedMessages;
+            all.m_packetsLost += stats[ 0 ].m_packetsLost;
         }
 
         // the runs do reach what they are for
-        ASSERT_TRUE( all.duplicatePackets > 100 && all.staleMessages > 100 && all.duplicateMessages > 100 );
-        ASSERT_TRUE( all.messagesResent > 1000 && all.fragmentedMessages > 100 && all.packetsLost > 1000 );
+        ASSERT_TRUE( all.m_duplicatePackets > 100 && all.m_staleMessages > 100 && all.m_duplicateMessages > 100 );
+        ASSERT_TRUE( all.m_messagesResent > 1000 && all.m_fragmentedMessages > 100 && all.m_packetsLost > 1000 );
     }
     catch( ... )
     {
@@ -778,10 +778,10 @@ PerformDRNLinkSenderTests( void )
         for ( size_t i=0; i<sizeof( Pairs ) / sizeof( Pairs[ 0 ] ); ++i )
         {
             CLinkEnds links;
-            links.settings[ 0 ].plan.machinery = Pairs[ i ][ 0 ];
-            links.settings[ 1 ].plan.machinery = Pairs[ i ][ 1 ];
+            links.settings[ 0 ].m_plan.m_machinery = Pairs[ i ][ 0 ];
+            links.settings[ 1 ].m_plan.m_machinery = Pairs[ i ][ 1 ];
             ASSERT_TRUE( links.Link() );
-            bool isControlled = 0 == links.settings[ 0 ].plan.machinery.HasSubstr( "controlled" );
+            bool isControlled = 0 == links.settings[ 0 ].m_plan.m_machinery.HasSubstr( "controlled" );
             ASSERT_TRUE( links.Talk( isControlled ? 500 : 20000 ) );
         }
         ASSERT_TRUE( 1 == g_watch.senders && 1 == g_watch.receivers );
@@ -797,7 +797,7 @@ PerformDRNLinkSenderTests( void )
     {
         RegisterWatchedMachinery();
         CLinkEnds links;
-        links.settings[ 0 ].plan.machinery = "watched";
+        links.settings[ 0 ].m_plan.m_machinery = "watched";
         ASSERT_TRUE( links.StartAccept() && links.StartConnect() );
         ASSERT_TRUE( 0 == g_watch.operational );
         for ( UInt32 i=0; i<100 && !links.ends[ 0 ].link->IsOperational(); ++i )
@@ -829,7 +829,7 @@ PerformDRNLinkSenderTests( void )
         RegisterWatchedMachinery();
         {
             CLinkEnds links;
-            links.settings[ 0 ].plan.machinery = "watched";
+            links.settings[ 0 ].m_plan.m_machinery = "watched";
             ASSERT_TRUE( links.Link() );
             g_watch.givesUp = true;
             links.Work();
@@ -838,7 +838,7 @@ PerformDRNLinkSenderTests( void )
         RegisterWatchedMachinery();
         {
             CLinkEnds links;
-            links.settings[ 0 ].plan.machinery = "watched";
+            links.settings[ 0 ].m_plan.m_machinery = "watched";
             ASSERT_TRUE( links.Link() );
             g_watch.refusesAcknowledgement = true;
             ASSERT_TRUE( links.ends[ 0 ].link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, 5, "x", 1 ) );
@@ -865,26 +865,26 @@ PerformDRNLinkSenderTests( void )
         {
             RegisterWatchedMachinery();
             CLinkEnds links;
-            links.settings[ 0 ].plan.machinery = "watched";
+            links.settings[ 0 ].m_plan.m_machinery = "watched";
             for ( UInt32 e=0; e<2; ++e )
-                links.settings[ e ].protocolMinor = DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+                links.settings[ e ].m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
             if ( 1 == kind )
             {
                 ASSERT_TRUE( EnsureCryptoCodecPluginLoaded() );
                 for ( UInt32 e=0; e<2; ++e )
                 {
-                    links.settings[ e ].requireEncryption = true;
-                    links.settings[ e ].haveStaticKey = true;
-                    links.settings[ e ].protocolMinor = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
-                    ASSERT_TRUE( DRN::CDRNCrypto::GenerateKeyAgreementKeyPair( links.settings[ e ].staticPrivateKey, links.settings[ e ].staticPublicKey ) );
-                    links.settings[ e ].ciphers.push_back( "chacha20-poly1305" );
+                    links.settings[ e ].m_requireEncryption = true;
+                    links.settings[ e ].m_haveStaticKey = true;
+                    links.settings[ e ].m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
+                    ASSERT_TRUE( DRN::CDRNCrypto::GenerateKeyAgreementKeyPair( links.settings[ e ].m_staticPrivateKey, links.settings[ e ].m_staticPublicKey ) );
+                    links.settings[ e ].m_ciphers.push_back( "chacha20-poly1305" );
                 }
             }
             ASSERT_TRUE( links.Link() );
             ASSERT_TRUE( ( 1 == kind ) == g_watch.areAcksAuthenticated && 0 == g_watch.authenticatedBefore );
-            const DRN::CDRNPolicyLimits& limits = links.settings[ 0 ].limits;
-            ASSERT_TRUE( 0 != limits.maxMessagesPerSecond && limits.maxMessagesPerSecond == g_watch.plan.peerMessagesPerSecond && limits.maxBytesPerSecond == g_watch.plan.peerBytesPerSecond );
-            ASSERT_TRUE( 0 != limits.maxFragmentGroups && ( 1 == kind ? 512u : 64u ) == g_watch.plan.peerFragmentGroups && limits.maxFragmentBytes == g_watch.plan.peerFragmentBytes );
+            const DRN::CDRNPolicyLimits& limits = links.settings[ 0 ].m_limits;
+            ASSERT_TRUE( 0 != limits.m_maxMessagesPerSecond && limits.m_maxMessagesPerSecond == g_watch.plan.m_peerMessagesPerSecond && limits.m_maxBytesPerSecond == g_watch.plan.m_peerBytesPerSecond );
+            ASSERT_TRUE( 0 != limits.m_maxFragmentGroups && ( 1 == kind ? 512u : 64u ) == g_watch.plan.m_peerFragmentGroups && limits.m_maxFragmentBytes == g_watch.plan.m_peerFragmentBytes );
 
             links.ends[ 0 ].channel->takesNothing = true;
             ASSERT_TRUE( links.ends[ 0 ].link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, 5, "x", 1 ) );
@@ -922,7 +922,7 @@ PerformDRNLinkSenderTests( void )
 
         // a budget for several links goes to the sender as well
         DRN::CDRNLinkPlan plan;
-        plan.fixedBytesPerSecond = 200000;
+        plan.m_fixedBytesPerSecond = 200000;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNFixedController() );
         controller->Start( 0, plan );
         DRN::CDRNPathBudget budget;
@@ -973,21 +973,21 @@ PerformDRNLinkSenderTests( void )
         {
             CLinkEnds links;
             DRN::CDRNLinkSettings& settings = links.settings[ 1 ];
-            settings.plan.machinery = "watched";
-            settings.ackDelayMs = 7;
-            settings.ackEveryPackets = 9;
-            settings.minRetransmitTimeoutMs = 33;
-            settings.plan.values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, CORE::CVariant( (UInt32) 1500 ), Origins[ i ] );
-            settings.plan.values.Set( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, CORE::CVariant( (UInt32) 3 ), Origins[ i ] );
-            settings.plan.values.Set( DRN::DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, CORE::CVariant( (UInt32) 21000 ), Origins[ i ] );
+            settings.m_plan.m_machinery = "watched";
+            settings.m_ackDelayMs = 7;
+            settings.m_ackEveryPackets = 9;
+            settings.m_minRetransmitTimeoutMs = 33;
+            settings.m_plan.m_values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, CORE::CVariant( (UInt32) 1500 ), Origins[ i ] );
+            settings.m_plan.m_values.Set( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, CORE::CVariant( (UInt32) 3 ), Origins[ i ] );
+            settings.m_plan.m_values.Set( DRN::DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, CORE::CVariant( (UInt32) 21000 ), Origins[ i ] );
             ASSERT_TRUE( links.StartAccept() );
             bool isOfApplication = Origins[ i ] >= DRN::DRN_PLANORIGIN_BASE_SETTING;
-            ASSERT_TRUE( ( isOfApplication ? 1500u : 7000u ) == g_watch.plan.ackDelayUs );
-            ASSERT_TRUE( ( isOfApplication ? 3u : 9u ) == g_watch.plan.ackEveryPackets );
-            ASSERT_TRUE( ( isOfApplication ? 21000u : 33000u ) == g_watch.plan.minRetransmitTimeoutUs );
-            ASSERT_TRUE( !g_watch.plan.transportIsReliable && 0 != g_watch.plan.maxPacketSize && settings.firstSequence == g_watch.plan.firstSequence );
+            ASSERT_TRUE( ( isOfApplication ? 1500u : 7000u ) == g_watch.plan.m_ackDelayUs );
+            ASSERT_TRUE( ( isOfApplication ? 3u : 9u ) == g_watch.plan.m_ackEveryPackets );
+            ASSERT_TRUE( ( isOfApplication ? 21000u : 33000u ) == g_watch.plan.m_minRetransmitTimeoutUs );
+            ASSERT_TRUE( !g_watch.plan.m_transportIsReliable && 0 != g_watch.plan.m_maxPacketSize && settings.m_firstSequence == g_watch.plan.m_firstSequence );
         }
-        ASSERT_TRUE( "balanced" == DRN::CDRNLinkSettings().plan.machinery );
+        ASSERT_TRUE( "balanced" == DRN::CDRNLinkSettings().m_plan.m_machinery );
 
         // the controller that a machinery proposes is for datagrams: a stream has its own, unless somebody named one
         // (kind 2: a connection that loses packets, which the link has to measure itself)
@@ -999,12 +999,12 @@ PerformDRNLinkSenderTests( void )
                 if ( 0 != kind )
                     links.SetIsStream( 1 == kind );
                 DRN::CDRNLinkSettings& settings = links.settings[ 1 ];
-                settings.plan.machinery = "watched";
-                settings.plan.controller = "fixed";
-                settings.plan.values.Set( DRN::DRN_PLANVALUE_CONTROLLER, CORE::CString( "fixed" ), Origins[ i ] );
+                settings.m_plan.m_machinery = "watched";
+                settings.m_plan.m_controller = "fixed";
+                settings.m_plan.m_values.Set( DRN::DRN_PLANVALUE_CONTROLLER, CORE::CString( "fixed" ), Origins[ i ] );
                 ASSERT_TRUE( links.StartAccept() );
                 bool isOfStream = 1 == kind && Origins[ i ] < DRN::DRN_PLANORIGIN_PRESET;
-                ASSERT_TRUE( g_watch.plan.controller == ( isOfStream ? "transport" : "fixed" ) );
+                ASSERT_TRUE( g_watch.plan.m_controller == ( isOfStream ? "transport" : "fixed" ) );
             }
             static const char* const InCode[] = { "model", "fixed", "none" };
             for ( UInt32 i=0; i<3; ++i )
@@ -1012,10 +1012,10 @@ PerformDRNLinkSenderTests( void )
                 CLinkEnds links;
                 if ( 0 != kind )
                     links.SetIsStream( 1 == kind );
-                links.settings[ 1 ].plan.machinery = "watched";
-                links.settings[ 1 ].plan.controller = InCode[ i ];
+                links.settings[ 1 ].m_plan.m_machinery = "watched";
+                links.settings[ 1 ].m_plan.m_controller = InCode[ i ];
                 ASSERT_TRUE( links.StartAccept() );
-                ASSERT_TRUE( g_watch.plan.controller == ( 1 == kind && 0 == i ? "transport" : InCode[ i ] ) );
+                ASSERT_TRUE( g_watch.plan.m_controller == ( 1 == kind && 0 == i ? "transport" : InCode[ i ] ) );
             }
         }
     }
@@ -1039,7 +1039,7 @@ PerformDRNLinkSenderTests( void )
         halves.CheckRetransmits( 579999, 80000 );
         ASSERT_FALSE( halves.BuildPacket( 579999, false, packet, packetSize ) );
         halves.CheckRetransmits( 580000, 80000 );
-        ASSERT_TRUE( halves.BuildPacket( 580000, false, packet, packetSize ) && 1 == halves.GetStats().messagesResent );
+        ASSERT_TRUE( halves.BuildPacket( 580000, false, packet, packetSize ) && 1 == halves.GetStats().m_messagesResent );
 
         // a packet overtaken by the one that is acknowledged, at a time before it was sent
         CLinkHalves peer;
@@ -1070,7 +1070,7 @@ PerformDRNLinkSenderTests( void )
     try
     {
         CLinkEnds links;
-        links.settings[ 0 ].latencyUpdateIntervalMs = 1;
+        links.settings[ 0 ].m_latencyUpdateIntervalMs = 1;
         ASSERT_TRUE( links.Link() && links.Talk() );
         for ( UInt32 i=0; i<10; ++i )
         {
@@ -1097,7 +1097,7 @@ PerformDRNLinkSenderTests( void )
         CLinkEnds links;
         CSequenceMeter meter;
         links.ends[ 0 ].channel->meter = &meter;
-        links.settings[ 0 ].firstSequence = 0xFFFFFFFD;
+        links.settings[ 0 ].m_firstSequence = 0xFFFFFFFD;
         ASSERT_TRUE( links.Link() );
         for ( UInt32 i=0; i<8; ++i )
         {
@@ -1134,7 +1134,7 @@ PerformDRNLinkSenderTests( void )
             ASSERT_FALSE( a.halves.QueueMessage( lane, DRN::DRN_MSGCLASS_APP, 1, bytes, 100, bytes, 0xFFFFFFFF ) );
         }
         ASSERT_FALSE( a.halves.QueueMessage( DRN::DRN_LANE_UNRELIABLE, DRN::DRN_MSGCLASS_APP, 1, bytes, 100, bytes, 0xFFFFFFFF ) );
-        ASSERT_TRUE( 0 == a.halves.GetUnackedCount() && 0 == a.halves.GetStats().messagesSent && Most == a.halves.GetSender().GetMaxPayload( DRN::DRN_LANE_RELIABLE_ORDERED ) );
+        ASSERT_TRUE( 0 == a.halves.GetUnackedCount() && 0 == a.halves.GetStats().m_messagesSent && Most == a.halves.GetSender().GetMaxPayload( DRN::DRN_LANE_RELIABLE_ORDERED ) );
 
         ASSERT_TRUE( a.halves.QueueMessage( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, 1, bytes, Most - 5, bytes, 5 ) );
         UInt64 now = 1000;
@@ -1159,7 +1159,7 @@ PerformDRNLinkSenderTests( void )
                 }
             }
         }
-        ASSERT_TRUE( 0 == a.halves.GetUnackedCount() && 1 == b.halves.GetStats().messagesReceived );
+        ASSERT_TRUE( 0 == a.halves.GetUnackedCount() && 1 == b.halves.GetStats().m_messagesReceived );
     }
     catch( ... )
     {
@@ -1177,7 +1177,7 @@ PerformDRNLinkSenderTests( void )
         for ( UInt32 kind=0; kind<2; ++kind )
         {
             CLinkEnds links;
-            links.settings[ 0 ].limits.maxMessageSize = links.settings[ 1 ].limits.maxMessageSize = 0;
+            links.settings[ 0 ].m_limits.m_maxMessageSize = links.settings[ 1 ].m_limits.m_maxMessageSize = 0;
             if ( 1 == kind )
                 links.SetIsStream();
             ASSERT_TRUE( links.Link() );
@@ -1203,8 +1203,8 @@ PerformDRNLinkSenderTests( void )
             CLinkEnds links;
             links.SetIsStream();
             if ( 0 == kind )
-                links.settings[ 0 ].plan.controller = DRN::CDRNNoController::ControllerName;
-            links.settings[ 0 ].limits.maxBytesPerSecond = links.settings[ 1 ].limits.maxBytesPerSecond = 0;
+                links.settings[ 0 ].m_plan.m_controller = DRN::CDRNNoController::ControllerName;
+            links.settings[ 0 ].m_limits.m_maxBytesPerSecond = links.settings[ 1 ].m_limits.m_maxBytesPerSecond = 0;
             ASSERT_TRUE( links.Link() );
             DRN::CDRNPeerLink& link = *links.ends[ 0 ].link;
             const UInt32 most = link.GetMaxUnfragmentedPayload();
@@ -1241,7 +1241,7 @@ PerformDRNLinkSenderTests( void )
     try
     {
         CLinkEnds links;
-        links.settings[ 0 ].limits.maxMessageSize = links.settings[ 1 ].limits.maxMessageSize = 0;
+        links.settings[ 0 ].m_limits.m_maxMessageSize = links.settings[ 1 ].m_limits.m_maxMessageSize = 0;
         ASSERT_TRUE( links.Link() );
         CORE::CDynamicBuffer payload;
         DRN::CDRNWireWriter fragment( payload );
@@ -1283,7 +1283,7 @@ PerformDRNLinkSenderTests( void )
             for ( UInt32 e=0; e<2; ++e )
             {
                 CLinkEnds links;
-                links.settings[ e ].plan.machinery = 0 == kind ? "no such machinery" : "watched";
+                links.settings[ e ].m_plan.m_machinery = 0 == kind ? "no such machinery" : "watched";
                 g_watch.makesNoReceiver = 1 == kind;
                 g_watch.refusesPlan = 2 == kind;
                 ASSERT_FALSE( 0 == e ? links.StartConnect() : links.StartAccept() );
@@ -1294,13 +1294,13 @@ PerformDRNLinkSenderTests( void )
 
                 // it stays closed, whatever is done with it
                 g_watch.makesNoReceiver = g_watch.refusesPlan = false;
-                links.settings[ e ].plan.machinery = "balanced";
+                links.settings[ e ].m_plan.m_machinery = "balanced";
                 ASSERT_FALSE( 0 == e ? links.StartConnect() : links.StartAccept() );
                 end.link->Tick( DRN::CDRNClock::NowInMicroseconds() );
                 end.link->Flush();
                 end.link->Close();
                 ASSERT_FALSE( end.link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, 5, "x", 1 ) );
-                ASSERT_TRUE( 1 == end.closed && 0 == end.link->GetStats().packetsSent );
+                ASSERT_TRUE( 1 == end.closed && 0 == end.link->GetStats().m_packetsSent );
             }
         }
 
@@ -1336,10 +1336,10 @@ PerformDRNLinkSenderTests( void )
         g_watch.refusesPlan = true;
 
         DRN::CDRNNodeSettings settings;
-        settings.handshakeTimeoutMs = settings.connectTimeoutMs = 20000;
-        settings.securityPolicy.requireEncryption = false;
-        settings.securityPolicy.limits.maxPendingHandshakes = 3;
-        settings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = 0;
+        settings.m_handshakeTimeoutMs = settings.m_connectTimeoutMs = 20000;
+        settings.m_securityPolicy.m_requireEncryption = false;
+        settings.m_securityPolicy.m_limits.m_maxPendingHandshakes = 3;
+        settings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = 0;
         DRN::CDRNNode node;
         DRN::CDRNNode peer;
         CLinkRecorder nodeEvents;
@@ -1407,11 +1407,11 @@ PerformDRNLinkSenderTests( void )
             for ( UInt32 over=0; over<2; ++over )
             {
                 CLinkEnds links;
-                links.settings[ 0 ].limits.maxMessageSize = 0;
-                DRN::CDRNPolicyLimits& limits = links.settings[ 1 ].limits;
-                limits.maxMessageSize = kind < 2 ? 5000 - over : 0;
-                limits.maxFragmentGroups = 2 == kind ? 2 - over : 0;
-                limits.maxFragmentBytes = 3 == kind ? 10000 - over : 0;
+                links.settings[ 0 ].m_limits.m_maxMessageSize = 0;
+                DRN::CDRNPolicyLimits& limits = links.settings[ 1 ].m_limits;
+                limits.m_maxMessageSize = kind < 2 ? 5000 - over : 0;
+                limits.m_maxFragmentGroups = 2 == kind ? 2 - over : 0;
+                limits.m_maxFragmentBytes = 3 == kind ? 10000 - over : 0;
                 if ( 0 == kind )
                     links.SetIsStream();
                 ASSERT_TRUE( links.Link() );
@@ -1459,7 +1459,7 @@ PerformDRNLinkSenderTests( void )
         for ( UInt32 kind=0; kind<2; ++kind )
         {
             CLinkEnds links;
-            links.settings[ 0 ].limits.maxMessageSize = 3000;
+            links.settings[ 0 ].m_limits.m_maxMessageSize = 3000;
             if ( 0 == kind )
                 links.SetIsStream();
             ASSERT_TRUE( links.Link() );
@@ -1485,11 +1485,11 @@ PerformDRNLinkSenderTests( void )
         // times too long for microseconds in 32 bits count as the longest
         RegisterWatchedMachinery();
         CLinkEnds links;
-        links.settings[ 1 ].plan.machinery = "watched";
-        links.settings[ 1 ].ackDelayMs = 4294968;
-        links.settings[ 1 ].minRetransmitTimeoutMs = 4294967;
+        links.settings[ 1 ].m_plan.m_machinery = "watched";
+        links.settings[ 1 ].m_ackDelayMs = 4294968;
+        links.settings[ 1 ].m_minRetransmitTimeoutMs = 4294967;
         ASSERT_TRUE( links.StartAccept() );
-        ASSERT_TRUE( GUCEF_UINT32MAX == g_watch.plan.ackDelayUs && 4294967000u == g_watch.plan.minRetransmitTimeoutUs );
+        ASSERT_TRUE( GUCEF_UINT32MAX == g_watch.plan.m_ackDelayUs && 4294967000u == g_watch.plan.m_minRetransmitTimeoutUs );
 
         // the loss is counted by the link and by the meter of its channel
         CLinkEnds metered;
@@ -1511,9 +1511,9 @@ PerformDRNLinkSenderTests( void )
     try
     {
         DRN::CDRNLinkPlan plan;
-        plan.transportIsReliable = false;
-        plan.maxPacketSize = 1150;
-        plan.minRetransmitTimeoutUs = 20000;
+        plan.m_transportIsReliable = false;
+        plan.m_maxPacketSize = 1150;
+        plan.m_minRetransmitTimeoutUs = 20000;
         for ( UInt32 kind=0; kind<2; ++kind )
         {
             DRN::CDRNUnpacedLinkSender sender;
@@ -1563,8 +1563,8 @@ PerformDRNLinkSenderTests( void )
     {
         CLinkEnds links;
         links.SetIsStream();
-        links.settings[ 1 ].limits.maxMessagesPerSecond = 200;
-        links.settings[ 1 ].limits.sustainedLimitSeconds = 0;
+        links.settings[ 1 ].m_limits.m_maxMessagesPerSecond = 200;
+        links.settings[ 1 ].m_limits.m_sustainedLimitSeconds = 0;
         ASSERT_TRUE( links.Link() );
         DRN::CDRNPeerLink& link = *links.ends[ 0 ].link;
         CLinkEnd& end = links.ends[ 1 ];
@@ -1611,8 +1611,8 @@ PerformDRNLinkSenderTests( void )
         {
             CLinkEnds links;
             const UInt32 maxMessageSize = 0 == kind ? 20 * 1024 * 1024 : 10000;
-            links.settings[ 0 ].limits.maxMessageSize = maxMessageSize;
-            links.settings[ 0 ].maxSendBacklogBytes = 1;
+            links.settings[ 0 ].m_limits.m_maxMessageSize = maxMessageSize;
+            links.settings[ 0 ].m_maxSendBacklogBytes = 1;
             if ( 0 == kind )
                 links.SetIsStream();
             ASSERT_TRUE( links.Link() );

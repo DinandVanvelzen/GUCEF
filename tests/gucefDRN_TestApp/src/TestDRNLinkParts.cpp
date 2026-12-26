@@ -183,7 +183,7 @@ class CPathEnd : public DRN::CIDRNLinkMessageSink
         memcpy( payload, &now, sizeof( now ) );
         UInt8 msgClass = DRN::DRN_SENDCLASS_BACKGROUND == sendClass ? DRN::DRN_MSGCLASS_BULK : DRN::DRN_MSGCLASS_APP;
         DRN::CDRNOutgoingMessage message( lane, msgClass, opcode, (UInt8) sendClass, payload, size );
-        message.packetKind = packetKind;
+        message.m_packetKind = packetKind;
         return sender.QueueMessage( message );
     }
 
@@ -354,10 +354,10 @@ PathPlan( const CORE::CString& controller, UInt64 fixedBytesPerSecond = DRN::DRN
 {GUCEF_TRACE;
 
     DRN::CDRNLinkPlan plan;
-    plan.controller = controller;
-    plan.fixedBytesPerSecond = fixedBytesPerSecond;
-    plan.transportIsReliable = false;
-    plan.maxPacketSize = 1150;
+    plan.m_controller = controller;
+    plan.m_fixedBytesPerSecond = fixedBytesPerSecond;
+    plan.m_transportIsReliable = false;
+    plan.m_maxPacketSize = 1150;
     return plan;
 }
 
@@ -407,10 +407,10 @@ TestSenderOnPath( void )
             path.ends[ 0 ].sender.AddStats( stats );
             const CSimulatedBottleneck::CFlowStats& flow = path.lines[ 0 ].GetStats( 0 );
             UInt64 lost = flow.packetsLost + flow.packetsDropped;
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "3 MB over 20 Mbit/s: " << tookUs / 1000 << " ms, " << lost << " packets lost, " << stats.messagesResent << " messages sent again, longest queue " <<
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "3 MB over 20 Mbit/s: " << tookUs / 1000 << " ms, " << lost << " packets lost, " << stats.m_messagesResent << " messages sent again, longest queue " <<
                        path.lines[ 0 ].TakeMaxQueueDelay() / 1000 << " ms" );
             ASSERT_TRUE( 3000 == path.ends[ 1 ].messages.size() && tookUs < 1500000 );
-            ASSERT_TRUE( stats.messagesResent <= lost + lost / 2 + 10 );
+            ASSERT_TRUE( stats.m_messagesResent <= lost + lost / 2 + 10 );
             ASSERT_TRUE( path.lines[ 0 ].TakeMaxQueueDelay() < 40000 );
             for ( UInt32 i=0; i<300; ++i )
                 path.Step();
@@ -572,7 +572,7 @@ TestSenderOrder( void )
         // 100 kB of either class at 100 kB/s: two of state for one that is interactive
         CPathEnd busy;
         DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNFixedController::ControllerName, 100000 );
-        plan.leastLatencyBytesPerSecond = 0;
+        plan.m_leastLatencyBytesPerSecond = 0;
         REQUIRE_TRUE( busy.Start( plan ) );
         busy.now = 1000;
         for ( UInt32 i=0; i<200; ++i )
@@ -895,7 +895,7 @@ TestSenderAcknowledgement( void )
         ASSERT_TRUE( 1 == end.BuildAll() );
         DRN::CDRNLinkStats stats;
         end.sender.AddStats( stats );
-        ASSERT_TRUE( 1 == stats.messagesResent );
+        ASSERT_TRUE( 1 == stats.m_messagesResent );
     }
     catch( ... )
     {
@@ -911,7 +911,7 @@ TestSenderAcknowledgement( void )
         {
             path.lines[ e ].Configure( 2500000, 10000, 262144, 0 );
             DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNFixedController::ControllerName, 2000000 );
-            plan.features = DRN::DRN_FEATURE_ACK_RANGES;
+            plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
             REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
         }
         CPathEnd& sender = path.ends[ 0 ];
@@ -1026,7 +1026,7 @@ TestSenderPeer( void )
     {
         CPathEnd end;
         DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNFixedController::ControllerName, 20000 );
-        plan.leastLatencyBytesPerSecond = 0;
+        plan.m_leastLatencyBytesPerSecond = 0;
         REQUIRE_TRUE( end.Start( plan ) );
         end.now = 1000;
         end.sender.Tick( end.now );
@@ -1146,7 +1146,7 @@ TestLeastRate( void )
             for ( UInt32 e=0; e<2; ++e )
             {
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNFixedController::ControllerName, 1000 );
-                plan.leastLatencyBytesPerSecond = 0 == kind ? 20000 : 0;
+                plan.m_leastLatencyBytesPerSecond = 0 == kind ? 20000 : 0;
                 path.lines[ e ].Configure( 1250000, 10000, 65536, 0 );
                 path.lines[ e ].SetSeed( 3 + e );
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
@@ -1200,7 +1200,7 @@ TestLeastRate( void )
     {
         CPathEnd end;
         DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNFixedController::ControllerName, 100 );
-        plan.leastLatencyBytesPerSecond = 0;
+        plan.m_leastLatencyBytesPerSecond = 0;
         REQUIRE_TRUE( end.Start( plan ) );
         end.now = 1000;
         end.sender.Tick( end.now );
@@ -1248,7 +1248,7 @@ TestSenderLimits( void )
 
         DRN::CDRNPathBudget budget;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNFixedController() );
-        plan.fixedBytesPerSecond = 200000;
+        plan.m_fixedBytesPerSecond = 200000;
         controller->Start( 0, plan );
         budget.Reset( controller );
         UInt32 first = budget.AddConnection( 0, DRN::DRN_UNLIMITED, 25000, true );
@@ -1285,18 +1285,18 @@ TestSenderLimits( void )
             CPath path;
             DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
             if ( 0 == kind )
-                plan.peerMessagesPerSecond = 2000;
+                plan.m_peerMessagesPerSecond = 2000;
             else
-                plan.peerBytesPerSecond = 500000;
-            plan.transportIsReliable = 2 == kind;
+                plan.m_peerBytesPerSecond = 500000;
+            plan.m_transportIsReliable = 2 == kind;
             for ( UInt32 e=0; e<2; ++e )
             {
                 path.lines[ e ].Configure( 0, 10000, 65536, 0 );
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
             }
             DRN::CDRNPolicyLimits limits;
-            limits.maxMessagesPerSecond = plan.peerMessagesPerSecond;
-            limits.maxBytesPerSecond = plan.peerBytesPerSecond;
+            limits.m_maxMessagesPerSecond = plan.m_peerMessagesPerSecond;
+            limits.m_maxBytesPerSecond = plan.m_peerBytesPerSecond;
             DRN::CDRNLinkMonitor monitor;
             monitor.Reset( limits, DRN::CDRNAnomalyThresholds(), path.now );
             const UInt64 start = path.now;
@@ -1359,12 +1359,12 @@ TestSenderLimits( void )
             for ( UInt32 e=0; e<2; ++e )
             {
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-                plan.peerFragmentGroups = 0 == kind ? 8 : 0;
-                plan.peerFragmentBytes = 0 == kind ? 0 : 40000;
+                plan.m_peerFragmentGroups = 0 == kind ? 8 : 0;
+                plan.m_peerFragmentBytes = 0 == kind ? 0 : 40000;
                 path.lines[ e ].Configure( 6250000, 20000, 200000, 0.05 );
                 path.lines[ e ].SetSeed( 21 + e );
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
-                path.ends[ e ].receiver.SetReceiveLimits( 0, plan.peerFragmentGroups, plan.peerFragmentBytes );
+                path.ends[ e ].receiver.SetReceiveLimits( 0, plan.m_peerFragmentGroups, plan.m_peerFragmentBytes );
             }
             for ( UInt32 i=0; i<300; ++i )
             {
@@ -1397,13 +1397,13 @@ TestSenderLimits( void )
             {
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
                 if ( !isOlder )
-                    plan.features = DRN::DRN_FEATURE_ACK_RANGES;
-                plan.peerFragmentGroups = limits.GetPeerFragmentGroups( !isOlder );
-                plan.peerFragmentBytes = limits.maxFragmentBytes;
+                    plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
+                plan.m_peerFragmentGroups = limits.GetPeerFragmentGroups( !isOlder );
+                plan.m_peerFragmentBytes = limits.m_maxFragmentBytes;
                 path.lines[ e ].Configure( 12500000, 50000, 625000, kind < 2 ? 0 : 0.002 );
                 path.lines[ e ].SetSeed( 31 + e );
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
-                path.ends[ e ].receiver.SetReceiveLimits( 0, isOlder ? 64 : limits.maxFragmentGroups, limits.maxFragmentBytes );
+                path.ends[ e ].receiver.SetReceiveLimits( 0, isOlder ? 64 : limits.m_maxFragmentGroups, limits.m_maxFragmentBytes );
             }
             UInt32 most = 0;
             UInt32 before = 0;
@@ -1445,11 +1445,11 @@ TestSenderLimits( void )
                 for ( UInt32 e=0; e<2; ++e )
                 {
                     DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-                    plan.features = DRN::DRN_FEATURE_ACK_RANGES;
+                    plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
                     if ( kind < 2 )
                     {
-                        plan.peerMessagesPerSecond = policy.limits.maxMessagesPerSecond;
-                        plan.peerBytesPerSecond = policy.limits.maxBytesPerSecond;
+                        plan.m_peerMessagesPerSecond = policy.m_limits.m_maxMessagesPerSecond;
+                        plan.m_peerBytesPerSecond = policy.m_limits.m_maxBytesPerSecond;
                     }
                     path.lines[ e ].Configure( 125000000, 500, 1000000, 0 );
                     REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
@@ -1480,8 +1480,8 @@ TestSenderLimits( void )
     {
         CPathEnd end;
         DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNTransportController::ControllerName );
-        plan.transportIsReliable = true;
-        plan.maxPacketSize = 0;
+        plan.m_transportIsReliable = true;
+        plan.m_maxPacketSize = 0;
         REQUIRE_TRUE( end.Start( plan ) );
         end.now = 1000;
         for ( UInt32 i=0; i<1000; ++i )
@@ -1567,7 +1567,7 @@ RunBesideBacklog( UInt64 bytesPerSecond, UInt32 delayUs, Float64 loss, UInt32 st
         path.lines[ e ].Configure( bytesPerSecond, delayUs, 131072, loss );
         path.lines[ e ].SetSeed( 21 + e );
         DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-        plan.features = DRN::DRN_FEATURE_ACK_RANGES;
+        plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
         REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
     }
     CPathEnd& sender = path.ends[ 0 ];
@@ -1708,7 +1708,7 @@ TestSenderShares( void )
             CPathEnd end;
             DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
             if ( 0 == kind )
-                plan.maxBytesPerSecond = 5000;
+                plan.m_maxBytesPerSecond = 5000;
             REQUIRE_TRUE( end.Start( plan ) );
             UInt64 bytes = 0;
             for ( UInt32 ms=0; ms<20000; ms+=5 )
@@ -1724,7 +1724,7 @@ TestSenderShares( void )
                 while ( end.Build( packet, packetSize ) )
                 {
                     if ( ms >= 5000 )
-                        bytes += packetSize + plan.packetOverhead;
+                        bytes += packetSize + plan.m_packetOverhead;
                     DRN::CDRNPacketHeader header;
                     header.ackSequence = end.sender.GetLastSequence();
                     ASSERT_TRUE( end.sender.OnAcknowledged( end.now, header, GUCEF_NULL ) );
@@ -1798,7 +1798,7 @@ TestOrderedBacklog( void )
         {
             CPathEnd end;
             DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNFixedController::ControllerName, 1000 );
-            plan.leastLatencyBytesPerSecond = 20000;
+            plan.m_leastLatencyBytesPerSecond = 20000;
             REQUIRE_TRUE( end.Start( plan ) );
             end.now = 1000;
             for ( UInt32 i=0; i<200; ++i )
@@ -1833,7 +1833,7 @@ TestOrderedBacklog( void )
             {
                 path.lines[ e ].Configure( rate, 20000, 32768, 0 );
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-                plan.features = 0 != i % 2 ? DRN::DRN_FEATURE_ACK_RANGES : 0;
+                plan.m_features = 0 != i % 2 ? DRN::DRN_FEATURE_ACK_RANGES : 0;
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
             }
             CPathEnd& sender = path.ends[ 0 ];
@@ -1886,7 +1886,7 @@ TestOrderedBacklog( void )
             {
                 path.lines[ e ].Configure( Rate, 20000, 32768, 0 );
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-                plan.features = 0 != hasRanges ? DRN::DRN_FEATURE_ACK_RANGES : 0;
+                plan.m_features = 0 != hasRanges ? DRN::DRN_FEATURE_ACK_RANGES : 0;
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
             }
             CPathEnd& sender = path.ends[ 0 ];
@@ -2108,7 +2108,7 @@ TestSenderRefusals( void )
             {
                 path.lines[ e ].Configure( 2500000, 10000, 65536, 0 );
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-                plan.features = DRN::DRN_FEATURE_ACK_RANGES;
+                plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
                 path.endPassUs[ e ] = 0 == e ? 33000 : 0;
             }
@@ -2181,9 +2181,9 @@ TestSenderRefusals( void )
         {
             CPathEnd end;
             DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-            plan.leastLatencyBytesPerSecond = 0;
+            plan.m_leastLatencyBytesPerSecond = 0;
             if ( 0 != isLimited )
-                plan.maxBytesPerSecond = 100000;
+                plan.m_maxBytesPerSecond = 100000;
             REQUIRE_TRUE( end.Start( plan ) );
             end.now = 1000;
             const UInt8* packet = GUCEF_NULL;
@@ -2224,9 +2224,9 @@ TestSenderRefusals( void )
             CPathEnd end;
             DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
             if ( 0 == kind )
-                plan.peerFragmentGroups = 1;
+                plan.m_peerFragmentGroups = 1;
             else
-                plan.peerFragmentBytes = 8000;
+                plan.m_peerFragmentBytes = 8000;
             REQUIRE_TRUE( end.Start( plan ) );
             end.now = 1000;
             const UInt8* packet = GUCEF_NULL;
@@ -2330,10 +2330,10 @@ RunFile( const DRN::CIDRNMachinery& machinery, bool hasRanges, UInt64 bytesPerSe
         path.lines[ e ].Configure( rate, 20000, (UInt32) ( bytesPerSecond / 20 ), loss );
         path.lines[ e ].SetSeed( seed + e );
         DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-        plan.features = hasRanges ? DRN::DRN_FEATURE_ACK_RANGES : 0;
-        plan.ackDelayUs = (UInt32) values.GetNumber( DRN::DRN_PLANVALUE_ACK_DELAY_US, plan.ackDelayUs );
-        plan.ackEveryPackets = (UInt32) values.GetNumber( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, plan.ackEveryPackets );
-        plan.allowedQueueUs = (UInt32) values.GetNumber( DRN::DRN_PLANVALUE_ALLOWED_QUEUE_US, plan.allowedQueueUs );
+        plan.m_features = hasRanges ? DRN::DRN_FEATURE_ACK_RANGES : 0;
+        plan.m_ackDelayUs = (UInt32) values.GetNumber( DRN::DRN_PLANVALUE_ACK_DELAY_US, plan.m_ackDelayUs );
+        plan.m_ackEveryPackets = (UInt32) values.GetNumber( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, plan.m_ackEveryPackets );
+        plan.m_allowedQueueUs = (UInt32) values.GetNumber( DRN::DRN_PLANVALUE_ALLOWED_QUEUE_US, plan.m_allowedQueueUs );
         REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
         path.endPassUs[ e ] = 1000;
     }
@@ -2446,7 +2446,7 @@ TestFileAcknowledgement( void )
             {
                 path.lines[ e ].Configure( 0 == e ? 2500000 : Rate, 20000, 32768, 0 );
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-                plan.features = DRN::DRN_FEATURE_ACK_RANGES;
+                plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
             }
             CPathEnd& end = path.ends[ 1 ];
@@ -2495,7 +2495,7 @@ TestSlowPasses( void )
             {
                 path.lines[ e ].Configure( 2500000, 10000, 65536, 0 );
                 DRN::CDRNLinkPlan plan = PathPlan( DRN::CDRNModelController::ControllerName );
-                plan.features = DRN::DRN_FEATURE_ACK_RANGES;
+                plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
                 REQUIRE_TRUE( path.ends[ e ].Start( plan ) );
                 path.endPassUs[ e ] = Passes[ i / 2 ][ e ];
             }

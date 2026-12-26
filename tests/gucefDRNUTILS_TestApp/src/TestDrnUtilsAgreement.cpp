@@ -96,8 +96,8 @@ class CAgreementWorld : public CORE::CObservingNotifier
     CAgreementWorld( const char* name, DRN::TDRNTopology topology, bool ownThread = false )
         : group( name ), agreements(), memberEventCount( 0 ), agreementEventCount( 0 ), closeInEvent( GUCEF_NULL )
     {
-        group.hostSettings.topology = topology;
-        group.nodeSettings.ownThread = ownThread;
+        group.hostSettings.m_topology = topology;
+        group.nodeSettings.m_ownThread = ownThread;
     }
 
     ~CAgreementWorld()
@@ -248,9 +248,9 @@ DRN::CDRNDataGrid*
 CreateRawGrid( DRN::CDRNSession& session )
 {
     DRN::CDRNDataGridSettings settings;
-    settings.name = AgreementName;
-    settings.authority = DRN::DRN_AUTHORITY_OWNER;
-    settings.reliable = true;
+    settings.m_name = AgreementName;
+    settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+    settings.m_reliable = true;
     return session.CreateGrid( settings );
 }
 
@@ -427,7 +427,7 @@ PerformSessionTests( DRN::TDRNTopology topology, const char* sessionName )
             late.SetValue( "version", "0.9" );
             REQUIRE_TRUE( w.OpenAll() );
             DRN::CDRNSessionSettings settings;
-            settings.sessionName = sessionName;
+            settings.m_sessionName = sessionName;
             ASSERT_TRUE( w.group[ 2 ].Join( DRN::CDRNEndpointList( w.group.endpoints[ 0 ] ), settings ) );
             class CJoined : public CCondition
             {
@@ -680,7 +680,7 @@ PerformLifeTests( void )
         {
             CEmptySimulation simulations[ 3 ];
             CAgreementWorld w( "agreementlockstep", DRN::DRN_TOPOLOGY_PEER_TO_PEER );
-            w.group.hostSettings.lockstep.SetIsEnabled( true );
+            w.group.hostSettings.m_lockstep.SetIsEnabled( true );
             REQUIRE_TRUE( w.Start( 3 ) );
             REQUIRE_TRUE( w.OpenAll() );
             ASSERT_TRUE( w.WaitForAgreement() );

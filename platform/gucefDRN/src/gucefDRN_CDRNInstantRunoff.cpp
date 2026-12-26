@@ -68,41 +68,41 @@ CDRNInstantRunoff::Count( const TDRNLeaderBallotVector& ballots, const TDRNPeerI
     GUCEF::vector< UInt32 > places( ballots.size(), 0 );
     while ( true )
     {
-        result.counts.push_back( CDRNRunoffCount() );
-        CDRNRunoffCount& count = result.counts.back();
-        count.candidates = in;
-        count.votes.resize( in.size(), 0 );
+        result.m_counts.push_back( CDRNRunoffCount() );
+        CDRNRunoffCount& count = result.m_counts.back();
+        count.m_candidates = in;
+        count.m_votes.resize( in.size(), 0 );
         for ( UInt32 i=0; i<ballots.size(); ++i )
         {
-            const TDRNPeerIdVector& list = ballots[ i ].ranking;
+            const TDRNPeerIdVector& list = ballots[ i ].m_ranking;
             UInt32 place = (UInt32) in.size();
             while ( places[ i ] < list.size() && ( place = FindCandidate( in, list[ places[ i ] ] ) ) == in.size() )
                 ++places[ i ];
             if ( places[ i ] < list.size() )
-                ++count.votes[ place ];
+                ++count.m_votes[ place ];
             else
-                ++count.exhausted;
+                ++count.m_exhausted;
         }
 
-        UInt32 total = (UInt32) ballots.size() - count.exhausted;
-        UInt32 fewest = count.votes[ 0 ];
+        UInt32 total = (UInt32) ballots.size() - count.m_exhausted;
+        UInt32 fewest = count.m_votes[ 0 ];
         for ( UInt32 i=0; i<in.size(); ++i )
         {
-            if ( 1 == in.size() || (UInt64) count.votes[ i ] * 2 > total )
+            if ( 1 == in.size() || (UInt64) count.m_votes[ i ] * 2 > total )
             {
-                result.winnerPeerId = in[ i ];
+                result.m_winnerPeerId = in[ i ];
                 return true;
             }
-            if ( count.votes[ i ] < fewest )
-                fewest = count.votes[ i ];
+            if ( count.m_votes[ i ] < fewest )
+                fewest = count.m_votes[ i ];
         }
 
-        UInt32 tied = (UInt32) std::count( count.votes.begin(), count.votes.end(), fewest );
+        UInt32 tied = (UInt32) std::count( count.m_votes.begin(), count.m_votes.end(), fewest );
         UInt32 skip = (UInt32) ( sumOfNumbers % tied );
         UInt32 out = 0;
-        while ( count.votes[ out ] != fewest || skip-- > 0 )
+        while ( count.m_votes[ out ] != fewest || skip-- > 0 )
             ++out;
-        count.outPeerId = in[ out ];
+        count.m_outPeerId = in[ out ];
         in.erase( in.begin() + out );
     }
 }

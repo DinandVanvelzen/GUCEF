@@ -40,9 +40,9 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNMemberContact::CDRNMemberContact( void )
-    : peerId( 0 )
-    , endpoints()
-    , passesOn( false )
+    : m_peerId( 0 )
+    , m_endpoints()
+    , m_passesOn( false )
 {GUCEF_TRACE;
 
 }
@@ -53,9 +53,9 @@ void
 CDRNMemberContact::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteString( endpoints );
-    writer.WriteBool( passesOn );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteString( m_endpoints );
+    writer.WriteBool( m_passesOn );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -64,9 +64,9 @@ bool
 CDRNMemberContact::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, endpoints, 4096 ) ||
-         !reader.ReadBool( passesOn ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_endpoints, 4096 ) ||
+         !reader.ReadBool( m_passesOn ) )
         return false;
     return true;
 }

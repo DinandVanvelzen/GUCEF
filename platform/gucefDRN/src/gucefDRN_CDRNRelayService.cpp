@@ -254,10 +254,10 @@ CDRNRelayService::SendBindReply( CDRNPeerLink* link, UInt32 result, UInt32 peerI
 bool
 CDRNRelayService::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
 {GUCEF_TRACE;
-    if ( DRN_MSGCLASS_RELAY != message.msgClass )
+    if ( DRN_MSGCLASS_RELAY != message.m_msgClass )
         return false;
-    CDRNWireReader reader( message.payload );
-    switch ( message.opcode )
+    CDRNWireReader reader( message.m_payload );
+    switch ( message.m_opcode )
     {
         case DRN_RELAY_BIND:    OnBind( link, reader ); return true;
         case DRN_RELAY_FORWARD: OnForward( link, reader ); return true;
@@ -298,12 +298,12 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
         return;
 
     bool isMember = m_node->PassesOnFor( *link, realmName );
-    if ( !isMember && !m_node->GetSettings().relayEnabled )
+    if ( !isMember && !m_node->GetSettings().m_relayEnabled )
     {
         SendBindReply( link, DRN_RELAY_BIND_NO_SERVICE, 0, CORE::CString::Empty );
         return;
     }
-    const CORE::CString& expectedToken = m_node->GetSettings().relayToken;
+    const CORE::CString& expectedToken = m_node->GetSettings().m_relayToken;
     bool tokenOk = isMember || expectedToken.IsNULLOrEmpty() ||
                    CDRNCrypto::ConstantTimeEqualsHashed( token.C_String(), token.ByteSize(), expectedToken.C_String(), expectedToken.ByteSize() );
     if ( !MayBind( *link ) || !tokenOk || requestedId > MaxFixedRelayPeerId || ( !isMember && ( IsMemberRealm( realmName ) || m_node->IsUnproven( *link ) ) ) )
@@ -331,7 +331,7 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
     CRealm* realm = FindRealm( realmName );
     if ( GUCEF_NULL == realm )
     {
-        UInt32 realmLimit = m_node->GetSettings().securityPolicy.limits.maxRelayRealms;
+        UInt32 realmLimit = m_node->GetSettings().m_securityPolicy.m_limits.m_maxRelayRealms;
         UInt32 realmCount = (UInt32) m_realms.size();
         if ( GUCEF_NULL != present && 1 == present->realm->bindings.size() )
             --realmCount;
@@ -436,7 +436,7 @@ CDRNRelayService::OnForward( CDRNPeerLink* link, CDRNWireReader& reader )
         m_droppedBytes += packetSize;
         return;
     }
-    UInt32 limit = m_node->GetSettings().relayMaxBytesPerSecondPerRealm;
+    UInt32 limit = m_node->GetSettings().m_relayMaxBytesPerSecondPerRealm;
     if ( 0 != limit )
     {
         if ( realm->budget < (Int64) packetSize )
@@ -461,7 +461,7 @@ Int64
 CDRNRelayService::TakeNewRealmBudget( UInt64 now )
 {GUCEF_TRACE;
 
-    Int64 limit = m_node->GetSettings().relayMaxBytesPerSecondPerRealm;
+    Int64 limit = m_node->GetSettings().m_relayMaxBytesPerSecondPerRealm;
     UInt64 elapsed = now > m_newRealmRefill ? now - m_newRealmRefill : 0;
     if ( 0 == m_newRealmRefill || elapsed >= 1000000 )
         m_newRealmBudget = limit;
@@ -582,7 +582,7 @@ CDRNRelayService::IsBindingStale( const CBinding& binding ) const
         return true;
 
     // An alive peer answers the echoes of the relay, four echo intervals without a word and at least a second
-    UInt64 staleAfter = (UInt64) m_node->GetSettings().echoIntervalMs * 4000;
+    UInt64 staleAfter = (UInt64) m_node->GetSettings().m_echoIntervalMs * 4000;
     if ( staleAfter < 1000000 )
         staleAfter = 1000000;
     UInt64 now = CDRNClock::NowInMicroseconds();
@@ -595,7 +595,7 @@ CDRNRelayService::IsBindingStale( const CBinding& binding ) const
 void
 CDRNRelayService::Tick( UInt64 nodeNow )
 {GUCEF_TRACE;
-    UInt32 limit = m_node->GetSettings().relayMaxBytesPerSecondPerRealm;
+    UInt32 limit = m_node->GetSettings().m_relayMaxBytesPerSecondPerRealm;
     if ( 0 == limit )
         return;
     TRealmMap::iterator i = m_realms.begin();

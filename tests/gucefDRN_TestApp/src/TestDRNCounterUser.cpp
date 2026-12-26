@@ -140,7 +140,7 @@ CTestDRNCounterUser::OnLeadershipTaken( DRN::CDRNSession& /* session */, const D
     contributionCount = (UInt32) contributions.size();
     for ( UInt32 i=0; i<contributions.size(); ++i )
     {
-        DRN::CDRNWireReader reader( contributions[ i ].block );
+        DRN::CDRNWireReader reader( contributions[ i ].m_block );
         UInt64 value = 0;
         if ( !reader.ReadVarUInt64( value ) )
             return false;
@@ -208,7 +208,7 @@ CTestDRNCounterUser::OnMemberDropped( DRN::CDRNSession& /* session */, const DRN
 {GUCEF_TRACE;
 
     Record( "OnMemberDropped" );
-    lastPeerId = info.peerId;
+    lastPeerId = info.m_peerId;
 }
 
 /*-------------------------------------------------------------------------*/

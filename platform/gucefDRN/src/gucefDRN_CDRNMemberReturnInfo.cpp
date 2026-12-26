@@ -40,9 +40,9 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNMemberReturnInfo::CDRNMemberReturnInfo( void )
-    : oldPeerId( 0 )
-    , peerId( 0 )
-    , wasDropped( false )
+    : m_oldPeerId( 0 )
+    , m_peerId( 0 )
+    , m_wasDropped( false )
 {GUCEF_TRACE;
 
 }
@@ -53,9 +53,9 @@ void
 CDRNMemberReturnInfo::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( oldPeerId );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteBool( wasDropped );
+    writer.WriteVarUInt32( m_oldPeerId );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteBool( m_wasDropped );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -64,9 +64,9 @@ bool
 CDRNMemberReturnInfo::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( oldPeerId ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadBool( wasDropped ) )
+    if ( !reader.ReadVarUInt32( m_oldPeerId ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadBool( m_wasDropped ) )
         return false;
     return true;
 }

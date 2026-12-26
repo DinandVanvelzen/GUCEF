@@ -110,10 +110,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNNodeLinkInfo
 {
     public:
 
-    CDRNPeerLinkPtr link;
-    CDRNLinkClosedInfo closedInfo;      /**< LinkClosedEvent, LinkRefusedEvent, ConnectFailedEvent */
-    CDRNLatencyInfo latencyInfo;        /**< LatencyUpdateEvent */
-    CDRNLinkAnomaly anomaly;            /**< PeerLimitExceededEvent, ClockAnomalyEvent, TrafficAnomalyEvent, ProtectionAnomalyEvent */
+    CDRNPeerLinkPtr m_link;
+    CDRNLinkClosedInfo m_closedInfo;      /**< LinkClosedEvent, LinkRefusedEvent, ConnectFailedEvent */
+    CDRNLatencyInfo m_latencyInfo;        /**< LatencyUpdateEvent */
+    CDRNLinkAnomaly m_anomaly;            /**< PeerLimitExceededEvent, ClockAnomalyEvent, TrafficAnomalyEvent, ProtectionAnomalyEvent */
 
     CDRNNodeLinkInfo( void );
 };

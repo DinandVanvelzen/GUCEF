@@ -92,10 +92,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNProposeResult
 {
     public:
 
-    UInt32 proposalId;
-    bool accepted;
-    UInt32 voteOutcome;         /**< CDRNVotePolicy::TVoteOutcome when the write was put to a vote, else PENDING */
-    CORE::CString reason;
+    UInt32 m_proposalId;
+    bool m_accepted;
+    UInt32 m_voteOutcome;         /**< CDRNVotePolicy::TVoteOutcome when the write was put to a vote, else PENDING */
+    CORE::CString m_reason;
 
     CDRNProposeResult( void );
 };
@@ -109,13 +109,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNVoteInfo
 {
     public:
 
-    UInt32 voteId;
-    UInt32 proposerPeerId;
-    CORE::CVariant key;
-    CORE::CVariant value;
-    bool isRemoval;             /**< the proposal removes the key */
-    UInt32 timeoutMs;
-    UInt32 outcome;             /**< CDRNVotePolicy::TVoteOutcome */
+    UInt32 m_voteId;
+    UInt32 m_proposerPeerId;
+    CORE::CVariant m_key;
+    CORE::CVariant m_value;
+    bool m_isRemoval;             /**< the proposal removes the key */
+    UInt32 m_timeoutMs;
+    UInt32 m_outcome;             /**< CDRNVotePolicy::TVoteOutcome */
 
     CDRNVoteInfo( void );
 };

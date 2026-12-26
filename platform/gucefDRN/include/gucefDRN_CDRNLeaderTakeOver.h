@@ -57,12 +57,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderTakeOver
 {
     public:
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    UInt8 digest[ DRN_LEADER_DIGEST_SIZE ]; /**< of the aggregate that made it the winner */
-    UInt64 sessionTime;                     /**< in microseconds, as the winner knows it */
-    TDRNLeaderCheckVector checks;           /**< the CHECKs it has */
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    UInt8 m_digest[ DRN_LEADER_DIGEST_SIZE ]; /**< of the aggregate that made it the winner */
+    UInt64 m_sessionTime;                     /**< in microseconds, as the winner knows it */
+    TDRNLeaderCheckVector m_checks;           /**< the CHECKs it has */
 
     CDRNLeaderTakeOver( void );
 

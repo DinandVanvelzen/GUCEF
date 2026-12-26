@@ -56,51 +56,51 @@ const CORE::CString CDRNConnectionSettings::MainConnectionName = "main";
 
 CDRNConnectionSettings::CDRNConnectionSettings( void )
     : CORE::CIConfigurable()
-    , name()
-    , machinery()
-    , open( DRN_CONNECTIONOPEN_ON_DEMAND )
-    , closeAfterIdleMs( 30000 )
-    , topology( DRN_CONNECTIONTOPOLOGY_AS_SESSION )
-    , channel()
-    , yieldTo()
-    , values()
+    , m_name()
+    , m_machinery()
+    , m_open( DRN_CONNECTIONOPEN_ON_DEMAND )
+    , m_closeAfterIdleMs( 30000 )
+    , m_topology( DRN_CONNECTIONTOPOLOGY_AS_SESSION )
+    , m_channel()
+    , m_yieldTo()
+    , m_values()
 {GUCEF_TRACE;
 
-    yieldTo.push_back( "main" );
+    m_yieldTo.push_back( "main" );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CDRNConnectionSettings::CDRNConnectionSettings( const CORE::CString& connectionName )
     : CORE::CIConfigurable()
-    , name( connectionName )
-    , machinery()
-    , open( DRN_CONNECTIONOPEN_ON_DEMAND )
-    , closeAfterIdleMs( 30000 )
-    , topology( DRN_CONNECTIONTOPOLOGY_AS_SESSION )
-    , channel()
-    , yieldTo()
-    , values()
+    , m_name( connectionName )
+    , m_machinery()
+    , m_open( DRN_CONNECTIONOPEN_ON_DEMAND )
+    , m_closeAfterIdleMs( 30000 )
+    , m_topology( DRN_CONNECTIONTOPOLOGY_AS_SESSION )
+    , m_channel()
+    , m_yieldTo()
+    , m_values()
 {GUCEF_TRACE;
 
     if ( IsMain() )
-        open = DRN_CONNECTIONOPEN_AT_JOIN;
+        m_open = DRN_CONNECTIONOPEN_AT_JOIN;
     else
-        yieldTo.push_back( "main" );
+        m_yieldTo.push_back( "main" );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CDRNConnectionSettings::CDRNConnectionSettings( const CDRNConnectionSettings& src )
     : CORE::CIConfigurable( src )
-    , name( src.name )
-    , machinery( src.machinery )
-    , open( src.open )
-    , closeAfterIdleMs( src.closeAfterIdleMs )
-    , topology( src.topology )
-    , channel( src.channel )
-    , yieldTo( src.yieldTo )
-    , values( src.values )
+    , m_name( src.m_name )
+    , m_machinery( src.m_machinery )
+    , m_open( src.m_open )
+    , m_closeAfterIdleMs( src.m_closeAfterIdleMs )
+    , m_topology( src.m_topology )
+    , m_channel( src.m_channel )
+    , m_yieldTo( src.m_yieldTo )
+    , m_values( src.m_values )
 {GUCEF_TRACE;
 
 }
@@ -121,14 +121,14 @@ CDRNConnectionSettings::operator=( const CDRNConnectionSettings& src )
     if ( &src != this )
     {
         CORE::CIConfigurable::operator=( src );
-        name = src.name;
-        machinery = src.machinery;
-        open = src.open;
-        closeAfterIdleMs = src.closeAfterIdleMs;
-        topology = src.topology;
-        channel = src.channel;
-        yieldTo = src.yieldTo;
-        values = src.values;
+        m_name = src.m_name;
+        m_machinery = src.m_machinery;
+        m_open = src.m_open;
+        m_closeAfterIdleMs = src.m_closeAfterIdleMs;
+        m_topology = src.m_topology;
+        m_channel = src.m_channel;
+        m_yieldTo = src.m_yieldTo;
+        m_values = src.m_values;
     }
     return *this;
 }
@@ -139,7 +139,7 @@ bool
 CDRNConnectionSettings::IsMain( void ) const
 {GUCEF_TRACE;
 
-    return name == "main";
+    return m_name == "main";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -149,21 +149,21 @@ CDRNConnectionSettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "name", name ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "machinery", machinery ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "open", CORE::CString( DRN_CONNECTIONOPEN_AT_JOIN == open ? "atJoin" : "onDemand" ) ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "closeAfterIdleMs", closeAfterIdleMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "topology", CORE::CString( DRN_CONNECTIONTOPOLOGY_DIRECT == topology ? "direct" : "asSession" ) ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "channel", channel ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "name", m_name ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "machinery", m_machinery ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "open", CORE::CString( DRN_CONNECTIONOPEN_AT_JOIN == m_open ? "atJoin" : "onDemand" ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "closeAfterIdleMs", m_closeAfterIdleMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "topology", CORE::CString( DRN_CONNECTIONTOPOLOGY_DIRECT == m_topology ? "direct" : "asSession" ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "channel", m_channel ) && totalSuccess;
     CORE::CString names;
-    for ( UInt32 i=0; i<yieldTo.size(); ++i )
+    for ( UInt32 i=0; i<m_yieldTo.size(); ++i )
     {
         if ( 0 != i )
             names += ',';
-        names += yieldTo[ i ];
+        names += m_yieldTo[ i ];
     }
     totalSuccess = cfg.SetAttribute( "yieldTo", names ) && totalSuccess;
-    return values.SaveConfig( cfg ) && totalSuccess;
+    return m_values.SaveConfig( cfg ) && totalSuccess;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -204,7 +204,7 @@ bool
 CDRNConnectionSettings::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
-    CORE::CString newName = cfg.GetAttributeValueOrChildValueByName( "name" ).AsString( name, true );
+    CORE::CString newName = cfg.GetAttributeValueOrChildValueByName( "name" ).AsString( m_name, true );
     if ( newName.IsNULLOrEmpty() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNConnectionSettings: a connection without a name" );
@@ -214,13 +214,13 @@ CDRNConnectionSettings::LoadConfig( const CORE::CDataNode& cfg )
 
     static const char* const names[] = { "name", "machinery", "open", "closeAfterIdleMs", "topology", "channel", "yieldTo" };
     bool totalSuccess = HasKnownNamesOnly( cfg, names, sizeof( names ) / sizeof( names[ 0 ] ) );
-    machinery = cfg.GetAttributeValueOrChildValueByName( "machinery" ).AsString( machinery, true );
+    m_machinery = cfg.GetAttributeValueOrChildValueByName( "machinery" ).AsString( m_machinery, true );
     CORE::CString openText = cfg.GetAttributeValueOrChildValueByName( "open" ).AsString( CORE::CString::Empty, true );
     if ( openText.Lowercase() == "atjoin" )
-        open = DRN_CONNECTIONOPEN_AT_JOIN;
+        m_open = DRN_CONNECTIONOPEN_AT_JOIN;
     else
     if ( openText.Lowercase() == "ondemand" )
-        open = DRN_CONNECTIONOPEN_ON_DEMAND;
+        m_open = DRN_CONNECTIONOPEN_ON_DEMAND;
     else
     if ( !openText.IsNULLOrEmpty() )
     {
@@ -233,7 +233,7 @@ CDRNConnectionSettings::LoadConfig( const CORE::CDataNode& cfg )
         UInt64 idle = 0;
         if ( CDRNPlanValues::ParseNumber( idleText, GUCEF_UINT32MAX, idle ) )
         {
-            closeAfterIdleMs = (UInt32) idle;
+            m_closeAfterIdleMs = (UInt32) idle;
         }
         else
         {
@@ -243,25 +243,25 @@ CDRNConnectionSettings::LoadConfig( const CORE::CDataNode& cfg )
     }
     CORE::CString topologyText = cfg.GetAttributeValueOrChildValueByName( "topology" ).AsString( CORE::CString::Empty, true );
     if ( topologyText.Lowercase() == "direct" )
-        topology = DRN_CONNECTIONTOPOLOGY_DIRECT;
+        m_topology = DRN_CONNECTIONTOPOLOGY_DIRECT;
     else
     if ( topologyText.Lowercase() == "assession" )
-        topology = DRN_CONNECTIONTOPOLOGY_AS_SESSION;
+        m_topology = DRN_CONNECTIONTOPOLOGY_AS_SESSION;
     else
     if ( !topologyText.IsNULLOrEmpty() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNConnectionSettings: topology = \"" << topologyText << "\" is neither asSession nor direct" );
         totalSuccess = false;
     }
-    channel = cfg.GetAttributeValueOrChildValueByName( "channel" ).AsString( channel, true );
+    m_channel = cfg.GetAttributeValueOrChildValueByName( "channel" ).AsString( m_channel, true );
     const CORE::CDataNode* yieldNode = cfg.FindChild( "yieldTo" );
     if ( GUCEF_NULL != yieldNode && GUCEF_DATATYPE_ARRAY == yieldNode->GetNodeType() )
     {
-        yieldTo.clear();
+        m_yieldTo.clear();
         CORE::CDataNode::const_iterator entry = yieldNode->ConstBegin();
         while ( entry != yieldNode->ConstEnd() )
         {
-            yieldTo.push_back( (*entry)->GetValue().AsString() );
+            m_yieldTo.push_back( (*entry)->GetValue().AsString() );
             ++entry;
         }
     }
@@ -269,15 +269,15 @@ CDRNConnectionSettings::LoadConfig( const CORE::CDataNode& cfg )
     if ( GUCEF_NULL != cfg.GetAttribute( CORE::CString( "yieldTo" ) ) || GUCEF_NULL != yieldNode )
     {
         const CORE::CString list = cfg.GetAttributeValueOrChildValueByName( "yieldTo" ).AsString( CORE::CString::Empty, true );
-        yieldTo.clear();
+        m_yieldTo.clear();
         if ( !list.IsNULLOrEmpty() )
         {
-            yieldTo = list.ParseElements( ',', false );
-            for ( UInt32 i=0; i<yieldTo.size(); ++i )
-                yieldTo[ i ] = yieldTo[ i ].Trim( true ).Trim( false );
+            m_yieldTo = list.ParseElements( ',', false );
+            for ( UInt32 i=0; i<m_yieldTo.size(); ++i )
+                m_yieldTo[ i ] = m_yieldTo[ i ].Trim( true ).Trim( false );
         }
     }
-    return values.LoadConfig( cfg ) && totalSuccess;
+    return m_values.LoadConfig( cfg ) && totalSuccess;
 }
 
 

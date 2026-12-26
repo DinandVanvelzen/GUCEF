@@ -351,7 +351,7 @@ PerformDRNLockstepSessionTests( void )
             CTestDRNLockstepPeer* member = group.AddPeer();
             REQUIRE_TRUE( GUCEF_NULL != member && group.PumpUntilState( *member, TSession::LOCKSTEPSTATE_ENDED, 5000 ) );
             ASSERT_TRUE( DRN::DRN_LOCKSTEP_END_REFUSED == member->lockstep->GetEndReason() );
-            ASSERT_TRUE( member->session->IsActive() && !member->session->GetSettings().lockstep.IsEnabled() );
+            ASSERT_TRUE( member->session->IsActive() && !member->session->GetSettings().m_lockstep.IsEnabled() );
 
             // settings that cannot work are found when the session is hosted, not at the start
             CTestDRNLockstepPeer* wrong = group.AddIdlePeer();

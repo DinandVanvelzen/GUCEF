@@ -45,12 +45,12 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderAggregate::CDRNLeaderAggregate( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , views()
-    , participants()
-    , result()
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_views()
+    , m_participants()
+    , m_result()
 {GUCEF_TRACE;
 
 }
@@ -61,16 +61,16 @@ void
 CDRNLeaderAggregate::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteVarUInt32( (UInt32) views.size() );
-    for ( UInt32 i=0; i<views.size(); ++i )
-        views[ i ].Write( writer );
-    writer.WriteVarUInt32( (UInt32) participants.size() );
-    for ( UInt32 i=0; i<participants.size(); ++i )
-        participants[ i ].Write( writer );
-    result.Write( writer );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteVarUInt32( (UInt32) m_views.size() );
+    for ( UInt32 i=0; i<m_views.size(); ++i )
+        m_views[ i ].Write( writer );
+    writer.WriteVarUInt32( (UInt32) m_participants.size() );
+    for ( UInt32 i=0; i<m_participants.size(); ++i )
+        m_participants[ i ].Write( writer );
+    m_result.Write( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -79,35 +79,35 @@ bool
 CDRNLeaderAggregate::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) )
         return false;
     UInt32 viewsCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, viewsCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    views.clear();
-    views.reserve( viewsCount );
+    m_views.clear();
+    m_views.reserve( viewsCount );
     for ( UInt32 i=0; i<viewsCount; ++i )
     {
         CDRNLeaderView entry;
         if ( !entry.Read( reader ) )
             return false;
-        views.push_back( entry );
+        m_views.push_back( entry );
     }
     UInt32 participantsCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, participantsCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    participants.clear();
-    participants.reserve( participantsCount );
+    m_participants.clear();
+    m_participants.reserve( participantsCount );
     for ( UInt32 i=0; i<participantsCount; ++i )
     {
         CDRNLeaderParticipant entry;
         if ( !entry.Read( reader ) )
             return false;
-        participants.push_back( entry );
+        m_participants.push_back( entry );
     }
-    if ( !result.Read( reader ) )
+    if ( !m_result.Read( reader ) )
         return false;
     return true;
 }
@@ -131,8 +131,8 @@ CDRNLeaderAggregate::GetSumOfNumbers( void ) const
 {GUCEF_TRACE;
 
     UInt64 sum = 0;
-    for ( UInt32 i=0; i<participants.size(); ++i )
-        sum += participants[ i ].number.number;
+    for ( UInt32 i=0; i<m_participants.size(); ++i )
+        sum += m_participants[ i ].m_number.m_number;
     return sum;
 }
 

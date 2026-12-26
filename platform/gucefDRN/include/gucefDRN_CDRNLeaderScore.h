@@ -52,12 +52,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderScore
 {
     public:
 
-    UInt32 peerId;
-    UInt32 score;
-    UInt32 network;                         /**< after the deduction */
-    UInt32 node;                            /**< the machine and the figures of the application */
-    bool isRelayOnly;
-    UInt32 relayOnlyDeduction;              /**< what was taken off the network, 0 for others */
+    UInt32 m_peerId;
+    UInt32 m_score;
+    UInt32 m_network;                         /**< after the deduction */
+    UInt32 m_node;                            /**< the machine and the figures of the application */
+    bool m_isRelayOnly;
+    UInt32 m_relayOnlyDeduction;              /**< what was taken off the network, 0 for others */
 
     CDRNLeaderScore( void );
 

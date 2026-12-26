@@ -45,14 +45,14 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNDroppedMemberInfo::CDRNDroppedMemberInfo( void )
-    : peerId( 0 )
-    , nodeId()
-    , userId()
-    , term( 0 )
-    , reason( REASON_VOTED )
+    : m_peerId( 0 )
+    , m_nodeId()
+    , m_userId()
+    , m_term( 0 )
+    , m_reason( REASON_VOTED )
 {GUCEF_TRACE;
 
-    memset( ticketHash, 0, sizeof( ticketHash ) );
+    memset( m_ticketHash, 0, sizeof( m_ticketHash ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -61,12 +61,12 @@ void
 CDRNDroppedMemberInfo::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteString( nodeId );
-    writer.WriteString( userId );
-    writer.WriteVarUInt32( term );
-    writer.WriteUInt8( (UInt8) reason );
-    writer.WriteBytes( ticketHash, sizeof( ticketHash ) );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteString( m_nodeId );
+    writer.WriteString( m_userId );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteUInt8( (UInt8) m_reason );
+    writer.WriteBytes( m_ticketHash, sizeof( m_ticketHash ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -75,16 +75,16 @@ bool
 CDRNDroppedMemberInfo::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, nodeId, 256 ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, userId, 256 ) ||
-         !reader.ReadVarUInt32( term ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_nodeId, 256 ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_userId, 256 ) ||
+         !reader.ReadVarUInt32( m_term ) )
         return false;
     UInt8 reasonCode = 0;
     if ( !reader.ReadUInt8( reasonCode ) || reasonCode > REASON_ALONE )
         return false;
-    reason = (TReason) reasonCode;
-    if ( !reader.ReadBytes( ticketHash, sizeof( ticketHash ) ) )
+    m_reason = (TReason) reasonCode;
+    if ( !reader.ReadBytes( m_ticketHash, sizeof( m_ticketHash ) ) )
         return false;
     return true;
 }

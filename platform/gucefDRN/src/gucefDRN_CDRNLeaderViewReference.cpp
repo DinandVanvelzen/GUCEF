@@ -40,10 +40,10 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderViewReference::CDRNLeaderViewReference( void )
-    : peerId( 0 )
+    : m_peerId( 0 )
 {GUCEF_TRACE;
 
-    memset( digest, 0, sizeof( digest ) );
+    memset( m_digest, 0, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -52,8 +52,8 @@ void
 CDRNLeaderViewReference::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteBytes( digest, sizeof( digest ) );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteBytes( m_digest, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -62,8 +62,8 @@ bool
 CDRNLeaderViewReference::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadBytes( digest, sizeof( digest ) ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadBytes( m_digest, sizeof( m_digest ) ) )
         return false;
     return true;
 }

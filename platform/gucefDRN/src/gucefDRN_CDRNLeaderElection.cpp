@@ -121,7 +121,7 @@ static bool
 IsSameReference( const CDRNLeaderViewReference& a, const CDRNLeaderViewReference& b )
 {GUCEF_TRACE;
 
-    return a.peerId == b.peerId && 0 == memcmp( a.digest, b.digest, sizeof( a.digest ) );
+    return a.m_peerId == b.m_peerId && 0 == memcmp( a.m_digest, b.m_digest, sizeof( a.m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -131,8 +131,8 @@ IsOpenedBy( const CORE::CString& sessionName, const CDRNLeaderView& view, const 
 {GUCEF_TRACE;
 
     UInt8 commitment[ DRN_LEADER_DIGEST_SIZE ];
-    CDRNLeaderView::MakeCommitment( sessionName, number.term, number.peerId, number.number, number.salt, commitment );
-    return 0 == memcmp( commitment, view.commitment, sizeof( commitment ) );
+    CDRNLeaderView::MakeCommitment( sessionName, number.m_term, number.m_peerId, number.m_number, number.m_salt, commitment );
+    return 0 == memcmp( commitment, view.m_commitment, sizeof( commitment ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -144,7 +144,7 @@ FindView( const TDRNLeaderViewVector& views, UInt32 peerId )
 
     for ( UInt32 i=0; i<views.size(); ++i )
     {
-        if ( views[ i ].peerId == peerId )
+        if ( views[ i ].m_peerId == peerId )
             return &views[ i ];
     }
     return GUCEF_NULL;
@@ -306,7 +306,7 @@ CDRNLeaderElection::GetNextExclusions( TDRNPeerIdVector& caught, TDRNPeerIdVecto
             AddPeerId( nextCaught, member.peerId );
         else
         if ( member.hasView && !member.hasNumber &&
-             ( !m_hasResult || GUCEF_NULL == FindParticipant( m_aggregate.participants, member.peerId ) ) )
+             ( !m_hasResult || GUCEF_NULL == FindParticipant( m_aggregate.m_participants, member.peerId ) ) )
             AddPeerId( nextNotElectable, member.peerId );
     }
     caught = nextCaught;
@@ -330,8 +330,8 @@ CDRNLeaderElection::Begin( const CORE::CString& sessionName            ,
     m_sessionName = sessionName;
     m_roster = roster;
     m_localPeerId = localPeerId;
-    m_gatherMs = settings.gatherMs;
-    m_voteTimeoutMs = settings.voteTimeoutMs;
+    m_gatherMs = settings.m_gatherMs;
+    m_voteTimeoutMs = settings.m_voteTimeoutMs;
     m_term = term;
     m_beginMs = nowMs;
     m_phaseMs = nowMs;
@@ -357,12 +357,12 @@ CDRNLeaderElection::Begin( const CORE::CString& sessionName            ,
     m_roundCaught.clear();
 
     m_members.clear();
-    m_members.resize( roster.members.size() );
+    m_members.resize( roster.m_members.size() );
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
         CMember& member = m_members[ i ];
-        member.peerId = roster.members[ i ].peerId;
-        member.isHeard = member.peerId != localPeerId && Contains( ownView.heard, member.peerId );
+        member.peerId = roster.m_members[ i ].m_peerId;
+        member.isHeard = member.peerId != localPeerId && Contains( ownView.m_heard, member.peerId );
         member.isCaught = member.peerId != localPeerId && Contains( m_caught, member.peerId );
     }
 
@@ -380,18 +380,18 @@ CDRNLeaderElection::Begin( const CORE::CString& sessionName            ,
     }
 
     CDRNLeaderView view( ownView );
-    view.term = term;
-    view.rosterVersion = roster.version;
-    view.peerId = localPeerId;
-    view.figures.peerId = localPeerId;
-    view.heard.clear();
+    view.m_term = term;
+    view.m_rosterVersion = roster.m_version;
+    view.m_peerId = localPeerId;
+    view.m_figures.m_peerId = localPeerId;
+    view.m_heard.clear();
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
         const CMember& member = m_members[ i ];
         if ( member.isHeard && !member.isCaught && !Contains( m_notElectable, member.peerId ) )
-            view.heard.push_back( member.peerId );
+            view.m_heard.push_back( member.peerId );
     }
-    CDRNLeaderView::MakeCommitment( sessionName, term, localPeerId, number, m_salt, view.commitment );
+    CDRNLeaderView::MakeCommitment( sessionName, term, localPeerId, number, m_salt, view.m_commitment );
     SetView( *self, view );
     self->hasDirectView = true;
     view.GetDigest( self->directViewDigest );
@@ -414,36 +414,36 @@ CDRNLeaderElection::OnMessage( UInt32 fromPeerId, UInt32 opcode, CDRNWireReader&
         case DRN_SESSION_VIEW:
         {
             CDRNLeaderView view;
-            isGood = view.Read( reader ) && IsOfThisRound( view.term, view.rosterVersion ) && OnView( fromPeerId, view );
+            isGood = view.Read( reader ) && IsOfThisRound( view.m_term, view.m_rosterVersion ) && OnView( fromPeerId, view );
             break;
         }
         case DRN_SESSION_BALLOT:
         {
             CDRNLeaderBallot ballot;
-            isGood = ballot.Read( reader ) && IsOfThisRound( ballot.term, ballot.rosterVersion ) && OnBallot( fromPeerId, ballot );
+            isGood = ballot.Read( reader ) && IsOfThisRound( ballot.m_term, ballot.m_rosterVersion ) && OnBallot( fromPeerId, ballot );
             break;
         }
         case DRN_SESSION_NUMBER:
         {
             CDRNLeaderNumber number;
-            isGood = number.Read( reader ) && IsOfThisRound( number.term, number.rosterVersion ) && OnNumber( fromPeerId, number );
+            isGood = number.Read( reader ) && IsOfThisRound( number.m_term, number.m_rosterVersion ) && OnNumber( fromPeerId, number );
             break;
         }
         case DRN_SESSION_FETCH:
         {
             CDRNLeaderFetch fetch;
-            return fetch.Read( reader ) && IsOfThisRound( fetch.term, fetch.rosterVersion ) && OnFetch( fromPeerId, fetch );
+            return fetch.Read( reader ) && IsOfThisRound( fetch.m_term, fetch.m_rosterVersion ) && OnFetch( fromPeerId, fetch );
         }
         case DRN_SESSION_AGGREGATE:
         {
             CDRNLeaderAggregate aggregate;
-            isGood = aggregate.Read( reader ) && IsOfThisRound( aggregate.term, aggregate.rosterVersion ) && OnAggregate( fromPeerId, aggregate );
+            isGood = aggregate.Read( reader ) && IsOfThisRound( aggregate.m_term, aggregate.m_rosterVersion ) && OnAggregate( fromPeerId, aggregate );
             break;
         }
         case DRN_SESSION_CHECK:
         {
             CDRNLeaderCheck check;
-            isGood = check.Read( reader ) && IsOfThisRound( check.term, check.rosterVersion ) && OnCheck( fromPeerId, check );
+            isGood = check.Read( reader ) && IsOfThisRound( check.m_term, check.m_rosterVersion ) && OnCheck( fromPeerId, check );
             break;
         }
         default:
@@ -528,7 +528,7 @@ UInt32
 CDRNLeaderElection::GetWinner( void ) const
 {GUCEF_TRACE;
 
-    return PHASE_DONE == m_phase ? m_aggregate.result.winnerPeerId : 0;
+    return PHASE_DONE == m_phase ? m_aggregate.m_result.m_winnerPeerId : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -581,9 +581,9 @@ CDRNLeaderElection::Send( UInt32 toPeerId, UInt32 opcode, const T& message )
 
     m_outputs.push_back( CDRNElectionOutput() );
     CDRNElectionOutput& output = m_outputs.back();
-    output.toPeerId = toPeerId;
-    output.opcode = opcode;
-    Encode( message, output.payload );
+    output.m_toPeerId = toPeerId;
+    output.m_opcode = opcode;
+    Encode( message, output.m_payload );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -603,7 +603,7 @@ bool
 CDRNLeaderElection::IsOfThisRound( UInt32 term, UInt32 rosterVersion ) const
 {GUCEF_TRACE;
 
-    return term == m_term && rosterVersion == m_roster.version;
+    return term == m_term && rosterVersion == m_roster.m_version;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -630,7 +630,7 @@ CDRNLeaderElection::CheckNumber( CMember& member ) const
         return;
     member.isNumberGood = IsOpenedBy( m_sessionName, member.view, member.number );
     if ( !member.isNumberGood && member.isNumberDirect && member.hasDirectView &&
-         0 == memcmp( member.viewReference.digest, member.directViewDigest, sizeof( member.viewReference.digest ) ) )
+         0 == memcmp( member.viewReference.m_digest, member.directViewDigest, sizeof( member.viewReference.m_digest ) ) )
         member.isNumberFalse = true;
 }
 
@@ -652,11 +652,11 @@ bool
 CDRNLeaderElection::OnView( UInt32 fromPeerId, const CDRNLeaderView& view )
 {GUCEF_TRACE;
 
-    CMember* member = FindMember( view.peerId );
-    if ( GUCEF_NULL == member || view.figures.peerId != view.peerId )
+    CMember* member = FindMember( view.m_peerId );
+    if ( GUCEF_NULL == member || view.m_figures.m_peerId != view.m_peerId )
         return false;
 
-    if ( fromPeerId == view.peerId )
+    if ( fromPeerId == view.m_peerId )
     {
         UInt8 digest[ DRN_LEADER_DIGEST_SIZE ];
         view.GetDigest( digest );
@@ -670,11 +670,11 @@ CDRNLeaderElection::OnView( UInt32 fromPeerId, const CDRNLeaderView& view )
     }
 
     // the VIEW is the last message of an answer
-    if ( !IsAsked( view.peerId, fromPeerId ) )
+    if ( !IsAsked( view.m_peerId, fromPeerId ) )
         return false;
     for ( UInt32 i=0; i<m_fetches.size(); ++i )
     {
-        if ( m_fetches[ i ].ofPeerId == view.peerId && m_fetches[ i ].toPeerId == fromPeerId )
+        if ( m_fetches[ i ].ofPeerId == view.m_peerId && m_fetches[ i ].toPeerId == fromPeerId )
             m_fetches[ i ].isAnswered = true;
     }
     const CDRNLeaderViewReference* betterView = GetBetterView( *member );
@@ -689,12 +689,12 @@ bool
 CDRNLeaderElection::OnBallot( UInt32 fromPeerId, const CDRNLeaderBallot& ballot )
 {GUCEF_TRACE;
 
-    CMember* member = FindMember( ballot.peerId );
+    CMember* member = FindMember( ballot.m_peerId );
     if ( GUCEF_NULL == member )
         return false;
 
-    bool isDirect = fromPeerId == ballot.peerId;
-    if ( !isDirect && !IsAsked( ballot.peerId, fromPeerId ) )
+    bool isDirect = fromPeerId == ballot.m_peerId;
+    if ( !isDirect && !IsAsked( ballot.m_peerId, fromPeerId ) )
         return false;
     if ( isDirect && member->isBallotDirect )
         return IsSame( ballot, member->ballot );
@@ -713,12 +713,12 @@ bool
 CDRNLeaderElection::OnNumber( UInt32 fromPeerId, const CDRNLeaderNumber& number )
 {GUCEF_TRACE;
 
-    CMember* member = FindMember( number.peerId );
-    if ( GUCEF_NULL == member || 0 == number.number )
+    CMember* member = FindMember( number.m_peerId );
+    if ( GUCEF_NULL == member || 0 == number.m_number )
         return false;
 
-    bool isDirect = fromPeerId == number.peerId;
-    if ( !isDirect && !IsAsked( number.peerId, fromPeerId ) )
+    bool isDirect = fromPeerId == number.m_peerId;
+    if ( !isDirect && !IsAsked( number.m_peerId, fromPeerId ) )
         return false;
     if ( isDirect && member->isNumberDirect )
         return IsSame( number, member->number );
@@ -744,20 +744,20 @@ CDRNLeaderElection::OnFetch( UInt32 fromPeerId, const CDRNLeaderFetch& fetch )
 
     // an answer is larger than the question, so a member gets a limited number of them
     CMember* asker = FindMember( fromPeerId );
-    if ( fetch.peerId != fromPeerId || asker->fetchesServed >= 2 * m_members.size() + MaxParallelFetches )
+    if ( fetch.m_peerId != fromPeerId || asker->fetchesServed >= 2 * m_members.size() + MaxParallelFetches )
         return false;
     ++asker->fetchesServed;
 
-    if ( CDRNLeaderFetch::FETCH_AGGREGATE == fetch.what )
+    if ( CDRNLeaderFetch::FETCH_AGGREGATE == fetch.m_what )
     {
-        const COffer* offer = FindOffer( fetch.digest );
+        const COffer* offer = FindOffer( fetch.m_digest );
         if ( GUCEF_NULL != offer && offer->isHere )
             Send( fromPeerId, DRN_SESSION_AGGREGATE, offer->aggregate );
         return true;
     }
 
     // of this member only what all members got: the number is not in the member before it is sent
-    const CMember* member = FindMember( fetch.ofPeerId );
+    const CMember* member = FindMember( fetch.m_ofPeerId );
     if ( GUCEF_NULL == member )
         return false;
     if ( member->hasNumber )
@@ -775,18 +775,18 @@ bool
 CDRNLeaderElection::OnAggregate( UInt32 fromPeerId, const CDRNLeaderAggregate& aggregate )
 {GUCEF_TRACE;
 
-    if ( aggregate.peerId == m_localPeerId || GUCEF_NULL == FindMember( aggregate.peerId ) )
+    if ( aggregate.m_peerId == m_localPeerId || GUCEF_NULL == FindMember( aggregate.m_peerId ) )
         return false;
 
     UInt8 digest[ DRN_LEADER_DIGEST_SIZE ];
     aggregate.GetDigest( digest );
     COffer* offer = FindOffer( digest );
-    bool isDirect = fromPeerId == aggregate.peerId;
+    bool isDirect = fromPeerId == aggregate.m_peerId;
     if ( isDirect )
     {
         for ( UInt32 i=0; i<m_offers.size(); ++i )
         {
-            if ( m_offers[ i ].isDirect && m_offers[ i ].aggregate.peerId == fromPeerId && &m_offers[ i ] != offer )
+            if ( m_offers[ i ].isDirect && m_offers[ i ].aggregate.m_peerId == fromPeerId && &m_offers[ i ] != offer )
                 return false;
         }
         if ( GUCEF_NULL == offer )
@@ -818,7 +818,7 @@ CDRNLeaderElection::OnCheck( UInt32 fromPeerId, const CDRNLeaderCheck& check )
 {GUCEF_TRACE;
 
     CMember* member = FindMember( fromPeerId );
-    if ( check.peerId != fromPeerId )
+    if ( check.m_peerId != fromPeerId )
         return false;
     if ( member->hasCheck )
         return IsSame( check, member->check );
@@ -871,23 +871,23 @@ CDRNLeaderElection::SendBallot( void )
 {GUCEF_TRACE;
 
     CDRNLeaderBallot ballot;
-    ballot.term = m_term;
-    ballot.rosterVersion = m_roster.version;
-    ballot.peerId = m_localPeerId;
+    ballot.m_term = m_term;
+    ballot.m_rosterVersion = m_roster.m_version;
+    ballot.m_peerId = m_localPeerId;
     TDRNLeaderFiguresVector figures;
     figures.reserve( m_members.size() );
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
         if ( m_members[ i ].hasView )
         {
-            figures.push_back( m_members[ i ].view.figures );
-            ballot.views.push_back( m_members[ i ].viewReference );
+            figures.push_back( m_members[ i ].view.m_figures );
+            ballot.m_views.push_back( m_members[ i ].viewReference );
         }
     }
     TDRNLeaderScoreVector ranking;
     CDRNLeaderRanking::Compute( m_roster, figures, ranking );
     for ( UInt32 i=0; i<ranking.size(); ++i )
-        ballot.ranking.push_back( ranking[ i ].peerId );
+        ballot.m_ranking.push_back( ranking[ i ].m_peerId );
 
     CMember* self = FindMember( m_localPeerId );
     self->hasBallot = true;
@@ -903,15 +903,15 @@ CDRNLeaderElection::SendNumber( void )
 {GUCEF_TRACE;
 
     CDRNLeaderNumber number;
-    number.term = m_term;
-    number.rosterVersion = m_roster.version;
-    number.peerId = m_localPeerId;
-    number.number = m_number;
-    memcpy( number.salt, m_salt, sizeof( m_salt ) );
+    number.m_term = m_term;
+    number.m_rosterVersion = m_roster.m_version;
+    number.m_peerId = m_localPeerId;
+    number.m_number = m_number;
+    memcpy( number.m_salt, m_salt, sizeof( m_salt ) );
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
         if ( m_members[ i ].peerId != m_localPeerId && m_members[ i ].hasView && m_members[ i ].hasBallot )
-            number.held.push_back( m_members[ i ].peerId );
+            number.m_held.push_back( m_members[ i ].peerId );
     }
 
     CMember* self = FindMember( m_localPeerId );
@@ -935,10 +935,10 @@ CDRNLeaderElection::GetBetterView( const CMember& member ) const
     {
         if ( !m_members[ i ].hasBallot )
             continue;
-        const TDRNLeaderViewReferenceVector& views = m_members[ i ].ballot.views;
+        const TDRNLeaderViewReferenceVector& views = m_members[ i ].ballot.m_views;
         for ( UInt32 n=0; n<views.size(); ++n )
         {
-            if ( views[ n ].peerId != member.peerId )
+            if ( views[ n ].m_peerId != member.peerId )
                 continue;
             UInt32 count = 0;
             for ( UInt32 m=0; m<m_members.size(); ++m )
@@ -948,7 +948,7 @@ CDRNLeaderElection::GetBetterView( const CMember& member ) const
             }
             if ( member.hasView && IsSameReference( views[ n ], member.viewReference ) )
                 ownCount = count;
-            if ( count > bestCount || ( count == bestCount && memcmp( views[ n ].digest, best->digest, sizeof( best->digest ) ) < 0 ) )
+            if ( count > bestCount || ( count == bestCount && memcmp( views[ n ].m_digest, best->m_digest, sizeof( best->m_digest ) ) < 0 ) )
             {
                 best = &views[ n ];
                 bestCount = count;
@@ -965,11 +965,11 @@ bool
 CDRNLeaderElection::IsViewNamed( const CDRNLeaderBallot& ballot, UInt32 peerId, const CDRNLeaderViewReference* reference )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<ballot.views.size(); ++i )
+    for ( UInt32 i=0; i<ballot.m_views.size(); ++i )
     {
         // a second entry for a member does not count
-        if ( ballot.views[ i ].peerId == peerId )
-            return IsSameReference( ballot.views[ i ], *reference );
+        if ( ballot.m_views[ i ].m_peerId == peerId )
+            return IsSameReference( ballot.m_views[ i ], *reference );
     }
     return false;
 }
@@ -984,7 +984,7 @@ CDRNLeaderElection::HasWhatIsMissing( const CMember& holder, const CMember& memb
         return false;
     if ( GUCEF_NULL != betterView && holder.hasBallot && IsViewNamed( holder.ballot, member.peerId, betterView ) )
         return true;
-    return !member.IsComplete() && holder.hasNumber && Contains( holder.number.held, member.peerId );
+    return !member.IsComplete() && holder.hasNumber && Contains( holder.number.m_held, member.peerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1045,11 +1045,11 @@ CDRNLeaderElection::FetchMissing( UInt64 nowMs )
             m_fetches[ place ].askedMs = nowMs;
             ++m_fetches[ place ].count;
             CDRNLeaderFetch fetch;
-            fetch.term = m_term;
-            fetch.rosterVersion = m_roster.version;
-            fetch.peerId = m_localPeerId;
-            fetch.what = CDRNLeaderFetch::FETCH_MEMBER;
-            fetch.ofPeerId = member.peerId;
+            fetch.m_term = m_term;
+            fetch.m_rosterVersion = m_roster.m_version;
+            fetch.m_peerId = m_localPeerId;
+            fetch.m_what = CDRNLeaderFetch::FETCH_MEMBER;
+            fetch.m_ofPeerId = member.peerId;
             Send( holder.peerId, DRN_SESSION_FETCH, fetch );
             ++open;
         }
@@ -1067,7 +1067,7 @@ CDRNLeaderElection::AreNumbersComplete( UInt64 nowMs )
     // an aggregator that has all this member could have knows more than this member
     for ( UInt32 i=0; i<m_offers.size(); ++i )
     {
-        if ( m_offers[ i ].doesAddUp && IsOfferInOrder( m_offers[ i ] ) && !Contains( m_caught, m_offers[ i ].aggregate.peerId ) &&
+        if ( m_offers[ i ].doesAddUp && IsOfferInOrder( m_offers[ i ] ) && !Contains( m_caught, m_offers[ i ].aggregate.m_peerId ) &&
              IsCovering( m_offers[ i ].aggregate, false ) )
             return true;
     }
@@ -1130,7 +1130,7 @@ CDRNLeaderElection::GetAggregator( void ) const
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
         if ( m_members[ i ].wasComplete && !m_members[ i ].isCaught )
-            sum += m_members[ i ].number.number;
+            sum += m_members[ i ].number.m_number;
     }
     UInt32 aggregator = 0;
     UInt32 highest = 0;
@@ -1138,7 +1138,7 @@ CDRNLeaderElection::GetAggregator( void ) const
     {
         if ( !m_members[ i ].wasComplete || m_members[ i ].isCaught )
             continue;
-        UInt32 lot = GetLot( m_members[ i ].number.number, sum );
+        UInt32 lot = GetLot( m_members[ i ].number.m_number, sum );
         if ( 0 == aggregator || lot > highest )
         {
             aggregator = m_members[ i ].peerId;
@@ -1156,12 +1156,12 @@ CDRNLeaderElection::GetAggregator( const TDRNLeaderParticipantVector& participan
 
     UInt64 sum = 0;
     for ( UInt32 i=0; i<participants.size(); ++i )
-        sum += participants[ i ].number.number;
+        sum += participants[ i ].m_number.m_number;
     UInt32 aggregator = 0;
     UInt32 highest = 0;
     for ( UInt32 i=0; i<participants.size(); ++i )
     {
-        UInt32 lot = GetLot( participants[ i ].number.number, sum );
+        UInt32 lot = GetLot( participants[ i ].m_number.m_number, sum );
         if ( 0 == aggregator || lot > highest )
         {
             aggregator = participants[ i ].GetPeerId();
@@ -1180,28 +1180,28 @@ CDRNLeaderElection::SendAggregate( UInt64 nowMs )
     m_offers.push_back( COffer() );
     COffer& offer = m_offers.back();
     CDRNLeaderAggregate& aggregate = offer.aggregate;
-    aggregate.term = m_term;
-    aggregate.rosterVersion = m_roster.version;
-    aggregate.peerId = m_localPeerId;
+    aggregate.m_term = m_term;
+    aggregate.m_rosterVersion = m_roster.m_version;
+    aggregate.m_peerId = m_localPeerId;
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
         if ( !m_members[ i ].wasComplete || m_members[ i ].isCaught )
             continue;
         CDRNLeaderParticipant participant;
-        participant.ballot = m_members[ i ].ballot;
-        participant.number = m_members[ i ].number;
-        aggregate.participants.push_back( participant );
+        participant.m_ballot = m_members[ i ].ballot;
+        participant.m_number = m_members[ i ].number;
+        aggregate.m_participants.push_back( participant );
     }
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
         const CMember& member = m_members[ i ];
         bool isNeeded = member.wasComplete && !member.isCaught;
-        for ( UInt32 n=0; n<aggregate.participants.size() && member.hasView && !isNeeded; ++n )
-            isNeeded = IsViewNamed( aggregate.participants[ n ].ballot, member.peerId, &member.viewReference );
+        for ( UInt32 n=0; n<aggregate.m_participants.size() && member.hasView && !isNeeded; ++n )
+            isNeeded = IsViewNamed( aggregate.m_participants[ n ].m_ballot, member.peerId, &member.viewReference );
         if ( isNeeded )
-            aggregate.views.push_back( member.view );
+            aggregate.m_views.push_back( member.view );
     }
-    ComputeResult( aggregate, aggregate.result );
+    ComputeResult( aggregate, aggregate.m_result );
     aggregate.GetDigest( offer.digest );
     offer.isHere = true;
     offer.isDirect = true;
@@ -1219,17 +1219,17 @@ CDRNLeaderElection::ComputeResult( const CDRNLeaderAggregate& aggregate, CDRNRun
     // a counted witness hears nobody, but it has one of the votes of the quorum
     UInt32 heardNeeded = m_roster.GetQuorum() - ( m_roster.IsWitnessCounted() ? 1 : 0 );
     TDRNPeerIdVector candidates;
-    for ( UInt32 i=0; i<aggregate.participants.size(); ++i )
+    for ( UInt32 i=0; i<aggregate.m_participants.size(); ++i )
     {
-        UInt32 peerId = aggregate.participants[ i ].GetPeerId();
-        const CDRNLeaderView* view = FindView( aggregate.views, peerId );
+        UInt32 peerId = aggregate.m_participants[ i ].GetPeerId();
+        const CDRNLeaderView* view = FindView( aggregate.m_views, peerId );
         const CDRNLeaderRosterMember* member = m_roster.FindMember( peerId );
-        if ( GUCEF_NULL == view || !view->figures.isEligible || GUCEF_NULL == member || !member->isEligible )
+        if ( GUCEF_NULL == view || !view->m_figures.m_isEligible || GUCEF_NULL == member || !member->m_isEligible )
             continue;
         UInt32 heardBy = 1;
-        for ( UInt32 n=0; n<aggregate.views.size(); ++n )
+        for ( UInt32 n=0; n<aggregate.m_views.size(); ++n )
         {
-            if ( aggregate.views[ n ].peerId != peerId && Contains( aggregate.views[ n ].heard, peerId ) )
+            if ( aggregate.m_views[ n ].m_peerId != peerId && Contains( aggregate.m_views[ n ].m_heard, peerId ) )
                 ++heardBy;
         }
         if ( heardBy >= heardNeeded )
@@ -1237,44 +1237,44 @@ CDRNLeaderElection::ComputeResult( const CDRNLeaderAggregate& aggregate, CDRNRun
     }
 
     TDRNLeaderViewReferenceVector references;
-    references.reserve( aggregate.views.size() );
-    for ( UInt32 i=0; i<aggregate.views.size(); ++i )
-        references.push_back( aggregate.views[ i ].GetReference() );
+    references.reserve( aggregate.m_views.size() );
+    for ( UInt32 i=0; i<aggregate.m_views.size(); ++i )
+        references.push_back( aggregate.m_views[ i ].GetReference() );
 
     TDRNLeaderBallotVector ballots;
     const TDRNLeaderViewReferenceVector* rankedViews = GUCEF_NULL;
     TDRNPeerIdVector ranked;
-    for ( UInt32 i=0; i<aggregate.participants.size(); ++i )
+    for ( UInt32 i=0; i<aggregate.m_participants.size(); ++i )
     {
-        const CDRNLeaderBallot& ballot = aggregate.participants[ i ].ballot;
+        const CDRNLeaderBallot& ballot = aggregate.m_participants[ i ].m_ballot;
 
         // most ballots name the same VIEWs, and the list that follows is the same one then
-        bool isRanked = GUCEF_NULL != rankedViews && rankedViews->size() == ballot.views.size();
-        for ( UInt32 n=0; n<ballot.views.size() && isRanked; ++n )
-            isRanked = IsSameReference( ballot.views[ n ], (*rankedViews)[ n ] );
+        bool isRanked = GUCEF_NULL != rankedViews && rankedViews->size() == ballot.m_views.size();
+        for ( UInt32 n=0; n<ballot.m_views.size() && isRanked; ++n )
+            isRanked = IsSameReference( ballot.m_views[ n ], (*rankedViews)[ n ] );
         if ( !isRanked )
         {
             TDRNLeaderFiguresVector figures;
-            figures.reserve( ballot.views.size() );
+            figures.reserve( ballot.m_views.size() );
             UInt32 place = 0;
-            for ( UInt32 n=0; n<ballot.views.size(); ++n )
+            for ( UInt32 n=0; n<ballot.m_views.size(); ++n )
             {
-                while ( place < references.size() && references[ place ].peerId < ballot.views[ n ].peerId )
+                while ( place < references.size() && references[ place ].m_peerId < ballot.m_views[ n ].m_peerId )
                     ++place;
-                if ( place == references.size() || !IsSameReference( references[ place ], ballot.views[ n ] ) )
+                if ( place == references.size() || !IsSameReference( references[ place ], ballot.m_views[ n ] ) )
                     break;
-                figures.push_back( aggregate.views[ place++ ].figures );
+                figures.push_back( aggregate.m_views[ place++ ].m_figures );
             }
-            if ( figures.size() != ballot.views.size() )
+            if ( figures.size() != ballot.m_views.size() )
                 continue;
             TDRNLeaderScoreVector ranking;
             CDRNLeaderRanking::Compute( m_roster, figures, ranking );
             ranked.clear();
             for ( UInt32 n=0; n<ranking.size(); ++n )
-                ranked.push_back( ranking[ n ].peerId );
-            rankedViews = &ballot.views;
+                ranked.push_back( ranking[ n ].m_peerId );
+            rankedViews = &ballot.m_views;
         }
-        if ( ranked == ballot.ranking )
+        if ( ranked == ballot.m_ranking )
             ballots.push_back( ballot );
     }
     return CDRNInstantRunoff::Count( ballots, candidates, aggregate.GetSumOfNumbers(), result );
@@ -1286,56 +1286,56 @@ bool
 CDRNLeaderElection::DoesAddUp( const CDRNLeaderAggregate& aggregate, CDRNLeaderCheck& check ) const
 {GUCEF_TRACE;
 
-    check.code = DRN_LEADERCHECK_WRONG_RESULT;
-    check.concernsPeerId = aggregate.peerId;
+    check.m_code = DRN_LEADERCHECK_WRONG_RESULT;
+    check.m_concernsPeerId = aggregate.m_peerId;
 
-    const TDRNLeaderParticipantVector& participants = aggregate.participants;
+    const TDRNLeaderParticipantVector& participants = aggregate.m_participants;
     for ( UInt32 i=0; i<participants.size(); ++i )
     {
-        const CDRNLeaderBallot& ballot = participants[ i ].ballot;
-        const CDRNLeaderNumber& number = participants[ i ].number;
-        if ( ballot.peerId != number.peerId || 0 == number.number || GUCEF_NULL == FindMember( ballot.peerId ) ||
-             !IsOfThisRound( ballot.term, ballot.rosterVersion ) || !IsOfThisRound( number.term, number.rosterVersion ) ||
+        const CDRNLeaderBallot& ballot = participants[ i ].m_ballot;
+        const CDRNLeaderNumber& number = participants[ i ].m_number;
+        if ( ballot.m_peerId != number.m_peerId || 0 == number.m_number || GUCEF_NULL == FindMember( ballot.m_peerId ) ||
+             !IsOfThisRound( ballot.m_term, ballot.m_rosterVersion ) || !IsOfThisRound( number.m_term, number.m_rosterVersion ) ||
              ( i > 0 && participants[ i ].GetPeerId() <= participants[ i-1 ].GetPeerId() ) )
             return false;
     }
-    for ( UInt32 i=0; i<aggregate.views.size(); ++i )
+    for ( UInt32 i=0; i<aggregate.m_views.size(); ++i )
     {
-        const CDRNLeaderView& view = aggregate.views[ i ];
-        if ( view.peerId != view.figures.peerId || GUCEF_NULL == FindMember( view.peerId ) || !IsOfThisRound( view.term, view.rosterVersion ) ||
-             ( i > 0 && view.peerId <= aggregate.views[ i-1 ].peerId ) )
+        const CDRNLeaderView& view = aggregate.m_views[ i ];
+        if ( view.m_peerId != view.m_figures.m_peerId || GUCEF_NULL == FindMember( view.m_peerId ) || !IsOfThisRound( view.m_term, view.m_rosterVersion ) ||
+             ( i > 0 && view.m_peerId <= aggregate.m_views[ i-1 ].m_peerId ) )
             return false;
 
         // who hears whom is counted over the VIEWs, so there are none but those that belong to the set
-        bool isNeeded = GUCEF_NULL != FindParticipant( participants, view.peerId );
+        bool isNeeded = GUCEF_NULL != FindParticipant( participants, view.m_peerId );
         if ( !isNeeded )
         {
             CDRNLeaderViewReference reference = view.GetReference();
             for ( UInt32 n=0; n<participants.size() && !isNeeded; ++n )
-                isNeeded = IsViewNamed( participants[ n ].ballot, view.peerId, &reference );
+                isNeeded = IsViewNamed( participants[ n ].m_ballot, view.m_peerId, &reference );
         }
         if ( !isNeeded )
             return false;
     }
     for ( UInt32 i=0; i<participants.size(); ++i )
     {
-        const CDRNLeaderView* view = FindView( aggregate.views, participants[ i ].GetPeerId() );
+        const CDRNLeaderView* view = FindView( aggregate.m_views, participants[ i ].GetPeerId() );
         if ( GUCEF_NULL == view )
             return false;
-        if ( !IsOpenedBy( m_sessionName, *view, participants[ i ].number ) )
+        if ( !IsOpenedBy( m_sessionName, *view, participants[ i ].m_number ) )
         {
-            check.code = DRN_LEADERCHECK_BAD_COMMITMENT;
-            check.concernsPeerId = participants[ i ].GetPeerId();
+            check.m_code = DRN_LEADERCHECK_BAD_COMMITMENT;
+            check.m_concernsPeerId = participants[ i ].GetPeerId();
             return false;
         }
     }
     CDRNRunoffResult result;
     ComputeResult( aggregate, result );
-    if ( participants.empty() || GetAggregator( participants ) != aggregate.peerId || result != aggregate.result )
+    if ( participants.empty() || GetAggregator( participants ) != aggregate.m_peerId || result != aggregate.m_result )
         return false;
 
-    check.code = DRN_LEADERCHECK_AGREES;
-    check.concernsPeerId = 0;
+    check.m_code = DRN_LEADERCHECK_AGREES;
+    check.m_concernsPeerId = 0;
     return true;
 }
 
@@ -1357,21 +1357,21 @@ CDRNLeaderElection::Examine( const CDRNLeaderAggregate& aggregate, CDRNLeaderChe
             if ( ( member.peerId == m_localPeerId ) != ( 0 == own ) )
                 continue;
             bool isChanged = false;
-            const CDRNLeaderView* view = FindView( aggregate.views, member.peerId );
+            const CDRNLeaderView* view = FindView( aggregate.m_views, member.peerId );
             if ( GUCEF_NULL != view && member.hasDirectView )
             {
                 UInt8 digest[ DRN_LEADER_DIGEST_SIZE ];
                 view->GetDigest( digest );
                 isChanged = 0 != memcmp( digest, member.directViewDigest, sizeof( digest ) );
             }
-            const CDRNLeaderParticipant* participant = FindParticipant( aggregate.participants, member.peerId );
+            const CDRNLeaderParticipant* participant = FindParticipant( aggregate.m_participants, member.peerId );
             if ( GUCEF_NULL != participant && !isChanged )
-                isChanged = ( member.isBallotDirect && !IsSame( participant->ballot, member.ballot ) ) ||
-                            ( member.isNumberDirect && member.isNumberGood && !IsSame( participant->number, member.number ) );
+                isChanged = ( member.isBallotDirect && !IsSame( participant->m_ballot, member.ballot ) ) ||
+                            ( member.isNumberDirect && member.isNumberGood && !IsSame( participant->m_number, member.number ) );
             if ( isChanged )
             {
-                check.code = 0 == own ? DRN_LEADERCHECK_OWN_CHANGED : DRN_LEADERCHECK_OTHER_CHANGED;
-                check.concernsPeerId = member.peerId;
+                check.m_code = 0 == own ? DRN_LEADERCHECK_OWN_CHANGED : DRN_LEADERCHECK_OTHER_CHANGED;
+                check.m_concernsPeerId = member.peerId;
                 return;
             }
         }
@@ -1382,21 +1382,21 @@ CDRNLeaderElection::Examine( const CDRNLeaderAggregate& aggregate, CDRNLeaderChe
     {
         const CMember& member = m_members[ i ];
         bool isLeftOut = false;
-        if ( member.wasComplete && !member.isCaught && GUCEF_NULL == FindParticipant( aggregate.participants, member.peerId ) )
+        if ( member.wasComplete && !member.isCaught && GUCEF_NULL == FindParticipant( aggregate.m_participants, member.peerId ) )
         {
             // the aggregator could know of it when a number in the set says that its messages are there
-            for ( UInt32 n=0; n<aggregate.participants.size() && !isLeftOut; ++n )
-                isLeftOut = Contains( aggregate.participants[ n ].number.held, member.peerId );
+            for ( UInt32 n=0; n<aggregate.m_participants.size() && !isLeftOut; ++n )
+                isLeftOut = Contains( aggregate.m_participants[ n ].m_number.m_held, member.peerId );
         }
-        if ( !isLeftOut && GUCEF_NULL != FindParticipant( aggregate.participants, m_localPeerId ) && GUCEF_NULL == FindView( aggregate.views, member.peerId ) )
+        if ( !isLeftOut && GUCEF_NULL != FindParticipant( aggregate.m_participants, m_localPeerId ) && GUCEF_NULL == FindView( aggregate.m_views, member.peerId ) )
         {
-            for ( UInt32 n=0; n<self->ballot.views.size() && !isLeftOut; ++n )
-                isLeftOut = self->ballot.views[ n ].peerId == member.peerId;
+            for ( UInt32 n=0; n<self->ballot.m_views.size() && !isLeftOut; ++n )
+                isLeftOut = self->ballot.m_views[ n ].m_peerId == member.peerId;
         }
         if ( isLeftOut )
         {
-            check.code = DRN_LEADERCHECK_LEFT_OUT;
-            check.concernsPeerId = member.peerId;
+            check.m_code = DRN_LEADERCHECK_LEFT_OUT;
+            check.m_concernsPeerId = member.peerId;
             return;
         }
     }
@@ -1412,7 +1412,7 @@ CDRNLeaderElection::IsCovering( const CDRNLeaderAggregate& aggregate, bool isNum
     {
         const CMember& member = m_members[ i ];
         if ( ( isNumberNeeded ? member.wasComplete : member.hasView && member.hasBallot ) && !member.isCaught &&
-             GUCEF_NULL == FindParticipant( aggregate.participants, member.peerId ) )
+             GUCEF_NULL == FindParticipant( aggregate.m_participants, member.peerId ) )
             return false;
     }
     return true;
@@ -1438,7 +1438,7 @@ bool
 CDRNLeaderElection::IsOfferInOrder( const COffer& offer ) const
 {GUCEF_TRACE;
 
-    const CMember* author = offer.isDirect ? FindMember( offer.aggregate.peerId ) : GUCEF_NULL;
+    const CMember* author = offer.isDirect ? FindMember( offer.aggregate.m_peerId ) : GUCEF_NULL;
     return GUCEF_NULL != author && author->hasNumber && !author->isNumberFalse;
 }
 
@@ -1454,7 +1454,7 @@ CDRNLeaderElection::ChooseOffer( UInt64 nowMs )
     for ( UInt32 i=0; i<m_offers.size(); ++i )
     {
         COffer& offer = m_offers[ i ];
-        UInt32 author = offer.aggregate.peerId;
+        UInt32 author = offer.aggregate.m_peerId;
         if ( !offer.isHere || Contains( m_caught, author ) )
             continue;
 
@@ -1471,14 +1471,14 @@ CDRNLeaderElection::ChooseOffer( UInt64 nowMs )
         bool isBetter = GUCEF_NULL == best || votes > bestVotes;
         if ( !isBetter && votes == bestVotes )
         {
-            const TDRNLeaderParticipantVector& participants = offer.aggregate.participants;
-            const TDRNLeaderParticipantVector& bestParticipants = best->aggregate.participants;
-            UInt32 number = FindParticipant( participants, author )->number.number;
-            UInt32 bestNumber = FindParticipant( bestParticipants, best->aggregate.peerId )->number.number;
+            const TDRNLeaderParticipantVector& participants = offer.aggregate.m_participants;
+            const TDRNLeaderParticipantVector& bestParticipants = best->aggregate.m_participants;
+            UInt32 number = FindParticipant( participants, author )->m_number.m_number;
+            UInt32 bestNumber = FindParticipant( bestParticipants, best->aggregate.m_peerId )->m_number.m_number;
             if ( participants.size() != bestParticipants.size() )
                 isBetter = participants.size() > bestParticipants.size();
             else
-                isBetter = number > bestNumber || ( number == bestNumber && author < best->aggregate.peerId );
+                isBetter = number > bestNumber || ( number == bestNumber && author < best->aggregate.m_peerId );
         }
         if ( isBetter )
         {
@@ -1516,23 +1516,23 @@ CDRNLeaderElection::Accept( COffer& offer, UInt64 nowMs )
     CMember* self = FindMember( m_localPeerId );
     CDRNLeaderCheck& check = self->check;
     check = CDRNLeaderCheck();
-    if ( offer.aggregate.peerId != m_localPeerId )
+    if ( offer.aggregate.m_peerId != m_localPeerId )
         Examine( offer.aggregate, check );
-    check.term = m_term;
-    check.rosterVersion = m_roster.version;
-    check.peerId = m_localPeerId;
-    memcpy( check.digest, offer.digest, sizeof( check.digest ) );
+    check.m_term = m_term;
+    check.m_rosterVersion = m_roster.m_version;
+    check.m_peerId = m_localPeerId;
+    memcpy( check.m_digest, offer.digest, sizeof( check.m_digest ) );
     self->hasCheck = true;
     Send( 0, DRN_SESSION_CHECK, check );
 
-    if ( DRN_LEADERCHECK_AGREES != check.code )
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNLeaderElection: The aggregate of member " << offer.aggregate.peerId << " in term " << m_term <<
-            " does not add up: " << CDRNLeadershipProtocol::CheckCodeToString( check.code ) << ", member " << check.concernsPeerId );
+    if ( DRN_LEADERCHECK_AGREES != check.m_code )
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNLeaderElection: The aggregate of member " << offer.aggregate.m_peerId << " in term " << m_term <<
+            " does not add up: " << CDRNLeadershipProtocol::CheckCodeToString( check.m_code ) << ", member " << check.m_concernsPeerId );
 
     // another member that passes an aggregate on could have made it
-    if ( offer.isDirect && ( DRN_LEADERCHECK_WRONG_RESULT == check.code || DRN_LEADERCHECK_BAD_COMMITMENT == check.code ) )
-        AddPeerId( m_roundCaught, offer.aggregate.peerId );
-    if ( 0 == m_aggregate.result.winnerPeerId )
+    if ( offer.isDirect && ( DRN_LEADERCHECK_WRONG_RESULT == check.m_code || DRN_LEADERCHECK_BAD_COMMITMENT == check.m_code ) )
+        AddPeerId( m_roundCaught, offer.aggregate.m_peerId );
+    if ( 0 == m_aggregate.m_result.m_winnerPeerId )
         Fail( "nobody can be elected" );
 }
 
@@ -1545,7 +1545,7 @@ CDRNLeaderElection::CountVotes( const UInt8* digest ) const
     UInt32 votes = 0;
     for ( UInt32 i=0; i<m_members.size(); ++i )
     {
-        if ( m_members[ i ].hasCheck && 0 == memcmp( m_members[ i ].check.digest, digest, sizeof( m_members[ i ].check.digest ) ) )
+        if ( m_members[ i ].hasCheck && 0 == memcmp( m_members[ i ].check.m_digest, digest, sizeof( m_members[ i ].check.m_digest ) ) )
             ++votes;
     }
     return votes;
@@ -1565,23 +1565,23 @@ CDRNLeaderElection::FetchAggregates( UInt64 nowMs )
         const CMember& member = m_members[ i ];
         if ( !member.hasCheck || member.peerId == m_localPeerId )
             continue;
-        COffer* offer = FindOffer( member.check.digest );
+        COffer* offer = FindOffer( member.check.m_digest );
         if ( ( GUCEF_NULL != offer && ( offer->isHere || offer->asked.size() >= MaxAggregateFetches || Contains( offer->asked, member.peerId ) ) ) ||
-             ( m_hasAccepted && CountVotes( member.check.digest ) < m_roster.GetQuorum() ) )
+             ( m_hasAccepted && CountVotes( member.check.m_digest ) < m_roster.GetQuorum() ) )
             continue;
         if ( GUCEF_NULL == offer )
         {
             m_offers.push_back( COffer() );
             offer = &m_offers.back();
-            memcpy( offer->digest, member.check.digest, sizeof( offer->digest ) );
+            memcpy( offer->digest, member.check.m_digest, sizeof( offer->digest ) );
         }
         offer->asked.push_back( member.peerId );
         CDRNLeaderFetch fetch;
-        fetch.term = m_term;
-        fetch.rosterVersion = m_roster.version;
-        fetch.peerId = m_localPeerId;
-        fetch.what = CDRNLeaderFetch::FETCH_AGGREGATE;
-        memcpy( fetch.digest, member.check.digest, sizeof( fetch.digest ) );
+        fetch.m_term = m_term;
+        fetch.m_rosterVersion = m_roster.m_version;
+        fetch.m_peerId = m_localPeerId;
+        fetch.m_what = CDRNLeaderFetch::FETCH_AGGREGATE;
+        memcpy( fetch.m_digest, member.check.m_digest, sizeof( fetch.m_digest ) );
         Send( member.peerId, DRN_SESSION_FETCH, fetch );
     }
 }
@@ -1595,7 +1595,7 @@ CDRNLeaderElection::FollowQuorum( UInt64 nowMs )
     for ( UInt32 i=0; i<m_offers.size(); ++i )
     {
         const COffer& offer = m_offers[ i ];
-        if ( offer.isHere && 0 != offer.aggregate.result.winnerPeerId && CountVotes( offer.digest ) >= m_roster.GetQuorum() &&
+        if ( offer.isHere && 0 != offer.aggregate.m_result.m_winnerPeerId && CountVotes( offer.digest ) >= m_roster.GetQuorum() &&
              ( !m_hasResult || ( 0 != memcmp( offer.digest, m_digest, sizeof( m_digest ) ) && CountVotes( m_digest ) < m_roster.GetQuorum() ) ) )
         {
             if ( !m_hasResult )
@@ -1636,7 +1636,7 @@ CDRNLeaderElection::AreAllChecksHere( void ) const
     {
         const CMember& member = m_members[ i ];
         if ( !member.hasCheck && !member.isCaught &&
-             ( member.wasComplete || GUCEF_NULL != FindParticipant( m_aggregate.participants, member.peerId ) ) )
+             ( member.wasComplete || GUCEF_NULL != FindParticipant( m_aggregate.m_participants, member.peerId ) ) )
             return false;
     }
     return true;
@@ -1660,21 +1660,21 @@ CDRNLeaderElection::Tally( UInt64 nowMs )
         const CMember& member = m_members[ i ];
         if ( !member.hasCheck )
             continue;
-        if ( 0 != memcmp( member.check.digest, m_digest, sizeof( m_digest ) ) )
+        if ( 0 != memcmp( member.check.m_digest, m_digest, sizeof( m_digest ) ) )
         {
-            UInt32 others = CountVotes( member.check.digest );
+            UInt32 others = CountVotes( member.check.m_digest );
             if ( others > mostOthers )
                 mostOthers = others;
             continue;
         }
         m_checks.push_back( member.check );
-        if ( DRN_LEADERCHECK_AGREES != member.check.code )
+        if ( DRN_LEADERCHECK_AGREES != member.check.m_code )
             ++reports;
-        if ( member.peerId != m_aggregate.peerId )
+        if ( member.peerId != m_aggregate.m_peerId )
             ++checkers;
     }
-    if ( checkers + 1 < m_aggregate.participants.size() )
-        checkers = (UInt32) m_aggregate.participants.size() - 1;
+    if ( checkers + 1 < m_aggregate.m_participants.size() )
+        checkers = (UInt32) m_aggregate.m_participants.size() - 1;
     if ( reports > 1 || ( 1 == reports && checkers <= 1 ) )
     {
         Fail( "members report that the result does not add up" );
@@ -1695,7 +1695,7 @@ CDRNLeaderElection::Tally( UInt64 nowMs )
         {
             m_phase = PHASE_DONE;
             m_isWitnessNeeded = false;
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNLeaderElection: Member " << m_aggregate.result.winnerPeerId << " is elected in term " << m_term <<
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNLeaderElection: Member " << m_aggregate.m_result.m_winnerPeerId << " is elected in term " << m_term <<
                 " with " << votes << " of " << (UInt32) m_members.size() << " members" );
         }
         return;

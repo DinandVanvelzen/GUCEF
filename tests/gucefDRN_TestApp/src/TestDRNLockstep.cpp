@@ -270,13 +270,13 @@ PerformDRNLockstepTests( void )
 
             // and as a part of the settings of the session
             DRN::CDRNSessionSettings sessionSettings;
-            sessionSettings.lockstep = settings;
+            sessionSettings.m_lockstep = settings;
             CORE::CDataNode sessionConfig( "Session" );
             ASSERT_TRUE( sessionSettings.SaveConfig( sessionConfig ) );
             DRN::CDRNSessionSettings loadedSession;
             ASSERT_TRUE( loadedSession.LoadConfig( sessionConfig ) );
-            ASSERT_TRUE( loadedSession.lockstep.IsEnabled() && !loadedSession.lockstep.IsEveryMemberNeeded() && "a content id" == loadedSession.lockstep.GetContentId() );
-            sessionSettings.lockstep.SetTicksPerTurn( 0 );
+            ASSERT_TRUE( loadedSession.m_lockstep.IsEnabled() && !loadedSession.m_lockstep.IsEveryMemberNeeded() && "a content id" == loadedSession.m_lockstep.GetContentId() );
+            sessionSettings.m_lockstep.SetTicksPerTurn( 0 );
             CORE::CDataNode wrongConfig( "Session" );
             sessionSettings.SaveConfig( wrongConfig );
             ASSERT_TRUE( !loadedSession.LoadConfig( wrongConfig ) );

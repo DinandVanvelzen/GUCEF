@@ -83,10 +83,10 @@ MakePlan( CORE::TDataTableLogicalType type, UInt32 capacity, UInt32 subscribers 
 {GUCEF_TRACE;
 
     DRN::CDRNGridPlan plan;
-    plan.name = "values";
-    plan.capacity = capacity;
-    plan.maxSubscribers = subscribers;
-    plan.valueType = type;
+    plan.m_name = "values";
+    plan.m_capacity = capacity;
+    plan.m_maxSubscribers = subscribers;
+    plan.m_valueType = type;
     return plan;
 }
 
@@ -304,12 +304,12 @@ class CGridModel
         for ( UInt32 i=0; i<keyCount; ++i )
         {
             DRN::CDRNGridKeySettings& settings = keys[ i ].settings;
-            settings.quantisation = plan.quantisation;
-            settings.reliable = 0 == i % 7;
-            settings.group = i >= 20 && i < 50 ? 1 + i / 3 : 0;
-            settings.weight = 0 == i % 5 ? 0.1f : 1.0f;
-            if ( 0 != settings.group )
-                settings.reliable = false;
+            settings.m_quantisation = plan.m_quantisation;
+            settings.m_reliable = 0 == i % 7;
+            settings.m_group = i >= 20 && i < 50 ? 1 + i / 3 : 0;
+            settings.m_weight = 0 == i % 5 ? 0.1f : 1.0f;
+            if ( 0 != settings.m_group )
+                settings.m_reliable = false;
             store->SetKeySettings( i, settings );
         }
     }
@@ -368,7 +368,7 @@ class CGridModel
                 else
                 {
                     entry.state = VALUE;
-                    entry.value = MakeValue( plan.valueType, random );
+                    entry.value = MakeValue( plan.m_valueType, random );
                     if ( !store->SetValue( key, entry.value, entry.writer ) )
                         Fail( "a value was not taken" );
                 }
@@ -400,7 +400,7 @@ class CGridModel
     {GUCEF_TRACE;
 
         for ( size_t i=0; i<keys.size(); ++i )
-            if ( member.sent[ i ].needed && keys[ i ].settings.reliable == reliable )
+            if ( member.sent[ i ].needed && keys[ i ].settings.m_reliable == reliable )
                 return true;
         return false;
     }
@@ -448,7 +448,7 @@ class CGridModel
             Fail( "a delta that cannot be read" );
         if ( carried.size() != count )
             Fail( "the number of keys in a delta is wrong" );
-        UInt32 group = carried.empty() ? 0 : keys[ carried[ 0 ] ].settings.group;
+        UInt32 group = carried.empty() ? 0 : keys[ carried[ 0 ] ].settings.m_group;
         for ( size_t i=0; i<carried.size(); ++i )
         {
             UInt32 key = carried[ i ];
@@ -456,13 +456,13 @@ class CGridModel
                 Fail( "keys are not in order" );
             if ( !member.sent[ key ].needed )
                 Fail( "a key was sent that the subscriber has or that is on its way" );
-            if ( keys[ key ].settings.reliable != reliable )
+            if ( keys[ key ].settings.m_reliable != reliable )
                 Fail( "a key is in the wrong kind of delta" );
             if ( !HasContent( member, probe, key ) )
                 Fail( "a delta has another content than the newest" );
             if ( reliable && VALUE == keys[ key ].state && !member.sent[ key ].hidden && ( probe->GetLastWriter( key ) != keys[ key ].writer || probe->GetRevision( key ) != keys[ key ].version ) )
                 Fail( "revision or writer are wrong" );
-            if ( 0 == group || keys[ key ].settings.group != group )
+            if ( 0 == group || keys[ key ].settings.m_group != group )
                 group = 0;
             member.sent[ key ].needed = false;
             member.sent[ key ].isSent = true;
@@ -471,8 +471,8 @@ class CGridModel
         if ( delta.size > maxBytes && count > 1 && 0 == group )
             Fail( "a delta is too large" );
         for ( size_t i=0; i<carried.size(); ++i )
-            for ( size_t k=0; 0 != keys[ carried[ i ] ].settings.group && k<keys.size(); ++k )
-                if ( keys[ k ].settings.group == keys[ carried[ i ] ].settings.group && member.sent[ k ].needed )
+            for ( size_t k=0; 0 != keys[ carried[ i ] ].settings.m_group && k<keys.size(); ++k )
+                if ( keys[ k ].settings.m_group == keys[ carried[ i ] ].settings.m_group && member.sent[ k ].needed )
                     Fail( "a group was split" );
 
         if ( reliable )
@@ -553,7 +553,7 @@ class CGridModel
                 }
                 if ( !member.active )
                     continue;
-                if ( changing && plan.relevance && 0 == random.GetNext() % 4 )
+                if ( changing && plan.m_relevance && 0 == random.GetNext() % 4 )
                     ChangeRelevance( member );
                 if ( changing && 0 == random.GetNext() % 50 )
                 {
@@ -568,7 +568,7 @@ class CGridModel
                     // the order of the keys that wait does not outlive a change at the same time
                     if ( changing && 0 == random.GetNext() % 4 )
                         Change( 1 );
-                    if ( changing && plan.relevance && 0 == random.GetNext() % 8 )
+                    if ( changing && plan.m_relevance && 0 == random.GetNext() % 8 )
                         ChangeRelevance( member );
                 }
                 quiet = quiet && member.deltas.empty() && !NeedsAny( member, false ) && !NeedsAny( member, true );
@@ -835,7 +835,7 @@ PerformDRNGridStoreTests( void )
             CORE::TDataTableLogicalType type = 0 == n % 3 ? CORE::DATATABLE_TYPE_FLOAT32 : ( 1 == n % 3 ? CORE::DATATABLE_TYPE_FLOAT64 : CORE::DATATABLE_TYPE_UNSUPPORTED );
             DRN::TDRNGridFormat format = 0 == ( n / 3 ) % 2 ? DRN::DRN_GRIDFORMAT_VALUES : DRN::DRN_GRIDFORMAT_RUNS;
             DRN::CDRNGridPlan plan = MakePlan( type, 6, 1 );
-            plan.quantisation.floatPrecision = 2;
+            plan.m_quantisation.floatPrecision = 2;
             DRN::CIDRNGridStorePtr store = MakeStore( plan, 6 );
             DRN::CIDRNGridStorePtr replica = MakeStore( plan, 6 );
             DRN::CDRNGridKeySettings full;      // one key has the full value in between
@@ -914,10 +914,10 @@ PerformDRNGridStoreTests( void )
     try
     {
         DRN::CDRNGridPlan plan = MakePlan( CORE::DATATABLE_TYPE_UINT16, 400, 2 );
-        plan.relevance = true;
+        plan.m_relevance = true;
         DRN::CIDRNGridStorePtr store = MakeStore( plan, 400 );
         DRN::CDRNGridKeySettings reliableKey;
-        reliableKey.reliable = true;
+        reliableKey.m_reliable = true;
         store->SetKeySettings( 5, reliableKey );
         for ( UInt32 i=300; i<303; ++i )
             store->SetValue( i, CORE::CVariant( (UInt16) ( 0x0102 + i - 300 ) ), 7 );
@@ -960,9 +960,9 @@ PerformDRNGridStoreTests( void )
         for ( UInt32 n=0; n<AllTypesCount*3; ++n )
         {
             DRN::CDRNGridPlan plan = MakePlan( AllTypes[ n % AllTypesCount ], 0 == n % 2 ? 300 : 10, 0 == n % 2 ? 4 : 1 );
-            plan.relevance = 0 == ( n / 2 ) % 2;
+            plan.m_relevance = 0 == ( n / 2 ) % 2;
             if ( n >= AllTypesCount * 2 )
-                plan.quantisation.floatPrecision = 2;
+                plan.m_quantisation.floatPrecision = 2;
             CGridModel model( plan, 150 + n * 7, 1000 + n );
             bool success = model.Run( 300 );
             if ( !success )
@@ -1034,16 +1034,16 @@ PerformDRNGridStoreTests( void )
     {
         static const UInt32 Keys = 500;
         DRN::CDRNGridPlan plan = MakePlan( CORE::DATATABLE_TYPE_INT32, Keys, 1 );
-        plan.relevance = true;
+        plan.m_relevance = true;
         DRN::CIDRNGridStorePtr store = MakeStore( plan, Keys );
         DRN::CIDRNGridStorePtr replica = MakeStore( plan, Keys );
         UInt32 subscriber = store->AddSubscriber( DRN::DRN_GRIDFORMAT_RUNS );
         DRN::CDRNGridKeySettings settings;
-        settings.weight = 1000.0f;
+        settings.m_weight = 1000.0f;
         store->SetKeySettings( 490, settings );
-        settings.weight = 0.01f;
+        settings.m_weight = 0.01f;
         store->SetKeySettings( 0, settings );
-        settings.weight = 0.0f;
+        settings.m_weight = 0.0f;
         store->SetKeySettings( 1, settings );
         TKeyVector asked( 1, 495 );
         DRN::TDRNRelevanceVector relevance( 1, 1000.0f );
@@ -1138,7 +1138,7 @@ PerformDRNGridStoreTests( void )
         DRN::CDRNGridPlan plan = MakePlan( CORE::DATATABLE_TYPE_BOOL, 10, 1 );
         DRN::CIDRNGridStorePtr replica = MakeStore( plan, 10 );
         DRN::CDRNGridKeySettings reliableKey;
-        reliableKey.reliable = true;
+        reliableKey.m_reliable = true;
         replica->SetKeySettings( 9, reliableKey );
         TKeyVector changed;
         static const UInt8 good[] = { 0, 2 << 2, 1, 0 };
@@ -1186,12 +1186,12 @@ PerformDRNGridStoreTests( void )
             bool reliable = 0 != ( n / 2 ) % 2;
             DRN::CDRNGridPlan grid = MakePlan( type, Keys, 1 );
             if ( reliable )
-                grid.quantisation.floatPrecision = 3;
+                grid.m_quantisation.floatPrecision = 3;
             DRN::CIDRNGridStorePtr store = MakeStore( grid, Keys );
             DRN::CIDRNGridStorePtr target = MakeStore( grid, Keys );
             DRN::CDRNGridKeySettings fifthKey;
-            fifthKey.reliable = true;
-            fifthKey.quantisation = grid.quantisation;
+            fifthKey.m_reliable = true;
+            fifthKey.m_quantisation = grid.m_quantisation;
             for ( UInt32 i=0; i<Keys; ++i )
             {
                 if ( 0 == i % 5 )
@@ -1580,17 +1580,17 @@ PerformDRNGridStoreTests( void )
             const bool isHidden = 0 != ( n / 2 ) % 2;
             const UInt32 way = n / 4;               // unreliable deltas, reliable ones, the whole state
             DRN::CDRNGridPlan plan = MakePlan( CORE::DATATABLE_TYPE_INT32, Keys, 1 );
-            plan.relevance = isHidden;
+            plan.m_relevance = isHidden;
             DRN::CIDRNGridStorePtr store = MakeStore( plan, Keys );
             DRN::CIDRNGridStorePtr replica = MakeStore( plan, Keys );
             for ( UInt32 i=0; i<Keys; ++i )
             {
                 DRN::CDRNGridKeySettings settings;
-                settings.reliable = 1 == way;
+                settings.m_reliable = 1 == way;
                 if ( isRanked )
                 {
-                    settings.weight = (Float32) ( 1 + i % 3 );
-                    settings.group = i >= 1000 && i < 2000 ? 5 : 0;
+                    settings.m_weight = (Float32) ( 1 + i % 3 );
+                    settings.m_group = i >= 1000 && i < 2000 ? 5 : 0;
                 }
                 store->SetKeySettings( i, settings );
                 replica->SetKeySettings( i, settings );
@@ -1789,9 +1789,9 @@ PerformDRNGridStoreTests( void )
             static const UInt32 Subscribers = 4;
             DRN::TDRNGridFormat format = 0 == n % 2 ? DRN::DRN_GRIDFORMAT_VALUES : DRN::DRN_GRIDFORMAT_RUNS;
             DRN::CDRNGridPlan plan = MakePlan( n < 4 ? CORE::DATATABLE_TYPE_UNSUPPORTED : CORE::DATATABLE_TYPE_FLOAT32, Keys, Subscribers );
-            plan.relevance = 0 != ( n / 2 ) % 2;
+            plan.m_relevance = 0 != ( n / 2 ) % 2;
             if ( n >= 8 )
-                plan.quantisation.floatPrecision = 2;
+                plan.m_quantisation.floatPrecision = 2;
             DRN::CIDRNGridStorePtr store = MakeStore( plan, Keys );
             DRN::CIDRNGridStorePtr replica = MakeStore( plan, Keys );
             for ( UInt32 s=0; s<Subscribers; ++s )
@@ -1870,7 +1870,7 @@ PerformDRNGridStoreTests( void )
                 {
                     DRN::CDRNGridPlan plan = MakePlan( v < 2 ? CORE::DATATABLE_TYPE_UNSUPPORTED : CORE::DATATABLE_TYPE_FLOAT32, keys, subscribers );
                     if ( 4 == v )
-                        plan.quantisation.floatPrecision = 2;
+                        plan.m_quantisation.floatPrecision = 2;
                     DRN::TDRNGridFormat format = 0 == v || 2 == v ? DRN::DRN_GRIDFORMAT_VALUES : DRN::DRN_GRIDFORMAT_RUNS;
                     CGridCost cost = MeasureGrid( MakeStore( plan, keys ), format, keys, subscribers, changedCount, ticks );
                     times[ v ].push_back( cost.nanoseconds );

@@ -57,12 +57,12 @@ const CORE::CString CDRNGridPlanSettings::ClassTypeName = "GUCEF::DRN::CDRNGridP
 
 CDRNGridPlanSettings::CDRNGridPlanSettings( void )
     : CORE::CIConfigurable()
-    , machinery()
-    , connection()
-    , sendClass( DRN_SENDCLASS_STATE )
-    , maxSubscribers( 16 )
-    , relevance( false )
-    , values()
+    , m_machinery()
+    , m_connection()
+    , m_sendClass( DRN_SENDCLASS_STATE )
+    , m_maxSubscribers( 16 )
+    , m_relevance( false )
+    , m_values()
 {GUCEF_TRACE;
 
 }
@@ -71,12 +71,12 @@ CDRNGridPlanSettings::CDRNGridPlanSettings( void )
 
 CDRNGridPlanSettings::CDRNGridPlanSettings( const CDRNGridPlanSettings& src )
     : CORE::CIConfigurable( src )
-    , machinery( src.machinery )
-    , connection( src.connection )
-    , sendClass( src.sendClass )
-    , maxSubscribers( src.maxSubscribers )
-    , relevance( src.relevance )
-    , values( src.values )
+    , m_machinery( src.m_machinery )
+    , m_connection( src.m_connection )
+    , m_sendClass( src.m_sendClass )
+    , m_maxSubscribers( src.m_maxSubscribers )
+    , m_relevance( src.m_relevance )
+    , m_values( src.m_values )
 {GUCEF_TRACE;
 
 }
@@ -97,12 +97,12 @@ CDRNGridPlanSettings::operator=( const CDRNGridPlanSettings& src )
     if ( &src != this )
     {
         CORE::CIConfigurable::operator=( src );
-        machinery = src.machinery;
-        connection = src.connection;
-        sendClass = src.sendClass;
-        maxSubscribers = src.maxSubscribers;
-        relevance = src.relevance;
-        values = src.values;
+        m_machinery = src.m_machinery;
+        m_connection = src.m_connection;
+        m_sendClass = src.m_sendClass;
+        m_maxSubscribers = src.m_maxSubscribers;
+        m_relevance = src.m_relevance;
+        m_values = src.m_values;
     }
     return *this;
 }
@@ -114,12 +114,12 @@ CDRNGridPlanSettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "machinery", machinery ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "connection", connection ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "sendClass", CORE::CString( SendClassNames[ sendClass ] ) ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxSubscribers", maxSubscribers ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "relevance", relevance ) && totalSuccess;
-    return values.SaveConfig( cfg ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "machinery", m_machinery ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "connection", m_connection ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "sendClass", CORE::CString( SendClassNames[ m_sendClass ] ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxSubscribers", m_maxSubscribers ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relevance", m_relevance ) && totalSuccess;
+    return m_values.SaveConfig( cfg ) && totalSuccess;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -150,8 +150,8 @@ CDRNGridPlanSettings::LoadConfig( const CORE::CDataNode& cfg )
         }
     }
 
-    machinery = cfg.GetAttributeValueOrChildValueByName( "machinery" ).AsString( machinery, true );
-    connection = cfg.GetAttributeValueOrChildValueByName( "connection" ).AsString( connection, true );
+    m_machinery = cfg.GetAttributeValueOrChildValueByName( "machinery" ).AsString( m_machinery, true );
+    m_connection = cfg.GetAttributeValueOrChildValueByName( "connection" ).AsString( m_connection, true );
     CORE::CString className = cfg.GetAttributeValueOrChildValueByName( "sendClass" ).AsString( CORE::CString::Empty, true );
     if ( !className.IsNULLOrEmpty() )
     {
@@ -160,7 +160,7 @@ CDRNGridPlanSettings::LoadConfig( const CORE::CDataNode& cfg )
             ++i;
         if ( i < DRN_SENDCLASS_COUNT )
         {
-            sendClass = (TDRNSendClass) i;
+            m_sendClass = (TDRNSendClass) i;
         }
         else
         {
@@ -174,7 +174,7 @@ CDRNGridPlanSettings::LoadConfig( const CORE::CDataNode& cfg )
         UInt64 count = 0;
         if ( CDRNPlanValues::ParseNumber( subscribersText, GUCEF_UINT32MAX, count ) )
         {
-            maxSubscribers = (UInt32) count;
+            m_maxSubscribers = (UInt32) count;
         }
         else
         {
@@ -185,13 +185,13 @@ CDRNGridPlanSettings::LoadConfig( const CORE::CDataNode& cfg )
     const CORE::CString relevanceText = cfg.GetAttributeValueOrChildValueByName( "relevance" ).AsString( CORE::CString::Empty, true );
     if ( !relevanceText.IsNULLOrEmpty() )
     {
-        if ( !CDRNPlanValues::ParseFlag( relevanceText, relevance ) )
+        if ( !CDRNPlanValues::ParseFlag( relevanceText, m_relevance ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNGridPlanSettings: relevance = \"" << relevanceText << "\" is neither true nor false" );
             totalSuccess = false;
         }
     }
-    return values.LoadConfig( cfg ) && totalSuccess;
+    return m_values.LoadConfig( cfg ) && totalSuccess;
 }
 
 

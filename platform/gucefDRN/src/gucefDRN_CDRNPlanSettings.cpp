@@ -55,11 +55,11 @@ const CORE::CString CDRNPlanSettings::ClassTypeName = "GUCEF::DRN::CDRNPlanSetti
 
 CDRNPlanSettings::CDRNPlanSettings( void )
     : CORE::CIConfigurable()
-    , preset()
-    , machinery()
-    , values()
-    , connections()
-    , transfersConnection()
+    , m_preset()
+    , m_machinery()
+    , m_values()
+    , m_connections()
+    , m_transfersConnection()
 {GUCEF_TRACE;
 
 }
@@ -68,11 +68,11 @@ CDRNPlanSettings::CDRNPlanSettings( void )
 
 CDRNPlanSettings::CDRNPlanSettings( const CDRNPlanSettings& src )
     : CORE::CIConfigurable( src )
-    , preset( src.preset )
-    , machinery( src.machinery )
-    , values( src.values )
-    , connections( src.connections )
-    , transfersConnection( src.transfersConnection )
+    , m_preset( src.m_preset )
+    , m_machinery( src.m_machinery )
+    , m_values( src.m_values )
+    , m_connections( src.m_connections )
+    , m_transfersConnection( src.m_transfersConnection )
 {GUCEF_TRACE;
 
 }
@@ -93,11 +93,11 @@ CDRNPlanSettings::operator=( const CDRNPlanSettings& src )
     if ( &src != this )
     {
         CORE::CIConfigurable::operator=( src );
-        preset = src.preset;
-        machinery = src.machinery;
-        values = src.values;
-        connections = src.connections;
-        transfersConnection = src.transfersConnection;
+        m_preset = src.m_preset;
+        m_machinery = src.m_machinery;
+        m_values = src.m_values;
+        m_connections = src.m_connections;
+        m_transfersConnection = src.m_transfersConnection;
     }
     return *this;
 }
@@ -108,9 +108,9 @@ const CDRNConnectionSettings*
 CDRNPlanSettings::FindConnection( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<connections.size(); ++i )
-        if ( connections[ i ].name == name )
-            return &connections[ i ];
+    for ( UInt32 i=0; i<m_connections.size(); ++i )
+        if ( m_connections[ i ].m_name == name )
+            return &m_connections[ i ];
     return GUCEF_NULL;
 }
 
@@ -121,24 +121,24 @@ CDRNPlanSettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "preset", preset ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "machinery", machinery ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "transfersConnection", transfersConnection ) && totalSuccess;
-    totalSuccess = values.SaveConfig( cfg ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "preset", m_preset ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "machinery", m_machinery ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "transfersConnection", m_transfersConnection ) && totalSuccess;
+    totalSuccess = m_values.SaveConfig( cfg ) && totalSuccess;
     CORE::CDataNode* old = cfg.FindChild( "connections" );
     if ( GUCEF_NULL != old )
         old->DelSubTree();
     else
-    if ( connections.empty() )
+    if ( m_connections.empty() )
         return totalSuccess;
 
     CORE::CDataNode* connectionsNode = cfg.FindOrAddChild( "connections" );
     if ( GUCEF_NULL == connectionsNode )
         return false;
-    for ( UInt32 i=0; i<connections.size(); ++i )
+    for ( UInt32 i=0; i<m_connections.size(); ++i )
     {
         CORE::CDataNode* child = connectionsNode->AddChild( "connection" );
-        totalSuccess = GUCEF_NULL != child && connections[ i ].SaveConfig( *child ) && totalSuccess;
+        totalSuccess = GUCEF_NULL != child && m_connections[ i ].SaveConfig( *child ) && totalSuccess;
     }
     return totalSuccess;
 }
@@ -175,7 +175,7 @@ LoadConnections( const CORE::CDataNode& list, TDRNConnectionSettingsVector& conn
         {
             CDRNConnectionSettings connection;
             totalSuccess = connection.LoadConfig( *child ) && totalSuccess;
-            if ( !connection.name.IsNULLOrEmpty() )
+            if ( !connection.m_name.IsNULLOrEmpty() )
                 connections.push_back( connection );
         }
     }
@@ -209,16 +209,16 @@ CDRNPlanSettings::LoadConfig( const CORE::CDataNode& cfg )
         }
     }
 
-    preset = cfg.GetAttributeValueOrChildValueByName( "preset" ).AsString( preset, true );
-    machinery = cfg.GetAttributeValueOrChildValueByName( "machinery" ).AsString( machinery, true );
-    transfersConnection = cfg.GetAttributeValueOrChildValueByName( "transfersConnection" ).AsString( transfersConnection, true );
-    totalSuccess = values.LoadConfig( cfg ) && totalSuccess;
+    m_preset = cfg.GetAttributeValueOrChildValueByName( "preset" ).AsString( m_preset, true );
+    m_machinery = cfg.GetAttributeValueOrChildValueByName( "machinery" ).AsString( m_machinery, true );
+    m_transfersConnection = cfg.GetAttributeValueOrChildValueByName( "transfersConnection" ).AsString( m_transfersConnection, true );
+    totalSuccess = m_values.LoadConfig( cfg ) && totalSuccess;
 
     const CORE::CDataNode* connectionsNode = cfg.FindChild( "connections" );
     if ( GUCEF_NULL == connectionsNode )
         return totalSuccess;
-    connections.clear();
-    return LoadConnections( *connectionsNode, connections ) && totalSuccess;
+    m_connections.clear();
+    return LoadConnections( *connectionsNode, m_connections ) && totalSuccess;
 }
 
 

@@ -73,10 +73,10 @@ static DRN::CDRNNodeSettings
 HandshakeNodeSettings( const CORE::CString& authenticatorType )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 50;
-    settings.handshakeTimeoutMs = 2000;
-    settings.pulseIntervalMs = 1;
-    settings.auth.authenticatorType = authenticatorType;
+    settings.m_echoIntervalMs = 50;
+    settings.m_handshakeTimeoutMs = 2000;
+    settings.m_pulseIntervalMs = 1;
+    settings.m_auth.authenticatorType = authenticatorType;
     return settings;
 }
 
@@ -101,8 +101,8 @@ class CConnectorRecorder : public CORE::CObserver
         if ( DRN::CDRNConnector::ConnectFailedEvent == eventid )
         {
             const DRN::CDRNLinkClosedInfo& info = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData();
-            failReason = info.reason;
-            failText = info.text;
+            failReason = info.m_reason;
+            failText = info.m_text;
             ++failed;
         }
     }
@@ -195,9 +195,9 @@ PerformDRNHandshakeTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "shared-secret" );
-        settingsA.auth.SetSetting( "secret", "lan password" );
+        settingsA.m_auth.SetSetting( "secret", "lan password" );
         DRN::CDRNNodeSettings settingsB = settingsA;
-        settingsB.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        settingsB.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
         CHandshakeAttempt attempt;
         REQUIRE_TRUE( attempt.Run( settingsA, settingsB, "tcp" ) );
         ASSERT_TRUE( 1 == attempt.connectorRecorder.connected );
@@ -215,9 +215,9 @@ PerformDRNHandshakeTests( void )
         // two links with the same secret: the proof covers the transcript of HELLO and CHALLENGE, which differs per link,
         // so a proof relayed from one link to another (an active attacker between a terminal and its service) does not verify
         DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "shared-secret" );
-        settingsA.auth.SetSetting( "secret", "lan password" );
+        settingsA.m_auth.SetSetting( "secret", "lan password" );
         DRN::CDRNNodeSettings settingsB = settingsA;
-        settingsB.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        settingsB.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
         CHandshakeAttempt first;
         REQUIRE_TRUE( first.Run( settingsA, settingsB, "tcp" ) );
         REQUIRE_TRUE( PumpUntil( first.recorderB.operationalCount, 1 ) );
@@ -232,9 +232,9 @@ PerformDRNHandshakeTests( void )
 
         // everything else of the context equal: only the transcript tells the links apart
         DRN::CDRNAuthContext onFirst;
-        onFirst.serviceName = settingsB.serviceName;
-        onFirst.initiatorNodeId = settingsA.nodeId;
-        onFirst.acceptorNodeId = settingsB.nodeId;
+        onFirst.serviceName = settingsB.m_serviceName;
+        onFirst.initiatorNodeId = settingsA.m_nodeId;
+        onFirst.acceptorNodeId = settingsB.m_nodeId;
         memset( onFirst.nonce, 7, sizeof( onFirst.nonce ) );
         memcpy( onFirst.transcriptHash, firstTranscript, DRN::DRN_HANDSHAKE_HASH_SIZE );
         DRN::CDRNAuthContext onSecond = onFirst;
@@ -297,9 +297,9 @@ PerformDRNHandshakeTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "shared-secret" );
-        settingsA.auth.SetSetting( "secret", "guess" );
+        settingsA.m_auth.SetSetting( "secret", "guess" );
         DRN::CDRNNodeSettings settingsB = HandshakeNodeSettings( "shared-secret" );
-        settingsB.auth.SetSetting( "secret", "lan password" );
+        settingsB.m_auth.SetSetting( "secret", "lan password" );
         CHandshakeAttempt attempt;
         REQUIRE_TRUE( attempt.Run( settingsA, settingsB, "udp" ) );
         ASSERT_TRUE( 1 == attempt.connectorRecorder.failed );
@@ -319,7 +319,7 @@ PerformDRNHandshakeTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsB = HandshakeNodeSettings( "shared-secret" );
-        settingsB.auth.SetSetting( "secret", "lan password" );
+        settingsB.m_auth.SetSetting( "secret", "lan password" );
         CHandshakeAttempt attempt;
         REQUIRE_TRUE( attempt.Run( HandshakeNodeSettings( "anonymous" ), settingsB, "tcp" ) );
         ASSERT_TRUE( 1 == attempt.connectorRecorder.failed );
@@ -335,7 +335,7 @@ PerformDRNHandshakeTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "anonymous" );
-        settingsA.serviceName = "chess";
+        settingsA.m_serviceName = "chess";
         CHandshakeAttempt attempt;
         REQUIRE_TRUE( attempt.Run( settingsA, HandshakeNodeSettings( "anonymous" ), "tcp" ) );
         ASSERT_TRUE( 1 == attempt.connectorRecorder.failed );
@@ -352,10 +352,10 @@ PerformDRNHandshakeTests( void )
     {
         CORE::CString token = DRN::CDRNTokenAuthenticator::IssueToken( "lobby key", "arena", "alice", "player", DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 600 );
         DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "token" );
-        settingsA.auth.SetSetting( "token", token );
+        settingsA.m_auth.SetSetting( "token", token );
         DRN::CDRNNodeSettings settingsB = HandshakeNodeSettings( "token" );
-        settingsB.auth.SetSetting( "key", "lobby key" );
-        settingsB.auth.SetSetting( "expectedSession", "arena" );
+        settingsB.m_auth.SetSetting( "key", "lobby key" );
+        settingsB.m_auth.SetSetting( "expectedSession", "arena" );
         CHandshakeAttempt attempt;
         REQUIRE_TRUE( attempt.Run( settingsA, settingsB, "tcp" ) );
         ASSERT_TRUE( 1 == attempt.connectorRecorder.connected );
@@ -390,10 +390,10 @@ PerformDRNHandshakeTests( void )
         for ( UInt32 i=0; i<3; ++i )
         {
             DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "token" );
-            settingsA.auth.SetSetting( "token", tokens[ i ] );
+            settingsA.m_auth.SetSetting( "token", tokens[ i ] );
             DRN::CDRNNodeSettings settingsB = HandshakeNodeSettings( "token" );
-            settingsB.auth.SetSetting( "key", "lobby key" );
-            settingsB.auth.SetSetting( "expectedSession", "arena" );
+            settingsB.m_auth.SetSetting( "key", "lobby key" );
+            settingsB.m_auth.SetSetting( "expectedSession", "arena" );
             CHandshakeAttempt attempt;
             REQUIRE_TRUE( attempt.Run( settingsA, settingsB, "udp" ) );
             ASSERT_TRUE( 1 == attempt.connectorRecorder.failed );
@@ -416,8 +416,8 @@ PerformDRNHandshakeTests( void )
         ASSERT_TRUE( silentServer.ListenOnAddress( COMCORE::CIPAddress::GetAny( IsLoopbackIPv6() ? COMCORE::CIPAddress::FamilyIPv6 : COMCORE::CIPAddress::FamilyIPv4, port ) ) );
 
         DRN::CDRNNodeSettings settings = HandshakeNodeSettings( "anonymous" );
-        settings.handshakeTimeoutMs = 300;
-        settings.connectTimeoutMs = 5000;
+        settings.m_handshakeTimeoutMs = 300;
+        settings.m_connectTimeoutMs = 5000;
         DRN::CDRNNode node;
         ASSERT_TRUE( node.SetSettings( settings ) );
         CConnectorRecorder recorder;
@@ -443,7 +443,7 @@ PerformDRNHandshakeTests( void )
     {
         // a round trip takes more than half of the timeout and less than all of it
         DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "anonymous" );
-        settingsA.connectTimeoutMs = 1000;
+        settingsA.m_connectTimeoutMs = 1000;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
         ASSERT_TRUE( nodeA.SetSettings( settingsA ) && nodeB.SetSettings( HandshakeNodeSettings( "anonymous" ) ) );
@@ -455,7 +455,7 @@ PerformDRNHandshakeTests( void )
         recorder.SubscribeTo( connector.GetPointerAlways() );
         PumpUntil( recorder.connected, 1, 5000 );
         ASSERT_TRUE( 1 == recorder.connected && 0 == recorder.failed );
-        ASSERT_TRUE( DRN::CDRNClock::NowInMilliseconds() - start > settingsA.connectTimeoutMs );
+        ASSERT_TRUE( DRN::CDRNClock::NowInMilliseconds() - start > settingsA.m_connectTimeoutMs );
         connector.Unlink();
         nodeA.Stop();
         nodeB.Stop();
@@ -470,7 +470,7 @@ PerformDRNHandshakeTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = HandshakeNodeSettings( "anonymous" );
-        settings.handshakeTimeoutMs = 300;
+        settings.m_handshakeTimeoutMs = 300;
         DRN::CDRNNode node;
         ASSERT_TRUE( node.SetSettings( settings ) );
         CLinkRecorder recorder;
@@ -498,10 +498,10 @@ PerformDRNHandshakeTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsB = HandshakeNodeSettings( "shared-secret" );
-        settingsB.auth.SetSetting( "secret", "x" );
+        settingsB.m_auth.SetSetting( "secret", "x" );
         DRN::CDRNNodeSettings settingsA = HandshakeNodeSettings( "shared-secret" );
-        settingsA.auth.SetSetting( "secret", "y" );
-        settingsA.connectTimeoutMs = 300;
+        settingsA.m_auth.SetSetting( "secret", "y" );
+        settingsA.m_connectTimeoutMs = 300;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
         ASSERT_TRUE( nodeA.SetSettings( settingsA ) && nodeB.SetSettings( settingsB ) );

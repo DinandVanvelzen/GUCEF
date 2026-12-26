@@ -107,10 +107,10 @@ CGridLoad::AddNode( void )
     m_pulses.push_back( CORE::CPulseGenerator::CreateSharedObj() );
     m_nodes.push_back( GUCEF_NEW DRN::CDRNNode( m_pulses.back() ) );
     DRN::CDRNNodeSettings settings;
-    settings.pulseIntervalMs = 1;
+    settings.m_pulseIntervalMs = 1;
     if ( DRN::DRN_FEATURE_NONE != features )
-        settings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
-    settings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = 0;
+        settings.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES;
+    settings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = 0;
     if ( !m_nodes.back()->SetSettings( settings ) )
         return false;
     m_sessions.push_back( m_nodes.back()->CreateSession() );
@@ -135,9 +135,9 @@ CGridLoad::Setup( void )
 
     const DRN::CDRNEndpoint endpoint = LoopbackEndpoint( channel, NextTestPort(), channelParams );
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = GridName;
-    sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
-    sessionSettings.maxMembers = memberCount + 1;
+    sessionSettings.m_sessionName = GridName;
+    sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+    sessionSettings.m_maxMembers = memberCount + 1;
     if ( !AddNode() || !m_nodes[ 0 ]->Listen( endpoint ) || !m_sessions[ 0 ]->Host( sessionSettings ) )
         return false;
 
@@ -146,14 +146,14 @@ CGridLoad::Setup( void )
     if ( !isPlainMessage )
     {
         DRN::CDRNDataGridSettings settings;
-        settings.name = GridName;
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.capacity = keyCount;
-        settings.sendRateHz = sendRateHz;
-        settings.maxBytesPerTick = maxBytesPerTick;
-        settings.notify = DRN::DRN_NOTIFY_POLL;
+        settings.m_name = GridName;
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_capacity = keyCount;
+        settings.m_sendRateHz = sendRateHz;
+        settings.m_maxBytesPerTick = maxBytesPerTick;
+        settings.m_notify = DRN::DRN_NOTIFY_POLL;
         if ( isTyped )
-            settings.valueType = CORE::DATATABLE_TYPE_FLOAT32;
+            settings.m_valueType = CORE::DATATABLE_TYPE_FLOAT32;
         m_grid = m_sessions[ 0 ]->CreateGrid( settings );
         if ( GUCEF_NULL == m_grid )
             return false;

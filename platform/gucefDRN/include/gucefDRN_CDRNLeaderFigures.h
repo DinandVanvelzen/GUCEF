@@ -62,14 +62,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderFigures
 {
     public:
 
-    UInt32 peerId;
-    bool isEligible;                        /**< it can become leader */
-    TDRNLeaderLinkFiguresVector links;
-    UInt32 ramMiB;                          /**< physical memory; 0 = not known, as with the other figures of the machine */
-    UInt32 cores;                           /**< logical processors */
-    UInt32 slowMHz;                         /**< the highest clock of the slowest core */
-    UInt32 fastMHz;                         /**< the highest clock of the fastest core */
-    CIDRNLeaderFigureSource::TFigureMap added;  /**< of the application, 0 to 1000 each */
+    UInt32 m_peerId;
+    bool m_isEligible;                        /**< it can become leader */
+    TDRNLeaderLinkFiguresVector m_links;
+    UInt32 m_ramMiB;                          /**< physical memory; 0 = not known, as with the other figures of the machine */
+    UInt32 m_cores;                           /**< logical processors */
+    UInt32 m_slowMHz;                         /**< the highest clock of the slowest core */
+    UInt32 m_fastMHz;                         /**< the highest clock of the fastest core */
+    CIDRNLeaderFigureSource::TFigureMap m_added;  /**< of the application, 0 to 1000 each */
 
     CDRNLeaderFigures( void );
 

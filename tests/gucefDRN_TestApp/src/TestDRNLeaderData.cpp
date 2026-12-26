@@ -99,28 +99,28 @@ MakeFigures( UInt32 peerId )
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderFigures figures;
-    figures.peerId = peerId;
-    figures.isEligible = true;
-    figures.ramMiB = 32768;
-    figures.cores = 16;
-    figures.slowMHz = 3200;
-    figures.fastMHz = 5100;
-    figures.added[ "load" ] = 250;
-    figures.added[ "build" ] = 1000;
+    figures.m_peerId = peerId;
+    figures.m_isEligible = true;
+    figures.m_ramMiB = 32768;
+    figures.m_cores = 16;
+    figures.m_slowMHz = 3200;
+    figures.m_fastMHz = 5100;
+    figures.m_added[ "load" ] = 250;
+    figures.m_added[ "build" ] = 1000;
     DRN::CDRNLeaderLinkFigures link;
-    link.peerId = peerId + 1;
-    link.channelType = "udp";
-    link.isDirect = true;
-    link.isIncoming = true;
-    link.hasSample = true;
-    link.rttUs = 23456;
-    link.varianceUs = 789;
-    link.lossPermille = 12;
-    figures.links.push_back( link );
-    link.peerId = peerId + 2;
-    link.channelType = "relay";
-    link.isDirect = false;
-    figures.links.push_back( link );
+    link.m_peerId = peerId + 1;
+    link.m_channelType = "udp";
+    link.m_isDirect = true;
+    link.m_isIncoming = true;
+    link.m_hasSample = true;
+    link.m_rttUs = 23456;
+    link.m_varianceUs = 789;
+    link.m_lossPermille = 12;
+    figures.m_links.push_back( link );
+    link.m_peerId = peerId + 2;
+    link.m_channelType = "relay";
+    link.m_isDirect = false;
+    figures.m_links.push_back( link );
     return figures;
 }
 /*-------------------------------------------------------------------------*/
@@ -129,13 +129,13 @@ MakeView( UInt32 peerId )
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderView view;
-    view.term = 3;
-    view.rosterVersion = 400;
-    view.peerId = peerId;
-    view.heard.push_back( peerId + 1 );
-    view.heard.push_back( peerId + 2 );
-    view.figures = MakeFigures( peerId );
-    Fill( view.commitment, sizeof( view.commitment ), (UInt8) peerId );
+    view.m_term = 3;
+    view.m_rosterVersion = 400;
+    view.m_peerId = peerId;
+    view.m_heard.push_back( peerId + 1 );
+    view.m_heard.push_back( peerId + 2 );
+    view.m_figures = MakeFigures( peerId );
+    Fill( view.m_commitment, sizeof( view.m_commitment ), (UInt8) peerId );
     return view;
 }
 /*-------------------------------------------------------------------------*/
@@ -144,13 +144,13 @@ MakeBallot( UInt32 peerId )
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderBallot ballot;
-    ballot.term = 3;
-    ballot.rosterVersion = 400;
-    ballot.peerId = peerId;
-    ballot.ranking.push_back( 3 );
-    ballot.ranking.push_back( 2 );
-    ballot.views.push_back( MakeView( 2 ).GetReference() );
-    ballot.views.push_back( MakeView( 3 ).GetReference() );
+    ballot.m_term = 3;
+    ballot.m_rosterVersion = 400;
+    ballot.m_peerId = peerId;
+    ballot.m_ranking.push_back( 3 );
+    ballot.m_ranking.push_back( 2 );
+    ballot.m_views.push_back( MakeView( 2 ).GetReference() );
+    ballot.m_views.push_back( MakeView( 3 ).GetReference() );
     return ballot;
 }
 /*-------------------------------------------------------------------------*/
@@ -159,13 +159,13 @@ MakeNumber( UInt32 peerId )
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderNumber number;
-    number.term = 3;
-    number.rosterVersion = 400;
-    number.peerId = peerId;
-    number.number = 4000000000u + peerId;
-    Fill( number.salt, sizeof( number.salt ), 7 );
-    number.held.push_back( 2 );
-    number.held.push_back( 3 );
+    number.m_term = 3;
+    number.m_rosterVersion = 400;
+    number.m_peerId = peerId;
+    number.m_number = 4000000000u + peerId;
+    Fill( number.m_salt, sizeof( number.m_salt ), 7 );
+    number.m_held.push_back( 2 );
+    number.m_held.push_back( 3 );
     return number;
 }
 /*-------------------------------------------------------------------------*/
@@ -174,24 +174,24 @@ MakeAggregate( void )
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderAggregate aggregate;
-    aggregate.term = 3;
-    aggregate.rosterVersion = 400;
-    aggregate.peerId = 2;
+    aggregate.m_term = 3;
+    aggregate.m_rosterVersion = 400;
+    aggregate.m_peerId = 2;
     for ( UInt32 peerId=2; peerId<4; ++peerId )
     {
-        aggregate.views.push_back( MakeView( peerId ) );
+        aggregate.m_views.push_back( MakeView( peerId ) );
         DRN::CDRNLeaderParticipant participant;
-        participant.ballot = MakeBallot( peerId );
-        participant.number = MakeNumber( peerId );
-        aggregate.participants.push_back( participant );
+        participant.m_ballot = MakeBallot( peerId );
+        participant.m_number = MakeNumber( peerId );
+        aggregate.m_participants.push_back( participant );
     }
-    aggregate.result.winnerPeerId = 3;
+    aggregate.m_result.m_winnerPeerId = 3;
     DRN::CDRNRunoffCount count;
-    count.candidates.push_back( 2 );
-    count.candidates.push_back( 3 );
-    count.votes.push_back( 0 );
-    count.votes.push_back( 2 );
-    aggregate.result.counts.push_back( count );
+    count.m_candidates.push_back( 2 );
+    count.m_candidates.push_back( 3 );
+    count.m_votes.push_back( 0 );
+    count.m_votes.push_back( 2 );
+    aggregate.m_result.m_counts.push_back( count );
     return aggregate;
 }
 /*-------------------------------------------------------------------------*/
@@ -200,12 +200,12 @@ MakeCheck( void )
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderCheck check;
-    check.term = 3;
-    check.rosterVersion = 400;
-    check.peerId = 2;
-    MakeAggregate().GetDigest( check.digest );
-    check.code = DRN::DRN_LEADERCHECK_LEFT_OUT;
-    check.concernsPeerId = 4;
+    check.m_term = 3;
+    check.m_rosterVersion = 400;
+    check.m_peerId = 2;
+    MakeAggregate().GetDigest( check.m_digest );
+    check.m_code = DRN::DRN_LEADERCHECK_LEFT_OUT;
+    check.m_concernsPeerId = 4;
     return check;
 }
 /*-------------------------------------------------------------------------*/
@@ -214,12 +214,12 @@ MakeDropped( void )
 {GUCEF_TRACE;
 
     DRN::CDRNDroppedMemberInfo dropped;
-    dropped.peerId = 5;
-    dropped.nodeId = "node-5";
-    dropped.userId = "user five";
-    dropped.term = 2;
-    dropped.reason = DRN::CDRNDroppedMemberInfo::REASON_ALONE;
-    Fill( dropped.ticketHash, sizeof( dropped.ticketHash ), 90 );
+    dropped.m_peerId = 5;
+    dropped.m_nodeId = "node-5";
+    dropped.m_userId = "user five";
+    dropped.m_term = 2;
+    dropped.m_reason = DRN::CDRNDroppedMemberInfo::REASON_ALONE;
+    Fill( dropped.m_ticketHash, sizeof( dropped.m_ticketHash ), 90 );
     return dropped;
 }
 /*-------------------------------------------------------------------------*/
@@ -228,29 +228,29 @@ MakeRoster( UInt32 memberCount )
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderRoster roster;
-    roster.version = 400;
-    roster.term = 3;
-    roster.leaderPeerId = 1;
-    roster.nextPeerId = memberCount + 1;
-    roster.maxMembers = 16;
-    roster.progress = 123456789012ull;
-    roster.userNames.push_back( "drn.lockstep" );
-    roster.userNames.push_back( "drn.replicator" );
+    roster.m_version = 400;
+    roster.m_term = 3;
+    roster.m_leaderPeerId = 1;
+    roster.m_nextPeerId = memberCount + 1;
+    roster.m_maxMembers = 16;
+    roster.m_progress = 123456789012ull;
+    roster.m_userNames.push_back( "drn.lockstep" );
+    roster.m_userNames.push_back( "drn.replicator" );
     DRN::CDRNLeaderElectionSettings settings;
-    settings.undecidedChoice = "end";
-    settings.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+    settings.m_undecidedChoice = "end";
+    settings.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
     roster.SetSettings( settings );
     for ( UInt32 i=1; i<=memberCount; ++i )
     {
         DRN::CDRNLeaderRosterMember member;
-        member.peerId = i;
-        member.nodeId = "node-" + CORE::UInt32ToString( i );
-        member.isEligible = 2 != i;
-        member.hasVote = 3 != i;
-        member.isMissing = 4 == i;
-        roster.members.push_back( member );
+        member.m_peerId = i;
+        member.m_nodeId = "node-" + CORE::UInt32ToString( i );
+        member.m_isEligible = 2 != i;
+        member.m_hasVote = 3 != i;
+        member.m_isMissing = 4 == i;
+        roster.m_members.push_back( member );
     }
-    roster.dropped.push_back( MakeDropped() );
+    roster.m_dropped.push_back( MakeDropped() );
     return roster;
 }
 /*-------------------------------------------------------------------------*/
@@ -259,9 +259,9 @@ MakeBlocks( void )
 {GUCEF_TRACE;
 
     DRN::TDRNLeadershipBlockVector blocks( 2 );
-    blocks[ 0 ].userName = "drn.replicator";
-    blocks[ 0 ].block = "some state";
-    blocks[ 1 ].userName = "test.empty";
+    blocks[ 0 ].m_userName = "drn.replicator";
+    blocks[ 0 ].m_block = "some state";
+    blocks[ 1 ].m_userName = "test.empty";
     return blocks;
 }
 /*-------------------------------------------------------------------------*/
@@ -307,69 +307,69 @@ TestRoundTrips( void )
     ASSERT_TRUE( IsRoundTripGood( MakeDropped() ) );
 
     DRN::CDRNLeaderSuspicion suspicion;
-    suspicion.term = 3;
-    suspicion.peerId = 2;
-    suspicion.leaderPeerId = 1;
-    suspicion.state = DRN::CDRNLeaderSuspicion::STATE_WITHDRAWN;
-    suspicion.reason = "it stands still";
-    suspicion.silenceMs = 4000;
+    suspicion.m_term = 3;
+    suspicion.m_peerId = 2;
+    suspicion.m_leaderPeerId = 1;
+    suspicion.m_state = DRN::CDRNLeaderSuspicion::STATE_WITHDRAWN;
+    suspicion.m_reason = "it stands still";
+    suspicion.m_silenceMs = 4000;
     ASSERT_TRUE( IsRoundTripGood( suspicion ) );
 
     DRN::CDRNLeaderFetch fetch;
-    fetch.term = 3;
-    fetch.peerId = 2;
-    fetch.what = DRN::CDRNLeaderFetch::FETCH_AGGREGATE;
-    fetch.ofPeerId = 4;
+    fetch.m_term = 3;
+    fetch.m_peerId = 2;
+    fetch.m_what = DRN::CDRNLeaderFetch::FETCH_AGGREGATE;
+    fetch.m_ofPeerId = 4;
     ASSERT_TRUE( IsRoundTripGood( fetch ) );
 
     DRN::CDRNLeaderTakeOver takeOver;
-    takeOver.term = 3;
-    takeOver.peerId = 3;
-    takeOver.sessionTime = 9876543210ull;
-    takeOver.checks.push_back( MakeCheck() );
+    takeOver.m_term = 3;
+    takeOver.m_peerId = 3;
+    takeOver.m_sessionTime = 9876543210ull;
+    takeOver.m_checks.push_back( MakeCheck() );
     ASSERT_TRUE( IsRoundTripGood( takeOver ) );
 
     DRN::CDRNLeaderTakeOverAck answer;
-    answer.term = 3;
-    answer.peerId = 2;
-    answer.isAccepted = true;
-    answer.highestTerm = 3;
-    answer.blocks = MakeBlocks();
+    answer.m_term = 3;
+    answer.m_peerId = 2;
+    answer.m_isAccepted = true;
+    answer.m_highestTerm = 3;
+    answer.m_blocks = MakeBlocks();
     ASSERT_TRUE( IsRoundTripGood( answer ) );
 
     DRN::CDRNMemberContact contact;
-    contact.peerId = 4;
-    contact.endpoints = "udp://127.0.0.1:30001";
-    contact.passesOn = true;
+    contact.m_peerId = 4;
+    contact.m_endpoints = "udp://127.0.0.1:30001";
+    contact.m_passesOn = true;
     ASSERT_TRUE( IsRoundTripGood( contact ) );
 
     DRN::CDRNMemberVoteInfo question;
-    question.voteId = 8;
-    question.missing.resize( 1 );
-    question.missing[ 0 ].peerId = 4;
-    question.choices = DRN::CDRNLeaderElectionSettings().missingChoices;
-    question.votesNeeded = 3;
-    question.votesPossible = 4;
+    question.m_voteId = 8;
+    question.m_missing.resize( 1 );
+    question.m_missing[ 0 ].m_peerId = 4;
+    question.m_choices = DRN::CDRNLeaderElectionSettings().m_missingChoices;
+    question.m_votesNeeded = 3;
+    question.m_votesPossible = 4;
     ASSERT_TRUE( IsRoundTripGood( question ) );
 
     DRN::CDRNMemberVoteResult result;
-    result.voteId = 8;
-    result.isDecided = true;
-    result.choice = question.choices[ 0 ];
-    result.votes.resize( 2 );
-    result.votes[ 1 ].peerId = 3;
-    result.votes[ 1 ].choice = 1;
-    result.votesNeeded = 3;
+    result.m_voteId = 8;
+    result.m_isDecided = true;
+    result.m_choice = question.m_choices[ 0 ];
+    result.m_votes.resize( 2 );
+    result.m_votes[ 1 ].m_peerId = 3;
+    result.m_votes[ 1 ].m_choice = 1;
+    result.m_votesNeeded = 3;
     ASSERT_TRUE( IsRoundTripGood( result ) );
-    ASSERT_TRUE( IsRoundTripGood( result.votes[ 1 ] ) );
+    ASSERT_TRUE( IsRoundTripGood( result.m_votes[ 1 ] ) );
 
     DRN::CDRNRelayPathInfo path;
-    path.relayKey = "00ff";
-    path.relayEndpoint = "udp://127.0.0.1:30002";
-    path.realm = "realm";
-    path.ownPeerId = 3;
-    path.pingUs = 15000;
-    path.isUsable = true;
+    path.m_relayKey = "00ff";
+    path.m_relayEndpoint = "udp://127.0.0.1:30002";
+    path.m_realm = "realm";
+    path.m_ownPeerId = 3;
+    path.m_pingUs = 15000;
+    path.m_isUsable = true;
     ASSERT_TRUE( IsRoundTripGood( path ) );
 }
 /*-------------------------------------------------------------------------*/
@@ -382,15 +382,15 @@ TestLimitsOfData( void )
     for ( UInt32 i=0; i<DRN::DRN_MAX_LEADERSHIP_NAME; ++i )
         longName += "a";
     DRN::CDRNLeadershipBlock block;
-    block.userName = longName;
+    block.m_userName = longName;
     ASSERT_TRUE( IsRoundTripGood( block ) );
-    block.userName = longName + "a";
+    block.m_userName = longName + "a";
     ASSERT_FALSE( IsRoundTripGood( block ) );
 
     DRN::CDRNMemberVoteInfo question;
-    question.choices.resize( DRN::DRN_MAX_VOTE_CHOICES );
+    question.m_choices.resize( DRN::DRN_MAX_VOTE_CHOICES );
     ASSERT_TRUE( IsRoundTripGood( question ) );
-    question.choices.resize( DRN::DRN_MAX_VOTE_CHOICES + 1 );
+    question.m_choices.resize( DRN::DRN_MAX_VOTE_CHOICES + 1 );
     ASSERT_FALSE( IsRoundTripGood( question ) );
 
     // a count that is larger than what follows allocates nothing
@@ -411,7 +411,7 @@ TestDigests( void )
     ASSERT_TRUE( view.IsNamedBy( view.GetReference() ) );
     ASSERT_FALSE( view.IsNamedBy( MakeView( 3 ).GetReference() ) );
     DRN::CDRNLeaderViewReference reference = view.GetReference();
-    ++view.figures.cores;
+    ++view.m_figures.m_cores;
     ASSERT_FALSE( view.IsNamedBy( reference ) );
 
     DRN::CDRNLeaderAggregate aggregate = MakeAggregate();
@@ -421,7 +421,7 @@ TestDigests( void )
     aggregate.GetDigest( first );
     MakeAggregate().GetDigest( second );
     ASSERT_TRUE( 0 == memcmp( first, second, sizeof( first ) ) );
-    ++aggregate.participants[ 1 ].number.number;
+    ++aggregate.m_participants[ 1 ].m_number.m_number;
     aggregate.GetDigest( second );
     ASSERT_FALSE( 0 == memcmp( first, second, sizeof( first ) ) );
 
@@ -449,7 +449,7 @@ TestQuorum( void )
         ASSERT_TRUE( ( count + 1 ) / 2 == roster.GetLeaderMinimum() );
         // two leaders cannot both be elected
         ASSERT_TRUE( 2 * roster.GetQuorum() > count );
-        roster.hasWitness = true;
+        roster.m_hasWitness = true;
         ASSERT_TRUE( ( 0 == count % 2 ) == roster.IsWitnessCounted() );
         UInt32 votes = count + ( roster.IsWitnessCounted() ? 1 : 0 );
         ASSERT_TRUE( votes / 2 + 1 == roster.GetQuorum() );
@@ -465,27 +465,27 @@ TestSettings( void )
 
     DRN::CDRNSessionSettings settings;
     CORE::CString whyNot;
-    ASSERT_FALSE( settings.leaderElection.enabled || settings.relayOnly );
-    ASSERT_TRUE( settings.allowRelayOnlyMembers );
-    ASSERT_TRUE( settings.leaderElection.IsValid( &whyNot ) );
+    ASSERT_FALSE( settings.m_leaderElection.m_enabled || settings.m_relayOnly );
+    ASSERT_TRUE( settings.m_allowRelayOnlyMembers );
+    ASSERT_TRUE( settings.m_leaderElection.IsValid( &whyNot ) );
     ASSERT_TRUE( whyNot.IsNULLOrEmpty() );
 
-    settings.sessionName = "settings";
-    settings.relayOnly = true;
-    settings.allowRelayOnlyMembers = false;
-    DRN::CDRNLeaderElectionSettings& election = settings.leaderElection;
-    election.enabled = true;
-    election.eligible = false;
-    election.suspectAfterMs += 7;
-    election.maxRounds += 1;
-    election.rebalance = !election.rebalance;
-    election.allowSharedSecretTokens = !election.allowSharedSecretTokens;
-    election.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
-    election.missingChoices.clear();
-    election.missingChoices.push_back( DRN::CDRNMemberVoteChoice( "go on", DRN::CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) );
-    election.missingChoices.push_back( DRN::CDRNMemberVoteChoice( "stop", DRN::CDRNMemberVoteChoice::EFFECT_END_SESSION ) );
-    election.undecidedChoice = "stop";
-    election.ranking.figureWeights[ "load" ] = 30;
+    settings.m_sessionName = "settings";
+    settings.m_relayOnly = true;
+    settings.m_allowRelayOnlyMembers = false;
+    DRN::CDRNLeaderElectionSettings& election = settings.m_leaderElection;
+    election.m_enabled = true;
+    election.m_eligible = false;
+    election.m_suspectAfterMs += 7;
+    election.m_maxRounds += 1;
+    election.m_rebalance = !election.m_rebalance;
+    election.m_allowSharedSecretTokens = !election.m_allowSharedSecretTokens;
+    election.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+    election.m_missingChoices.clear();
+    election.m_missingChoices.push_back( DRN::CDRNMemberVoteChoice( "go on", DRN::CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) );
+    election.m_missingChoices.push_back( DRN::CDRNMemberVoteChoice( "stop", DRN::CDRNMemberVoteChoice::EFFECT_END_SESSION ) );
+    election.m_undecidedChoice = "stop";
+    election.m_ranking.m_figureWeights[ "load" ] = 30;
     ASSERT_TRUE( election.IsValid( &whyNot ) );
 
     CORE::CDataNode node( "settings" );
@@ -495,35 +495,35 @@ TestSettings( void )
     CORE::CDataNode again( "settings" );
     ASSERT_TRUE( loaded.SaveConfig( again ) );
     ASSERT_TRUE( node == again );
-    ASSERT_TRUE( loaded.relayOnly && !loaded.allowRelayOnlyMembers && loaded.leaderElection.enabled && !loaded.leaderElection.eligible );
-    ASSERT_TRUE( loaded.leaderElection.suspectAfterMs == election.suspectAfterMs && loaded.leaderElection.maxRounds == election.maxRounds );
-    ASSERT_TRUE( loaded.leaderElection.rebalance == election.rebalance && loaded.leaderElection.allowSharedSecretTokens == election.allowSharedSecretTokens );
-    ASSERT_TRUE( loaded.leaderElection.twoMembers == election.twoMembers && loaded.leaderElection.undecidedChoice == "stop" );
-    REQUIRE_TRUE( 2 == loaded.leaderElection.missingChoices.size() );
-    ASSERT_TRUE( loaded.leaderElection.missingChoices[ 0 ].name == "go on" );
-    ASSERT_TRUE( DRN::CDRNMemberVoteChoice::EFFECT_DROP_MISSING == loaded.leaderElection.missingChoices[ 0 ].effect );
-    ASSERT_TRUE( 1 == loaded.leaderElection.ranking.figureWeights.size() );
+    ASSERT_TRUE( loaded.m_relayOnly && !loaded.m_allowRelayOnlyMembers && loaded.m_leaderElection.m_enabled && !loaded.m_leaderElection.m_eligible );
+    ASSERT_TRUE( loaded.m_leaderElection.m_suspectAfterMs == election.m_suspectAfterMs && loaded.m_leaderElection.m_maxRounds == election.m_maxRounds );
+    ASSERT_TRUE( loaded.m_leaderElection.m_rebalance == election.m_rebalance && loaded.m_leaderElection.m_allowSharedSecretTokens == election.m_allowSharedSecretTokens );
+    ASSERT_TRUE( loaded.m_leaderElection.m_twoMembers == election.m_twoMembers && loaded.m_leaderElection.m_undecidedChoice == "stop" );
+    REQUIRE_TRUE( 2 == loaded.m_leaderElection.m_missingChoices.size() );
+    ASSERT_TRUE( loaded.m_leaderElection.m_missingChoices[ 0 ].m_name == "go on" );
+    ASSERT_TRUE( DRN::CDRNMemberVoteChoice::EFFECT_DROP_MISSING == loaded.m_leaderElection.m_missingChoices[ 0 ].m_effect );
+    ASSERT_TRUE( 1 == loaded.m_leaderElection.m_ranking.m_figureWeights.size() );
 
     // what does not go together is refused, with a reason
     DRN::CDRNLeaderElectionSettings bad;
-    bad.undecidedChoice = "no such choice";
+    bad.m_undecidedChoice = "no such choice";
     ASSERT_FALSE( bad.IsValid( &whyNot ) );
     ASSERT_FALSE( whyNot.IsNULLOrEmpty() );
     bad = DRN::CDRNLeaderElectionSettings();
-    bad.maxContributionBytes = DRN::DRN_MAX_CONTRIBUTION_BYTES + 1;
+    bad.m_maxContributionBytes = DRN::DRN_MAX_CONTRIBUTION_BYTES + 1;
     ASSERT_FALSE( bad.IsValid( &whyNot ) );
 
     DRN::CDRNNodeSettings nodeSettings;
-    nodeSettings.relayRoute.minGainMs += 3;
-    nodeSettings.relayRoute.maxRelays = 5;
+    nodeSettings.m_relayRoute.m_minGainMs += 3;
+    nodeSettings.m_relayRoute.m_maxRelays = 5;
     CORE::CDataNode nodeNode( "node" );
     ASSERT_TRUE( nodeSettings.SaveConfig( nodeNode ) );
     DRN::CDRNNodeSettings loadedNode;
     ASSERT_TRUE( loadedNode.LoadConfig( nodeNode ) );
-    ASSERT_TRUE( loadedNode.relayRoute.minGainMs == nodeSettings.relayRoute.minGainMs && 5 == loadedNode.relayRoute.maxRelays );
-    ASSERT_TRUE( loadedNode.relayRoute.IsValid() );
-    loadedNode.relayRoute.returnAfterMaxMs = loadedNode.relayRoute.returnAfterMs - 1;
-    ASSERT_FALSE( loadedNode.relayRoute.IsValid( &whyNot ) );
+    ASSERT_TRUE( loadedNode.m_relayRoute.m_minGainMs == nodeSettings.m_relayRoute.m_minGainMs && 5 == loadedNode.m_relayRoute.m_maxRelays );
+    ASSERT_TRUE( loadedNode.m_relayRoute.IsValid() );
+    loadedNode.m_relayRoute.m_returnAfterMaxMs = loadedNode.m_relayRoute.m_returnAfterMs - 1;
+    ASSERT_FALSE( loadedNode.m_relayRoute.IsValid( &whyNot ) );
 }
 /*-------------------------------------------------------------------------*/
 static void
@@ -531,12 +531,12 @@ TestPolicyLimits( void )
 {GUCEF_TRACE;
 
     DRN::CDRNSecurityPolicy policy;
-    ASSERT_TRUE( 65536 == policy.limits.maxGridKeys && 1024 == policy.limits.maxRelayRealms );
+    ASSERT_TRUE( 65536 == policy.m_limits.m_maxGridKeys && 1024 == policy.m_limits.m_maxRelayRealms );
 
     // the canonical encoding with default limits has no part for them: nodes of protocol 2.5 have the same hash
     CORE::CDynamicBuffer encoded;
     policy.GetCanonicalEncoding( encoded );
-    policy.limits.maxGridKeys = 200000;
+    policy.m_limits.m_maxGridKeys = 200000;
     CORE::CDynamicBuffer larger;
     policy.GetCanonicalEncoding( larger );
     REQUIRE_TRUE( larger.GetDataSize() > encoded.GetDataSize() );
@@ -544,8 +544,8 @@ TestPolicyLimits( void )
 
     // the size of what waits to be sent is of the node itself: the hash is without it
     DRN::CDRNSecurityPolicy backlog;
-    ASSERT_TRUE( 64 * 1024 * 1024 == backlog.limits.maxSendBacklogBytes );
-    backlog.limits.maxSendBacklogBytes = 5000000;
+    ASSERT_TRUE( 64 * 1024 * 1024 == backlog.m_limits.m_maxSendBacklogBytes );
+    backlog.m_limits.m_maxSendBacklogBytes = 5000000;
     CORE::CDynamicBuffer same;
     backlog.GetCanonicalEncoding( same );
     ASSERT_TRUE( same.GetDataSize() == encoded.GetDataSize() && 0 == memcmp( same.GetConstBufferPtr(), encoded.GetConstBufferPtr(), encoded.GetDataSize() ) );
@@ -553,10 +553,10 @@ TestPolicyLimits( void )
     ASSERT_TRUE( backlog.SaveConfig( backlogNode ) );
     DRN::CDRNSecurityPolicy loadedBacklog;
     ASSERT_TRUE( loadedBacklog.LoadConfig( backlogNode ) );
-    ASSERT_TRUE( 5000000 == loadedBacklog.limits.maxSendBacklogBytes );
+    ASSERT_TRUE( 5000000 == loadedBacklog.m_limits.m_maxSendBacklogBytes );
     // without a limit is the weakest
     CORE::CString whyWeaker;
-    loadedBacklog.limits.maxSendBacklogBytes = 0;
+    loadedBacklog.m_limits.m_maxSendBacklogBytes = 0;
     ASSERT_TRUE( loadedBacklog.IsWeakerThan( backlog, whyWeaker ) );
     ASSERT_TRUE( whyWeaker.HasSubstr( "maxSendBacklogBytes", true ) >= 0 );
     ASSERT_FALSE( backlog.IsWeakerThan( loadedBacklog, whyWeaker ) );
@@ -564,13 +564,13 @@ TestPolicyLimits( void )
     // the links of the node get it, 0 as well
     DRN::CDRNNode drnNode;
     DRN::CDRNNodeSettings settings;
-    ASSERT_TRUE( 64 * 1024 * 1024 == drnNode.GetLinkSettings().maxSendBacklogBytes );
-    settings.securityPolicy.limits.maxSendBacklogBytes = 5000000;
+    ASSERT_TRUE( 64 * 1024 * 1024 == drnNode.GetLinkSettings().m_maxSendBacklogBytes );
+    settings.m_securityPolicy.m_limits.m_maxSendBacklogBytes = 5000000;
     REQUIRE_TRUE( drnNode.SetSettings( settings ) );
-    ASSERT_TRUE( 5000000 == drnNode.GetLinkSettings().maxSendBacklogBytes );
-    settings.securityPolicy.limits.maxSendBacklogBytes = 0;
+    ASSERT_TRUE( 5000000 == drnNode.GetLinkSettings().m_maxSendBacklogBytes );
+    settings.m_securityPolicy.m_limits.m_maxSendBacklogBytes = 0;
     REQUIRE_TRUE( drnNode.SetSettings( settings ) );
-    ASSERT_TRUE( 0 == drnNode.GetLinkSettings().maxSendBacklogBytes );
+    ASSERT_TRUE( 0 == drnNode.GetLinkSettings().m_maxSendBacklogBytes );
 
     // a higher limit is weaker
     DRN::CDRNSecurityPolicy minimum;
@@ -580,11 +580,11 @@ TestPolicyLimits( void )
     ASSERT_FALSE( minimum.IsWeakerThan( policy, why ) );
 
     CORE::CDataNode node( "policy" );
-    policy.limits.maxRelayRealms = 12;
+    policy.m_limits.m_maxRelayRealms = 12;
     ASSERT_TRUE( policy.SaveConfig( node ) );
     DRN::CDRNSecurityPolicy loaded;
     ASSERT_TRUE( loaded.LoadConfig( node ) );
-    ASSERT_TRUE( 200000 == loaded.limits.maxGridKeys && 12 == loaded.limits.maxRelayRealms );
+    ASSERT_TRUE( 200000 == loaded.m_limits.m_maxGridKeys && 12 == loaded.m_limits.m_maxRelayRealms );
 }
 
 /*-------------------------------------------------------------------------//

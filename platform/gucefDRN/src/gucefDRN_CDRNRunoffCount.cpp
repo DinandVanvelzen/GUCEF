@@ -40,10 +40,10 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNRunoffCount::CDRNRunoffCount( void )
-    : candidates()
-    , votes()
-    , exhausted( 0 )
-    , outPeerId( 0 )
+    : m_candidates()
+    , m_votes()
+    , m_exhausted( 0 )
+    , m_outPeerId( 0 )
 {GUCEF_TRACE;
 
 }
@@ -54,7 +54,7 @@ bool
 CDRNRunoffCount::operator==( const CDRNRunoffCount& other ) const
 {GUCEF_TRACE;
 
-    return candidates == other.candidates && votes == other.votes && exhausted == other.exhausted && outPeerId == other.outPeerId;
+    return m_candidates == other.m_candidates && m_votes == other.m_votes && m_exhausted == other.m_exhausted && m_outPeerId == other.m_outPeerId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -72,10 +72,10 @@ void
 CDRNRunoffCount::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    CDRNLeadershipProtocol::WriteNumbers( writer, candidates );
-    CDRNLeadershipProtocol::WriteNumbers( writer, votes );
-    writer.WriteVarUInt32( exhausted );
-    writer.WriteVarUInt32( outPeerId );
+    CDRNLeadershipProtocol::WriteNumbers( writer, m_candidates );
+    CDRNLeadershipProtocol::WriteNumbers( writer, m_votes );
+    writer.WriteVarUInt32( m_exhausted );
+    writer.WriteVarUInt32( m_outPeerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -84,12 +84,12 @@ bool
 CDRNRunoffCount::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !CDRNLeadershipProtocol::ReadNumbers( reader, candidates, DRN_MAX_ROSTER_MEMBERS ) ||
-         !CDRNLeadershipProtocol::ReadNumbers( reader, votes, DRN_MAX_ROSTER_MEMBERS ) ||
-         !reader.ReadVarUInt32( exhausted ) ||
-         !reader.ReadVarUInt32( outPeerId ) )
+    if ( !CDRNLeadershipProtocol::ReadNumbers( reader, m_candidates, DRN_MAX_ROSTER_MEMBERS ) ||
+         !CDRNLeadershipProtocol::ReadNumbers( reader, m_votes, DRN_MAX_ROSTER_MEMBERS ) ||
+         !reader.ReadVarUInt32( m_exhausted ) ||
+         !reader.ReadVarUInt32( m_outPeerId ) )
         return false;
-    if ( candidates.size() != votes.size() )
+    if ( m_candidates.size() != m_votes.size() )
         return false;
     return true;
 }

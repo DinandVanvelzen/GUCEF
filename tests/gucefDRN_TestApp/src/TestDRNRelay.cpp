@@ -80,8 +80,8 @@ static DRN::CDRNNodeSettings
 RelayTestNodeSettings( void )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 20;
-    settings.pulseIntervalMs = 1;
+    settings.m_echoIntervalMs = 20;
+    settings.m_pulseIntervalMs = 1;
     return settings;
 }
 
@@ -459,7 +459,7 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
+        relaySettings.m_relayEnabled = true;
         DRN::CDRNNode relay;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
@@ -487,7 +487,7 @@ PerformDRNRelayTests( void )
         REQUIRE_TRUE( PumpUntil( relayedA, 10000 ) && PumpUntil( relayedB, 10000 ) );
         DRN::CDRNPeerLinkPtr linkA = FindRelayedLink( recorderA );
         DRN::CDRNPeerLinkPtr linkB = FindRelayedLink( recorderB );
-        ASSERT_TRUE( linkA->GetRemoteNodeId() == nodeB.GetSettings().nodeId && linkB->GetRemoteNodeId() == nodeA.GetSettings().nodeId );
+        ASSERT_TRUE( linkA->GetRemoteNodeId() == nodeB.GetSettings().m_nodeId && linkB->GetRemoteNodeId() == nodeA.GetSettings().m_nodeId );
         ASSERT_TRUE( DRN::CDRNEndpoint::ChannelTypeRelay == linkA->GetRemoteEndpoint().GetChannelType() );
         // end to end: the relay forwards what it cannot read
         ASSERT_TRUE( linkA->IsProtected() && linkB->IsProtected() );
@@ -555,7 +555,7 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
+        relaySettings.m_relayEnabled = true;
         DRN::CDRNNode relay;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
@@ -601,13 +601,13 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
-        relaySettings.relayToken = "let-me-relay";
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_relayToken = "let-me-relay";
         DRN::CDRNNode relay;
         DRN::CDRNNode host;
         DRN::CDRNNode guest;
         DRN::CDRNNodeSettings memberSettings = RelayTestNodeSettings();
-        memberSettings.relayToken = "let-me-relay";
+        memberSettings.m_relayToken = "let-me-relay";
         REQUIRE_TRUE( relay.SetSettings( relaySettings ) && host.SetSettings( memberSettings ) && guest.SetSettings( memberSettings ) );
         DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( "tcp", NextTestPort() );
         REQUIRE_TRUE( relay.Listen( relayEndpoint ) );
@@ -627,7 +627,7 @@ PerformDRNRelayTests( void )
 
         DRN::CDRNSession* hosted = host.CreateSession();
         DRN::CDRNSessionSettings settings;
-        settings.sessionName = "relayed";
+        settings.m_sessionName = "relayed";
         REQUIRE_TRUE( hosted->Host( settings ) );
         CAppMessageCounter hostCounter;
         hostCounter.SubscribeTo( hosted );
@@ -666,10 +666,10 @@ PerformDRNRelayTests( void )
         try
         {
             DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-            relaySettings.relayEnabled = true;
-            relaySettings.relayToken = "let-me-relay";
+            relaySettings.m_relayEnabled = true;
+            relaySettings.m_relayToken = "let-me-relay";
             DRN::CDRNNodeSettings memberSettings = RelayTestNodeSettings();
-            memberSettings.relayToken = "let-me-relay";
+            memberSettings.m_relayToken = "let-me-relay";
             DRN::CDRNNode relay;
             REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
             DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( channelType, NextTestPort() );
@@ -711,10 +711,10 @@ PerformDRNRelayTests( void )
         // A host that is gone without closing its link, a process that was killed for instance: its link times out
         // only later, a new host with valid credentials gets the peer id once the old link has been silent a while
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
-        relaySettings.relayToken = "let-me-relay";
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_relayToken = "let-me-relay";
         DRN::CDRNNodeSettings memberSettings = RelayTestNodeSettings();
-        memberSettings.relayToken = "let-me-relay";
+        memberSettings.m_relayToken = "let-me-relay";
         DRN::CDRNNode relay;
         REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
         DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( "udp", NextTestPort() );
@@ -756,7 +756,7 @@ PerformDRNRelayTests( void )
         // A member reaching the host through the relay binds first with an id from the relay, then the host binds
         // as its session peer id 1
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
+        relaySettings.m_relayEnabled = true;
         DRN::CDRNNode relay;
         DRN::CDRNNode member;
         DRN::CDRNNode host;
@@ -790,8 +790,8 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
-        relaySettings.relayMaxBytesPerSecondPerRealm = 20000;
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_relayMaxBytesPerSecondPerRealm = 20000;
         DRN::CDRNNode relay;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
@@ -844,8 +844,8 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
-        relaySettings.relayMaxBytesPerSecondPerRealm = 20000;
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_relayMaxBytesPerSecondPerRealm = 20000;
         DRN::CDRNNode relay;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
@@ -886,14 +886,14 @@ PerformDRNRelayTests( void )
     {
         // the limits are part of the policy, which is the same for all
         DRN::CDRNNodeSettings settings = RelayTestNodeSettings();
-        settings.handshakeTimeoutMs = 120000;
-        settings.securityPolicy.limits.maxPendingHandshakes = 0;
-        settings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = 0;
+        settings.m_handshakeTimeoutMs = 120000;
+        settings.m_securityPolicy.m_limits.m_maxPendingHandshakes = 0;
+        settings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = 0;
         DRN::CDRNNodeSettings relaySettings = settings;
-        relaySettings.nodeId = DRN::CDRNNodeSettings().nodeId;
-        relaySettings.relayEnabled = true;
+        relaySettings.m_nodeId = DRN::CDRNNodeSettings().m_nodeId;
+        relaySettings.m_relayEnabled = true;
         DRN::CDRNNodeSettings settingsA = settings;
-        settingsA.nodeId = DRN::CDRNNodeSettings().nodeId;
+        settingsA.m_nodeId = DRN::CDRNNodeSettings().m_nodeId;
         DRN::CDRNNode relay;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
@@ -932,11 +932,11 @@ PerformDRNRelayTests( void )
             CORE::CDynamicBuffer payload;
             DRN::CDRNWireWriter writer( payload );
             DRN::CDRNRelayPathInfo info;
-            info.relayKey = relay.GetPublicKeyString();
-            info.realm = "ids";
-            info.ownPeerId = 3;
-            info.isUsable = true;
-            info.isOtherKnown = true;
+            info.m_relayKey = relay.GetPublicKeyString();
+            info.m_realm = "ids";
+            info.m_ownPeerId = 3;
+            info.m_isUsable = true;
+            info.m_isOtherKnown = true;
             writer.WriteVarUInt32( 1 );
             info.Write( writer );
             DRN::CDRNWireReader reader( payload.GetConstBufferPtr(), writer.GetOffset() );
@@ -961,8 +961,8 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
-        relaySettings.relayToken = "let-me-relay";
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_relayToken = "let-me-relay";
         DRN::CDRNNode relay;
         DRN::CDRNNode node;
         DRN::CDRNNode other;
@@ -978,17 +978,17 @@ PerformDRNRelayTests( void )
         {
             REQUIRE_TRUE( a.Bind( "wrong token " + CORE::UInt32ToString( i ), 1, "guess" ) );
             ASSERT_TRUE( DRN::DRN_RELAY_BIND_REFUSED == a.result );
-            REQUIRE_TRUE( a.Bind( "id too large " + CORE::UInt32ToString( i ), 0x20000, relaySettings.relayToken ) );
+            REQUIRE_TRUE( a.Bind( "id too large " + CORE::UInt32ToString( i ), 0x20000, relaySettings.m_relayToken ) );
             ASSERT_TRUE( DRN::DRN_RELAY_BIND_REFUSED == a.result );
         }
         ASSERT_TRUE( 0 == service.GetRealmCount() && 0 == service.GetBindingCount() );
 
-        REQUIRE_TRUE( a.Bind( "one", 1, relaySettings.relayToken ) && b.Bind( "one", 2, relaySettings.relayToken ) );
+        REQUIRE_TRUE( a.Bind( "one", 1, relaySettings.m_relayToken ) && b.Bind( "one", 2, relaySettings.m_relayToken ) );
         ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == a.result && DRN::DRN_RELAY_BIND_OK == b.result && 1 == a.peerId && 2 == b.peerId );
         ASSERT_TRUE( 1 == service.GetRealmCount() && 2 == service.GetBindingCount() );
 
         // what fails leaves the binding the link has
-        REQUIRE_TRUE( a.Bind( "one", 2, relaySettings.relayToken ) );
+        REQUIRE_TRUE( a.Bind( "one", 2, relaySettings.m_relayToken ) );
         ASSERT_TRUE( DRN::DRN_RELAY_BIND_ID_TAKEN == a.result );
         REQUIRE_TRUE( a.Bind( "two", 1, "guess" ) );
         ASSERT_TRUE( DRN::DRN_RELAY_BIND_REFUSED == a.result );
@@ -999,13 +999,13 @@ PerformDRNRelayTests( void )
         ASSERT_TRUE( forwarded + 100 == service.GetForwardedBytes() );
 
         // binding again as the same id, and as another one
-        REQUIRE_TRUE( a.Bind( "one", 1, relaySettings.relayToken ) );
+        REQUIRE_TRUE( a.Bind( "one", 1, relaySettings.m_relayToken ) );
         ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == a.result && 2 == service.GetBindingCount() );
-        REQUIRE_TRUE( a.Bind( "two", 0, relaySettings.relayToken ) );
+        REQUIRE_TRUE( a.Bind( "two", 0, relaySettings.m_relayToken ) );
         ASSERT_TRUE( DRN::DRN_RELAY_BIND_OK == a.result && 2 == service.GetBindingCount() && 2 == service.GetRealmCount() );
 
         // the realm goes with an unbind, with a link that closes, and when its last member binds elsewhere
-        REQUIRE_TRUE( a.Bind( "three", 0, relaySettings.relayToken ) );
+        REQUIRE_TRUE( a.Bind( "three", 0, relaySettings.m_relayToken ) );
         ASSERT_TRUE( 2 == service.GetRealmCount() );
         a.Unbind();
         ASSERT_TRUE( 1 == service.GetRealmCount() && 1 == service.GetBindingCount() );
@@ -1027,8 +1027,8 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
-        relaySettings.securityPolicy.limits.maxRelayRealms = 2;
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_securityPolicy.m_limits.m_maxRelayRealms = 2;
         DRN::CDRNNode relay;
         REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
         DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( "udp", NextTestPort() );
@@ -1040,7 +1040,7 @@ PerformDRNRelayTests( void )
         {
             // the limits are part of the policy, which both ends of a link have in common
             DRN::CDRNNodeSettings settings = RelayTestNodeSettings();
-            settings.securityPolicy = relaySettings.securityPolicy;
+            settings.m_securityPolicy = relaySettings.m_securityPolicy;
             REQUIRE_TRUE( nodes[ i ].SetSettings( settings ) );
             REQUIRE_TRUE( links[ i ].Open( nodes[ i ], relayEndpoint ) );
         }
@@ -1073,8 +1073,8 @@ PerformDRNRelayTests( void )
         try
         {
             DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-            relaySettings.relayEnabled = true;
-            relaySettings.relayMaxBytesPerSecondPerRealm = 0;
+            relaySettings.m_relayEnabled = true;
+            relaySettings.m_relayMaxBytesPerSecondPerRealm = 0;
             DRN::CDRNNode relay;
             REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
             DRN::CDRNEndpoint relayEndpoint = LoopbackEndpoint( slowChannels[ c ], NextTestPort() );
@@ -1138,13 +1138,13 @@ PerformDRNRelayTests( void )
     try
     {
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
-        relaySettings.securityPolicy.limits.maxMessagesPerSecond = 30000;
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 30000;
         DRN::CDRNNodeSettings gameOne = RelayTestNodeSettings();
-        gameOne.securityPolicy.limits.maxMessagesPerSecond = 21000;
+        gameOne.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 21000;
         DRN::CDRNNodeSettings gameTwo = RelayTestNodeSettings();
-        gameTwo.securityPolicy.limits.maxMessagesPerSecond = 22000;
-        REQUIRE_TRUE( gameOne.securityPolicy.GetPolicyHashString() != gameTwo.securityPolicy.GetPolicyHashString() );
+        gameTwo.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 22000;
+        REQUIRE_TRUE( gameOne.m_securityPolicy.GetPolicyHashString() != gameTwo.m_securityPolicy.GetPolicyHashString() );
 
         DRN::CDRNNode relay;
         REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
@@ -1152,7 +1152,7 @@ PerformDRNRelayTests( void )
         REQUIRE_TRUE( relay.Listen( relayEndpoint ) );
         DRN::CDRNEndpointList published = relay.GetPublishedEndpoints();
         REQUIRE_TRUE( 1 == published.GetCount() );
-        ASSERT_TRUE( published.Get( 0 ).GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true ) == relaySettings.securityPolicy.GetPolicyHashString() );
+        ASSERT_TRUE( published.Get( 0 ).GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true ) == relaySettings.m_securityPolicy.GetPolicyHashString() );
 
         // without the relay's policy the game's own goes to the relay, which refuses it
         DRN::CDRNNode plainHost;
@@ -1174,18 +1174,18 @@ PerformDRNRelayTests( void )
         DRN::CDRNEndpointList relayedOne = hostOne.GetRelayEndpoints();
         DRN::CDRNEndpointList relayedTwo = hostTwo.GetRelayEndpoints();
         REQUIRE_TRUE( 1 == relayedOne.GetCount() && 1 == relayedTwo.GetCount() );
-        ASSERT_TRUE( relayedOne.Get( 0 ).GetParams().GetValueAlways( "relayPolicy" ).AsString( CORE::CString::Empty, true ) == relaySettings.securityPolicy.GetPolicyHashString() );
+        ASSERT_TRUE( relayedOne.Get( 0 ).GetParams().GetValueAlways( "relayPolicy" ).AsString( CORE::CString::Empty, true ) == relaySettings.m_securityPolicy.GetPolicyHashString() );
         ASSERT_TRUE( relayedOne.Get( 0 ).GetParams().GetValueAlways( "relayKey" ).AsString( CORE::CString::Empty, true ) == relay.GetPublicKeyString() );
 
         // a session of each game, its member joining through the relay
         DRN::CDRNSession* sessionOne = hostOne.CreateSession();
         DRN::CDRNSession* sessionTwo = hostTwo.CreateSession();
         DRN::CDRNSessionSettings settingsOne;
-        settingsOne.sessionName = "one";
-        settingsOne.securityPolicy = gameOne.securityPolicy;
+        settingsOne.m_sessionName = "one";
+        settingsOne.m_securityPolicy = gameOne.m_securityPolicy;
         DRN::CDRNSessionSettings settingsTwo;
-        settingsTwo.sessionName = "two";
-        settingsTwo.securityPolicy = gameTwo.securityPolicy;
+        settingsTwo.m_sessionName = "two";
+        settingsTwo.m_securityPolicy = gameTwo.m_securityPolicy;
         REQUIRE_TRUE( sessionOne->Host( settingsOne ) && sessionTwo->Host( settingsTwo ) );
 
         DRN::CDRNNode memberOne;
@@ -1235,7 +1235,7 @@ PerformDRNRelayTests( void )
         REQUIRE_TRUE( gateway.Start() && stunServer.Start() );
 
         DRN::CDRNNodeSettings relaySettings = RelayTestNodeSettings();
-        relaySettings.relayEnabled = true;
+        relaySettings.m_relayEnabled = true;
         DRN::CDRNNode relay;
         DRN::CDRNNode node;
         DRN::CDRNNode peer;
@@ -1251,17 +1251,17 @@ PerformDRNRelayTests( void )
         mapperConfig.SetAttribute( "gateway", "127.0.0.1:" + CORE::UInt32ToString( gatewayPort ) );
         mapperConfig.SetAttribute( "usePcp", false );
         settings.AddPortMapper( "natpmp", mapperConfig );
-        settings.stunServers.push_back( "127.0.0.1:" + CORE::UInt32ToString( stunPort ) );
-        settings.relays.Add( relayEndpoint );
-        settings.relayRealm = "reach";
+        settings.m_stunServers.push_back( "127.0.0.1:" + CORE::UInt32ToString( stunPort ) );
+        settings.m_relays.Add( relayEndpoint );
+        settings.m_relayRealm = "reach";
 
         // the settings round trip through a data node
         CORE::CDataNode settingsNode;
         ASSERT_TRUE( settings.SaveConfig( settingsNode ) );
         DRN::CDRNReachabilitySettings loaded;
         ASSERT_TRUE( loaded.LoadConfig( settingsNode ) );
-        ASSERT_TRUE( 1 == loaded.portMappers.size() && "natpmp" == loaded.portMappers[ 0 ].name && 1 == loaded.stunServers.size() );
-        ASSERT_TRUE( 1 == loaded.relays.GetCount() && "reach" == loaded.relayRealm );
+        ASSERT_TRUE( 1 == loaded.m_portMappers.size() && "natpmp" == loaded.m_portMappers[ 0 ].name && 1 == loaded.m_stunServers.size() );
+        ASSERT_TRUE( 1 == loaded.m_relays.GetCount() && "reach" == loaded.m_relayRealm );
 
         DRN::CDRNReachabilityManager manager( node );
         ASSERT_TRUE( manager.Start( loaded ) );
@@ -1285,16 +1285,16 @@ PerformDRNRelayTests( void )
         ASSERT_TRUE( node.GetAdvertisedEndpoints().ToString() == endpoints.ToString() );
         DRN::CDRNSession* hosted = node.CreateSession();
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = "reachable";
+        sessionSettings.m_sessionName = "reachable";
         REQUIRE_TRUE( hosted->Host( sessionSettings ) );
         DRN::TDRNSessionMemberInfoVector members;
         hosted->GetMembers( members );
         REQUIRE_TRUE( 1 == members.size() );
         // with the node's public key on every endpoint, for pinning
-        ASSERT_TRUE( members[ 0 ].endpoints.ToString() == node.GetPublishedEndpoints().ToString() );
-        REQUIRE_TRUE( endpoints.GetCount() == members[ 0 ].endpoints.GetCount() && !node.GetPublicKeyString().IsNULLOrEmpty() );
+        ASSERT_TRUE( members[ 0 ].m_endpoints.ToString() == node.GetPublishedEndpoints().ToString() );
+        REQUIRE_TRUE( endpoints.GetCount() == members[ 0 ].m_endpoints.GetCount() && !node.GetPublicKeyString().IsNULLOrEmpty() );
         for ( UInt32 i=0; i<endpoints.GetCount(); ++i )
-            ASSERT_TRUE( members[ 0 ].endpoints.Get( i ).GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true ) == node.GetPublicKeyString() );
+            ASSERT_TRUE( members[ 0 ].m_endpoints.Get( i ).GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true ) == node.GetPublicKeyString() );
 
         // a connector tries the direct way before the relay, whatever the order of the list
         DRN::CDRNEndpointList relayFirst;

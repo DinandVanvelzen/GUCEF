@@ -72,7 +72,7 @@ class CDRNDataGridTestAccess
     /** What the grid would pass on, also before the reader sees it */
     static bool GetStoredValue( const CDRNDataGrid& grid, UInt32 index, CORE::CVariant& value ) { return grid.m_store->GetValue( index, value ); }
     static UInt32 GetSlotCount( const CDRNDataGrid& grid ) { return (UInt32) grid.m_slots.size(); }
-    static CORE::TDataTableLogicalType GetStoreType( const CDRNDataGrid& grid ) { return grid.m_store->GetPlan().valueType; }
+    static CORE::TDataTableLogicalType GetStoreType( const CDRNDataGrid& grid ) { return grid.m_store->GetPlan().m_valueType; }
     static UInt32 GetBufferedBytes( const CDRNDataGrid& grid ) { return grid.m_bufferedBytes; }
     static UInt32 GetBufferedCount( const CDRNDataGrid& grid ) { return grid.m_bufferedCount; }
     static UInt32 GetHighestSequence( const CDRNDataGrid& grid ) { return grid.m_highestSeqSeen; }

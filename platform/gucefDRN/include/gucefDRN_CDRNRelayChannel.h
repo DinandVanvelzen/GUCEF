@@ -255,23 +255,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayBinding
         BINDINGSTATE_FAILED             /**< for good: over the link of a member that is gone */
     };
 
-    CORE::CString relayHost;
-    UInt16 relayPort;
-    CORE::CString via;              /**< channel type to the relay */
-    CORE::CString realm;
-    CORE::CString token;
-    CORE::CString relayPolicy;          /**< hex of the relay's policy hash, empty: the node's policy */
-    CORE::CString relayKey;             /**< hex of the relay's static key, empty: not pinned */
-    CORE::CString provenKey;            /**< hex of the static key the relay proved in the handshake, empty: none */
-    UInt32 requestedPeerId;
-    UInt32 boundPeerId;                 /**< 0 while it is not bound */
-    bool isOverLink;                    /**< over the link of a session, made by BindOverLink() */
-    bool advertise;                 /**< the node offers its relay endpoint as one of its own */
-    TBindingState state;
-    CORE::CString failure;
-    CDRNConnectorPtr connector;
-    CDRNPeerLinkPtr link;
-    UInt32 maxPacketSize;
+    CORE::CString m_relayHost;
+    UInt16 m_relayPort;
+    CORE::CString m_via;              /**< channel type to the relay */
+    CORE::CString m_realm;
+    CORE::CString m_token;
+    CORE::CString m_relayPolicy;          /**< hex of the relay's policy hash, empty: the node's policy */
+    CORE::CString m_relayKey;             /**< hex of the relay's static key, empty: not pinned */
+    CORE::CString m_provenKey;            /**< hex of the static key the relay proved in the handshake, empty: none */
+    UInt32 m_requestedPeerId;
+    UInt32 m_boundPeerId;                 /**< 0 while it is not bound */
+    bool m_isOverLink;                    /**< over the link of a session, made by BindOverLink() */
+    bool m_advertise;                 /**< the node offers its relay endpoint as one of its own */
+    TBindingState m_state;
+    CORE::CString m_failure;
+    CDRNConnectorPtr m_connector;
+    CDRNPeerLinkPtr m_link;
+    UInt32 m_maxPacketSize;
 
     /** Channels accepted from peers that reach this node through the binding, at once */
     static const UInt32 MaxAcceptedChannels = 1024;

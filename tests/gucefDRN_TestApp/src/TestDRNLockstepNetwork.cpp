@@ -543,7 +543,7 @@ PerformDRNLockstepNetworkTests( void )
             CTestDRNLockstepGroup group;
             group.settings.SetStallEventMs( 200 );
             group.settings.SetDropAfterMs( 0 );
-            group.nodeSettings.linkTimeoutMs = 1500;
+            group.nodeSettings.m_linkTimeoutMs = 1500;
             REQUIRE_TRUE( group.Start( 4 ) );
             REQUIRE_TRUE( group.PumpUntilTurn( 40, 10000 ) );
             ASSERT_TRUE( !group.peers[ 0 ]->lockstep->Vote( 4, true ) );     // nobody is waited for
@@ -580,7 +580,7 @@ PerformDRNLockstepNetworkTests( void )
                 CTestDRNLockstepGroup group;
                 group.settings.SetStallEventMs( 200 );
                 group.settings.SetDropAfterMs( 0 == round ? 2000 : 2500 );
-                group.nodeSettings.linkTimeoutMs = 0 == round ? 10000 : 1000;
+                group.nodeSettings.m_linkTimeoutMs = 0 == round ? 10000 : 1000;
                 REQUIRE_TRUE( group.Start( 3 ) );
                 REQUIRE_TRUE( group.PumpUntilTurn( 40, 10000 ) );
                 // not at the same moment: the run waits for one of them first
@@ -633,7 +633,7 @@ PerformDRNLockstepNetworkTests( void )
             CTestDRNLockstepGroup group;
             group.settings.SetStallEventMs( 200 );
             group.settings.SetDropAfterMs( 1000 );
-            group.nodeSettings.ownThread = true;    // the node works on while the application hangs
+            group.nodeSettings.m_ownThread = true;    // the node works on while the application hangs
             REQUIRE_TRUE( group.Start( 2 ) );
             REQUIRE_TRUE( group.PumpUntilTurn( 40, 10000 ) );
             group.peers[ 1 ]->frozen = true;
@@ -651,7 +651,7 @@ PerformDRNLockstepNetworkTests( void )
         {
             CTestDRNLockstepGroup group;
             group.settings.SetStallEventMs( 200 );
-            group.nodeSettings.linkTimeoutMs = 1500;
+            group.nodeSettings.m_linkTimeoutMs = 1500;
             REQUIRE_TRUE( group.Start( 3 ) );
             REQUIRE_TRUE( group.PumpUntilTurn( 40, 10000 ) );
             group.peers[ 0 ]->frozen = true;
@@ -1059,7 +1059,7 @@ PerformDRNLockstepNetworkTests( void )
         try
         {
             CTestDRNLockstepGroup group;
-            group.nodeSettings.ownThread = true;
+            group.nodeSettings.m_ownThread = true;
             group.settings.SetStallEventMs( 200 );
             REQUIRE_TRUE( group.Open( 3 ) );
             group.peers[ 1 ]->model.corruptAtTurn = 600;

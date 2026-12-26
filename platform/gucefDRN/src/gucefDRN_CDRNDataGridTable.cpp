@@ -221,8 +221,8 @@ void
 CDRNDataGridTable::BuildDefinition( void )
 {GUCEF_TRACE;
 
-    CORE::TDataTableLogicalType keyType = CORE::DATATABLE_TYPE_UNSUPPORTED != m_settings.keyType ? m_settings.keyType : m_grid->GetSettings().keyType;
-    CORE::TDataTableLogicalType valueType = CORE::DATATABLE_TYPE_UNSUPPORTED != m_settings.valueType ? m_settings.valueType : m_grid->GetSettings().valueType;
+    CORE::TDataTableLogicalType keyType = CORE::DATATABLE_TYPE_UNSUPPORTED != m_settings.keyType ? m_settings.keyType : m_grid->GetSettings().m_keyType;
+    CORE::TDataTableLogicalType valueType = CORE::DATATABLE_TYPE_UNSUPPORTED != m_settings.valueType ? m_settings.valueType : m_grid->GetSettings().m_valueType;
     m_typed = CORE::DATATABLE_TYPE_UNSUPPORTED != keyType && CORE::DATATABLE_TYPE_UNSUPPORTED != valueType;
     if ( !m_typed )
     {
@@ -267,7 +267,7 @@ CDRNDataGridTable::BuildDefinition( void )
     m_definition.backendOptions.Set( "backend", "drn" );
     m_definition.backendOptions.Set( "session", m_session->GetName() );
     m_definition.backendOptions.Set( "owner", CORE::UInt32ToString( m_grid->GetOwnerPeerId() ) );
-    m_definition.backendOptions.Set( "authority", CDRNDataGridSettings::AuthorityToString( m_grid->GetSettings().authority ) );
+    m_definition.backendOptions.Set( "authority", CDRNDataGridSettings::AuthorityToString( m_grid->GetSettings().m_authority ) );
     m_schema = m_definition.CreateSchemaPtr();
 }
 
@@ -462,7 +462,7 @@ CDRNDataGridTable::IsReadOnly( void ) const
     CDRNDataGrid* grid = AcquireGrid( session );
     if ( GUCEF_NULL == grid || !m_typed || m_settings.readOnly )
         return true;
-    return !grid->IsOrigin() && DRN_AUTHORITY_OWNER == grid->GetSettings().authority;
+    return !grid->IsOrigin() && DRN_AUTHORITY_OWNER == grid->GetSettings().m_authority;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -715,7 +715,7 @@ CDRNDataGridTable::CheckWritable( CORE::TDataTableWriteMode mode, CDRNDataGrid*&
         return Fail( CORE::DATATABLE_STATUS_READ_ONLY, "Table \"" + m_definition.name + "\" is read only: it was opened read only" );
     if ( !m_typed )
         return Fail( CORE::DATATABLE_STATUS_READ_ONLY, "Table \"" + m_definition.name + "\" is read only: the grid declares no key and value type" );
-    if ( !grid->IsOrigin() && DRN_AUTHORITY_OWNER == grid->GetSettings().authority )
+    if ( !grid->IsOrigin() && DRN_AUTHORITY_OWNER == grid->GetSettings().m_authority )
         return Fail( CORE::DATATABLE_STATUS_READ_ONLY, "Table \"" + m_definition.name + "\" is read only: only the owner of the grid writes it" );
     return CORE::DATATABLE_STATUS_OK;
 }
@@ -1184,7 +1184,7 @@ CDRNDataGridTable::OnProposeResult( CORE::CNotifier* /* notifier */, const CORE:
         if ( m_pendingWrites.empty() || !m_pendingWrites.front()->HasStarted() )
             return;
         head = m_pendingWrites.front();
-        head->AddAnswer( answer.proposalId, answer.accepted, answer.voteOutcome, answer.reason );
+        head->AddAnswer( answer.m_proposalId, answer.m_accepted, answer.m_voteOutcome, answer.m_reason );
         if ( !head->IsComplete() )
             return;
         m_pendingWrites.erase( m_pendingWrites.begin() );

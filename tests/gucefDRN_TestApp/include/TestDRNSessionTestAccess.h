@@ -89,9 +89,9 @@ class CDRNSessionTestAccess
         if ( GUCEF_NULL == link )
             return;
         CDRNLinkMessage message;
-        message.msgClass = DRN_MSGCLASS_SESSION;
-        message.opcode = opcode;
-        message.payload.LinkTo( payload.GetConstBufferPtr(), payload.GetDataSize() );
+        message.m_msgClass = DRN_MSGCLASS_SESSION;
+        message.m_opcode = opcode;
+        message.m_payload.LinkTo( payload.GetConstBufferPtr(), payload.GetDataSize() );
         session.HandleSessionMessage( link, message );
     }
 
@@ -143,7 +143,7 @@ class CDRNSessionTestAccess
     {
         MT::CScopeMutex lock( session.GetNode().GetLock() );
         session.NotifyMemberDropped( info );
-        session.RemoveMember( info.peerId, DRN_LEAVE_BY_VOTE, true );
+        session.RemoveMember( info.m_peerId, DRN_LEAVE_BY_VOTE, true );
     }
 
     static void CloseByVote( CDRNSession& session, const CORE::CString& choiceName )

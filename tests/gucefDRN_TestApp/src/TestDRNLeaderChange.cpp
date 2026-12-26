@@ -253,8 +253,8 @@ CTestDRNElectingGroup::WaitUntilSettled( UInt32 memberCount, UInt32 timeoutInMs 
             if ( group.IsAway( i ) || !group[ i ].IsActive() )
                 continue;
             DRN::CDRNLeaderRoster roster = GetRoster( i );
-            isSettled = roster.members.size() == memberCount && ( 0 == version || roster.version == version );
-            version = roster.version;
+            isSettled = roster.m_members.size() == memberCount && ( 0 == version || roster.m_version == version );
+            version = roster.m_version;
         }
         if ( isSettled )
             return true;
@@ -362,7 +362,7 @@ CTestDRNElectingGroup::WaitForLeader( UInt32 indices, UInt32 afterTerm, UInt32 t
         {
             if ( 0 == ( indices & ( 1u << i ) ) )
                 continue;
-            UInt32 theirs = GetRoster( i ).term;
+            UInt32 theirs = GetRoster( i ).m_term;
             isLed = theirs > afterTerm && ( 0 == term || theirs == term ) && !IsSuspended( i );
             term = theirs;
         }
@@ -373,7 +373,7 @@ CTestDRNElectingGroup::WaitForLeader( UInt32 indices, UInt32 afterTerm, UInt32 t
         PumpOnce();
     }
     for ( UInt32 i=0; i<group.GetSize(); ++i )
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "No leader: member " << group[ i ].GetLocalPeerId() << " has the leader " << group[ i ].GetSequencerPeerId() << " of term " << GetRoster( i ).term
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "No leader: member " << group[ i ].GetLocalPeerId() << " has the leader " << group[ i ].GetSequencerPeerId() << " of term " << GetRoster( i ).m_term
             << ( IsSuspended( i ) ? ", suspended" : "" ) << ( group[ i ].IsElecting() ? ", electing" : "" ) << ( group[ i ].IsActive() ? "" : ", not active" ) );
     return false;
 }
@@ -481,8 +481,8 @@ void
 SetForSilence( CTestDRNElectingGroup& g )
 {GUCEF_TRACE;
 
-    g.group.nodeSettings.linkTimeoutMs = 120000;
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 700;
+    g.group.nodeSettings.m_linkTimeoutMs = 120000;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -518,12 +518,12 @@ StaysAsItIs( CTestDRNElectingGroup& g, UInt32 indices, UInt32 durationInMs )
 {GUCEF_TRACE;
 
     Int32 leader = g.GetLeader( indices );
-    UInt32 term = leader < 0 ? 0 : g.GetRoster( (UInt32) leader ).term;
+    UInt32 term = leader < 0 ? 0 : g.GetRoster( (UInt32) leader ).m_term;
     UInt64 end = DRN::CDRNClock::NowInMilliseconds() + durationInMs;
     while ( DRN::CDRNClock::NowInMilliseconds() < end )
     {
         g.PumpOnce();
-        if ( leader < 0 || g.GetLeader( indices ) != leader || !g.IsLeading( (UInt32) leader ) || g.GetRoster( (UInt32) leader ).term != term )
+        if ( leader < 0 || g.GetLeader( indices ) != leader || !g.IsLeading( (UInt32) leader ) || g.GetRoster( (UInt32) leader ).m_term != term )
             return false;
     }
     return true;
@@ -537,7 +537,7 @@ TestLeaderIsLost( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNElectingGroup g( topology, "change-lost" );
-    g.group.sessionSettings.maxMembers = 9;
+    g.group.sessionSettings.m_maxMembers = 9;
     REQUIRE_TRUE( g.Start( 4 ) );
     const UInt32 oldLeader = g.group[ 0 ].GetLocalPeerId();
     const UInt32 lastPeerId = g.group[ 3 ].GetLocalPeerId();
@@ -549,17 +549,17 @@ TestLeaderIsLost( DRN::TDRNTopology topology )
     const DRN::CDRNLeaderChangeInfo& change = g.recorders[ leader ]->lastChange;
     UInt32 digestSum = 0;
     for ( UInt32 i=0; i<DRN::DRN_LEADER_DIGEST_SIZE; ++i )
-        digestSum += change.digest[ i ];
-    ASSERT_TRUE( 0 != digestSum && change.checks.size() >= 3 );
+        digestSum += change.m_digest[ i ];
+    ASSERT_TRUE( 0 != digestSum && change.m_checks.size() >= 3 );
     for ( UInt32 i=1; i<4; ++i )
     {
         const CTestDRNLeaderRecorder& recorder = *g.recorders[ i ];
         ASSERT_TRUE( 1 == recorder.changed && recorder.started >= 1 && 0 == recorder.failed && 0 == recorder.closed );
-        ASSERT_TRUE( recorder.lastChange.term == change.term && recorder.lastChange.oldLeaderPeerId == oldLeader );
-        ASSERT_TRUE( recorder.lastChange.newLeaderPeerId == g.group[ leader ].GetLocalPeerId() );
-        ASSERT_TRUE( recorder.lastChange.isLocalLeader == ( i == leader ) && !recorder.lastChange.isPlanned );
-        ASSERT_TRUE( 0 == memcmp( recorder.lastChange.digest, change.digest, sizeof( change.digest ) ) );
-        ASSERT_TRUE( g.group[ i ].GetTerm() == change.term && !g.group[ i ].IsElecting() );
+        ASSERT_TRUE( recorder.lastChange.m_term == change.m_term && recorder.lastChange.m_oldLeaderPeerId == oldLeader );
+        ASSERT_TRUE( recorder.lastChange.m_newLeaderPeerId == g.group[ leader ].GetLocalPeerId() );
+        ASSERT_TRUE( recorder.lastChange.m_isLocalLeader == ( i == leader ) && !recorder.lastChange.m_isPlanned );
+        ASSERT_TRUE( 0 == memcmp( recorder.lastChange.m_digest, change.m_digest, sizeof( change.m_digest ) ) );
+        ASSERT_TRUE( g.group[ i ].GetTerm() == change.m_term && !g.group[ i ].IsElecting() );
         ASSERT_TRUE( DRN::CDRNSession::SESSIONSTATE_CLOSED != g.group[ i ].GetState() );
     }
     ASSERT_TRUE( g.group.IsDataFlowing() );
@@ -569,7 +569,7 @@ TestLeaderIsLost( DRN::TDRNTopology topology )
     REQUIRE_TRUE( g.Join( 4, leader ) );
     ASSERT_TRUE( g.group[ 4 ].GetLocalPeerId() > lastPeerId + 9 );
     ASSERT_TRUE( g.WaitUntilSettled( 5 ) );
-    ASSERT_TRUE( g.GetRoster( 4 ).term == change.term && g.GetRoster( 4 ).leaderPeerId == g.group[ leader ].GetLocalPeerId() );
+    ASSERT_TRUE( g.GetRoster( 4 ).m_term == change.m_term && g.GetRoster( 4 ).m_leaderPeerId == g.group[ leader ].GetLocalPeerId() );
     ASSERT_TRUE( g.group.IsDataFlowing() );
     CheckAllTheTime( g );
 }
@@ -593,8 +593,8 @@ TestOneAfterTheOther( DRN::TDRNTopology topology )
         REQUIRE_TRUE( g.WaitForLeader( here, term ) );
         leader = (UInt32) g.GetLeader( here );
         ASSERT_TRUE( g.group.IsDataFlowing() );
-        term = g.GetRoster( leader ).term;
-        ASSERT_TRUE( 5 == g.GetRoster( leader ).members.size() );
+        term = g.GetRoster( leader ).m_term;
+        ASSERT_TRUE( 5 == g.GetRoster( leader ).m_members.size() );
     }
 
     REQUIRE_TRUE( g.TakeAway( leader ) );
@@ -603,7 +603,7 @@ TestOneAfterTheOther( DRN::TDRNTopology topology )
     for ( UInt32 i=0; i<5; ++i )
     {
         if ( 0 != ( here & ( 1u << i ) ) )
-            ASSERT_TRUE( g.group[ i ].IsActive() && !g.group[ i ].IsSequencer() && g.GetRoster( i ).term == term );
+            ASSERT_TRUE( g.group[ i ].IsActive() && !g.group[ i ].IsSequencer() && g.GetRoster( i ).m_term == term );
     }
     CheckAllTheTime( g );
 }
@@ -622,16 +622,16 @@ TestLeaderIsCutOff( DRN::TDRNTopology topology )
     REQUIRE_TRUE( g.WaitForLeader( 0x6, 1 ) );
     ASSERT_TRUE( g.IsSuspended( 0 ) );
     const Int32 leader = g.GetLeader( 0x6 );
-    const UInt32 term = g.GetRoster( (UInt32) leader ).term;
+    const UInt32 term = g.GetRoster( (UInt32) leader ).m_term;
     g.PumpFor( 1000 );
     ASSERT_TRUE( g.IsSuspended( 0 ) );
 
     g.Split( 0x1, 0x6, false );
     REQUIRE_TRUE( g.WaitForLeader( 0x7, 1 ) );
-    ASSERT_TRUE( g.GetLeader( 0x7 ) == leader && g.GetRoster( 0 ).term == term );
+    ASSERT_TRUE( g.GetLeader( 0x7 ) == leader && g.GetRoster( 0 ).m_term == term );
     ASSERT_FALSE( g.group[ 0 ].IsSequencer() );
     g.PumpFor( 50 );
-    ASSERT_TRUE( 1 == g.recorders[ 0 ]->changed && !g.recorders[ 0 ]->lastChange.isLocalLeader );
+    ASSERT_TRUE( 1 == g.recorders[ 0 ]->changed && !g.recorders[ 0 ]->lastChange.m_isLocalLeader );
     ASSERT_TRUE( StaysAsItIs( g, 0x7, 1500 ) );
     ASSERT_TRUE( g.group.IsDataFlowing() );
     CheckAllTheTime( g );
@@ -703,8 +703,8 @@ TestLeaderFindsOutLater( DRN::TDRNTopology topology )
     CTestDRNElectingGroup g( topology, "change-later", "lossy-udp" );
     SetForSilence( g );
     // else the members reach the leader through the one that hears it, and it stays the leader
-    g.group.sessionSettings.directLinkRetryMs = 0;
-    g.group.nodeSettings.echoIntervalMs = 300;
+    g.group.sessionSettings.m_directLinkRetryMs = 0;
+    g.group.nodeSettings.m_echoIntervalMs = 300;
     REQUIRE_TRUE( g.Start( 5 ) );
     UInt32 term = 1;
     for ( UInt32 round=0; round<4; ++round )
@@ -719,7 +719,7 @@ TestLeaderFindsOutLater( DRN::TDRNTopology topology )
         REQUIRE_TRUE( g.WaitForLeader( 0x1F, 1 ) );
         g.PumpFor( 1000 );
         REQUIRE_TRUE( g.WaitForLeader( 0x1F, 1 ) );
-        term = g.GetRoster( (UInt32) g.GetLeader( 0x1F ) ).term;
+        term = g.GetRoster( (UInt32) g.GetLeader( 0x1F ) ).m_term;
     }
     CheckAllTheTime( g );
 }
@@ -736,7 +736,7 @@ TestWaysFailOneAfterTheOther( DRN::TDRNTopology topology )
 
     CTestDRNElectingGroup g( topology, "change-ways", "lossy-udp" );
     SetForSilence( g );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 2000;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 2000;
     REQUIRE_TRUE( g.Start( 5 ) );
     for ( UInt32 i=1; i<5; ++i )
         g.group.Block( 0, i, true );
@@ -767,7 +767,7 @@ TestSplitWithRosterUnderWay( DRN::TDRNTopology topology )
 
     CTestDRNElectingGroup g( topology, "change-under-way", "lossy-udp" );
     SetForSilence( g );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 4000;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 4000;
     REQUIRE_TRUE( g.Start( 4 ) );
     REQUIRE_TRUE( g.Prepare() );
     g.group.Block( 2, 0, true );
@@ -781,13 +781,13 @@ TestSplitWithRosterUnderWay( DRN::TDRNTopology topology )
         isThere = true;
         for ( UInt32 i=2; i<5; ++i )
         {
-            isThere = isThere && 5 == g.GetRoster( i ).members.size();
+            isThere = isThere && 5 == g.GetRoster( i ).m_members.size();
             for ( UInt32 n=2; n<5; ++n )
                 isThere = isThere && ( n == i || TAccess::IsLinked( g.group[ i ], g.group[ n ].GetLocalPeerId() ) );
         }
     }
     REQUIRE_TRUE( isThere );
-    REQUIRE_TRUE( 4 == g.GetRoster( 0 ).members.size() && g.IsLeading( 0 ) );
+    REQUIRE_TRUE( 4 == g.GetRoster( 0 ).m_members.size() && g.IsLeading( 0 ) );
     g.Split( 0x3, 0x1C, true );
     REQUIRE_TRUE( g.WaitForLeader( 0x1C, 1 ) );
     ASSERT_FALSE( g.IsLeading( 0 ) );
@@ -808,10 +808,10 @@ TestMembersFollowAnother( DRN::TDRNTopology topology )
     CTestDRNElectingGroup g( topology, "change-follow" );
     REQUIRE_TRUE( g.Start( 5 ) );
     DRN::CDRNLeaderSuspicion follows;
-    follows.term = g.GetRoster( 0 ).term + 1;
-    follows.rosterVersion = g.GetRoster( 0 ).version + 1;
-    follows.leaderPeerId = g.group[ 1 ].GetLocalPeerId();
-    follows.state = DRN::CDRNLeaderSuspicion::STATE_HEARD;
+    follows.m_term = g.GetRoster( 0 ).m_term + 1;
+    follows.m_rosterVersion = g.GetRoster( 0 ).m_version + 1;
+    follows.m_leaderPeerId = g.group[ 1 ].GetLocalPeerId();
+    follows.m_state = DRN::CDRNLeaderSuspicion::STATE_HEARD;
     CSilentPart silent[ 3 ];
     DRN::CIDRNSessionPart* parts[ 3 ];
     for ( UInt32 i=1; i<4; ++i )
@@ -820,8 +820,8 @@ TestMembersFollowAnother( DRN::TDRNTopology topology )
         parts[ i-1 ] = TAccess::SwapPart( g.group[ i ], DRN::DRN_SESSION_SUSPECT, &silent[ i-1 ] );
         g.PumpFor( 100 );
         ASSERT_TRUE( g.IsLeading( 0 ) );
-        follows.peerId = g.group[ i ].GetLocalPeerId();
-        TAccess::HandleSessionMessage( g.group[ 0 ], follows.peerId, DRN::DRN_SESSION_SUSPECT, MakeMessage( follows ) );
+        follows.m_peerId = g.group[ i ].GetLocalPeerId();
+        TAccess::HandleSessionMessage( g.group[ 0 ], follows.m_peerId, DRN::DRN_SESSION_SUSPECT, MakeMessage( follows ) );
     }
     g.PumpFor( 100 );
     const bool isLeading = g.IsLeading( 0 );
@@ -840,7 +840,7 @@ TestLeaderStoodStill( DRN::TDRNTopology topology )
 
     CSilentPart still;
     CTestDRNElectingGroup g( topology, "change-still" );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 700;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
     REQUIRE_TRUE( g.Start( 4 ) );
     DRN::CIDRNSessionPart* leaderPart = TAccess::SwapPart( g.group[ 0 ], DRN::DRN_SESSION_SUSPECT, &still );
     g.PumpFor( 1000 );
@@ -860,7 +860,7 @@ TestLeaderIsDeaf( DRN::TDRNTopology topology )
 
     CTestDRNElectingGroup g( topology, "change-deaf", "lossy-udp" );
     SetForSilence( g );
-    g.group.nodeSettings.linkTimeoutMs = 4000;
+    g.group.nodeSettings.m_linkTimeoutMs = 4000;
     REQUIRE_TRUE( g.Start( 4 ) );
     for ( UInt32 i=1; i<4; ++i )
         g.group.Block( i, 0, true );
@@ -934,7 +934,7 @@ TestLeaderGoesOnAgain( DRN::TDRNTopology topology )
     REQUIRE_TRUE( g.WaitForLeader( 0x3, 1 ) );
     ASSERT_TRUE( 0 == g.GetLeader( 0x3 ) );
     g.PumpFor( 50 );
-    ASSERT_TRUE( g.recorders[ 0 ]->changed >= 1 && g.recorders[ 0 ]->lastChange.oldLeaderPeerId == g.recorders[ 0 ]->lastChange.newLeaderPeerId );
+    ASSERT_TRUE( g.recorders[ 0 ]->changed >= 1 && g.recorders[ 0 ]->lastChange.m_oldLeaderPeerId == g.recorders[ 0 ]->lastChange.m_newLeaderPeerId );
 
     g.Split( 0xF, 0xF, false );
     REQUIRE_TRUE( g.WaitForLeader( 0xF, 1 ) );
@@ -961,7 +961,7 @@ TestLeaderLeaves( DRN::TDRNTopology topology, UInt32 memberCount )
     g.PumpFor( 50 );
     for ( UInt32 i=1; i<memberCount; ++i )
     {
-        ASSERT_TRUE( g.recorders[ i ]->lastChange.isPlanned && 0 == g.recorders[ i ]->closed );
+        ASSERT_TRUE( g.recorders[ i ]->lastChange.m_isPlanned && 0 == g.recorders[ i ]->closed );
         ASSERT_FALSE( g.group[ i ].HasMember( oldLeader ) );
     }
     ASSERT_TRUE( g.group.IsDataFlowing() );
@@ -992,7 +992,7 @@ TestHandOver( DRN::TDRNTopology topology )
     ASSERT_TRUE( g.WaitUntilSettled( 4 ) );
     g.PumpFor( 50 );
     for ( UInt32 i=0; i<4; ++i )
-        ASSERT_TRUE( 1 == g.recorders[ i ]->changed && g.recorders[ i ]->lastChange.isPlanned );
+        ASSERT_TRUE( 1 == g.recorders[ i ]->changed && g.recorders[ i ]->lastChange.m_isPlanned );
     ASSERT_TRUE( g.group.IsDataFlowing() );
     CheckAllTheTime( g );
 }
@@ -1005,11 +1005,11 @@ TestNobodyIsEligible( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNElectingGroup g( topology, "change-nobody" );
-    g.group.sessionSettings.leaderElection.gatherMs = 300;
-    g.group.sessionSettings.leaderElection.voteTimeoutMs = 300;
-    g.group.sessionSettings.leaderElection.maxRounds = 2;
+    g.group.sessionSettings.m_leaderElection.m_gatherMs = 300;
+    g.group.sessionSettings.m_leaderElection.m_voteTimeoutMs = 300;
+    g.group.sessionSettings.m_leaderElection.m_maxRounds = 2;
     REQUIRE_TRUE( g.Prepare() && g.Host() );
-    g.group.sessionSettings.leaderElection.eligible = false;
+    g.group.sessionSettings.m_leaderElection.m_eligible = false;
     for ( UInt32 i=1; i<3; ++i )
         REQUIRE_TRUE( g.Prepare() && g.Join( i ) );
     REQUIRE_TRUE( g.WaitUntilSettled( 3 ) );
@@ -1040,13 +1040,13 @@ TestReturnDisturbsNobody( DRN::TDRNTopology topology )
         g.Split( old, 0x7 & ~old, true );
         REQUIRE_TRUE( g.WaitForLeader( 0x7 & ~old, term ) );
         const Int32 leader = g.GetLeader( 0x7 & ~old );
-        term = g.GetRoster( (UInt32) leader ).term;
+        term = g.GetRoster( (UInt32) leader ).m_term;
         g.PumpFor( 500 + 130 * round );
         g.Split( old, 0x7 & ~old, false );
         REQUIRE_TRUE( g.WaitForLeader( 0x7, term - 1 ) );
-        ASSERT_TRUE( leader == g.GetLeader( 0x7 ) && term == g.GetRoster( (UInt32) leader ).term );
+        ASSERT_TRUE( leader == g.GetLeader( 0x7 ) && term == g.GetRoster( (UInt32) leader ).m_term );
         g.PumpFor( 200 );
-        term = g.GetRoster( (UInt32) g.GetLeader( 0x7 ) ).term;
+        term = g.GetRoster( (UInt32) g.GetLeader( 0x7 ) ).m_term;
     }
     CheckAllTheTime( g );
 }
@@ -1086,7 +1086,7 @@ TestMembersLeaveBeforeNewTerm( DRN::TDRNTopology topology )
     CSilentPart still;
     CTestDRNElectingGroup g( topology, "change-leave-term", "lossy-udp" );
     SetForSilence( g );
-    g.group.sessionSettings.leaderElection.askAfterMs = 1500;
+    g.group.sessionSettings.m_leaderElection.m_askAfterMs = 1500;
     REQUIRE_TRUE( g.Start( 5 ) );
     REQUIRE_TRUE( g.TakeAway( 4 ) );
     g.group.BlockPair( 0, 3, true );
@@ -1095,7 +1095,7 @@ TestMembersLeaveBeforeNewTerm( DRN::TDRNTopology topology )
     g.group[ 2 ].Leave();
     g.PumpFor( 300 );
     ASSERT_TRUE( g.IsLeading( 0 ) );
-    ASSERT_TRUE( g.GetRoster( 0 ).members.size() > 3 );
+    ASSERT_TRUE( g.GetRoster( 0 ).m_members.size() > 3 );
     DRN::CIDRNSessionPart* leaderPart = TAccess::SwapPart( g.group[ 0 ], DRN::DRN_SESSION_SUSPECT, &still );
     g.PumpFor( 1000 );
     TAccess::SwapPart( g.group[ 0 ], DRN::DRN_SESSION_SUSPECT, leaderPart );
@@ -1115,12 +1115,12 @@ TestMembersAreAskedAfterFailure( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNElectingGroup g( topology, "change-asked" );
-    g.group.sessionSettings.leaderElection.askAfterMs = 1500;
-    g.group.sessionSettings.leaderElection.gatherMs = 300;
-    g.group.sessionSettings.leaderElection.voteTimeoutMs = 300;
-    g.group.sessionSettings.leaderElection.maxRounds = 2;
+    g.group.sessionSettings.m_leaderElection.m_askAfterMs = 1500;
+    g.group.sessionSettings.m_leaderElection.m_gatherMs = 300;
+    g.group.sessionSettings.m_leaderElection.m_voteTimeoutMs = 300;
+    g.group.sessionSettings.m_leaderElection.m_maxRounds = 2;
     REQUIRE_TRUE( g.Prepare() && g.Host() );
-    g.group.sessionSettings.leaderElection.eligible = false;
+    g.group.sessionSettings.m_leaderElection.m_eligible = false;
     for ( UInt32 i=1; i<3; ++i )
         REQUIRE_TRUE( g.Prepare() && g.Join( i ) );
     REQUIRE_TRUE( g.WaitUntilSettled( 3 ) );
@@ -1129,11 +1129,11 @@ TestMembersAreAskedAfterFailure( DRN::TDRNTopology topology )
     {
         REQUIRE_TRUE( DRNTEST::PumpUntil( g.recorders[ i ]->questions, 1, 20000 ) );
         ASSERT_TRUE( 1 == g.recorders[ i ]->failed );
-        REQUIRE_TRUE( 2 == g.recorders[ i ]->lastQuestion.choices.size() );
-        ASSERT_TRUE( g.recorders[ i ]->lastQuestion.choices[ 0 ].name == "wait" && g.recorders[ i ]->lastQuestion.choices[ 1 ].name == "end" );
+        REQUIRE_TRUE( 2 == g.recorders[ i ]->lastQuestion.m_choices.size() );
+        ASSERT_TRUE( g.recorders[ i ]->lastQuestion.m_choices[ 0 ].m_name == "wait" && g.recorders[ i ]->lastQuestion.m_choices[ 1 ].m_name == "end" );
     }
-    ASSERT_TRUE( g.group[ 1 ].CastMemberVote( g.recorders[ 1 ]->lastQuestion.voteId, "end" ) );
-    ASSERT_TRUE( g.group[ 2 ].CastMemberVote( g.recorders[ 2 ]->lastQuestion.voteId, "end" ) );
+    ASSERT_TRUE( g.group[ 1 ].CastMemberVote( g.recorders[ 1 ]->lastQuestion.m_voteId, "end" ) );
+    ASSERT_TRUE( g.group[ 2 ].CastMemberVote( g.recorders[ 2 ]->lastQuestion.m_voteId, "end" ) );
     for ( UInt32 i=1; i<3; ++i )
     {
         REQUIRE_TRUE( DRNTEST::PumpUntil( g.recorders[ i ]->closed, 1, 10000 ) );
@@ -1150,8 +1150,8 @@ TestTwoMembersContinue( DRN::TDRNTopology topology, UInt32 lostIndex )
 {GUCEF_TRACE;
 
     CTestDRNElectingGroup g( topology, "change-continue" );
-    g.group.sessionSettings.leaderElection.askAfterMs = 1500;
-    g.group.sessionSettings.leaderElection.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+    g.group.sessionSettings.m_leaderElection.m_askAfterMs = 1500;
+    g.group.sessionSettings.m_leaderElection.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
     REQUIRE_TRUE( g.Start( 2 ) );
     const UInt32 left = 1 - lostIndex;
     REQUIRE_TRUE( g.TakeAway( lostIndex ) );
@@ -1180,7 +1180,7 @@ TestTwoMembersAsk( DRN::TDRNTopology topology, UInt32 lostIndex )
 {GUCEF_TRACE;
 
     CTestDRNElectingGroup g( topology, "change-ask" );
-    g.group.sessionSettings.leaderElection.askAfterMs = 1500;
+    g.group.sessionSettings.m_leaderElection.m_askAfterMs = 1500;
     REQUIRE_TRUE( g.Start( 2 ) );
     const UInt32 left = 1 - lostIndex;
     REQUIRE_TRUE( g.TakeAway( lostIndex ) );
@@ -1188,7 +1188,7 @@ TestTwoMembersAsk( DRN::TDRNTopology topology, UInt32 lostIndex )
     ASSERT_FALSE( g.group[ left ].IsElecting() );
     ASSERT_TRUE( 0 == g.recorders[ left ]->dropped && 0 == g.recorders[ left ]->changed );
     ASSERT_TRUE( ( 0 == left ) == g.IsLeading( left ) );
-    ASSERT_TRUE( g.group[ left ].CastMemberVote( g.recorders[ left ]->lastQuestion.voteId, "end" ) );
+    ASSERT_TRUE( g.group[ left ].CastMemberVote( g.recorders[ left ]->lastQuestion.m_voteId, "end" ) );
     REQUIRE_TRUE( DRNTEST::PumpUntil( g.recorders[ left ]->closed, 1, 10000 ) );
     ASSERT_TRUE( DRN::DRN_LEAVE_BY_VOTE == g.group[ left ].GetCloseReason() );
     CheckAllTheTime( g );
@@ -1272,9 +1272,9 @@ TestWitness( DRN::TDRNTopology topology )
 
     CWitness witness( 700 );
     CTestDRNElectingGroup g( topology, "change-witness" );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 700;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
     REQUIRE_TRUE( StartWithWitness( g, witness, 4 ) );
-    ASSERT_TRUE( g.GetRoster( 3 ).hasWitness );
+    ASSERT_TRUE( g.GetRoster( 3 ).m_hasWitness );
     REQUIRE_TRUE( g.TakeAway( 3 ) );
     REQUIRE_TRUE( g.TakeAway( 0 ) );
     REQUIRE_TRUE( g.WaitForLeader( 0x6, 1 ) );
@@ -1323,10 +1323,10 @@ TestUnrest( DRN::TDRNTopology topology, UInt32 seed )
 
     CTestDRNElectingGroup g( topology, "change-unrest", "lossy-udp" );
     SetForSilence( g );
-    g.group.sessionSettings.leaderElection.gatherMs = 300;
-    g.group.sessionSettings.leaderElection.voteTimeoutMs = 300;
-    g.group.sessionSettings.leaderElection.takeOverTimeoutMs = 1500;
-    g.group.sessionSettings.leaderElection.cooldownMs = 1000;
+    g.group.sessionSettings.m_leaderElection.m_gatherMs = 300;
+    g.group.sessionSettings.m_leaderElection.m_voteTimeoutMs = 300;
+    g.group.sessionSettings.m_leaderElection.m_takeOverTimeoutMs = 1500;
+    g.group.sessionSettings.m_leaderElection.m_cooldownMs = 1000;
     REQUIRE_TRUE( g.Start( 5 ) );
     UInt32 random = seed;
     for ( UInt32 step=0; step<25; ++step )
@@ -1357,8 +1357,8 @@ MakeResume( const DRN::CDRNLeaderRoster& roster, UInt64 sessionTime, const DRN::
 
     CORE::CDynamicBuffer payload;
     DRN::CDRNWireWriter writer( payload );
-    writer.WriteVarUInt32( roster.term );
-    writer.WriteVarUInt32( roster.version );
+    writer.WriteVarUInt32( roster.m_term );
+    writer.WriteVarUInt32( roster.m_version );
     roster.Write( writer );
     writer.WriteVarUInt64( sessionTime );
     writer.WriteVarUInt32( (UInt32) blocks.size() );
@@ -1376,8 +1376,8 @@ MakeHandOver( const DRN::CDRNLeaderRoster& roster )
 
     CORE::CDynamicBuffer payload;
     DRN::CDRNWireWriter writer( payload );
-    writer.WriteVarUInt32( roster.term );
-    writer.WriteVarUInt32( roster.version );
+    writer.WriteVarUInt32( roster.m_term );
+    writer.WriteVarUInt32( roster.m_version );
     roster.Write( writer );
     writer.WriteVarUInt32( 0 );
     payload.SetDataSize( writer.GetOffset() );
@@ -1407,8 +1407,8 @@ TestLeaderSaysThatItGoesOn( DRN::TDRNTopology topology )
     REQUIRE_TRUE( g.Start( 4 ) );
     g.PumpFor( 3000 );
     DRN::CDRNLeaderRoster roster = g.GetRoster( 0 );
-    ++roster.term;
-    ++roster.version;
+    ++roster.m_term;
+    ++roster.m_version;
     ASSERT_TRUE( GetTimeBetween( g, 0, 1 ) < 100000 );
     DRN::TDRNLeadershipBlockVector blocks;
     {
@@ -1417,7 +1417,7 @@ TestLeaderSaysThatItGoesOn( DRN::TDRNTopology topology )
     }
     const UInt64 sessionTime = g.group[ 0 ].GetSessionTime();
     TAccess::HandleSessionMessage( g.group[ 1 ], 0, DRN::DRN_SESSION_RESUME, MakeResume( roster, sessionTime - 2500000, blocks ) );
-    ASSERT_TRUE( roster.term == g.GetRoster( 1 ).term );
+    ASSERT_TRUE( roster.m_term == g.GetRoster( 1 ).m_term );
     ASSERT_FALSE( g.IsSuspended( 1 ) );
     g.PumpFor( 200 );
     ASSERT_TRUE( GetTimeBetween( g, 0, 1 ) < 100000 );
@@ -1432,12 +1432,12 @@ TestTimeOfLaterLink( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNElectingGroup g( topology, "change-later-link", "lossy-udp" );
-    g.group.nodeSettings.linkTimeoutMs = 2000;
-    g.group.sessionSettings.directLinkRetryMs = 200;
-    g.group.sessionSettings.directLinkRetryMaxMs = 400;
+    g.group.nodeSettings.m_linkTimeoutMs = 2000;
+    g.group.sessionSettings.m_directLinkRetryMs = 200;
+    g.group.sessionSettings.m_directLinkRetryMaxMs = 400;
     for ( UInt32 i=0; i<5; ++i )
     {
-        g.group.sessionSettings.leaderElection.eligible = 0 == i || 4 == i;
+        g.group.sessionSettings.m_leaderElection.m_eligible = 0 == i || 4 == i;
         REQUIRE_TRUE( g.Prepare() && ( 0 == i ? g.Host() : g.Join( i ) ) );
     }
     REQUIRE_TRUE( g.WaitUntilSettled( 5 ) );
@@ -1498,7 +1498,7 @@ TestReturnAsksFirst( DRN::TDRNTopology topology )
         g.Split( 1u << oldIndex, others, false );
         REQUIRE_TRUE( g.WaitForLeader( 0x7, term ) );
         g.PumpFor( 300 );
-        term = g.GetRoster( (UInt32) g.GetLeader( 0x7 ) ).term;
+        term = g.GetRoster( (UInt32) g.GetLeader( 0x7 ) ).m_term;
     }
     CheckAllTheTime( g );
 }
@@ -1517,26 +1517,26 @@ TestOneMemberLies( DRN::TDRNTopology topology )
     for ( UInt32 t=0; t<4; ++t )
     {
         DRN::CDRNLeaderRoster roster = g.GetRoster( 1 );
-        roster.term = terms[ t ];
-        roster.version += 5;
-        roster.leaderPeerId = liar;
+        roster.m_term = terms[ t ];
+        roster.m_version += 5;
+        roster.m_leaderPeerId = liar;
         DRN::CDRNLeaderTakeOver takeOver;
-        takeOver.term = terms[ t ];
-        takeOver.rosterVersion = g.GetRoster( 1 ).version;
-        takeOver.peerId = liar;
+        takeOver.m_term = terms[ t ];
+        takeOver.m_rosterVersion = g.GetRoster( 1 ).m_version;
+        takeOver.m_peerId = liar;
         DRN::CDRNLeaderSuspicion suspicion;
-        suspicion.term = terms[ t ];
-        suspicion.rosterVersion = roster.version;
-        suspicion.peerId = liar;
-        suspicion.leaderPeerId = liar;
-        suspicion.state = DRN::CDRNLeaderSuspicion::STATE_HEARD;
+        suspicion.m_term = terms[ t ];
+        suspicion.m_rosterVersion = roster.m_version;
+        suspicion.m_peerId = liar;
+        suspicion.m_leaderPeerId = liar;
+        suspicion.m_state = DRN::CDRNLeaderSuspicion::STATE_HEARD;
         for ( UInt32 i=0; i<3; ++i )
         {
             g.Send( 3, i, DRN::DRN_SESSION_SUSPECT, MakeMessage( suspicion ) );
             g.Send( 3, i, DRN::DRN_SESSION_RESUME, MakeResume( roster, 1000 ) );
-            takeOver.digest[ 0 ] = 0;
+            takeOver.m_digest[ 0 ] = 0;
             g.Send( 3, i, DRN::DRN_SESSION_TAKEOVER, MakeMessage( takeOver ) );
-            takeOver.digest[ 0 ] = 1;
+            takeOver.m_digest[ 0 ] = 1;
             g.Send( 3, i, DRN::DRN_SESSION_TAKEOVER, MakeMessage( takeOver ) );
         }
         REQUIRE_TRUE( StaysAsItIs( g, 0xF, 300 ) );
@@ -1544,14 +1544,14 @@ TestOneMemberLies( DRN::TDRNTopology topology )
 
     // the leader stopped, and here is a roster without who would object
     DRN::CDRNLeaderSuspicion stopped;
-    stopped.term = 1;
-    stopped.rosterVersion = g.GetRoster( 1 ).version | 0x80000000;
-    stopped.peerId = liar;
-    stopped.leaderPeerId = g.group[ 0 ].GetLocalPeerId();
+    stopped.m_term = 1;
+    stopped.m_rosterVersion = g.GetRoster( 1 ).m_version | 0x80000000;
+    stopped.m_peerId = liar;
+    stopped.m_leaderPeerId = g.group[ 0 ].GetLocalPeerId();
     DRN::CDRNLeaderRoster small = g.GetRoster( 1 );
-    ++small.version;
-    REQUIRE_TRUE( 4 == small.members.size() );
-    small.members.erase( small.members.begin() + 2 );
+    ++small.m_version;
+    REQUIRE_TRUE( 4 == small.m_members.size() );
+    small.m_members.erase( small.m_members.begin() + 2 );
     for ( UInt32 i=0; i<3; ++i )
     {
         g.Send( 3, i, DRN::DRN_SESSION_SUSPECT, MakeMessage( stopped ) );
@@ -1562,7 +1562,7 @@ TestOneMemberLies( DRN::TDRNTopology topology )
     {
         ASSERT_FALSE( g.IsSuspended( i ) );
         ASSERT_TRUE( 0 == g.recorders[ i ]->started && 0 == g.recorders[ i ]->changed && 0 == g.recorders[ i ]->closed );
-        ASSERT_TRUE( 4 == g.GetRoster( i ).members.size() && 1 == g.GetRoster( i ).term );
+        ASSERT_TRUE( 4 == g.GetRoster( i ).m_members.size() && 1 == g.GetRoster( i ).m_term );
     }
     ASSERT_TRUE( g.group.IsDataFlowing() );
     CheckAllTheTime( g );
@@ -1587,7 +1587,7 @@ TestOneMemberDisturbsTheElection( DRN::TDRNTopology topology )
     {
         DRN::CDRNWireWriter writer( noise );
         writer.WriteVarUInt32( ++term );
-        writer.WriteVarUInt32( g.GetRoster( 1 ).version );
+        writer.WriteVarUInt32( g.GetRoster( 1 ).m_version );
         for ( UInt32 i=0; i<20000; ++i )
             writer.WriteUInt8( 0xFF );
         noise.SetDataSize( writer.GetOffset() );
@@ -1596,7 +1596,7 @@ TestOneMemberDisturbsTheElection( DRN::TDRNTopology topology )
         g.PumpFor( 20 );
         noise.SetDataSize( 0 );
         Int32 leader = g.GetLeader( 0xE );
-        if ( leader >= 0 && g.GetRoster( (UInt32) leader ).term > 1 && g.IsLeading( (UInt32) leader ) )
+        if ( leader >= 0 && g.GetRoster( (UInt32) leader ).m_term > 1 && g.IsLeading( (UInt32) leader ) )
             break;
     }
     const Int32 leader = g.GetLeader( 0xE );
@@ -1612,12 +1612,12 @@ SetForLongWaits( CTestDRNElectingGroup& g )
 {GUCEF_TRACE;
 
     SetForSilence( g );
-    DRN::CDRNLeaderElectionSettings& settings = g.group.sessionSettings.leaderElection;
-    settings.gatherMs = 300;
-    settings.voteTimeoutMs = 300;
-    settings.takeOverTimeoutMs = 1000;
-    settings.cooldownMs = 1000;
-    g.group.sessionSettings.directLinkRetryMs = 0;
+    DRN::CDRNLeaderElectionSettings& settings = g.group.sessionSettings.m_leaderElection;
+    settings.m_gatherMs = 300;
+    settings.m_voteTimeoutMs = 300;
+    settings.m_takeOverTimeoutMs = 1000;
+    settings.m_cooldownMs = 1000;
+    g.group.sessionSettings.m_directLinkRetryMs = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1699,7 +1699,7 @@ TestLeaderOfTermBetween( DRN::TDRNTopology topology, bool isFirstThere )
     CTestDRNCounterUser users[ 5 ];
     CTestDRNElectingGroup g( topology, "change-between", "lossy-udp" );
     SetForLongWaits( g );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 2000;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 2000;
     for ( UInt32 i=0; i<5; ++i )
     {
         users[ i ].readyAfterCalls = 30;
@@ -1830,17 +1830,17 @@ TestGivenUpPromiseBindsNobody( DRN::TDRNTopology topology )
     SetForLongWaits( g );
     for ( UInt32 i=0; i<5; ++i )
     {
-        g.group.sessionSettings.leaderElection.eligible = 0 == i || 2 == i;
+        g.group.sessionSettings.m_leaderElection.m_eligible = 0 == i || 2 == i;
         REQUIRE_TRUE( g.Prepare() && ( 0 == i ? g.Host() : g.Join( i ) ) );
     }
     REQUIRE_TRUE( g.WaitUntilSettled( 5 ) );
     g.Split( 0x3, 0x1C, true );
     REQUIRE_TRUE( g.WaitForLeader( 0x1C, 1 ) );
-    const UInt32 term = g.GetRoster( 2 ).term;
+    const UInt32 term = g.GetRoster( 2 ).m_term;
     DRN::CDRNLeaderTakeOver takeOver;
-    takeOver.term = term + 5;
-    takeOver.rosterVersion = g.GetRoster( 1 ).version;
-    takeOver.peerId = g.group[ 0 ].GetLocalPeerId();
+    takeOver.m_term = term + 5;
+    takeOver.m_rosterVersion = g.GetRoster( 1 ).m_version;
+    takeOver.m_peerId = g.group[ 0 ].GetLocalPeerId();
     REQUIRE_TRUE( g.Send( 0, 1, DRN::DRN_SESSION_TAKEOVER, MakeMessage( takeOver ) ) );
     const UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 20000;
     while ( !IsBoundTo( g, 1, 0 ) && DRN::CDRNClock::NowInMilliseconds() < end )
@@ -1873,11 +1873,11 @@ TestResumeIsLost( DRN::TDRNTopology topology, bool hasWordOfOthers )
         for ( UInt32 i=0; i<3; ++i )
         {
             DRN::CDRNLeaderSuspicion suspicion;
-            suspicion.term = 1;
-            suspicion.rosterVersion = g.GetRoster( i ).version;
-            suspicion.peerId = g.group[ i ].GetLocalPeerId();
-            suspicion.leaderPeerId = g.group[ 0 ].GetLocalPeerId();
-            suspicion.state = DRN::CDRNLeaderSuspicion::STATE_HEARD;
+            suspicion.m_term = 1;
+            suspicion.m_rosterVersion = g.GetRoster( i ).m_version;
+            suspicion.m_peerId = g.group[ i ].GetLocalPeerId();
+            suspicion.m_leaderPeerId = g.group[ 0 ].GetLocalPeerId();
+            suspicion.m_state = DRN::CDRNLeaderSuspicion::STATE_HEARD;
             REQUIRE_TRUE( g.Send( i, 3, DRN::DRN_SESSION_SUSPECT, MakeMessage( suspicion ) ) );
         }
         g.PumpFor( 200 );
@@ -1890,7 +1890,7 @@ TestResumeIsLost( DRN::TDRNTopology topology, bool hasWordOfOthers )
     g.PumpFor( 1500 );
     TAccess::SwapPart( g.group[ 3 ], DRN::DRN_SESSION_SUSPECT, part );
     REQUIRE_TRUE( hasLeader );
-    ASSERT_TRUE( 1 == g.GetRoster( 3 ).term );
+    ASSERT_TRUE( 1 == g.GetRoster( 3 ).m_term );
     REQUIRE_TRUE( g.WaitForLeader( 0xF, 1 ) );
     CheckAllTheTime( g );
 }
@@ -1908,13 +1908,13 @@ TestLeaderAsksAgain( DRN::TDRNTopology topology )
     CSilentPart silent;
     DRN::CIDRNSessionPart* part = TAccess::SwapPart( g.group[ 0 ], DRN::DRN_SESSION_SUSPECT, &silent );
     DRN::CDRNLeaderTakeOver takeOver;
-    takeOver.rosterVersion = g.GetRoster( 1 ).version;
-    takeOver.peerId = g.group[ 0 ].GetLocalPeerId();
-    takeOver.term = 5;
+    takeOver.m_rosterVersion = g.GetRoster( 1 ).m_version;
+    takeOver.m_peerId = g.group[ 0 ].GetLocalPeerId();
+    takeOver.m_term = 5;
     g.Send( 0, 1, DRN::DRN_SESSION_TAKEOVER, MakeMessage( takeOver ) );
     g.PumpFor( 1500 );
     const bool isBoundFirst = IsBoundTo( g, 1, 0 );
-    takeOver.term = 6;
+    takeOver.m_term = 6;
     g.Send( 0, 1, DRN::DRN_SESSION_TAKEOVER, MakeMessage( takeOver ) );
     // the time of the first promise ends 2500 ms after it, that of the second 1500 ms later
     g.PumpFor( 1700 );
@@ -1937,7 +1937,7 @@ TestConsentAfterPromise( DRN::TDRNTopology topology )
     SetForLongWaits( g );
     for ( UInt32 i=0; i<5; ++i )
     {
-        g.group.sessionSettings.leaderElection.eligible = 0 == i || 2 == i;
+        g.group.sessionSettings.m_leaderElection.m_eligible = 0 == i || 2 == i;
         REQUIRE_TRUE( g.Prepare() && ( 0 == i ? g.Host() : g.Join( i ) ) );
     }
     REQUIRE_TRUE( g.WaitUntilSettled( 5 ) );
@@ -1952,9 +1952,9 @@ TestConsentAfterPromise( DRN::TDRNTopology topology )
     }
     REQUIRE_TRUE( 2 == WaitForPromises( g, 0x1C ) );
     DRN::CDRNLeaderRoster late( g.GetRoster( 4 ) );
-    const UInt32 version = late.version++;
+    const UInt32 version = late.m_version++;
     TAccess::HandleSessionMessage( g.group[ 4 ], g.group[ 0 ].GetLocalPeerId(), DRN::DRN_SESSION_ROSTER, MakeMessage( late ) );
-    ASSERT_TRUE( 1 != g.GetRoster( 4 ).term || version == g.GetRoster( 4 ).version );
+    ASSERT_TRUE( 1 != g.GetRoster( 4 ).m_term || version == g.GetRoster( 4 ).m_version );
     // what the leader before said comes late
     g.group.Block( 0, 4, false );
     g.PumpFor( 1000 );
@@ -1993,7 +1993,7 @@ TestLeaderStandsStillOften( DRN::TDRNTopology topology )
 
     CTestDRNElectingGroup g( topology, "change-still-often", "lossy-udp" );
     SetForLongWaits( g );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 2000;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 2000;
     REQUIRE_TRUE( g.Start( 3 ) );
     g.Split( 0x1, 0x6, true );
     for ( UInt32 i=0; i<4; ++i )
@@ -2020,7 +2020,7 @@ TestWhatCameWhileStandingStill( DRN::TDRNTopology topology )
 
     CTestDRNElectingGroup g( topology, "change-still-late", "lossy-udp" );
     SetForLongWaits( g );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 2000;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 2000;
     REQUIRE_TRUE( g.Start( 3 ) );
     g.PumpFor( 500 );
     StandStill( g, 0, 1000 );
@@ -2045,9 +2045,9 @@ TestTimesOfMembersDiffer( DRN::TDRNTopology topology )
 
     CTestDRNElectingGroup g( topology, "change-times", "lossy-udp" );
     SetForLongWaits( g );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 4500;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 4500;
     REQUIRE_TRUE( g.Prepare() && g.Host() );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 700;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
     for ( UInt32 i=1; i<3; ++i )
         REQUIRE_TRUE( g.Prepare() && g.Join( i ) );
     REQUIRE_TRUE( g.WaitUntilSettled( 3 ) );
@@ -2073,10 +2073,10 @@ TestLeaderGoesOnAfterHandOver( DRN::TDRNTopology topology )
     CSilentPart silent;
     CTestDRNElectingGroup g( topology, "change-not-taken", "lossy-udp" );
     SetForLongWaits( g );
-    g.group.sessionSettings.leaderElection.maxRounds = 100;
+    g.group.sessionSettings.m_leaderElection.m_maxRounds = 100;
     for ( UInt32 i=0; i<4; ++i )
     {
-        g.group.sessionSettings.leaderElection.eligible = i < 2;
+        g.group.sessionSettings.m_leaderElection.m_eligible = i < 2;
         REQUIRE_TRUE( g.Prepare() && ( 0 == i ? g.Host() : g.Join( i ) ) );
     }
     REQUIRE_TRUE( g.WaitUntilSettled( 4 ) );
@@ -2152,10 +2152,10 @@ void
 RankByPoints( CTestDRNElectingGroup& g )
 {GUCEF_TRACE;
 
-    DRN::CDRNLeaderElectionSettings& settings = g.group.sessionSettings.leaderElection;
-    settings.measureIntervalMs = 100;
-    settings.ranking.networkStep = 1001;
-    settings.ranking.figureWeights[ "points" ] = 100;
+    DRN::CDRNLeaderElectionSettings& settings = g.group.sessionSettings.m_leaderElection;
+    settings.m_measureIntervalMs = 100;
+    settings.m_ranking.m_networkStep = 1001;
+    settings.m_ranking.m_figureWeights[ "points" ] = 100;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2171,7 +2171,7 @@ TestDeposedLeaderIsPassedOver( DRN::TDRNTopology topology )
     CTestDRNElectingGroup g( topology, "change-passed-over" );
     SetForLongWaits( g );
     RankByPoints( g );
-    g.group.sessionSettings.leaderElection.cooldownMs = 60000;
+    g.group.sessionSettings.m_leaderElection.m_cooldownMs = 60000;
     for ( UInt32 i=0; i<5; ++i )
     {
         REQUIRE_TRUE( g.Prepare() );
@@ -2183,7 +2183,7 @@ TestDeposedLeaderIsPassedOver( DRN::TDRNTopology topology )
     REQUIRE_TRUE( g.group[ 0 ].HandOverLeadership() );
     REQUIRE_TRUE( g.WaitForLeader( 0x1F, 1 ) );
     const UInt32 second = (UInt32) g.GetLeader( 0x1F );
-    const UInt32 term = g.GetRoster( second ).term;
+    const UInt32 term = g.GetRoster( second ).m_term;
     ASSERT_TRUE( 0 != second );
     g.PumpFor( 500 );
     REQUIRE_TRUE( g.TakeAway( second ) );
@@ -2211,7 +2211,7 @@ TestRebalance( DRN::TDRNTopology topology, bool isWanted )
     CPoints points[ 3 ] = { CPoints( 500 ), CPoints( 400 ), CPoints( 300 ) };
     CTestDRNElectingGroup g( topology, "change-rebalance" );
     RankByPoints( g );
-    g.group.sessionSettings.leaderElection.rebalance = isWanted;
+    g.group.sessionSettings.m_leaderElection.m_rebalance = isWanted;
     for ( UInt32 i=0; i<3; ++i )
     {
         REQUIRE_TRUE( g.Prepare() );
@@ -2237,7 +2237,7 @@ TestRebalance( DRN::TDRNTopology topology, bool isWanted )
     ASSERT_TRUE( 2 == g.GetLeader( 0x7 ) );
     g.PumpFor( 50 );
     for ( UInt32 i=0; i<3; ++i )
-        ASSERT_TRUE( 1 == g.recorders[ i ]->changed && g.recorders[ i ]->lastChange.isPlanned && 0 == g.recorders[ i ]->failed );
+        ASSERT_TRUE( 1 == g.recorders[ i ]->changed && g.recorders[ i ]->lastChange.m_isPlanned && 0 == g.recorders[ i ]->failed );
     ASSERT_TRUE( StaysAsItIs( g, 0x7, 1000 ) );
     ASSERT_TRUE( g.group.IsDataFlowing() );
     CheckAllTheTime( g );
@@ -2257,7 +2257,7 @@ TestStorm( DRN::TDRNTopology topology, UInt32 memberCount, bool hasWitness, UInt
     CWitness witness( 700 );
     CTestDRNElectingGroup g( topology, "change-storm", "lossy-udp" );
     SetForLongWaits( g );
-    g.group.sessionSettings.leaderElection.maxRounds = 100;
+    g.group.sessionSettings.m_leaderElection.m_maxRounds = 100;
     REQUIRE_TRUE( hasWitness ? StartWithWitness( g, witness, memberCount ) : g.Start( memberCount ) );
     const UInt32 all = ( 1u << memberCount ) - 1;
     UInt32 random = seed;
@@ -2351,8 +2351,8 @@ TestIdleFollowersCount( DRN::TDRNTopology topology )
     CTestDRNElectingGroup g( topology, "change-idle", "lossy-udp" );
     SetForSilence( g );
     g.group.channelParams = "?delay=150";
-    g.group.nodeSettings.echoIntervalMs = 400;
-    g.group.nodeSettings.ackDelayMs = 200;
+    g.group.nodeSettings.m_echoIntervalMs = 400;
+    g.group.nodeSettings.m_ackDelayMs = 200;
     REQUIRE_TRUE( g.Start( 4 ) );
     REQUIRE_TRUE( g.WaitForLeader( 0xF, 0 ) );
     UInt64 oldestUs = 0;
@@ -2373,7 +2373,7 @@ TestIdleFollowersCount( DRN::TDRNTopology topology )
                DRN::CDRNLeaderElectionSettings::GetFollowerWayLimitMs( 700, 400 ) << " ms" );
     ASSERT_TRUE( 0 == notCounted );
     ASSERT_TRUE( g.IsLeading( 0 ) );
-    ASSERT_TRUE( 1 == g.GetRoster( 0 ).term );
+    ASSERT_TRUE( 1 == g.GetRoster( 0 ).m_term );
     CheckAllTheTime( g );
 }
 

@@ -126,9 +126,9 @@ class CNumberedStream : public CORE::CObserver
         {
             const DRN::CDRNLinkStats& stats = (*ends[ i ])->GetStats();
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, ( 0 == i ? "The sending end: " : "The receiving end: " ) << (*ends[ i ])->GetRemoteEndpoint().ToString() << ", not acknowledged " <<
-                (*ends[ i ])->GetUnackedCount() << ", packets sent " << stats.packetsSent << ", received " << stats.packetsReceived << ", acknowledged " << stats.packetsAcked <<
-                ", lost " << stats.packetsLost << ", twice " << stats.duplicatePackets << ", too old " << stats.tooOldPackets << ", over a limit " << stats.rateLimitedPackets <<
-                ", beyond the window " << stats.windowRefusedPackets << ", messages again " << stats.messagesResent );
+                (*ends[ i ])->GetUnackedCount() << ", packets sent " << stats.m_packetsSent << ", received " << stats.m_packetsReceived << ", acknowledged " << stats.m_packetsAcked <<
+                ", lost " << stats.m_packetsLost << ", twice " << stats.m_duplicatePackets << ", too old " << stats.m_tooOldPackets << ", over a limit " << stats.m_rateLimitedPackets <<
+                ", beyond the window " << stats.m_windowRefusedPackets << ", messages again " << stats.m_messagesResent );
         }
     }
 
@@ -150,9 +150,9 @@ class CNumberedStream : public CORE::CObserver
         if ( DRN::CDRNPeerLink::MessageReceivedEvent != eventid || GUCEF_NULL == eventdata )
             return;
         const DRN::CDRNLinkMessage& message = static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData();
-        if ( DRN::DRN_MSGCLASS_APP != message.msgClass || NumberOpcode != message.opcode )
+        if ( DRN::DRN_MSGCLASS_APP != message.m_msgClass || NumberOpcode != message.m_opcode )
             return;
-        DRN::CDRNWireReader reader( message.payload );
+        DRN::CDRNWireReader reader( message.m_payload );
         UInt32 number = 0;
         if ( !reader.ReadVarUInt32( number ) || received + 1 != number )
             ++wrong;
@@ -192,12 +192,12 @@ class CRelayNet
 
     CRelayNet( void )
     {
-        memberSettings.echoIntervalMs = 25;
-        memberSettings.pulseIntervalMs = 1;
-        memberSettings.connectTimeoutMs = 1000;
-        memberSettings.relayRoute.checkIntervalMs = 200;
+        memberSettings.m_echoIntervalMs = 25;
+        memberSettings.m_pulseIntervalMs = 1;
+        memberSettings.m_connectTimeoutMs = 1000;
+        memberSettings.m_relayRoute.m_checkIntervalMs = 200;
         relaySettings = memberSettings;
-        relaySettings.relayEnabled = true;
+        relaySettings.m_relayEnabled = true;
         for ( UInt32 i=0; i<MaxRelays; ++i )
             relays[ i ] = GUCEF_NULL;
         for ( UInt32 i=0; i<MaxMembers; ++i )
@@ -226,7 +226,7 @@ class CRelayNet
     bool StartRelay( UInt32 index, const UInt32 ( &delays )[ MaxMembers ] )
     {
         relays[ index ] = GUCEF_NEW DRN::CDRNNode();
-        relaySettings.nodeId = DRN::CDRNNodeSettings().nodeId;
+        relaySettings.m_nodeId = DRN::CDRNNodeSettings().m_nodeId;
         if ( !relays[ index ]->SetSettings( relaySettings ) )
             return false;
         bool isOneForAll = &delays == &NoDelays;
@@ -262,7 +262,7 @@ class CRelayNet
         recorders[ index ] = GUCEF_NEW CLinkRecorder();
         memberPorts[ index ] = NextTestPort();
         // the copies of one settings object share the id of the node
-        memberSettings.nodeId = DRN::CDRNNodeSettings().nodeId;
+        memberSettings.m_nodeId = DRN::CDRNNodeSettings().m_nodeId;
         if ( !members[ index ]->SetSettings( memberSettings ) || !members[ index ]->Listen( LoopbackEndpoint( "lossy-udp", memberPorts[ index ] ) ) )
             return false;
         recorders[ index ]->WatchNode( *members[ index ] );
@@ -314,7 +314,7 @@ class CRelayNet
     {
         const DRN::TDRNPeerLinkVector& links = recorders[ member ]->links;
         for ( UInt32 i=(UInt32) links.size(); i>0; --i )
-            if ( GUCEF_NULL != GetChannel( links[ i-1 ] ) && !links[ i-1 ]->IsClosed() && links[ i-1 ]->GetRemoteNodeId() == members[ other ]->GetSettings().nodeId )
+            if ( GUCEF_NULL != GetChannel( links[ i-1 ] ) && !links[ i-1 ]->IsClosed() && links[ i-1 ]->GetRemoteNodeId() == members[ other ]->GetSettings().m_nodeId )
                 return links[ i-1 ];
         return DRN::CDRNPeerLinkPtr();
     }
@@ -455,12 +455,12 @@ static DRN::CDRNRelayPathInfo
 MakePathInfo( const CORE::CString& relayKey, UInt32 peerId, UInt32 pingUs, bool isUsable, bool isOtherKnown )
 {
     DRN::CDRNRelayPathInfo info;
-    info.relayKey = relayKey;
-    info.realm = TestRealm;
-    info.ownPeerId = peerId;
-    info.pingUs = pingUs;
-    info.isUsable = isUsable;
-    info.isOtherKnown = isOtherKnown;
+    info.m_relayKey = relayKey;
+    info.m_realm = TestRealm;
+    info.m_ownPeerId = peerId;
+    info.m_pingUs = pingUs;
+    info.m_isUsable = isUsable;
+    info.m_isOtherKnown = isOtherKnown;
     return info;
 }
 
@@ -959,7 +959,7 @@ PerformRouteNetworkTests( void )
         CRelayNet net;
         REQUIRE_TRUE( net.StartRelay( 0, NoDelays ) && net.StartRelay( 1, NoDelays ) );
         REQUIRE_TRUE( net.StartMember( 0 ) );
-        net.memberSettings.protocolMinor = 5;
+        net.memberSettings.m_protocolMinor = 5;
         REQUIRE_TRUE( net.StartMember( 1 ) );
         for ( UInt32 r=0; r<2; ++r )
             REQUIRE_TRUE( net.Bind( r, 0 ) && net.Bind( r, 1 ) );
@@ -1083,8 +1083,8 @@ PerformRouteNetworkTests( void )
         REQUIRE_TRUE( there->IsClosed() && back->IsClosed() );
 
         DRN::CDRNSessionSettings settings;
-        settings.sessionName = "hidden";
-        settings.relayOnly = true;
+        settings.m_sessionName = "hidden";
+        settings.m_relayOnly = true;
         DRN::CDRNSession* session = net.members[ 0 ]->CreateSession();
         REQUIRE_TRUE( session->Host( settings ) );
         REQUIRE_TRUE( net.Link( 1, 0, 0, back, there ) );
@@ -1127,12 +1127,12 @@ PerformRouteNetworkTests( void )
         infos.push_back( MakePathInfo( keys[ 1 ], DRN::MaxRelayPeerId + 1, 1000, true, true ) );
         ASSERT_FALSE( Tell( relayed, infos ) );
         ASSERT_TRUE( 1 == relayed.GetReadyPathCount() );
-        infos[ 1 ].ownPeerId = 0xFFFFFFFF;
+        infos[ 1 ].m_ownPeerId = 0xFFFFFFFF;
         ASSERT_FALSE( Tell( relayed, infos ) );
-        infos[ 1 ].ownPeerId = 8;
-        infos[ 1 ].realm = "another";
+        infos[ 1 ].m_ownPeerId = 8;
+        infos[ 1 ].m_realm = "another";
         ASSERT_TRUE( Tell( relayed, infos ) && 1 == relayed.GetReadyPathCount() );
-        infos[ 1 ].realm = TestRealm;
+        infos[ 1 ].m_realm = TestRealm;
         CORE::CDynamicBuffer payload;
         DRN::CDRNWireWriter writer( payload );
         writer.WriteVarUInt32( 2 );
@@ -1149,7 +1149,7 @@ PerformRouteNetworkTests( void )
         ASSERT_FALSE( Tell( relayed, infos ) );
         infos.resize( 2 );
         // no reason to go there by itself
-        infos[ 1 ].pingUs = 1000000;
+        infos[ 1 ].m_pingUs = 1000000;
         ASSERT_TRUE( Tell( relayed, infos ) && 2 == relayed.GetReadyPathCount() );
 
         // this end made the link: it is not told which relay to use
@@ -1203,10 +1203,10 @@ PerformBindingTests( void )
         ASSERT_TRUE( 2 == events.lost );
 
         // a relay that wants a token: the binding waits long by now, asked for with the right one it comes at once
-        net.relaySettings.relayToken = "open sesame";
+        net.relaySettings.m_relayToken = "open sesame";
         REQUIRE_TRUE( net.StartRelay( 0, NoDelays ) );
         PumpFor( 200 );
-        CORE::CString token = net.relaySettings.relayToken;
+        CORE::CString token = net.relaySettings.m_relayToken;
         REQUIRE_TRUE( net.members[ 0 ]->BindAtRelay( net.relayEndpoints[ 0 ][ 0 ], TestRealm, 6, &token ) );
         for ( UInt32 i=0; i<200 && !net.IsBound( 0, 0 ); ++i )
             PumpFor( 5 );
@@ -1220,7 +1220,7 @@ PerformBindingTests( void )
     try
     {
         CRelayNet net;
-        net.memberSettings.relayRoute.maxRelays = 2;
+        net.memberSettings.m_relayRoute.m_maxRelays = 2;
         for ( UInt32 r=0; r<3; ++r )
             REQUIRE_TRUE( net.StartRelay( r, NoDelays ) );
         REQUIRE_TRUE( net.StartMember( 0 ) );
@@ -1238,8 +1238,8 @@ PerformBindingTests( void )
     {
         // a hub that relays, and members of its session
         CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "over links" );
-        group.sessionSettings.leaderElection.enabled = false;
-        group.nodeSettings.relayEnabled = true;
+        group.sessionSettings.m_leaderElection.m_enabled = false;
+        group.nodeSettings.m_relayEnabled = true;
         for ( UInt32 i=0; i<3; ++i )
             REQUIRE_TRUE( group.Prepare() );
         REQUIRE_TRUE( group.Host() );
@@ -1285,7 +1285,7 @@ PerformBindingTests( void )
         REQUIRE_TRUE( PumpUntil( recorders[ 0 ].operationalCount, 1, 10000 ) && PumpUntil( recorders[ 1 ].operationalCount, 1, 10000 ) );
         DRN::CDRNPeerLinkPtr ab = recorders[ 0 ].links.back();
         DRN::CDRNPeerLinkPtr ba = recorders[ 1 ].links.back();
-        ASSERT_TRUE( ab->IsProtected() && ab->GetRemoteNodeId() == group[ 2 ].GetNode().GetSettings().nodeId );
+        ASSERT_TRUE( ab->IsProtected() && ab->GetRemoteNodeId() == group[ 2 ].GetNode().GetSettings().m_nodeId );
         CNumberedStream there( ab, ba );
         CNumberedStream back( ba, ab );
         CRelayNet::Traffic( 500, &there, &back );

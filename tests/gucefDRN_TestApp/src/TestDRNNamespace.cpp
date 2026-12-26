@@ -666,7 +666,7 @@ class CNsFixture
     explicit CNsFixture( const CORE::CString& sessionName, const CORE::CString& channel = "tcp" )
         : group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, sessionName, channel ), serverPeer( 0 )
     {
-        group.nodeSettings.ownThread = true;
+        group.nodeSettings.m_ownThread = true;
     }
 
     bool Start( void )
@@ -711,26 +711,26 @@ class CRoleFixture
     static DRN::CDRNNodeSettings NodeSettings( void )
     {
         DRN::CDRNNodeSettings settings;
-        settings.echoIntervalMs = 20;
-        settings.handshakeTimeoutMs = 2000;
-        settings.connectTimeoutMs = 2000;
-        settings.pulseIntervalMs = 1;
-        settings.ownThread = true;
+        settings.m_echoIntervalMs = 20;
+        settings.m_handshakeTimeoutMs = 2000;
+        settings.m_connectTimeoutMs = 2000;
+        settings.m_pulseIntervalMs = 1;
+        settings.m_ownThread = true;
         return settings;
     }
 
     bool Start( void )
     {
         DRN::CDRNNodeSettings hostSettings = NodeSettings();
-        hostSettings.auth.authenticatorType = "token";
-        hostSettings.auth.SetSetting( "key", "ns key" );
+        hostSettings.m_auth.authenticatorType = "token";
+        hostSettings.m_auth.SetSetting( "key", "ns key" );
         if ( !hostNode.SetSettings( hostSettings ) )
             return false;
         endpoint = LoopbackEndpoint( "tcp", NextTestPort() );
         if ( !hostNode.Listen( endpoint ) )
             return false;
         host = hostNode.CreateSession();
-        sessionSettings.sessionName = "ns_roles";
+        sessionSettings.m_sessionName = "ns_roles";
         return host->Host( sessionSettings );
     }
 
@@ -956,8 +956,8 @@ class CPumpFixture
     explicit CPumpFixture( const CORE::CString& sessionName, bool ownThreadForClient = false, bool ownThreadForServer = true )
         : serverNode(), clientNode(), server( GUCEF_NULL ), client( GUCEF_NULL ), endpoint(), sessionSettings(), serverPeer( 0 ), clientOwnThread( ownThreadForClient ), serverOwnThread( ownThreadForServer )
     {
-        sessionSettings.sessionName = sessionName;
-        sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+        sessionSettings.m_sessionName = sessionName;
+        sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
     }
 
     ~CPumpFixture()
@@ -969,9 +969,9 @@ class CPumpFixture
     DRN::CDRNNodeSettings NodeSettings( bool ownThread ) const
     {
         DRN::CDRNNodeSettings settings;
-        settings.echoIntervalMs = 50;
-        settings.pulseIntervalMs = 1;
-        settings.ownThread = ownThread;
+        settings.m_echoIntervalMs = 50;
+        settings.m_pulseIntervalMs = 1;
+        settings.m_ownThread = ownThread;
         return settings;
     }
 
@@ -997,7 +997,7 @@ class CPumpFixture
     bool Join( void )
     {
         DRN::CDRNSessionSettings joinSettings;
-        joinSettings.sessionName = sessionSettings.sessionName;
+        joinSettings.m_sessionName = sessionSettings.m_sessionName;
         if ( !client->Join( DRN::CDRNEndpointList( endpoint ), joinSettings ) )
             return false;
         CPumpMembership condition( *server, *client );
@@ -1308,11 +1308,11 @@ class CWakePumpFixture
     bool Start( void )
     {
         DRN::CDRNNodeSettings serverSettings;
-        serverSettings.echoIntervalMs = 50;
-        serverSettings.pulseIntervalMs = 1;
-        serverSettings.ownThread = false;
+        serverSettings.m_echoIntervalMs = 50;
+        serverSettings.m_pulseIntervalMs = 1;
+        serverSettings.m_ownThread = false;
         DRN::CDRNNodeSettings clientSettings = serverSettings;
-        clientSettings.ownThread = !pumpClient;
+        clientSettings.m_ownThread = !pumpClient;
         if ( !serverNode.SetSettings( serverSettings ) || !clientNode.SetSettings( clientSettings ) )
             return false;
         if ( !StartPump( pump, serverNode, driver ) )
@@ -1325,8 +1325,8 @@ class CWakePumpFixture
         server = serverNode.CreateSession();
         client = clientNode.CreateSession();
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = m_sessionName;
-        sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+        sessionSettings.m_sessionName = m_sessionName;
+        sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
         if ( !server->Host( sessionSettings ) )
             return false;
         {
@@ -2520,7 +2520,7 @@ PerformDRNNamespaceTests( void )
         MakeTree( root, 3 );
         {
             CNsFixture fixture( "ns_old" );
-            fixture.group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_RESOURCE;
+            fixture.group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_RESOURCE;
             REQUIRE_TRUE( fixture.Start() );
             REQUIRE_TRUE( fixture.Server().RegisterProvider( "files", NsProvider( root ), ShareAll() ) );
             DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
@@ -2575,10 +2575,10 @@ PerformDRNNamespaceTests( void )
         }
         {
             CNsFixture fixture( "ns_plain" );
-            fixture.group.nodeSettings.securityPolicy.requireEncryption = false;
-            fixture.group.nodeSettings.securityPolicy.ciphers.clear();
-            fixture.group.sessionSettings.securityPolicy.requireEncryption = false;
-            fixture.group.sessionSettings.securityPolicy.ciphers.clear();
+            fixture.group.nodeSettings.m_securityPolicy.m_requireEncryption = false;
+            fixture.group.nodeSettings.m_securityPolicy.m_ciphers.clear();
+            fixture.group.sessionSettings.m_securityPolicy.m_requireEncryption = false;
+            fixture.group.sessionSettings.m_securityPolicy.m_ciphers.clear();
             REQUIRE_TRUE( fixture.Start() );
             REQUIRE_TRUE( fixture.Server().RegisterProvider( "files", NsProvider( root ), ShareAll() ) );
             DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
@@ -3309,9 +3309,9 @@ PerformDRNNamespaceTests( void )
         CORE::CString root = TestDirectory( "wake_own" );
         MakeTree( root, 5 );
         CNsFixture fixture( "ns_wake_own" );
-        fixture.group.nodeSettings.pulseIntervalMs = 200;
-        fixture.group.nodeSettings.idlePulseIntervalMs = 200;
-        fixture.group.nodeSettings.echoIntervalMs = 5000;
+        fixture.group.nodeSettings.m_pulseIntervalMs = 200;
+        fixture.group.nodeSettings.m_idlePulseIntervalMs = 200;
+        fixture.group.nodeSettings.m_echoIntervalMs = 5000;
         REQUIRE_TRUE( fixture.Start() );
         REQUIRE_TRUE( fixture.Server().RegisterProvider( "files", NsProvider( root ), ShareAll() ) );
         DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
@@ -3417,9 +3417,9 @@ PerformDRNNamespaceTests( void )
         CORE::CString root = TestDirectory( "wake_gone" );
         MakeTree( root, 5 );
         DRN::CDRNNodeSettings settings;
-        settings.echoIntervalMs = 50;
-        settings.pulseIntervalMs = 1;
-        settings.ownThread = true;
+        settings.m_echoIntervalMs = 50;
+        settings.m_pulseIntervalMs = 1;
+        settings.m_ownThread = true;
         DRN::CDRNNode* serverNode = GUCEF_NEW DRN::CDRNNode();
         DRN::CDRNNode clientNode;
         REQUIRE_TRUE( serverNode->SetSettings( settings ) && clientNode.SetSettings( settings ) );
@@ -3428,8 +3428,8 @@ PerformDRNNamespaceTests( void )
         DRN::CDRNSession* server = serverNode->CreateSession();
         DRN::CDRNSession* member = clientNode.CreateSession();
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = "ns_wake_gone";
-        sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+        sessionSettings.m_sessionName = "ns_wake_gone";
+        sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
         REQUIRE_TRUE( server->Host( sessionSettings ) );
         UInt32 serverPeer = 0;
         {
@@ -3565,8 +3565,8 @@ PerformDRNNamespaceTests( void )
     {
         DRN::CDRNNode node;
         DRN::CDRNNodeSettings settings;
-        settings.pulseIntervalMs = 1;
-        settings.ownThread = false;
+        settings.m_pulseIntervalMs = 1;
+        settings.m_ownThread = false;
         REQUIRE_TRUE( node.SetSettings( settings ) );
         CPumpThreadScope pumpScope;
         REQUIRE_TRUE( node.IsPumpThread() );
@@ -3994,7 +3994,7 @@ PerformDRNNamespaceTests( void )
         {
             // both nodes speak 2.3: the namespace works, the archives are not part of it
             CNsFixture fixture( "ns_arch_old" );
-            fixture.group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_NAMESPACE;
+            fixture.group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_NAMESPACE;
             REQUIRE_TRUE( fixture.Start() );
             REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );
             DRN::CDRNNamespaceClient client( fixture.group[ 1 ], fixture.serverPeer );
@@ -4037,9 +4037,9 @@ PerformDRNNamespaceTests( void )
         {
             // the server is on 2.3, the requester on 2.4: it learns that from the link and sends nothing, not even a hello
             CNsFixture fixture( "ns_arch_mixed" );
-            fixture.group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_NAMESPACE;
+            fixture.group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_NAMESPACE;
             REQUIRE_TRUE( fixture.group.Start( 1 ) );
-            fixture.group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_VERSION_MINOR;
+            fixture.group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_VERSION_MINOR;
             REQUIRE_TRUE( fixture.group.AddMember() );
             fixture.serverPeer = LocalPeerOf( fixture.group[ 0 ] );
             REQUIRE_TRUE( fixture.Server().RegisterProvider( "packs", ArchiveProvider( root, fileSystemPtr ), ShareAll() ) );

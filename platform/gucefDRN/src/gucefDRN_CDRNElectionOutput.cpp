@@ -40,9 +40,9 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNElectionOutput::CDRNElectionOutput( void )
-    : toPeerId( 0 )
-    , opcode( 0 )
-    , payload()
+    : m_toPeerId( 0 )
+    , m_opcode( 0 )
+    , m_payload()
 {GUCEF_TRACE;
 
 }
@@ -53,9 +53,9 @@ void
 CDRNElectionOutput::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( toPeerId );
-    writer.WriteVarUInt32( opcode );
-    writer.WriteSizedBytes( payload.GetConstBufferPtr(), payload.GetDataSize() );
+    writer.WriteVarUInt32( m_toPeerId );
+    writer.WriteVarUInt32( m_opcode );
+    writer.WriteSizedBytes( m_payload.GetConstBufferPtr(), m_payload.GetDataSize() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -64,9 +64,9 @@ bool
 CDRNElectionOutput::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( toPeerId ) ||
-         !reader.ReadVarUInt32( opcode ) ||
-         !CDRNLeadershipProtocol::ReadBoundedBytes( reader, payload, DRN_MAX_CONTRIBUTION_BYTES ) )
+    if ( !reader.ReadVarUInt32( m_toPeerId ) ||
+         !reader.ReadVarUInt32( m_opcode ) ||
+         !CDRNLeadershipProtocol::ReadBoundedBytes( reader, m_payload, DRN_MAX_CONTRIBUTION_BYTES ) )
         return false;
     return true;
 }

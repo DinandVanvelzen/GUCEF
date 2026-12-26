@@ -367,7 +367,7 @@ CDRNLeaderService::CanTakePart( void ) const
 {GUCEF_TRACE;
 
     const CDRNLeaderRoster& roster = GetRoster();
-    return 0 != roster.version && GUCEF_NULL != roster.FindMember( m_session->m_localPeerId );
+    return 0 != roster.m_version && GUCEF_NULL != roster.FindMember( m_session->m_localPeerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -415,7 +415,7 @@ CDRNLeaderService::IsPlausibleTerm( UInt32 term ) const
 {GUCEF_TRACE;
 
     // one member cannot use up the terms
-    UInt32 highest = m_term > GetRoster().term ? m_term : GetRoster().term;
+    UInt32 highest = m_term > GetRoster().m_term ? m_term : GetRoster().m_term;
     return 0 != term && ( term <= highest || term - highest <= MaxTermStep );
 }
 
@@ -472,7 +472,7 @@ bool
 CDRNLeaderService::IsPastRoster( void ) const
 {GUCEF_TRACE;
 
-    return m_term > GetRoster().term;
+    return m_term > GetRoster().m_term;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -507,7 +507,7 @@ UInt32
 CDRNLeaderService::GetTerm( void ) const
 {GUCEF_TRACE;
 
-    UInt32 term = GetRoster().term;
+    UInt32 term = GetRoster().m_term;
     return STATE_TAKING_OVER == m_state && m_term > term ? m_term : term;
 }
 
@@ -541,7 +541,7 @@ CDRNLeaderService::GetHeard( TDRNPeerIdVector& heard, bool withDeparted ) const
         if ( GUCEF_NULL == member || !member->known || !IsHeard( member->peerId ) )
             continue;
         const CPeer* peer = FindPeer( member->peerId );
-        if ( withDeparted || ( ( GUCEF_NULL == peer || ( !peer->isDeparted && peer->ledTerm <= GetRoster().term ) ) &&
+        if ( withDeparted || ( ( GUCEF_NULL == peer || ( !peer->isDeparted && peer->ledTerm <= GetRoster().m_term ) ) &&
                                m_session->m_rosterService->IsHeardByClock( member->peerId, m_nodeNow ) ) )
             heard.push_back( member->peerId );
     }
@@ -596,16 +596,16 @@ CDRNLeaderService::SendSuspicion( UInt32 toPeerId, CDRNLeaderSuspicion::TState s
 
     const CDRNLeaderRoster& roster = GetRoster();
     CDRNLeaderSuspicion suspicion;
-    suspicion.term = roster.term;
-    suspicion.rosterVersion = roster.version | ( m_isLeaderStopped ? LeaderStoppedFlag : 0 );
-    suspicion.peerId = m_session->m_localPeerId;
-    suspicion.leaderPeerId = roster.leaderPeerId;
-    suspicion.state = state;
+    suspicion.m_term = roster.m_term;
+    suspicion.m_rosterVersion = roster.m_version | ( m_isLeaderStopped ? LeaderStoppedFlag : 0 );
+    suspicion.m_peerId = m_session->m_localPeerId;
+    suspicion.m_leaderPeerId = roster.m_leaderPeerId;
+    suspicion.m_state = state;
     if ( CDRNLeaderSuspicion::STATE_SUSPECTED == state )
     {
-        suspicion.reason = m_reason;
+        suspicion.m_reason = m_reason;
         // 0 says that the leader is heard
-        suspicion.silenceMs = m_isStalled ? 0 : m_session->m_settings.leaderElection.suspectAfterMs + (UInt32) ( m_nowMs - m_suspectedMs );
+        suspicion.m_silenceMs = m_isStalled ? 0 : m_session->m_settings.m_leaderElection.m_suspectAfterMs + (UInt32) ( m_nowMs - m_suspectedMs );
     }
     CORE::CDynamicBuffer payload;
     Encode( suspicion, payload );
@@ -619,13 +619,13 @@ CDRNLeaderService::Refuse( UInt32 toPeerId, UInt32 term )
 {GUCEF_TRACE;
 
     CDRNLeaderTakeOverAck ack;
-    ack.term = term;
-    ack.rosterVersion = GetRoster().version;
-    ack.peerId = m_session->m_localPeerId;
-    ack.isAccepted = false;
-    ack.highestTerm = m_term > GetRoster().term ? m_term : GetRoster().term;
-    if ( ack.highestTerm < m_promisedTerm )
-        ack.highestTerm = m_promisedTerm;
+    ack.m_term = term;
+    ack.m_rosterVersion = GetRoster().m_version;
+    ack.m_peerId = m_session->m_localPeerId;
+    ack.m_isAccepted = false;
+    ack.m_highestTerm = m_term > GetRoster().m_term ? m_term : GetRoster().m_term;
+    if ( ack.m_highestTerm < m_promisedTerm )
+        ack.m_highestTerm = m_promisedTerm;
     CORE::CDynamicBuffer payload;
     Encode( ack, payload );
     Say( toPeerId, DRN_SESSION_TAKEOVER_ACK, payload );
@@ -640,13 +640,13 @@ CDRNLeaderService::SendRosterTo( UInt32 peerId )
     // a HAND_OVER of a member that is not the leader: no more than what it knows of the members
     const CDRNLeaderRoster& roster = GetRoster();
     CPeer* peer = GetPeer( peerId );
-    if ( GUCEF_NULL == peer || peer->offeredVersion >= roster.version || m_session->IsSequencer() )
+    if ( GUCEF_NULL == peer || peer->offeredVersion >= roster.m_version || m_session->IsSequencer() )
         return;
-    peer->offeredVersion = roster.version;
+    peer->offeredVersion = roster.m_version;
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
-    writer.WriteVarUInt32( roster.term );
-    writer.WriteVarUInt32( roster.version );
+    writer.WriteVarUInt32( roster.m_term );
+    writer.WriteVarUInt32( roster.m_version );
     roster.Write( writer );
     WriteBlocks( writer, TDRNLeadershipBlockVector() );
     payload.SetDataSize( writer.GetOffset() );
@@ -667,8 +667,8 @@ CDRNLeaderService::SendResumeTo( UInt32 peerId )
     peer->resumeSentMs = m_nowMs;
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
-    writer.WriteVarUInt32( roster.term );
-    writer.WriteVarUInt32( roster.version );
+    writer.WriteVarUInt32( roster.m_term );
+    writer.WriteVarUInt32( roster.m_version );
     roster.Write( writer );
     writer.WriteVarUInt64( m_session->GetSessionTime() );
     WriteBlocks( writer, m_resumeBlocks );
@@ -684,7 +684,7 @@ bool
 CDRNLeaderService::OnPartMessage( UInt32 fromPeerId, UInt32 opcode, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !HasParts() || 0 == GetRoster().version || GUCEF_NULL == GetPeer( fromPeerId ) )
+    if ( !HasParts() || 0 == GetRoster().m_version || GUCEF_NULL == GetPeer( fromPeerId ) )
         return false;
     switch ( opcode )
     {
@@ -705,17 +705,17 @@ CDRNLeaderService::OnSuspicion( UInt32 fromPeerId, CDRNWireReader& reader )
 
     CDRNLeaderSuspicion suspicion;
     const CDRNLeaderRoster& roster = GetRoster();
-    if ( !suspicion.Read( reader ) || suspicion.peerId != fromPeerId || 0 == suspicion.leaderPeerId || !IsPlausibleTerm( suspicion.term ) )
+    if ( !suspicion.Read( reader ) || suspicion.m_peerId != fromPeerId || 0 == suspicion.m_leaderPeerId || !IsPlausibleTerm( suspicion.m_term ) )
         return false;
     CPeer& peer = *GetPeer( fromPeerId );
-    if ( CDRNLeaderSuspicion::STATE_HEARD == suspicion.state )
+    if ( CDRNLeaderSuspicion::STATE_HEARD == suspicion.m_state )
     {
-        peer.ledTerm = suspicion.term;
-        peer.ledBy = suspicion.leaderPeerId;
+        peer.ledTerm = suspicion.m_term;
+        peer.ledBy = suspicion.m_leaderPeerId;
     }
-    if ( suspicion.term > roster.term )
+    if ( suspicion.m_term > roster.m_term )
         return true;        // CheckLaterLeadership() sees it
-    if ( suspicion.term < roster.term )
+    if ( suspicion.m_term < roster.m_term )
     {
         // it missed a change. Only the leader can take it along, the others confirm who that is
         if ( m_session->IsSequencer() ? IsLed() : IsLeaderHeard() )
@@ -724,30 +724,30 @@ CDRNLeaderService::OnSuspicion( UInt32 fromPeerId, CDRNWireReader& reader )
         SendResumeTo( fromPeerId );
         return true;
     }
-    if ( suspicion.leaderPeerId != roster.leaderPeerId )
+    if ( suspicion.m_leaderPeerId != roster.m_leaderPeerId )
         return false;
-    peer.knownTerm = suspicion.term;
+    peer.knownTerm = suspicion.m_term;
 
-    UInt32 version = suspicion.rosterVersion & ~LeaderStoppedFlag;
+    UInt32 version = suspicion.m_rosterVersion & ~LeaderStoppedFlag;
     peer.rosterVersion = version;
-    if ( fromPeerId == roster.leaderPeerId )
+    if ( fromPeerId == roster.m_leaderPeerId )
     {
         // the leader asks who follows whom
-        if ( CDRNLeaderSuspicion::STATE_HEARD == suspicion.state )
+        if ( CDRNLeaderSuspicion::STATE_HEARD == suspicion.m_state )
             SayFollowing();
         return true;
     }
-    peer.isSuspecting = CDRNLeaderSuspicion::STATE_SUSPECTED == suspicion.state;
-    if ( CDRNLeaderSuspicion::STATE_HEARD == suspicion.state && m_session->IsSequencer() )
+    peer.isSuspecting = CDRNLeaderSuspicion::STATE_SUSPECTED == suspicion.m_state;
+    if ( CDRNLeaderSuspicion::STATE_HEARD == suspicion.m_state && m_session->IsSequencer() )
         peer.isDeparted = false;        // it was in a round of a later term, which ended, and follows this one
-    peer.isLeaderStopped = peer.isSuspecting && 0 != ( suspicion.rosterVersion & LeaderStoppedFlag );
+    peer.isLeaderStopped = peer.isSuspecting && 0 != ( suspicion.m_rosterVersion & LeaderStoppedFlag );
     if ( !peer.isSuspecting )
         return true;
 
     if ( !m_isSuspecting && !m_isLeaderStopped && IsLed() && IsLeaderHeard() )
         SendSuspicion( fromPeerId, CDRNLeaderSuspicion::STATE_HEARD );
     else
-    if ( version < roster.version )
+    if ( version < roster.m_version )
         SendRosterTo( fromPeerId );
     CheckStart();
     return true;
@@ -765,7 +765,7 @@ CDRNLeaderService::OnRoundMessage( UInt32 fromPeerId, UInt32 opcode, CDRNWireRea
     const CDRNLeaderRoster& roster = GetRoster();
     if ( !ahead.ReadVarUInt32( term ) || !ahead.ReadVarUInt32( version ) || !IsPlausibleTerm( term ) || GUCEF_NULL == roster.FindMember( fromPeerId ) )
         return false;
-    if ( term <= roster.term )
+    if ( term <= roster.m_term )
         return true;        // late
 
     CPeer& peer = *GetPeer( fromPeerId );
@@ -776,7 +776,7 @@ CDRNLeaderService::OnRoundMessage( UInt32 fromPeerId, UInt32 opcode, CDRNWireRea
     peer.isLeaderStopped = 0 != ( version & LeaderStoppedFlag );
     peer.rosterVersion = version & ~LeaderStoppedFlag;
     peer.isDeparted = true;
-    if ( peer.rosterVersion < roster.version && ( m_isSuspecting || m_isLeaderStopped ) )
+    if ( peer.rosterVersion < roster.m_version && ( m_isSuspecting || m_isLeaderStopped ) )
         SendRosterTo( fromPeerId );
 
     bool hasRound = STATE_VOTING == m_state || ( ( STATE_WAITING == m_state || STATE_TAKING_OVER == m_state ) && !m_isRenewal );
@@ -871,7 +871,7 @@ CDRNLeaderService::Suspect( const CORE::CString& reason )
 {GUCEF_TRACE;
 
     if ( !HasParts() || !CanTakePart() || STATE_LED != m_state || m_session->IsSequencer() || m_isSuspecting ||
-         ( m_wasChanged && m_nowMs < m_lastChangeMs + m_session->m_settings.leaderElection.cooldownMs ) )
+         ( m_wasChanged && m_nowMs < m_lastChangeMs + m_session->m_settings.m_leaderElection.m_cooldownMs ) )
         return;
     StartSuspecting( reason, true );
 }
@@ -897,8 +897,8 @@ CDRNLeaderService::OnLeaderLeft( void )
         return false;
     const CDRNLeaderRoster& roster = GetRoster();
     bool isAnyEligible = false;
-    for ( UInt32 i=0; i<roster.members.size() && !isAnyEligible; ++i )
-        isAnyEligible = roster.members[ i ].peerId != roster.leaderPeerId && roster.members[ i ].isEligible;
+    for ( UInt32 i=0; i<roster.m_members.size() && !isAnyEligible; ++i )
+        isAnyEligible = roster.m_members[ i ].m_peerId != roster.m_leaderPeerId && roster.m_members[ i ].m_isEligible;
     if ( !isAnyEligible )
         return false;
     m_isLeaderStopped = true;
@@ -933,12 +933,12 @@ CDRNLeaderService::StartSuspecting( const CORE::CString& reason, bool isStalled 
 
     CDRNLeaderSuspicionEventData eventData;
     CDRNLeaderSuspicion& suspicion = eventData.GetData();
-    suspicion.term = GetRoster().term;
-    suspicion.rosterVersion = GetRoster().version;
-    suspicion.peerId = m_session->m_localPeerId;
-    suspicion.leaderPeerId = GetRoster().leaderPeerId;
-    suspicion.state = CDRNLeaderSuspicion::STATE_SUSPECTED;
-    suspicion.reason = reason;
+    suspicion.m_term = GetRoster().m_term;
+    suspicion.m_rosterVersion = GetRoster().m_version;
+    suspicion.m_peerId = m_session->m_localPeerId;
+    suspicion.m_leaderPeerId = GetRoster().m_leaderPeerId;
+    suspicion.m_state = CDRNLeaderSuspicion::STATE_SUSPECTED;
+    suspicion.m_reason = reason;
     m_session->Emit( CDRNSession::LeaderSuspectedEvent, &eventData );
 }
 
@@ -957,7 +957,7 @@ CDRNLeaderService::CheckSuspicion( void )
     // once an aggregate is accepted this member stays with the new term
     bool canWithdraw = STATE_LED == m_state || STATE_PAUSE == m_state || STATE_FAILED == m_state ||
                        ( STATE_VOTING == m_state && m_election->GetPhase() < CDRNLeaderElection::PHASE_CHECKS );
-    bool isOver = m_isStalled ? STATE_LED == m_state && m_nowMs > m_suspectedMs + m_session->m_settings.leaderElection.askAfterMs : isHeard;
+    bool isOver = m_isStalled ? STATE_LED == m_state && m_nowMs > m_suspectedMs + m_session->m_settings.m_leaderElection.m_askAfterMs : isHeard;
     if ( m_isSuspecting && !m_isLeaderStopped && isOver && canWithdraw )
     {
         m_isSuspecting = false;
@@ -975,7 +975,7 @@ CDRNLeaderService::CheckSuspicion( void )
         SendSuspicion( 0, CDRNLeaderSuspicion::STATE_SUSPECTED );
     else
     if ( STATE_LED == m_state && IsPastRoster() )
-        Refuse( m_session->m_sequencerPeerId, GetRoster().term );       // the leader is there, and this member can only go on in a new term
+        Refuse( m_session->m_sequencerPeerId, GetRoster().m_term );       // the leader is there, and this member can only go on in a new term
 }
 
 /*-------------------------------------------------------------------------*/
@@ -991,11 +991,11 @@ CDRNLeaderService::IsRoundWanted( CDRNLeaderRoster& ballotRoster ) const
     bool isLeader = m_session->IsSequencer();
     UInt32 missing = !isLeader && m_isSuspecting ? 1 : 0;
     UInt32 stopped = !isLeader && m_isLeaderStopped ? 1 : 0;
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        UInt32 peerId = roster.members[ i ].peerId;
+        UInt32 peerId = roster.m_members[ i ].m_peerId;
         const CPeer* peer = FindPeer( peerId );
-        if ( GUCEF_NULL == peer || peerId == roster.leaderPeerId || !peer->isSuspecting || peer->rosterVersion != roster.version )
+        if ( GUCEF_NULL == peer || peerId == roster.m_leaderPeerId || !peer->isSuspecting || peer->rosterVersion != roster.m_version )
             continue;
         ++missing;
         if ( peer->isLeaderStopped )
@@ -1007,19 +1007,19 @@ CDRNLeaderService::IsRoundWanted( CDRNLeaderRoster& ballotRoster ) const
     if ( !isLeader && m_isLeaderStopped )
     {
         ballotRoster = roster;
-        for ( UInt32 i=0; i<ballotRoster.members.size(); ++i )
+        for ( UInt32 i=0; i<ballotRoster.m_members.size(); ++i )
         {
-            if ( ballotRoster.members[ i ].peerId == roster.leaderPeerId )
+            if ( ballotRoster.m_members[ i ].m_peerId == roster.m_leaderPeerId )
             {
-                ballotRoster.members.erase( ballotRoster.members.begin() + i );
+                ballotRoster.m_members.erase( ballotRoster.m_members.begin() + i );
                 break;
             }
         }
-        ballotRoster.version |= LeaderStoppedFlag;
+        ballotRoster.m_version |= LeaderStoppedFlag;
         // a leader that stopped and stays is in the roster yet, and can go on with a quorum of that: the witness and members
         // that are none of those would be a quorum without it
         if ( !m_hasLeaderLeft )
-            ballotRoster.hasWitness = false;
+            ballotRoster.m_hasWitness = false;
         if ( stopped >= ballotRoster.GetQuorum() - ( ballotRoster.IsWitnessCounted() ? 1 : 0 ) )
             return true;
     }
@@ -1043,7 +1043,7 @@ CDRNLeaderService::CheckStart( void )
             EndRounds();
         return;
     }
-    UInt32 term = ( m_term > GetRoster().term ? m_term : GetRoster().term ) + 1;
+    UInt32 term = ( m_term > GetRoster().m_term ? m_term : GetRoster().m_term ) + 1;
     for ( TPeerMap::const_iterator i=m_peers.begin(); i!=m_peers.end(); ++i )
     {
         if ( (*i).second.electionTerm > term && IsPlausibleTerm( (*i).second.electionTerm ) )
@@ -1058,7 +1058,7 @@ void
 CDRNLeaderService::BeginRound( const CDRNLeaderRoster& ballotRoster, UInt32 term )
 {GUCEF_TRACE;
 
-    const CDRNLeaderElectionSettings& settings = m_session->m_settings.leaderElection;
+    const CDRNLeaderElectionSettings& settings = m_session->m_settings.m_leaderElection;
     m_state = STATE_VOTING;
     m_stateMs = m_nowMs;
     m_term = term;
@@ -1078,19 +1078,19 @@ CDRNLeaderService::BeginRound( const CDRNLeaderRoster& ballotRoster, UInt32 term
         return;
 
     CDRNLeaderView view;
-    m_session->m_figureService->GetLocalFigures( view.figures );
+    m_session->m_figureService->GetLocalFigures( view.m_figures );
     // who lost the leadership a moment ago is passed over, unless a round found nobody else
-    view.figures.isEligible = settings.eligible && !( m_wasDeposed && !m_isNobodyElectable && m_nowMs < m_deposedMs + settings.cooldownMs ) && !HasPeerId( m_notReady, m_session->m_localPeerId );
-    for ( UInt32 i=0; i<ballotRoster.members.size(); ++i )
+    view.m_figures.m_isEligible = settings.m_eligible && !( m_wasDeposed && !m_isNobodyElectable && m_nowMs < m_deposedMs + settings.m_cooldownMs ) && !HasPeerId( m_notReady, m_session->m_localPeerId );
+    for ( UInt32 i=0; i<ballotRoster.m_members.size(); ++i )
     {
-        UInt32 peerId = ballotRoster.members[ i ].peerId;
+        UInt32 peerId = ballotRoster.m_members[ i ].m_peerId;
         if ( peerId != m_session->m_localPeerId && IsHeard( peerId ) )
-            view.heard.push_back( peerId );
+            view.m_heard.push_back( peerId );
     }
     TDRNPeerIdVector notElectable( m_notElectable );
     notElectable.insert( notElectable.end(), m_notReady.begin(), m_notReady.end() );
     if ( m_isStalled )
-        notElectable.push_back( ballotRoster.leaderPeerId );
+        notElectable.push_back( ballotRoster.m_leaderPeerId );
     UInt32 number = 0;
     UInt8 random[ DRN_LEADER_SALT_SIZE + 4 ];
     while ( 0 == number )
@@ -1103,7 +1103,7 @@ CDRNLeaderService::BeginRound( const CDRNLeaderRoster& ballotRoster, UInt32 term
         number = ( (UInt32) random[ 0 ] << 24 ) | ( (UInt32) random[ 1 ] << 16 ) | ( (UInt32) random[ 2 ] << 8 ) | random[ 3 ];
     }
     m_election->SetExclusions( m_caught, notElectable );
-    m_election->Begin( m_session->m_settings.sessionName, settings, m_session->m_localPeerId, m_ballotRoster, term, view, number, random + 4, m_nowMs );
+    m_election->Begin( m_session->m_settings.m_sessionName, settings, m_session->m_localPeerId, m_ballotRoster, term, view, number, random + 4, m_nowMs );
     ReleaseHeld();
     Advance();
 }
@@ -1116,7 +1116,7 @@ CDRNLeaderService::FlushElection( void )
 
     CDRNElectionOutput output;
     while ( m_election->TakeOutput( output ) )
-        Say( output.toPeerId, output.opcode, output.payload );
+        Say( output.m_toPeerId, output.m_opcode, output.m_payload );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1130,7 +1130,7 @@ CDRNLeaderService::Advance( void )
         AdvanceTakeOver();
         return;
     }
-    const CDRNLeaderElectionSettings& settings = m_session->m_settings.leaderElection;
+    const CDRNLeaderElectionSettings& settings = m_session->m_settings.m_leaderElection;
     bool isPromised = STATE_WAITING == m_state && m_promisedTerm == m_term;
     if ( STATE_VOTING == m_state || ( STATE_WAITING == m_state && !isPromised ) )
     {
@@ -1149,7 +1149,7 @@ CDRNLeaderService::Advance( void )
             UInt8 digest[ DRN_LEADER_DIGEST_SIZE ];
             m_election->GetAggregate().GetDigest( digest );
             if ( m_witnessTerm != m_term || 0 != memcmp( digest, m_witnessDigest, sizeof( digest ) ) )
-                AskWitness( m_term, m_election->GetAggregate().result.winnerPeerId, digest );
+                AskWitness( m_term, m_election->GetAggregate().m_result.m_winnerPeerId, digest );
         }
         if ( CDRNLeaderElection::PHASE_DONE != m_election->GetPhase() )
             return;
@@ -1168,7 +1168,7 @@ CDRNLeaderService::Advance( void )
         return;
 
     // longer than the one that is elected may take, so that it cannot go on when this member promises somebody else
-    UInt64 timeoutMs = settings.takeOverTimeoutMs + GetSafeWaitMs() + settings.voteTimeoutMs + ( GetRoster().hasWitness ? 2 * (UInt64) settings.suspectAfterMs : 0 );
+    UInt64 timeoutMs = settings.m_takeOverTimeoutMs + GetSafeWaitMs() + settings.m_voteTimeoutMs + ( GetRoster().m_hasWitness ? 2 * (UInt64) settings.m_suspectAfterMs : 0 );
     if ( m_nowMs > m_stateMs + timeoutMs )
         OnRoundFailed( "the elected member does not go on" );
 }
@@ -1200,7 +1200,7 @@ CDRNLeaderService::OnRoundFailed( const char* reason )
     if ( m_election->GetTerm() == m_term )
     {
         const CDRNLeaderAggregate& aggregate = m_election->GetAggregate();
-        if ( 0 != aggregate.peerId && 0 == aggregate.result.winnerPeerId )
+        if ( 0 != aggregate.m_peerId && 0 == aggregate.m_result.m_winnerPeerId )
             m_isNobodyElectable = true;
         m_election->GetNextExclusions( m_caught, m_notElectable );
         if ( 0 != m_election->GetWinner() )
@@ -1212,7 +1212,7 @@ CDRNLeaderService::OnRoundFailed( const char* reason )
     m_nextSuspectMs = m_nowMs;
     m_state = STATE_PAUSE;
     m_pauseMs = MinPauseMs + Random( MinPauseMs * 4 );
-    if ( m_rounds < m_session->m_settings.leaderElection.maxRounds )
+    if ( m_rounds < m_session->m_settings.m_leaderElection.m_maxRounds )
         return;
 
     m_state = STATE_FAILED;
@@ -1235,10 +1235,10 @@ CDRNLeaderService::LeaveOut( UInt32 peerId )
     // it was elected and did not go on: another one has its turn, until all had it
     if ( !HasPeerId( m_notReady, peerId ) )
         m_notReady.push_back( peerId );
-    for ( UInt32 i=0; i<m_ballotRoster.members.size(); ++i )
+    for ( UInt32 i=0; i<m_ballotRoster.m_members.size(); ++i )
     {
-        const CDRNLeaderRosterMember& member = m_ballotRoster.members[ i ];
-        if ( member.isEligible && IsHeard( member.peerId ) && !HasPeerId( m_notReady, member.peerId ) )
+        const CDRNLeaderRosterMember& member = m_ballotRoster.m_members[ i ];
+        if ( member.m_isEligible && IsHeard( member.m_peerId ) && !HasPeerId( m_notReady, member.m_peerId ) )
             return;
     }
     m_notReady.clear();
@@ -1307,7 +1307,7 @@ void
 CDRNLeaderService::KeepWitnessLease( void )
 {GUCEF_TRACE;
 
-    if ( m_isWitnessRefused || 0 == m_witnessTerm || CDRNClock::NowInMilliseconds() < m_witnessSentMs + m_session->m_settings.leaderElection.suspectAfterMs / 4 )
+    if ( m_isWitnessRefused || 0 == m_witnessTerm || CDRNClock::NowInMilliseconds() < m_witnessSentMs + m_session->m_settings.m_leaderElection.m_suspectAfterMs / 4 )
         return;
     AskWitness( m_witnessTerm, m_witnessWinner, m_witnessDigest );
 }
@@ -1333,7 +1333,7 @@ CDRNLeaderService::OnWitnessVote( UInt32 term, const UInt8* digest, bool isGiven
     if ( isGiven )
     {
         // from the moment of the question: the vote can be older than its answer
-        m_witnessLeaseMs = m_witnessAskedMs + m_session->m_settings.leaderElection.suspectAfterMs;
+        m_witnessLeaseMs = m_witnessAskedMs + m_session->m_settings.m_leaderElection.m_suspectAfterMs;
         if ( !m_isWitnessGiven )
             m_witnessGivenMs = CDRNClock::NowInMilliseconds();
     }
@@ -1350,41 +1350,41 @@ CDRNLeaderService::OnTakeOver( UInt32 fromPeerId, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
     CDRNLeaderTakeOver takeOver;
-    if ( !takeOver.Read( reader ) || takeOver.peerId != fromPeerId || !IsPlausibleTerm( takeOver.term ) || !CanTakePart() )
+    if ( !takeOver.Read( reader ) || takeOver.m_peerId != fromPeerId || !IsPlausibleTerm( takeOver.m_term ) || !CanTakePart() )
         return false;
-    if ( STATE_WAITING == m_state && m_promisedTerm == m_term && takeOver.term == m_term && m_promisedTo == fromPeerId )
+    if ( STATE_WAITING == m_state && m_promisedTerm == m_term && takeOver.m_term == m_term && m_promisedTo == fromPeerId )
     {
         Promise( !m_isRenewal );        // the answer did not arrive
         return true;
     }
 
-    if ( IsZero( takeOver.digest ) )
+    if ( IsZero( takeOver.m_digest ) )
     {
         // the leader goes on in a new term. Who promised another one the leadership waits until that one cannot go on
         // is over. The leader itself gave up the term it asked for before when it asks for a later one
         bool isBound = STATE_TAKING_OVER == m_state ||
                        ( STATE_WAITING == m_state && m_promisedTerm == m_term && !( m_isRenewal && m_promisedTo == fromPeerId ) );
-        if ( m_session->IsSequencer() || fromPeerId != GetRoster().leaderPeerId || takeOver.term <= m_term || takeOver.term <= GetRoster().term ||
-             takeOver.term <= m_promisedTerm || isBound || m_hasLeaderLeft )
+        if ( m_session->IsSequencer() || fromPeerId != GetRoster().m_leaderPeerId || takeOver.m_term <= m_term || takeOver.m_term <= GetRoster().m_term ||
+             takeOver.m_term <= m_promisedTerm || isBound || m_hasLeaderLeft )
         {
-            Refuse( fromPeerId, takeOver.term );
+            Refuse( fromPeerId, takeOver.m_term );
             return true;
         }
-        m_term = takeOver.term;
+        m_term = takeOver.m_term;
         m_takeOver = takeOver;
         m_ballotRoster = GetRoster();
         Promise( false );
         return true;
     }
 
-    if ( takeOver.term < m_term || takeOver.term <= GetRoster().term )
+    if ( takeOver.m_term < m_term || takeOver.m_term <= GetRoster().m_term )
     {
-        Refuse( fromPeerId, takeOver.term );
+        Refuse( fromPeerId, takeOver.m_term );
         return true;
     }
-    if ( takeOver.term != m_term || ( STATE_VOTING != m_state && STATE_WAITING != m_state ) || m_isRenewal )
+    if ( takeOver.m_term != m_term || ( STATE_VOTING != m_state && STATE_WAITING != m_state ) || m_isRenewal )
         return true;        // it comes again
-    if ( m_hasTakeOver && fromPeerId != m_election->GetAggregate().result.winnerPeerId )
+    if ( m_hasTakeOver && fromPeerId != m_election->GetAggregate().m_result.m_winnerPeerId )
         return true;
     m_takeOver = takeOver;
     m_hasTakeOver = true;
@@ -1404,10 +1404,10 @@ CDRNLeaderService::AnswerTakeOver( void )
     UInt8 digest[ DRN_LEADER_DIGEST_SIZE ];
     m_election->GetAggregate().GetDigest( digest );
     m_hasTakeOver = false;
-    if ( m_election->GetWinner() == m_takeOver.peerId && 0 != m_takeOver.peerId && 0 == memcmp( digest, m_takeOver.digest, sizeof( digest ) ) )
+    if ( m_election->GetWinner() == m_takeOver.m_peerId && 0 != m_takeOver.m_peerId && 0 == memcmp( digest, m_takeOver.m_digest, sizeof( digest ) ) )
         Promise( true );
     else
-        Refuse( m_takeOver.peerId, m_takeOver.term );
+        Refuse( m_takeOver.m_peerId, m_takeOver.m_term );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1421,7 +1421,7 @@ CDRNLeaderService::Promise( bool isElected )
     m_state = STATE_WAITING;
     m_isRenewal = !isElected;
     m_promisedTerm = m_term;
-    m_promisedTo = m_takeOver.peerId;
+    m_promisedTo = m_takeOver.m_peerId;
     if ( !isElected )
     {
         // it can lead again: it counts, and has a vote
@@ -1430,16 +1430,16 @@ CDRNLeaderService::Promise( bool isElected )
     }
     m_session->m_leadershipUsers->Suspend();
     CDRNLeaderTakeOverAck ack;
-    ack.hasPromisedOther = HasPromisedOther( m_promisedTo );
+    ack.m_hasPromisedOther = HasPromisedOther( m_promisedTo );
     if ( !HasPeerId( m_promises, m_promisedTo ) )
         m_promises.push_back( m_promisedTo );
-    ack.term = m_term;
-    ack.rosterVersion = m_ballotRoster.version;
-    ack.peerId = m_session->m_localPeerId;
-    ack.highestTerm = m_term;
-    ack.isAccepted = m_session->m_leadershipUsers->WriteContributions( ack.blocks );
-    if ( !ack.isAccepted )
-        ack.blocks.clear();
+    ack.m_term = m_term;
+    ack.m_rosterVersion = m_ballotRoster.m_version;
+    ack.m_peerId = m_session->m_localPeerId;
+    ack.m_highestTerm = m_term;
+    ack.m_isAccepted = m_session->m_leadershipUsers->WriteContributions( ack.m_blocks );
+    if ( !ack.m_isAccepted )
+        ack.m_blocks.clear();
     CORE::CDynamicBuffer payload;
     Encode( ack, payload );
     Say( m_promisedTo, DRN_SESSION_TAKEOVER_ACK, payload );
@@ -1465,31 +1465,31 @@ CDRNLeaderService::BeginTakeOver( void )
     m_promisedTo = m_session->m_localPeerId;
     m_acks.clear();
     m_takeOver = CDRNLeaderTakeOver();
-    m_takeOver.term = m_term;
-    m_takeOver.rosterVersion = m_ballotRoster.version;
-    m_takeOver.peerId = m_session->m_localPeerId;
-    m_takeOver.sessionTime = m_session->GetSessionTime();
+    m_takeOver.m_term = m_term;
+    m_takeOver.m_rosterVersion = m_ballotRoster.m_version;
+    m_takeOver.m_peerId = m_session->m_localPeerId;
+    m_takeOver.m_sessionTime = m_session->GetSessionTime();
     if ( !m_isRenewal )
     {
-        m_election->GetAggregate().GetDigest( m_takeOver.digest );
-        m_takeOver.checks = m_election->GetChecks();
-        m_needsWitness = m_takeOver.checks.size() < m_ballotRoster.GetQuorum();
+        m_election->GetAggregate().GetDigest( m_takeOver.m_digest );
+        m_takeOver.m_checks = m_election->GetChecks();
+        m_needsWitness = m_takeOver.m_checks.size() < m_ballotRoster.GetQuorum();
     }
     m_session->m_leadershipUsers->Suspend();
     CDRNLeaderTakeOverAck own;
-    own.term = m_term;
-    own.rosterVersion = m_ballotRoster.version;
-    own.peerId = m_session->m_localPeerId;
-    own.isAccepted = true;
-    own.highestTerm = m_term;
-    own.hasPromisedOther = HasPromisedOther( own.peerId );
-    if ( !m_session->m_leadershipUsers->WriteContributions( own.blocks ) )
+    own.m_term = m_term;
+    own.m_rosterVersion = m_ballotRoster.m_version;
+    own.m_peerId = m_session->m_localPeerId;
+    own.m_isAccepted = true;
+    own.m_highestTerm = m_term;
+    own.m_hasPromisedOther = HasPromisedOther( own.m_peerId );
+    if ( !m_session->m_leadershipUsers->WriteContributions( own.m_blocks ) )
     {
         OnRoundFailed( "the state of this member is too large" );
         return;
     }
     m_acks.push_back( own );
-    m_isOtherPossible = own.hasPromisedOther;
+    m_isOtherPossible = own.m_hasPromisedOther;
     CORE::CDynamicBuffer payload;
     Encode( m_takeOver, payload );
     Say( 0, DRN_SESSION_TAKEOVER, payload );
@@ -1507,7 +1507,7 @@ void
 CDRNLeaderService::BeginRenewal( void )
 {GUCEF_TRACE;
 
-    UInt32 term = m_term > GetRoster().term ? m_term : GetRoster().term;
+    UInt32 term = m_term > GetRoster().m_term ? m_term : GetRoster().m_term;
     for ( TPeerMap::const_iterator i=m_peers.begin(); i!=m_peers.end(); ++i )
     {
         if ( (*i).second.electionTerm > term && IsPlausibleTerm( (*i).second.electionTerm ) )
@@ -1528,19 +1528,19 @@ CDRNLeaderService::OnTakeOverAck( UInt32 fromPeerId, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
     CDRNLeaderTakeOverAck ack;
-    if ( !ack.Read( reader ) || ack.peerId != fromPeerId )
+    if ( !ack.Read( reader ) || ack.m_peerId != fromPeerId )
         return false;
     CPeer& peer = *GetPeer( fromPeerId );
-    if ( !ack.isAccepted )
+    if ( !ack.m_isAccepted )
     {
-        if ( ack.term < GetRoster().term )
+        if ( ack.m_term < GetRoster().m_term )
             SendResumeTo( fromPeerId );     // it waits for one that did not arrive
-        if ( ack.highestTerm <= GetRoster().term )
+        if ( ack.m_highestTerm <= GetRoster().m_term )
             return true;
-        if ( !IsPlausibleTerm( ack.highestTerm ) )
+        if ( !IsPlausibleTerm( ack.m_highestTerm ) )
             return false;
-        if ( peer.electionTerm < ack.highestTerm )
-            peer.electionTerm = ack.highestTerm;
+        if ( peer.electionTerm < ack.m_highestTerm )
+            peer.electionTerm = ack.m_highestTerm;
         if ( m_session->IsSequencer() && STATE_LED == m_state && GUCEF_NULL != GetRoster().FindMember( fromPeerId ) )
         {
             peer.isDeparted = true;
@@ -1548,18 +1548,18 @@ CDRNLeaderService::OnTakeOverAck( UInt32 fromPeerId, CDRNWireReader& reader )
         }
         return true;
     }
-    if ( STATE_TAKING_OVER != m_state || ack.term != m_term )
+    if ( STATE_TAKING_OVER != m_state || ack.m_term != m_term )
         return true;        // late
     // in a renewal a member can have another version: IsEnough() counts it in each one it is in
-    if ( !m_isRenewal && ( ack.rosterVersion != m_ballotRoster.version || GUCEF_NULL == m_ballotRoster.FindMember( fromPeerId ) ) )
+    if ( !m_isRenewal && ( ack.m_rosterVersion != m_ballotRoster.m_version || GUCEF_NULL == m_ballotRoster.FindMember( fromPeerId ) ) )
         return true;
     for ( UInt32 i=0; i<m_acks.size(); ++i )
     {
-        if ( m_acks[ i ].peerId == fromPeerId )
+        if ( m_acks[ i ].m_peerId == fromPeerId )
             return true;
     }
     m_acks.push_back( ack );
-    m_isOtherPossible = m_isOtherPossible || ack.hasPromisedOther;
+    m_isOtherPossible = m_isOtherPossible || ack.m_hasPromisedOther;
     Advance();
     return true;
 }
@@ -1570,7 +1570,7 @@ void
 CDRNLeaderService::AdvanceTakeOver( void )
 {GUCEF_TRACE;
 
-    const CDRNLeaderElectionSettings& settings = m_session->m_settings.leaderElection;
+    const CDRNLeaderElectionSettings& settings = m_session->m_settings.m_leaderElection;
     if ( !m_isRenewal )
     {
         m_election->OnTime( m_nowMs );
@@ -1584,7 +1584,7 @@ CDRNLeaderService::AdvanceTakeOver( void )
     // by the clock of the node: the others count on it also when this node stood still
     UInt64 now = CDRNClock::NowInMilliseconds();
     const bool isTakenInTime = m_isTaken && m_session->m_leadershipUsers->AreReady();
-    if ( now > m_takeOverNodeTime + settings.takeOverTimeoutMs + ( isTakenInTime ? GetSafeWaitMs() : m_needsWitness ? (UInt64) settings.suspectAfterMs : 0 ) )
+    if ( now > m_takeOverNodeTime + settings.m_takeOverTimeoutMs + ( isTakenInTime ? GetSafeWaitMs() : m_needsWitness ? (UInt64) settings.m_suspectAfterMs : 0 ) )
     {
         OnRoundFailed( "taking over took too long" );
         return;
@@ -1596,9 +1596,9 @@ CDRNLeaderService::AdvanceTakeOver( void )
     for ( UInt32 i=0; i<m_acks.size(); ++i )
     {
         // who went on to a later term holds to nothing it promised in this one
-        const CPeer* peer = FindPeer( m_acks[ i ].peerId );
+        const CPeer* peer = FindPeer( m_acks[ i ].m_peerId );
         if ( GUCEF_NULL == peer || peer->electionTerm <= m_term )
-            voters.push_back( m_acks[ i ].peerId );
+            voters.push_back( m_acks[ i ].m_peerId );
     }
     if ( m_nowMs >= m_nextTakeOverMs )
     {
@@ -1631,15 +1631,15 @@ CDRNLeaderService::AdvanceTakeOver( void )
         if ( 0 == m_readyMs )
             m_readyMs = m_nowMs;
         UInt32 heard = 0;
-        for ( UInt32 i=0; i<m_ballotRoster.members.size(); ++i )
+        for ( UInt32 i=0; i<m_ballotRoster.m_members.size(); ++i )
         {
-            if ( IsHeard( m_ballotRoster.members[ i ].peerId ) )
+            if ( IsHeard( m_ballotRoster.m_members[ i ].m_peerId ) )
                 ++heard;
         }
-        if ( votes < heard && m_nowMs < m_readyMs + settings.gatherMs / 2 )
+        if ( votes < heard && m_nowMs < m_readyMs + settings.m_gatherMs / 2 )
             return;
         TDRNLeaderTakeOverAckVector answers( m_acks );
-        if ( 0 != m_leaderBlocks.peerId && !m_isRenewal )
+        if ( 0 != m_leaderBlocks.m_peerId && !m_isRenewal )
             answers.push_back( m_leaderBlocks );
         if ( !m_session->m_leadershipUsers->Take( answers ) )
         {
@@ -1656,7 +1656,7 @@ CDRNLeaderService::AdvanceTakeOver( void )
     if ( !IsOldLeaderDone( now ) )
         return;
     // a leader before may still rest on the vote the witness gave it
-    if ( isWitnessUsed && now < m_witnessGivenMs + settings.suspectAfterMs )
+    if ( isWitnessUsed && now < m_witnessGivenMs + settings.m_suspectAfterMs )
         return;
     CompleteTakeOver();
 }
@@ -1668,7 +1668,7 @@ CDRNLeaderService::GetSafeWaitMs( void ) const
 {GUCEF_TRACE;
 
     // the longest IsOldLeaderDone() and the vote of the witness can hold up a member that is ready
-    return CDRNLeaderElectionSettings::GetNewLeaderWaitMs( m_session->m_settings.leaderElection.suspectAfterMs, m_session->m_node->GetSettings().echoIntervalMs );
+    return CDRNLeaderElectionSettings::GetNewLeaderWaitMs( m_session->m_settings.m_leaderElection.m_suspectAfterMs, m_session->m_node->GetSettings().m_echoIntervalMs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1679,7 +1679,7 @@ CDRNLeaderService::IsOldLeaderDone( UInt64 now ) const
 
     // it said so, or takes part in this round, for which it stopped. Of a leader in a term between nothing is known
     const CDRNLeaderRoster& roster = GetRoster();
-    const CPeer* leader = FindPeer( roster.leaderPeerId );
+    const CPeer* leader = FindPeer( roster.m_leaderPeerId );
     if ( !m_isOtherPossible && ( m_isLeaderStopped || m_session->IsSequencer() || ( GUCEF_NULL != leader && leader->electionTerm >= m_term ) ) )
         return true;
 
@@ -1699,32 +1699,32 @@ CDRNLeaderService::CompleteTakeOver( void )
     const CDRNLeaderRoster* underWay = m_session->m_rosterService->GetRosterUnderWay();
     CDRNLeaderRoster roster( GUCEF_NULL != underWay ? *underWay : GetRoster() );
     const CDRNLeaderTakeOver result( m_takeOver );
-    const UInt32 oldLeaderPeerId = roster.leaderPeerId;
+    const UInt32 oldLeaderPeerId = roster.m_leaderPeerId;
     const bool wasLeader = m_session->IsSequencer();
     const bool isPlanned = m_isLeaderStopped;
     const bool hasLeft = m_hasLeaderLeft && !wasLeader;
     TDRNPeerIdVector left( m_left );
-    roster.term = m_term;
+    roster.m_term = m_term;
     for ( UInt32 i=0; i<m_acks.size(); ++i )
     {
-        if ( roster.version < m_acks[ i ].rosterVersion && 0 == ( m_acks[ i ].rosterVersion & LeaderStoppedFlag ) )
-            roster.version = m_acks[ i ].rosterVersion;
+        if ( roster.m_version < m_acks[ i ].m_rosterVersion && 0 == ( m_acks[ i ].m_rosterVersion & LeaderStoppedFlag ) )
+            roster.m_version = m_acks[ i ].m_rosterVersion;
     }
-    ++roster.version;
-    roster.leaderPeerId = m_session->m_localPeerId;
-    roster.progress = m_session->m_leadershipUsers->GetProgress();
-    for ( UInt32 i=0; i<roster.members.size(); )
+    ++roster.m_version;
+    roster.m_leaderPeerId = m_session->m_localPeerId;
+    roster.m_progress = m_session->m_leadershipUsers->GetProgress();
+    for ( UInt32 i=0; i<roster.m_members.size(); )
     {
-        if ( hasLeft && roster.members[ i ].peerId == oldLeaderPeerId )
+        if ( hasLeft && roster.m_members[ i ].m_peerId == oldLeaderPeerId )
         {
-            roster.members.erase( roster.members.begin() + i );
+            roster.m_members.erase( roster.m_members.begin() + i );
             continue;
         }
-        roster.members[ i ].isMissing = !IsHeard( roster.members[ i ].peerId );
+        roster.m_members[ i ].m_isMissing = !IsHeard( roster.m_members[ i ].m_peerId );
         ++i;
     }
     if ( !wasLeader )
-        roster.nextPeerId = m_session->GetNextPeerIdAfterChange( roster );
+        roster.m_nextPeerId = m_session->GetNextPeerIdAfterChange( roster );
 
     if ( wasLeader )
         m_session->m_rosterService->AdoptRoster( roster );
@@ -1734,7 +1734,7 @@ CDRNLeaderService::CompleteTakeOver( void )
         OnRoundFailed( "this member cannot lead" );
         return;
     }
-    OnTermOfRoster( roster.term );
+    OnTermOfRoster( roster.m_term );
     TDRNLeadershipBlockVector blocks;
     if ( !m_session->m_leadershipUsers->WriteResumes( blocks ) )
     {
@@ -1745,7 +1745,7 @@ CDRNLeaderService::CompleteTakeOver( void )
     m_resumeBlocks = blocks;
     m_hasResume = true;
     for ( TPeerMap::iterator i=m_peers.begin(); i!=m_peers.end(); ++i )
-        (*i).second.isDeparted = (*i).second.electionTerm > roster.term;
+        (*i).second.isDeparted = (*i).second.electionTerm > roster.m_term;
     EndRounds();
     m_isCut = false;
     m_isRenewalWanted = false;
@@ -1757,11 +1757,11 @@ CDRNLeaderService::CompleteTakeOver( void )
         peer.isLeaderStopped = false;
         peer.resumeSentMs = 0;
     }
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
         // the order is that of the link: RESUME comes before what the users send from here on
-        if ( roster.members[ i ].peerId != m_session->m_localPeerId )
-            SendResumeTo( roster.members[ i ].peerId );
+        if ( roster.m_members[ i ].m_peerId != m_session->m_localPeerId )
+            SendResumeTo( roster.m_members[ i ].m_peerId );
     }
     for ( UInt32 i=0; i<m_session->m_members.size(); ++i )
     {
@@ -1818,15 +1818,15 @@ CDRNLeaderService::TellChange( UInt32 oldLeaderPeerId, bool wasLeader, bool isPl
 
     CDRNLeaderChangeInfoEventData eventData;
     CDRNLeaderChangeInfo& info = eventData.GetData();
-    info.term = GetRoster().term;
-    info.oldLeaderPeerId = oldLeaderPeerId;
-    info.newLeaderPeerId = m_session->m_sequencerPeerId;
-    info.isLocalLeader = m_session->IsSequencer();
-    info.isPlanned = isPlanned;
-    if ( result.term == info.term )
+    info.m_term = GetRoster().m_term;
+    info.m_oldLeaderPeerId = oldLeaderPeerId;
+    info.m_newLeaderPeerId = m_session->m_sequencerPeerId;
+    info.m_isLocalLeader = m_session->IsSequencer();
+    info.m_isPlanned = isPlanned;
+    if ( result.m_term == info.m_term )
     {
-        memcpy( info.digest, result.digest, sizeof( info.digest ) );
-        info.checks = result.checks;
+        memcpy( info.m_digest, result.m_digest, sizeof( info.m_digest ) );
+        info.m_checks = result.m_checks;
     }
     m_session->Emit( CDRNSession::LeaderChangedEvent, &eventData );
 }
@@ -1840,21 +1840,21 @@ CDRNLeaderService::IsConfirmed( UInt32 term, UInt32 leaderPeerId ) const
     const CDRNLeaderRoster& roster = GetRoster();
     // the leader of this member goes on. It got its quorum, whoever of that left since, and its word counts for the roster as
     // well. Only while it is heard: a message in its name that another member passes on is not taken then
-    if ( leaderPeerId == roster.leaderPeerId && !m_session->IsSequencer() && IsLeaderHeard() )
+    if ( leaderPeerId == roster.m_leaderPeerId && !m_session->IsSequencer() && IsLeaderHeard() )
         return true;
     UInt32 self = GUCEF_NULL != roster.FindMember( m_session->m_localPeerId ) ? 1 : 0;
     UInt32 forIt = 0;
     UInt32 against = self;
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        UInt32 peerId = roster.members[ i ].peerId;
+        UInt32 peerId = roster.m_members[ i ].m_peerId;
         const CPeer* peer = FindPeer( peerId );
         if ( peerId == m_session->m_localPeerId || GUCEF_NULL == peer || !IsHeard( peerId ) )
             continue;
         if ( peerId == leaderPeerId || ( peer->ledTerm == term && peer->ledBy == leaderPeerId ) )
             ++forIt;
         else
-        if ( peer->ledTerm == roster.term )
+        if ( peer->ledTerm == roster.m_term )
             ++against;
     }
     UInt32 quorum = roster.GetQuorum() - ( roster.IsWitnessCounted() ? 1 : 0 );
@@ -1863,7 +1863,7 @@ CDRNLeaderService::IsConfirmed( UInt32 term, UInt32 leaderPeerId ) const
     if ( forIt + self >= quorum )
         return true;
     // the others of the quorum can be gone by now
-    return against < quorum && 0 != m_laterSinceMs && m_nowMs > m_laterSinceMs + m_session->m_settings.leaderElection.askAfterMs;
+    return against < quorum && 0 != m_laterSinceMs && m_nowMs > m_laterSinceMs + m_session->m_settings.m_leaderElection.m_askAfterMs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1878,13 +1878,13 @@ CDRNLeaderService::OnResume( UInt32 fromPeerId, CDRNWireReader& reader )
     CDRNLeaderRoster roster;
     TDRNLeadershipBlockVector blocks;
     if ( !reader.ReadVarUInt32( term ) || !reader.ReadVarUInt32( version ) || !roster.Read( reader ) || !reader.ReadVarUInt64( sessionTime ) ||
-         !ReadBlocks( reader, blocks ) || roster.term != term || roster.version != version || roster.leaderPeerId != fromPeerId ||
-         GUCEF_NULL == roster.FindMember( fromPeerId ) || roster.nextPeerId <= roster.members[ roster.members.size() - 1 ].peerId ||
+         !ReadBlocks( reader, blocks ) || roster.m_term != term || roster.m_version != version || roster.m_leaderPeerId != fromPeerId ||
+         GUCEF_NULL == roster.FindMember( fromPeerId ) || roster.m_nextPeerId <= roster.m_members[ roster.m_members.size() - 1 ].m_peerId ||
          sessionTime > CDRNLatencyMeter::MaxStatedTime || !IsPlausibleTerm( term ) )
         return false;
-    if ( term <= GetRoster().term )
+    if ( term <= GetRoster().m_term )
     {
-        if ( term == GetRoster().term && fromPeerId == GetRoster().leaderPeerId )
+        if ( term == GetRoster().m_term && fromPeerId == GetRoster().m_leaderPeerId )
             SayFollowing();     // this member has it
         return true;
     }
@@ -1919,13 +1919,13 @@ CDRNLeaderService::OnResume( UInt32 fromPeerId, CDRNWireReader& reader )
     CDRNLeaderTakeOver result;
     if ( isElected )
     {
-        result.term = term;
-        m_election->GetAggregate().GetDigest( result.digest );
-        result.checks = m_election->GetChecks();
+        result.m_term = term;
+        m_election->GetAggregate().GetDigest( result.m_digest );
+        result.m_checks = m_election->GetChecks();
     }
     const bool wasLeader = m_session->IsSequencer();
     const bool isPlanned = m_isLeaderStopped || m_isHandedOver;
-    const UInt32 oldLeaderPeerId = GetRoster().leaderPeerId;
+    const UInt32 oldLeaderPeerId = GetRoster().m_leaderPeerId;
     m_session->m_leadershipUsers->Suspend();
     if ( !m_session->FollowLeader( roster, sessionTime ) )
         return false;
@@ -1975,7 +1975,7 @@ CDRNLeaderService::SayFollowing( void )
 
     // one that was in a later term says so instead, CheckSuspicion()
     if ( STATE_LED == m_state && !m_isSuspecting && !IsPastRoster() )
-        SendSuspicion( GetRoster().leaderPeerId, CDRNLeaderSuspicion::STATE_HEARD );
+        SendSuspicion( GetRoster().m_leaderPeerId, CDRNLeaderSuspicion::STATE_HEARD );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1991,7 +1991,7 @@ CDRNLeaderService::CheckFollowers( void )
     m_nextFollowersMs = m_nowMs + FollowersIntervalMs;
     for ( TPeerMap::const_iterator i=m_peers.begin(); i!=m_peers.end(); ++i )
     {
-        if ( (*i).second.knownTerm == GetRoster().term || !IsHeard( (*i).first ) )
+        if ( (*i).second.knownTerm == GetRoster().m_term || !IsHeard( (*i).first ) )
             continue;
         if ( IsLed() )
             SendSuspicion( (*i).first, CDRNLeaderSuspicion::STATE_HEARD );
@@ -2011,15 +2011,15 @@ CDRNLeaderService::HandOver( void )
     const CDRNLeaderRoster& roster = GetRoster();
     UInt32 heard = 0;
     bool isAnyEligible = false;
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        if ( roster.members[ i ].peerId == m_session->m_localPeerId || !IsHeard( roster.members[ i ].peerId ) )
+        if ( roster.m_members[ i ].m_peerId == m_session->m_localPeerId || !IsHeard( roster.m_members[ i ].m_peerId ) )
             continue;
         ++heard;
-        isAnyEligible = isAnyEligible || roster.members[ i ].isEligible;
+        isAnyEligible = isAnyEligible || roster.m_members[ i ].m_isEligible;
     }
     // more than half of the others, who elect without this member
-    if ( !isAnyEligible || heard < ( roster.members.size() - 1 ) / 2 + 1 )
+    if ( !isAnyEligible || heard < ( roster.m_members.size() - 1 ) / 2 + 1 )
         return false;
 
     m_session->m_leadershipUsers->Suspend();
@@ -2042,8 +2042,8 @@ CDRNLeaderService::SayHandOver( UInt32 toPeerId )
         blocks.clear();
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
-    writer.WriteVarUInt32( roster.term );
-    writer.WriteVarUInt32( roster.version );
+    writer.WriteVarUInt32( roster.m_term );
+    writer.WriteVarUInt32( roster.m_version );
     roster.Write( writer );
     WriteBlocks( writer, blocks );
     payload.SetDataSize( writer.GetOffset() );
@@ -2075,26 +2075,26 @@ CDRNLeaderService::OnHandOver( UInt32 fromPeerId, CDRNWireReader& reader )
     CDRNLeaderRoster roster;
     TDRNLeadershipBlockVector blocks;
     if ( !reader.ReadVarUInt32( term ) || !reader.ReadVarUInt32( version ) || !roster.Read( reader ) || !ReadBlocks( reader, blocks ) ||
-         roster.term != term || roster.version != version || 0 != ( version & LeaderStoppedFlag ) || roster.leaderPeerId != GetRoster().leaderPeerId ||
-         GUCEF_NULL == roster.FindMember( roster.leaderPeerId ) || roster.nextPeerId <= roster.members[ roster.members.size() - 1 ].peerId )
+         roster.m_term != term || roster.m_version != version || 0 != ( version & LeaderStoppedFlag ) || roster.m_leaderPeerId != GetRoster().m_leaderPeerId ||
+         GUCEF_NULL == roster.FindMember( roster.m_leaderPeerId ) || roster.m_nextPeerId <= roster.m_members[ roster.m_members.size() - 1 ].m_peerId )
         return false;
-    if ( term != GetRoster().term || m_session->IsSequencer() )
+    if ( term != GetRoster().m_term || m_session->IsSequencer() )
         return true;
-    if ( fromPeerId != GetRoster().leaderPeerId )
+    if ( fromPeerId != GetRoster().m_leaderPeerId )
     {
         OnOfferedRoster( fromPeerId, roster );
         return true;
     }
-    if ( version > GetRoster().version )
+    if ( version > GetRoster().m_version )
         m_session->m_rosterService->AdoptRoster( roster );
     if ( !CanTakePart() )
         return true;
     m_leaderBlocks = CDRNLeaderTakeOverAck();
-    m_leaderBlocks.term = term;
-    m_leaderBlocks.rosterVersion = version;
-    m_leaderBlocks.peerId = blocks.empty() ? 0 : fromPeerId;
-    m_leaderBlocks.isAccepted = true;
-    m_leaderBlocks.blocks = blocks;
+    m_leaderBlocks.m_term = term;
+    m_leaderBlocks.m_rosterVersion = version;
+    m_leaderBlocks.m_peerId = blocks.empty() ? 0 : fromPeerId;
+    m_leaderBlocks.m_isAccepted = true;
+    m_leaderBlocks.m_blocks = blocks;
     const bool isKnown = m_isLeaderStopped;
     m_isLeaderStopped = true;
     m_session->m_leadershipUsers->Suspend();
@@ -2112,7 +2112,7 @@ CDRNLeaderService::OnOfferedRoster( UInt32 fromPeerId, const CDRNLeaderRoster& r
 {GUCEF_TRACE;
 
     const CDRNLeaderRoster& own = GetRoster();
-    if ( !m_isSuspecting || roster.version <= own.version || STATE_WAITING == m_state || STATE_TAKING_OVER == m_state ||
+    if ( !m_isSuspecting || roster.m_version <= own.m_version || STATE_WAITING == m_state || STATE_TAKING_OVER == m_state ||
          GUCEF_NULL == own.FindMember( fromPeerId ) || GUCEF_NULL == roster.FindMember( m_session->m_localPeerId ) )
         return;
     CORE::CDynamicBuffer offered;
@@ -2132,12 +2132,12 @@ CDRNLeaderService::OnOfferedRoster( UInt32 fromPeerId, const CDRNLeaderRoster& r
     m_offeredBy.push_back( fromPeerId );
 
     // the word of one member does when it makes an election no easier: it cannot remove who would object
-    bool isHarmless = roster.GetQuorum() >= own.GetQuorum() && roster.hasWitness == own.hasWitness;
-    for ( UInt32 i=0; i<own.members.size() && isHarmless; ++i )
-        isHarmless = GUCEF_NULL != roster.FindMember( own.members[ i ].peerId );
+    bool isHarmless = roster.GetQuorum() >= own.GetQuorum() && roster.m_hasWitness == own.m_hasWitness;
+    for ( UInt32 i=0; i<own.m_members.size() && isHarmless; ++i )
+        isHarmless = GUCEF_NULL != roster.FindMember( own.m_members[ i ].m_peerId );
     if ( !isHarmless && m_offeredBy.size() < 2 )
         return;
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNLeaderService: Member " << m_session->m_localPeerId << " takes roster version " << roster.version << " from another member" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNLeaderService: Member " << m_session->m_localPeerId << " takes roster version " << roster.m_version << " from another member" );
     m_offeredBy.clear();
     m_session->m_rosterService->AdoptRoster( roster );
     m_nextSuspectMs = m_nowMs;      // the others learn that it has it
@@ -2157,7 +2157,7 @@ CDRNLeaderService::CheckLeadership( void )
 
     if ( !m_session->IsSequencer() || STATE_LED != m_state )
         return;
-    const CDRNLeaderElectionSettings& settings = m_session->m_settings.leaderElection;
+    const CDRNLeaderElectionSettings& settings = m_session->m_settings.m_leaderElection;
     const CDRNLeaderRoster& roster = GetRoster();
     const bool isCounted = roster.IsWitnessCounted();
     TDRNPeerIdVector heard;
@@ -2165,7 +2165,7 @@ CDRNLeaderService::CheckLeadership( void )
     if ( m_isHandedOver )
     {
         // nobody took it: a quorum has to agree that this member goes on, as the others can elect without it
-        if ( m_nowMs >= m_handedOverMs + 2 * (UInt64) settings.takeOverTimeoutMs )
+        if ( m_nowMs >= m_handedOverMs + 2 * (UInt64) settings.m_takeOverTimeoutMs )
         {
             if ( m_isLeaving )
                 LeaveNow( DRN_LEAVE_SESSION_CLOSED );
@@ -2185,7 +2185,7 @@ CDRNLeaderService::CheckLeadership( void )
     if ( isEnough )
         m_needsWitness = false;
     else
-    if ( isCounted && IsEnough( followers, 1, false ) && m_witnessTerm == roster.term && !m_isCut )
+    if ( isCounted && IsEnough( followers, 1, false ) && m_witnessTerm == roster.m_term && !m_isCut )
     {
         m_needsWitness = true;
         KeepWitnessLease();
@@ -2202,7 +2202,7 @@ CDRNLeaderService::CheckLeadership( void )
     if ( ( !m_isCut && !m_isRenewalWanted ) || m_nowMs < m_nextRenewalMs || 0 != m_laterSinceMs ||
          ( !m_isCut && m_wasChanged && m_nowMs < m_lastChangeMs + MinRenewalIntervalMs ) )
         return;
-    const bool canWitnessHelp = isCounted && GUCEF_NULL != m_witness && !( m_isWitnessRefused && m_witnessTerm >= roster.term );
+    const bool canWitnessHelp = isCounted && GUCEF_NULL != m_witness && !( m_isWitnessRefused && m_witnessTerm >= roster.m_term );
     // it asked before, and there can be another leader
     if ( !IsEnough( heard, canWitnessHelp ? 1 : 0, m_isOtherPossible ) )
     {
@@ -2231,7 +2231,7 @@ void
 CDRNLeaderService::CheckLaterLeadership( void )
 {GUCEF_TRACE;
 
-    UInt32 term = GetRoster().term;
+    UInt32 term = GetRoster().m_term;
     bool isLater = false;
     for ( TPeerMap::const_iterator i=m_peers.begin(); i!=m_peers.end() && !isLater; ++i )
         isLater = (*i).second.ledTerm > term && (*i).second.ledBy != m_session->m_localPeerId && IsHeard( (*i).first );
@@ -2240,10 +2240,10 @@ CDRNLeaderService::CheckLaterLeadership( void )
         // one member that says so holds up nobody that has the word of a quorum for this term
         const CDRNLeaderRoster& roster = GetRoster();
         UInt32 against = 1;
-        for ( UInt32 i=0; i<roster.members.size(); ++i )
+        for ( UInt32 i=0; i<roster.m_members.size(); ++i )
         {
-            const CPeer* peer = FindPeer( roster.members[ i ].peerId );
-            if ( GUCEF_NULL != peer && peer->ledTerm == term && IsHeard( roster.members[ i ].peerId ) )
+            const CPeer* peer = FindPeer( roster.m_members[ i ].m_peerId );
+            if ( GUCEF_NULL != peer && peer->ledTerm == term && IsHeard( roster.m_members[ i ].m_peerId ) )
                 ++against;
         }
         isLater = against < roster.GetQuorum() || ( !m_session->IsSequencer() && !IsLed() );
@@ -2273,8 +2273,8 @@ void
 CDRNLeaderService::CheckRebalance( void )
 {GUCEF_TRACE;
 
-    const CDRNLeaderElectionSettings& settings = m_session->m_settings.leaderElection;
-    if ( !settings.rebalance || !m_session->IsSequencer() || !IsLed() || ( m_wasChanged && m_nowMs < m_lastChangeMs + settings.cooldownMs ) )
+    const CDRNLeaderElectionSettings& settings = m_session->m_settings.m_leaderElection;
+    if ( !settings.m_rebalance || !m_session->IsSequencer() || !IsLed() || ( m_wasChanged && m_nowMs < m_lastChangeMs + settings.m_cooldownMs ) )
     {
         m_betterSinceMs = 0;
         return;
@@ -2284,7 +2284,7 @@ CDRNLeaderService::CheckRebalance( void )
     m_nextRankingMs = m_nowMs + SuspectIntervalMs;
     TDRNLeaderScoreVector ranking;
     m_session->GetLeaderRanking( ranking );
-    if ( ranking.empty() || ranking[ 0 ].peerId == m_session->m_localPeerId || !IsHeard( ranking[ 0 ].peerId ) )
+    if ( ranking.empty() || ranking[ 0 ].m_peerId == m_session->m_localPeerId || !IsHeard( ranking[ 0 ].m_peerId ) )
         m_betterSinceMs = 0;
     else
     if ( 0 == m_betterSinceMs )
@@ -2311,8 +2311,8 @@ CDRNLeaderService::CheckNewcomer( void )
     }
     if ( 0 == m_newcomerSinceMs )
         m_newcomerSinceMs = m_nowMs;
-    const CDRNLeaderElectionSettings& settings = m_session->m_settings.leaderElection;
-    if ( m_nowMs > m_newcomerSinceMs + settings.suspectAfterMs + 2 * (UInt64) settings.takeOverTimeoutMs )
+    const CDRNLeaderElectionSettings& settings = m_session->m_settings.m_leaderElection;
+    if ( m_nowMs > m_newcomerSinceMs + settings.m_suspectAfterMs + 2 * (UInt64) settings.m_takeOverTimeoutMs )
         LeaveNow( DRN_LEAVE_LINK_LOST );
 }
 
@@ -2343,7 +2343,7 @@ CDRNLeaderService::CheckOtherSide( void )
         // nothing is given up before there is a link with the other one: it can be that only the other one gets through
         if ( m_nowMs < m_nextOtherSideMs )
             return;
-        m_nextOtherSideMs = m_nowMs + m_session->m_settings.directLinkRetryMaxMs;
+        m_nextOtherSideMs = m_nowMs + m_session->m_settings.m_directLinkRetryMaxMs;
         CDRNEndpointList usable;
         m_session->m_meshLinks->GetUsableEndpoints( meeting.endpoints, usable );
         if ( !usable.IsEmpty() )
@@ -2402,19 +2402,19 @@ CDRNLeaderService::OnPartTick( UInt64 nodeNow )
 
     if ( !HasParts() )
         return;
-    const CDRNLeaderElectionSettings& settings = m_session->m_settings.leaderElection;
+    const CDRNLeaderElectionSettings& settings = m_session->m_settings.m_leaderElection;
     UInt64 elapsed = 0 != m_nodeNow && nodeNow > m_nodeNow ? nodeNow - m_nodeNow : 0;
     m_nodeNow = nodeNow;
     m_workUs += elapsed < MaxWorkPerTickUs ? elapsed : MaxWorkPerTickUs;
     m_nowMs = 1 + m_workUs / 1000;
 
     const CDRNLeaderRoster& roster = GetRoster();
-    if ( roster.term != m_rosterTerm )
+    if ( roster.m_term != m_rosterTerm )
     {
         // the first roster, or the members made another leader
-        OnTermOfRoster( roster.term );
-        if ( m_term < roster.term )
-            m_term = roster.term;
+        OnTermOfRoster( roster.m_term );
+        if ( m_term < roster.m_term )
+            m_term = roster.m_term;
         m_leftFollowers.clear();
         EndRounds();
         m_isSuspecting = false;
@@ -2427,7 +2427,7 @@ CDRNLeaderService::OnPartTick( UInt64 nodeNow )
     }
     if ( !CanTakePart() )
     {
-        if ( 0 != roster.version )
+        if ( 0 != roster.m_version )
             CheckLaterLeadership();
         CheckNewcomer();
         return;
@@ -2437,7 +2437,7 @@ CDRNLeaderService::OnPartTick( UInt64 nodeNow )
         LeaveNow( DRN_LEAVE_LEFT );
         return;
     }
-    if ( m_session->IsSequencer() && !m_isCut && roster.members.size() > 1 && elapsed > (UInt64) settings.suspectAfterMs * 1000 && STATE_LED == m_state )
+    if ( m_session->IsSequencer() && !m_isCut && roster.m_members.size() > 1 && elapsed > (UInt64) settings.m_suspectAfterMs * 1000 && STATE_LED == m_state )
     {
         // this node stood still for so long that the others can have another leader: they are asked first
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNLeaderService: The node of the leader stood still for " << elapsed / 1000 << " ms" );
@@ -2471,7 +2471,7 @@ CDRNLeaderService::OnMemberRemoved( UInt32 peerId, UInt32 reason )
     {
         // it can vote for nobody any more. One that was in a later term can have promised something before it left
         const CPeer* peer = FindPeer( peerId );
-        const UInt32 term = GetRoster().term;
+        const UInt32 term = GetRoster().m_term;
         if ( GUCEF_NULL == peer || ( !peer->isDeparted && peer->electionTerm <= term && peer->ledTerm <= term ) )
             m_leftFollowers.push_back( peerId );
     }
@@ -2491,7 +2491,7 @@ CDRNLeaderService::OnMemberLinkUp( UInt32 peerId )
         m_leftFollowers.erase( m_leftFollowers.begin() + i );       // it came back with its peer id
         break;
     }
-    if ( !HasParts() || 0 == GetRoster().version || GUCEF_NULL == GetPeer( peerId ) )
+    if ( !HasParts() || 0 == GetRoster().m_version || GUCEF_NULL == GetPeer( peerId ) )
         return;
     // more members can hear each other: a new try
     if ( STATE_FAILED == m_state )
@@ -2503,7 +2503,7 @@ CDRNLeaderService::OnMemberLinkUp( UInt32 peerId )
     if ( m_isSuspecting )
         SendSuspicion( peerId, CDRNLeaderSuspicion::STATE_SUSPECTED );
     else
-    if ( GetRoster().term > 1 && ( m_session->IsSequencer() ? IsLed() : IsLeaderHeard() ) )
+    if ( GetRoster().m_term > 1 && ( m_session->IsSequencer() ? IsLed() : IsLeaderHeard() ) )
         SendSuspicion( peerId, CDRNLeaderSuspicion::STATE_HEARD );
 }
 

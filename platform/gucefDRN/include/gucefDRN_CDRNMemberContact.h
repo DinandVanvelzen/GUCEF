@@ -52,9 +52,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberContact
 {
     public:
 
-    UInt32 peerId;                          /**< the member there is contact with */
-    CORE::CString endpoints;                /**< those that worked (CDRNEndpointList::ToString()), after the filter of the security policy */
-    bool passesOn;                          /**< the sender passes messages and packets on for it */
+    UInt32 m_peerId;                          /**< the member there is contact with */
+    CORE::CString m_endpoints;                /**< those that worked (CDRNEndpointList::ToString()), after the filter of the security policy */
+    bool m_passesOn;                          /**< the sender passes messages and packets on for it */
 
     CDRNMemberContact( void );
 

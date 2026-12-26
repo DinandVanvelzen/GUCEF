@@ -60,10 +60,10 @@ class CGroup
     CGroup( DRN::TDRNTopology topology, const CORE::CString& name, const CORE::CString& channel = "tcp", const CORE::CString& channelParams = CORE::CString::Empty )
         : nodes(), sessions(), endpoints(), nodeSettings(), sessionSettings(), channelType( channel ), params( channelParams )
     {
-        nodeSettings.echoIntervalMs = 50;
-        nodeSettings.pulseIntervalMs = 1;
-        sessionSettings.sessionName = name;
-        sessionSettings.topology = topology;
+        nodeSettings.m_echoIntervalMs = 50;
+        nodeSettings.m_pulseIntervalMs = 1;
+        sessionSettings.m_sessionName = name;
+        sessionSettings.m_topology = topology;
     }
 
     ~CGroup()
@@ -90,7 +90,7 @@ class CGroup
         if ( !AddNode() )
             return false;
         DRN::CDRNSessionSettings joinSettings;
-        joinSettings.sessionName = sessionSettings.sessionName;
+        joinSettings.m_sessionName = sessionSettings.m_sessionName;
         if ( !sessions.back()->Join( DRN::CDRNEndpointList( endpoints[ 0 ] ), joinSettings ) )
             return false;
         return WaitForMembership();
@@ -131,7 +131,7 @@ class CGroup
                 MT::CScopeMutex lock( session.GetNode().GetLock() );
                 if ( !session.IsActive() || session.GetMemberCount() != count )
                     return false;
-                if ( DRN::DRN_TOPOLOGY_PEER_TO_PEER == m_group.sessionSettings.topology && session.GetDirectLinkCount() != count-1 )
+                if ( DRN::DRN_TOPOLOGY_PEER_TO_PEER == m_group.sessionSettings.m_topology && session.GetDirectLinkCount() != count-1 )
                     return false;
             }
             return true;
@@ -202,14 +202,14 @@ class CItemRecorder : public CORE::CObserver
         if ( DRN::CDRNDataGrid::ProposeResultEvent == eventid )
         {
             const DRN::CDRNProposeResult& result = static_cast< DRN::CDRNProposeResultEventData* >( eventdata )->GetData();
-            if ( result.accepted )
+            if ( result.m_accepted )
                 ++proposeAccepted;
             else
             {
                 ++proposeRefused;
-                lastRefusal = result.reason;
+                lastRefusal = result.m_reason;
             }
-            lastProposeOutcome = result.voteOutcome;
+            lastProposeOutcome = result.m_voteOutcome;
         }
         else
         if ( DRN::CDRNDataGrid::VoteStartedEvent == eventid )
@@ -218,14 +218,14 @@ class CItemRecorder : public CORE::CObserver
             if ( VOTE_NOT != autoVote )
             {
                 const DRN::CDRNVoteInfo& info = static_cast< DRN::CDRNVoteEventData* >( eventdata )->GetData();
-                static_cast< DRN::CDRNDataGrid* >( notifier )->CastVote( info.voteId, VOTE_YES == autoVote );
+                static_cast< DRN::CDRNDataGrid* >( notifier )->CastVote( info.m_voteId, VOTE_YES == autoVote );
             }
         }
         else
         if ( DRN::CDRNDataGrid::VoteEndedEvent == eventid )
         {
             ++votesEnded;
-            lastVoteOutcome = static_cast< DRN::CDRNVoteEventData* >( eventdata )->GetData().outcome;
+            lastVoteOutcome = static_cast< DRN::CDRNVoteEventData* >( eventdata )->GetData().m_outcome;
         }
         else
         if ( DRN::CDRNDataStream::EntriesAvailableEvent == eventid )

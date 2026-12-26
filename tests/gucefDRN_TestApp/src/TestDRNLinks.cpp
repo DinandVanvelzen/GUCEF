@@ -83,11 +83,11 @@ static DRN::CDRNNodeSettings
 TestNodeSettings( void )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 20;
-    settings.latencyUpdateIntervalMs = 200;
-    settings.handshakeTimeoutMs = 3000;
-    settings.linkTimeoutMs = 10000;
-    settings.pulseIntervalMs = 1;
+    settings.m_echoIntervalMs = 20;
+    settings.m_latencyUpdateIntervalMs = 200;
+    settings.m_handshakeTimeoutMs = 3000;
+    settings.m_linkTimeoutMs = 10000;
+    settings.m_pulseIntervalMs = 1;
     return settings;
 }
 
@@ -212,7 +212,7 @@ class CEchoAtOnce : public CORE::CObserver
         if ( link.IsNULL() || GUCEF_NULL == eventData )
             return;
         const DRN::CDRNLinkMessage& message = static_cast< DRN::CDRNLinkMessageEventData* >( eventData )->GetData();
-        link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, message.payload );
+        link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, message.m_payload );
         link->Flush();
         ++answered;
         if ( answered == closeAfter )
@@ -437,7 +437,7 @@ RunSimulatedBurst( UInt32 messageCount, UInt32 roundTripMs, UInt32 lossPerThousa
     }
     result.delivered = (UInt32) delivered.lane0.size();
     result.inOrder = IsSequence( delivered.lane0, messageCount );
-    result.messagesResent = sender.GetStats().messagesResent;
+    result.messagesResent = sender.GetStats().m_messagesResent;
     result.durationMs = (UInt32) ( ( now - start ) / 1000 );
     return result;
 }
@@ -529,8 +529,8 @@ PerformDRNLinkTests( void )
             REQUIRE_TRUE( SetupPair( pair, channelType, CORE::CString::Empty, TestNodeSettings() ) );
             ASSERT_TRUE( pair.linkA->IsOperational() && pair.linkB->IsOperational() );
             ASSERT_TRUE( pair.linkA->IsInitiator() && !pair.linkB->IsInitiator() );
-            ASSERT_TRUE( pair.linkA->GetRemoteNodeId() == pair.nodeB.GetSettings().nodeId );
-            ASSERT_TRUE( pair.linkB->GetRemoteNodeId() == pair.nodeA.GetSettings().nodeId );
+            ASSERT_TRUE( pair.linkA->GetRemoteNodeId() == pair.nodeB.GetSettings().m_nodeId );
+            ASSERT_TRUE( pair.linkB->GetRemoteNodeId() == pair.nodeA.GetSettings().m_nodeId );
 
             const UInt32 count = 100;
             CORE::CDynamicBuffer payload;
@@ -644,7 +644,7 @@ PerformDRNLinkTests( void )
             // message is through; they get the time it takes
             DRN::CDRNNodeSettings settings = TestNodeSettings();
             if ( IsSanitizerBuild() )
-                settings.linkTimeoutMs = 120000;
+                settings.m_linkTimeoutMs = 120000;
             CLinkedPair pair;
             REQUIRE_TRUE( SetupPair( pair, channelType, CORE::CString::Empty, settings ) );
 
@@ -671,7 +671,7 @@ PerformDRNLinkTests( void )
                 ASSERT_TRUE( 1 == ReadCountedPayload( pair.recorderB.messages[ 1 ].payload ) );
             }
             if ( channelType == "udp" )
-                ASSERT_TRUE( pair.linkA->GetStats().fragmentedMessages > 0 );
+                ASSERT_TRUE( pair.linkA->GetStats().m_fragmentedMessages > 0 );
         }
         catch ( ... )
         {
@@ -696,7 +696,7 @@ PerformDRNLinkTests( void )
             try
             {
                 DRN::CDRNNodeSettings settings = TestNodeSettings();
-                settings.firstSequence = 0xFFFFFF00;
+                settings.m_firstSequence = 0xFFFFFF00;
                 CLinkedPair pair;
                 REQUIRE_TRUE( SetupPair( pair, type, params, settings ) );
 
@@ -725,7 +725,7 @@ PerformDRNLinkTests( void )
                 ASSERT_TRUE( pair.linkB->GetNextSequence() < 0x80000000 );
                 ASSERT_TRUE( pair.linkA->IsOperational() && pair.linkB->IsOperational() );
                 if ( lossy > 0 )
-                    ASSERT_TRUE( pair.linkA->GetStats().messagesResent > 0 || pair.linkB->GetStats().messagesResent > 0 );
+                    ASSERT_TRUE( pair.linkA->GetStats().m_messagesResent > 0 || pair.linkB->GetStats().m_messagesResent > 0 );
             }
             catch ( ... )
             {
@@ -781,7 +781,7 @@ PerformDRNLinkTests( void )
             ASSERT_TRUE( unique );
             if ( channelType != "udp" )
                 ASSERT_TRUE( count == counters.size() );    // over udp the doubled traffic may overflow the socket buffer
-            ASSERT_TRUE( pair.linkB->GetStats().duplicatePackets >= count / 2 );
+            ASSERT_TRUE( pair.linkB->GetStats().m_duplicatePackets >= count / 2 );
         }
         catch ( ... )
         {
@@ -815,7 +815,7 @@ PerformDRNLinkTests( void )
                 if ( counters[ i ] <= counters[ i-1 ] )
                     increasing = false;
             ASSERT_TRUE( increasing );
-            UInt64 stale = pair.linkB->GetStats().staleMessages;
+            UInt64 stale = pair.linkB->GetStats().m_staleMessages;
             ASSERT_TRUE( stale > 0 );
             ASSERT_TRUE( counters.size() + stale == count );
             ASSERT_TRUE( counters.size() > count / 4 );
@@ -891,10 +891,10 @@ PerformDRNLinkTests( void )
         ASSERT_TRUE( unique );
 
         const DRN::CDRNLinkStats& stats = pair.linkA->GetStats();
-        ASSERT_TRUE( stats.messagesResent > 0 );
-        ASSERT_TRUE( stats.fragmentedMessages > 0 );
-        ASSERT_TRUE( pair.linkB->GetStats().packetsLost > 0 );
-        ASSERT_TRUE( pair.linkB->GetStats().duplicatePackets > 0 );
+        ASSERT_TRUE( stats.m_messagesResent > 0 );
+        ASSERT_TRUE( stats.m_fragmentedMessages > 0 );
+        ASSERT_TRUE( pair.linkB->GetStats().m_packetsLost > 0 );
+        ASSERT_TRUE( pair.linkB->GetStats().m_duplicatePackets > 0 );
 
         // everything sent reliably is acknowledged in the end
         PumpFor( 500 );
@@ -1001,7 +1001,7 @@ PerformDRNLinkTests( void )
             MakeReliablePacket( packet, 1, lane, DRN::DRN_RECEIVE_WINDOW_SIZE + 5, 1 );
             DRN::CDRNLinkReliability::TPacketResult result = receiver.ProcessPacket( static_cast< const UInt8* >( packet.GetConstBufferPtr() ), packet.GetDataSize(), 1000, 50000, delivered, header, lostBefore );
             ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_WINDOW_FULL == result );
-            ASSERT_TRUE( 1 == receiver.GetStats().windowRefusedPackets );
+            ASSERT_TRUE( 1 == receiver.GetStats().m_windowRefusedPackets );
             UInt32 ackSequence = 0, ackBits = 0;
             ASSERT_TRUE( GetNextAck( receiver, 2000, ackSequence, ackBits ) );
             ASSERT_TRUE( 0 == ackSequence && 0 == ackBits );
@@ -1221,8 +1221,8 @@ PerformDRNLinkTests( void )
         CLinkedPair pair;
         REQUIRE_TRUE( SetupPair( pair, "lossy-tcp", "?reorder=0.000000001&delay=30", TestNodeSettings() ) );
         PumpFor( 200 );
-        REQUIRE_TRUE( !pair.linkA->GetChannel()->GetCapabilities().isReliable );
-        UInt64 resentBefore = pair.linkA->GetStats().messagesResent;
+        REQUIRE_TRUE( !pair.linkA->GetChannel()->GetCapabilities().m_isReliable );
+        UInt64 resentBefore = pair.linkA->GetStats().m_messagesResent;
         CORE::CDynamicBuffer payload;
         for ( UInt32 i=0; i<1000; ++i )
         {
@@ -1236,8 +1236,8 @@ PerformDRNLinkTests( void )
         GUCEF::vector< UInt32 > counters;
         GetLaneCounters( pair.recorderB, DRN::DRN_LANE_RELIABLE_ORDERED, counters );
         ASSERT_TRUE( IsSequence( counters, 1000 ) );
-        UInt64 resent = pair.linkA->GetStats().messagesResent - resentBefore;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Burst of 1000 messages over a path without loss: " << resent << " sent again, " << pair.linkB->GetStats().packetsSent << " packets of the receiver, " << pair.linkB->GetStats().duplicateMessages << " messages received twice" );
+        UInt64 resent = pair.linkA->GetStats().m_messagesResent - resentBefore;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Burst of 1000 messages over a path without loss: " << resent << " sent again, " << pair.linkB->GetStats().m_packetsSent << " packets of the receiver, " << pair.linkB->GetStats().m_duplicateMessages << " messages received twice" );
         ASSERT_TRUE( 0 == resent );
         ASSERT_TRUE( 0 == pair.linkA->GetUnackedCount() );
     }
@@ -1269,7 +1269,7 @@ PerformDRNLinkTests( void )
         ASSERT_TRUE( IsSequence( counters, 200 ) );
         CDRNLossyChannel* channel = static_cast< CDRNLossyChannel* >( pair.linkA->GetChannel().GetPointerAlways() );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "200 KB over 250 KB/s with a queue of 20 KB: " << elapsedMs << " ms, " << channel->GetQueueDroppedCount() << " packets found the queue full, " <<
-                   pair.linkA->GetStats().messagesResent << " messages sent again" );
+                   pair.linkA->GetStats().m_messagesResent << " messages sent again" );
         ASSERT_TRUE( channel->GetQueueDroppedCount() <= 20 );
         ASSERT_TRUE( elapsedMs >= 700 );
     }
@@ -1303,16 +1303,16 @@ PerformDRNLinkTests( void )
         ASSERT_TRUE( PumpUntil( lane1, 120000 ) );
         PumpFor( 200 );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Reliable burst over lossy-udp: delivered " << lane0.Count() << " / " << lane1.Count() << ", resent " <<
-                   pair.linkA->GetStats().messagesResent << ", unacked " << pair.linkA->GetUnackedCount() << ", refused for the window " <<
-                   pair.linkB->GetStats().windowRefusedPackets );
+                   pair.linkA->GetStats().m_messagesResent << ", unacked " << pair.linkA->GetUnackedCount() << ", refused for the window " <<
+                   pair.linkB->GetStats().m_windowRefusedPackets );
 
         GUCEF::vector< UInt32 > counters;
         GetLaneCounters( pair.recorderB, DRN::DRN_LANE_RELIABLE_ORDERED, counters );
         ASSERT_TRUE( IsSequence( counters, orderedCount ) );
         GetLaneCounters( pair.recorderB, DRN::DRN_LANE_RELIABLE_UNORDERED, counters );
         ASSERT_TRUE( IsCompleteSet( counters, unorderedCount ) );
-        ASSERT_TRUE( pair.linkA->GetStats().messagesResent > 0 );
-        ASSERT_TRUE( 0 == pair.linkB->GetStats().windowRefusedPackets );
+        ASSERT_TRUE( pair.linkA->GetStats().m_messagesResent > 0 );
+        ASSERT_TRUE( 0 == pair.linkB->GetStats().m_windowRefusedPackets );
         ASSERT_TRUE( pair.linkA->IsOperational() && pair.linkB->IsOperational() );
         PumpFor( 500 );
         ASSERT_TRUE( 0 == pair.linkA->GetUnackedCount() );
@@ -1375,7 +1375,7 @@ PerformDRNLinkTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = TestNodeSettings();
-        settings.latencyUpdateIntervalMs = 100;
+        settings.m_latencyUpdateIntervalMs = 100;
         CLinkedPair pair;
         REQUIRE_TRUE( SetupPair( pair, "tcp", CORE::CString::Empty, settings ) );
 
@@ -1401,7 +1401,7 @@ PerformDRNLinkTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = TestNodeSettings();
-        settings.linkTimeoutMs = 400;
+        settings.m_linkTimeoutMs = 400;
         CLinkedPair pair;
         REQUIRE_TRUE( SetupPair( pair, "udp", CORE::CString::Empty, settings ) );
 
@@ -1424,7 +1424,7 @@ PerformDRNLinkTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = TestNodeSettings();
-        settings.connectTimeoutMs = 500;
+        settings.m_connectTimeoutMs = 500;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
         ASSERT_TRUE( nodeA.SetSettings( settings ) && nodeB.SetSettings( settings ) );
@@ -1515,7 +1515,7 @@ PerformDRNLinkTests( void )
     {
         // a round trip longer than the wait between two attempts: both endpoints are tried, one link is kept
         DRN::CDRNNodeSettings settings = TestNodeSettings();
-        settings.linkTimeoutMs = 1500;
+        settings.m_linkTimeoutMs = 1500;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
         ASSERT_TRUE( nodeA.SetSettings( settings ) && nodeB.SetSettings( settings ) );
@@ -1557,7 +1557,7 @@ PerformDRNLinkTests( void )
         for ( UInt32 round=0; round<3; ++round )
         {
             CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "stop-order", "mem" );
-            group.nodeSettings.ownThread = true;
+            group.nodeSettings.m_ownThread = true;
             REQUIRE_TRUE( group.Start( 3 ) );
             PumpFor( 50 );
             group.nodes[ 0 ]->Stop();
@@ -1578,7 +1578,7 @@ PerformDRNLinkTests( void )
         // the connecting thread accepts on behalf of the listener; the listener's thread looks for accepted channels
         // on every pulse. Many connects in a row find the listener's thread in its pulse.
         DRN::CDRNNodeSettings settings = TestNodeSettings();
-        settings.ownThread = true;
+        settings.m_ownThread = true;
         DRN::CDRNNode host;
         REQUIRE_TRUE( host.SetSettings( settings ) && host.IsRunningOwnThread() );
         DRN::CDRNEndpoint endpoint = LoopbackEndpoint( "mem", NextTestPort() );
@@ -1608,7 +1608,7 @@ PerformDRNLinkTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = TestNodeSettings();
-        settings.ownThread = true;
+        settings.m_ownThread = true;
         DRN::CDRNNode node;
         REQUIRE_TRUE( node.SetSettings( settings ) && node.IsRunningOwnThread() );
         REQUIRE_TRUE( node.Listen( LoopbackEndpoint( "tcp", NextTestPort() ) ) );
@@ -1628,7 +1628,7 @@ PerformDRNLinkTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = TestNodeSettings();
-        settings.ownThread = true;
+        settings.m_ownThread = true;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
         REQUIRE_TRUE( nodeA.SetSettings( settings ) && nodeB.SetSettings( settings ) );
@@ -1639,7 +1639,7 @@ PerformDRNLinkTests( void )
         UInt16 port = NextTestPort();
         REQUIRE_TRUE( nodeB.Listen( LoopbackEndpoint( "tcp", port ) ) );
         MT::PrecisionDelay( 1500 );
-        ASSERT_TRUE( settings.idlePulseIntervalMs == nodeB.GetPulseIntervalInEffect() );
+        ASSERT_TRUE( settings.m_idlePulseIntervalMs == nodeB.GetPulseIntervalInEffect() );
 
         UInt64 start = MT::PrecisionTickCount();
         DRN::CDRNConnectorPtr connector = nodeA.Connect( DRN::CDRNEndpointList( LoopbackEndpoint( "tcp", port ) ) );
@@ -1651,10 +1651,10 @@ PerformDRNLinkTests( void )
 
         // with a link the node works at its pulse interval (5 ms by default, 1 ms in these tests): its timers
         // (acknowledgements, echoes, timeouts) need that
-        ASSERT_TRUE( settings.pulseIntervalMs == nodeB.GetPulseIntervalInEffect() );
+        ASSERT_TRUE( settings.m_pulseIntervalMs == nodeB.GetPulseIntervalInEffect() );
         UInt32 pulses = CountNodePulses( nodeB, 1000 );
         GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Node with a link: " << pulses << " pulses in 1000 ms" );
-        ASSERT_TRUE( pulses >= 1000 / ( 2 * settings.pulseIntervalMs ) );
+        ASSERT_TRUE( pulses >= 1000 / ( 2 * settings.m_pulseIntervalMs ) );
 
         // the link goes: back to the idle interval
         recorderA.links.clear();
@@ -1663,9 +1663,9 @@ PerformDRNLinkTests( void )
         REQUIRE_TRUE( PumpUntil( recorderB.closedCount, 1, 5000 ) );
         recorderB.links.clear();
         UInt64 waitStart = MT::PrecisionTickCount();
-        while ( settings.idlePulseIntervalMs != nodeB.GetPulseIntervalInEffect() && MT::PrecisionTickCount() - waitStart < 3 * MT::PrecisionTimerResolution() )
+        while ( settings.m_idlePulseIntervalMs != nodeB.GetPulseIntervalInEffect() && MT::PrecisionTickCount() - waitStart < 3 * MT::PrecisionTimerResolution() )
             PumpFor( 10 );
-        ASSERT_TRUE( settings.idlePulseIntervalMs == nodeB.GetPulseIntervalInEffect() );
+        ASSERT_TRUE( settings.m_idlePulseIntervalMs == nodeB.GetPulseIntervalInEffect() );
         pulses = CountNodePulses( nodeB, 2000 );
         GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "Node whose link closed: " << pulses << " pulses in 2000 ms" );
         ASSERT_TRUE( pulses <= 20 );

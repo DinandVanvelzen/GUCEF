@@ -154,10 +154,10 @@ class CVotes
     CVotes( DRN::TDRNTopology topology, const CORE::CString& name, const CORE::CString& channelType = "mem" )
         : deafPart(), group( topology, name, channelType )
     {
-        group.nodeSettings.linkTimeoutMs = 120000;
-        group.sessionSettings.leaderElection.suspectAfterMs = 700;
-        group.sessionSettings.leaderElection.askAfterMs = 1200;
-        group.sessionSettings.leaderElection.askAgainMs = 60000;
+        group.nodeSettings.m_linkTimeoutMs = 120000;
+        group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
+        group.sessionSettings.m_leaderElection.m_askAfterMs = 1200;
+        group.sessionSettings.m_leaderElection.m_askAgainMs = 60000;
     }
 
     bool Prepare( void )
@@ -225,9 +225,9 @@ class CVotes
                 continue;
             DRN::CDRNLeaderRoster roster = GetRoster( i );
             // a member goes from the session a moment after the roster without it takes effect
-            if ( roster.members.size() != memberCount || group[ i ].GetMemberCount() != memberCount || ( 0 != version && roster.version != version ) )
+            if ( roster.m_members.size() != memberCount || group[ i ].GetMemberCount() != memberCount || ( 0 != version && roster.m_version != version ) )
                 return false;
-            version = roster.version;
+            version = roster.m_version;
         }
         return true;
     }
@@ -251,7 +251,7 @@ class CVotes
     /** The answer of a member to the question it was asked last */
     bool Cast( UInt32 index, const CORE::CString& choiceName )
     {
-        return group[ index ].CastMemberVote( recorders[ index ].question.voteId, choiceName );
+        return group[ index ].CastMemberVote( recorders[ index ].question.m_voteId, choiceName );
     }
 
     bool IsClosedByVote( UInt32 index, const CORE::CString& choiceName )
@@ -305,9 +305,9 @@ class CVotes
     bool GiveCast( UInt32 index, UInt32 fromPeerId, UInt32 voteId, UInt32 peerId, UInt32 choice )
     {
         DRN::CDRNMemberVoteCast cast;
-        cast.voteId = voteId;
-        cast.peerId = peerId;
-        cast.choice = choice;
+        cast.m_voteId = voteId;
+        cast.m_peerId = peerId;
+        cast.m_choice = choice;
         CORE::CDynamicBuffer buffer;
         DRN::CDRNWireWriter writer( buffer );
         cast.Write( writer );
@@ -339,8 +339,8 @@ Names( const DRN::CDRNMemberVoteInfo& question )
 {GUCEF_TRACE;
 
     CORE::CString names;
-    for ( UInt32 i=0; i<question.choices.size(); ++i )
-        names += ( 0 == i ? "" : "|" ) + question.choices[ i ].name;
+    for ( UInt32 i=0; i<question.m_choices.size(); ++i )
+        names += ( 0 == i ? "" : "|" ) + question.m_choices[ i ].m_name;
     return names;
 }
 
@@ -351,9 +351,9 @@ MakeCast( UInt32 voteId, UInt32 peerId, UInt32 choice )
 {GUCEF_TRACE;
 
     DRN::CDRNMemberVoteCast cast;
-    cast.voteId = voteId;
-    cast.peerId = peerId;
-    cast.choice = choice;
+    cast.m_voteId = voteId;
+    cast.m_peerId = peerId;
+    cast.m_choice = choice;
     return cast;
 }
 
@@ -365,9 +365,9 @@ TestMajorities( void )
 {GUCEF_TRACE;
 
     DRN::CDRNMemberVoteInfo question;
-    question.voteId = 7;
-    question.subject = "size";
-    question.choices = Choices( "wait", "drop", "end" );
+    question.m_voteId = 7;
+    question.m_subject = "size";
+    question.m_choices = Choices( "wait", "drop", "end" );
     for ( UInt32 count=2; count<=8; ++count )
     {
         DRN::TDRNPeerIdVector voters;
@@ -376,7 +376,7 @@ TestMajorities( void )
         DRN::CDRNMemberVote vote;
         vote.Begin( question, voters );
         UInt32 needed = count / 2 + 1;
-        ASSERT_TRUE( needed == vote.GetQuestion().votesNeeded );
+        ASSERT_TRUE( needed == vote.GetQuestion().m_votesNeeded );
         for ( UInt32 i=0; i<needed - 1; ++i )
             ASSERT_TRUE( vote.Cast( MakeCast( 7, i + 1, 2 ) ) );
         ASSERT_FALSE( vote.IsDecided() );
@@ -384,9 +384,9 @@ TestMajorities( void )
         ASSERT_TRUE( vote.IsDecided() );
         DRN::CDRNMemberVoteResult result;
         vote.GetResult( result );
-        ASSERT_TRUE( result.isDecided && 7 == result.voteId && result.subject == "size" );
-        ASSERT_TRUE( result.choice.name == "end" && TChoice::EFFECT_END_SESSION == result.choice.effect );
-        ASSERT_TRUE( needed == result.votes.size() && needed == result.votesNeeded );
+        ASSERT_TRUE( result.m_isDecided && 7 == result.m_voteId && result.m_subject == "size" );
+        ASSERT_TRUE( result.m_choice.m_name == "end" && TChoice::EFFECT_END_SESSION == result.m_choice.m_effect );
+        ASSERT_TRUE( needed == result.m_votes.size() && needed == result.m_votesNeeded );
 
         // half of them each: nothing
         vote.Begin( question, voters );
@@ -395,8 +395,8 @@ TestMajorities( void )
             ASSERT_TRUE( vote.Cast( MakeCast( 7, i + 1, i < count / 2 ? 0 : 1 ) ) );
         ASSERT_FALSE( vote.IsDecided() );
         vote.GetResult( result );
-        ASSERT_FALSE( result.isDecided );
-        ASSERT_TRUE( ( count / 2 ) * 2 == result.votes.size() );
+        ASSERT_FALSE( result.m_isDecided );
+        ASSERT_TRUE( ( count / 2 ) * 2 == result.m_votes.size() );
     }
 }
 
@@ -408,8 +408,8 @@ TestCasts( void )
 {GUCEF_TRACE;
 
     DRN::CDRNMemberVoteInfo question;
-    question.voteId = 9;
-    question.choices = Choices( "wait", "drop", "end" );
+    question.m_voteId = 9;
+    question.m_choices = Choices( "wait", "drop", "end" );
     DRN::TDRNPeerIdVector voters;
     voters.push_back( 1 );
     voters.push_back( 2 );
@@ -417,7 +417,7 @@ TestCasts( void )
     voters.push_back( 3 );
     DRN::CDRNMemberVote vote;
     vote.Begin( question, voters );
-    ASSERT_TRUE( 2 == vote.GetQuestion().votesNeeded );         // one of them was there twice
+    ASSERT_TRUE( 2 == vote.GetQuestion().m_votesNeeded );         // one of them was there twice
     ASSERT_TRUE( vote.IsVoter( 3 ) && !vote.IsVoter( 4 ) );
     ASSERT_FALSE( vote.Cast( MakeCast( 8, 1, 0 ) ) );           // another question
     ASSERT_FALSE( vote.Cast( MakeCast( 9, 4, 0 ) ) );           // no voter
@@ -440,10 +440,10 @@ TestCasts( void )
     ASSERT_FALSE( vote.IsDecided() );
     DRN::CDRNMemberVoteResult result;
     vote.GetResult( result );
-    ASSERT_TRUE( 2 == result.votes.size() && !result.isDecided && result.choice.name.IsNULLOrEmpty() );
+    ASSERT_TRUE( 2 == result.m_votes.size() && !result.m_isDecided && result.m_choice.m_name.IsNULLOrEmpty() );
 
     // more votes than half can be asked for, fewer cannot
-    question.votesNeeded = 3;
+    question.m_votesNeeded = 3;
     vote.Begin( question, voters );
     ASSERT_TRUE( vote.Cast( MakeCast( 9, 1, 2 ) ) && vote.Cast( MakeCast( 9, 2, 2 ) ) );
     ASSERT_FALSE( vote.IsDecided() );
@@ -451,7 +451,7 @@ TestCasts( void )
     ASSERT_TRUE( vote.IsDecided() );
 
     // without voters nothing is ever decided
-    question.votesNeeded = 0;
+    question.m_votesNeeded = 0;
     vote.Begin( question, DRN::TDRNPeerIdVector() );
     ASSERT_FALSE( vote.Cast( MakeCast( 9, 1, 2 ) ) );
     ASSERT_FALSE( vote.IsDecided() );
@@ -472,25 +472,25 @@ TestDropByVote( DRN::TDRNTopology topology )
     {
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
         const DRN::CDRNMemberVoteInfo& question = v.recorders[ i ].question;
-        ASSERT_TRUE( question.subject.IsNULLOrEmpty() );
-        REQUIRE_TRUE( 1 == question.missing.size() );
-        ASSERT_TRUE( question.missing[ 0 ].peerId == lost && question.missing[ 0 ].timesMissing == 1 );
+        ASSERT_TRUE( question.m_subject.IsNULLOrEmpty() );
+        REQUIRE_TRUE( 1 == question.m_missing.size() );
+        ASSERT_TRUE( question.m_missing[ 0 ].m_peerId == lost && question.m_missing[ 0 ].m_timesMissing == 1 );
         ASSERT_TRUE( Names( question ) == "wait|drop|end" );
-        ASSERT_TRUE( 3 == question.votesNeeded );
-        ASSERT_TRUE( 0 != question.voteId && 0 == ( question.voteId & LocalVoteIdFlag ) );
-        ASSERT_TRUE( question.voteId == v.recorders[ 0 ].question.voteId );
+        ASSERT_TRUE( 3 == question.m_votesNeeded );
+        ASSERT_TRUE( 0 != question.m_voteId && 0 == ( question.m_voteId & LocalVoteIdFlag ) );
+        ASSERT_TRUE( question.m_voteId == v.recorders[ 0 ].question.m_voteId );
     }
-    ASSERT_TRUE( 3 == v.recorders[ 0 ].question.votesPossible );
+    ASSERT_TRUE( 3 == v.recorders[ 0 ].question.m_votesPossible );
 
     ASSERT_TRUE( v.Cast( 0, "drop" ) );
     ASSERT_TRUE( v.Cast( 1, "drop" ) );
     ASSERT_FALSE( v.Cast( 1, "nonsense" ) );
-    ASSERT_FALSE( v.group[ 1 ].CastMemberVote( v.recorders[ 1 ].question.voteId + 1, "drop" ) );
+    ASSERT_FALSE( v.group[ 1 ].CastMemberVote( v.recorders[ 1 ].question.m_voteId + 1, "drop" ) );
     DRNTEST::PumpFor( 500 );
     for ( UInt32 i=0; i<3; ++i )
     {
         ASSERT_TRUE( 0 == v.recorders[ i ].ended && v.group[ i ].HasMember( lost ) );
-        ASSERT_TRUE( 2 == v.recorders[ i ].progress.votes.size() && !v.recorders[ i ].progress.isDecided );
+        ASSERT_TRUE( 2 == v.recorders[ i ].progress.m_votes.size() && !v.recorders[ i ].progress.m_isDecided );
     }
 
     ASSERT_TRUE( v.Cast( 2, "drop" ) );
@@ -498,8 +498,8 @@ TestDropByVote( DRN::TDRNTopology topology )
     {
         REQUIRE_TRUE( v.WaitForEnded( i, 1 ) );
         const DRN::CDRNMemberVoteResult& result = v.recorders[ i ].result;
-        ASSERT_TRUE( result.isDecided && result.choice.name == "drop" && TChoice::EFFECT_DROP_MISSING == result.choice.effect );
-        ASSERT_TRUE( 3 == result.votes.size() && 3 == result.votesNeeded );
+        ASSERT_TRUE( result.m_isDecided && result.m_choice.m_name == "drop" && TChoice::EFFECT_DROP_MISSING == result.m_choice.m_effect );
+        ASSERT_TRUE( 3 == result.m_votes.size() && 3 == result.m_votesNeeded );
     }
     REQUIRE_TRUE( v.WaitUntilSettled( 3 ) );
     DRNTEST::PumpFor( 1800 );
@@ -508,8 +508,8 @@ TestDropByVote( DRN::TDRNTopology topology )
         ASSERT_FALSE( v.group[ i ].HasMember( lost ) );
         ASSERT_TRUE( 1 == v.recorders[ i ].dropped && 1 == v.recorders[ i ].ended && 1 == v.recorders[ i ].questions );
         DRN::CDRNLeaderRoster roster = v.GetRoster( i );
-        REQUIRE_TRUE( 1 == roster.dropped.size() );
-        ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_VOTED == roster.dropped[ 0 ].reason );
+        REQUIRE_TRUE( 1 == roster.m_dropped.size() );
+        ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_VOTED == roster.m_dropped[ 0 ].m_reason );
     }
     ASSERT_TRUE( v.group.IsDataFlowing() );
 }
@@ -522,12 +522,12 @@ TestAskedAgain( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-again" );
-    v.group.sessionSettings.leaderElection.askAgainMs = 2000;
+    v.group.sessionSettings.m_leaderElection.m_askAgainMs = 2000;
     REQUIRE_TRUE( v.Start( 3 ) );
     UInt32 lost = v.group[ 2 ].GetLocalPeerId();
     REQUIRE_TRUE( v.TakeAway( 2 ) );
     REQUIRE_TRUE( v.WaitForQuestions( 0, 1 ) && v.WaitForQuestions( 1, 1 ) );
-    UInt32 first = v.recorders[ 0 ].question.voteId;
+    UInt32 first = v.recorders[ 0 ].question.m_voteId;
 
     ASSERT_TRUE( v.Cast( 0, "wait" ) );
     ASSERT_TRUE( v.Cast( 0, "end" ) );
@@ -537,21 +537,21 @@ TestAskedAgain( DRN::TDRNTopology topology )
     // one against one: it runs out and is asked anew
     REQUIRE_TRUE( v.WaitForQuestions( 0, 2 ) && v.WaitForQuestions( 1, 2 ) );
     ASSERT_TRUE( 1 == v.recorders[ 0 ].ended && 1 == v.recorders[ 1 ].ended );
-    ASSERT_FALSE( v.recorders[ 0 ].result.isDecided );
-    ASSERT_FALSE( v.recorders[ 1 ].result.isDecided );
-    UInt32 second = v.recorders[ 0 ].question.voteId;
-    ASSERT_TRUE( second != first && second == v.recorders[ 1 ].question.voteId );
+    ASSERT_FALSE( v.recorders[ 0 ].result.m_isDecided );
+    ASSERT_FALSE( v.recorders[ 1 ].result.m_isDecided );
+    UInt32 second = v.recorders[ 0 ].question.m_voteId;
+    ASSERT_TRUE( second != first && second == v.recorders[ 1 ].question.m_voteId );
     ASSERT_FALSE( v.group[ 0 ].CastMemberVote( first, "drop" ) );
 
     // wait has the majority: it comes again after askAgainMs, not at once
     ASSERT_TRUE( v.Cast( 0, "wait" ) );
     ASSERT_TRUE( v.Cast( 1, "wait" ) );
     REQUIRE_TRUE( v.WaitForEnded( 0, 2 ) && v.WaitForEnded( 1, 2 ) );
-    ASSERT_TRUE( v.recorders[ 0 ].result.isDecided && v.recorders[ 0 ].result.choice.name == "wait" );
+    ASSERT_TRUE( v.recorders[ 0 ].result.m_isDecided && v.recorders[ 0 ].result.m_choice.m_name == "wait" );
     DRNTEST::PumpFor( 1200 );
     ASSERT_TRUE( 2 == v.recorders[ 0 ].questions && 2 == v.recorders[ 1 ].questions );
     REQUIRE_TRUE( v.WaitForQuestions( 0, 3 ) && v.WaitForQuestions( 1, 3 ) );
-    ASSERT_TRUE( v.recorders[ 0 ].question.voteId != second );
+    ASSERT_TRUE( v.recorders[ 0 ].question.m_voteId != second );
     ASSERT_TRUE( v.group[ 0 ].HasMember( lost ) && v.group[ 0 ].IsActive() && v.group[ 1 ].IsActive() );
 }
 
@@ -563,7 +563,7 @@ TestEndByVote( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-end" );
-    v.group.sessionSettings.leaderElection.missingChoices = Choices( "weiter", "raus", "Schluss f\xc3\xbcr heute" );
+    v.group.sessionSettings.m_leaderElection.m_missingChoices = Choices( "weiter", "raus", "Schluss f\xc3\xbcr heute" );
     REQUIRE_TRUE( v.Start( 3 ) );
     REQUIRE_TRUE( v.TakeAway( 2 ) );
     REQUIRE_TRUE( v.WaitForQuestions( 0, 1 ) && v.WaitForQuestions( 1, 1 ) );
@@ -575,7 +575,7 @@ TestEndByVote( DRN::TDRNTopology topology )
     {
         REQUIRE_TRUE( v.WaitForClosed( i ) );
         ASSERT_TRUE( v.IsClosedByVote( i, "Schluss f\xc3\xbcr heute" ) );
-        ASSERT_TRUE( 1 == v.recorders[ i ].ended && v.recorders[ i ].result.isDecided );
+        ASSERT_TRUE( 1 == v.recorders[ i ].ended && v.recorders[ i ].result.m_isDecided );
         ASSERT_FALSE( v.Cast( i, "weiter" ) );
     }
 }
@@ -589,9 +589,9 @@ TestMemberBack( DRN::TDRNTopology topology )
 
     CVotes v( topology, "vote-back", "lossy-udp" );
     // a link that stands by counts as silent after some of its echoes: the members are asked after that
-    v.group.sessionSettings.leaderElection.askAfterMs = 4000;
+    v.group.sessionSettings.m_leaderElection.m_askAfterMs = 4000;
     // else the leader reaches it through member 1
-    v.group.sessionSettings.directLinkRetryMs = 0;
+    v.group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( v.Start( 3 ) );
     UInt32 quiet = v.group[ 2 ].GetLocalPeerId();
     v.group.BlockPair( 0, 2, true );
@@ -601,8 +601,8 @@ TestMemberBack( DRN::TDRNTopology topology )
     v.group.BlockPair( 0, 2, false );
     v.group.BlockPair( 1, 2, false );
     REQUIRE_TRUE( v.WaitForEnded( 0, 1 ) && v.WaitForEnded( 1, 1 ) );
-    ASSERT_FALSE( v.recorders[ 0 ].result.isDecided );
-    ASSERT_FALSE( v.recorders[ 1 ].result.isDecided );
+    ASSERT_FALSE( v.recorders[ 0 ].result.m_isDecided );
+    ASSERT_FALSE( v.recorders[ 1 ].result.m_isDecided );
     ASSERT_FALSE( v.Cast( 0, "drop" ) );
     DRNTEST::PumpFor( 2000 );
     ASSERT_TRUE( 1 == v.recorders[ 0 ].questions && 1 == v.recorders[ 1 ].questions );
@@ -634,7 +634,7 @@ TestSecondMissing( DRN::TDRNTopology topology )
     REQUIRE_TRUE( v.TakeAway( 4 ) );
     for ( UInt32 i=0; i<4; ++i )
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
-    UInt32 first = v.recorders[ 0 ].question.voteId;
+    UInt32 first = v.recorders[ 0 ].question.m_voteId;
     ASSERT_TRUE( v.Cast( 0, "drop" ) );
     ASSERT_TRUE( v.Cast( 1, "drop" ) );
     DRNTEST::PumpFor( 200 );
@@ -644,10 +644,10 @@ TestSecondMissing( DRN::TDRNTopology topology )
     {
         REQUIRE_TRUE( v.WaitForQuestions( i, 2 ) );
         const DRN::CDRNMemberVoteInfo& question = v.recorders[ i ].question;
-        REQUIRE_TRUE( 2 == question.missing.size() );
-        ASSERT_TRUE( question.missing[ 0 ].peerId == b && question.missing[ 1 ].peerId == a );
-        ASSERT_TRUE( 3 == question.votesNeeded && question.voteId != first );
-        ASSERT_TRUE( 1 == v.recorders[ i ].ended && !v.recorders[ i ].result.isDecided );
+        REQUIRE_TRUE( 2 == question.m_missing.size() );
+        ASSERT_TRUE( question.m_missing[ 0 ].m_peerId == b && question.m_missing[ 1 ].m_peerId == a );
+        ASSERT_TRUE( 3 == question.m_votesNeeded && question.m_voteId != first );
+        ASSERT_TRUE( 1 == v.recorders[ i ].ended && !v.recorders[ i ].result.m_isDecided );
         ASSERT_TRUE( v.group[ i ].HasMember( a ) && v.group[ i ].HasMember( b ) );
     }
     ASSERT_FALSE( v.group[ 0 ].CastMemberVote( first, "drop" ) );
@@ -670,10 +670,10 @@ TestNoMajority( DRN::TDRNTopology topology, bool hasUndecidedChoice )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-undecided" );
-    v.group.sessionSettings.leaderElection.askAgainMs = 1500;
-    v.group.sessionSettings.leaderElection.undecidedAfterMs = 3000;
+    v.group.sessionSettings.m_leaderElection.m_askAgainMs = 1500;
+    v.group.sessionSettings.m_leaderElection.m_undecidedAfterMs = 3000;
     if ( hasUndecidedChoice )
-        v.group.sessionSettings.leaderElection.undecidedChoice = "end";
+        v.group.sessionSettings.m_leaderElection.m_undecidedChoice = "end";
     REQUIRE_TRUE( v.Start( 4 ) );
     REQUIRE_TRUE( v.TakeAway( 2 ) );
     REQUIRE_TRUE( v.TakeAway( 3 ) );
@@ -705,17 +705,17 @@ TestTwoAskLeader( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-two-ask" );
-    v.group.sessionSettings.leaderElection.askAgainMs = 1500;
+    v.group.sessionSettings.m_leaderElection.m_askAgainMs = 1500;
     REQUIRE_TRUE( v.Start( 2 ) );
     UInt32 other = v.group[ 1 ].GetLocalPeerId();
     REQUIRE_TRUE( v.TakeAway( 1 ) );
     REQUIRE_TRUE( v.WaitForQuestions( 0, 1 ) );
     ASSERT_TRUE( Names( v.recorders[ 0 ].question ) == "wait|end" );
-    ASSERT_TRUE( 1 == v.recorders[ 0 ].question.votesNeeded && 1 == v.recorders[ 0 ].question.votesPossible );
+    ASSERT_TRUE( 1 == v.recorders[ 0 ].question.m_votesNeeded && 1 == v.recorders[ 0 ].question.m_votesPossible );
     ASSERT_FALSE( v.Cast( 0, "drop" ) );
     ASSERT_TRUE( v.Cast( 0, "wait" ) );
     REQUIRE_TRUE( v.WaitForEnded( 0, 1 ) );
-    ASSERT_TRUE( v.recorders[ 0 ].result.isDecided && v.recorders[ 0 ].result.choice.name == "wait" );
+    ASSERT_TRUE( v.recorders[ 0 ].result.m_isDecided && v.recorders[ 0 ].result.m_choice.m_name == "wait" );
     REQUIRE_TRUE( v.WaitForQuestions( 0, 2 ) );
     ASSERT_TRUE( v.group[ 0 ].HasMember( other ) );
     ASSERT_TRUE( v.Cast( 0, "end" ) );
@@ -736,8 +736,8 @@ TestTwoAskMember( DRN::TDRNTopology topology )
     REQUIRE_TRUE( v.TakeAway( 0 ) );
     REQUIRE_TRUE( v.WaitForQuestions( 1, 1 ) );
     const DRN::CDRNMemberVoteInfo& question = v.recorders[ 1 ].question;
-    ASSERT_TRUE( 0 != ( question.voteId & LocalVoteIdFlag ) );
-    ASSERT_TRUE( Names( question ) == "wait|end" && 1 == question.votesNeeded );
+    ASSERT_TRUE( 0 != ( question.m_voteId & LocalVoteIdFlag ) );
+    ASSERT_TRUE( Names( question ) == "wait|end" && 1 == question.m_votesNeeded );
     ASSERT_FALSE( v.Cast( 1, "drop" ) );
     ASSERT_TRUE( v.Cast( 1, "wait" ) );
     DRNTEST::PumpFor( 500 );
@@ -766,8 +766,8 @@ TestTwoBack( DRN::TDRNTopology topology )
     // what the leader asked while nothing came through still reaches the member, and ends there too
     ASSERT_TRUE( 1 == v.recorders[ 0 ].questions && 1 == v.recorders[ 0 ].ended );
     ASSERT_TRUE( v.recorders[ 1 ].questions == v.recorders[ 1 ].ended );
-    ASSERT_FALSE( v.recorders[ 0 ].result.isDecided );
-    ASSERT_FALSE( v.recorders[ 1 ].result.isDecided );
+    ASSERT_FALSE( v.recorders[ 0 ].result.m_isDecided );
+    ASSERT_FALSE( v.recorders[ 1 ].result.m_isDecided );
     ASSERT_FALSE( v.Cast( 0, "end" ) );
     ASSERT_FALSE( v.Cast( 1, "end" ) );
     ASSERT_TRUE( v.group[ 0 ].IsActive() && v.group[ 1 ].IsActive() );
@@ -782,7 +782,7 @@ TestContinueLeader( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-continue" );
-    v.group.sessionSettings.leaderElection.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+    v.group.sessionSettings.m_leaderElection.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
     REQUIRE_TRUE( v.Start( 2 ) );
     UInt32 other = v.group[ 1 ].GetLocalPeerId();
     REQUIRE_TRUE( v.TakeAway( 1 ) );
@@ -793,8 +793,8 @@ TestContinueLeader( DRN::TDRNTopology topology )
     REQUIRE_TRUE( v.WaitUntilSettled( 1 ) );
     ASSERT_FALSE( v.group[ 0 ].HasMember( other ) );
     DRN::CDRNLeaderRoster roster = v.GetRoster( 0 );
-    REQUIRE_TRUE( 1 == roster.dropped.size() );
-    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.dropped[ 0 ].reason && 1 == roster.term );
+    REQUIRE_TRUE( 1 == roster.m_dropped.size() );
+    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.m_dropped[ 0 ].m_reason && 1 == roster.m_term );
     ASSERT_TRUE( 0 == v.recorders[ 0 ].questions && 0 == v.recorders[ 0 ].changes );
     REQUIRE_TRUE( v.Prepare() );
     ASSERT_TRUE( v.group.Join( 2 ) );
@@ -810,7 +810,7 @@ TestContinueMember( DRN::TDRNTopology topology, UInt32 readyAfterCalls )
 
     CTestDRNCounterUser users[ 3 ];
     CVotes v( topology, "vote-takeover" );
-    v.group.sessionSettings.leaderElection.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+    v.group.sessionSettings.m_leaderElection.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
     for ( UInt32 i=0; i<2; ++i )
     {
         REQUIRE_TRUE( v.Prepare() );
@@ -827,14 +827,14 @@ TestContinueMember( DRN::TDRNTopology topology, UInt32 readyAfterCalls )
     REQUIRE_TRUE( DRNTEST::PumpUntil( v.recorders[ 1 ].dropped, 1, 20000 ) );
     ASSERT_TRUE( 1 == v.recorders[ 1 ].changes && 0 == v.recorders[ 1 ].failed && 0 == v.recorders[ 1 ].questions );
     const DRN::CDRNLeaderChangeInfo& change = v.recorders[ 1 ].change;
-    ASSERT_TRUE( 2 == change.term && change.oldLeaderPeerId == host && change.newLeaderPeerId == self );
-    ASSERT_TRUE( change.isLocalLeader && !change.isPlanned );
+    ASSERT_TRUE( 2 == change.m_term && change.m_oldLeaderPeerId == host && change.m_newLeaderPeerId == self );
+    ASSERT_TRUE( change.m_isLocalLeader && !change.m_isPlanned );
     ASSERT_TRUE( v.group[ 1 ].IsSequencer() && 2 == v.group[ 1 ].GetTerm() && !v.group[ 1 ].HasMember( host ) );
     ASSERT_TRUE( users[ 1 ].GetCalls() == "OnMemberMissing|OnLeadershipSuspended|WriteContribution|OnLeadershipTaken|IsReadyToLead|WriteResume|OnLeadershipResumed|OnMemberDropped" );
     ASSERT_TRUE( 1 == users[ 1 ].contributionCount && users[ 1 ].lastPeerId == host );
     DRN::CDRNLeaderRoster roster = v.GetRoster( 1 );
-    REQUIRE_TRUE( 1 == roster.members.size() && 1 == roster.dropped.size() );
-    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.dropped[ 0 ].reason && 2 == roster.term );
+    REQUIRE_TRUE( 1 == roster.m_members.size() && 1 == roster.m_dropped.size() );
+    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.m_dropped[ 0 ].m_reason && 2 == roster.m_term );
 
     // ids the old leader can have given meanwhile are left out
     REQUIRE_TRUE( v.Prepare() );
@@ -854,9 +854,9 @@ TestContinueNeverReady( DRN::TDRNTopology topology )
 
     CTestDRNCounterUser users[ 2 ];
     CVotes v( topology, "vote-not-ready" );
-    v.group.sessionSettings.leaderElection.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
-    v.group.sessionSettings.leaderElection.takeOverTimeoutMs = 200;
-    v.group.sessionSettings.leaderElection.maxRounds = 3;
+    v.group.sessionSettings.m_leaderElection.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+    v.group.sessionSettings.m_leaderElection.m_takeOverTimeoutMs = 200;
+    v.group.sessionSettings.m_leaderElection.m_maxRounds = 3;
     for ( UInt32 i=0; i<2; ++i )
     {
         REQUIRE_TRUE( v.Prepare() );
@@ -890,15 +890,15 @@ TestContinueAsksFirst( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-ask-first" );
-    v.group.sessionSettings.leaderElection.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
-    v.group.sessionSettings.leaderElection.askAfterMs = 3000;
+    v.group.sessionSettings.m_leaderElection.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+    v.group.sessionSettings.m_leaderElection.m_askAfterMs = 3000;
     REQUIRE_TRUE( v.Start( 2 ) );
     UInt32 other = v.group[ 1 ].GetLocalPeerId();
     REQUIRE_TRUE( v.TakeAway( 1 ) );
     REQUIRE_TRUE( v.WaitUntilMissing( 0, 1 ) );
     REQUIRE_TRUE( v.group[ 0 ].OpenMemberVote( "go on alone?", Choices( "wait", "go", "" ) ) );
     REQUIRE_TRUE( 1 == v.recorders[ 0 ].questions );
-    ASSERT_TRUE( v.recorders[ 0 ].question.subject == "go on alone?" && Names( v.recorders[ 0 ].question ) == "wait|go" );
+    ASSERT_TRUE( v.recorders[ 0 ].question.m_subject == "go on alone?" && Names( v.recorders[ 0 ].question ) == "wait|go" );
     DRNTEST::PumpFor( 3500 );
     ASSERT_TRUE( v.group[ 0 ].HasMember( other ) );
     ASSERT_TRUE( v.Cast( 0, "wait" ) );
@@ -911,8 +911,8 @@ TestContinueAsksFirst( DRN::TDRNTopology topology )
     REQUIRE_TRUE( v.WaitUntilSettled( 1 ) );
     ASSERT_FALSE( v.group[ 0 ].HasMember( other ) );
     DRN::CDRNLeaderRoster roster = v.GetRoster( 0 );
-    REQUIRE_TRUE( 1 == roster.dropped.size() );
-    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.dropped[ 0 ].reason );
+    REQUIRE_TRUE( 1 == roster.m_dropped.size() );
+    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.m_dropped[ 0 ].m_reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -949,8 +949,8 @@ TestApplicationQuestion( DRN::TDRNTopology topology )
     for ( UInt32 i=0; i<3; ++i )
     {
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
-        ASSERT_TRUE( v.recorders[ i ].question.subject == "map?" && Names( v.recorders[ i ].question ) == "desert|forest" );
-        ASSERT_TRUE( v.recorders[ i ].question.missing.empty() && 2 == v.recorders[ i ].question.votesNeeded );
+        ASSERT_TRUE( v.recorders[ i ].question.m_subject == "map?" && Names( v.recorders[ i ].question ) == "desert|forest" );
+        ASSERT_TRUE( v.recorders[ i ].question.m_missing.empty() && 2 == v.recorders[ i ].question.m_votesNeeded );
     }
     ASSERT_TRUE( v.Cast( 1, "desert" ) );
     ASSERT_TRUE( v.Cast( 1, "forest" ) );
@@ -958,8 +958,8 @@ TestApplicationQuestion( DRN::TDRNTopology topology )
     for ( UInt32 i=0; i<3; ++i )
     {
         REQUIRE_TRUE( v.WaitForEnded( i, 1 ) );
-        ASSERT_TRUE( v.recorders[ i ].result.isDecided && v.recorders[ i ].result.choice.name == "forest" );
-        ASSERT_TRUE( v.recorders[ i ].result.subject == "map?" );
+        ASSERT_TRUE( v.recorders[ i ].result.m_isDecided && v.recorders[ i ].result.m_choice.m_name == "forest" );
+        ASSERT_TRUE( v.recorders[ i ].result.m_subject == "map?" );
         ASSERT_TRUE( v.group[ i ].IsActive() && 3 == v.group[ i ].GetMemberCount() );
     }
     REQUIRE_TRUE( v.group[ 0 ].OpenMemberVote( "again?", maps ) );
@@ -982,7 +982,7 @@ class CAutoVoter : public CORE::CObserver
     virtual void OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent& eventid, CORE::CICloneable* eventdata = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
     {
         if ( DRN::CDRNSession::MemberVoteEvent == eventid )
-            m_session->CastMemberVote( static_cast< DRN::CDRNMemberVoteInfoEventData* >( eventdata )->GetData().voteId, m_choiceName );
+            m_session->CastMemberVote( static_cast< DRN::CDRNMemberVoteInfoEventData* >( eventdata )->GetData().m_voteId, m_choiceName );
     }
 
     private:
@@ -1019,7 +1019,7 @@ TestElectionFailed( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-leaderless" );
-    v.group.sessionSettings.leaderElection.askAgainMs = 500;
+    v.group.sessionSettings.m_leaderElection.m_askAgainMs = 500;
     REQUIRE_TRUE( v.Start( 3 ) );
     REQUIRE_TRUE( v.TakeAway( 0 ) );
     REQUIRE_TRUE( v.WaitUntilMissing( 1, 1 ) && v.WaitUntilMissing( 2, 1 ) );
@@ -1036,7 +1036,7 @@ TestElectionFailed( DRN::TDRNTopology topology )
     {
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
         ASSERT_TRUE( Names( v.recorders[ i ].question ) == "wait|end" );
-        ASSERT_TRUE( 2 == v.recorders[ i ].question.votesNeeded && 0 != ( v.recorders[ i ].question.voteId & LocalVoteIdFlag ) );
+        ASSERT_TRUE( 2 == v.recorders[ i ].question.m_votesNeeded && 0 != ( v.recorders[ i ].question.m_voteId & LocalVoteIdFlag ) );
     }
     ASSERT_TRUE( v.Cast( 1, "wait" ) );
     ASSERT_TRUE( v.Cast( 2, "wait" ) );
@@ -1059,7 +1059,7 @@ TestConfirmation( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-confirm" );
-    v.group.sessionSettings.leaderElection.askAgainMs = 1500;
+    v.group.sessionSettings.m_leaderElection.m_askAgainMs = 1500;
     REQUIRE_TRUE( v.Start( 4 ) );
     REQUIRE_TRUE( v.TakeAway( 3 ) );
     REQUIRE_TRUE( v.WaitForQuestions( 0, 1 ) && v.WaitForQuestions( 1, 1 ) && v.WaitForQuestions( 2, 1 ) );
@@ -1084,12 +1084,12 @@ TestConfirmationAfterLeaving( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CVotes v( topology, "vote-confirm-left" );
-    v.group.sessionSettings.leaderElection.askAgainMs = 1500;
+    v.group.sessionSettings.m_leaderElection.m_askAgainMs = 1500;
     REQUIRE_TRUE( v.Start( 5 ) );
     REQUIRE_TRUE( v.TakeAway( 4 ) );
     for ( UInt32 i=0; i<4; ++i )
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
-    ASSERT_TRUE( 3 == v.recorders[ 0 ].question.votesNeeded );
+    ASSERT_TRUE( 3 == v.recorders[ 0 ].question.m_votesNeeded );
     v.Deafen( 1 );
     v.Deafen( 2 );
     DRN::CIDRNSessionPart* third = v.Deafen( 3 );
@@ -1103,7 +1103,7 @@ TestConfirmationAfterLeaving( DRN::TDRNTopology topology )
     ASSERT_TRUE( 1 == v.recorders[ 0 ].questions );
     v.Hear( 3, third );
     REQUIRE_TRUE( v.WaitForQuestions( 0, 2 ) );
-    ASSERT_TRUE( 2 == v.recorders[ 0 ].question.votesNeeded );
+    ASSERT_TRUE( 2 == v.recorders[ 0 ].question.m_votesNeeded );
     ASSERT_TRUE( v.Cast( 0, "wait" ) );
 }
 
@@ -1120,17 +1120,17 @@ TestChangeOfLeader( DRN::TDRNTopology topology )
     REQUIRE_TRUE( v.TakeAway( 4 ) );
     for ( UInt32 i=0; i<4; ++i )
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
-    UInt32 first = v.recorders[ 1 ].question.voteId;
+    UInt32 first = v.recorders[ 1 ].question.m_voteId;
 
     // a question that is open ends with the leader, the next one asks
     REQUIRE_TRUE( v.group.driver.ChangeLeader( v.group[ 1 ] ) );
     for ( UInt32 i=0; i<4; ++i )
     {
         REQUIRE_TRUE( v.WaitForQuestions( i, 2 ) );
-        ASSERT_TRUE( v.recorders[ i ].question.voteId != first );
-        ASSERT_TRUE( 1 == v.recorders[ i ].ended && !v.recorders[ i ].result.isDecided );
+        ASSERT_TRUE( v.recorders[ i ].question.m_voteId != first );
+        ASSERT_TRUE( 1 == v.recorders[ i ].ended && !v.recorders[ i ].result.m_isDecided );
     }
-    ASSERT_TRUE( v.recorders[ 0 ].question.voteId == v.recorders[ 1 ].question.voteId );
+    ASSERT_TRUE( v.recorders[ 0 ].question.m_voteId == v.recorders[ 1 ].question.m_voteId );
     ASSERT_FALSE( v.group[ 0 ].CastMemberVote( first, "drop" ) );
 
     // the leader does not come to hear of the votes
@@ -1165,13 +1165,13 @@ TestMissedVotes( DRN::TDRNTopology topology )
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
 
     DRN::CDRNMemberVoteResult result;
-    result.voteId = v.recorders[ 0 ].question.voteId;
-    result.subject = "stop?";
-    result.isDecided = true;
-    result.choice = TChoice( "yes", TChoice::EFFECT_END_SESSION );
-    result.votesNeeded = 3;
+    result.m_voteId = v.recorders[ 0 ].question.m_voteId;
+    result.m_subject = "stop?";
+    result.m_isDecided = true;
+    result.m_choice = TChoice( "yes", TChoice::EFFECT_END_SESSION );
+    result.m_votesNeeded = 3;
     for ( UInt32 i=0; i<3; ++i )
-        result.votes.push_back( MakeCast( result.voteId, peers[ i ], 1 ) );
+        result.m_votes.push_back( MakeCast( result.m_voteId, peers[ i ], 1 ) );
 
     ASSERT_TRUE( v.GiveResult( 4, peers[ 1 ], result ) );
     ASSERT_TRUE( v.GiveResult( 4, peers[ 1 ], result ) );       // one voice, however often
@@ -1199,32 +1199,32 @@ TestHostileInput( DRN::TDRNTopology topology )
     REQUIRE_TRUE( v.TakeAway( 3 ) );
     for ( UInt32 i=0; i<3; ++i )
         REQUIRE_TRUE( v.WaitForQuestions( i, 1 ) );
-    UInt32 voteId = v.recorders[ 0 ].question.voteId;
+    UInt32 voteId = v.recorders[ 0 ].question.m_voteId;
 
     // questions: only the leader's, and only sound ones
     DRN::CDRNMemberVoteInfo question;
-    question.voteId = voteId + 100;
-    question.choices = Choices( "wait", "drop", "end" );
-    question.votesNeeded = 3;
+    question.m_voteId = voteId + 100;
+    question.m_choices = Choices( "wait", "drop", "end" );
+    question.m_votesNeeded = 3;
     ASSERT_FALSE( v.GiveQuestion( 1, peers[ 2 ], question ) );
     ASSERT_FALSE( v.GiveQuestion( 1, 4000, question ) );
     ASSERT_FALSE( v.GiveQuestion( 0, peers[ 1 ], question ) );
     DRN::CDRNMemberVoteInfo bad( question );
-    bad.voteId = 0;
+    bad.m_voteId = 0;
     ASSERT_FALSE( v.GiveQuestion( 1, peers[ 0 ], bad ) );
     bad = question;
-    bad.voteId |= LocalVoteIdFlag;
+    bad.m_voteId |= LocalVoteIdFlag;
     ASSERT_FALSE( v.GiveQuestion( 1, peers[ 0 ], bad ) );
     bad = question;
-    bad.votesNeeded = 0;
+    bad.m_votesNeeded = 0;
     ASSERT_FALSE( v.GiveQuestion( 1, peers[ 0 ], bad ) );
     bad = question;
-    bad.choices.clear();
+    bad.m_choices.clear();
     ASSERT_FALSE( v.GiveQuestion( 1, peers[ 0 ], bad ) );
-    bad.choices = Choices( "same", "same", "" );
+    bad.m_choices = Choices( "same", "same", "" );
     ASSERT_FALSE( v.GiveQuestion( 1, peers[ 0 ], bad ) );
-    bad.choices = Choices( "", "", "end" );
-    bad.choices[ 0 ].name = "";
+    bad.m_choices = Choices( "", "", "end" );
+    bad.m_choices[ 0 ].m_name = "";
     ASSERT_FALSE( v.GiveQuestion( 1, peers[ 0 ], bad ) );
     ASSERT_TRUE( 1 == v.recorders[ 1 ].questions );
 
@@ -1241,30 +1241,30 @@ TestHostileInput( DRN::TDRNTopology topology )
 
     // ends: a member cannot end a question, nor the session, by saying so
     DRN::CDRNMemberVoteResult result;
-    result.voteId = voteId;
+    result.m_voteId = voteId;
     ASSERT_FALSE( v.GiveResult( 1, peers[ 2 ], result ) );
     ASSERT_FALSE( v.GiveResult( 0, peers[ 2 ], result ) );
-    result.isDecided = true;
-    result.choice = TChoice( "end", TChoice::EFFECT_END_SESSION );
-    result.votesNeeded = 1;
-    result.votes.push_back( MakeCast( voteId, peers[ 2 ], 2 ) );
+    result.m_isDecided = true;
+    result.m_choice = TChoice( "end", TChoice::EFFECT_END_SESSION );
+    result.m_votesNeeded = 1;
+    result.m_votes.push_back( MakeCast( voteId, peers[ 2 ], 2 ) );
     ASSERT_FALSE( v.GiveResult( 1, peers[ 2 ], result ) );                      // one vote is no majority
     ASSERT_FALSE( v.GiveResult( 1, peers[ 0 ], result ) );                      // not even from the leader
-    result.votes.push_back( MakeCast( voteId, peers[ 2 ], 2 ) );
-    result.votes.push_back( MakeCast( voteId, peers[ 2 ], 2 ) );
+    result.m_votes.push_back( MakeCast( voteId, peers[ 2 ], 2 ) );
+    result.m_votes.push_back( MakeCast( voteId, peers[ 2 ], 2 ) );
     ASSERT_FALSE( v.GiveResult( 1, peers[ 0 ], result ) );                      // one voter three times
-    result.votes[ 1 ] = MakeCast( voteId, 4000, 2 );
-    result.votes[ 2 ] = MakeCast( voteId, 4001, 2 );
+    result.m_votes[ 1 ] = MakeCast( voteId, 4000, 2 );
+    result.m_votes[ 2 ] = MakeCast( voteId, 4001, 2 );
     ASSERT_FALSE( v.GiveResult( 1, peers[ 0 ], result ) );                      // who have no vote
-    result.votes[ 1 ] = MakeCast( voteId + 1, peers[ 0 ], 2 );
-    result.votes[ 2 ] = MakeCast( voteId, peers[ 1 ], 2 );
+    result.m_votes[ 1 ] = MakeCast( voteId + 1, peers[ 0 ], 2 );
+    result.m_votes[ 2 ] = MakeCast( voteId, peers[ 1 ], 2 );
     ASSERT_FALSE( v.GiveResult( 1, peers[ 0 ], result ) );                      // a vote of another question
-    result.votes[ 1 ] = MakeCast( voteId, peers[ 0 ], 2 );
-    result.choice = TChoice( "wait", TChoice::EFFECT_END_SESSION );
+    result.m_votes[ 1 ] = MakeCast( voteId, peers[ 0 ], 2 );
+    result.m_choice = TChoice( "wait", TChoice::EFFECT_END_SESSION );
     ASSERT_FALSE( v.GiveResult( 1, peers[ 0 ], result ) );                      // not the choice that was voted for
-    result.choice = TChoice( "", TChoice::EFFECT_END_SESSION );
+    result.m_choice = TChoice( "", TChoice::EFFECT_END_SESSION );
     ASSERT_FALSE( v.GiveResult( 1, peers[ 0 ], result ) );
-    result.choice = TChoice( "end", TChoice::EFFECT_END_SESSION );
+    result.m_choice = TChoice( "end", TChoice::EFFECT_END_SESSION );
     ASSERT_TRUE( v.GiveResult( 1, peers[ 2 ], result ) );                       // the word of one, told often
     ASSERT_TRUE( v.GiveResult( 1, peers[ 2 ], result ) );
     ASSERT_TRUE( v.GiveResult( 1, 4000, result ) );                             // the word of nobody
@@ -1335,12 +1335,12 @@ TestForgedForward( DRN::TDRNTopology topology, bool isLost )
     }
 
     DRN::CDRNMemberVoteResult result;
-    result.voteId = 0x10001;
-    result.isDecided = true;
-    result.choice = TChoice( "end", TChoice::EFFECT_END_SESSION );
-    result.votesNeeded = 3;
+    result.m_voteId = 0x10001;
+    result.m_isDecided = true;
+    result.m_choice = TChoice( "end", TChoice::EFFECT_END_SESSION );
+    result.m_votesNeeded = 3;
     for ( UInt32 i=0; i<3; ++i )
-        result.votes.push_back( MakeCast( result.voteId, peers[ i ], 2 ) );
+        result.m_votes.push_back( MakeCast( result.m_voteId, peers[ i ], 2 ) );
     CORE::CDynamicBuffer body;
     DRN::CDRNWireWriter bodyWriter( body );
     bodyWriter.WriteUInt8( 1 );
@@ -1397,7 +1397,7 @@ TestForwardAfterMissedTickets( DRN::TDRNTopology topology )
             CORE::CDynamicBuffer added;
             DRN::CDRNWireWriter writer( added );
             writer.WriteVarUInt32( peer1 );
-            writer.WriteString( v.group[ 1 ].GetNode().GetSettings().nodeId );
+            writer.WriteString( v.group[ 1 ].GetNode().GetSettings().m_nodeId );
             writer.WriteString( "" );
             writer.WriteSizedBytes( ticket, sizeof( ticket ) );
             added.SetDataSize( writer.GetOffset() );

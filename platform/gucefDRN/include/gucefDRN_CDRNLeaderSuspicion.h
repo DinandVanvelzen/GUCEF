@@ -64,13 +64,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderSuspicion
         STATE_WITHDRAWN             /**< the sender hears it again */
     };
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    UInt32 leaderPeerId;
-    TState state;
-    CORE::CString reason;
-    UInt32 silenceMs;                       /**< how long nothing came from the leader */
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    UInt32 m_leaderPeerId;
+    TState m_state;
+    CORE::CString m_reason;
+    UInt32 m_silenceMs;                       /**< how long nothing came from the leader */
 
     CDRNLeaderSuspicion( void );
 

@@ -75,8 +75,8 @@ CDRNConnectionSet::Reset( UInt64 now, const TDRNLinkPlanVector& links )
     m_entries.resize( links.size() );
     for ( UInt32 i=0; i<links.size(); ++i )
     {
-        m_entries[ i ].wanted = 0 != i && DRN_CONNECTIONOPEN_AT_JOIN == links[ i ].open;
-        m_entries[ i ].closeAfterIdleUs = links[ i ].closeAfterIdleUs;
+        m_entries[ i ].wanted = 0 != i && DRN_CONNECTIONOPEN_AT_JOIN == links[ i ].m_open;
+        m_entries[ i ].closeAfterIdleUs = links[ i ].m_closeAfterIdleUs;
         m_entries[ i ].lastActivity = now;
     }
     if ( !m_entries.empty() )

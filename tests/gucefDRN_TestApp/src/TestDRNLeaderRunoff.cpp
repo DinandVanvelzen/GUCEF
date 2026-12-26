@@ -58,10 +58,10 @@ MakeBallot( UInt32 peerId, UInt32 first = 0, UInt32 second = 0, UInt32 third = 0
 {GUCEF_TRACE;
 
     DRN::CDRNLeaderBallot ballot;
-    ballot.peerId = peerId;
+    ballot.m_peerId = peerId;
     UInt32 ranking[] = { first, second, third, fourth };
     for ( UInt32 i=0; i<4 && 0 != ranking[ i ]; ++i )
-        ballot.ranking.push_back( ranking[ i ] );
+        ballot.m_ranking.push_back( ranking[ i ] );
     return ballot;
 }
 
@@ -85,11 +85,11 @@ IsCount( const DRN::CDRNRunoffCount& count, UInt32 candidateCount, UInt32 first,
 {GUCEF_TRACE;
 
     UInt32 votes[] = { first, second, third, fourth };
-    if ( count.candidates.size() != candidateCount || count.votes.size() != candidateCount || count.exhausted != exhausted || count.outPeerId != outPeerId )
+    if ( count.m_candidates.size() != candidateCount || count.m_votes.size() != candidateCount || count.m_exhausted != exhausted || count.m_outPeerId != outPeerId )
         return false;
     for ( UInt32 i=0; i<candidateCount; ++i )
     {
-        if ( count.votes[ i ] != votes[ i ] )
+        if ( count.m_votes[ i ] != votes[ i ] )
             return false;
     }
     return true;
@@ -108,12 +108,12 @@ TestRunoff( void )
     ballots.push_back( MakeBallot( 5, 4, 2, 3 ) );
     DRN::CDRNRunoffResult result;
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 2, 5 ), 7100000922ULL, result ) );
-    REQUIRE_TRUE( 4 == result.counts.size() );
-    ASSERT_TRUE( IsCount( result.counts[ 0 ], 4, 1, 1, 1, 1, 0, 4 ) );
-    ASSERT_TRUE( IsCount( result.counts[ 1 ], 3, 2, 1, 1, 0, 0, 3 ) );
-    ASSERT_TRUE( IsCount( result.counts[ 2 ], 2, 2, 2, 0, 0, 0, 2 ) );
-    ASSERT_TRUE( IsCount( result.counts[ 3 ], 1, 3, 0, 0, 0, 1, 0 ) );
-    ASSERT_TRUE( 5 == result.winnerPeerId );
+    REQUIRE_TRUE( 4 == result.m_counts.size() );
+    ASSERT_TRUE( IsCount( result.m_counts[ 0 ], 4, 1, 1, 1, 1, 0, 4 ) );
+    ASSERT_TRUE( IsCount( result.m_counts[ 1 ], 3, 2, 1, 1, 0, 0, 3 ) );
+    ASSERT_TRUE( IsCount( result.m_counts[ 2 ], 2, 2, 2, 0, 0, 0, 2 ) );
+    ASSERT_TRUE( IsCount( result.m_counts[ 3 ], 1, 3, 0, 0, 0, 1, 0 ) );
+    ASSERT_TRUE( 5 == result.m_winnerPeerId );
 
     // the result is the same one after it was sent
     CORE::CDynamicBuffer encoded;
@@ -124,7 +124,7 @@ TestRunoff( void )
     DRN::CDRNRunoffResult copy;
     ASSERT_TRUE( copy != result );
     ASSERT_TRUE( copy.Read( reader ) && copy == result );
-    ++copy.counts[ 2 ].votes[ 0 ];
+    ++copy.m_counts[ 2 ].m_votes[ 0 ];
     ASSERT_TRUE( copy != result );
 }
 
@@ -141,7 +141,7 @@ TestMajority( void )
     ballots.push_back( MakeBallot( 3, 1, 3, 2 ) );
     DRN::CDRNRunoffResult result;
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 3 ), 0, result ) );
-    ASSERT_TRUE( 3 == result.winnerPeerId && 1 == result.counts.size() );
+    ASSERT_TRUE( 3 == result.m_winnerPeerId && 1 == result.m_counts.size() );
 
     // most first places are not enough: 1 leads with two of five and loses to the second choice of the others
     ballots.clear();
@@ -151,7 +151,7 @@ TestMajority( void )
     ballots.push_back( MakeBallot( 4, 3, 2, 1 ) );
     ballots.push_back( MakeBallot( 5, 2, 3, 1 ) );
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 3 ), 0, result ) );
-    ASSERT_TRUE( 2 == result.winnerPeerId && 2 == result.counts.size() && 3 == result.counts[ 0 ].outPeerId );
+    ASSERT_TRUE( 2 == result.m_winnerPeerId && 2 == result.m_counts.size() && 3 == result.m_counts[ 0 ].m_outPeerId );
 
     // it is no sum of ranks: 2 is second for everybody, which would win by ranks, and goes out first
     ballots.clear();
@@ -161,7 +161,7 @@ TestMajority( void )
     ballots.push_back( MakeBallot( 4, 3, 2, 1 ) );
     ballots.push_back( MakeBallot( 5, 3, 2, 1 ) );
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 3 ), 0, result ) );
-    ASSERT_TRUE( 3 == result.winnerPeerId );
+    ASSERT_TRUE( 3 == result.m_winnerPeerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -179,21 +179,21 @@ TestExhausted( void )
     ballots.push_back( MakeBallot( 5, 9, 8 ) );
     DRN::CDRNRunoffResult result;
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 2 ), 0, result ) );
-    ASSERT_TRUE( 1 == result.winnerPeerId && 1 == result.counts.size() && 2 == result.counts[ 0 ].exhausted );
+    ASSERT_TRUE( 1 == result.m_winnerPeerId && 1 == result.m_counts.size() && 2 == result.m_counts[ 0 ].m_exhausted );
 
     // others in a list are passed over, also twice the same
     ballots.clear();
     ballots.push_back( MakeBallot( 1, 9, 9, 2, 2 ) );
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 2 ), 0, result ) );
-    ASSERT_TRUE( 2 == result.winnerPeerId && 1 == result.counts[ 0 ].votes[ 1 ] );
+    ASSERT_TRUE( 2 == result.m_winnerPeerId && 1 == result.m_counts[ 0 ].m_votes[ 1 ] );
 
     // the last one left wins without a vote
     ballots.clear();
     ballots.push_back( MakeBallot( 1 ) );
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 7, 7 ), 5, result ) );
-    ASSERT_TRUE( 7 == result.winnerPeerId && 1 == result.counts.size() && 1 == result.counts[ 0 ].exhausted );
+    ASSERT_TRUE( 7 == result.m_winnerPeerId && 1 == result.m_counts.size() && 1 == result.m_counts[ 0 ].m_exhausted );
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 3 ), 5, result ) );
-    ASSERT_TRUE( 3 == result.counts.size() && 3 == result.counts[ 0 ].outPeerId && 2 == result.counts[ 1 ].outPeerId && 1 == result.winnerPeerId );
+    ASSERT_TRUE( 3 == result.m_counts.size() && 3 == result.m_counts[ 0 ].m_outPeerId && 2 == result.m_counts[ 1 ].m_outPeerId && 1 == result.m_winnerPeerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -204,13 +204,13 @@ TestNoResult( void )
 
     DRN::TDRNLeaderBallotVector ballots;
     DRN::CDRNRunoffResult result;
-    result.winnerPeerId = 12;
-    result.counts.resize( 3 );
+    result.m_winnerPeerId = 12;
+    result.m_counts.resize( 3 );
     ASSERT_FALSE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 3 ), 0, result ) );
-    ASSERT_TRUE( 0 == result.winnerPeerId && result.counts.empty() );
+    ASSERT_TRUE( 0 == result.m_winnerPeerId && result.m_counts.empty() );
     ballots.push_back( MakeBallot( 1, 1, 2, 3 ) );
     ASSERT_FALSE( DRN::CDRNInstantRunoff::Count( ballots, DRN::TDRNPeerIdVector(), 0, result ) );
-    ASSERT_TRUE( 0 == result.winnerPeerId && result.counts.empty() );
+    ASSERT_TRUE( 0 == result.m_winnerPeerId && result.m_counts.empty() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -233,14 +233,14 @@ TestTies( void )
         {
             DRN::CDRNRunoffResult result;
             REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, candidates, sum + 5000000000ULL, result ) );
-            REQUIRE_TRUE( tied == result.counts.size() );
-            for ( UInt32 i=0; i+1<result.counts.size(); ++i )
+            REQUIRE_TRUE( tied == result.m_counts.size() );
+            for ( UInt32 i=0; i+1<result.m_counts.size(); ++i )
             {
-                const DRN::CDRNRunoffCount& count = result.counts[ i ];
-                ASSERT_TRUE( tied - i == count.candidates.size() && i == count.exhausted );
-                ASSERT_TRUE( count.outPeerId == count.candidates[ (UInt32) ( ( sum + 5000000000ULL ) % count.candidates.size() ) ] );
+                const DRN::CDRNRunoffCount& count = result.m_counts[ i ];
+                ASSERT_TRUE( tied - i == count.m_candidates.size() && i == count.m_exhausted );
+                ASSERT_TRUE( count.m_outPeerId == count.m_candidates[ (UInt32) ( ( sum + 5000000000ULL ) % count.m_candidates.size() ) ] );
             }
-            winners.insert( result.winnerPeerId );
+            winners.insert( result.m_winnerPeerId );
         }
         ASSERT_TRUE( winners.size() > 1 );
     }
@@ -251,9 +251,9 @@ TestTies( void )
     ballots.push_back( MakeBallot( 2, 2, 1 ) );
     DRN::CDRNRunoffResult result;
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 2 ), 4, result ) );
-    ASSERT_TRUE( 2 == result.winnerPeerId );
+    ASSERT_TRUE( 2 == result.m_winnerPeerId );
     REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 2 ), 5, result ) );
-    ASSERT_TRUE( 1 == result.winnerPeerId );
+    ASSERT_TRUE( 1 == result.m_winnerPeerId );
 
     // a tie for the most is none: only the fewest are drawn among
     ballots.push_back( MakeBallot( 3, 3, 1, 2 ) );
@@ -262,7 +262,7 @@ TestTies( void )
     for ( UInt64 sum=0; sum<6; ++sum )
     {
         REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, MakeCandidates( 1, 3 ), sum, result ) );
-        ASSERT_TRUE( 3 == result.counts[ 0 ].outPeerId && 1 == result.winnerPeerId );
+        ASSERT_TRUE( 3 == result.m_counts[ 0 ].m_outPeerId && 1 == result.m_winnerPeerId );
     }
 }
 
@@ -287,7 +287,7 @@ TestRandomSets( void )
             DRN::CDRNLeaderBallot ballot = MakeBallot( i + 1 );
             UInt32 length = random.GetBelow( candidateCount + 3 );
             for ( UInt32 n=0; n<length; ++n )
-                ballot.ranking.push_back( 1 + random.GetBelow( candidateCount + 4 ) );
+                ballot.m_ranking.push_back( 1 + random.GetBelow( candidateCount + 4 ) );
             ballots.push_back( ballot );
         }
         UInt64 numbers = random.GetBelow( 100 );
@@ -295,30 +295,30 @@ TestRandomSets( void )
 
         DRN::CDRNRunoffResult result;
         REQUIRE_TRUE( DRN::CDRNInstantRunoff::Count( ballots, candidates, numbers, result ) );
-        for ( UInt32 i=0; i<result.counts.size(); ++i )
+        for ( UInt32 i=0; i<result.m_counts.size(); ++i )
         {
             // each count: every list has one vote or is exhausted, one goes out and it has the fewest
-            const DRN::CDRNRunoffCount& count = result.counts[ i ];
-            UInt32 votes = count.exhausted;
+            const DRN::CDRNRunoffCount& count = result.m_counts[ i ];
+            UInt32 votes = count.m_exhausted;
             UInt32 fewest = GUCEF_UINT32MAX;
             UInt32 most = 0;
             UInt32 votesOfOut = 0;
-            for ( UInt32 n=0; n<count.votes.size(); ++n )
+            for ( UInt32 n=0; n<count.m_votes.size(); ++n )
             {
-                votes += count.votes[ n ];
-                fewest = count.votes[ n ] < fewest ? count.votes[ n ] : fewest;
-                most = count.votes[ n ] > most ? count.votes[ n ] : most;
-                if ( count.candidates[ n ] == count.outPeerId )
-                    votesOfOut = count.votes[ n ];
+                votes += count.m_votes[ n ];
+                fewest = count.m_votes[ n ] < fewest ? count.m_votes[ n ] : fewest;
+                most = count.m_votes[ n ] > most ? count.m_votes[ n ] : most;
+                if ( count.m_candidates[ n ] == count.m_outPeerId )
+                    votesOfOut = count.m_votes[ n ];
             }
-            ASSERT_TRUE( ballotCount == votes && candidateCount - i == count.candidates.size() );
-            bool isLast = i + 1 == result.counts.size();
-            ASSERT_TRUE( isLast == ( 0 == count.outPeerId ) && ( isLast || votesOfOut == fewest ) );
-            ASSERT_TRUE( isLast == ( 1 == count.candidates.size() || most * 2 > ballotCount - count.exhausted ) );
+            ASSERT_TRUE( ballotCount == votes && candidateCount - i == count.m_candidates.size() );
+            bool isLast = i + 1 == result.m_counts.size();
+            ASSERT_TRUE( isLast == ( 0 == count.m_outPeerId ) && ( isLast || votesOfOut == fewest ) );
+            ASSERT_TRUE( isLast == ( 1 == count.m_candidates.size() || most * 2 > ballotCount - count.m_exhausted ) );
         }
-        sum = ( sum ^ result.winnerPeerId ) * 16777619U;
-        sum = ( sum ^ (UInt32) result.counts.size() ) * 16777619U;
-        longest = result.counts.size() > longest ? (UInt32) result.counts.size() : longest;
+        sum = ( sum ^ result.m_winnerPeerId ) * 16777619U;
+        sum = ( sum ^ (UInt32) result.m_counts.size() ) * 16777619U;
+        longest = result.m_counts.size() > longest ? (UInt32) result.m_counts.size() : longest;
 
         // the order of the ballots and of the candidates makes no difference
         for ( UInt32 n=0; n<3; ++n )

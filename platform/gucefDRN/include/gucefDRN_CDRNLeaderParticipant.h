@@ -62,8 +62,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderParticipant
 {
     public:
 
-    CDRNLeaderBallot ballot;
-    CDRNLeaderNumber number;
+    CDRNLeaderBallot m_ballot;
+    CDRNLeaderNumber m_number;
 
     CDRNLeaderParticipant( void );
 

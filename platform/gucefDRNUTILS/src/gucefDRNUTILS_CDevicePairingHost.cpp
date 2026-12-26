@@ -304,15 +304,15 @@ CDevicePairingHost::StartNode( const CORE::CString& authSecretHex, CORE::CString
 
     const CRemoteServiceHostSettings& settings = m_host.GetSettings();
     DRN::CDRNNodeSettings nodeSettings;
-    nodeSettings.serviceName = settings.serviceName;
-    nodeSettings.ownThread = true;
-    nodeSettings.linkTimeoutMs = settings.linkTimeoutMs;
-    nodeSettings.echoIntervalMs = settings.echoIntervalMs;
-    nodeSettings.handshakeTimeoutMs = settings.handshakeTimeoutMs;
-    nodeSettings.auth.authenticatorType = "shared-secret";
-    nodeSettings.auth.SetSetting( "secret", authSecretHex );
-    nodeSettings.securityPolicy = CRemoteServiceHost::MakePairingSecurityPolicy();
-    nodeSettings.staticPrivateKey = m_host.GetStaticPrivateKeyHex().Reveal();
+    nodeSettings.m_serviceName = settings.serviceName;
+    nodeSettings.m_ownThread = true;
+    nodeSettings.m_linkTimeoutMs = settings.linkTimeoutMs;
+    nodeSettings.m_echoIntervalMs = settings.echoIntervalMs;
+    nodeSettings.m_handshakeTimeoutMs = settings.handshakeTimeoutMs;
+    nodeSettings.m_auth.authenticatorType = "shared-secret";
+    nodeSettings.m_auth.SetSetting( "secret", authSecretHex );
+    nodeSettings.m_securityPolicy = CRemoteServiceHost::MakePairingSecurityPolicy();
+    nodeSettings.m_staticPrivateKey = m_host.GetStaticPrivateKeyHex().Reveal();
     m_node = GUCEF_NEW DRN::CDRNNode( m_pulse );
     if ( !m_node->SetSettings( nodeSettings ) )
     {
@@ -344,8 +344,8 @@ CDevicePairingHost::StartNode( const CORE::CString& authSecretHex, CORE::CString
     m_port = listening.GetCount() > 0 ? listening.Get( 0 ).GetPort() : settings.pairingPort;
     m_session = m_node->CreateSession();
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = settings.GetPairingSessionName();
-    sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+    sessionSettings.m_sessionName = settings.GetPairingSessionName();
+    sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
     {
         MT::CScopeMutex lock( m_node->GetLock() );
         if ( !m_session->Host( sessionSettings ) )
@@ -767,9 +767,9 @@ CDevicePairingHost::OnLinkRefused( CORE::CNotifier* notifier, const CORE::CEvent
     if ( GUCEF_NULL == eventData )
         return;
     const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventData )->GetData();
-    if ( DRN::DRN_LINKREASON_AUTH_FAILED != info.closedInfo.reason || info.link.IsNULL() || info.closedInfo.wasOperational )
+    if ( DRN::DRN_LINKREASON_AUTH_FAILED != info.m_closedInfo.m_reason || info.m_link.IsNULL() || info.m_closedInfo.m_wasOperational )
         return;
-    CountFailedProof( info.link->GetRemoteEndpoint().GetHost() );
+    CountFailedProof( info.m_link->GetRemoteEndpoint().GetHost() );
 }
 
 /*-------------------------------------------------------------------------*/

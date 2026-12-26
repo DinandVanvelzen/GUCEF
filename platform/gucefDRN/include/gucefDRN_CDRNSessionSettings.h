@@ -80,22 +80,22 @@ class GUCEF_DRN_EXPORT_CPP CDRNSessionSettings : public CORE::CIConfigurable
 
     static const CORE::CString ClassTypeName;
 
-    CORE::CString sessionName;
-    TDRNTopology topology;                  /**< CLIENT_SERVER (default) or PEER_TO_PEER */
-    UInt32 maxMembers;                      /**< 0 = no limit */
-    CDRNEndpointList advertisedEndpoints;   /**< where other members can reach this one, empty = the node's advertised endpoints */
-    UInt32 joinTimeoutMs;                   /**< default 10000 */
-    UInt32 directLinkRetryMs;               /**< PEER_TO_PEER: a link with another member that failed or was lost is tried again after this long, twice as long after every attempt that fails; default 1000, 0 = not at all */
-    UInt32 directLinkRetryMaxMs;            /**< PEER_TO_PEER: the longest time between two attempts, default 30000 */
-    UInt32 maxBytesPerTickPerLink;          /**< what the grids and streams may send over one link in one tick, 0 = no limit */
-    UInt32 maxBytesPerSecondPerLink;        /**< what the grids and streams may send over one link on average, 0 = no limit */
-    bool publishLatency;                    /**< the sequencer publishes the round trip time to every member in the grid "drn.latency" */
-    UInt32 latencyPublishIntervalMs;        /**< default 1000 */
-    CDRNSecurityPolicy securityPolicy;      /**< the game's policy for the session: relay only, encryption, who may join over what */
-    CDRNLockstepSettings lockstep;          /**< the members stay in step when enabled (CDRNSession::GetLockstep()); a joining member takes from the host whether they do */
-    CDRNLeaderElectionSettings leaderElection;  /**< the session goes on with another leader when it loses its host; a joining member takes from the host whether it does */
-    bool relayOnly;                         /**< this member links through relays only, so that no other member learns its address; default false. Unlike CDRNSecurityPolicy::relayOnly it is the choice of one member and no part of the policy */
-    bool allowRelayOnlyMembers;             /**< of the host: whether members with relayOnly may join; default true */
+    CORE::CString m_sessionName;
+    TDRNTopology m_topology;                  /**< CLIENT_SERVER (default) or PEER_TO_PEER */
+    UInt32 m_maxMembers;                      /**< 0 = no limit */
+    CDRNEndpointList m_advertisedEndpoints;   /**< where other members can reach this one, empty = the node's advertised endpoints */
+    UInt32 m_joinTimeoutMs;                   /**< default 10000 */
+    UInt32 m_directLinkRetryMs;               /**< PEER_TO_PEER: a link with another member that failed or was lost is tried again after this long, twice as long after every attempt that fails; default 1000, 0 = not at all */
+    UInt32 m_directLinkRetryMaxMs;            /**< PEER_TO_PEER: the longest time between two attempts, default 30000 */
+    UInt32 m_maxBytesPerTickPerLink;          /**< what the grids and streams may send over one link in one tick, 0 = no limit */
+    UInt32 m_maxBytesPerSecondPerLink;        /**< what the grids and streams may send over one link on average, 0 = no limit */
+    bool m_publishLatency;                    /**< the sequencer publishes the round trip time to every member in the grid "drn.latency" */
+    UInt32 m_latencyPublishIntervalMs;        /**< default 1000 */
+    CDRNSecurityPolicy m_securityPolicy;      /**< the game's policy for the session: relay only, encryption, who may join over what */
+    CDRNLockstepSettings m_lockstep;          /**< the members stay in step when enabled (CDRNSession::GetLockstep()); a joining member takes from the host whether they do */
+    CDRNLeaderElectionSettings m_leaderElection;  /**< the session goes on with another leader when it loses its host; a joining member takes from the host whether it does */
+    bool m_relayOnly;                         /**< this member links through relays only, so that no other member learns its address; default false. Unlike CDRNSecurityPolicy::relayOnly it is the choice of one member and no part of the policy */
+    bool m_allowRelayOnlyMembers;             /**< of the host: whether members with relayOnly may join; default true */
 
     CDRNSessionSettings( void );
     CDRNSessionSettings( const CDRNSessionSettings& src );

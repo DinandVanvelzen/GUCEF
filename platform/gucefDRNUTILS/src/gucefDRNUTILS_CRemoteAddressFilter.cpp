@@ -179,9 +179,9 @@ CRemoteAddressFilter::IsBanned( DRN::TDRNBanKind kind, const CORE::CString& valu
         if ( GUCEF_NULL != entry )
         {
             *entry = DRN::CDRNBanEntry();
-            entry->kind = kind;
-            entry->value = value;
-            entry->reason = "outside the allowed address ranges (" + Describe() + ")";
+            entry->m_kind = kind;
+            entry->m_value = value;
+            entry->m_reason = "outside the allowed address ranges (" + Describe() + ")";
         }
         return true;
     }

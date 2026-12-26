@@ -1515,13 +1515,13 @@ CDRNResourceSessionComponent::OnSessionMessage( CDRNSession& /* session */, CDRN
         ++m_stats.droppedMessages;
         return;
     }
-    if ( message.opcode >= DRN_RES_NS_HELLO )
+    if ( message.m_opcode >= DRN_RES_NS_HELLO )
     {
         OnNamespaceMessage( fromPeerId, link, message );
         return;
     }
-    CDRNWireReader reader( message.payload );
-    switch ( message.opcode )
+    CDRNWireReader reader( message.m_payload );
+    switch ( message.m_opcode )
     {
         case DRN_RES_OPEN:      { OnOpen( fromPeerId, link, reader ); break; }
         case DRN_RES_READ:      { OnRead( fromPeerId, reader ); break; }
@@ -2417,7 +2417,7 @@ CDRNResourceSessionComponent::SendChunks( UInt64 /* nowMs */ )
         CDRNPeerLinkPtr link = m_session->GetLinkToMember( peerId );
         if ( link.IsNULL() || !link->IsOperational() )
             continue;
-        bool datagram = !link->GetChannel().IsNULL() && link->GetChannel()->GetCapabilities().isDatagram;
+        bool datagram = !link->GetChannel().IsNULL() && link->GetChannel()->GetCapabilities().m_isDatagram;
 
         reads.clear();
         readHandles.clear();
@@ -2711,14 +2711,14 @@ CDRNResourceSessionComponent::UpdateBudget( UInt32 peerId, const CDRNPeerLink& l
 {GUCEF_TRACE;
 
     // the rate: below this node's own receive limits, so that what is asked for never trips them
-    const CDRNPolicyLimits& limits = m_session->GetNode().GetSettings().securityPolicy.limits;
-    bool datagram = !link.GetChannel().IsNULL() && link.GetChannel()->GetCapabilities().isDatagram;
+    const CDRNPolicyLimits& limits = m_session->GetNode().GetSettings().m_securityPolicy.m_limits;
+    bool datagram = !link.GetChannel().IsNULL() && link.GetChannel()->GetCapabilities().m_isDatagram;
     UInt64 rate = 0;
-    if ( 0 != limits.maxBytesPerSecond )
-        rate = (UInt64) limits.maxBytesPerSecond * m_settings.receiveLimitSharePercent / 100;
-    if ( datagram && 0 != limits.maxMessagesPerSecond )
+    if ( 0 != limits.m_maxBytesPerSecond )
+        rate = (UInt64) limits.m_maxBytesPerSecond * m_settings.receiveLimitSharePercent / 100;
+    if ( datagram && 0 != limits.m_maxMessagesPerSecond )
     {
-        UInt64 messageRate = (UInt64) limits.maxMessagesPerSecond * m_settings.receiveLimitSharePercent / 100 * link.GetMaxUnfragmentedPayload();
+        UInt64 messageRate = (UInt64) limits.m_maxMessagesPerSecond * m_settings.receiveLimitSharePercent / 100 * link.GetMaxUnfragmentedPayload();
         if ( 0 == rate || messageRate < rate )
             rate = messageRate;
     }
@@ -2777,7 +2777,7 @@ CDRNResourceSessionComponent::ShareCredit( UInt64 /* nowMs */ )
         if ( CDRNResourceTransfer::TRANSFERSTATE_TRANSFERRING == m_transfers[ i ]->m_state )
             peers.insert( m_transfers[ i ]->m_peerId );
 
-    const CDRNPolicyLimits& limits = m_session->GetNode().GetSettings().securityPolicy.limits;
+    const CDRNPolicyLimits& limits = m_session->GetNode().GetSettings().m_securityPolicy.m_limits;
     GUCEF::vector< CDRNResourceTransfer* > transfers;
     for ( GUCEF::set< UInt32 >::iterator p=peers.begin(); p!=peers.end(); ++p )
     {
@@ -2785,12 +2785,12 @@ CDRNResourceSessionComponent::ShareCredit( UInt64 /* nowMs */ )
         CDRNPeerLinkPtr link = m_session->GetLinkToMember( peerId );
         if ( link.IsNULL() || !link->IsOperational() )
             continue;
-        bool datagram = !link->GetChannel().IsNULL() && link->GetChannel()->GetCapabilities().isDatagram;
+        bool datagram = !link->GetChannel().IsNULL() && link->GetChannel()->GetCapabilities().m_isDatagram;
 
         // the cap of credit on the link: the settings, and on datagram links half the fragment groups this node takes
         Int64 cap = m_settings.maxCreditChunksPerLink;
-        if ( datagram && 0 != limits.maxFragmentGroups && (Int64) ( limits.maxFragmentGroups / 2 ) < cap )
-            cap = limits.maxFragmentGroups / 2;
+        if ( datagram && 0 != limits.m_maxFragmentGroups && (Int64) ( limits.m_maxFragmentGroups / 2 ) < cap )
+            cap = limits.m_maxFragmentGroups / 2;
         if ( cap < 1 )
             cap = 1;
 
@@ -2860,7 +2860,7 @@ CDRNResourceSessionComponent::GetNsAnswerBytes( void ) const
 {GUCEF_TRACE;
 
     UInt32 bytes = 0 != m_settings.maxNamespaceAnswerBytes ? m_settings.maxNamespaceAnswerBytes : 512 * 1024;
-    UInt32 policyMax = m_session->GetNode().GetSettings().securityPolicy.limits.maxMessageSize;
+    UInt32 policyMax = m_session->GetNode().GetSettings().m_securityPolicy.m_limits.m_maxMessageSize;
     if ( 0 != policyMax && bytes > policyMax )
         bytes = policyMax;
     if ( bytes < 4 * NsAnswerHeaderReserve )
@@ -3087,17 +3087,17 @@ void
 CDRNResourceSessionComponent::OnNamespaceMessage( UInt32 peerId, CDRNPeerLink& link, const CDRNLinkMessage& message )
 {GUCEF_TRACE;
 
-    UInt32 opcode = message.opcode;
+    UInt32 opcode = message.m_opcode;
     if ( DRN_RES_NS_ANSWER == opcode )
     {
-        CDRNWireReader reader( message.payload );
+        CDRNWireReader reader( message.m_payload );
         OnNsAnswer( peerId, reader );
         return;
     }
 
     // a request: without a request id there is nothing to answer
     UInt32 requestId = 0;
-    if ( !CDRNNamespaceCodec::PeekRequestId( message.payload.GetConstBufferPtr(), message.payload.GetDataSize(), requestId ) )
+    if ( !CDRNNamespaceCodec::PeekRequestId( message.m_payload.GetConstBufferPtr(), message.m_payload.GetDataSize(), requestId ) )
     {
         ++m_stats.droppedMessages;
         ++m_stats.namespaceMalformed;
@@ -3118,12 +3118,12 @@ CDRNResourceSessionComponent::OnNamespaceMessage( UInt32 peerId, CDRNPeerLink& l
         RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_INSECURE_LINK, "resources are served over protected links only" );
         return;
     }
-    if ( m_session->GetNode().GetSettings().protocolMinor < DRN_PROTOCOL_MINOR_NAMESPACE )
+    if ( m_session->GetNode().GetSettings().m_protocolMinor < DRN_PROTOCOL_MINOR_NAMESPACE )
     {
         RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_UNSUPPORTED, "this node has no namespace operations (protocol below 2.3)" );
         return;
     }
-    if ( isArchive && m_session->GetNode().GetSettings().protocolMinor < DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
+    if ( isArchive && m_session->GetNode().GetSettings().m_protocolMinor < DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
     {
         RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_UNSUPPORTED, "this node cannot open archives as folders (protocol below 2.4)" );
         return;
@@ -3135,7 +3135,7 @@ CDRNResourceSessionComponent::OnNamespaceMessage( UInt32 peerId, CDRNPeerLink& l
     }
     if ( isArchive )
     {
-        CDRNWireReader archiveReader( message.payload );
+        CDRNWireReader archiveReader( message.m_payload );
         OnNsArchive( peerId, requestId, opcode, archiveReader );
         return;
     }
@@ -3144,7 +3144,7 @@ CDRNResourceSessionComponent::OnNamespaceMessage( UInt32 peerId, CDRNPeerLink& l
         RefuseNs( peerId, requestId, opcode, DRN_RESSTATUS_UNSUPPORTED, "no such namespace operation in this version" );
         return;
     }
-    CDRNWireReader reader( message.payload );
+    CDRNWireReader reader( message.m_payload );
     switch ( opcode )
     {
         case DRN_RES_NS_HELLO:      { OnNsHello( peerId, requestId, reader ); break; }
@@ -3178,7 +3178,7 @@ CDRNResourceSessionComponent::OnNsHello( UInt32 peerId, UInt32 requestId, CDRNWi
     CDRNNamespaceInfo info;
     info.version = maxVersion < DRN_NS_VERSION ? maxVersion : DRN_NS_VERSION;
     info.capabilities = DRN_NS_CAP_READ | DRN_NS_CAP_LIST | DRN_NS_CAP_STAT;
-    if ( m_session->GetNode().GetSettings().protocolMinor >= DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
+    if ( m_session->GetNode().GetSettings().m_protocolMinor >= DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
         info.capabilities |= DRN_NS_CAP_OPEN_ARCHIVE;
     info.maxStatPaths = 0 != m_settings.maxNamespaceStatPaths ? m_settings.maxNamespaceStatPaths : 256;
     UInt32 fits = ( GetNsAnswerBytes() - NsAnswerHeaderReserve ) / NsStatItemBytes;
@@ -3239,7 +3239,7 @@ CDRNResourceSessionComponent::OnNsShares( UInt32 peerId, UInt32 requestId )
         CDRNNamespaceShareInfo share;
         share.name = entry.name;
         UInt32 shareCaps = DRN_NS_CAP_LIST | DRN_NS_CAP_STAT;
-        if ( m_session->GetNode().GetSettings().protocolMinor >= DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
+        if ( m_session->GetNode().GetSettings().m_protocolMinor >= DRN_PROTOCOL_MINOR_OPEN_ARCHIVE )
             shareCaps |= DRN_NS_CAP_OPEN_ARCHIVE;
         share.capabilities = DRN_NS_CAP_READ | ( entry.provider->GetNamespaceCapabilities() & shareCaps );
         share.flags = entry.provider->GetNamespaceFlags() | DRN_NS_SHAREFLAG_READ_ONLY;

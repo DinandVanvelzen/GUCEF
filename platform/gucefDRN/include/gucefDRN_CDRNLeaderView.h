@@ -62,12 +62,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderView
 {
     public:
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    TDRNPeerIdVector heard;                 /**< the members it hears, without itself */
-    CDRNLeaderFigures figures;
-    UInt8 commitment[ DRN_LEADER_DIGEST_SIZE ];  /**< to its number, see MakeCommitment() */
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    TDRNPeerIdVector m_heard;                 /**< the members it hears, without itself */
+    CDRNLeaderFigures m_figures;
+    UInt8 m_commitment[ DRN_LEADER_DIGEST_SIZE ];  /**< to its number, see MakeCommitment() */
 
     CDRNLeaderView( void );
 

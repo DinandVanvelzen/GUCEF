@@ -106,37 +106,37 @@ class CLossBasedController : public DRN::CIDRNCongestionController
     virtual void OnAcknowledged( const DRN::CDRNDeliverySample& sample ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
-        if ( 0 != sample.smoothedRttUs )
-            m_smoothedRttUs = sample.smoothedRttUs;
-        if ( 0 != sample.packetsLost && sample.now >= m_reducedAt + m_smoothedRttUs )
+        if ( 0 != sample.m_smoothedRttUs )
+            m_smoothedRttUs = sample.m_smoothedRttUs;
+        if ( 0 != sample.m_packetsLost && sample.m_now >= m_reducedAt + m_smoothedRttUs )
         {
-            m_reducedAt = sample.now;
+            m_reducedAt = sample.m_now;
             m_windowMax = m_window < m_windowMax ? m_window * 0.85 : m_window;
             m_window = m_window * 0.7;
             if ( m_window < 2.0 * PacketSize )
                 m_window = 2.0 * PacketSize;
             m_threshold = m_window;
             m_renoWindow = m_window;
-            m_epochStart = sample.now;
+            m_epochStart = sample.m_now;
             return;
         }
-        if ( 0 == sample.bytesAcked )
+        if ( 0 == sample.m_bytesAcked )
             return;
         if ( m_window < m_threshold )
         {
-            m_window += (Float64) sample.bytesAcked;
+            m_window += (Float64) sample.m_bytesAcked;
             return;
         }
         if ( 0 == m_epochStart )
-            m_epochStart = sample.now;
-        Float64 seconds = (Float64) ( sample.now - m_epochStart + m_smoothedRttUs ) / 1e6;
+            m_epochStart = sample.m_now;
+        Float64 seconds = (Float64) ( sample.m_now - m_epochStart + m_smoothedRttUs ) / 1e6;
         Float64 k = pow( m_windowMax / PacketSize * 0.3 / 0.4, 1.0 / 3.0 );
         Float64 target = ( 0.4 * ( seconds - k ) * ( seconds - k ) * ( seconds - k ) ) * PacketSize + m_windowMax;
-        m_renoWindow += 0.53 * PacketSize * (Float64) sample.bytesAcked / m_window;
+        m_renoWindow += 0.53 * PacketSize * (Float64) sample.m_bytesAcked / m_window;
         if ( target > m_window * 1.5 )
             target = m_window * 1.5;
         if ( target > m_window )
-            m_window += ( target - m_window ) * (Float64) sample.bytesAcked / m_window;
+            m_window += ( target - m_window ) * (Float64) sample.m_bytesAcked / m_window;
         if ( m_renoWindow > m_window )
             m_window = m_renoWindow;
     }
@@ -312,12 +312,12 @@ class CPathFlow
         {
             m_controller->Start( startTime, m_plan );
             m_ownBudget.Reset( m_controller );
-            connection = m_ownBudget.AddConnection( 0, m_plan.maxBytesPerSecond, m_plan.allowedQueueUs, true );
+            connection = m_ownBudget.AddConnection( 0, m_plan.m_maxBytesPerSecond, m_plan.m_allowedQueueUs, true );
             budget = &m_ownBudget;
         }
         back.AddFilter( jitter );
         m_recovery.Reset( 1, ackDelayUs, minTimeoutUs );
-        m_pacer.Reset( startTime, packetSize, m_plan.initialPackets, pulseUs );
+        m_pacer.Reset( startTime, packetSize, m_plan.m_initialPackets, pulseUs );
         m_nextMade = startTime;
         m_leftToSend = bytesToSend;
         m_next = startTime;
@@ -373,10 +373,10 @@ class CPathFlow
             m_recovery.OnAcknowledged( now, ranges, sample );
             UInt32 sequence = 0;
             while ( m_recovery.TakeAcknowledged( sequence ) ) {}
-            if ( 0 != sample.packetsAcked || 0 != sample.packetsLost )
+            if ( 0 != sample.m_packetsAcked || 0 != sample.m_packetsLost )
                 budget->OnAcknowledged( connection, sample );
-            if ( GUCEF_NULL != watcher && 0 != sample.rttUs )
-                watcher->OnDelay( watchedAs, now, sample.rttUs );
+            if ( GUCEF_NULL != watcher && 0 != sample.m_rttUs )
+                watcher->OnDelay( watchedAs, now, sample.m_rttUs );
             pass = true;
         }
         if ( pass )
@@ -596,7 +596,7 @@ class CPathRun
     {GUCEF_TRACE;
 
         DRN::CDRNLinkPlan plan;
-        plan.allowedQueueUs = allowedQueueUs;
+        plan.m_allowedQueueUs = allowedQueueUs;
         CPathFlow& flow = AddFlow( roundTripUs );
         flow.SetController( GUCEF_NEW DRN::CDRNModelController(), plan );
         return flow;
@@ -865,7 +865,7 @@ class CGameRun
         SetSeed( run, seed );
         run.SetLine( mbit * Mbit, queueMs * 1000, lossPercent * 0.01 );
         DRN::CDRNLinkPlan plan;
-        plan.allowedQueueUs = 10000;
+        plan.m_allowedQueueUs = 10000;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNModelController() );
         controller->Start( run.now, plan );
         budget.Reset( controller );
@@ -890,16 +890,16 @@ MakeSample( UInt64 now, UInt64 bytes, UInt32 rttUs, UInt64 rate, UInt64& deliver
 {GUCEF_TRACE;
 
     DRN::CDRNDeliverySample sample;
-    sample.now = now;
-    sample.bytesAcked = bytes;
-    sample.packetsAcked = (UInt32) ( bytes / PacketSize );
-    sample.rttUs = rttUs;
-    sample.smoothedRttUs = rttUs;
-    sample.minRttUs = rttUs;
-    sample.deliveredAtSend = delivered;
+    sample.m_now = now;
+    sample.m_bytesAcked = bytes;
+    sample.m_packetsAcked = (UInt32) ( bytes / PacketSize );
+    sample.m_rttUs = rttUs;
+    sample.m_smoothedRttUs = rttUs;
+    sample.m_minRttUs = rttUs;
+    sample.m_deliveredAtSend = delivered;
     delivered += bytes;
-    sample.delivered = delivered;
-    sample.deliveryRate = rate;
+    sample.m_delivered = delivered;
+    sample.m_deliveryRate = rate;
     return sample;
 }
 
@@ -1105,7 +1105,7 @@ GetDelayByEqual( UInt32 jitterUs, bool isGameFirst, bool isPlanOfGame, UInt32 se
         run->SetLine( 5 * Mbit, 200000, 0 );
         run->forwardJitter.maxJitterUs = jitterUs;
         DRN::CDRNLinkPlan plan;
-        plan.allowedQueueUs = isPlanOfGame ? 10000 : 100000;
+        plan.m_allowedQueueUs = isPlanOfGame ? 10000 : 100000;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNModelController() );
         controller->Start( run->now, plan );
         budget->Reset( controller );
@@ -1153,7 +1153,7 @@ class CListeningController : public DRN::CDRNModelController
     virtual void ApplyPlan( const DRN::CDRNLinkPlan& plan ) GUCEF_VIRTUAL_OVERRIDE
     {GUCEF_TRACE;
 
-        allowedQueueUs = plan.allowedQueueUs;
+        allowedQueueUs = plan.m_allowedQueueUs;
         DRN::CDRNModelController::ApplyPlan( plan );
     }
 
@@ -1194,11 +1194,11 @@ GetLowTime( EPathChange change, UInt64 mbit, UInt32 roundTripMs, UInt32 queueMs,
     run->SetLine( mbit * Mbit, queueMs * 1000, 0 );
     run->forwardJitter.maxJitterUs = jitterMs * 1000;
     DRN::CDRNLinkPlan plan;
-    plan.allowedQueueUs = allowedQueueUs;
+    plan.m_allowedQueueUs = allowedQueueUs;
     if ( PATHCHANGE_REMEMBERED_SHORTER == change )
     {
-        plan.startBytesPerSecond = mbit * Mbit;
-        plan.startBaseDelayUs = roundTripMs * 1000;
+        plan.m_startBytesPerSecond = mbit * Mbit;
+        plan.m_startBaseDelayUs = roundTripMs * 1000;
     }
     CPathFlow& flow = run->AddFlow( ( roundTripMs + ( PATHCHANGE_REMEMBERED_SHORTER == change ? addedMs : 0 ) ) * 1000 );
     flow.SetController( GUCEF_NEW DRN::CDRNModelController(), plan );
@@ -1774,12 +1774,12 @@ PerformDRNCongestionTests( void )
                 CPathRun* run = GUCEF_NEW CPathRun();
                 run->SetLine( rates[ m ] * Mbit, 100000, 0 );
                 DRN::CDRNLinkPlan plan;
-                plan.allowedQueueUs = 25000;
+                plan.m_allowedQueueUs = 25000;
                 if ( 0 != known )
                 {
                     DRN::CDRNPathMemory memory;
                     memory.Remember( run->now, "host", rates[ m ] * Mbit, 60000 );
-                    ASSERT_TRUE( memory.Recall( run->now, "host", plan.startBytesPerSecond, plan.startBaseDelayUs ) );
+                    ASSERT_TRUE( memory.Recall( run->now, "host", plan.m_startBytesPerSecond, plan.m_startBaseDelayUs ) );
                 }
                 run->AddFlow( 60000 ).SetController( GUCEF_NEW DRN::CDRNModelController(), plan );
                 run->Start();
@@ -1893,7 +1893,7 @@ PerformDRNCongestionTests( void )
         CPathRun* run = GUCEF_NEW CPathRun();
         run->SetLine( 20 * Mbit, 50000, 0.01 );
         DRN::CDRNLinkPlan plan;
-        plan.allowedQueueUs = 10000;
+        plan.m_allowedQueueUs = 10000;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNModelController() );
         controller->Start( run->now, plan );
         DRN::CDRNPathBudget budget;
@@ -1999,7 +1999,7 @@ PerformDRNCongestionTests( void )
     {
         DRN::CDRNModelController controller;
         DRN::CDRNLinkPlan plan;
-        plan.startBytesPerSecond = 0;
+        plan.m_startBytesPerSecond = 0;
         controller.Start( SecondUs, plan );
         UInt64 delivered = 0;
         UInt64 now = SecondUs;
@@ -2034,8 +2034,8 @@ PerformDRNCongestionTests( void )
             controller.OnPacketSent( now, 10 * PacketSize, 60 * PacketSize, false );
             DRN::CDRNDeliverySample sample = MakeSample( now, 10 * PacketSize, i < 400 ? 30000 : 50000, 10 * Mbit, delivered );
             flight = i < 505 ? controller.GetMaxBytesInFlight() : flight;
-            sample.packetsLost = i < 500 ? 0 : 1;
-            lost += sample.packetsLost;
+            sample.m_packetsLost = i < 500 ? 0 : 1;
+            lost += sample.m_packetsLost;
             controller.OnAcknowledged( sample );
             isReduced = i > 505 && controller.GetMaxBytesInFlight() < flight / 5 * 4;
             now += 9600;
@@ -2114,8 +2114,8 @@ PerformDRNCongestionTests( void )
         controller.OnPacketSent( now, 4 * PacketSize, 4 * PacketSize, false );
         now += 30000;
         DRN::CDRNDeliverySample sample = MakeSample( now, PacketSize, 30000, Mbit / 2, delivered );
-        sample.packetsNotLost = 1;
-        sample.bytesNotLost = PacketSize;
+        sample.m_packetsNotLost = 1;
+        sample.m_bytesNotLost = PacketSize;
         controller.OnAcknowledged( sample );
         ASSERT_TRUE( controller.GetBandwidth() == before );
     }
@@ -2140,7 +2140,7 @@ PerformDRNCongestionTests( void )
         {
             controller.OnPacketSent( now, 10 * PacketSize, 60 * PacketSize, false );
             DRN::CDRNDeliverySample sample = MakeSample( now, 10 * PacketSize, 50000, 10 * Mbit, delivered );
-            sample.packetsLost = 1;
+            sample.m_packetsLost = 1;
             controller.OnAcknowledged( sample );
             ++lost;
             now += 9600;
@@ -2218,7 +2218,7 @@ PerformDRNCongestionTests( void )
                 DRN::CDRNModelController controller;
                 DRN::CDRNLinkPlan plan;
                 controller.Start( SecondUs, plan );
-                plan.allowedQueueUs = allowed[ a ];
+                plan.m_allowedQueueUs = allowed[ a ];
                 if ( 0 == set )
                     controller.ApplyPlan( plan );
                 else
@@ -2264,7 +2264,7 @@ PerformDRNCongestionTests( void )
         delivered = 0;
         other.OnPacketSent( now, PacketSize, PacketSize, true );
         DRN::CDRNDeliverySample sample = MakeSample( now, PacketSize, 1, 1000, delivered );
-        sample.isSenderLimited = true;
+        sample.m_isSenderLimited = true;
         other.OnAcknowledged( sample );
         ASSERT_TRUE( other.GetSendRate() <= (UInt64) 3 * 10 * PacketSize * 1000 );
     }
@@ -2280,7 +2280,7 @@ PerformDRNCongestionTests( void )
         CPathRun* run = GUCEF_NEW CPathRun();
         run->SetLine( 20 * Mbit, 50000, 0 );
         DRN::CDRNLinkPlan plan;
-        plan.fixedBytesPerSecond = 4 * Mbit;
+        plan.m_fixedBytesPerSecond = 4 * Mbit;
         CPathFlow& flow = run->AddFlow( 40000 );
         flow.SetController( GUCEF_NEW DRN::CDRNModelController(), plan );
         run->Start();
@@ -2288,7 +2288,7 @@ PerformDRNCongestionTests( void )
         run->StartMeasuring();
         run->RunFor( 5 * SecondUs );
         UInt64 limited = run->GetGoodput( 0 );
-        plan.fixedBytesPerSecond = DRN::DRN_UNLIMITED;
+        plan.m_fixedBytesPerSecond = DRN::DRN_UNLIMITED;
         flow.GetController()->ApplyPlan( plan );
         run->RunFor( 3 * SecondUs );
         run->StartMeasuring();
@@ -2310,7 +2310,7 @@ PerformDRNCongestionTests( void )
         DRN::CDRNFixedController fixed;
         DRN::CDRNNoController none;
         DRN::CDRNLinkPlan plan;
-        plan.fixedBytesPerSecond = 3 * Mbit;
+        plan.m_fixedBytesPerSecond = 3 * Mbit;
         fixed.Start( 0, plan );
         none.Start( 0, plan );
         DRN::CIDRNCongestionController* const both[] = { &fixed, &none };
@@ -2320,9 +2320,9 @@ PerformDRNCongestionTests( void )
             UInt64 delivered = 0;
             both[ i ]->OnAcknowledged( MakeSample( 1000, PacketSize, 30000, 1000, delivered ) );
             DRN::CDRNDeliverySample loss;
-            loss.now = 2000;
-            loss.bytesLost = PacketSize;
-            loss.packetsLost = 1;
+            loss.m_now = 2000;
+            loss.m_bytesLost = PacketSize;
+            loss.m_packetsLost = 1;
             both[ i ]->OnAcknowledged( loss );
             both[ i ]->OnPersistentLoss( 3000 );
             both[ i ]->OnTransportQueue( 3000, 1 << 30 );
@@ -2334,7 +2334,7 @@ PerformDRNCongestionTests( void )
         }
         ASSERT_TRUE( 3 * Mbit == fixed.GetSendRate() && 3 * Mbit == fixed.GetBandwidth() );
         ASSERT_TRUE( DRN::DRN_UNLIMITED == none.GetSendRate() );
-        plan.fixedBytesPerSecond = Mbit;
+        plan.m_fixedBytesPerSecond = Mbit;
         fixed.ApplyPlan( plan );
         ASSERT_TRUE( Mbit == fixed.GetSendRate() );
     }
@@ -2352,7 +2352,7 @@ PerformDRNCongestionTests( void )
         {
             DRN::CDRNTransportController controller;
             DRN::CDRNLinkPlan plan;
-            plan.allowedQueueUs = 25000;
+            plan.m_allowedQueueUs = 25000;
             controller.Start( 0, plan );
             UInt64 queued = 0;
             UInt64 sent = 0;
@@ -2381,15 +2381,15 @@ PerformDRNCongestionTests( void )
         controller.OnTransportQueue( 1000, 1 << 20 );
         ASSERT_TRUE( 0 == controller.GetSendRate() );
         DRN::CDRNDeliverySample sample;
-        sample.minRttUs = 40000;
+        sample.m_minRttUs = 40000;
         controller.OnAcknowledged( sample );
-        sample.minRttUs = 0;
+        sample.m_minRttUs = 0;
         controller.OnAcknowledged( sample );
         ASSERT_TRUE( 40000 == controller.GetBaseDelay() );
 
         // a transport that gets much faster empties its queue between two passes
         DRN::CDRNLinkPlan plan;
-        plan.allowedQueueUs = 25000;
+        plan.m_allowedQueueUs = 25000;
         controller.Start( 0, plan );
         UInt64 queued = 0;
         for ( UInt64 ms=1; ms<=4000; ++ms )
@@ -2482,7 +2482,7 @@ PerformDRNCongestionTests( void )
     try
     {
         DRN::CDRNLinkPlan plan;
-        plan.fixedBytesPerSecond = 10 * Mbit;
+        plan.m_fixedBytesPerSecond = 10 * Mbit;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNFixedController() );
         controller->Start( 0, plan );
         DRN::CDRNPathBudget budget;
@@ -2632,7 +2632,7 @@ PerformDRNCongestionTests( void )
     try
     {
         DRN::CDRNLinkPlan plan;
-        plan.fixedBytesPerSecond = 10 * Mbit;
+        plan.m_fixedBytesPerSecond = 10 * Mbit;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNFixedController() );
         controller->Start( 0, plan );
         DRN::CDRNPathBudget budget;
@@ -2811,7 +2811,7 @@ PerformDRNCongestionTests( void )
         CListeningController* controller = GUCEF_NEW CListeningController();
         DRN::CIDRNCongestionControllerPtr controllerPtr( controller );
         DRN::CDRNLinkPlan plan;
-        plan.allowedQueueUs = 10000;
+        plan.m_allowedQueueUs = 10000;
         controller->Start( SecondUs, plan );
         DRN::CDRNPathBudget budget;
         budget.Reset( controllerPtr );
@@ -2839,7 +2839,7 @@ PerformDRNCongestionTests( void )
         ASSERT_TRUE( !controller->isQueueShared );          // the game sends most, the files bear more than it does
 
         // a plan for one of the connections does not lift what the other one asks for
-        plan.allowedQueueUs = 100000;
+        plan.m_allowedQueueUs = 100000;
         controller->ApplyPlan( plan );
         budget.SetConnectionLimits( files, DRN::DRN_UNLIMITED, 100000 );
         ASSERT_TRUE( 10000 == controller->allowedQueueUs );
@@ -2906,8 +2906,8 @@ PerformDRNCongestionTests( void )
         for ( UInt32 filesFirst=0; filesFirst<2; ++filesFirst )
         {
             DRN::CDRNLinkPlan plan;
-            plan.startBytesPerSecond = 20 * Mbit;
-            plan.startBaseDelayUs = 60000;
+            plan.m_startBytesPerSecond = 20 * Mbit;
+            plan.m_startBaseDelayUs = 60000;
             DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNModelController() );
             controller->Start( SecondUs, plan );
             DRN::CDRNPathBudget budget;
@@ -2940,7 +2940,7 @@ PerformDRNCongestionTests( void )
     try
     {
         DRN::CDRNLinkPlan plan;
-        plan.fixedBytesPerSecond = 10 * Mbit;
+        plan.m_fixedBytesPerSecond = 10 * Mbit;
         DRN::CIDRNCongestionControllerPtr controller( GUCEF_NEW DRN::CDRNFixedController() );
         controller->Start( 0, plan );
         DRN::CDRNPathBudget budget;
@@ -3019,7 +3019,7 @@ PerformDRNCongestionTests( void )
             budget.SetActive( connection, now, 0 != random.GetNext() % 4 );
             budget.OnPacketSent( connection, now, PacketSize, 20 * PacketSize, 0 == random.GetNext() % 4 );
             DRN::CDRNDeliverySample sample = MakeSample( now, 2 * PacketSize, 30000 + random.GetNext() % 60000, 10 * Mbit, delivered[ connection ] );
-            sample.packetsLost = 0 == random.GetNext() % 50 ? 1 : 0;
+            sample.m_packetsLost = 0 == random.GetNext() % 50 ? 1 : 0;
             budget.OnAcknowledged( connection, sample );
             budget.GetSendRate( connection, now );
             budget.GetMaxBytesInFlight( connection );

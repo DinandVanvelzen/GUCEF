@@ -58,12 +58,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderFetch
         FETCH_AGGREGATE
     };
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    TWhat what;
-    UInt32 ofPeerId;                        /**< FETCH_MEMBER: whose VIEW, BALLOT and NUMBER */
-    UInt8 digest[ DRN_LEADER_DIGEST_SIZE ]; /**< FETCH_AGGREGATE: which one */
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    TWhat m_what;
+    UInt32 m_ofPeerId;                        /**< FETCH_MEMBER: whose VIEW, BALLOT and NUMBER */
+    UInt8 m_digest[ DRN_LEADER_DIGEST_SIZE ]; /**< FETCH_AGGREGATE: which one */
 
     CDRNLeaderFetch( void );
 

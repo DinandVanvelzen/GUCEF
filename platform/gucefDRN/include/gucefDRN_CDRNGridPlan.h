@@ -72,29 +72,29 @@ class GUCEF_DRN_EXPORT_CPP CDRNGridPlan
 {
     public:
 
-    CORE::CString name;                         /**< of the grid */
-    CORE::CString machinery;                    /**< whose store it uses */
-    UInt32 connection;                          /**< index of the connection that carries it */
-    TDRNSendClass sendClass;                    /**< of the unreliable deltas; the reliable ones are INTERACTIVE */
-    UInt32 capacity;                            /**< keys the store makes room for at setup */
-    UInt32 maxSubscribers;                      /**< subscribers the store makes room for at setup */
-    bool relevance;                             /**< a relevance policy is asked; without it nothing of it is made */
+    CORE::CString m_name;                         /**< of the grid */
+    CORE::CString m_machinery;                    /**< whose store it uses */
+    UInt32 m_connection;                          /**< index of the connection that carries it */
+    TDRNSendClass m_sendClass;                    /**< of the unreliable deltas; the reliable ones are INTERACTIVE */
+    UInt32 m_capacity;                            /**< keys the store makes room for at setup */
+    UInt32 m_maxSubscribers;                      /**< subscribers the store makes room for at setup */
+    bool m_relevance;                             /**< a relevance policy is asked; without it nothing of it is made */
 
     /**
      *  The type of every value, DATATABLE_TYPE_UNSUPPORTED = any. Publisher and replica have the same one: the format
      *  DRN_GRIDFORMAT_RUNS does not repeat it per value
      */
-    CORE::TDataTableLogicalType valueType;
+    CORE::TDataTableLogicalType m_valueType;
 
-    CDRNQuantisation quantisation;              /**< of keys without one of their own, the same on both sides as well */
-    bool reliable;                              /**< every key is reliable */
+    CDRNQuantisation m_quantisation;              /**< of keys without one of their own, the same on both sides as well */
+    bool m_reliable;                              /**< every key is reliable */
 
-    UInt64 sendIntervalUs;                      /**< 0 = with every tick or commit */
-    UInt64 maxBytesPerTick;                     /**< to one subscriber, DRN_UNLIMITED = no limit */
-    UInt64 maxBytesPerSecond;                   /**< same */
-    UInt64 relevanceIntervalUs;                 /**< how often the relevance policy is asked */
+    UInt64 m_sendIntervalUs;                      /**< 0 = with every tick or commit */
+    UInt64 m_maxBytesPerTick;                     /**< to one subscriber, DRN_UNLIMITED = no limit */
+    UInt64 m_maxBytesPerSecond;                   /**< same */
+    UInt64 m_relevanceIntervalUs;                 /**< how often the relevance policy is asked */
 
-    CDRNPlanValues values;                      /**< what the members were made of, and where it came from */
+    CDRNPlanValues m_values;                      /**< what the members were made of, and where it came from */
 
     CDRNGridPlan( void );
 

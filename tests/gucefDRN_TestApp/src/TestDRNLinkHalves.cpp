@@ -89,8 +89,8 @@ CLinkHalves::CLinkHalves( const CORE::CString& controller )
     , m_receiver()
 {GUCEF_TRACE;
 
-    m_plan.controller = controller;
-    DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( m_plan.machinery ) );
+    m_plan.m_controller = controller;
+    DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( m_plan.m_machinery ) );
     m_sender = machinery->CreateLinkSender( m_plan );
     m_receiver = machinery->CreateLinkReceiver( m_plan );
     Reset( true, 0, 1 );
@@ -109,9 +109,9 @@ void
 CLinkHalves::Reset( bool transportIsReliable, UInt32 maxPacketSize, UInt32 firstSequence )
 {GUCEF_TRACE;
 
-    m_plan.transportIsReliable = transportIsReliable;
-    m_plan.maxPacketSize = maxPacketSize;
-    m_plan.firstSequence = firstSequence;
+    m_plan.m_transportIsReliable = transportIsReliable;
+    m_plan.m_maxPacketSize = maxPacketSize;
+    m_plan.m_firstSequence = firstSequence;
     m_meter.Reset();
     m_receiver->Reset( 0, m_plan, *m_sender );
     m_sender->Reset( 0, 0, m_plan, *m_receiver, m_meter );
@@ -142,9 +142,9 @@ CLinkHalves::QueueMessage( UInt8 lane, UInt8 msgClass, UInt32 opcode, const void
 {GUCEF_TRACE;
 
     DRN::CDRNOutgoingMessage message( lane, msgClass, opcode, DRN::DRN_SENDCLASS_INTERACTIVE, part1, size1 );
-    message.packetKind = packetKind;
-    message.part2 = part2;
-    message.size2 = size2;
+    message.m_packetKind = packetKind;
+    message.m_part2 = part2;
+    message.m_size2 = size2;
     return m_sender->QueueMessage( message );
 }
 
@@ -174,7 +174,7 @@ CLinkHalves::CheckRetransmits( UInt64 now, UInt64 rto, UInt64 maxRto )
 {GUCEF_TRACE;
 
     // a round trip that takes nothing leaves the minimum of the plan
-    m_plan.minRetransmitTimeoutUs = (UInt32) rto;
+    m_plan.m_minRetransmitTimeoutUs = (UInt32) rto;
     m_meter.given.sampleCount = 1;
     m_meter.given.smoothedRtt = 0;
     m_sender->ApplyPlan( m_plan );
@@ -227,8 +227,8 @@ bool
 CLinkHalves::IsAckDue( UInt64 now, UInt64 ackDelay, UInt32 ackEveryPackets )
 {GUCEF_TRACE;
 
-    m_plan.ackDelayUs = (UInt32) ackDelay;
-    m_plan.ackEveryPackets = ackEveryPackets;
+    m_plan.m_ackDelayUs = (UInt32) ackDelay;
+    m_plan.m_ackEveryPackets = ackEveryPackets;
     m_receiver->ApplyPlan( m_plan );
     return m_receiver->IsAckDue( now );
 }

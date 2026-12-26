@@ -303,7 +303,7 @@ CDRNRpcTransport::DescribeLink( const CDRNSession& session, UInt32 peerId, const
         principal.subject = "drn-node:" + link.GetRemoteNodeId();
     if ( acceptedLink )
     {
-        const CORE::CString& method = session.GetNode().GetSettings().auth.authenticatorType;
+        const CORE::CString& method = session.GetNode().GetSettings().m_auth.authenticatorType;
         principal.isAuthenticated = !method.IsNULLOrEmpty() && !method.Equals( CDRNAnonymousAuthenticator::MethodName, false );
     }
     else
@@ -353,7 +353,7 @@ CDRNRpcTransport::DescribeLink( const CDRNSession& session, UInt32 peerId, const
     // a datagram channel would split a larger message into link fragments: RPC fragments instead
     UInt32 maxFrameSize = 0 != settings.maxFrameSize ? settings.maxFrameSize : 16 * 1024;
     CIDRNChannelPtr channel = link.GetChannel();
-    if ( !channel.IsNULL() && channel->GetCapabilities().isDatagram )
+    if ( !channel.IsNULL() && channel->GetCapabilities().m_isDatagram )
     {
         UInt32 unfragmented = link.GetMaxUnfragmentedPayload();
         if ( 0 != unfragmented && unfragmented < maxFrameSize )
@@ -768,7 +768,7 @@ CDRNRpcTransport::OnFrame( CDRNPeerLink& /* link */, const CDRNLinkMessage& mess
         if ( !m_connected || m_closed )
             return;
     }
-    if ( 0 == message.payload.GetDataSize() )
+    if ( 0 == message.m_payload.GetDataSize() )
     {
         OnLinkGone( COMCORE::RPC_STATUS_UNAVAILABLE, "the member closed the RPC channel" );
         return;
@@ -777,10 +777,10 @@ CDRNRpcTransport::OnFrame( CDRNPeerLink& /* link */, const CDRNLinkMessage& mess
     // frames queued by other threads go first, so that answers keep their order
     Drain();
 
-    COMCORE::TRpcProtectionClass protection = DRN_PACKETKIND_AEAD == message.packetKind ? COMCORE::RPC_PROTECTION_CONFIDENTIAL : COMCORE::RPC_PROTECTION_PUBLIC;
+    COMCORE::TRpcProtectionClass protection = DRN_PACKETKIND_AEAD == message.m_packetKind ? COMCORE::RPC_PROTECTION_CONFIDENTIAL : COMCORE::RPC_PROTECTION_PUBLIC;
     if ( !m_properties.hasFrameProtectionClasses )
         protection = COMCORE::RPC_PROTECTION_CONFIDENTIAL;
-    COMCORE::CRpcFrameEventData data( message.payload.GetConstBufferPtr(), message.payload.GetDataSize(), protection );
+    COMCORE::CRpcFrameEventData data( message.m_payload.GetConstBufferPtr(), message.m_payload.GetDataSize(), protection );
     NotifyObservers( FrameReceivedEvent, &data );
 }
 

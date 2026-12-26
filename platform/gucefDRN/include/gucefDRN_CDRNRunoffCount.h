@@ -52,10 +52,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNRunoffCount
 {
     public:
 
-    TDRNPeerIdVector candidates;            /**< still in, in ascending order */
-    TDRNPeerIdVector votes;                 /**< one entry per candidate */
-    UInt32 exhausted;                       /**< lists without a candidate that is still in */
-    UInt32 outPeerId;                       /**< who goes out, 0 in the count that has a winner */
+    TDRNPeerIdVector m_candidates;            /**< still in, in ascending order */
+    TDRNPeerIdVector m_votes;                 /**< one entry per candidate */
+    UInt32 m_exhausted;                       /**< lists without a candidate that is still in */
+    UInt32 m_outPeerId;                       /**< who goes out, 0 in the count that has a winner */
 
     CDRNRunoffCount( void );
 

@@ -397,7 +397,7 @@ class CChangingChannel : public DRN::CIDRNChannel
             }
             DRN::CDRNPacketCodec::WriteMessage( writer, message.msgClass, message.opcode, message.lane, message.laneSequence, payload, payloadSize );
         }
-        if ( any && writer.GetOffset() <= m_inner->GetCapabilities().maxPacketSize )
+        if ( any && writer.GetOffset() <= m_inner->GetCapabilities().m_maxPacketSize )
         {
             packet = static_cast< const UInt8* >( rebuilt.GetConstBufferPtr() );
             size = writer.GetOffset();
@@ -407,7 +407,7 @@ class CChangingChannel : public DRN::CIDRNChannel
     void Take( const UInt8*& packet, UInt32& size, UInt32 change )
     {
         Change( packet, size, change, g_changer.random, m_changed );
-        if ( m_changed.empty() || m_changed.size() > m_inner->GetCapabilities().maxPacketSize )
+        if ( m_changed.empty() || m_changed.size() > m_inner->GetCapabilities().m_maxPacketSize )
             return;
         packet = &m_changed[ 0 ];
         size = (UInt32) m_changed.size();
@@ -453,13 +453,13 @@ DRN::CDRNNodeSettings
 OpenNodeSettings( void )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 50;
-    settings.pulseIntervalMs = 1;
-    settings.securityPolicy.requireEncryption = false;
-    settings.securityPolicy.ciphers.clear();
-    settings.securityPolicy.limits.maxMessagesPerSecond = 100000000;
-    settings.securityPolicy.limits.maxBytesPerSecond = 2000000000;
-    settings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = 1000000;
+    settings.m_echoIntervalMs = 50;
+    settings.m_pulseIntervalMs = 1;
+    settings.m_securityPolicy.m_requireEncryption = false;
+    settings.m_securityPolicy.m_ciphers.clear();
+    settings.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 100000000;
+    settings.m_securityPolicy.m_limits.m_maxBytesPerSecond = 2000000000;
+    settings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = 1000000;
     return settings;
 }
 
@@ -517,11 +517,11 @@ class CBulkTaker : public CORE::CObserver
             return;
         ++offers;
         const DRN::CDRNBulkTransferInfo& info = static_cast< const DRN::CDRNBulkTransferEventData* >( eventdata )->GetData();
-        DRN::CDRNBulkTransfer* transfer = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.peerId, info.transferId );
+        DRN::CDRNBulkTransfer* transfer = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.m_peerId, info.m_transferId );
         if ( GUCEF_NULL == transfer )
             return;
         // what an application does: it looks at the size it is offered
-        if ( info.size > 1000000 )
+        if ( info.m_size > 1000000 )
             transfer->Reject( "too large" );
         else
             transfer->Accept();
@@ -546,7 +546,7 @@ class CWorld
     CWorld( void ) : group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "malformed", "changing-mem" ), rpcListener(), beat( 0 ), round( 0 )
     {
         group.nodeSettings = OpenNodeSettings();
-        group.sessionSettings.publishLatency = false;
+        group.sessionSettings.m_publishLatency = false;
     }
 
     ~CWorld()
@@ -670,13 +670,13 @@ class CWorld
     bool AddGrid( UInt32 at, const CORE::CString& name, DRN::TDRNAuthority authority, bool reliable )
     {
         DRN::CDRNDataGridSettings settings;
-        settings.name = name;
-        settings.authority = authority;
-        settings.reliable = reliable;
-        settings.deltaAgainstAck = !reliable;
-        settings.sendRateHz = 0;
-        settings.capacity = 16;
-        settings.votePolicy.timeoutMs = 200;
+        settings.m_name = name;
+        settings.m_authority = authority;
+        settings.m_reliable = reliable;
+        settings.m_deltaAgainstAck = !reliable;
+        settings.m_sendRateHz = 0;
+        settings.m_capacity = 16;
+        settings.m_votePolicy.timeoutMs = 200;
         settings.SetQuantisation( CORE::CVariant( "speed" ), DRN::CDRNQuantisation( 2, 0 ) );
         return GUCEF_NULL != group[ at ].CreateGrid( settings );
     }
@@ -1322,9 +1322,9 @@ bool
 RunChangedHandshakes( UInt32 rounds, UInt32 seed, UInt32& attempts, UInt32& succeeded, bool& othersWorked )
 {
     DRN::CDRNNodeSettings settings = OpenNodeSettings();
-    settings.handshakeTimeoutMs = 150;
-    settings.connectTimeoutMs = 300;
-    settings.securityPolicy.limits.maxPendingHandshakes = 100000;
+    settings.m_handshakeTimeoutMs = 150;
+    settings.m_connectTimeoutMs = 300;
+    settings.m_securityPolicy.m_limits.m_maxPendingHandshakes = 100000;
     CLinkedPair pair;
     DRN::CDRNEndpoint endpoint = LoopbackEndpoint( "changing-mem", NextTestPort() );
     g_changer.Reset( seed );
@@ -1957,7 +1957,7 @@ RunRelayTest( UInt32 rounds, UInt32 seed )
 {
     DRN::CDRNNodeSettings settings = OpenNodeSettings();
     DRN::CDRNNodeSettings relaySettings = settings;
-    relaySettings.relayEnabled = true;
+    relaySettings.m_relayEnabled = true;
     DRN::CDRNNode relay;
     DRN::CDRNNode bound;
     DRN::CDRNNode spoiled;
@@ -2063,7 +2063,7 @@ RunLockstepTest( UInt32 runs, UInt32 seed )
         g_changer.Reset( seed + run );
         CTestDRNLockstepGroup group;
         group.channelType = "changing-mem";
-        group.nodeSettings.securityPolicy = OpenNodeSettings().securityPolicy;
+        group.nodeSettings.m_securityPolicy = OpenNodeSettings().m_securityPolicy;
         group.settings.SetDropAfterMs( 300 );
         group.settings.SetEndsOnDesync( false );      // a changed state hash is a state that differs
         g_changer.spoiledConnection = 1;
@@ -2477,10 +2477,10 @@ RunRelayPeerIdTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = OpenNodeSettings();
-        settings.securityPolicy.limits.maxPendingHandshakes = 0;
-        settings.handshakeTimeoutMs = 3000;
+        settings.m_securityPolicy.m_limits.m_maxPendingHandshakes = 0;
+        settings.m_handshakeTimeoutMs = 3000;
         DRN::CDRNNodeSettings relaySettings = settings;
-        relaySettings.relayEnabled = true;
+        relaySettings.m_relayEnabled = true;
         DRN::CDRNNode relay;
         REQUIRE_TRUE( relay.SetSettings( relaySettings ) );
         DRN::CDRNEndpoint endpoint = LoopbackEndpoint( "changing-mem", NextTestPort() );

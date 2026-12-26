@@ -53,6 +53,86 @@ CDRNLockstepInboxItem::CDRNLockstepInboxItem( void )
 
 }
 
+/*-------------------------------------------------------------------------*/
+
+CDRNLockstepInboxItem::CDRNLockstepInboxItem( const CDRNLockstepInboxItem& src )
+    : m_kind( src.m_kind )
+    , m_peerId( src.m_peerId )
+    , m_id( src.m_id )
+    , m_message( src.m_message )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNLockstepInboxItem&
+CDRNLockstepInboxItem::operator=( const CDRNLockstepInboxItem& src )
+{GUCEF_TRACE;
+
+    if ( this != &src )
+    {
+        m_kind = src.m_kind;
+        m_peerId = src.m_peerId;
+        m_id = src.m_id;
+        m_message = src.m_message;
+    }
+    return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+#ifdef GUCEF_RVALUE_REFERENCES_SUPPORTED
+
+CDRNLockstepInboxItem::CDRNLockstepInboxItem( CDRNLockstepInboxItem&& src ) GUCEF_NOEXCEPT
+    : m_kind( src.m_kind )
+    , m_peerId( src.m_peerId )
+    , m_id( src.m_id )
+    , m_message()
+{GUCEF_TRACE;
+
+    m_message.Swap( src.m_message );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNLockstepInboxItem&
+CDRNLockstepInboxItem::operator=( CDRNLockstepInboxItem&& src ) GUCEF_NOEXCEPT
+{GUCEF_TRACE;
+
+    if ( this != &src )
+    {
+        m_kind = src.m_kind;
+        m_peerId = src.m_peerId;
+        m_id = src.m_id;
+        m_message.Swap( src.m_message );
+    }
+    return *this;
+}
+
+#endif
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLockstepInboxItem::Swap( CDRNLockstepInboxItem& other ) GUCEF_NOEXCEPT
+{GUCEF_TRACE;
+
+    const TKind kind = m_kind;
+    m_kind = other.m_kind;
+    other.m_kind = kind;
+
+    const UInt32 peerId = m_peerId;
+    m_peerId = other.m_peerId;
+    other.m_peerId = peerId;
+
+    const UInt32 id = m_id;
+    m_id = other.m_id;
+    other.m_id = id;
+
+    m_message.Swap( other.m_message );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

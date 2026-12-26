@@ -198,10 +198,10 @@ CDRNUnpacedLinkSender::Reset( UInt64 /* now */, UInt64 linkEpoch, const CDRNLink
     m_receiver = &receiver;
     m_meter = &meter;
     m_linkEpoch = linkEpoch;
-    m_transportIsReliable = plan.transportIsReliable;
+    m_transportIsReliable = plan.m_transportIsReliable;
     m_isOperational = false;
-    m_maxPacketSize = plan.maxPacketSize;
-    m_nextSequence = 0 != plan.firstSequence ? plan.firstSequence : 1;
+    m_maxPacketSize = plan.m_maxPacketSize;
+    m_nextSequence = 0 != plan.m_firstSequence ? plan.m_firstSequence : 1;
     m_lastSequence = 0;
     m_nextLaneSequence[ 0 ] = 0;
     m_nextLaneSequence[ 1 ] = 0;
@@ -243,7 +243,7 @@ void
 CDRNUnpacedLinkSender::ApplyPlan( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    m_minRetransmitTimeoutUs = plan.minRetransmitTimeoutUs;
+    m_minRetransmitTimeoutUs = plan.m_minRetransmitTimeoutUs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -478,13 +478,13 @@ CDRNUnpacedLinkSender::MakePendingRoom( UInt32 count, UInt32 encodedSize )
 void
 CDRNUnpacedLinkSender::QueueReliableDatagram( const CDRNOutgoingMessage& message, UInt8 packetKind )
 {GUCEF_TRACE;
-    UInt8 lane = message.lane;
-    UInt8 msgClass = message.msgClass;
-    UInt32 opcode = message.opcode;
-    const void* part1 = message.part1;
-    const void* part2 = message.part2;
-    UInt32 size1 = message.size1;
-    UInt32 size2 = message.size2;
+    UInt8 lane = message.m_lane;
+    UInt8 msgClass = message.m_msgClass;
+    UInt32 opcode = message.m_opcode;
+    const void* part1 = message.m_part1;
+    const void* part2 = message.m_part2;
+    UInt32 size1 = message.m_size1;
+    UInt32 size2 = message.m_size2;
     UInt32 budget = GetBodyBudget();
     UInt32 payloadSize = size1 + size2;
     UInt32 encodedSize = CDRNPacketCodec::GetMessageSize( opcode, lane, m_nextLaneSequence[ lane ], payloadSize );
@@ -535,7 +535,7 @@ CDRNUnpacedLinkSender::QueueReliableDatagram( const CDRNOutgoingMessage& message
         EncodeMessage( writer, lane, DRN_MSGCLASS_LINK, DRN_LINK_FRAGMENT, m_nextLaneSequence[ lane ]++, header, headerSize, payload + offset, bytes );
         m_pendingBytes += entry.encoded.GetDataSize();
     }
-    ++m_stats.fragmentedMessages;
+    ++m_stats.m_fragmentedMessages;
     ReleaseWithinLaneWindows();
 }
 
@@ -554,14 +554,14 @@ bool
 CDRNUnpacedLinkSender::QueueMessage( const CDRNOutgoingMessage& message )
 {GUCEF_TRACE;
 
-    const UInt64 sentBefore = m_stats.messagesSent;
+    const UInt64 sentBefore = m_stats.m_messagesSent;
     try
     {
         return AcceptMessage( message );
     }
     catch( const std::bad_alloc& )
     {
-        m_stats.messagesSent = sentBefore;
+        m_stats.m_messagesSent = sentBefore;
         return false;       // a line in the log takes memory as well
     }
 }
@@ -572,13 +572,13 @@ CDRNUnpacedLinkSender::QueueMessage( const CDRNOutgoingMessage& message )
 bool
 CDRNUnpacedLinkSender::AcceptMessage( const CDRNOutgoingMessage& message )
 {GUCEF_TRACE;
-    UInt8 lane = message.lane;
-    UInt8 packetKind = message.packetKind;
+    UInt8 lane = message.m_lane;
+    UInt8 packetKind = message.m_packetKind;
     if ( lane >= DRN_LANE_COUNT )
         return false;
 
     // what no receiver takes is not accepted: it would never arrive
-    UInt64 payloadSize = (UInt64) message.size1 + message.size2;
+    UInt64 payloadSize = (UInt64) message.m_size1 + message.m_size2;
     if ( payloadSize > CDRNLinkReliability::MaxMessageSize || ( m_transportIsReliable && payloadSize > GetMaxUnfragmentedPayload() ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUnpacedLinkSender: Refused a message of " << payloadSize << " bytes on lane " << (UInt32) lane << ", the most is " << GetMaxPayload( lane ) );
@@ -589,7 +589,7 @@ CDRNUnpacedLinkSender::AcceptMessage( const CDRNOutgoingMessage& message )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUnpacedLinkSender: Refused a message of " << payloadSize << " bytes: " << GetKeptBytes() << " bytes wait already" );
         return false;
     }
-    ++m_stats.messagesSent;
+    ++m_stats.m_messagesSent;
 
     // PLAIN carries lane 3 only: anything else of a public item goes in MAC packets
     if ( DRN_PACKETKIND_PLAIN == packetKind && DRN_LANE_UNRELIABLE != lane )
@@ -599,7 +599,7 @@ CDRNUnpacedLinkSender::AcceptMessage( const CDRNOutgoingMessage& message )
 
     if ( m_transportIsReliable )
     {
-        MakeRoom( m_streamQueue, m_streamQueueEnd + CDRNPacketCodec::GetMessageSize( message.opcode, lane, GUCEF_UINT32MAX, (UInt32) payloadSize ) );
+        MakeRoom( m_streamQueue, m_streamQueueEnd + CDRNPacketCodec::GetMessageSize( message.m_opcode, lane, GUCEF_UINT32MAX, (UInt32) payloadSize ) );
         if ( m_streamRuns.capacity() < m_streamRuns.size() + 2 )
             m_streamRuns.reserve( 2 * m_streamRuns.size() + 8 );
         if ( m_streamQueue.GetDataSize() < m_streamQueueEnd )
@@ -607,7 +607,7 @@ CDRNUnpacedLinkSender::AcceptMessage( const CDRNOutgoingMessage& message )
         UInt32 before = m_streamQueueEnd;
         CDRNWireWriter writer( m_streamQueue, m_streamQueueEnd );
         UInt32 laneSequence = DRNIsReliableLane( lane ) ? m_nextLaneSequence[ lane ]++ : 0;
-        EncodeMessage( writer, lane, message.msgClass, message.opcode, laneSequence, message.part1, message.size1, message.part2, message.size2 );
+        EncodeMessage( writer, lane, message.m_msgClass, message.m_opcode, laneSequence, message.m_part1, message.m_size1, message.m_part2, message.m_size2 );
         m_streamQueueEnd = writer.GetOffset();
 
         // runs of equal kind are only kept while something else than AEAD or more than a packet holds is queued: one
@@ -645,25 +645,25 @@ CDRNUnpacedLinkSender::AcceptMessage( const CDRNOutgoingMessage& message )
     }
 
     // unreliable lanes on a datagram channel: never fragmented, the sender keeps them within the budget
-    UInt32 encodedSize = CDRNPacketCodec::GetMessageSize( message.opcode, lane, 0, message.size1 + message.size2 );
+    UInt32 encodedSize = CDRNPacketCodec::GetMessageSize( message.m_opcode, lane, 0, message.m_size1 + message.m_size2 );
     if ( encodedSize > GetBodyBudget() )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUnpacedLinkSender: An unreliable message of " << ( message.size1 + message.size2 ) << " bytes does not fit in a datagram of " << m_maxPacketSize << " bytes" );
-        --m_stats.messagesSent;
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUnpacedLinkSender: An unreliable message of " << ( message.m_size1 + message.m_size2 ) << " bytes does not fit in a datagram of " << m_maxPacketSize << " bytes" );
+        --m_stats.m_messagesSent;
         return false;
     }
     CUnreliableQueue& unreliable = m_unreliable[ packetKind ];
     if ( !FitsInQueue( unreliable.queue.GetDataSize(), payloadSize ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNUnpacedLinkSender: Refused an unreliable message of " << payloadSize << " bytes: " << unreliable.queue.GetDataSize() << " bytes wait already" );
-        --m_stats.messagesSent;
+        --m_stats.m_messagesSent;
         return false;
     }
     MakeRoom( unreliable.queue, unreliable.queue.GetDataSize() + encodedSize );
     if ( unreliable.sizes.size() == unreliable.sizes.capacity() )
         unreliable.sizes.reserve( 2 * unreliable.sizes.size() + 8 );
     CDRNWireWriter writer( unreliable.queue, unreliable.queue.GetDataSize() );
-    EncodeMessage( writer, lane, message.msgClass, message.opcode, 0, message.part1, message.size1, message.part2, message.size2 );
+    EncodeMessage( writer, lane, message.m_msgClass, message.m_opcode, 0, message.m_part1, message.m_size1, message.m_part2, message.m_size2 );
     unreliable.sizes.push_back( encodedSize );
     return true;
 }
@@ -803,8 +803,8 @@ CDRNUnpacedLinkSender::FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, U
         ++m_nextPlainSequence;
         if ( 0 == m_nextPlainSequence )
             m_nextPlainSequence = 1;
-        ++m_stats.packetsSent;
-        m_stats.bytesSent += packetSize;
+        ++m_stats.m_packetsSent;
+        m_stats.m_bytesSent += packetSize;
         return;
     }
 
@@ -831,8 +831,8 @@ CDRNUnpacedLinkSender::FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, U
         m_nextSequence = 1;     // 0 means "none" as an ack sequence
 
     m_receiver->OnAckSent( now );
-    ++m_stats.packetsSent;
-    m_stats.bytesSent += packetSize;
+    ++m_stats.m_packetsSent;
+    m_stats.m_bytesSent += packetSize;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -941,7 +941,7 @@ CDRNUnpacedLinkSender::BuildPacket( UInt64 now, bool force, const UInt8*& packet
                 --m_needsSendMacCount;
             --dueOfKind;
             if ( entry.sendCount > 0 )
-                ++m_stats.messagesResent;
+                ++m_stats.m_messagesResent;
             ++entry.sendCount;
             entry.lastSendTime = now;
             m_packetIds.push_back( id );
@@ -1122,7 +1122,7 @@ CDRNUnpacedLinkSender::AckSentPacket( UInt32 sequence )
         return;
     record.acked = true;
     m_timeoutCount = 0;
-    ++m_stats.packetsAcked;
+    ++m_stats.m_packetsAcked;
     for ( UInt32 i=0; i<record.pendingIds.size(); ++i )
         AckPending( record.pendingIds[ i ] );
 }
@@ -1316,12 +1316,12 @@ void
 CDRNUnpacedLinkSender::AddStats( CDRNLinkStats& stats ) const
 {GUCEF_TRACE;
 
-    stats.packetsSent += m_stats.packetsSent;
-    stats.bytesSent += m_stats.bytesSent;
-    stats.messagesSent += m_stats.messagesSent;
-    stats.packetsAcked += m_stats.packetsAcked;
-    stats.messagesResent += m_stats.messagesResent;
-    stats.fragmentedMessages += m_stats.fragmentedMessages;
+    stats.m_packetsSent += m_stats.m_packetsSent;
+    stats.m_bytesSent += m_stats.m_bytesSent;
+    stats.m_messagesSent += m_stats.m_messagesSent;
+    stats.m_packetsAcked += m_stats.m_packetsAcked;
+    stats.m_messagesResent += m_stats.m_messagesResent;
+    stats.m_fragmentedMessages += m_stats.m_fragmentedMessages;
 }
 
 /*-------------------------------------------------------------------------//

@@ -52,12 +52,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderCheck
 {
     public:
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    UInt8 digest[ DRN_LEADER_DIGEST_SIZE ]; /**< of the aggregate it accepted, the only one in the term */
-    TDRNLeaderCheckCode code;
-    UInt32 concernsPeerId;                  /**< whom the mismatch is about, 0 = nobody in particular */
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    UInt8 m_digest[ DRN_LEADER_DIGEST_SIZE ]; /**< of the aggregate it accepted, the only one in the term */
+    TDRNLeaderCheckCode m_code;
+    UInt32 m_concernsPeerId;                  /**< whom the mismatch is about, 0 = nobody in particular */
 
     CDRNLeaderCheck( void );
 

@@ -52,13 +52,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayPathInfo
 {
     public:
 
-    CORE::CString relayKey;                 /**< hex of the public key of the relay, empty if it has none */
-    CORE::CString relayEndpoint;            /**< the address of the relay as this end reaches it */
-    CORE::CString realm;
-    UInt32 ownPeerId;                       /**< the id of the sender in the realm */
-    UInt32 pingUs;                          /**< between the sender and the relay, 0 = not measured yet */
-    bool isUsable;
-    bool isOtherKnown;                      /**< the sender knows the id of the other end there */
+    CORE::CString m_relayKey;                 /**< hex of the public key of the relay, empty if it has none */
+    CORE::CString m_relayEndpoint;            /**< the address of the relay as this end reaches it */
+    CORE::CString m_realm;
+    UInt32 m_ownPeerId;                       /**< the id of the sender in the realm */
+    UInt32 m_pingUs;                          /**< between the sender and the relay, 0 = not measured yet */
+    bool m_isUsable;
+    bool m_isOtherKnown;                      /**< the sender knows the id of the other end there */
 
     CDRNRelayPathInfo( void );
 

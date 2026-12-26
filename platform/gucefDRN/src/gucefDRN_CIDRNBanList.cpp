@@ -45,10 +45,10 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNBanEntry::CDRNBanEntry( void )
-    : kind( DRN_BAN_NONE )
-    , value()
-    , expiryUnixSeconds( 0 )
-    , reason()
+    : m_kind( DRN_BAN_NONE )
+    , m_value()
+    , m_expiryUnixSeconds( 0 )
+    , m_reason()
 {GUCEF_TRACE;
 
 }
@@ -59,7 +59,7 @@ bool
 CDRNBanEntry::IsExpired( UInt64 nowUnixSeconds ) const
 {GUCEF_TRACE;
 
-    return 0 != expiryUnixSeconds && expiryUnixSeconds <= nowUnixSeconds;
+    return 0 != m_expiryUnixSeconds && m_expiryUnixSeconds <= nowUnixSeconds;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -146,28 +146,28 @@ FillLinkDefaults( CDRNPlanValues& values )
 
     const CDRNLinkPlan plan;
     const TDRNPlanValueOrigin o = DRN_PLANORIGIN_DEFAULT;
-    values.Set( DRN_PLANVALUE_CONTROLLER, plan.controller, o );
-    values.Set( DRN_PLANVALUE_ACK_DELAY_US, plan.ackDelayUs, o );
-    values.Set( DRN_PLANVALUE_ACK_EVERY_PACKETS, plan.ackEveryPackets, o );
-    values.Set( DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, plan.minRetransmitTimeoutUs, o );
-    values.Set( DRN_PLANVALUE_ALLOWED_QUEUE_US, plan.allowedQueueUs, o );
-    values.Set( DRN_PLANVALUE_COLLECT_DELAY_US, plan.collectDelayUs, o );
-    values.Set( DRN_PLANVALUE_REDUNDANCY, plan.redundancy, o );
-    values.Set( DRN_PLANVALUE_LINK_TIMEOUT_US, plan.linkTimeoutUs, o );
-    values.Set( DRN_PLANVALUE_ECHO_INTERVAL_US, plan.echoIntervalUs, o );
-    values.Set( DRN_PLANVALUE_MAX_PACKET_SIZE, plan.maxPacketSize, o );
+    values.Set( DRN_PLANVALUE_CONTROLLER, plan.m_controller, o );
+    values.Set( DRN_PLANVALUE_ACK_DELAY_US, plan.m_ackDelayUs, o );
+    values.Set( DRN_PLANVALUE_ACK_EVERY_PACKETS, plan.m_ackEveryPackets, o );
+    values.Set( DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, plan.m_minRetransmitTimeoutUs, o );
+    values.Set( DRN_PLANVALUE_ALLOWED_QUEUE_US, plan.m_allowedQueueUs, o );
+    values.Set( DRN_PLANVALUE_COLLECT_DELAY_US, plan.m_collectDelayUs, o );
+    values.Set( DRN_PLANVALUE_REDUNDANCY, plan.m_redundancy, o );
+    values.Set( DRN_PLANVALUE_LINK_TIMEOUT_US, plan.m_linkTimeoutUs, o );
+    values.Set( DRN_PLANVALUE_ECHO_INTERVAL_US, plan.m_echoIntervalUs, o );
+    values.Set( DRN_PLANVALUE_MAX_PACKET_SIZE, plan.m_maxPacketSize, o );
     values.Set( DRN_PLANVALUE_MAX_BYTES_PER_SECOND, (UInt64) 0, o );
     values.Set( DRN_PLANVALUE_MAX_BYTES_PER_TICK, (UInt64) 0, o );
     values.Set( DRN_PLANVALUE_FIXED_BYTES_PER_SECOND, (UInt64) 0, o );
-    values.Set( DRN_PLANVALUE_INITIAL_PACKETS, plan.initialPackets, o );
-    values.Set( DRN_PLANVALUE_WEIGHT_INTERACTIVE, plan.classWeights[ DRN_SENDCLASS_INTERACTIVE ], o );
-    values.Set( DRN_PLANVALUE_WEIGHT_STATE, plan.classWeights[ DRN_SENDCLASS_STATE ], o );
-    values.Set( DRN_PLANVALUE_WEIGHT_BACKGROUND, plan.classWeights[ DRN_SENDCLASS_BACKGROUND ], o );
-    values.Set( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, plan.maxProbeIntervalUs, o );
+    values.Set( DRN_PLANVALUE_INITIAL_PACKETS, plan.m_initialPackets, o );
+    values.Set( DRN_PLANVALUE_WEIGHT_INTERACTIVE, plan.m_classWeights[ DRN_SENDCLASS_INTERACTIVE ], o );
+    values.Set( DRN_PLANVALUE_WEIGHT_STATE, plan.m_classWeights[ DRN_SENDCLASS_STATE ], o );
+    values.Set( DRN_PLANVALUE_WEIGHT_BACKGROUND, plan.m_classWeights[ DRN_SENDCLASS_BACKGROUND ], o );
+    values.Set( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, plan.m_maxProbeIntervalUs, o );
     values.Set( DRN_PLANVALUE_STATE_BYTES_PER_SECOND, (UInt64) 0, o );
-    values.Set( DRN_PLANVALUE_PROBE_FROM_OLDEST, CORE::CString( plan.probeFromOldest ? "true" : "false" ), o );
-    values.Set( DRN_PLANVALUE_STEADY_PROBING_US, plan.steadyProbingUs, o );
-    values.Set( DRN_PLANVALUE_LEAST_LATENCY_BYTES, plan.leastLatencyBytesPerSecond, o );
+    values.Set( DRN_PLANVALUE_PROBE_FROM_OLDEST, CORE::CString( plan.m_probeFromOldest ? "true" : "false" ), o );
+    values.Set( DRN_PLANVALUE_STEADY_PROBING_US, plan.m_steadyProbingUs, o );
+    values.Set( DRN_PLANVALUE_LEAST_LATENCY_BYTES, plan.m_leastLatencyBytesPerSecond, o );
 }
 
 
@@ -177,10 +177,10 @@ FillGridDefaults( CDRNPlanValues& values )
 
     const CDRNGridPlan plan;
     const TDRNPlanValueOrigin o = DRN_PLANORIGIN_DEFAULT;
-    values.Set( DRN_PLANVALUE_GRID_SEND_INTERVAL_US, plan.sendIntervalUs, o );
+    values.Set( DRN_PLANVALUE_GRID_SEND_INTERVAL_US, plan.m_sendIntervalUs, o );
     values.Set( DRN_PLANVALUE_GRID_BYTES_PER_TICK, (UInt64) 0, o );
     values.Set( DRN_PLANVALUE_GRID_BYTES_PER_SECOND, (UInt64) 0, o );
-    values.Set( DRN_PLANVALUE_GRID_RELEVANCE_US, plan.relevanceIntervalUs, o );
+    values.Set( DRN_PLANVALUE_GRID_RELEVANCE_US, plan.m_relevanceIntervalUs, o );
 }
 
 
@@ -277,12 +277,12 @@ Excludes( const CDRNLinkPlan& plan, bool condition, TDRNPlanValue first, TDRNPla
 
     if ( !condition )
         return false;
-    const TDRNPlanValueOrigin a = plan.values.GetOrigin( first );
-    const TDRNPlanValueOrigin b = plan.values.GetOrigin( second );
+    const TDRNPlanValueOrigin a = plan.m_values.GetOrigin( first );
+    const TDRNPlanValueOrigin b = plan.m_values.GetOrigin( second );
     if ( ( DRN_PLANORIGIN_BASE_SETTING == a || DRN_PLANORIGIN_BASE_SETTING == b ) && !IsChosen( a ) && !IsChosen( b ) )
         return false;
-    refusal = "The connection \"" + plan.name + "\": " + ValueText( plan.values, first, plan.preset ) + " excludes " +
-              ValueText( plan.values, second, plan.preset ) + ": " + why;
+    refusal = "The connection \"" + plan.m_name + "\": " + ValueText( plan.m_values, first, plan.m_preset ) + " excludes " +
+              ValueText( plan.m_values, second, plan.m_preset ) + ": " + why;
     return true;
 }
 
@@ -293,7 +293,7 @@ Refuses( const CDRNLinkPlan& plan, bool condition, TDRNPlanValue id, const char*
 
     if ( !condition )
         return false;
-    refusal = "The connection \"" + plan.name + "\": " + ValueText( plan.values, id, plan.preset ) + ": " + why;
+    refusal = "The connection \"" + plan.m_name + "\": " + ValueText( plan.m_values, id, plan.m_preset ) + ": " + why;
     return true;
 }
 
@@ -302,77 +302,77 @@ static bool
 CheckLink( CDRNLinkPlan& plan, CORE::CString& refusal )
 {GUCEF_TRACE;
 
-    const bool isStream = plan.channel == CDRNEndpoint::ChannelTypeTcp || plan.channel == CDRNEndpoint::ChannelTypeWebSocket;
+    const bool isStream = plan.m_channel == CDRNEndpoint::ChannelTypeTcp || plan.m_channel == CDRNEndpoint::ChannelTypeWebSocket;
     if ( isStream )
     {
         // the transport controls congestion and there are no datagrams
-        if ( !IsChosen( plan.values.GetOrigin( DRN_PLANVALUE_CONTROLLER ) ) )
-            plan.values.Set( DRN_PLANVALUE_CONTROLLER, CORE::CString( "transport" ), DRN_PLANORIGIN_DEFAULT );
-        if ( DRN_PLANORIGIN_CONNECTION != plan.values.GetOrigin( DRN_PLANVALUE_MAX_PACKET_SIZE ) )
-            plan.values.Set( DRN_PLANVALUE_MAX_PACKET_SIZE, (UInt32) 0, DRN_PLANORIGIN_DEFAULT );
+        if ( !IsChosen( plan.m_values.GetOrigin( DRN_PLANVALUE_CONTROLLER ) ) )
+            plan.m_values.Set( DRN_PLANVALUE_CONTROLLER, CORE::CString( "transport" ), DRN_PLANORIGIN_DEFAULT );
+        if ( DRN_PLANORIGIN_CONNECTION != plan.m_values.GetOrigin( DRN_PLANVALUE_MAX_PACKET_SIZE ) )
+            plan.m_values.Set( DRN_PLANVALUE_MAX_PACKET_SIZE, (UInt32) 0, DRN_PLANORIGIN_DEFAULT );
     }
 
     // a default makes room for a longer shortest timeout, a chosen value does not
-    const TDRNPlanValueOrigin probeOrigin = plan.values.GetOrigin( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US );
-    const UInt64 shortest = plan.values.GetNumber( DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, 0 );
-    if ( !IsChosen( probeOrigin ) && plan.values.GetNumber( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, 0 ) < shortest )
-        plan.values.Set( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, (UInt32) shortest, probeOrigin );
+    const TDRNPlanValueOrigin probeOrigin = plan.m_values.GetOrigin( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US );
+    const UInt64 shortest = plan.m_values.GetNumber( DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, 0 );
+    if ( !IsChosen( probeOrigin ) && plan.m_values.GetNumber( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, 0 ) < shortest )
+        plan.m_values.Set( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, (UInt32) shortest, probeOrigin );
 
     plan.ApplyValues();
 
-    if ( !CDRNGlobal::Instance()->GetCongestionControllerFactory().IsConstructible( plan.controller ) )
+    if ( !CDRNGlobal::Instance()->GetCongestionControllerFactory().IsConstructible( plan.m_controller ) )
     {
-        refusal = "The connection \"" + plan.name + "\": there is no congestion controller \"" + plan.controller + "\"";
+        refusal = "The connection \"" + plan.m_name + "\": there is no congestion controller \"" + plan.m_controller + "\"";
         return false;
     }
 
-    const TDRNPlanValueOrigin controllerOrigin = plan.values.GetOrigin( DRN_PLANVALUE_CONTROLLER );
-    if ( isStream && plan.controller == "model" )
+    const TDRNPlanValueOrigin controllerOrigin = plan.m_values.GetOrigin( DRN_PLANVALUE_CONTROLLER );
+    if ( isStream && plan.m_controller == "model" )
     {
-        refusal = "The connection \"" + plan.name + "\": channel = " + plan.channel + " excludes " +
-                  ValueText( plan.values, DRN_PLANVALUE_CONTROLLER, plan.preset ) + ": it controls datagrams, this transport controls its own";
+        refusal = "The connection \"" + plan.m_name + "\": channel = " + plan.m_channel + " excludes " +
+                  ValueText( plan.m_values, DRN_PLANVALUE_CONTROLLER, plan.m_preset ) + ": it controls datagrams, this transport controls its own";
         return false;
     }
-    if ( isStream && 0 != plan.maxPacketSize )
+    if ( isStream && 0 != plan.m_maxPacketSize )
     {
-        refusal = "The connection \"" + plan.name + "\": channel = " + plan.channel + " excludes " +
-                  ValueText( plan.values, DRN_PLANVALUE_MAX_PACKET_SIZE, plan.preset ) + ": this transport has no datagrams";
+        refusal = "The connection \"" + plan.m_name + "\": channel = " + plan.m_channel + " excludes " +
+                  ValueText( plan.m_values, DRN_PLANVALUE_MAX_PACKET_SIZE, plan.m_preset ) + ": this transport has no datagrams";
         return false;
     }
 
     // a rate that no controller of this link would read; a controller the connection names goes before a rate of the session
-    const TDRNPlanValueOrigin rateOrigin = plan.values.GetOrigin( DRN_PLANVALUE_FIXED_BYTES_PER_SECOND );
-    const bool readsNoRate = plan.controller == "model" || plan.controller == "transport" || plan.controller == "none";
-    if ( readsNoRate && DRN_UNLIMITED != plan.fixedBytesPerSecond &&
+    const TDRNPlanValueOrigin rateOrigin = plan.m_values.GetOrigin( DRN_PLANVALUE_FIXED_BYTES_PER_SECOND );
+    const bool readsNoRate = plan.m_controller == "model" || plan.m_controller == "transport" || plan.m_controller == "none";
+    if ( readsNoRate && DRN_UNLIMITED != plan.m_fixedBytesPerSecond &&
          ( DRN_PLANORIGIN_CONNECTION == rateOrigin || ( DRN_PLANORIGIN_SETTING == rateOrigin && DRN_PLANORIGIN_CONNECTION != controllerOrigin ) ) )
     {
-        refusal = "The connection \"" + plan.name + "\": " + ValueText( plan.values, DRN_PLANVALUE_FIXED_BYTES_PER_SECOND, plan.preset ) +
-                  " excludes " + ValueText( plan.values, DRN_PLANVALUE_CONTROLLER, plan.preset ) + ": only the controller \"fixed\" sends at a fixed rate";
+        refusal = "The connection \"" + plan.m_name + "\": " + ValueText( plan.m_values, DRN_PLANVALUE_FIXED_BYTES_PER_SECOND, plan.m_preset ) +
+                  " excludes " + ValueText( plan.m_values, DRN_PLANVALUE_CONTROLLER, plan.m_preset ) + ": only the controller \"fixed\" sends at a fixed rate";
         return false;
     }
 
-    if ( Refuses( plan, plan.minRetransmitTimeoutUs < MinRetransmitTimeoutFloorUs, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US,
+    if ( Refuses( plan, plan.m_minRetransmitTimeoutUs < MinRetransmitTimeoutFloorUs, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US,
                   "under 10 ms a peer could make a node send again what has arrived", refusal ) ||
-         Refuses( plan, 0 == plan.linkTimeoutUs, DRN_PLANVALUE_LINK_TIMEOUT_US, "a link needs time to hear from the other side", refusal ) ||
-         Refuses( plan, 0 == plan.maxProbeIntervalUs, DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, "probes need an interval", refusal ) ||
-         Refuses( plan, 0 == plan.initialPackets, DRN_PLANVALUE_INITIAL_PACKETS, "nothing would ever leave", refusal ) ||
-         Refuses( plan, 0 == plan.classWeights[ DRN_SENDCLASS_INTERACTIVE ], DRN_PLANVALUE_WEIGHT_INTERACTIVE, "a class without a share never sends on a full link", refusal ) ||
-         Refuses( plan, 0 == plan.classWeights[ DRN_SENDCLASS_STATE ], DRN_PLANVALUE_WEIGHT_STATE, "a class without a share never sends on a full link", refusal ) ||
-         Refuses( plan, 0 == plan.classWeights[ DRN_SENDCLASS_BACKGROUND ], DRN_PLANVALUE_WEIGHT_BACKGROUND, "a class without a share never sends on a full link", refusal ) ||
-         Refuses( plan, !isStream && ( plan.maxPacketSize < MinPacketSize || plan.maxPacketSize > MaxPacketSize ), DRN_PLANVALUE_MAX_PACKET_SIZE, "a datagram has 256 to 65507 bytes", refusal ) )
+         Refuses( plan, 0 == plan.m_linkTimeoutUs, DRN_PLANVALUE_LINK_TIMEOUT_US, "a link needs time to hear from the other side", refusal ) ||
+         Refuses( plan, 0 == plan.m_maxProbeIntervalUs, DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, "probes need an interval", refusal ) ||
+         Refuses( plan, 0 == plan.m_initialPackets, DRN_PLANVALUE_INITIAL_PACKETS, "nothing would ever leave", refusal ) ||
+         Refuses( plan, 0 == plan.m_classWeights[ DRN_SENDCLASS_INTERACTIVE ], DRN_PLANVALUE_WEIGHT_INTERACTIVE, "a class without a share never sends on a full link", refusal ) ||
+         Refuses( plan, 0 == plan.m_classWeights[ DRN_SENDCLASS_STATE ], DRN_PLANVALUE_WEIGHT_STATE, "a class without a share never sends on a full link", refusal ) ||
+         Refuses( plan, 0 == plan.m_classWeights[ DRN_SENDCLASS_BACKGROUND ], DRN_PLANVALUE_WEIGHT_BACKGROUND, "a class without a share never sends on a full link", refusal ) ||
+         Refuses( plan, !isStream && ( plan.m_maxPacketSize < MinPacketSize || plan.m_maxPacketSize > MaxPacketSize ), DRN_PLANVALUE_MAX_PACKET_SIZE, "a datagram has 256 to 65507 bytes", refusal ) )
         return false;
 
-    if ( Excludes( plan, plan.echoIntervalUs >= plan.linkTimeoutUs, DRN_PLANVALUE_ECHO_INTERVAL_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
+    if ( Excludes( plan, plan.m_echoIntervalUs >= plan.m_linkTimeoutUs, DRN_PLANVALUE_ECHO_INTERVAL_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
                    "a link with nothing to say would be closed between two echoes", refusal ) ||
-         Excludes( plan, plan.ackDelayUs >= plan.linkTimeoutUs, DRN_PLANVALUE_ACK_DELAY_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
+         Excludes( plan, plan.m_ackDelayUs >= plan.m_linkTimeoutUs, DRN_PLANVALUE_ACK_DELAY_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
                    "the link would be closed before an acknowledgement is due", refusal ) ||
-         Excludes( plan, plan.collectDelayUs >= plan.linkTimeoutUs, DRN_PLANVALUE_COLLECT_DELAY_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
+         Excludes( plan, plan.m_collectDelayUs >= plan.m_linkTimeoutUs, DRN_PLANVALUE_COLLECT_DELAY_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
                    "the link would be closed while a packet waits to be filled", refusal ) ||
-         Excludes( plan, plan.minRetransmitTimeoutUs > plan.maxProbeIntervalUs, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, DRN_PLANVALUE_MAX_PROBE_INTERVAL_US,
+         Excludes( plan, plan.m_minRetransmitTimeoutUs > plan.m_maxProbeIntervalUs, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, DRN_PLANVALUE_MAX_PROBE_INTERVAL_US,
                    "the shortest timeout is longer than the longest time between two probes", refusal ) )
         return false;
-    if ( IsChosen( plan.values.GetOrigin( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US ) ) &&
-         Excludes( plan, plan.maxProbeIntervalUs >= plan.linkTimeoutUs, DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
+    if ( IsChosen( plan.m_values.GetOrigin( DRN_PLANVALUE_MAX_PROBE_INTERVAL_US ) ) &&
+         Excludes( plan, plan.m_maxProbeIntervalUs >= plan.m_linkTimeoutUs, DRN_PLANVALUE_MAX_PROBE_INTERVAL_US, DRN_PLANVALUE_LINK_TIMEOUT_US,
                    "the link would be closed between two probes", refusal ) )
         return false;
     return true;
@@ -384,11 +384,11 @@ static void
 Warn( CDRNLinkPlan& plan, bool condition, TDRNPlanValue id, const char* madeFor )
 {GUCEF_TRACE;
 
-    if ( !condition || !IsChosen( plan.values.GetOrigin( id ) ) )
+    if ( !condition || !IsChosen( plan.m_values.GetOrigin( id ) ) )
         return;
-    const CORE::CString warning = "connection \"" + plan.name + "\": " + ValueText( plan.values, id, plan.preset ) +
-                                  " is far from what the machinery \"" + plan.machinery + "\" is made for, see \"" + madeFor + "\"";
-    plan.warnings += warning + "\n";
+    const CORE::CString warning = "connection \"" + plan.m_name + "\": " + ValueText( plan.m_values, id, plan.m_preset ) +
+                                  " is far from what the machinery \"" + plan.m_machinery + "\" is made for, see \"" + madeFor + "\"";
+    plan.m_warnings += warning + "\n";
     GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNPlanBuilder: " << warning );
 }
 
@@ -397,25 +397,25 @@ static void
 AddWarnings( CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    if ( plan.controller == "fixed" && DRN_UNLIMITED == plan.fixedBytesPerSecond && DRN_UNLIMITED == plan.maxBytesPerSecond )
+    if ( plan.m_controller == "fixed" && DRN_UNLIMITED == plan.m_fixedBytesPerSecond && DRN_UNLIMITED == plan.m_maxBytesPerSecond )
     {
-        const CORE::CString warning = "connection \"" + plan.name + "\": " + ValueText( plan.values, DRN_PLANVALUE_CONTROLLER, plan.preset ) +
+        const CORE::CString warning = "connection \"" + plan.m_name + "\": " + ValueText( plan.m_values, DRN_PLANVALUE_CONTROLLER, plan.m_preset ) +
                                       " has no rate and sends without a limit, set fixedBytesPerSecond";
-        plan.warnings += warning + "\n";
+        plan.m_warnings += warning + "\n";
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNPlanBuilder: " << warning );
     }
 
-    if ( plan.machinery == "latency" )
+    if ( plan.m_machinery == "latency" )
     {
-        Warn( plan, plan.collectDelayUs > 1000, DRN_PLANVALUE_COLLECT_DELAY_US, "throughput" );
-        Warn( plan, plan.allowedQueueUs > 50000, DRN_PLANVALUE_ALLOWED_QUEUE_US, "throughput" );
-        Warn( plan, plan.ackDelayUs > 10000, DRN_PLANVALUE_ACK_DELAY_US, "balanced" );
+        Warn( plan, plan.m_collectDelayUs > 1000, DRN_PLANVALUE_COLLECT_DELAY_US, "throughput" );
+        Warn( plan, plan.m_allowedQueueUs > 50000, DRN_PLANVALUE_ALLOWED_QUEUE_US, "throughput" );
+        Warn( plan, plan.m_ackDelayUs > 10000, DRN_PLANVALUE_ACK_DELAY_US, "balanced" );
     }
     else
-    if ( plan.machinery == "throughput" )
+    if ( plan.m_machinery == "throughput" )
     {
-        Warn( plan, plan.ackDelayUs < 1000, DRN_PLANVALUE_ACK_DELAY_US, "latency" );
-        Warn( plan, 0 != plan.ackEveryPackets && plan.ackEveryPackets < 4, DRN_PLANVALUE_ACK_EVERY_PACKETS, "latency" );
+        Warn( plan, plan.m_ackDelayUs < 1000, DRN_PLANVALUE_ACK_DELAY_US, "latency" );
+        Warn( plan, 0 != plan.m_ackEveryPackets && plan.m_ackEveryPackets < 4, DRN_PLANVALUE_ACK_EVERY_PACKETS, "latency" );
     }
 }
 
@@ -432,20 +432,20 @@ SetPriority( TDRNLinkPlanVector& links, UInt32 index, GUCEF::vector< UInt8 >& st
         return true;
     state[ index ] = 1;
     UInt32 priority = 0;
-    for ( UInt32 i=0; i<links[ index ].yieldTo.size(); ++i )
+    for ( UInt32 i=0; i<links[ index ].m_yieldTo.size(); ++i )
     {
-        const UInt32 other = links[ index ].yieldTo[ i ];
+        const UInt32 other = links[ index ].m_yieldTo[ i ];
         if ( 1 == state[ other ] )
         {
-            refusal = "The connections \"" + links[ index ].name + "\" and \"" + links[ other ].name + "\" yield to each other";
+            refusal = "The connections \"" + links[ index ].m_name + "\" and \"" + links[ other ].m_name + "\" yield to each other";
             return false;
         }
         if ( !SetPriority( links, other, state, refusal ) )
             return false;
-        if ( links[ other ].priority + 1 > priority )
-            priority = links[ other ].priority + 1;
+        if ( links[ other ].m_priority + 1 > priority )
+            priority = links[ other ].m_priority + 1;
     }
-    links[ index ].priority = priority;
+    links[ index ].m_priority = priority;
     state[ index ] = 2;
     return true;
 }
@@ -464,13 +464,13 @@ CDRNPlanBuilder::BuildLinks( const CDRNSessionSettings& session  ,
 
     CORE::CString sessionMachinery = DefaultMachineryName;
     CDRNPlanValues presetValues;
-    if ( !settings.preset.IsNULLOrEmpty() && !CDRNPlanPresets::Get( settings.preset, sessionMachinery, presetValues ) )
+    if ( !settings.m_preset.IsNULLOrEmpty() && !CDRNPlanPresets::Get( settings.m_preset, sessionMachinery, presetValues ) )
     {
-        refusal = "There is no preset \"" + settings.preset + "\"";
+        refusal = "There is no preset \"" + settings.m_preset + "\"";
         return false;
     }
-    if ( !settings.machinery.IsNULLOrEmpty() )
-        sessionMachinery = settings.machinery;
+    if ( !settings.m_machinery.IsNULLOrEmpty() )
+        sessionMachinery = settings.m_machinery;
     if ( !CDRNGlobal::Instance()->GetMachineryFactory().IsConstructible( sessionMachinery ) )
     {
         refusal = "There is no machinery \"" + sessionMachinery + "\"";
@@ -481,80 +481,80 @@ CDRNPlanBuilder::BuildLinks( const CDRNSessionSettings& session  ,
     if ( GUCEF_NULL != node )
     {
         const CDRNNodeSettings defaults;
-        TakeBaseValue( baseValues, DRN_PLANVALUE_ACK_DELAY_US, node->ackDelayMs, defaults.ackDelayMs, 1000 );
-        TakeBaseValue( baseValues, DRN_PLANVALUE_ACK_EVERY_PACKETS, node->ackEveryPackets, defaults.ackEveryPackets, 1 );
-        TakeBaseValue( baseValues, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, node->minRetransmitTimeoutMs, defaults.minRetransmitTimeoutMs, 1000 );
-        TakeBaseValue( baseValues, DRN_PLANVALUE_LINK_TIMEOUT_US, node->linkTimeoutMs, defaults.linkTimeoutMs, 1000 );
-        TakeBaseValue( baseValues, DRN_PLANVALUE_ECHO_INTERVAL_US, node->echoIntervalMs, defaults.echoIntervalMs, 1000 );
+        TakeBaseValue( baseValues, DRN_PLANVALUE_ACK_DELAY_US, node->m_ackDelayMs, defaults.m_ackDelayMs, 1000 );
+        TakeBaseValue( baseValues, DRN_PLANVALUE_ACK_EVERY_PACKETS, node->m_ackEveryPackets, defaults.m_ackEveryPackets, 1 );
+        TakeBaseValue( baseValues, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, node->m_minRetransmitTimeoutMs, defaults.m_minRetransmitTimeoutMs, 1000 );
+        TakeBaseValue( baseValues, DRN_PLANVALUE_LINK_TIMEOUT_US, node->m_linkTimeoutMs, defaults.m_linkTimeoutMs, 1000 );
+        TakeBaseValue( baseValues, DRN_PLANVALUE_ECHO_INTERVAL_US, node->m_echoIntervalMs, defaults.m_echoIntervalMs, 1000 );
     }
-    TakeBaseValue( baseValues, DRN_PLANVALUE_MAX_BYTES_PER_TICK, session.maxBytesPerTickPerLink, 0, 1 );
-    TakeBaseValue( baseValues, DRN_PLANVALUE_STATE_BYTES_PER_SECOND, session.maxBytesPerSecondPerLink, 0, 1 );
+    TakeBaseValue( baseValues, DRN_PLANVALUE_MAX_BYTES_PER_TICK, session.m_maxBytesPerTickPerLink, 0, 1 );
+    TakeBaseValue( baseValues, DRN_PLANVALUE_STATE_BYTES_PER_SECOND, session.m_maxBytesPerSecondPerLink, 0, 1 );
 
     // "main" goes first
     TDRNConnectionSettingsVector connections;
     const CDRNConnectionSettings* main = settings.FindConnection( CDRNConnectionSettings::MainConnectionName );
     connections.push_back( GUCEF_NULL != main ? *main : CDRNConnectionSettings( CDRNConnectionSettings::MainConnectionName ) );
-    for ( UInt32 i=0; i<settings.connections.size(); ++i )
-        if ( &settings.connections[ i ] != main )
-            connections.push_back( settings.connections[ i ] );
+    for ( UInt32 i=0; i<settings.m_connections.size(); ++i )
+        if ( &settings.m_connections[ i ] != main )
+            connections.push_back( settings.m_connections[ i ] );
 
     TDRNLinkPlanVector plans;
     for ( UInt32 i=0; i<connections.size(); ++i )
     {
         const CDRNConnectionSettings& connection = connections[ i ];
-        if ( connection.name.IsNULLOrEmpty() || connection.name.HasChar( ',' ) >= 0 || connection.name != connection.name.Trim( true ).Trim( false ) )
+        if ( connection.m_name.IsNULLOrEmpty() || connection.m_name.HasChar( ',' ) >= 0 || connection.m_name != connection.m_name.Trim( true ).Trim( false ) )
         {
-            refusal = "\"" + connection.name + "\" is not a name for a connection: it is empty, holds a comma or begins or ends with a space";
+            refusal = "\"" + connection.m_name + "\" is not a name for a connection: it is empty, holds a comma or begins or ends with a space";
             return false;
         }
-        if ( DRN_INVALID_INDEX != FindConnection( plans, connection.name ) )
+        if ( DRN_INVALID_INDEX != FindConnection( plans, connection.m_name ) )
         {
-            refusal = "The name \"" + connection.name + "\" is declared for two connections";
+            refusal = "The name \"" + connection.m_name + "\" is declared for two connections";
             return false;
         }
-        const CORE::CString subject = "The connection \"" + connection.name + "\"";
-        if ( connection.IsMain() && DRN_CONNECTIONOPEN_AT_JOIN != connection.open )
+        const CORE::CString subject = "The connection \"" + connection.m_name + "\"";
+        if ( connection.IsMain() && DRN_CONNECTIONOPEN_AT_JOIN != connection.m_open )
         {
             refusal = "The connection \"main\" excludes open=onDemand: it carries the membership (both settings of the connection)";
             return false;
         }
-        if ( connection.IsMain() && DRN_CONNECTIONTOPOLOGY_AS_SESSION != connection.topology )
+        if ( connection.IsMain() && DRN_CONNECTIONTOPOLOGY_AS_SESSION != connection.m_topology )
         {
             refusal = "The connection \"main\" excludes topology=direct: it carries the membership (both settings of the connection)";
             return false;
         }
-        if ( DRN_CONNECTIONTOPOLOGY_DIRECT == connection.topology && session.securityPolicy.relayOnly )
+        if ( DRN_CONNECTIONTOPOLOGY_DIRECT == connection.m_topology && session.m_securityPolicy.m_relayOnly )
         {
-            refusal = "relayOnly of the security policy excludes topology=direct of the connection \"" + connection.name + "\"";
+            refusal = "relayOnly of the security policy excludes topology=direct of the connection \"" + connection.m_name + "\"";
             return false;
         }
-        if ( !connection.channel.IsNULLOrEmpty() )
+        if ( !connection.m_channel.IsNULLOrEmpty() )
         {
-            if ( !CDRNGlobal::Instance()->GetChannelFactory().IsConstructible( connection.channel ) )
+            if ( !CDRNGlobal::Instance()->GetChannelFactory().IsConstructible( connection.m_channel ) )
             {
-                refusal = subject + ": there is no channel type \"" + connection.channel + "\"";
+                refusal = subject + ": there is no channel type \"" + connection.m_channel + "\"";
                 return false;
             }
-            if ( !session.securityPolicy.IsChannelTypeAllowed( connection.channel ) )
+            if ( !session.m_securityPolicy.IsChannelTypeAllowed( connection.m_channel ) )
             {
-                refusal = "allowedChannelTypes of the security policy excludes channel=" + connection.channel + " of the connection \"" + connection.name + "\"";
+                refusal = "allowedChannelTypes of the security policy excludes channel=" + connection.m_channel + " of the connection \"" + connection.m_name + "\"";
                 return false;
             }
         }
 
         CDRNLinkPlan plan;
-        plan.connection = i;
-        plan.name = connection.name;
-        plan.preset = settings.preset;
-        plan.machinery = connection.machinery.IsNULLOrEmpty() ? sessionMachinery : connection.machinery;
-        plan.channel = connection.channel;
-        plan.open = connection.open;
-        plan.topology = connection.topology;
-        plan.closeAfterIdleUs = DRN_CONNECTIONOPEN_ON_DEMAND == connection.open ? (UInt64) connection.closeAfterIdleMs * 1000 : 0;
-        if ( !CollectFamilyValues( plan.machinery, presetValues, false, plan.values, refusal ) ||
-             !Overlay( plan.values, baseValues, DRN_PLANORIGIN_BASE_SETTING, false, false, "The settings of node and session", refusal ) ||
-             !Overlay( plan.values, settings.values, DRN_PLANORIGIN_SETTING, false, false, "The plan settings", refusal ) ||
-             !Overlay( plan.values, connection.values, DRN_PLANORIGIN_CONNECTION, false, true, subject, refusal ) ||
+        plan.m_connection = i;
+        plan.m_name = connection.m_name;
+        plan.m_preset = settings.m_preset;
+        plan.m_machinery = connection.m_machinery.IsNULLOrEmpty() ? sessionMachinery : connection.m_machinery;
+        plan.m_channel = connection.m_channel;
+        plan.m_open = connection.m_open;
+        plan.m_topology = connection.m_topology;
+        plan.m_closeAfterIdleUs = DRN_CONNECTIONOPEN_ON_DEMAND == connection.m_open ? (UInt64) connection.m_closeAfterIdleMs * 1000 : 0;
+        if ( !CollectFamilyValues( plan.m_machinery, presetValues, false, plan.m_values, refusal ) ||
+             !Overlay( plan.m_values, baseValues, DRN_PLANORIGIN_BASE_SETTING, false, false, "The settings of node and session", refusal ) ||
+             !Overlay( plan.m_values, settings.m_values, DRN_PLANORIGIN_SETTING, false, false, "The plan settings", refusal ) ||
+             !Overlay( plan.m_values, connection.m_values, DRN_PLANORIGIN_CONNECTION, false, true, subject, refusal ) ||
              !CheckLink( plan, refusal ) )
             return false;
         AddWarnings( plan );
@@ -563,29 +563,29 @@ CDRNPlanBuilder::BuildLinks( const CDRNSessionSettings& session  ,
 
     for ( UInt32 i=0; i<connections.size(); ++i )
     {
-        for ( UInt32 n=0; n<connections[ i ].yieldTo.size(); ++n )
+        for ( UInt32 n=0; n<connections[ i ].m_yieldTo.size(); ++n )
         {
-            const CORE::CString& otherName = connections[ i ].yieldTo[ n ];
+            const CORE::CString& otherName = connections[ i ].m_yieldTo[ n ];
             const UInt32 other = otherName.IsNULLOrEmpty() ? DRN_INVALID_INDEX : FindConnection( plans, otherName );
             if ( DRN_INVALID_INDEX == other )
             {
-                refusal = "The connection \"" + connections[ i ].name + "\" yields to \"" + otherName + "\", which is not declared";
+                refusal = "The connection \"" + connections[ i ].m_name + "\" yields to \"" + otherName + "\", which is not declared";
                 return false;
             }
             if ( other == i )
             {
-                refusal = "The connection \"" + connections[ i ].name + "\" yields to itself";
+                refusal = "The connection \"" + connections[ i ].m_name + "\" yields to itself";
                 return false;
             }
-            for ( UInt32 p=0; p<plans[ i ].yieldTo.size(); ++p )
+            for ( UInt32 p=0; p<plans[ i ].m_yieldTo.size(); ++p )
             {
-                if ( plans[ i ].yieldTo[ p ] == other )
+                if ( plans[ i ].m_yieldTo[ p ] == other )
                 {
-                    refusal = "The connection \"" + connections[ i ].name + "\" yields to \"" + otherName + "\" twice";
+                    refusal = "The connection \"" + connections[ i ].m_name + "\" yields to \"" + otherName + "\" twice";
                     return false;
                 }
             }
-            plans[ i ].yieldTo.push_back( other );
+            plans[ i ].m_yieldTo.push_back( other );
         }
     }
     GUCEF::vector< UInt8 > state;
@@ -597,11 +597,11 @@ CDRNPlanBuilder::BuildLinks( const CDRNSessionSettings& session  ,
     const UInt32 transfers = GetTransfersConnection( settings, plans );
     if ( DRN_INVALID_INDEX == transfers )
     {
-        refusal = "The transfers go over the connection \"" + settings.transfersConnection + "\", which is not declared";
+        refusal = "The transfers go over the connection \"" + settings.m_transfersConnection + "\", which is not declared";
         return false;
     }
     for ( UInt32 i=0; i<plans.size(); ++i )
-        plans[ i ].carriesTransfers = i == transfers;
+        plans[ i ].m_carriesTransfers = i == transfers;
     links.swap( plans );
     return true;
 }
@@ -618,73 +618,73 @@ CDRNPlanBuilder::BuildGrid( const CDRNDataGridSettings& grid             ,
 
     refusal.Clear();
     plan = CDRNGridPlan();
-    const CORE::CString subject = "The grid \"" + grid.name + "\"";
-    UInt32 connection = FindConnection( links, gridSettings.connection );
+    const CORE::CString subject = "The grid \"" + grid.m_name + "\"";
+    UInt32 connection = FindConnection( links, gridSettings.m_connection );
     if ( DRN_INVALID_INDEX == connection )
     {
-        refusal = subject + " goes over the connection \"" + gridSettings.connection + "\", which is not declared";
+        refusal = subject + " goes over the connection \"" + gridSettings.m_connection + "\", which is not declared";
         return false;
     }
 
     CORE::CString presetMachinery;
     CDRNPlanValues presetValues;
-    if ( !settings.preset.IsNULLOrEmpty() && !CDRNPlanPresets::Get( settings.preset, presetMachinery, presetValues ) )
+    if ( !settings.m_preset.IsNULLOrEmpty() && !CDRNPlanPresets::Get( settings.m_preset, presetMachinery, presetValues ) )
     {
-        refusal = "There is no preset \"" + settings.preset + "\"";
+        refusal = "There is no preset \"" + settings.m_preset + "\"";
         return false;
     }
-    if ( gridSettings.sendClass <= DRN_SENDCLASS_CONTROL || gridSettings.sendClass >= DRN_SENDCLASS_COUNT )
+    if ( gridSettings.m_sendClass <= DRN_SENDCLASS_CONTROL || gridSettings.m_sendClass >= DRN_SENDCLASS_COUNT )
     {
         refusal = subject + ": sendClass has to be interactive, state or background; control is for the messages of link and session";
         return false;
     }
-    if ( grid.sendRateHz > 1000000 )
+    if ( grid.m_sendRateHz > 1000000 )
     {
-        refusal = subject + ": sendRateHz = " + CORE::ToString( grid.sendRateHz ) + " is more than once a microsecond";
+        refusal = subject + ": sendRateHz = " + CORE::ToString( grid.m_sendRateHz ) + " is more than once a microsecond";
         return false;
     }
 
-    plan.name = grid.name;
-    plan.machinery = gridSettings.machinery.IsNULLOrEmpty() ? links[ connection ].machinery : gridSettings.machinery;
-    plan.connection = connection;
-    plan.sendClass = gridSettings.sendClass;
-    plan.capacity = grid.capacity;
-    plan.maxSubscribers = gridSettings.maxSubscribers;
-    plan.relevance = gridSettings.relevance;
-    plan.valueType = grid.valueType;
-    plan.quantisation = grid.defaultQuantisation;
-    plan.reliable = grid.reliable;
+    plan.m_name = grid.m_name;
+    plan.m_machinery = gridSettings.m_machinery.IsNULLOrEmpty() ? links[ connection ].m_machinery : gridSettings.m_machinery;
+    plan.m_connection = connection;
+    plan.m_sendClass = gridSettings.m_sendClass;
+    plan.m_capacity = grid.m_capacity;
+    plan.m_maxSubscribers = gridSettings.m_maxSubscribers;
+    plan.m_relevance = gridSettings.m_relevance;
+    plan.m_valueType = grid.m_valueType;
+    plan.m_quantisation = grid.m_defaultQuantisation;
+    plan.m_reliable = grid.m_reliable;
 
     const CDRNDataGridSettings defaults;
     CDRNPlanValues baseValues;
-    if ( grid.sendRateHz != defaults.sendRateHz )
-        baseValues.Set( DRN_PLANVALUE_GRID_SEND_INTERVAL_US, 0 != grid.sendRateHz ? 1000000 / grid.sendRateHz : 0, DRN_PLANORIGIN_BASE_SETTING );
-    TakeBaseValue( baseValues, DRN_PLANVALUE_GRID_BYTES_PER_TICK, grid.maxBytesPerTick, defaults.maxBytesPerTick, 1 );
-    TakeBaseValue( baseValues, DRN_PLANVALUE_GRID_BYTES_PER_SECOND, grid.maxBytesPerSecond, defaults.maxBytesPerSecond, 1 );
+    if ( grid.m_sendRateHz != defaults.m_sendRateHz )
+        baseValues.Set( DRN_PLANVALUE_GRID_SEND_INTERVAL_US, 0 != grid.m_sendRateHz ? 1000000 / grid.m_sendRateHz : 0, DRN_PLANORIGIN_BASE_SETTING );
+    TakeBaseValue( baseValues, DRN_PLANVALUE_GRID_BYTES_PER_TICK, grid.m_maxBytesPerTick, defaults.m_maxBytesPerTick, 1 );
+    TakeBaseValue( baseValues, DRN_PLANVALUE_GRID_BYTES_PER_SECOND, grid.m_maxBytesPerSecond, defaults.m_maxBytesPerSecond, 1 );
 
-    if ( !CollectFamilyValues( plan.machinery, presetValues, true, plan.values, refusal ) ||
-         !Overlay( plan.values, settings.values, DRN_PLANORIGIN_SETTING, true, false, "The plan settings", refusal ) ||
-         !Overlay( plan.values, baseValues, DRN_PLANORIGIN_BASE_SETTING, true, false, subject, refusal ) ||
-         !Overlay( plan.values, gridSettings.values, DRN_PLANORIGIN_CONNECTION, true, true, subject, refusal ) )
+    if ( !CollectFamilyValues( plan.m_machinery, presetValues, true, plan.m_values, refusal ) ||
+         !Overlay( plan.m_values, settings.m_values, DRN_PLANORIGIN_SETTING, true, false, "The plan settings", refusal ) ||
+         !Overlay( plan.m_values, baseValues, DRN_PLANORIGIN_BASE_SETTING, true, false, subject, refusal ) ||
+         !Overlay( plan.m_values, gridSettings.m_values, DRN_PLANORIGIN_CONNECTION, true, true, subject, refusal ) )
         return false;
     plan.ApplyValues();
 
-    if ( plan.relevance && 0 == plan.relevanceIntervalUs )
+    if ( plan.m_relevance && 0 == plan.m_relevanceIntervalUs )
     {
-        refusal = subject + ": relevance = true excludes " + ValueText( plan.values, DRN_PLANVALUE_GRID_RELEVANCE_US, settings.preset ) +
+        refusal = subject + ": relevance = true excludes " + ValueText( plan.m_values, DRN_PLANVALUE_GRID_RELEVANCE_US, settings.m_preset ) +
                   ": the policy would never be asked";
         return false;
     }
-    if ( !plan.relevance )
+    if ( !plan.m_relevance )
     {
-        if ( DRN_PLANORIGIN_CONNECTION == plan.values.GetOrigin( DRN_PLANVALUE_GRID_RELEVANCE_US ) && 0 != plan.relevanceIntervalUs )
+        if ( DRN_PLANORIGIN_CONNECTION == plan.m_values.GetOrigin( DRN_PLANVALUE_GRID_RELEVANCE_US ) && 0 != plan.m_relevanceIntervalUs )
         {
-            refusal = subject + ": relevance = false excludes " + ValueText( plan.values, DRN_PLANVALUE_GRID_RELEVANCE_US, settings.preset ) +
+            refusal = subject + ": relevance = false excludes " + ValueText( plan.m_values, DRN_PLANVALUE_GRID_RELEVANCE_US, settings.m_preset ) +
                       ": there is no policy to ask";
             return false;
         }
-        plan.relevanceIntervalUs = 0;
-        plan.values.Unset( DRN_PLANVALUE_GRID_RELEVANCE_US );
+        plan.m_relevanceIntervalUs = 0;
+        plan.m_values.Unset( DRN_PLANVALUE_GRID_RELEVANCE_US );
     }
     return true;
 }
@@ -694,7 +694,7 @@ UInt32
 CDRNPlanBuilder::GetTransfersConnection( const CDRNPlanSettings& settings, const TDRNLinkPlanVector& links )
 {GUCEF_TRACE;
 
-    return FindConnection( links, settings.transfersConnection );
+    return FindConnection( links, settings.m_transfersConnection );
 }
 
 
@@ -704,7 +704,7 @@ CDRNPlanBuilder::FindConnection( const TDRNLinkPlanVector& links, const CORE::CS
 
     const CORE::CString& wanted = name.IsNULLOrEmpty() ? CDRNConnectionSettings::MainConnectionName : name;
     for ( UInt32 i=0; i<links.size(); ++i )
-        if ( links[ i ].name == wanted )
+        if ( links[ i ].m_name == wanted )
             return i;
     return DRN_INVALID_INDEX;
 }
@@ -714,8 +714,8 @@ void
 CDRNPlanBuilder::Negotiate( UInt32 localFeatures, UInt8 peerMinor, UInt32 peerFeatures, CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    plan.peerMinor = peerMinor;
-    plan.features = peerMinor >= DRN_PROTOCOL_MINOR_LINK_FEATURES ? localFeatures & peerFeatures : DRN_FEATURE_NONE;
+    plan.m_peerMinor = peerMinor;
+    plan.m_features = peerMinor >= DRN_PROTOCOL_MINOR_LINK_FEATURES ? localFeatures & peerFeatures : DRN_FEATURE_NONE;
 }
 
 
@@ -726,7 +726,7 @@ CDRNPlanBuilder::GetAgreementHash( const TDRNLinkPlanVector& links, UInt8* hash 
     typedef GUCEF::map< CORE::CString, UInt32 > TNameMap;
     TNameMap byName;
     for ( UInt32 i=0; i<links.size(); ++i )
-        byName[ links[ i ].name ] = i;
+        byName[ links[ i ].m_name ] = i;
 
     CORE::CDynamicBuffer buffer;
     CDRNWireWriter writer( buffer );
@@ -734,13 +734,13 @@ CDRNPlanBuilder::GetAgreementHash( const TDRNLinkPlanVector& links, UInt8* hash 
     for ( TNameMap::const_iterator i = byName.begin(); i != byName.end(); ++i )
     {
         const CDRNLinkPlan& link = links[ (*i).second ];
-        writer.WriteString( link.name );
-        writer.WriteUInt8( (UInt8) link.topology );
-        writer.WriteString( link.channel );
+        writer.WriteString( link.m_name );
+        writer.WriteUInt8( (UInt8) link.m_topology );
+        writer.WriteString( link.m_channel );
 
         GUCEF::set< CORE::CString > yieldsTo;
-        for ( UInt32 n=0; n<link.yieldTo.size(); ++n )
-            yieldsTo.insert( links[ link.yieldTo[ n ] ].name );
+        for ( UInt32 n=0; n<link.m_yieldTo.size(); ++n )
+            yieldsTo.insert( links[ link.m_yieldTo[ n ] ].m_name );
         writer.WriteVarUInt32( (UInt32) yieldsTo.size() );
         for ( GUCEF::set< CORE::CString >::const_iterator n = yieldsTo.begin(); n != yieldsTo.end(); ++n )
             writer.WriteString( *n );
@@ -779,57 +779,57 @@ CDRNPlanBuilder::DescribePlan( const TDRNLinkPlanVector& links, const TDRNGridPl
     for ( UInt32 i=0; i<links.size(); ++i )
     {
         const CDRNLinkPlan& link = links[ i ];
-        preset = link.preset;
-        text += "connection \"" + link.name + "\": machinery " + link.machinery + ", controller " + link.controller + "\n";
-        if ( !link.preset.IsNULLOrEmpty() )
-            text += "  preset " + link.preset + "\n";
-        if ( DRN_CONNECTIONOPEN_AT_JOIN == link.open )
+        preset = link.m_preset;
+        text += "connection \"" + link.m_name + "\": machinery " + link.m_machinery + ", controller " + link.m_controller + "\n";
+        if ( !link.m_preset.IsNULLOrEmpty() )
+            text += "  preset " + link.m_preset + "\n";
+        if ( DRN_CONNECTIONOPEN_AT_JOIN == link.m_open )
             text += "  opened at the join";
         else
-        if ( 0 != link.closeAfterIdleUs )
-            text += "  opened on demand, closed after " + CORE::ToString( link.closeAfterIdleUs / 1000 ) + " ms without use";
+        if ( 0 != link.m_closeAfterIdleUs )
+            text += "  opened on demand, closed after " + CORE::ToString( link.m_closeAfterIdleUs / 1000 ) + " ms without use";
         else
             text += "  opened on demand";
-        text += DRN_CONNECTIONTOPOLOGY_DIRECT == link.topology ? ", directly between members" : ", topology of the session";
-        text += ", channel " + ( link.channel.IsNULLOrEmpty() ? CORE::CString( "of the session" ) : link.channel ) + "\n";
+        text += DRN_CONNECTIONTOPOLOGY_DIRECT == link.m_topology ? ", directly between members" : ", topology of the session";
+        text += ", channel " + ( link.m_channel.IsNULLOrEmpty() ? CORE::CString( "of the session" ) : link.m_channel ) + "\n";
         text += "  yields to ";
-        if ( link.yieldTo.empty() )
+        if ( link.m_yieldTo.empty() )
             text += "nobody";
-        for ( UInt32 n=0; n<link.yieldTo.size(); ++n )
+        for ( UInt32 n=0; n<link.m_yieldTo.size(); ++n )
         {
             if ( 0 != n )
                 text += ", ";
-            if ( link.yieldTo[ n ] < links.size() )
-                text += "\"" + links[ link.yieldTo[ n ] ].name + "\"";
+            if ( link.m_yieldTo[ n ] < links.size() )
+                text += "\"" + links[ link.m_yieldTo[ n ] ].m_name + "\"";
         }
-        if ( link.carriesTransfers )
+        if ( link.m_carriesTransfers )
             text += "; carries the transfers";
         text += "\n";
-        if ( 0 != link.peerMinor )
+        if ( 0 != link.m_peerMinor )
         {
-            text += "  peer: protocol minor " + CORE::ToString( (UInt32) link.peerMinor ) + ", features in common " +
-                    CORE::ToString( link.features ) + "\n";
+            text += "  peer: protocol minor " + CORE::ToString( (UInt32) link.m_peerMinor ) + ", features in common " +
+                    CORE::ToString( link.m_features ) + "\n";
         }
-        AppendValues( text, link.values, link.preset );
-        if ( !link.warnings.IsNULLOrEmpty() )
-            text += "  warnings:\n" + link.warnings;
+        AppendValues( text, link.m_values, link.m_preset );
+        if ( !link.m_warnings.IsNULLOrEmpty() )
+            text += "  warnings:\n" + link.m_warnings;
     }
     for ( UInt32 i=0; i<grids.size(); ++i )
     {
         const CDRNGridPlan& grid = grids[ i ];
-        text += "grid \"" + grid.name + "\": machinery " + grid.machinery;
-        if ( grid.connection < links.size() )
-            text += ", connection \"" + links[ grid.connection ].name + "\"";
-        if ( grid.sendClass >= 0 && grid.sendClass < DRN_SENDCLASS_COUNT )
-            text += CORE::CString( ", send class " ) + SendClassNames[ grid.sendClass ];
+        text += "grid \"" + grid.m_name + "\": machinery " + grid.m_machinery;
+        if ( grid.m_connection < links.size() )
+            text += ", connection \"" + links[ grid.m_connection ].m_name + "\"";
+        if ( grid.m_sendClass >= 0 && grid.m_sendClass < DRN_SENDCLASS_COUNT )
+            text += CORE::CString( ", send class " ) + SendClassNames[ grid.m_sendClass ];
         text += "\n  values of ";
-        text += CORE::DATATABLE_TYPE_UNSUPPORTED != grid.valueType ? CORE::CString( "type " ) + CORE::DataTableLogicalTypeToString( grid.valueType ) : CORE::CString( "any type" );
-        if ( !grid.quantisation.IsFull() )
+        text += CORE::DATATABLE_TYPE_UNSUPPORTED != grid.m_valueType ? CORE::CString( "type " ) + CORE::DataTableLogicalTypeToString( grid.m_valueType ) : CORE::CString( "any type" );
+        if ( !grid.m_quantisation.IsFull() )
             text += ", quantised";
-        text += grid.reliable ? ", reliable" : ", unreliable";
-        text += ", room for " + CORE::ToString( grid.capacity ) + " keys and " + CORE::ToString( grid.maxSubscribers ) + " subscribers";
-        text += grid.relevance ? ", relevance on\n" : ", relevance off\n";
-        AppendValues( text, grid.values, preset );
+        text += grid.m_reliable ? ", reliable" : ", unreliable";
+        text += ", room for " + CORE::ToString( grid.m_capacity ) + " keys and " + CORE::ToString( grid.m_maxSubscribers ) + " subscribers";
+        text += grid.m_relevance ? ", relevance on\n" : ", relevance off\n";
+        AppendValues( text, grid.m_values, preset );
     }
     return text;
 }

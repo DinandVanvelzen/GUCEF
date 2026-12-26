@@ -67,12 +67,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberVoteResult
 {
     public:
 
-    UInt32 voteId;
-    CORE::CString subject;                  /**< that of the question */
-    bool isDecided;                         /**< a choice has the majority; false in the event of the end: the question ended without */
-    CDRNMemberVoteChoice choice;            /**< the one decided on */
-    TDRNMemberVoteCastVector votes;         /**< the votes counted */
-    UInt32 votesNeeded;
+    UInt32 m_voteId;
+    CORE::CString m_subject;                  /**< that of the question */
+    bool m_isDecided;                         /**< a choice has the majority; false in the event of the end: the question ended without */
+    CDRNMemberVoteChoice m_choice;            /**< the one decided on */
+    TDRNMemberVoteCastVector m_votes;         /**< the votes counted */
+    UInt32 m_votesNeeded;
 
     CDRNMemberVoteResult( void );
 

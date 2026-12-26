@@ -123,8 +123,8 @@ class CDrnUtilsGroup
     explicit CDrnUtilsGroup( const CORE::CString& sessionName )
         : nodes(), sessions(), endpoints(), nodeSettings(), hostSettings(), name( sessionName ), registered( GUCEF_NULL )
     {
-        nodeSettings.echoIntervalMs = 50;
-        nodeSettings.pulseIntervalMs = 1;
+        nodeSettings.m_echoIntervalMs = 50;
+        nodeSettings.m_pulseIntervalMs = 1;
     }
 
     ~CDrnUtilsGroup()
@@ -150,7 +150,7 @@ class CDrnUtilsGroup
     {
         if ( !AddNode() )
             return false;
-        hostSettings.sessionName = name;
+        hostSettings.m_sessionName = name;
         if ( !sessions[ 0 ]->Host( hostSettings ) )
             return false;
         for ( UInt32 i=1; i<members; ++i )
@@ -158,7 +158,7 @@ class CDrnUtilsGroup
             if ( !AddNode() )
                 return false;
             DRN::CDRNSessionSettings joinSettings;
-            joinSettings.sessionName = name;
+            joinSettings.m_sessionName = name;
             if ( !sessions.back()->Join( DRN::CDRNEndpointList( endpoints[ 0 ] ), joinSettings ) )
                 return false;
         }

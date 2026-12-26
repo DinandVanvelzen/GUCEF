@@ -67,12 +67,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberVoteInfo
 {
     public:
 
-    UInt32 voteId;
-    CORE::CString subject;                  /**< empty: about the missing members */
-    TDRNMissingMemberInfoVector missing;
-    TDRNMemberVoteChoiceVector choices;     /**< those possible here */
-    UInt32 votesNeeded;                     /**< more than half of all members with a vote */
-    UInt32 votesPossible;                   /**< members with a vote that are heard */
+    UInt32 m_voteId;
+    CORE::CString m_subject;                  /**< empty: about the missing members */
+    TDRNMissingMemberInfoVector m_missing;
+    TDRNMemberVoteChoiceVector m_choices;     /**< those possible here */
+    UInt32 m_votesNeeded;                     /**< more than half of all members with a vote */
+    UInt32 m_votesPossible;                   /**< members with a vote that are heard */
 
     CDRNMemberVoteInfo( void );
 

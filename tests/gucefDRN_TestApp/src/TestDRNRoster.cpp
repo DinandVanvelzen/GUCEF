@@ -81,27 +81,27 @@ class CRosterEventRecorder : public CORE::CObserver
         if ( DRN::CDRNSession::MemberMissingEvent == eventid )
         {
             const DRN::CDRNMissingMemberInfo& info = static_cast< DRN::CDRNMissingMemberInfoEventData* >( eventdata )->GetData();
-            log += "missing " + CORE::UInt32ToString( info.peerId ) + ";";
-            timesMissing = info.timesMissing;
+            log += "missing " + CORE::UInt32ToString( info.m_peerId ) + ";";
+            timesMissing = info.m_timesMissing;
         }
         else
         if ( DRN::CDRNSession::MemberBackEvent == eventid )
-            log += "back " + CORE::UInt32ToString( static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "back " + CORE::UInt32ToString( static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData().m_peerId ) + ";";
         else
         if ( DRN::CDRNSession::MemberReturnedEvent == eventid )
         {
             const DRN::CDRNMemberReturnInfo& info = static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData();
-            log += "returned " + CORE::UInt32ToString( info.oldPeerId ) + " as " + CORE::UInt32ToString( info.peerId ) + ";";
+            log += "returned " + CORE::UInt32ToString( info.m_oldPeerId ) + " as " + CORE::UInt32ToString( info.m_peerId ) + ";";
         }
         else
         if ( DRN::CDRNSession::MemberDroppedEvent == eventid )
-            log += "dropped " + CORE::UInt32ToString( static_cast< DRN::CDRNDroppedMemberInfoEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "dropped " + CORE::UInt32ToString( static_cast< DRN::CDRNDroppedMemberInfoEventData* >( eventdata )->GetData().m_peerId ) + ";";
         else
         if ( DRN::CDRNSession::MemberJoinedEvent == eventid )
-            log += "joined " + CORE::UInt32ToString( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "joined " + CORE::UInt32ToString( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().m_peerId ) + ";";
         else
         if ( DRN::CDRNSession::MemberLeftEvent == eventid )
-            log += "left " + CORE::UInt32ToString( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "left " + CORE::UInt32ToString( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().m_peerId ) + ";";
         else
         if ( DRN::CDRNSession::JoinFailedEvent == eventid )
             joinFailedText = static_cast< CORE::TCloneableString* >( eventdata )->GetData();
@@ -121,7 +121,7 @@ class CGroup
         : group( topology, name, channelType )
     {
         // a member that is taken away still runs: it has to stay away
-        group.sessionSettings.directLinkRetryMs = 0;
+        group.sessionSettings.m_directLinkRetryMs = 0;
     }
 
     /** A session in whose place of the roster is its own roster service, whatever the group puts there */
@@ -140,7 +140,7 @@ class CGroup
         for ( UInt32 i=0; i<count; ++i )
         {
             if ( GUCEF_NULL != minors )
-                group.nodeSettings.protocolMinor = minors[ i ];
+                group.nodeSettings.m_protocolMinor = minors[ i ];
             if ( !Prepare() || !( 0 == i ? group.Host() : group.Join( i ) ) )
                 return false;
         }
@@ -210,11 +210,11 @@ class CGroup
             if ( group.IsAway( i ) || !group[ i ].IsActive() )
                 continue;
             DRN::CDRNLeaderRoster roster = GetRoster( i );
-            if ( roster.members.size() != memberCount )
+            if ( roster.m_members.size() != memberCount )
                 return false;
             for ( UInt32 n=0; n<i; ++n )
             {
-                if ( !group.IsAway( n ) && group[ n ].IsActive() && GetRoster( n ).version != roster.version )
+                if ( !group.IsAway( n ) && group[ n ].IsActive() && GetRoster( n ).m_version != roster.m_version )
                     return false;
             }
         }
@@ -316,8 +316,8 @@ void
 SetForSilence( CTestDRNLeadershipGroup& group )
 {GUCEF_TRACE;
 
-    group.nodeSettings.linkTimeoutMs = 120000;
-    group.sessionSettings.leaderElection.suspectAfterMs = 700;
+    group.nodeSettings.m_linkTimeoutMs = 120000;
+    group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -328,13 +328,13 @@ TestEverybodyHasIt( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CGroup g( topology, "roster-all" );
-    g.group.sessionSettings.maxMembers = 9;
+    g.group.sessionSettings.m_maxMembers = 9;
     REQUIRE_TRUE( g.Start( 4 ) );
     DRN::CDRNLeaderRoster roster = g.GetRoster( 0 );
-    ASSERT_TRUE( roster.version >= 4 && 1 == roster.term );
-    ASSERT_TRUE( roster.leaderPeerId == g.group[ 0 ].GetLocalPeerId() && 9 == roster.maxMembers );
-    ASSERT_TRUE( roster.nextPeerId > g.group[ 3 ].GetLocalPeerId() );
-    ASSERT_TRUE( 3 == roster.GetQuorum() && roster.dropped.empty() );
+    ASSERT_TRUE( roster.m_version >= 4 && 1 == roster.m_term );
+    ASSERT_TRUE( roster.m_leaderPeerId == g.group[ 0 ].GetLocalPeerId() && 9 == roster.m_maxMembers );
+    ASSERT_TRUE( roster.m_nextPeerId > g.group[ 3 ].GetLocalPeerId() );
+    ASSERT_TRUE( 3 == roster.GetQuorum() && roster.m_dropped.empty() );
     for ( UInt32 i=0; i<4; ++i )
     {
         DRN::CDRNLeaderRoster theirs = g.GetRoster( i );
@@ -342,8 +342,8 @@ TestEverybodyHasIt( DRN::TDRNTopology topology )
         {
             const DRN::CDRNLeaderRosterMember* member = theirs.FindMember( g.group[ n ].GetLocalPeerId() );
             REQUIRE_TRUE( GUCEF_NULL != member );
-            ASSERT_TRUE( member->isEligible && member->hasVote && !member->isMissing );
-            ASSERT_TRUE( member->nodeId == g.group[ n ].GetNode().GetSettings().nodeId );
+            ASSERT_TRUE( member->m_isEligible && member->m_hasVote && !member->m_isMissing );
+            ASSERT_TRUE( member->m_nodeId == g.group[ n ].GetNode().GetSettings().m_nodeId );
             ASSERT_TRUE( g.IsHeard( i, n ) );
         }
         MT::CScopeMutex lock( g.group[ i ].GetNode().GetLock() );
@@ -354,7 +354,7 @@ TestEverybodyHasIt( DRN::TDRNTopology topology )
 
     // nothing happens: nothing is given out
     DRNTEST::PumpFor( 300 );
-    ASSERT_TRUE( g.GetRoster( 0 ).version == roster.version && g.GetRoster( 3 ).version == roster.version );
+    ASSERT_TRUE( g.GetRoster( 0 ).m_version == roster.m_version && g.GetRoster( 3 ).m_version == roster.m_version );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -372,7 +372,7 @@ TestLeaving( DRN::TDRNTopology topology )
         g.group[ i ].Leave();
     REQUIRE_TRUE( g.WaitUntilSettled( 1 ) );
     ASSERT_TRUE( recorder.log.HasSubstr( "missing" ) < 0 && recorder.log.HasSubstr( "dropped" ) < 0 );
-    ASSERT_TRUE( g.GetRoster( 0 ).dropped.empty() && 1 == g.group[ 0 ].GetMemberCount() );
+    ASSERT_TRUE( g.GetRoster( 0 ).m_dropped.empty() && 1 == g.group[ 0 ].GetMemberCount() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -402,7 +402,7 @@ TestMissingAndBack( DRN::TDRNTopology topology, const UInt8* minors = GUCEF_NULL
         ASSERT_TRUE( g.group[ 0 ].HasMember( lost ) && g.group[ 1 ].HasMember( lost ) );
         ASSERT_FALSE( g.IsHeard( 0, 2 ) );
         DRN::CDRNLeaderRoster roster = g.GetRoster( 1 );
-        ASSERT_TRUE( GUCEF_NULL != roster.FindMember( lost ) && roster.FindMember( lost )->isMissing );
+        ASSERT_TRUE( GUCEF_NULL != roster.FindMember( lost ) && roster.FindMember( lost )->m_isMissing );
 
         g.group.BlockPair( 0, 2, false );
         g.group.BlockPair( 1, 2, false );
@@ -411,7 +411,7 @@ TestMissingAndBack( DRN::TDRNTopology topology, const UInt8* minors = GUCEF_NULL
         ASSERT_TRUE( WaitForLog( recorders[ 1 ], log ) );
         ASSERT_TRUE( g.WaitUntilSettled( 3 ) );
         for ( UInt32 i=0; i<3; ++i )
-            ASSERT_FALSE( g.GetRoster( i ).FindMember( lost )->isMissing );
+            ASSERT_FALSE( g.GetRoster( i ).FindMember( lost )->m_isMissing );
     }
 }
 
@@ -428,7 +428,7 @@ TestOneLinkIsNotAMember( DRN::TDRNTopology topology )
     CRosterEventRecorder recorders[ 3 ];
     for ( UInt32 i=0; i<3; ++i )
         recorders[ i ].SubscribeTo( &g.group[ i ] );
-    UInt32 version = g.GetRoster( 0 ).version;
+    UInt32 version = g.GetRoster( 0 ).m_version;
     g.group.BlockPair( 1, 2, true );
     UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 15000;
     while ( ( g.IsHeard( 1, 2 ) || g.IsHeard( 2, 1 ) ) && DRN::CDRNClock::NowInMilliseconds() < end )
@@ -441,7 +441,7 @@ TestOneLinkIsNotAMember( DRN::TDRNTopology topology )
         ASSERT_TRUE( recorders[ i ].log.IsNULLOrEmpty() );
         ASSERT_TRUE( 0 == g.GetMissingCount( i ) );
     }
-    ASSERT_TRUE( g.GetRoster( 0 ).version == version );
+    ASSERT_TRUE( g.GetRoster( 0 ).m_version == version );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -471,7 +471,7 @@ TestLeaderIsGone( DRN::TDRNTopology topology )
     REQUIRE_TRUE( g.group.driver.ChangeLeader( g.group[ 2 ] ) );
     REQUIRE_TRUE( g.WaitUntilSettled( 4 ) );
     DRN::CDRNLeaderRoster roster = g.GetRoster( 1 );
-    ASSERT_TRUE( 2 == roster.term && roster.leaderPeerId == g.group[ 2 ].GetLocalPeerId() );
+    ASSERT_TRUE( 2 == roster.m_term && roster.m_leaderPeerId == g.group[ 2 ].GetLocalPeerId() );
     ASSERT_TRUE( GUCEF_NULL != roster.FindMember( host ) );
 
     // and it is the new one that drops, with the consent of the others
@@ -504,7 +504,7 @@ TestDrop( DRN::TDRNTopology topology )
     ASSERT_FALSE( g.Drop( 0, a, DRN::CDRNDroppedMemberInfo::REASON_ALONE ) );   // there are more than two
     REQUIRE_TRUE( g.group.TakeAway( 3 ) );
     REQUIRE_TRUE( g.group.TakeAway( 4 ) );
-    UInt32 version = g.GetRoster( 0 ).version;
+    UInt32 version = g.GetRoster( 0 ).m_version;
     UInt8 ticketHash[ DRN::DRN_LEADER_DIGEST_SIZE ];
     REQUIRE_TRUE( DRN::CDRNSessionTestAccess::GetMeshLinks( g.group[ 0 ] ).GetTicketHash( a, ticketHash ) );
     REQUIRE_TRUE( g.Drop( 0, a, DRN::CDRNDroppedMemberInfo::REASON_VOTED, b ) );
@@ -516,10 +516,10 @@ TestDrop( DRN::TDRNTopology topology )
         ASSERT_TRUE( IsDroppedAndLeft( recorders[ i ].log, b ) );
         ASSERT_FALSE( g.group[ i ].HasMember( a ) || g.group[ i ].HasMember( b ) );
         DRN::CDRNLeaderRoster roster = g.GetRoster( i );
-        REQUIRE_TRUE( 2 == roster.dropped.size() );
-        ASSERT_TRUE( roster.dropped[ 0 ].peerId == a && roster.dropped[ 1 ].peerId == b && 1 == roster.dropped[ 0 ].term );
-        ASSERT_TRUE( 0 == memcmp( ticketHash, roster.dropped[ 0 ].ticketHash, sizeof( ticketHash ) ) );
-        ASSERT_TRUE( roster.version >= version + 2 && roster.nextPeerId > b );
+        REQUIRE_TRUE( 2 == roster.m_dropped.size() );
+        ASSERT_TRUE( roster.m_dropped[ 0 ].m_peerId == a && roster.m_dropped[ 1 ].m_peerId == b && 1 == roster.m_dropped[ 0 ].m_term );
+        ASSERT_TRUE( 0 == memcmp( ticketHash, roster.m_dropped[ 0 ].m_ticketHash, sizeof( ticketHash ) ) );
+        ASSERT_TRUE( roster.m_version >= version + 2 && roster.m_nextPeerId > b );
     }
     ASSERT_TRUE( g.group.IsDataFlowing() );
 }
@@ -554,14 +554,14 @@ TestNoQuorum( void )
     DRNTEST::PumpFor( 300 );
     ASSERT_TRUE( g.group[ 0 ].HasMember( dropped ) );
     ASSERT_TRUE( recorder.log.HasSubstr( "dropped" ) < 0 );
-    ASSERT_TRUE( 3 == g.GetRoster( 0 ).members.size() );
+    ASSERT_TRUE( 3 == g.GetRoster( 0 ).m_members.size() );
 
     g.group.BlockPair( 0, 1, false );
     end = DRN::CDRNClock::NowInMilliseconds() + 15000;
     while ( g.group[ 0 ].HasMember( dropped ) && DRN::CDRNClock::NowInMilliseconds() < end )
         DRNTEST::PumpFor( 5 );
     ASSERT_FALSE( g.group[ 0 ].HasMember( dropped ) );
-    ASSERT_TRUE( 2 == g.GetRoster( 0 ).members.size() );
+    ASSERT_TRUE( 2 == g.GetRoster( 0 ).m_members.size() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -587,8 +587,8 @@ TestTwoMembers( void )
     ASSERT_TRUE( g.Drop( 0, other, DRN::CDRNDroppedMemberInfo::REASON_ALONE ) );
     ASSERT_TRUE( recorder.log == missing + "dropped " + Id( other ) + ";left " + Id( other ) + ";" );
     DRN::CDRNLeaderRoster roster = g.GetRoster( 0 );
-    REQUIRE_TRUE( 1 == roster.members.size() && 1 == roster.dropped.size() );
-    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.dropped[ 0 ].reason );
+    REQUIRE_TRUE( 1 == roster.m_members.size() && 1 == roster.m_dropped.size() );
+    ASSERT_TRUE( DRN::CDRNDroppedMemberInfo::REASON_ALONE == roster.m_dropped[ 0 ].m_reason );
     REQUIRE_TRUE( g.Prepare() );
     ASSERT_TRUE( g.group.Join( 2 ) );
     ASSERT_TRUE( g.WaitUntilSettled( 2 ) );
@@ -611,18 +611,18 @@ TestReturn( DRN::TDRNTopology topology, const UInt8* minors = GUCEF_NULL )
     for ( UInt32 i=0; i<5; ++i )
     {
         if ( GUCEF_NULL != minors )
-            g.group.nodeSettings.protocolMinor = minors[ i ];
-        g.group.nodeSettings.auth.authenticatorType = "token";
-        g.group.nodeSettings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuer, 32 ) );
-        g.group.nodeSettings.auth.SetSetting( "token", DRN::CDRNTokenAuthenticator::IssueSignedToken( seed, "roster-return", users[ i ], "player", DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 600 ) );
+            g.group.nodeSettings.m_protocolMinor = minors[ i ];
+        g.group.nodeSettings.m_auth.authenticatorType = "token";
+        g.group.nodeSettings.m_auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuer, 32 ) );
+        g.group.nodeSettings.m_auth.SetSetting( "token", DRN::CDRNTokenAuthenticator::IssueSignedToken( seed, "roster-return", users[ i ], "player", DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 600 ) );
         if ( 3 == i )
         {
             UInt32 lost = g.group[ 2 ].GetLocalPeerId();
-            ASSERT_TRUE( g.GetRoster( 1 ).FindMember( lost )->userId == "carl" );
+            ASSERT_TRUE( g.GetRoster( 1 ).FindMember( lost )->m_userId == "carl" );
             REQUIRE_TRUE( g.group.TakeAway( 2 ) );
             REQUIRE_TRUE( g.Drop( 0, lost ) );
             REQUIRE_TRUE( g.WaitUntilSettled( 2 ) && g.WaitUntilGone( lost ) );
-            ASSERT_TRUE( g.GetRoster( 1 ).dropped[ 0 ].userId == "carl" );
+            ASSERT_TRUE( g.GetRoster( 1 ).m_dropped[ 0 ].m_userId == "carl" );
             for ( UInt32 n=0; n<2; ++n )
             {
                 recorders[ n ].log = "";
@@ -641,7 +641,7 @@ TestReturn( DRN::TDRNTopology topology, const UInt8* minors = GUCEF_NULL )
     for ( UInt32 i=0; i<2; ++i )
     {
         ASSERT_TRUE( WaitForLog( recorders[ i ], "joined " + Id( other ) + ";joined " + Id( newId ) + ";returned " + Id( oldId ) + " as " + Id( newId ) + ";" ) );
-        ASSERT_TRUE( g.GetRoster( i ).dropped.empty() );
+        ASSERT_TRUE( g.GetRoster( i ).m_dropped.empty() );
     }
 }
 
@@ -695,20 +695,20 @@ TestEndOfRelayOnly( void )
         MT::CScopeMutex lock( g.group[ 0 ].GetNode().GetLock() );
         service.BuildRoster( roster );
         REQUIRE_TRUE( GUCEF_NULL != roster.FindMember( peerId ) );
-        roster.FindMember( peerId )->isRelayOnly = true;
+        roster.FindMember( peerId )->m_isRelayOnly = true;
         REQUIRE_TRUE( service.ChangeRoster( roster ) );
         service.BuildRoster( roster );
-        roster.FindMember( peerId )->isRelayOnly = false;
+        roster.FindMember( peerId )->m_isRelayOnly = false;
         ASSERT_FALSE( service.ChangeRoster( roster ) );
     }
     UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 10000;
-    while ( ( g.GetRoster( 0 ).version < roster.version || !g.IsSettled( 3 ) ) && DRN::CDRNClock::NowInMilliseconds() < end )
+    while ( ( g.GetRoster( 0 ).m_version < roster.m_version || !g.IsSettled( 3 ) ) && DRN::CDRNClock::NowInMilliseconds() < end )
         DRNTEST::PumpFor( 1 );
     for ( UInt32 i=0; i<3; ++i )
     {
         DRN::CDRNLeaderRoster theirs = g.GetRoster( i );
-        ASSERT_TRUE( theirs.version >= roster.version );
-        ASSERT_TRUE( GUCEF_NULL != theirs.FindMember( peerId ) && !theirs.FindMember( peerId )->isRelayOnly );
+        ASSERT_TRUE( theirs.m_version >= roster.m_version );
+        ASSERT_TRUE( GUCEF_NULL != theirs.FindMember( peerId ) && !theirs.FindMember( peerId )->m_isRelayOnly );
     }
 }
 
@@ -720,7 +720,7 @@ TestQuietStandbyLink( void )
 {GUCEF_TRACE;
 
     CGroup g( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "roster-standby" );
-    g.group.sessionSettings.leaderElection.suspectAfterMs = 300;
+    g.group.sessionSettings.m_leaderElection.m_suspectAfterMs = 300;
     REQUIRE_TRUE( g.Start( 3 ) );
     REQUIRE_TRUE( g.group.WaitUntilLinked( 3 ) );
     for ( UInt32 i=1; i<3; ++i )
@@ -757,28 +757,28 @@ TestChangeRoster( void )
         MT::CScopeMutex lock( g.group[ 0 ].GetNode().GetLock() );
         service.BuildRoster( roster );
         DRN::CDRNLeaderRoster other( roster );
-        other.term = 2;
+        other.m_term = 2;
         ASSERT_FALSE( service.ChangeRoster( other ) );
         other = roster;
-        other.version = service.GetRoster().version;
+        other.m_version = service.GetRoster().m_version;
         ASSERT_FALSE( service.ChangeRoster( other ) );
         other = roster;
-        other.members.pop_back();
-        other.members.pop_back();
+        other.m_members.pop_back();
+        other.m_members.pop_back();
         ASSERT_FALSE( service.ChangeRoster( other ) );
         ASSERT_FALSE( TAccess::GetRosterService( g.group[ 1 ] ).ChangeRoster( roster ) );
-        roster.hasWitness = true;
+        roster.m_hasWitness = true;
         ASSERT_TRUE( service.ChangeRoster( roster ) );
-        ++roster.version;
+        ++roster.m_version;
         ASSERT_FALSE( service.ChangeRoster( roster ) );     // one is under way
-        --roster.version;
-        ASSERT_FALSE( service.GetRoster().hasWitness );     // and does not hold yet
+        --roster.m_version;
+        ASSERT_FALSE( service.GetRoster().m_hasWitness );     // and does not hold yet
     }
     UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 10000;
-    while ( ( g.GetRoster( 0 ).version < roster.version || !g.IsSettled( 4 ) ) && DRN::CDRNClock::NowInMilliseconds() < end )
+    while ( ( g.GetRoster( 0 ).m_version < roster.m_version || !g.IsSettled( 4 ) ) && DRN::CDRNClock::NowInMilliseconds() < end )
         DRNTEST::PumpFor( 1 );
     for ( UInt32 i=0; i<4; ++i )
-        ASSERT_TRUE( g.GetRoster( i ).hasWitness );
+        ASSERT_TRUE( g.GetRoster( i ).m_hasWitness );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -793,29 +793,29 @@ TestFalseMessages( void )
     UInt32 host = g.group[ 0 ].GetLocalPeerId();
     UInt32 other = g.group[ 2 ].GetLocalPeerId();
     DRN::CDRNLeaderRoster good = g.GetRoster( 1 );
-    UInt32 version = good.version;
+    UInt32 version = good.m_version;
 
     DRN::CDRNLeaderRoster roster( good );
-    ++roster.version;
+    ++roster.m_version;
     ASSERT_FALSE( g.Give( 1, other, roster ) );             // a member that does not lead
     ASSERT_FALSE( g.Give( 0, other, roster ) );             // to the leader
-    roster.leaderPeerId = other;
+    roster.m_leaderPeerId = other;
     ASSERT_FALSE( g.Give( 1, host, roster ) );              // names another leader
     roster = good;
-    --roster.version;
+    --roster.m_version;
     ASSERT_FALSE( g.Give( 1, host, roster ) );              // an old one
     roster = good;
-    ++roster.version;
-    ++roster.term;
+    ++roster.m_version;
+    ++roster.m_term;
     ASSERT_FALSE( g.Give( 1, host, roster ) );              // a term nobody elected
-    roster.term = good.term;
-    roster.nextPeerId = other;
+    roster.m_term = good.m_term;
+    roster.m_nextPeerId = other;
     ASSERT_FALSE( g.Give( 1, host, roster ) );              // would give an id twice
     roster = good;
-    ++roster.version;
-    roster.members.erase( roster.members.begin() );
+    ++roster.m_version;
+    roster.m_members.erase( roster.m_members.begin() );
     ASSERT_FALSE( g.Give( 1, host, roster ) );              // without the leader
-    ASSERT_TRUE( g.GetRoster( 1 ).version == version );
+    ASSERT_TRUE( g.GetRoster( 1 ).m_version == version );
     ASSERT_TRUE( g.Give( 1, host, good ) );                 // the same again is no harm
     CORE::CDynamicBuffer nothing;
     ASSERT_FALSE( g.Give( 1, host, DRN::DRN_SESSION_ROSTER, nothing, 0 ) );

@@ -117,8 +117,10 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceChannel : public CORE::CObservingN
     };
     typedef enum EChannelState TChannelState;
 
-    struct GUCEF_DRNUTILS_PUBLIC_CPP SSettings
+    class GUCEF_DRNUTILS_PUBLIC_CPP SSettings
     {
+        public:
+
         CORE::CString nodeName;
         UInt32 linkTimeoutMs;
         UInt32 echoIntervalMs;

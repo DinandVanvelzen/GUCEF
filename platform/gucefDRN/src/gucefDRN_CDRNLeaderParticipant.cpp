@@ -40,8 +40,8 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderParticipant::CDRNLeaderParticipant( void )
-    : ballot()
-    , number()
+    : m_ballot()
+    , m_number()
 {GUCEF_TRACE;
 
 }
@@ -52,8 +52,8 @@ void
 CDRNLeaderParticipant::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    ballot.Write( writer );
-    number.Write( writer );
+    m_ballot.Write( writer );
+    m_number.Write( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -62,10 +62,10 @@ bool
 CDRNLeaderParticipant::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !ballot.Read( reader ) ||
-         !number.Read( reader ) )
+    if ( !m_ballot.Read( reader ) ||
+         !m_number.Read( reader ) )
         return false;
-    if ( ballot.peerId != number.peerId )
+    if ( m_ballot.m_peerId != m_number.m_peerId )
         return false;
     return true;
 }
@@ -76,7 +76,7 @@ UInt32
 CDRNLeaderParticipant::GetPeerId( void ) const
 {GUCEF_TRACE;
 
-    return ballot.peerId;
+    return m_ballot.m_peerId;
 }
 
 /*-------------------------------------------------------------------------//

@@ -40,15 +40,15 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderChangeInfo::CDRNLeaderChangeInfo( void )
-    : term( 0 )
-    , oldLeaderPeerId( 0 )
-    , newLeaderPeerId( 0 )
-    , isLocalLeader( false )
-    , isPlanned( false )
-    , checks()
+    : m_term( 0 )
+    , m_oldLeaderPeerId( 0 )
+    , m_newLeaderPeerId( 0 )
+    , m_isLocalLeader( false )
+    , m_isPlanned( false )
+    , m_checks()
 {GUCEF_TRACE;
 
-    memset( digest, 0, sizeof( digest ) );
+    memset( m_digest, 0, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -57,15 +57,15 @@ void
 CDRNLeaderChangeInfo::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( oldLeaderPeerId );
-    writer.WriteVarUInt32( newLeaderPeerId );
-    writer.WriteBool( isLocalLeader );
-    writer.WriteBool( isPlanned );
-    writer.WriteBytes( digest, sizeof( digest ) );
-    writer.WriteVarUInt32( (UInt32) checks.size() );
-    for ( UInt32 i=0; i<checks.size(); ++i )
-        checks[ i ].Write( writer );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_oldLeaderPeerId );
+    writer.WriteVarUInt32( m_newLeaderPeerId );
+    writer.WriteBool( m_isLocalLeader );
+    writer.WriteBool( m_isPlanned );
+    writer.WriteBytes( m_digest, sizeof( m_digest ) );
+    writer.WriteVarUInt32( (UInt32) m_checks.size() );
+    for ( UInt32 i=0; i<m_checks.size(); ++i )
+        m_checks[ i ].Write( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -74,24 +74,24 @@ bool
 CDRNLeaderChangeInfo::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( oldLeaderPeerId ) ||
-         !reader.ReadVarUInt32( newLeaderPeerId ) ||
-         !reader.ReadBool( isLocalLeader ) ||
-         !reader.ReadBool( isPlanned ) ||
-         !reader.ReadBytes( digest, sizeof( digest ) ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_oldLeaderPeerId ) ||
+         !reader.ReadVarUInt32( m_newLeaderPeerId ) ||
+         !reader.ReadBool( m_isLocalLeader ) ||
+         !reader.ReadBool( m_isPlanned ) ||
+         !reader.ReadBytes( m_digest, sizeof( m_digest ) ) )
         return false;
     UInt32 checksCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, checksCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    checks.clear();
-    checks.reserve( checksCount );
+    m_checks.clear();
+    m_checks.reserve( checksCount );
     for ( UInt32 i=0; i<checksCount; ++i )
     {
         CDRNLeaderCheck entry;
         if ( !entry.Read( reader ) )
             return false;
-        checks.push_back( entry );
+        m_checks.push_back( entry );
     }
     return true;
 }

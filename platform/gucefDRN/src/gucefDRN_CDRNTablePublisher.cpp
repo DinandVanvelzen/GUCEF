@@ -101,7 +101,7 @@ CDRNTablePublisher::CDRNTablePublisher( CDRNDataGrid& grid, const CDRNTablePubli
     , m_reservedKeys( 0 )
 {GUCEF_TRACE;
 
-    m_valid = grid.IsOrigin() && grid.GetSettings().reliable && 0 == grid.GetKeyCount();
+    m_valid = grid.IsOrigin() && grid.GetSettings().m_reliable && 0 == grid.GetKeyCount();
     if ( !m_valid )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNTablePublisher(" << grid.GetName() << "): the grid must be local, reliable and empty" );
 

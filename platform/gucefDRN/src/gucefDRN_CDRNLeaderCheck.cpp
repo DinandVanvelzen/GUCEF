@@ -40,14 +40,14 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderCheck::CDRNLeaderCheck( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , code( DRN_LEADERCHECK_AGREES )
-    , concernsPeerId( 0 )
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_code( DRN_LEADERCHECK_AGREES )
+    , m_concernsPeerId( 0 )
 {GUCEF_TRACE;
 
-    memset( digest, 0, sizeof( digest ) );
+    memset( m_digest, 0, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -56,12 +56,12 @@ void
 CDRNLeaderCheck::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteBytes( digest, sizeof( digest ) );
-    writer.WriteUInt8( (UInt8) code );
-    writer.WriteVarUInt32( concernsPeerId );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteBytes( m_digest, sizeof( m_digest ) );
+    writer.WriteUInt8( (UInt8) m_code );
+    writer.WriteVarUInt32( m_concernsPeerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -70,16 +70,16 @@ bool
 CDRNLeaderCheck::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadBytes( digest, sizeof( digest ) ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadBytes( m_digest, sizeof( m_digest ) ) )
         return false;
     UInt8 codeCode = 0;
     if ( !reader.ReadUInt8( codeCode ) || codeCode > DRN_LEADERCHECK_LEFT_OUT )
         return false;
-    code = (TDRNLeaderCheckCode) codeCode;
-    if ( !reader.ReadVarUInt32( concernsPeerId ) )
+    m_code = (TDRNLeaderCheckCode) codeCode;
+    if ( !reader.ReadVarUInt32( m_concernsPeerId ) )
         return false;
     return true;
 }

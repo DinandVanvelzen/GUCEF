@@ -104,6 +104,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNVariantCodec
 
     private:
 
+    static Float64 PowerOfTen( Int32 precision );
+    static bool ScaleToInt64( Float64 value, Float64 factor, Int64& result );
+    static bool IsFloatPrecision( Int32 precision );
+    static UInt8 NumericTag( UInt8 typeId );
+    static UInt8 TypeIdInByteOrder( UInt8 typeId, bool littleEndian );
+    static UInt64 MaskUnsigned( UInt64 value, UInt32 bits );
+    static Int64 ClampSigned( Int64 value, UInt32 bits );
+
     CDRNVariantCodec( void );
 };
 

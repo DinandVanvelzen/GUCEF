@@ -190,13 +190,13 @@ const CORE::CString CDRNSession::LatencyGridName = "drn.latency";
 //-------------------------------------------------------------------------*/
 
 CDRNSessionMemberInfo::CDRNSessionMemberInfo( void )
-    : peerId( 0 )
-    , nodeId()
-    , endpoints()
-    , isLocal( false )
-    , isSequencer( false )
-    , hasDirectLink( false )
-    , reason( 0 )
+    : m_peerId( 0 )
+    , m_nodeId()
+    , m_endpoints()
+    , m_isLocal( false )
+    , m_isSequencer( false )
+    , m_hasDirectLink( false )
+    , m_reason( 0 )
 {GUCEF_TRACE;
 
 }
@@ -204,10 +204,10 @@ CDRNSessionMemberInfo::CDRNSessionMemberInfo( void )
 /*-------------------------------------------------------------------------*/
 
 CDRNAppMessage::CDRNAppMessage( void )
-    : fromPeer( 0 )
-    , toPeer( 0 )
-    , lane( 0 )
-    , payload()
+    : m_fromPeer( 0 )
+    , m_toPeer( 0 )
+    , m_lane( 0 )
+    , m_payload()
 {GUCEF_TRACE;
 
 }
@@ -450,13 +450,13 @@ CDRNSession::EmitMemberEvent( const CORE::CEvent& eventid, const CMember& member
 
     CDRNSessionMemberEventData eventData;
     CDRNSessionMemberInfo& info = eventData.GetData();
-    info.peerId = member.peerId;
-    info.nodeId = member.nodeId;
-    info.endpoints.FromString( member.endpoints );
-    info.isLocal = member.isLocal;
-    info.isSequencer = member.peerId == m_sequencerPeerId;
-    info.hasDirectLink = !member.link.IsNULL();
-    info.reason = reason;
+    info.m_peerId = member.peerId;
+    info.m_nodeId = member.nodeId;
+    info.m_endpoints.FromString( member.endpoints );
+    info.m_isLocal = member.isLocal;
+    info.m_isSequencer = member.peerId == m_sequencerPeerId;
+    info.m_hasDirectLink = !member.link.IsNULL();
+    info.m_reason = reason;
     Emit( eventid, &eventData );
 }
 
@@ -543,35 +543,35 @@ CDRNSession::Host( const CDRNSessionSettings& settings )
 
     if ( SESSIONSTATE_IDLE != m_state && SESSIONSTATE_CLOSED != m_state )
         return false;
-    if ( settings.sessionName.IsNULLOrEmpty() || GUCEF_NULL != m_node->FindSession( settings.sessionName ) )
+    if ( settings.m_sessionName.IsNULLOrEmpty() || GUCEF_NULL != m_node->FindSession( settings.m_sessionName ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host a session without a name or with the name of another session: \"" << settings.sessionName << "\"" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host a session without a name or with the name of another session: \"" << settings.m_sessionName << "\"" );
         return false;
     }
     CORE::CString whyNot;
-    if ( !settings.securityPolicy.CanBeHonoured( whyNot ) || !m_node->GetSettings().securityPolicy.CanBeHonoured( whyNot ) )
+    if ( !settings.m_securityPolicy.CanBeHonoured( whyNot ) || !m_node->GetSettings().m_securityPolicy.CanBeHonoured( whyNot ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.sessionName << "\": " << whyNot );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.m_sessionName << "\": " << whyNot );
         return false;
     }
-    if ( settings.lockstep.IsEnabled() && !settings.lockstep.IsValid( &whyNot ) )
+    if ( settings.m_lockstep.IsEnabled() && !settings.m_lockstep.IsValid( &whyNot ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.sessionName << "\" as a lockstep session: " << whyNot );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.m_sessionName << "\" as a lockstep session: " << whyNot );
         return false;
     }
-    if ( settings.leaderElection.enabled && !settings.leaderElection.IsValid( &whyNot ) )
+    if ( settings.m_leaderElection.m_enabled && !settings.m_leaderElection.IsValid( &whyNot ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.sessionName << "\" with a leader election: " << whyNot );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.m_sessionName << "\" with a leader election: " << whyNot );
         return false;
     }
-    if ( settings.securityPolicy.relayOnly && !settings.allowRelayOnlyMembers )
+    if ( settings.m_securityPolicy.m_relayOnly && !settings.m_allowRelayOnlyMembers )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.sessionName << "\": the security policy is relay only for all members and allowRelayOnlyMembers is false" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.m_sessionName << "\": the security policy is relay only for all members and allowRelayOnlyMembers is false" );
         return false;
     }
     if ( !m_meshLinks->CanHonourSettings( settings, whyNot ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.sessionName << "\": " << whyNot );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot host \"" << settings.m_sessionName << "\": " << whyNot );
         return false;
     }
     if ( !m_lockstep->Close() )
@@ -584,25 +584,25 @@ CDRNSession::Host( const CDRNSessionSettings& settings )
     m_nextLatencyPublish = 0;
     ResetParts();
     m_settings = settings;
-    m_topology = settings.topology;
+    m_topology = settings.m_topology;
     m_localPeerId = 1;
     m_sequencerPeerId = 1;
     m_nextPeerId = 2;
     m_sessionEpoch = CDRNClock::NowInMicroseconds();
 
     CMember* self = GetOrAddMember( m_localPeerId );
-    self->nodeId = m_node->GetSettings().nodeId;
+    self->nodeId = m_node->GetSettings().m_nodeId;
     self->endpoints = m_meshLinks->GetAdvertisedEndpoints();
     self->known = true;
     self->isLocal = true;
     m_state = SESSIONSTATE_HOSTING;
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Hosting \"" << m_settings.sessionName << "\" as " << CDRNSessionSettings::TopologyToString( m_topology ) );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Hosting \"" << m_settings.m_sessionName << "\" as " << CDRNSessionSettings::TopologyToString( m_topology ) );
     if ( IsElectionOn() )
     {
         CDRNLeaderRoster roster;
         m_rosterService->BuildRoster( roster );
-        roster.hasWitness = GUCEF_NULL != m_leaderService->GetWitness();
+        roster.m_hasWitness = GUCEF_NULL != m_leaderService->GetWitness();
         m_rosterService->AdoptRoster( roster );
         for ( UInt32 i=0; i<PartCount; ++i )
             m_parts[ i ]->OnHosting();
@@ -620,24 +620,24 @@ CDRNSession::Join( const CDRNEndpointList& host, const CDRNSessionSettings& sett
 
     if ( SESSIONSTATE_IDLE != m_state && SESSIONSTATE_CLOSED != m_state )
         return false;
-    if ( settings.sessionName.IsNULLOrEmpty() || host.IsEmpty() )
+    if ( settings.m_sessionName.IsNULLOrEmpty() || host.IsEmpty() )
         return false;
 
     CORE::CString whyNot;
-    if ( !settings.securityPolicy.CanBeHonoured( whyNot ) || !m_node->GetSettings().securityPolicy.CanBeHonoured( whyNot ) )
+    if ( !settings.m_securityPolicy.CanBeHonoured( whyNot ) || !m_node->GetSettings().m_securityPolicy.CanBeHonoured( whyNot ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.sessionName << "\": " << whyNot );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.m_sessionName << "\": " << whyNot );
         return false;
     }
-    const CORE::CString& authenticatorType = GUCEF_NULL != credentials ? credentials->authenticatorType : m_node->GetSettings().auth.authenticatorType;
-    if ( !settings.securityPolicy.IsAuthenticatorAllowed( authenticatorType ) )
+    const CORE::CString& authenticatorType = GUCEF_NULL != credentials ? credentials->authenticatorType : m_node->GetSettings().m_auth.authenticatorType;
+    if ( !settings.m_securityPolicy.IsAuthenticatorAllowed( authenticatorType ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.sessionName << "\": the security policy does not allow the authenticator \"" << authenticatorType << "\"" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.m_sessionName << "\": the security policy does not allow the authenticator \"" << authenticatorType << "\"" );
         return false;
     }
     if ( !m_meshLinks->CanHonourSettings( settings, whyNot ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.sessionName << "\": " << whyNot );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.m_sessionName << "\": " << whyNot );
         return false;
     }
     CDRNEndpointList allowedHost;
@@ -648,7 +648,7 @@ CDRNSession::Join( const CDRNEndpointList& host, const CDRNSessionSettings& sett
     }
     if ( allowedHost.IsEmpty() )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.sessionName << "\": the security policy allows none of the host's endpoints" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Cannot join \"" << settings.m_sessionName << "\": the security policy allows none of the host's endpoints" );
         return false;
     }
     if ( !StartJoining( settings ) )
@@ -680,11 +680,11 @@ CDRNSession::StartJoining( const CDRNSessionSettings& settings )
     m_nextLatencyPublish = 0;
     ResetParts();
     m_settings = settings;
-    m_topology = settings.topology;
+    m_topology = settings.m_topology;
     m_localPeerId = 0;
     m_sequencerPeerId = 0;
     m_state = SESSIONSTATE_JOINING;
-    m_joinDeadline = CDRNClock::NowInMicroseconds() + (UInt64) m_settings.joinTimeoutMs * 1000;
+    m_joinDeadline = CDRNClock::NowInMicroseconds() + (UInt64) m_settings.m_joinTimeoutMs * 1000;
     return true;
 }
 
@@ -708,7 +708,7 @@ CDRNSession::JoinOtherSide( const CDRNPeerLinkPtr& otherLink, UInt32 otherPeerId
     CDRNPeerLinkPtr link = otherLink;
     const CORE::CDynamicBuffer ownTicket( ticket );
     const UInt32 ownPeerId = m_localPeerId;
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: The side of member " << otherPeerId << " of \"" << m_settings.sessionName << "\" stays, this one ends and joins it" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: The side of member " << otherPeerId << " of \"" << m_settings.m_sessionName << "\" stays, this one ends and joins it" );
     SendLeave();
     CloseSession( DRN_LEAVE_FOR_OTHER_SIDE, true );
     if ( SESSIONSTATE_CLOSED != m_state || DRN_LEAVE_FOR_OTHER_SIDE != m_closeReason )
@@ -848,7 +848,7 @@ void
 CDRNSession::FailJoin( const CORE::CString& reason )
 {GUCEF_TRACE;
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Joining \"" << m_settings.sessionName << "\" failed: " << reason );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Joining \"" << m_settings.m_sessionName << "\" failed: " << reason );
     CloseSession( DRN_LEAVE_LINK_LOST, false );
     CORE::TCloneableString eventData( reason );
     Emit( JoinFailedEvent, &eventData );
@@ -940,7 +940,7 @@ void
 CDRNSession::OnJoinRequest( CDRNPeerLink* link, const CDRNLinkMessage& message )
 {GUCEF_TRACE;
 
-    CDRNWireReader reader( message.payload );
+    CDRNWireReader reader( message.m_payload );
     CORE::CString sessionName;
     UInt32 peerId = 0;
     UInt32 flags = 0;
@@ -994,12 +994,12 @@ CDRNSession::OnJoinRequest( CDRNPeerLink* link, const CDRNLinkMessage& message )
         m_meshLinks->SendJoinedReply( link, DRN_JOIN_DENIED, "the session has a leader election, which needs DRN protocol 2." + CORE::UInt32ToString( DRN_PROTOCOL_MINOR_LEADER_ELECTION ), 0, 0 );
         return;
     }
-    if ( 0 != ( flags & DRN_JOIN_FLAG_RELAY_ONLY ) && !m_settings.allowRelayOnlyMembers )
+    if ( 0 != ( flags & DRN_JOIN_FLAG_RELAY_ONLY ) && !m_settings.m_allowRelayOnlyMembers )
     {
         m_meshLinks->SendJoinedReply( link, DRN_JOIN_RELAY_ONLY_REFUSED, "the session takes no members that link through relays only", 0, 0 );
         return;
     }
-    if ( !m_node->GetAccessPolicy().MayJoin( *link, m_settings.sessionName ) )
+    if ( !m_node->GetAccessPolicy().MayJoin( *link, m_settings.m_sessionName ) )
     {
         m_meshLinks->SendJoinedReply( link, DRN_JOIN_DENIED, "not allowed to join", 0, 0 );
         return;
@@ -1027,7 +1027,7 @@ CDRNSession::OnJoinRequest( CDRNPeerLink* link, const CDRNLinkMessage& message )
     BindLink( link, member );
 
     m_meshLinks->GiveTickets( newPeerId );
-    UInt32 joinedFlags = m_settings.lockstep.IsEnabled() ? DRN_JOIN_FLAG_LOCKSTEP : 0;
+    UInt32 joinedFlags = m_settings.m_lockstep.IsEnabled() ? DRN_JOIN_FLAG_LOCKSTEP : 0;
     if ( IsElectionOn() )
         joinedFlags |= DRN_JOIN_FLAG_LEADER_ELECTION;
     m_meshLinks->SendJoinedReply( link, DRN_JOIN_OK, CORE::CString::Empty, newPeerId, joinedFlags );
@@ -1043,7 +1043,7 @@ CDRNSession::OnJoinRequest( CDRNPeerLink* link, const CDRNLinkMessage& message )
     SendMemberList( link );
     m_meshLinks->IntroduceMember( newPeerId );
 
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << newPeerId << " joined \"" << m_settings.sessionName << "\"" );
+    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << newPeerId << " joined \"" << m_settings.m_sessionName << "\"" );
     TellMemberJoined( newPeerId );
 }
 
@@ -1083,7 +1083,7 @@ bool
 CDRNSession::IsFull( void ) const
 {GUCEF_TRACE;
 
-    return ( 0 != m_settings.maxMembers && m_memberCount >= m_settings.maxMembers ) || ( IsElectionOn() && m_memberCount >= DRN_MAX_ROSTER_MEMBERS );
+    return ( 0 != m_settings.m_maxMembers && m_memberCount >= m_settings.m_maxMembers ) || ( IsElectionOn() && m_memberCount >= DRN_MAX_ROSTER_MEMBERS );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1094,7 +1094,7 @@ CDRNSession::RemoveLostNewcomers( bool isPlaceNeeded )
 
     // a member that a roster names stays until it leaves in good order or the members drop it. One that no roster names yet
     // has no vote: it has the time to come back, unless another one needs the place
-    if ( !IsElectionOn() || !IsSequencer() || 0 == m_rosterService->GetRoster().version )
+    if ( !IsElectionOn() || !IsSequencer() || 0 == m_rosterService->GetRoster().m_version )
         return;
     const UInt64 now = CDRNClock::NowInMicroseconds();
     TDRNPeerIdVector lost;
@@ -1110,7 +1110,7 @@ CDRNSession::RemoveLostNewcomers( bool isPlaceNeeded )
         UInt64 heardTime = GUCEF_NULL != link && link->GetLastReceiveTime() > member->heardTime ? link->GetLastReceiveTime() : member->heardTime;
         if ( heardTime < member->joinedTime )
             heardTime = member->joinedTime;
-        if ( now > heardTime + (UInt64) m_settings.leaderElection.askAfterMs * 1000 )
+        if ( now > heardTime + (UInt64) m_settings.m_leaderElection.m_askAfterMs * 1000 )
             lost.push_back( member->peerId );
         else
         if ( 0 == longestPeerId || heardTime < longestHeardTime )
@@ -1133,7 +1133,7 @@ CDRNSession::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
 
     if ( m_meshLinks->HoldUntilProven( link, message ) )
         return;
-    if ( DRN_MSGCLASS_SESSION == message.msgClass )
+    if ( DRN_MSGCLASS_SESSION == message.m_msgClass )
     {
         HandleSessionMessage( link, message );
         return;
@@ -1141,23 +1141,23 @@ CDRNSession::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
     // a member that is elected gets what it needs from the others before it leads
     if ( IsStandbyLink( link ) && !m_leaderService->IsLeaderToBe( link->GetSessionPeerId() ) && !m_leaderService->IsTakingOver() )
     {
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << link->GetSessionPeerId() << " sent data over a standby link, class " << message.msgClass << " opcode " << message.opcode );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << link->GetSessionPeerId() << " sent data over a standby link, class " << message.m_msgClass << " opcode " << message.m_opcode );
         return;
     }
-    if ( DRN_MSGCLASS_APP == message.msgClass )
+    if ( DRN_MSGCLASS_APP == message.m_msgClass )
     {
         HandleAppMessage( link, message );
         return;
     }
-    if ( message.msgClass < DRN_MSGCLASS_COUNT )
+    if ( message.m_msgClass < DRN_MSGCLASS_COUNT )
     {
-        CIDRNSessionComponent* component = m_components[ message.msgClass ];
+        CIDRNSessionComponent* component = m_components[ message.m_msgClass ];
         if ( GUCEF_NULL != component )
         {
             // a component takes only the packet kinds it can judge: AEAD unless it says otherwise
-            if ( DRN_PACKETKIND_AEAD != message.packetKind && !component->MayAcceptPacketKind( message ) )
+            if ( DRN_PACKETKIND_AEAD != message.m_packetKind && !component->MayAcceptPacketKind( message ) )
             {
-                link->RefuseDowngrade( message.msgClass, message.opcode, message.packetKind, "the session component takes sealed messages only" );
+                link->RefuseDowngrade( message.m_msgClass, message.m_opcode, message.m_packetKind, "the session component takes sealed messages only" );
                 return;
             }
             component->OnSessionMessage( *this, *link, link->GetSessionPeerId(), message );
@@ -1173,8 +1173,8 @@ void
 CDRNSession::HandleSessionMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
 {GUCEF_TRACE;
 
-    CDRNWireReader reader( message.payload );
-    switch ( message.opcode )
+    CDRNWireReader reader( message.m_payload );
+    switch ( message.m_opcode )
     {
         case DRN_SESSION_MEMBER_LIST:
         case DRN_SESSION_MEMBER_ADDED:
@@ -1184,14 +1184,14 @@ CDRNSession::HandleSessionMessage( CDRNPeerLink* link, const CDRNLinkMessage& me
             // for the sequencer to say, over its own link
             if ( IsSequencer() || link != GetSequencerLink() )
             {
-                GUCEF_WARNING_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << link->GetSessionPeerId() << " sent message " << message.opcode << ", which only the sequencer may send" );
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << link->GetSessionPeerId() << " sent message " << message.m_opcode << ", which only the sequencer may send" );
                 return;
             }
             break;
         }
         default: break;
     }
-    switch ( message.opcode )
+    switch ( message.m_opcode )
     {
         case DRN_SESSION_JOIN:              OnJoinRequest( link, message ); break;
         case DRN_SESSION_JOINED:            HandleJoined( link, reader ); break;
@@ -1202,8 +1202,8 @@ CDRNSession::HandleSessionMessage( CDRNPeerLink* link, const CDRNLinkMessage& me
         case DRN_SESSION_LEAVE:             HandleLeave( link, reader ); break;
         default:
         {
-            if ( CDRNLeadershipProtocol::IsLeadershipOpcode( message.opcode ) )
-                HandlePartMessage( link, message.opcode, reader );
+            if ( CDRNLeadershipProtocol::IsLeadershipOpcode( message.m_opcode ) )
+                HandlePartMessage( link, message.m_opcode, reader );
             break;
         }
     }
@@ -1255,8 +1255,8 @@ CDRNSession::HandleJoined( CDRNPeerLink* link, CDRNWireReader& reader )
     m_sequencerPeerId = sequencerPeerId;
     m_sessionEpoch = sessionEpoch;
     m_epochPeerId = sequencerPeerId;
-    m_settings.lockstep.SetIsEnabled( 0 != ( flags & DRN_JOIN_FLAG_LOCKSTEP ) );
-    m_settings.leaderElection.enabled = 0 != ( flags & DRN_JOIN_FLAG_LEADER_ELECTION );
+    m_settings.m_lockstep.SetIsEnabled( 0 != ( flags & DRN_JOIN_FLAG_LOCKSTEP ) );
+    m_settings.m_leaderElection.m_enabled = 0 != ( flags & DRN_JOIN_FLAG_LEADER_ELECTION );
     m_state = SESSIONSTATE_MEMBER;
 
     CMember* sequencer = GetOrAddMember( sequencerPeerId );
@@ -1264,7 +1264,7 @@ CDRNSession::HandleJoined( CDRNPeerLink* link, CDRNWireReader& reader )
     CMember* self = GetOrAddMember( m_localPeerId );
     self->isLocal = true;
     self->known = true;
-    self->nodeId = m_node->GetSettings().nodeId;
+    self->nodeId = m_node->GetSettings().m_nodeId;
     self->endpoints = m_meshLinks->GetAdvertisedEndpoints();
     m_meshLinks->OnHostJoined( reader );
     if ( IsElectionOn() )
@@ -1292,14 +1292,14 @@ CDRNSession::HandleMemberList( CDRNWireReader& reader )
     {
         CDRNSessionMemberInfo info;
         CORE::CString endpoints;
-        isComplete = reader.ReadVarUInt32( info.peerId ) && reader.ReadString( info.nodeId ) && reader.ReadString( endpoints );
-        CDRNMeshLinks::LimitTexts( info.nodeId, endpoints );
+        isComplete = reader.ReadVarUInt32( info.m_peerId ) && reader.ReadString( info.m_nodeId ) && reader.ReadString( endpoints );
+        CDRNMeshLinks::LimitTexts( info.m_nodeId, endpoints );
         listed.push_back( info );
         endpointTexts.push_back( endpoints );
     }
     if ( !isComplete )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: The list of members of \"" << m_settings.sessionName << "\" is damaged" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: The list of members of \"" << m_settings.m_sessionName << "\" is damaged" );
         if ( m_hasMemberList )
             return;
         SendLeave();
@@ -1311,11 +1311,11 @@ CDRNSession::HandleMemberList( CDRNWireReader& reader )
     GUCEF::vector< UInt32 > added;
     for ( UInt32 i=0; i<listed.size(); ++i )
     {
-        UInt32 peerId = listed[ i ].peerId;
+        UInt32 peerId = listed[ i ].m_peerId;
         CMember* member = GetOrAddMember( peerId );
         if ( GUCEF_NULL == member || member->isLocal )
             continue;
-        member->nodeId = listed[ i ].nodeId;
+        member->nodeId = listed[ i ].m_nodeId;
         member->endpoints = endpointTexts[ i ];
         if ( !member->known )
         {
@@ -1331,7 +1331,7 @@ CDRNSession::HandleMemberList( CDRNWireReader& reader )
             return;
     }
 
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Joined \"" << m_settings.sessionName << "\" as peer " << m_localPeerId );
+    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Joined \"" << m_settings.m_sessionName << "\" as peer " << m_localPeerId );
     CORE::TCloneableUInt32 eventData( m_localPeerId );
     Emit( JoinedEvent, &eventData );
 }
@@ -1460,7 +1460,7 @@ CDRNSession::RemoveMember( UInt32 peerId, UInt32 reason, bool announce )
 
     if ( member->known )
     {
-        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << peerId << " left \"" << m_settings.sessionName << "\"" );
+        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNSession: Member " << peerId << " left \"" << m_settings.m_sessionName << "\"" );
         EmitMemberEvent( MemberLeftEvent, *member, reason );
         for ( UInt32 c=0; c<DRN_MSGCLASS_COUNT; ++c )
         {
@@ -1673,7 +1673,7 @@ CDRNSession::HandleAppMessage( CDRNPeerLink* link, const CDRNLinkMessage& messag
     if ( SESSIONSTATE_MEMBER != m_state && SESSIONSTATE_HOSTING != m_state )
         return;
 
-    CDRNWireReader reader( message.payload );
+    CDRNWireReader reader( message.m_payload );
     UInt32 fromPeer = 0;
     UInt32 toPeer = 0;
     UInt8 flags = 0;
@@ -1695,7 +1695,7 @@ CDRNSession::HandleAppMessage( CDRNPeerLink* link, const CDRNLinkMessage& messag
             for ( UInt32 i=0; i<m_members.size(); ++i )
             {
                 if ( GUCEF_NULL != m_members[ i ] )
-                    ForwardAppMessage( *m_members[ i ], fromPeer, 0, forwardFlags, message.lane, data, dataSize );
+                    ForwardAppMessage( *m_members[ i ], fromPeer, 0, forwardFlags, message.m_lane, data, dataSize );
             }
         }
         else
@@ -1703,12 +1703,12 @@ CDRNSession::HandleAppMessage( CDRNPeerLink* link, const CDRNLinkMessage& messag
         {
             CMember* member = GetMember( toPeer );
             if ( GUCEF_NULL != member )
-                ForwardAppMessage( *member, fromPeer, toPeer, forwardFlags, message.lane, data, dataSize );
+                ForwardAppMessage( *member, fromPeer, toPeer, forwardFlags, message.m_lane, data, dataSize );
         }
     }
 
     if ( 0 == toPeer || toPeer == m_localPeerId )
-        DeliverAppMessage( fromPeer, 0 != ( flags & DRN_APP_FLAG_TO_ALL ) ? 0 : toPeer, message.lane, data, dataSize );
+        DeliverAppMessage( fromPeer, 0 != ( flags & DRN_APP_FLAG_TO_ALL ) ? 0 : toPeer, message.m_lane, data, dataSize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1718,10 +1718,10 @@ CDRNSession::DeliverAppMessage( UInt32 fromPeer, UInt32 toPeer, UInt8 lane, cons
 {GUCEF_TRACE;
 
     CDRNAppMessage& appMessage = m_appMessageEvent.GetData();
-    appMessage.fromPeer = fromPeer;
-    appMessage.toPeer = toPeer;
-    appMessage.lane = lane;
-    appMessage.payload.LinkTo( data, dataSize );
+    appMessage.m_fromPeer = fromPeer;
+    appMessage.m_toPeer = toPeer;
+    appMessage.m_lane = lane;
+    appMessage.m_payload.LinkTo( data, dataSize );
     Emit( AppMessageEvent, &m_appMessageEvent );
 }
 
@@ -1745,7 +1745,7 @@ CDRNSession::Tick( UInt64 nodeNow )
     if ( !IsActive() )
         return;
 
-    if ( m_settings.publishLatency && SESSIONSTATE_HOSTING == m_state )
+    if ( m_settings.m_publishLatency && SESSIONSTATE_HOSTING == m_state )
         PublishLatency( nodeNow );
 
     for ( UInt32 i=0; i<DRN_MSGCLASS_COUNT; ++i )
@@ -1763,16 +1763,16 @@ CDRNSession::PublishLatency( UInt64 nodeNow )
 
     if ( nodeNow < m_nextLatencyPublish )
         return;
-    m_nextLatencyPublish = nodeNow + (UInt64) m_settings.latencyPublishIntervalMs * 1000;
+    m_nextLatencyPublish = nodeNow + (UInt64) m_settings.m_latencyPublishIntervalMs * 1000;
 
     if ( GUCEF_NULL == m_latencyGrid )
     {
         CDRNDataGridSettings gridSettings;
-        gridSettings.name = LatencyGridName;
-        gridSettings.authority = DRN_AUTHORITY_HOST;
-        gridSettings.reliable = true;
-        gridSettings.sendRateHz = 0;
-        gridSettings.notify = DRN_NOTIFY_POLL;
+        gridSettings.m_name = LatencyGridName;
+        gridSettings.m_authority = DRN_AUTHORITY_HOST;
+        gridSettings.m_reliable = true;
+        gridSettings.m_sendRateHz = 0;
+        gridSettings.m_notify = DRN_NOTIFY_POLL;
         m_latencyGrid = m_replicator->CreateGrid( gridSettings );
         if ( GUCEF_NULL == m_latencyGrid )
             return;
@@ -1975,7 +1975,7 @@ CDRNSession::GetTelemetry( CORE::CDataNode& telemetry ) const
 
     MT::CScopeMutex lock( m_node->GetLock() );
     telemetry.SetName( "DRNSessionTelemetry" );
-    telemetry.SetAttribute( "sessionName", m_settings.sessionName );
+    telemetry.SetAttribute( "sessionName", m_settings.m_sessionName );
     telemetry.SetAttribute( "localPeerId", m_localPeerId );
     telemetry.SetAttribute( "sequencerPeerId", m_sequencerPeerId );
     telemetry.SetAttribute( "nodeTime", CDRNClock::NowInMicroseconds() );
@@ -2126,7 +2126,7 @@ const CORE::CString&
 CDRNSession::GetName( void ) const
 {GUCEF_TRACE;
 
-    return m_settings.sessionName;
+    return m_settings.m_sessionName;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2143,12 +2143,12 @@ CDRNSession::GetMembers( TDRNSessionMemberInfoVector& members ) const
         if ( GUCEF_NULL == member || !member->known )
             continue;
         CDRNSessionMemberInfo info;
-        info.peerId = member->peerId;
-        info.nodeId = member->nodeId;
-        info.endpoints.FromString( member->endpoints );
-        info.isLocal = member->isLocal;
-        info.isSequencer = member->peerId == m_sequencerPeerId;
-        info.hasDirectLink = !member->link.IsNULL();
+        info.m_peerId = member->peerId;
+        info.m_nodeId = member->nodeId;
+        info.m_endpoints.FromString( member->endpoints );
+        info.m_isLocal = member->isLocal;
+        info.m_isSequencer = member->peerId == m_sequencerPeerId;
+        info.m_hasDirectLink = !member->link.IsNULL();
         members.push_back( info );
     }
 }
@@ -2207,7 +2207,7 @@ bool
 CDRNSession::IsElectionOn( void ) const
 {GUCEF_TRACE;
 
-    return m_settings.leaderElection.enabled && ( SESSIONSTATE_MEMBER == m_state || SESSIONSTATE_HOSTING == m_state );
+    return m_settings.m_leaderElection.m_enabled && ( SESSIONSTATE_MEMBER == m_state || SESSIONSTATE_HOSTING == m_state );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2217,14 +2217,14 @@ CDRNSession::GetJoinFlags( const CDRNPeerLink& link ) const
 {GUCEF_TRACE;
 
     UInt32 flags = DRN_JOIN_FLAG_MESH_PROOF;
-    if ( link.GetRemoteProtocolMinor() < DRN_PROTOCOL_MINOR_LEADER_ELECTION || m_node->GetSettings().protocolMinor < DRN_PROTOCOL_MINOR_LEADER_ELECTION )
+    if ( link.GetRemoteProtocolMinor() < DRN_PROTOCOL_MINOR_LEADER_ELECTION || m_node->GetSettings().m_protocolMinor < DRN_PROTOCOL_MINOR_LEADER_ELECTION )
         return flags;
     flags |= DRN_JOIN_FLAG_LEADER_ELECTION;
-    if ( m_settings.relayOnly )
+    if ( m_settings.m_relayOnly )
         flags |= DRN_JOIN_FLAG_RELAY_ONLY;
-    if ( !m_settings.leaderElection.eligible )
+    if ( !m_settings.m_leaderElection.m_eligible )
         flags |= DRN_JOIN_FLAG_NOT_ELIGIBLE;
-    if ( !m_settings.leaderElection.hasMemberVote )
+    if ( !m_settings.m_leaderElection.m_hasMemberVote )
         flags |= DRN_JOIN_FLAG_NO_VOTE;
     return flags;
 }
@@ -2492,7 +2492,7 @@ bool
 CDRNSession::BecomeLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime )
 {GUCEF_TRACE;
 
-    if ( !IsElectionOn() || SESSIONSTATE_MEMBER != m_state || roster.leaderPeerId != m_localPeerId || GUCEF_NULL == roster.FindMember( m_localPeerId ) )
+    if ( !IsElectionOn() || SESSIONSTATE_MEMBER != m_state || roster.m_leaderPeerId != m_localPeerId || GUCEF_NULL == roster.FindMember( m_localPeerId ) )
         return false;
 
     m_sessionTimeFloor = GetSessionTime();
@@ -2502,20 +2502,20 @@ CDRNSession::BecomeLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime )
     m_sessionEpoch = CDRNClock::NowInMicroseconds() - sessionTime;
     m_epochPeerId = m_localPeerId;
     m_heldSessionTimeSince = 0;
-    m_nextPeerId = roster.nextPeerId > m_nextPeerId ? roster.nextPeerId : m_nextPeerId;
+    m_nextPeerId = roster.m_nextPeerId > m_nextPeerId ? roster.m_nextPeerId : m_nextPeerId;
     if ( m_nextPeerId < m_members.size() )
         m_nextPeerId = (UInt32) m_members.size();
     m_nextLatencyPublish = 0;
-    m_settings.maxMembers = roster.maxMembers;
-    m_settings.allowRelayOnlyMembers = roster.allowRelayOnly;
-    m_settings.leaderElection.ranking = roster.ranking;
-    m_settings.leaderElection.missingChoices = roster.choices;
-    m_settings.leaderElection.undecidedChoice = roster.undecidedChoice;
-    m_settings.leaderElection.twoMembers = roster.twoMembers;
+    m_settings.m_maxMembers = roster.m_maxMembers;
+    m_settings.m_allowRelayOnlyMembers = roster.m_allowRelayOnly;
+    m_settings.m_leaderElection.m_ranking = roster.m_ranking;
+    m_settings.m_leaderElection.m_missingChoices = roster.m_choices;
+    m_settings.m_leaderElection.m_undecidedChoice = roster.m_undecidedChoice;
+    m_settings.m_leaderElection.m_twoMembers = roster.m_twoMembers;
     m_latencyGrid = GUCEF_NULL;
     m_rosterService->AdoptRoster( roster );
     m_meshLinks->OnLeaderChanged();
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: This node leads \"" << m_settings.sessionName << "\" in term " << roster.term << " as peer " << m_localPeerId );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: This node leads \"" << m_settings.m_sessionName << "\" in term " << roster.m_term << " as peer " << m_localPeerId );
     return true;
 }
 
@@ -2525,12 +2525,12 @@ bool
 CDRNSession::FollowLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime )
 {GUCEF_TRACE;
 
-    CMember* leader = GetMember( roster.leaderPeerId );
+    CMember* leader = GetMember( roster.m_leaderPeerId );
     if ( !IsElectionOn() || GUCEF_NULL == leader || leader->isLocal || !leader->known )
         return false;
     // a member that no roster names yet goes along, and gets its place from the new leader
     const CDRNLeaderRoster& before = m_rosterService->GetRoster();
-    if ( GUCEF_NULL == roster.FindMember( m_localPeerId ) && ( 0 == before.version || GUCEF_NULL != before.FindMember( m_localPeerId ) ) )
+    if ( GUCEF_NULL == roster.FindMember( m_localPeerId ) && ( 0 == before.m_version || GUCEF_NULL != before.FindMember( m_localPeerId ) ) )
         return false;
 
     // a leader that goes on in another term keeps its clock and its epoch, and the time it sent is as old as the message
@@ -2553,7 +2553,7 @@ CDRNSession::FollowLeader( const CDRNLeaderRoster& roster, UInt64 sessionTime )
         if ( !m_sequencerLink.IsNULL() )
             m_sessionEpoch = m_sequencerLink->GetEstimatedRemoteTime( now ) - sessionTime;
     }
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Peer " << leader->peerId << " leads \"" << m_settings.sessionName << "\" in term " << roster.term );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Peer " << leader->peerId << " leads \"" << m_settings.m_sessionName << "\" in term " << roster.m_term );
     return true;
 }
 
@@ -2573,10 +2573,10 @@ UInt32
 CDRNSession::GetNextPeerIdAfterChange( const CDRNLeaderRoster& roster ) const
 {GUCEF_TRACE;
 
-    UInt32 nextPeerId = roster.nextPeerId > m_nextPeerId ? roster.nextPeerId : m_nextPeerId;
+    UInt32 nextPeerId = roster.m_nextPeerId > m_nextPeerId ? roster.m_nextPeerId : m_nextPeerId;
     if ( nextPeerId < m_members.size() )
         nextPeerId = (UInt32) m_members.size();
-    UInt32 gap = 0 != roster.maxMembers && roster.maxMembers < PeerIdGap ? roster.maxMembers + 1 : PeerIdGap;
+    UInt32 gap = 0 != roster.m_maxMembers && roster.m_maxMembers < PeerIdGap ? roster.m_maxMembers + 1 : PeerIdGap;
     return nextPeerId + gap <= MaxMemberPeerId + 1 ? nextPeerId + gap : MaxMemberPeerId + 1;
 }
 
@@ -2596,7 +2596,7 @@ void
 CDRNSession::NotifyMemberMissing( const CDRNMissingMemberInfo& info )
 {GUCEF_TRACE;
 
-    m_leadershipUsers->OnMemberMissing( info.peerId );
+    m_leadershipUsers->OnMemberMissing( info.m_peerId );
     CDRNMissingMemberInfoEventData eventData( info );
     Emit( MemberMissingEvent, &eventData );
 }
@@ -2607,11 +2607,11 @@ void
 CDRNSession::NotifyMemberBack( const CDRNMemberReturnInfo& info )
 {GUCEF_TRACE;
 
-    if ( info.wasDropped )
-        m_reconnector->ForgetApart( info.oldPeerId );
-    m_leadershipUsers->OnMemberBack( info.oldPeerId, info.peerId );
+    if ( info.m_wasDropped )
+        m_reconnector->ForgetApart( info.m_oldPeerId );
+    m_leadershipUsers->OnMemberBack( info.m_oldPeerId, info.m_peerId );
     CDRNMemberReturnInfoEventData eventData( info );
-    Emit( info.wasDropped ? MemberReturnedEvent : MemberBackEvent, &eventData );
+    Emit( info.m_wasDropped ? MemberReturnedEvent : MemberBackEvent, &eventData );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2759,7 +2759,7 @@ CDRNSession::GetDroppedMembers( TDRNDroppedMemberInfoVector& members ) const
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_node->GetLock() );
-    members = m_rosterService->GetRoster().dropped;
+    members = m_rosterService->GetRoster().m_dropped;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2809,7 +2809,7 @@ CDRNSession::EndRelayOnly( void )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_node->GetLock() );
-    return IsActive() && m_settings.relayOnly && m_meshLinks->EndRelayOnly();
+    return IsActive() && m_settings.m_relayOnly && m_meshLinks->EndRelayOnly();
 }
 
 /*-------------------------------------------------------------------------*/

@@ -231,7 +231,7 @@ CDRNBanList::CountPrefix( const CDRNBanEntry& entry, Int32 change )
 
     UInt8 bytes[ 16 ];
     UInt32 bits = 0;
-    if ( DRN_BAN_ADDRESS == entry.kind && CDRNEndpoint::ParseAddressPrefix( entry.value, bytes, bits ) && bits < 64 )
+    if ( DRN_BAN_ADDRESS == entry.m_kind && CDRNEndpoint::ParseAddressPrefix( entry.m_value, bytes, bits ) && bits < 64 )
         m_prefixCounts[ bits - 32 ] += change;
 }
 
@@ -242,16 +242,16 @@ CDRNBanList::Store( const CDRNBanEntry& entry )
 {GUCEF_TRACE;
 
     CDRNBanEntry kept( entry );
-    if ( !MakeValue( entry.kind, entry.value, kept.value ) )
+    if ( !MakeValue( entry.m_kind, entry.m_value, kept.m_value ) )
     {
-        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNBanList: Not an address or a prefix of 32 to 64 bits of an IPv6 address: " << entry.value );
+        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNBanList: Not an address or a prefix of 32 to 64 bits of an IPv6 address: " << entry.m_value );
         return false;
     }
 
-    TDRNBanEntryVector& entries = m_entries[ MakeKey( kept.kind, DRN_BAN_ADDRESS == kept.kind ? CDRNEndpoint::GetAddressKey( kept.value ) : kept.value ) ];
+    TDRNBanEntryVector& entries = m_entries[ MakeKey( kept.m_kind, DRN_BAN_ADDRESS == kept.m_kind ? CDRNEndpoint::GetAddressKey( kept.m_value ) : kept.m_value ) ];
     for ( UInt32 i=0; i<entries.size(); ++i )
     {
-        if ( entries[ i ].value == kept.value )
+        if ( entries[ i ].m_value == kept.m_value )
         {
             entries[ i ] = kept;
             return true;
@@ -322,10 +322,10 @@ CDRNBanList::Ban( TDRNBanKind kind, const CORE::CString& value, UInt64 expiryUni
 {GUCEF_TRACE;
 
     CDRNBanEntry entry;
-    entry.kind = kind;
-    entry.value = value;
-    entry.expiryUnixSeconds = expiryUnixSeconds;
-    entry.reason = reason;
+    entry.m_kind = kind;
+    entry.m_value = value;
+    entry.m_expiryUnixSeconds = expiryUnixSeconds;
+    entry.m_reason = reason;
     return Ban( entry );
 }
 
@@ -335,14 +335,14 @@ bool
 CDRNBanList::Ban( const CDRNBanEntry& entry )
 {GUCEF_TRACE;
 
-    if ( DRN_BAN_NONE == entry.kind || entry.value.IsNULLOrEmpty() )
+    if ( DRN_BAN_NONE == entry.m_kind || entry.m_value.IsNULLOrEmpty() )
         return false;
 
     MT::CScopeMutex lock( m_lock );
     if ( !Store( entry ) )
         return false;
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNBanList: Banned " << CDRNBanEntry::BanKindToString( entry.kind ) << " \"" << entry.value << "\": " << entry.reason );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNBanList: Banned " << CDRNBanEntry::BanKindToString( entry.m_kind ) << " \"" << entry.m_value << "\": " << entry.m_reason );
     return SaveIfFileSet();
 }
 
@@ -370,18 +370,18 @@ CDRNBanList::Unban( TDRNBanKind kind, const CORE::CString& value )
         UInt32 i = 0;
         while ( i < entries.size() )
         {
-            bool isWithin = entries[ i ].kind == kind && entries[ i ].value == kept;
-            if ( isPrefix && !isWithin && DRN_BAN_ADDRESS == entries[ i ].kind )
+            bool isWithin = entries[ i ].m_kind == kind && entries[ i ].m_value == kept;
+            if ( isPrefix && !isWithin && DRN_BAN_ADDRESS == entries[ i ].m_kind )
             {
                 UInt8 bytes[ 16 ];
                 UInt32 bits = 0;
                 COMCORE::CIPAddress address;
-                if ( CDRNEndpoint::ParseAddressPrefix( entries[ i ].value, bytes, bits ) )
+                if ( CDRNEndpoint::ParseAddressPrefix( entries[ i ].m_value, bytes, bits ) )
                 {
                     isWithin = bits >= prefixBits && CDRNEndpoint::MakeAddressPrefix( bytes, prefixBits ) == wanted;
                 }
                 else
-                if ( address.FromString( entries[ i ].value ) && address.IsIPv6() )
+                if ( address.FromString( entries[ i ].m_value ) && address.IsIPv6() )
                 {
                     memcpy( bytes, address.GetIPv6Address().GetBytes(), sizeof( bytes ) );
                     isWithin = CDRNEndpoint::MakeAddressPrefix( bytes, prefixBits ) == wanted;
@@ -547,12 +547,12 @@ CDRNBanList::LoadFromFile( const CORE::CString& filePath )
             continue;
         }
         CDRNBanEntry entry;
-        entry.kind = CDRNBanEntry::StringToBanKind( fields[ 0 ] );
-        entry.expiryUnixSeconds = CORE::StringToUInt64( fields[ 1 ], 0 );
-        entry.value = UnescapeField( fields[ 2 ] );
+        entry.m_kind = CDRNBanEntry::StringToBanKind( fields[ 0 ] );
+        entry.m_expiryUnixSeconds = CORE::StringToUInt64( fields[ 1 ], 0 );
+        entry.m_value = UnescapeField( fields[ 2 ] );
         if ( fields.size() > 3 )
-            entry.reason = UnescapeField( fields[ 3 ] );
-        if ( DRN_BAN_NONE == entry.kind || entry.value.IsNULLOrEmpty() )
+            entry.m_reason = UnescapeField( fields[ 3 ] );
+        if ( DRN_BAN_NONE == entry.m_kind || entry.m_value.IsNULLOrEmpty() )
         {
             allValid = false;
             continue;
@@ -578,8 +578,8 @@ CDRNBanList::SaveToFile( const CORE::CString& filePath ) const
     for ( UInt32 i=0; i<entries.size(); ++i )
     {
         const CDRNBanEntry& entry = entries[ i ];
-        content += CDRNBanEntry::BanKindToString( entry.kind ) + "\t" + CORE::UInt64ToString( entry.expiryUnixSeconds ) + "\t" +
-                   EscapeField( entry.value ) + "\t" + EscapeField( entry.reason ) + "\n";
+        content += CDRNBanEntry::BanKindToString( entry.m_kind ) + "\t" + CORE::UInt64ToString( entry.m_expiryUnixSeconds ) + "\t" +
+                   EscapeField( entry.m_value ) + "\t" + EscapeField( entry.m_reason ) + "\n";
     }
     if ( !CORE::WriteStringAsTextFile( filePath, content ) )
     {
@@ -608,10 +608,10 @@ CDRNBanList::SaveConfig( CORE::CDataNode& cfg ) const
             totalSuccess = false;
             continue;
         }
-        totalSuccess = child->SetAttribute( "kind", CDRNBanEntry::BanKindToString( entry.kind ) ) && totalSuccess;
-        totalSuccess = child->SetAttribute( "expiry", entry.expiryUnixSeconds ) && totalSuccess;
-        totalSuccess = child->SetAttribute( "value", entry.value ) && totalSuccess;
-        totalSuccess = child->SetAttribute( "reason", entry.reason ) && totalSuccess;
+        totalSuccess = child->SetAttribute( "kind", CDRNBanEntry::BanKindToString( entry.m_kind ) ) && totalSuccess;
+        totalSuccess = child->SetAttribute( "expiry", entry.m_expiryUnixSeconds ) && totalSuccess;
+        totalSuccess = child->SetAttribute( "value", entry.m_value ) && totalSuccess;
+        totalSuccess = child->SetAttribute( "reason", entry.m_reason ) && totalSuccess;
     }
     return totalSuccess;
 }
@@ -633,11 +633,11 @@ CDRNBanList::LoadConfig( const CORE::CDataNode& cfg )
         if ( GUCEF_NULL != child && child->GetName() == "Ban" )
         {
             CDRNBanEntry entry;
-            entry.kind = CDRNBanEntry::StringToBanKind( child->GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true ) );
-            entry.expiryUnixSeconds = child->GetAttributeValueOrChildValueByName( "expiry" ).AsUInt64( 0, true );
-            entry.value = child->GetAttributeValueOrChildValueByName( "value" ).AsString( CORE::CString::Empty, true );
-            entry.reason = child->GetAttributeValueOrChildValueByName( "reason" ).AsString( CORE::CString::Empty, true );
-            if ( DRN_BAN_NONE == entry.kind || entry.value.IsNULLOrEmpty() || !Store( entry ) )
+            entry.m_kind = CDRNBanEntry::StringToBanKind( child->GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true ) );
+            entry.m_expiryUnixSeconds = child->GetAttributeValueOrChildValueByName( "expiry" ).AsUInt64( 0, true );
+            entry.m_value = child->GetAttributeValueOrChildValueByName( "value" ).AsString( CORE::CString::Empty, true );
+            entry.m_reason = child->GetAttributeValueOrChildValueByName( "reason" ).AsString( CORE::CString::Empty, true );
+            if ( DRN_BAN_NONE == entry.m_kind || entry.m_value.IsNULLOrEmpty() || !Store( entry ) )
                 allValid = false;
         }
         ++i;

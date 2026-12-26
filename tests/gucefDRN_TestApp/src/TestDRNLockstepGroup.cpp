@@ -74,8 +74,8 @@ CTestDRNLockstepGroup::CTestDRNLockstepGroup( void )
     settings.SetContentId( "test 1" );
     settings.SetTicksPerTurn( 2 );
     settings.SetTickIntervalUs( 2500 );
-    nodeSettings.pulseIntervalMs = 1;
-    nodeSettings.echoIntervalMs = 100;
+    nodeSettings.m_pulseIntervalMs = 1;
+    nodeSettings.m_echoIntervalMs = 100;
     runData = "seed 5";
 }
 
@@ -124,7 +124,7 @@ CTestDRNLockstepGroup::AddIdlePeer( void )
 
     CTestDRNLockstepPeer* peer = GUCEF_NEW CTestDRNLockstepPeer();
     peer->nodeSettings = nodeSettings;
-    peer->nodeSettings.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+    peer->nodeSettings.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
     peer->elects = elects;
     peer->electsItself = electsItself;
     peer->isEligible = 0 == ( notEligible & ( 1u << peers.size() ) );

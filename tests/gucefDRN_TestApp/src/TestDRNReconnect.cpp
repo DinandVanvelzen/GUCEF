@@ -104,7 +104,7 @@ class CContactRecorder : public DRN::CIDRNSessionPart
     {
         UInt32 count = 0;
         for ( UInt32 i=0; i<contacts.size(); ++i )
-            if ( from[ i ] == fromPeerId && contacts[ i ].peerId == aboutPeerId && ( contacts[ i ].passesOn || !contacts[ i ].endpoints.IsNULLOrEmpty() ) )
+            if ( from[ i ] == fromPeerId && contacts[ i ].m_peerId == aboutPeerId && ( contacts[ i ].m_passesOn || !contacts[ i ].m_endpoints.IsNULLOrEmpty() ) )
                 ++count;
         return count;
     }
@@ -127,11 +127,11 @@ class CReconnects
         : contactRecorder(), group( topology, name, "lossy-udp" )
     {
         // a link stays open however long nothing comes over it
-        group.nodeSettings.linkTimeoutMs = 120000;
-        group.sessionSettings.directLinkRetryMs = 100;
-        group.sessionSettings.directLinkRetryMaxMs = 400;
-        group.sessionSettings.leaderElection.suspectAfterMs = 700;
-        group.sessionSettings.leaderElection.askAfterMs = 60000;
+        group.nodeSettings.m_linkTimeoutMs = 120000;
+        group.sessionSettings.m_directLinkRetryMs = 100;
+        group.sessionSettings.m_directLinkRetryMaxMs = 400;
+        group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
+        group.sessionSettings.m_leaderElection.m_askAfterMs = 60000;
     }
 
     bool Prepare( void )
@@ -223,9 +223,9 @@ class CReconnects
     bool Give( UInt32 index, UInt32 fromPeerId, UInt32 aboutPeerId, const CORE::CString& endpoints, bool passesOn = false )
     {
         DRN::CDRNMemberContact contact;
-        contact.peerId = aboutPeerId;
-        contact.endpoints = endpoints;
-        contact.passesOn = passesOn;
+        contact.m_peerId = aboutPeerId;
+        contact.m_endpoints = endpoints;
+        contact.m_passesOn = passesOn;
         CORE::CDynamicBuffer buffer;
         DRN::CDRNWireWriter writer( buffer );
         contact.Write( writer );
@@ -244,8 +244,8 @@ class CReconnects
         DRN::TDRNSessionMemberInfoVector members;
         group[ index ].GetMembers( members );
         for ( UInt32 i=0; i<members.size(); ++i )
-            if ( members[ i ].peerId == aboutPeerId )
-                return members[ i ].endpoints.ToString();
+            if ( members[ i ].m_peerId == aboutPeerId )
+                return members[ i ].m_endpoints.ToString();
         return CORE::CString::Empty;
     }
 
@@ -279,10 +279,10 @@ class CRelayNode
     bool Start( const CORE::CString& token = CORE::CString::Empty )
     {
         DRN::CDRNNodeSettings settings;
-        settings.pulseIntervalMs = 1;
-        settings.echoIntervalMs = 50;
-        settings.relayEnabled = true;
-        settings.relayToken = token;
+        settings.m_pulseIntervalMs = 1;
+        settings.m_echoIntervalMs = 50;
+        settings.m_relayEnabled = true;
+        settings.m_relayToken = token;
         recorder.WatchNode( node );
         if ( !node.SetSettings( settings ) || !node.Listen( LoopbackEndpoint( "udp", NextTestPort() ) ) )
             return false;
@@ -404,7 +404,7 @@ TestSilentLink( DRN::TDRNTopology topology, UInt32 indexA, UInt32 indexB )
 {GUCEF_TRACE;
 
     CReconnects r( topology, "silent" );
-    r.group.nodeSettings.relayToken = SecretToken;
+    r.group.nodeSettings.m_relayToken = SecretToken;
     REQUIRE_TRUE( r.Start( 3 ) );
     DRN::CDRNPeerLinkPtr before = r.GetLink( indexA, indexB );
     REQUIRE_TRUE( !before.IsNULL() && before->IsOperational() );
@@ -446,7 +446,7 @@ TestThroughRelay( DRN::TDRNTopology topology )
     CRelayNode relay;
     REQUIRE_TRUE( relay.Start( SecretToken ) );
     CReconnects r( topology, "relayed" );
-    r.group.nodeSettings.relayToken = SecretToken;
+    r.group.nodeSettings.m_relayToken = SecretToken;
     for ( UInt32 i=0; i<2; ++i )
     {
         REQUIRE_TRUE( r.Prepare() );
@@ -523,9 +523,9 @@ TestHostileContact( void )
 
     // cut off anywhere
     DRN::CDRNMemberContact contact;
-    contact.peerId = member;
-    contact.endpoints = "udp://127.0.0.1:9";
-    contact.passesOn = true;
+    contact.m_peerId = member;
+    contact.m_endpoints = "udp://127.0.0.1:9";
+    contact.m_passesOn = true;
     CORE::CDynamicBuffer buffer;
     DRN::CDRNWireWriter writer( buffer );
     contact.Write( writer );
@@ -568,7 +568,7 @@ TestOthersAreTold( DRN::TDRNTopology topology )
         DRN::CDRNWireReader reader( request->payload );
         REQUIRE_TRUE( contact.Read( reader ) );
     }
-    ASSERT_TRUE( contact.peerId == r.GetId( 1 ) && contact.endpoints.IsNULLOrEmpty() && !contact.passesOn );
+    ASSERT_TRUE( contact.m_peerId == r.GetId( 1 ) && contact.m_endpoints.IsNULLOrEmpty() && !contact.m_passesOn );
 
     // 100, 200, 400, 400, ... ms: about 8 in 3 seconds, and with something new at once
     PumpFor( 1500 );
@@ -594,7 +594,7 @@ TestOthersAreTold( DRN::TDRNTopology topology )
             continue;
         DRN::CDRNWireReader reader( raw.recorder.messages[ i ].payload );
         REQUIRE_TRUE( contact.Read( reader ) );
-        isTold = isTold || ( contact.peerId == r.GetId( 1 ) && !contact.endpoints.IsNULLOrEmpty() );
+        isTold = isTold || ( contact.m_peerId == r.GetId( 1 ) && !contact.m_endpoints.IsNULLOrEmpty() );
     }
     ASSERT_TRUE( isTold );
     ASSERT_FALSE( raw.HasHeard( "drn-member-" ) );
@@ -608,7 +608,7 @@ TestSwitchedOff( void )
 {GUCEF_TRACE;
 
     CReconnects r( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "off" );
-    r.group.sessionSettings.directLinkRetryMs = 0;
+    r.group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( r.Start( 3 ) );
     r.group.BlockPair( 0, 1, true );
     REQUIRE_TRUE( r.WaitUntilHeard( 0, 1, false ) );
@@ -625,7 +625,7 @@ TestMissedByLeader( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CReconnects r( topology, "voters" );
-    r.group.sessionSettings.directLinkRetryMs = 0;
+    r.group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( r.Start( 3 ) );
     TAccess::SwapPart( r.group[ 0 ], DRN::DRN_SESSION_CONTACT, &r.contactRecorder );
     PumpFor( 1500 );
@@ -652,7 +652,7 @@ TestStopsWhenDropped( void )
     r.group.BlockPair( 0, 1, true );
     REQUIRE_TRUE( r.WaitUntilTrying( 0, 1 ) );
     DRN::CDRNDroppedMemberInfo info;
-    info.peerId = member;
+    info.m_peerId = member;
     TAccess::DropMember( r.group[ 0 ], info );
     ASSERT_FALSE( r.IsTrying( 0, 1 ) );
     r.group.BlockPair( 0, 1, false );
@@ -701,7 +701,7 @@ class CApartRecorder : public CORE::CObserver
         if ( DRN::CDRNSession::MemberReturnedEvent == eventid )
         {
             const DRN::CDRNMemberReturnInfo& info = static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData();
-            log += "returned " + CORE::UInt32ToString( info.oldPeerId ) + " as " + CORE::UInt32ToString( info.peerId ) + ";";
+            log += "returned " + CORE::UInt32ToString( info.m_oldPeerId ) + " as " + CORE::UInt32ToString( info.m_peerId ) + ";";
         }
     }
 };
@@ -724,8 +724,8 @@ class CApartPair
     explicit CApartPair( DRN::TDRNTopology topology )
         : r( topology, "apart" )
     {
-        r.group.sessionSettings.leaderElection.twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
-        r.group.sessionSettings.leaderElection.askAfterMs = 1200;
+        r.group.sessionSettings.m_leaderElection.m_twoMembers = DRN::CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE;
+        r.group.sessionSettings.m_leaderElection.m_askAfterMs = 1200;
         for ( UInt32 i=0; i<2; ++i )
         {
             ids[ i ] = 0;
@@ -955,7 +955,7 @@ TestTokenOfMemberRelay( DRN::TDRNTopology topology )
     CRelayNode hostileRelay;
     REQUIRE_TRUE( hostileRelay.Start() );
     CReconnects r( topology, "token" );
-    r.group.nodeSettings.relayToken = SecretToken;
+    r.group.nodeSettings.m_relayToken = SecretToken;
     REQUIRE_TRUE( r.Start( 1 ) );
 
     // bound there for real, so that the way works too
@@ -1001,8 +1001,8 @@ TestTokenByTeller( void )
     }
     REQUIRE_TRUE( 1 == atOpen.GetCount() && 1 == atClosed.GetCount() );
     DRN::CDRNNodeSettings settings;
-    settings.relayToken = SecretToken;
-    settings.connectTimeoutMs = 1500;
+    settings.m_relayToken = SecretToken;
+    settings.m_connectTimeoutMs = 1500;
     UInt32 withToken = 0;
 
     // another node named them: the open one works without the token, the other one does not
@@ -1066,8 +1066,8 @@ TestWhoIsPassedOnFor( bool relayEnabled )
 {GUCEF_TRACE;
 
     CReconnects r( DRN::DRN_TOPOLOGY_PEER_TO_PEER, "carry" );
-    r.group.nodeSettings.relayToken = SecretToken;
-    r.group.nodeSettings.relayEnabled = relayEnabled;
+    r.group.nodeSettings.m_relayToken = SecretToken;
+    r.group.nodeSettings.m_relayEnabled = relayEnabled;
     REQUIRE_TRUE( r.Start( 2 ) );
     const CORE::CString realm = DRN::CDRNRelayService::GetMemberRealm( "carry" );
     UInt32 notForOthers = relayEnabled ? DRN::DRN_RELAY_BIND_REFUSED : DRN::DRN_RELAY_BIND_NO_SERVICE;
@@ -1109,14 +1109,14 @@ TestConnectorTriesAllWays( void )
     DRN::CDRNNode refusing;
     DRN::CDRNNode good;
     DRN::CDRNNodeSettings settings;
-    settings.securityPolicy.limits.maxGridKeys = 200000;
+    settings.m_securityPolicy.m_limits.m_maxGridKeys = 200000;
     REQUIRE_TRUE( refusing.SetSettings( settings ) );
     REQUIRE_TRUE( refusing.Listen( LoopbackEndpoint( "udp", NextTestPort() ) ) );
     REQUIRE_TRUE( good.Listen( LoopbackEndpoint( "udp", NextTestPort() ) ) );
     DRN::CDRNNode node;
     DRN::CDRNNodeSettings nodeSettings;
-    nodeSettings.connectAttemptDelayMs = 2000;
-    nodeSettings.connectTimeoutMs = 4000;
+    nodeSettings.m_connectAttemptDelayMs = 2000;
+    nodeSettings.m_connectTimeoutMs = 4000;
     REQUIRE_TRUE( node.SetSettings( nodeSettings ) );
     DRN::CDRNEndpointList both;
     both.Add( refusing.GetPublishedEndpoints().Get( 0 ) );

@@ -120,11 +120,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferInfo
 {
     public:
 
-    UInt32 peerId;              /**< the other end */
-    UInt32 transferId;          /**< unique per sending member */
-    CORE::CString name;
-    UInt64 size;
-    bool isIncoming;
+    UInt32 m_peerId;              /**< the other end */
+    UInt32 m_transferId;          /**< unique per sending member */
+    CORE::CString m_name;
+    UInt64 m_size;
+    bool m_isIncoming;
 
     CDRNBulkTransferInfo( void );
 };
@@ -435,13 +435,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNHashTaskData : public CORE::CICloneable
 {
     public:
 
-    bool fromFile;
-    CORE::CString filePath;
-    TDRNBulkDataPtr data;
-    bool sync;                  /**< a received file: hand it to storage as well, it takes the place of another one */
-    UInt8 digest[ CORE::CSha256::DigestSize ];
-    UInt64 size;
-    bool succeeded;
+    bool m_fromFile;
+    CORE::CString m_filePath;
+    TDRNBulkDataPtr m_data;
+    bool m_sync;                  /**< a received file: hand it to storage as well, it takes the place of another one */
+    UInt8 m_digest[ CORE::CSha256::DigestSize ];
+    UInt64 m_size;
+    bool m_succeeded;
 
     CDRNHashTaskData( void );
     CDRNHashTaskData( const CDRNHashTaskData& src );

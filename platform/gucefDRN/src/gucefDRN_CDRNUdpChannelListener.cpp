@@ -413,7 +413,7 @@ void
 CDRNUdpChannelListener::ApplySecurityPolicy( const CDRNSecurityPolicy& policy )
 {GUCEF_TRACE;
 
-    m_statelessCookies = policy.statelessCookies;
+    m_statelessCookies = policy.m_statelessCookies;
 }
 
 /*-------------------------------------------------------------------------*/

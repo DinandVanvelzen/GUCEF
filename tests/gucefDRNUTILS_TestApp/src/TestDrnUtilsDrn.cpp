@@ -507,14 +507,14 @@ RunDrnUtilsChildHost( const char* portText )
     taskManager.RegisterTaskConsumerFactory( CDrnUtilsChildTask::TaskType, &taskFactory );
     {
         DRN::CDRNNodeSettings nodeSettings;
-        nodeSettings.echoIntervalMs = 50;
-        nodeSettings.pulseIntervalMs = 1;
+        nodeSettings.m_echoIntervalMs = 50;
+        nodeSettings.m_pulseIntervalMs = 1;
         DRN::CDRNNode node;
         node.SetSettings( nodeSettings );
         DRN::CDRNSession* session = node.CreateSession();
         DRN::CDRNEndpoint endpoint( DRN::CDRNEndpoint::SchemeForChannelType( "tcp" ) + "://127.0.0.1:" + CORE::CString( portText ) );
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = "drnutils-child";
+        sessionSettings.m_sessionName = "drnutils-child";
         if ( !node.Listen( endpoint ) || !session->Host( sessionSettings ) )
             return 2;
         DRN::CDRNGlobal::Instance()->GetSessionRegistry().Register( *session );
@@ -599,7 +599,7 @@ PerformDrnUtilsDrnTests( const char* exePath )
         for ( UInt32 threaded=0; threaded<2; ++threaded )
         {
             CDrnUtilsGroup group( 0 == threaded ? "drnutils-rpc" : "drnutils-rpc-threads" );
-            group.nodeSettings.ownThread = 1 == threaded;
+            group.nodeSettings.m_ownThread = 1 == threaded;
             REQUIRE_TRUE( group.Start( 2 ) );
             CFakeSchedulerSource source( pulseGenerator );
             source.AddLane( "lane1" );
@@ -669,8 +669,8 @@ PerformDrnUtilsDrnTests( const char* exePath )
         pulseGenerator->SetPulseDriverThreadId( MT::GetCurrentThreadID() );
         {
             CDrnUtilsGroup group( "drnutils-rpc-plain" );
-            group.nodeSettings.securityPolicy.requireEncryption = false;
-            group.nodeSettings.securityPolicy.ciphers.clear();
+            group.nodeSettings.m_securityPolicy.m_requireEncryption = false;
+            group.nodeSettings.m_securityPolicy.m_ciphers.clear();
             REQUIRE_TRUE( group.Start( 2 ) );
             DRN::CDRNPeerLinkPtr link = group[ 1 ].GetLinkToMember( group[ 0 ].GetLocalPeerId() );
             REQUIRE_TRUE( !link.IsNULL() );
@@ -770,13 +770,13 @@ PerformDrnUtilsDrnTests( const char* exePath )
             {
                 // a node of its own per round: the first one is stopped without closing anything (the link is killed)
                 DRN::CDRNNodeSettings nodeSettings;
-                nodeSettings.echoIntervalMs = 50;
-                nodeSettings.pulseIntervalMs = 1;
+                nodeSettings.m_echoIntervalMs = 50;
+                nodeSettings.m_pulseIntervalMs = 1;
                 DRN::CDRNNode node;
                 node.SetSettings( nodeSettings );
                 DRN::CDRNSession* session = node.CreateSession();
                 DRN::CDRNSessionSettings joinSettings;
-                joinSettings.sessionName = "drnutils-child";
+                joinSettings.m_sessionName = "drnutils-child";
                 bool joined = false;
                 for ( UInt32 attempt=0; attempt<20 && !joined; ++attempt )
                 {

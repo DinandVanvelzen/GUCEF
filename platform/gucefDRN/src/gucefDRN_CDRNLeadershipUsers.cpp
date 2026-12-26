@@ -168,7 +168,7 @@ bool
 CDRNLeadershipUsers::IsSizeAllowed( const CORE::CString& userName, UInt32 size ) const
 {GUCEF_TRACE;
 
-    UInt32 limit = m_session->GetSettings().leaderElection.maxContributionBytes;
+    UInt32 limit = m_session->GetSettings().m_leaderElection.m_maxContributionBytes;
     if ( size <= limit )
         return true;
     GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNSession: The block of \"" << userName << "\" has " << size << " bytes, more than maxContributionBytes (" << limit << ")" );
@@ -188,11 +188,11 @@ CDRNLeadershipUsers::WriteContributions( TDRNLeadershipBlockVector& blocks )
         if ( !IsRegistered( users[ i ] ) )
             continue;
         CDRNLeadershipBlock block;
-        block.userName = users[ i ]->GetLeadershipUserName();
-        CDRNWireWriter writer( block.block );
+        block.m_userName = users[ i ]->GetLeadershipUserName();
+        CDRNWireWriter writer( block.m_block );
         users[ i ]->WriteContribution( *m_session, writer );
-        block.block.SetDataSize( writer.GetOffset() );
-        if ( !IsSizeAllowed( block.userName, writer.GetOffset() ) )
+        block.m_block.SetDataSize( writer.GetOffset() );
+        if ( !IsSizeAllowed( block.m_userName, writer.GetOffset() ) )
             return false;
         blocks.push_back( block );
     }
@@ -214,14 +214,14 @@ CDRNLeadershipUsers::Take( const TDRNLeaderTakeOverAckVector& answers )
         TDRNContributionVector contributions;
         for ( UInt32 a=0; a<answers.size(); ++a )
         {
-            const TDRNLeadershipBlockVector& blocks = answers[ a ].blocks;
-            for ( UInt32 b=0; b<blocks.size() && answers[ a ].isAccepted; ++b )
+            const TDRNLeadershipBlockVector& blocks = answers[ a ].m_blocks;
+            for ( UInt32 b=0; b<blocks.size() && answers[ a ].m_isAccepted; ++b )
             {
-                if ( blocks[ b ].userName != name )
+                if ( blocks[ b ].m_userName != name )
                     continue;
                 CDRNContribution contribution;
-                contribution.peerId = answers[ a ].peerId;
-                contribution.block = blocks[ b ].block;
+                contribution.m_peerId = answers[ a ].m_peerId;
+                contribution.m_block = blocks[ b ].m_block;
                 contributions.push_back( contribution );
                 break;
             }
@@ -262,11 +262,11 @@ CDRNLeadershipUsers::WriteResumes( TDRNLeadershipBlockVector& blocks )
         if ( !IsRegistered( users[ i ] ) )
             continue;
         CDRNLeadershipBlock block;
-        block.userName = users[ i ]->GetLeadershipUserName();
-        CDRNWireWriter writer( block.block );
+        block.m_userName = users[ i ]->GetLeadershipUserName();
+        CDRNWireWriter writer( block.m_block );
         users[ i ]->WriteResume( *m_session, writer );
-        block.block.SetDataSize( writer.GetOffset() );
-        if ( !IsSizeAllowed( block.userName, writer.GetOffset() ) )
+        block.m_block.SetDataSize( writer.GetOffset() );
+        if ( !IsSizeAllowed( block.m_userName, writer.GetOffset() ) )
             return false;
         blocks.push_back( block );
     }
@@ -290,13 +290,13 @@ CDRNLeadershipUsers::Resume( const TDRNLeadershipBlockVector& blocks )
         const CDRNLeadershipBlock* found = GUCEF_NULL;
         for ( UInt32 b=0; b<blocks.size() && GUCEF_NULL == found; ++b )
         {
-            if ( blocks[ b ].userName == name )
+            if ( blocks[ b ].m_userName == name )
                 found = &blocks[ b ];
         }
         bool goesOn = false;
         if ( GUCEF_NULL != found )
         {
-            CDRNWireReader reader( found->block );
+            CDRNWireReader reader( found->m_block );
             goesOn = users[ i ]->OnLeadershipResumed( *m_session, reader );
         }
         if ( !goesOn )

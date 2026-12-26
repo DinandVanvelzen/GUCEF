@@ -76,32 +76,32 @@ IsWithin( UInt32 value, UInt32 low, UInt32 high, const char* name, CORE::CString
 
 CDRNLeaderElectionSettings::CDRNLeaderElectionSettings( void )
     : CORE::CIConfigurable()
-    , enabled( false )
-    , eligible( true )
-    , hasMemberVote( true )
-    , suspectAfterMs( DefaultSuspectAfterMs )
-    , gatherMs( 1000 )
-    , voteTimeoutMs( 1000 )
-    , takeOverTimeoutMs( DefaultTakeOverTimeoutMs )
-    , maxRounds( 5 )
-    , cooldownMs( 60000 )
-    , askAfterMs( 20000 )
-    , askAgainMs( 30000 )
-    , undecidedAfterMs( 300000 )
-    , measureIntervalMs( 2000 )
-    , maxContributionBytes( 65536 )
-    , maxStandbyMembers( 16 )
-    , rebalance( false )
-    , allowSharedSecretTokens( false )
-    , undecidedChoice()
-    , twoMembers( TWOMEMBERS_ASK )
-    , missingChoices()
-    , ranking()
+    , m_enabled( false )
+    , m_eligible( true )
+    , m_hasMemberVote( true )
+    , m_suspectAfterMs( DefaultSuspectAfterMs )
+    , m_gatherMs( 1000 )
+    , m_voteTimeoutMs( 1000 )
+    , m_takeOverTimeoutMs( DefaultTakeOverTimeoutMs )
+    , m_maxRounds( 5 )
+    , m_cooldownMs( 60000 )
+    , m_askAfterMs( 20000 )
+    , m_askAgainMs( 30000 )
+    , m_undecidedAfterMs( 300000 )
+    , m_measureIntervalMs( 2000 )
+    , m_maxContributionBytes( 65536 )
+    , m_maxStandbyMembers( 16 )
+    , m_rebalance( false )
+    , m_allowSharedSecretTokens( false )
+    , m_undecidedChoice()
+    , m_twoMembers( TWOMEMBERS_ASK )
+    , m_missingChoices()
+    , m_ranking()
 {GUCEF_TRACE;
 
-    missingChoices.push_back( CDRNMemberVoteChoice( "wait", CDRNMemberVoteChoice::EFFECT_NONE ) );
-    missingChoices.push_back( CDRNMemberVoteChoice( "drop", CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) );
-    missingChoices.push_back( CDRNMemberVoteChoice( "end", CDRNMemberVoteChoice::EFFECT_END_SESSION ) );
+    m_missingChoices.push_back( CDRNMemberVoteChoice( "wait", CDRNMemberVoteChoice::EFFECT_NONE ) );
+    m_missingChoices.push_back( CDRNMemberVoteChoice( "drop", CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) );
+    m_missingChoices.push_back( CDRNMemberVoteChoice( "end", CDRNMemberVoteChoice::EFFECT_END_SESSION ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -109,27 +109,27 @@ CDRNLeaderElectionSettings::CDRNLeaderElectionSettings( void )
 CDRNLeaderElectionSettings::CDRNLeaderElectionSettings( const CDRNLeaderElectionSettings& src )
     : CORE::CITypeNamed( src )
     , CORE::CIConfigurable( src )
-    , enabled( src.enabled )
-    , eligible( src.eligible )
-    , hasMemberVote( src.hasMemberVote )
-    , suspectAfterMs( src.suspectAfterMs )
-    , gatherMs( src.gatherMs )
-    , voteTimeoutMs( src.voteTimeoutMs )
-    , takeOverTimeoutMs( src.takeOverTimeoutMs )
-    , maxRounds( src.maxRounds )
-    , cooldownMs( src.cooldownMs )
-    , askAfterMs( src.askAfterMs )
-    , askAgainMs( src.askAgainMs )
-    , undecidedAfterMs( src.undecidedAfterMs )
-    , measureIntervalMs( src.measureIntervalMs )
-    , maxContributionBytes( src.maxContributionBytes )
-    , maxStandbyMembers( src.maxStandbyMembers )
-    , rebalance( src.rebalance )
-    , allowSharedSecretTokens( src.allowSharedSecretTokens )
-    , undecidedChoice( src.undecidedChoice )
-    , twoMembers( src.twoMembers )
-    , missingChoices( src.missingChoices )
-    , ranking( src.ranking )
+    , m_enabled( src.m_enabled )
+    , m_eligible( src.m_eligible )
+    , m_hasMemberVote( src.m_hasMemberVote )
+    , m_suspectAfterMs( src.m_suspectAfterMs )
+    , m_gatherMs( src.m_gatherMs )
+    , m_voteTimeoutMs( src.m_voteTimeoutMs )
+    , m_takeOverTimeoutMs( src.m_takeOverTimeoutMs )
+    , m_maxRounds( src.m_maxRounds )
+    , m_cooldownMs( src.m_cooldownMs )
+    , m_askAfterMs( src.m_askAfterMs )
+    , m_askAgainMs( src.m_askAgainMs )
+    , m_undecidedAfterMs( src.m_undecidedAfterMs )
+    , m_measureIntervalMs( src.m_measureIntervalMs )
+    , m_maxContributionBytes( src.m_maxContributionBytes )
+    , m_maxStandbyMembers( src.m_maxStandbyMembers )
+    , m_rebalance( src.m_rebalance )
+    , m_allowSharedSecretTokens( src.m_allowSharedSecretTokens )
+    , m_undecidedChoice( src.m_undecidedChoice )
+    , m_twoMembers( src.m_twoMembers )
+    , m_missingChoices( src.m_missingChoices )
+    , m_ranking( src.m_ranking )
 {GUCEF_TRACE;
 
 }
@@ -150,27 +150,27 @@ CDRNLeaderElectionSettings::operator=( const CDRNLeaderElectionSettings& src )
     if ( this != &src )
     {
         CORE::CIConfigurable::operator=( src );
-        enabled = src.enabled;
-        eligible = src.eligible;
-        hasMemberVote = src.hasMemberVote;
-        suspectAfterMs = src.suspectAfterMs;
-        gatherMs = src.gatherMs;
-        voteTimeoutMs = src.voteTimeoutMs;
-        takeOverTimeoutMs = src.takeOverTimeoutMs;
-        maxRounds = src.maxRounds;
-        cooldownMs = src.cooldownMs;
-        askAfterMs = src.askAfterMs;
-        askAgainMs = src.askAgainMs;
-        undecidedAfterMs = src.undecidedAfterMs;
-        measureIntervalMs = src.measureIntervalMs;
-        maxContributionBytes = src.maxContributionBytes;
-        maxStandbyMembers = src.maxStandbyMembers;
-        rebalance = src.rebalance;
-        allowSharedSecretTokens = src.allowSharedSecretTokens;
-        undecidedChoice = src.undecidedChoice;
-        twoMembers = src.twoMembers;
-        missingChoices = src.missingChoices;
-        ranking = src.ranking;
+        m_enabled = src.m_enabled;
+        m_eligible = src.m_eligible;
+        m_hasMemberVote = src.m_hasMemberVote;
+        m_suspectAfterMs = src.m_suspectAfterMs;
+        m_gatherMs = src.m_gatherMs;
+        m_voteTimeoutMs = src.m_voteTimeoutMs;
+        m_takeOverTimeoutMs = src.m_takeOverTimeoutMs;
+        m_maxRounds = src.m_maxRounds;
+        m_cooldownMs = src.m_cooldownMs;
+        m_askAfterMs = src.m_askAfterMs;
+        m_askAgainMs = src.m_askAgainMs;
+        m_undecidedAfterMs = src.m_undecidedAfterMs;
+        m_measureIntervalMs = src.m_measureIntervalMs;
+        m_maxContributionBytes = src.m_maxContributionBytes;
+        m_maxStandbyMembers = src.m_maxStandbyMembers;
+        m_rebalance = src.m_rebalance;
+        m_allowSharedSecretTokens = src.m_allowSharedSecretTokens;
+        m_undecidedChoice = src.m_undecidedChoice;
+        m_twoMembers = src.m_twoMembers;
+        m_missingChoices = src.m_missingChoices;
+        m_ranking = src.m_ranking;
     }
     return *this;
 }
@@ -214,34 +214,34 @@ bool
 CDRNLeaderElectionSettings::IsValid( CORE::CString* whyNot ) const
 {GUCEF_TRACE;
 
-    if ( !ranking.IsValid( whyNot ) ||
-         !AreTimesValid( suspectAfterMs, takeOverTimeoutMs, whyNot ) || !IsWithin( gatherMs, 10, 60000, "gatherMs", whyNot ) ||
-         !IsWithin( voteTimeoutMs, 10, 60000, "voteTimeoutMs", whyNot ) ||
-         !IsWithin( maxRounds, 1, 1000, "maxRounds", whyNot ) || !IsWithin( measureIntervalMs, 100, 600000, "measureIntervalMs", whyNot ) ||
-         !IsWithin( askAfterMs, 1, 0x7FFFFFFF, "askAfterMs", whyNot ) || !IsWithin( askAgainMs, 1, 0x7FFFFFFF, "askAgainMs", whyNot ) ||
-         !IsWithin( undecidedAfterMs, 1, 0x7FFFFFFF, "undecidedAfterMs", whyNot ) ||
-         !IsWithin( maxContributionBytes, 1, DRN_MAX_CONTRIBUTION_BYTES, "maxContributionBytes", whyNot ) ||
-         !IsWithin( maxStandbyMembers, 2, DRN_MAX_ROSTER_MEMBERS, "maxStandbyMembers", whyNot ) ||
-         !IsWithin( (UInt32) missingChoices.size(), 1, DRN_MAX_VOTE_CHOICES, "the number of choices", whyNot ) )
+    if ( !m_ranking.IsValid( whyNot ) ||
+         !AreTimesValid( m_suspectAfterMs, m_takeOverTimeoutMs, whyNot ) || !IsWithin( m_gatherMs, 10, 60000, "gatherMs", whyNot ) ||
+         !IsWithin( m_voteTimeoutMs, 10, 60000, "voteTimeoutMs", whyNot ) ||
+         !IsWithin( m_maxRounds, 1, 1000, "maxRounds", whyNot ) || !IsWithin( m_measureIntervalMs, 100, 600000, "measureIntervalMs", whyNot ) ||
+         !IsWithin( m_askAfterMs, 1, 0x7FFFFFFF, "askAfterMs", whyNot ) || !IsWithin( m_askAgainMs, 1, 0x7FFFFFFF, "askAgainMs", whyNot ) ||
+         !IsWithin( m_undecidedAfterMs, 1, 0x7FFFFFFF, "undecidedAfterMs", whyNot ) ||
+         !IsWithin( m_maxContributionBytes, 1, DRN_MAX_CONTRIBUTION_BYTES, "maxContributionBytes", whyNot ) ||
+         !IsWithin( m_maxStandbyMembers, 2, DRN_MAX_ROSTER_MEMBERS, "maxStandbyMembers", whyNot ) ||
+         !IsWithin( (UInt32) m_missingChoices.size(), 1, DRN_MAX_VOTE_CHOICES, "the number of choices", whyNot ) )
         return false;
-    bool isUndecidedKnown = undecidedChoice.IsNULLOrEmpty();
-    for ( UInt32 i=0; i<missingChoices.size(); ++i )
+    bool isUndecidedKnown = m_undecidedChoice.IsNULLOrEmpty();
+    for ( UInt32 i=0; i<m_missingChoices.size(); ++i )
     {
-        const CDRNMemberVoteChoice& choice = missingChoices[ i ];
-        bool isGood = !choice.name.IsNULLOrEmpty() && choice.name.ByteSize() <= DRN_MAX_LEADERSHIP_NAME + 1;
+        const CDRNMemberVoteChoice& choice = m_missingChoices[ i ];
+        bool isGood = !choice.m_name.IsNULLOrEmpty() && choice.m_name.ByteSize() <= DRN_MAX_LEADERSHIP_NAME + 1;
         for ( UInt32 n=0; n<i && isGood; ++n )
-            isGood = missingChoices[ n ].name != choice.name;
+            isGood = m_missingChoices[ n ].m_name != choice.m_name;
         if ( !isGood )
         {
             if ( GUCEF_NULL != whyNot )
-                *whyNot = "the name of a choice is empty, too long or there twice: \"" + choice.name + "\"";
+                *whyNot = "the name of a choice is empty, too long or there twice: \"" + choice.m_name + "\"";
             return false;
         }
-        if ( choice.name == undecidedChoice )
-            isUndecidedKnown = CDRNMemberVoteChoice::EFFECT_END_SESSION == choice.effect;
+        if ( choice.m_name == m_undecidedChoice )
+            isUndecidedKnown = CDRNMemberVoteChoice::EFFECT_END_SESSION == choice.m_effect;
     }
     if ( !isUndecidedKnown && GUCEF_NULL != whyNot )
-        *whyNot = "undecidedChoice \"" + undecidedChoice + "\" is not a choice that ends the session";
+        *whyNot = "undecidedChoice \"" + m_undecidedChoice + "\" is not a choice that ends the session";
     return isUndecidedKnown;
 }
 
@@ -252,37 +252,37 @@ CDRNLeaderElectionSettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "enabled", enabled ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "eligible", eligible ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "hasMemberVote", hasMemberVote ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "suspectAfterMs", suspectAfterMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "gatherMs", gatherMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "voteTimeoutMs", voteTimeoutMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "takeOverTimeoutMs", takeOverTimeoutMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxRounds", maxRounds ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "cooldownMs", cooldownMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "askAfterMs", askAfterMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "askAgainMs", askAgainMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "undecidedAfterMs", undecidedAfterMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "measureIntervalMs", measureIntervalMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxContributionBytes", maxContributionBytes ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxStandbyMembers", maxStandbyMembers ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "rebalance", rebalance ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "allowSharedSecretTokens", allowSharedSecretTokens ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "undecidedChoice", undecidedChoice ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "twoMembers", CORE::CString( TWOMEMBERS_CONTINUE == twoMembers ? "continue" : "ask" ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "enabled", m_enabled ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "eligible", m_eligible ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "hasMemberVote", m_hasMemberVote ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "suspectAfterMs", m_suspectAfterMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "gatherMs", m_gatherMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "voteTimeoutMs", m_voteTimeoutMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "takeOverTimeoutMs", m_takeOverTimeoutMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxRounds", m_maxRounds ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "cooldownMs", m_cooldownMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "askAfterMs", m_askAfterMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "askAgainMs", m_askAgainMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "undecidedAfterMs", m_undecidedAfterMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "measureIntervalMs", m_measureIntervalMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxContributionBytes", m_maxContributionBytes ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxStandbyMembers", m_maxStandbyMembers ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "rebalance", m_rebalance ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "allowSharedSecretTokens", m_allowSharedSecretTokens ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "undecidedChoice", m_undecidedChoice ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "twoMembers", CORE::CString( TWOMEMBERS_CONTINUE == m_twoMembers ? "continue" : "ask" ) ) && totalSuccess;
     CORE::CDataNode* choicesNode = cfg.FindOrAddChild( "MissingChoices" );
     if ( GUCEF_NULL == choicesNode )
         return false;
     choicesNode->DelSubTree();
-    for ( UInt32 i=0; i<missingChoices.size(); ++i )
+    for ( UInt32 i=0; i<m_missingChoices.size(); ++i )
     {
         CORE::CDataNode* node = choicesNode->AddChild( "Choice" );
-        totalSuccess = GUCEF_NULL != node && node->SetAttribute( "name", missingChoices[ i ].name ) &&
-                       node->SetAttribute( "effect", CORE::CString( CDRNMemberVoteChoice::EffectToString( missingChoices[ i ].effect ) ) ) && totalSuccess;
+        totalSuccess = GUCEF_NULL != node && node->SetAttribute( "name", m_missingChoices[ i ].m_name ) &&
+                       node->SetAttribute( "effect", CORE::CString( CDRNMemberVoteChoice::EffectToString( m_missingChoices[ i ].m_effect ) ) ) && totalSuccess;
     }
     CORE::CDataNode* rankingNode = cfg.FindOrAddChild( "Ranking" );
-    totalSuccess = GUCEF_NULL != rankingNode && ranking.SaveConfig( *rankingNode ) && totalSuccess;
+    totalSuccess = GUCEF_NULL != rankingNode && m_ranking.SaveConfig( *rankingNode ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -292,45 +292,45 @@ bool
 CDRNLeaderElectionSettings::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
-    enabled = cfg.GetAttributeValueOrChildValueByName( "enabled" ).AsBool( enabled, true );
-    eligible = cfg.GetAttributeValueOrChildValueByName( "eligible" ).AsBool( eligible, true );
-    hasMemberVote = cfg.GetAttributeValueOrChildValueByName( "hasMemberVote" ).AsBool( hasMemberVote, true );
-    suspectAfterMs = cfg.GetAttributeValueOrChildValueByName( "suspectAfterMs" ).AsUInt32( suspectAfterMs, true );
-    gatherMs = cfg.GetAttributeValueOrChildValueByName( "gatherMs" ).AsUInt32( gatherMs, true );
-    voteTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "voteTimeoutMs" ).AsUInt32( voteTimeoutMs, true );
-    takeOverTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "takeOverTimeoutMs" ).AsUInt32( takeOverTimeoutMs, true );
-    maxRounds = cfg.GetAttributeValueOrChildValueByName( "maxRounds" ).AsUInt32( maxRounds, true );
-    cooldownMs = cfg.GetAttributeValueOrChildValueByName( "cooldownMs" ).AsUInt32( cooldownMs, true );
-    askAfterMs = cfg.GetAttributeValueOrChildValueByName( "askAfterMs" ).AsUInt32( askAfterMs, true );
-    askAgainMs = cfg.GetAttributeValueOrChildValueByName( "askAgainMs" ).AsUInt32( askAgainMs, true );
-    undecidedAfterMs = cfg.GetAttributeValueOrChildValueByName( "undecidedAfterMs" ).AsUInt32( undecidedAfterMs, true );
-    measureIntervalMs = cfg.GetAttributeValueOrChildValueByName( "measureIntervalMs" ).AsUInt32( measureIntervalMs, true );
-    maxContributionBytes = cfg.GetAttributeValueOrChildValueByName( "maxContributionBytes" ).AsUInt32( maxContributionBytes, true );
-    maxStandbyMembers = cfg.GetAttributeValueOrChildValueByName( "maxStandbyMembers" ).AsUInt32( maxStandbyMembers, true );
-    rebalance = cfg.GetAttributeValueOrChildValueByName( "rebalance" ).AsBool( rebalance, true );
-    allowSharedSecretTokens = cfg.GetAttributeValueOrChildValueByName( "allowSharedSecretTokens" ).AsBool( allowSharedSecretTokens, true );
-    undecidedChoice = cfg.GetAttributeValueOrChildValueByName( "undecidedChoice" ).AsString( undecidedChoice, true );
+    m_enabled = cfg.GetAttributeValueOrChildValueByName( "enabled" ).AsBool( m_enabled, true );
+    m_eligible = cfg.GetAttributeValueOrChildValueByName( "eligible" ).AsBool( m_eligible, true );
+    m_hasMemberVote = cfg.GetAttributeValueOrChildValueByName( "hasMemberVote" ).AsBool( m_hasMemberVote, true );
+    m_suspectAfterMs = cfg.GetAttributeValueOrChildValueByName( "suspectAfterMs" ).AsUInt32( m_suspectAfterMs, true );
+    m_gatherMs = cfg.GetAttributeValueOrChildValueByName( "gatherMs" ).AsUInt32( m_gatherMs, true );
+    m_voteTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "voteTimeoutMs" ).AsUInt32( m_voteTimeoutMs, true );
+    m_takeOverTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "takeOverTimeoutMs" ).AsUInt32( m_takeOverTimeoutMs, true );
+    m_maxRounds = cfg.GetAttributeValueOrChildValueByName( "maxRounds" ).AsUInt32( m_maxRounds, true );
+    m_cooldownMs = cfg.GetAttributeValueOrChildValueByName( "cooldownMs" ).AsUInt32( m_cooldownMs, true );
+    m_askAfterMs = cfg.GetAttributeValueOrChildValueByName( "askAfterMs" ).AsUInt32( m_askAfterMs, true );
+    m_askAgainMs = cfg.GetAttributeValueOrChildValueByName( "askAgainMs" ).AsUInt32( m_askAgainMs, true );
+    m_undecidedAfterMs = cfg.GetAttributeValueOrChildValueByName( "undecidedAfterMs" ).AsUInt32( m_undecidedAfterMs, true );
+    m_measureIntervalMs = cfg.GetAttributeValueOrChildValueByName( "measureIntervalMs" ).AsUInt32( m_measureIntervalMs, true );
+    m_maxContributionBytes = cfg.GetAttributeValueOrChildValueByName( "maxContributionBytes" ).AsUInt32( m_maxContributionBytes, true );
+    m_maxStandbyMembers = cfg.GetAttributeValueOrChildValueByName( "maxStandbyMembers" ).AsUInt32( m_maxStandbyMembers, true );
+    m_rebalance = cfg.GetAttributeValueOrChildValueByName( "rebalance" ).AsBool( m_rebalance, true );
+    m_allowSharedSecretTokens = cfg.GetAttributeValueOrChildValueByName( "allowSharedSecretTokens" ).AsBool( m_allowSharedSecretTokens, true );
+    m_undecidedChoice = cfg.GetAttributeValueOrChildValueByName( "undecidedChoice" ).AsString( m_undecidedChoice, true );
     CORE::CString twoMembersText = cfg.GetAttributeValueOrChildValueByName( "twoMembers" ).AsString( CORE::CString::Empty, true ).Lowercase();
     if ( twoMembersText == "ask" )
-        twoMembers = TWOMEMBERS_ASK;
+        m_twoMembers = TWOMEMBERS_ASK;
     else
     if ( twoMembersText == "continue" )
-        twoMembers = TWOMEMBERS_CONTINUE;
+        m_twoMembers = TWOMEMBERS_CONTINUE;
     const CORE::CDataNode* choicesNode = cfg.FindChild( "MissingChoices" );
     if ( GUCEF_NULL != choicesNode )
     {
         // a list that is there replaces all choices
-        missingChoices.clear();
+        m_missingChoices.clear();
         for ( CORE::CDataNode::const_iterator i=choicesNode->ConstBegin(); i!=choicesNode->ConstEnd(); ++i )
         {
             CDRNMemberVoteChoice choice;
-            choice.name = (*i)->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
-            choice.effect = CDRNMemberVoteChoice::StringToEffect( (*i)->GetAttributeValueOrChildValueByName( "effect" ).AsString( CORE::CString::Empty, true ), choice.effect );
-            missingChoices.push_back( choice );
+            choice.m_name = (*i)->GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+            choice.m_effect = CDRNMemberVoteChoice::StringToEffect( (*i)->GetAttributeValueOrChildValueByName( "effect" ).AsString( CORE::CString::Empty, true ), choice.m_effect );
+            m_missingChoices.push_back( choice );
         }
     }
     const CORE::CDataNode* rankingNode = cfg.FindChild( "Ranking" );
-    if ( GUCEF_NULL != rankingNode && !ranking.LoadConfig( *rankingNode ) )
+    if ( GUCEF_NULL != rankingNode && !m_ranking.LoadConfig( *rankingNode ) )
         return false;
     return IsValid();
 }

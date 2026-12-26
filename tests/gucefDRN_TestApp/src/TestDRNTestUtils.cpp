@@ -282,12 +282,12 @@ CLinkRecorder::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid,
     {
         const DRN::CDRNLinkMessage& message = static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData();
         CRecordedMessage recorded;
-        recorded.lane = message.lane;
-        recorded.msgClass = message.msgClass;
-        recorded.opcode = message.opcode;
+        recorded.lane = message.m_lane;
+        recorded.msgClass = message.m_msgClass;
+        recorded.opcode = message.m_opcode;
         recorded.payload.SetDataSize( 0 );
-        if ( message.payload.GetDataSize() > 0 )
-            recorded.payload.CopyFrom( 0, message.payload.GetDataSize(), message.payload.GetConstBufferPtr() );
+        if ( message.m_payload.GetDataSize() > 0 )
+            recorded.payload.CopyFrom( 0, message.m_payload.GetDataSize(), message.m_payload.GetConstBufferPtr() );
         messages.push_back( recorded );
         ++messageCount;
         return;
@@ -297,12 +297,12 @@ CLinkRecorder::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid,
     if ( DRN::CDRNNode::LinkOperationalEvent == eventid )
     {
         const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData();
-        links.push_back( info.link );
-        if ( !info.link.IsNULL() && GUCEF_NULL != m_node )
+        links.push_back( info.m_link );
+        if ( !info.m_link.IsNULL() && GUCEF_NULL != m_node )
         {
             // the node may run on a thread of its own, which notifies the observers of the link
             MT::CScopeMutex lock( m_node->GetLock() );
-            SubscribeTo( const_cast< DRN::CDRNPeerLink* >( info.link.GetPointerAlways() ), DRN::CDRNPeerLink::MessageReceivedEvent );
+            SubscribeTo( const_cast< DRN::CDRNPeerLink* >( info.m_link.GetPointerAlways() ), DRN::CDRNPeerLink::MessageReceivedEvent );
         }
         ++operationalCount;
     }
@@ -310,21 +310,21 @@ CLinkRecorder::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid,
     if ( DRN::CDRNNode::LinkClosedEvent == eventid )
     {
         const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData();
-        lastClosedReason = info.closedInfo.reason;
+        lastClosedReason = info.m_closedInfo.m_reason;
         ++closedCount;
     }
     else
     if ( DRN::CDRNNode::LinkRefusedEvent == eventid )
     {
         const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData();
-        lastRefusedReason = info.closedInfo.reason;
-        lastRefusedText = info.closedInfo.text;
+        lastRefusedReason = info.m_closedInfo.m_reason;
+        lastRefusedText = info.m_closedInfo.m_text;
         ++refusedCount;
     }
     else
     if ( DRN::CDRNNode::LatencyUpdateEvent == eventid )
     {
-        lastLatencyInfo = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().latencyInfo;
+        lastLatencyInfo = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().m_latencyInfo;
         ++latencyEventCount;
     }
 }

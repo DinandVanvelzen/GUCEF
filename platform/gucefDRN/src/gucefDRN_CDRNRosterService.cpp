@@ -292,16 +292,16 @@ CDRNRosterService::BuildRoster( CDRNLeaderRoster& roster ) const
 
     const CDRNSessionSettings& settings = m_session->m_settings;
     roster = m_roster;
-    if ( m_isGiven && m_given.version > roster.version )
-        roster.version = m_given.version;
-    ++roster.version;
-    roster.leaderPeerId = m_session->m_sequencerPeerId;
-    roster.maxMembers = settings.maxMembers;
-    roster.allowRelayOnly = settings.allowRelayOnlyMembers;
-    roster.SetSettings( settings.leaderElection );
-    m_session->m_leadershipUsers->GetNames( roster.userNames );
-    roster.progress = m_session->m_leadershipUsers->GetProgress();
-    roster.members.clear();
+    if ( m_isGiven && m_given.m_version > roster.m_version )
+        roster.m_version = m_given.m_version;
+    ++roster.m_version;
+    roster.m_leaderPeerId = m_session->m_sequencerPeerId;
+    roster.m_maxMembers = settings.m_maxMembers;
+    roster.m_allowRelayOnly = settings.m_allowRelayOnlyMembers;
+    roster.SetSettings( settings.m_leaderElection );
+    m_session->m_leadershipUsers->GetNames( roster.m_userNames );
+    roster.m_progress = m_session->m_leadershipUsers->GetProgress();
+    roster.m_members.clear();
     const bool isNewcomerMissing = IsNewcomerMissing();
     for ( UInt32 i=0; i<m_session->m_members.size(); ++i )
     {
@@ -309,33 +309,33 @@ CDRNRosterService::BuildRoster( CDRNLeaderRoster& roster ) const
         if ( GUCEF_NULL == member || !member->known || ( !member->isLocal && !IsNamed( member->peerId ) && !MayBeNamed( member->peerId, isNewcomerMissing ) ) )
             continue;
         CDRNLeaderRosterMember entry;
-        entry.peerId = member->peerId;
-        entry.nodeId = member->nodeId;
+        entry.m_peerId = member->peerId;
+        entry.m_nodeId = member->nodeId;
         if ( member->isLocal )
         {
-            entry.isEligible = settings.leaderElection.eligible;
-            entry.hasVote = settings.leaderElection.hasMemberVote;
-            entry.isRelayOnly = settings.relayOnly;
+            entry.m_isEligible = settings.m_leaderElection.m_eligible;
+            entry.m_hasVote = settings.m_leaderElection.m_hasMemberVote;
+            entry.m_isRelayOnly = settings.m_relayOnly;
         }
         else
         {
             // the leader has it from the JOIN, the others from the roster before
             const CDRNLeaderRosterMember* known = m_roster.FindMember( member->peerId );
-            entry.isMissing = IsMissing( member->peerId );
-            entry.userId = m_session->GetMemberAuthResult( member->peerId ).userId;
-            entry.isEligible = GUCEF_NULL != known ? known->isEligible : 0 == ( member->joinFlags & DRN_JOIN_FLAG_NOT_ELIGIBLE );
-            entry.hasVote = GUCEF_NULL != known ? known->hasVote : 0 == ( member->joinFlags & DRN_JOIN_FLAG_NO_VOTE );
-            entry.isRelayOnly = !Contains( m_noRelayOnly, member->peerId ) &&
-                                ( GUCEF_NULL != known ? known->isRelayOnly : 0 != ( member->joinFlags & DRN_JOIN_FLAG_RELAY_ONLY ) );
-            if ( GUCEF_NULL != known && entry.userId.IsNULLOrEmpty() )
-                entry.userId = known->userId;
+            entry.m_isMissing = IsMissing( member->peerId );
+            entry.m_userId = m_session->GetMemberAuthResult( member->peerId ).userId;
+            entry.m_isEligible = GUCEF_NULL != known ? known->m_isEligible : 0 == ( member->joinFlags & DRN_JOIN_FLAG_NOT_ELIGIBLE );
+            entry.m_hasVote = GUCEF_NULL != known ? known->m_hasVote : 0 == ( member->joinFlags & DRN_JOIN_FLAG_NO_VOTE );
+            entry.m_isRelayOnly = !Contains( m_noRelayOnly, member->peerId ) &&
+                                ( GUCEF_NULL != known ? known->m_isRelayOnly : 0 != ( member->joinFlags & DRN_JOIN_FLAG_RELAY_ONLY ) );
+            if ( GUCEF_NULL != known && entry.m_userId.IsNULLOrEmpty() )
+                entry.m_userId = known->m_userId;
         }
-        roster.members.push_back( entry );
-        if ( roster.nextPeerId <= member->peerId )
-            roster.nextPeerId = member->peerId + 1;
+        roster.m_members.push_back( entry );
+        if ( roster.m_nextPeerId <= member->peerId )
+            roster.m_nextPeerId = member->peerId + 1;
     }
-    if ( roster.nextPeerId < m_session->m_nextPeerId )
-        roster.nextPeerId = m_session->m_nextPeerId;
+    if ( roster.m_nextPeerId < m_session->m_nextPeerId )
+        roster.m_nextPeerId = m_session->m_nextPeerId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -390,7 +390,7 @@ CDRNRosterService::IsHeard( UInt32 peerId ) const
     TMemberStateMap::const_iterator found = m_states.find( peerId );
     if ( m_states.end() == found || link->GetLastReceiveTime() != (*found).second.lastReceiveTime )
         return true;
-    UInt64 silentAfterMs = m_session->m_settings.leaderElection.suspectAfterMs;
+    UInt64 silentAfterMs = m_session->m_settings.m_leaderElection.m_suspectAfterMs;
     const CDRNSession::CMember* member = m_session->GetMember( peerId );
     UInt64 echoesMs = (UInt64) link->GetEchoInterval() * StandbyEchoesUntilSilent;
     if ( member->link.IsNULL() && echoesMs > silentAfterMs )
@@ -406,11 +406,11 @@ CDRNRosterService::IsHeardByClock( UInt32 peerId, UInt64 nodeNow ) const
 
     if ( !IsHeard( peerId ) )
         return false;
-    const UInt64 suspectAfterMs = m_session->m_settings.leaderElection.suspectAfterMs;
+    const UInt64 suspectAfterMs = m_session->m_settings.m_leaderElection.m_suspectAfterMs;
     const CDRNPeerLink* link = GetLink( peerId );
     if ( GUCEF_NULL != link )
     {
-        const UInt64 limitMs = CDRNLeaderElectionSettings::GetFollowerWayLimitMs( (UInt32) suspectAfterMs, m_session->m_node->GetSettings().echoIntervalMs );
+        const UInt64 limitMs = CDRNLeaderElectionSettings::GetFollowerWayLimitMs( (UInt32) suspectAfterMs, m_session->m_node->GetSettings().m_echoIntervalMs );
         if ( nodeNow > link->GetLastSentThatArrived() + limitMs * 1000 )
             return false;
     }
@@ -426,10 +426,10 @@ void
 CDRNRosterService::TakeTimes( const CDRNLeaderRoster& roster )
 {GUCEF_TRACE;
 
-    if ( 0 != m_roster.version || m_session->IsSequencer() )
+    if ( 0 != m_roster.m_version || m_session->IsSequencer() )
         return;
-    m_session->m_settings.leaderElection.suspectAfterMs = roster.suspectAfterMs;
-    m_session->m_settings.leaderElection.takeOverTimeoutMs = roster.takeOverTimeoutMs;
+    m_session->m_settings.m_leaderElection.m_suspectAfterMs = roster.m_suspectAfterMs;
+    m_session->m_settings.m_leaderElection.m_takeOverTimeoutMs = roster.m_takeOverTimeoutMs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -471,13 +471,13 @@ CDRNRosterService::CheckMissing( UInt64 nodeNow )
         const CDRNSession::CMember* member = m_session->GetMember( peerId );
         if ( GUCEF_NULL == member || !member->known )
             continue;
-        while ( n < m_roster.members.size() && m_roster.members[ n ].peerId < peerId )
+        while ( n < m_roster.m_members.size() && m_roster.m_members[ n ].m_peerId < peerId )
             ++n;
         bool isHeard = IsHeard( peerId );
         bool isMissing = !isHeard;
-        bool isInRoster = n < m_roster.members.size() && m_roster.members[ n ].peerId == peerId;
+        bool isInRoster = n < m_roster.m_members.size() && m_roster.m_members[ n ].m_peerId == peerId;
         if ( !m_session->IsSequencer() && peerId != m_session->m_sequencerPeerId && isLeaderHeard )
-            isMissing = isInRoster ? m_roster.members[ n ].isMissing : state.isMissing;     // the leader is about to say that it left, or was dropped
+            isMissing = isInRoster ? m_roster.m_members[ n ].m_isMissing : state.isMissing;     // the leader is about to say that it left, or was dropped
         if ( isMissing != state.isMissing )
             changed.push_back( peerId );
         // a link that is made for the first time is the matter of CDRNMeshLinks
@@ -507,18 +507,18 @@ CDRNRosterService::CheckMissing( UInt64 nodeNow )
             state.missingSince = GUCEF_NULL != link && link->GetLastReceiveTime() < nodeNow ? link->GetLastReceiveTime() : nodeNow;
             ++state.timesMissing;
             CDRNMissingMemberInfo info;
-            info.peerId = changed[ i ];
-            info.missingForMs = (UInt32) ( ( nodeNow - state.missingSince ) / 1000 );
-            info.timesMissing = state.timesMissing;
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.peerId << " is missing" );
+            info.m_peerId = changed[ i ];
+            info.m_missingForMs = (UInt32) ( ( nodeNow - state.missingSince ) / 1000 );
+            info.m_timesMissing = state.timesMissing;
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.m_peerId << " is missing" );
             m_session->NotifyMemberMissing( info );
         }
         else
         {
             CDRNMemberReturnInfo info;
-            info.oldPeerId = changed[ i ];
-            info.peerId = changed[ i ];
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.peerId << " is back" );
+            info.m_oldPeerId = changed[ i ];
+            info.m_peerId = changed[ i ];
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.m_peerId << " is back" );
             m_session->NotifyMemberBack( info );
         }
     }
@@ -531,9 +531,9 @@ CDRNRosterService::GetHeardCount( void ) const
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    for ( UInt32 i=0; i<m_roster.members.size(); ++i )
+    for ( UInt32 i=0; i<m_roster.m_members.size(); ++i )
     {
-        if ( IsHeard( m_roster.members[ i ].peerId ) )
+        if ( IsHeard( m_roster.m_members[ i ].m_peerId ) )
             ++count;
     }
     return count;
@@ -545,7 +545,7 @@ bool
 CDRNRosterService::HasQuorum( void ) const
 {GUCEF_TRACE;
 
-    return !m_roster.members.empty() && GetHeardCount() >= m_roster.GetQuorum();
+    return !m_roster.m_members.empty() && GetHeardCount() >= m_roster.GetQuorum();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -558,7 +558,7 @@ CDRNRosterService::IsMissing( UInt32 peerId ) const
     if ( m_states.end() != found )
         return (*found).second.isMissing;
     const CDRNLeaderRosterMember* member = m_roster.FindMember( peerId );
-    return GUCEF_NULL != member && member->isMissing;
+    return GUCEF_NULL != member && member->m_isMissing;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -575,9 +575,9 @@ CDRNRosterService::GetMissing( TDRNMissingMemberInfoVector& missing ) const
         if ( !state.isMissing )
             continue;
         CDRNMissingMemberInfo info;
-        info.peerId = (*i).first;
-        info.missingForMs = now > state.missingSince ? (UInt32) ( ( now - state.missingSince ) / 1000 ) : 0;
-        info.timesMissing = state.timesMissing;
+        info.m_peerId = (*i).first;
+        info.m_missingForMs = now > state.missingSince ? (UInt32) ( ( now - state.missingSince ) / 1000 ) : 0;
+        info.m_timesMissing = state.timesMissing;
         missing.push_back( info );
     }
 }
@@ -589,9 +589,9 @@ CDRNRosterService::GetConsentCount( const CDRNLeaderRoster& roster ) const
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        UInt32 peerId = roster.members[ i ].peerId;
+        UInt32 peerId = roster.m_members[ i ].m_peerId;
         if ( peerId == m_session->m_localPeerId || Contains( m_acks, peerId ) || Contains( m_leftMembers, peerId ) )
             ++count;
     }
@@ -608,9 +608,9 @@ CDRNRosterService::MayChange( void ) const
     if ( !m_session->IsSequencer() || m_isGiven || m_session->m_leadershipUsers->IsSuspended() )
         return false;
     UInt32 count = 0;
-    for ( UInt32 i=0; i<m_roster.members.size(); ++i )
+    for ( UInt32 i=0; i<m_roster.m_members.size(); ++i )
     {
-        if ( IsHeard( m_roster.members[ i ].peerId ) || Contains( m_leftMembers, m_roster.members[ i ].peerId ) )
+        if ( IsHeard( m_roster.m_members[ i ].m_peerId ) || Contains( m_leftMembers, m_roster.m_members[ i ].m_peerId ) )
             ++count;
     }
     return count >= m_roster.GetQuorum();
@@ -631,10 +631,10 @@ bool
 CDRNRosterService::IsNewcomerMissing( void ) const
 {GUCEF_TRACE;
 
-    const UInt64 newForUs = (UInt64) m_session->m_settings.leaderElection.askAfterMs * 1000;
-    for ( UInt32 i=0; i<m_roster.members.size(); ++i )
+    const UInt64 newForUs = (UInt64) m_session->m_settings.m_leaderElection.m_askAfterMs * 1000;
+    for ( UInt32 i=0; i<m_roster.m_members.size(); ++i )
     {
-        const CDRNSession::CMember* member = m_session->GetMember( m_roster.members[ i ].peerId );
+        const CDRNSession::CMember* member = m_session->GetMember( m_roster.m_members[ i ].m_peerId );
         if ( GUCEF_NULL == member || member->isLocal || 0 == member->joinedTime || IsHeard( member->peerId ) )
             continue;
         const CDRNPeerLink* link = m_session->GetAnyLink( *member );
@@ -657,7 +657,7 @@ CDRNRosterService::MayBeNamed( UInt32 peerId, bool isNewcomerMissing ) const
     if ( 0 == member->joinedTime )
         return true;        // the leader before admitted it
     return IsHeard( peerId ) &&
-           ( !isNewcomerMissing || CDRNClock::NowInMicroseconds() > member->joinedTime + (UInt64) m_session->m_settings.leaderElection.askAfterMs * 1000 );
+           ( !isNewcomerMissing || CDRNClock::NowInMicroseconds() > member->joinedTime + (UInt64) m_session->m_settings.m_leaderElection.m_askAfterMs * 1000 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -666,7 +666,7 @@ void
 CDRNRosterService::CheckNewcomers( void )
 {GUCEF_TRACE;
 
-    if ( 0 == m_roster.version || m_session->m_memberCount <= m_roster.members.size() )
+    if ( 0 == m_roster.m_version || m_session->m_memberCount <= m_roster.m_members.size() )
         return;
     m_session->RemoveLostNewcomers( false );
     if ( !m_session->IsElectionOn() || m_isGiven || m_isChangeWanted )
@@ -685,33 +685,33 @@ CDRNRosterService::MakeNext( CDRNLeaderRoster& next ) const
     // what the session is, and of the members that differ only one
     BuildRoster( next );
     TDRNLeaderRosterMemberVector wanted;
-    wanted.swap( next.members );
-    UInt32 dropPeerId = m_toDrop.empty() ? 0 : m_toDrop[ 0 ].peerId;
+    wanted.swap( next.m_members );
+    UInt32 dropPeerId = m_toDrop.empty() ? 0 : m_toDrop[ 0 ].m_peerId;
     bool isTaken = 0 != dropPeerId;
     bool isMore = m_toDrop.size() > 1;
     const CDRNLeaderRosterMember* added = GUCEF_NULL;
     UInt32 o = 0;
     UInt32 w = 0;
-    while ( o < m_roster.members.size() || w < wanted.size() )
+    while ( o < m_roster.m_members.size() || w < wanted.size() )
     {
-        const CDRNLeaderRosterMember* before = o < m_roster.members.size() ? &m_roster.members[ o ] : GUCEF_NULL;
+        const CDRNLeaderRosterMember* before = o < m_roster.m_members.size() ? &m_roster.m_members[ o ] : GUCEF_NULL;
         const CDRNLeaderRosterMember* now = w < wanted.size() ? &wanted[ w ] : GUCEF_NULL;
-        if ( GUCEF_NULL != before && GUCEF_NULL != now && before->peerId == now->peerId )
+        if ( GUCEF_NULL != before && GUCEF_NULL != now && before->m_peerId == now->m_peerId )
         {
-            if ( now->peerId != dropPeerId )
-                next.members.push_back( *now );
+            if ( now->m_peerId != dropPeerId )
+                next.m_members.push_back( *now );
             ++o;
             ++w;
         }
         else
-        if ( GUCEF_NULL == now || ( GUCEF_NULL != before && before->peerId < now->peerId ) )
+        if ( GUCEF_NULL == now || ( GUCEF_NULL != before && before->m_peerId < now->m_peerId ) )
         {
             // it left
-            if ( before->peerId != dropPeerId )
+            if ( before->m_peerId != dropPeerId )
             {
                 if ( isTaken )
                 {
-                    next.members.push_back( *before );
+                    next.m_members.push_back( *before );
                     isMore = true;
                 }
                 isTaken = true;
@@ -724,7 +724,7 @@ CDRNRosterService::MakeNext( CDRNLeaderRoster& next ) const
                 isMore = true;
             else
             {
-                next.members.push_back( *now );
+                next.m_members.push_back( *now );
                 added = now;
             }
             isTaken = true;
@@ -734,18 +734,18 @@ CDRNRosterService::MakeNext( CDRNLeaderRoster& next ) const
 
     if ( 0 != dropPeerId )
     {
-        next.dropped.push_back( m_toDrop[ 0 ] );
-        if ( next.dropped.size() > DRN_MAX_ROSTER_MEMBERS )
-            next.dropped.erase( next.dropped.begin() );
+        next.m_dropped.push_back( m_toDrop[ 0 ] );
+        if ( next.m_dropped.size() > DRN_MAX_ROSTER_MEMBERS )
+            next.m_dropped.erase( next.m_dropped.begin() );
     }
     if ( GUCEF_NULL != added )
     {
         // a dropped member that is there again: with its old id, which only its ticket gives it, or known by its user id
-        for ( UInt32 i=0; i<next.dropped.size(); ++i )
+        for ( UInt32 i=0; i<next.m_dropped.size(); ++i )
         {
-            if ( next.dropped[ i ].peerId != added->peerId && ( added->userId.IsNULLOrEmpty() || next.dropped[ i ].userId != added->userId ) )
+            if ( next.m_dropped[ i ].m_peerId != added->m_peerId && ( added->m_userId.IsNULLOrEmpty() || next.m_dropped[ i ].m_userId != added->m_userId ) )
                 continue;
-            next.dropped.erase( next.dropped.begin() + i );
+            next.m_dropped.erase( next.m_dropped.begin() + i );
             break;
         }
     }
@@ -760,8 +760,8 @@ CDRNRosterService::HasSameContent( const CDRNLeaderRoster& a, const CDRNLeaderRo
 
     // the progress moves on all the time and is no reason for a version of its own
     CDRNLeaderRoster other( b );
-    other.version = a.version;
-    other.progress = a.progress;
+    other.m_version = a.m_version;
+    other.m_progress = a.m_progress;
     CORE::CDynamicBuffer bytesA;
     CORE::CDynamicBuffer bytesB;
     CDRNWireWriter writerA( bytesA );
@@ -783,7 +783,7 @@ CDRNRosterService::GiveNext( void )
     m_isChangeWanted = MakeNext( next );
     if ( HasSameContent( m_roster, next ) )
         return false;
-    if ( next.members.size() > DRN_MAX_ROSTER_MEMBERS )
+    if ( next.m_members.size() > DRN_MAX_ROSTER_MEMBERS )
     {
         m_isChangeWanted = false;       // the next change of the members asks again
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: More members than a roster can have" );
@@ -799,7 +799,7 @@ bool
 CDRNRosterService::SendRoster( UInt32 toPeerId, const CDRNLeaderRoster& roster )
 {GUCEF_TRACE;
 
-    if ( 0 == roster.version )
+    if ( 0 == roster.m_version )
         return false;
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
@@ -847,7 +847,7 @@ CDRNRosterService::CheckConsent( void )
 
     if ( !m_isGiven || GetConsentCount( m_roster ) < m_roster.GetQuorum() )
         return;
-    if ( m_roster.members.size() > 1 && GetConsentCount( m_given ) < m_given.GetQuorum() )
+    if ( m_roster.m_members.size() > 1 && GetConsentCount( m_given ) < m_given.GetQuorum() )
         return;
     TakeEffect();
 }
@@ -871,7 +871,7 @@ CDRNRosterService::TakeEffect( void )
     }
     for ( UInt32 i=0; i<m_toDrop.size(); )
     {
-        if ( GUCEF_NULL == m_roster.FindMember( m_toDrop[ i ].peerId ) )
+        if ( GUCEF_NULL == m_roster.FindMember( m_toDrop[ i ].m_peerId ) )
             m_toDrop.erase( m_toDrop.begin() + i );
         else
             ++i;
@@ -890,8 +890,8 @@ CDRNRosterService::OnRosterAck( UInt32 fromPeerId, CDRNWireReader& reader )
     UInt32 version = 0;
     if ( !m_session->IsSequencer() || !reader.ReadVarUInt32( term ) || !reader.ReadVarUInt32( version ) )
         return false;
-    if ( !m_isGiven || term != m_given.term || version != m_given.version )
-        return term < m_roster.term || ( term == m_roster.term && version <= m_roster.version );     // late, or nobody gave that one
+    if ( !m_isGiven || term != m_given.m_term || version != m_given.m_version )
+        return term < m_roster.m_term || ( term == m_roster.m_term && version <= m_roster.m_version );     // late, or nobody gave that one
     if ( !Contains( m_acks, fromPeerId ) )
         m_acks.push_back( fromPeerId );
     CheckConsent();
@@ -908,14 +908,14 @@ CDRNRosterService::HasUsersOf( const CDRNLeaderRoster& roster, CORE::CString& la
 
     CORE::CString::StringVector names;
     m_session->m_leadershipUsers->GetNames( names );
-    for ( UInt32 i=0; i<roster.userNames.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_userNames.size(); ++i )
     {
         bool isHere = false;
         for ( UInt32 n=0; n<names.size() && !isHere; ++n )
-            isHere = names[ n ] == roster.userNames[ i ];
+            isHere = names[ n ] == roster.m_userNames[ i ];
         if ( !isHere )
         {
-            lacking = roster.userNames[ i ];
+            lacking = roster.m_userNames[ i ];
             return false;
         }
     }
@@ -932,12 +932,12 @@ CDRNRosterService::OnRoster( UInt32 fromPeerId, CDRNWireReader& reader )
     CDRNLeaderRoster roster;
     if ( m_session->IsSequencer() || fromPeerId != m_session->m_sequencerPeerId || !roster.Read( reader ) )
         return false;
-    if ( 0 == roster.version || roster.leaderPeerId != fromPeerId || GUCEF_NULL == roster.FindMember( fromPeerId ) ||
-         roster.nextPeerId <= roster.members[ roster.members.size() - 1 ].peerId )
+    if ( 0 == roster.m_version || roster.m_leaderPeerId != fromPeerId || GUCEF_NULL == roster.FindMember( fromPeerId ) ||
+         roster.m_nextPeerId <= roster.m_members[ roster.m_members.size() - 1 ].m_peerId )
         return false;
 
-    bool isFirst = 0 == m_roster.version;
-    if ( !isFirst && ( roster.term != m_roster.term || roster.version < m_roster.version ) )
+    bool isFirst = 0 == m_roster.m_version;
+    if ( !isFirst && ( roster.m_term != m_roster.m_term || roster.m_version < m_roster.m_version ) )
         return false;
     if ( isFirst )
     {
@@ -961,7 +961,7 @@ CDRNRosterService::OnRoster( UInt32 fromPeerId, CDRNWireReader& reader )
     // any more. It goes on in a new term, with a roster of that
     if ( !isFirst && m_session->m_leaderService->IsPastRoster() )
         return true;
-    if ( isFirst || roster.version > m_roster.version )
+    if ( isFirst || roster.m_version > m_roster.m_version )
     {
         CDRNLeaderRoster previous( m_roster );
         TakeTimes( roster );
@@ -982,8 +982,8 @@ CDRNRosterService::SendAck( void )
     // the first roster comes before the leader is known as a member: the acknowledgement waits until it is
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
-    writer.WriteVarUInt32( m_roster.term );
-    writer.WriteVarUInt32( m_roster.version );
+    writer.WriteVarUInt32( m_roster.m_term );
+    writer.WriteVarUInt32( m_roster.m_version );
     payload.SetDataSize( writer.GetOffset() );
     m_isAckOwed = !m_session->SendPartMessage( m_session->m_sequencerPeerId, DRN_SESSION_ROSTER_ACK, payload );
 }
@@ -994,30 +994,30 @@ void
 CDRNRosterService::CollectChanges( const CDRNLeaderRoster& previous )
 {GUCEF_TRACE;
 
-    if ( 0 == previous.version )
+    if ( 0 == previous.m_version )
         return;     // it was so before this member came
-    for ( UInt32 i=0; i<m_roster.dropped.size(); ++i )
+    for ( UInt32 i=0; i<m_roster.m_dropped.size(); ++i )
     {
-        const CDRNDroppedMemberInfo& info = m_roster.dropped[ i ];
-        if ( GUCEF_NULL != previous.FindMember( info.peerId ) && GUCEF_NULL == m_roster.FindMember( info.peerId ) )
+        const CDRNDroppedMemberInfo& info = m_roster.m_dropped[ i ];
+        if ( GUCEF_NULL != previous.FindMember( info.m_peerId ) && GUCEF_NULL == m_roster.FindMember( info.m_peerId ) )
             m_untoldDrops.push_back( info );
     }
-    for ( UInt32 i=0; i<previous.dropped.size(); ++i )
+    for ( UInt32 i=0; i<previous.m_dropped.size(); ++i )
     {
-        const CDRNDroppedMemberInfo& info = previous.dropped[ i ];
+        const CDRNDroppedMemberInfo& info = previous.m_dropped[ i ];
         bool isThere = false;
-        for ( UInt32 n=0; n<m_roster.dropped.size() && !isThere; ++n )
-            isThere = m_roster.dropped[ n ].peerId == info.peerId;
-        for ( UInt32 n=0; n<m_roster.members.size() && !isThere; ++n )
+        for ( UInt32 n=0; n<m_roster.m_dropped.size() && !isThere; ++n )
+            isThere = m_roster.m_dropped[ n ].m_peerId == info.m_peerId;
+        for ( UInt32 n=0; n<m_roster.m_members.size() && !isThere; ++n )
         {
-            const CDRNLeaderRosterMember& member = m_roster.members[ n ];
-            if ( GUCEF_NULL != previous.FindMember( member.peerId ) ||
-                 ( member.peerId != info.peerId && ( info.userId.IsNULLOrEmpty() || member.userId != info.userId ) ) )
+            const CDRNLeaderRosterMember& member = m_roster.m_members[ n ];
+            if ( GUCEF_NULL != previous.FindMember( member.m_peerId ) ||
+                 ( member.m_peerId != info.m_peerId && ( info.m_userId.IsNULLOrEmpty() || member.m_userId != info.m_userId ) ) )
                 continue;
             CDRNMemberReturnInfo returned;
-            returned.oldPeerId = info.peerId;
-            returned.peerId = member.peerId;
-            returned.wasDropped = true;
+            returned.m_oldPeerId = info.m_peerId;
+            returned.m_peerId = member.m_peerId;
+            returned.m_wasDropped = true;
             m_untoldReturns.push_back( returned );
             isThere = true;
         }
@@ -1034,18 +1034,18 @@ CDRNRosterService::TellChanges( void )
     {
         CDRNDroppedMemberInfo info( m_untoldDrops[ 0 ] );
         m_untoldDrops.erase( m_untoldDrops.begin() );
-        if ( info.peerId == m_session->m_localPeerId )
+        if ( info.m_peerId == m_session->m_localPeerId )
             continue;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.peerId << " is dropped" );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.m_peerId << " is dropped" );
         m_session->NotifyMemberDropped( info );
         if ( m_session->IsElectionOn() && m_session->IsSequencer() )
-            m_session->RemoveMember( info.peerId, DRN_LEAVE_BY_VOTE, true );
+            m_session->RemoveMember( info.m_peerId, DRN_LEAVE_BY_VOTE, true );
     }
     for ( UInt32 i=0; i<m_untoldReturns.size() && m_session->IsElectionOn(); )
     {
         CDRNMemberReturnInfo info( m_untoldReturns[ i ] );
-        TMemberStateMap::const_iterator found = m_states.find( info.peerId );
-        bool isGone = GUCEF_NULL == m_roster.FindMember( info.peerId );
+        TMemberStateMap::const_iterator found = m_states.find( info.m_peerId );
+        bool isGone = GUCEF_NULL == m_roster.FindMember( info.m_peerId );
         if ( !isGone && ( m_states.end() == found || !(*found).second.isAnnounced ) )
         {
             ++i;        // the session tells of the member first
@@ -1054,7 +1054,7 @@ CDRNRosterService::TellChanges( void )
         m_untoldReturns.erase( m_untoldReturns.begin() + i );
         if ( isGone )
             continue;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.oldPeerId << " returned as " << info.peerId );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNRosterService: Member " << info.m_oldPeerId << " returned as " << info.m_peerId );
         m_session->NotifyMemberBack( info );
         i = 0;
     }
@@ -1066,17 +1066,17 @@ void
 CDRNRosterService::KeepEndOfRelayOnly( const CDRNLeaderRoster& roster )
 {GUCEF_TRACE;
 
-    if ( !m_session->IsSequencer() || roster.term != m_roster.term || roster.leaderPeerId != m_session->m_localPeerId )
+    if ( !m_session->IsSequencer() || roster.m_term != m_roster.m_term || roster.m_leaderPeerId != m_session->m_localPeerId )
         return;
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        const CDRNLeaderRosterMember& member = roster.members[ i ];
-        const CDRNLeaderRosterMember* holds = m_roster.FindMember( member.peerId );
-        const CDRNLeaderRosterMember* given = m_isGiven ? m_given.FindMember( member.peerId ) : GUCEF_NULL;
-        bool isRelayOnly = ( GUCEF_NULL != holds && holds->isRelayOnly ) || ( GUCEF_NULL != given && given->isRelayOnly );
-        if ( member.isRelayOnly || !isRelayOnly || member.peerId == m_session->m_localPeerId || Contains( m_noRelayOnly, member.peerId ) )
+        const CDRNLeaderRosterMember& member = roster.m_members[ i ];
+        const CDRNLeaderRosterMember* holds = m_roster.FindMember( member.m_peerId );
+        const CDRNLeaderRosterMember* given = m_isGiven ? m_given.FindMember( member.m_peerId ) : GUCEF_NULL;
+        bool isRelayOnly = ( GUCEF_NULL != holds && holds->m_isRelayOnly ) || ( GUCEF_NULL != given && given->m_isRelayOnly );
+        if ( member.m_isRelayOnly || !isRelayOnly || member.m_peerId == m_session->m_localPeerId || Contains( m_noRelayOnly, member.m_peerId ) )
             continue;
-        m_noRelayOnly.push_back( member.peerId );
+        m_noRelayOnly.push_back( member.m_peerId );
         m_isChangeWanted = true;
     }
 }
@@ -1088,16 +1088,16 @@ CDRNRosterService::ChangeRoster( const CDRNLeaderRoster& roster )
 {GUCEF_TRACE;
 
     KeepEndOfRelayOnly( roster );
-    if ( !MayChange() || roster.term != m_roster.term || roster.version <= m_roster.version || roster.leaderPeerId != m_session->m_localPeerId ||
-         GUCEF_NULL == roster.FindMember( m_session->m_localPeerId ) || roster.members.size() > DRN_MAX_ROSTER_MEMBERS )
+    if ( !MayChange() || roster.m_term != m_roster.m_term || roster.m_version <= m_roster.m_version || roster.m_leaderPeerId != m_session->m_localPeerId ||
+         GUCEF_NULL == roster.FindMember( m_session->m_localPeerId ) || roster.m_members.size() > DRN_MAX_ROSTER_MEMBERS )
         return false;
     UInt32 same = 0;
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        if ( GUCEF_NULL != m_roster.FindMember( roster.members[ i ].peerId ) )
+        if ( GUCEF_NULL != m_roster.FindMember( roster.m_members[ i ].m_peerId ) )
             ++same;
     }
-    if ( ( roster.members.size() - same ) + ( m_roster.members.size() - same ) > 1 )
+    if ( ( roster.m_members.size() - same ) + ( m_roster.m_members.size() - same ) > 1 )
         return false;
     Give( roster );
     return true;
@@ -1119,12 +1119,12 @@ CDRNRosterService::DropMembers( const TDRNPeerIdVector& peerIds, CDRNDroppedMemb
         if ( GUCEF_NULL == member || peerIds[ i ] == m_session->m_localPeerId || GUCEF_NULL == m_session->GetMember( peerIds[ i ] ) )
             return false;
         CDRNDroppedMemberInfo info;
-        info.peerId = member->peerId;
-        info.nodeId = member->nodeId;
-        info.userId = member->userId;
-        info.term = m_roster.term;
-        info.reason = reason;
-        m_session->m_meshLinks->GetTicketHash( info.peerId, info.ticketHash );
+        info.m_peerId = member->m_peerId;
+        info.m_nodeId = member->m_nodeId;
+        info.m_userId = member->m_userId;
+        info.m_term = m_roster.m_term;
+        info.m_reason = reason;
+        m_session->m_meshLinks->GetTicketHash( info.m_peerId, info.m_ticketHash );
         records.push_back( info );
     }
     for ( UInt32 i=0; i<records.size(); ++i )
@@ -1132,7 +1132,7 @@ CDRNRosterService::DropMembers( const TDRNPeerIdVector& peerIds, CDRNDroppedMemb
         bool isDecided = false;
         for ( UInt32 n=0; n<m_toDrop.size() && !isDecided; ++n )
         {
-            isDecided = m_toDrop[ n ].peerId == records[ i ].peerId;
+            isDecided = m_toDrop[ n ].m_peerId == records[ i ].m_peerId;
             if ( isDecided && isAlone )
                 m_toDrop.erase( m_toDrop.begin() + n );
         }
@@ -1170,7 +1170,7 @@ CDRNRosterService::AdoptRoster( const CDRNLeaderRoster& roster )
     m_roster = roster;
     m_isGiven = false;
     m_acks.clear();
-    if ( previous.leaderPeerId != roster.leaderPeerId )
+    if ( previous.m_leaderPeerId != roster.m_leaderPeerId )
         m_leftMembers.clear();
     for ( UInt32 i=0; i<m_leftMembers.size(); )
     {

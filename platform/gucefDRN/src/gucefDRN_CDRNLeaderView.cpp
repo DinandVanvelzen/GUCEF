@@ -45,14 +45,14 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderView::CDRNLeaderView( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , heard()
-    , figures()
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_heard()
+    , m_figures()
 {GUCEF_TRACE;
 
-    memset( commitment, 0, sizeof( commitment ) );
+    memset( m_commitment, 0, sizeof( m_commitment ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -61,12 +61,12 @@ void
 CDRNLeaderView::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    CDRNLeadershipProtocol::WriteNumbers( writer, heard );
-    figures.Write( writer );
-    writer.WriteBytes( commitment, sizeof( commitment ) );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    CDRNLeadershipProtocol::WriteNumbers( writer, m_heard );
+    m_figures.Write( writer );
+    writer.WriteBytes( m_commitment, sizeof( m_commitment ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -75,12 +75,12 @@ bool
 CDRNLeaderView::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !CDRNLeadershipProtocol::ReadNumbers( reader, heard, DRN_MAX_ROSTER_MEMBERS ) ||
-         !figures.Read( reader ) ||
-         !reader.ReadBytes( commitment, sizeof( commitment ) ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !CDRNLeadershipProtocol::ReadNumbers( reader, m_heard, DRN_MAX_ROSTER_MEMBERS ) ||
+         !m_figures.Read( reader ) ||
+         !reader.ReadBytes( m_commitment, sizeof( m_commitment ) ) )
         return false;
     return true;
 }
@@ -106,8 +106,8 @@ CDRNLeaderView::GetReference( void ) const
     UInt8 digest[ DRN_LEADER_DIGEST_SIZE ];
     GetDigest( digest );
     CDRNLeaderViewReference reference;
-    reference.peerId = peerId;
-    memcpy( reference.digest, digest, DRN_LEADER_VIEW_DIGEST_SIZE );
+    reference.m_peerId = m_peerId;
+    memcpy( reference.m_digest, digest, DRN_LEADER_VIEW_DIGEST_SIZE );
     return reference;
 }
 
@@ -117,11 +117,11 @@ bool
 CDRNLeaderView::IsNamedBy( const CDRNLeaderViewReference& reference ) const
 {GUCEF_TRACE;
 
-    if ( reference.peerId != peerId )
+    if ( reference.m_peerId != m_peerId )
         return false;
     UInt8 digest[ DRN_LEADER_DIGEST_SIZE ];
     GetDigest( digest );
-    return 0 == memcmp( reference.digest, digest, DRN_LEADER_VIEW_DIGEST_SIZE );
+    return 0 == memcmp( reference.m_digest, digest, DRN_LEADER_VIEW_DIGEST_SIZE );
 }
 
 /*-------------------------------------------------------------------------*/

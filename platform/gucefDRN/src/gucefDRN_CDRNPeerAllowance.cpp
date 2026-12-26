@@ -129,8 +129,8 @@ void
 CDRNPeerAllowance::Reset( UInt64 now, const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    m_messages.Reset( plan.peerMessagesPerSecond );
-    m_bytes.Reset( plan.peerBytesPerSecond );
+    m_messages.Reset( plan.m_peerMessagesPerSecond );
+    m_bytes.Reset( plan.m_peerBytesPerSecond );
     m_time = now;
     SetGroupLimits( plan );
     m_groups = 0;
@@ -144,8 +144,8 @@ void
 CDRNPeerAllowance::SetGroupLimits( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    m_maxGroups = plan.peerFragmentGroups - plan.peerFragmentGroups / 8;
-    m_maxGroupBytes = plan.peerFragmentBytes - plan.peerFragmentBytes / 8;
+    m_maxGroups = plan.m_peerFragmentGroups - plan.m_peerFragmentGroups / 8;
+    m_maxGroupBytes = plan.m_peerFragmentBytes - plan.m_peerFragmentBytes / 8;
 }
 
 /*-------------------------------------------------------------------------*/

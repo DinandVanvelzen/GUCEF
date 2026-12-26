@@ -60,17 +60,17 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayRouteSettings : public CORE::CIConfigurable
 
     static const CORE::CString ClassTypeName;
 
-    UInt32 maxRelays;                       /**< a member binds at so many relays at most */
-    UInt32 samplesNeeded;                   /**< of the ping of each relay before the first choice between them */
-    UInt32 checkIntervalMs;                 /**< how often a better relay is looked for */
-    UInt32 minGainMs;                       /**< another relay has to be better by this ... */
-    UInt32 minGainPercent;                  /**< ... and by this */
-    UInt32 gainHoldMs;                      /**< ... in every look for this long */
-    UInt32 minChangeIntervalMs;             /**< the time between two changes of a pair for a better ping */
-    UInt32 relaySilenceMs;                  /**< a relay that sends nothing for this long has failed */
-    UInt32 maxLossPermille;                 /**< a relay that loses more than this is treated as failed, 0 = not looked at */
-    UInt32 returnAfterMs;                   /**< a relay that failed is used again when it worked for this long; doubles with each failure */
-    UInt32 returnAfterMaxMs;
+    UInt32 m_maxRelays;                       /**< a member binds at so many relays at most */
+    UInt32 m_samplesNeeded;                   /**< of the ping of each relay before the first choice between them */
+    UInt32 m_checkIntervalMs;                 /**< how often a better relay is looked for */
+    UInt32 m_minGainMs;                       /**< another relay has to be better by this ... */
+    UInt32 m_minGainPercent;                  /**< ... and by this */
+    UInt32 m_gainHoldMs;                      /**< ... in every look for this long */
+    UInt32 m_minChangeIntervalMs;             /**< the time between two changes of a pair for a better ping */
+    UInt32 m_relaySilenceMs;                  /**< a relay that sends nothing for this long has failed */
+    UInt32 m_maxLossPermille;                 /**< a relay that loses more than this is treated as failed, 0 = not looked at */
+    UInt32 m_returnAfterMs;                   /**< a relay that failed is used again when it worked for this long; doubles with each failure */
+    UInt32 m_returnAfterMaxMs;
 
     CDRNRelayRouteSettings( void );
     CDRNRelayRouteSettings( const CDRNRelayRouteSettings& src );

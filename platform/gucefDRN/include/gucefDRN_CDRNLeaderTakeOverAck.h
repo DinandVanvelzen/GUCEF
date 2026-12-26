@@ -57,13 +57,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderTakeOverAck
 {
     public:
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    bool isAccepted;
-    UInt32 highestTerm;                     /**< the one the member is in, higher than the term when it does not accept */
-    bool hasPromisedOther;                  /**< it accepted another member than the one it answers since the term of its roster: that one can lead */
-    TDRNLeadershipBlockVector blocks;       /**< per user of the leadership */
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    bool m_isAccepted;
+    UInt32 m_highestTerm;                     /**< the one the member is in, higher than the term when it does not accept */
+    bool m_hasPromisedOther;                  /**< it accepted another member than the one it answers since the term of its roster: that one can lead */
+    TDRNLeadershipBlockVector m_blocks;       /**< per user of the leadership */
 
     CDRNLeaderTakeOverAck( void );
 

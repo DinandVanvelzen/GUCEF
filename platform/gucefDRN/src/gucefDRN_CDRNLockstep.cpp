@@ -172,6 +172,7 @@ CDRNLockstep::CDRNLockstep( CDRNSession& session )
     , m_nextOutsideCheck( 0 )
     , m_takesMessages( false )
     , m_inbox()
+    , m_drainInbox()
     , m_limiters()
     , m_elects( false )
     , m_takesTurns( false )
@@ -347,9 +348,8 @@ CDRNLockstep::StopTakingMessages( void )
 
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
     m_takesMessages = false;
-    for ( size_t i=0; i<m_inbox.size(); ++i )
-        GUCEF_DELETE m_inbox[ i ];
     m_inbox.clear();
+    m_drainInbox.clear();
     ClearLimiters();
 }
 
@@ -430,7 +430,7 @@ bool
 CDRNLockstep::Open( CIDRNLockstepClient& client, const CORE::CString& name, const CORE::CDynamicBuffer* rejoinToken )
 {GUCEF_TRACE;
 
-    return Open( client, m_session->GetSettings().lockstep, name, rejoinToken );
+    return Open( client, m_session->GetSettings().m_lockstep, name, rejoinToken );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -447,7 +447,7 @@ CDRNLockstep::Open( CIDRNLockstepClient& client, const CDRNLockstepSettings& set
     if ( CDRNSession::SESSIONSTATE_IDLE == sessionState || CDRNSession::SESSIONSTATE_CLOSED == sessionState )
         whyNot = "the session is neither hosted nor joined";
     else
-    if ( CDRNSession::SESSIONSTATE_HOSTING == sessionState && !m_session->GetSettings().lockstep.IsEnabled() )
+    if ( CDRNSession::SESSIONSTATE_HOSTING == sessionState && !m_session->GetSettings().m_lockstep.IsEnabled() )
         whyNot = "the session is not configured for lockstep";
     else
     if ( name.ByteSize() > CDRNLockstepProtocol::MaxNameLength + 1 )
@@ -476,7 +476,7 @@ CDRNLockstep::Open( CIDRNLockstepClient& client, const CDRNLockstepSettings& set
     m_token.Clear();
     if ( m_isHost )
     {
-        m_elects = m_session->GetSettings().leaderElection.enabled;
+        m_elects = m_session->GetSettings().m_leaderElection.m_enabled;
         UInt8 ownToken[ CDRNLockstepProtocol::TokenSize ];
         if ( m_elects && !CDRNCrypto::RandomBytes( ownToken, sizeof( ownToken ) ) )
             return false;
@@ -610,11 +610,11 @@ CDRNLockstep::GetPeersOutside( TPeerIdVector& peerIds ) const
     m_session->GetMembers( peers );
     for ( size_t i=0; i<peers.size(); ++i )
     {
-        if ( peers[ i ].isLocal )
+        if ( peers[ i ].m_isLocal )
             continue;
-        const CDRNLockstepSequencerMember* member = m_sequencer.FindMemberByPeer( peers[ i ].peerId );
+        const CDRNLockstepSequencerMember* member = m_sequencer.FindMemberByPeer( peers[ i ].m_peerId );
         if ( GUCEF_NULL == member || ( m_sequencer.HasStarted() && !member->GetInfo().IsActive() && !member->IsJoining() ) )
-            peerIds.push_back( peers[ i ].peerId );
+            peerIds.push_back( peers[ i ].m_peerId );
     }
 }
 
@@ -769,13 +769,13 @@ CDRNLockstep::OnSessionMessage( CDRNSession& /* session */, CDRNPeerLink& link, 
     // on the thread of the node, under its lock: the message waits for Update()
     if ( !m_takesMessages )
         return;
-    const bool isForNewHost = m_elects && ( CDRNLockstepProtocol::MESSAGE_WANT_TURNS == message.opcode || CDRNLockstepProtocol::MESSAGE_TURNS == message.opcode );
-    if ( isForNewHost && CDRNLockstepProtocol::MESSAGE_TURNS == message.opcode )
+    const bool isForNewHost = m_elects && ( CDRNLockstepProtocol::MESSAGE_WANT_TURNS == message.m_opcode || CDRNLockstepProtocol::MESSAGE_TURNS == message.m_opcode );
+    if ( isForNewHost && CDRNLockstepProtocol::MESSAGE_TURNS == message.m_opcode )
     {
         // only the answer that is waited for has a meaning, a late one is honest
         if ( 0 != m_askedSince && m_takeOver.GetHolder() == fromPeerId )
         {
-            CDRNWireReader reader( message.payload );
+            CDRNWireReader reader( message.m_payload );
             m_takeOver.OnTurns( fromPeerId, reader );
             AskForTurns();
         }
@@ -787,9 +787,9 @@ CDRNLockstep::OnSessionMessage( CDRNSession& /* session */, CDRNPeerLink& link, 
     TLimiterMap::iterator limiter = m_limiters.find( fromPeerId );
     if ( limiter == m_limiters.end() )
         limiter = m_limiters.insert( TLimiterMap::value_type( fromPeerId, GUCEF_NEW CORE::CRateLimiter( (Float64) CDRNLockstepProtocol::MaxMessagesPerSecond, CDRNLockstepProtocol::MaxMessagesPerSecond ) ) ).first;
-    bool tooMuch = message.payload.GetDataSize() > CDRNLockstepProtocol::MaxMessageBytes || !(*limiter).second->TryAcquire();
+    bool tooMuch = message.m_payload.GetDataSize() > CDRNLockstepProtocol::MaxMessageBytes || !(*limiter).second->TryAcquire();
     for ( size_t i=0; tooMuch && i<m_inbox.size(); ++i )
-        if ( CDRNLockstepInboxItem::KIND_FLOOD == m_inbox[ i ]->GetKind() && m_inbox[ i ]->GetPeerId() == fromPeerId )
+        if ( CDRNLockstepInboxItem::KIND_FLOOD == m_inbox[ i ].GetKind() && m_inbox[ i ].GetPeerId() == fromPeerId )
             return;
     if ( isForNewHost )
     {
@@ -798,13 +798,13 @@ CDRNLockstep::OnSessionMessage( CDRNSession& /* session */, CDRNPeerLink& link, 
         return;
     }
 
-    CDRNLockstepInboxItem* item = GUCEF_NEW CDRNLockstepInboxItem();
-    item->SetKind( tooMuch ? CDRNLockstepInboxItem::KIND_FLOOD : CDRNLockstepInboxItem::KIND_MESSAGE );
-    item->SetPeerId( fromPeerId );
-    item->SetId( message.opcode );
+    m_inbox.push_back( CDRNLockstepInboxItem() );
+    CDRNLockstepInboxItem& item = m_inbox.back();
+    item.SetKind( tooMuch ? CDRNLockstepInboxItem::KIND_FLOOD : CDRNLockstepInboxItem::KIND_MESSAGE );
+    item.SetPeerId( fromPeerId );
+    item.SetId( message.m_opcode );
     if ( !tooMuch )
-        item->GetMessage().CopyFrom( 0, message.payload.GetDataSize(), message.payload.GetConstBufferPtr() );
-    m_inbox.push_back( item );
+        item.GetMessage().CopyFrom( 0, message.m_payload.GetDataSize(), message.m_payload.GetConstBufferPtr() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -817,7 +817,7 @@ CDRNLockstep::OnSessionTick( CDRNSession& session, UInt64 /* nodeNow */ )
     if ( 0 == m_askedSince )
         return;
     // the member that has more turns does not give them: go on with what the others have while there is time for it
-    if ( CDRNClock::NowInMicroseconds() - m_askedSince >= (UInt64) session.GetSettings().leaderElection.takeOverTimeoutMs * 500 )
+    if ( CDRNClock::NowInMicroseconds() - m_askedSince >= (UInt64) session.GetSettings().m_leaderElection.m_takeOverTimeoutMs * 500 )
     {
         m_takeOver.SkipHolder();
         AskForTurns();
@@ -850,7 +850,7 @@ void
 CDRNLockstep::WriteContribution( CDRNSession& session, CDRNWireWriter& writer )
 {GUCEF_TRACE;
 
-    const UInt32 limit = session.GetSettings().leaderElection.maxContributionBytes;
+    const UInt32 limit = session.GetSettings().m_leaderElection.m_maxContributionBytes;
     CDRNLockstepPosition position;
     position.Set( m_history, limit > ContributionOverhead ? limit - ContributionOverhead : 0 );
     position.Write( writer );
@@ -869,16 +869,16 @@ CDRNLockstep::OnLeadershipTaken( CDRNSession& session, const TDRNContributionVec
     CDRNLockstepTakeOver::TPositionVector positions;
     for ( size_t i=0; i<contributions.size(); ++i )
     {
-        if ( contributions[ i ].peerId == session.GetLocalPeerId() )
+        if ( contributions[ i ].m_peerId == session.GetLocalPeerId() )
             continue;
         CDRNLockstepPosition position;
-        CDRNWireReader reader( contributions[ i ].block );
+        CDRNWireReader reader( contributions[ i ].m_block );
         if ( !position.Read( reader ) )
         {
-            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNLockstep: The contribution of peer " << contributions[ i ].peerId << " cannot be read" );
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNLockstep: The contribution of peer " << contributions[ i ].m_peerId << " cannot be read" );
             continue;
         }
-        position.SetPeerId( contributions[ i ].peerId );
+        position.SetPeerId( contributions[ i ].m_peerId );
         positions.push_back( position );
     }
     m_askedSince = 0;
@@ -919,7 +919,7 @@ void
 CDRNLockstep::AnswerWithTurns( CDRNPeerLink& link, const CDRNLinkMessage& message )
 {GUCEF_TRACE;
 
-    CDRNWireReader reader( message.payload );
+    CDRNWireReader reader( message.m_payload );
     UInt32 first = 0;
     if ( !m_suspended || !reader.ReadVarUInt32( first ) || 0 != reader.GetRemaining() )
         return;
@@ -1042,16 +1042,16 @@ void
 CDRNLockstep::OnMemberDropped( CDRNSession& /* session */, const CDRNDroppedMemberInfo& info )
 {GUCEF_TRACE;
 
-    const TDRNLockstepDropReason reason = CDRNDroppedMemberInfo::REASON_ALONE == info.reason ? DRN_LOCKSTEP_DROP_ALONE : DRN_LOCKSTEP_DROP_VOTED;
-    m_goneMembers[ info.peerId ] = reason;
-    m_missingPeers.erase( info.peerId );
+    const TDRNLockstepDropReason reason = CDRNDroppedMemberInfo::REASON_ALONE == info.m_reason ? DRN_LOCKSTEP_DROP_ALONE : DRN_LOCKSTEP_DROP_VOTED;
+    m_goneMembers[ info.m_peerId ] = reason;
+    m_missingPeers.erase( info.m_peerId );
     if ( !m_takesMessages )
         return;
-    CDRNLockstepInboxItem* item = GUCEF_NEW CDRNLockstepInboxItem();
-    item->SetKind( CDRNLockstepInboxItem::KIND_PEER_DROPPED );
-    item->SetPeerId( info.peerId );
-    item->SetId( (UInt32) reason );
-    m_inbox.push_back( item );
+    m_inbox.push_back( CDRNLockstepInboxItem() );
+    CDRNLockstepInboxItem& item = m_inbox.back();
+    item.SetKind( CDRNLockstepInboxItem::KIND_PEER_DROPPED );
+    item.SetPeerId( info.m_peerId );
+    item.SetId( (UInt32) reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1086,35 +1086,42 @@ CDRNLockstep::OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent& eve
     // whatever comes is only noted here: this can be in the middle of the node's work, or of a call of ours into it
     if ( GUCEF_NULL == eventData )
         return;
-    CDRNLockstepInboxItem* item = GUCEF_NULL;
+    CDRNLockstepInboxItem::TKind kind = CDRNLockstepInboxItem::KIND_MESSAGE;
+    UInt32 peerId = 0;
+    UInt32 id = 0;
+    bool haveItem = false;
     if ( CDRNSession::MemberLeftEvent == eventId )
     {
         const CDRNSessionMemberInfo& info = static_cast< CDRNSessionMemberEventData* >( eventData )->GetData();
-        item = GUCEF_NEW CDRNLockstepInboxItem();
-        item->SetKind( CDRNLockstepInboxItem::KIND_PEER_LEFT );
-        item->SetPeerId( info.peerId );
-        item->SetId( info.reason );
-        if ( DRN_LEAVE_LEFT == info.reason )
+        kind = CDRNLockstepInboxItem::KIND_PEER_LEFT;
+        peerId = info.m_peerId;
+        id = info.m_reason;
+        haveItem = true;
+        if ( DRN_LEAVE_LEFT == info.m_reason )
         {
             MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-            m_goneMembers[ info.peerId ] = DRN_LOCKSTEP_DROP_LEFT;
+            m_goneMembers[ info.m_peerId ] = DRN_LOCKSTEP_DROP_LEFT;
         }
     }
     else
     if ( CDRNBulkTransferManager::IncomingTransferEvent == eventId )
     {
         const CDRNBulkTransferInfo& info = static_cast< CDRNBulkTransferEventData* >( eventData )->GetData();
-        if ( 0 != info.name.HasSubstr( CDRNLockstepProtocol::NamePrefix, true ) )
+        if ( 0 != info.m_name.HasSubstr( CDRNLockstepProtocol::NamePrefix, true ) )
             return;
-        item = GUCEF_NEW CDRNLockstepInboxItem();
-        item->SetKind( CDRNLockstepInboxItem::KIND_TRANSFER );
-        item->SetPeerId( info.peerId );
-        item->SetId( info.transferId );
+        kind = CDRNLockstepInboxItem::KIND_TRANSFER;
+        peerId = info.m_peerId;
+        id = info.m_transferId;
+        haveItem = true;
     }
-    if ( GUCEF_NULL == item )
+    if ( !haveItem )
         return;
     MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-    m_inbox.push_back( item );
+    m_inbox.push_back( CDRNLockstepInboxItem() );
+    CDRNLockstepInboxItem& item = m_inbox.back();
+    item.SetKind( kind );
+    item.SetPeerId( peerId );
+    item.SetId( id );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1196,16 +1203,16 @@ CDRNLockstep::ProcessInbox( void )
 {GUCEF_TRACE;
 
     // what is done here can bring new items
-    TInboxVector items;
+    m_drainInbox.clear();
     {
         // what is for a new host waits until this member is the new host
         MT::CScopeMutex lock( m_session->GetNode().GetLock() );
         if ( !m_resumePending )
-            items.swap( m_inbox );
+            m_drainInbox.swap( m_inbox );
     }
-    for ( size_t i=0; i<items.size(); ++i )
+    for ( size_t i=0; i<m_drainInbox.size(); ++i )
     {
-        const CDRNLockstepInboxItem& item = *items[ i ];
+        const CDRNLockstepInboxItem& item = m_drainInbox[ i ];
         switch ( item.GetKind() )
         {
             case CDRNLockstepInboxItem::KIND_MESSAGE:
@@ -1242,8 +1249,8 @@ CDRNLockstep::ProcessInbox( void )
                 break;
             }
         }
-        GUCEF_DELETE items[ i ];
     }
+    m_drainInbox.clear();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1856,9 +1863,9 @@ CDRNLockstep::CheckStall( UInt64 now )
             m_session->GetMembers( peers );
             for ( size_t i=0; i<peers.size(); ++i )
             {
-                const CDRNLockstepSequencerMember* member = m_sequencer.FindMemberByPeer( peers[ i ].peerId );
-                if ( !peers[ i ].isLocal && ( GUCEF_NULL == member || !member->GetInfo().IsActive() ) )
-                    ClosePeer( peers[ i ].peerId, "it does not take the turns it subscribed to" );
+                const CDRNLockstepSequencerMember* member = m_sequencer.FindMemberByPeer( peers[ i ].m_peerId );
+                if ( !peers[ i ].m_isLocal && ( GUCEF_NULL == member || !member->GetInfo().IsActive() ) )
+                    ClosePeer( peers[ i ].m_peerId, "it does not take the turns it subscribed to" );
             }
         }
         if ( now - m_blockedSince >= ( 0 == dropUs ? DefaultBlockedEndUs : dropUs ) )
@@ -1993,8 +2000,8 @@ CDRNLockstep::TakeStreamNamesOf( UInt32 hostPeerId )
     m_session->GetReplicator().GetItems( items );
     for ( size_t i=0; i<items.size(); ++i )
     {
-        const CORE::CString& name = items[ i ].name;
-        if ( items[ i ].ownerPeerId != hostPeerId || name.Length() <= prefix.Length() || 0 != name.HasSubstr( prefix, true ) )
+        const CORE::CString& name = items[ i ].m_name;
+        if ( items[ i ].m_ownerPeerId != hostPeerId || name.Length() <= prefix.Length() || 0 != name.HasSubstr( prefix, true ) )
             continue;
         const UInt32 term = CORE::StringToUInt32( name.CutChars( prefix.Length(), true ) );
         // only a name that is written the way NameInTerm() writes it
@@ -2076,7 +2083,7 @@ CDRNLockstep::IsAbsent( UInt32 memberId, UInt64 now ) const
     if ( !m_session->HasMember( member->GetPeerId() ) || IsPeerMissing( member->GetPeerId() ) )
         return true;
     CDRNPeerLinkPtr link = m_session->GetLinkToMember( member->GetPeerId() );
-    const UInt64 echoesUs = (UInt64) m_session->GetNode().GetSettings().echoIntervalMs * 3000;
+    const UInt64 echoesUs = (UInt64) m_session->GetNode().GetSettings().m_echoIntervalMs * 3000;
     return link.IsNULL() || link->IsClosed() || link->GetLastReceiveTime() + ( echoesUs > AbsentUs ? echoesUs : AbsentUs ) < now;
 }
 
@@ -2319,8 +2326,7 @@ CDRNLockstep::SendAgain( const CDRNLockstepResume& resume )
         }
         if ( GUCEF_NULL != sent )
         {
-            const CORE::CDynamicBuffer body( *sent );
-            SendInput( turn, body, body.GetDataSize() );
+            SendInput( turn, *sent, sent->GetDataSize() );
         }
     }
 }
@@ -2420,7 +2426,7 @@ CDRNLockstep::SayHello( void )
 
     if ( CDRNSession::SESSIONSTATE_MEMBER != m_session->GetState() || IsPaused() )
         return;
-    if ( !m_session->GetSettings().lockstep.IsEnabled() )
+    if ( !m_session->GetSettings().m_lockstep.IsEnabled() )
     {
         EndWith( DRN_LOCKSTEP_END_REFUSED, "the session is not configured for lockstep" );
         return;
@@ -2430,7 +2436,7 @@ CDRNLockstep::SayHello( void )
     CDRNDataStream* turns = GUCEF_NULL;
     {
         MT::CScopeMutex lock( m_session->GetNode().GetLock() );
-        m_elects = m_session->GetSettings().leaderElection.enabled;
+        m_elects = m_session->GetSettings().m_leaderElection.m_enabled;
         if ( m_elects )
         {
             TakeStreamNamesOf( hostPeerId );
@@ -3468,8 +3474,8 @@ CDRNLockstep::OnTransferOffered( UInt32 peerId, UInt32 transferId )
     if ( GUCEF_NULL == transfer )
         return;
     const CDRNBulkTransferInfo& info = transfer->GetInfo();
-    if ( CDRNLockstepProtocol::StateTransferName == info.name && !m_isHost && peerId == m_session->GetSequencerPeerId() && LOCKSTEPSTATE_READY == m_state &&
-         GUCEF_NULL == m_stateTransfer && info.size <= m_ownSettings.GetMaxStateBytes() )
+    if ( CDRNLockstepProtocol::StateTransferName == info.m_name && !m_isHost && peerId == m_session->GetSequencerPeerId() && LOCKSTEPSTATE_READY == m_state &&
+         GUCEF_NULL == m_stateTransfer && info.m_size <= m_ownSettings.GetMaxStateBytes() )
     {
         // a member that joins again learns by this that the run has started
         if ( transfer->Accept() )
@@ -3480,8 +3486,8 @@ CDRNLockstep::OnTransferOffered( UInt32 peerId, UInt32 transferId )
             return;
         }
     }
-    if ( CDRNLockstepProtocol::LogTransferName == info.name && 0 != m_memberId && m_offeredLogs.size() < CDRNLockstepProtocol::MaxMembers &&
-         info.size <= (UInt64) m_ownSettings.GetMaxLogBytes() + m_ownSettings.GetMaxStateBytes() + 4 * CDRNLockstepProtocol::MaxDiagnosticsBytes )
+    if ( CDRNLockstepProtocol::LogTransferName == info.m_name && 0 != m_memberId && m_offeredLogs.size() < CDRNLockstepProtocol::MaxMembers &&
+         info.m_size <= (UInt64) m_ownSettings.GetMaxLogBytes() + m_ownSettings.GetMaxStateBytes() + 4 * CDRNLockstepProtocol::MaxDiagnosticsBytes )
     {
         // the log of a member can be here before the host's word that the states differ
         const CDRNLockstepMemberInfo* sender = m_runInfo.FindMemberByPeer( peerId );
@@ -3495,7 +3501,7 @@ CDRNLockstep::OnTransferOffered( UInt32 peerId, UInt32 transferId )
             return;
         }
     }
-    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNLockstep: Peer " << peerId << " offers \"" << info.name << "\" unasked, " << info.size << " bytes" );
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNLockstep: Peer " << peerId << " offers \"" << info.m_name << "\" unasked, " << info.m_size << " bytes" );
     transfer->Reject( "not asked for" );
     ReleaseTransfer( transfer );
 }
@@ -3550,7 +3556,7 @@ CDRNLockstep::ProcessTransfers( void )
         }
         m_incomingLogs.erase( m_incomingLogs.begin() + i );
         UInt32 memberId = 0;
-        const CDRNLockstepMemberInfo* sender = m_runInfo.FindMemberByPeer( transfer->GetInfo().peerId );
+        const CDRNLockstepMemberInfo* sender = m_runInfo.FindMemberByPeer( transfer->GetInfo().m_peerId );
         if ( GUCEF_NULL != sender && CDRNBulkTransfer::TRANSFERSTATE_COMPLETED == transfer->GetState() )
         {
             CDRNLockstepLog* log = GUCEF_NEW CDRNLockstepLog();

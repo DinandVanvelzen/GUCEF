@@ -132,7 +132,7 @@ CDRNFigureService::StartProbe( UInt32 peerId )
     CDRNPeerLink* link = GUCEF_NULL == member || member->isLocal ? GUCEF_NULL : m_session->GetAnyLink( *member );
     if ( GUCEF_NULL == link )
         return;
-    UInt32 intervalMs = m_session->m_settings.leaderElection.measureIntervalMs / ProbesPerMeasurement;
+    UInt32 intervalMs = m_session->m_settings.m_leaderElection.m_measureIntervalMs / ProbesPerMeasurement;
     link->SetProbeInterval( intervalMs > MinProbeIntervalMs ? intervalMs : MinProbeIntervalMs );
 }
 
@@ -144,7 +144,7 @@ CDRNFigureService::StartTry( UInt32 peerId, CReachTry& reachTry )
 
     // a member that hides its address is not looked for, and one that may only be reached through a relay is not reached
     const CDRNSession::CMember* member = m_session->GetMember( peerId );
-    if ( m_session->m_settings.relayOnly || m_session->m_meshLinks->IsMemberRelayOnly( peerId ) )
+    if ( m_session->m_settings.m_relayOnly || m_session->m_meshLinks->IsMemberRelayOnly( peerId ) )
         return;
     CDRNEndpointList known;
     known.FromString( member->endpoints );
@@ -208,17 +208,17 @@ bool
 CDRNFigureService::AreValid( UInt32 fromPeerId, const CDRNLeaderFigures& figures )
 {GUCEF_TRACE;
 
-    if ( figures.peerId != fromPeerId )
+    if ( figures.m_peerId != fromPeerId )
         return false;
     UInt32 previous = 0;
-    for ( UInt32 i=0; i<figures.links.size(); ++i )
+    for ( UInt32 i=0; i<figures.m_links.size(); ++i )
     {
-        UInt32 peerId = figures.links[ i ].peerId;
+        UInt32 peerId = figures.m_links[ i ].m_peerId;
         if ( peerId <= previous || peerId > DRN_MAX_PEER_ID || peerId == fromPeerId )
             return false;
         previous = peerId;
     }
-    for ( CIDRNLeaderFigureSource::TFigureMap::const_iterator i=figures.added.begin(); i!=figures.added.end(); ++i )
+    for ( CIDRNLeaderFigureSource::TFigureMap::const_iterator i=figures.m_added.begin(); i!=figures.m_added.end(); ++i )
     {
         if ( (*i).first.IsNULLOrEmpty() || (*i).second > MaxAddedFigure )
             return false;
@@ -249,7 +249,7 @@ CDRNFigureService::OnPartTick( UInt64 nodeNow )
 
     if ( nodeNow < m_nextSend )
         return;
-    m_nextSend = nodeNow + (UInt64) m_session->m_settings.leaderElection.measureIntervalMs * 1000;
+    m_nextSend = nodeNow + (UInt64) m_session->m_settings.m_leaderElection.m_measureIntervalMs * 1000;
     ReadMachine();
     CheckTries();
 
@@ -333,24 +333,24 @@ CDRNFigureService::AddLink( UInt32 peerId, const CDRNPeerLink& link, CDRNLeaderF
     if ( channel.IsNULL() )
         return;
     CDRNLeaderLinkFigures entry;
-    entry.peerId = peerId;
-    entry.channelType = channel->GetChannelType();
-    if ( CDRNEndpoint::ChannelTypeRelay == entry.channelType )
-        entry.channelType = channel->GetRemoteEndpoint().GetParams().GetValueAlways( "via", CORE::CVariant( CDRNEndpoint::ChannelTypeUdp ) ).AsString( CDRNEndpoint::ChannelTypeUdp, true );
-    if ( entry.channelType.ByteSize() > DRN_MAX_LEADER_CHANNEL_TYPES + 1 )
-        entry.channelType.Clear();      // the others would refuse all figures because of it
-    entry.isDirect = !channel->IsRelayed();
-    entry.isIncoming = m_session->m_meshLinks->IsReachedByMember( peerId );
+    entry.m_peerId = peerId;
+    entry.m_channelType = channel->GetChannelType();
+    if ( CDRNEndpoint::ChannelTypeRelay == entry.m_channelType )
+        entry.m_channelType = channel->GetRemoteEndpoint().GetParams().GetValueAlways( "via", CORE::CVariant( CDRNEndpoint::ChannelTypeUdp ) ).AsString( CDRNEndpoint::ChannelTypeUdp, true );
+    if ( entry.m_channelType.ByteSize() > DRN_MAX_LEADER_CHANNEL_TYPES + 1 )
+        entry.m_channelType.Clear();      // the others would refuse all figures because of it
+    entry.m_isDirect = !channel->IsRelayed();
+    entry.m_isIncoming = m_session->m_meshLinks->IsReachedByMember( peerId );
     TReachTryMap::const_iterator reachTry = m_tries.find( peerId );
-    entry.isOtherReachable = entry.isIncoming && m_tries.end() != reachTry && (*reachTry).second.isReachable;
-    entry.hasSample = link.GetProbeRtt( entry.rttUs, entry.varianceUs );
-    if ( !entry.hasSample )
+    entry.m_isOtherReachable = entry.m_isIncoming && m_tries.end() != reachTry && (*reachTry).second.isReachable;
+    entry.m_hasSample = link.GetProbeRtt( entry.m_rttUs, entry.m_varianceUs );
+    if ( !entry.m_hasSample )
     {
-        entry.rttUs = 0;
-        entry.varianceUs = 0;
+        entry.m_rttUs = 0;
+        entry.m_varianceUs = 0;
     }
-    entry.lossPermille = link.GetLossPermille();
-    figures.links.push_back( entry );
+    entry.m_lossPermille = link.GetLossPermille();
+    figures.m_links.push_back( entry );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -363,11 +363,11 @@ CDRNFigureService::AddFiguresOfApplication( CDRNLeaderFigures& figures ) const
         return;
     CIDRNLeaderFigureSource::TFigureMap added;
     m_figureSource->GetFigures( added );
-    for ( CIDRNLeaderFigureSource::TFigureMap::const_iterator i=added.begin(); i!=added.end() && figures.added.size() < DRN_MAX_LEADER_FIGURES; ++i )
+    for ( CIDRNLeaderFigureSource::TFigureMap::const_iterator i=added.begin(); i!=added.end() && figures.m_added.size() < DRN_MAX_LEADER_FIGURES; ++i )
     {
         if ( (*i).first.IsNULLOrEmpty() || (*i).first.ByteSize() > DRN_MAX_LEADERSHIP_NAME + 1 )
             continue;
-        figures.added[ (*i).first ] = (*i).second < MaxAddedFigure ? (*i).second : MaxAddedFigure;
+        figures.m_added[ (*i).first ] = (*i).second < MaxAddedFigure ? (*i).second : MaxAddedFigure;
     }
 }
 
@@ -378,13 +378,13 @@ CDRNFigureService::GetLocalFigures( CDRNLeaderFigures& figures ) const
 {GUCEF_TRACE;
 
     figures = CDRNLeaderFigures();
-    figures.peerId = m_session->m_localPeerId;
-    figures.isEligible = m_session->m_settings.leaderElection.eligible;
-    figures.ramMiB = m_ramMiB;
-    figures.cores = m_cores;
-    figures.slowMHz = m_slowMHz;
-    figures.fastMHz = m_fastMHz;
-    for ( UInt32 i=0; i<m_session->m_members.size() && figures.links.size() < DRN_MAX_ROSTER_MEMBERS; ++i )
+    figures.m_peerId = m_session->m_localPeerId;
+    figures.m_isEligible = m_session->m_settings.m_leaderElection.m_eligible;
+    figures.m_ramMiB = m_ramMiB;
+    figures.m_cores = m_cores;
+    figures.m_slowMHz = m_slowMHz;
+    figures.m_fastMHz = m_fastMHz;
+    for ( UInt32 i=0; i<m_session->m_members.size() && figures.m_links.size() < DRN_MAX_ROSTER_MEMBERS; ++i )
     {
         const CDRNSession::CMember* member = m_session->GetMember( i );
         if ( GUCEF_NULL == member || member->isLocal || !member->known )
@@ -429,7 +429,7 @@ CDRNFigureService::GetAllFigures( TDRNLeaderFiguresVector& figures ) const
     figures.reserve( m_figures.size() + 1 );
     for ( TFiguresMap::const_iterator i=m_figures.begin(); i!=m_figures.end(); ++i )
     {
-        if ( !isLocalIn && (*i).first > local.peerId )
+        if ( !isLocalIn && (*i).first > local.m_peerId )
         {
             figures.push_back( local );
             isLocalIn = true;

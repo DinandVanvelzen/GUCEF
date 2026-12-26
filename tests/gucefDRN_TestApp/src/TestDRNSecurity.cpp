@@ -155,10 +155,10 @@ static DRN::CDRNNodeSettings
 SecurityNodeSettings( void )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 20;
-    settings.handshakeTimeoutMs = 2000;
-    settings.connectTimeoutMs = 2000;
-    settings.pulseIntervalMs = 1;
+    settings.m_echoIntervalMs = 20;
+    settings.m_handshakeTimeoutMs = 2000;
+    settings.m_connectTimeoutMs = 2000;
+    settings.m_pulseIntervalMs = 1;
     return settings;
 }
 
@@ -276,8 +276,8 @@ class CSecurityConnectorRecorder : public CORE::CObserver
             if ( GUCEF_NULL != eventdata )
             {
                 const DRN::CDRNLinkClosedInfo& info = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData();
-                failReason = info.reason;
-                failText = info.text;
+                failReason = info.m_reason;
+                failText = info.m_text;
             }
             ++failed;
         }
@@ -338,19 +338,19 @@ class CAnomalyRecorder : public CORE::CObserver
             return;
         if ( DRN::CDRNNode::PeerLimitExceededEvent == eventid )
         {
-            lastLimit = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().anomaly;
+            lastLimit = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().m_anomaly;
             ++limitEvents;
         }
         else
         if ( DRN::CDRNNode::ClockAnomalyEvent == eventid )
         {
-            lastClock = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().anomaly;
+            lastClock = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().m_anomaly;
             ++clockEvents;
         }
         else
         if ( DRN::CDRNNode::TrafficAnomalyEvent == eventid )
         {
-            lastTraffic = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().anomaly;
+            lastTraffic = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().m_anomaly;
             ++trafficEvents;
         }
     }
@@ -464,7 +464,7 @@ class CSessionPair
         hostRecorder.SubscribeTo( host );
         memberRecorder.SubscribeTo( member );
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = sessionName;
+        sessionSettings.m_sessionName = sessionName;
         if ( !host->Host( sessionSettings ) )
             return false;
         if ( !member->Join( DRN::CDRNEndpointList( endpoint ), sessionSettings ) )
@@ -586,31 +586,31 @@ PerformDRNSecurityTests( void )
     try
     {
         DRN::CDRNSecurityPolicy defaults;
-        ASSERT_TRUE( defaults.requireEncryption && !defaults.requireSignedTokens );
+        ASSERT_TRUE( defaults.m_requireEncryption && !defaults.m_requireSignedTokens );
         ASSERT_TRUE( defaults.GetPolicyHashString() == DefaultPolicyHash );
 
         // the hash is the same as with the smaller default of older nodes, which the sender keeps to there. Chosen, that number is another policy
-        ASSERT_TRUE( 512 == defaults.limits.maxFragmentGroups && 64 == defaults.limits.GetPeerFragmentGroups( false ) && 512 == defaults.limits.GetPeerFragmentGroups( true ) );
+        ASSERT_TRUE( 512 == defaults.m_limits.m_maxFragmentGroups && 64 == defaults.m_limits.GetPeerFragmentGroups( false ) && 512 == defaults.m_limits.GetPeerFragmentGroups( true ) );
         DRN::CDRNSecurityPolicy chosen;
-        chosen.limits.maxFragmentGroups = 64;
-        ASSERT_TRUE( chosen != defaults && 64 == chosen.limits.GetPeerFragmentGroups( false ) && 64 == chosen.limits.GetPeerFragmentGroups( true ) );
-        chosen.limits.maxFragmentGroups = 100;
-        ASSERT_TRUE( chosen != defaults && 100 == chosen.limits.GetPeerFragmentGroups( false ) );
+        chosen.m_limits.m_maxFragmentGroups = 64;
+        ASSERT_TRUE( chosen != defaults && 64 == chosen.m_limits.GetPeerFragmentGroups( false ) && 64 == chosen.m_limits.GetPeerFragmentGroups( true ) );
+        chosen.m_limits.m_maxFragmentGroups = 100;
+        ASSERT_TRUE( chosen != defaults && 100 == chosen.m_limits.GetPeerFragmentGroups( false ) );
 
         DRN::CDRNSecurityPolicy policy;
-        policy.requireEncryption = true;
-        policy.ciphers.clear();
-        policy.ciphers.push_back( "aes-256-gcm" );
-        policy.ciphers.push_back( "chacha20-poly1305" );
-        policy.allowedChannelTypes.insert( "udp" );
-        policy.allowedChannelTypes.insert( "relay" );
-        policy.relayOnly = true;
-        policy.allowedAuthenticators.insert( "token" );
-        policy.statelessCookies = false;
-        policy.limits.maxMessagesPerSecond = 300;
-        policy.limits.maxFragmentGroups = 7;
-        policy.anomalies.clockDriftPercent = 3;
-        policy.anomalies.burstPackets = 12;
+        policy.m_requireEncryption = true;
+        policy.m_ciphers.clear();
+        policy.m_ciphers.push_back( "aes-256-gcm" );
+        policy.m_ciphers.push_back( "chacha20-poly1305" );
+        policy.m_allowedChannelTypes.insert( "udp" );
+        policy.m_allowedChannelTypes.insert( "relay" );
+        policy.m_relayOnly = true;
+        policy.m_allowedAuthenticators.insert( "token" );
+        policy.m_statelessCookies = false;
+        policy.m_limits.m_maxMessagesPerSecond = 300;
+        policy.m_limits.m_maxFragmentGroups = 7;
+        policy.m_anomalies.m_clockDriftPercent = 3;
+        policy.m_anomalies.m_burstPackets = 12;
 
         CORE::CDataNode cfg( "DRNSecurityPolicy" );
         ASSERT_TRUE( policy.SaveConfig( cfg ) );
@@ -618,39 +618,39 @@ PerformDRNSecurityTests( void )
         ASSERT_TRUE( loaded.LoadConfig( cfg ) );
         ASSERT_TRUE( loaded == policy );
         ASSERT_TRUE( loaded.GetPolicyHashString() == policy.GetPolicyHashString() );
-        ASSERT_TRUE( loaded.limits.maxMessagesPerSecond == 300 && loaded.anomalies.burstPackets == 12 && !loaded.statelessCookies );
-        ASSERT_TRUE( 2 == loaded.ciphers.size() && loaded.ciphers[ 0 ] == "aes-256-gcm" );
+        ASSERT_TRUE( loaded.m_limits.m_maxMessagesPerSecond == 300 && loaded.m_anomalies.m_burstPackets == 12 && !loaded.m_statelessCookies );
+        ASSERT_TRUE( 2 == loaded.m_ciphers.size() && loaded.m_ciphers[ 0 ] == "aes-256-gcm" );
 
         // the same meaning gives the same hash: case and set order do not count, the cipher order does
         DRN::CDRNSecurityPolicy sameMeaning = policy;
-        sameMeaning.allowedChannelTypes.clear();
-        sameMeaning.allowedChannelTypes.insert( "RELAY" );
-        sameMeaning.allowedChannelTypes.insert( "Udp" );
+        sameMeaning.m_allowedChannelTypes.clear();
+        sameMeaning.m_allowedChannelTypes.insert( "RELAY" );
+        sameMeaning.m_allowedChannelTypes.insert( "Udp" );
         ASSERT_TRUE( sameMeaning.GetPolicyHashString() == policy.GetPolicyHashString() );
         DRN::CDRNSecurityPolicy otherOrder = policy;
-        otherOrder.ciphers[ 0 ] = "chacha20-poly1305";
-        otherOrder.ciphers[ 1 ] = "aes-256-gcm";
+        otherOrder.m_ciphers[ 0 ] = "chacha20-poly1305";
+        otherOrder.m_ciphers[ 1 ] = "aes-256-gcm";
         ASSERT_TRUE( otherOrder.GetPolicyHashString() != policy.GetPolicyHashString() );
         DRN::CDRNSecurityPolicy otherLimit = policy;
-        otherLimit.limits.maxBytesPerSecond += 1;
+        otherLimit.m_limits.m_maxBytesPerSecond += 1;
         ASSERT_TRUE( otherLimit.GetPolicyHashString() != policy.GetPolicyHashString() );
         ASSERT_TRUE( otherLimit != policy );
 
         // carried in the node and the session settings
         DRN::CDRNNodeSettings nodeSettings;
-        nodeSettings.securityPolicy = policy;
+        nodeSettings.m_securityPolicy = policy;
         CORE::CDataNode nodeCfg( "DRNNodeSettings" );
         ASSERT_TRUE( nodeSettings.SaveConfig( nodeCfg ) );
         DRN::CDRNNodeSettings nodeLoaded;
         ASSERT_TRUE( nodeLoaded.LoadConfig( nodeCfg ) );
-        ASSERT_TRUE( nodeLoaded.securityPolicy == policy );
+        ASSERT_TRUE( nodeLoaded.m_securityPolicy == policy );
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.securityPolicy = policy;
+        sessionSettings.m_securityPolicy = policy;
         CORE::CDataNode sessionCfg( "DRNSessionSettings" );
         ASSERT_TRUE( sessionSettings.SaveConfig( sessionCfg ) );
         DRN::CDRNSessionSettings sessionLoaded;
         ASSERT_TRUE( sessionLoaded.LoadConfig( sessionCfg ) );
-        ASSERT_TRUE( sessionLoaded.securityPolicy.GetPolicyHashString() == policy.GetPolicyHashString() );
+        ASSERT_TRUE( sessionLoaded.m_securityPolicy.GetPolicyHashString() == policy.GetPolicyHashString() );
 
         // endpoints under relayOnly and the channel types
         ASSERT_TRUE( policy.IsEndpointAllowed( DRN::CDRNEndpoint( "relay://127.0.0.1:4000/realm/3" ) ) );
@@ -664,24 +664,24 @@ PerformDRNSecurityTests( void )
             DRN::CDRNSecurityPolicy candidate;
             CORE::CString why;
             ASSERT_FALSE( candidate.IsWeakerThan( minimum, why ) );
-            candidate.requireEncryption = false;
+            candidate.m_requireEncryption = false;
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why == "it does not require encryption" );
-            candidate.requireEncryption = true;
-            minimum.relayOnly = true;
+            candidate.m_requireEncryption = true;
+            minimum.m_relayOnly = true;
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why == "it is not relay only" );
-            candidate.relayOnly = true;
-            candidate.ciphers.push_back( "rot13" );
+            candidate.m_relayOnly = true;
+            candidate.m_ciphers.push_back( "rot13" );
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why == "it allows the cipher rot13" );
-            candidate.ciphers.pop_back();
-            minimum.allowedChannelTypes.insert( "udp" );
+            candidate.m_ciphers.pop_back();
+            minimum.m_allowedChannelTypes.insert( "udp" );
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why == "it allows the channel type any" );
-            candidate.allowedChannelTypes.insert( "UDP" );
+            candidate.m_allowedChannelTypes.insert( "UDP" );
             ASSERT_FALSE( candidate.IsWeakerThan( minimum, why ) );
-            candidate.limits.maxBytesPerSecond = 0;
+            candidate.m_limits.m_maxBytesPerSecond = 0;
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why.HasSubstr( "maxBytesPerSecond has no limit", true ) >= 0 );
-            candidate.limits.maxBytesPerSecond = minimum.limits.maxBytesPerSecond / 2;
+            candidate.m_limits.m_maxBytesPerSecond = minimum.m_limits.m_maxBytesPerSecond / 2;
             ASSERT_FALSE( candidate.IsWeakerThan( minimum, why ) );
-            minimum.requireSignedTokens = true;
+            minimum.m_requireSignedTokens = true;
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why == "it does not require signed tokens" );
             ASSERT_FALSE( minimum.IsWeakerThan( minimum, why ) );
         }
@@ -689,28 +689,28 @@ PerformDRNSecurityTests( void )
         // ciphers: "*" in a minimum, denied ones
         {
             DRN::CDRNSecurityPolicy minimum;
-            minimum.ciphers.clear();
-            minimum.ciphers.push_back( "*" );
-            minimum.deniedCiphers.insert( "aes-256-gcm" );
+            minimum.m_ciphers.clear();
+            minimum.m_ciphers.push_back( "*" );
+            minimum.m_deniedCiphers.insert( "aes-256-gcm" );
             DRN::CDRNSecurityPolicy candidate = minimum;
             CORE::CString why;
             ASSERT_FALSE( candidate.IsWeakerThan( minimum, why ) );
-            candidate.deniedCiphers.clear();
+            candidate.m_deniedCiphers.clear();
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why == "it allows the cipher aes-256-gcm" );
-            candidate.ciphers.clear();
-            candidate.ciphers.push_back( "xchacha20-poly1305" );
+            candidate.m_ciphers.clear();
+            candidate.m_ciphers.push_back( "xchacha20-poly1305" );
             ASSERT_FALSE( candidate.IsWeakerThan( minimum, why ) );
-            candidate.ciphers.push_back( "AES-256-GCM" );
+            candidate.m_ciphers.push_back( "AES-256-GCM" );
             ASSERT_TRUE( candidate.IsWeakerThan( minimum, why ) && why == "it allows the cipher aes-256-gcm" );
-            candidate.deniedCiphers.insert( "aes-256-gcm" );
+            candidate.m_deniedCiphers.insert( "aes-256-gcm" );
             ASSERT_FALSE( candidate.IsWeakerThan( minimum, why ) );     // named, but denied
 
             DRN::CDRNSecurityPolicy named;
-            named.ciphers.clear();
-            named.ciphers.push_back( "xchacha20-poly1305" );
+            named.m_ciphers.clear();
+            named.m_ciphers.push_back( "xchacha20-poly1305" );
             ASSERT_TRUE( minimum.IsWeakerThan( named, why ) && why == "it allows any cipher (*)" );
             DRN::CDRNSecurityPolicy open;
-            open.ciphers.clear();          // a minimum without ciphers allows any
+            open.m_ciphers.clear();          // a minimum without ciphers allows any
             ASSERT_FALSE( minimum.IsWeakerThan( open, why ) );
         }
 
@@ -780,9 +780,9 @@ PerformDRNSecurityTests( void )
 
         // named unusable ciphers are not used either
         DRN::CDRNSecurityPolicy policy;
-        policy.ciphers.clear();
-        policy.ciphers.push_back( "test-not-authenticated" );
-        policy.ciphers.push_back( "test-other-tag" );
+        policy.m_ciphers.clear();
+        policy.m_ciphers.push_back( "test-not-authenticated" );
+        policy.m_ciphers.push_back( "test-other-tag" );
         ASSERT_TRUE( policy.GetEffectiveCiphers().empty() );
         ASSERT_FALSE( policy.IsPacketProtectionAvailable() );
 
@@ -791,31 +791,31 @@ PerformDRNSecurityTests( void )
         if ( usable.size() >= 2 )
         {
             // "*" alone: all usable ones in the order of their priority
-            policy.ciphers.clear();
-            policy.ciphers.push_back( "*" );
+            policy.m_ciphers.clear();
+            policy.m_ciphers.push_back( "*" );
             ASSERT_TRUE( policy.GetEffectiveCiphers() == usable );
 
             // a named one first, "*" after it, without the named one again
             const CORE::CString last = usable.back();
-            policy.ciphers.clear();
-            policy.ciphers.push_back( last );
-            policy.ciphers.push_back( "*" );
+            policy.m_ciphers.clear();
+            policy.m_ciphers.push_back( last );
+            policy.m_ciphers.push_back( "*" );
             CORE::CString::StringVector effective = policy.GetEffectiveCiphers();
             ASSERT_TRUE( effective.size() == usable.size() && effective.front() == last );
 
             // denied: never, named or through "*"
-            policy.deniedCiphers.insert( usable.front() );
+            policy.m_deniedCiphers.insert( usable.front() );
             effective = policy.GetEffectiveCiphers();
             ASSERT_TRUE( effective.size() == usable.size() - 1 && !Contains( effective, usable.front() ) && effective.front() == last );
             ASSERT_FALSE( policy.IsCipherAllowed( usable.front() ) );
             ASSERT_TRUE( policy.IsCipherAllowed( "some-cipher" ) );        // by name: "*" covers it
-            policy.deniedCiphers.insert( last );
+            policy.m_deniedCiphers.insert( last );
             ASSERT_FALSE( Contains( policy.GetEffectiveCiphers(), last ) );
 
             // without "*" only the named ones
             DRN::CDRNSecurityPolicy namedOnly;
-            namedOnly.ciphers.clear();
-            namedOnly.ciphers.push_back( usable.front() );
+            namedOnly.m_ciphers.clear();
+            namedOnly.m_ciphers.push_back( usable.front() );
             ASSERT_TRUE( 1 == namedOnly.GetEffectiveCiphers().size() );
             ASSERT_FALSE( namedOnly.IsCipherAllowed( "some-cipher" ) );
 
@@ -825,8 +825,8 @@ PerformDRNSecurityTests( void )
             cfg.SetAttribute( "deniedCiphers", "chacha20-poly1305" );
             DRN::CDRNSecurityPolicy loaded;
             ASSERT_TRUE( loaded.LoadConfig( cfg ) );
-            ASSERT_TRUE( 2 == loaded.ciphers.size() && loaded.ciphers[ 0 ] == "xchacha20-poly1305" && loaded.ciphers[ 1 ] == "*" );
-            ASSERT_TRUE( 2 == loaded.deniedCiphers.size() && loaded.deniedCiphers.count( "aes-256-gcm" ) && loaded.deniedCiphers.count( "chacha20-poly1305" ) );
+            ASSERT_TRUE( 2 == loaded.m_ciphers.size() && loaded.m_ciphers[ 0 ] == "xchacha20-poly1305" && loaded.m_ciphers[ 1 ] == "*" );
+            ASSERT_TRUE( 2 == loaded.m_deniedCiphers.size() && loaded.m_deniedCiphers.count( "aes-256-gcm" ) && loaded.m_deniedCiphers.count( "chacha20-poly1305" ) );
             CORE::CDataNode saved( "DRNSecurityPolicy" );
             ASSERT_TRUE( loaded.SaveConfig( saved ) );
             DRN::CDRNSecurityPolicy reloaded;
@@ -835,14 +835,14 @@ PerformDRNSecurityTests( void )
 
             // "!name" in the list and a denied entry mean the same; denying changes the hash
             DRN::CDRNSecurityPolicy inList;
-            inList.ciphers.clear();
-            inList.ciphers.push_back( "xchacha20-poly1305" );
-            inList.ciphers.push_back( "*" );
-            inList.ciphers.push_back( "!AES-256-GCM" );
-            inList.ciphers.push_back( "!chacha20-poly1305" );
+            inList.m_ciphers.clear();
+            inList.m_ciphers.push_back( "xchacha20-poly1305" );
+            inList.m_ciphers.push_back( "*" );
+            inList.m_ciphers.push_back( "!AES-256-GCM" );
+            inList.m_ciphers.push_back( "!chacha20-poly1305" );
             ASSERT_TRUE( inList.GetPolicyHashString() == loaded.GetPolicyHashString() );
             DRN::CDRNSecurityPolicy noneDenied = loaded;
-            noneDenied.deniedCiphers.clear();
+            noneDenied.m_deniedCiphers.clear();
             ASSERT_TRUE( noneDenied.GetPolicyHashString() != loaded.GetPolicyHashString() );
         }
     }
@@ -857,11 +857,11 @@ PerformDRNSecurityTests( void )
     {
         // encryption with only a cipher nobody has
         DRN::CDRNNodeSettings settings = SecurityNodeSettings();
-        settings.securityPolicy.requireEncryption = true;
-        settings.securityPolicy.ciphers.clear();
-        settings.securityPolicy.ciphers.push_back( "rot13" );
+        settings.m_securityPolicy.m_requireEncryption = true;
+        settings.m_securityPolicy.m_ciphers.clear();
+        settings.m_securityPolicy.m_ciphers.push_back( "rot13" );
         CORE::CString whyNot;
-        ASSERT_FALSE( settings.securityPolicy.CanBeHonoured( whyNot ) );
+        ASSERT_FALSE( settings.m_securityPolicy.CanBeHonoured( whyNot ) );
         ASSERT_TRUE( whyNot.HasSubstr( "encryption", true ) >= 0 );
 
         DRN::CDRNNode node;
@@ -870,7 +870,7 @@ PerformDRNSecurityTests( void )
         ASSERT_FALSE( node.Listen( LoopbackEndpoint( "tcp", NextTestPort() ) ) );
         DRN::CDRNSession* session = node.CreateSession();
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = "encrypted";
+        sessionSettings.m_sessionName = "encrypted";
         ASSERT_FALSE( session->Host( sessionSettings ) );
         ASSERT_FALSE( session->Join( DRN::CDRNEndpointList( LoopbackEndpoint( "tcp", NextTestPort() ) ), sessionSettings ) );
         DRN::CDRNConnectorPtr connector = node.Connect( DRN::CDRNEndpointList( LoopbackEndpoint( "tcp", NextTestPort() ) ) );
@@ -881,14 +881,14 @@ PerformDRNSecurityTests( void )
         DRN::CDRNNode plainNode;
         REQUIRE_TRUE( plainNode.SetSettings( SecurityNodeSettings() ) );
         DRN::CDRNSession* plainSession = plainNode.CreateSession();
-        sessionSettings.securityPolicy.requireEncryption = true;
-        sessionSettings.securityPolicy.ciphers.clear();
-        sessionSettings.securityPolicy.ciphers.push_back( "rot13" );
+        sessionSettings.m_securityPolicy.m_requireEncryption = true;
+        sessionSettings.m_securityPolicy.m_ciphers.clear();
+        sessionSettings.m_securityPolicy.m_ciphers.push_back( "rot13" );
         ASSERT_FALSE( plainSession->Host( sessionSettings ) );
 
         // channel types and authenticators the policy does not allow
         DRN::CDRNNodeSettings tcpOnly = SecurityNodeSettings();
-        tcpOnly.securityPolicy.allowedChannelTypes.insert( "tcp" );
+        tcpOnly.m_securityPolicy.m_allowedChannelTypes.insert( "tcp" );
         DRN::CDRNNode tcpNode;
         REQUIRE_TRUE( tcpNode.SetSettings( tcpOnly ) );
         ASSERT_FALSE( tcpNode.Listen( LoopbackEndpoint( "udp", NextTestPort() ) ) );
@@ -899,14 +899,14 @@ PerformDRNSecurityTests( void )
         udpConnector.Unlink();
 
         DRN::CDRNNodeSettings tokenOnly = SecurityNodeSettings();
-        tokenOnly.securityPolicy.allowedAuthenticators.insert( "token" );
+        tokenOnly.m_securityPolicy.m_allowedAuthenticators.insert( "token" );
         DRN::CDRNNode tokenNode;
         ASSERT_FALSE( tokenNode.SetSettings( tokenOnly ) );       // the settings say "anonymous"
 
         // relay only: a host reached directly is not joined
         DRN::CDRNSessionSettings relayOnlySettings;
-        relayOnlySettings.sessionName = "hidden";
-        relayOnlySettings.securityPolicy.relayOnly = true;
+        relayOnlySettings.m_sessionName = "hidden";
+        relayOnlySettings.m_securityPolicy.m_relayOnly = true;
         DRN::CDRNSession* hiddenSession = plainNode.CreateSession();
         ASSERT_FALSE( hiddenSession->Join( DRN::CDRNEndpointList( LoopbackEndpoint( "tcp", NextTestPort() ) ), relayOnlySettings ) );
 
@@ -937,7 +937,7 @@ PerformDRNSecurityTests( void )
             ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_REFUSED == Feed( receiver, packet, sink ) );
         }
         ASSERT_TRUE( 0 == receiver.GetOpenFragmentGroups() && 0 == receiver.GetOpenFragmentBytes() );
-        ASSERT_TRUE( 200 == receiver.GetStats().preAuthRefusedPackets && 0 == receiver.GetStats().packetsReceived && 0 == sink.count );
+        ASSERT_TRUE( 200 == receiver.GetStats().m_preAuthRefusedPackets && 0 == receiver.GetStats().m_packetsReceived && 0 == sink.count );
 
         // other classes, lane 2, and lane 0 messages far ahead are refused as well
         UInt8 bytes[ 32 ];
@@ -1106,8 +1106,8 @@ PerformDRNSecurityTests( void )
     {
         // pending handshakes
         DRN::CDRNNodeSettings settings = SecurityNodeSettings();
-        settings.handshakeTimeoutMs = 5000;
-        settings.securityPolicy.limits.maxPendingHandshakes = 3;
+        settings.m_handshakeTimeoutMs = 5000;
+        settings.m_securityPolicy.m_limits.m_maxPendingHandshakes = 3;
         DRN::CDRNNode node;
         REQUIRE_TRUE( node.SetSettings( settings ) );
         UInt16 port = NextTestPort();
@@ -1134,7 +1134,7 @@ PerformDRNSecurityTests( void )
 
         // handshakes per address per minute
         DRN::CDRNNodeSettings rateSettings = SecurityNodeSettings();
-        rateSettings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = 4;
+        rateSettings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = 4;
         DRN::CDRNNode rateNode;
         REQUIRE_TRUE( rateNode.SetSettings( rateSettings ) );
         UInt16 ratePort = NextTestPort();
@@ -1154,8 +1154,8 @@ PerformDRNSecurityTests( void )
         // the address used up its handshakes: a real peer from it is refused too
         DRN::CDRNNode peer;
         DRN::CDRNNodeSettings peerSettings = SecurityNodeSettings();
-        peerSettings.handshakeTimeoutMs = 500;
-        peerSettings.connectTimeoutMs = 1000;
+        peerSettings.m_handshakeTimeoutMs = 500;
+        peerSettings.m_connectTimeoutMs = 1000;
         REQUIRE_TRUE( peer.SetSettings( peerSettings ) );
         CSecurityConnectorRecorder connectorRecorder;
         DRN::CDRNConnectorPtr connector = peer.Connect( DRN::CDRNEndpointList( LoopbackEndpoint( "tcp", ratePort ) ) );
@@ -1266,15 +1266,15 @@ PerformDRNSecurityTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = SecurityNodeSettings();
-        settings.securityPolicy.limits.maxMessagesPerSecond = 200;
-        settings.securityPolicy.limits.sustainedLimitSeconds = 1;
+        settings.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 200;
+        settings.m_securityPolicy.m_limits.m_sustainedLimitSeconds = 1;
         CLinkedPair pair;
         UInt16 port = NextTestPort();
         DRN::CDRNNodeSettings settingsA = settings;
-        settingsA.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        settingsA.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
         REQUIRE_TRUE( pair.Setup( settingsA, settings, LoopbackEndpoint( "udp", port ), LoopbackEndpoint( "udp", port ) ) );
         Flood( pair.linkA, DRN::DRN_LANE_RELIABLE_ORDERED, pair.recorderB.closedCount, 3000 );
-        ASSERT_TRUE( 0 == pair.recorderB.closedCount && 0 == pair.linkB->GetStats().rateLimitedPackets );
+        ASSERT_TRUE( 0 == pair.recorderB.closedCount && 0 == pair.linkB->GetStats().m_rateLimitedPackets );
         ASSERT_TRUE( pair.recorderB.messages.size() > 400 );
     }
     catch ( ... )
@@ -1292,14 +1292,14 @@ PerformDRNSecurityTests( void )
         try
         {
             DRN::CDRNNodeSettings settingsB = SecurityNodeSettings();
-            settingsB.securityPolicy.limits.maxMessagesPerSecond = 200;
-            settingsB.securityPolicy.limits.sustainedLimitSeconds = 1;
+            settingsB.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 200;
+            settingsB.m_securityPolicy.m_limits.m_sustainedLimitSeconds = 1;
             CLinkedPair pair;
             CAnomalyRecorder anomalies;
             anomalies.SubscribeTo( &pair.nodeB );
             UInt16 port = NextTestPort();
             DRN::CDRNNodeSettings settingsA = settingsB;     // one policy for every node of a game
-            settingsA.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+            settingsA.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
             {
                 CHeedlessPeers heedless;
                 REQUIRE_TRUE( pair.Setup( settingsA, settingsB, LoopbackEndpoint( channelType, port ), LoopbackEndpoint( channelType, port ) ) );
@@ -1310,9 +1310,9 @@ PerformDRNSecurityTests( void )
             ASSERT_TRUE( PumpUntil( pair.recorderB.closedCount, 1, 3000 ) );
             ASSERT_TRUE( DRN::DRN_LINKREASON_LIMIT_EXCEEDED == pair.recorderB.lastClosedReason );
             ASSERT_TRUE( anomalies.limitEvents >= 1 );
-            ASSERT_TRUE( DRN::DRN_LIMIT_MESSAGES_PER_SECOND == anomalies.lastLimit.kind );
+            ASSERT_TRUE( DRN::DRN_LIMIT_MESSAGES_PER_SECOND == anomalies.lastLimit.m_kind );
             ASSERT_TRUE( pair.linkB->GetMonitor().GetLimitHitCount( DRN::DRN_LIMIT_MESSAGES_PER_SECOND ) > 0 );
-            ASSERT_TRUE( pair.linkB->GetStats().rateLimitedPackets > 0 );
+            ASSERT_TRUE( pair.linkB->GetStats().m_rateLimitedPackets > 0 );
             ASSERT_TRUE( PumpUntil( pair.recorderA.closedCount, 1, 3000 ) );
         }
         catch ( ... )
@@ -1345,8 +1345,8 @@ PerformDRNSecurityTests( void )
         ASSERT_TRUE( loaded.LoadFromFile( path ) );
         ASSERT_TRUE( 3 == loaded.GetCount() );
         DRN::CDRNBanEntry entry;
-        ASSERT_TRUE( loaded.IsUserBanned( "eve", &entry ) && entry.reason == awkwardReason && 0 == entry.expiryUnixSeconds );
-        ASSERT_TRUE( loaded.IsAddressBanned( "10.1.2.3", &entry ) && entry.expiryUnixSeconds == now + 3600 && entry.reason == "flood" );
+        ASSERT_TRUE( loaded.IsUserBanned( "eve", &entry ) && entry.m_reason == awkwardReason && 0 == entry.m_expiryUnixSeconds );
+        ASSERT_TRUE( loaded.IsAddressBanned( "10.1.2.3", &entry ) && entry.m_expiryUnixSeconds == now + 3600 && entry.m_reason == "flood" );
         ASSERT_TRUE( loaded.IsPublicKeyBanned( key, sizeof( key ) ) );
         ASSERT_FALSE( loaded.IsUserBanned( "old" ) );
 
@@ -1354,7 +1354,7 @@ PerformDRNSecurityTests( void )
         ASSERT_TRUE( bans.SaveConfig( cfg ) );
         DRN::CDRNBanList fromConfig;
         ASSERT_TRUE( fromConfig.LoadConfig( cfg ) );
-        ASSERT_TRUE( 3 == fromConfig.GetCount() && fromConfig.IsUserBanned( "eve", &entry ) && entry.reason == awkwardReason );
+        ASSERT_TRUE( 3 == fromConfig.GetCount() && fromConfig.IsUserBanned( "eve", &entry ) && entry.m_reason == awkwardReason );
 
         // with a file every change is saved: a ban survives a restart, an unban too
         CORE::CString persistentPath = TestFilePath( "gucefDRN_TestApp_persistent_bans.txt" );
@@ -1369,7 +1369,7 @@ PerformDRNSecurityTests( void )
         }
         DRN::CDRNBanList restarted;
         ASSERT_TRUE( restarted.LoadFromFile( persistentPath ) );
-        ASSERT_TRUE( restarted.IsUserBanned( "mallory", &entry ) && entry.reason == "aimbot" );
+        ASSERT_TRUE( restarted.IsUserBanned( "mallory", &entry ) && entry.m_reason == "aimbot" );
         ASSERT_FALSE( restarted.IsUserBanned( "trent" ) );
 
         CORE::DeleteFile( path );
@@ -1394,8 +1394,8 @@ PerformDRNSecurityTests( void )
         REQUIRE_TRUE( host.Listen( LoopbackEndpoint( "tcp", port ) ) );
         DRN::CDRNNode client;
         DRN::CDRNNodeSettings clientSettings = SecurityNodeSettings();
-        clientSettings.handshakeTimeoutMs = 500;
-        clientSettings.connectTimeoutMs = 1000;
+        clientSettings.m_handshakeTimeoutMs = 500;
+        clientSettings.m_connectTimeoutMs = 1000;
         REQUIRE_TRUE( client.SetSettings( clientSettings ) );
         CSecurityConnectorRecorder refused;
         DRN::CDRNConnectorPtr connector = client.Connect( DRN::CDRNEndpointList( LoopbackEndpoint( "tcp", port ) ) );
@@ -1411,8 +1411,8 @@ PerformDRNSecurityTests( void )
         DRN::CDRNBanList userBans;
         userBans.Ban( DRN::DRN_BAN_USER_ID, "mallory", 0, "cheating" );
         DRN::CDRNNodeSettings hostSettings = SecurityNodeSettings();
-        hostSettings.auth.authenticatorType = "token";
-        hostSettings.auth.SetSetting( "key", "lobby key" );
+        hostSettings.m_auth.authenticatorType = "token";
+        hostSettings.m_auth.SetSetting( "key", "lobby key" );
         DRN::CDRNNode tokenHost;
         REQUIRE_TRUE( tokenHost.SetSettings( hostSettings ) );
         tokenHost.SetBanList( &userBans );
@@ -1423,8 +1423,8 @@ PerformDRNSecurityTests( void )
         for ( UInt32 u=0; u<2; ++u )
         {
             DRN::CDRNNodeSettings userSettings = SecurityNodeSettings();
-            userSettings.auth.authenticatorType = "token";
-            userSettings.auth.SetSetting( "token", DRN::CDRNTokenAuthenticator::IssueToken( "lobby key", "arena", users[ u ], "player", DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 600 ) );
+            userSettings.m_auth.authenticatorType = "token";
+            userSettings.m_auth.SetSetting( "token", DRN::CDRNTokenAuthenticator::IssueToken( "lobby key", "arena", users[ u ], "player", DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 600 ) );
             DRN::CDRNNode userNode;
             REQUIRE_TRUE( userNode.SetSettings( userSettings ) );
             CSecurityConnectorRecorder recorder;
@@ -1472,7 +1472,7 @@ PerformDRNSecurityTests( void )
         DRN::CDRNBanList restarted;
         DRN::CDRNBanEntry entry;
         ASSERT_TRUE( restarted.LoadFromFile( path ) && 3 == restarted.GetCount() );
-        ASSERT_TRUE( restarted.IsAccountBanned( "steam:76561198000000000", &entry ) && "ban evasion" == entry.reason && DRN::DRN_BAN_ACCOUNT == entry.kind );
+        ASSERT_TRUE( restarted.IsAccountBanned( "steam:76561198000000000", &entry ) && "ban evasion" == entry.m_reason && DRN::DRN_BAN_ACCOUNT == entry.m_kind );
         ASSERT_TRUE( restarted.IsUserBanned( "alice" ) && restarted.IsAddressBanned( "10.1.2.3" ) );
         CORE::CDataNode cfg( "DRNBanList" );
         ASSERT_TRUE( restarted.SaveConfig( cfg ) );
@@ -1486,7 +1486,7 @@ PerformDRNSecurityTests( void )
         DRN::CDRNBanList accountBans;
         accountBans.Ban( DRN::DRN_BAN_ACCOUNT, "google:bad", 0, "evading" );
         DRN::CDRNNodeSettings hostSettings = SecurityNodeSettings();
-        hostSettings.auth.authenticatorType = "test-accounts";
+        hostSettings.m_auth.authenticatorType = "test-accounts";
         DRN::CDRNNode host;
         REQUIRE_TRUE( host.SetSettings( hostSettings ) );
         host.SetBanList( &accountBans );
@@ -1497,8 +1497,8 @@ PerformDRNSecurityTests( void )
         for ( UInt32 c=0; c<3; ++c )
         {
             DRN::CDRNNodeSettings clientSettings = SecurityNodeSettings();
-            clientSettings.auth.authenticatorType = "test-accounts";
-            clientSettings.auth.SetSetting( "accounts", claims[ c ] );
+            clientSettings.m_auth.authenticatorType = "test-accounts";
+            clientSettings.m_auth.SetSetting( "accounts", claims[ c ] );
             DRN::CDRNNode client;
             REQUIRE_TRUE( client.SetSettings( clientSettings ) );
             CSecurityConnectorRecorder recorder;
@@ -1532,8 +1532,8 @@ PerformDRNSecurityTests( void )
     try
     {
         DRN::CDRNNodeSettings hostSettings = SecurityNodeSettings();
-        hostSettings.auth.authenticatorType = "token";
-        hostSettings.auth.SetSetting( "key", "lobby key" );
+        hostSettings.m_auth.authenticatorType = "token";
+        hostSettings.m_auth.SetSetting( "key", "lobby key" );
         DRN::CDRNNode hostNode;
         REQUIRE_TRUE( hostNode.SetSettings( hostSettings ) );
         DRN::CDRNDefaultAccessPolicy policy;
@@ -1545,7 +1545,7 @@ PerformDRNSecurityTests( void )
         REQUIRE_TRUE( hostNode.Listen( endpoint ) );
         DRN::CDRNSession* host = hostNode.CreateSession();
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = "arena";
+        sessionSettings.m_sessionName = "arena";
         REQUIRE_TRUE( host->Host( sessionSettings ) );
 
         const char* roles[] = { "spectator", "player" };
@@ -1582,14 +1582,14 @@ PerformDRNSecurityTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsB = SecurityNodeSettings();
-        settingsB.securityPolicy.anomalies.clockDriftPercent = 10;
-        settingsB.securityPolicy.anomalies.clockWindowMs = 200;
-        settingsB.securityPolicy.anomalies.clockSustainMs = 600;
+        settingsB.m_securityPolicy.m_anomalies.m_clockDriftPercent = 10;
+        settingsB.m_securityPolicy.m_anomalies.m_clockWindowMs = 200;
+        settingsB.m_securityPolicy.m_anomalies.m_clockSustainMs = 600;
         // the warp rewrites the sendTime of the header, which packet protection would refuse: plain links
-        settingsB.securityPolicy.requireEncryption = false;
-        settingsB.securityPolicy.ciphers.clear();
+        settingsB.m_securityPolicy.m_requireEncryption = false;
+        settingsB.m_securityPolicy.m_ciphers.clear();
         DRN::CDRNNodeSettings settingsA = settingsB;
-        settingsA.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        settingsA.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
 
         CLinkedPair honest;
         CAnomalyRecorder honestAnomalies;
@@ -1605,9 +1605,9 @@ PerformDRNSecurityTests( void )
         UInt16 cheatPort = NextTestPort();
         REQUIRE_TRUE( cheater.Setup( settingsA, settingsB, LoopbackEndpoint( "lossy-tcp", cheatPort ), LoopbackEndpoint( "lossy-tcp", cheatPort, "?warp=1.5" ) ) );
         ASSERT_TRUE( PumpUntil( anomalies.clockEvents, 1, 5000 ) );
-        ASSERT_TRUE( DRN::DRN_ANOMALY_CLOCK_DRIFT == anomalies.lastClock.kind );
-        ASSERT_TRUE( anomalies.lastClock.measured > 30.0 && anomalies.lastClock.measured < 70.0 );
-        ASSERT_TRUE( 10.0 == anomalies.lastClock.threshold );
+        ASSERT_TRUE( DRN::DRN_ANOMALY_CLOCK_DRIFT == anomalies.lastClock.m_kind );
+        ASSERT_TRUE( anomalies.lastClock.m_measured > 30.0 && anomalies.lastClock.m_measured < 70.0 );
+        ASSERT_TRUE( 10.0 == anomalies.lastClock.m_threshold );
         ASSERT_TRUE( 1 <= cheater.linkB->GetMonitor().GetClockAnomalyCount() );
     }
     catch ( ... )
@@ -1620,19 +1620,19 @@ PerformDRNSecurityTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsB = SecurityNodeSettings();
-        settingsB.securityPolicy.anomalies.silenceMs = 1000;
-        settingsB.securityPolicy.anomalies.burstPackets = 8;
-        settingsB.securityPolicy.anomalies.burstWindowMs = 100;
+        settingsB.m_securityPolicy.m_anomalies.m_silenceMs = 1000;
+        settingsB.m_securityPolicy.m_anomalies.m_burstPackets = 8;
+        settingsB.m_securityPolicy.m_anomalies.m_burstWindowMs = 100;
         DRN::CDRNNodeSettings settingsA = settingsB;
-        settingsA.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        settingsA.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
         CLinkedPair pair;
         CAnomalyRecorder anomalies;
         anomalies.SubscribeTo( &pair.nodeB );
         UInt16 port = NextTestPort();
         REQUIRE_TRUE( pair.Setup( settingsA, settingsB, LoopbackEndpoint( "lossy-tcp", port ), LoopbackEndpoint( "lossy-tcp", port, "?holdAfter=300&holdFor=1500" ) ) );
         ASSERT_TRUE( PumpUntil( anomalies.trafficEvents, 1, 5000 ) );
-        ASSERT_TRUE( DRN::DRN_ANOMALY_BURST_AFTER_SILENCE == anomalies.lastTraffic.kind );
-        ASSERT_TRUE( anomalies.lastTraffic.measured >= 1000.0 );
+        ASSERT_TRUE( DRN::DRN_ANOMALY_BURST_AFTER_SILENCE == anomalies.lastTraffic.m_kind );
+        ASSERT_TRUE( anomalies.lastTraffic.m_measured >= 1000.0 );
         ASSERT_TRUE( pair.linkB->IsOperational() );
     }
     catch ( ... )
@@ -1667,7 +1667,7 @@ PerformDRNSecurityTests( void )
 
         CORE::CDataNode nodeTelemetry;
         pair.hostNode.GetTelemetry( nodeTelemetry );
-        ASSERT_TRUE( pair.hostNode.GetSettings().securityPolicy.GetPolicyHashString() == nodeTelemetry.GetAttributeValueOrChildValueByName( "policyHash" ).AsString( CORE::CString::Empty, true ) );
+        ASSERT_TRUE( pair.hostNode.GetSettings().m_securityPolicy.GetPolicyHashString() == nodeTelemetry.GetAttributeValueOrChildValueByName( "policyHash" ).AsString( CORE::CString::Empty, true ) );
         ASSERT_TRUE( GUCEF_NULL != nodeTelemetry.FindChild( "Link" ) );
     }
     catch ( ... )

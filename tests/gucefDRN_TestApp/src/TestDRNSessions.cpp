@@ -156,7 +156,7 @@ class CSessionRecorder : public CORE::CObserver
         else
         if ( DRN::CDRNSession::MemberLeftEvent == eventid )
         {
-            leftPeers.push_back( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().peerId );
+            leftPeers.push_back( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().m_peerId );
             ++memberLeft;
         }
         else
@@ -169,9 +169,9 @@ class CSessionRecorder : public CORE::CObserver
         if ( DRN::CDRNSession::AppMessageEvent == eventid )
         {
             const DRN::CDRNAppMessage& message = static_cast< DRN::CDRNAppMessageEventData* >( eventdata )->GetData();
-            CORE::CString text( static_cast< const char* >( message.payload.GetConstBufferPtr() ), message.payload.GetDataSize() );
-            appLog.push_back( CORE::UInt32ToString( message.fromPeer ) + ">" + CORE::UInt32ToString( message.toPeer ) +
-                              " lane " + CORE::UInt32ToString( message.lane ) + " " + text );
+            CORE::CString text( static_cast< const char* >( message.m_payload.GetConstBufferPtr() ), message.m_payload.GetDataSize() );
+            appLog.push_back( CORE::UInt32ToString( message.m_fromPeer ) + ">" + CORE::UInt32ToString( message.m_toPeer ) +
+                              " lane " + CORE::UInt32ToString( message.m_lane ) + " " + text );
             ++appMessages;
         }
     }
@@ -247,10 +247,10 @@ RunSessionScenario( DRN::TDRNTopology topology, UInt32 peerCount, const CORE::CS
     for ( UInt32 i=0; i<peerCount; ++i )
     {
         DRN::CDRNNodeSettings settings;
-        settings.echoIntervalMs = 50;
-        settings.pulseIntervalMs = 1;
-        settings.ownThread = ownThread;
-        settings.protocolMinor = GUCEF_NULL != minors ? minors[ i ] : settings.protocolMinor;
+        settings.m_echoIntervalMs = 50;
+        settings.m_pulseIntervalMs = 1;
+        settings.m_ownThread = ownThread;
+        settings.m_protocolMinor = GUCEF_NULL != minors ? minors[ i ] : settings.m_protocolMinor;
         DRN::CDRNNode* node = GUCEF_NEW DRN::CDRNNode();
         node->SetSettings( settings );
         nodes.push_back( node );
@@ -270,8 +270,8 @@ RunSessionScenario( DRN::TDRNTopology topology, UInt32 peerCount, const CORE::CS
             break;
 
         DRN::CDRNSessionSettings hostSettings;
-        hostSettings.sessionName = sessionName;
-        hostSettings.topology = topology;
+        hostSettings.m_sessionName = sessionName;
+        hostSettings.m_topology = topology;
         if ( !sessions[ 0 ]->Host( hostSettings ) )
         {
             failedStep = "host";
@@ -279,7 +279,7 @@ RunSessionScenario( DRN::TDRNTopology topology, UInt32 peerCount, const CORE::CS
         }
 
         DRN::CDRNSessionSettings joinSettings;
-        joinSettings.sessionName = sessionName;
+        joinSettings.m_sessionName = sessionName;
         for ( UInt32 i=1; i<peerCount; ++i )
         {
             if ( !sessions[ i ]->Join( DRN::CDRNEndpointList( endpoints[ 0 ] ), joinSettings ) || !PumpUntil( recorders[ i ]->joined, 1, 10000 ) )
@@ -522,11 +522,11 @@ class CTestSessionGroup
     CTestSessionGroup( void )
         : nodeSettings(), sessionSettings(), channelType( "tcp" ), nodes(), sessions(), recorders(), endpoints()
     {
-        nodeSettings.echoIntervalMs = 50;
-        nodeSettings.pulseIntervalMs = 1;
-        sessionSettings.sessionName = "group";
-        sessionSettings.topology = DRN::DRN_TOPOLOGY_PEER_TO_PEER;
-        sessionSettings.directLinkRetryMs = 100;
+        nodeSettings.m_echoIntervalMs = 50;
+        nodeSettings.m_pulseIntervalMs = 1;
+        sessionSettings.m_sessionName = "group";
+        sessionSettings.m_topology = DRN::DRN_TOPOLOGY_PEER_TO_PEER;
+        sessionSettings.m_directLinkRetryMs = 100;
     }
 
     ~CTestSessionGroup()
@@ -589,7 +589,7 @@ class CTestSessionGroup
         UInt32 count = (UInt32) sessions.size();
         CAllCondition members( sessions, recorders, CAllCondition::MEMBERS, count, 0, count-1 );
         CAllCondition links( sessions, recorders, CAllCondition::DIRECT_LINKS, count-1, 0, count-1 );
-        return PumpUntil( members ) && ( DRN::DRN_TOPOLOGY_PEER_TO_PEER != sessionSettings.topology || PumpUntil( links ) );
+        return PumpUntil( members ) && ( DRN::DRN_TOPOLOGY_PEER_TO_PEER != sessionSettings.m_topology || PumpUntil( links ) );
     }
 
     /** Sends a session message to a member over the direct link with it, as a member that does not keep to the rules can */
@@ -711,7 +711,7 @@ class CRawHost
     bool Answer( UInt64 sessionEpoch )
     {
         DRN::CDRNSessionSettings settings;
-        settings.sessionName = "raw host";
+        settings.m_sessionName = "raw host";
         // the link is ready here first, so that this is said before the node refuses the JOIN
         if ( !node.Listen( endpoint ) || !session->Join( DRN::CDRNEndpointList( endpoint ), settings ) || !PumpUntil( recorder.operationalCount, 1 ) )
             return false;
@@ -832,15 +832,15 @@ PerformDRNSessionTests( void )
         ASSERT_TRUE( host.Listen( endpoint ) );
         DRN::CDRNSession* hosted = host.CreateSession();
         DRN::CDRNSessionSettings settings;
-        settings.sessionName = "small";
-        settings.maxMembers = 2;
+        settings.m_sessionName = "small";
+        settings.m_maxMembers = 2;
         ASSERT_TRUE( hosted->Host( settings ) );
 
         DRN::CDRNSession* wrongName = guest.CreateSession();
         CSessionRecorder wrongNameRecorder;
         wrongNameRecorder.SubscribeTo( wrongName );
         DRN::CDRNSessionSettings wrong;
-        wrong.sessionName = "nonexistent";
+        wrong.m_sessionName = "nonexistent";
         ASSERT_TRUE( wrongName->Join( DRN::CDRNEndpointList( endpoint ), wrong ) );
         ASSERT_TRUE( PumpUntil( wrongNameRecorder.joinFailed, 1 ) );
         ASSERT_FALSE( wrongName->IsActive() );
@@ -875,8 +875,8 @@ PerformDRNSessionTests( void )
     try
     {
         DRN::CDRNNodeSettings settings;
-        settings.echoIntervalMs = 20;
-        settings.pulseIntervalMs = 1;
+        settings.m_echoIntervalMs = 20;
+        settings.m_pulseIntervalMs = 1;
         DRN::CDRNNode host;
         DRN::CDRNNode member;
         ASSERT_TRUE( host.SetSettings( settings ) && member.SetSettings( settings ) );
@@ -885,7 +885,7 @@ PerformDRNSessionTests( void )
 
         DRN::CDRNSession* hosted = host.CreateSession();
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = "timed";
+        sessionSettings.m_sessionName = "timed";
         ASSERT_TRUE( hosted->Host( sessionSettings ) );
         PumpFor( 200 );     // the session clock is running before the member joins
 
@@ -937,8 +937,8 @@ PerformDRNSessionTests( void )
     try
     {
         DRN::CDRNNodeSettings settings;
-        settings.ownThread = true;
-        settings.echoIntervalMs = 20;
+        settings.m_ownThread = true;
+        settings.m_echoIntervalMs = 20;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
         ASSERT_TRUE( nodeA.SetSettings( settings ) && nodeB.SetSettings( settings ) );
@@ -957,7 +957,7 @@ PerformDRNSessionTests( void )
         ASSERT_TRUE( linked );
 
         // the threading cannot change with links around
-        settings.ownThread = false;
+        settings.m_ownThread = false;
         ASSERT_FALSE( nodeA.SetSettings( settings ) );
 
         connector.Unlink();
@@ -976,7 +976,7 @@ PerformDRNSessionTests( void )
     {
         CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
         DRN::CDRNNodeSettings defaults;
-        ASSERT_TRUE( defaults.threadPoolName == "gucef.drn" );
+        ASSERT_TRUE( defaults.m_threadPoolName == "gucef.drn" );
 
         // a pool of its own for the test, so that the counts are the node's alone
         CORE::ThreadPoolPtr pool = taskManager.GetOrCreateThreadPool( "drntest.nodetask" );
@@ -984,9 +984,9 @@ PerformDRNSessionTests( void )
         UInt32 dedicatedBefore = pool->GetActiveNrOfDedicatedThreads();
 
         DRN::CDRNNodeSettings settings;
-        settings.ownThread = true;
-        settings.threadPoolName = "drntest.nodetask";
-        settings.idlePulseIntervalMs = 0;   // the pulse interval without links as well: the test looks at the pulses of a node that has none
+        settings.m_ownThread = true;
+        settings.m_threadPoolName = "drntest.nodetask";
+        settings.m_idlePulseIntervalMs = 0;   // the pulse interval without links as well: the test looks at the pulses of a node that has none
         DRN::CDRNNode node;
         ASSERT_TRUE( node.SetSettings( settings ) );
         ASSERT_TRUE( node.IsRunningOwnThread() );
@@ -1037,7 +1037,7 @@ PerformDRNSessionTests( void )
         ASSERT_TRUE( released );
 
         // a node with the default settings uses the pool "gucef.drn"
-        settings.threadPoolName = defaults.threadPoolName;
+        settings.m_threadPoolName = defaults.m_threadPoolName;
         DRN::CDRNNode namedNode;
         ASSERT_TRUE( namedNode.SetSettings( settings ) );
         CORE::ThreadPoolPtr drnPool = taskManager.GetThreadPool( "gucef.drn" );
@@ -1055,9 +1055,9 @@ PerformDRNSessionTests( void )
     try
     {
         DRN::CDRNNodeSettings settings;
-        settings.ownThread = true;
-        settings.threadPoolName = "drntest.nodestop";
-        settings.idlePulseIntervalMs = 0;   // the thread cycles at the pulse interval, so it waits for the node lock held below within a cycle (an idle node's thread waits for work outside its cycles and ends at once)
+        settings.m_ownThread = true;
+        settings.m_threadPoolName = "drntest.nodestop";
+        settings.m_idlePulseIntervalMs = 0;   // the thread cycles at the pulse interval, so it waits for the node lock held below within a cycle (an idle node's thread waits for work outside its cycles and ends at once)
         DRN::CDRNNode* node = GUCEF_NEW DRN::CDRNNode();
         REQUIRE_TRUE( node->SetSettings( settings ) && node->IsRunningOwnThread() );
         {
@@ -1142,7 +1142,7 @@ PerformDRNSessionTests( void )
     try
     {
         CTestSessionGroup group;
-        group.sessionSettings.directLinkRetryMs = 0;
+        group.sessionSettings.m_directLinkRetryMs = 0;
         REQUIRE_TRUE( group.Setup( 3 ) );
         DRN::CDRNPeerLinkPtr realLink = group.sessions[ 1 ]->GetLinkToMember( 3 );
         REQUIRE_TRUE( !realLink.IsNULL() );
@@ -1190,7 +1190,7 @@ PerformDRNSessionTests( void )
     try
     {
         CTestSessionGroup group;
-        group.sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+        group.sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
         REQUIRE_TRUE( group.Setup( 3 ) );
         for ( UInt32 i=0; i<2; ++i )
         {
@@ -1233,7 +1233,7 @@ PerformDRNSessionTests( void )
     try
     {
         CTestSessionGroup group;
-        group.sessionSettings.directLinkRetryMs = 0;    // the first attempt has to do
+        group.sessionSettings.m_directLinkRetryMs = 0;    // the first attempt has to do
         REQUIRE_TRUE( group.sessions[ group.AddNode() ]->Host( group.sessionSettings ) );
 
         // what the host tells member 2 takes long, member 3 is quick
@@ -1334,7 +1334,7 @@ PerformDRNSessionTests( void )
         CTestSessionGroup group;
         group.channelType = "udp";
         REQUIRE_TRUE( group.Setup( 2 ) );
-        group.nodeSettings.linkTimeoutMs = 1000;    // member 3 notices long before member 2
+        group.nodeSettings.m_linkTimeoutMs = 1000;    // member 3 notices long before member 2
         REQUIRE_TRUE( group.AddMember() && group.IsComplete() );
         DRN::CDRNPeerLinkPtr oldLink = group.sessions[ 1 ]->GetLinkToMember( 3 );
         DRN::CDRNPeerLinkPtr lostLink = group.sessions[ 2 ]->GetLinkToMember( 2 );
@@ -1347,7 +1347,7 @@ PerformDRNSessionTests( void )
         CDirectLinksCondition back( *group.sessions[ 2 ], 2 );
         ASSERT_TRUE( PumpUntil( back ) );
         ASSERT_TRUE( oldLink != group.sessions[ 1 ]->GetLinkToMember( 3 ) );
-        ASSERT_TRUE( DRN::CDRNClock::NowInMilliseconds() - start < DRN::CDRNNodeSettings().linkTimeoutMs / 2 );
+        ASSERT_TRUE( DRN::CDRNClock::NowInMilliseconds() - start < DRN::CDRNNodeSettings().m_linkTimeoutMs / 2 );
         ASSERT_TRUE( group.CanTalk( 1, 2 ) && group.CanTalk( 2, 1 ) );
     }
     catch ( ... )
@@ -1364,7 +1364,7 @@ PerformDRNSessionTests( void )
             CTestSessionGroup group;
             if ( 1 == round )
             {
-                group.sessionSettings.directLinkRetryMs = 0;
+                group.sessionSettings.m_directLinkRetryMs = 0;
             }
             REQUIRE_TRUE( group.Setup( 2 ) );
             group.nodes[ 1 ]->StopListening();
@@ -1527,7 +1527,7 @@ PerformDRNSessionTests( void )
         group.sessions[ 1 ]->GetMembers( infos );
         ASSERT_TRUE( 4 == infos.size() );
         for ( UInt32 i=0; i<infos.size(); ++i )
-            ASSERT_TRUE( infos[ i ].nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
+            ASSERT_TRUE( infos[ i ].m_nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
 
         // and what a new member says of itself
         CRawSessionEnd raw;
@@ -1543,7 +1543,7 @@ PerformDRNSessionTests( void )
         ASSERT_TRUE( PumpUntil( joined ) );
         group.sessions[ 0 ]->GetMembers( infos );
         for ( UInt32 i=0; i<infos.size(); ++i )
-            ASSERT_TRUE( infos[ i ].nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
+            ASSERT_TRUE( infos[ i ].m_nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
     }
     catch ( ... )
     {
@@ -1616,8 +1616,8 @@ PerformDRNSessionTests( void )
     {
         CTestSessionGroup group;
         group.channelType = "lossy-udp";
-        group.nodeSettings.linkTimeoutMs = 120000;
-        group.sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+        group.nodeSettings.m_linkTimeoutMs = 120000;
+        group.sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
         REQUIRE_TRUE( group.Setup( 3 ) );
         CDRNLossyChannel::SetBlocked( group.endpoints[ 0 ].GetPort(), group.endpoints[ 2 ].GetPort(), true );
         CDRNLossyChannel::SetBlocked( group.endpoints[ 2 ].GetPort(), group.endpoints[ 0 ].GetPort(), true );
@@ -1698,7 +1698,7 @@ PerformDRNSessionTests( void )
         CClosingPart part;
         CMemberCountingComponent component;
         CTestSessionGroup group;
-        group.sessionSettings.leaderElection.enabled = true;
+        group.sessionSettings.m_leaderElection.m_enabled = true;
         REQUIRE_TRUE( group.Setup( 1 ) );
         part.session = group.sessions[ 0 ];
         DRN::CIDRNSessionPart* old = DRN::CDRNSessionTestAccess::SwapPart( *group.sessions[ 0 ], DRN::DRN_SESSION_SUSPECT, &part );
@@ -1724,9 +1724,9 @@ PerformDRNSessionTests( void )
     try
     {
         CTestSessionGroup group;
-        group.sessionSettings.leaderElection.enabled = true;
-        group.sessionSettings.maxMembers = 5;
-        group.sessionSettings.leaderElection.askAfterMs = 3000;
+        group.sessionSettings.m_leaderElection.m_enabled = true;
+        group.sessionSettings.m_maxMembers = 5;
+        group.sessionSettings.m_leaderElection.m_askAfterMs = 3000;
         REQUIRE_TRUE( group.Setup( 3 ) );
         UInt32 firstPeerId = 0;
         for ( UInt32 i=0; i<6; ++i )
@@ -1771,8 +1771,8 @@ PerformDRNSessionTests( void )
     try
     {
         CTestSessionGroup group;
-        group.sessionSettings.leaderElection.enabled = true;
-        group.sessionSettings.leaderElection.askAfterMs = 300;
+        group.sessionSettings.m_leaderElection.m_enabled = true;
+        group.sessionSettings.m_leaderElection.m_askAfterMs = 300;
         REQUIRE_TRUE( group.Setup( 5 ) );
         PumpFor( 1000 );
         REQUIRE_TRUE( group.Vanish( 3 ) && group.Vanish( 4 ) );
@@ -1790,7 +1790,7 @@ PerformDRNSessionTests( void )
     try
     {
         CTestSessionGroup group;
-        group.sessionSettings.leaderElection.enabled = true;
+        group.sessionSettings.m_leaderElection.m_enabled = true;
         REQUIRE_TRUE( group.Setup( 2 ) );
         const UInt32 before = DRN::CDRNSessionTestAccess::SetMemberCount( *group.sessions[ 0 ], DRN::DRN_MAX_ROSTER_MEMBERS );
         UInt32 last = group.AddNode();
@@ -1809,17 +1809,17 @@ PerformDRNSessionTests( void )
     try
     {
         DRN::CDRNSessionSettings settings;
-        ASSERT_TRUE( 1000 == settings.directLinkRetryMs && 30000 == settings.directLinkRetryMaxMs );
-        settings.directLinkRetryMs = 250;
-        settings.directLinkRetryMaxMs = 7000;
+        ASSERT_TRUE( 1000 == settings.m_directLinkRetryMs && 30000 == settings.m_directLinkRetryMaxMs );
+        settings.m_directLinkRetryMs = 250;
+        settings.m_directLinkRetryMaxMs = 7000;
         CORE::CDataNode config( "DRNSessionSettings" );
         ASSERT_TRUE( settings.SaveConfig( config ) );
         DRN::CDRNSessionSettings loaded;
         ASSERT_TRUE( loaded.LoadConfig( config ) );
-        ASSERT_TRUE( 250 == loaded.directLinkRetryMs && 7000 == loaded.directLinkRetryMaxMs );
+        ASSERT_TRUE( 250 == loaded.m_directLinkRetryMs && 7000 == loaded.m_directLinkRetryMaxMs );
         DRN::CDRNSessionSettings copied;
         copied = loaded;
-        ASSERT_TRUE( 250 == copied.directLinkRetryMs && 7000 == copied.directLinkRetryMaxMs );
+        ASSERT_TRUE( 250 == copied.m_directLinkRetryMs && 7000 == copied.m_directLinkRetryMaxMs );
     }
     catch ( ... )
     {

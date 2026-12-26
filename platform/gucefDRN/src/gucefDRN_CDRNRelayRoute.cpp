@@ -173,10 +173,10 @@ CDRNRelayRoute::GetHoldMs( const CPath& path ) const
 {GUCEF_TRACE;
 
     // doubles with each failure after the first
-    UInt64 hold = m_settings.returnAfterMs;
-    for ( UInt32 i=1; i<path.failures && hold < m_settings.returnAfterMaxMs; ++i )
+    UInt64 hold = m_settings.m_returnAfterMs;
+    for ( UInt32 i=1; i<path.failures && hold < m_settings.m_returnAfterMaxMs; ++i )
         hold *= 2;
-    return hold < m_settings.returnAfterMaxMs ? hold : m_settings.returnAfterMaxMs;
+    return hold < m_settings.m_returnAfterMaxMs ? hold : m_settings.m_returnAfterMaxMs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -337,7 +337,7 @@ CDRNRelayRoute::Update( UInt64 nowMs, bool onlyFailures, UInt32& pathId )
             if ( !path.isUsable || path.isHeldBack )
                 continue;
             ++usable;
-            areAllMeasured = areAllMeasured && path.IsMeasured() && path.samples >= m_settings.samplesNeeded;
+            areAllMeasured = areAllMeasured && path.IsMeasured() && path.samples >= m_settings.m_samplesNeeded;
         }
         if ( usable < 2 || !areAllMeasured )
             return false;
@@ -349,7 +349,7 @@ CDRNRelayRoute::Update( UInt64 nowMs, bool onlyFailures, UInt32& pathId )
         return isChanged;
     }
 
-    if ( m_hasLooked && nowMs - m_lastLookMs < m_settings.checkIntervalMs )
+    if ( m_hasLooked && nowMs - m_lastLookMs < m_settings.m_checkIntervalMs )
         return false;
     m_hasLooked = true;
     m_lastLookMs = nowMs;
@@ -360,18 +360,18 @@ CDRNRelayRoute::Update( UInt64 nowMs, bool onlyFailures, UInt32& pathId )
         CPath& path = m_paths[ i ];
         bool isBetter = false;
         if ( path.pathId != m_pathId && path.isUsable && !path.isHeldBack && path.IsMeasured() && current->IsMeasured() &&
-             path.samples >= m_settings.samplesNeeded && path.GetPingUs() < current->GetPingUs() )
+             path.samples >= m_settings.m_samplesNeeded && path.GetPingUs() < current->GetPingUs() )
         {
             UInt64 gain = current->GetPingUs() - path.GetPingUs();
-            isBetter = gain >= (UInt64) m_settings.minGainMs * 1000 && gain * 100 >= current->GetPingUs() * m_settings.minGainPercent;
+            isBetter = gain >= (UInt64) m_settings.m_minGainMs * 1000 && gain * 100 >= current->GetPingUs() * m_settings.m_minGainPercent;
         }
         if ( isBetter && !path.isBetter )
             path.betterSinceMs = nowMs;
         path.isBetter = isBetter;
-        if ( isBetter && nowMs - path.betterSinceMs >= m_settings.gainHoldMs && ( GUCEF_NULL == best || IsNearer( path, *best ) ) )
+        if ( isBetter && nowMs - path.betterSinceMs >= m_settings.m_gainHoldMs && ( GUCEF_NULL == best || IsNearer( path, *best ) ) )
             best = &path;
     }
-    if ( GUCEF_NULL == best || ( m_hasChanged && nowMs - m_lastChangeMs < m_settings.minChangeIntervalMs ) )
+    if ( GUCEF_NULL == best || ( m_hasChanged && nowMs - m_lastChangeMs < m_settings.m_minChangeIntervalMs ) )
         return false;
     Choose( best->pathId, nowMs );
     pathId = m_pathId;

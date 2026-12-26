@@ -87,14 +87,14 @@ bool
 CMachineryPeer::Start( UInt64 now, const DRN::CDRNLinkPlan& plan, CSimulatedBottleneck& outgoing, UInt32 flow )
 {GUCEF_TRACE;
 
-    DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( plan.machinery ) );
+    DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( plan.m_machinery ) );
     if ( machinery.IsNULL() )
         return false;
     m_sender = machinery->CreateLinkSender( plan );
     m_receiver = machinery->CreateLinkReceiver( plan );
     m_outgoing = &outgoing;
     m_flow = flow;
-    m_maxPacketSize = plan.maxPacketSize;
+    m_maxPacketSize = plan.m_maxPacketSize;
     m_now = now;
     if ( m_sender.IsNULL() || m_receiver.IsNULL() || !m_sender->Reset( now, now, plan, *m_receiver, m_meter ) )
         return false;

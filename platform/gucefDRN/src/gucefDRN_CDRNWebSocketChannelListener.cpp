@@ -135,7 +135,7 @@ CDRNWebSocketChannelListener::ApplySecurityPolicy( const CDRNSecurityPolicy& pol
 {GUCEF_TRACE;
 
     // a connection takes small messages until its peer authenticated, the link raises the limit then
-    UInt32 preAuthSize = policy.limits.maxPreAuthPacketSize;
+    UInt32 preAuthSize = policy.m_limits.m_maxPreAuthPacketSize;
     m_newConnectionMaxMessageSize = 0 != preAuthSize && preAuthSize < DRN_MAX_STREAM_PACKET_SIZE ? preAuthSize : DRN_MAX_STREAM_PACKET_SIZE;
     if ( GUCEF_NULL != m_wsServer )
         m_wsServer->SetMaxMessageSize( m_newConnectionMaxMessageSize );

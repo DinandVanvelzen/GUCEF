@@ -68,12 +68,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderAggregate
 {
     public:
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the aggregator */
-    TDRNLeaderViewVector views;             /**< every VIEW a ballot names */
-    TDRNLeaderParticipantVector participants;  /**< in ascending order of peer id */
-    CDRNRunoffResult result;
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the aggregator */
+    TDRNLeaderViewVector m_views;             /**< every VIEW a ballot names */
+    TDRNLeaderParticipantVector m_participants;  /**< in ascending order of peer id */
+    CDRNRunoffResult m_result;
 
     CDRNLeaderAggregate( void );
 

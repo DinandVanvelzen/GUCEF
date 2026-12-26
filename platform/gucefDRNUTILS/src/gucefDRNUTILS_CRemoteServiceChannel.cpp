@@ -265,18 +265,18 @@ CRemoteServiceChannel::StartJoin( const CDeviceCredentials& credentials, const S
     if ( GUCEF_NULL == m_node )
     {
         DRN::CDRNNodeSettings nodeSettings;
-        nodeSettings.serviceName = credentials.serviceName;
-        nodeSettings.ownThread = true;
-        nodeSettings.linkTimeoutMs = settings.linkTimeoutMs;
-        nodeSettings.echoIntervalMs = settings.echoIntervalMs;
-        nodeSettings.auth = auth;
-        nodeSettings.plan = settings.plan;
+        nodeSettings.m_serviceName = credentials.serviceName;
+        nodeSettings.m_ownThread = true;
+        nodeSettings.m_linkTimeoutMs = settings.linkTimeoutMs;
+        nodeSettings.m_echoIntervalMs = settings.echoIntervalMs;
+        nodeSettings.m_auth = auth;
+        nodeSettings.m_plan = settings.plan;
         if ( 0 == credentials.securityPolicy.GetNrOfChildNodes() && credentials.securityPolicy.GetAttributeValueOrChildValueByName( "requireEncryption" ).IsNULLOrEmpty() )
         {
             error = "the credentials hold no security policy of the service (pair again)";
             return false;
         }
-        if ( !nodeSettings.securityPolicy.LoadConfig( credentials.securityPolicy ) )
+        if ( !nodeSettings.m_securityPolicy.LoadConfig( credentials.securityPolicy ) )
         {
             error = "the security policy of the credentials cannot be read";
             return false;
@@ -298,7 +298,7 @@ CRemoteServiceChannel::StartJoin( const CDeviceCredentials& credentials, const S
         SubscribeTo( m_session, DRN::CDRNSession::JoinFailedEvent, onJoinFailed );
     }
     DRN::CDRNSessionSettings joinSettings;
-    joinSettings.sessionName = m_drnSessionName;
+    joinSettings.m_sessionName = m_drnSessionName;
     bool joining = false;
     {
         MT::CScopeMutex lock( m_node->GetLock() );
@@ -333,11 +333,11 @@ CRemoteServiceChannel::OnLinkEnded( CORE::CNotifier* notifier, const CORE::CEven
     if ( GUCEF_NULL == eventData )
         return;
     const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventData )->GetData();
-    m_lastReason = info.closedInfo.reason;
-    m_lastText = info.closedInfo.text;
-    if ( IsPermanentRefusal( info.closedInfo.reason ) )
+    m_lastReason = info.m_closedInfo.m_reason;
+    m_lastText = info.m_closedInfo.m_text;
+    if ( IsPermanentRefusal( info.m_closedInfo.m_reason ) )
     {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceChannel(" << m_index << "): the service refused the link (" << (Int32) info.closedInfo.reason << "): " << info.closedInfo.text );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "RemoteServiceChannel(" << m_index << "): the service refused the link (" << (Int32) info.m_closedInfo.m_reason << "): " << info.m_closedInfo.m_text );
         m_state = CHANNEL_REFUSED;
     }
 }

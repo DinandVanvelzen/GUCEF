@@ -130,7 +130,7 @@ class CObservedReceiver : public DRN::CDRNBalancedLinkReceiver          ,
 
     virtual void ApplyPlan( const DRN::CDRNLinkPlan& plan ) GUCEF_VIRTUAL_OVERRIDE
     {
-        features = plan.features;
+        features = plan.m_features;
         ++plansApplied;
         DRN::CDRNBalancedLinkReceiver::ApplyPlan( plan );
     }
@@ -254,17 +254,17 @@ class CPathChannel : public DRN::CIDRNChannel
         , tamperPattern(), tamperValue( 0 ), isTampered( false )
         , lost(), refuseNext( 0 ), trouble( GUCEF_NULL ), troublePercent( 0 ), m_capabilities(), m_isConnected( true ), m_changed(), m_view(), m_eventData( &m_view ), m_pulseGenerator()
     {
-        m_capabilities.isReliable = false;
-        m_capabilities.isDatagram = true;
-        m_capabilities.maxPacketSize = 1200;
+        m_capabilities.m_isReliable = false;
+        m_capabilities.m_isDatagram = true;
+        m_capabilities.m_maxPacketSize = 1200;
     }
 
     virtual ~CPathChannel() { SignalUpcomingObserverDestruction(); }
 
     void SetStream( void )
     {
-        m_capabilities.isReliable = true;
-        m_capabilities.isDatagram = false;
+        m_capabilities.m_isReliable = true;
+        m_capabilities.m_isDatagram = false;
     }
 
     void Deliver( void )
@@ -457,10 +457,10 @@ class CPathEnd : public CORE::CObserver
         if ( DRN::CDRNPeerLink::MessageReceivedEvent == eventid )
         {
             const DRN::CDRNLinkMessage& message = static_cast< const DRN::CDRNLinkMessageEventData* >( eventdata )->GetData();
-            UInt32 number = message.opcode;
+            UInt32 number = message.m_opcode;
             ++messages;
-            payloadBytes += message.payload.GetDataSize();
-            if ( DRN::DRN_PACKETKIND_AEAD != message.packetKind )
+            payloadBytes += message.m_payload.GetDataSize();
+            if ( DRN::DRN_PACKETKIND_AEAD != message.m_packetKind )
                 ++weakMessages;
             if ( number < answersBelow )
             {
@@ -470,7 +470,7 @@ class CPathEnd : public CORE::CObserver
                 link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, number + 1, answer, size );
                 link->Flush();
             }
-            if ( number != message.opcode || number >= m_seen.size() || 0 != m_seen[ number ] || !IsPayload( message.payload, number ) )
+            if ( number != message.m_opcode || number >= m_seen.size() || 0 != m_seen[ number ] || !IsPayload( message.m_payload, number ) )
                 ++wrong;
             else
                 m_seen[ number ] = 1;
@@ -480,7 +480,7 @@ class CPathEnd : public CORE::CObserver
         if ( DRN::CDRNPeerLink::LinkClosedEvent == eventid )
         {
             ++closed;
-            reason = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().reason;
+            reason = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().m_reason;
         }
     }
 
@@ -518,16 +518,16 @@ class CPathLinks
             ends[ e ].channel->incoming = &ways[ 1 - e ];
             ends[ e ].channel->peer = ends[ 1 - e ].channel;
             DRN::CDRNLinkSettings& s = settings[ e ];
-            s.nodeId = 0 == e ? "a" : "b";
-            s.plan.machinery = "observed";
-            s.protocolMinor = MinorWithFeatures;
-            s.requireEncryption = isEncrypted;
-            s.limits.maxMessagesPerSecond = 0;
-            s.limits.maxBytesPerSecond = 0;
+            s.m_nodeId = 0 == e ? "a" : "b";
+            s.m_plan.m_machinery = "observed";
+            s.m_protocolMinor = MinorWithFeatures;
+            s.m_requireEncryption = isEncrypted;
+            s.m_limits.m_maxMessagesPerSecond = 0;
+            s.m_limits.m_maxBytesPerSecond = 0;
             if ( isEncrypted )
             {
-                s.ciphers.push_back( DRN::CDRNSecurityPolicy().ciphers.front() );
-                s.haveStaticKey = DRN::CDRNCrypto::GenerateKeyAgreementKeyPair( s.staticPrivateKey, s.staticPublicKey );
+                s.m_ciphers.push_back( DRN::CDRNSecurityPolicy().m_ciphers.front() );
+                s.m_haveStaticKey = DRN::CDRNCrypto::GenerateKeyAgreementKeyPair( s.m_staticPrivateKey, s.m_staticPublicKey );
             }
         }
     }
@@ -695,10 +695,10 @@ EnableRanges( CLinkHalves& halves )
 {GUCEF_TRACE;
 
     DRN::CDRNLinkPlan plan;
-    plan.ackDelayUs = 5000;
-    plan.ackEveryPackets = 16;
-    plan.minRetransmitTimeoutUs = 50000;
-    plan.features = DRN::DRN_FEATURE_ACK_RANGES;
+    plan.m_ackDelayUs = 5000;
+    plan.m_ackEveryPackets = 16;
+    plan.m_minRetransmitTimeoutUs = 50000;
+    plan.m_features = DRN::DRN_FEATURE_ACK_RANGES;
     halves.GetReceiver().ApplyPlan( plan );
     halves.GetSender().ApplyPlan( plan );
 }
@@ -869,7 +869,7 @@ PerformDRNLinkAcknowledgementTests( void )
         ASSERT_TRUE( !receiver.IsAckDue( 24999 ) && receiver.IsAckDue( 25000 ) && 25000 == receiver.GetNextAckTime() );
         ASSERT_FALSE( PassPacket( b, a, 24000, false, false, sink ) );
         ASSERT_TRUE( PassPacket( b, a, 25000, true, false, sink ) );
-        ASSERT_TRUE( 2 == a.GetStats().packetsAcked && !receiver.IsAckDue( 1000000 ) );
+        ASSERT_TRUE( 2 == a.GetStats().m_packetsAcked && !receiver.IsAckDue( 1000000 ) );
 
         for ( UInt32 i=0; i<16; ++i )
         {
@@ -988,7 +988,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 }
                 UInt32 size = 0;
                 ASSERT_TRUE( PassPacket( b, a, 11000, true, false, sink, &size ) );
-                ASSERT_TRUE( ( 0 != hasRanges ? 297u : 33u ) == a.GetStats().packetsAcked );
+                ASSERT_TRUE( ( 0 != hasRanges ? 297u : 33u ) == a.GetStats().m_packetsAcked );
                 ASSERT_TRUE( size < 60 );
                 if ( 0 == hasRanges )
                     continue;
@@ -998,7 +998,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 ASSERT_TRUE( PassPacket( a, b, 12000, false, false, sink ) );
                 UInt32 sizeAfter = 0;
                 ASSERT_TRUE( PassPacket( b, a, 17000, true, false, sink, &sizeAfter ) );
-                ASSERT_TRUE( sizeAfter + 14 < size && 298 == a.GetStats().packetsAcked );
+                ASSERT_TRUE( sizeAfter + 14 < size && 298 == a.GetStats().m_packetsAcked );
 
                 // the one that was only late
                 DRN::CDRNPacketHeader header;
@@ -1006,7 +1006,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 UInt32 refused = 0;
                 ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_ACCEPTED == b.GetReceiver().ProcessPacket( 18000, static_cast< const UInt8* >( late.GetConstBufferPtr() ), late.GetDataSize(), DRN::DRN_PACKETKIND_AEAD, sink, header, lostBefore, refused ) );
                 ASSERT_TRUE( b.GetReceiver().IsAckDue( 23000 ) && PassPacket( b, a, 23000, true, false, sink ) );
-                ASSERT_TRUE( 299 == a.GetStats().packetsAcked );
+                ASSERT_TRUE( 299 == a.GetStats().m_packetsAcked );
             }
         }
     }
@@ -1039,7 +1039,7 @@ PerformDRNLinkAcknowledgementTests( void )
             ASSERT_TRUE( a.BuildPacket( 10000, false, packet, size ) );
             late.CopyFrom( 0, size, packet );
         }
-        ASSERT_TRUE( PassPacket( b, a, 11000, true, false, sink ) && 99 == a.GetStats().packetsAcked );
+        ASSERT_TRUE( PassPacket( b, a, 11000, true, false, sink ) && 99 == a.GetStats().m_packetsAcked );
         DRN::CDRNPacketHeader header;
         UInt32 lostBefore = 0;
         UInt32 refused = 0;
@@ -1047,7 +1047,7 @@ PerformDRNLinkAcknowledgementTests( void )
         QueueReliable( a );
         ASSERT_TRUE( PassPacket( a, b, 12000, false, false, sink ) );
         ASSERT_TRUE( PassPacket( b, a, 17000, true, false, sink ) );
-        ASSERT_TRUE( 101 == a.GetStats().packetsAcked );
+        ASSERT_TRUE( 101 == a.GetStats().m_packetsAcked );
     }
     catch( ... )
     {
@@ -1071,7 +1071,7 @@ PerformDRNLinkAcknowledgementTests( void )
         }
         UInt32 size = 0;
         ASSERT_TRUE( PassPacket( b, a, 20000, true, false, sink, &size ) );
-        ASSERT_TRUE( size < 110 && DRN::CDRNAckRanges::MaxRanges == a.GetStats().packetsAcked );
+        ASSERT_TRUE( size < 110 && DRN::CDRNAckRanges::MaxRanges == a.GetStats().m_packetsAcked );
     }
     catch( ... )
     {
@@ -1124,18 +1124,18 @@ PerformDRNLinkAcknowledgementTests( void )
             ASSERT_TRUE( R::PACKET_MALFORMED == GiveRanges( a, 1, Good, 8, cut ) );
         ASSERT_TRUE( R::PACKET_MALFORMED == GiveRanges( a, 1, Good, 8, 0, 2 ) );
         ASSERT_TRUE( R::PACKET_MALFORMED == GiveRanges( a, 1, Good, 8, 0, 1, DRN::DRN_LANE_RELIABLE_UNORDERED ) );
-        ASSERT_TRUE( 0 == a.GetStats().packetsAcked && 0 == a.GetStats().packetsReceived );
+        ASSERT_TRUE( 0 == a.GetStats().m_packetsAcked && 0 == a.GetStats().m_packetsReceived );
 
         // in a packet without encryption, on a protected link, it is no message for the receiver: the link refuses it
         UInt32 linkMessages = 0;
         ASSERT_TRUE( R::PACKET_ACCEPTED == GiveRanges( a, 1, Good, 8, 0, 1, DRN::DRN_LANE_UNRELIABLE, DRN::DRN_PACKETKIND_MAC, &linkMessages ) );
-        ASSERT_TRUE( 1 == linkMessages && 0 == a.GetStats().packetsAcked );
+        ASSERT_TRUE( 1 == linkMessages && 0 == a.GetStats().m_packetsAcked );
 
         // packets that were never sent: older ones than the first are nothing, newer ones are an invention
         static const UInt32 Older[] = { 0xFFFFFFF0u, 0, 0, 1, 0, 65536 };
-        ASSERT_TRUE( R::PACKET_ACCEPTED == GiveRanges( a, 2, Older, 6 ) && 0 == a.GetStats().packetsAcked );
+        ASSERT_TRUE( R::PACKET_ACCEPTED == GiveRanges( a, 2, Older, 6 ) && 0 == a.GetStats().m_packetsAcked );
         ASSERT_TRUE( R::PACKET_ACCEPTED == GiveRanges( a, 3, Good, 8, 0, 1, DRN::DRN_LANE_UNRELIABLE, DRN::DRN_PACKETKIND_AEAD, &linkMessages ) );
-        ASSERT_TRUE( 0 == linkMessages && 30 == a.GetStats().packetsAcked );
+        ASSERT_TRUE( 0 == linkMessages && 30 == a.GetStats().m_packetsAcked );
         static const UInt32 Beyond[] = { 51, 0, 0, 1, 0, 1 };
         ASSERT_TRUE( R::PACKET_PROTOCOL_ERROR == GiveRanges( a, 4, Beyond, 6 ) );
 
@@ -1160,7 +1160,7 @@ PerformDRNLinkAcknowledgementTests( void )
         ASSERT_TRUE( wide.BuildPacket( 10000, false, packet, size ) );
         static const UInt32 Widest[] = { 100000, 0, 0, 1, 0, 65536 };
         ASSERT_TRUE( R::PACKET_ACCEPTED == GiveRanges( wide, 1, Widest, 6 ) );
-        ASSERT_TRUE( 1 == wide.GetStats().packetsAcked && 0 == wide.GetUnackedCount() );
+        ASSERT_TRUE( 1 == wide.GetStats().m_packetsAcked && 0 == wide.GetUnackedCount() );
     }
     catch( ... )
     {
@@ -1175,8 +1175,8 @@ PerformDRNLinkAcknowledgementTests( void )
         for ( UInt32 i=0; i<9; ++i )
         {
             CPathLinks links( true );
-            links.settings[ 0 ].protocolMinor = Minors[ i % 3 ];
-            links.settings[ 1 ].protocolMinor = Minors[ i / 3 ];
+            links.settings[ 0 ].m_protocolMinor = Minors[ i % 3 ];
+            links.settings[ 1 ].m_protocolMinor = Minors[ i / 3 ];
             REQUIRE_TRUE( links.Link() );
             bool haveRanges = MinorWithFeatures == Minors[ i % 3 ] && MinorWithFeatures == Minors[ i / 3 ];
             for ( UInt32 e=0; e<2; ++e )
@@ -1191,7 +1191,7 @@ PerformDRNLinkAcknowledgementTests( void )
             for ( UInt32 e=0; e<2; ++e )
             {
                 ASSERT_TRUE( 1000 == links.ends[ e ].messages && 0 == links.ends[ e ].wrong && 0 == links.ends[ e ].closed );
-                ASSERT_TRUE( 0 == links.ends[ e ].link->GetStats().messagesResent );
+                ASSERT_TRUE( 0 == links.ends[ e ].link->GetStats().m_messagesResent );
             }
         }
     }
@@ -1211,12 +1211,12 @@ PerformDRNLinkAcknowledgementTests( void )
             CPathLinks links( i < 3 );
             for ( UInt32 e=0; e<2; ++e )
             {
-                links.settings[ e ].protocolMinor = Minors[ i % 3 ][ e ];
-                links.settings[ e ].plan.values.Set( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, (UInt32) 64 );
-                links.settings[ e ].plan.values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 20000 );
+                links.settings[ e ].m_protocolMinor = Minors[ i % 3 ][ e ];
+                links.settings[ e ].m_plan.m_values.Set( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, (UInt32) 64 );
+                links.settings[ e ].m_plan.m_values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 20000 );
             }
             REQUIRE_TRUE( links.Link() );
-            const UInt64 before = links.ends[ 1 ].link->GetStats().packetsSent;
+            const UInt64 before = links.ends[ 1 ].link->GetStats().m_packetsSent;
             for ( UInt32 n=0; n<Count; ++n )
             {
                 ASSERT_TRUE( links.Send( 0, DRN::DRN_LANE_RELIABLE_UNORDERED, n, 1000 ) );
@@ -1225,8 +1225,8 @@ PerformDRNLinkAcknowledgementTests( void )
             }
             links.WorkFor( 1000 );
             ASSERT_TRUE( Count == links.ends[ 1 ].messages && 0 == links.ends[ 1 ].wrong && 0 == links.ends[ 0 ].closed );
-            ASSERT_TRUE( 0 == links.ends[ 0 ].link->GetStats().messagesResent && 0 == links.ends[ 0 ].link->GetUnackedCount() );
-            const UInt32 back = (UInt32) ( links.ends[ 1 ].link->GetStats().packetsSent - before );
+            ASSERT_TRUE( 0 == links.ends[ 0 ].link->GetStats().m_messagesResent && 0 == links.ends[ 0 ].link->GetUnackedCount() );
+            const UInt32 back = (UInt32) ( links.ends[ 1 ].link->GetStats().m_packetsSent - before );
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Packets back for " << Count << ": " << back << ", minors " << (UInt32) Minors[ i % 3 ][ 0 ] << " and " << (UInt32) Minors[ i % 3 ][ 1 ] );
             ASSERT_TRUE( 0 == i % 3 ? back < Count / 32 : back >= Count / 32 );
         }
@@ -1246,8 +1246,8 @@ PerformDRNLinkAcknowledgementTests( void )
             CPathLinks links( true );
             for ( UInt32 e=0; e<2; ++e )
             {
-                links.settings[ e ].firstSequence = 0xFFFFFC00u;
-                links.settings[ e ].protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
+                links.settings[ e ].m_firstSequence = 0xFFFFFC00u;
+                links.settings[ e ].m_protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
             }
             REQUIRE_TRUE( links.Link() );
             links.ways[ 1 ].Configure( 0, 30000, 0, 0.5 );
@@ -1267,7 +1267,7 @@ PerformDRNLinkAcknowledgementTests( void )
             ASSERT_TRUE( number == links.ends[ 1 ].messages && 0 == links.ends[ 1 ].wrong );
             ASSERT_TRUE( 0 == links.ends[ 0 ].link->GetUnackedCount() );
             ASSERT_TRUE( links.ends[ 0 ].link->GetNextSequence() < 0x80000000u );
-            resent[ hasRanges ] = links.ends[ 0 ].link->GetStats().messagesResent;
+            resent[ hasRanges ] = links.ends[ 0 ].link->GetStats().m_messagesResent;
         }
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Sent again of 8000 messages: " << resent[ 0 ] << " without ranges, " << resent[ 1 ] << " with" );
 
@@ -1287,8 +1287,8 @@ PerformDRNLinkAcknowledgementTests( void )
         CPathLinks links( true );
         for ( UInt32 e=0; e<2; ++e )
         {
-            links.settings[ e ].allowPublicItems = true;
-            links.settings[ e ].firstSequence = 0xFFFFFE00u;
+            links.settings[ e ].m_allowPublicItems = true;
+            links.settings[ e ].m_firstSequence = 0xFFFFFE00u;
         }
         REQUIRE_TRUE( links.Link() );
         links.ways[ 0 ].Configure( 0, 30000, 0, 0.05 );
@@ -1325,7 +1325,7 @@ PerformDRNLinkAcknowledgementTests( void )
     {
         CPathLinks links( true );
         for ( UInt32 e=0; e<2; ++e )
-            links.settings[ e ].allowPublicItems = true;
+            links.settings[ e ].m_allowPublicItems = true;
         REQUIRE_TRUE( links.Link() );
         links.ways[ 1 ].Configure( 0, 30000, 0, 0.5 );
         UInt32 number = 0;
@@ -1344,7 +1344,7 @@ PerformDRNLinkAcknowledgementTests( void )
         }
         links.WorkFor( 1500 );
         ASSERT_TRUE( number == links.ends[ 1 ].messages && 0 == links.ends[ 1 ].wrong );
-        UInt64 resent = links.ends[ 0 ].link->GetStats().messagesResent;
+        UInt64 resent = links.ends[ 0 ].link->GetStats().m_messagesResent;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Public data: sent again " << resent << " of " << number );
 
         // two probes filled with messages that wait for their acknowledgement, when a few acknowledgements in a row are lost
@@ -1363,7 +1363,7 @@ PerformDRNLinkAcknowledgementTests( void )
         {
             CPathLinks links( true );
             for ( UInt32 e=0; e<2; ++e )
-                links.settings[ e ].allowPublicItems = true;
+                links.settings[ e ].m_allowPublicItems = true;
             REQUIRE_TRUE( links.Link() );
             links.ways[ 1 ].Configure( 0, 30000, 0, 1.0 );
             for ( UInt32 number=0; number<100; ++number )
@@ -1402,7 +1402,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 if ( 1 == security )
                     links.secret = "a secret of both";
                 for ( UInt32 e=0; e<2; ++e )
-                    links.settings[ e ].handshakeTimeoutMs = 700;
+                    links.settings[ e ].m_handshakeTimeoutMs = 700;
                 CPathChannel& channel = *links.ends[ change < 2 ? 0 : 1 ].channel;
                 static const UInt8 HelloFeatures[] = { DRN::DRN_PROTOCOL_VERSION_MAJOR, MinorWithFeatures, DRN::DRN_FEATURE_ACK_RANGES | DRN::DRN_FEATURE_GRID_RUNS | DRN::DRN_FEATURE_COMMIT_NUMBERS };
                 static const UInt8 ChallengeMinor[] = { 1, 'b', MinorWithFeatures };
@@ -1475,7 +1475,7 @@ PerformDRNLinkAcknowledgementTests( void )
         // told once: an idle link has nothing but its echoes
         UInt32 packets = links.ends[ 1 ].channel->packets;
         links.WorkFor( 2000 );
-        ASSERT_TRUE( links.ends[ 1 ].channel->packets - packets <= 2000 / links.settings[ 1 ].echoIntervalMs + 1 );
+        ASSERT_TRUE( links.ends[ 1 ].channel->packets - packets <= 2000 / links.settings[ 1 ].m_echoIntervalMs + 1 );
 
         links.WorkFor( 400, 40000 );
         ASSERT_TRUE( 53000 == peer.GetPeerAckWait() );
@@ -1541,7 +1541,7 @@ PerformDRNLinkAcknowledgementTests( void )
         for ( UInt32 i=0; i<4; ++i )
         {
             CPathLinks links( true );
-            links.settings[ 1 ].ackDelayMs = 5;
+            links.settings[ 1 ].m_ackDelayMs = 5;
             REQUIRE_TRUE( links.Link() );
             links.ends[ 1 ].receiver->KeepConditions( Urgent[ i ], Rates[ i ] );
             links.WorkFor( 1500 );
@@ -1558,7 +1558,7 @@ PerformDRNLinkAcknowledgementTests( void )
             packets[ i ] = ( links.ends[ 1 ].channel->packets - packetsBefore ) / 2;
             bytes[ i ] = ( links.ends[ 1 ].channel->bytes - bytesBefore ) / 2 + 28 * packets[ i ];
             links.WorkFor( 1000 );
-            ASSERT_TRUE( number == links.ends[ 1 ].messages && 0 == links.ends[ 0 ].link->GetStats().messagesResent );
+            ASSERT_TRUE( number == links.ends[ 1 ].messages && 0 == links.ends[ 0 ].link->GetStats().m_messagesResent );
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Acknowledgements per second: " << packets[ i ] << " packets, " << bytes[ i ] << " bytes" );
         }
         ASSERT_TRUE( packets[ 0 ] >= 120 && packets[ 0 ] <= 210 );
@@ -1578,7 +1578,7 @@ PerformDRNLinkAcknowledgementTests( void )
         for ( UInt32 collects=0; collects<2; ++collects )
         {
             CPathLinks links( true, 0 != collects );
-            links.settings[ 1 ].limits.maxMessagesPerSecond = 100;
+            links.settings[ 1 ].m_limits.m_maxMessagesPerSecond = 100;
             REQUIRE_TRUE( links.Link() );
             links.WorkFor( 1000 );
             UInt32 number = 0;
@@ -1606,7 +1606,7 @@ PerformDRNLinkAcknowledgementTests( void )
         for ( UInt32 way=0; way<3; ++way )
         {
             CPathLinks links( true, true );
-            links.settings[ 0 ].allowPublicItems = links.settings[ 1 ].allowPublicItems = true;
+            links.settings[ 0 ].m_allowPublicItems = links.settings[ 1 ].m_allowPublicItems = true;
             REQUIRE_TRUE( links.Link() );
             CPathEnd& end = links.ends[ 1 ];
             for ( UInt32 n=0; n<20; ++n )
@@ -1767,7 +1767,7 @@ PerformDRNLinkAcknowledgementTests( void )
             UInt32 refused = 0;
             ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_ACCEPTED == halves.GetReceiver().ProcessPacket( 1000, static_cast< const UInt8* >( packets[ i ].GetConstBufferPtr() ), packets[ i ].GetDataSize(), DRN::DRN_PACKETKIND_AEAD, sink, header, lostBefore, refused ) );
         }
-        ASSERT_TRUE( 2 == sink.messages && 0 == sink.changed && 3 == halves.GetStats().packetsReceived );
+        ASSERT_TRUE( 2 == sink.messages && 0 == sink.changed && 3 == halves.GetStats().m_packetsReceived );
     }
     catch( ... )
     {
@@ -1828,9 +1828,9 @@ PerformDRNLinkAcknowledgementTests( void )
             CPathLinks links( true );
             for ( UInt32 e=0; e<2; ++e )
             {
-                links.settings[ e ].protocolMinor = 0 == i / 2 ? MinorWithoutFeatures : MinorWithFeatures;
-                links.settings[ e ].allowPublicItems = true;
-                links.settings[ e ].publicItemProtection = DRN::DRN_PUBLICPROTECTION_NONE;
+                links.settings[ e ].m_protocolMinor = 0 == i / 2 ? MinorWithoutFeatures : MinorWithFeatures;
+                links.settings[ e ].m_allowPublicItems = true;
+                links.settings[ e ].m_publicItemProtection = DRN::DRN_PUBLICPROTECTION_NONE;
             }
             REQUIRE_TRUE( links.Link() );
             UInt64 sum = 0;
@@ -1852,7 +1852,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 sum += answered;
                 unanswered += 0 == answered ? 1 : 0;
             }
-            ASSERT_TRUE( 20 == links.ends[ 1 ].messages && 0 == unanswered && 0 == links.ends[ 0 ].link->GetStats().messagesResent );
+            ASSERT_TRUE( 20 == links.ends[ 1 ].messages && 0 == unanswered && 0 == links.ends[ 0 ].link->GetStats().m_messagesResent );
             ASSERT_TRUE( sum / 20 <= 100000 );
         }
     }
@@ -1874,7 +1874,7 @@ PerformDRNLinkAcknowledgementTests( void )
             {
                 CPathLinks links( true );
                 for ( UInt32 e=0; e<2; ++e )
-                    links.settings[ e ].protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
+                    links.settings[ e ].m_protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
                 REQUIRE_TRUE( links.Link() );
                 CSimulatedRandom random;
                 UInt64 nextPass = g_simulatedNow;
@@ -1887,7 +1887,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 for ( UInt64 end = g_simulatedNow + 22000000; g_simulatedNow < end; g_simulatedNow += 200 )
                 {
                     if ( g_simulatedNow < warm )
-                        resentBefore = links.ends[ 0 ].link->GetStats().messagesResent;
+                        resentBefore = links.ends[ 0 ].link->GetStats().m_messagesResent;
                     links.ends[ 0 ].channel->Deliver();
                     if ( 0 != start && 0 == links.ends[ 0 ].link->GetUnackedCount() )
                     {
@@ -1910,7 +1910,7 @@ PerformDRNLinkAcknowledgementTests( void )
                     }
                 }
                 average[ hasRanges ] /= 0 != answers ? answers : 1;
-                ASSERT_TRUE( answers > 50 && resentBefore == links.ends[ 0 ].link->GetStats().messagesResent );
+                ASSERT_TRUE( answers > 50 && resentBefore == links.ends[ 0 ].link->GetStats().m_messagesResent );
             }
             ASSERT_TRUE( average[ 1 ] <= average[ 0 ] + 7500 );
             if ( Passes[ p ] > 7500 )
@@ -1923,9 +1923,9 @@ PerformDRNLinkAcknowledgementTests( void )
             for ( UInt32 hasRanges=0; hasRanges<2; ++hasRanges )
             {
                 CPathLinks links( true );
-                links.settings[ 1 ].ackDelayMs = 5;
+                links.settings[ 1 ].m_ackDelayMs = 5;
                 for ( UInt32 e=0; e<2; ++e )
-                    links.settings[ e ].protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
+                    links.settings[ e ].m_protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
                 REQUIRE_TRUE( links.Link() );
                 links.WorkFor( 1000, Passes[ p ] );
                 packets[ hasRanges ] = links.ends[ 1 ].channel->packets;
@@ -1940,7 +1940,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 packets[ hasRanges ] = links.ends[ 1 ].channel->packets - packets[ hasRanges ];
                 bytes[ hasRanges ] = links.ends[ 1 ].channel->bytes - bytes[ hasRanges ];
                 links.WorkFor( 1000, Passes[ p ] );
-            resent[ hasRanges ] = links.ends[ 0 ].link->GetStats().messagesResent;
+            resent[ hasRanges ] = links.ends[ 0 ].link->GetStats().m_messagesResent;
                 ASSERT_TRUE( number == links.ends[ 1 ].messages );
             }
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ACKPASS " << Passes[ p ] << " us: acknowledged after " << average[ 0 ] << " us with the header, " << average[ 1 ] << " us with ranges; 1000 packets/s for 2 s: back "
@@ -1970,9 +1970,9 @@ PerformDRNLinkAcknowledgementTests( void )
             UInt32 victim = i % 2;
             CPathLinks links( true );
             for ( UInt32 e=0; e<2; ++e )
-                links.settings[ e ].protocolMinor = 0 == i / 2 % 2 ? MinorWithoutFeatures : MinorWithFeatures;
+                links.settings[ e ].m_protocolMinor = 0 == i / 2 % 2 ? MinorWithoutFeatures : MinorWithFeatures;
             if ( FLOOD == what )
-                links.settings[ victim ].limits.maxMessagesPerSecond = 60;
+                links.settings[ victim ].m_limits.m_maxMessagesPerSecond = 60;
             REQUIRE_TRUE( links.Start() );
             links.Work();
             CPathChannel& channel = *links.ends[ victim ].channel;
@@ -2080,7 +2080,7 @@ PerformDRNLinkAcknowledgementTests( void )
             CPathLinks links( true );
             for ( UInt32 e=0; e<2; ++e )
             {
-                links.settings[ e ].protocolMinor = 0 != i % 2 ? MinorWithFeatures : MinorWithoutFeatures;
+                links.settings[ e ].m_protocolMinor = 0 != i % 2 ? MinorWithFeatures : MinorWithoutFeatures;
                 links.ways[ e ].Configure( 0, 120000, 0, 0.0 );
             }
             REQUIRE_TRUE( links.Start() );
@@ -2132,7 +2132,7 @@ PerformDRNLinkAcknowledgementTests( void )
     try
     {
         CPathLinks links( true );
-        links.settings[ 0 ].closeGraceMs = 1000;
+        links.settings[ 0 ].m_closeGraceMs = 1000;
         REQUIRE_TRUE( links.Link() );
         links.ends[ 0 ].channel->dropNext = 6;
         for ( UInt32 n=0; n<5; ++n )
@@ -2169,7 +2169,7 @@ PerformDRNLinkAcknowledgementTests( void )
         for ( UInt32 e=0; e<2; ++e )
         {
             links.ends[ e ].channel->SetStream();
-            links.settings[ e ].limits.maxMessagesPerSecond = 10;
+            links.settings[ e ].m_limits.m_maxMessagesPerSecond = 10;
         }
         REQUIRE_TRUE( links.Start() );
         links.WorkFor( 40 );
@@ -2206,9 +2206,9 @@ PerformDRNLinkAcknowledgementTests( void )
             CPathLinks links( 0 != run % 5 );
             for ( UInt32 e=0; e<2; ++e )
             {
-                links.settings[ e ].protocolMinor = Minors[ random.GetBelow( 3 ) ];
-                links.settings[ e ].firstSequence = 0 == random.GetBelow( 4 ) ? 0xFFFFFFFFu - random.GetBelow( 4 ) : 1;
-                links.settings[ e ].handshakeTimeoutMs = 5000;
+                links.settings[ e ].m_protocolMinor = Minors[ random.GetBelow( 3 ) ];
+                links.settings[ e ].m_firstSequence = 0 == random.GetBelow( 4 ) ? 0xFFFFFFFFu - random.GetBelow( 4 ) : 1;
+                links.settings[ e ].m_handshakeTimeoutMs = 5000;
                 links.ends[ e ].channel->trouble = &random;
                 links.ends[ e ].channel->troublePercent = 10 + random.GetBelow( 40 );
             }
@@ -2240,12 +2240,12 @@ PerformDRNLinkAcknowledgementTests( void )
             for ( UInt32 e=0; e<2; ++e )
             {
                 ASSERT_TRUE( links.ends[ e ].link->IsOperational() && 30 == links.ends[ e ].messages && 0 == links.ends[ e ].wrong && 0 == links.ends[ e ].link->GetUnackedCount() );
-                resent[ e ] = links.ends[ e ].link->GetStats().messagesResent;
+                resent[ e ] = links.ends[ e ].link->GetStats().m_messagesResent;
             }
 
             // nothing goes on being repeated
             links.WorkFor( 1000 );
-            ASSERT_TRUE( resent[ 0 ] == links.ends[ 0 ].link->GetStats().messagesResent && resent[ 1 ] == links.ends[ 1 ].link->GetStats().messagesResent );
+            ASSERT_TRUE( resent[ 0 ] == links.ends[ 0 ].link->GetStats().m_messagesResent && resent[ 1 ] == links.ends[ 1 ].link->GetStats().m_messagesResent );
         }
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Troubled handshakes: " << linked << " of 150 linked" );
         ASSERT_TRUE( linked >= 145 );
@@ -2267,8 +2267,8 @@ PerformDRNLinkAcknowledgementTests( void )
             CPathLinks links( true );
             for ( UInt32 e=0; e<2; ++e )
             {
-                links.settings[ e ].protocolMinor = 0 == random.GetBelow( 3 ) ? MinorWithoutFeatures : MinorWithFeatures;
-                links.settings[ e ].handshakeTimeoutMs = 2000;
+                links.settings[ e ].m_protocolMinor = 0 == random.GetBelow( 3 ) ? MinorWithoutFeatures : MinorWithFeatures;
+                links.settings[ e ].m_handshakeTimeoutMs = 2000;
                 links.ways[ e ].Configure( 0, 30000 + random.GetBelow( 100000 ), 0, 0.05 );
             }
             REQUIRE_TRUE( links.Start() );
@@ -2362,7 +2362,7 @@ PerformDRNLinkAcknowledgementTests( void )
     {
         CPathLinks links( true );
         for ( UInt32 e=0; e<2; ++e )
-            links.settings[ e ].allowPublicItems = true;
+            links.settings[ e ].m_allowPublicItems = true;
         REQUIRE_TRUE( links.Link() );
         if ( !IsAllocationCountingAvailable() )
             GUCEF_TESTFW_SKIP( GetAllocationCountingUnavailableReason() );
@@ -2436,7 +2436,7 @@ PerformDRNLinkAcknowledgementTests( void )
                 {
                     CPathLinks links( true );
                     for ( UInt32 e=0; e<2 && !isPaced; ++e )
-                        links.settings[ e ].plan.controller = "none";
+                        links.settings[ e ].m_plan.m_controller = "none";
                     if ( isStream )
                     {
                         links.ends[ 0 ].channel->SetStream();
@@ -2556,7 +2556,7 @@ PerformDRNLinkAcknowledgementTests( void )
                     {
                         CPathLinks links( true );
                         for ( UInt32 e=0; e<2; ++e )
-                            links.settings[ e ].protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
+                            links.settings[ e ].m_protocolMinor = 0 != hasRanges ? MinorWithFeatures : MinorWithoutFeatures;
                         REQUIRE_TRUE( links.Link() );
                         for ( UInt32 e=0; e<2; ++e )
                         {
@@ -2582,7 +2582,7 @@ PerformDRNLinkAcknowledgementTests( void )
                         UInt64 took = MT::PrecisionTickCount() - start;
                         if ( took < best )
                             best = took;
-                        resent = links.ends[ 0 ].link->GetStats().messagesResent;
+                        resent = links.ends[ 0 ].link->GetStats().m_messagesResent;
                         for ( UInt32 e=0; e<2; ++e )
                         {
                             packets[ e ] = links.ends[ e ].channel->packets - packets[ e ];

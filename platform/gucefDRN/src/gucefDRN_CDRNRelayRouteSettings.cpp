@@ -67,17 +67,17 @@ IsWithin( UInt32 value, UInt32 low, UInt32 high, const char* name, CORE::CString
 
 CDRNRelayRouteSettings::CDRNRelayRouteSettings( void )
     : CORE::CIConfigurable()
-    , maxRelays( 4 )
-    , samplesNeeded( 8 )
-    , checkIntervalMs( 2000 )
-    , minGainMs( 10 )
-    , minGainPercent( 15 )
-    , gainHoldMs( 10000 )
-    , minChangeIntervalMs( 30000 )
-    , relaySilenceMs( 1000 )
-    , maxLossPermille( 50 )
-    , returnAfterMs( 30000 )
-    , returnAfterMaxMs( 600000 )
+    , m_maxRelays( 4 )
+    , m_samplesNeeded( 8 )
+    , m_checkIntervalMs( 2000 )
+    , m_minGainMs( 10 )
+    , m_minGainPercent( 15 )
+    , m_gainHoldMs( 10000 )
+    , m_minChangeIntervalMs( 30000 )
+    , m_relaySilenceMs( 1000 )
+    , m_maxLossPermille( 50 )
+    , m_returnAfterMs( 30000 )
+    , m_returnAfterMaxMs( 600000 )
 {GUCEF_TRACE;
 
 }
@@ -87,17 +87,17 @@ CDRNRelayRouteSettings::CDRNRelayRouteSettings( void )
 CDRNRelayRouteSettings::CDRNRelayRouteSettings( const CDRNRelayRouteSettings& src )
     : CORE::CITypeNamed( src )
     , CORE::CIConfigurable( src )
-    , maxRelays( src.maxRelays )
-    , samplesNeeded( src.samplesNeeded )
-    , checkIntervalMs( src.checkIntervalMs )
-    , minGainMs( src.minGainMs )
-    , minGainPercent( src.minGainPercent )
-    , gainHoldMs( src.gainHoldMs )
-    , minChangeIntervalMs( src.minChangeIntervalMs )
-    , relaySilenceMs( src.relaySilenceMs )
-    , maxLossPermille( src.maxLossPermille )
-    , returnAfterMs( src.returnAfterMs )
-    , returnAfterMaxMs( src.returnAfterMaxMs )
+    , m_maxRelays( src.m_maxRelays )
+    , m_samplesNeeded( src.m_samplesNeeded )
+    , m_checkIntervalMs( src.m_checkIntervalMs )
+    , m_minGainMs( src.m_minGainMs )
+    , m_minGainPercent( src.m_minGainPercent )
+    , m_gainHoldMs( src.m_gainHoldMs )
+    , m_minChangeIntervalMs( src.m_minChangeIntervalMs )
+    , m_relaySilenceMs( src.m_relaySilenceMs )
+    , m_maxLossPermille( src.m_maxLossPermille )
+    , m_returnAfterMs( src.m_returnAfterMs )
+    , m_returnAfterMaxMs( src.m_returnAfterMaxMs )
 {GUCEF_TRACE;
 
 }
@@ -118,17 +118,17 @@ CDRNRelayRouteSettings::operator=( const CDRNRelayRouteSettings& src )
     if ( this != &src )
     {
         CORE::CIConfigurable::operator=( src );
-        maxRelays = src.maxRelays;
-        samplesNeeded = src.samplesNeeded;
-        checkIntervalMs = src.checkIntervalMs;
-        minGainMs = src.minGainMs;
-        minGainPercent = src.minGainPercent;
-        gainHoldMs = src.gainHoldMs;
-        minChangeIntervalMs = src.minChangeIntervalMs;
-        relaySilenceMs = src.relaySilenceMs;
-        maxLossPermille = src.maxLossPermille;
-        returnAfterMs = src.returnAfterMs;
-        returnAfterMaxMs = src.returnAfterMaxMs;
+        m_maxRelays = src.m_maxRelays;
+        m_samplesNeeded = src.m_samplesNeeded;
+        m_checkIntervalMs = src.m_checkIntervalMs;
+        m_minGainMs = src.m_minGainMs;
+        m_minGainPercent = src.m_minGainPercent;
+        m_gainHoldMs = src.m_gainHoldMs;
+        m_minChangeIntervalMs = src.m_minChangeIntervalMs;
+        m_relaySilenceMs = src.m_relaySilenceMs;
+        m_maxLossPermille = src.m_maxLossPermille;
+        m_returnAfterMs = src.m_returnAfterMs;
+        m_returnAfterMaxMs = src.m_returnAfterMaxMs;
     }
     return *this;
 }
@@ -139,11 +139,11 @@ bool
 CDRNRelayRouteSettings::IsValid( CORE::CString* whyNot ) const
 {GUCEF_TRACE;
 
-    if ( !IsWithin( maxRelays, 1, 64, "maxRelays", whyNot ) || !IsWithin( samplesNeeded, 1, 1000, "samplesNeeded", whyNot ) ||
-         !IsWithin( checkIntervalMs, 10, 3600000, "checkIntervalMs", whyNot ) || !IsWithin( minGainPercent, 0, 100, "minGainPercent", whyNot ) ||
-         !IsWithin( relaySilenceMs, 10, 3600000, "relaySilenceMs", whyNot ) || !IsWithin( maxLossPermille, 0, 1000, "maxLossPermille", whyNot ) )
+    if ( !IsWithin( m_maxRelays, 1, 64, "maxRelays", whyNot ) || !IsWithin( m_samplesNeeded, 1, 1000, "samplesNeeded", whyNot ) ||
+         !IsWithin( m_checkIntervalMs, 10, 3600000, "checkIntervalMs", whyNot ) || !IsWithin( m_minGainPercent, 0, 100, "minGainPercent", whyNot ) ||
+         !IsWithin( m_relaySilenceMs, 10, 3600000, "relaySilenceMs", whyNot ) || !IsWithin( m_maxLossPermille, 0, 1000, "maxLossPermille", whyNot ) )
         return false;
-    if ( returnAfterMaxMs < returnAfterMs )
+    if ( m_returnAfterMaxMs < m_returnAfterMs )
     {
         if ( GUCEF_NULL != whyNot )
             *whyNot = "returnAfterMaxMs is less than returnAfterMs";
@@ -159,17 +159,17 @@ CDRNRelayRouteSettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "maxRelays", maxRelays ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "samplesNeeded", samplesNeeded ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "checkIntervalMs", checkIntervalMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "minGainMs", minGainMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "minGainPercent", minGainPercent ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "gainHoldMs", gainHoldMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "minChangeIntervalMs", minChangeIntervalMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "relaySilenceMs", relaySilenceMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxLossPermille", maxLossPermille ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "returnAfterMs", returnAfterMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "returnAfterMaxMs", returnAfterMaxMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxRelays", m_maxRelays ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "samplesNeeded", m_samplesNeeded ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "checkIntervalMs", m_checkIntervalMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "minGainMs", m_minGainMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "minGainPercent", m_minGainPercent ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "gainHoldMs", m_gainHoldMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "minChangeIntervalMs", m_minChangeIntervalMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relaySilenceMs", m_relaySilenceMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxLossPermille", m_maxLossPermille ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "returnAfterMs", m_returnAfterMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "returnAfterMaxMs", m_returnAfterMaxMs ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -179,17 +179,17 @@ bool
 CDRNRelayRouteSettings::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
-    maxRelays = cfg.GetAttributeValueOrChildValueByName( "maxRelays" ).AsUInt32( maxRelays, true );
-    samplesNeeded = cfg.GetAttributeValueOrChildValueByName( "samplesNeeded" ).AsUInt32( samplesNeeded, true );
-    checkIntervalMs = cfg.GetAttributeValueOrChildValueByName( "checkIntervalMs" ).AsUInt32( checkIntervalMs, true );
-    minGainMs = cfg.GetAttributeValueOrChildValueByName( "minGainMs" ).AsUInt32( minGainMs, true );
-    minGainPercent = cfg.GetAttributeValueOrChildValueByName( "minGainPercent" ).AsUInt32( minGainPercent, true );
-    gainHoldMs = cfg.GetAttributeValueOrChildValueByName( "gainHoldMs" ).AsUInt32( gainHoldMs, true );
-    minChangeIntervalMs = cfg.GetAttributeValueOrChildValueByName( "minChangeIntervalMs" ).AsUInt32( minChangeIntervalMs, true );
-    relaySilenceMs = cfg.GetAttributeValueOrChildValueByName( "relaySilenceMs" ).AsUInt32( relaySilenceMs, true );
-    maxLossPermille = cfg.GetAttributeValueOrChildValueByName( "maxLossPermille" ).AsUInt32( maxLossPermille, true );
-    returnAfterMs = cfg.GetAttributeValueOrChildValueByName( "returnAfterMs" ).AsUInt32( returnAfterMs, true );
-    returnAfterMaxMs = cfg.GetAttributeValueOrChildValueByName( "returnAfterMaxMs" ).AsUInt32( returnAfterMaxMs, true );
+    m_maxRelays = cfg.GetAttributeValueOrChildValueByName( "maxRelays" ).AsUInt32( m_maxRelays, true );
+    m_samplesNeeded = cfg.GetAttributeValueOrChildValueByName( "samplesNeeded" ).AsUInt32( m_samplesNeeded, true );
+    m_checkIntervalMs = cfg.GetAttributeValueOrChildValueByName( "checkIntervalMs" ).AsUInt32( m_checkIntervalMs, true );
+    m_minGainMs = cfg.GetAttributeValueOrChildValueByName( "minGainMs" ).AsUInt32( m_minGainMs, true );
+    m_minGainPercent = cfg.GetAttributeValueOrChildValueByName( "minGainPercent" ).AsUInt32( m_minGainPercent, true );
+    m_gainHoldMs = cfg.GetAttributeValueOrChildValueByName( "gainHoldMs" ).AsUInt32( m_gainHoldMs, true );
+    m_minChangeIntervalMs = cfg.GetAttributeValueOrChildValueByName( "minChangeIntervalMs" ).AsUInt32( m_minChangeIntervalMs, true );
+    m_relaySilenceMs = cfg.GetAttributeValueOrChildValueByName( "relaySilenceMs" ).AsUInt32( m_relaySilenceMs, true );
+    m_maxLossPermille = cfg.GetAttributeValueOrChildValueByName( "maxLossPermille" ).AsUInt32( m_maxLossPermille, true );
+    m_returnAfterMs = cfg.GetAttributeValueOrChildValueByName( "returnAfterMs" ).AsUInt32( m_returnAfterMs, true );
+    m_returnAfterMaxMs = cfg.GetAttributeValueOrChildValueByName( "returnAfterMaxMs" ).AsUInt32( m_returnAfterMaxMs, true );
     return IsValid();
 }
 

@@ -244,18 +244,18 @@ IsLimitWeaker( UInt32 limit, UInt32 minimum, const char* name, CORE::CString& wh
 //-------------------------------------------------------------------------*/
 
 CDRNPolicyLimits::CDRNPolicyLimits( void )
-    : maxMessageSize( DRN_MAX_STREAM_PACKET_SIZE )
-    , maxPreAuthPacketSize( 16 * 1024 )
-    , maxMessagesPerSecond( 20000 )
-    , maxBytesPerSecond( 64 * 1024 * 1024 )
-    , sustainedLimitSeconds( 5 )
-    , maxPendingHandshakes( 256 )
-    , maxHandshakesPerAddressPerMinute( 120 )
-    , maxFragmentGroups( DefaultMaxFragmentGroups )
-    , maxFragmentBytes( 32 * 1024 * 1024 )
-    , maxGridKeys( DefaultMaxGridKeys )
-    , maxRelayRealms( DefaultMaxRelayRealms )
-    , maxSendBacklogBytes( 64 * 1024 * 1024 )
+    : m_maxMessageSize( DRN_MAX_STREAM_PACKET_SIZE )
+    , m_maxPreAuthPacketSize( 16 * 1024 )
+    , m_maxMessagesPerSecond( 20000 )
+    , m_maxBytesPerSecond( 64 * 1024 * 1024 )
+    , m_sustainedLimitSeconds( 5 )
+    , m_maxPendingHandshakes( 256 )
+    , m_maxHandshakesPerAddressPerMinute( 120 )
+    , m_maxFragmentGroups( DefaultMaxFragmentGroups )
+    , m_maxFragmentBytes( 32 * 1024 * 1024 )
+    , m_maxGridKeys( DefaultMaxGridKeys )
+    , m_maxRelayRealms( DefaultMaxRelayRealms )
+    , m_maxSendBacklogBytes( 64 * 1024 * 1024 )
 {GUCEF_TRACE;
 
 }
@@ -266,7 +266,7 @@ UInt32
 CDRNPolicyLimits::GetPeerFragmentGroups( bool peerHasLinkFeatures ) const
 {GUCEF_TRACE;
 
-    return DefaultMaxFragmentGroups == maxFragmentGroups && !peerHasLinkFeatures ? OldDefaultMaxFragmentGroups : maxFragmentGroups;
+    return DefaultMaxFragmentGroups == m_maxFragmentGroups && !peerHasLinkFeatures ? OldDefaultMaxFragmentGroups : m_maxFragmentGroups;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -275,18 +275,18 @@ bool
 CDRNPolicyLimits::operator==( const CDRNPolicyLimits& other ) const
 {GUCEF_TRACE;
 
-    return maxMessageSize == other.maxMessageSize                                       &&
-           maxPreAuthPacketSize == other.maxPreAuthPacketSize                           &&
-           maxMessagesPerSecond == other.maxMessagesPerSecond                           &&
-           maxBytesPerSecond == other.maxBytesPerSecond                                 &&
-           sustainedLimitSeconds == other.sustainedLimitSeconds                         &&
-           maxPendingHandshakes == other.maxPendingHandshakes                           &&
-           maxHandshakesPerAddressPerMinute == other.maxHandshakesPerAddressPerMinute   &&
-           maxFragmentGroups == other.maxFragmentGroups                                 &&
-           maxFragmentBytes == other.maxFragmentBytes                                   &&
-           maxGridKeys == other.maxGridKeys                                             &&
-           maxRelayRealms == other.maxRelayRealms &&
-           maxSendBacklogBytes == other.maxSendBacklogBytes;
+    return m_maxMessageSize == other.m_maxMessageSize                                       &&
+           m_maxPreAuthPacketSize == other.m_maxPreAuthPacketSize                           &&
+           m_maxMessagesPerSecond == other.m_maxMessagesPerSecond                           &&
+           m_maxBytesPerSecond == other.m_maxBytesPerSecond                                 &&
+           m_sustainedLimitSeconds == other.m_sustainedLimitSeconds                         &&
+           m_maxPendingHandshakes == other.m_maxPendingHandshakes                           &&
+           m_maxHandshakesPerAddressPerMinute == other.m_maxHandshakesPerAddressPerMinute   &&
+           m_maxFragmentGroups == other.m_maxFragmentGroups                                 &&
+           m_maxFragmentBytes == other.m_maxFragmentBytes                                   &&
+           m_maxGridKeys == other.m_maxGridKeys                                             &&
+           m_maxRelayRealms == other.m_maxRelayRealms &&
+           m_maxSendBacklogBytes == other.m_maxSendBacklogBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -301,13 +301,13 @@ CDRNPolicyLimits::operator!=( const CDRNPolicyLimits& other ) const
 /*-------------------------------------------------------------------------*/
 
 CDRNAnomalyThresholds::CDRNAnomalyThresholds( void )
-    : clockDriftPercent( 5 )
-    , clockWindowMs( 2000 )
-    , clockSustainMs( 6000 )
-    , silenceMs( 1000 )
-    , burstPackets( 16 )
-    , burstWindowMs( 100 )
-    , floodPacketsPerSecond( 10000 )
+    : m_clockDriftPercent( 5 )
+    , m_clockWindowMs( 2000 )
+    , m_clockSustainMs( 6000 )
+    , m_silenceMs( 1000 )
+    , m_burstPackets( 16 )
+    , m_burstWindowMs( 100 )
+    , m_floodPacketsPerSecond( 10000 )
 {GUCEF_TRACE;
 
 }
@@ -318,13 +318,13 @@ bool
 CDRNAnomalyThresholds::operator==( const CDRNAnomalyThresholds& other ) const
 {GUCEF_TRACE;
 
-    return clockDriftPercent == other.clockDriftPercent         &&
-           clockWindowMs == other.clockWindowMs                 &&
-           clockSustainMs == other.clockSustainMs               &&
-           silenceMs == other.silenceMs                         &&
-           burstPackets == other.burstPackets                   &&
-           burstWindowMs == other.burstWindowMs                 &&
-           floodPacketsPerSecond == other.floodPacketsPerSecond;
+    return m_clockDriftPercent == other.m_clockDriftPercent         &&
+           m_clockWindowMs == other.m_clockWindowMs                 &&
+           m_clockSustainMs == other.m_clockSustainMs               &&
+           m_silenceMs == other.m_silenceMs                         &&
+           m_burstPackets == other.m_burstPackets                   &&
+           m_burstWindowMs == other.m_burstWindowMs                 &&
+           m_floodPacketsPerSecond == other.m_floodPacketsPerSecond;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -340,40 +340,40 @@ CDRNAnomalyThresholds::operator!=( const CDRNAnomalyThresholds& other ) const
 
 CDRNSecurityPolicy::CDRNSecurityPolicy( void )
     : CORE::CIConfigurable()
-    , requireEncryption( true )
-    , requireSignedTokens( false )
-    , requireTokenPolicyHash( false )
-    , ciphers()
-    , allowedChannelTypes()
-    , relayOnly( false )
-    , allowedAuthenticators()
-    , statelessCookies( true )
-    , allowPublicItems( false )
-    , publicItemProtection( DRN_PUBLICPROTECTION_MAC )
-    , limits()
-    , anomalies()
+    , m_requireEncryption( true )
+    , m_requireSignedTokens( false )
+    , m_requireTokenPolicyHash( false )
+    , m_ciphers()
+    , m_allowedChannelTypes()
+    , m_relayOnly( false )
+    , m_allowedAuthenticators()
+    , m_statelessCookies( true )
+    , m_allowPublicItems( false )
+    , m_publicItemProtection( DRN_PUBLICPROTECTION_MAC )
+    , m_limits()
+    , m_anomalies()
 {GUCEF_TRACE;
 
-    ciphers = CDRNCrypto::GetPreferredCiphers();
+    m_ciphers = CDRNCrypto::GetPreferredCiphers();
 }
 
 /*-------------------------------------------------------------------------*/
 
 CDRNSecurityPolicy::CDRNSecurityPolicy( const CDRNSecurityPolicy& src )
     : CORE::CIConfigurable( src )
-    , requireEncryption( src.requireEncryption )
-    , requireSignedTokens( src.requireSignedTokens )
-    , requireTokenPolicyHash( src.requireTokenPolicyHash )
-    , ciphers( src.ciphers )
-    , deniedCiphers( src.deniedCiphers )
-    , allowedChannelTypes( src.allowedChannelTypes )
-    , relayOnly( src.relayOnly )
-    , allowedAuthenticators( src.allowedAuthenticators )
-    , statelessCookies( src.statelessCookies )
-    , allowPublicItems( src.allowPublicItems )
-    , publicItemProtection( src.publicItemProtection )
-    , limits( src.limits )
-    , anomalies( src.anomalies )
+    , m_requireEncryption( src.m_requireEncryption )
+    , m_requireSignedTokens( src.m_requireSignedTokens )
+    , m_requireTokenPolicyHash( src.m_requireTokenPolicyHash )
+    , m_ciphers( src.m_ciphers )
+    , m_deniedCiphers( src.m_deniedCiphers )
+    , m_allowedChannelTypes( src.m_allowedChannelTypes )
+    , m_relayOnly( src.m_relayOnly )
+    , m_allowedAuthenticators( src.m_allowedAuthenticators )
+    , m_statelessCookies( src.m_statelessCookies )
+    , m_allowPublicItems( src.m_allowPublicItems )
+    , m_publicItemProtection( src.m_publicItemProtection )
+    , m_limits( src.m_limits )
+    , m_anomalies( src.m_anomalies )
 {GUCEF_TRACE;
 
 }
@@ -394,19 +394,19 @@ CDRNSecurityPolicy::operator=( const CDRNSecurityPolicy& src )
     if ( &src != this )
     {
         CORE::CIConfigurable::operator=( src );
-        requireEncryption = src.requireEncryption;
-        requireSignedTokens = src.requireSignedTokens;
-        requireTokenPolicyHash = src.requireTokenPolicyHash;
-        ciphers = src.ciphers;
-        deniedCiphers = src.deniedCiphers;
-        allowedChannelTypes = src.allowedChannelTypes;
-        relayOnly = src.relayOnly;
-        allowedAuthenticators = src.allowedAuthenticators;
-        statelessCookies = src.statelessCookies;
-        allowPublicItems = src.allowPublicItems;
-        publicItemProtection = src.publicItemProtection;
-        limits = src.limits;
-        anomalies = src.anomalies;
+        m_requireEncryption = src.m_requireEncryption;
+        m_requireSignedTokens = src.m_requireSignedTokens;
+        m_requireTokenPolicyHash = src.m_requireTokenPolicyHash;
+        m_ciphers = src.m_ciphers;
+        m_deniedCiphers = src.m_deniedCiphers;
+        m_allowedChannelTypes = src.m_allowedChannelTypes;
+        m_relayOnly = src.m_relayOnly;
+        m_allowedAuthenticators = src.m_allowedAuthenticators;
+        m_statelessCookies = src.m_statelessCookies;
+        m_allowPublicItems = src.m_allowPublicItems;
+        m_publicItemProtection = src.m_publicItemProtection;
+        m_limits = src.m_limits;
+        m_anomalies = src.m_anomalies;
     }
     return *this;
 }
@@ -426,10 +426,10 @@ CDRNSecurityPolicy::SetLimitsForReceiveRate( UInt32 bytesPerSecond )
     // a sender stays a tenth below the limits of its peer, and what it repeats counts as well
     const UInt32 bytes = bytesPerSecond < GUCEF_UINT32MAX - bytesPerSecond / 4 ? bytesPerSecond + bytesPerSecond / 4 : GUCEF_UINT32MAX;
     const UInt32 messages = ( bytes - 1 ) / BytesPerProposedMessage + 1;
-    limits.maxBytesPerSecond = bytes;
-    limits.maxMessagesPerSecond = messages > defaultLimits.maxMessagesPerSecond ? messages : defaultLimits.maxMessagesPerSecond;
-    if ( 0 != anomalies.floodPacketsPerSecond )
-        anomalies.floodPacketsPerSecond = 2 * messages > defaultThresholds.floodPacketsPerSecond ? 2 * messages : defaultThresholds.floodPacketsPerSecond;
+    m_limits.m_maxBytesPerSecond = bytes;
+    m_limits.m_maxMessagesPerSecond = messages > defaultLimits.m_maxMessagesPerSecond ? messages : defaultLimits.m_maxMessagesPerSecond;
+    if ( 0 != m_anomalies.m_floodPacketsPerSecond )
+        m_anomalies.m_floodPacketsPerSecond = 2 * messages > defaultThresholds.m_floodPacketsPerSecond ? 2 * messages : defaultThresholds.m_floodPacketsPerSecond;
     return true;
 }
 
@@ -463,27 +463,27 @@ CDRNSecurityPolicy::IsWeakerThan( const CDRNSecurityPolicy& minimum, CORE::CStri
 {GUCEF_TRACE;
 
     why.Clear();
-    if ( minimum.requireEncryption && !requireEncryption )
+    if ( minimum.m_requireEncryption && !m_requireEncryption )
     {
         why = "it does not require encryption";
         return true;
     }
-    if ( minimum.requireSignedTokens && !requireSignedTokens )
+    if ( minimum.m_requireSignedTokens && !m_requireSignedTokens )
     {
         why = "it does not require signed tokens";
         return true;
     }
-    if ( minimum.requireTokenPolicyHash && !requireTokenPolicyHash )
+    if ( minimum.m_requireTokenPolicyHash && !m_requireTokenPolicyHash )
     {
         why = "it does not require the policy hash in tokens";
         return true;
     }
-    if ( minimum.relayOnly && !relayOnly )
+    if ( minimum.m_relayOnly && !m_relayOnly )
     {
         why = "it is not relay only";
         return true;
     }
-    if ( minimum.statelessCookies && !statelessCookies )
+    if ( minimum.m_statelessCookies && !m_statelessCookies )
     {
         why = "it has no stateless cookies";
         return true;
@@ -493,10 +493,10 @@ CDRNSecurityPolicy::IsWeakerThan( const CDRNSecurityPolicy& minimum, CORE::CStri
     CORE::CString extra;
     CORE::CString::StringVector wanted;
     CORE::CString::StringSet denied;
-    NormalizeCiphers( ciphers, deniedCiphers, wanted, denied );
+    NormalizeCiphers( m_ciphers, m_deniedCiphers, wanted, denied );
     CORE::CString::StringVector minimumWanted;
     CORE::CString::StringSet minimumDenied;
-    NormalizeCiphers( minimum.ciphers, minimum.deniedCiphers, minimumWanted, minimumDenied );
+    NormalizeCiphers( minimum.m_ciphers, minimum.m_deniedCiphers, minimumWanted, minimumDenied );
     const bool anyCipher = wanted.empty() || std::find( wanted.begin(), wanted.end(), AnyCipher ) != wanted.end();
     const bool minimumAnyCipher = minimumWanted.empty() || std::find( minimumWanted.begin(), minimumWanted.end(), AnyCipher ) != minimumWanted.end();
     for ( UInt32 i=0; i<wanted.size(); ++i )
@@ -530,39 +530,39 @@ CDRNSecurityPolicy::IsWeakerThan( const CDRNSecurityPolicy& minimum, CORE::CStri
             ++n;
         }
     }
-    if ( !IsNameSubset( allowedChannelTypes, minimum.allowedChannelTypes, extra ) )
+    if ( !IsNameSubset( m_allowedChannelTypes, minimum.m_allowedChannelTypes, extra ) )
     {
         why = "it allows the channel type " + extra;
         return true;
     }
-    if ( !IsNameSubset( allowedAuthenticators, minimum.allowedAuthenticators, extra ) )
+    if ( !IsNameSubset( m_allowedAuthenticators, minimum.m_allowedAuthenticators, extra ) )
     {
         why = "it allows the authenticator " + extra;
         return true;
     }
-    if ( allowPublicItems && !minimum.allowPublicItems )
+    if ( m_allowPublicItems && !minimum.m_allowPublicItems )
     {
         why = "it allows public items";
         return true;
     }
-    if ( allowPublicItems && DRN_PUBLICPROTECTION_NONE == publicItemProtection && DRN_PUBLICPROTECTION_MAC == minimum.publicItemProtection )
+    if ( m_allowPublicItems && DRN_PUBLICPROTECTION_NONE == m_publicItemProtection && DRN_PUBLICPROTECTION_MAC == minimum.m_publicItemProtection )
     {
         why = "public items travel without protection";
         return true;
     }
-    const CDRNPolicyLimits& minimumLimits = minimum.limits;
-    return IsLimitWeaker( limits.maxMessageSize, minimumLimits.maxMessageSize, "maxMessageSize", why ) ||
-           IsLimitWeaker( limits.maxPreAuthPacketSize, minimumLimits.maxPreAuthPacketSize, "maxPreAuthPacketSize", why ) ||
-           IsLimitWeaker( limits.maxMessagesPerSecond, minimumLimits.maxMessagesPerSecond, "maxMessagesPerSecond", why ) ||
-           IsLimitWeaker( limits.maxBytesPerSecond, minimumLimits.maxBytesPerSecond, "maxBytesPerSecond", why ) ||
-           IsLimitWeaker( limits.sustainedLimitSeconds, minimumLimits.sustainedLimitSeconds, "sustainedLimitSeconds", why ) ||
-           IsLimitWeaker( limits.maxPendingHandshakes, minimumLimits.maxPendingHandshakes, "maxPendingHandshakes", why ) ||
-           IsLimitWeaker( limits.maxHandshakesPerAddressPerMinute, minimumLimits.maxHandshakesPerAddressPerMinute, "maxHandshakesPerAddressPerMinute", why ) ||
-           IsLimitWeaker( limits.maxFragmentGroups, minimumLimits.maxFragmentGroups, "maxFragmentGroups", why ) ||
-           IsLimitWeaker( limits.maxFragmentBytes, minimumLimits.maxFragmentBytes, "maxFragmentBytes", why ) ||
-           IsLimitWeaker( limits.maxGridKeys, minimumLimits.maxGridKeys, "maxGridKeys", why ) ||
-           IsLimitWeaker( limits.maxRelayRealms, minimumLimits.maxRelayRealms, "maxRelayRealms", why ) ||
-           IsLimitWeaker( limits.maxSendBacklogBytes, minimumLimits.maxSendBacklogBytes, "maxSendBacklogBytes", why );
+    const CDRNPolicyLimits& minimumLimits = minimum.m_limits;
+    return IsLimitWeaker( m_limits.m_maxMessageSize, minimumLimits.m_maxMessageSize, "maxMessageSize", why ) ||
+           IsLimitWeaker( m_limits.m_maxPreAuthPacketSize, minimumLimits.m_maxPreAuthPacketSize, "maxPreAuthPacketSize", why ) ||
+           IsLimitWeaker( m_limits.m_maxMessagesPerSecond, minimumLimits.m_maxMessagesPerSecond, "maxMessagesPerSecond", why ) ||
+           IsLimitWeaker( m_limits.m_maxBytesPerSecond, minimumLimits.m_maxBytesPerSecond, "maxBytesPerSecond", why ) ||
+           IsLimitWeaker( m_limits.m_sustainedLimitSeconds, minimumLimits.m_sustainedLimitSeconds, "sustainedLimitSeconds", why ) ||
+           IsLimitWeaker( m_limits.m_maxPendingHandshakes, minimumLimits.m_maxPendingHandshakes, "maxPendingHandshakes", why ) ||
+           IsLimitWeaker( m_limits.m_maxHandshakesPerAddressPerMinute, minimumLimits.m_maxHandshakesPerAddressPerMinute, "maxHandshakesPerAddressPerMinute", why ) ||
+           IsLimitWeaker( m_limits.m_maxFragmentGroups, minimumLimits.m_maxFragmentGroups, "maxFragmentGroups", why ) ||
+           IsLimitWeaker( m_limits.m_maxFragmentBytes, minimumLimits.m_maxFragmentBytes, "maxFragmentBytes", why ) ||
+           IsLimitWeaker( m_limits.m_maxGridKeys, minimumLimits.m_maxGridKeys, "maxGridKeys", why ) ||
+           IsLimitWeaker( m_limits.m_maxRelayRealms, minimumLimits.m_maxRelayRealms, "maxRelayRealms", why ) ||
+           IsLimitWeaker( m_limits.m_maxSendBacklogBytes, minimumLimits.m_maxSendBacklogBytes, "maxSendBacklogBytes", why );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -571,7 +571,7 @@ bool
 CDRNSecurityPolicy::IsChannelTypeAllowed( const CORE::CString& channelType ) const
 {GUCEF_TRACE;
 
-    return allowedChannelTypes.empty() || ContainsIgnoringCase( allowedChannelTypes, channelType );
+    return m_allowedChannelTypes.empty() || ContainsIgnoringCase( m_allowedChannelTypes, channelType );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -580,7 +580,7 @@ bool
 CDRNSecurityPolicy::IsAuthenticatorAllowed( const CORE::CString& authenticatorType ) const
 {GUCEF_TRACE;
 
-    return allowedAuthenticators.empty() || ContainsIgnoringCase( allowedAuthenticators, authenticatorType );
+    return m_allowedAuthenticators.empty() || ContainsIgnoringCase( m_allowedAuthenticators, authenticatorType );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -589,7 +589,7 @@ bool
 CDRNSecurityPolicy::IsEndpointAllowed( const CDRNEndpoint& endpoint ) const
 {GUCEF_TRACE;
 
-    if ( relayOnly && !endpoint.GetChannelType().Equals( CDRNEndpoint::ChannelTypeRelay, false ) )
+    if ( m_relayOnly && !endpoint.GetChannelType().Equals( CDRNEndpoint::ChannelTypeRelay, false ) )
         return false;
     return IsChannelTypeAllowed( endpoint.GetChannelType() );
 }
@@ -611,7 +611,7 @@ CDRNSecurityPolicy::GetEffectiveCiphers( void ) const
 
     CORE::CString::StringVector wanted;
     CORE::CString::StringSet denied;
-    NormalizeCiphers( ciphers, deniedCiphers, wanted, denied );
+    NormalizeCiphers( m_ciphers, m_deniedCiphers, wanted, denied );
 
     CORE::CString::StringVector effective;
     CORE::CString::StringSet taken;
@@ -644,7 +644,7 @@ CDRNSecurityPolicy::IsCipherAllowed( const CORE::CString& cipher ) const
 
     CORE::CString::StringVector wanted;
     CORE::CString::StringSet denied;
-    NormalizeCiphers( ciphers, deniedCiphers, wanted, denied );
+    NormalizeCiphers( m_ciphers, m_deniedCiphers, wanted, denied );
     const CORE::CString name = cipher.Lowercase().Trim( true ).Trim( false );
     if ( name.IsNULLOrEmpty() || name == AnyCipher || denied.find( name ) != denied.end() )
         return false;
@@ -659,17 +659,17 @@ CDRNSecurityPolicy::CanBeHonoured( CORE::CString& whyNot ) const
 {GUCEF_TRACE;
 
     whyNot.Clear();
-    if ( requireEncryption && !IsPacketProtectionAvailable() )
+    if ( m_requireEncryption && !IsPacketProtectionAvailable() )
     {
         whyNot = "the security policy requires encryption and there is no \"x25519\" key agreement codec or no codec for any of its ciphers";
         return false;
     }
-    if ( requireSignedTokens && !CDRNCrypto::IsSignatureAvailable() )
+    if ( m_requireSignedTokens && !CDRNCrypto::IsSignatureAvailable() )
     {
         whyNot = "the security policy requires signed tokens and there is no \"ed25519\" signature codec";
         return false;
     }
-    if ( limits.maxFragmentBytes > 0 && limits.maxMessageSize > limits.maxFragmentBytes )
+    if ( m_limits.m_maxFragmentBytes > 0 && m_limits.m_maxMessageSize > m_limits.m_maxFragmentBytes )
     {
         whyNot = "the security policy allows messages larger than the fragment bytes limit";
         return false;
@@ -683,9 +683,9 @@ TDRNPacketKind
 CDRNSecurityPolicy::ResolvePacketKind( TDRNProtectionClass protectionClass, UInt8 lane ) const
 {GUCEF_TRACE;
 
-    if ( DRN_PROTECTION_PUBLIC != protectionClass || !allowPublicItems )
+    if ( DRN_PROTECTION_PUBLIC != protectionClass || !m_allowPublicItems )
         return DRN_PACKETKIND_AEAD;
-    if ( DRN_PUBLICPROTECTION_NONE == publicItemProtection && DRN_LANE_UNRELIABLE == lane )
+    if ( DRN_PUBLICPROTECTION_NONE == m_publicItemProtection && DRN_LANE_UNRELIABLE == lane )
         return DRN_PACKETKIND_PLAIN;
     return DRN_PACKETKIND_MAC;
 }
@@ -722,22 +722,22 @@ CDRNSecurityPolicy::GetCanonicalEncoding( CORE::CDynamicBuffer& encoding ) const
     encoding.SetDataSize( 0 );
     CDRNWireWriter writer( encoding );
     writer.WriteString( "DRNSecurityPolicy" );
-    writer.WriteUInt8( allowPublicItems ? PolicyEncodingVersionPublicItems : PolicyEncodingVersion );
-    writer.WriteUInt8( requireEncryption ? 1 : 0 );
-    writer.WriteUInt8( requireSignedTokens ? 1 : 0 );
-    writer.WriteUInt8( requireTokenPolicyHash ? 1 : 0 );
-    writer.WriteUInt8( relayOnly ? 1 : 0 );
-    writer.WriteUInt8( statelessCookies ? 1 : 0 );
+    writer.WriteUInt8( m_allowPublicItems ? PolicyEncodingVersionPublicItems : PolicyEncodingVersion );
+    writer.WriteUInt8( m_requireEncryption ? 1 : 0 );
+    writer.WriteUInt8( m_requireSignedTokens ? 1 : 0 );
+    writer.WriteUInt8( m_requireTokenPolicyHash ? 1 : 0 );
+    writer.WriteUInt8( m_relayOnly ? 1 : 0 );
+    writer.WriteUInt8( m_statelessCookies ? 1 : 0 );
 
     // the cipher order is a preference and counts ("*" as written), the sets are written sorted
     CORE::CString::StringVector cipherNames;
     CORE::CString::StringSet deniedNames;
-    NormalizeCiphers( ciphers, deniedCiphers, cipherNames, deniedNames );
+    NormalizeCiphers( m_ciphers, m_deniedCiphers, cipherNames, deniedNames );
     writer.WriteVarUInt32( (UInt32) cipherNames.size() );
     for ( UInt32 i=0; i<cipherNames.size(); ++i )
         writer.WriteString( cipherNames[ i ] );
 
-    CORE::CString::StringSet channelTypes = LowercaseSet( allowedChannelTypes );
+    CORE::CString::StringSet channelTypes = LowercaseSet( m_allowedChannelTypes );
     writer.WriteVarUInt32( (UInt32) channelTypes.size() );
     CORE::CString::StringSet::const_iterator i = channelTypes.begin();
     while ( i != channelTypes.end() )
@@ -746,7 +746,7 @@ CDRNSecurityPolicy::GetCanonicalEncoding( CORE::CDynamicBuffer& encoding ) const
         ++i;
     }
 
-    CORE::CString::StringSet authenticators = LowercaseSet( allowedAuthenticators );
+    CORE::CString::StringSet authenticators = LowercaseSet( m_allowedAuthenticators );
     writer.WriteVarUInt32( (UInt32) authenticators.size() );
     i = authenticators.begin();
     while ( i != authenticators.end() )
@@ -755,29 +755,29 @@ CDRNSecurityPolicy::GetCanonicalEncoding( CORE::CDynamicBuffer& encoding ) const
         ++i;
     }
 
-    writer.WriteVarUInt32( limits.maxMessageSize );
-    writer.WriteVarUInt32( limits.maxPreAuthPacketSize );
-    writer.WriteVarUInt32( limits.maxMessagesPerSecond );
-    writer.WriteVarUInt32( limits.maxBytesPerSecond );
-    writer.WriteVarUInt32( limits.sustainedLimitSeconds );
-    writer.WriteVarUInt32( limits.maxPendingHandshakes );
-    writer.WriteVarUInt32( limits.maxHandshakesPerAddressPerMinute );
-    writer.WriteVarUInt32( limits.GetPeerFragmentGroups( false ) );
-    writer.WriteVarUInt32( limits.maxFragmentBytes );
+    writer.WriteVarUInt32( m_limits.m_maxMessageSize );
+    writer.WriteVarUInt32( m_limits.m_maxPreAuthPacketSize );
+    writer.WriteVarUInt32( m_limits.m_maxMessagesPerSecond );
+    writer.WriteVarUInt32( m_limits.m_maxBytesPerSecond );
+    writer.WriteVarUInt32( m_limits.m_sustainedLimitSeconds );
+    writer.WriteVarUInt32( m_limits.m_maxPendingHandshakes );
+    writer.WriteVarUInt32( m_limits.m_maxHandshakesPerAddressPerMinute );
+    writer.WriteVarUInt32( m_limits.GetPeerFragmentGroups( false ) );
+    writer.WriteVarUInt32( m_limits.m_maxFragmentBytes );
 
-    writer.WriteVarUInt32( anomalies.clockDriftPercent );
-    writer.WriteVarUInt32( anomalies.clockWindowMs );
-    writer.WriteVarUInt32( anomalies.clockSustainMs );
-    writer.WriteVarUInt32( anomalies.silenceMs );
-    writer.WriteVarUInt32( anomalies.burstPackets );
-    writer.WriteVarUInt32( anomalies.burstWindowMs );
-    writer.WriteVarUInt32( anomalies.floodPacketsPerSecond );
+    writer.WriteVarUInt32( m_anomalies.m_clockDriftPercent );
+    writer.WriteVarUInt32( m_anomalies.m_clockWindowMs );
+    writer.WriteVarUInt32( m_anomalies.m_clockSustainMs );
+    writer.WriteVarUInt32( m_anomalies.m_silenceMs );
+    writer.WriteVarUInt32( m_anomalies.m_burstPackets );
+    writer.WriteVarUInt32( m_anomalies.m_burstWindowMs );
+    writer.WriteVarUInt32( m_anomalies.m_floodPacketsPerSecond );
 
     // version 3: public items. Without them the encoding (and every hash and token made of it) is that of version 2
-    if ( allowPublicItems )
+    if ( m_allowPublicItems )
     {
         writer.WriteUInt8( 1 );
-        writer.WriteUInt8( (UInt8) publicItemProtection );
+        writer.WriteUInt8( (UInt8) m_publicItemProtection );
     }
 
     // denied ciphers, after the public items; without them the encoding is that of the versions before
@@ -795,18 +795,18 @@ CDRNSecurityPolicy::GetCanonicalEncoding( CORE::CDynamicBuffer& encoding ) const
 
     // the limits of grids and relays, after the denied ciphers; with their defaults the encoding is that of the versions before.
     // maxSendBacklogBytes is left out: it is the memory a node gives its own links, and nothing the other end agrees to
-    if ( DefaultMaxGridKeys != limits.maxGridKeys || DefaultMaxRelayRealms != limits.maxRelayRealms )
+    if ( DefaultMaxGridKeys != m_limits.m_maxGridKeys || DefaultMaxRelayRealms != m_limits.m_maxRelayRealms )
     {
         writer.WriteUInt8( 3 );
-        writer.WriteVarUInt32( limits.maxGridKeys );
-        writer.WriteVarUInt32( limits.maxRelayRealms );
+        writer.WriteVarUInt32( m_limits.m_maxGridKeys );
+        writer.WriteVarUInt32( m_limits.m_maxRelayRealms );
     }
 
     // above, this number stands for the default: chosen, it is another policy
-    if ( CDRNPolicyLimits::OldDefaultMaxFragmentGroups == limits.maxFragmentGroups )
+    if ( CDRNPolicyLimits::OldDefaultMaxFragmentGroups == m_limits.m_maxFragmentGroups )
     {
         writer.WriteUInt8( 4 );
-        writer.WriteVarUInt32( limits.maxFragmentGroups );
+        writer.WriteVarUInt32( m_limits.m_maxFragmentGroups );
     }
 }
 
@@ -847,47 +847,47 @@ CDRNSecurityPolicy::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "requireEncryption", requireEncryption ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "requireSignedTokens", requireSignedTokens ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "requireTokenPolicyHash", requireTokenPolicyHash ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "ciphers", CORE::CString::Empty.Combine( ciphers, ',' ) ) && totalSuccess;
-    if ( !deniedCiphers.empty() )
-        totalSuccess = cfg.SetAttribute( "deniedCiphers", CORE::CString::Empty.Combine( deniedCiphers, ',' ) ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "allowedChannelTypes", CORE::CString::Empty.Combine( allowedChannelTypes, ',' ) ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "relayOnly", relayOnly ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "allowedAuthenticators", CORE::CString::Empty.Combine( allowedAuthenticators, ',' ) ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "statelessCookies", statelessCookies ) && totalSuccess;
-    if ( allowPublicItems )
-        totalSuccess = cfg.SetAttribute( "allowPublicItems", allowPublicItems ) && totalSuccess;
-    if ( DRN_PUBLICPROTECTION_MAC != publicItemProtection )
+    totalSuccess = cfg.SetAttribute( "requireEncryption", m_requireEncryption ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "requireSignedTokens", m_requireSignedTokens ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "requireTokenPolicyHash", m_requireTokenPolicyHash ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "ciphers", CORE::CString::Empty.Combine( m_ciphers, ',' ) ) && totalSuccess;
+    if ( !m_deniedCiphers.empty() )
+        totalSuccess = cfg.SetAttribute( "deniedCiphers", CORE::CString::Empty.Combine( m_deniedCiphers, ',' ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "allowedChannelTypes", CORE::CString::Empty.Combine( m_allowedChannelTypes, ',' ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relayOnly", m_relayOnly ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "allowedAuthenticators", CORE::CString::Empty.Combine( m_allowedAuthenticators, ',' ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "statelessCookies", m_statelessCookies ) && totalSuccess;
+    if ( m_allowPublicItems )
+        totalSuccess = cfg.SetAttribute( "allowPublicItems", m_allowPublicItems ) && totalSuccess;
+    if ( DRN_PUBLICPROTECTION_MAC != m_publicItemProtection )
         totalSuccess = cfg.SetAttribute( "publicItemProtection", "none" ) && totalSuccess;
 
     CORE::CDataNode* limitsNode = cfg.FindOrAddChild( "Limits" );
     if ( GUCEF_NULL == limitsNode )
         return false;
-    totalSuccess = limitsNode->SetAttribute( "maxMessageSize", limits.maxMessageSize ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxPreAuthPacketSize", limits.maxPreAuthPacketSize ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxMessagesPerSecond", limits.maxMessagesPerSecond ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxBytesPerSecond", limits.maxBytesPerSecond ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "sustainedLimitSeconds", limits.sustainedLimitSeconds ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxPendingHandshakes", limits.maxPendingHandshakes ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxHandshakesPerAddressPerMinute", limits.maxHandshakesPerAddressPerMinute ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxFragmentGroups", limits.maxFragmentGroups ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxFragmentBytes", limits.maxFragmentBytes ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxGridKeys", limits.maxGridKeys ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxRelayRealms", limits.maxRelayRealms ) && totalSuccess;
-    totalSuccess = limitsNode->SetAttribute( "maxSendBacklogBytes", limits.maxSendBacklogBytes ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxMessageSize", m_limits.m_maxMessageSize ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxPreAuthPacketSize", m_limits.m_maxPreAuthPacketSize ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxMessagesPerSecond", m_limits.m_maxMessagesPerSecond ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxBytesPerSecond", m_limits.m_maxBytesPerSecond ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "sustainedLimitSeconds", m_limits.m_sustainedLimitSeconds ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxPendingHandshakes", m_limits.m_maxPendingHandshakes ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxHandshakesPerAddressPerMinute", m_limits.m_maxHandshakesPerAddressPerMinute ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxFragmentGroups", m_limits.m_maxFragmentGroups ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxFragmentBytes", m_limits.m_maxFragmentBytes ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxGridKeys", m_limits.m_maxGridKeys ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxRelayRealms", m_limits.m_maxRelayRealms ) && totalSuccess;
+    totalSuccess = limitsNode->SetAttribute( "maxSendBacklogBytes", m_limits.m_maxSendBacklogBytes ) && totalSuccess;
 
     CORE::CDataNode* anomaliesNode = cfg.FindOrAddChild( "Anomalies" );
     if ( GUCEF_NULL == anomaliesNode )
         return false;
-    totalSuccess = anomaliesNode->SetAttribute( "clockDriftPercent", anomalies.clockDriftPercent ) && totalSuccess;
-    totalSuccess = anomaliesNode->SetAttribute( "clockWindowMs", anomalies.clockWindowMs ) && totalSuccess;
-    totalSuccess = anomaliesNode->SetAttribute( "clockSustainMs", anomalies.clockSustainMs ) && totalSuccess;
-    totalSuccess = anomaliesNode->SetAttribute( "silenceMs", anomalies.silenceMs ) && totalSuccess;
-    totalSuccess = anomaliesNode->SetAttribute( "burstPackets", anomalies.burstPackets ) && totalSuccess;
-    totalSuccess = anomaliesNode->SetAttribute( "burstWindowMs", anomalies.burstWindowMs ) && totalSuccess;
-    totalSuccess = anomaliesNode->SetAttribute( "floodPacketsPerSecond", anomalies.floodPacketsPerSecond ) && totalSuccess;
+    totalSuccess = anomaliesNode->SetAttribute( "clockDriftPercent", m_anomalies.m_clockDriftPercent ) && totalSuccess;
+    totalSuccess = anomaliesNode->SetAttribute( "clockWindowMs", m_anomalies.m_clockWindowMs ) && totalSuccess;
+    totalSuccess = anomaliesNode->SetAttribute( "clockSustainMs", m_anomalies.m_clockSustainMs ) && totalSuccess;
+    totalSuccess = anomaliesNode->SetAttribute( "silenceMs", m_anomalies.m_silenceMs ) && totalSuccess;
+    totalSuccess = anomaliesNode->SetAttribute( "burstPackets", m_anomalies.m_burstPackets ) && totalSuccess;
+    totalSuccess = anomaliesNode->SetAttribute( "burstWindowMs", m_anomalies.m_burstWindowMs ) && totalSuccess;
+    totalSuccess = anomaliesNode->SetAttribute( "floodPacketsPerSecond", m_anomalies.m_floodPacketsPerSecond ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -897,73 +897,73 @@ bool
 CDRNSecurityPolicy::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
-    requireEncryption = cfg.GetAttributeValueOrChildValueByName( "requireEncryption" ).AsBool( requireEncryption, true );
-    requireSignedTokens = cfg.GetAttributeValueOrChildValueByName( "requireSignedTokens" ).AsBool( requireSignedTokens, true );
-    requireTokenPolicyHash = cfg.GetAttributeValueOrChildValueByName( "requireTokenPolicyHash" ).AsBool( requireTokenPolicyHash, true );
+    m_requireEncryption = cfg.GetAttributeValueOrChildValueByName( "requireEncryption" ).AsBool( m_requireEncryption, true );
+    m_requireSignedTokens = cfg.GetAttributeValueOrChildValueByName( "requireSignedTokens" ).AsBool( m_requireSignedTokens, true );
+    m_requireTokenPolicyHash = cfg.GetAttributeValueOrChildValueByName( "requireTokenPolicyHash" ).AsBool( m_requireTokenPolicyHash, true );
     const CORE::CVariant& cipherValue = cfg.GetAttributeValueOrChildValueByName( "ciphers" );
     if ( cipherValue.IsInitialized() )
     {
         // "!name" in the list denies the cipher; the list replaces the ciphers and the denied ones
         CORE::CString::StringVector names = ParseNameList( cipherValue.AsString( CORE::CString::Empty, true ) );
-        ciphers.clear();
-        deniedCiphers.clear();
+        m_ciphers.clear();
+        m_deniedCiphers.clear();
         for ( UInt32 i=0; i<names.size(); ++i )
         {
             if ( '!' == names[ i ][ 0 ] )
             {
                 CORE::CString denied = names[ i ].CutChars( 1, true ).Trim( true );
                 if ( !denied.IsNULLOrEmpty() )
-                    deniedCiphers.insert( denied );
+                    m_deniedCiphers.insert( denied );
             }
             else
-                ciphers.push_back( names[ i ] );
+                m_ciphers.push_back( names[ i ] );
         }
     }
     const CORE::CVariant& deniedValue = cfg.GetAttributeValueOrChildValueByName( "deniedCiphers" );
     if ( deniedValue.IsInitialized() )
     {
         CORE::CString::StringSet denied = ParseNameSet( deniedValue.AsString( CORE::CString::Empty, true ) );
-        deniedCiphers.insert( denied.begin(), denied.end() );
+        m_deniedCiphers.insert( denied.begin(), denied.end() );
     }
     const CORE::CVariant& channelTypesValue = cfg.GetAttributeValueOrChildValueByName( "allowedChannelTypes" );
     if ( channelTypesValue.IsInitialized() )
-        allowedChannelTypes = ParseNameSet( channelTypesValue.AsString( CORE::CString::Empty, true ) );
-    relayOnly = cfg.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( relayOnly, true );
+        m_allowedChannelTypes = ParseNameSet( channelTypesValue.AsString( CORE::CString::Empty, true ) );
+    m_relayOnly = cfg.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( m_relayOnly, true );
     const CORE::CVariant& authenticatorsValue = cfg.GetAttributeValueOrChildValueByName( "allowedAuthenticators" );
     if ( authenticatorsValue.IsInitialized() )
-        allowedAuthenticators = ParseNameSet( authenticatorsValue.AsString( CORE::CString::Empty, true ) );
-    statelessCookies = cfg.GetAttributeValueOrChildValueByName( "statelessCookies" ).AsBool( statelessCookies, true );
-    allowPublicItems = cfg.GetAttributeValueOrChildValueByName( "allowPublicItems" ).AsBool( allowPublicItems, true );
-    CORE::CString publicProtection = cfg.GetAttributeValueOrChildValueByName( "publicItemProtection" ).AsString( DRN_PUBLICPROTECTION_MAC == publicItemProtection ? "mac" : "none", true ).Lowercase();
-    publicItemProtection = publicProtection == "none" ? DRN_PUBLICPROTECTION_NONE : DRN_PUBLICPROTECTION_MAC;
+        m_allowedAuthenticators = ParseNameSet( authenticatorsValue.AsString( CORE::CString::Empty, true ) );
+    m_statelessCookies = cfg.GetAttributeValueOrChildValueByName( "statelessCookies" ).AsBool( m_statelessCookies, true );
+    m_allowPublicItems = cfg.GetAttributeValueOrChildValueByName( "allowPublicItems" ).AsBool( m_allowPublicItems, true );
+    CORE::CString publicProtection = cfg.GetAttributeValueOrChildValueByName( "publicItemProtection" ).AsString( DRN_PUBLICPROTECTION_MAC == m_publicItemProtection ? "mac" : "none", true ).Lowercase();
+    m_publicItemProtection = publicProtection == "none" ? DRN_PUBLICPROTECTION_NONE : DRN_PUBLICPROTECTION_MAC;
 
     const CORE::CDataNode* limitsNode = cfg.FindChild( "Limits" );
     if ( GUCEF_NULL != limitsNode )
     {
-        limits.maxMessageSize = limitsNode->GetAttributeValueOrChildValueByName( "maxMessageSize" ).AsUInt32( limits.maxMessageSize, true );
-        limits.maxPreAuthPacketSize = limitsNode->GetAttributeValueOrChildValueByName( "maxPreAuthPacketSize" ).AsUInt32( limits.maxPreAuthPacketSize, true );
-        limits.maxMessagesPerSecond = limitsNode->GetAttributeValueOrChildValueByName( "maxMessagesPerSecond" ).AsUInt32( limits.maxMessagesPerSecond, true );
-        limits.maxBytesPerSecond = limitsNode->GetAttributeValueOrChildValueByName( "maxBytesPerSecond" ).AsUInt32( limits.maxBytesPerSecond, true );
-        limits.sustainedLimitSeconds = limitsNode->GetAttributeValueOrChildValueByName( "sustainedLimitSeconds" ).AsUInt32( limits.sustainedLimitSeconds, true );
-        limits.maxPendingHandshakes = limitsNode->GetAttributeValueOrChildValueByName( "maxPendingHandshakes" ).AsUInt32( limits.maxPendingHandshakes, true );
-        limits.maxHandshakesPerAddressPerMinute = limitsNode->GetAttributeValueOrChildValueByName( "maxHandshakesPerAddressPerMinute" ).AsUInt32( limits.maxHandshakesPerAddressPerMinute, true );
-        limits.maxFragmentGroups = limitsNode->GetAttributeValueOrChildValueByName( "maxFragmentGroups" ).AsUInt32( limits.maxFragmentGroups, true );
-        limits.maxFragmentBytes = limitsNode->GetAttributeValueOrChildValueByName( "maxFragmentBytes" ).AsUInt32( limits.maxFragmentBytes, true );
-        limits.maxGridKeys = limitsNode->GetAttributeValueOrChildValueByName( "maxGridKeys" ).AsUInt32( limits.maxGridKeys, true );
-        limits.maxRelayRealms = limitsNode->GetAttributeValueOrChildValueByName( "maxRelayRealms" ).AsUInt32( limits.maxRelayRealms, true );
-        limits.maxSendBacklogBytes = limitsNode->GetAttributeValueOrChildValueByName( "maxSendBacklogBytes" ).AsUInt32( limits.maxSendBacklogBytes, true );
+        m_limits.m_maxMessageSize = limitsNode->GetAttributeValueOrChildValueByName( "maxMessageSize" ).AsUInt32( m_limits.m_maxMessageSize, true );
+        m_limits.m_maxPreAuthPacketSize = limitsNode->GetAttributeValueOrChildValueByName( "maxPreAuthPacketSize" ).AsUInt32( m_limits.m_maxPreAuthPacketSize, true );
+        m_limits.m_maxMessagesPerSecond = limitsNode->GetAttributeValueOrChildValueByName( "maxMessagesPerSecond" ).AsUInt32( m_limits.m_maxMessagesPerSecond, true );
+        m_limits.m_maxBytesPerSecond = limitsNode->GetAttributeValueOrChildValueByName( "maxBytesPerSecond" ).AsUInt32( m_limits.m_maxBytesPerSecond, true );
+        m_limits.m_sustainedLimitSeconds = limitsNode->GetAttributeValueOrChildValueByName( "sustainedLimitSeconds" ).AsUInt32( m_limits.m_sustainedLimitSeconds, true );
+        m_limits.m_maxPendingHandshakes = limitsNode->GetAttributeValueOrChildValueByName( "maxPendingHandshakes" ).AsUInt32( m_limits.m_maxPendingHandshakes, true );
+        m_limits.m_maxHandshakesPerAddressPerMinute = limitsNode->GetAttributeValueOrChildValueByName( "maxHandshakesPerAddressPerMinute" ).AsUInt32( m_limits.m_maxHandshakesPerAddressPerMinute, true );
+        m_limits.m_maxFragmentGroups = limitsNode->GetAttributeValueOrChildValueByName( "maxFragmentGroups" ).AsUInt32( m_limits.m_maxFragmentGroups, true );
+        m_limits.m_maxFragmentBytes = limitsNode->GetAttributeValueOrChildValueByName( "maxFragmentBytes" ).AsUInt32( m_limits.m_maxFragmentBytes, true );
+        m_limits.m_maxGridKeys = limitsNode->GetAttributeValueOrChildValueByName( "maxGridKeys" ).AsUInt32( m_limits.m_maxGridKeys, true );
+        m_limits.m_maxRelayRealms = limitsNode->GetAttributeValueOrChildValueByName( "maxRelayRealms" ).AsUInt32( m_limits.m_maxRelayRealms, true );
+        m_limits.m_maxSendBacklogBytes = limitsNode->GetAttributeValueOrChildValueByName( "maxSendBacklogBytes" ).AsUInt32( m_limits.m_maxSendBacklogBytes, true );
     }
 
     const CORE::CDataNode* anomaliesNode = cfg.FindChild( "Anomalies" );
     if ( GUCEF_NULL != anomaliesNode )
     {
-        anomalies.clockDriftPercent = anomaliesNode->GetAttributeValueOrChildValueByName( "clockDriftPercent" ).AsUInt32( anomalies.clockDriftPercent, true );
-        anomalies.clockWindowMs = anomaliesNode->GetAttributeValueOrChildValueByName( "clockWindowMs" ).AsUInt32( anomalies.clockWindowMs, true );
-        anomalies.clockSustainMs = anomaliesNode->GetAttributeValueOrChildValueByName( "clockSustainMs" ).AsUInt32( anomalies.clockSustainMs, true );
-        anomalies.silenceMs = anomaliesNode->GetAttributeValueOrChildValueByName( "silenceMs" ).AsUInt32( anomalies.silenceMs, true );
-        anomalies.burstPackets = anomaliesNode->GetAttributeValueOrChildValueByName( "burstPackets" ).AsUInt32( anomalies.burstPackets, true );
-        anomalies.burstWindowMs = anomaliesNode->GetAttributeValueOrChildValueByName( "burstWindowMs" ).AsUInt32( anomalies.burstWindowMs, true );
-        anomalies.floodPacketsPerSecond = anomaliesNode->GetAttributeValueOrChildValueByName( "floodPacketsPerSecond" ).AsUInt32( anomalies.floodPacketsPerSecond, true );
+        m_anomalies.m_clockDriftPercent = anomaliesNode->GetAttributeValueOrChildValueByName( "clockDriftPercent" ).AsUInt32( m_anomalies.m_clockDriftPercent, true );
+        m_anomalies.m_clockWindowMs = anomaliesNode->GetAttributeValueOrChildValueByName( "clockWindowMs" ).AsUInt32( m_anomalies.m_clockWindowMs, true );
+        m_anomalies.m_clockSustainMs = anomaliesNode->GetAttributeValueOrChildValueByName( "clockSustainMs" ).AsUInt32( m_anomalies.m_clockSustainMs, true );
+        m_anomalies.m_silenceMs = anomaliesNode->GetAttributeValueOrChildValueByName( "silenceMs" ).AsUInt32( m_anomalies.m_silenceMs, true );
+        m_anomalies.m_burstPackets = anomaliesNode->GetAttributeValueOrChildValueByName( "burstPackets" ).AsUInt32( m_anomalies.m_burstPackets, true );
+        m_anomalies.m_burstWindowMs = anomaliesNode->GetAttributeValueOrChildValueByName( "burstWindowMs" ).AsUInt32( m_anomalies.m_burstWindowMs, true );
+        m_anomalies.m_floodPacketsPerSecond = anomaliesNode->GetAttributeValueOrChildValueByName( "floodPacketsPerSecond" ).AsUInt32( m_anomalies.m_floodPacketsPerSecond, true );
     }
     return true;
 }

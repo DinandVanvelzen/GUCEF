@@ -142,7 +142,7 @@ class CNodeLockOrderEcho : public CORE::CObserver
         if ( GUCEF_NULL == eventdata || !echo.Load( MT::MEMORDER_ACQUIRE ) )
             return;
         const DRN::CDRNAppMessage& message = static_cast< DRN::CDRNAppMessageEventData* >( eventdata )->GetData();
-        m_session->SendAppMessage( message.fromPeer, 0, message.payload );
+        m_session->SendAppMessage( message.m_fromPeer, 0, message.m_payload );
     }
 
     DRN::CDRNSession* m_session;
@@ -307,9 +307,9 @@ SetupNodeLockOrderCase( SNodeLockOrderCase& lockCase, bool ownThread )
     lockCase.joiner = GUCEF_NEW DRN::CDRNNode( lockCase.appPulse );
 
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 50;
-    settings.pulseIntervalMs = 1;
-    settings.ownThread = ownThread;
+    settings.m_echoIntervalMs = 50;
+    settings.m_pulseIntervalMs = 1;
+    settings.m_ownThread = ownThread;
     if ( !lockCase.host->SetSettings( settings ) || !lockCase.joiner->SetSettings( settings ) )
         return false;
 
@@ -325,7 +325,7 @@ SetupNodeLockOrderCase( SNodeLockOrderCase& lockCase, bool ownThread )
     lockCase.joinEcho->Watch( lockCase.joinSession );
 
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = "lockorder";
+    sessionSettings.m_sessionName = "lockorder";
     if ( !lockCase.hostSession->Host( sessionSettings ) )
         return false;
     if ( !lockCase.joinSession->Join( DRN::CDRNEndpointList( lockCase.hostEndpoint ), sessionSettings ) )

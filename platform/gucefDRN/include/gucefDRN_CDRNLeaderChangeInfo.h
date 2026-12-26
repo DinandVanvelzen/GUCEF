@@ -63,13 +63,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderChangeInfo
 {
     public:
 
-    UInt32 term;
-    UInt32 oldLeaderPeerId;
-    UInt32 newLeaderPeerId;
-    bool isLocalLeader;                     /**< this member is the leader from here on */
-    bool isPlanned;                         /**< the old leader handed over */
-    UInt8 digest[ DRN_LEADER_DIGEST_SIZE ]; /**< of the aggregate of the round, zeros without an election */
-    TDRNLeaderCheckVector checks;
+    UInt32 m_term;
+    UInt32 m_oldLeaderPeerId;
+    UInt32 m_newLeaderPeerId;
+    bool m_isLocalLeader;                     /**< this member is the leader from here on */
+    bool m_isPlanned;                         /**< the old leader handed over */
+    UInt8 m_digest[ DRN_LEADER_DIGEST_SIZE ]; /**< of the aggregate of the round, zeros without an election */
+    TDRNLeaderCheckVector m_checks;
 
     CDRNLeaderChangeInfo( void );
 

@@ -59,8 +59,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberVoteChoice
         EFFECT_END_SESSION          /**< the session ends, the name of the choice being the reason */
     };
 
-    CORE::CString name;                     /**< text of the application, not interpreted */
-    TEffect effect;                         /**< what happens when the choice gets the majority */
+    CORE::CString m_name;                     /**< text of the application, not interpreted */
+    TEffect m_effect;                         /**< what happens when the choice gets the majority */
 
     CDRNMemberVoteChoice( void );
 

@@ -52,8 +52,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNContribution
 {
     public:
 
-    UInt32 peerId;                          /**< the member that wrote it */
-    CORE::CDynamicBuffer block;
+    UInt32 m_peerId;                          /**< the member that wrote it */
+    CORE::CDynamicBuffer m_block;
 
     CDRNContribution( void );
 

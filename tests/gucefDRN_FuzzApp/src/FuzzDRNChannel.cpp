@@ -59,11 +59,11 @@ CFuzzDRNChannel::CFuzzDRNChannel( void )
     , m_sentCount( 0 )
 {GUCEF_TRACE;
 
-    m_capabilities.isReliable = false;
-    m_capabilities.isDatagram = true;
-    m_capabilities.maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = false;
+    m_capabilities.m_isDatagram = true;
+    m_capabilities.m_maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
     CFuzzDRNNetwork::Add( this );
 }
 /*-------------------------------------------------------------------------*/

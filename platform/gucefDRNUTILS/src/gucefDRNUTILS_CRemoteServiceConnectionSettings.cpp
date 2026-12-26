@@ -163,8 +163,8 @@ CRemoteServiceConnectionSettings::MakeLinkPlan( const DRN::CDRNPlanSettings& con
 
     DRN::CDRNPlanSettings plan( configured );
     const DRN::CDRNConnectionSettings* main = plan.FindConnection( "main" );
-    if ( plan.preset.IsNULLOrEmpty() && plan.machinery.IsNULLOrEmpty() && ( GUCEF_NULL == main || main->machinery.IsNULLOrEmpty() ) )
-        plan.machinery = defaultMachinery;
+    if ( plan.m_preset.IsNULLOrEmpty() && plan.m_machinery.IsNULLOrEmpty() && ( GUCEF_NULL == main || main->m_machinery.IsNULLOrEmpty() ) )
+        plan.m_machinery = defaultMachinery;
     return plan;
 }
 
@@ -174,11 +174,11 @@ bool
 CRemoteServiceConnectionSettings::CheckLinkPlan( const DRN::CDRNPlanSettings& plan, CORE::CString& reason )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<plan.connections.size(); ++i )
+    for ( UInt32 i=0; i<plan.m_connections.size(); ++i )
     {
-        if ( !plan.connections[ i ].IsMain() || !plan.connections[ i ].channel.IsNULLOrEmpty() )
+        if ( !plan.m_connections[ i ].IsMain() || !plan.m_connections[ i ].m_channel.IsNULLOrEmpty() )
         {
-            reason = "a link has the one connection \"main\" without a channel of its own, \"" + plan.connections[ i ].name + "\" is declared otherwise";
+            reason = "a link has the one connection \"main\" without a channel of its own, \"" + plan.m_connections[ i ].m_name + "\" is declared otherwise";
             return false;
         }
     }

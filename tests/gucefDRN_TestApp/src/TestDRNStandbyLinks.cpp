@@ -89,7 +89,7 @@ class CMessagesOfMember : public CORE::CObserver
     virtual void OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent& eventId, CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
     {
         if ( DRN::CDRNSession::AppMessageEvent == eventId && GUCEF_NULL != eventData &&
-             m_fromPeerId == static_cast< DRN::CDRNAppMessageEventData* >( eventData )->GetData().fromPeer )
+             m_fromPeerId == static_cast< DRN::CDRNAppMessageEventData* >( eventData )->GetData().m_fromPeer )
             ++count;
     }
 
@@ -521,14 +521,14 @@ TestProofOfTheAnswer( DRN::TDRNTopology topology, bool isElectionOn, UInt32 prot
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( topology, "proof-answer" );
-    group.sessionSettings.leaderElection.enabled = isElectionOn;
-    group.sessionSettings.directLinkRetryMs = 50;
-    group.sessionSettings.directLinkRetryMaxMs = 100;
+    group.sessionSettings.m_leaderElection.m_enabled = isElectionOn;
+    group.sessionSettings.m_directLinkRetryMs = 50;
+    group.sessionSettings.m_directLinkRetryMaxMs = 100;
     REQUIRE_TRUE( group.Start( 1 ) );
 
     CTestDRNRawMember raw;
     DRN::CDRNNodeSettings rawSettings = group.nodeSettings;
-    rawSettings.protocolMinor = protocolMinor;
+    rawSettings.m_protocolMinor = protocolMinor;
     REQUIRE_TRUE( raw.node.SetSettings( rawSettings ) && raw.Listen() );
     REQUIRE_TRUE( raw.JoinSession( group[ 0 ].GetNode().GetListenEndpoints(), "proof-answer" ) );
     REQUIRE_TRUE( 2 == raw.peerId && group.Prepare() );
@@ -592,7 +592,7 @@ TestEitherMakesTheLink( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( topology, "either" );
-    group.sessionSettings.directLinkRetryMs = 0;        // nothing by itself
+    group.sessionSettings.m_directLinkRetryMs = 0;        // nothing by itself
     REQUIRE_TRUE( group.Start( 3 ) );
     const UInt32 pairs[][ 2 ] = { { 1, 0 }, { 0, 1 }, { 1, 2 }, { 2, 1 }, { 0, 2 } };
     for ( UInt32 i=0; i<sizeof( pairs ) / sizeof( pairs[ 0 ] ); ++i )
@@ -619,7 +619,7 @@ TestBothMakeTheLink( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( topology, "both" );
-    group.sessionSettings.directLinkRetryMs = 0;
+    group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( group.Start( 3 ) );
     for ( UInt32 round=0; round<12; ++round )
     {
@@ -654,8 +654,8 @@ TestIntroducedOnReturn( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( topology, "return" );
-    group.sessionSettings.directLinkRetryMs = 50;
-    group.sessionSettings.directLinkRetryMaxMs = 200;
+    group.sessionSettings.m_directLinkRetryMs = 50;
+    group.sessionSettings.m_directLinkRetryMaxMs = 200;
     REQUIRE_TRUE( group.Start( 3 ) );
 
     // member 2 loses the host, and meanwhile somebody joins
@@ -681,20 +681,20 @@ TestEchoesOfStandbyLinks( void )
     DRN::CDRNPeerLinkPtr standby = DRN::CDRNSessionTestAccess::GetStandbyLink( group[ 1 ], 3 );
     DRN::CDRNPeerLinkPtr data = group[ 1 ].GetLinkToMember( 1 );
     REQUIRE_TRUE( !standby.IsNULL() && !data.IsNULL() );
-    UInt64 standbyBefore = standby->GetStats().packetsSent;
-    UInt64 dataBefore = data->GetStats().packetsSent;
+    UInt64 standbyBefore = standby->GetStats().m_packetsSent;
+    UInt64 dataBefore = data->GetStats().m_packetsSent;
     PumpFor( 2000 );
-    UInt64 standbyCount = standby->GetStats().packetsSent - standbyBefore;
-    UInt64 dataCount = data->GetStats().packetsSent - dataBefore;
+    UInt64 standbyCount = standby->GetStats().m_packetsSent - standbyBefore;
+    UInt64 dataCount = data->GetStats().m_packetsSent - dataBefore;
     ASSERT_TRUE( standbyCount >= 1 && dataCount > standbyCount * 2 );
 
     // the link carries the data under another leader, and is kept alive like one
     REQUIRE_TRUE( group.driver.ChangeLeader( group[ 1 ] ) );
     ASSERT_TRUE( DRN::CDRNSessionTestAccess::GetStandbyLink( group[ 1 ], 3 ).IsNULL() && standby == group[ 1 ].GetLinkToMember( 3 ) );
     PumpFor( 500 );
-    standbyBefore = standby->GetStats().packetsSent;
+    standbyBefore = standby->GetStats().m_packetsSent;
     PumpFor( 1000 );
-    ASSERT_TRUE( standby->GetStats().packetsSent - standbyBefore >= 5 );
+    ASSERT_TRUE( standby->GetStats().m_packetsSent - standbyBefore >= 5 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -705,8 +705,8 @@ TestLargeSession( void )
 
     const UInt32 count = 7;
     CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "large" );
-    group.sessionSettings.leaderElection.maxStandbyMembers = 3;
-    group.sessionSettings.directLinkRetryMs = 50;
+    group.sessionSettings.m_leaderElection.m_maxStandbyMembers = 3;
+    group.sessionSettings.m_directLinkRetryMs = 50;
     for ( UInt32 i=0; i<count; ++i )
         REQUIRE_TRUE( group.Prepare() && ( 0 == i ? group.Host() : JoinOnly( group, i ) ) );
     PumpFor( 1500 );
@@ -744,21 +744,21 @@ TestSettingsThatCannotBe( void )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "cannot" );
-    group.nodeSettings.securityPolicy.requireEncryption = false;
+    group.nodeSettings.m_securityPolicy.m_requireEncryption = false;
     REQUIRE_TRUE( group.Prepare() );
     ASSERT_FALSE( group[ 0 ].Host( group.sessionSettings ) );
-    group.sessionSettings.leaderElection.enabled = false;
+    group.sessionSettings.m_leaderElection.m_enabled = false;
     ASSERT_TRUE( group[ 0 ].Host( group.sessionSettings ) );
-    group.sessionSettings.leaderElection.enabled = true;
+    group.sessionSettings.m_leaderElection.m_enabled = true;
 
     // an HMAC key at every member lets each of them make tokens
-    group.nodeSettings.securityPolicy.requireEncryption = true;
-    group.nodeSettings.auth.authenticatorType = "token";
-    group.nodeSettings.auth.authenticatorConfig.SetAttribute( "key", "shared by all" );
+    group.nodeSettings.m_securityPolicy.m_requireEncryption = true;
+    group.nodeSettings.m_auth.authenticatorType = "token";
+    group.nodeSettings.m_auth.authenticatorConfig.SetAttribute( "key", "shared by all" );
     REQUIRE_TRUE( group.Prepare() );
-    group.sessionSettings.sessionName = "cannot-2";
+    group.sessionSettings.m_sessionName = "cannot-2";
     ASSERT_FALSE( group[ 1 ].Host( group.sessionSettings ) );
-    group.sessionSettings.leaderElection.allowSharedSecretTokens = true;
+    group.sessionSettings.m_leaderElection.m_allowSharedSecretTokens = true;
     ASSERT_TRUE( group[ 1 ].Host( group.sessionSettings ) );
 }
 
@@ -769,8 +769,8 @@ TestJoinUnderNewLeader( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( topology, "new-leader" );
-    group.sessionSettings.directLinkRetryMs = 50;
-    group.sessionSettings.directLinkRetryMaxMs = 200;
+    group.sessionSettings.m_directLinkRetryMs = 50;
+    group.sessionSettings.m_directLinkRetryMaxMs = 200;
     REQUIRE_TRUE( group.Start( 3 ) );
     REQUIRE_TRUE( group.driver.ChangeLeader( group[ 1 ] ) );
     REQUIRE_TRUE( group.Prepare() );
@@ -823,7 +823,7 @@ TestUnprovenIsNotHeard( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( topology, "unproven" );
-    group.sessionSettings.directLinkRetryMs = 0;
+    group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( group.Start( 3 ) );
     CTestDRNRawMember raw;
     REQUIRE_TRUE( raw.node.SetSettings( group.nodeSettings ) && raw.Listen() );
@@ -905,7 +905,7 @@ TestUnprovenIsNotKeptWithoutEnd( void )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER, "flood" );
-    group.sessionSettings.directLinkRetryMs = 0;
+    group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( group.Start( 2 ) );
     CTestDRNRawMember raw;
     REQUIRE_TRUE( raw.node.SetSettings( group.nodeSettings ) && raw.Listen() );
@@ -1052,7 +1052,7 @@ TestLeaveWhileAnswering( void )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER, "leave-answer" );
-    group.sessionSettings.directLinkRetryMs = 0;
+    group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( group.Start( 3 ) );
     REQUIRE_TRUE( CutLink( group[ 1 ], group[ 2 ] ) );
     PumpFor( 50 );
@@ -1083,7 +1083,7 @@ TestLeaveWhileConnecting( void )
 {GUCEF_TRACE;
 
     CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER, "leave-connect" );
-    group.sessionSettings.directLinkRetryMs = 0;
+    group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( group.Start( 3 ) );
     REQUIRE_TRUE( CutLink( group[ 1 ], group[ 2 ] ) );
     PumpFor( 50 );
@@ -1132,8 +1132,8 @@ TestLongTexts( void )
             group[ i ].GetMembers( members );
             for ( UInt32 n=0; n<members.size(); ++n )
             {
-                ASSERT_TRUE( members[ n ].nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
-                ASSERT_TRUE( members[ n ].endpoints.ToString().Length() <= DRN::CDRNMeshLinks::MaxEndpointsSize );
+                ASSERT_TRUE( members[ n ].m_nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
+                ASSERT_TRUE( members[ n ].m_endpoints.ToString().Length() <= DRN::CDRNMeshLinks::MaxEndpointsSize );
             }
         }
     }
@@ -1161,8 +1161,8 @@ TestLongTexts( void )
     group[ 1 ].GetMembers( members );
     for ( UInt32 n=0; n<members.size(); ++n )
     {
-        ASSERT_TRUE( members[ n ].nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
-        ASSERT_TRUE( members[ n ].endpoints.ToString().Length() <= DRN::CDRNMeshLinks::MaxEndpointsSize );
+        ASSERT_TRUE( members[ n ].m_nodeId.Length() <= DRN::CDRNMeshLinks::MaxNodeIdSize );
+        ASSERT_TRUE( members[ n ].m_endpoints.ToString().Length() <= DRN::CDRNMeshLinks::MaxEndpointsSize );
     }
 }
 
@@ -1178,7 +1178,7 @@ TestDatagramSizeOfAnEndpoint( void )
     {
         CLinkedPair pair;
         DRN::CDRNNodeSettings settings;
-        settings.pulseIntervalMs = 1;
+        settings.m_pulseIntervalMs = 1;
         UInt16 port = NextTestPort();
         CORE::CString params = CORE::CString( "?maxPacketSize=" ) + sizes[ i ];
         REQUIRE_TRUE( pair.Setup( settings, settings, LoopbackEndpoint( "udp", port, params ), LoopbackEndpoint( "udp", port, params ) ) );
@@ -1186,7 +1186,7 @@ TestDatagramSizeOfAnEndpoint( void )
         CLinkRecorder* const recorders[] = { &pair.recorderB, &pair.recorderA };
         for ( UInt32 n=0; n<2; ++n )
         {
-            UInt32 size = links[ n ]->GetChannel()->GetCapabilities().maxPacketSize;
+            UInt32 size = links[ n ]->GetChannel()->GetCapabilities().m_maxPacketSize;
             ASSERT_TRUE( size >= DRN::CDRNUdpChannel::MinDatagramSize && size <= DRN::CDRNUdpChannel::MaxDatagramSize );
             // more than one datagram of any size
             CORE::CDynamicBuffer data;

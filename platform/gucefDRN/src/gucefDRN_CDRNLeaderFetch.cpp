@@ -40,14 +40,14 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderFetch::CDRNLeaderFetch( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , what( FETCH_MEMBER )
-    , ofPeerId( 0 )
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_what( FETCH_MEMBER )
+    , m_ofPeerId( 0 )
 {GUCEF_TRACE;
 
-    memset( digest, 0, sizeof( digest ) );
+    memset( m_digest, 0, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -56,12 +56,12 @@ void
 CDRNLeaderFetch::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteUInt8( (UInt8) what );
-    writer.WriteVarUInt32( ofPeerId );
-    writer.WriteBytes( digest, sizeof( digest ) );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteUInt8( (UInt8) m_what );
+    writer.WriteVarUInt32( m_ofPeerId );
+    writer.WriteBytes( m_digest, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -70,16 +70,16 @@ bool
 CDRNLeaderFetch::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) )
         return false;
     UInt8 whatCode = 0;
     if ( !reader.ReadUInt8( whatCode ) || whatCode > FETCH_AGGREGATE )
         return false;
-    what = (TWhat) whatCode;
-    if ( !reader.ReadVarUInt32( ofPeerId ) ||
-         !reader.ReadBytes( digest, sizeof( digest ) ) )
+    m_what = (TWhat) whatCode;
+    if ( !reader.ReadVarUInt32( m_ofPeerId ) ||
+         !reader.ReadBytes( m_digest, sizeof( m_digest ) ) )
         return false;
     return true;
 }

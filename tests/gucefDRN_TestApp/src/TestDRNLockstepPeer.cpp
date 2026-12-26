@@ -130,8 +130,8 @@ CTestDRNLockstepPeer::CTestDRNLockstepPeer( void )
     , m_nextWork( 0 )
 {GUCEF_TRACE;
 
-    nodeSettings.pulseIntervalMs = 1;
-    nodeSettings.echoIntervalMs = 100;
+    nodeSettings.m_pulseIntervalMs = 1;
+    nodeSettings.m_echoIntervalMs = 100;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -173,10 +173,10 @@ void
 CTestDRNLockstepPeer::SetElection( DRN::CDRNSessionSettings& settings ) const
 {GUCEF_TRACE;
 
-    settings.leaderElection.enabled = elects;
-    settings.leaderElection.eligible = isEligible;
+    settings.m_leaderElection.m_enabled = elects;
+    settings.m_leaderElection.m_eligible = isEligible;
     if ( maxContributionBytes > 0 )
-        settings.leaderElection.maxContributionBytes = maxContributionBytes;
+        settings.m_leaderElection.m_maxContributionBytes = maxContributionBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -200,10 +200,10 @@ CTestDRNLockstepPeer::HostSessionOnly( const DRN::CDRNEndpoint& endpoint, const 
 
     CreateSession();
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = "lockstep";
-    sessionSettings.topology = topology;
-    sessionSettings.lockstep = settings;
-    sessionSettings.lockstep.SetIsEnabled( enabled );
+    sessionSettings.m_sessionName = "lockstep";
+    sessionSettings.m_topology = topology;
+    sessionSettings.m_lockstep = settings;
+    sessionSettings.m_lockstep.SetIsEnabled( enabled );
     SetElection( sessionSettings );
     return m_node->Listen( endpoint ) && session->Host( sessionSettings );
 }
@@ -234,7 +234,7 @@ CTestDRNLockstepPeer::JoinSessionOnly( const DRN::CDRNEndpoint& endpoint, const 
     if ( GUCEF_NULL != ownEndpoint )
         m_ownEndpoint = *ownEndpoint;
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = "lockstep";
+    sessionSettings.m_sessionName = "lockstep";
     SetElection( sessionSettings );
     return session->Join( DRN::CDRNEndpointList( endpoint ), sessionSettings );
 }
@@ -256,7 +256,7 @@ CTestDRNLockstepPeer::JoinSessionAgain( const DRN::CDRNEndpoint& endpoint )
 
     session->Leave();
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = "lockstep";
+    sessionSettings.m_sessionName = "lockstep";
     SetElection( sessionSettings );
     return session->Join( DRN::CDRNEndpointList( endpoint ), sessionSettings );
 }

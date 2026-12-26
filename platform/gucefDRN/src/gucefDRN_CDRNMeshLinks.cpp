@@ -242,20 +242,20 @@ CDRNMeshLinks::CanHonourSettings( const CDRNSessionSettings& settings, CORE::CSt
 {GUCEF_TRACE;
 
     // never ignored: the user of this member relies on it
-    if ( settings.relayOnly && !m_session->m_node->HasOwnRelay() && !CDRNNode::HasAlwaysRelayedPlatform() )
+    if ( settings.m_relayOnly && !m_session->m_node->HasOwnRelay() && !CDRNNode::HasAlwaysRelayedPlatform() )
     {
         whyNot = "relayOnly needs a relay that is not run by this node, and the node was not told to bind at one (CDRNNode::BindAtRelay()), nor is there a platform that relays every link (CDRNNode::SetPlatformRelay())";
         return false;
     }
-    if ( settings.leaderElection.enabled )
+    if ( settings.m_leaderElection.m_enabled )
     {
-        if ( !m_session->m_node->GetSettings().securityPolicy.requireEncryption )
+        if ( !m_session->m_node->GetSettings().m_securityPolicy.m_requireEncryption )
         {
             whyNot = "a leader election needs links that are encrypted: the tickets the members prove themselves with go over them, and the security policy of the node does not require it";
             return false;
         }
-        const CDRNAuthSettings& auth = m_session->m_node->GetSettings().auth;
-        if ( !settings.leaderElection.allowSharedSecretTokens && auth.authenticatorType.Equals( TokenAuthenticatorType, false ) &&
+        const CDRNAuthSettings& auth = m_session->m_node->GetSettings().m_auth;
+        if ( !settings.m_leaderElection.m_allowSharedSecretTokens && auth.authenticatorType.Equals( TokenAuthenticatorType, false ) &&
              !auth.authenticatorConfig.GetAttributeValueOrChildValueByName( "key" ).AsString( CORE::CString::Empty, true ).IsNULLOrEmpty() &&
              auth.authenticatorConfig.GetAttributeValueOrChildValueByName( "issuerPublicKey" ).AsString( CORE::CString::Empty, true ).IsNULLOrEmpty() )
         {
@@ -296,10 +296,10 @@ bool
 CDRNMeshLinks::IsEndpointAllowed( const CDRNSessionSettings& settings, const CDRNEndpoint& endpoint )
 {GUCEF_TRACE;
 
-    if ( settings.relayOnly && !endpoint.GetChannelType().Equals( CDRNEndpoint::ChannelTypeRelay, false ) &&
+    if ( settings.m_relayOnly && !endpoint.GetChannelType().Equals( CDRNEndpoint::ChannelTypeRelay, false ) &&
          !CDRNNode::IsAlwaysRelayed( endpoint.GetChannelType() ) )
         return false;
-    return settings.securityPolicy.IsEndpointAllowed( endpoint );
+    return settings.m_securityPolicy.IsEndpointAllowed( endpoint );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -322,7 +322,7 @@ CDRNMeshLinks::IsLinkAllowed( const CDRNPeerLink& link ) const
         return false;
     CDRNEndpoint endpoint = link.GetRemoteEndpoint();
     endpoint.SetChannelType( channel->GetChannelType() );
-    return m_session->m_settings.securityPolicy.IsEndpointAllowed( endpoint );
+    return m_session->m_settings.m_securityPolicy.IsEndpointAllowed( endpoint );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -331,7 +331,7 @@ bool
 CDRNMeshLinks::IsHiddenFrom( const CDRNPeerLink& link ) const
 {GUCEF_TRACE;
 
-    if ( !m_session->m_settings.relayOnly )
+    if ( !m_session->m_settings.m_relayOnly )
         return false;
     CIDRNChannelPtr channel = link.GetChannel();
     return channel.IsNULL() || !channel->IsRelayed();
@@ -359,7 +359,7 @@ CDRNMeshLinks::GetUsableEndpoints( const CORE::CString& endpoints, CDRNEndpointL
                 usable.Add( endpoint );
             continue;
         }
-        if ( !m_session->m_settings.relayOnly && !m_session->m_settings.securityPolicy.relayOnly )
+        if ( !m_session->m_settings.m_relayOnly && !m_session->m_settings.m_securityPolicy.m_relayOnly )
         {
             usable.Add( endpoint );
             continue;
@@ -367,7 +367,7 @@ CDRNMeshLinks::GetUsableEndpoints( const CORE::CString& endpoints, CDRNEndpointL
         // another member can name a machine of its own as the relay, and learn who connects to it
         CDRNEndpoint resolved;
         if ( m_session->m_node->ResolveOwnRelay( endpoint, resolved ) ||
-             ( !m_session->m_settings.relayOnly && CDRNNode::ResolveAtRelay( endpoint, m_hostRelay, resolved ) ) )
+             ( !m_session->m_settings.m_relayOnly && CDRNNode::ResolveAtRelay( endpoint, m_hostRelay, resolved ) ) )
             usable.Add( resolved );
         else
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Not connecting to " << endpoint.ToString() << ": links go through relays only, and this node was not told to use this one" );
@@ -497,11 +497,11 @@ CDRNMeshLinks::SetEchoIntervalOf( CDRNPeerLink& link, bool isStandby ) const
 {GUCEF_TRACE;
 
     const CDRNNodeSettings& settings = m_session->m_node->GetSettings();
-    UInt32 intervalMs = settings.echoIntervalMs;
+    UInt32 intervalMs = settings.m_echoIntervalMs;
     if ( isStandby )
     {
         // often enough for the other end to know that it is there
-        UInt32 standbyMs = StandbyEchoIntervalMs < settings.linkTimeoutMs / 4 ? StandbyEchoIntervalMs : settings.linkTimeoutMs / 4;
+        UInt32 standbyMs = StandbyEchoIntervalMs < settings.m_linkTimeoutMs / 4 ? StandbyEchoIntervalMs : settings.m_linkTimeoutMs / 4;
         if ( standbyMs > intervalMs )
             intervalMs = standbyMs;
     }
@@ -651,9 +651,9 @@ CDRNMeshLinks::IsMemberRelayOnly( UInt32 peerId ) const
     if ( GUCEF_NULL == member )
         return false;
     if ( member->isLocal )
-        return m_session->m_settings.relayOnly;
+        return m_session->m_settings.m_relayOnly;
     const CDRNLeaderRosterMember* rosterMember = m_session->m_rosterService->GetRoster().FindMember( peerId );
-    return GUCEF_NULL != rosterMember ? rosterMember->isRelayOnly : 0 != ( member->joinFlags & DRN_JOIN_FLAG_RELAY_ONLY );
+    return GUCEF_NULL != rosterMember ? rosterMember->m_isRelayOnly : 0 != ( member->joinFlags & DRN_JOIN_FLAG_RELAY_ONLY );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -678,9 +678,9 @@ CDRNMeshLinks::EndRelayOnly( void )
     if ( others.empty() )
         return false;
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Links of \"" << m_session->m_settings.sessionName << "\" may be direct from here on: no member can be reached through a relay" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Links of \"" << m_session->m_settings.m_sessionName << "\" may be direct from here on: no member can be reached through a relay" );
     UInt32 generation = m_generation;
-    m_session->m_settings.relayOnly = false;
+    m_session->m_settings.m_relayOnly = false;
     m_endpointsVersion = 0;
     m_nextUpkeep = 0;
     for ( UInt32 i=0; i<others.size(); ++i )
@@ -710,7 +710,7 @@ CDRNMeshLinks::GetAdvertisedEndpoints( void ) const
     // with the node's public key, so that members who connect to these endpoints pin it
     const CDRNSessionSettings& settings = m_session->m_settings;
     CORE::CString key = m_session->m_node->GetPublicKeyString();
-    CDRNEndpointList all = settings.advertisedEndpoints.IsEmpty() ? m_session->m_node->GetPublishedEndpoints() : settings.advertisedEndpoints;
+    CDRNEndpointList all = settings.m_advertisedEndpoints.IsEmpty() ? m_session->m_node->GetPublishedEndpoints() : settings.m_advertisedEndpoints;
     CDRNEndpointList endpoints;
     UInt32 size = 0;
     for ( UInt32 i=0; i<all.GetCount(); ++i )
@@ -718,7 +718,7 @@ CDRNMeshLinks::GetAdvertisedEndpoints( void ) const
         CDRNEndpoint endpoint = all.Get( i );
         if ( !key.IsNULLOrEmpty() && !endpoint.GetParams().HasKey( "key" ) )
             endpoint.GetParams().Set( "key", CORE::CVariant( key ) );
-        if ( settings.relayOnly )
+        if ( settings.m_relayOnly )
         {
             CDRNEndpoint resolved;
             if ( !m_session->m_node->ResolveOwnRelay( endpoint, resolved ) )
@@ -758,9 +758,9 @@ CDRNMeshLinks::CheckOwnEndpoints( void )
 
     // a member that says of itself how it is reached
     CDRNMemberContact contact;
-    contact.peerId = m_session->m_localPeerId;
-    contact.endpoints = endpoints;
-    contact.passesOn = false;
+    contact.m_peerId = m_session->m_localPeerId;
+    contact.m_endpoints = endpoints;
+    contact.m_passesOn = false;
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
     contact.Write( writer );
@@ -814,8 +814,8 @@ CDRNMeshLinks::FilterEndpoints( const CORE::CString& endpoints ) const
 {GUCEF_TRACE;
 
     // what the security policy does not allow is never passed on: with relayOnly only relay endpoints
-    const CDRNSecurityPolicy& policy = m_session->m_settings.securityPolicy;
-    if ( !policy.relayOnly && policy.allowedChannelTypes.empty() )
+    const CDRNSecurityPolicy& policy = m_session->m_settings.m_securityPolicy;
+    if ( !policy.m_relayOnly && policy.m_allowedChannelTypes.empty() )
         return endpoints;
 
     CDRNEndpointList all;
@@ -837,10 +837,10 @@ CDRNMeshLinks::SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const 
 
     m_txBuffer.SetDataSize( 0 );
     CDRNWireWriter writer( m_txBuffer );
-    writer.WriteString( m_session->m_settings.sessionName );
+    writer.WriteString( m_session->m_settings.m_sessionName );
     writer.WriteVarUInt32( peerId );
     writer.WriteVarUInt32( flags );
-    writer.WriteString( m_session->m_node->GetSettings().nodeId );
+    writer.WriteString( m_session->m_node->GetSettings().m_nodeId );
     writer.WriteString( GetAdvertisedEndpoints() );
     UInt8 proof[ DRN_MESH_TICKET_SIZE ];
     if ( MakeMeshProof( *link, ticket, false, proof ) )
@@ -1137,7 +1137,7 @@ CDRNMeshLinks::IsPairToBeLinked( UInt32 peerId, UInt32 otherPeerId ) const
 {GUCEF_TRACE;
 
     // the links of PEER_TO_PEER carry the data, so there everybody has one with everybody
-    return DRN_TOPOLOGY_PEER_TO_PEER == m_session->m_topology || m_session->m_memberCount <= m_session->m_settings.leaderElection.maxStandbyMembers ||
+    return DRN_TOPOLOGY_PEER_TO_PEER == m_session->m_topology || m_session->m_memberCount <= m_session->m_settings.m_leaderElection.m_maxStandbyMembers ||
            m_core.end() != m_core.find( peerId ) || m_core.end() != m_core.find( otherPeerId );
 }
 
@@ -1149,7 +1149,7 @@ CDRNMeshLinks::IsEligible( UInt32 peerId ) const
 
     const CDRNSession::CMember* member = m_session->GetMember( peerId );
     const CDRNLeaderRosterMember* rosterMember = m_session->m_rosterService->GetRoster().FindMember( peerId );
-    return GUCEF_NULL != rosterMember ? rosterMember->isEligible : GUCEF_NULL != member && 0 == ( member->joinFlags & DRN_JOIN_FLAG_NOT_ELIGIBLE );
+    return GUCEF_NULL != rosterMember ? rosterMember->m_isEligible : GUCEF_NULL != member && 0 == ( member->joinFlags & DRN_JOIN_FLAG_NOT_ELIGIBLE );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1158,7 +1158,7 @@ void
 CDRNMeshLinks::KeepCore( void )
 {GUCEF_TRACE;
 
-    if ( m_session->m_memberCount <= m_session->m_settings.leaderElection.maxStandbyMembers )
+    if ( m_session->m_memberCount <= m_session->m_settings.m_leaderElection.m_maxStandbyMembers )
     {
         // all are linked with each other
         m_core.clear();
@@ -1166,7 +1166,7 @@ CDRNMeshLinks::KeepCore( void )
     }
 
     // the leader is one of them
-    UInt32 seats = m_session->m_settings.leaderElection.maxStandbyMembers;
+    UInt32 seats = m_session->m_settings.m_leaderElection.m_maxStandbyMembers;
     seats = seats > 0 ? seats - 1 : 0;
 
     TPeerIdSet core;
@@ -1181,7 +1181,7 @@ CDRNMeshLinks::KeepCore( void )
         TDRNLeaderScoreVector ranking;
         m_session->GetLeaderRanking( ranking );
         for ( UInt32 i=0; i<ranking.size(); ++i )
-            candidates.push_back( ranking[ i ].peerId );
+            candidates.push_back( ranking[ i ].m_peerId );
         for ( UInt32 i=0; i<m_session->m_members.size(); ++i )
             if ( GUCEF_NULL != m_session->m_members[ i ] )
                 candidates.push_back( i );
@@ -1289,7 +1289,7 @@ CDRNMeshLinks::OnMemberProven( UInt32 peerId, const CDRNPeerLink& link )
     CDRNLeaderRosterMember* entry = roster.FindMember( peerId );
     if ( GUCEF_NULL == entry )
         return;
-    entry->isRelayOnly = false;
+    entry->m_isRelayOnly = false;
     m_session->m_rosterService->ChangeRoster( roster );
 }
 
@@ -1392,7 +1392,7 @@ CDRNMeshLinks::OnConnectorDone( CDRNConnector* connector, bool succeeded )
         link->SetSessionBinding( m_session, peerId );
         state.pendingLink = link;
         state.pendingSince = CDRNClock::NowInMicroseconds();
-        state.pendingDeadline = state.pendingSince + (UInt64) m_session->m_settings.joinTimeoutMs * 1000;
+        state.pendingDeadline = state.pendingSince + (UInt64) m_session->m_settings.m_joinTimeoutMs * 1000;
         // when the member refused with the last ticket it may have missed that one
         state.pendingTicket = 0 != ( state.failedConnects & 1 ) && state.previousTicket.GetDataSize() > 0 ? state.previousTicket : state.ticket;
         SendJoin( link.GetPointerAlways(), m_session->m_localPeerId, DRN_JOIN_FLAG_MESH, state.pendingTicket );
@@ -1411,13 +1411,13 @@ CDRNMeshLinks::HoldUntilProven( CDRNPeerLink* link, const CDRNLinkMessage& messa
     TMemberStateMap::iterator found = m_members.find( peerId );
     if ( m_members.end() == found || (*found).second.pendingLink.IsNULL() || (*found).second.pendingLink.GetPointerAlways() != link )
         return false;
-    if ( DRN_MSGCLASS_SESSION == message.msgClass && DRN_SESSION_JOINED == message.opcode )
+    if ( DRN_MSGCLASS_SESSION == message.m_msgClass && DRN_SESSION_JOINED == message.m_opcode )
         return false;
-    if ( DRN_LANE_RELIABLE_ORDERED != message.lane && DRN_LANE_RELIABLE_UNORDERED != message.lane )
+    if ( DRN_LANE_RELIABLE_ORDERED != message.m_lane && DRN_LANE_RELIABLE_UNORDERED != message.m_lane )
         return true;    // the sender does not count on it
 
     CMemberState& state = (*found).second;
-    UInt32 size = message.payload.GetDataSize();
+    UInt32 size = message.m_payload.GetDataSize();
     if ( state.heldMessages.size() >= MaxHeldMessages || size > MaxHeldMessageBytes - state.heldMessageBytes )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNSession: Node \"" << link->GetRemoteNodeId() << "\" sends too much before it proves to be member " << peerId );
@@ -1765,8 +1765,8 @@ void
 CDRNMeshLinks::RetryLater( CMemberState& state )
 {GUCEF_TRACE;
 
-    UInt64 delayMs = m_session->m_settings.directLinkRetryMs;
-    UInt64 longestMs = m_session->m_settings.directLinkRetryMaxMs > delayMs ? m_session->m_settings.directLinkRetryMaxMs : delayMs;
+    UInt64 delayMs = m_session->m_settings.m_directLinkRetryMs;
+    UInt64 longestMs = m_session->m_settings.m_directLinkRetryMaxMs > delayMs ? m_session->m_settings.m_directLinkRetryMaxMs : delayMs;
     for ( UInt32 i=0; i<state.failedConnects && delayMs < longestMs; ++i )
         delayMs *= 2;
     if ( delayMs > longestMs )
@@ -1843,7 +1843,7 @@ CDRNMeshLinks::CheckDirectLinks( UInt64 nodeNow )
             DropPendingLink( state, "the member does not answer" );
         }
         else
-        if ( 0 != m_session->m_settings.directLinkRetryMs && nodeNow >= state.nextConnect &&
+        if ( 0 != m_session->m_settings.m_directLinkRetryMs && nodeNow >= state.nextConnect &&
              !IsLinked( peerIds[ i ] ) && !m_session->m_reconnector->IsTrying( peerIds[ i ] ) )
             ConnectToMember( peerIds[ i ] );
     }
@@ -1872,7 +1872,7 @@ CDRNMeshLinks::OnDirectLinkGone( UInt32 peerId )
     if ( !state.connectsFromHere )
         return;
     // a link that comes and goes is not made again at once each time
-    if ( CDRNClock::NowInMicroseconds() - state.linkedSince >= (UInt64) m_session->m_settings.directLinkRetryMaxMs * 1000 )
+    if ( CDRNClock::NowInMicroseconds() - state.linkedSince >= (UInt64) m_session->m_settings.m_directLinkRetryMaxMs * 1000 )
         state.failedConnects = 0;
     RetryLater( state );
 }

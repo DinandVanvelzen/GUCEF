@@ -662,8 +662,8 @@ class CTokenIssuer
 
     void ConfigureHost( DRN::CDRNNodeSettings& settings ) const
     {
-        settings.auth.authenticatorType = "token";
-        settings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuerPublic, 32 ) );
+        settings.m_auth.authenticatorType = "token";
+        settings.m_auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuerPublic, 32 ) );
     }
 
     DRN::CDRNAuthSettings Credentials( const char* userId, const char* role, const UInt8* devicePublicKey ) const
@@ -684,7 +684,7 @@ JoinWithCredentials( CGroup& group, const DRN::CDRNAuthSettings& credentials, UI
 {
     DRN::CDRNNode* node = GUCEF_NEW DRN::CDRNNode();
     DRN::CDRNNodeSettings settings = group.nodeSettings;
-    settings.auth = credentials;
+    settings.m_auth = credentials;
     if ( !node->SetSettings( settings ) )
     {
         GUCEF_DELETE node;
@@ -697,7 +697,7 @@ JoinWithCredentials( CGroup& group, const DRN::CDRNAuthSettings& credentials, UI
         return false;
     index = (UInt32) group.sessions.size() - 1;
     DRN::CDRNSessionSettings joinSettings;
-    joinSettings.sessionName = group.sessionSettings.sessionName;
+    joinSettings.m_sessionName = group.sessionSettings.m_sessionName;
     DRN::CDRNEndpoint hostEndpoint = group.endpoints[ 0 ];
     if ( pinHostKey )
         hostEndpoint.GetParams().Set( "key", CORE::CVariant( group.nodes[ 0 ]->GetPublicKeyString() ) );
@@ -829,7 +829,7 @@ class CDRNConformanceTransports : public CIRpcConformanceTransports ,
         : CIRpcConformanceTransports(), CORE::CObserver(), m_group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-conformance", channel, params )
         , m_listener(), m_lock(), m_accepted(), m_name( name ), m_started( false )
     {
-        m_group.nodeSettings.ownThread = ownThread;
+        m_group.nodeSettings.m_ownThread = ownThread;
         m_started = m_group.Start( 2 );
         if ( !m_started )
             return;
@@ -902,7 +902,7 @@ bool
 Rejoin( CGroup& group, UInt32 index, const DRN::CDRNAuthSettings* credentials )
 {
     DRN::CDRNSessionSettings joinSettings;
-    joinSettings.sessionName = group.sessionSettings.sessionName;
+    joinSettings.m_sessionName = group.sessionSettings.m_sessionName;
     if ( !group.sessions[ index ]->Join( DRN::CDRNEndpointList( group.endpoints[ 0 ] ), joinSettings, credentials ) )
         return false;
     return group.WaitForMembership();
@@ -1240,7 +1240,7 @@ PerformDRNRpcTransportTests( void )
         {
             CDRNLossyChannel::ClearCapturedPackets();
             CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-capture", "lossy-tcp", "?capture=1" );
-            w.group.nodeSettings.securityPolicy.allowPublicItems = 1 == allow;
+            w.group.nodeSettings.m_securityPolicy.m_allowPublicItems = 1 == allow;
             REQUIRE_TRUE( w.Start( 2 ) );
             REQUIRE_TRUE( w.Connect() );
             ASSERT_TRUE( w.f.client->GetTransport()->GetProperties().hasFrameProtectionClasses );
@@ -1293,7 +1293,7 @@ PerformDRNRpcTransportTests( void )
     try
     {
         CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-downgrade" );
-        w.group.nodeSettings.securityPolicy.allowPublicItems = true;
+        w.group.nodeSettings.m_securityPolicy.m_allowPublicItems = true;
         w.downgradeClient = true;
         REQUIRE_TRUE( w.Start( 2 ) );
         REQUIRE_TRUE( w.Connect() );
@@ -1382,7 +1382,7 @@ PerformDRNRpcTransportTests( void )
         REQUIRE_TRUE( DRN::CDRNCrypto::GenerateSignatureKeyPair( deviceSeed, devicePublic ) );
         CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-resume" );
         issuer.ConfigureHost( w.group.nodeSettings );
-        w.group.nodeSettings.linkTimeoutMs = 2000;
+        w.group.nodeSettings.m_linkTimeoutMs = 2000;
         REQUIRE_TRUE( w.Start( 1 ) );
         UInt32 member = 0;
         DRN::CDRNAuthSettings credentials = issuer.Credentials( "alice", "editor", devicePublic );
@@ -1557,9 +1557,9 @@ PerformDRNRpcTransportTests( void )
             REQUIRE_TRUE( !link.IsNULL() && !serverLink.IsNULL() );
             UInt32 maxFrame = w.f.client->GetTransport()->GetProperties().maxFrameSize;
             ASSERT_TRUE( maxFrame == link->GetMaxUnfragmentedPayload() && maxFrame < 16384 );
-            UInt64 fragmentedBefore = link->GetStats().fragmentedMessages + serverLink->GetStats().fragmentedMessages;
+            UInt64 fragmentedBefore = link->GetStats().m_fragmentedMessages + serverLink->GetStats().m_fragmentedMessages;
             RunCallKinds( w, "udp, frame size check" );
-            ASSERT_TRUE( fragmentedBefore == link->GetStats().fragmentedMessages + serverLink->GetStats().fragmentedMessages );
+            ASSERT_TRUE( fragmentedBefore == link->GetStats().m_fragmentedMessages + serverLink->GetStats().m_fragmentedMessages );
             GUCEF::vector< CRpcLossyTransport::SFrame > frames;
             w.f.clientWire->GetSent( frames );
             UInt32 largest = 0;
@@ -1588,7 +1588,7 @@ PerformDRNRpcTransportTests( void )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-old" );
-        group.nodeSettings.protocolMinor = 0;
+        group.nodeSettings.m_protocolMinor = 0;
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNPeerLinkPtr link = group[ 1 ].GetLinkToMember( group[ 0 ].GetLocalPeerId() );
         REQUIRE_TRUE( !link.IsNULL() && 0 == link->GetRemoteProtocolMinor() );
@@ -1627,8 +1627,8 @@ PerformDRNRpcTransportTests( void )
         ASSERT_TRUE( toHost.Connect( CORE::CUri() ) );
 
         CGroup plain( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-plain" );
-        plain.nodeSettings.securityPolicy.requireEncryption = false;
-        plain.nodeSettings.securityPolicy.ciphers.clear();
+        plain.nodeSettings.m_securityPolicy.m_requireEncryption = false;
+        plain.nodeSettings.m_securityPolicy.m_ciphers.clear();
         REQUIRE_TRUE( plain.Start( 2 ) );
         DRN::CDRNPeerLinkPtr plainLink = plain[ 1 ].GetLinkToMember( plain[ 0 ].GetLocalPeerId() );
         REQUIRE_TRUE( !plainLink.IsNULL() );
@@ -1867,8 +1867,8 @@ class CEcho : public CORE::CObserver
     {
         // sent at once, as the RPC transport sends an answer
         const DRN::CDRNAppMessage& message = static_cast< DRN::CDRNAppMessageEventData* >( eventData )->GetData();
-        host->SendAppMessage( message.fromPeer, DRN::DRN_LANE_RELIABLE_ORDERED, message.payload );
-        DRN::CDRNPeerLinkPtr link = host->GetLinkToMember( message.fromPeer );
+        host->SendAppMessage( message.m_fromPeer, DRN::DRN_LANE_RELIABLE_ORDERED, message.m_payload );
+        DRN::CDRNPeerLinkPtr link = host->GetLinkToMember( message.m_fromPeer );
         if ( !link.IsNULL() )
             link->Flush();
     }
@@ -1995,7 +1995,7 @@ RunThreadingCase( COMCORE::TRpcExecutionMode mode, bool withStream )
         CDisconnectWatch events;
         CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-threads" );
         w.clientWatch = &events;
-        w.group.nodeSettings.ownThread = true;
+        w.group.nodeSettings.m_ownThread = true;
         w.mode = mode;
         REQUIRE_TRUE( w.Start( 2 ) );
         REQUIRE_TRUE( w.Connect() );
@@ -2143,7 +2143,7 @@ static void
 RunStreamReleaseLockOrderCase( void )
 {
     CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-stream-release" );
-    w.group.nodeSettings.ownThread = true;
+    w.group.nodeSettings.m_ownThread = true;
     w.f.service.holdWatch = true;
     REQUIRE_TRUE( w.Start( 2 ) );
     REQUIRE_TRUE( w.Connect() );
@@ -2197,7 +2197,7 @@ static void
 RunServerCallLinkLockOrderCase( void )
 {
     CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-call-link" );
-    w.group.nodeSettings.ownThread = true;
+    w.group.nodeSettings.m_ownThread = true;
     w.mode = COMCORE::RPC_EXECUTION_THREAD_POOL;
     REQUIRE_TRUE( w.Start( 2 ) );
     REQUIRE_TRUE( w.Connect() );
@@ -2261,7 +2261,7 @@ static void
 RunHostEndpointLockOrderCase( void )
 {
     CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-host-endpoint" );
-    w.group.nodeSettings.ownThread = true;
+    w.group.nodeSettings.m_ownThread = true;
     REQUIRE_TRUE( w.Start( 2 ) );
     DRN::CDRNNode& serverNode = *w.group.nodes[ 0 ];
     w.contract = LoadSampleNotesContract( 1, 2 );
@@ -2312,7 +2312,7 @@ static bool
 RunSessionDestroyRound( UInt32 round )
 {
     CRpcDrnWorld w( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "rpc-destroy-threads" );
-    w.group.nodeSettings.ownThread = true;
+    w.group.nodeSettings.m_ownThread = true;
     if ( !w.Start( 2 ) || !w.Connect() )
         return false;
 

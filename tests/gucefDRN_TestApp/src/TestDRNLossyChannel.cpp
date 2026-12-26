@@ -206,9 +206,9 @@ CDRNLossyChannel::CDRNLossyChannel( const CORE::CString& innerType )
     // what the inner channel will offer, so that a link started before Connect() gets the right budget
     if ( m_innerType == DRN::CDRNEndpoint::ChannelTypeUdp )
     {
-        m_capabilities.isReliable = false;
-        m_capabilities.isDatagram = true;
-        m_capabilities.maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
+        m_capabilities.m_isReliable = false;
+        m_capabilities.m_isDatagram = true;
+        m_capabilities.m_maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
     }
 }
 
@@ -260,10 +260,10 @@ CDRNLossyChannel::UpdateCapabilities( void )
         m_capabilities = m_inner->GetCapabilities();
     if ( m_settings.MakesUnreliable() )
     {
-        m_capabilities.isReliable = false;
-        m_capabilities.isDatagram = true;
-        if ( 0 == m_capabilities.maxPacketSize )
-            m_capabilities.maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
+        m_capabilities.m_isReliable = false;
+        m_capabilities.m_isDatagram = true;
+        if ( 0 == m_capabilities.m_maxPacketSize )
+            m_capabilities.m_maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
     }
 }
 

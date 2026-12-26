@@ -59,22 +59,22 @@ const CORE::CString CDRNSessionSettings::ClassTypeName = "GUCEF::DRN::CDRNSessio
 
 CDRNSessionSettings::CDRNSessionSettings( void )
     : CORE::CIConfigurable()
-    , sessionName()
-    , topology( DRN_TOPOLOGY_CLIENT_SERVER )
-    , maxMembers( 0 )
-    , advertisedEndpoints()
-    , joinTimeoutMs( 10000 )
-    , directLinkRetryMs( 1000 )
-    , directLinkRetryMaxMs( 30000 )
-    , maxBytesPerTickPerLink( 0 )
-    , maxBytesPerSecondPerLink( 0 )
-    , publishLatency( false )
-    , latencyPublishIntervalMs( 1000 )
-    , securityPolicy()
-    , lockstep()
-    , leaderElection()
-    , relayOnly( false )
-    , allowRelayOnlyMembers( true )
+    , m_sessionName()
+    , m_topology( DRN_TOPOLOGY_CLIENT_SERVER )
+    , m_maxMembers( 0 )
+    , m_advertisedEndpoints()
+    , m_joinTimeoutMs( 10000 )
+    , m_directLinkRetryMs( 1000 )
+    , m_directLinkRetryMaxMs( 30000 )
+    , m_maxBytesPerTickPerLink( 0 )
+    , m_maxBytesPerSecondPerLink( 0 )
+    , m_publishLatency( false )
+    , m_latencyPublishIntervalMs( 1000 )
+    , m_securityPolicy()
+    , m_lockstep()
+    , m_leaderElection()
+    , m_relayOnly( false )
+    , m_allowRelayOnlyMembers( true )
 {GUCEF_TRACE;
 
 }
@@ -83,22 +83,22 @@ CDRNSessionSettings::CDRNSessionSettings( void )
 
 CDRNSessionSettings::CDRNSessionSettings( const CDRNSessionSettings& src )
     : CORE::CIConfigurable( src )
-    , sessionName( src.sessionName )
-    , topology( src.topology )
-    , maxMembers( src.maxMembers )
-    , advertisedEndpoints( src.advertisedEndpoints )
-    , joinTimeoutMs( src.joinTimeoutMs )
-    , directLinkRetryMs( src.directLinkRetryMs )
-    , directLinkRetryMaxMs( src.directLinkRetryMaxMs )
-    , maxBytesPerTickPerLink( src.maxBytesPerTickPerLink )
-    , maxBytesPerSecondPerLink( src.maxBytesPerSecondPerLink )
-    , publishLatency( src.publishLatency )
-    , latencyPublishIntervalMs( src.latencyPublishIntervalMs )
-    , securityPolicy( src.securityPolicy )
-    , lockstep( src.lockstep )
-    , leaderElection( src.leaderElection )
-    , relayOnly( src.relayOnly )
-    , allowRelayOnlyMembers( src.allowRelayOnlyMembers )
+    , m_sessionName( src.m_sessionName )
+    , m_topology( src.m_topology )
+    , m_maxMembers( src.m_maxMembers )
+    , m_advertisedEndpoints( src.m_advertisedEndpoints )
+    , m_joinTimeoutMs( src.m_joinTimeoutMs )
+    , m_directLinkRetryMs( src.m_directLinkRetryMs )
+    , m_directLinkRetryMaxMs( src.m_directLinkRetryMaxMs )
+    , m_maxBytesPerTickPerLink( src.m_maxBytesPerTickPerLink )
+    , m_maxBytesPerSecondPerLink( src.m_maxBytesPerSecondPerLink )
+    , m_publishLatency( src.m_publishLatency )
+    , m_latencyPublishIntervalMs( src.m_latencyPublishIntervalMs )
+    , m_securityPolicy( src.m_securityPolicy )
+    , m_lockstep( src.m_lockstep )
+    , m_leaderElection( src.m_leaderElection )
+    , m_relayOnly( src.m_relayOnly )
+    , m_allowRelayOnlyMembers( src.m_allowRelayOnlyMembers )
 {GUCEF_TRACE;
 
 }
@@ -119,22 +119,22 @@ CDRNSessionSettings::operator=( const CDRNSessionSettings& src )
     if ( &src != this )
     {
         CORE::CIConfigurable::operator=( src );
-        sessionName = src.sessionName;
-        topology = src.topology;
-        maxMembers = src.maxMembers;
-        advertisedEndpoints = src.advertisedEndpoints;
-        joinTimeoutMs = src.joinTimeoutMs;
-        directLinkRetryMs = src.directLinkRetryMs;
-        directLinkRetryMaxMs = src.directLinkRetryMaxMs;
-        maxBytesPerTickPerLink = src.maxBytesPerTickPerLink;
-        maxBytesPerSecondPerLink = src.maxBytesPerSecondPerLink;
-        publishLatency = src.publishLatency;
-        latencyPublishIntervalMs = src.latencyPublishIntervalMs;
-        securityPolicy = src.securityPolicy;
-        lockstep = src.lockstep;
-        leaderElection = src.leaderElection;
-        relayOnly = src.relayOnly;
-        allowRelayOnlyMembers = src.allowRelayOnlyMembers;
+        m_sessionName = src.m_sessionName;
+        m_topology = src.m_topology;
+        m_maxMembers = src.m_maxMembers;
+        m_advertisedEndpoints = src.m_advertisedEndpoints;
+        m_joinTimeoutMs = src.m_joinTimeoutMs;
+        m_directLinkRetryMs = src.m_directLinkRetryMs;
+        m_directLinkRetryMaxMs = src.m_directLinkRetryMaxMs;
+        m_maxBytesPerTickPerLink = src.m_maxBytesPerTickPerLink;
+        m_maxBytesPerSecondPerLink = src.m_maxBytesPerSecondPerLink;
+        m_publishLatency = src.m_publishLatency;
+        m_latencyPublishIntervalMs = src.m_latencyPublishIntervalMs;
+        m_securityPolicy = src.m_securityPolicy;
+        m_lockstep = src.m_lockstep;
+        m_leaderElection = src.m_leaderElection;
+        m_relayOnly = src.m_relayOnly;
+        m_allowRelayOnlyMembers = src.m_allowRelayOnlyMembers;
     }
     return *this;
 }
@@ -169,26 +169,26 @@ CDRNSessionSettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "sessionName", sessionName ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "topology", TopologyToString( topology ) ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxMembers", maxMembers ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "joinTimeoutMs", joinTimeoutMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "directLinkRetryMs", directLinkRetryMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "directLinkRetryMaxMs", directLinkRetryMaxMs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxBytesPerTickPerLink", maxBytesPerTickPerLink ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "maxBytesPerSecondPerLink", maxBytesPerSecondPerLink ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "publishLatency", publishLatency ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "latencyPublishIntervalMs", latencyPublishIntervalMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "sessionName", m_sessionName ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "topology", TopologyToString( m_topology ) ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxMembers", m_maxMembers ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "joinTimeoutMs", m_joinTimeoutMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "directLinkRetryMs", m_directLinkRetryMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "directLinkRetryMaxMs", m_directLinkRetryMaxMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxBytesPerTickPerLink", m_maxBytesPerTickPerLink ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxBytesPerSecondPerLink", m_maxBytesPerSecondPerLink ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "publishLatency", m_publishLatency ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "latencyPublishIntervalMs", m_latencyPublishIntervalMs ) && totalSuccess;
     CORE::CDataNode* endpointsNode = cfg.FindOrAddChild( "AdvertisedEndpoints" );
-    totalSuccess = GUCEF_NULL != endpointsNode && advertisedEndpoints.SaveConfig( *endpointsNode ) && totalSuccess;
+    totalSuccess = GUCEF_NULL != endpointsNode && m_advertisedEndpoints.SaveConfig( *endpointsNode ) && totalSuccess;
     CORE::CDataNode* policyNode = cfg.FindOrAddChild( "SecurityPolicy" );
-    totalSuccess = GUCEF_NULL != policyNode && securityPolicy.SaveConfig( *policyNode ) && totalSuccess;
+    totalSuccess = GUCEF_NULL != policyNode && m_securityPolicy.SaveConfig( *policyNode ) && totalSuccess;
     CORE::CDataNode* lockstepNode = cfg.FindOrAddChild( "Lockstep" );
-    totalSuccess = GUCEF_NULL != lockstepNode && lockstep.SaveConfig( *lockstepNode ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "relayOnly", relayOnly ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "allowRelayOnlyMembers", allowRelayOnlyMembers ) && totalSuccess;
+    totalSuccess = GUCEF_NULL != lockstepNode && m_lockstep.SaveConfig( *lockstepNode ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relayOnly", m_relayOnly ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "allowRelayOnlyMembers", m_allowRelayOnlyMembers ) && totalSuccess;
     CORE::CDataNode* electionNode = cfg.FindOrAddChild( "LeaderElection" );
-    totalSuccess = GUCEF_NULL != electionNode && leaderElection.SaveConfig( *electionNode ) && totalSuccess;
+    totalSuccess = GUCEF_NULL != electionNode && m_leaderElection.SaveConfig( *electionNode ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -198,28 +198,28 @@ bool
 CDRNSessionSettings::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
-    sessionName = cfg.GetAttributeValueOrChildValueByName( "sessionName" ).AsString( sessionName, true );
-    topology = StringToTopology( cfg.GetAttributeValueOrChildValueByName( "topology" ).AsString( TopologyToString( topology ), true ), topology );
-    maxMembers = cfg.GetAttributeValueOrChildValueByName( "maxMembers" ).AsUInt32( maxMembers, true );
-    joinTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "joinTimeoutMs" ).AsUInt32( joinTimeoutMs, true );
-    directLinkRetryMs = cfg.GetAttributeValueOrChildValueByName( "directLinkRetryMs" ).AsUInt32( directLinkRetryMs, true );
-    directLinkRetryMaxMs = cfg.GetAttributeValueOrChildValueByName( "directLinkRetryMaxMs" ).AsUInt32( directLinkRetryMaxMs, true );
-    maxBytesPerTickPerLink = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerTickPerLink" ).AsUInt32( maxBytesPerTickPerLink, true );
-    maxBytesPerSecondPerLink = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerSecondPerLink" ).AsUInt32( maxBytesPerSecondPerLink, true );
-    publishLatency = cfg.GetAttributeValueOrChildValueByName( "publishLatency" ).AsBool( publishLatency, true );
-    latencyPublishIntervalMs = cfg.GetAttributeValueOrChildValueByName( "latencyPublishIntervalMs" ).AsUInt32( latencyPublishIntervalMs, true );
+    m_sessionName = cfg.GetAttributeValueOrChildValueByName( "sessionName" ).AsString( m_sessionName, true );
+    m_topology = StringToTopology( cfg.GetAttributeValueOrChildValueByName( "topology" ).AsString( TopologyToString( m_topology ), true ), m_topology );
+    m_maxMembers = cfg.GetAttributeValueOrChildValueByName( "maxMembers" ).AsUInt32( m_maxMembers, true );
+    m_joinTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "joinTimeoutMs" ).AsUInt32( m_joinTimeoutMs, true );
+    m_directLinkRetryMs = cfg.GetAttributeValueOrChildValueByName( "directLinkRetryMs" ).AsUInt32( m_directLinkRetryMs, true );
+    m_directLinkRetryMaxMs = cfg.GetAttributeValueOrChildValueByName( "directLinkRetryMaxMs" ).AsUInt32( m_directLinkRetryMaxMs, true );
+    m_maxBytesPerTickPerLink = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerTickPerLink" ).AsUInt32( m_maxBytesPerTickPerLink, true );
+    m_maxBytesPerSecondPerLink = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerSecondPerLink" ).AsUInt32( m_maxBytesPerSecondPerLink, true );
+    m_publishLatency = cfg.GetAttributeValueOrChildValueByName( "publishLatency" ).AsBool( m_publishLatency, true );
+    m_latencyPublishIntervalMs = cfg.GetAttributeValueOrChildValueByName( "latencyPublishIntervalMs" ).AsUInt32( m_latencyPublishIntervalMs, true );
     const CORE::CDataNode* endpointsNode = cfg.FindChild( "AdvertisedEndpoints" );
     if ( GUCEF_NULL != endpointsNode )
-        advertisedEndpoints.LoadConfig( *endpointsNode );
+        m_advertisedEndpoints.LoadConfig( *endpointsNode );
     const CORE::CDataNode* policyNode = cfg.FindChild( "SecurityPolicy" );
     if ( GUCEF_NULL != policyNode )
-        securityPolicy.LoadConfig( *policyNode );
+        m_securityPolicy.LoadConfig( *policyNode );
     const CORE::CDataNode* lockstepNode = cfg.FindChild( "Lockstep" );
-    bool isGood = GUCEF_NULL == lockstepNode || lockstep.LoadConfig( *lockstepNode );
-    relayOnly = cfg.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( relayOnly, true );
-    allowRelayOnlyMembers = cfg.GetAttributeValueOrChildValueByName( "allowRelayOnlyMembers" ).AsBool( allowRelayOnlyMembers, true );
+    bool isGood = GUCEF_NULL == lockstepNode || m_lockstep.LoadConfig( *lockstepNode );
+    m_relayOnly = cfg.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( m_relayOnly, true );
+    m_allowRelayOnlyMembers = cfg.GetAttributeValueOrChildValueByName( "allowRelayOnlyMembers" ).AsBool( m_allowRelayOnlyMembers, true );
     const CORE::CDataNode* electionNode = cfg.FindChild( "LeaderElection" );
-    return ( GUCEF_NULL == electionNode || leaderElection.LoadConfig( *electionNode ) ) && isGood;
+    return ( GUCEF_NULL == electionNode || m_leaderElection.LoadConfig( *electionNode ) ) && isGood;
 }
 
 /*-------------------------------------------------------------------------*/

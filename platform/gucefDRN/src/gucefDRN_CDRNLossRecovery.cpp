@@ -443,7 +443,7 @@ CDRNLossRecovery::MeasureRtt( UInt64 now, const CSentPacket& packet, UInt32 ackD
     m_measuredSinceResume = true;
     m_latestTripUs = (UInt64) rttUs + ( ackDelayUs < m_maxAckDelayUs ? ackDelayUs : m_maxAckDelayUs );
     m_latestRttUs = rttUs;
-    sample.rttUs = rttUs;
+    sample.m_rttUs = rttUs;
     if ( 0 == m_minRttUs || rttUs < m_minRttUs )
         m_minRttUs = rttUs;
     if ( 0 == m_smoothedRttUs )
@@ -592,12 +592,12 @@ CDRNLossRecovery::Acknowledge( CSentPacket& packet, UInt32 newestBefore, CDRNDel
     m_delivered += packet.size;
     if ( packet.path == m_path )
         m_pathDelivered += packet.size;
-    sample.bytesAcked += packet.size;
-    ++sample.packetsAcked;
+    sample.m_bytesAcked += packet.size;
+    ++sample.m_packetsAcked;
     if ( isLate && CountsForPath( packet ) )
     {
-        sample.bytesNotLost += packet.size;
-        ++sample.packetsNotLost;
+        sample.m_bytesNotLost += packet.size;
+        ++sample.m_packetsNotLost;
     }
     ++m_totalAcknowledged;
     m_acknowledged.push_back( packet.sequence );
@@ -610,7 +610,7 @@ CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRND
 {GUCEF_TRACE;
 
     sample.Clear();
-    sample.now = now;
+    sample.m_now = now;
     if ( !WereAllSent( ranges ) )
         return false;
     NoteTime( now );
@@ -635,12 +635,12 @@ CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRND
             anyNew = true;
             if ( sequence == ranges.GetNewest() )
                 MeasureRtt( now, packet, ranges.GetAckDelay(), sample );
-            bool isNewest = 0 == sample.packetsAcked;
+            bool isNewest = 0 == sample.m_packetsAcked;
             Acknowledge( packet, newestBefore, sample );
-            if ( isNewest && 0 != sample.packetsAcked )
+            if ( isNewest && 0 != sample.m_packetsAcked )
             {
-                sample.deliveredAtSend = packet.delivered;
-                sample.isSenderLimited = packet.senderLimited || packet.sendTime < m_resumeTime;
+                sample.m_deliveredAtSend = packet.delivered;
+                sample.m_isSenderLimited = packet.senderLimited || packet.sendTime < m_resumeTime;
                 if ( packet.path == m_path )
                 {
                     // acknowledgements that arrive together make the path look faster than the packets left
@@ -662,9 +662,9 @@ CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRND
     if ( !ranges.IsEmpty() && ( 0 == m_newestAcknowledged || DRNIsNewerSequence( ranges.GetNewest(), m_newestAcknowledged ) ) )
         m_newestAcknowledged = ranges.GetNewest();      // it may have been acknowledged by ranges that were not complete
 
-    if ( 0 != sample.packetsAcked )
+    if ( 0 != sample.m_packetsAcked )
     {
-        sample.deliveryRate = 0 != flightUs ? ( m_pathDelivered - flightStart ) * 1000000 / flightUs : 0;
+        sample.m_deliveryRate = 0 != flightUs ? ( m_pathDelivered - flightStart ) * 1000000 / flightUs : 0;
         m_deliveredTime = now;
         if ( m_delivered > m_senderLimitedUntil )
             m_senderLimitedUntil = 0;
@@ -675,21 +675,21 @@ CDRNLossRecovery::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges, CDRND
 
         // the rest that the peer has to tell may be lost: the probes that ask for it are not put off by acknowledgements of
         // packets that nothing waits for
-        if ( isComplete || 0 != sample.packetsAcked )
+        if ( isComplete || 0 != sample.m_packetsAcked )
             m_probeBase = now;
         m_probeCount = 0;
         m_hadTimeToRead = false;
     }
     SkipSettled();
     DetectLost( now );
-    sample.bytesLost = m_bytesLost;
-    sample.packetsLost = m_packetsLost;
+    sample.m_bytesLost = m_bytesLost;
+    sample.m_packetsLost = m_packetsLost;
     m_bytesLost = 0;
     m_packetsLost = 0;
-    sample.bytesInFlight = m_bytesInFlight;
-    sample.smoothedRttUs = m_smoothedRttUs;
-    sample.minRttUs = m_minRttUs;
-    sample.delivered = m_delivered;
+    sample.m_bytesInFlight = m_bytesInFlight;
+    sample.m_smoothedRttUs = m_smoothedRttUs;
+    sample.m_minRttUs = m_minRttUs;
+    sample.m_delivered = m_delivered;
     return true;
 }
 

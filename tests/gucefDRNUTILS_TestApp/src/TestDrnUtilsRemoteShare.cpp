@@ -398,7 +398,7 @@ MachineryOf( DRN::CDRNSession* session )
     if ( GUCEF_NULL == session )
         return CORE::CString();
     MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
-    return session->GetNode().GetLinkSettings().plan.machinery;
+    return session->GetNode().GetLinkSettings().m_plan.m_machinery;
 }
 
 /** The limits of the policy of the node of a session */
@@ -408,7 +408,7 @@ LimitsOf( DRN::CDRNSession* session )
     if ( GUCEF_NULL == session )
         return DRN::CDRNPolicyLimits();
     MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
-    return session->GetNode().GetSettings().securityPolicy.limits;
+    return session->GetNode().GetSettings().m_securityPolicy.m_limits;
 }
 
 class CBulkAttached : public CCondition
@@ -439,11 +439,11 @@ PacketsOfTcpRead( VFS::CVFS& vfs, const CORE::CString& worldName, const CORE::CS
 {
     const UInt32 size = 4 * 1024 * 1024;
     CShareWorld shared( worldName );
-    shared.world.settings.plan.machinery = machinery;
+    shared.world.settings.plan.m_machinery = machinery;
     if ( !shared.Start() || !WriteSeeded( shared.Path( "a.bin" ), 100, 5 ) || !WriteSeeded( shared.Path( "large.bin" ), size, 6 ) )
         return 0;
     DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings();
-    settings.plan.machinery = machinery;
+    settings.plan.m_machinery = machinery;
     CShareClient client( shared.world.pulse, settings );
     DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/tcp" ) );
     if ( !ReadsThroughMount( vfs, mount, client, shared, "rs/tcp", 100, 5 ) )
@@ -1251,10 +1251,10 @@ PerformDrnUtilsRemoteShareTests( void )
             {
                 ASSERT_TRUE( MachineryOf( client.connection.GetDrnSession( 1 ) ) == "throughput" );
             }
-            const DRN::CDRNPolicyLimits usual = DRN::CDRNSecurityPolicy().limits;
-            ASSERT_TRUE( LimitsOf( shared.world.host->GetDrnSession() ).maxBytesPerSecond == usual.maxBytesPerSecond );
-            ASSERT_TRUE( LimitsOf( shared.world.host->GetDrnSession() ).maxMessagesPerSecond == usual.maxMessagesPerSecond );
-            ASSERT_TRUE( LimitsOf( client.connection.GetDrnSession( bulk ) ).maxBytesPerSecond == usual.maxBytesPerSecond );
+            const DRN::CDRNPolicyLimits usual = DRN::CDRNSecurityPolicy().m_limits;
+            ASSERT_TRUE( LimitsOf( shared.world.host->GetDrnSession() ).m_maxBytesPerSecond == usual.m_maxBytesPerSecond );
+            ASSERT_TRUE( LimitsOf( shared.world.host->GetDrnSession() ).m_maxMessagesPerSecond == usual.m_maxMessagesPerSecond );
+            ASSERT_TRUE( LimitsOf( client.connection.GetDrnSession( bulk ) ).m_maxBytesPerSecond == usual.m_maxBytesPerSecond );
             mount.Stop();
             client.connection.Close( true );
         }
@@ -1282,21 +1282,21 @@ PerformDrnUtilsRemoteShareTests( void )
             if ( preset )
             {
                 // the preset echoes every 2 s, the link timeout has to be above that
-                shared.world.settings.plan.preset = "mobile";
+                shared.world.settings.plan.m_preset = "mobile";
                 shared.world.settings.linkTimeoutMs = 15000;
             }
             else
-                shared.world.settings.plan.machinery = expected;
+                shared.world.settings.plan.m_machinery = expected;
             REQUIRE_TRUE( shared.Start() );
             REQUIRE_TRUE( WriteSeeded( shared.Path( "a.bin" ), 150000, (UInt8) ( 20 + i ) ) );
             DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings( 1 );
             if ( preset )
             {
-                settings.plan.preset = settings.bulkPlan.preset = "mobile";
+                settings.plan.m_preset = settings.bulkPlan.m_preset = "mobile";
                 settings.linkTimeoutMs = 15000;
             }
             else
-                settings.plan.machinery = settings.bulkPlan.machinery = expected;
+                settings.plan.m_machinery = settings.bulkPlan.m_machinery = expected;
             CShareClient client( shared.world.pulse, settings );
             DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/ten" ) );
             REQUIRE_TRUE( ReadsThroughMount( vfs, mount, client, shared, "rs/ten", 150000, (UInt8) ( 20 + i ) ) );
@@ -1322,12 +1322,12 @@ PerformDrnUtilsRemoteShareTests( void )
     {
         GUCEF_TESTFW_SKIP_IF( !RpcTestJsonCodecAvailable(), "the JSON codec plugin is not available" );
         CShareWorld shared( "share11" );
-        shared.world.settings.plan.machinery = "latency";
+        shared.world.settings.plan.m_machinery = "latency";
         REQUIRE_TRUE( shared.Start() );
         REQUIRE_TRUE( WriteSeeded( shared.Path( "a.bin" ), 120000, 31 ) );
         DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings( 1 );
-        settings.plan.machinery = "throughput";
-        settings.bulkPlan.machinery = "balanced";
+        settings.plan.m_machinery = "throughput";
+        settings.bulkPlan.m_machinery = "balanced";
         CShareClient client( shared.world.pulse, settings );
         DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/eleven" ) );
         REQUIRE_TRUE( ReadsThroughMount( vfs, mount, client, shared, "rs/eleven", 120000, 31 ) );
@@ -1362,12 +1362,12 @@ PerformDrnUtilsRemoteShareTests( void )
             settings.sessionPort = TESTFW::FindFreeTcpAndUdpPort( 0 );
             settings.sessionEndpoints.clear();
             if ( 0 == i )
-                settings.plan.machinery = "warp";
+                settings.plan.m_machinery = "warp";
             else
             if ( 1 == i )
-                settings.plan.preset = "warp";
+                settings.plan.m_preset = "warp";
             else
-                settings.plan.connections.push_back( DRN::CDRNConnectionSettings( "warp" ) );
+                settings.plan.m_connections.push_back( DRN::CDRNConnectionSettings( "warp" ) );
             DRNUTILS::CRemoteServiceHost host( shared.world.pulse, settings );
             host.SetStateDirectory( CORE::CombinePath( shared.world.directory, "refused" ) );
             error.Clear();
@@ -1381,9 +1381,9 @@ PerformDrnUtilsRemoteShareTests( void )
         {
             DRNUTILS::CRemoteServiceConnectionSettings settings = shared.world.ClientSettings( 1 );
             if ( 0 == i )
-                settings.plan.preset = "warp";
+                settings.plan.m_preset = "warp";
             else
-                settings.bulkPlan.machinery = "warp";
+                settings.bulkPlan.m_machinery = "warp";
             CShareClient client( shared.world.pulse, settings );
             error.Clear();
             ASSERT_FALSE( client.connection.StartConnect( shared.credentials, error ) );
@@ -1407,26 +1407,26 @@ PerformDrnUtilsRemoteShareTests( void )
     try
     {
         DRNUTILS::CRemoteServiceHostSettings hostSettings;
-        hostSettings.plan.machinery = "latency";
+        hostSettings.plan.m_machinery = "latency";
         hostSettings.receiveBytesPerSecond = 123456789;
         CORE::CDataNode hostConfig;
         REQUIRE_TRUE( hostSettings.SaveConfig( hostConfig ) );
         DRNUTILS::CRemoteServiceHostSettings hostLoaded;
-        ASSERT_TRUE( hostLoaded.plan.machinery.IsNULLOrEmpty() );
+        ASSERT_TRUE( hostLoaded.plan.m_machinery.IsNULLOrEmpty() );
         ASSERT_TRUE( 0 == hostLoaded.receiveBytesPerSecond );
         ASSERT_TRUE( hostLoaded.LoadConfig( hostConfig ) );
-        ASSERT_TRUE( hostLoaded.plan.machinery == "latency" );
+        ASSERT_TRUE( hostLoaded.plan.m_machinery == "latency" );
         ASSERT_TRUE( 123456789 == hostLoaded.receiveBytesPerSecond );
 
         DRNUTILS::CRemoteServiceConnectionSettings clientSettings;
-        clientSettings.plan.machinery = "latency";
-        clientSettings.bulkPlan.preset = "mobile";
+        clientSettings.plan.m_machinery = "latency";
+        clientSettings.bulkPlan.m_preset = "mobile";
         CORE::CDataNode clientConfig;
         REQUIRE_TRUE( clientSettings.SaveConfig( clientConfig ) );
         DRNUTILS::CRemoteServiceConnectionSettings clientLoaded;
         ASSERT_TRUE( clientLoaded.LoadConfig( clientConfig ) );
-        ASSERT_TRUE( clientLoaded.plan.machinery == "latency" );
-        ASSERT_TRUE( clientLoaded.bulkPlan.preset == "mobile" );
+        ASSERT_TRUE( clientLoaded.plan.m_machinery == "latency" );
+        ASSERT_TRUE( clientLoaded.bulkPlan.m_preset == "mobile" );
 
         // a value where a section belongs, and a section with a key that is not one of a plan
         CORE::CDataNode value;
@@ -1439,9 +1439,9 @@ PerformDrnUtilsRemoteShareTests( void )
         CORE::CDataNode unknownHost;
         unknownHost.AddChild( "plan", GUCEF_DATATYPE_OBJECT )->SetAttribute( "machinry", CORE::CString( "balanced" ) );
         ASSERT_FALSE( hostLoaded.LoadConfig( unknownHost ) );
-        ASSERT_TRUE( clientLoaded.plan.machinery == "latency" );
-        ASSERT_TRUE( clientLoaded.bulkPlan.preset == "mobile" );
-        ASSERT_TRUE( hostLoaded.plan.machinery == "latency" );
+        ASSERT_TRUE( clientLoaded.plan.m_machinery == "latency" );
+        ASSERT_TRUE( clientLoaded.bulkPlan.m_preset == "mobile" );
+        ASSERT_TRUE( hostLoaded.plan.m_machinery == "latency" );
     }
     catch ( ... )
     {
@@ -1456,7 +1456,7 @@ PerformDrnUtilsRemoteShareTests( void )
         const UInt32 rate = 200 * 1024 * 1024;
         DRN::CDRNSecurityPolicy forRate;
         REQUIRE_TRUE( forRate.SetLimitsForReceiveRate( rate ) );
-        const UInt32 limit = forRate.limits.maxBytesPerSecond;
+        const UInt32 limit = forRate.m_limits.m_maxBytesPerSecond;
         ASSERT_TRUE( limit >= rate );
         CShareWorld shared( "share14" );
         shared.world.settings.receiveBytesPerSecond = rate;
@@ -1464,13 +1464,13 @@ PerformDrnUtilsRemoteShareTests( void )
         REQUIRE_TRUE( WriteSeeded( shared.Path( "a.bin" ), 80000, 41 ) );
         DRN::CDRNSecurityPolicy paired;
         REQUIRE_TRUE( paired.LoadConfig( shared.credentials.securityPolicy ) );
-        ASSERT_TRUE( limit == paired.limits.maxBytesPerSecond );
+        ASSERT_TRUE( limit == paired.m_limits.m_maxBytesPerSecond );
         {
             CShareClient client( shared.world.pulse, shared.world.ClientSettings() );
             DRNUTILS::CRemoteShareMount mount( client.connection, ShareSettings( "rs/fourteen" ) );
             REQUIRE_TRUE( ReadsThroughMount( vfs, mount, client, shared, "rs/fourteen", 80000, 41 ) );
-            ASSERT_TRUE( limit == LimitsOf( shared.world.host->GetDrnSession() ).maxBytesPerSecond );
-            ASSERT_TRUE( limit == LimitsOf( client.connection.GetDrnSession( 0 ) ).maxBytesPerSecond );
+            ASSERT_TRUE( limit == LimitsOf( shared.world.host->GetDrnSession() ).m_maxBytesPerSecond );
+            ASSERT_TRUE( limit == LimitsOf( client.connection.GetDrnSession( 0 ) ).m_maxBytesPerSecond );
             mount.Stop();
             client.connection.Close( true );
         }

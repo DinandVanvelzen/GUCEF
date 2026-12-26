@@ -59,7 +59,7 @@ class CDRNPeerLinkTestAccess
     }
 
     /** As if both sides had agreed on these DRN_FEATURE_*. For what is not used yet: the halves keep what they were told */
-    static void SetFeatures( CDRNPeerLink& link, UInt32 features ) { link.m_plan.features = features; }
+    static void SetFeatures( CDRNPeerLink& link, UInt32 features ) { link.m_plan.m_features = features; }
 };
 
 /*-------------------------------------------------------------------------//

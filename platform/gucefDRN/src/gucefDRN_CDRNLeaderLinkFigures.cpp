@@ -40,15 +40,15 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderLinkFigures::CDRNLeaderLinkFigures( void )
-    : peerId( 0 )
-    , channelType()
-    , isDirect( false )
-    , isIncoming( false )
-    , isOtherReachable( false )
-    , hasSample( false )
-    , rttUs( 0 )
-    , varianceUs( 0 )
-    , lossPermille( 0 )
+    : m_peerId( 0 )
+    , m_channelType()
+    , m_isDirect( false )
+    , m_isIncoming( false )
+    , m_isOtherReachable( false )
+    , m_hasSample( false )
+    , m_rttUs( 0 )
+    , m_varianceUs( 0 )
+    , m_lossPermille( 0 )
 {GUCEF_TRACE;
 
 }
@@ -59,15 +59,15 @@ bool
 CDRNLeaderLinkFigures::operator==( const CDRNLeaderLinkFigures& other ) const
 {GUCEF_TRACE;
 
-    return peerId == other.peerId &&
-           channelType == other.channelType &&
-           isDirect == other.isDirect &&
-           isIncoming == other.isIncoming &&
-           isOtherReachable == other.isOtherReachable &&
-           hasSample == other.hasSample &&
-           rttUs == other.rttUs &&
-           varianceUs == other.varianceUs &&
-           lossPermille == other.lossPermille;
+    return m_peerId == other.m_peerId &&
+           m_channelType == other.m_channelType &&
+           m_isDirect == other.m_isDirect &&
+           m_isIncoming == other.m_isIncoming &&
+           m_isOtherReachable == other.m_isOtherReachable &&
+           m_hasSample == other.m_hasSample &&
+           m_rttUs == other.m_rttUs &&
+           m_varianceUs == other.m_varianceUs &&
+           m_lossPermille == other.m_lossPermille;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -85,15 +85,15 @@ void
 CDRNLeaderLinkFigures::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteString( channelType );
-    writer.WriteBool( isDirect );
-    writer.WriteBool( isIncoming );
-    writer.WriteBool( isOtherReachable );
-    writer.WriteBool( hasSample );
-    writer.WriteVarUInt32( rttUs );
-    writer.WriteVarUInt32( varianceUs );
-    writer.WriteVarUInt32( lossPermille );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteString( m_channelType );
+    writer.WriteBool( m_isDirect );
+    writer.WriteBool( m_isIncoming );
+    writer.WriteBool( m_isOtherReachable );
+    writer.WriteBool( m_hasSample );
+    writer.WriteVarUInt32( m_rttUs );
+    writer.WriteVarUInt32( m_varianceUs );
+    writer.WriteVarUInt32( m_lossPermille );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -102,17 +102,17 @@ bool
 CDRNLeaderLinkFigures::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, channelType, 32 ) ||
-         !reader.ReadBool( isDirect ) ||
-         !reader.ReadBool( isIncoming ) ||
-         !reader.ReadBool( isOtherReachable ) ||
-         !reader.ReadBool( hasSample ) ||
-         !reader.ReadVarUInt32( rttUs ) ||
-         !reader.ReadVarUInt32( varianceUs ) ||
-         !reader.ReadVarUInt32( lossPermille ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_channelType, 32 ) ||
+         !reader.ReadBool( m_isDirect ) ||
+         !reader.ReadBool( m_isIncoming ) ||
+         !reader.ReadBool( m_isOtherReachable ) ||
+         !reader.ReadBool( m_hasSample ) ||
+         !reader.ReadVarUInt32( m_rttUs ) ||
+         !reader.ReadVarUInt32( m_varianceUs ) ||
+         !reader.ReadVarUInt32( m_lossPermille ) )
         return false;
-    if ( lossPermille > 1000 )
+    if ( m_lossPermille > 1000 )
         return false;
     return true;
 }

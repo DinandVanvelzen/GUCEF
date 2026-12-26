@@ -40,13 +40,13 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderRosterMember::CDRNLeaderRosterMember( void )
-    : peerId( 0 )
-    , nodeId()
-    , userId()
-    , isEligible( true )
-    , hasVote( true )
-    , isMissing( false )
-    , isRelayOnly( false )
+    : m_peerId( 0 )
+    , m_nodeId()
+    , m_userId()
+    , m_isEligible( true )
+    , m_hasVote( true )
+    , m_isMissing( false )
+    , m_isRelayOnly( false )
 {GUCEF_TRACE;
 
 }
@@ -57,13 +57,13 @@ void
 CDRNLeaderRosterMember::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteString( nodeId );
-    writer.WriteString( userId );
-    writer.WriteBool( isEligible );
-    writer.WriteBool( hasVote );
-    writer.WriteBool( isMissing );
-    writer.WriteBool( isRelayOnly );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteString( m_nodeId );
+    writer.WriteString( m_userId );
+    writer.WriteBool( m_isEligible );
+    writer.WriteBool( m_hasVote );
+    writer.WriteBool( m_isMissing );
+    writer.WriteBool( m_isRelayOnly );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -72,13 +72,13 @@ bool
 CDRNLeaderRosterMember::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, nodeId, 256 ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, userId, 256 ) ||
-         !reader.ReadBool( isEligible ) ||
-         !reader.ReadBool( hasVote ) ||
-         !reader.ReadBool( isMissing ) ||
-         !reader.ReadBool( isRelayOnly ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_nodeId, 256 ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_userId, 256 ) ||
+         !reader.ReadBool( m_isEligible ) ||
+         !reader.ReadBool( m_hasVote ) ||
+         !reader.ReadBool( m_isMissing ) ||
+         !reader.ReadBool( m_isRelayOnly ) )
         return false;
     return true;
 }

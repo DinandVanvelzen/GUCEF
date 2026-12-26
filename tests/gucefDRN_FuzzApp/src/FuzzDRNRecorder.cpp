@@ -59,7 +59,7 @@ CFuzzDRNRecorder::OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent&
 
     if ( DRN::CDRNNode::LinkOperationalEvent == eventid )
     {
-        DRN::CDRNPeerLinkPtr link = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().link;
+        DRN::CDRNPeerLinkPtr link = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().m_link;
         if ( !link.IsNULL() )
             SubscribeTo( link.GetPointerAlways(), DRN::CDRNPeerLink::MessageReceivedEvent );
         return;
@@ -69,10 +69,10 @@ CFuzzDRNRecorder::OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent&
         const DRN::CDRNLinkMessage& message = static_cast< const DRN::CDRNLinkMessageEventData* >( eventdata )->GetData();
         CFuzzDRNMessageRecord record;
         record.toHost = m_isHost;
-        record.lane = message.lane;
-        record.msgClass = message.msgClass;
-        record.opcode = message.opcode;
-        record.payload.CopyFrom( message.payload.GetDataSize(), message.payload.GetConstBufferPtr() );
+        record.lane = message.m_lane;
+        record.msgClass = message.m_msgClass;
+        record.opcode = message.m_opcode;
+        record.payload.CopyFrom( message.m_payload.GetDataSize(), message.m_payload.GetConstBufferPtr() );
         m_records.push_back( record );
     }
 }

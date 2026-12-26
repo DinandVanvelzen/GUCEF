@@ -311,7 +311,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
 
     friend class CDRNSession;
 
-    typedef GUCEF::vector< CDRNLockstepInboxItem* > TInboxVector;
+    typedef GUCEF::vector< CDRNLockstepInboxItem > TInboxVector;
     typedef GUCEF::vector< CORE::CDynamicBuffer > TBufferVector;
     typedef GUCEF::vector< CDRNBulkTransfer* > TTransferVector;
     typedef GUCEF::vector< CDRNLockstepLog* > TLogVector;
@@ -440,6 +440,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstep : public CORE::CObservingNotifier ,
     // under the lock of the node
     bool m_takesMessages;
     TInboxVector m_inbox;
+    TInboxVector m_drainInbox;          /**< reused swap target for ProcessInbox() */
     TLimiterMap m_limiters;             /**< rate of the lockstep messages per peer */
     bool m_elects;                      /**< the session elects its leader */
     bool m_takesTurns;                  /**< member: the host accepted it, what the turn stream brings is for it */

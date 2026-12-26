@@ -188,10 +188,10 @@ static MT::CMutex PlatformRelaysLock;
 //-------------------------------------------------------------------------*/
 
 CDRNNodeLinkInfo::CDRNNodeLinkInfo( void )
-    : link()
-    , closedInfo()
-    , latencyInfo()
-    , anomaly()
+    : m_link()
+    , m_closedInfo()
+    , m_latencyInfo()
+    , m_anomaly()
 {GUCEF_TRACE;
 
 }
@@ -373,10 +373,10 @@ CDRNNode::Construct( void )
 
     m_defaultAccessPolicy = GUCEF_NEW CDRNDefaultAccessPolicy();
     m_accessPolicy = m_defaultAccessPolicy;
-    m_authenticator = m_settings.auth.CreateAuthenticator();
+    m_authenticator = m_settings.m_auth.CreateAuthenticator();
     RefreshLinkSettings();
     m_relayClient = GUCEF_NEW CDRNRelayClient( *this );
-    if ( m_settings.relayEnabled )
+    if ( m_settings.m_relayEnabled )
         m_relayService = GUCEF_NEW CDRNRelayService( *this );
     m_observer.SubscribeTo( m_pulseGenerator.GetPointerAlways(), CORE::CPulseGenerator::PulseEvent );
     UpdatePulseInterval( true );
@@ -394,10 +394,10 @@ CDRNNode::UpdatePulseInterval( bool force )
     // the idle interval only, so that the thread that drives it sleeps. Traffic does not wait for it: an accepted
     // channel, a socket that becomes ready and work left by another thread wake the node at once, and a new link or
     // connector asks for the pulse interval again (CreateLink(), Connect()).
-    UInt32 interval = m_settings.pulseIntervalMs;
-    if ( m_links.empty() && m_connectors.empty() && m_closedLinks.empty() && 0 != m_settings.idlePulseIntervalMs &&
-         m_settings.idlePulseIntervalMs > m_settings.pulseIntervalMs )
-        interval = m_settings.idlePulseIntervalMs;
+    UInt32 interval = m_settings.m_pulseIntervalMs;
+    if ( m_links.empty() && m_connectors.empty() && m_closedLinks.empty() && 0 != m_settings.m_idlePulseIntervalMs &&
+         m_settings.m_idlePulseIntervalMs > m_settings.m_pulseIntervalMs )
+        interval = m_settings.m_idlePulseIntervalMs;
     if ( !force && interval == m_pulseIntervalInEffectMs )
         return;
     m_pulseIntervalInEffectMs = interval;
@@ -453,7 +453,7 @@ CDRNNode::~CDRNNode()
     GUCEF_DELETE m_relayClient;
     m_relayClient = GUCEF_NULL;
     memset( m_staticPrivateKey, 0, sizeof( m_staticPrivateKey ) );
-    memset( m_linkSettings.staticPrivateKey, 0, sizeof( m_linkSettings.staticPrivateKey ) );
+    memset( m_linkSettings.m_staticPrivateKey, 0, sizeof( m_linkSettings.m_staticPrivateKey ) );
     lock.EarlyUnlock();
 
     // what is left of the node's pulse generator (a reference somewhere) no longer reaches the application's
@@ -482,8 +482,8 @@ static void
 TakeNodeValue( CDRNLinkPlan& plan, TDRNPlanValue id, UInt64 value )
 {GUCEF_TRACE;
 
-    if ( plan.values.GetOrigin( id ) < DRN_PLANORIGIN_MACHINERY )
-        plan.values.Set( id, (UInt32) ( value > GUCEF_UINT32MAX ? GUCEF_UINT32MAX : value ), DRN_PLANORIGIN_DEFAULT );
+    if ( plan.m_values.GetOrigin( id ) < DRN_PLANORIGIN_MACHINERY )
+        plan.m_values.Set( id, (UInt32) ( value > GUCEF_UINT32MAX ? GUCEF_UINT32MAX : value ), DRN_PLANORIGIN_DEFAULT );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -499,31 +499,31 @@ BuildNodeLinkPlan( const CDRNNodeSettings& settings ,
                    CORE::CString& refusal           )
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<settings.plan.connections.size(); ++i )
+    for ( UInt32 i=0; i<settings.m_plan.m_connections.size(); ++i )
     {
-        const CDRNConnectionSettings& connection = settings.plan.connections[ i ];
+        const CDRNConnectionSettings& connection = settings.m_plan.m_connections[ i ];
         if ( !connection.IsMain() )
         {
-            refusal = "The node settings declare the connection \"" + connection.name + "\": the links of a node have the one connection \"main\"";
+            refusal = "The node settings declare the connection \"" + connection.m_name + "\": the links of a node have the one connection \"main\"";
             return false;
         }
-        if ( !connection.channel.IsNULLOrEmpty() )
+        if ( !connection.m_channel.IsNULLOrEmpty() )
         {
-            refusal = "The node settings give the connection \"main\" the channel \"" + connection.channel + "\": the endpoint of a link says its channel";
+            refusal = "The node settings give the connection \"main\" the channel \"" + connection.m_channel + "\": the endpoint of a link says its channel";
             return false;
         }
     }
 
     CDRNSessionSettings session;
-    session.securityPolicy = settings.securityPolicy;
+    session.m_securityPolicy = settings.m_securityPolicy;
     TDRNLinkPlanVector links;
-    if ( !CDRNPlanBuilder::BuildLinks( session, settings.plan, links, refusal, &settings ) )
+    if ( !CDRNPlanBuilder::BuildLinks( session, settings.m_plan, links, refusal, &settings ) )
         return false;
     CDRNLinkPlan& main = links[ 0 ];
 
-    TakeNodeValue( main, DRN_PLANVALUE_ACK_DELAY_US, (UInt64) settings.ackDelayMs * 1000 );
-    TakeNodeValue( main, DRN_PLANVALUE_ACK_EVERY_PACKETS, settings.ackEveryPackets );
-    TakeNodeValue( main, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, (UInt64) settings.minRetransmitTimeoutMs * 1000 );
+    TakeNodeValue( main, DRN_PLANVALUE_ACK_DELAY_US, (UInt64) settings.m_ackDelayMs * 1000 );
+    TakeNodeValue( main, DRN_PLANVALUE_ACK_EVERY_PACKETS, settings.m_ackEveryPackets );
+    TakeNodeValue( main, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, (UInt64) settings.m_minRetransmitTimeoutMs * 1000 );
     main.ApplyValues();
 
     description = CDRNPlanBuilder::DescribePlan( links, TDRNGridPlanVector() );
@@ -544,12 +544,12 @@ CDRNNode::UpdateLinkPlan( void )
     {
         // a link without a machinery closes at its start: nothing links with another one than the settings ask for
         plan = CDRNLinkPlan();
-        plan.machinery.Clear();
+        plan.m_machinery.Clear();
         description.Clear();
     }
     if ( description != m_planDescription )
         m_planLogged = false;
-    m_linkSettings.plan = plan;
+    m_linkSettings.m_plan = plan;
     m_planDescription = description;
     m_planRefusal = refusal;
     m_planDirty = false;
@@ -575,7 +575,7 @@ CDRNNode::PrepareLinkPlan( const CORE::CString& action )
     if ( !m_planLogged )
     {
         m_planLogged = true;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode(" << m_settings.nodeId << "): The links of this node:\n" << m_planDescription );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode(" << m_settings.m_nodeId << "): The links of this node:\n" << m_planDescription );
     }
     return true;
 }
@@ -586,44 +586,44 @@ void
 CDRNNode::UpdateLinkSettings( void )
 {GUCEF_TRACE;
 
-    m_linkSettings.nodeId = m_settings.nodeId;
-    m_linkSettings.serviceName = m_settings.serviceName;
-    m_linkSettings.handshakeTimeoutMs = m_settings.handshakeTimeoutMs;
-    m_linkSettings.linkTimeoutMs = m_settings.linkTimeoutMs;
-    m_linkSettings.echoIntervalMs = m_settings.echoIntervalMs;
-    m_linkSettings.latencyUpdateIntervalMs = m_settings.latencyUpdateIntervalMs;
-    m_linkSettings.ackDelayMs = m_settings.ackDelayMs;
-    m_linkSettings.ackEveryPackets = m_settings.ackEveryPackets;
-    m_linkSettings.minRetransmitTimeoutMs = m_settings.minRetransmitTimeoutMs;
-    m_linkSettings.firstSequence = 0 != m_settings.firstSequence ? m_settings.firstSequence : 1;
-    m_linkSettings.protocolMinor = m_settings.protocolMinor;
-    m_linkSettings.limits = m_settings.securityPolicy.limits;
-    m_linkSettings.anomalies = m_settings.securityPolicy.anomalies;
-    m_linkSettings.banList = m_banList;
-    m_settings.securityPolicy.GetPolicyHash( m_linkSettings.policyHash );
-    m_linkSettings.requireEncryption = m_settings.securityPolicy.requireEncryption;
-    m_linkSettings.requireTokenPolicyHash = m_settings.securityPolicy.requireTokenPolicyHash;
-    m_linkSettings.ciphers = m_settings.securityPolicy.GetEffectiveCiphers();
-    m_linkSettings.allowPublicItems = m_settings.securityPolicy.allowPublicItems;
-    m_linkSettings.publicItemProtection = m_settings.securityPolicy.publicItemProtection;
+    m_linkSettings.m_nodeId = m_settings.m_nodeId;
+    m_linkSettings.m_serviceName = m_settings.m_serviceName;
+    m_linkSettings.m_handshakeTimeoutMs = m_settings.m_handshakeTimeoutMs;
+    m_linkSettings.m_linkTimeoutMs = m_settings.m_linkTimeoutMs;
+    m_linkSettings.m_echoIntervalMs = m_settings.m_echoIntervalMs;
+    m_linkSettings.m_latencyUpdateIntervalMs = m_settings.m_latencyUpdateIntervalMs;
+    m_linkSettings.m_ackDelayMs = m_settings.m_ackDelayMs;
+    m_linkSettings.m_ackEveryPackets = m_settings.m_ackEveryPackets;
+    m_linkSettings.m_minRetransmitTimeoutMs = m_settings.m_minRetransmitTimeoutMs;
+    m_linkSettings.m_firstSequence = 0 != m_settings.m_firstSequence ? m_settings.m_firstSequence : 1;
+    m_linkSettings.m_protocolMinor = m_settings.m_protocolMinor;
+    m_linkSettings.m_limits = m_settings.m_securityPolicy.m_limits;
+    m_linkSettings.m_anomalies = m_settings.m_securityPolicy.m_anomalies;
+    m_linkSettings.m_banList = m_banList;
+    m_settings.m_securityPolicy.GetPolicyHash( m_linkSettings.m_policyHash );
+    m_linkSettings.m_requireEncryption = m_settings.m_securityPolicy.m_requireEncryption;
+    m_linkSettings.m_requireTokenPolicyHash = m_settings.m_securityPolicy.m_requireTokenPolicyHash;
+    m_linkSettings.m_ciphers = m_settings.m_securityPolicy.GetEffectiveCiphers();
+    m_linkSettings.m_allowPublicItems = m_settings.m_securityPolicy.m_allowPublicItems;
+    m_linkSettings.m_publicItemProtection = m_settings.m_securityPolicy.m_publicItemProtection;
 
     // the static key, when there is key agreement; it may have come with a plugin since the last call
     EnsureStaticKey();
-    m_linkSettings.haveStaticKey = m_haveStaticKey;
-    memcpy( m_linkSettings.staticPrivateKey, m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE );
-    memcpy( m_linkSettings.staticPublicKey, m_staticPublicKey, DRN_HANDSHAKE_KEY_SIZE );
+    m_linkSettings.m_haveStaticKey = m_haveStaticKey;
+    memcpy( m_linkSettings.m_staticPrivateKey, m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE );
+    memcpy( m_linkSettings.m_staticPublicKey, m_staticPublicKey, DRN_HANDSHAKE_KEY_SIZE );
 
     // this runs for accepted channels too: the plan is made only when the settings changed
     if ( m_planDirty )
         UpdateLinkPlan();
     if ( m_planRefusal.IsNULLOrEmpty() )
     {
-        const CDRNLinkPlan& plan = m_linkSettings.plan;
-        m_linkSettings.ackDelayMs = UsToMs( plan.ackDelayUs );
-        m_linkSettings.ackEveryPackets = plan.ackEveryPackets;
-        m_linkSettings.minRetransmitTimeoutMs = UsToMs( plan.minRetransmitTimeoutUs );
-        m_linkSettings.linkTimeoutMs = UsToMs( plan.linkTimeoutUs );
-        m_linkSettings.echoIntervalMs = UsToMs( plan.echoIntervalUs );
+        const CDRNLinkPlan& plan = m_linkSettings.m_plan;
+        m_linkSettings.m_ackDelayMs = UsToMs( plan.m_ackDelayUs );
+        m_linkSettings.m_ackEveryPackets = plan.m_ackEveryPackets;
+        m_linkSettings.m_minRetransmitTimeoutMs = UsToMs( plan.m_minRetransmitTimeoutUs );
+        m_linkSettings.m_linkTimeoutMs = UsToMs( plan.m_linkTimeoutUs );
+        m_linkSettings.m_echoIntervalMs = UsToMs( plan.m_echoIntervalUs );
     }
 }
 
@@ -634,7 +634,7 @@ CDRNNode::RefreshLinkSettings( void )
 {GUCEF_TRACE;
 
     UpdateLinkSettings();
-    m_linkSettings.maxSendBacklogBytes = m_settings.securityPolicy.limits.maxSendBacklogBytes;
+    m_linkSettings.m_maxSendBacklogBytes = m_settings.m_securityPolicy.m_limits.m_maxSendBacklogBytes;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -649,35 +649,35 @@ CDRNNode::EnsureStaticKey( void )
         return false;
 
     bool haveKey = false;
-    if ( !m_settings.staticPrivateKey.IsNULLOrEmpty() )
+    if ( !m_settings.m_staticPrivateKey.IsNULLOrEmpty() )
     {
-        haveKey = CDRNCrypto::FromHex( m_settings.staticPrivateKey.Trim( true ).Trim( false ), m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE );
+        haveKey = CDRNCrypto::FromHex( m_settings.m_staticPrivateKey.Trim( true ).Trim( false ), m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE );
         if ( !haveKey )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: staticPrivateKey is not a key of 32 bytes in hex" );
     }
     else
-    if ( !m_settings.staticKeyFile.IsNULLOrEmpty() )
+    if ( !m_settings.m_staticKeyFile.IsNULLOrEmpty() )
     {
-        if ( CORE::FileExists( m_settings.staticKeyFile ) )
+        if ( CORE::FileExists( m_settings.m_staticKeyFile ) )
         {
             CORE::CString content;
-            haveKey = CORE::LoadTextFileAsString( m_settings.staticKeyFile, content ) &&
+            haveKey = CORE::LoadTextFileAsString( m_settings.m_staticKeyFile, content ) &&
                       CDRNCrypto::FromHex( content.RemoveChar( '\r' ).RemoveChar( '\n' ).Trim( true ).Trim( false ), m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE );
             if ( !haveKey )
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: " << m_settings.staticKeyFile << " holds no static key" );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: " << m_settings.m_staticKeyFile << " holds no static key" );
         }
         else
         {
             UInt8 publicKey[ DRN_HANDSHAKE_KEY_SIZE ];
             haveKey = CDRNCrypto::GenerateKeyAgreementKeyPair( m_staticPrivateKey, publicKey ) &&
-                      CORE::WriteStringAsTextFile( m_settings.staticKeyFile, CORE::ConvertBytesToLowerHexString( m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE ) + "\n" );
+                      CORE::WriteStringAsTextFile( m_settings.m_staticKeyFile, CORE::ConvertBytesToLowerHexString( m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE ) + "\n" );
             if ( haveKey )
             {
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Made a new static key in " << m_settings.staticKeyFile );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Made a new static key in " << m_settings.m_staticKeyFile );
             }
             else
             {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Cannot make the static key file " << m_settings.staticKeyFile );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Cannot make the static key file " << m_settings.m_staticKeyFile );
             }
         }
     }
@@ -741,7 +741,7 @@ CDRNNode::GetPublishedEndpoints( void ) const
         {
             // the relay endpoints carry what the relay advertised, these what this node does
             endpoint.GetParams().Set( "key", CORE::CVariant( key ) );
-            endpoint.GetParams().Set( "policy", CORE::CVariant( m_settings.securityPolicy.GetPolicyHashString() ) );
+            endpoint.GetParams().Set( "policy", CORE::CVariant( m_settings.m_securityPolicy.GetPolicyHashString() ) );
         }
         else
         {
@@ -758,18 +758,18 @@ bool
 CDRNNode::SetSettings( const CDRNNodeSettings& settings )
 {GUCEF_TRACE;
 
-    if ( settings.nodeId.IsNULLOrEmpty() )
+    if ( settings.m_nodeId.IsNULLOrEmpty() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: A node needs a node id" );
         return false;
     }
-    if ( !settings.securityPolicy.IsAuthenticatorAllowed( settings.auth.authenticatorType ) )
+    if ( !settings.m_securityPolicy.IsAuthenticatorAllowed( settings.m_auth.authenticatorType ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: The security policy does not allow the authenticator \"" << settings.auth.authenticatorType << "\"" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: The security policy does not allow the authenticator \"" << settings.m_auth.authenticatorType << "\"" );
         return false;
     }
 
-    bool threadingChange = settings.ownThread != m_settings.ownThread;
+    bool threadingChange = settings.m_ownThread != m_settings.m_ownThread;
     if ( threadingChange )
     {
         MT::CScopeMutex lock( m_nodeLock );
@@ -780,17 +780,17 @@ CDRNNode::SetSettings( const CDRNNodeSettings& settings )
         }
     }
 
-    if ( threadingChange && !settings.ownThread && !StopOwnThread() )
+    if ( threadingChange && !settings.m_ownThread && !StopOwnThread() )
         return false;
 
     {
         MT::CScopeMutex lock( m_nodeLock );
-        CIDRNAuthenticatorPtr authenticator = settings.auth.CreateAuthenticator();
+        CIDRNAuthenticatorPtr authenticator = settings.m_auth.CreateAuthenticator();
         if ( authenticator.IsNULL() )
             return false;
-        if ( settings.securityPolicy.requireSignedTokens && settings.auth.authenticatorType == CDRNTokenAuthenticator::MethodName &&
+        if ( settings.m_securityPolicy.m_requireSignedTokens && settings.m_auth.authenticatorType == CDRNTokenAuthenticator::MethodName &&
              !static_cast< CDRNTokenAuthenticator* >( authenticator.GetPointerAlways() )->IsVerifyingSignedTokens() &&
-             !settings.auth.authenticatorConfig.GetAttributeValueOrChildValueByName( "token" ).IsInitialized() )
+             !settings.m_auth.authenticatorConfig.GetAttributeValueOrChildValueByName( "token" ).IsInitialized() )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: The security policy requires signed tokens and the token authenticator has no \"issuerPublicKey\"" );
             return false;
@@ -808,7 +808,7 @@ CDRNNode::SetSettings( const CDRNNodeSettings& settings )
             }
         }
 
-        bool keyChange = settings.staticPrivateKey != m_settings.staticPrivateKey || settings.staticKeyFile != m_settings.staticKeyFile;
+        bool keyChange = settings.m_staticPrivateKey != m_settings.m_staticPrivateKey || settings.m_staticKeyFile != m_settings.m_staticKeyFile;
         m_settings = settings;
         m_planDirty = true;
         if ( keyChange )
@@ -819,10 +819,10 @@ CDRNNode::SetSettings( const CDRNNodeSettings& settings )
         }
         m_authenticator = authenticator;
         RefreshLinkSettings();
-        if ( m_settings.relayEnabled && GUCEF_NULL == m_relayService )
+        if ( m_settings.m_relayEnabled && GUCEF_NULL == m_relayService )
             m_relayService = GUCEF_NEW CDRNRelayService( *this );
         else
-        if ( !m_settings.relayEnabled && GUCEF_NULL != m_relayService )
+        if ( !m_settings.m_relayEnabled && GUCEF_NULL != m_relayService )
         {
             m_relayService->UnbindAllButMembers();
             if ( 0 == m_relayService->GetBindingCount() )
@@ -834,7 +834,7 @@ CDRNNode::SetSettings( const CDRNNodeSettings& settings )
         UpdatePulseInterval( true );
     }
 
-    if ( threadingChange && settings.ownThread )
+    if ( threadingChange && settings.m_ownThread )
         return StartOwnThread();
     return true;
 }
@@ -858,10 +858,10 @@ CDRNNode::StartOwnThread( void )
         return true;
 
     // the thread of the node is a dedicated task of the task manager, so that every thread of the process is known there
-    CORE::ThreadPoolPtr threadPool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( m_settings.threadPoolName );
+    CORE::ThreadPoolPtr threadPool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( m_settings.m_threadPoolName );
     if ( threadPool.IsNULL() )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: No thread pool \"" << m_settings.threadPoolName << "\" for the thread of the node" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: No thread pool \"" << m_settings.m_threadPoolName << "\" for the thread of the node" );
         return false;
     }
 
@@ -876,7 +876,7 @@ CDRNNode::StartOwnThread( void )
     CORE::CFutureResult started = threadPool->StartTaskWithConsumer( task );
     if ( started.HasNoFuture() || !task->WaitUntilStarted( OwnThreadStartTimeoutMs ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Failed to start the thread of the node on the thread pool \"" << m_settings.threadPoolName << "\"" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Failed to start the thread of the node on the thread pool \"" << m_settings.m_threadPoolName << "\"" );
         if ( !started.HasNoFuture() )
             task->RequestTaskToStop( true );
         m_hasOwnThread.Store( 0 );
@@ -888,7 +888,7 @@ CDRNNode::StartOwnThread( void )
         }
         return false;
     }
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNNode: Running on a dedicated task of the thread pool \"" << m_settings.threadPoolName << "\"" );
+    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNNode: Running on a dedicated task of the thread pool \"" << m_settings.m_threadPoolName << "\"" );
     return true;
 }
 
@@ -1092,7 +1092,7 @@ CDRNNode::Start( void )
 {GUCEF_TRACE;
 
     CORE::CString whyNot;
-    if ( !m_settings.securityPolicy.CanBeHonoured( whyNot ) || m_settings.nodeId.IsNULLOrEmpty() )
+    if ( !m_settings.m_securityPolicy.CanBeHonoured( whyNot ) || m_settings.m_nodeId.IsNULLOrEmpty() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Cannot start: " << ( whyNot.IsNULLOrEmpty() ? CORE::CString( "no node id" ) : whyNot ) );
         return false;
@@ -1107,14 +1107,14 @@ CDRNNode::Start( void )
             return false;
     }
 
-    if ( m_settings.ownThread && m_task.IsNULL() )
+    if ( m_settings.m_ownThread && m_task.IsNULL() )
     {
         if ( !StartOwnThread() )
             return false;
     }
 
     bool totalSuccess = true;
-    const CDRNEndpointList::TEndpointVector& endpoints = m_settings.listenEndpoints.GetEndpoints();
+    const CDRNEndpointList::TEndpointVector& endpoints = m_settings.m_listenEndpoints.GetEndpoints();
     for ( UInt32 i=0; i<endpoints.size(); ++i )
         totalSuccess = Listen( endpoints[ i ] ) && totalSuccess;
     return totalSuccess;
@@ -1185,14 +1185,14 @@ CDRNNode::Listen( const CDRNEndpoint& local )
     MT::CScopeMutex lock( m_nodeLock );
 
     CORE::CString whyNot;
-    if ( !m_settings.securityPolicy.CanBeHonoured( whyNot ) )
+    if ( !m_settings.m_securityPolicy.CanBeHonoured( whyNot ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Cannot listen on " << local.ToString() << ": " << whyNot );
         return false;
     }
     if ( !PrepareLinkPlan( "listen on " + local.ToString() ) )
         return false;
-    if ( !m_settings.securityPolicy.IsChannelTypeAllowed( local.GetChannelType() ) )
+    if ( !m_settings.m_securityPolicy.IsChannelTypeAllowed( local.GetChannelType() ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: The security policy does not allow channel type \"" << local.GetChannelType() << "\"" );
         return false;
@@ -1206,7 +1206,7 @@ CDRNNode::Listen( const CDRNEndpoint& local )
     }
     listener->SetPulseGenerator( m_pulseGenerator );
     listener->SetDrivingPulseGenerator( GetPulseGenerator() );
-    listener->ApplySecurityPolicy( m_settings.securityPolicy );
+    listener->ApplySecurityPolicy( m_settings.m_securityPolicy );
     m_observer.SubscribeTo( listener.GetPointerAlways(), CIDRNChannelListener::ChannelAcceptedEvent );
     if ( !listener->Listen( local ) )
     {
@@ -1258,7 +1258,7 @@ CDRNNode::Connect( const CDRNEndpointList& remote, const CDRNAuthSettings* crede
     MT::CScopeMutex lock( m_nodeLock );
     for ( UInt32 i=0; i<remote.GetCount(); ++i )
         AddToldRelay( remote.Get( i ) );
-    return StartConnector( remote, GUCEF_NULL != credentials ? *credentials : m_settings.auth, false );
+    return StartConnector( remote, GUCEF_NULL != credentials ? *credentials : m_settings.m_auth, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1268,7 +1268,7 @@ CDRNNode::ConnectToNamedEndpoints( const CDRNEndpointList& remote, bool triesAll
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_nodeLock );
-    return StartConnector( remote, m_settings.auth, triesAllWays );
+    return StartConnector( remote, m_settings.m_auth, triesAllWays );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1290,7 +1290,7 @@ CDRNNode::StartConnector( const CDRNEndpointList& remote, const CDRNAuthSettings
     PrepareLinkPlan( "connect" );
 
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
-    connector->Initialize( this, reachable, credentials, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
+    connector->Initialize( this, reachable, credentials, m_settings.m_connectTimeoutMs, m_settings.m_connectAttemptDelayMs );
     connector->SetTriesAllWays( triesAllWays );
     m_connectors.push_back( connector );
     UpdatePulseInterval( false );
@@ -1309,7 +1309,7 @@ CDRNNode::ConnectToService( const CDRNEndpointList& remote, const UInt8* service
     PrepareLinkPlan( "connect to a service" );
 
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
-    connector->Initialize( this, remote, m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
+    connector->Initialize( this, remote, m_settings.m_auth, m_settings.m_connectTimeoutMs, m_settings.m_connectAttemptDelayMs );
     connector->SetServicePolicyHash( servicePolicyHash );
     m_connectors.push_back( connector );
     UpdatePulseInterval( false );
@@ -1454,7 +1454,7 @@ CDRNNode::SetBanList( CIDRNBanList* banList )
 
     MT::CScopeMutex lock( m_nodeLock );
     m_banList = banList;
-    m_linkSettings.banList = banList;
+    m_linkSettings.m_banList = banList;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1488,7 +1488,7 @@ CDRNNode::OnUnhandledMessage( const CDRNPeerLink& link, const CDRNLinkMessage& m
     if ( 0 != m_lastUnhandledLog && now - m_lastUnhandledLog < 1000000 )
         return;
     m_lastUnhandledLog = now;
-    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Dropped a message of class " << (UInt32) message.msgClass << " opcode " << message.opcode <<
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Dropped a message of class " << (UInt32) message.m_msgClass << " opcode " << message.m_opcode <<
                        " from node \"" << link.GetRemoteNodeId() << "\" (protocol 2." << (UInt32) link.GetRemoteProtocolMinor() << "): " << why <<
                        "; " << m_unhandledMessages << " so far" );
 }
@@ -1528,8 +1528,8 @@ CDRNNode::GetTelemetry( CORE::CDataNode& telemetry ) const
 
     MT::CScopeMutex lock( m_nodeLock );
     telemetry.SetName( "DRNNodeTelemetry" );
-    telemetry.SetAttribute( "nodeId", m_settings.nodeId );
-    telemetry.SetAttribute( "policyHash", m_settings.securityPolicy.GetPolicyHashString() );
+    telemetry.SetAttribute( "nodeId", m_settings.m_nodeId );
+    telemetry.SetAttribute( "policyHash", m_settings.m_securityPolicy.GetPolicyHashString() );
     telemetry.SetAttribute( "links", (UInt32) m_links.size() );
     telemetry.SetAttribute( "pendingHandshakes", GetPendingHandshakeCount() );
     telemetry.SetAttribute( "refusedForPolicy", m_refusedForPolicy );
@@ -1635,7 +1635,7 @@ bool
 CDRNNode::TakeHandshakeSlot( const CORE::CString& address, UInt64 nodeNow )
 {GUCEF_TRACE;
 
-    UInt32 maxPerMinute = m_settings.securityPolicy.limits.maxHandshakesPerAddressPerMinute;
+    UInt32 maxPerMinute = m_settings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute;
     if ( 0 == maxPerMinute )
         return true;
 
@@ -1705,7 +1705,7 @@ bool
 CDRNNode::MayAccept( const CIDRNChannelPtr& channel, UInt64 nodeNow )
 {GUCEF_TRACE;
 
-    const CDRNSecurityPolicy& policy = m_settings.securityPolicy;
+    const CDRNSecurityPolicy& policy = m_settings.m_securityPolicy;
     CDRNEndpoint remote = channel->GetRemoteEndpoint();
     if ( !policy.IsChannelTypeAllowed( channel->GetChannelType() ) )
     {
@@ -1728,11 +1728,11 @@ CDRNNode::MayAccept( const CIDRNChannelPtr& channel, UInt64 nodeNow )
     if ( GUCEF_NULL != m_banList && m_banList->IsAddressBanned( peerHost, &ban ) )
     {
         ++m_refusedForBan;
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Refused a channel from banned address " << peerHost << ": " << ban.reason );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Refused a channel from banned address " << peerHost << ": " << ban.m_reason );
         return false;
     }
 
-    UInt32 maxPending = policy.limits.maxPendingHandshakes;
+    UInt32 maxPending = policy.m_limits.m_maxPendingHandshakes;
     // each family has the limit to itself, so that the one cannot lock out the other
     UInt32 pending = 0;
     if ( 0 != maxPending && GetPendingHandshakeCount() >= maxPending )
@@ -1852,7 +1852,7 @@ CDRNNode::OnChannelAccepted( const CIDRNChannelPtr& channel )
         RefreshLinkSettings();
     CDRNPeerLinkPtr link = CreateLink();
     CDRNLinkSettings settings = m_linkSettings;
-    settings.linkId = m_nextLinkId++;
+    settings.m_linkId = m_nextLinkId++;
     link->StartAccept( channel, settings, m_authenticator );
 }
 
@@ -1862,7 +1862,7 @@ void
 CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
 {GUCEF_TRACE;
 
-    switch ( message.msgClass )
+    switch ( message.m_msgClass )
     {
         case DRN_MSGCLASS_SESSION:
         case DRN_MSGCLASS_APP:
@@ -1880,9 +1880,9 @@ CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
                 return;
             }
 
-            if ( DRN_MSGCLASS_SESSION == message.msgClass && DRN_SESSION_JOIN == message.opcode )
+            if ( DRN_MSGCLASS_SESSION == message.m_msgClass && DRN_SESSION_JOIN == message.m_opcode )
             {
-                CDRNWireReader reader( message.payload );
+                CDRNWireReader reader( message.m_payload );
                 CORE::CString sessionName;
                 reader.ReadString( sessionName );
                 session = FindSession( sessionName );
@@ -1901,7 +1901,7 @@ CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
                 link->Flush();
                 return;
             }
-            if ( DRN_MSGCLASS_SESSION == message.msgClass && DRN_SESSION_JOINED == message.opcode )
+            if ( DRN_MSGCLASS_SESSION == message.m_msgClass && DRN_SESSION_JOINED == message.m_opcode )
             {
                 for ( UInt32 i=0; i<m_sessions.size(); ++i )
                     if ( m_sessions[ i ]->m_reconnector->OnMeetingAnswer( *link, message ) )
@@ -1914,19 +1914,19 @@ CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
         {
             if ( GUCEF_NULL != m_relayClient && m_relayClient->OnLinkMessage( link, message ) )
                 return;
-            if ( GUCEF_NULL == m_relayService && DRN_RELAY_BIND == message.opcode )
+            if ( GUCEF_NULL == m_relayService && DRN_RELAY_BIND == message.m_opcode )
             {
-                CDRNWireReader reader( message.payload );
+                CDRNWireReader reader( message.m_payload );
                 CORE::CString realm;
                 if ( reader.ReadString( realm ) && PassesOnFor( *link, realm ) )
                     m_relayService = GUCEF_NEW CDRNRelayService( *this );
             }
             if ( GUCEF_NULL != m_relayService && m_relayService->OnLinkMessage( link, message ) )
                 return;
-            if ( DRN_RELAY_BIND == message.opcode )
+            if ( DRN_RELAY_BIND == message.m_opcode )
             {
                 // an answer to a binding that ended here has the same opcode: to answer that too would go on without end
-                CDRNWireReader reader( message.payload );
+                CDRNWireReader reader( message.m_payload );
                 CORE::CString realm;
                 UInt32 requestedId = 0;
                 CORE::CString token;
@@ -1970,7 +1970,7 @@ CDRNNode::BindAtRelay( const CDRNEndpoint& relayService, const CORE::CString& re
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_nodeLock );
-    if ( !m_relayClient->Bind( relayService, realm, requestedId, GUCEF_NULL != token ? *token : m_settings.relayToken ) )
+    if ( !m_relayClient->Bind( relayService, realm, requestedId, GUCEF_NULL != token ? *token : m_settings.m_relayToken ) )
         return false;
 
     CDRNEndpoint relay( CDRNEndpoint::ChannelTypeRelay, CDRNEndpoint::MakeHostAndPort( relayService.GetHost(), relayService.GetPort() ) + "/" + realm + "/0" );
@@ -2076,7 +2076,7 @@ CDRNNode::PassesOnFor( const CDRNPeerLink& link, const CORE::CString& realm ) co
         return false;
     const CDRNSession::CMember* member = session->GetMember( link.GetSessionPeerId() );
     return GUCEF_NULL != member && !member->isLocal && member->known && session->GetAnyLink( *member ) == &link &&
-           realm == CDRNRelayService::GetMemberRealm( session->GetSettings().sessionName );
+           realm == CDRNRelayService::GetMemberRealm( session->GetSettings().m_sessionName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2261,7 +2261,7 @@ CDRNNode::HasRelayOnlySession( void ) const
     for ( UInt32 i=0; i<m_sessions.size(); ++i )
     {
         CDRNSession::TSessionState state = m_sessions[ i ]->GetState();
-        if ( CDRNSession::SESSIONSTATE_IDLE != state && CDRNSession::SESSIONSTATE_CLOSED != state && m_sessions[ i ]->GetSettings().relayOnly )
+        if ( CDRNSession::SESSIONSTATE_IDLE != state && CDRNSession::SESSIONSTATE_CLOSED != state && m_sessions[ i ]->GetSettings().m_relayOnly )
             return true;
     }
     return false;
@@ -2400,8 +2400,8 @@ CDRNNode::OnLinkClosed( CDRNPeerLink* link, const CDRNLinkClosedInfo& info )
         m_relayClient->OnLinkClosed( link );
 
     CDRNNodeLinkEventData eventData;
-    eventData.GetData().link = linkPtr;
-    eventData.GetData().closedInfo = info;
+    eventData.GetData().m_link = linkPtr;
+    eventData.GetData().m_closedInfo = info;
     if ( IsRunningOwnThread() )
         NotifyObserversFromThread( LinkClosedEvent, &eventData );
     else
@@ -2511,7 +2511,7 @@ CDRNNode::OnInternalNotify( CORE::CNotifier* notifier, const CORE::CEvent& event
     if ( CDRNPeerLink::LinkOperationalEvent == eventid )
     {
         CDRNNodeLinkEventData eventData;
-        eventData.GetData().link = static_cast< CDRNPeerLink* >( notifier )->GetSharedPtr();
+        eventData.GetData().m_link = static_cast< CDRNPeerLink* >( notifier )->GetSharedPtr();
         if ( IsRunningOwnThread() )
             NotifyObserversFromThread( LinkOperationalEvent, &eventData );
         else
@@ -2527,9 +2527,9 @@ CDRNNode::OnInternalNotify( CORE::CNotifier* notifier, const CORE::CEvent& event
     if ( CDRNPeerLink::LinkRefusedEvent == eventid )
     {
         CDRNNodeLinkEventData eventData;
-        eventData.GetData().link = static_cast< CDRNPeerLink* >( notifier )->GetSharedPtr();
+        eventData.GetData().m_link = static_cast< CDRNPeerLink* >( notifier )->GetSharedPtr();
         if ( GUCEF_NULL != eventdata )
-            eventData.GetData().closedInfo = static_cast< CDRNLinkClosedEventData* >( eventdata )->GetData();
+            eventData.GetData().m_closedInfo = static_cast< CDRNLinkClosedEventData* >( eventdata )->GetData();
         if ( IsRunningOwnThread() )
             NotifyObserversFromThread( LinkRefusedEvent, &eventData );
         else
@@ -2539,9 +2539,9 @@ CDRNNode::OnInternalNotify( CORE::CNotifier* notifier, const CORE::CEvent& event
     if ( CDRNPeerLink::LatencyUpdateEvent == eventid )
     {
         CDRNNodeLinkEventData eventData;
-        eventData.GetData().link = static_cast< CDRNPeerLink* >( notifier )->GetSharedPtr();
+        eventData.GetData().m_link = static_cast< CDRNPeerLink* >( notifier )->GetSharedPtr();
         if ( GUCEF_NULL != eventdata )
-            eventData.GetData().latencyInfo = static_cast< CDRNLatencyInfoEventData* >( eventdata )->GetData();
+            eventData.GetData().m_latencyInfo = static_cast< CDRNLatencyInfoEventData* >( eventdata )->GetData();
         if ( IsRunningOwnThread() )
             NotifyObserversFromThread( LatencyUpdateEvent, &eventData );
         else
@@ -2582,9 +2582,9 @@ CDRNNode::ForwardLinkEvent( const CORE::CEvent& nodeEvent, CDRNPeerLink* link, C
 {GUCEF_TRACE;
 
     CDRNNodeLinkEventData eventData;
-    eventData.GetData().link = link->GetSharedPtr();
+    eventData.GetData().m_link = link->GetSharedPtr();
     if ( GUCEF_NULL != eventdata )
-        eventData.GetData().anomaly = static_cast< CDRNLinkAnomalyEventData* >( eventdata )->GetData();
+        eventData.GetData().m_anomaly = static_cast< CDRNLinkAnomalyEventData* >( eventdata )->GetData();
     if ( IsRunningOwnThread() )
         NotifyObserversFromThread( nodeEvent, &eventData );
     else

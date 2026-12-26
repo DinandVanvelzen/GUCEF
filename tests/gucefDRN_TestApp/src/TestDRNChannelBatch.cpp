@@ -434,7 +434,7 @@ TestAddressBans( void )
         again.GetEntries( entries );
         bool isKept = false;
         for ( UInt32 i=0; i<entries.size(); ++i )
-            isKept = isKept || "2001:db8:9::1" == entries[ i ].value;
+            isKept = isKept || "2001:db8:9::1" == entries[ i ].m_value;
         ASSERT_TRUE( 3 == entries.size() && isKept );
         ASSERT_TRUE( again.IsAddressBanned( "2001:db8:9::2" ) );
         CORE::DeleteFile( path );
@@ -463,7 +463,7 @@ TestUdpFamilies( void )
         ASSERT_TRUE( "::1" == pair.Accepted()->GetRemoteEndpoint().GetHost() );
         ASSERT_TRUE( pair.Accepted()->GetRemoteEndpoint().IsValid() );
         ASSERT_TRUE( 1452 == pair.channel->GetInterfacePacketLimit() );
-        ASSERT_TRUE( 1200 == pair.channel->GetCapabilities().maxPacketSize );
+        ASSERT_TRUE( 1200 == pair.channel->GetCapabilities().m_maxPacketSize );
         ASSERT_TRUE( !pair.listener.GetIPv6Socket()->GetDontFragment() );
     }
     catch ( ... )
@@ -1611,10 +1611,10 @@ class CNodeUnderFlood
         , listener( GUCEF_NULL )
     {
         DRN::CDRNNodeSettings settings;
-        settings.nodeId = "flooded";
-        settings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = maxPerMinute;
-        settings.securityPolicy.limits.maxPendingHandshakes = maxPending;
-        settings.securityPolicy.requireEncryption = false;
+        settings.m_nodeId = "flooded";
+        settings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = maxPerMinute;
+        settings.m_securityPolicy.m_limits.m_maxPendingHandshakes = maxPending;
+        settings.m_securityPolicy.m_requireEncryption = false;
         node.SetSettings( settings );
 
         DRN::CDRNChannelListenerFactory& factory = DRN::CDRNGlobal::Instance()->GetChannelListenerFactory();
@@ -1821,7 +1821,7 @@ TestKeysAndText( void )
         DRN::TDRNBanEntryVector entries;
         bans.GetEntries( entries );
         for ( UInt32 i=0; i<entries.size(); ++i )
-            ASSERT_TRUE( entries[ i ].value.HasChar( '%', true ) < 0 );
+            ASSERT_TRUE( entries[ i ].m_value.HasChar( '%', true ) < 0 );
     }
     catch ( ... )
     {

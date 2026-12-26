@@ -60,24 +60,24 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderRankingSettings : public CORE::CIConfigurab
 
     static const CORE::CString ClassTypeName;
 
-    UInt32 qualityWeight;                   /**< of a link; with the three below together 100 */
-    UInt32 typeWeight;
-    UInt32 directWeight;
-    UInt32 incomingWeight;
-    UInt32 worstLinkWeight;                 /**< what the worst link of a node counts, against all its links together */
-    UInt32 averageLinkWeight;
-    UInt32 networkStep;                     /**< within a step of this size the machine decides */
-    UInt32 relayOnlyDeduction;              /**< taken off the network of a relay-only member, at most 1000 */
-    UInt32 ramWeight;                       /**< of the machine; with the three below together 100 */
-    UInt32 coresWeight;
-    UInt32 slowClockWeight;
-    UInt32 fastClockWeight;
-    UInt32 ramLimitMiB;                     /**< more than this counts as this */
-    UInt32 coresLimit;
-    UInt32 slowClockLimitMHz;
-    UInt32 fastClockLimitMHz;
-    GUCEF::map< CORE::CString, UInt32 > channelTypePoints;  /**< points per channel type, 0 to 1000; "*" is every other one */
-    GUCEF::map< CORE::CString, UInt32 > figureWeights;  /**< of the figures of the application (CIDRNLeaderFigureSource), together at most 100 */
+    UInt32 m_qualityWeight;                   /**< of a link; with the three below together 100 */
+    UInt32 m_typeWeight;
+    UInt32 m_directWeight;
+    UInt32 m_incomingWeight;
+    UInt32 m_worstLinkWeight;                 /**< what the worst link of a node counts, against all its links together */
+    UInt32 m_averageLinkWeight;
+    UInt32 m_networkStep;                     /**< within a step of this size the machine decides */
+    UInt32 m_relayOnlyDeduction;              /**< taken off the network of a relay-only member, at most 1000 */
+    UInt32 m_ramWeight;                       /**< of the machine; with the three below together 100 */
+    UInt32 m_coresWeight;
+    UInt32 m_slowClockWeight;
+    UInt32 m_fastClockWeight;
+    UInt32 m_ramLimitMiB;                     /**< more than this counts as this */
+    UInt32 m_coresLimit;
+    UInt32 m_slowClockLimitMHz;
+    UInt32 m_fastClockLimitMHz;
+    GUCEF::map< CORE::CString, UInt32 > m_channelTypePoints;  /**< points per channel type, 0 to 1000; "*" is every other one */
+    GUCEF::map< CORE::CString, UInt32 > m_figureWeights;  /**< of the figures of the application (CIDRNLeaderFigureSource), together at most 100 */
 
     CDRNLeaderRankingSettings( void );
     CDRNLeaderRankingSettings( const CDRNLeaderRankingSettings& src );

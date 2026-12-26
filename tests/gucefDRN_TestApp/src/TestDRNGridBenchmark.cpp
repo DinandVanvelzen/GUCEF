@@ -191,19 +191,19 @@ bool
 CGridBenchmark::Setup( UInt32 keyCount, const CORE::CString& name, bool declareTypes, bool allowPublicItems )
 {
     m_group = GUCEF_NEW CGroup( DRN::DRN_TOPOLOGY_CLIENT_SERVER, name, "mem" );
-    m_group->nodeSettings.securityPolicy.allowPublicItems = allowPublicItems;
+    m_group->nodeSettings.m_securityPolicy.m_allowPublicItems = allowPublicItems;
     if ( !m_group->Start( 2 ) )
         return false;
 
     DRN::CDRNDataGridSettings settings;
-    settings.name = name;
-    settings.authority = DRN::DRN_AUTHORITY_OWNER;
-    settings.sendRateHz = 0;
-    settings.capacity = keyCount;
+    settings.m_name = name;
+    settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+    settings.m_sendRateHz = 0;
+    settings.m_capacity = keyCount;
     if ( declareTypes )
     {
-        settings.keyType = CORE::DATATABLE_TYPE_UINT32;
-        settings.valueType = CORE::DATATABLE_TYPE_UINT32;
+        settings.m_keyType = CORE::DATATABLE_TYPE_UINT32;
+        settings.m_valueType = CORE::DATATABLE_TYPE_UINT32;
     }
     m_publisherGrid = (*m_group)[ 0 ].CreateGrid( settings );
     if ( GUCEF_NULL == m_publisherGrid )

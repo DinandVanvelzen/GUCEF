@@ -140,8 +140,8 @@ MachinerySettings( const CORE::CString& machinery )
 {GUCEF_TRACE;
 
     DRN::CDRNNodeSettings settings;
-    settings.pulseIntervalMs = 1;
-    settings.plan.machinery = machinery;
+    settings.m_pulseIntervalMs = 1;
+    settings.m_plan.m_machinery = machinery;
     return settings;
 }
 
@@ -206,7 +206,7 @@ ExpectRefused( const DRN::CDRNNodeSettings& settings )
     ASSERT_FALSE( node.Start() );
     ASSERT_FALSE( node.Listen( LoopbackEndpoint( "udp", NextTestPort() ) ) );
     ASSERT_TRUE( 0 == node.GetListenEndpoints().GetCount() );
-    ASSERT_TRUE( node.GetLinkSettings().plan.machinery.IsNULLOrEmpty() );
+    ASSERT_TRUE( node.GetLinkSettings().m_plan.m_machinery.IsNULLOrEmpty() );
 
     DRN::CDRNConnectorPtr connector = node.Connect( DRN::CDRNEndpointList( endpoint ) );
     CConnectorDone done( connector );
@@ -241,11 +241,11 @@ PerformDRNNodeMachineryTests( void )
                 CLinkedPair pair;
                 ASSERT_TRUE( Link( pair, MachinerySettings( BuiltInNames[ i ] ), MachinerySettings( BuiltInNames[ i ] ) ) );
                 ASSERT_TRUE( 2 == g_counts[ i ].senders && 2 == g_counts[ i ].receivers );
-                ASSERT_TRUE( g_counts[ i ].plan.machinery == BuiltInNames[ i ] );
-                ASSERT_TRUE( AckDelaysUs[ i ] == g_counts[ i ].plan.ackDelayUs );
-                ASSERT_TRUE( AckEvery[ i ] == g_counts[ i ].plan.ackEveryPackets );
-                ASSERT_TRUE( 50000 == g_counts[ i ].plan.minRetransmitTimeoutUs );
-                ASSERT_TRUE( AckDelaysUs[ i ] / 1000 == pair.nodeA.GetLinkSettings().ackDelayMs );
+                ASSERT_TRUE( g_counts[ i ].plan.m_machinery == BuiltInNames[ i ] );
+                ASSERT_TRUE( AckDelaysUs[ i ] == g_counts[ i ].plan.m_ackDelayUs );
+                ASSERT_TRUE( AckEvery[ i ] == g_counts[ i ].plan.m_ackEveryPackets );
+                ASSERT_TRUE( 50000 == g_counts[ i ].plan.m_minRetransmitTimeoutUs );
+                ASSERT_TRUE( AckDelaysUs[ i ] / 1000 == pair.nodeA.GetLinkSettings().m_ackDelayMs );
                 ASSERT_TRUE( Exchange( pair, 100 ) );
             }
         }
@@ -265,7 +265,7 @@ PerformDRNNodeMachineryTests( void )
         const DRN::CDRNSecurityPolicy policy;
         UInt8 policyHash[ DRN::DRN_HANDSHAKE_HASH_SIZE ];
         policy.GetPolicyHash( policyHash );
-        ASSERT_TRUE( 20000 == policy.limits.maxMessagesPerSecond && 64 * 1024 * 1024 == policy.limits.maxBytesPerSecond );
+        ASSERT_TRUE( 20000 == policy.m_limits.m_maxMessagesPerSecond && 64 * 1024 * 1024 == policy.m_limits.m_maxBytesPerSecond );
 
         RegisterCountedMachineries();
         for ( UInt32 a=0; a<3; ++a )
@@ -277,9 +277,9 @@ PerformDRNNodeMachineryTests( void )
                 ASSERT_TRUE( Link( pair, MachinerySettings( CountedNames[ a ] ), MachinerySettings( CountedNames[ b ] ) ) );
                 ASSERT_TRUE( ( a == b ? 2u : 1u ) == g_counts[ a ].senders );
                 ASSERT_TRUE( ( a == b ? 2u : 1u ) == g_counts[ b ].senders );
-                ASSERT_TRUE( pair.nodeA.GetLinkSettings().limits == policy.limits && pair.nodeB.GetLinkSettings().limits == policy.limits );
-                ASSERT_TRUE( 0 == memcmp( policyHash, pair.nodeA.GetLinkSettings().policyHash, sizeof( policyHash ) ) );
-                ASSERT_TRUE( 0 == memcmp( policyHash, pair.nodeB.GetLinkSettings().policyHash, sizeof( policyHash ) ) );
+                ASSERT_TRUE( pair.nodeA.GetLinkSettings().m_limits == policy.m_limits && pair.nodeB.GetLinkSettings().m_limits == policy.m_limits );
+                ASSERT_TRUE( 0 == memcmp( policyHash, pair.nodeA.GetLinkSettings().m_policyHash, sizeof( policyHash ) ) );
+                ASSERT_TRUE( 0 == memcmp( policyHash, pair.nodeB.GetLinkSettings().m_policyHash, sizeof( policyHash ) ) );
                 ASSERT_TRUE( Exchange( pair, 100 ) );
             }
         }
@@ -297,38 +297,38 @@ PerformDRNNodeMachineryTests( void )
 
         DRN::CDRNNode plain;
         const DRN::CDRNNodeSettings defaults;
-        ASSERT_TRUE( plain.GetLinkSettings().plan.machinery == "balanced" );
-        ASSERT_TRUE( plain.GetLinkSettings().ackDelayMs == defaults.ackDelayMs && plain.GetLinkSettings().ackEveryPackets == defaults.ackEveryPackets );
-        ASSERT_TRUE( plain.GetLinkSettings().minRetransmitTimeoutMs == defaults.minRetransmitTimeoutMs );
-        ASSERT_TRUE( plain.GetLinkSettings().linkTimeoutMs == defaults.linkTimeoutMs && plain.GetLinkSettings().echoIntervalMs == defaults.echoIntervalMs );
+        ASSERT_TRUE( plain.GetLinkSettings().m_plan.m_machinery == "balanced" );
+        ASSERT_TRUE( plain.GetLinkSettings().m_ackDelayMs == defaults.m_ackDelayMs && plain.GetLinkSettings().m_ackEveryPackets == defaults.m_ackEveryPackets );
+        ASSERT_TRUE( plain.GetLinkSettings().m_minRetransmitTimeoutMs == defaults.m_minRetransmitTimeoutMs );
+        ASSERT_TRUE( plain.GetLinkSettings().m_linkTimeoutMs == defaults.m_linkTimeoutMs && plain.GetLinkSettings().m_echoIntervalMs == defaults.m_echoIntervalMs );
 
         // equal to the default of the plan, over a machinery that proposes otherwise
         DRN::CDRNNodeSettings written = MachinerySettings( CountedNames[ 1 ] );
-        written.plan.values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 5000 );
-        written.plan.values.Set( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, (UInt32) 64 );
-        written.plan.values.Set( DRN::DRN_PLANVALUE_LINK_TIMEOUT_US, (UInt32) 10000000 );
-        written.linkTimeoutMs = 20000;
+        written.m_plan.m_values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 5000 );
+        written.m_plan.m_values.Set( DRN::DRN_PLANVALUE_ACK_EVERY_PACKETS, (UInt32) 64 );
+        written.m_plan.m_values.Set( DRN::DRN_PLANVALUE_LINK_TIMEOUT_US, (UInt32) 10000000 );
+        written.m_linkTimeoutMs = 20000;
         CLinkedPair pair;
         ASSERT_TRUE( Link( pair, written, written ) );
-        ASSERT_TRUE( 5000 == g_counts[ 1 ].plan.ackDelayUs && 64 == g_counts[ 1 ].plan.ackEveryPackets );
-        ASSERT_TRUE( 10000 == pair.nodeA.GetLinkSettings().linkTimeoutMs );
+        ASSERT_TRUE( 5000 == g_counts[ 1 ].plan.m_ackDelayUs && 64 == g_counts[ 1 ].plan.m_ackEveryPackets );
+        ASSERT_TRUE( 10000 == pair.nodeA.GetLinkSettings().m_linkTimeoutMs );
 
         // a node setting that differs from its default goes over the machinery
         DRN::CDRNNodeSettings nodeSetting = MachinerySettings( "latency" );
-        nodeSetting.ackDelayMs = 7;
+        nodeSetting.m_ackDelayMs = 7;
         DRN::CDRNNode node;
         ASSERT_TRUE( node.SetSettings( nodeSetting ) );
-        ASSERT_TRUE( 7 == node.GetLinkSettings().ackDelayMs && 2 == node.GetLinkSettings().ackEveryPackets );
+        ASSERT_TRUE( 7 == node.GetLinkSettings().m_ackDelayMs && 2 == node.GetLinkSettings().m_ackEveryPackets );
 
         // a preset gives its machinery and its values
         DRN::CDRNNodeSettings preset = MachinerySettings( CORE::CString::Empty );
-        preset.plan.preset = "mobile";
+        preset.m_plan.m_preset = "mobile";
         ASSERT_TRUE( node.SetSettings( preset ) );
-        ASSERT_TRUE( node.GetLinkSettings().plan.machinery == "balanced" );
-        ASSERT_TRUE( 20 == node.GetLinkSettings().ackDelayMs && 30000 == node.GetLinkSettings().linkTimeoutMs && 2000 == node.GetLinkSettings().echoIntervalMs );
-        preset.plan.preset = "action";
+        ASSERT_TRUE( node.GetLinkSettings().m_plan.m_machinery == "balanced" );
+        ASSERT_TRUE( 20 == node.GetLinkSettings().m_ackDelayMs && 30000 == node.GetLinkSettings().m_linkTimeoutMs && 2000 == node.GetLinkSettings().m_echoIntervalMs );
+        preset.m_plan.m_preset = "action";
         ASSERT_TRUE( node.SetSettings( preset ) );
-        ASSERT_TRUE( node.GetLinkSettings().plan.machinery == "latency" && 1 == node.GetLinkSettings().ackDelayMs );
+        ASSERT_TRUE( node.GetLinkSettings().m_plan.m_machinery == "latency" && 1 == node.GetLinkSettings().m_ackDelayMs );
     }
     catch( ... )
     {
@@ -342,21 +342,21 @@ PerformDRNNodeMachineryTests( void )
         ExpectRefused( MachinerySettings( "no such machinery" ) );
 
         DRN::CDRNNodeSettings settings = MachinerySettings( CORE::CString::Empty );
-        settings.plan.preset = "no such preset";
+        settings.m_plan.m_preset = "no such preset";
         ExpectRefused( settings );
 
         settings = MachinerySettings( CORE::CString::Empty );
-        settings.plan.values.Set( DRN::DRN_PLANVALUE_ECHO_INTERVAL_US, (UInt32) 2000000 );
-        settings.plan.values.Set( DRN::DRN_PLANVALUE_LINK_TIMEOUT_US, (UInt32) 1000000 );
+        settings.m_plan.m_values.Set( DRN::DRN_PLANVALUE_ECHO_INTERVAL_US, (UInt32) 2000000 );
+        settings.m_plan.m_values.Set( DRN::DRN_PLANVALUE_LINK_TIMEOUT_US, (UInt32) 1000000 );
         ExpectRefused( settings );
 
         settings = MachinerySettings( CORE::CString::Empty );
-        settings.plan.connections.push_back( DRN::CDRNConnectionSettings( "files" ) );
+        settings.m_plan.m_connections.push_back( DRN::CDRNConnectionSettings( "files" ) );
         ExpectRefused( settings );
 
         settings = MachinerySettings( CORE::CString::Empty );
-        settings.plan.connections.push_back( DRN::CDRNConnectionSettings( DRN::CDRNConnectionSettings::MainConnectionName ) );
-        settings.plan.connections[ 0 ].channel = "tcp";
+        settings.m_plan.m_connections.push_back( DRN::CDRNConnectionSettings( DRN::CDRNConnectionSettings::MainConnectionName ) );
+        settings.m_plan.m_connections[ 0 ].m_channel = "tcp";
         ExpectRefused( settings );
     }
     catch( ... )
@@ -374,7 +374,7 @@ PerformDRNNodeMachineryTests( void )
         ASSERT_TRUE( 2 == g_counts[ 0 ].senders );
 
         ASSERT_FALSE( pair.nodeB.SetSettings( MachinerySettings( "no such machinery" ) ) );
-        ASSERT_TRUE( pair.nodeB.GetSettings().plan.machinery == CountedNames[ 0 ] );
+        ASSERT_TRUE( pair.nodeB.GetSettings().m_plan.m_machinery == CountedNames[ 0 ] );
 
         ASSERT_TRUE( pair.nodeB.SetSettings( MachinerySettings( CountedNames[ 1 ] ) ) );
         ASSERT_TRUE( Exchange( pair, 20 ) );
@@ -425,21 +425,21 @@ PerformDRNNodeMachineryTests( void )
     try
     {
         DRN::CDRNNodeSettings settings;
-        settings.plan.preset = "mobile";
-        settings.plan.machinery = "latency";
-        settings.plan.values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 5000 );
+        settings.m_plan.m_preset = "mobile";
+        settings.m_plan.m_machinery = "latency";
+        settings.m_plan.m_values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 5000 );
         CORE::CDataNode config( "DRNNodeSettings" );
         ASSERT_TRUE( settings.SaveConfig( config ) );
         DRN::CDRNNodeSettings loaded;
         ASSERT_TRUE( loaded.LoadConfig( config ) );
-        ASSERT_TRUE( loaded.plan.preset == "mobile" && loaded.plan.machinery == "latency" );
-        ASSERT_TRUE( loaded.plan.values.IsSet( DRN::DRN_PLANVALUE_ACK_DELAY_US ) && 5000 == loaded.plan.values.GetNumber( DRN::DRN_PLANVALUE_ACK_DELAY_US, 0 ) );
+        ASSERT_TRUE( loaded.m_plan.m_preset == "mobile" && loaded.m_plan.m_machinery == "latency" );
+        ASSERT_TRUE( loaded.m_plan.m_values.IsSet( DRN::DRN_PLANVALUE_ACK_DELAY_US ) && 5000 == loaded.m_plan.m_values.GetNumber( DRN::DRN_PLANVALUE_ACK_DELAY_US, 0 ) );
 
         const DRN::CDRNNodeSettings copied( loaded );
         DRN::CDRNNodeSettings assigned;
         assigned = loaded;
-        ASSERT_TRUE( copied.plan.machinery == "latency" && assigned.plan.machinery == "latency" && assigned.plan.preset == "mobile" );
-        ASSERT_TRUE( assigned.plan.values.IsSet( DRN::DRN_PLANVALUE_ACK_DELAY_US ) );
+        ASSERT_TRUE( copied.m_plan.m_machinery == "latency" && assigned.m_plan.m_machinery == "latency" && assigned.m_plan.m_preset == "mobile" );
+        ASSERT_TRUE( assigned.m_plan.m_values.IsSet( DRN::DRN_PLANVALUE_ACK_DELAY_US ) );
 
         CORE::CDataNode* planNode = config.FindChild( "Plan" );
         ASSERT_TRUE( GUCEF_NULL != planNode );
@@ -463,22 +463,22 @@ PerformDRNNodeMachineryTests( void )
         ASSERT_TRUE( policy == defaults );
 
         ASSERT_TRUE( policy.SetLimitsForReceiveRate( 125000000 ) );
-        ASSERT_TRUE( 156250000 == policy.limits.maxBytesPerSecond && 156250 == policy.limits.maxMessagesPerSecond );
-        ASSERT_TRUE( 312500 == policy.anomalies.floodPacketsPerSecond && policy != defaults );
+        ASSERT_TRUE( 156250000 == policy.m_limits.m_maxBytesPerSecond && 156250 == policy.m_limits.m_maxMessagesPerSecond );
+        ASSERT_TRUE( 312500 == policy.m_anomalies.m_floodPacketsPerSecond && policy != defaults );
         ASSERT_TRUE( policy.SetLimitsForReceiveRate( 1000 ) );
-        ASSERT_TRUE( 1250 == policy.limits.maxBytesPerSecond && 20000 == policy.limits.maxMessagesPerSecond && 10000 == policy.anomalies.floodPacketsPerSecond );
-        policy.anomalies.floodPacketsPerSecond = 0;
+        ASSERT_TRUE( 1250 == policy.m_limits.m_maxBytesPerSecond && 20000 == policy.m_limits.m_maxMessagesPerSecond && 10000 == policy.m_anomalies.m_floodPacketsPerSecond );
+        policy.m_anomalies.m_floodPacketsPerSecond = 0;
         ASSERT_TRUE( policy.SetLimitsForReceiveRate( 0xFFFFFFFF ) );
-        ASSERT_TRUE( 0xFFFFFFFF == policy.limits.maxBytesPerSecond && 4294968 == policy.limits.maxMessagesPerSecond && 0 == policy.anomalies.floodPacketsPerSecond );
+        ASSERT_TRUE( 0xFFFFFFFF == policy.m_limits.m_maxBytesPerSecond && 4294968 == policy.m_limits.m_maxMessagesPerSecond && 0 == policy.m_anomalies.m_floodPacketsPerSecond );
 
         DRN::CDRNNodeSettings raisedA = MachinerySettings( "throughput" );
         DRN::CDRNNodeSettings raisedB = MachinerySettings( "latency" );
-        ASSERT_TRUE( raisedA.securityPolicy.SetLimitsForReceiveRate( 125000000 ) );
-        ASSERT_TRUE( raisedB.securityPolicy.SetLimitsForReceiveRate( 125000000 ) );
+        ASSERT_TRUE( raisedA.m_securityPolicy.SetLimitsForReceiveRate( 125000000 ) );
+        ASSERT_TRUE( raisedB.m_securityPolicy.SetLimitsForReceiveRate( 125000000 ) );
         {
             CLinkedPair pair;
             ASSERT_TRUE( Link( pair, raisedA, raisedB ) );
-            ASSERT_TRUE( 156250 == pair.nodeA.GetLinkSettings().limits.maxMessagesPerSecond );
+            ASSERT_TRUE( 156250 == pair.nodeA.GetLinkSettings().m_limits.m_maxMessagesPerSecond );
         }
 
         // one side only: another policy, and the handshake refuses it

@@ -73,18 +73,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNPolicyLimits
     /** The default of nodes with a minor version before DRN_PROTOCOL_MINOR_LINK_FEATURES. The policy hash is the same with both defaults */
     static const UInt32 OldDefaultMaxFragmentGroups = 64;
 
-    UInt32 maxMessageSize;                      /**< largest message sent or received, default 16 MB */
-    UInt32 maxPreAuthPacketSize;                /**< largest packet a stream channel takes before the link is operational, default 16 KB */
-    UInt32 maxMessagesPerSecond;                /**< received per peer, default 20000 */
-    UInt32 maxBytesPerSecond;                   /**< received per peer, default 64 MB */
-    UInt32 sustainedLimitSeconds;               /**< a peer over a receive limit in this many consecutive seconds is closed, default 5 */
-    UInt32 maxPendingHandshakes;                /**< accepted links still in their handshake, per node, default 256 */
-    UInt32 maxHandshakesPerAddressPerMinute;    /**< accepted channels per remote address per minute, default 120 */
-    UInt32 maxFragmentGroups;                   /**< messages being joined from fragments at once, per link, default DefaultMaxFragmentGroups. A peer that speaks an older minor of the protocol than DRN_PROTOCOL_MINOR_LINK_FEATURES has 64 in place of the default */
-    UInt32 maxFragmentBytes;                    /**< total size of the messages being joined, per link, default 32 MB */
-    UInt32 maxGridKeys;                         /**< keys of a data grid taken from another member, per grid, default 65536 */
-    UInt32 maxRelayRealms;                      /**< realms the relay service of the node keeps at once, default 1024 */
-    UInt32 maxSendBacklogBytes;                 /**< a link of this node with more than this waiting to go out or to be acknowledged closes, default 64 MB, 0 = no limit. Not in the policy hash: the nodes can differ. See CDRNLinkSettings::maxSendBacklogBytes */
+    UInt32 m_maxMessageSize;                      /**< largest message sent or received, default 16 MB */
+    UInt32 m_maxPreAuthPacketSize;                /**< largest packet a stream channel takes before the link is operational, default 16 KB */
+    UInt32 m_maxMessagesPerSecond;                /**< received per peer, default 20000 */
+    UInt32 m_maxBytesPerSecond;                   /**< received per peer, default 64 MB */
+    UInt32 m_sustainedLimitSeconds;               /**< a peer over a receive limit in this many consecutive seconds is closed, default 5 */
+    UInt32 m_maxPendingHandshakes;                /**< accepted links still in their handshake, per node, default 256 */
+    UInt32 m_maxHandshakesPerAddressPerMinute;    /**< accepted channels per remote address per minute, default 120 */
+    UInt32 m_maxFragmentGroups;                   /**< messages being joined from fragments at once, per link, default DefaultMaxFragmentGroups. A peer that speaks an older minor of the protocol than DRN_PROTOCOL_MINOR_LINK_FEATURES has 64 in place of the default */
+    UInt32 m_maxFragmentBytes;                    /**< total size of the messages being joined, per link, default 32 MB */
+    UInt32 m_maxGridKeys;                         /**< keys of a data grid taken from another member, per grid, default 65536 */
+    UInt32 m_maxRelayRealms;                      /**< realms the relay service of the node keeps at once, default 1024 */
+    UInt32 m_maxSendBacklogBytes;                 /**< a link of this node with more than this waiting to go out or to be acknowledged closes, default 64 MB, 0 = no limit. Not in the policy hash: the nodes can differ. See CDRNLinkSettings::maxSendBacklogBytes */
 
     CDRNPolicyLimits( void );
 
@@ -107,13 +107,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNAnomalyThresholds
 {
     public:
 
-    UInt32 clockDriftPercent;           /**< the peer's clock running this much faster or slower than ours, default 5 */
-    UInt32 clockWindowMs;               /**< the drift is measured per window of this length, default 2000 */
-    UInt32 clockSustainMs;              /**< ... and reported once it lasted this long, default 6000 */
-    UInt32 silenceMs;                   /**< nothing from the peer for this long ... default 1000 */
-    UInt32 burstPackets;                /**< ... followed by this many packets ... default 16 */
-    UInt32 burstWindowMs;               /**< ... within this time is a burst after silence (a lag switch), default 100 */
-    UInt32 floodPacketsPerSecond;       /**< more packets than this in one second is a flood, default 10000 */
+    UInt32 m_clockDriftPercent;           /**< the peer's clock running this much faster or slower than ours, default 5 */
+    UInt32 m_clockWindowMs;               /**< the drift is measured per window of this length, default 2000 */
+    UInt32 m_clockSustainMs;              /**< ... and reported once it lasted this long, default 6000 */
+    UInt32 m_silenceMs;                   /**< nothing from the peer for this long ... default 1000 */
+    UInt32 m_burstPackets;                /**< ... followed by this many packets ... default 16 */
+    UInt32 m_burstWindowMs;               /**< ... within this time is a burst after silence (a lag switch), default 100 */
+    UInt32 m_floodPacketsPerSecond;       /**< more packets than this in one second is a flood, default 10000 */
 
     CDRNAnomalyThresholds( void );
 
@@ -152,19 +152,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNSecurityPolicy : public CORE::CIConfigurable
     /** Size of the policy hash, SHA-256 */
     static const UInt32 PolicyHashSize = 32;
 
-    bool requireEncryption;                     /**< every packet protected, default true; see the class description */
-    bool requireSignedTokens;                   /**< token authenticators take only tokens signed by the issuer (ed25519), default false */
-    bool requireTokenPolicyHash;                /**< tokens must carry the hash of this policy (a token with another hash is always refused), default false */
-    CORE::CString::StringVector ciphers;        /**< the ciphers acceptable for packet protection, most wanted first; "*" for any other usable one */
-    CORE::CString::StringSet deniedCiphers;     /**< ciphers never used, also not through "*" */
-    CORE::CString::StringSet allowedChannelTypes;   /**< channel types links may use, empty = all */
-    bool relayOnly;                             /**< members' own addresses are never revealed: only relay endpoints are passed on */
-    CORE::CString::StringSet allowedAuthenticators; /**< authenticator types links may use, empty = all */
-    bool statelessCookies;                      /**< a UDP listener answers an unknown address with a cookie before it keeps any state, default true */
-    bool allowPublicItems;                      /**< items and RPC methods may be PUBLIC; without it everything is sealed and MAC / PLAIN packets are refused, default false */
-    TDRNPublicItemProtection publicItemProtection;  /**< how PUBLIC messages travel when allowPublicItems, default DRN_PUBLICPROTECTION_MAC */
-    CDRNPolicyLimits limits;
-    CDRNAnomalyThresholds anomalies;
+    bool m_requireEncryption;                     /**< every packet protected, default true; see the class description */
+    bool m_requireSignedTokens;                   /**< token authenticators take only tokens signed by the issuer (ed25519), default false */
+    bool m_requireTokenPolicyHash;                /**< tokens must carry the hash of this policy (a token with another hash is always refused), default false */
+    CORE::CString::StringVector m_ciphers;        /**< the ciphers acceptable for packet protection, most wanted first; "*" for any other usable one */
+    CORE::CString::StringSet m_deniedCiphers;     /**< ciphers never used, also not through "*" */
+    CORE::CString::StringSet m_allowedChannelTypes;   /**< channel types links may use, empty = all */
+    bool m_relayOnly;                             /**< members' own addresses are never revealed: only relay endpoints are passed on */
+    CORE::CString::StringSet m_allowedAuthenticators; /**< authenticator types links may use, empty = all */
+    bool m_statelessCookies;                      /**< a UDP listener answers an unknown address with a cookie before it keeps any state, default true */
+    bool m_allowPublicItems;                      /**< items and RPC methods may be PUBLIC; without it everything is sealed and MAC / PLAIN packets are refused, default false */
+    TDRNPublicItemProtection m_publicItemProtection;  /**< how PUBLIC messages travel when allowPublicItems, default DRN_PUBLICPROTECTION_MAC */
+    CDRNPolicyLimits m_limits;
+    CDRNAnomalyThresholds m_anomalies;
 
     CDRNSecurityPolicy( void );
     CDRNSecurityPolicy( const CDRNSecurityPolicy& src );

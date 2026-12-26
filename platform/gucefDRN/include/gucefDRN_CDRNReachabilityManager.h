@@ -102,12 +102,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNReachabilitySettings : public CORE::CIConfigurabl
     typedef GUCEF::vector< CPortMapperConfig > TPortMapperConfigVector;
     typedef GUCEF::vector< CORE::CString > TStringVector;
 
-    TPortMapperConfigVector portMappers;
-    TStringVector stunServers;          /**< host:port */
-    CDRNEndpointList relays;            /**< relay services to bind at, as udp://host:port or tcp://host:port */
-    CORE::CString relayRealm;
-    UInt32 mappingLeaseInSecs;          /**< default 3600 */
-    UInt32 timeoutMs;                   /**< after this the questions without an answer count as failed, default 5000 */
+    TPortMapperConfigVector m_portMappers;
+    TStringVector m_stunServers;          /**< host:port */
+    CDRNEndpointList m_relays;            /**< relay services to bind at, as udp://host:port or tcp://host:port */
+    CORE::CString m_relayRealm;
+    UInt32 m_mappingLeaseInSecs;          /**< default 3600 */
+    UInt32 m_timeoutMs;                   /**< after this the questions without an answer count as failed, default 5000 */
     bool relayOnly;                     /**< for a member with CDRNSessionSettings::relayOnly: asks no port mapper and no STUN server and
                                              gives the relay endpoints only, default false */
 

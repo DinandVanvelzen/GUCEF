@@ -90,11 +90,11 @@ static DRN::CDRNDataGridSettings
 TypedGrid( const CORE::CString& name, DRN::TDRNAuthority authority, CORE::TDataTableLogicalType keyType, CORE::TDataTableLogicalType valueType )
 {
     DRN::CDRNDataGridSettings settings;
-    settings.name = name;
-    settings.authority = authority;
-    settings.sendRateHz = 0;
-    settings.keyType = keyType;
-    settings.valueType = valueType;
+    settings.m_name = name;
+    settings.m_authority = authority;
+    settings.m_sendRateHz = 0;
+    settings.m_keyType = keyType;
+    settings.m_valueType = valueType;
     return settings;
 }
 
@@ -359,7 +359,7 @@ PerformDRNDataTableTests( void )
 
         DRN::CDRNDataGrid* typed = group[ 0 ].CreateGrid( TypedGrid( "typed", DRN::DRN_AUTHORITY_OWNER, CORE::DATATABLE_TYPE_UINT32, CORE::DATATABLE_TYPE_FLOAT64 ) );
         DRN::CDRNDataGridSettings plain;
-        plain.name = "plain";
+        plain.m_name = "plain";
         DRN::CDRNDataGrid* untyped = group[ 0 ].CreateGrid( plain );
         REQUIRE_TRUE( GUCEF_NULL != typed && GUCEF_NULL != untyped );
         typed->SetValue( CORE::CVariant( (UInt32) 1 ), CORE::CVariant( (Float64) 2.5 ) );
@@ -401,13 +401,13 @@ PerformDRNDataTableTests( void )
         ASSERT_TRUE( declared.SaveConfig( node ) );
         DRN::CDRNDataGridSettings loaded;
         ASSERT_TRUE( loaded.LoadConfig( node ) );
-        ASSERT_TRUE( CORE::DATATABLE_TYPE_INT64 == loaded.keyType && CORE::DATATABLE_TYPE_UTF8 == loaded.valueType );
+        ASSERT_TRUE( CORE::DATATABLE_TYPE_INT64 == loaded.m_keyType && CORE::DATATABLE_TYPE_UTF8 == loaded.m_valueType );
         CORE::CDataNode plainNode;
         ASSERT_TRUE( plain.SaveConfig( plainNode ) );
         ASSERT_TRUE( plainNode.GetAttributeValueOrChildValueByName( "keyType" ).IsNULLOrEmpty() && plainNode.GetAttributeValueOrChildValueByName( "valueType" ).IsNULLOrEmpty() );
         DRN::CDRNDataGridSettings loadedPlain;
         ASSERT_TRUE( loadedPlain.LoadConfig( plainNode ) );
-        ASSERT_TRUE( CORE::DATATABLE_TYPE_UNSUPPORTED == loadedPlain.keyType && CORE::DATATABLE_TYPE_UNSUPPORTED == loadedPlain.valueType );
+        ASSERT_TRUE( CORE::DATATABLE_TYPE_UNSUPPORTED == loadedPlain.m_keyType && CORE::DATATABLE_TYPE_UNSUPPORTED == loadedPlain.m_valueType );
     }
     catch ( ... )
     {
@@ -707,7 +707,7 @@ PerformDRNDataTableTests( void )
 
         // and so does a table of a grid without declared types
         DRN::CDRNDataGridSettings plain;
-        plain.name = "plainstore";
+        plain.m_name = "plainstore";
         DRN::CDRNDataGrid* plainGrid = group[ 0 ].CreateGrid( plain );
         REQUIRE_TRUE( GUCEF_NULL != plainGrid );
         DRN::CDRNDataGridTable plainTable( group[ 0 ], *plainGrid );
@@ -849,8 +849,8 @@ PerformDRNDataTableTests( void )
 
         // a voted grid of the sequencer, the others vote
         DRN::CDRNDataGridSettings ballotSettings = TypedGrid( "ballot", DRN::DRN_AUTHORITY_PROPOSAL_VOTE, CORE::DATATABLE_TYPE_UTF8, CORE::DATATABLE_TYPE_UTF8 );
-        ballotSettings.votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_MAJORITY;
-        ballotSettings.votePolicy.timeoutMs = 1000;
+        ballotSettings.m_votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_MAJORITY;
+        ballotSettings.m_votePolicy.timeoutMs = 1000;
         DRN::CDRNDataGrid* ballot = group[ 0 ].CreateGrid( ballotSettings );
         REQUIRE_TRUE( GUCEF_NULL != ballot );
         ballot->SetValue( "map", CORE::CVariant( "office" ) );
@@ -1128,8 +1128,8 @@ PerformDRNDataTableTests( void )
             CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "dt-timeout", "mem" );
             REQUIRE_TRUE( group.Start( 3 ) );
             DRN::CDRNDataGridSettings silentSettings = TypedGrid( "silent", DRN::DRN_AUTHORITY_PROPOSAL_VOTE, CORE::DATATABLE_TYPE_UINT32, CORE::DATATABLE_TYPE_UINT32 );
-            silentSettings.votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_MAJORITY;
-            silentSettings.votePolicy.timeoutMs = 60000;
+            silentSettings.m_votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_MAJORITY;
+            silentSettings.m_votePolicy.timeoutMs = 60000;
             DRN::CDRNDataGrid* host = group[ 0 ].CreateGrid( silentSettings );
             REQUIRE_TRUE( GUCEF_NULL != host );
             host->SetValue( CORE::CVariant( (UInt32) 1 ), CORE::CVariant( (UInt32) 1 ) );
@@ -1318,7 +1318,7 @@ PerformDRNDataTableTests( void )
         REQUIRE_TRUE( group.Start( 1 ) );
         DRN::CDRNDataGrid* alpha = group[ 0 ].CreateGrid( TypedGrid( "alpha", DRN::DRN_AUTHORITY_OWNER, CORE::DATATABLE_TYPE_UINT32, CORE::DATATABLE_TYPE_FLOAT64 ) );
         DRN::CDRNDataGridSettings betaSettings;
-        betaSettings.name = "beta";
+        betaSettings.m_name = "beta";
         DRN::CDRNDataGrid* beta = group[ 0 ].CreateGrid( betaSettings );
         REQUIRE_TRUE( GUCEF_NULL != alpha && GUCEF_NULL != beta );
         for ( UInt32 k=1; k<=3; ++k )
@@ -1380,7 +1380,7 @@ PerformDRNDataTableTests( void )
         ASSERT_TRUE( !gammaTable->IsReadOnly() );
         DRN::CDRNDataGrid* gammaGrid = group[ 0 ].FindGrid( "gamma" );
         REQUIRE_TRUE( GUCEF_NULL != gammaGrid );
-        ASSERT_TRUE( DRN::DRN_AUTHORITY_OWNER == gammaGrid->GetSettings().authority && CORE::DATATABLE_TYPE_INT32 == gammaGrid->GetSettings().keyType );
+        ASSERT_TRUE( DRN::DRN_AUTHORITY_OWNER == gammaGrid->GetSettings().m_authority && CORE::DATATABLE_TYPE_INT32 == gammaGrid->GetSettings().m_keyType );
         TRow keys;
         TRow values;
         keys.push_back( CORE::CVariant( (Int32) 7 ) );
@@ -1514,7 +1514,7 @@ PerformDRNDataTableTests( void )
         // nodes on threads of their own: the sync call waits on the calling thread, the node thread brings the snapshot
         {
             CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "dt-open-threads", "mem" );
-            group.nodeSettings.ownThread = true;
+            group.nodeSettings.m_ownThread = true;
             REQUIRE_TRUE( group.Start( 2 ) );
             DRN::CDRNDataGrid* remote = group[ 1 ].CreateGrid( TypedGrid( "remote", DRN::DRN_AUTHORITY_OWNER, CORE::DATATABLE_TYPE_UINT32, CORE::DATATABLE_TYPE_FLOAT64 ) );
             REQUIRE_TRUE( GUCEF_NULL != remote );

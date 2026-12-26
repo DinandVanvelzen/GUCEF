@@ -383,20 +383,20 @@ CDRNPathBudget::OnAcknowledged( UInt32 connection, const CDRNDeliverySample& sam
     if ( connection >= m_connections.size() )
         return;
     CConnection& entry = m_connections[ connection ];
-    entry.bytesInFlight = sample.bytesInFlight;
-    if ( 0 != sample.packetsAcked )
+    entry.bytesInFlight = sample.m_bytesInFlight;
+    if ( 0 != sample.m_packetsAcked )
     {
-        entry.acknowledgedTime = sample.now;
-        entry.waitingSince = sample.now;
-        if ( entry.sameRoute && sample.now > m_acknowledgedTime )
-            m_acknowledgedTime = sample.now;
+        entry.acknowledgedTime = sample.m_now;
+        entry.waitingSince = sample.m_now;
+        if ( entry.sameRoute && sample.m_now > m_acknowledgedTime )
+            m_acknowledgedTime = sample.m_now;
     }
-    if ( 0 != sample.rttUs )
-        OnDelay( connection, sample.now, sample.rttUs );
+    if ( 0 != sample.m_rttUs )
+        OnDelay( connection, sample.m_now, sample.m_rttUs );
     if ( !entry.sameRoute || m_controller.IsNULL() )
         return;
     if ( !m_isShared )
-        m_deliveredBytes = sample.delivered;
+        m_deliveredBytes = sample.m_delivered;
     if ( !m_isShared && FullShare == m_yieldShare )
     {
         m_controller->OnAcknowledged( sample );
@@ -406,7 +406,7 @@ CDRNPathBudget::OnAcknowledged( UInt32 connection, const CDRNDeliverySample& sam
     if ( m_isShared )
         OnDelivered( connection, sample, pathSample );
     if ( IsYielding( entry ) )
-        pathSample.isSenderLimited = true;      // slower than the path on purpose
+        pathSample.m_isSenderLimited = true;      // slower than the path on purpose
     m_controller->OnAcknowledged( pathSample );
 }
 
@@ -420,37 +420,37 @@ CDRNPathBudget::OnDelivered( UInt32 connection, const CDRNDeliverySample& sample
     if ( 0 == m_deliveredCount )
     {
         // from here on what the connections deliver is counted together
-        m_delivered[ 0 ].time = sample.now > sample.rttUs ? sample.now - sample.rttUs : 0;
+        m_delivered[ 0 ].time = sample.m_now > sample.m_rttUs ? sample.m_now - sample.m_rttUs : 0;
         m_delivered[ 0 ].bytes = m_deliveredBytes;
         m_deliveredNewest = 0;
         m_deliveredCount = 1;
     }
-    m_deliveredBytes += sample.bytesAcked;
+    m_deliveredBytes += sample.m_bytesAcked;
 
     // the last note from before the packet left; one that fills a gap has no round trip of its own, and took no less than the others
-    UInt32 rttUs = 0 != sample.rttUs ? sample.rttUs : m_connections[ connection ].rttUs;
-    UInt64 sentTime = sample.now > rttUs ? sample.now - rttUs : 0;
+    UInt32 rttUs = 0 != sample.m_rttUs ? sample.m_rttUs : m_connections[ connection ].rttUs;
+    UInt64 sentTime = sample.m_now > rttUs ? sample.m_now - rttUs : 0;
     UInt32 index = m_deliveredNewest;
     for ( UInt32 i=1; i<m_deliveredCount && m_delivered[ index ].time > sentTime; ++i )
         index = 0 != index ? index - 1 : MaxDelivered - 1;
     const CDelivered atSend = m_delivered[ index ];
 
-    pathSample.bytesInFlight = GetBytesInFlight();
-    pathSample.delivered = m_deliveredBytes;
-    pathSample.deliveredAtSend = atSend.bytes;
-    if ( 0 != sample.packetsAcked && 0 != rttUs && sample.now > atSend.time )
-        pathSample.deliveryRate = ( m_deliveredBytes - atSend.bytes ) * 1000000 / ( sample.now - atSend.time );
+    pathSample.m_bytesInFlight = GetBytesInFlight();
+    pathSample.m_delivered = m_deliveredBytes;
+    pathSample.m_deliveredAtSend = atSend.bytes;
+    if ( 0 != sample.m_packetsAcked && 0 != rttUs && sample.m_now > atSend.time )
+        pathSample.m_deliveryRate = ( m_deliveredBytes - atSend.bytes ) * 1000000 / ( sample.m_now - atSend.time );
     for ( UInt32 i=0; i<m_connections.size(); ++i )
         if ( i != connection && m_connections[ i ].used && m_connections[ i ].sameRoute && m_connections[ i ].hasMore && !IsYielding( m_connections[ i ] ) )
-            pathSample.isSenderLimited = false;
+            pathSample.m_isSenderLimited = false;
 
     // the notes reach back two round trips
-    UInt64 stepUs = 0 != sample.smoothedRttUs ? sample.smoothedRttUs / ( MaxDelivered / 2 ) : 0;
+    UInt64 stepUs = 0 != sample.m_smoothedRttUs ? sample.m_smoothedRttUs / ( MaxDelivered / 2 ) : 0;
     stepUs = stepUs > LeastDeliveredStepUs ? stepUs : LeastDeliveredStepUs;
-    if ( 0 != sample.bytesAcked && sample.now >= m_delivered[ m_deliveredNewest ].time + stepUs )
+    if ( 0 != sample.m_bytesAcked && sample.m_now >= m_delivered[ m_deliveredNewest ].time + stepUs )
     {
         m_deliveredNewest = ( m_deliveredNewest + 1 ) % MaxDelivered;
-        m_delivered[ m_deliveredNewest ].time = sample.now;
+        m_delivered[ m_deliveredNewest ].time = sample.m_now;
         m_delivered[ m_deliveredNewest ].bytes = m_deliveredBytes;
         if ( m_deliveredCount < MaxDelivered )
             ++m_deliveredCount;

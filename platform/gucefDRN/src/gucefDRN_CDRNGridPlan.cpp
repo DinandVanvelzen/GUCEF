@@ -40,21 +40,21 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNGridPlan::CDRNGridPlan( void )
-    : name()
-    , machinery( "balanced" )
-    , connection( 0 )
-    , sendClass( DRN_SENDCLASS_STATE )
-    , capacity( 0 )
-    , maxSubscribers( 16 )
-    , relevance( false )
-    , valueType( CORE::DATATABLE_TYPE_UNSUPPORTED )
-    , quantisation()
-    , reliable( false )
-    , sendIntervalUs( 50000 )
-    , maxBytesPerTick( DRN_UNLIMITED )
-    , maxBytesPerSecond( DRN_UNLIMITED )
-    , relevanceIntervalUs( 250000 )
-    , values()
+    : m_name()
+    , m_machinery( "balanced" )
+    , m_connection( 0 )
+    , m_sendClass( DRN_SENDCLASS_STATE )
+    , m_capacity( 0 )
+    , m_maxSubscribers( 16 )
+    , m_relevance( false )
+    , m_valueType( CORE::DATATABLE_TYPE_UNSUPPORTED )
+    , m_quantisation()
+    , m_reliable( false )
+    , m_sendIntervalUs( 50000 )
+    , m_maxBytesPerTick( DRN_UNLIMITED )
+    , m_maxBytesPerSecond( DRN_UNLIMITED )
+    , m_relevanceIntervalUs( 250000 )
+    , m_values()
 {GUCEF_TRACE;
 
 }
@@ -65,14 +65,14 @@ void
 CDRNGridPlan::ApplyValues( void )
 {GUCEF_TRACE;
 
-    sendIntervalUs = values.GetNumber( DRN_PLANVALUE_GRID_SEND_INTERVAL_US, sendIntervalUs );
-    maxBytesPerTick = values.GetNumber( DRN_PLANVALUE_GRID_BYTES_PER_TICK, maxBytesPerTick );
-    if ( 0 == maxBytesPerTick )
-        maxBytesPerTick = DRN_UNLIMITED;
-    maxBytesPerSecond = values.GetNumber( DRN_PLANVALUE_GRID_BYTES_PER_SECOND, maxBytesPerSecond );
-    if ( 0 == maxBytesPerSecond )
-        maxBytesPerSecond = DRN_UNLIMITED;
-    relevanceIntervalUs = values.GetNumber( DRN_PLANVALUE_GRID_RELEVANCE_US, relevanceIntervalUs );
+    m_sendIntervalUs = m_values.GetNumber( DRN_PLANVALUE_GRID_SEND_INTERVAL_US, m_sendIntervalUs );
+    m_maxBytesPerTick = m_values.GetNumber( DRN_PLANVALUE_GRID_BYTES_PER_TICK, m_maxBytesPerTick );
+    if ( 0 == m_maxBytesPerTick )
+        m_maxBytesPerTick = DRN_UNLIMITED;
+    m_maxBytesPerSecond = m_values.GetNumber( DRN_PLANVALUE_GRID_BYTES_PER_SECOND, m_maxBytesPerSecond );
+    if ( 0 == m_maxBytesPerSecond )
+        m_maxBytesPerSecond = DRN_UNLIMITED;
+    m_relevanceIntervalUs = m_values.GetNumber( DRN_PLANVALUE_GRID_RELEVANCE_US, m_relevanceIntervalUs );
 }
 
 /*-------------------------------------------------------------------------//

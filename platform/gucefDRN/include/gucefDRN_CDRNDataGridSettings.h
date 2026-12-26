@@ -115,34 +115,34 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGridSettings : public CORE::CIConfigurable
     };
     typedef GUCEF::vector< CKeyRank > TKeyRankVector;
 
-    CORE::CString name;
-    TDRNAuthority authority;
-    bool reliable;                          /**< deltas on lane 0 instead of lane 3 */
-    TVariantVector reliableKeys;            /**< keys whose changes always go reliable */
-    UInt32 sendRateHz;                      /**< deltas per second, 0 = every tick */
-    UInt32 maxBytesPerTick;                 /**< budget of the deltas of one tick to one subscriber, 0 = no limit. What does not fit goes in the next ticks: maxBytesPerSecond limits the bandwidth */
-    UInt32 maxBytesPerSecond;               /**< what the deltas to one subscriber may use on average, 0 = no limit. The first whole state of a subscriber is not held back. Not part of the announcement: it holds for the member that sets it */
-    bool deltaAgainstAck;                   /**< deltas hold every change since the acknowledged state */
-    UInt32 capacity;                        /**< keys preallocated */
-    CDRNQuantisation defaultQuantisation;   /**< for keys without a quantisation of their own */
-    TKeyQuantisationVector quantisation;
-    TKeyRankVector keyRanks;                /**< keys without an entry have weight 1 and no group */
-    TDRNNotifyMode notify;
-    Float32 priority;                       /**< share of a short budget, relative to the other items */
-    bool snapshotOnSubscribe;
-    TDRNProtectionClass protection;         /**< CONFIDENTIAL (default) or PUBLIC: readable by an observer of the link, see CDRNSecurityPolicy::allowPublicItems */
-    CDRNVotePolicy votePolicy;
-    bool keepOnHostLoss;                    /**< HOST and PROPOSAL_VOTE grids of a session with a leader election: every member that can become the host keeps a replica, and the new host goes on with it. Default true. A member the access policy does not let read the grid cannot, the grid is lost with the host then */
-    CORE::TDataTableLogicalType keyType;    /**< metadata for a table over the grid (CDRNDataGridTable), never used by the grid or sent: DATATABLE_TYPE_UNSUPPORTED = not declared */
+    CORE::CString m_name;
+    TDRNAuthority m_authority;
+    bool m_reliable;                          /**< deltas on lane 0 instead of lane 3 */
+    TVariantVector m_reliableKeys;            /**< keys whose changes always go reliable */
+    UInt32 m_sendRateHz;                      /**< deltas per second, 0 = every tick */
+    UInt32 m_maxBytesPerTick;                 /**< budget of the deltas of one tick to one subscriber, 0 = no limit. What does not fit goes in the next ticks: maxBytesPerSecond limits the bandwidth */
+    UInt32 m_maxBytesPerSecond;               /**< what the deltas to one subscriber may use on average, 0 = no limit. The first whole state of a subscriber is not held back. Not part of the announcement: it holds for the member that sets it */
+    bool m_deltaAgainstAck;                   /**< deltas hold every change since the acknowledged state */
+    UInt32 m_capacity;                        /**< keys preallocated */
+    CDRNQuantisation m_defaultQuantisation;   /**< for keys without a quantisation of their own */
+    TKeyQuantisationVector m_quantisation;
+    TKeyRankVector m_keyRanks;                /**< keys without an entry have weight 1 and no group */
+    TDRNNotifyMode m_notify;
+    Float32 m_priority;                       /**< share of a short budget, relative to the other items */
+    bool m_snapshotOnSubscribe;
+    TDRNProtectionClass m_protection;         /**< CONFIDENTIAL (default) or PUBLIC: readable by an observer of the link, see CDRNSecurityPolicy::allowPublicItems */
+    CDRNVotePolicy m_votePolicy;
+    bool m_keepOnHostLoss;                    /**< HOST and PROPOSAL_VOTE grids of a session with a leader election: every member that can become the host keeps a replica, and the new host goes on with it. Default true. A member the access policy does not let read the grid cannot, the grid is lost with the host then */
+    CORE::TDataTableLogicalType m_keyType;    /**< metadata for a table over the grid (CDRNDataGridTable), never used by the grid or sent: DATATABLE_TYPE_UNSUPPORTED = not declared */
 
     /**
      *  The type of every value, DATATABLE_TYPE_UNSUPPORTED (default) = any. A grid of booleans or numbers of one type is kept
      *  and sent without a type per value, and is read back in this type. The first value that the type does not hold makes
      *  it a grid of any type.
      */
-    CORE::TDataTableLogicalType valueType;
+    CORE::TDataTableLogicalType m_valueType;
 
-    CDRNGridPlanSettings plan;              /**< the machinery of the grid, section "Plan". Not part of the announcement: it holds for the member that sets it */
+    CDRNGridPlanSettings m_plan;              /**< the machinery of the grid, section "Plan". Not part of the announcement: it holds for the member that sets it */
 
     CDRNDataGridSettings( void );
     CDRNDataGridSettings( const CDRNDataGridSettings& src );

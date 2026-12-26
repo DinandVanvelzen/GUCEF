@@ -74,11 +74,11 @@ CFuzzDRNInbox::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid,
     if ( DRN::CDRNBulkTransferManager::IncomingTransferEvent == eventid )
     {
         const DRN::CDRNBulkTransferInfo& info = static_cast< const DRN::CDRNBulkTransferEventData* >( eventdata )->GetData();
-        DRN::CDRNBulkTransfer* transfer = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.peerId, info.transferId );
+        DRN::CDRNBulkTransfer* transfer = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.m_peerId, info.m_transferId );
         if ( GUCEF_NULL == transfer )
             return;
         // what an application does: it looks at the size it is offered
-        if ( info.size > 1000000 )
+        if ( info.m_size > 1000000 )
             transfer->Reject( "too large" );
         else
             transfer->Accept();

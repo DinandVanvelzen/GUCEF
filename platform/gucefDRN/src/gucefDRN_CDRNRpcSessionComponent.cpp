@@ -298,10 +298,10 @@ CDRNRpcSessionComponent::OnSessionMessage( CDRNSession& /* session */, CDRNPeerL
 {GUCEF_TRACE;
 
     ++m_deliveryDepth;
-    if ( DRN_RPC_OPCODE_OPEN == message.opcode )
+    if ( DRN_RPC_OPCODE_OPEN == message.m_opcode )
     {
         // the member opens a channel: a listener takes it now, its first frame follows
-        CDRNWireReader reader( message.payload );
+        CDRNWireReader reader( message.m_payload );
         UInt32 opened = 0;
         if ( reader.ReadVarUInt32( opened ) && 0 != opened && opened <= 0x7FFFFFFF &&
              m_channels.find( ChannelKey( fromPeerId, opened, false ) ) == m_channels.end() )
@@ -309,7 +309,7 @@ CDRNRpcSessionComponent::OnSessionMessage( CDRNSession& /* session */, CDRNPeerL
         EndDelivery();
         return;
     }
-    UInt32 channel = DRNRpcChannel( message.opcode );
+    UInt32 channel = DRNRpcChannel( message.m_opcode );
     if ( 0 == channel )
     {
         EndDelivery();
@@ -317,8 +317,8 @@ CDRNRpcSessionComponent::OnSessionMessage( CDRNSession& /* session */, CDRNPeerL
     }
 
     // the bit says who opened the channel: a frame of the acceptor belongs to a channel this side opened
-    bool openedLocally = DRNRpcIsFromAcceptor( message.opcode );
-    bool hasFrame = message.payload.GetDataSize() > 0;
+    bool openedLocally = DRNRpcIsFromAcceptor( message.m_opcode );
+    bool hasFrame = message.m_payload.GetDataSize() > 0;
 
     TChannelMap::iterator i = m_channels.find( ChannelKey( fromPeerId, channel, openedLocally ) );
     if ( i != m_channels.end() )
@@ -378,7 +378,7 @@ CDRNRpcSessionComponent::MayAcceptPacketKind( const CDRNLinkMessage& message ) c
 {GUCEF_TRACE;
 
     // the link takes MAC packets only where the policy allows public items; the RPC session judges the frame's method
-    return DRN_PACKETKIND_MAC == message.packetKind;
+    return DRN_PACKETKIND_MAC == message.m_packetKind;
 }
 
 /*-------------------------------------------------------------------------*/

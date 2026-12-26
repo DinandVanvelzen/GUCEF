@@ -156,9 +156,9 @@ CTDRNTypedGridStore< ValueType >::WithType( const CDRNGridPlan& plan )
 
     CDRNGridPlan result( plan );
     CORE::TDataTableLogicalType type = TypeOf( ValueType() );
-    if ( !( CORE::DATATABLE_TYPE_DATE == plan.valueType && CORE::DATATABLE_TYPE_INT32 == type ) &&
-         !( CORE::DATATABLE_TYPE_TIMESTAMP == plan.valueType && CORE::DATATABLE_TYPE_INT64 == type ) )
-        result.valueType = type;
+    if ( !( CORE::DATATABLE_TYPE_DATE == plan.m_valueType && CORE::DATATABLE_TYPE_INT32 == type ) &&
+         !( CORE::DATATABLE_TYPE_TIMESTAMP == plan.m_valueType && CORE::DATATABLE_TYPE_INT64 == type ) )
+        result.m_valueType = type;
     return result;
 }
 
@@ -209,8 +209,8 @@ void
 CTDRNTypedGridStore< ValueType >::ResizeValues( UInt32 count )
 {GUCEF_TRACE;
 
-    m_packedValues.reserve( (size_t) ( count > m_plan.capacity ? count : m_plan.capacity ) * sizeof( ValueType ) );
-    if ( IsQuantised( m_plan.quantisation ) )
+    m_packedValues.reserve( (size_t) ( count > m_plan.m_capacity ? count : m_plan.m_capacity ) * sizeof( ValueType ) );
+    if ( IsQuantised( m_plan.m_quantisation ) )
         m_quantisedCount += count - (UInt32) ( m_packedValues.size() / sizeof( ValueType ) );
     m_packedValues.resize( (size_t) count * sizeof( ValueType ), 0 );
 }
@@ -511,7 +511,7 @@ CTDRNTypedGridStore< ValueType >::EncodeValue( UInt32 index, TDRNGridFormat form
 {GUCEF_TRACE;
 
     if ( DRN_GRIDFORMAT_RUNS == format )
-        CDRNGridRunCodec::WriteValue( writer, m_plan.valueType, CORE::CVariant( Load( index ) ), GetQuantisation( index ) );
+        CDRNGridRunCodec::WriteValue( writer, m_plan.m_valueType, CORE::CVariant( Load( index ) ), GetQuantisation( index ) );
     else
         CDRNGridRunCodec::WriteVariant( writer, CORE::CVariant( Load( index ) ), GetQuantisation( index ) );
 }

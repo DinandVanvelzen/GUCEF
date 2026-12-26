@@ -78,23 +78,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderRoster
 {
     public:
 
-    UInt32 version;                         /**< rises with every change */
-    UInt32 term;                            /**< of the leadership, 1 for the session as created */
-    UInt32 leaderPeerId;
-    UInt32 nextPeerId;                      /**< what the next new member gets */
-    UInt32 maxMembers;                      /**< CDRNSessionSettings::maxMembers of the session */
-    bool hasWitness;                        /**< a node outside of the session has a vote in elections */
-    bool allowRelayOnly;                    /**< CDRNSessionSettings::allowRelayOnlyMembers of the session */
-    UInt32 suspectAfterMs;                  /**< CDRNLeaderElectionSettings, of who hosted the session first. All count on the same ... */
-    UInt32 takeOverTimeoutMs;               /**< ... times, so they stay as they are with every leader */
-    UInt64 progress;                        /**< CIDRNLeadershipUser::GetProgress(), the highest of all users */
-    CORE::CString::StringVector userNames;  /**< the users of the leadership every member needs, sorted */
-    CDRNLeaderRankingSettings ranking;
-    TDRNMemberVoteChoiceVector choices;     /**< CDRNLeaderElectionSettings::missingChoices */
-    CORE::CString undecidedChoice;
-    CDRNLeaderElectionSettings::TTwoMembers twoMembers;
-    TDRNLeaderRosterMemberVector members;   /**< all of the session, also who is missing; in ascending order of peer id */
-    TDRNDroppedMemberInfoVector dropped;    /**< who may return */
+    UInt32 m_version;                         /**< rises with every change */
+    UInt32 m_term;                            /**< of the leadership, 1 for the session as created */
+    UInt32 m_leaderPeerId;
+    UInt32 m_nextPeerId;                      /**< what the next new member gets */
+    UInt32 m_maxMembers;                      /**< CDRNSessionSettings::maxMembers of the session */
+    bool m_hasWitness;                        /**< a node outside of the session has a vote in elections */
+    bool m_allowRelayOnly;                    /**< CDRNSessionSettings::allowRelayOnlyMembers of the session */
+    UInt32 m_suspectAfterMs;                  /**< CDRNLeaderElectionSettings, of who hosted the session first. All count on the same ... */
+    UInt32 m_takeOverTimeoutMs;               /**< ... times, so they stay as they are with every leader */
+    UInt64 m_progress;                        /**< CIDRNLeadershipUser::GetProgress(), the highest of all users */
+    CORE::CString::StringVector m_userNames;  /**< the users of the leadership every member needs, sorted */
+    CDRNLeaderRankingSettings m_ranking;
+    TDRNMemberVoteChoiceVector m_choices;     /**< CDRNLeaderElectionSettings::missingChoices */
+    CORE::CString m_undecidedChoice;
+    CDRNLeaderElectionSettings::TTwoMembers m_twoMembers;
+    TDRNLeaderRosterMemberVector m_members;   /**< all of the session, also who is missing; in ascending order of peer id */
+    TDRNDroppedMemberInfoVector m_dropped;    /**< who may return */
 
     CDRNLeaderRoster( void );
 

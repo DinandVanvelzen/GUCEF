@@ -211,7 +211,7 @@ class CTaker : public CORE::CObserver
         if ( DRN::CDRNBulkTransferManager::IncomingTransferEvent == eventid )
         {
             const DRN::CDRNBulkTransferInfo& info = static_cast< DRN::CDRNBulkTransferEventData* >( eventdata )->GetData();
-            incoming = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.peerId, info.transferId );
+            incoming = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.m_peerId, info.m_transferId );
             Watch( incoming );
             if ( GUCEF_NULL != incoming && !isAsked )
                 accepted = targetPath.IsNULLOrEmpty() ? incoming->Accept() : incoming->Accept( targetPath );
@@ -368,21 +368,21 @@ class COldSender : public DRN::CIDRNSessionComponent
 
     virtual void OnSessionMessage( DRN::CDRNSession& /* session */, DRN::CDRNPeerLink& /* link */, UInt32 /* fromPeerId */, const DRN::CDRNLinkMessage& message ) GUCEF_VIRTUAL_OVERRIDE
     {
-        DRN::CDRNWireReader reader( message.payload );
+        DRN::CDRNWireReader reader( message.m_payload );
         UInt32 header = 0;
         for ( UInt32 i=0; i<4; ++i )
             reader.ReadVarUInt32( header );
-        if ( DRN::DRN_BULK_ACCEPT == message.opcode && reader.ReadVarUInt64( acceptedOffset ) )
+        if ( DRN::DRN_BULK_ACCEPT == message.m_opcode && reader.ReadVarUInt64( acceptedOffset ) )
             ++accepts;
         else
-        if ( DRN::DRN_BULK_DONE == message.opcode )
+        if ( DRN::DRN_BULK_DONE == message.m_opcode )
         {
             UInt8 ok = 0;
             hashOk = reader.ReadUInt8( ok ) && 0 != ok;
             ++dones;
         }
         else
-        if ( DRN::DRN_BULK_CANCEL == message.opcode )
+        if ( DRN::DRN_BULK_CANCEL == message.m_opcode )
             ++cancels;
     }
 
@@ -789,9 +789,9 @@ RunMinorTests( void )
         {
             const UInt32 mix = 1 + i % 3;
             CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "minors", Channels[ i / 3 ][ 0 ], Channels[ i / 3 ][ 1 ] );
-            group.nodeSettings.protocolMinor = 0 != ( mix & 1 ) ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            group.nodeSettings.m_protocolMinor = 0 != ( mix & 1 ) ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
             REQUIRE_TRUE( group.Start( 1 ) );
-            group.nodeSettings.protocolMinor = 0 != ( mix & 2 ) ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            group.nodeSettings.m_protocolMinor = 0 != ( mix & 2 ) ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
             REQUIRE_TRUE( group.AddMember() );
             CTaker takers[ 2 ];
             CTaker senders[ 2 ];
@@ -1414,7 +1414,7 @@ RunFileTests( void )
             REQUIRE_TRUE( GUCEF_NULL != group[ 0 ].GetBulkTransfers().OfferData( 2, names[ i ], content ) );
             ASSERT_TRUE( PumpUntil( taker.completed, 1, 30000 ) );
             REQUIRE_TRUE( GUCEF_NULL != taker.incoming );
-            ASSERT_TRUE( taker.incoming->GetInfo().name == names[ i ] );
+            ASSERT_TRUE( taker.incoming->GetInfo().m_name == names[ i ] );
             ASSERT_TRUE( Holds( target, content, 1000 ) );
         }
         ASSERT_TRUE( !CORE::FileExists( folder.File( "escaped" ) ) );

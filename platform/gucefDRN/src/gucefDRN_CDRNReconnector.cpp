@@ -220,7 +220,7 @@ UInt64
 CDRNReconnector::GetFirstDelay( void ) const
 {GUCEF_TRACE;
 
-    return (UInt64) m_session->m_settings.directLinkRetryMs * 1000;
+    return (UInt64) m_session->m_settings.m_directLinkRetryMs * 1000;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -279,10 +279,10 @@ CDRNReconnector::KeepApart( UInt32 peerId, const CTry& memberTry )
 {GUCEF_TRACE;
 
     // the roster without the member takes effect before the member is removed, and ends the try
-    const TDRNDroppedMemberInfoVector& dropped = m_session->m_rosterService->GetRoster().dropped;
+    const TDRNDroppedMemberInfoVector& dropped = m_session->m_rosterService->GetRoster().m_dropped;
     for ( UInt32 i=0; i<dropped.size(); ++i )
     {
-        if ( dropped[ i ].peerId != peerId || CDRNDroppedMemberInfo::REASON_ALONE != dropped[ i ].reason || memberTry.lastWays.IsNULLOrEmpty() )
+        if ( dropped[ i ].m_peerId != peerId || CDRNDroppedMemberInfo::REASON_ALONE != dropped[ i ].m_reason || memberTry.lastWays.IsNULLOrEmpty() )
             continue;
         CApart& apart = m_apart[ peerId ];
         apart.endpoints = memberTry.lastWays;
@@ -376,7 +376,7 @@ CDRNReconnector::Work( UInt32 peerId, UInt64 nodeNow )
     memberTry.contactSince = 0;
 
     const CDRNRelayClient* relayClient = CDRNRelayClient::GetClientOf( *m_session->m_node );
-    CORE::CString realm = CDRNRelayService::GetMemberRealm( m_session->m_settings.sessionName );
+    CORE::CString realm = CDRNRelayService::GetMemberRealm( m_session->m_settings.m_sessionName );
     bool isWayNew = false;
     for ( TCarrierUseMap::iterator i=memberTry.carriers.begin(); i!=memberTry.carriers.end(); ++i )
     {
@@ -422,7 +422,7 @@ UInt64
 CDRNReconnector::GetLongestDelay( void ) const
 {GUCEF_TRACE;
 
-    UInt64 longest = (UInt64) m_session->m_settings.directLinkRetryMaxMs * 1000;
+    UInt64 longest = (UInt64) m_session->m_settings.m_directLinkRetryMaxMs * 1000;
     return longest < GetFirstDelay() ? GetFirstDelay() : longest;
 }
 
@@ -434,11 +434,11 @@ CDRNReconnector::CheckMissedByLeader( UInt64 nodeNow )
 
     const CDRNLeaderRoster& roster = m_session->m_rosterService->GetRoster();
     TPeerIdVector due;
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        UInt32 peerId = roster.members[ i ].peerId;
+        UInt32 peerId = roster.m_members[ i ].m_peerId;
         const CDRNSession::CMember* member = m_session->GetMember( peerId );
-        if ( !roster.members[ i ].isMissing || m_session->IsSequencer() || peerId == m_session->m_localPeerId || GUCEF_NULL == member || !member->known ||
+        if ( !roster.m_members[ i ].m_isMissing || m_session->IsSequencer() || peerId == m_session->m_localPeerId || GUCEF_NULL == member || !member->known ||
              !m_session->m_meshLinks->HasWorkingLink( peerId ) || !m_session->m_rosterService->IsHeard( peerId ) )
         {
             m_words.erase( peerId );
@@ -519,7 +519,7 @@ CDRNReconnector::LookForApart( UInt64 nodeNow )
             // it is no link of the session: the other one is no member
             apart.link = apart.connector->GetLink();
             apart.connector.Unlink();
-            apart.deadline = nodeNow + (UInt64) m_session->m_settings.joinTimeoutMs * 1000;
+            apart.deadline = nodeNow + (UInt64) m_session->m_settings.m_joinTimeoutMs * 1000;
             SayProgress( apart );
             m_session->m_meshLinks->SendJoin( apart.link.GetPointerAlways(), m_session->m_localPeerId, DRN_JOIN_FLAG_MESH, apart.ticket, &apart.ownProgress );
         }
@@ -634,7 +634,7 @@ CDRNReconnector::OnMeetingAnswer( CDRNPeerLink& link, const CDRNLinkMessage& mes
         CApart& apart = (*i).second;
         if ( apart.link.IsNULL() || apart.link.GetPointerAlways() != &link )
             continue;
-        CDRNWireReader reader( message.payload );
+        CDRNWireReader reader( message.m_payload );
         UInt32 result = 0;
         CORE::CString reason;
         UInt32 answerPeerId = 0;
@@ -867,7 +867,7 @@ bool
 CDRNReconnector::CanCarry( UInt32 peerId, UInt32 otherPeerId ) const
 {GUCEF_TRACE;
 
-    if ( peerId == otherPeerId || !m_session->m_settings.securityPolicy.IsChannelTypeAllowed( CDRNEndpoint::ChannelTypeRelay ) )
+    if ( peerId == otherPeerId || !m_session->m_settings.m_securityPolicy.IsChannelTypeAllowed( CDRNEndpoint::ChannelTypeRelay ) )
         return false;
     CDRNPeerLinkPtr link = GetOwnLink( peerId );
     CDRNPeerLinkPtr otherLink = GetOwnLink( otherPeerId );
@@ -896,9 +896,9 @@ CDRNReconnector::SendContact( UInt32 toPeerId, UInt32 aboutPeerId, const CORE::C
 {GUCEF_TRACE;
 
     CDRNMemberContact contact;
-    contact.peerId = aboutPeerId;
-    contact.endpoints = endpoints;
-    contact.passesOn = passesOn;
+    contact.m_peerId = aboutPeerId;
+    contact.m_endpoints = endpoints;
+    contact.m_passesOn = passesOn;
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
     contact.Write( writer );
@@ -955,20 +955,20 @@ CDRNReconnector::OnPartMessage( UInt32 fromPeerId, UInt32 opcode, CDRNWireReader
     CDRNMemberContact contact;
     if ( DRN_SESSION_CONTACT != opcode || !contact.Read( reader ) )
         return false;
-    const CDRNSession::CMember* member = m_session->GetMember( contact.peerId );
+    const CDRNSession::CMember* member = m_session->GetMember( contact.m_peerId );
     if ( GUCEF_NULL == member || !member->known || member->isLocal )
         return true;    // of a member that left, or is not announced yet
 
-    bool isRequest = contact.endpoints.IsNULLOrEmpty() && !contact.passesOn;
+    bool isRequest = contact.m_endpoints.IsNULLOrEmpty() && !contact.m_passesOn;
     CORE::CString noNodeId;
-    CDRNMeshLinks::LimitTexts( noNodeId, contact.endpoints );
-    if ( m_session->m_meshLinks->IsMemberRelayOnly( contact.peerId ) )
-        contact.endpoints = CDRNMeshLinks::KeepRelayEndpoints( contact.endpoints );
-    if ( contact.peerId == fromPeerId )
-        OnOwnWord( fromPeerId, contact.endpoints );
+    CDRNMeshLinks::LimitTexts( noNodeId, contact.m_endpoints );
+    if ( m_session->m_meshLinks->IsMemberRelayOnly( contact.m_peerId ) )
+        contact.m_endpoints = CDRNMeshLinks::KeepRelayEndpoints( contact.m_endpoints );
+    if ( contact.m_peerId == fromPeerId )
+        OnOwnWord( fromPeerId, contact.m_endpoints );
     else
     if ( isRequest )
-        OnRequest( fromPeerId, contact.peerId );
+        OnRequest( fromPeerId, contact.m_peerId );
     else
         OnHearsay( fromPeerId, contact );
     return true;
@@ -1025,23 +1025,23 @@ void
 CDRNReconnector::OnHearsay( UInt32 fromPeerId, const CDRNMemberContact& contact )
 {GUCEF_TRACE;
 
-    if ( contact.passesOn )
+    if ( contact.m_passesOn )
         BindAt( fromPeerId );
-    TTryMap::iterator found = m_tries.find( contact.peerId );
+    TTryMap::iterator found = m_tries.find( contact.m_peerId );
     if ( m_tries.end() == found )
         return;
     CTry& memberTry = (*found).second;
     bool isNew = false;
-    if ( contact.passesOn && m_carriers.end() != m_carriers.find( fromPeerId ) && memberTry.carriers.end() == memberTry.carriers.find( fromPeerId ) )
+    if ( contact.m_passesOn && m_carriers.end() != m_carriers.find( fromPeerId ) && memberTry.carriers.end() == memberTry.carriers.find( fromPeerId ) )
     {
         memberTry.carriers[ fromPeerId ] = false;
         isNew = true;
     }
     TEndpointsMap::iterator before = memberTry.hearsay.find( fromPeerId );
-    if ( !contact.endpoints.IsNULLOrEmpty() &&
-         ( memberTry.hearsay.end() == before ? memberTry.hearsay.size() < MaxTellers : (*before).second != contact.endpoints ) )
+    if ( !contact.m_endpoints.IsNULLOrEmpty() &&
+         ( memberTry.hearsay.end() == before ? memberTry.hearsay.size() < MaxTellers : (*before).second != contact.m_endpoints ) )
     {
-        memberTry.hearsay[ fromPeerId ] = contact.endpoints;
+        memberTry.hearsay[ fromPeerId ] = contact.m_endpoints;
         isNew = true;
     }
     if ( !isNew )
@@ -1058,8 +1058,8 @@ CDRNReconnector::BindAt( UInt32 carrierPeerId )
 
     CDRNRelayClient* relayClient = CDRNRelayClient::GetClientOf( *m_session->m_node );
     CDRNPeerLinkPtr link = GetOwnLink( carrierPeerId );
-    if ( GUCEF_NULL == relayClient || link.IsNULL() || !m_session->m_settings.securityPolicy.IsChannelTypeAllowed( CDRNEndpoint::ChannelTypeRelay ) ||
-         !relayClient->BindOverLink( link, CDRNRelayService::GetMemberRealm( m_session->m_settings.sessionName ) ) )
+    if ( GUCEF_NULL == relayClient || link.IsNULL() || !m_session->m_settings.m_securityPolicy.IsChannelTypeAllowed( CDRNEndpoint::ChannelTypeRelay ) ||
+         !relayClient->BindOverLink( link, CDRNRelayService::GetMemberRealm( m_session->m_settings.m_sessionName ) ) )
         return;
     CCarrier& carrier = m_carriers[ carrierPeerId ];
     carrier.link = link;

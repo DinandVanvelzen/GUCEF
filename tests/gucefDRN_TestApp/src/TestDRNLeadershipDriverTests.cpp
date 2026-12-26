@@ -79,7 +79,7 @@ class CCounterGroup
         for ( UInt32 i=0; i<count; ++i )
         {
             if ( GUCEF_NULL != minors )
-                group.nodeSettings.protocolMinor = minors[ i ];
+                group.nodeSettings.m_protocolMinor = minors[ i ];
             if ( !group.Prepare() || !group[ i ].AddLeadershipUser( users[ i ] ) || !( 0 == i ? group.Host() : group.Join( i ) ) )
                 return false;
             users[ i ].count = 10 + i;
@@ -126,15 +126,15 @@ class CMemberEventRecorder : public CORE::CObserver
     virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventid, CORE::CICloneable* eventdata = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
     {
         if ( DRN::CDRNSession::MemberMissingEvent == eventid )
-            log += "missing " + CORE::UInt32ToString( static_cast< DRN::CDRNMissingMemberInfoEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "missing " + CORE::UInt32ToString( static_cast< DRN::CDRNMissingMemberInfoEventData* >( eventdata )->GetData().m_peerId ) + ";";
         if ( DRN::CDRNSession::MemberBackEvent == eventid )
-            log += "back " + CORE::UInt32ToString( static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "back " + CORE::UInt32ToString( static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData().m_peerId ) + ";";
         if ( DRN::CDRNSession::MemberReturnedEvent == eventid )
-            log += "returned " + CORE::UInt32ToString( static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "returned " + CORE::UInt32ToString( static_cast< DRN::CDRNMemberReturnInfoEventData* >( eventdata )->GetData().m_peerId ) + ";";
         if ( DRN::CDRNSession::MemberDroppedEvent == eventid )
-            log += "dropped " + CORE::UInt32ToString( static_cast< DRN::CDRNDroppedMemberInfoEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "dropped " + CORE::UInt32ToString( static_cast< DRN::CDRNDroppedMemberInfoEventData* >( eventdata )->GetData().m_peerId ) + ";";
         if ( DRN::CDRNSession::MemberLeftEvent == eventid )
-            log += "left " + CORE::UInt32ToString( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().peerId ) + ";";
+            log += "left " + CORE::UInt32ToString( static_cast< DRN::CDRNSessionMemberEventData* >( eventdata )->GetData().m_peerId ) + ";";
         if ( DRN::CDRNSession::SessionClosedEvent == eventid )
         {
             ++closed;
@@ -266,7 +266,7 @@ TestSteps( void )
     ASSERT_TRUE( 1 == counters.users[ 3 ].GetCallCount( "WriteContribution" ) );
 
     // a block above the limit, and a member that cannot go on
-    counters.users[ 2 ].paddingBytes = group[ 2 ].GetSettings().leaderElection.maxContributionBytes + 1;
+    counters.users[ 2 ].paddingBytes = group[ 2 ].GetSettings().m_leaderElection.m_maxContributionBytes + 1;
     ASSERT_FALSE( group.driver.Suspend( group[ 1 ] ) );
     counters.users[ 2 ].paddingBytes = 0;
     counters.users[ 3 ].goesOn = false;
@@ -351,26 +351,26 @@ TestWhoMayJoin( void )
     REQUIRE_TRUE( group.Start( 1 ) );
 
     // a node of protocol 2.5 cannot take part in elections
-    group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
+    group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
     REQUIRE_TRUE( group.Prepare() );
     ASSERT_FALSE( group.Join( 1 ) );
     ASSERT_FALSE( group[ 1 ].IsActive() );
     ASSERT_TRUE( 1 == group[ 0 ].GetMemberCount() );
 
     // the joining member takes from the host whether there is an election
-    group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_VERSION_MINOR;
-    group.sessionSettings.leaderElection.enabled = false;
+    group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_VERSION_MINOR;
+    group.sessionSettings.m_leaderElection.m_enabled = false;
     REQUIRE_TRUE( group.Prepare() );
     ASSERT_TRUE( group.Join( 2 ) );
-    ASSERT_TRUE( group[ 2 ].GetSettings().leaderElection.enabled );
+    ASSERT_TRUE( group[ 2 ].GetSettings().m_leaderElection.m_enabled );
 
     // relayOnly is never taken and ignored
     REQUIRE_TRUE( group.Prepare() );
-    group.sessionSettings.relayOnly = true;
+    group.sessionSettings.m_relayOnly = true;
     ASSERT_FALSE( group.Join( 3 ) );
-    group.sessionSettings.relayOnly = false;
-    group.sessionSettings.leaderElection.enabled = true;
-    group.sessionSettings.leaderElection.voteTimeoutMs = 0;
+    group.sessionSettings.m_relayOnly = false;
+    group.sessionSettings.m_leaderElection.m_enabled = true;
+    group.sessionSettings.m_leaderElection.m_voteTimeoutMs = 0;
     ASSERT_FALSE( group[ 3 ].Host( group.sessionSettings ) );
 }
 /*-------------------------------------------------------------------------*/
@@ -380,7 +380,7 @@ TestNoElectionNoChange( void )
 
     // without an election the session ends with its host, and the public calls do nothing
     CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "driver-without" );
-    group.sessionSettings.leaderElection.enabled = false;
+    group.sessionSettings.m_leaderElection.m_enabled = false;
     for ( UInt32 i=0; i<2; ++i )
         REQUIRE_TRUE( group.Prepare() );
     REQUIRE_TRUE( group.Host() );
@@ -439,10 +439,10 @@ TestMessagesOfChannels( void )
     for ( UInt32 i=0; i<2; ++i )
     {
         DRN::CDRNNodeSettings settings;
-        settings.pulseIntervalMs = 1;
+        settings.m_pulseIntervalMs = 1;
         DRN::CDRNNodeSettings other = settings;
         if ( 1 == i )
-            other.protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
+            other.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
         DRN::CDRNEndpoint endpoint = DRNTEST::LoopbackEndpoint( "mem", DRNTEST::NextTestPort() );
         DRNTEST::CLinkedPair pair;
         CDRNMemoryChannel::peerMessages.clear();

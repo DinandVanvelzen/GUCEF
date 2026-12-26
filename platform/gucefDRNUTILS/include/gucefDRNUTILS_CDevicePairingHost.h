@@ -185,13 +185,23 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CDevicePairingHost : public CORE::CObservingNoti
     typedef CORE::CTEventHandlerFunctor< CDevicePairingHost > TEventCallback;
     typedef COMCORE::CTRpcMethodHandler< CDevicePairingHost > THandler;
 
-    struct SPending
+    class SPending
     {
+        public:
+
         COMCORE::CRpcServerCallPtr call;
         CORE::CString deviceId;
         CORE::CString address;
         UInt64 expiresAtMs;
         CDeviceRecord device;
+
+        SPending( void )
+            : call()
+            , deviceId()
+            , address()
+            , expiresAtMs( 0 )
+            , device()
+        {}
     };
     typedef GUCEF::vector< SPending > TPendingVector;
     typedef GUCEF::map< CORE::CString, CORE::CDynamicBuffer > TNonceMap;

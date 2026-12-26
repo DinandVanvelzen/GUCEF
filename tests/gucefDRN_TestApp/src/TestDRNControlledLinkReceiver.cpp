@@ -164,7 +164,7 @@ CControlledLinkReceiver::Check( const CDRNWireReader& messages, UInt8 packetKind
             hasRanges = true;
             continue;
         }
-        if ( DRN_LANE_RELIABLE_ORDERED == message.lane && !m_plan.transportIsReliable &&
+        if ( DRN_LANE_RELIABLE_ORDERED == message.lane && !m_plan.m_transportIsReliable &&
              CDRNReceiveGroups::RESULT_WINDOW_FULL == m_ordered.Check( 0, message.laneSequence, message.payloadSize ) )
             return CDRNLinkReliability::PACKET_WINDOW_FULL;
         if ( DRNIsReliableLane( message.lane ) || !( isLink && DRN_LINK_ECHO == message.opcode ) )
@@ -179,7 +179,7 @@ bool
 CControlledLinkReceiver::Deliver( const CDRNMessageView& message, CIDRNLinkMessageSink& sink )
 {GUCEF_TRACE;
 
-    ++m_stats.messagesReceived;
+    ++m_stats.m_messagesReceived;
     return sink.OnLinkMessage( message );
 }
 
@@ -195,14 +195,14 @@ CControlledLinkReceiver::TakeMessage( const CDRNMessageView& message, UInt32 seq
         // newest only: nothing from a packet older than the newest one that delivered on this lane
         if ( m_anySequenced && DRNIsNewerSequence( m_newestSequenced, sequence ) )
         {
-            ++m_stats.staleMessages;
+            ++m_stats.m_staleMessages;
             return true;
         }
         m_anySequenced = true;
         m_newestSequenced = sequence;
         return Deliver( message, sink );
     }
-    if ( !DRNIsReliableLane( message.lane ) || m_plan.transportIsReliable )
+    if ( !DRNIsReliableLane( message.lane ) || m_plan.m_transportIsReliable )
         return Deliver( message, sink );
 
     if ( DRN_LANE_RELIABLE_UNORDERED == message.lane )
@@ -211,13 +211,13 @@ CControlledLinkReceiver::TakeMessage( const CDRNMessageView& message, UInt32 seq
         CDRNSequenceWindow::TAcceptResult result = m_unordered.Accept( message.laneSequence, gap );
         if ( CDRNSequenceWindow::SEQUENCE_NEWEST == result || CDRNSequenceWindow::SEQUENCE_LATE == result )
             return Deliver( message, sink );
-        ++m_stats.duplicateMessages;
+        ++m_stats.m_duplicateMessages;
         return true;
     }
 
     CDRNReceiveGroups::TResult result = m_ordered.Take( 0, message );
     if ( CDRNReceiveGroups::RESULT_DUPLICATE == result )
-        ++m_stats.duplicateMessages;
+        ++m_stats.m_duplicateMessages;
     if ( CDRNReceiveGroups::RESULT_DELIVER != result )
         return true;
     if ( !Deliver( message, sink ) )
@@ -259,35 +259,35 @@ CControlledLinkReceiver::ProcessPacket( UInt64 now                    ,
     if ( CDRNLinkReliability::PACKET_ACCEPTED != check )
     {
         if ( CDRNLinkReliability::PACKET_REFUSED == check )
-            ++m_stats.preAuthRefusedPackets;
+            ++m_stats.m_preAuthRefusedPackets;
         if ( CDRNLinkReliability::PACKET_WINDOW_FULL == check )
-            ++m_stats.windowRefusedPackets;
+            ++m_stats.m_windowRefusedPackets;
         return check;
     }
 
     CDRNSequenceWindow::TAcceptResult accept = m_window.Accept( header.sequence, lostBefore );
     if ( CDRNSequenceWindow::SEQUENCE_DUPLICATE == accept )
     {
-        ++m_stats.duplicatePackets;
+        ++m_stats.m_duplicatePackets;
         return CDRNLinkReliability::PACKET_DUPLICATE;
     }
     if ( CDRNSequenceWindow::SEQUENCE_TOO_OLD == accept )
     {
-        ++m_stats.tooOldPackets;
+        ++m_stats.m_tooOldPackets;
         return CDRNLinkReliability::PACKET_TOO_OLD;
     }
     if ( CDRNSequenceWindow::SEQUENCE_NEWEST == accept )
     {
         m_newestSendTime = header.sendTime;
         m_newestReceiveTime = now;
-        m_stats.packetsLost += lostBefore;
+        m_stats.m_packetsLost += lostBefore;
     }
     else
         lostBefore = 0;
     m_received.Insert( header.sequence );
-    ++m_stats.packetsReceived;
-    m_stats.bytesReceived += packetSize;
-    if ( wantsAck && !m_plan.transportIsReliable && 0 == m_owedPackets++ )
+    ++m_stats.m_packetsReceived;
+    m_stats.m_bytesReceived += packetSize;
+    if ( wantsAck && !m_plan.m_transportIsReliable && 0 == m_owedPackets++ )
         m_owedSince = now;
 
     bool acknowledges = hasRanges ? !m_acknowledged.IsEmpty() : 0 != header.ackSequence;
@@ -351,8 +351,8 @@ CControlledLinkReceiver::GetNextAckTime( void ) const
 
     if ( 0 == m_owedPackets )
         return DRN_TIME_NEVER;
-    bool enough = 0 != m_plan.ackEveryPackets && m_owedPackets >= m_plan.ackEveryPackets;
-    return enough ? m_owedSince : m_owedSince + m_plan.ackDelayUs;
+    bool enough = 0 != m_plan.m_ackEveryPackets && m_owedPackets >= m_plan.m_ackEveryPackets;
+    return enough ? m_owedSince : m_owedSince + m_plan.m_ackDelayUs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -385,7 +385,7 @@ UInt32
 CControlledLinkReceiver::GetAckRangesSize( UInt64 now )
 {GUCEF_TRACE;
 
-    if ( m_plan.transportIsReliable || !m_plan.HasFeature( DRN_FEATURE_ACK_RANGES ) || !m_received.ExceedsHeader() )
+    if ( m_plan.m_transportIsReliable || !m_plan.HasFeature( DRN_FEATURE_ACK_RANGES ) || !m_received.ExceedsHeader() )
         return 0;
     SetAckDelay( now );
     return CDRNPacketCodec::GetMessageSize( DRN_LINK_ACK_RANGES, DRN_LANE_UNRELIABLE, 0, m_received.GetEncodedSize() );
@@ -481,16 +481,16 @@ void
 CControlledLinkReceiver::AddStats( CDRNLinkStats& stats ) const
 {GUCEF_TRACE;
 
-    stats.packetsReceived += m_stats.packetsReceived;
-    stats.bytesReceived += m_stats.bytesReceived;
-    stats.messagesReceived += m_stats.messagesReceived;
-    stats.packetsLost += m_stats.packetsLost;
-    stats.duplicatePackets += m_stats.duplicatePackets;
-    stats.tooOldPackets += m_stats.tooOldPackets;
-    stats.staleMessages += m_stats.staleMessages;
-    stats.duplicateMessages += m_stats.duplicateMessages;
-    stats.preAuthRefusedPackets += m_stats.preAuthRefusedPackets;
-    stats.windowRefusedPackets += m_stats.windowRefusedPackets;
+    stats.m_packetsReceived += m_stats.m_packetsReceived;
+    stats.m_bytesReceived += m_stats.m_bytesReceived;
+    stats.m_messagesReceived += m_stats.m_messagesReceived;
+    stats.m_packetsLost += m_stats.m_packetsLost;
+    stats.m_duplicatePackets += m_stats.m_duplicatePackets;
+    stats.m_tooOldPackets += m_stats.m_tooOldPackets;
+    stats.m_staleMessages += m_stats.m_staleMessages;
+    stats.m_duplicateMessages += m_stats.m_duplicateMessages;
+    stats.m_preAuthRefusedPackets += m_stats.m_preAuthRefusedPackets;
+    stats.m_windowRefusedPackets += m_stats.m_windowRefusedPackets;
 }
 
 /*-------------------------------------------------------------------------//

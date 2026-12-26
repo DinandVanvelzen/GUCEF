@@ -52,9 +52,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberVoteCast
 {
     public:
 
-    UInt32 voteId;
-    UInt32 peerId;
-    UInt32 choice;                          /**< the place in CDRNMemberVoteInfo::choices */
+    UInt32 m_voteId;
+    UInt32 m_peerId;
+    UInt32 m_choice;                          /**< the place in CDRNMemberVoteInfo::choices */
 
     CDRNMemberVoteCast( void );
 

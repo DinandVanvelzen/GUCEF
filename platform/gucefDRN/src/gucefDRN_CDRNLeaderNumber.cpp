@@ -40,14 +40,14 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderNumber::CDRNLeaderNumber( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , number( 0 )
-    , held()
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_number( 0 )
+    , m_held()
 {GUCEF_TRACE;
 
-    memset( salt, 0, sizeof( salt ) );
+    memset( m_salt, 0, sizeof( m_salt ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -56,12 +56,12 @@ void
 CDRNLeaderNumber::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteVarUInt32( number );
-    writer.WriteBytes( salt, sizeof( salt ) );
-    CDRNLeadershipProtocol::WriteNumbers( writer, held );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteVarUInt32( m_number );
+    writer.WriteBytes( m_salt, sizeof( m_salt ) );
+    CDRNLeadershipProtocol::WriteNumbers( writer, m_held );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -70,12 +70,12 @@ bool
 CDRNLeaderNumber::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadVarUInt32( number ) ||
-         !reader.ReadBytes( salt, sizeof( salt ) ) ||
-         !CDRNLeadershipProtocol::ReadNumbers( reader, held, DRN_MAX_ROSTER_MEMBERS ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadVarUInt32( m_number ) ||
+         !reader.ReadBytes( m_salt, sizeof( m_salt ) ) ||
+         !CDRNLeadershipProtocol::ReadNumbers( reader, m_held, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
     return true;
 }

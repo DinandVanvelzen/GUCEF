@@ -113,24 +113,24 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkStats
 {
     public:
 
-    UInt64 packetsSent;
-    UInt64 packetsReceived;
-    UInt64 bytesSent;
-    UInt64 bytesReceived;
-    UInt64 messagesSent;
-    UInt64 messagesReceived;
-    UInt64 packetsLost;             /**< gaps in the sequences received from the peer */
-    UInt64 duplicatePackets;        /**< received again, dropped */
-    UInt64 tooOldPackets;           /**< older than the receive window, dropped */
-    UInt64 staleMessages;           /**< lane 2 messages dropped because a newer packet was already delivered */
-    UInt64 duplicateMessages;       /**< reliable messages received again, dropped */
-    UInt64 packetsAcked;            /**< of our packets, acknowledged by the peer */
-    UInt64 messagesResent;          /**< reliable messages sent again */
-    UInt64 fragmentedMessages;      /**< reliable messages that were split into fragments */
-    UInt64 preAuthRefusedPackets;   /**< received before the link was operational with more than the handshake, dropped */
-    UInt64 rateLimitedPackets;      /**< received while the peer was over a receive limit, dropped or deferred */
-    UInt64 windowRefusedPackets;    /**< received with a reliable message beyond what its lane holds, dropped unacknowledged */
-    UInt64 plainTooFarPackets;      /**< PLAIN packets whose sequence lies too far ahead of the newest one, dropped */
+    UInt64 m_packetsSent;
+    UInt64 m_packetsReceived;
+    UInt64 m_bytesSent;
+    UInt64 m_bytesReceived;
+    UInt64 m_messagesSent;
+    UInt64 m_messagesReceived;
+    UInt64 m_packetsLost;             /**< gaps in the sequences received from the peer */
+    UInt64 m_duplicatePackets;        /**< received again, dropped */
+    UInt64 m_tooOldPackets;           /**< older than the receive window, dropped */
+    UInt64 m_staleMessages;           /**< lane 2 messages dropped because a newer packet was already delivered */
+    UInt64 m_duplicateMessages;       /**< reliable messages received again, dropped */
+    UInt64 m_packetsAcked;            /**< of our packets, acknowledged by the peer */
+    UInt64 m_messagesResent;          /**< reliable messages sent again */
+    UInt64 m_fragmentedMessages;      /**< reliable messages that were split into fragments */
+    UInt64 m_preAuthRefusedPackets;   /**< received before the link was operational with more than the handshake, dropped */
+    UInt64 m_rateLimitedPackets;      /**< received while the peer was over a receive limit, dropped or deferred */
+    UInt64 m_windowRefusedPackets;    /**< received with a reliable message beyond what its lane holds, dropped unacknowledged */
+    UInt64 m_plainTooFarPackets;      /**< PLAIN packets whose sequence lies too far ahead of the newest one, dropped */
 
     CDRNLinkStats( void );
     void Clear( void );

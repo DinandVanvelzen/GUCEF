@@ -40,12 +40,12 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderScore::CDRNLeaderScore( void )
-    : peerId( 0 )
-    , score( 0 )
-    , network( 0 )
-    , node( 0 )
-    , isRelayOnly( false )
-    , relayOnlyDeduction( 0 )
+    : m_peerId( 0 )
+    , m_score( 0 )
+    , m_network( 0 )
+    , m_node( 0 )
+    , m_isRelayOnly( false )
+    , m_relayOnlyDeduction( 0 )
 {GUCEF_TRACE;
 
 }
@@ -56,12 +56,12 @@ void
 CDRNLeaderScore::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteVarUInt32( score );
-    writer.WriteVarUInt32( network );
-    writer.WriteVarUInt32( node );
-    writer.WriteBool( isRelayOnly );
-    writer.WriteVarUInt32( relayOnlyDeduction );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteVarUInt32( m_score );
+    writer.WriteVarUInt32( m_network );
+    writer.WriteVarUInt32( m_node );
+    writer.WriteBool( m_isRelayOnly );
+    writer.WriteVarUInt32( m_relayOnlyDeduction );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -70,12 +70,12 @@ bool
 CDRNLeaderScore::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadVarUInt32( score ) ||
-         !reader.ReadVarUInt32( network ) ||
-         !reader.ReadVarUInt32( node ) ||
-         !reader.ReadBool( isRelayOnly ) ||
-         !reader.ReadVarUInt32( relayOnlyDeduction ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadVarUInt32( m_score ) ||
+         !reader.ReadVarUInt32( m_network ) ||
+         !reader.ReadVarUInt32( m_node ) ||
+         !reader.ReadBool( m_isRelayOnly ) ||
+         !reader.ReadVarUInt32( m_relayOnlyDeduction ) )
         return false;
     return true;
 }

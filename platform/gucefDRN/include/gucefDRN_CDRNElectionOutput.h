@@ -52,9 +52,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNElectionOutput
 {
     public:
 
-    UInt32 toPeerId;                        /**< 0 = to all members */
-    UInt32 opcode;                          /**< TDRNSessionOpcode */
-    CORE::CDynamicBuffer payload;
+    UInt32 m_toPeerId;                        /**< 0 = to all members */
+    UInt32 m_opcode;                          /**< TDRNSessionOpcode */
+    CORE::CDynamicBuffer m_payload;
 
     CDRNElectionOutput( void );
 

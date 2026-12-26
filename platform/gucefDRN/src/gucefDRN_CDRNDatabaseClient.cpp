@@ -458,8 +458,8 @@ CDRNDatabaseClient::ListTables( CORE::CString::StringSet& tableNames )
     TDRNItemInfoVector items;
     session->GetReplicator().GetItems( items );
     for ( UInt32 i=0; i<(UInt32) items.size(); ++i )
-        if ( CDRNDataItem::ITEMKIND_GRID == items[ i ].kind )
-            tableNames.insert( items[ i ].name );
+        if ( CDRNDataItem::ITEMKIND_GRID == items[ i ].m_kind )
+            tableNames.insert( items[ i ].m_name );
     return Succeed();
 }
 
@@ -573,26 +573,26 @@ CDRNDatabaseClient::CreateTable( const CORE::CDataTableDefinition& definition, C
         return Fail( CORE::DATATABLE_STATUS_ALREADY_EXISTS, "This member publishes a grid \"" + definition.name + "\" already" );
 
     CDRNDataGridSettings gridSettings;
-    gridSettings.name = definition.name;
-    gridSettings.keyType = schema.GetColumn( 0 ).type;
-    gridSettings.valueType = schema.GetColumn( 1 ).type;
+    gridSettings.m_name = definition.name;
+    gridSettings.m_keyType = schema.GetColumn( 0 ).type;
+    gridSettings.m_valueType = schema.GetColumn( 1 ).type;
     const CORE::CValueList& options = definition.backendOptions;
     if ( options.HasKey( "authority" ) )
-        gridSettings.authority = CDRNDataGridSettings::StringToAuthority( options.GetValueAlways( "authority" ).AsString(), gridSettings.authority );
+        gridSettings.m_authority = CDRNDataGridSettings::StringToAuthority( options.GetValueAlways( "authority" ).AsString(), gridSettings.m_authority );
     if ( options.HasKey( "reliable" ) )
-        gridSettings.reliable = options.GetValueAlways( "reliable" ).AsBool( gridSettings.reliable );
+        gridSettings.m_reliable = options.GetValueAlways( "reliable" ).AsBool( gridSettings.m_reliable );
     if ( options.HasKey( "sendRateHz" ) )
-        gridSettings.sendRateHz = options.GetValueAlways( "sendRateHz" ).AsUInt32( gridSettings.sendRateHz );
+        gridSettings.m_sendRateHz = options.GetValueAlways( "sendRateHz" ).AsUInt32( gridSettings.m_sendRateHz );
     if ( options.HasKey( "capacity" ) )
-        gridSettings.capacity = options.GetValueAlways( "capacity" ).AsUInt32( gridSettings.capacity );
+        gridSettings.m_capacity = options.GetValueAlways( "capacity" ).AsUInt32( gridSettings.m_capacity );
     if ( options.HasKey( "notify" ) )
-        gridSettings.notify = CDRNDataGridSettings::StringToNotifyMode( options.GetValueAlways( "notify" ).AsString(), gridSettings.notify );
+        gridSettings.m_notify = CDRNDataGridSettings::StringToNotifyMode( options.GetValueAlways( "notify" ).AsString(), gridSettings.m_notify );
     if ( options.HasKey( "priority" ) )
-        gridSettings.priority = options.GetValueAlways( "priority" ).AsFloat32( gridSettings.priority );
+        gridSettings.m_priority = options.GetValueAlways( "priority" ).AsFloat32( gridSettings.m_priority );
 
     CDRNDataGrid* grid = session->CreateGrid( gridSettings );
     if ( GUCEF_NULL == grid )
-        return Fail( CORE::DATATABLE_STATUS_READ_ONLY, "This member may not create the grid \"" + definition.name + "\": a grid with " + CDRNDataGridSettings::AuthorityToString( gridSettings.authority ) +
+        return Fail( CORE::DATATABLE_STATUS_READ_ONLY, "This member may not create the grid \"" + definition.name + "\": a grid with " + CDRNDataGridSettings::AuthorityToString( gridSettings.m_authority ) +
                      " authority is made by the sequencer, and the session has to be active" );
 
     table = CORE::CIDataTablePtr( GUCEF_NEW CDRNDataGridTable( *session, *grid, GetTableSettings( definition.name ), GetSettings().pulseGenerator ) );

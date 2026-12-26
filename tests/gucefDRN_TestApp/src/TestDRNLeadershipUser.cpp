@@ -111,7 +111,7 @@ class CAskingComponent : public DRN::CIDRNSessionComponent
 
     virtual void OnSessionMessage( DRN::CDRNSession& session, DRN::CDRNPeerLink& /* link */, UInt32 fromPeerId, const DRN::CDRNLinkMessage& message ) GUCEF_VIRTUAL_OVERRIDE
     {
-        if ( 2 == message.opcode )
+        if ( 2 == message.m_opcode )
             ++answers;
         else
         {
@@ -196,7 +196,7 @@ TestElectedMemberCannot( DRN::TDRNTopology topology, bool isRefused )
 {GUCEF_TRACE;
 
     CCounterGroup c( topology, "user-cannot" );
-    c.g.group.sessionSettings.leaderElection.takeOverTimeoutMs = 1500;
+    c.g.group.sessionSettings.m_leaderElection.m_takeOverTimeoutMs = 1500;
     REQUIRE_TRUE( c.Start( 5 ) );
     for ( UInt32 i=0; i<5; ++i )
     {
@@ -288,7 +288,7 @@ TestSizeOfBlocks( DRN::TDRNTopology topology )
 
     CCounterGroup c( topology, "user-size" );
     const UInt32 largest = DRN::DRN_MAX_CONTRIBUTION_BYTES;
-    c.g.group.sessionSettings.leaderElection.maxContributionBytes = largest;
+    c.g.group.sessionSettings.m_leaderElection.m_maxContributionBytes = largest;
     REQUIRE_TRUE( c.Start( 5 ) );
     for ( UInt32 i=0; i<5; ++i )
     {

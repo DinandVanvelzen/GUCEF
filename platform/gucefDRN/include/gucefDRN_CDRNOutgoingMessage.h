@@ -63,33 +63,33 @@ class GUCEF_DRN_EXPORT_CPP CDRNOutgoingMessage
 {
     public:
 
-    UInt8 lane;                 /**< TDRNLane, or CDRNReceiveGroups::GroupLane */
-    UInt8 msgClass;             /**< TDRNMessageClass */
-    UInt32 opcode;
-    UInt8 packetKind;           /**< TDRNPacketKind: a sender may protect a message more strongly than asked, never less */
-    UInt8 sendClass;            /**< TDRNSendClass */
-    UInt32 group;               /**< ordering group, on GroupLane only */
-    bool repeat;                /**< unreliable and small: it may be repeated in the next packets, see CDRNLinkPlan::redundancy */
-    const void* part1;
-    UInt32 size1;
-    const void* part2;
-    UInt32 size2;
+    UInt8 m_lane;                 /**< TDRNLane, or CDRNReceiveGroups::GroupLane */
+    UInt8 m_msgClass;             /**< TDRNMessageClass */
+    UInt32 m_opcode;
+    UInt8 m_packetKind;           /**< TDRNPacketKind: a sender may protect a message more strongly than asked, never less */
+    UInt8 m_sendClass;            /**< TDRNSendClass */
+    UInt32 m_group;               /**< ordering group, on GroupLane only */
+    bool m_repeat;                /**< unreliable and small: it may be repeated in the next packets, see CDRNLinkPlan::redundancy */
+    const void* m_part1;
+    UInt32 m_size1;
+    const void* m_part2;
+    UInt32 m_size2;
 
     CDRNOutgoingMessage( void );
 
     /** One part, the packet kind AEAD */
     CDRNOutgoingMessage( UInt8 messageLane, UInt8 messageClass, UInt32 messageOpcode, UInt8 messageSendClass, const void* payload, UInt32 payloadSize )
-        : lane( messageLane )
-        , msgClass( messageClass )
-        , opcode( messageOpcode )
-        , packetKind( DRN_PACKETKIND_AEAD )
-        , sendClass( messageSendClass )
-        , group( 0 )
-        , repeat( false )
-        , part1( payload )
-        , size1( payloadSize )
-        , part2( GUCEF_NULL )
-        , size2( 0 )
+        : m_lane( messageLane )
+        , m_msgClass( messageClass )
+        , m_opcode( messageOpcode )
+        , m_packetKind( DRN_PACKETKIND_AEAD )
+        , m_sendClass( messageSendClass )
+        , m_group( 0 )
+        , m_repeat( false )
+        , m_part1( payload )
+        , m_size1( payloadSize )
+        , m_part2( GUCEF_NULL )
+        , m_size2( 0 )
     {GUCEF_TRACE;}
 };
 

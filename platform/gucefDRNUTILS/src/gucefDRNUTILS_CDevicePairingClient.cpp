@@ -164,11 +164,11 @@ class CPairingWatch : public CORE::CObserver
         if ( ( DRN::CDRNNode::LinkRefusedEvent == eventId || DRN::CDRNNode::LinkClosedEvent == eventId ) && GUCEF_NULL != eventData )
         {
             const DRN::CDRNNodeLinkInfo& info = static_cast< DRN::CDRNNodeLinkEventData* >( eventData )->GetData();
-            if ( !info.closedInfo.wasOperational )
+            if ( !info.m_closedInfo.m_wasOperational )
             {
                 refused = true;
-                refusedReason = info.closedInfo.reason;
-                refusedText = info.closedInfo.text;
+                refusedReason = info.m_closedInfo.m_reason;
+                refusedText = info.m_closedInfo.m_text;
             }
         }
         else
@@ -195,13 +195,6 @@ FailureRank( CDevicePairingClient::TPairingFailure failure )
 }
 
 /*-------------------------------------------------------------------------*/
-
-UInt64
-NowMs( void )
-{GUCEF_TRACE;
-
-    return CRemoteServiceHost::NowMs();
-}
 
 }
 
@@ -331,9 +324,9 @@ CDevicePairingClient::FindPairingCandidates( const SRequest& request, TPairingCa
         COMCORE::CServiceFinder finder( m_pulse, request.lanDiscoveryFinder );
         if ( !finder.Start() )
             return false;
-        const UInt64 startedAt = NowMs();
+        const UInt64 startedAt = CRemoteServiceHost::NowMs();
         const UInt32 wanted = request.lanDiscoveryFinder.findMinCandidates;
-        while ( NowMs() - startedAt < request.lanDiscoveryFinder.findTimeoutMs && ( 0 == wanted || finder.GetCandidateCount() < wanted ) )
+        while ( CRemoteServiceHost::NowMs() - startedAt < request.lanDiscoveryFinder.findTimeoutMs && ( 0 == wanted || finder.GetCandidateCount() < wanted ) )
             PumpStep( m_pulse );
         finder.GetCandidates( found );
         finder.Stop();
@@ -464,12 +457,12 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
     {
         DRN::CDRNNode node( pulse );
         DRN::CDRNNodeSettings nodeSettings;
-        nodeSettings.serviceName = request.serviceName;
-        nodeSettings.ownThread = true;
-        nodeSettings.connectTimeoutMs = request.connectTimeoutMs;
-        nodeSettings.auth.authenticatorType = "shared-secret";
-        nodeSettings.auth.SetSetting( "secret", authSecretHex );
-        nodeSettings.securityPolicy = CRemoteServiceHost::MakePairingSecurityPolicy();
+        nodeSettings.m_serviceName = request.serviceName;
+        nodeSettings.m_ownThread = true;
+        nodeSettings.m_connectTimeoutMs = request.connectTimeoutMs;
+        nodeSettings.m_auth.authenticatorType = "shared-secret";
+        nodeSettings.m_auth.SetSetting( "secret", authSecretHex );
+        nodeSettings.m_securityPolicy = CRemoteServiceHost::MakePairingSecurityPolicy();
         authSecretHex.Clear();
         CPairingWatch watch;
         if ( !node.SetSettings( nodeSettings ) )
@@ -481,12 +474,12 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
         node.Subscribe( &watch, DRN::CDRNNode::LinkClosedEvent );
         DRN::CDRNSession* session = node.CreateSession();
         DRN::CDRNSessionSettings joinSettings;
-        joinSettings.sessionName = request.drnSessionName + ".pair";
+        joinSettings.m_sessionName = request.drnSessionName + ".pair";
         DRN::CDRNEndpoint endpoint( request.pairingEndpoint );
         bool joining = false;
         {
             MT::CScopeMutex lock( node.GetLock() );
-            joining = session->Join( DRN::CDRNEndpointList( endpoint ), joinSettings, &nodeSettings.auth );
+            joining = session->Join( DRN::CDRNEndpointList( endpoint ), joinSettings, &nodeSettings.m_auth );
         }
         if ( !joining )
         {
@@ -494,7 +487,7 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
             memset( seed, 0, sizeof( seed ) );
             return Fail( PAIRINGFAILURE_UNREACHABLE, "the pairing listener at " + request.pairingEndpoint + " cannot be joined", error );
         }
-        UInt64 startedAt = NowMs();
+        UInt64 startedAt = CRemoteServiceHost::NowMs();
         bool member = false;
         while ( !member && !watch.refused )
         {
@@ -506,7 +499,7 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
                 else if ( DRN::CDRNSession::SESSIONSTATE_JOINING != state )
                     break;
             }
-            if ( NowMs() - startedAt > request.connectTimeoutMs )
+            if ( CRemoteServiceHost::NowMs() - startedAt > request.connectTimeoutMs )
                 break;
             if ( !member )
                 PumpStep( pulse );
@@ -551,10 +544,10 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
         COMCORE::CIRpcTransportPtr transportBase;
         transportBase = transport;
         bool bound = transport->Connect( CORE::CUri() ) && rpc->Start( transportBase, true );
-        startedAt = NowMs();
+        startedAt = CRemoteServiceHost::NowMs();
         while ( bound && !( rpc->IsContractBound( CDeviceContracts::ContractName, CDeviceContracts::Major ) && COMCORE::RPC_SESSIONSTATE_ESTABLISHED == rpc->GetState() ) )
         {
-            if ( NowMs() - startedAt > request.connectTimeoutMs )
+            if ( CRemoteServiceHost::NowMs() - startedAt > request.connectTimeoutMs )
                 bound = false;
             else
                 PumpStep( pulse );
@@ -576,8 +569,8 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
             }
             beginRequest.SetString( 1, request.clientKind );
             CORE::CFutureResult beginFuture = rpc->CallAsync( CDeviceContracts::BeginPath, beginRequest );
-            startedAt = NowMs();
-            while ( !beginFuture.IsReady() && !beginFuture.HasNoFuture() && NowMs() - startedAt < 30000 )
+            startedAt = CRemoteServiceHost::NowMs();
+            while ( !beginFuture.IsReady() && !beginFuture.HasNoFuture() && CRemoteServiceHost::NowMs() - startedAt < 30000 )
                 PumpStep( pulse );
             COMCORE::CRpcCallResult beginResult;
             if ( !COMCORE::CRpcEndpoint::TryGetCallResult( beginFuture, beginResult ) )
@@ -648,9 +641,9 @@ CDevicePairingClient::PairAtEndpoint( const SRequest& request, CDeviceCredential
                         options.resultTimeoutMs = request.confirmationTimeoutMs;
                         CORE::CFutureResult completeFuture = rpc->CallAsync( CDeviceContracts::CompletePath, completeRequest, options );
                         bool toldAwaiting = false;
-                        startedAt = NowMs();
+                        startedAt = CRemoteServiceHost::NowMs();
                         while ( !completeFuture.IsReady() && !completeFuture.HasNoFuture() &&
-                                NowMs() - startedAt < (UInt64) request.confirmationTimeoutMs + 5000 )
+                                CRemoteServiceHost::NowMs() - startedAt < (UInt64) request.confirmationTimeoutMs + 5000 )
                         {
                             PumpStep( pulse );
                             if ( watch.accepted && !toldAwaiting )

@@ -40,13 +40,13 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderSuspicion::CDRNLeaderSuspicion( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , leaderPeerId( 0 )
-    , state( STATE_SUSPECTED )
-    , reason()
-    , silenceMs( 0 )
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_leaderPeerId( 0 )
+    , m_state( STATE_SUSPECTED )
+    , m_reason()
+    , m_silenceMs( 0 )
 {GUCEF_TRACE;
 
 }
@@ -57,13 +57,13 @@ void
 CDRNLeaderSuspicion::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteVarUInt32( leaderPeerId );
-    writer.WriteUInt8( (UInt8) state );
-    writer.WriteString( reason );
-    writer.WriteVarUInt32( silenceMs );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteVarUInt32( m_leaderPeerId );
+    writer.WriteUInt8( (UInt8) m_state );
+    writer.WriteString( m_reason );
+    writer.WriteVarUInt32( m_silenceMs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -72,17 +72,17 @@ bool
 CDRNLeaderSuspicion::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadVarUInt32( leaderPeerId ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadVarUInt32( m_leaderPeerId ) )
         return false;
     UInt8 stateCode = 0;
     if ( !reader.ReadUInt8( stateCode ) || stateCode > STATE_WITHDRAWN )
         return false;
-    state = (TState) stateCode;
-    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, reason, 256 ) ||
-         !reader.ReadVarUInt32( silenceMs ) )
+    m_state = (TState) stateCode;
+    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, m_reason, 256 ) ||
+         !reader.ReadVarUInt32( m_silenceMs ) )
         return false;
     return true;
 }

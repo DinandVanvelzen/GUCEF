@@ -229,7 +229,7 @@ bool
 CControlledLinkSender::Reset( UInt64 now, UInt64 linkEpoch, const CDRNLinkPlan& plan, CIDRNLinkReceiver& receiver, const CIDRNLatencyMeter& /* meter */ )
 {GUCEF_TRACE;
 
-    CIDRNCongestionControllerPtr controller( CDRNGlobal::Instance()->GetCongestionControllerFactory().Create( plan.controller ) );
+    CIDRNCongestionControllerPtr controller( CDRNGlobal::Instance()->GetCongestionControllerFactory().Create( plan.m_controller ) );
     if ( controller.IsNULL() )
         return false;
     controller->Start( now, plan );
@@ -238,19 +238,19 @@ CControlledLinkSender::Reset( UInt64 now, UInt64 linkEpoch, const CDRNLinkPlan& 
     m_receiver = &receiver;
     m_linkEpoch = linkEpoch;
     m_now = now;
-    m_nextSequence = 0 != plan.firstSequence ? plan.firstSequence : 1;
+    m_nextSequence = 0 != plan.m_firstSequence ? plan.m_firstSequence : 1;
     m_lastSequence = 0;
     m_sent.resize( InitialSentCount );
     for ( size_t i=0; i<m_sent.size(); ++i )
         m_sent[ i ].messages.reserve( InitialMessagesPerPacket );
     m_carried.reserve( InitialMessagesPerPacket );
-    m_recovery.Reset( m_nextSequence, plan.ackDelayUs, plan.minRetransmitTimeoutUs );
-    m_pacer.Reset( now, 0 != plan.maxPacketSize ? plan.maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, plan.initialPackets, PulseUs );
+    m_recovery.Reset( m_nextSequence, plan.m_ackDelayUs, plan.m_minRetransmitTimeoutUs );
+    m_pacer.Reset( now, 0 != plan.m_maxPacketSize ? plan.m_maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, plan.m_initialPackets, PulseUs );
     m_scheduler.Reset();
     m_groups[ 0 ].Reset( DRN_RELIABLE_LANE_WINDOW );
     m_groups[ 1 ].Reset( DRN_RELIABLE_LANE_WINDOW );
     m_ownBudget.Reset( controller );
-    m_ownConnection = m_ownBudget.AddConnection( plan.priority, plan.maxBytesPerSecond, plan.allowedQueueUs, true );
+    m_ownConnection = m_ownBudget.AddConnection( plan.m_priority, plan.m_maxBytesPerSecond, plan.m_allowedQueueUs, true );
     m_budget = GUCEF_NULL;
     m_connection = m_ownConnection;
     m_maxSendRate = DRN_UNLIMITED;
@@ -266,13 +266,13 @@ CControlledLinkSender::ApplyPlan( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
     m_plan = plan;
-    m_recovery.SetTimes( plan.ackDelayUs, plan.minRetransmitTimeoutUs );
-    m_pacer.SetLimits( 0 != plan.maxPacketSize ? plan.maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, PulseUs );
+    m_recovery.SetTimes( plan.m_ackDelayUs, plan.m_minRetransmitTimeoutUs );
+    m_pacer.SetLimits( 0 != plan.m_maxPacketSize ? plan.m_maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, PulseUs );
     for ( UInt32 i=0; i<DRN_SENDCLASS_COUNT; ++i )
-        m_scheduler.SetWeight( i, plan.classWeights[ i ] );
+        m_scheduler.SetWeight( i, plan.m_classWeights[ i ] );
     if ( GUCEF_NULL != m_ownBudget.GetController() )
         m_ownBudget.GetController()->ApplyPlan( plan );
-    GetBudget().SetConnectionLimits( m_connection, plan.maxBytesPerSecond, plan.allowedQueueUs );
+    GetBudget().SetConnectionLimits( m_connection, plan.m_maxBytesPerSecond, plan.m_allowedQueueUs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -337,7 +337,7 @@ UInt32
 CControlledLinkSender::GetBodyBudget( void ) const
 {GUCEF_TRACE;
 
-    return ( 0 != m_plan.maxPacketSize ? m_plan.maxPacketSize : DRN_MAX_STREAM_PACKET_SIZE ) - DRN_MAX_PACKET_HEADER_SIZE;
+    return ( 0 != m_plan.m_maxPacketSize ? m_plan.m_maxPacketSize : DRN_MAX_STREAM_PACKET_SIZE ) - DRN_MAX_PACKET_HEADER_SIZE;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -378,7 +378,7 @@ CControlledLinkSender::Release( const CMessageRef& ref )
     if ( GUCEF_NULL == message )
         return;
     message->inUse = false;
-    if ( message->reliable || m_plan.transportIsReliable )
+    if ( message->reliable || m_plan.m_transportIsReliable )
         m_keptBytes -= message->encoded.GetDataSize();
     m_freeMessages.push_back( ref.index );
 }
@@ -389,10 +389,10 @@ bool
 CControlledLinkSender::QueueMessage( const CDRNOutgoingMessage& message )
 {GUCEF_TRACE;
 
-    UInt32 maxPayload = GetMaxPayload( message.lane );
-    if ( message.lane >= DRN_LANE_COUNT || message.sendClass >= DRN_SENDCLASS_COUNT || message.packetKind >= DRN_PACKETKIND_COUNT )
+    UInt32 maxPayload = GetMaxPayload( message.m_lane );
+    if ( message.m_lane >= DRN_LANE_COUNT || message.m_sendClass >= DRN_SENDCLASS_COUNT || message.m_packetKind >= DRN_PACKETKIND_COUNT )
         return false;
-    if ( message.size1 > maxPayload || message.size2 > maxPayload - message.size1 )
+    if ( message.m_size1 > maxPayload || message.m_size2 > maxPayload - message.m_size1 )
         return false;
 
     UInt32 index = 0;
@@ -410,31 +410,31 @@ CControlledLinkSender::QueueMessage( const CDRNOutgoingMessage& message )
     CMessage& entry = *m_messages[ index ];
     entry.serial = m_nextSerial++;
     entry.inUse = true;
-    entry.lane = message.lane;
-    entry.packetKind = DRN_PACKETKIND_PLAIN == message.packetKind ? (UInt8) DRN_PACKETKIND_MAC : message.packetKind;
-    entry.sendClass = message.sendClass;
-    entry.reliable = DRNIsReliableLane( message.lane ) && !m_plan.transportIsReliable;
-    entry.wantsAck = !m_plan.transportIsReliable && !( DRN_MSGCLASS_LINK == message.msgClass && DRN_LINK_ECHO == message.opcode );
-    entry.laneSequence = DRNIsReliableLane( message.lane ) ? m_groups[ message.lane ].TakeSequence( 0 ) : 0;
+    entry.lane = message.m_lane;
+    entry.packetKind = DRN_PACKETKIND_PLAIN == message.m_packetKind ? (UInt8) DRN_PACKETKIND_MAC : message.m_packetKind;
+    entry.sendClass = message.m_sendClass;
+    entry.reliable = DRNIsReliableLane( message.m_lane ) && !m_plan.m_transportIsReliable;
+    entry.wantsAck = !m_plan.m_transportIsReliable && !( DRN_MSGCLASS_LINK == message.m_msgClass && DRN_LINK_ECHO == message.m_opcode );
+    entry.laneSequence = DRNIsReliableLane( message.m_lane ) ? m_groups[ message.m_lane ].TakeSequence( 0 ) : 0;
     entry.packetSequence = 0;
 
-    const void* payload = message.part1;
-    if ( 0 != message.size2 )
+    const void* payload = message.m_part1;
+    if ( 0 != message.m_size2 )
     {
         CDRNWireWriter joined( m_payload );
-        joined.WriteBytes( message.part1, message.size1 );
-        joined.WriteBytes( message.part2, message.size2 );
+        joined.WriteBytes( message.m_part1, message.m_size1 );
+        joined.WriteBytes( message.m_part2, message.m_size2 );
         payload = m_payload.GetConstBufferPtr();
     }
     entry.encoded.SetDataSize( 0 );
     CDRNWireWriter writer( entry.encoded );
-    CDRNPacketCodec::WriteMessage( writer, message.msgClass, message.opcode, message.lane, entry.laneSequence, payload, message.size1 + message.size2 );
+    CDRNPacketCodec::WriteMessage( writer, message.m_msgClass, message.m_opcode, message.m_lane, entry.laneSequence, payload, message.m_size1 + message.m_size2 );
 
     m_fresh[ entry.sendClass ].Push( CMessageRef( index, entry.serial ) );
     m_queuedBytes[ entry.sendClass ] += entry.encoded.GetDataSize();
     if ( entry.reliable )
         ++m_unackedCount;
-    if ( entry.reliable || m_plan.transportIsReliable )
+    if ( entry.reliable || m_plan.m_transportIsReliable )
         m_keptBytes += entry.encoded.GetDataSize();
     GetBudget().SetActive( m_connection, m_now, true );
     return true;
@@ -622,10 +622,10 @@ CControlledLinkSender::BuildPacket( UInt64 now, bool force, const UInt8*& packet
         if ( &queue == &m_fresh[ sendClass ] )
         {
             m_queuedBytes[ sendClass ] -= size;
-            ++m_stats.messagesSent;
+            ++m_stats.m_messagesSent;
         }
         else
-            ++m_stats.messagesResent;
+            ++m_stats.m_messagesResent;
         queue.Pop();
 
         // an older peer acknowledges packets with reliable messages only
@@ -676,8 +676,8 @@ CControlledLinkSender::BuildPacket( UInt64 now, bool force, const UInt8*& packet
     if ( 0 == m_nextSequence )
         m_nextSequence = 1;     // 0 means "none" as an ack sequence
     m_receiver->OnAckSent( now );
-    ++m_stats.packetsSent;
-    m_stats.bytesSent += packetSize;
+    ++m_stats.m_packetsSent;
+    m_stats.m_bytesSent += packetSize;
     return true;
 }
 
@@ -713,7 +713,7 @@ bool
 CControlledLinkSender::OnAcknowledged( UInt64 now, const CDRNPacketHeader& header, const CDRNAckRanges* ranges )
 {GUCEF_TRACE;
 
-    if ( m_plan.transportIsReliable )
+    if ( m_plan.m_transportIsReliable )
         return true;
     if ( GUCEF_NULL == ranges )
     {
@@ -728,7 +728,7 @@ CControlledLinkSender::OnAcknowledged( UInt64 now, const CDRNPacketHeader& heade
     UInt32 sequence = 0;
     while ( m_recovery.TakeAcknowledged( sequence ) )
     {
-        ++m_stats.packetsAcked;
+        ++m_stats.m_packetsAcked;
         CSentPacket& sent = m_sent[ sequence & ( (UInt32) m_sent.size() - 1 ) ];
         if ( sent.sequence != sequence )
             continue;
@@ -744,7 +744,7 @@ CControlledLinkSender::OnAcknowledged( UInt64 now, const CDRNPacketHeader& heade
         }
         sent.messages.clear();
     }
-    if ( 0 != sample.packetsAcked || 0 != sample.packetsLost )
+    if ( 0 != sample.m_packetsAcked || 0 != sample.m_packetsLost )
         GetBudget().OnAcknowledged( m_connection, sample );
     RepairLost( now );
     return true;
@@ -757,7 +757,7 @@ CControlledLinkSender::Tick( UInt64 now )
 {GUCEF_TRACE;
 
     m_now = now;
-    if ( !m_plan.transportIsReliable )
+    if ( !m_plan.m_transportIsReliable )
     {
         if ( RepairLost( now ) )
         {
@@ -790,7 +790,7 @@ void
 CControlledLinkSender::SetMaxPacketSize( UInt32 maxPacketSize )
 {GUCEF_TRACE;
 
-    m_plan.maxPacketSize = maxPacketSize;
+    m_plan.m_maxPacketSize = maxPacketSize;
     m_pacer.SetLimits( 0 != maxPacketSize ? maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, PulseUs );
     if ( GUCEF_NULL != GetBudget().GetController() )
         GetBudget().GetController()->SetPacketSize( maxPacketSize );
@@ -802,7 +802,7 @@ UInt64
 CControlledLinkSender::GetNextTime( UInt64 now ) const
 {GUCEF_TRACE;
 
-    UInt64 next = m_plan.transportIsReliable ? DRN_TIME_NEVER : m_recovery.GetNextTime();
+    UInt64 next = m_plan.m_transportIsReliable ? DRN_TIME_NEVER : m_recovery.GetNextTime();
     if ( HasSendableOutput() && m_recovery.GetBytesInFlight() < GetBudget().GetMaxBytesInFlight( m_connection ) )
     {
         UInt64 credit = m_pacer.GetNextTime( 1 );
@@ -883,11 +883,11 @@ void
 CControlledLinkSender::AddStats( CDRNLinkStats& stats ) const
 {GUCEF_TRACE;
 
-    stats.packetsSent += m_stats.packetsSent;
-    stats.bytesSent += m_stats.bytesSent;
-    stats.messagesSent += m_stats.messagesSent;
-    stats.messagesResent += m_stats.messagesResent;
-    stats.packetsAcked += m_stats.packetsAcked;
+    stats.m_packetsSent += m_stats.m_packetsSent;
+    stats.m_bytesSent += m_stats.m_bytesSent;
+    stats.m_messagesSent += m_stats.m_messagesSent;
+    stats.m_messagesResent += m_stats.m_messagesResent;
+    stats.m_packetsAcked += m_stats.m_packetsAcked;
 }
 
 /*-------------------------------------------------------------------------//

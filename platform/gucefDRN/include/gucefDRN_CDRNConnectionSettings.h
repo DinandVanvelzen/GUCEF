@@ -81,14 +81,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnectionSettings : public CORE::CIConfigurable
     /** "main" */
     static const CORE::CString MainConnectionName;
 
-    CORE::CString name;
-    CORE::CString machinery;                /**< name of the machinery, empty = that of the session */
-    TDRNConnectionOpen open;                /**< default ON_DEMAND, for "main" always AT_JOIN */
-    UInt32 closeAfterIdleMs;                /**< closes a connection that was opened on demand, 0 = never; default 30000 */
-    TDRNConnectionTopology topology;        /**< default AS_SESSION */
-    CORE::CString channel;                  /**< channel type, empty = that of the session */
-    CORE::CString::StringVector yieldTo;    /**< the connections that go first on a shared path; default "main", for "main" none */
-    CDRNPlanValues values;                  /**< tuning values that differ from those of the machinery and the preset */
+    CORE::CString m_name;
+    CORE::CString m_machinery;                /**< name of the machinery, empty = that of the session */
+    TDRNConnectionOpen m_open;                /**< default ON_DEMAND, for "main" always AT_JOIN */
+    UInt32 m_closeAfterIdleMs;                /**< closes a connection that was opened on demand, 0 = never; default 30000 */
+    TDRNConnectionTopology m_topology;        /**< default AS_SESSION */
+    CORE::CString m_channel;                  /**< channel type, empty = that of the session */
+    CORE::CString::StringVector m_yieldTo;    /**< the connections that go first on a shared path; default "main", for "main" none */
+    CDRNPlanValues m_values;                  /**< tuning values that differ from those of the machinery and the preset */
 
     CDRNConnectionSettings( void );
 

@@ -66,22 +66,22 @@ CFuzzDRNLinkPair::Start( bool secured, bool relay )
     Stop();
 
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 50;
-    settings.pulseIntervalMs = 1;
+    settings.m_echoIntervalMs = 50;
+    settings.m_pulseIntervalMs = 1;
     if ( !secured )
     {
-        settings.securityPolicy.requireEncryption = false;
-        settings.securityPolicy.ciphers.clear();
+        settings.m_securityPolicy.m_requireEncryption = false;
+        settings.m_securityPolicy.m_ciphers.clear();
     }
-    settings.securityPolicy.limits.maxMessagesPerSecond = 100000000;
-    settings.securityPolicy.limits.maxBytesPerSecond = 2000000000;
-    settings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = 1000000;
+    settings.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 100000000;
+    settings.m_securityPolicy.m_limits.m_maxBytesPerSecond = 2000000000;
+    settings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = 1000000;
 
     for ( UInt32 i=0; i<2; ++i )
     {
         m_nodes[ i ] = GUCEF_NEW DRN::CDRNNode( CFuzzDRNEnvironment::GetPulseGenerator() );
         DRN::CDRNNodeSettings own = settings;
-        own.relayEnabled = relay && 1 == i;
+        own.m_relayEnabled = relay && 1 == i;
         m_nodes[ i ]->SetSettings( own );
     }
     if ( !m_nodes[ 1 ]->Listen( DRN::CDRNEndpoint( LinkPairEndpoint ) ) )

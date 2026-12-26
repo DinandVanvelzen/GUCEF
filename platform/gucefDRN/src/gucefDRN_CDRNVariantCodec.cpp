@@ -52,8 +52,32 @@ namespace DRN {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static Float64
-PowerOfTen( Int32 precision )
+static const UInt8 g_byteOrderTypeIds[][ 2 ] =
+{
+    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH },
+    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH },
+    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH },
+    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH },
+    { GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH },
+    { GUCEF_DATATYPE_INT32T2_LE_FRACTION, GUCEF_DATATYPE_INT32T2_BE_FRACTION },
+    { GUCEF_DATATYPE_UINT32T2_LE_FRACTION, GUCEF_DATATYPE_UINT32T2_BE_FRACTION },
+    { GUCEF_DATATYPE_INT64T2_LE_FRACTION, GUCEF_DATATYPE_INT64T2_BE_FRACTION },
+    { GUCEF_DATATYPE_UINT64T2_LE_FRACTION, GUCEF_DATATYPE_UINT64T2_BE_FRACTION },
+    { GUCEF_DATATYPE_INT64_INT32_LE_FRACTION, GUCEF_DATATYPE_INT64_INT32_BE_FRACTION },
+    { GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION, GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION },
+    { GUCEF_DATATYPE_INT64_UINT8_LE_DECIMAL, GUCEF_DATATYPE_INT64_UINT8_BE_DECIMAL }
+};
+
+static const bool g_isLittleEndianMachine = GUCEF_DATATYPE_UINT16 == GUCEF_DATATYPE_LE_UINT16;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
+//      IMPLEMENTATION                                                     //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+Float64
+CDRNVariantCodec::PowerOfTen( Int32 precision )
 {GUCEF_TRACE;
     static const Float64 powers[] = { 1.0, 10.0, 100.0, 1000.0, 10000.0, 100000.0, 1000000.0, 10000000.0, 100000000.0, 1000000000.0 };
     if ( precision < 0 )
@@ -65,12 +89,8 @@ PowerOfTen( Int32 precision )
 
 /*-------------------------------------------------------------------------*/
 
-/**
- *  The value times the factor, rounded. False when that is no 64 bit integer (not a number, infinite, too large): such
- *  a value has no quantised form
- */
-static bool
-ScaleToInt64( Float64 value, Float64 factor, Int64& result )
+bool
+CDRNVariantCodec::ScaleToInt64( Float64 value, Float64 factor, Int64& result )
 {GUCEF_TRACE;
     static const Float64 limit = 9223372036854774784.0;     // the largest double below 2^63
     Float64 scaled = value * factor;
@@ -82,18 +102,16 @@ ScaleToInt64( Float64 value, Float64 factor, Int64& result )
 
 /*-------------------------------------------------------------------------*/
 
-/** Whether floats are quantised with this precision: it travels in one byte, a larger one means all of the value */
-static bool
-IsFloatPrecision( Int32 precision )
+bool
+CDRNVariantCodec::IsFloatPrecision( Int32 precision )
 {GUCEF_TRACE;
     return precision >= 0 && precision <= 255;
 }
 
 /*-------------------------------------------------------------------------*/
 
-/** The tag of integer and float type ids, 0 for other types: the little endian id, whatever the byte order of this machine or of the value */
-static UInt8
-NumericTag( UInt8 typeId )
+UInt8
+CDRNVariantCodec::NumericTag( UInt8 typeId )
 {GUCEF_TRACE;
     switch ( typeId )
     {
@@ -113,30 +131,8 @@ NumericTag( UInt8 typeId )
 
 /*-------------------------------------------------------------------------*/
 
-/** The type ids other than numbers that exist per byte order: little endian, big endian */
-static const UInt8 g_byteOrderTypeIds[][ 2 ] =
-{
-    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH },
-    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH },
-    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH },
-    { GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH },
-    { GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH, GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH },
-    { GUCEF_DATATYPE_INT32T2_LE_FRACTION, GUCEF_DATATYPE_INT32T2_BE_FRACTION },
-    { GUCEF_DATATYPE_UINT32T2_LE_FRACTION, GUCEF_DATATYPE_UINT32T2_BE_FRACTION },
-    { GUCEF_DATATYPE_INT64T2_LE_FRACTION, GUCEF_DATATYPE_INT64T2_BE_FRACTION },
-    { GUCEF_DATATYPE_UINT64T2_LE_FRACTION, GUCEF_DATATYPE_UINT64T2_BE_FRACTION },
-    { GUCEF_DATATYPE_INT64_INT32_LE_FRACTION, GUCEF_DATATYPE_INT64_INT32_BE_FRACTION },
-    { GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION, GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION },
-    { GUCEF_DATATYPE_INT64_UINT8_LE_DECIMAL, GUCEF_DATATYPE_INT64_UINT8_BE_DECIMAL }
-};
-
-static const bool g_isLittleEndianMachine = GUCEF_DATATYPE_UINT16 == GUCEF_DATATYPE_LE_UINT16;
-
-/*-------------------------------------------------------------------------*/
-
-/** The id of the same type in the given byte order, the id itself for a type without a byte order */
-static UInt8
-TypeIdInByteOrder( UInt8 typeId, bool littleEndian )
+UInt8
+CDRNVariantCodec::TypeIdInByteOrder( UInt8 typeId, bool littleEndian )
 {GUCEF_TRACE;
     for ( UInt32 i=0; i<sizeof( g_byteOrderTypeIds ) / sizeof( g_byteOrderTypeIds[ 0 ] ); ++i )
         if ( typeId == g_byteOrderTypeIds[ i ][ 0 ] || typeId == g_byteOrderTypeIds[ i ][ 1 ] )
@@ -146,17 +142,8 @@ TypeIdInByteOrder( UInt8 typeId, bool littleEndian )
 
 /*-------------------------------------------------------------------------*/
 
-/** Whether the value is held in the byte order this machine does not calculate in */
-static bool
-IsInOtherByteOrder( const CORE::CVariant& value )
-{GUCEF_TRACE;
-    return g_isLittleEndianMachine ? value.IsBigEndian() : value.IsLittleEndian();
-}
-
-/*-------------------------------------------------------------------------*/
-
-static UInt64
-MaskUnsigned( UInt64 value, UInt32 bits )
+UInt64
+CDRNVariantCodec::MaskUnsigned( UInt64 value, UInt32 bits )
 {GUCEF_TRACE;
     if ( 0 == bits || bits >= 64 )
         return value;
@@ -165,8 +152,8 @@ MaskUnsigned( UInt64 value, UInt32 bits )
 
 /*-------------------------------------------------------------------------*/
 
-static Int64
-ClampSigned( Int64 value, UInt32 bits )
+Int64
+CDRNVariantCodec::ClampSigned( Int64 value, UInt32 bits )
 {GUCEF_TRACE;
     if ( 0 == bits || bits >= 64 )
         return value;
@@ -174,12 +161,6 @@ ClampSigned( Int64 value, UInt32 bits )
     Int64 minValue = -maxValue - 1;
     return value > maxValue ? maxValue : ( value < minValue ? minValue : value );
 }
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      IMPLEMENTATION                                                     //
-//                                                                         //
-//-------------------------------------------------------------------------*/
 
 CDRNQuantisation::CDRNQuantisation( void )
     : floatPrecision( -1 )
@@ -220,14 +201,6 @@ CDRNVariantCodec::WriteRemoved( CDRNWireWriter& writer )
 void
 CDRNVariantCodec::Write( CDRNWireWriter& writer, const CORE::CVariant& value, const CDRNQuantisation* quantisation )
 {GUCEF_TRACE;
-
-    if ( IsInOtherByteOrder( value ) && !value.IsString() )
-    {
-        CORE::CVariant native( value );
-        native.ToNativeEndian();
-        Write( writer, native, quantisation );
-        return;
-    }
 
     UInt8 typeId = value.GetTypeId();
     UInt8 numericTag = NumericTag( typeId );
@@ -450,10 +423,12 @@ CDRNVariantCodec::Read( CDRNWireReader& reader, CORE::CVariant& value, bool* isR
             UInt32 size = 0;
             if ( !reader.ReadSizedBytes( data, size ) )
                 return false;
-            if ( GUCEF_DATATYPE_ASCII_STRING == tag )
-                value = CORE::CAsciiString( reinterpret_cast< const char* >( data ), size );
-            else
-                value = CORE::CUtf8String( reinterpret_cast< const char* >( data ), size );
+            char* dest = static_cast< char* >( value.PreAllocateDynamicMemory( size + 1u, tag ) );
+            if ( GUCEF_NULL == dest )
+                return false;
+            if ( size > 0 )
+                memcpy( dest, data, size );
+            dest[ size ] = '\0';
             return true;
         }
         case GUCEF_DATATYPE_BINARY_BLOB:
@@ -474,7 +449,7 @@ CDRNVariantCodec::Read( CDRNWireReader& reader, CORE::CVariant& value, bool* isR
             // a type this node does not know or a text that is no value of it gives an empty value, what follows it is still good
             CORE::CVariant parsed;
             if ( parsed.SetFromString( TypeIdInByteOrder( typeId, g_isLittleEndianMachine ), text ) )
-                value = parsed;
+                parsed.TransferOwnershipTo( value );
             else
                 value.Clear();
             return true;
@@ -498,7 +473,7 @@ CDRNVariantCodec::Quantise( CORE::CVariant& value, const CDRNQuantisation& quant
 {GUCEF_TRACE;
 
     UInt8 tag = NumericTag( value.GetTypeId() );
-    if ( 0 != tag && IsInOtherByteOrder( value ) )
+    if ( 0 != tag && ( g_isLittleEndianMachine ? value.IsBigEndian() : value.IsLittleEndian() ) )
         value.ToNativeEndian();
     if ( IsFloatPrecision( quantisation.floatPrecision ) && ( GUCEF_DATATYPE_LE_FLOAT32 == tag || GUCEF_DATATYPE_LE_FLOAT64 == tag ) )
     {
@@ -539,12 +514,6 @@ CDRNVariantCodec::IsSame( const CORE::CVariant& a, const CORE::CVariant& b )
     if ( a.GetTypeId() != b.GetTypeId() )
         return false;
     UInt8 tag = NumericTag( a.GetTypeId() );
-    if ( 0 != tag && IsInOtherByteOrder( a ) )
-    {
-        CORE::CVariant nativeA( a );
-        CORE::CVariant nativeB( b );
-        return IsSame( nativeA.ToNativeEndian(), nativeB.ToNativeEndian() );
-    }
     switch ( tag )
     {
         case GUCEF_DATATYPE_LE_FLOAT32: return a.AsFloat32() == b.AsFloat32();

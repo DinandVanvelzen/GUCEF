@@ -260,7 +260,7 @@ class CJoiner
             return false;
         session = node.CreateSession();
         DRN::CDRNSessionSettings joinSettings;
-        joinSettings.sessionName = group.sessionSettings.sessionName;
+        joinSettings.m_sessionName = group.sessionSettings.m_sessionName;
         if ( GUCEF_NULL == session || !session->Join( DRN::CDRNEndpointList( group.endpoints[ 0 ] ), joinSettings ) )
             return false;
         CJoined joined( *session );
@@ -289,10 +289,10 @@ InjectEntries( DRN::CDRNSession& server, UInt32 upstreamPeerId, const DRN::CDRND
         return false;
 
     DRN::CDRNLinkMessage message;
-    message.lane = DRN::DRN_LANE_RELIABLE_ORDERED;
-    message.msgClass = DRN::DRN_MSGCLASS_STREAM;
-    message.opcode = DRN::DRN_STREAM_ENTRIES;
-    DRN::CDRNWireWriter writer( message.payload );
+    message.m_lane = DRN::DRN_LANE_RELIABLE_ORDERED;
+    message.m_msgClass = DRN::DRN_MSGCLASS_STREAM;
+    message.m_opcode = DRN::DRN_STREAM_ENTRIES;
+    DRN::CDRNWireWriter writer( message.m_payload );
     writer.WriteVarUInt32( replica.GetOwnerPeerId() );
     writer.WriteVarUInt32( replica.GetItemId() );
     writer.WriteVarUInt64( firstSeq );

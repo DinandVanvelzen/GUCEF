@@ -40,13 +40,13 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderTakeOverAck::CDRNLeaderTakeOverAck( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , isAccepted( false )
-    , highestTerm( 0 )
-    , hasPromisedOther( false )
-    , blocks()
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_isAccepted( false )
+    , m_highestTerm( 0 )
+    , m_hasPromisedOther( false )
+    , m_blocks()
 {GUCEF_TRACE;
 
 }
@@ -57,15 +57,15 @@ void
 CDRNLeaderTakeOverAck::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteBool( isAccepted );
-    writer.WriteVarUInt32( highestTerm );
-    writer.WriteBool( hasPromisedOther );
-    writer.WriteVarUInt32( (UInt32) blocks.size() );
-    for ( UInt32 i=0; i<blocks.size(); ++i )
-        blocks[ i ].Write( writer );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteBool( m_isAccepted );
+    writer.WriteVarUInt32( m_highestTerm );
+    writer.WriteBool( m_hasPromisedOther );
+    writer.WriteVarUInt32( (UInt32) m_blocks.size() );
+    for ( UInt32 i=0; i<m_blocks.size(); ++i )
+        m_blocks[ i ].Write( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -74,24 +74,24 @@ bool
 CDRNLeaderTakeOverAck::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadBool( isAccepted ) ||
-         !reader.ReadVarUInt32( highestTerm ) ||
-         !reader.ReadBool( hasPromisedOther ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadBool( m_isAccepted ) ||
+         !reader.ReadVarUInt32( m_highestTerm ) ||
+         !reader.ReadBool( m_hasPromisedOther ) )
         return false;
     UInt32 blocksCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, blocksCount, DRN_MAX_LEADERSHIP_USERS ) )
         return false;
-    blocks.clear();
-    blocks.reserve( blocksCount );
+    m_blocks.clear();
+    m_blocks.reserve( blocksCount );
     for ( UInt32 i=0; i<blocksCount; ++i )
     {
         CDRNLeadershipBlock entry;
         if ( !entry.Read( reader ) )
             return false;
-        blocks.push_back( entry );
+        m_blocks.push_back( entry );
     }
     return true;
 }

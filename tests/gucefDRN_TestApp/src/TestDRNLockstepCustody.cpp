@@ -355,7 +355,7 @@ PerformDRNLockstepCustodyTests( void )
         {
             CTestDRNLockstepGroup group;
             group.settings.SetDropAfterMs( 1000 );
-            group.nodeSettings.ownThread = true;
+            group.nodeSettings.m_ownThread = true;
             REQUIRE_TRUE( StartRun( group, 3 ) );
             group.peers[ 2 ]->frozen = true;
             group.driver.SetMissing( 3 );

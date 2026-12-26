@@ -245,10 +245,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNItemInfo
 {
     public:
 
-    UInt32 ownerPeerId;
-    UInt32 itemId;
-    CORE::CString name;
-    CDRNDataItem::TItemKind kind;
+    UInt32 m_ownerPeerId;
+    UInt32 m_itemId;
+    CORE::CString m_name;
+    CDRNDataItem::TItemKind m_kind;
 
     CDRNItemInfo( void );
 };

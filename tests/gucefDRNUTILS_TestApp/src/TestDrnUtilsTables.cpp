@@ -562,11 +562,11 @@ PerformDrnUtilsTablesTests( void )
             REQUIRE_TRUE( group.AddNode() );
             group.nodes[ 0 ]->SetAccessPolicy( &policy );
             DRN::CDRNSessionSettings hostSettings;
-            hostSettings.sessionName = "drnutils-rules";
+            hostSettings.m_sessionName = "drnutils-rules";
             REQUIRE_TRUE( group.sessions[ 0 ]->Host( hostSettings ) );
             REQUIRE_TRUE( group.AddNode() );
             DRN::CDRNSessionSettings joinSettings;
-            joinSettings.sessionName = "drnutils-rules";
+            joinSettings.m_sessionName = "drnutils-rules";
             REQUIRE_TRUE( group.sessions[ 1 ]->Join( DRN::CDRNEndpointList( group.endpoints[ 0 ] ), joinSettings ) );
             PumpFor( 1500 );
             REQUIRE_TRUE( group.Register( 0 ) );

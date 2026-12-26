@@ -115,10 +115,10 @@ CDrnUtilsGridSupport::CreatePublishedGrid( const CORE::CString& sessionName, con
         return false;
     }
     DRN::CDRNDataGridSettings settings;
-    settings.name = gridName;
-    settings.reliable = true;
-    settings.deltaAgainstAck = true;
-    settings.snapshotOnSubscribe = true;
+    settings.m_name = gridName;
+    settings.m_reliable = true;
+    settings.m_deltaAgainstAck = true;
+    settings.m_snapshotOnSubscribe = true;
     grid = session->CreateGrid( settings );
     if ( GUCEF_NULL == grid )
     {

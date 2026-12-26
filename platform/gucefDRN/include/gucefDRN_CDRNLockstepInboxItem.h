@@ -67,6 +67,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNLockstepInboxItem
 
     CDRNLockstepInboxItem( void );
 
+    CDRNLockstepInboxItem( const CDRNLockstepInboxItem& src );
+
+    CDRNLockstepInboxItem& operator=( const CDRNLockstepInboxItem& src );
+
+    #ifdef GUCEF_RVALUE_REFERENCES_SUPPORTED
+    CDRNLockstepInboxItem( CDRNLockstepInboxItem&& src ) GUCEF_NOEXCEPT;
+
+    CDRNLockstepInboxItem& operator=( CDRNLockstepInboxItem&& src ) GUCEF_NOEXCEPT;
+    #endif
+
+    void Swap( CDRNLockstepInboxItem& other ) GUCEF_NOEXCEPT;
+
     TKind GetKind( void ) const { return m_kind; }
     void SetKind( TKind value ) { m_kind = value; }
 

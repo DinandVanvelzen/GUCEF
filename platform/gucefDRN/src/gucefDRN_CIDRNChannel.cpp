@@ -66,11 +66,11 @@ const CORE::CEvent CIDRNChannel::ChannelErrorEvent = "GUCEF::DRN::CIDRNChannel::
 //-------------------------------------------------------------------------*/
 
 CDRNChannelCapabilities::CDRNChannelCapabilities( void )
-    : isReliable( false )
-    , isDatagram( false )
-    , maxPacketSize( 0 )
-    , isBrowserCompatible( false )
-    , canListen( false )
+    : m_isReliable( false )
+    , m_isDatagram( false )
+    , m_maxPacketSize( 0 )
+    , m_isBrowserCompatible( false )
+    , m_canListen( false )
 {GUCEF_TRACE;
 
 }

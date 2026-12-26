@@ -200,10 +200,10 @@ CDRNDataGrid::RegisterEvents( void )
 /*-------------------------------------------------------------------------*/
 
 CDRNProposeResult::CDRNProposeResult( void )
-    : proposalId( 0 )
-    , accepted( false )
-    , voteOutcome( CDRNVotePolicy::VOTEOUTCOME_PENDING )
-    , reason()
+    : m_proposalId( 0 )
+    , m_accepted( false )
+    , m_voteOutcome( CDRNVotePolicy::VOTEOUTCOME_PENDING )
+    , m_reason()
 {GUCEF_TRACE;
 
 }
@@ -211,13 +211,13 @@ CDRNProposeResult::CDRNProposeResult( void )
 /*-------------------------------------------------------------------------*/
 
 CDRNVoteInfo::CDRNVoteInfo( void )
-    : voteId( 0 )
-    , proposerPeerId( 0 )
-    , key()
-    , value()
-    , isRemoval( false )
-    , timeoutMs( 0 )
-    , outcome( CDRNVotePolicy::VOTEOUTCOME_PENDING )
+    : m_voteId( 0 )
+    , m_proposerPeerId( 0 )
+    , m_key()
+    , m_value()
+    , m_isRemoval( false )
+    , m_timeoutMs( 0 )
+    , m_outcome( CDRNVotePolicy::VOTEOUTCOME_PENDING )
 {GUCEF_TRACE;
 
 }
@@ -345,7 +345,7 @@ CDRNDataGrid::CDRNDataGrid( CDRNReplicator& replicator, const CDRNDataGridSettin
 {GUCEF_TRACE;
 
     RegisterEvents();
-    m_name = settings.name;
+    m_name = settings.m_name;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -390,7 +390,7 @@ CDRNDataGrid::SetNotifyMode( TDRNNotifyMode mode )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( GetSession().GetNode().GetLock() );
-    m_settings.notify = mode;
+    m_settings.m_notify = mode;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -432,13 +432,13 @@ CDRNDataGrid::GetKeySettings( const CKeySlot& slot ) const
 {GUCEF_TRACE;
 
     CDRNGridKeySettings settings;
-    settings.quantisation = slot.quantisation;
-    settings.reliable = m_settings.reliable || slot.reliableKey;
-    if ( !m_settings.keyRanks.empty() )
+    settings.m_quantisation = slot.quantisation;
+    settings.m_reliable = m_settings.m_reliable || slot.reliableKey;
+    if ( !m_settings.m_keyRanks.empty() )
     {
         const CDRNDataGridSettings::CKeyRank& rank = m_settings.GetKeyRank( slot.key );
-        settings.weight = rank.weight;
-        settings.group = rank.group;
+        settings.m_weight = rank.weight;
+        settings.m_group = rank.group;
     }
     return settings;
 }
@@ -450,25 +450,25 @@ CDRNDataGrid::MakePlan( CORE::CString& refusal )
 {GUCEF_TRACE;
 
     CDRNDataGridSettings settings( m_settings );
-    settings.valueType = GetStoreType( m_settings.valueType );
-    if ( !m_isOrigin && settings.capacity > MinReplicaSlots )
-        settings.capacity = MinReplicaSlots;    // that of a replica is the word of another member
+    settings.m_valueType = GetStoreType( m_settings.m_valueType );
+    if ( !m_isOrigin && settings.m_capacity > MinReplicaSlots )
+        settings.m_capacity = MinReplicaSlots;    // that of a replica is the word of another member
 
     TDRNLinkPlanVector links;
     const CDRNNodeSettings& node = GetSession().GetNode().GetSettings();
-    if ( CDRNPlanBuilder::BuildLinks( GetSession().GetSettings(), node.plan, links, refusal, &node ) &&
-         CDRNPlanBuilder::BuildGrid( settings, settings.plan, node.plan, links, m_plan, refusal ) )
+    if ( CDRNPlanBuilder::BuildLinks( GetSession().GetSettings(), node.m_plan, links, refusal, &node ) &&
+         CDRNPlanBuilder::BuildGrid( settings, settings.m_plan, node.m_plan, links, m_plan, refusal ) )
         return true;
 
     m_plan = CDRNGridPlan();
-    m_plan.name = m_name;
-    m_plan.capacity = settings.capacity;
-    m_plan.valueType = settings.valueType;
-    m_plan.quantisation = settings.defaultQuantisation;
-    m_plan.reliable = settings.reliable;
-    m_plan.sendIntervalUs = 0 != settings.sendRateHz ? 1000000 / settings.sendRateHz : 0;
-    m_plan.maxBytesPerTick = 0 != settings.maxBytesPerTick ? settings.maxBytesPerTick : DRN_UNLIMITED;
-    m_plan.maxBytesPerSecond = 0 != settings.maxBytesPerSecond ? settings.maxBytesPerSecond : DRN_UNLIMITED;
+    m_plan.m_name = m_name;
+    m_plan.m_capacity = settings.m_capacity;
+    m_plan.m_valueType = settings.m_valueType;
+    m_plan.m_quantisation = settings.m_defaultQuantisation;
+    m_plan.m_reliable = settings.m_reliable;
+    m_plan.m_sendIntervalUs = 0 != settings.m_sendRateHz ? 1000000 / settings.m_sendRateHz : 0;
+    m_plan.m_maxBytesPerTick = 0 != settings.m_maxBytesPerTick ? settings.m_maxBytesPerTick : DRN_UNLIMITED;
+    m_plan.m_maxBytesPerSecond = 0 != settings.m_maxBytesPerSecond ? settings.m_maxBytesPerSecond : DRN_UNLIMITED;
     return false;
 }
 
@@ -491,8 +491,8 @@ CDRNDataGrid::MakeStore( CORE::TDataTableLogicalType valueType )
 {GUCEF_TRACE;
 
     CIDRNGridStorePtr before = m_store;
-    m_plan.valueType = valueType;
-    CIDRNMachineryPtr machinery( CDRNGlobal::Instance()->GetMachineryFactory().Create( m_plan.machinery ) );
+    m_plan.m_valueType = valueType;
+    CIDRNMachineryPtr machinery( CDRNGlobal::Instance()->GetMachineryFactory().Create( m_plan.m_machinery ) );
     m_store = machinery.IsNULL() ? CDRNGridStoreSelector::Create( m_plan, true ) : machinery->CreateGridStore( m_plan );
     m_store->SetKeyLimit( GetMaxKeyCount() );
     m_store->SetReadType( m_readType );
@@ -515,10 +515,10 @@ CDRNDataGrid::MakeStore( CORE::TDataTableLogicalType valueType )
         {
             // of another type than the others
             m_store = before;
-            if ( before->GetPlan().valueType != CORE::DATATABLE_TYPE_UNSUPPORTED )
+            if ( before->GetPlan().m_valueType != CORE::DATATABLE_TYPE_UNSUPPORTED )
                 MakeStore( CORE::DATATABLE_TYPE_UNSUPPORTED );
             else
-                m_plan.valueType = CORE::DATATABLE_TYPE_UNSUPPORTED;
+                m_plan.m_valueType = CORE::DATATABLE_TYPE_UNSUPPORTED;
             return;
         }
         UInt32 sequence = 0;
@@ -547,7 +547,7 @@ void
 CDRNDataGrid::TakeAnyValue( void )
 {GUCEF_TRACE;
 
-    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): A value is not of the type " << CORE::DataTableLogicalTypeToString( m_store->GetPlan().valueType ) << " the grid was declared with, it takes any type from here on" );
+    GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): A value is not of the type " << CORE::DataTableLogicalTypeToString( m_store->GetPlan().m_valueType ) << " the grid was declared with, it takes any type from here on" );
     MakeStore( CORE::DATATABLE_TYPE_UNSUPPORTED );
 }
 
@@ -569,7 +569,7 @@ CDRNDataGrid::TakesValueOf( UInt32 peerId, const CORE::CVariant& value, const CD
     if ( now >= m_nextRefusalLogTime )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): The value of member " << peerId << " is refused: the grid has values of the type " <<
-            CORE::DataTableLogicalTypeToString( m_store->GetPlan().valueType ) << ". Refused since the last warning: " << m_refusalCount );
+            CORE::DataTableLogicalTypeToString( m_store->GetPlan().m_valueType ) << ". Refused since the last warning: " << m_refusalCount );
         m_nextRefusalLogTime = now + RefusalLogInterval;
         m_refusalCount = 0;
     }
@@ -584,7 +584,7 @@ CDRNDataGrid::HasMessageRoom( const CORE::CVariant& value )
 
     if ( !value.IsString() && !value.IsBinary() )
         return true;
-    const UInt32 limit = CDRNLinkReliability::GetMessageSizeLimit( GetSession().GetNode().GetSettings().securityPolicy.limits.maxMessageSize );
+    const UInt32 limit = CDRNLinkReliability::GetMessageSizeLimit( GetSession().GetNode().GetSettings().m_securityPolicy.m_limits.m_maxMessageSize );
     const UInt32 size = value.ByteSize( false );
     if ( limit > MaxDeltaOverhead && size <= limit - MaxDeltaOverhead )
         return true;
@@ -601,7 +601,7 @@ void
 CDRNDataGrid::CheckPrecision( UInt32 index, const CORE::CVariant& value )
 {GUCEF_TRACE;
 
-    const CORE::TDataTableLogicalType type = m_store->GetPlan().valueType;
+    const CORE::TDataTableLogicalType type = m_store->GetPlan().m_valueType;
     if ( m_hasLostPrecision || ( CORE::DATATABLE_TYPE_FLOAT32 != type && CORE::DATATABLE_TYPE_FLOAT64 != type ) || GUCEF_DATATYPE_FLOAT32 == value.GetTypeId() )
         return;
     if ( GUCEF_DATATYPE_FLOAT64 == value.GetTypeId() )
@@ -634,7 +634,7 @@ CDRNDataGrid::EnsureSlotCount( UInt32 count )
         CORE::CString refusal;
         if ( !MakePlan( refusal ) )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DRNDataGrid(" << m_name << "): The grid goes on with the default plan. " << refusal );
-        MakeStore( m_plan.valueType );
+        MakeStore( m_plan.m_valueType );
     }
     const UInt32 before = (UInt32) m_slots.size();
     if ( count <= before )
@@ -644,7 +644,7 @@ CDRNDataGrid::EnsureSlotCount( UInt32 count )
     UInt32 newSize = before * 2;
     if ( !m_isOrigin && newSize > GetMaxKeyCount() )
         newSize = GetMaxKeyCount();
-    const UInt32 least = m_isOrigin ? m_settings.capacity : MinReplicaSlots;
+    const UInt32 least = m_isOrigin ? m_settings.m_capacity : MinReplicaSlots;
     if ( newSize < least )
         newSize = least;
     if ( newSize < count )
@@ -666,7 +666,7 @@ bool
 CDRNDataGrid::IsHostItem( void ) const
 {GUCEF_TRACE;
 
-    return DRN_AUTHORITY_OWNER != m_settings.authority;
+    return DRN_AUTHORITY_OWNER != m_settings.m_authority;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -675,7 +675,7 @@ UInt32
 CDRNDataGrid::GetMaxKeyCount( void ) const
 {GUCEF_TRACE;
 
-    const UInt32 limit = GetSession().GetNode().GetSettings().securityPolicy.limits.maxGridKeys;
+    const UInt32 limit = GetSession().GetNode().GetSettings().m_securityPolicy.m_limits.m_maxGridKeys;
     return 0 == limit || limit > MaxKeyIndexCount ? MaxKeyIndexCount : limit;
 }
 
@@ -1405,7 +1405,7 @@ CDRNDataGrid::IsExpectedPublicData( UInt8 lane, UInt8 msgClass, UInt32 opcode, c
             if ( DRN_LANE_RELIABLE_ORDERED == lane )
                 return reliable;
             if ( DRN_LANE_UNRELIABLE == lane )
-                return !m_settings.reliable && !reliable && !snapshot;
+                return !m_settings.m_reliable && !reliable && !snapshot;
             return false;
         }
         default:
@@ -1431,50 +1431,50 @@ CDRNDataGrid::WriteAnnounceSettings( CDRNWireWriter& writer, bool isExtended ) c
 {GUCEF_TRACE;
 
     UInt8 flags = 0;
-    if ( m_settings.reliable )
+    if ( m_settings.m_reliable )
         flags |= AnnounceFlagReliable;
-    if ( m_settings.deltaAgainstAck )
+    if ( m_settings.m_deltaAgainstAck )
         flags |= AnnounceFlagDeltaAgainstAck;
-    if ( m_settings.snapshotOnSubscribe )
+    if ( m_settings.m_snapshotOnSubscribe )
         flags |= AnnounceFlagSnapshot;
     if ( DRN_PROTECTION_PUBLIC == m_protectionClass )
         flags |= AnnounceFlagPublic;
-    writer.WriteUInt8( (UInt8) m_settings.authority );
+    writer.WriteUInt8( (UInt8) m_settings.m_authority );
     writer.WriteUInt8( flags );
-    writer.WriteVarUInt32( m_settings.sendRateHz );
-    writer.WriteVarUInt32( m_settings.maxBytesPerTick );
-    writer.WriteVarUInt32( m_settings.capacity );
-    writer.WriteFloat32( m_settings.priority );
+    writer.WriteVarUInt32( m_settings.m_sendRateHz );
+    writer.WriteVarUInt32( m_settings.m_maxBytesPerTick );
+    writer.WriteVarUInt32( m_settings.m_capacity );
+    writer.WriteFloat32( m_settings.m_priority );
     if ( !isExtended )
         return;
 
     // what a member needs to go on with the grid as the host
-    writer.WriteUInt8( m_settings.keepOnHostLoss ? AnnounceMoreKeepOnHostLoss : 0 );
-    writer.WriteVarInt32( m_settings.defaultQuantisation.floatPrecision );
-    writer.WriteVarUInt32( m_settings.defaultQuantisation.intBits );
-    writer.WriteVarUInt32( (UInt32) m_settings.quantisation.size() );
-    for ( UInt32 i=0; i<m_settings.quantisation.size(); ++i )
+    writer.WriteUInt8( m_settings.m_keepOnHostLoss ? AnnounceMoreKeepOnHostLoss : 0 );
+    writer.WriteVarInt32( m_settings.m_defaultQuantisation.floatPrecision );
+    writer.WriteVarUInt32( m_settings.m_defaultQuantisation.intBits );
+    writer.WriteVarUInt32( (UInt32) m_settings.m_quantisation.size() );
+    for ( UInt32 i=0; i<m_settings.m_quantisation.size(); ++i )
     {
-        CDRNVariantCodec::Write( writer, m_settings.quantisation[ i ].key );
-        writer.WriteVarInt32( m_settings.quantisation[ i ].quantisation.floatPrecision );
-        writer.WriteVarUInt32( m_settings.quantisation[ i ].quantisation.intBits );
+        CDRNVariantCodec::Write( writer, m_settings.m_quantisation[ i ].key );
+        writer.WriteVarInt32( m_settings.m_quantisation[ i ].quantisation.floatPrecision );
+        writer.WriteVarUInt32( m_settings.m_quantisation[ i ].quantisation.intBits );
     }
-    writer.WriteVarUInt32( (UInt32) m_settings.reliableKeys.size() );
-    for ( UInt32 i=0; i<m_settings.reliableKeys.size(); ++i )
-        CDRNVariantCodec::Write( writer, m_settings.reliableKeys[ i ] );
-    writer.WriteUInt8( (UInt8) m_settings.votePolicy.rule );
-    writer.WriteFloat32( m_settings.votePolicy.quorumFraction );
-    writer.WriteVarUInt32( m_settings.votePolicy.timeoutMs );
-    writer.WriteBool( m_settings.votePolicy.proposerVoteCounts );
-    const UInt8 typeTag = CDRNGridRunCodec::TypeToTag( m_store.IsNULL() ? m_settings.valueType : m_store->GetPlan().valueType );
-    if ( m_settings.keyRanks.empty() && 0 == typeTag )
+    writer.WriteVarUInt32( (UInt32) m_settings.m_reliableKeys.size() );
+    for ( UInt32 i=0; i<m_settings.m_reliableKeys.size(); ++i )
+        CDRNVariantCodec::Write( writer, m_settings.m_reliableKeys[ i ] );
+    writer.WriteUInt8( (UInt8) m_settings.m_votePolicy.rule );
+    writer.WriteFloat32( m_settings.m_votePolicy.quorumFraction );
+    writer.WriteVarUInt32( m_settings.m_votePolicy.timeoutMs );
+    writer.WriteBool( m_settings.m_votePolicy.proposerVoteCounts );
+    const UInt8 typeTag = CDRNGridRunCodec::TypeToTag( m_store.IsNULL() ? m_settings.m_valueType : m_store->GetPlan().m_valueType );
+    if ( m_settings.m_keyRanks.empty() && 0 == typeTag )
         return;
-    writer.WriteVarUInt32( (UInt32) m_settings.keyRanks.size() );
-    for ( UInt32 i=0; i<m_settings.keyRanks.size(); ++i )
+    writer.WriteVarUInt32( (UInt32) m_settings.m_keyRanks.size() );
+    for ( UInt32 i=0; i<m_settings.m_keyRanks.size(); ++i )
     {
-        CDRNVariantCodec::Write( writer, m_settings.keyRanks[ i ].key );
-        writer.WriteFloat32( m_settings.keyRanks[ i ].weight );
-        writer.WriteVarUInt32( m_settings.keyRanks[ i ].group );
+        CDRNVariantCodec::Write( writer, m_settings.m_keyRanks[ i ].key );
+        writer.WriteFloat32( m_settings.m_keyRanks[ i ].weight );
+        writer.WriteVarUInt32( m_settings.m_keyRanks[ i ].group );
     }
     writer.WriteUInt8( typeTag );
 }
@@ -1487,14 +1487,14 @@ CDRNDataGrid::ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended )
 
     UInt8 authority = 0;
     UInt8 flags = 0;
-    UInt32 sendRateHz = m_settings.sendRateHz;
-    UInt32 maxBytesPerTick = m_settings.maxBytesPerTick;
-    UInt32 capacity = m_settings.capacity;
-    Float32 priority = m_settings.priority;
+    UInt32 sendRateHz = m_settings.m_sendRateHz;
+    UInt32 maxBytesPerTick = m_settings.m_maxBytesPerTick;
+    UInt32 capacity = m_settings.m_capacity;
+    Float32 priority = m_settings.m_priority;
     if ( !reader.ReadUInt8( authority ) || !reader.ReadUInt8( flags ) || !reader.ReadVarUInt32( sendRateHz ) ||
          !reader.ReadVarUInt32( maxBytesPerTick ) || !reader.ReadVarUInt32( capacity ) || !reader.ReadFloat32( priority ) )
         return false;
-    if ( !TakePriority( priority, m_settings.priority ) )
+    if ( !TakePriority( priority, m_settings.m_priority ) )
         return false;
 
     const UInt32 maxKeyCount = GetMaxKeyCount();
@@ -1503,15 +1503,15 @@ CDRNDataGrid::ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended )
         UInt8 more = 0;
         UInt32 count = 0;
         CDRNDataGridSettings::CKeyQuantisation entry;
-        if ( !reader.ReadUInt8( more ) || !reader.ReadVarInt32( m_settings.defaultQuantisation.floatPrecision ) ||
-             !reader.ReadVarUInt32( m_settings.defaultQuantisation.intBits ) || !reader.ReadVarUInt32( count ) || count > maxKeyCount )
+        if ( !reader.ReadUInt8( more ) || !reader.ReadVarInt32( m_settings.m_defaultQuantisation.floatPrecision ) ||
+             !reader.ReadVarUInt32( m_settings.m_defaultQuantisation.intBits ) || !reader.ReadVarUInt32( count ) || count > maxKeyCount )
             return false;
-        m_settings.keepOnHostLoss = 0 != ( more & AnnounceMoreKeepOnHostLoss );
+        m_settings.m_keepOnHostLoss = 0 != ( more & AnnounceMoreKeepOnHostLoss );
         for ( UInt32 i=0; i<count; ++i )
         {
             if ( !CDRNVariantCodec::Read( reader, entry.key ) || !reader.ReadVarInt32( entry.quantisation.floatPrecision ) || !reader.ReadVarUInt32( entry.quantisation.intBits ) )
                 return false;
-            m_settings.quantisation.push_back( entry );
+            m_settings.m_quantisation.push_back( entry );
         }
         if ( !reader.ReadVarUInt32( count ) || count > maxKeyCount )
             return false;
@@ -1519,10 +1519,10 @@ CDRNDataGrid::ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended )
         {
             if ( !CDRNVariantCodec::Read( reader, entry.key ) )
                 return false;
-            m_settings.reliableKeys.push_back( entry.key );
+            m_settings.m_reliableKeys.push_back( entry.key );
         }
         UInt8 rule = 0;
-        CDRNVotePolicy& policy = m_settings.votePolicy;
+        CDRNVotePolicy& policy = m_settings.m_votePolicy;
         if ( !reader.ReadUInt8( rule ) || rule > CDRNVotePolicy::VOTERULE_QUORUM || !reader.ReadFloat32( policy.quorumFraction ) ||
              policy.quorumFraction != policy.quorumFraction || !reader.ReadVarUInt32( policy.timeoutMs ) || !reader.ReadBool( policy.proposerVoteCounts ) )
             return false;
@@ -1537,24 +1537,24 @@ CDRNDataGrid::ReadAnnounceSettings( CDRNWireReader& reader, bool isExtended )
             {
                 if ( !CDRNVariantCodec::Read( reader, rank.key ) || !reader.ReadFloat32( rank.weight ) || 0.0f != rank.weight - rank.weight || !reader.ReadVarUInt32( rank.group ) )
                     return false;
-                m_settings.keyRanks.push_back( rank );
+                m_settings.m_keyRanks.push_back( rank );
             }
             UInt8 typeTag = 0;
             if ( reader.GetRemaining() > 0 && reader.ReadUInt8( typeTag ) )
-                m_settings.valueType = CDRNGridRunCodec::TagToType( typeTag );
+                m_settings.m_valueType = CDRNGridRunCodec::TagToType( typeTag );
         }
     }
 
-    m_settings.name = m_name;
-    m_settings.authority = authority <= DRN_AUTHORITY_PROPOSAL_VOTE ? (TDRNAuthority) authority : DRN_AUTHORITY_HOST;
-    m_settings.reliable = 0 != ( flags & AnnounceFlagReliable );
-    m_settings.deltaAgainstAck = 0 != ( flags & AnnounceFlagDeltaAgainstAck );
-    m_settings.snapshotOnSubscribe = 0 != ( flags & AnnounceFlagSnapshot );
+    m_settings.m_name = m_name;
+    m_settings.m_authority = authority <= DRN_AUTHORITY_PROPOSAL_VOTE ? (TDRNAuthority) authority : DRN_AUTHORITY_HOST;
+    m_settings.m_reliable = 0 != ( flags & AnnounceFlagReliable );
+    m_settings.m_deltaAgainstAck = 0 != ( flags & AnnounceFlagDeltaAgainstAck );
+    m_settings.m_snapshotOnSubscribe = 0 != ( flags & AnnounceFlagSnapshot );
     SetProtectionClass( 0 != ( flags & AnnounceFlagPublic ) ? DRN_PROTECTION_PUBLIC : DRN_PROTECTION_CONFIDENTIAL );
-    m_settings.protection = m_protectionClass;
-    m_settings.sendRateHz = sendRateHz;
-    m_settings.maxBytesPerTick = maxBytesPerTick;
-    m_settings.capacity = capacity > maxKeyCount ? maxKeyCount : capacity;
+    m_settings.m_protection = m_protectionClass;
+    m_settings.m_sendRateHz = sendRateHz;
+    m_settings.m_maxBytesPerTick = maxBytesPerTick;
+    m_settings.m_capacity = capacity > maxKeyCount ? maxKeyCount : capacity;
     return true;
 }
 
@@ -1572,7 +1572,7 @@ CDRNDataGrid::IsDue( UInt64 nodeNow ) const
 Float32
 CDRNDataGrid::GetPriority( void ) const
 {GUCEF_TRACE;
-    return m_settings.priority;
+    return m_settings.m_priority;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1670,7 +1670,7 @@ CDRNDataGrid::GetResendTimeout( UInt32 peerId ) const
     CDRNLatencyInfo info;
     link->GetLatencyInfo( info );
     UInt64 timeout = 2 * (UInt64) info.smoothedRtt + 4 * (UInt64) info.rttVariance;
-    timeout += 2 * m_plan.sendIntervalUs;
+    timeout += 2 * m_plan.m_sendIntervalUs;
     return timeout < MinResendTimeout ? MinResendTimeout : timeout;
 }
 
@@ -1690,11 +1690,11 @@ CDRNDataGrid::OnSendTick( UInt64 nodeNow )
     {
         // a pass for what stayed behind or was lost belongs to the update before: the next one comes at its own time
         bool isNewUpdate = nodeNow >= m_nextSendTime;
-        if ( isNewUpdate && m_plan.sendIntervalUs > 0 )
+        if ( isNewUpdate && m_plan.m_sendIntervalUs > 0 )
         {
-            m_nextSendTime += m_plan.sendIntervalUs;
+            m_nextSendTime += m_plan.m_sendIntervalUs;
             if ( m_nextSendTime <= nodeNow )
-                m_nextSendTime = nodeNow + m_plan.sendIntervalUs;
+                m_nextSendTime = nodeNow + m_plan.m_sendIntervalUs;
         }
         m_sendPending = false;
 
@@ -1761,7 +1761,7 @@ CDRNDataGrid::SendSnapshot( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sess
     CDRNWireWriter& beginWriter = BeginMessage();
     beginWriter.WriteVarUInt32( seq );
     if ( DRN_GRIDFORMAT_RUNS == subscriber.format )
-        beginWriter.WriteUInt8( CDRNGridRunCodec::TypeToTag( m_store->GetPlan().valueType ) );
+        beginWriter.WriteUInt8( CDRNGridRunCodec::TypeToTag( m_store->GetPlan().m_valueType ) );
     SendMessage( subscriber.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_MSGCLASS_REPL, DRN_REPL_SNAPSHOT_BEGIN );
 
     m_defineIndices.clear();
@@ -1775,7 +1775,7 @@ CDRNDataGrid::SendSnapshot( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sess
     if ( DRN_INVALID_INDEX != subscriber.storeIndex )
         m_store->RemoveSubscriber( subscriber.storeIndex );
     subscriber.storeIndex = m_store->AddSubscriber( subscriber.format );
-    if ( m_settings.snapshotOnSubscribe )
+    if ( m_settings.m_snapshotOnSubscribe )
     {
         const UInt32 messageBudget = GetReplicator().GetMessageBudget( subscriber.peerId );
         const UInt8 flags = DeltaFlagReliable | DeltaFlagRevisions | DeltaFlagSnapshot;
@@ -1913,7 +1913,7 @@ CDRNDataGrid::SendChangedKeys( CSubscriber& subscriber, bool reliable, UInt64 no
 {GUCEF_TRACE;
 
     const UInt32 messageBudget = GetReplicator().GetMessageBudget( subscriber.peerId );
-    const bool noAck = !reliable && !m_settings.deltaAgainstAck;
+    const bool noAck = !reliable && !m_settings.m_deltaAgainstAck;
     const UInt8 flags = (UInt8) ( reliable ? DeltaFlagReliable | DeltaFlagRevisions : ( noAck ? DeltaFlagNoAck : 0 ) );
     m_store->SetBudget( subscriber.storeIndex, GUCEF_UINT32MAX == budget ? DRN_UNLIMITED : budget );
     while ( m_store->HasChanges( subscriber.storeIndex, reliable ) )
@@ -1968,12 +1968,12 @@ CDRNDataGrid::SendDeltas( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessio
         SendKeyDefines( subscriber, m_defineIndices );
 
     UInt32 budget = GetReplicator().GetLinkBudget( subscriber.peerId );
-    if ( m_plan.maxBytesPerTick < budget )
-        budget = (UInt32) m_plan.maxBytesPerTick;
-    if ( DRN_UNLIMITED != m_plan.maxBytesPerSecond )
+    if ( m_plan.m_maxBytesPerTick < budget )
+        budget = (UInt32) m_plan.m_maxBytesPerTick;
+    if ( DRN_UNLIMITED != m_plan.m_maxBytesPerSecond )
     {
-        const UInt32 bytesPerSecond = m_plan.maxBytesPerSecond < GUCEF_UINT32MAX ? (UInt32) m_plan.maxBytesPerSecond : GUCEF_UINT32MAX;
-        const UInt32 sendRateHz = m_plan.sendIntervalUs > 0 ? (UInt32) ( 1000000 / m_plan.sendIntervalUs ) : 0;
+        const UInt32 bytesPerSecond = m_plan.m_maxBytesPerSecond < GUCEF_UINT32MAX ? (UInt32) m_plan.m_maxBytesPerSecond : GUCEF_UINT32MAX;
+        const UInt32 sendRateHz = m_plan.m_sendIntervalUs > 0 ? (UInt32) ( 1000000 / m_plan.m_sendIntervalUs ) : 0;
         UInt32 allowed = subscriber.tokens.Refill( nodeNow, bytesPerSecond, GetReplicator().GetMessageBudget( subscriber.peerId ), sendRateHz );
         if ( allowed < budget )
             budget = allowed;
@@ -2113,7 +2113,7 @@ CDRNDataGrid::OnSnapshotBegin( UInt32 seq, CDRNWireReader& reader )
     if ( 0 != ( GetLinkFeatures( m_upstreamPeerId ) & DRN_FEATURE_GRID_RUNS ) && reader.ReadUInt8( typeTag ) )
     {
         m_readType = CDRNGridRunCodec::TagToType( typeTag );
-        if ( m_store->GetPlan().valueType != m_readType )
+        if ( m_store->GetPlan().m_valueType != m_readType )
             MakeStore( m_readType );
         m_store->SetReadType( m_readType );
     }
@@ -2140,7 +2140,7 @@ CDRNDataGrid::OnSnapshotEnd( UInt32 seq )
     m_snapshotComplete = true;
     m_snapshotJustCompleted = true;
     m_hasState = true;
-    if ( m_settings.snapshotOnSubscribe )
+    if ( m_settings.m_snapshotOnSubscribe )
         DropKeysNotInSnapshot();
 
     // what came in during the snapshot and is newer than it
@@ -2283,7 +2283,7 @@ CDRNDataGrid::OnDelta( CDRNWireReader& reader, bool replay )
     const CDRNWireReader body( reader );
     m_rxChanged.clear();
     bool isTaken = m_store->ReadChanges( reader, format, seq, reliable, revisions, GetAuthorityPeerId(), m_rxChanged );
-    if ( !isTaken && m_store->HasRefusedValue() && CORE::DATATABLE_TYPE_UNSUPPORTED != m_store->GetPlan().valueType )
+    if ( !isTaken && m_store->HasRefusedValue() && CORE::DATATABLE_TYPE_UNSUPPORTED != m_store->GetPlan().m_valueType )
     {
         // what was read of it stays, the rest follows
         TakeAnyValue();
@@ -2372,12 +2372,12 @@ CDRNDataGrid::OnEndOfTick( UInt64 nodeNow )
             }
         }
 
-        if ( isNews && DRN_NOTIFY_PER_PACKET == m_settings.notify )
+        if ( isNews && DRN_NOTIFY_PER_PACKET == m_settings.m_notify )
         {
             Emit( GridUpdatedEvent, &m_updatedEventData );
         }
         else
-        if ( isNews && DRN_NOTIFY_PER_CHANGE == m_settings.notify )
+        if ( isNews && DRN_NOTIFY_PER_CHANGE == m_settings.m_notify )
         {
             for ( UInt32 i=0; i<changed.size(); ++i )
             {
@@ -2419,7 +2419,7 @@ bool
 CDRNDataGrid::Propose( const CORE::CVariant& key, const CORE::CVariant& value, bool remove )
 {GUCEF_TRACE;
 
-    if ( DRN_AUTHORITY_OWNER == m_settings.authority )
+    if ( DRN_AUTHORITY_OWNER == m_settings.m_authority )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataGrid(" << m_name << "): Only the owner writes this grid" );
         return false;
@@ -2475,7 +2475,7 @@ CDRNDataGrid::OnPropose( UInt32 fromPeerId, CDRNWireReader& reader )
         SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_CANCELLED, "the host is changing" );
         return;
     }
-    if ( DRN_AUTHORITY_OWNER == m_settings.authority )
+    if ( DRN_AUTHORITY_OWNER == m_settings.m_authority )
     {
         SendProposeResult( fromPeerId, proposalId, false, CDRNVotePolicy::VOTEOUTCOME_PENDING, "only the owner writes the grid" );
         return;
@@ -2522,7 +2522,7 @@ CDRNDataGrid::OnPropose( UInt32 fromPeerId, CDRNWireReader& reader )
         return;
     }
 
-    if ( DRN_AUTHORITY_PROPOSAL_VOTE == m_settings.authority )
+    if ( DRN_AUTHORITY_PROPOSAL_VOTE == m_settings.m_authority )
     {
         UInt32 openVotes = 0;
         for ( UInt32 v=0; v<m_votes.size(); ++v )
@@ -2559,12 +2559,12 @@ CDRNDataGrid::OnProposeResult( CDRNWireReader& reader )
     CDRNProposeResultEventData eventData;
     CDRNProposeResult& result = eventData.GetData();
     UInt8 accepted = 0;
-    if ( !reader.ReadVarUInt32( result.proposalId ) || !reader.ReadUInt8( accepted ) || !reader.ReadVarUInt32( result.voteOutcome ) )
+    if ( !reader.ReadVarUInt32( result.m_proposalId ) || !reader.ReadUInt8( accepted ) || !reader.ReadVarUInt32( result.m_voteOutcome ) )
         return;
     // the outcome counts, also without its reason
-    CDRNLeadershipProtocol::ReadBoundedString( reader, result.reason, MaxReasonLength );
-    m_openProposals.erase( result.proposalId );
-    result.accepted = 0 != accepted;
+    CDRNLeadershipProtocol::ReadBoundedString( reader, result.m_reason, MaxReasonLength );
+    m_openProposals.erase( result.m_proposalId );
+    result.m_accepted = 0 != accepted;
     Emit( ProposeResultEvent, &eventData );
 }
 
@@ -2574,7 +2574,7 @@ void
 CDRNDataGrid::StartVote( UInt32 proposerPeerId, UInt32 proposalId, const CORE::CVariant& key, const CORE::CVariant& value, bool remove )
 {GUCEF_TRACE;
 
-    const CDRNVotePolicy& policy = m_settings.votePolicy;
+    const CDRNVotePolicy& policy = m_settings.m_votePolicy;
     CVote* vote = GUCEF_NEW CVote();
     vote->voteId = ++m_nextVoteId;
     vote->proposerPeerId = proposerPeerId;
@@ -2622,12 +2622,12 @@ CDRNDataGrid::StartVote( UInt32 proposerPeerId, UInt32 proposalId, const CORE::C
 
     CDRNVoteEventData eventData;
     CDRNVoteInfo& info = eventData.GetData();
-    info.voteId = vote->voteId;
-    info.proposerPeerId = proposerPeerId;
-    info.key = key;
-    info.value = value;
-    info.isRemoval = remove;
-    info.timeoutMs = policy.timeoutMs;
+    info.m_voteId = vote->voteId;
+    info.m_proposerPeerId = proposerPeerId;
+    info.m_key = key;
+    info.m_value = value;
+    info.m_isRemoval = remove;
+    info.m_timeoutMs = policy.timeoutMs;
     Emit( VoteStartedEvent, &eventData );
 
     EvaluateVote( (UInt32) m_votes.size() - 1, false, false );
@@ -2653,7 +2653,7 @@ CDRNDataGrid::EvaluateVote( UInt32 voteSlot, bool timedOut, bool cancel )
             ++no;
     }
     CDRNVotePolicy::TVoteOutcome outcome = cancel ? CDRNVotePolicy::VOTEOUTCOME_CANCELLED
-                                                  : m_settings.votePolicy.Evaluate( (UInt32) vote->voters.size(), yes, no, timedOut );
+                                                  : m_settings.m_votePolicy.Evaluate( (UInt32) vote->voters.size(), yes, no, timedOut );
     if ( CDRNVotePolicy::VOTEOUTCOME_PENDING == outcome )
         return false;
 
@@ -2688,12 +2688,12 @@ CDRNDataGrid::EvaluateVote( UInt32 voteSlot, bool timedOut, bool cancel )
 
     CDRNVoteEventData eventData;
     CDRNVoteInfo& info = eventData.GetData();
-    info.voteId = vote->voteId;
-    info.proposerPeerId = vote->proposerPeerId;
-    info.key = vote->key;
-    info.value = vote->value;
-    info.isRemoval = vote->isRemoval;
-    info.outcome = (UInt32) outcome;
+    info.m_voteId = vote->voteId;
+    info.m_proposerPeerId = vote->proposerPeerId;
+    info.m_key = vote->key;
+    info.m_value = vote->value;
+    info.m_isRemoval = vote->isRemoval;
+    info.m_outcome = (UInt32) outcome;
     GUCEF_DELETE vote;
     Emit( VoteEndedEvent, &eventData );
     return true;
@@ -2707,15 +2707,15 @@ CDRNDataGrid::OnVoteStart( CDRNWireReader& reader )
 
     CDRNVoteEventData eventData;
     CDRNVoteInfo& info = eventData.GetData();
-    if ( !reader.ReadVarUInt32( info.voteId ) || !reader.ReadVarUInt32( info.proposerPeerId ) ||
-         !CDRNVariantCodec::Read( reader, info.key ) || !CDRNVariantCodec::Read( reader, info.value, &info.isRemoval ) ||
-         !reader.ReadVarUInt32( info.timeoutMs ) || !CDRNGridKeyOrder::IsUsable( info.key ) )
+    if ( !reader.ReadVarUInt32( info.m_voteId ) || !reader.ReadVarUInt32( info.m_proposerPeerId ) ||
+         !CDRNVariantCodec::Read( reader, info.m_key ) || !CDRNVariantCodec::Read( reader, info.m_value, &info.m_isRemoval ) ||
+         !reader.ReadVarUInt32( info.m_timeoutMs ) || !CDRNGridKeyOrder::IsUsable( info.m_key ) )
         return;
     // as the host this member goes on above the numbers that are known
-    if ( info.voteId > m_nextVoteId )
-        m_nextVoteId = info.voteId;
+    if ( info.m_voteId > m_nextVoteId )
+        m_nextVoteId = info.m_voteId;
     if ( GetReplicator().CanHostChange() && m_openVotes.size() < MaxOpenNumbers )
-        m_openVotes.insert( info.voteId );
+        m_openVotes.insert( info.m_voteId );
     Emit( VoteStartedEvent, &eventData );
 }
 
@@ -2727,9 +2727,9 @@ CDRNDataGrid::OnVoteEnd( CDRNWireReader& reader )
 
     CDRNVoteEventData eventData;
     CDRNVoteInfo& info = eventData.GetData();
-    if ( !reader.ReadVarUInt32( info.voteId ) || !reader.ReadVarUInt32( info.outcome ) )
+    if ( !reader.ReadVarUInt32( info.m_voteId ) || !reader.ReadVarUInt32( info.m_outcome ) )
         return;
-    m_openVotes.erase( info.voteId );
+    m_openVotes.erase( info.m_voteId );
     Emit( VoteEndedEvent, &eventData );
 }
 
@@ -2906,8 +2906,8 @@ CDRNDataGrid::OnHostResumed( bool isHost )
     for ( TNumberSet::const_iterator i=ended.begin(); i!=ended.end(); ++i )
     {
         CDRNVoteEventData eventData;
-        eventData.GetData().voteId = (*i);
-        eventData.GetData().outcome = CDRNVotePolicy::VOTEOUTCOME_CANCELLED;
+        eventData.GetData().m_voteId = (*i);
+        eventData.GetData().m_outcome = CDRNVotePolicy::VOTEOUTCOME_CANCELLED;
         Emit( VoteEndedEvent, &eventData );
     }
     ended.clear();
@@ -2915,9 +2915,9 @@ CDRNDataGrid::OnHostResumed( bool isHost )
     for ( TNumberSet::const_iterator i=ended.begin(); i!=ended.end(); ++i )
     {
         CDRNProposeResultEventData eventData;
-        eventData.GetData().proposalId = (*i);
-        eventData.GetData().voteOutcome = CDRNVotePolicy::VOTEOUTCOME_CANCELLED;
-        eventData.GetData().reason = "the host changed, whether it was written is unknown";
+        eventData.GetData().m_proposalId = (*i);
+        eventData.GetData().m_voteOutcome = CDRNVotePolicy::VOTEOUTCOME_CANCELLED;
+        eventData.GetData().m_reason = "the host changed, whether it was written is unknown";
         Emit( ProposeResultEvent, &eventData );
     }
 

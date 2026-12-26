@@ -75,10 +75,10 @@ CDRNDataItem::RegisterEvents( void )
 /*-------------------------------------------------------------------------*/
 
 CDRNItemInfo::CDRNItemInfo( void )
-    : ownerPeerId( 0 )
-    , itemId( 0 )
-    , name()
-    , kind( CDRNDataItem::ITEMKIND_GRID )
+    : m_ownerPeerId( 0 )
+    , m_itemId( 0 )
+    , m_name()
+    , m_kind( CDRNDataItem::ITEMKIND_GRID )
 {GUCEF_TRACE;
 
 }
@@ -131,8 +131,8 @@ CDRNDataItem::SetProtectionClass( TDRNProtectionClass protectionClass )
 {GUCEF_TRACE;
 
     // the links read the node's policy; the items do the same, so that both agree on every member
-    const CDRNSecurityPolicy& policy = m_replicator->GetSession().GetNode().GetSettings().securityPolicy;
-    if ( DRN_PROTECTION_PUBLIC == protectionClass && !policy.allowPublicItems )
+    const CDRNSecurityPolicy& policy = m_replicator->GetSession().GetNode().GetSettings().m_securityPolicy;
+    if ( DRN_PROTECTION_PUBLIC == protectionClass && !policy.m_allowPublicItems )
     {
         GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNDataItem(" << m_name << "): Declared public, but the security policy does not allow public items: it is sealed" );
         protectionClass = DRN_PROTECTION_CONFIDENTIAL;

@@ -156,17 +156,17 @@ class CRelayGroup
     explicit CRelayGroup( DRN::TDRNTopology topology, UInt32 relayCount = 1, UInt8 relayMinor = DRN::DRN_PROTOCOL_VERSION_MINOR )
         : nodeSettings(), sessionSettings(), relays(), relayEndpoints(), nodes(), sessions(), direct(), platform()
     {
-        nodeSettings.pulseIntervalMs = 1;
-        nodeSettings.echoIntervalMs = 50;
-        nodeSettings.linkTimeoutMs = 3000;
-        sessionSettings.sessionName = "hide";
-        sessionSettings.topology = topology;
-        sessionSettings.leaderElection.enabled = true;
-        sessionSettings.directLinkRetryMs = 50;
-        sessionSettings.directLinkRetryMaxMs = 200;
+        nodeSettings.m_pulseIntervalMs = 1;
+        nodeSettings.m_echoIntervalMs = 50;
+        nodeSettings.m_linkTimeoutMs = 3000;
+        sessionSettings.m_sessionName = "hide";
+        sessionSettings.m_topology = topology;
+        sessionSettings.m_leaderElection.m_enabled = true;
+        sessionSettings.m_directLinkRetryMs = 50;
+        sessionSettings.m_directLinkRetryMaxMs = 200;
         DRN::CDRNNodeSettings relaySettings = nodeSettings;
-        relaySettings.relayEnabled = true;
-        relaySettings.protocolMinor = relayMinor;
+        relaySettings.m_relayEnabled = true;
+        relaySettings.m_protocolMinor = relayMinor;
         for ( UInt32 i=0; i<relayCount; ++i )
         {
             DRN::CDRNNode* relay = GUCEF_NEW DRN::CDRNNode();
@@ -204,8 +204,8 @@ class CRelayGroup
         DRN::TDRNSessionMemberInfoVector members;
         sessions[ index ]->GetMembers( members );
         for ( UInt32 n=0; n<members.size(); ++n )
-            if ( members[ n ].peerId == sessions[ ofIndex ]->GetLocalPeerId() )
-                return members[ n ].endpoints.GetCount();
+            if ( members[ n ].m_peerId == sessions[ ofIndex ]->GetLocalPeerId() )
+                return members[ n ].m_endpoints.GetCount();
         return 0;
     }
 
@@ -234,17 +234,17 @@ class CRelayGroup
     bool Host( bool relayOnly )
     {
         DRN::CDRNSessionSettings settings = sessionSettings;
-        settings.relayOnly = relayOnly;
+        settings.m_relayOnly = relayOnly;
         return sessions[ 0 ]->Host( settings );
     }
 
     bool Join( UInt32 index, bool relayOnly )
     {
         DRN::CDRNSessionSettings settings = sessionSettings;
-        settings.relayOnly = relayOnly;
+        settings.m_relayOnly = relayOnly;
         // of a host that hides its address there is nothing else to give out
         DRN::CDRNEndpointList hidden = platform.empty() ? nodes[ 0 ]->GetRelayEndpoints() : DRN::CDRNEndpointList( platform[ 0 ] );
-        if ( !sessions[ index ]->Join( sessions[ 0 ]->GetSettings().relayOnly ? hidden : nodes[ 0 ]->GetPublishedEndpoints(), settings ) )
+        if ( !sessions[ index ]->Join( sessions[ 0 ]->GetSettings().m_relayOnly ? hidden : nodes[ 0 ]->GetPublishedEndpoints(), settings ) )
             return false;
         UInt64 end = DRN::CDRNClock::NowInMilliseconds() + 8000;
         while ( DRN::CDRNSession::SESSIONSTATE_JOINING == sessions[ index ]->GetState() && DRN::CDRNClock::NowInMilliseconds() < end )
@@ -290,10 +290,10 @@ class CRelayGroup
             sessions[ i ]->GetMembers( members );
             for ( UInt32 n=0; n<members.size(); ++n )
             {
-                if ( members[ n ].endpoints.ToString().HasSubstr( address, true ) >= 0 )
+                if ( members[ n ].m_endpoints.ToString().HasSubstr( address, true ) >= 0 )
                     return false;
-                for ( UInt32 e=0; members[ n ].peerId == sessions[ index ]->GetLocalPeerId() && e<members[ n ].endpoints.GetCount(); ++e )
-                    if ( members[ n ].endpoints.Get( e ).GetChannelType() != DRN::CDRNEndpoint::ChannelTypeRelay && members[ n ].endpoints.Get( e ).GetChannelType() != "platform" )
+                for ( UInt32 e=0; members[ n ].m_peerId == sessions[ index ]->GetLocalPeerId() && e<members[ n ].m_endpoints.GetCount(); ++e )
+                    if ( members[ n ].m_endpoints.Get( e ).GetChannelType() != DRN::CDRNEndpoint::ChannelTypeRelay && members[ n ].m_endpoints.Get( e ).GetChannelType() != "platform" )
                         return false;
             }
         }
@@ -400,7 +400,7 @@ TestAddressStaysHidden( DRN::TDRNTopology topology, UInt32 hiddenIndex, UInt32 r
 {GUCEF_TRACE;
 
     CRelayGroup group( topology, relayCount );
-    group.sessionSettings.leaderElection.enabled = isElectionOn;
+    group.sessionSettings.m_leaderElection.m_enabled = isElectionOn;
     for ( UInt32 i=0; i<3; ++i )
         REQUIRE_TRUE( group.AddNode() );
     REQUIRE_TRUE( group.Host( 0 == hiddenIndex ) );
@@ -513,7 +513,7 @@ TestMemberListOfTheHost( void )
 {GUCEF_TRACE;
 
     CRelayGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER );
-    group.sessionSettings.directLinkRetryMs = 0;
+    group.sessionSettings.m_directLinkRetryMs = 0;
     REQUIRE_TRUE( group.AddNode() && group.AddNode() );
     REQUIRE_TRUE( group.Host( false ) && group.Join( 1, true ) );
     group.sessions[ 0 ]->GetLinkToMember( 2 )->Close();
@@ -540,8 +540,8 @@ TestRelayOfAnotherMember( bool isPolicyForAll )
 {GUCEF_TRACE;
 
     CRelayGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER );
-    group.nodeSettings.securityPolicy.relayOnly = isPolicyForAll;
-    group.sessionSettings.securityPolicy.relayOnly = isPolicyForAll;
+    group.nodeSettings.m_securityPolicy.m_relayOnly = isPolicyForAll;
+    group.sessionSettings.m_securityPolicy.m_relayOnly = isPolicyForAll;
     REQUIRE_TRUE( group.AddNode() && group.Host( false ) );
 
     UInt16 trapPort = NextTestPort();
@@ -565,7 +565,7 @@ TestRelayOfAnotherMember( bool isPolicyForAll )
     CRelayGroup elsewhere( DRN::DRN_TOPOLOGY_PEER_TO_PEER );
     REQUIRE_TRUE( elsewhere.AddNode() && elsewhere.Host( false ) );
     DRN::CDRNSessionSettings settings = group.sessionSettings;
-    settings.relayOnly = true;
+    settings.m_relayOnly = true;
     REQUIRE_TRUE( group.AddNode() );
     if ( group.sessions[ 2 ]->Join( elsewhere.nodes[ 0 ]->GetPublishedEndpoints(), settings ) )
     {
@@ -586,23 +586,23 @@ TestWhenItIsRefused( void )
 
     CRelayGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER );
     REQUIRE_TRUE( group.AddNode() );
-    group.sessionSettings.allowRelayOnlyMembers = false;
+    group.sessionSettings.m_allowRelayOnlyMembers = false;
     REQUIRE_TRUE( group.Host( false ) );
 
     // no relay to go through: said at once, not ignored
     REQUIRE_TRUE( group.AddNode( false ) );
     CORE::CString whyNot;
     DRN::CDRNSessionSettings settings = group.sessionSettings;
-    settings.relayOnly = true;
+    settings.m_relayOnly = true;
     ASSERT_FALSE( DRN::CDRNSessionTestAccess::GetMeshLinks( *group.sessions[ 1 ] ).CanHonourSettings( settings, whyNot ) );
     ASSERT_FALSE( whyNot.IsNULLOrEmpty() );
     ASSERT_FALSE( group.sessions[ 1 ]->Join( group.nodes[ 0 ]->GetPublishedEndpoints(), settings ) );
-    settings.sessionName = "own";
+    settings.m_sessionName = "own";
     ASSERT_FALSE( group.sessions[ 1 ]->Host( settings ) );
 
     // the relay is this node itself: whoever goes there knows its address
     DRN::CDRNNodeSettings relaySettings = group.nodeSettings;
-    relaySettings.relayEnabled = true;
+    relaySettings.m_relayEnabled = true;
     DRN::CDRNNode own;
     REQUIRE_TRUE( own.SetSettings( relaySettings ) && own.Listen( LoopbackEndpoint( "udp", NextTestPort() ) ) );
     REQUIRE_TRUE( own.BindAtRelay( own.GetPublishedEndpoints().Get( 0 ), "own" ) );
@@ -624,10 +624,10 @@ TestOlderHost( void )
 {GUCEF_TRACE;
 
     CRelayGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER );
-    group.sessionSettings.leaderElection.enabled = false;
-    group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
+    group.sessionSettings.m_leaderElection.m_enabled = false;
+    group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
     REQUIRE_TRUE( group.AddNode() );
-    group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_VERSION_MINOR;
+    group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_VERSION_MINOR;
     REQUIRE_TRUE( group.AddNode() && group.AddNode() );
     REQUIRE_TRUE( group.Host( false ) && group.Join( 1, true ) && group.Join( 2, false ) );
     ASSERT_TRUE( group.WaitUntilLinked() );
@@ -649,7 +649,7 @@ TestMinorsAtARelay( void )
         CRelayGroup group( DRN::DRN_TOPOLOGY_PEER_TO_PEER, 1, Minors[ i ][ 0 ] );
         for ( UInt32 n=0; n<3; ++n )
         {
-            group.nodeSettings.protocolMinor = Minors[ i ][ n + 1 ];
+            group.nodeSettings.m_protocolMinor = Minors[ i ][ n + 1 ];
             REQUIRE_TRUE( group.AddNode() );
         }
         REQUIRE_TRUE( group.Host( true ) && group.Join( 1, true ) && group.Join( 2, true ) );
@@ -690,11 +690,11 @@ TestBoundAfterTheJoin( void )
     REQUIRE_TRUE( GUCEF_NULL != message );
     DRN::CDRNWireReader reader( message->payload );
     DRN::CDRNMemberContact contact;
-    ASSERT_TRUE( contact.Read( reader ) && 1 == contact.peerId );
-    ASSERT_TRUE( contact.endpoints.HasSubstr( "relay://", true ) >= 0 );
+    ASSERT_TRUE( contact.Read( reader ) && 1 == contact.m_peerId );
+    ASSERT_TRUE( contact.m_endpoints.HasSubstr( "relay://", true ) >= 0 );
     DRN::TDRNSessionMemberInfoVector members;
     group.sessions[ 0 ]->GetMembers( members );
-    ASSERT_TRUE( members[ 0 ].endpoints.ToString() == contact.endpoints );
+    ASSERT_TRUE( members[ 0 ].m_endpoints.ToString() == contact.m_endpoints );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -725,7 +725,7 @@ TestEndRelayOnly( void )
 
     ASSERT_TRUE( group.sessions[ 1 ]->EndRelayOnly() );
     ASSERT_FALSE( group.sessions[ 1 ]->EndRelayOnly() );
-    ASSERT_FALSE( group.sessions[ 1 ]->GetSettings().relayOnly );
+    ASSERT_FALSE( group.sessions[ 1 ]->GetSettings().m_relayOnly );
     ASSERT_TRUE( group.WaitUntilLinked() );
     ASSERT_TRUE( 3 == group.sessions[ 0 ]->GetMemberCount() && 3 == group.sessions[ 1 ]->GetMemberCount() );
     ASSERT_FALSE( group.HasOnlyRelayedLinks( 1 ) );
@@ -772,7 +772,7 @@ TestParametersForThePlatform( void )
 
     CPlatformChannel::connects.clear();
     DRN::CDRNSessionSettings settings = group.sessionSettings;
-    settings.relayOnly = true;
+    settings.m_relayOnly = true;
     DRN::CDRNEndpointList host;
     host.FromString( group.platform[ 0 ].ToString() + "?relay=none&key=" + group.nodes[ 0 ]->GetPublicKeyString() );
     REQUIRE_TRUE( group.sessions[ 1 ]->Join( host, settings ) );
@@ -855,10 +855,10 @@ TestReachability( void )
     mapperConfig.SetAttribute( "gateway", "127.0.0.1:" + CORE::UInt32ToString( gatewayPort ) );
     mapperConfig.SetAttribute( "usePcp", false );
     settings.AddPortMapper( "natpmp", mapperConfig );
-    settings.stunServers.push_back( "127.0.0.1:" + CORE::UInt32ToString( stunPort ) );
-    settings.relays.Add( group.relayEndpoints[ 0 ] );
-    settings.relays.Add( group.relayEndpoints[ 1 ] );
-    settings.relayRealm = "hide";
+    settings.m_stunServers.push_back( "127.0.0.1:" + CORE::UInt32ToString( stunPort ) );
+    settings.m_relays.Add( group.relayEndpoints[ 0 ] );
+    settings.m_relays.Add( group.relayEndpoints[ 1 ] );
+    settings.m_relayRealm = "hide";
     settings.relayOnly = true;
     CORE::CDataNode settingsNode;
     ASSERT_TRUE( settings.SaveConfig( settingsNode ) );
@@ -914,14 +914,14 @@ TestReconnectThroughMember( DRN::TDRNTopology topology )
 {GUCEF_TRACE;
 
     CRelayGroup group( topology, 2 );
-    group.sessionSettings.leaderElection.suspectAfterMs = 700;
-    group.sessionSettings.leaderElection.askAfterMs = 60000;
+    group.sessionSettings.m_leaderElection.m_suspectAfterMs = 700;
+    group.sessionSettings.m_leaderElection.m_askAfterMs = 60000;
     DRN::CDRNNodeSettings closed = group.relays[ 1 ]->GetSettings();
-    closed.relayToken = "for-two";
+    closed.m_relayToken = "for-two";
     REQUIRE_TRUE( group.relays[ 1 ]->SetSettings( closed ) );
     for ( UInt32 i=0; i<3; ++i )
     {
-        group.nodeSettings.relayToken = 0 == i ? "" : "for-two";
+        group.nodeSettings.m_relayToken = 0 == i ? "" : "for-two";
         REQUIRE_TRUE( group.AddNode( false ) );
         UInt32 bindings = 0;
         for ( UInt32 n=0; n<2; ++n )

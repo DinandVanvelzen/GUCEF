@@ -117,31 +117,31 @@ LoadNumbers( const CORE::CDataNode& cfg, const char* listName, GUCEF::map< CORE:
 
 CDRNLeaderRankingSettings::CDRNLeaderRankingSettings( void )
     : CORE::CIConfigurable()
-    , qualityWeight( 60 )
-    , typeWeight( 15 )
-    , directWeight( 15 )
-    , incomingWeight( 10 )
-    , worstLinkWeight( 2 )
-    , averageLinkWeight( 1 )
-    , networkStep( 50 )
-    , relayOnlyDeduction( 100 )
-    , ramWeight( 25 )
-    , coresWeight( 25 )
-    , slowClockWeight( 20 )
-    , fastClockWeight( 30 )
-    , ramLimitMiB( 32768 )
-    , coresLimit( 16 )
-    , slowClockLimitMHz( 4000 )
-    , fastClockLimitMHz( 6000 )
-    , channelTypePoints()
-    , figureWeights()
+    , m_qualityWeight( 60 )
+    , m_typeWeight( 15 )
+    , m_directWeight( 15 )
+    , m_incomingWeight( 10 )
+    , m_worstLinkWeight( 2 )
+    , m_averageLinkWeight( 1 )
+    , m_networkStep( 50 )
+    , m_relayOnlyDeduction( 100 )
+    , m_ramWeight( 25 )
+    , m_coresWeight( 25 )
+    , m_slowClockWeight( 20 )
+    , m_fastClockWeight( 30 )
+    , m_ramLimitMiB( 32768 )
+    , m_coresLimit( 16 )
+    , m_slowClockLimitMHz( 4000 )
+    , m_fastClockLimitMHz( 6000 )
+    , m_channelTypePoints()
+    , m_figureWeights()
 {GUCEF_TRACE;
 
-    channelTypePoints[ "udp" ] = 1000;
-    channelTypePoints[ "eos-p2p" ] = 800;
-    channelTypePoints[ "tcp" ] = 500;
-    channelTypePoints[ "websocket" ] = 400;
-    channelTypePoints[ "*" ] = 300;
+    m_channelTypePoints[ "udp" ] = 1000;
+    m_channelTypePoints[ "eos-p2p" ] = 800;
+    m_channelTypePoints[ "tcp" ] = 500;
+    m_channelTypePoints[ "websocket" ] = 400;
+    m_channelTypePoints[ "*" ] = 300;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -149,24 +149,24 @@ CDRNLeaderRankingSettings::CDRNLeaderRankingSettings( void )
 CDRNLeaderRankingSettings::CDRNLeaderRankingSettings( const CDRNLeaderRankingSettings& src )
     : CORE::CITypeNamed( src )
     , CORE::CIConfigurable( src )
-    , qualityWeight( src.qualityWeight )
-    , typeWeight( src.typeWeight )
-    , directWeight( src.directWeight )
-    , incomingWeight( src.incomingWeight )
-    , worstLinkWeight( src.worstLinkWeight )
-    , averageLinkWeight( src.averageLinkWeight )
-    , networkStep( src.networkStep )
-    , relayOnlyDeduction( src.relayOnlyDeduction )
-    , ramWeight( src.ramWeight )
-    , coresWeight( src.coresWeight )
-    , slowClockWeight( src.slowClockWeight )
-    , fastClockWeight( src.fastClockWeight )
-    , ramLimitMiB( src.ramLimitMiB )
-    , coresLimit( src.coresLimit )
-    , slowClockLimitMHz( src.slowClockLimitMHz )
-    , fastClockLimitMHz( src.fastClockLimitMHz )
-    , channelTypePoints( src.channelTypePoints )
-    , figureWeights( src.figureWeights )
+    , m_qualityWeight( src.m_qualityWeight )
+    , m_typeWeight( src.m_typeWeight )
+    , m_directWeight( src.m_directWeight )
+    , m_incomingWeight( src.m_incomingWeight )
+    , m_worstLinkWeight( src.m_worstLinkWeight )
+    , m_averageLinkWeight( src.m_averageLinkWeight )
+    , m_networkStep( src.m_networkStep )
+    , m_relayOnlyDeduction( src.m_relayOnlyDeduction )
+    , m_ramWeight( src.m_ramWeight )
+    , m_coresWeight( src.m_coresWeight )
+    , m_slowClockWeight( src.m_slowClockWeight )
+    , m_fastClockWeight( src.m_fastClockWeight )
+    , m_ramLimitMiB( src.m_ramLimitMiB )
+    , m_coresLimit( src.m_coresLimit )
+    , m_slowClockLimitMHz( src.m_slowClockLimitMHz )
+    , m_fastClockLimitMHz( src.m_fastClockLimitMHz )
+    , m_channelTypePoints( src.m_channelTypePoints )
+    , m_figureWeights( src.m_figureWeights )
 {GUCEF_TRACE;
 
 }
@@ -187,24 +187,24 @@ CDRNLeaderRankingSettings::operator=( const CDRNLeaderRankingSettings& src )
     if ( this != &src )
     {
         CORE::CIConfigurable::operator=( src );
-        qualityWeight = src.qualityWeight;
-        typeWeight = src.typeWeight;
-        directWeight = src.directWeight;
-        incomingWeight = src.incomingWeight;
-        worstLinkWeight = src.worstLinkWeight;
-        averageLinkWeight = src.averageLinkWeight;
-        networkStep = src.networkStep;
-        relayOnlyDeduction = src.relayOnlyDeduction;
-        ramWeight = src.ramWeight;
-        coresWeight = src.coresWeight;
-        slowClockWeight = src.slowClockWeight;
-        fastClockWeight = src.fastClockWeight;
-        ramLimitMiB = src.ramLimitMiB;
-        coresLimit = src.coresLimit;
-        slowClockLimitMHz = src.slowClockLimitMHz;
-        fastClockLimitMHz = src.fastClockLimitMHz;
-        channelTypePoints = src.channelTypePoints;
-        figureWeights = src.figureWeights;
+        m_qualityWeight = src.m_qualityWeight;
+        m_typeWeight = src.m_typeWeight;
+        m_directWeight = src.m_directWeight;
+        m_incomingWeight = src.m_incomingWeight;
+        m_worstLinkWeight = src.m_worstLinkWeight;
+        m_averageLinkWeight = src.m_averageLinkWeight;
+        m_networkStep = src.m_networkStep;
+        m_relayOnlyDeduction = src.m_relayOnlyDeduction;
+        m_ramWeight = src.m_ramWeight;
+        m_coresWeight = src.m_coresWeight;
+        m_slowClockWeight = src.m_slowClockWeight;
+        m_fastClockWeight = src.m_fastClockWeight;
+        m_ramLimitMiB = src.m_ramLimitMiB;
+        m_coresLimit = src.m_coresLimit;
+        m_slowClockLimitMHz = src.m_slowClockLimitMHz;
+        m_fastClockLimitMHz = src.m_fastClockLimitMHz;
+        m_channelTypePoints = src.m_channelTypePoints;
+        m_figureWeights = src.m_figureWeights;
     }
     return *this;
 }
@@ -215,26 +215,26 @@ bool
 CDRNLeaderRankingSettings::IsValid( CORE::CString* whyNot ) const
 {GUCEF_TRACE;
 
-    if ( !IsWithin( qualityWeight, 0, 100, "qualityWeight", whyNot ) || !IsWithin( typeWeight, 0, 100, "typeWeight", whyNot ) ||
-         !IsWithin( directWeight, 0, 100, "directWeight", whyNot ) || !IsWithin( incomingWeight, 0, 100, "incomingWeight", whyNot ) ||
-         !IsWithin( qualityWeight + typeWeight + directWeight + incomingWeight, 100, 100, "the sum of the weights of a link", whyNot ) ||
-         !IsWithin( worstLinkWeight, 0, 1000, "worstLinkWeight", whyNot ) || !IsWithin( averageLinkWeight, 0, 1000, "averageLinkWeight", whyNot ) ||
-         !IsWithin( worstLinkWeight + averageLinkWeight, 1, 2000, "worstLinkWeight + averageLinkWeight", whyNot ) ||
-         !IsWithin( networkStep, 1, 1001, "networkStep", whyNot ) || !IsWithin( relayOnlyDeduction, 0, 1000, "relayOnlyDeduction", whyNot ) ||
-         !IsWithin( ramWeight, 0, 100, "ramWeight", whyNot ) || !IsWithin( coresWeight, 0, 100, "coresWeight", whyNot ) ||
-         !IsWithin( slowClockWeight, 0, 100, "slowClockWeight", whyNot ) || !IsWithin( fastClockWeight, 0, 100, "fastClockWeight", whyNot ) ||
-         !IsWithin( ramWeight + coresWeight + slowClockWeight + fastClockWeight, 100, 100, "the sum of the weights of the machine", whyNot ) ||
-         !IsWithin( ramLimitMiB, 1, 0x7FFFFFFF, "ramLimitMiB", whyNot ) || !IsWithin( coresLimit, 1, 65536, "coresLimit", whyNot ) ||
-         !IsWithin( slowClockLimitMHz, 1, 1000000, "slowClockLimitMHz", whyNot ) || !IsWithin( fastClockLimitMHz, 1, 1000000, "fastClockLimitMHz", whyNot ) ||
-         !IsWithin( (UInt32) channelTypePoints.size(), 0, DRN_MAX_LEADER_CHANNEL_TYPES, "the number of channel types", whyNot ) ||
-         !IsWithin( (UInt32) figureWeights.size(), 0, DRN_MAX_LEADER_FIGURES, "the number of figures", whyNot ) )
+    if ( !IsWithin( m_qualityWeight, 0, 100, "qualityWeight", whyNot ) || !IsWithin( m_typeWeight, 0, 100, "typeWeight", whyNot ) ||
+         !IsWithin( m_directWeight, 0, 100, "directWeight", whyNot ) || !IsWithin( m_incomingWeight, 0, 100, "incomingWeight", whyNot ) ||
+         !IsWithin( m_qualityWeight + m_typeWeight + m_directWeight + m_incomingWeight, 100, 100, "the sum of the weights of a link", whyNot ) ||
+         !IsWithin( m_worstLinkWeight, 0, 1000, "worstLinkWeight", whyNot ) || !IsWithin( m_averageLinkWeight, 0, 1000, "averageLinkWeight", whyNot ) ||
+         !IsWithin( m_worstLinkWeight + m_averageLinkWeight, 1, 2000, "worstLinkWeight + averageLinkWeight", whyNot ) ||
+         !IsWithin( m_networkStep, 1, 1001, "networkStep", whyNot ) || !IsWithin( m_relayOnlyDeduction, 0, 1000, "relayOnlyDeduction", whyNot ) ||
+         !IsWithin( m_ramWeight, 0, 100, "ramWeight", whyNot ) || !IsWithin( m_coresWeight, 0, 100, "coresWeight", whyNot ) ||
+         !IsWithin( m_slowClockWeight, 0, 100, "slowClockWeight", whyNot ) || !IsWithin( m_fastClockWeight, 0, 100, "fastClockWeight", whyNot ) ||
+         !IsWithin( m_ramWeight + m_coresWeight + m_slowClockWeight + m_fastClockWeight, 100, 100, "the sum of the weights of the machine", whyNot ) ||
+         !IsWithin( m_ramLimitMiB, 1, 0x7FFFFFFF, "ramLimitMiB", whyNot ) || !IsWithin( m_coresLimit, 1, 65536, "coresLimit", whyNot ) ||
+         !IsWithin( m_slowClockLimitMHz, 1, 1000000, "slowClockLimitMHz", whyNot ) || !IsWithin( m_fastClockLimitMHz, 1, 1000000, "fastClockLimitMHz", whyNot ) ||
+         !IsWithin( (UInt32) m_channelTypePoints.size(), 0, DRN_MAX_LEADER_CHANNEL_TYPES, "the number of channel types", whyNot ) ||
+         !IsWithin( (UInt32) m_figureWeights.size(), 0, DRN_MAX_LEADER_FIGURES, "the number of figures", whyNot ) )
         return false;
-    for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator i=channelTypePoints.begin(); i!=channelTypePoints.end(); ++i )
+    for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator i=m_channelTypePoints.begin(); i!=m_channelTypePoints.end(); ++i )
     {
         if ( !IsWithin( (*i).second, 0, 1000, "channelTypePoints", whyNot ) )
             return false;
     }
-    if ( GetSum( figureWeights ) > 100 )
+    if ( GetSum( m_figureWeights ) > 100 )
     {
         if ( GUCEF_NULL != whyNot )
             *whyNot = "the weights of the figures of the application are more than 100 together";
@@ -250,24 +250,24 @@ CDRNLeaderRankingSettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "qualityWeight", qualityWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "typeWeight", typeWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "directWeight", directWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "incomingWeight", incomingWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "worstLinkWeight", worstLinkWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "averageLinkWeight", averageLinkWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "networkStep", networkStep ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "relayOnlyDeduction", relayOnlyDeduction ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "ramWeight", ramWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "coresWeight", coresWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "slowClockWeight", slowClockWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "fastClockWeight", fastClockWeight ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "ramLimitMiB", ramLimitMiB ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "coresLimit", coresLimit ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "slowClockLimitMHz", slowClockLimitMHz ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "fastClockLimitMHz", fastClockLimitMHz ) && totalSuccess;
-    totalSuccess = SaveNumbers( cfg, "ChannelTypePoints", channelTypePoints ) && totalSuccess;
-    totalSuccess = SaveNumbers( cfg, "FigureWeights", figureWeights ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "qualityWeight", m_qualityWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "typeWeight", m_typeWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "directWeight", m_directWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "incomingWeight", m_incomingWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "worstLinkWeight", m_worstLinkWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "averageLinkWeight", m_averageLinkWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "networkStep", m_networkStep ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relayOnlyDeduction", m_relayOnlyDeduction ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "ramWeight", m_ramWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "coresWeight", m_coresWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "slowClockWeight", m_slowClockWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "fastClockWeight", m_fastClockWeight ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "ramLimitMiB", m_ramLimitMiB ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "coresLimit", m_coresLimit ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "slowClockLimitMHz", m_slowClockLimitMHz ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "fastClockLimitMHz", m_fastClockLimitMHz ) && totalSuccess;
+    totalSuccess = SaveNumbers( cfg, "ChannelTypePoints", m_channelTypePoints ) && totalSuccess;
+    totalSuccess = SaveNumbers( cfg, "FigureWeights", m_figureWeights ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -277,24 +277,24 @@ bool
 CDRNLeaderRankingSettings::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
-    qualityWeight = cfg.GetAttributeValueOrChildValueByName( "qualityWeight" ).AsUInt32( qualityWeight, true );
-    typeWeight = cfg.GetAttributeValueOrChildValueByName( "typeWeight" ).AsUInt32( typeWeight, true );
-    directWeight = cfg.GetAttributeValueOrChildValueByName( "directWeight" ).AsUInt32( directWeight, true );
-    incomingWeight = cfg.GetAttributeValueOrChildValueByName( "incomingWeight" ).AsUInt32( incomingWeight, true );
-    worstLinkWeight = cfg.GetAttributeValueOrChildValueByName( "worstLinkWeight" ).AsUInt32( worstLinkWeight, true );
-    averageLinkWeight = cfg.GetAttributeValueOrChildValueByName( "averageLinkWeight" ).AsUInt32( averageLinkWeight, true );
-    networkStep = cfg.GetAttributeValueOrChildValueByName( "networkStep" ).AsUInt32( networkStep, true );
-    relayOnlyDeduction = cfg.GetAttributeValueOrChildValueByName( "relayOnlyDeduction" ).AsUInt32( relayOnlyDeduction, true );
-    ramWeight = cfg.GetAttributeValueOrChildValueByName( "ramWeight" ).AsUInt32( ramWeight, true );
-    coresWeight = cfg.GetAttributeValueOrChildValueByName( "coresWeight" ).AsUInt32( coresWeight, true );
-    slowClockWeight = cfg.GetAttributeValueOrChildValueByName( "slowClockWeight" ).AsUInt32( slowClockWeight, true );
-    fastClockWeight = cfg.GetAttributeValueOrChildValueByName( "fastClockWeight" ).AsUInt32( fastClockWeight, true );
-    ramLimitMiB = cfg.GetAttributeValueOrChildValueByName( "ramLimitMiB" ).AsUInt32( ramLimitMiB, true );
-    coresLimit = cfg.GetAttributeValueOrChildValueByName( "coresLimit" ).AsUInt32( coresLimit, true );
-    slowClockLimitMHz = cfg.GetAttributeValueOrChildValueByName( "slowClockLimitMHz" ).AsUInt32( slowClockLimitMHz, true );
-    fastClockLimitMHz = cfg.GetAttributeValueOrChildValueByName( "fastClockLimitMHz" ).AsUInt32( fastClockLimitMHz, true );
-    LoadNumbers( cfg, "ChannelTypePoints", channelTypePoints );
-    LoadNumbers( cfg, "FigureWeights", figureWeights );
+    m_qualityWeight = cfg.GetAttributeValueOrChildValueByName( "qualityWeight" ).AsUInt32( m_qualityWeight, true );
+    m_typeWeight = cfg.GetAttributeValueOrChildValueByName( "typeWeight" ).AsUInt32( m_typeWeight, true );
+    m_directWeight = cfg.GetAttributeValueOrChildValueByName( "directWeight" ).AsUInt32( m_directWeight, true );
+    m_incomingWeight = cfg.GetAttributeValueOrChildValueByName( "incomingWeight" ).AsUInt32( m_incomingWeight, true );
+    m_worstLinkWeight = cfg.GetAttributeValueOrChildValueByName( "worstLinkWeight" ).AsUInt32( m_worstLinkWeight, true );
+    m_averageLinkWeight = cfg.GetAttributeValueOrChildValueByName( "averageLinkWeight" ).AsUInt32( m_averageLinkWeight, true );
+    m_networkStep = cfg.GetAttributeValueOrChildValueByName( "networkStep" ).AsUInt32( m_networkStep, true );
+    m_relayOnlyDeduction = cfg.GetAttributeValueOrChildValueByName( "relayOnlyDeduction" ).AsUInt32( m_relayOnlyDeduction, true );
+    m_ramWeight = cfg.GetAttributeValueOrChildValueByName( "ramWeight" ).AsUInt32( m_ramWeight, true );
+    m_coresWeight = cfg.GetAttributeValueOrChildValueByName( "coresWeight" ).AsUInt32( m_coresWeight, true );
+    m_slowClockWeight = cfg.GetAttributeValueOrChildValueByName( "slowClockWeight" ).AsUInt32( m_slowClockWeight, true );
+    m_fastClockWeight = cfg.GetAttributeValueOrChildValueByName( "fastClockWeight" ).AsUInt32( m_fastClockWeight, true );
+    m_ramLimitMiB = cfg.GetAttributeValueOrChildValueByName( "ramLimitMiB" ).AsUInt32( m_ramLimitMiB, true );
+    m_coresLimit = cfg.GetAttributeValueOrChildValueByName( "coresLimit" ).AsUInt32( m_coresLimit, true );
+    m_slowClockLimitMHz = cfg.GetAttributeValueOrChildValueByName( "slowClockLimitMHz" ).AsUInt32( m_slowClockLimitMHz, true );
+    m_fastClockLimitMHz = cfg.GetAttributeValueOrChildValueByName( "fastClockLimitMHz" ).AsUInt32( m_fastClockLimitMHz, true );
+    LoadNumbers( cfg, "ChannelTypePoints", m_channelTypePoints );
+    LoadNumbers( cfg, "FigureWeights", m_figureWeights );
     return IsValid();
 }
 
@@ -313,10 +313,10 @@ UInt32
 CDRNLeaderRankingSettings::GetChannelTypePoints( const CORE::CString& channelType ) const
 {GUCEF_TRACE;
 
-    GUCEF::map< CORE::CString, UInt32 >::const_iterator found = channelTypePoints.find( channelType );
-    if ( channelTypePoints.end() == found )
-        found = channelTypePoints.find( "*" );
-    return channelTypePoints.end() == found ? 0 : (*found).second;
+    GUCEF::map< CORE::CString, UInt32 >::const_iterator found = m_channelTypePoints.find( channelType );
+    if ( m_channelTypePoints.end() == found )
+        found = m_channelTypePoints.find( "*" );
+    return m_channelTypePoints.end() == found ? 0 : (*found).second;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -325,24 +325,24 @@ void
 CDRNLeaderRankingSettings::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( qualityWeight );
-    writer.WriteVarUInt32( typeWeight );
-    writer.WriteVarUInt32( directWeight );
-    writer.WriteVarUInt32( incomingWeight );
-    writer.WriteVarUInt32( worstLinkWeight );
-    writer.WriteVarUInt32( averageLinkWeight );
-    writer.WriteVarUInt32( networkStep );
-    writer.WriteVarUInt32( relayOnlyDeduction );
-    writer.WriteVarUInt32( ramWeight );
-    writer.WriteVarUInt32( coresWeight );
-    writer.WriteVarUInt32( slowClockWeight );
-    writer.WriteVarUInt32( fastClockWeight );
-    writer.WriteVarUInt32( ramLimitMiB );
-    writer.WriteVarUInt32( coresLimit );
-    writer.WriteVarUInt32( slowClockLimitMHz );
-    writer.WriteVarUInt32( fastClockLimitMHz );
-    CDRNLeadershipProtocol::WriteNamedNumbers( writer, channelTypePoints );
-    CDRNLeadershipProtocol::WriteNamedNumbers( writer, figureWeights );
+    writer.WriteVarUInt32( m_qualityWeight );
+    writer.WriteVarUInt32( m_typeWeight );
+    writer.WriteVarUInt32( m_directWeight );
+    writer.WriteVarUInt32( m_incomingWeight );
+    writer.WriteVarUInt32( m_worstLinkWeight );
+    writer.WriteVarUInt32( m_averageLinkWeight );
+    writer.WriteVarUInt32( m_networkStep );
+    writer.WriteVarUInt32( m_relayOnlyDeduction );
+    writer.WriteVarUInt32( m_ramWeight );
+    writer.WriteVarUInt32( m_coresWeight );
+    writer.WriteVarUInt32( m_slowClockWeight );
+    writer.WriteVarUInt32( m_fastClockWeight );
+    writer.WriteVarUInt32( m_ramLimitMiB );
+    writer.WriteVarUInt32( m_coresLimit );
+    writer.WriteVarUInt32( m_slowClockLimitMHz );
+    writer.WriteVarUInt32( m_fastClockLimitMHz );
+    CDRNLeadershipProtocol::WriteNamedNumbers( writer, m_channelTypePoints );
+    CDRNLeadershipProtocol::WriteNamedNumbers( writer, m_figureWeights );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -351,25 +351,25 @@ bool
 CDRNLeaderRankingSettings::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( qualityWeight ) ||
-         !reader.ReadVarUInt32( typeWeight ) ||
-         !reader.ReadVarUInt32( directWeight ) ||
-         !reader.ReadVarUInt32( incomingWeight ) ||
-         !reader.ReadVarUInt32( worstLinkWeight ) ||
-         !reader.ReadVarUInt32( averageLinkWeight ) ||
-         !reader.ReadVarUInt32( networkStep ) ||
-         !reader.ReadVarUInt32( relayOnlyDeduction ) ||
-         !reader.ReadVarUInt32( ramWeight ) ||
-         !reader.ReadVarUInt32( coresWeight ) ||
-         !reader.ReadVarUInt32( slowClockWeight ) ||
-         !reader.ReadVarUInt32( fastClockWeight ) ||
-         !reader.ReadVarUInt32( ramLimitMiB ) ||
-         !reader.ReadVarUInt32( coresLimit ) ||
-         !reader.ReadVarUInt32( slowClockLimitMHz ) ||
-         !reader.ReadVarUInt32( fastClockLimitMHz ) )
+    if ( !reader.ReadVarUInt32( m_qualityWeight ) ||
+         !reader.ReadVarUInt32( m_typeWeight ) ||
+         !reader.ReadVarUInt32( m_directWeight ) ||
+         !reader.ReadVarUInt32( m_incomingWeight ) ||
+         !reader.ReadVarUInt32( m_worstLinkWeight ) ||
+         !reader.ReadVarUInt32( m_averageLinkWeight ) ||
+         !reader.ReadVarUInt32( m_networkStep ) ||
+         !reader.ReadVarUInt32( m_relayOnlyDeduction ) ||
+         !reader.ReadVarUInt32( m_ramWeight ) ||
+         !reader.ReadVarUInt32( m_coresWeight ) ||
+         !reader.ReadVarUInt32( m_slowClockWeight ) ||
+         !reader.ReadVarUInt32( m_fastClockWeight ) ||
+         !reader.ReadVarUInt32( m_ramLimitMiB ) ||
+         !reader.ReadVarUInt32( m_coresLimit ) ||
+         !reader.ReadVarUInt32( m_slowClockLimitMHz ) ||
+         !reader.ReadVarUInt32( m_fastClockLimitMHz ) )
         return false;
-    return CDRNLeadershipProtocol::ReadNamedNumbers( reader, channelTypePoints, DRN_MAX_LEADER_CHANNEL_TYPES ) &&
-           CDRNLeadershipProtocol::ReadNamedNumbers( reader, figureWeights, DRN_MAX_LEADER_FIGURES ) &&
+    return CDRNLeadershipProtocol::ReadNamedNumbers( reader, m_channelTypePoints, DRN_MAX_LEADER_CHANNEL_TYPES ) &&
+           CDRNLeadershipProtocol::ReadNamedNumbers( reader, m_figureWeights, DRN_MAX_LEADER_FIGURES ) &&
            IsValid();
 }
 

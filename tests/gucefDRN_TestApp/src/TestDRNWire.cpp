@@ -646,49 +646,49 @@ PerformDRNWireTests( void )
     try
     {
         DRN::CDRNNodeSettings settings;
-        settings.serviceName = "game";
-        settings.listenEndpoints.FromString( "udp://0.0.0.0:5000;ws://0.0.0.0:5001/drn" );
-        ASSERT_TRUE( 2 == settings.ackDelayMs && 16 == settings.ackEveryPackets && 50 == settings.minRetransmitTimeoutMs );
-        settings.echoIntervalMs = 77;
-        settings.ackDelayMs = 3;
-        settings.ackEveryPackets = 8;
-        settings.minRetransmitTimeoutMs = 30;
-        settings.ownThread = true;
-        settings.firstSequence = 12345;
-        settings.auth.authenticatorType = "shared-secret";
-        settings.auth.SetSetting( "secret", "pw" );
+        settings.m_serviceName = "game";
+        settings.m_listenEndpoints.FromString( "udp://0.0.0.0:5000;ws://0.0.0.0:5001/drn" );
+        ASSERT_TRUE( 2 == settings.m_ackDelayMs && 16 == settings.m_ackEveryPackets && 50 == settings.m_minRetransmitTimeoutMs );
+        settings.m_echoIntervalMs = 77;
+        settings.m_ackDelayMs = 3;
+        settings.m_ackEveryPackets = 8;
+        settings.m_minRetransmitTimeoutMs = 30;
+        settings.m_ownThread = true;
+        settings.m_firstSequence = 12345;
+        settings.m_auth.authenticatorType = "shared-secret";
+        settings.m_auth.SetSetting( "secret", "pw" );
 
         CORE::CDataNode node( "DRNNodeSettings" );
         ASSERT_TRUE( settings.SaveConfig( node ) );
         DRN::CDRNNodeSettings loaded;
         ASSERT_TRUE( loaded.LoadConfig( node ) );
-        ASSERT_TRUE( loaded.nodeId == settings.nodeId && loaded.serviceName == "game" );
-        ASSERT_TRUE( loaded.listenEndpoints == settings.listenEndpoints );
-        ASSERT_TRUE( 77 == loaded.echoIntervalMs && loaded.ownThread && 12345 == loaded.firstSequence );
-        ASSERT_TRUE( 3 == loaded.ackDelayMs && 8 == loaded.ackEveryPackets && 30 == loaded.minRetransmitTimeoutMs );
+        ASSERT_TRUE( loaded.m_nodeId == settings.m_nodeId && loaded.m_serviceName == "game" );
+        ASSERT_TRUE( loaded.m_listenEndpoints == settings.m_listenEndpoints );
+        ASSERT_TRUE( 77 == loaded.m_echoIntervalMs && loaded.m_ownThread && 12345 == loaded.m_firstSequence );
+        ASSERT_TRUE( 3 == loaded.m_ackDelayMs && 8 == loaded.m_ackEveryPackets && 30 == loaded.m_minRetransmitTimeoutMs );
         DRN::CDRNNodeSettings copied( loaded );
-        ASSERT_TRUE( 8 == copied.ackEveryPackets && 30 == copied.minRetransmitTimeoutMs );
+        ASSERT_TRUE( 8 == copied.m_ackEveryPackets && 30 == copied.m_minRetransmitTimeoutMs );
         copied = DRN::CDRNNodeSettings();
-        ASSERT_TRUE( 16 == copied.ackEveryPackets && 50 == copied.minRetransmitTimeoutMs );
-        ASSERT_TRUE( loaded.auth.authenticatorType == "shared-secret" );
-        ASSERT_FALSE( loaded.auth.CreateAuthenticator().IsNULL() );
+        ASSERT_TRUE( 16 == copied.m_ackEveryPackets && 50 == copied.m_minRetransmitTimeoutMs );
+        ASSERT_TRUE( loaded.m_auth.authenticatorType == "shared-secret" );
+        ASSERT_FALSE( loaded.m_auth.CreateAuthenticator().IsNULL() );
 
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = "lobby";
-        sessionSettings.topology = DRN::DRN_TOPOLOGY_PEER_TO_PEER;
-        sessionSettings.maxMembers = 16;
-        sessionSettings.maxBytesPerTickPerLink = 1500;
-        sessionSettings.maxBytesPerSecondPerLink = 64000;
+        sessionSettings.m_sessionName = "lobby";
+        sessionSettings.m_topology = DRN::DRN_TOPOLOGY_PEER_TO_PEER;
+        sessionSettings.m_maxMembers = 16;
+        sessionSettings.m_maxBytesPerTickPerLink = 1500;
+        sessionSettings.m_maxBytesPerSecondPerLink = 64000;
         CORE::CDataNode sessionNode( "DRNSessionSettings" );
         ASSERT_TRUE( sessionSettings.SaveConfig( sessionNode ) );
         DRN::CDRNSessionSettings loadedSession;
         ASSERT_TRUE( loadedSession.LoadConfig( sessionNode ) );
-        ASSERT_TRUE( loadedSession.sessionName == "lobby" && DRN::DRN_TOPOLOGY_PEER_TO_PEER == loadedSession.topology && 16 == loadedSession.maxMembers );
-        ASSERT_TRUE( 1500 == loadedSession.maxBytesPerTickPerLink && 64000 == loadedSession.maxBytesPerSecondPerLink );
+        ASSERT_TRUE( loadedSession.m_sessionName == "lobby" && DRN::DRN_TOPOLOGY_PEER_TO_PEER == loadedSession.m_topology && 16 == loadedSession.m_maxMembers );
+        ASSERT_TRUE( 1500 == loadedSession.m_maxBytesPerTickPerLink && 64000 == loadedSession.m_maxBytesPerSecondPerLink );
         DRN::CDRNSessionSettings copiedSession( loadedSession );
-        ASSERT_TRUE( 64000 == copiedSession.maxBytesPerSecondPerLink );
+        ASSERT_TRUE( 64000 == copiedSession.m_maxBytesPerSecondPerLink );
         copiedSession = DRN::CDRNSessionSettings();
-        ASSERT_TRUE( 0 == copiedSession.maxBytesPerSecondPerLink );
+        ASSERT_TRUE( 0 == copiedSession.m_maxBytesPerSecondPerLink );
     }
     catch ( ... )
     {
@@ -997,6 +997,146 @@ PerformDRNWireTests( void )
             failures += external == externalCopy ? 0 : 1;
         }
         ASSERT_TRUE( 0 == failures );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Variant codec: empty strings and non-native byte order round-trip" )
+    try
+    {
+        CORE::CVariant emptyAscii;
+        emptyAscii.Set( "", 0, GUCEF_DATATYPE_ASCII_STRING, false );
+        CORE::CVariant emptyUtf8;
+        emptyUtf8.Set( "", 0, GUCEF_DATATYPE_UTF8_STRING, false );
+        CORE::CVariant out;
+        UInt32 size = 0;
+        ASSERT_TRUE( CodecRoundTrip( emptyAscii, out, size ) && GUCEF_DATATYPE_ASCII_STRING == out.GetTypeId() && 0 == out.ByteSize( false ) );
+        ASSERT_TRUE( CodecRoundTrip( emptyUtf8, out, size ) && GUCEF_DATATYPE_UTF8_STRING == out.GetTypeId() && 0 == out.ByteSize( false ) );
+
+        CORE::CVariant beInt32( (Int32) -123456 );
+        beInt32.ToBigEndian();
+        CORE::CVariant beUInt64( (UInt64) 0x0102030405060708ull );
+        beUInt64.ToBigEndian();
+        CORE::CVariant beFloat64( 3.141592653589793 );
+        beFloat64.ToBigEndian();
+        CORE::CVariant beInt32Copy( beInt32 );
+        CORE::CVariant beUInt64Copy( beUInt64 );
+        CORE::CVariant beFloat64Copy( beFloat64 );
+
+        ASSERT_TRUE( DRN::CDRNVariantCodec::IsSame( beInt32, beInt32Copy ) );
+        ASSERT_TRUE( DRN::CDRNVariantCodec::IsSame( beUInt64, beUInt64Copy ) );
+        ASSERT_TRUE( DRN::CDRNVariantCodec::IsSame( beFloat64, beFloat64Copy ) );
+
+        ASSERT_TRUE( CodecRoundTrip( beInt32, out, size ) && -123456 == out.AsInt32() );
+        ASSERT_TRUE( CodecRoundTrip( beUInt64, out, size ) && 0x0102030405060708ull == out.AsUInt64() );
+        ASSERT_TRUE( CodecRoundTrip( beFloat64, out, size ) && 3.141592653589793 == out.AsFloat64() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_BENCHMARK_TESTCASE( "Benchmark: CDRNWireWriter WriteString and CDRNVariantCodec Write/Read/IsSame" )
+    try
+    {
+        static const UInt32 Rounds = 7;
+        static const UInt32 StringIters = 50000;
+        static const UInt32 MixIters = 20000;
+        static const char* const Samples[] =
+        {
+            "",
+            "hello",
+            "gucefDRN/replication/entity/12345/transform",
+            "UTF-8 payload: \xC3\xA9\xC3\xA0\xC3\xBC\xE2\x82\xAC"
+        };
+        static const UInt32 SampleCount = sizeof( Samples ) / sizeof( Samples[ 0 ] );
+
+        CORE::CDynamicBuffer buffer;
+        UInt64 stringUs[ Rounds ];
+        UInt64 mixUs[ Rounds ];
+
+        for ( UInt32 round = 0; round <= Rounds; ++round )
+        {
+            UInt64 start = DRN::CDRNClock::NowInMicroseconds();
+            CORE::CString outStr;
+            for ( UInt32 i = 0; i < StringIters; ++i )
+            {
+                DRN::CDRNWireWriter writer( buffer );
+                const CORE::CString sample( Samples[ i % SampleCount ] );
+                writer.WriteString( sample );
+                DRN::CDRNWireReader reader( buffer.GetConstBufferPtr(), writer.GetOffset() );
+                if ( !reader.ReadString( outStr ) )
+                    ERRORHERE;
+            }
+            UInt64 elapsed = DRN::CDRNClock::NowInMicroseconds() - start;
+            if ( round > 0 )
+                stringUs[ round - 1 ] = elapsed;
+        }
+
+        CORE::CVariant vAscii;
+        vAscii.Set( "ascii-value-for-codec-bench", 27, GUCEF_DATATYPE_ASCII_STRING, false );
+        CORE::CVariant vUtf8;
+        vUtf8.Set( "utf8-value-\xC3\xA9\xC3\xA0\xE2\x82\xAC", 18, GUCEF_DATATYPE_UTF8_STRING, false );
+        CORE::CVariant vEmptyAscii;
+        vEmptyAscii.Set( "", 0, GUCEF_DATATYPE_ASCII_STRING, false );
+        CORE::CVariant vEmptyUtf8;
+        vEmptyUtf8.Set( "", 0, GUCEF_DATATYPE_UTF8_STRING, false );
+        CORE::CVariant vUInt32( (UInt32) 0x12345678u );
+        CORE::CVariant vBeInt64( (Int64) -9876543210123ll );
+        vBeInt64.ToBigEndian();
+        CORE::CVariant vBeFloat64( 42.125 );
+        vBeFloat64.ToBigEndian();
+        const UInt8 blobBytes[ 12 ] = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12 };
+        CORE::CVariant vBlob;
+        vBlob.Set( blobBytes, sizeof( blobBytes ), GUCEF_DATATYPE_BINARY_BLOB, false );
+        CORE::CVariant vTs( CORE::CTimestamp::NowUTCTime() );
+
+        const CORE::CVariant* mixItems[] = { &vAscii, &vUtf8, &vEmptyAscii, &vEmptyUtf8, &vUInt32, &vBeInt64, &vBeFloat64, &vBlob, &vTs };
+        static const UInt32 MixCount = sizeof( mixItems ) / sizeof( mixItems[ 0 ] );
+
+        for ( UInt32 round = 0; round <= Rounds; ++round )
+        {
+            UInt64 start = DRN::CDRNClock::NowInMicroseconds();
+            CORE::CVariant decoded;
+            for ( UInt32 i = 0; i < MixIters; ++i )
+            {
+                DRN::CDRNWireWriter writer( buffer );
+                for ( UInt32 k = 0; k < MixCount; ++k )
+                    DRN::CDRNVariantCodec::Write( writer, *mixItems[ k ] );
+                DRN::CDRNWireReader reader( buffer.GetConstBufferPtr(), writer.GetOffset() );
+                for ( UInt32 k = 0; k < MixCount; ++k )
+                {
+                    if ( !DRN::CDRNVariantCodec::Read( reader, decoded ) )
+                        ERRORHERE;
+                    if ( !DRN::CDRNVariantCodec::IsSame( *mixItems[ k ], *mixItems[ k ] ) )
+                        ERRORHERE;
+                }
+            }
+            UInt64 elapsed = DRN::CDRNClock::NowInMicroseconds() - start;
+            if ( round > 0 )
+                mixUs[ round - 1 ] = elapsed;
+        }
+
+        for ( UInt32 a = 1; a < Rounds; ++a )
+        {
+            UInt64 ks = stringUs[ a ];
+            UInt32 j = a;
+            while ( j > 0 && stringUs[ j - 1 ] > ks ) { stringUs[ j ] = stringUs[ j - 1 ]; --j; }
+            stringUs[ j ] = ks;
+
+            UInt64 km = mixUs[ a ];
+            j = a;
+            while ( j > 0 && mixUs[ j - 1 ] > km ) { mixUs[ j ] = mixUs[ j - 1 ]; --j; }
+            mixUs[ j ] = km;
+        }
+
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRN BENCH wireWriteReadString median ms: " << ( (Float64) stringUs[ Rounds / 2 ] / 1000.0 ) );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRN BENCH variantCodecMix median ms: " << ( (Float64) mixUs[ Rounds / 2 ] / 1000.0 ) );
+        ASSERT_TRUE( true );
     }
     catch ( ... )
     {

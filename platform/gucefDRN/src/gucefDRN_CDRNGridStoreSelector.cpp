@@ -48,7 +48,7 @@ CIDRNGridStorePtr
 CDRNGridStoreSelector::Create( const CDRNGridPlan& plan, bool /* encodeOnce */ )
 {GUCEF_TRACE;
 
-    switch ( plan.valueType )
+    switch ( plan.m_valueType )
     {
         case CORE::DATATABLE_TYPE_BOOL: return CIDRNGridStorePtr( GUCEF_NEW CTDRNTypedGridStore< bool >( plan ) );
         case CORE::DATATABLE_TYPE_INT8: return CIDRNGridStorePtr( GUCEF_NEW CTDRNTypedGridStore< Int8 >( plan ) );

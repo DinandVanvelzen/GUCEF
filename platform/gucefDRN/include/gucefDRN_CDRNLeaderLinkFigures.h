@@ -52,15 +52,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderLinkFigures
 {
     public:
 
-    UInt32 peerId;                          /**< the other end */
-    CORE::CString channelType;              /**< over a relay that of the own part of the way */
-    bool isDirect;                          /**< not over a relay or through a member */
-    bool isIncoming;                        /**< this node can be reached: it accepted the link on a listening port */
-    bool isOtherReachable;                  /**< this node, which accepted the link, also got a connection to a listening port of the other end */
-    bool hasSample;                         /**< the round trip time was measured */
-    UInt32 rttUs;
-    UInt32 varianceUs;
-    UInt32 lossPermille;                    /**< lost of the last 256 packets of the other end */
+    UInt32 m_peerId;                          /**< the other end */
+    CORE::CString m_channelType;              /**< over a relay that of the own part of the way */
+    bool m_isDirect;                          /**< not over a relay or through a member */
+    bool m_isIncoming;                        /**< this node can be reached: it accepted the link on a listening port */
+    bool m_isOtherReachable;                  /**< this node, which accepted the link, also got a connection to a listening port of the other end */
+    bool m_hasSample;                         /**< the round trip time was measured */
+    UInt32 m_rttUs;
+    UInt32 m_varianceUs;
+    UInt32 m_lossPermille;                    /**< lost of the last 256 packets of the other end */
 
     CDRNLeaderLinkFigures( void );
 

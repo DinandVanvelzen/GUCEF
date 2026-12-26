@@ -108,7 +108,7 @@ static CORE::CString
 RunGridScenario( DRN::TDRNTopology topology, CORE::CString& failedStep, bool ownThread = false )
 {
     CGroup group( topology, "grids-" + CORE::UInt32ToString( (UInt32) topology ) );
-    group.nodeSettings.ownThread = ownThread;
+    group.nodeSettings.m_ownThread = ownThread;
     CORE::CString result;
     do
     {
@@ -119,9 +119,9 @@ RunGridScenario( DRN::TDRNTopology topology, CORE::CString& failedStep, bool own
         }
 
         DRN::CDRNDataGridSettings ownerSettings;
-        ownerSettings.name = "players";
-        ownerSettings.authority = DRN::DRN_AUTHORITY_OWNER;
-        ownerSettings.sendRateHz = 0;
+        ownerSettings.m_name = "players";
+        ownerSettings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        ownerSettings.m_sendRateHz = 0;
         DRN::CDRNDataGrid* players = group[ 1 ].CreateGrid( ownerSettings );
         if ( GUCEF_NULL == players )
         {
@@ -161,8 +161,8 @@ RunGridScenario( DRN::TDRNTopology topology, CORE::CString& failedStep, bool own
         }
 
         DRN::CDRNDataGridSettings hostSettings;
-        hostSettings.name = "world";
-        hostSettings.authority = DRN::DRN_AUTHORITY_HOST;
+        hostSettings.m_name = "world";
+        hostSettings.m_authority = DRN::DRN_AUTHORITY_HOST;
         DRN::CDRNDataGrid* world = group[ 0 ].CreateGrid( hostSettings );
         if ( GUCEF_NULL == world || GUCEF_NULL != group[ 1 ].CreateGrid( hostSettings ) )
         {
@@ -316,7 +316,7 @@ class CBulkRecorder : public CORE::CObserver
         {
             ++offers;
             const DRN::CDRNBulkTransferInfo& info = static_cast< DRN::CDRNBulkTransferEventData* >( eventdata )->GetData();
-            incoming = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.peerId, info.transferId );
+            incoming = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.m_peerId, info.m_transferId );
             Watch( incoming );
             if ( GUCEF_NULL == incoming )
                 return;
@@ -622,9 +622,9 @@ class CSubscribeWatch : public CORE::CObserver
         if ( DRN::CDRNPeerLink::MessageReceivedEvent != eventid )
             return;
         const DRN::CDRNLinkMessage& message = static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData();
-        if ( DRN::DRN_MSGCLASS_REPL != message.msgClass || DRN::DRN_REPL_SUBSCRIBE != message.opcode )
+        if ( DRN::DRN_MSGCLASS_REPL != message.m_msgClass || DRN::DRN_REPL_SUBSCRIBE != message.m_opcode )
             return;
-        DRN::CDRNWireReader reader( message.payload );
+        DRN::CDRNWireReader reader( message.m_payload );
         UInt32 ownerPeerId = 0;
         UInt32 itemId = 0;
         UInt32 flags = 0;
@@ -701,9 +701,9 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 2 ) );
 
         DRN::CDRNDataGridSettings settings;
-        settings.name = "counter";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.sendRateHz = 30;
+        settings.m_name = "counter";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_sendRateHz = 30;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         grid->SetValue( "v", CORE::CVariant( (UInt32) 0 ) );
@@ -741,13 +741,13 @@ PerformDRNReplicationTests( void )
         const UInt32 playerCount = 64;
         const UInt32 budget = 1200;
         DRN::CDRNDataGridSettings settings;
-        settings.name = "positions";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.sendRateHz = 60;
-        settings.capacity = playerCount * 3;
-        settings.maxBytesPerTick = budget;
-        settings.maxBytesPerSecond = 60 * budget;
-        settings.defaultQuantisation = DRN::CDRNQuantisation( 2, 0 );
+        settings.m_name = "positions";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_sendRateHz = 60;
+        settings.m_capacity = playerCount * 3;
+        settings.m_maxBytesPerTick = budget;
+        settings.m_maxBytesPerSecond = 60 * budget;
+        settings.m_defaultQuantisation = DRN::CDRNQuantisation( 2, 0 );
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         GUCEF::vector< UInt32 > indices;
@@ -812,11 +812,11 @@ PerformDRNReplicationTests( void )
             REQUIRE_TRUE( group.Start( 2 ) );
             const UInt32 keyCount = keyCounts[ part ];
             DRN::CDRNDataGridSettings settings;
-            settings.name = "passes";
-            settings.authority = DRN::DRN_AUTHORITY_OWNER;
-            settings.sendRateHz = 60;
-            settings.capacity = keyCount;
-            settings.maxBytesPerTick = 400;
+            settings.m_name = "passes";
+            settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.m_sendRateHz = 60;
+            settings.m_capacity = keyCount;
+            settings.m_maxBytesPerTick = 400;
             DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             GUCEF::vector< UInt32 > indices;
@@ -932,9 +932,9 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 2 ) );
         const UInt32 keyCount = 30000;
         DRN::CDRNDataGridSettings settings;
-        settings.name = "wide";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.capacity = keyCount;
+        settings.m_name = "wide";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_capacity = keyCount;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         for ( UInt32 i=0; i<keyCount; ++i )
@@ -983,14 +983,14 @@ PerformDRNReplicationTests( void )
             const UInt32 limit = 40000;
             const UInt32 keyCount = 1000;
             DRN::CDRNDataGridSettings settings;
-            settings.name = "bandwidth";
-            settings.authority = DRN::DRN_AUTHORITY_OWNER;
-            settings.sendRateHz = 60;
-            settings.capacity = keyCount;
+            settings.m_name = "bandwidth";
+            settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.m_sendRateHz = 60;
+            settings.m_capacity = keyCount;
             if ( 0 == part )
-                settings.maxBytesPerSecond = limit;
+                settings.m_maxBytesPerSecond = limit;
             else
-                group.sessionSettings.maxBytesPerSecondPerLink = limit;
+                group.sessionSettings.m_maxBytesPerSecondPerLink = limit;
             REQUIRE_TRUE( group.Start( 2 ) );
             DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != grid );
@@ -1039,13 +1039,13 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 2 ) );
         const UInt32 keyCount = 1000;     // far more than fits between two frames
         DRN::CDRNDataGridSettings settings;
-        settings.name = "turns";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.sendRateHz = 0;
-        settings.capacity = keyCount + 1;
-        settings.maxBytesPerTick = 300;
+        settings.m_name = "turns";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_sendRateHz = 0;
+        settings.m_capacity = keyCount + 1;
+        settings.m_maxBytesPerTick = 300;
         for ( UInt32 i=0; i<keyCount; ++i )
-            settings.reliableKeys.push_back( CORE::CVariant( i ) );
+            settings.m_reliableKeys.push_back( CORE::CVariant( i ) );
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         for ( UInt32 i=0; i<=keyCount; ++i )
@@ -1086,13 +1086,13 @@ PerformDRNReplicationTests( void )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "latency", "udp" );
-        group.nodeSettings.pulseIntervalMs = 5;
+        group.nodeSettings.m_pulseIntervalMs = 5;
         REQUIRE_TRUE( group.Start( 2 ) );
 
         DRN::CDRNDataGridSettings settings;
-        settings.name = "ping";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.sendRateHz = 0;
+        settings.m_name = "ping";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_sendRateHz = 0;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         grid->SetValue( "t", CORE::CVariant( (UInt32) 0 ) );
@@ -1139,10 +1139,10 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 2 ) );
 
         DRN::CDRNDataGridSettings settings;
-        settings.name = "hot";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.sendRateHz = 0;
-        settings.defaultQuantisation = DRN::CDRNQuantisation( 3, 0 );
+        settings.m_name = "hot";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_sendRateHz = 0;
+        settings.m_defaultQuantisation = DRN::CDRNQuantisation( 3, 0 );
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         GUCEF::vector< UInt32 > indices;
@@ -1204,35 +1204,35 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 1 ) );
 
         DRN::CDRNDataGridSettings settings;
-        settings.name = "source";
-        settings.authority = DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
-        settings.reliable = true;
-        settings.reliableKeys.push_back( CORE::CVariant( "score" ) );
-        settings.sendRateHz = 33;
-        settings.maxBytesPerTick = 777;
-        settings.maxBytesPerSecond = 55555;
-        settings.deltaAgainstAck = false;
-        settings.capacity = 12;
-        settings.notify = DRN::DRN_NOTIFY_POLL;
-        settings.priority = 2.5f;
-        settings.snapshotOnSubscribe = false;
+        settings.m_name = "source";
+        settings.m_authority = DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
+        settings.m_reliable = true;
+        settings.m_reliableKeys.push_back( CORE::CVariant( "score" ) );
+        settings.m_sendRateHz = 33;
+        settings.m_maxBytesPerTick = 777;
+        settings.m_maxBytesPerSecond = 55555;
+        settings.m_deltaAgainstAck = false;
+        settings.m_capacity = 12;
+        settings.m_notify = DRN::DRN_NOTIFY_POLL;
+        settings.m_priority = 2.5f;
+        settings.m_snapshotOnSubscribe = false;
         settings.SetQuantisation( CORE::CVariant( "x" ), DRN::CDRNQuantisation( 2, 0 ) );
-        settings.votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_QUORUM;
-        settings.votePolicy.quorumFraction = 0.75f;
-        settings.votePolicy.timeoutMs = 1234;
-        settings.votePolicy.proposerVoteCounts = true;
+        settings.m_votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_QUORUM;
+        settings.m_votePolicy.quorumFraction = 0.75f;
+        settings.m_votePolicy.timeoutMs = 1234;
+        settings.m_votePolicy.proposerVoteCounts = true;
 
         CORE::CDataNode settingsNode;
         ASSERT_TRUE( settings.SaveConfig( settingsNode ) );
         DRN::CDRNDataGridSettings loaded;
         ASSERT_TRUE( loaded.LoadConfig( settingsNode ) );
-        ASSERT_TRUE( loaded.name == "source" && loaded.authority == DRN::DRN_AUTHORITY_PROPOSAL_VOTE && loaded.reliable );
+        ASSERT_TRUE( loaded.m_name == "source" && loaded.m_authority == DRN::DRN_AUTHORITY_PROPOSAL_VOTE && loaded.m_reliable );
         ASSERT_TRUE( loaded.IsReliableKey( CORE::CVariant( "score" ) ) && !loaded.IsReliableKey( CORE::CVariant( "x" ) ) );
-        ASSERT_TRUE( loaded.sendRateHz == 33 && loaded.maxBytesPerTick == 777 && loaded.maxBytesPerSecond == 55555 && !loaded.deltaAgainstAck && loaded.capacity == 12 );
-        ASSERT_TRUE( loaded.notify == DRN::DRN_NOTIFY_POLL && loaded.priority == 2.5f && !loaded.snapshotOnSubscribe );
+        ASSERT_TRUE( loaded.m_sendRateHz == 33 && loaded.m_maxBytesPerTick == 777 && loaded.m_maxBytesPerSecond == 55555 && !loaded.m_deltaAgainstAck && loaded.m_capacity == 12 );
+        ASSERT_TRUE( loaded.m_notify == DRN::DRN_NOTIFY_POLL && loaded.m_priority == 2.5f && !loaded.m_snapshotOnSubscribe );
         ASSERT_TRUE( 2 == loaded.GetQuantisation( CORE::CVariant( "x" ) ).floatPrecision && -1 == loaded.GetQuantisation( CORE::CVariant( "y" ) ).floatPrecision );
-        ASSERT_TRUE( loaded.votePolicy.rule == DRN::CDRNVotePolicy::VOTERULE_QUORUM && loaded.votePolicy.quorumFraction == 0.75f );
-        ASSERT_TRUE( loaded.votePolicy.timeoutMs == 1234 && loaded.votePolicy.proposerVoteCounts );
+        ASSERT_TRUE( loaded.m_votePolicy.rule == DRN::CDRNVotePolicy::VOTERULE_QUORUM && loaded.m_votePolicy.quorumFraction == 0.75f );
+        ASSERT_TRUE( loaded.m_votePolicy.timeoutMs == 1234 && loaded.m_votePolicy.proposerVoteCounts );
 
         DRN::CDRNDataStreamSettings streamSettings;
         streamSettings.name = "log";
@@ -1249,7 +1249,7 @@ PerformDRNReplicationTests( void )
 
         // the grid's dump
         DRN::CDRNDataGridSettings sourceSettings;
-        sourceSettings.name = "source";
+        sourceSettings.m_name = "source";
         DRN::CDRNDataGrid* source = group[ 0 ].CreateGrid( sourceSettings );
         REQUIRE_TRUE( GUCEF_NULL != source );
         source->SetValue( "name", CORE::CVariant( "arena" ) );
@@ -1264,7 +1264,7 @@ PerformDRNReplicationTests( void )
         ASSERT_TRUE( 2 == source->GetRevision( source->GetKeyIndex( "name" ) ) );
 
         DRN::CDRNDataGridSettings copySettings;
-        copySettings.name = "copy";
+        copySettings.m_name = "copy";
         DRN::CDRNDataGrid* copy = group[ 0 ].CreateGrid( copySettings );
         REQUIRE_TRUE( GUCEF_NULL != copy );
         ASSERT_TRUE( copy->Deserialize( dump, serializeSettings ) );
@@ -1396,8 +1396,8 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 3 ) );
 
         DRN::CDRNDataGridSettings rulesSettings;
-        rulesSettings.name = "rules";
-        rulesSettings.authority = DRN::DRN_AUTHORITY_HOST;
+        rulesSettings.m_name = "rules";
+        rulesSettings.m_authority = DRN::DRN_AUTHORITY_HOST;
         DRN::CDRNDataGrid* rules = group[ 0 ].CreateGrid( rulesSettings );
         REQUIRE_TRUE( GUCEF_NULL != rules );
         CRefusingValidator validator;
@@ -1427,8 +1427,8 @@ PerformDRNReplicationTests( void )
 
         // an owner's grid
         DRN::CDRNDataGridSettings mineSettings;
-        mineSettings.name = "mine";
-        mineSettings.authority = DRN::DRN_AUTHORITY_OWNER;
+        mineSettings.m_name = "mine";
+        mineSettings.m_authority = DRN::DRN_AUTHORITY_OWNER;
         DRN::CDRNDataGrid* mine = group[ 1 ].CreateGrid( mineSettings );
         REQUIRE_TRUE( GUCEF_NULL != mine );
         mine->SetValue( "gold", CORE::CVariant( (Int32) 3 ) );
@@ -1447,8 +1447,8 @@ PerformDRNReplicationTests( void )
 
         // the owner of a grid with OWNER authority is the only one, a non-sequencer cannot create HOST grids
         DRN::CDRNDataGridSettings notAllowed;
-        notAllowed.name = "takeover";
-        notAllowed.authority = DRN::DRN_AUTHORITY_HOST;
+        notAllowed.m_name = "takeover";
+        notAllowed.m_authority = DRN::DRN_AUTHORITY_HOST;
         ASSERT_TRUE( GUCEF_NULL == group[ 1 ].CreateGrid( notAllowed ) );
     }
     catch ( ... )
@@ -1464,10 +1464,10 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 4 ) );
 
         DRN::CDRNDataGridSettings settings;
-        settings.name = "ballot";
-        settings.authority = DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
-        settings.votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_MAJORITY;
-        settings.votePolicy.timeoutMs = 400;
+        settings.m_name = "ballot";
+        settings.m_authority = DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
+        settings.m_votePolicy.rule = DRN::CDRNVotePolicy::VOTERULE_MAJORITY;
+        settings.m_votePolicy.timeoutMs = 400;
         DRN::CDRNDataGrid* ballot = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != ballot );
         ballot->SetValue( "map", CORE::CVariant( "office" ) );
@@ -1537,9 +1537,9 @@ PerformDRNReplicationTests( void )
         REQUIRE_TRUE( group.Start( 2 ) );
 
         DRN::CDRNDataGridSettings settings;
-        settings.name = "gappy";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.reliable = true;
+        settings.m_name = "gappy";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_reliable = true;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         grid->SetValue( "a", CORE::CVariant( (Int32) 1 ) );
@@ -1601,8 +1601,8 @@ PerformDRNReplicationTests( void )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "measured", "udp" );
-        group.sessionSettings.publishLatency = true;
-        group.sessionSettings.latencyPublishIntervalMs = 100;
+        group.sessionSettings.m_publishLatency = true;
+        group.sessionSettings.m_latencyPublishIntervalMs = 100;
         REQUIRE_TRUE( group.Start( 3 ) );
         group[ 1 ].Subscribe( DRN::CDRNSession::LatencyGridName );
         bool published = false;
@@ -1645,7 +1645,7 @@ PerformDRNReplicationTests( void )
         ASSERT_TRUE( PumpUntil( sender2.completed, 1, 10000 ) );
         REQUIRE_TRUE( GUCEF_NULL != receiver3.incoming );
         ASSERT_TRUE( SameBytes( receiver3.incoming->GetReceivedData(), blob ) );
-        ASSERT_TRUE( receiver3.incoming->GetInfo().name == "blob" && 200000 == receiver3.incoming->GetInfo().size );
+        ASSERT_TRUE( receiver3.incoming->GetInfo().m_name == "blob" && 200000 == receiver3.incoming->GetInfo().m_size );
         ASSERT_TRUE( 0 == memcmp( receiver3.incoming->GetSha256(), blobOut->GetSha256(), CORE::CSha256::DigestSize ) );
         ASSERT_TRUE( receiver3.progress > 0 && sender2.progress > 0 );
 
@@ -1717,31 +1717,31 @@ PerformDRNReplicationTests( void )
     try
     {
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "keylimit", "mem" );
-        group.nodeSettings.securityPolicy.limits.maxGridKeys = 100;
+        group.nodeSettings.m_securityPolicy.m_limits.m_maxGridKeys = 100;
         REQUIRE_TRUE( group.Start( 2 ) );
         for ( UInt32 reliable=0; reliable<2; ++reliable )
         {
             DRN::CDRNDataGridSettings settings;
-            settings.name = 0 == reliable ? "loose" : "strict";
-            settings.reliable = 0 != reliable;
-            settings.authority = DRN::DRN_AUTHORITY_OWNER;
-            settings.sendRateHz = 0;
+            settings.m_name = 0 == reliable ? "loose" : "strict";
+            settings.m_reliable = 0 != reliable;
+            settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.m_sendRateHz = 0;
             DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             for ( UInt32 i=0; i<150; ++i )
                 grid->SetValue( CORE::CVariant( i ), CORE::CVariant( i ) );
-            REQUIRE_TRUE( group[ 1 ].Subscribe( settings.name ) );
+            REQUIRE_TRUE( group[ 1 ].Subscribe( settings.m_name ) );
             CGridCondition first;
             for ( UInt32 i=0; i<100; ++i )
-                first.Expect( group[ 1 ], settings.name, 1, CORE::CVariant( i ), CORE::CVariant( i ) );
+                first.Expect( group[ 1 ], settings.m_name, 1, CORE::CVariant( i ), CORE::CVariant( i ) );
             ASSERT_TRUE( PumpUntil( first, 10000 ) );
             for ( UInt32 i=0; i<150; ++i )
                 grid->SetValue( CORE::CVariant( i ), CORE::CVariant( i + 1000 ) );
             CGridCondition second;
             for ( UInt32 i=0; i<100; ++i )
-                second.Expect( group[ 1 ], settings.name, 1, CORE::CVariant( i ), CORE::CVariant( i + 1000 ) );
+                second.Expect( group[ 1 ], settings.m_name, 1, CORE::CVariant( i ), CORE::CVariant( i + 1000 ) );
             ASSERT_TRUE( PumpUntil( second, 10000 ) );
-            DRN::CDRNDataGrid* replica = group[ 1 ].FindGrid( settings.name );
+            DRN::CDRNDataGrid* replica = group[ 1 ].FindGrid( settings.m_name );
             REQUIRE_TRUE( GUCEF_NULL != replica );
             ASSERT_TRUE( 100 == replica->GetKeyCount() );
             ASSERT_TRUE( replica->GetKeyIndexCount() <= 100 );
@@ -1750,8 +1750,8 @@ PerformDRNReplicationTests( void )
 
         // the host takes as many through proposals
         DRN::CDRNDataGridSettings settings;
-        settings.name = "shared";
-        settings.authority = DRN::DRN_AUTHORITY_HOST;
+        settings.m_name = "shared";
+        settings.m_authority = DRN::DRN_AUTHORITY_HOST;
         DRN::CDRNDataGrid* shared = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != shared );
         group[ 1 ].Subscribe( "shared" );
@@ -1863,11 +1863,11 @@ PerformDRNReplicationTests( void )
         PumpFor( 100 );
         DRN::TDRNItemInfoVector items;
         group[ 1 ].GetReplicator().GetItems( items );
-        ASSERT_TRUE( 1 == items.size() && items[ 0 ].name == "good" );
+        ASSERT_TRUE( 1 == items.size() && items[ 0 ].m_name == "good" );
 
         // the same limit here
         DRN::CDRNDataGridSettings settings;
-        settings.name = longName;
+        settings.m_name = longName;
         ASSERT_TRUE( GUCEF_NULL == group[ 0 ].CreateGrid( settings ) );
         DRN::CDRNDataStreamSettings streamSettings;
         streamSettings.name = longName;
@@ -1941,9 +1941,9 @@ PerformDRNReplicationTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "openvotes", "mem" );
         REQUIRE_TRUE( group.Start( 3 ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "motions";
-        settings.authority = DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
-        settings.votePolicy.timeoutMs = 60000;
+        settings.m_name = "motions";
+        settings.m_authority = DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
+        settings.m_votePolicy.timeoutMs = 60000;
         REQUIRE_TRUE( GUCEF_NULL != group[ 0 ].CreateGrid( settings ) );
         CItemRecorder recorders[ 2 ];
         const UInt32 limit = DRN::CDRNDataGrid::MaxOpenVotesPerMember;
@@ -1977,9 +1977,9 @@ PerformDRNReplicationTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "subscribe", "mem" );
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "big";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.reliable = true;
+        settings.m_name = "big";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_reliable = true;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         DRN::CDRNDataStreamSettings streamSettings;
         streamSettings.name = "feed";
@@ -2030,8 +2030,8 @@ PerformDRNReplicationTests( void )
         const CORE::CVariant nanKey( zero / zero );
         const CORE::CVariant nanKey32( (Float32) ( zero / zero ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "numbers";
-        settings.authority = DRN::DRN_AUTHORITY_HOST;
+        settings.m_name = "numbers";
+        settings.m_authority = DRN::DRN_AUTHORITY_HOST;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         for ( UInt32 i=0; i<50; ++i )

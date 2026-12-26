@@ -40,12 +40,12 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNMemberVoteInfo::CDRNMemberVoteInfo( void )
-    : voteId( 0 )
-    , subject()
-    , missing()
-    , choices()
-    , votesNeeded( 0 )
-    , votesPossible( 0 )
+    : m_voteId( 0 )
+    , m_subject()
+    , m_missing()
+    , m_choices()
+    , m_votesNeeded( 0 )
+    , m_votesPossible( 0 )
 {GUCEF_TRACE;
 
 }
@@ -56,16 +56,16 @@ void
 CDRNMemberVoteInfo::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( voteId );
-    writer.WriteString( subject );
-    writer.WriteVarUInt32( (UInt32) missing.size() );
-    for ( UInt32 i=0; i<missing.size(); ++i )
-        missing[ i ].Write( writer );
-    writer.WriteVarUInt32( (UInt32) choices.size() );
-    for ( UInt32 i=0; i<choices.size(); ++i )
-        choices[ i ].Write( writer );
-    writer.WriteVarUInt32( votesNeeded );
-    writer.WriteVarUInt32( votesPossible );
+    writer.WriteVarUInt32( m_voteId );
+    writer.WriteString( m_subject );
+    writer.WriteVarUInt32( (UInt32) m_missing.size() );
+    for ( UInt32 i=0; i<m_missing.size(); ++i )
+        m_missing[ i ].Write( writer );
+    writer.WriteVarUInt32( (UInt32) m_choices.size() );
+    for ( UInt32 i=0; i<m_choices.size(); ++i )
+        m_choices[ i ].Write( writer );
+    writer.WriteVarUInt32( m_votesNeeded );
+    writer.WriteVarUInt32( m_votesPossible );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -74,35 +74,35 @@ bool
 CDRNMemberVoteInfo::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( voteId ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, subject, 256 ) )
+    if ( !reader.ReadVarUInt32( m_voteId ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_subject, 256 ) )
         return false;
     UInt32 missingCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, missingCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    missing.clear();
-    missing.reserve( missingCount );
+    m_missing.clear();
+    m_missing.reserve( missingCount );
     for ( UInt32 i=0; i<missingCount; ++i )
     {
         CDRNMissingMemberInfo entry;
         if ( !entry.Read( reader ) )
             return false;
-        missing.push_back( entry );
+        m_missing.push_back( entry );
     }
     UInt32 choicesCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, choicesCount, DRN_MAX_VOTE_CHOICES ) )
         return false;
-    choices.clear();
-    choices.reserve( choicesCount );
+    m_choices.clear();
+    m_choices.reserve( choicesCount );
     for ( UInt32 i=0; i<choicesCount; ++i )
     {
         CDRNMemberVoteChoice entry;
         if ( !entry.Read( reader ) )
             return false;
-        choices.push_back( entry );
+        m_choices.push_back( entry );
     }
-    if ( !reader.ReadVarUInt32( votesNeeded ) ||
-         !reader.ReadVarUInt32( votesPossible ) )
+    if ( !reader.ReadVarUInt32( m_votesNeeded ) ||
+         !reader.ReadVarUInt32( m_votesPossible ) )
         return false;
     return true;
 }

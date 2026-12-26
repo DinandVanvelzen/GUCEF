@@ -89,10 +89,10 @@ DRN::CDRNNodeSettings
 PublicNodeSettings( DRN::TDRNPublicItemProtection protection )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 50;
-    settings.pulseIntervalMs = 1;
-    settings.securityPolicy.allowPublicItems = true;
-    settings.securityPolicy.publicItemProtection = protection;
+    settings.m_echoIntervalMs = 50;
+    settings.m_pulseIntervalMs = 1;
+    settings.m_securityPolicy.m_allowPublicItems = true;
+    settings.m_securityPolicy.m_publicItemProtection = protection;
     return settings;
 }
 
@@ -155,15 +155,15 @@ class CKindRecorder : public CORE::CObserver
             const DRN::CDRNLinkMessage& message = static_cast< DRN::CDRNLinkMessageEventData* >( eventdata )->GetData();
             CEntry entry;
             entry.counter = 0;
-            if ( message.payload.GetDataSize() >= 4 )
+            if ( message.m_payload.GetDataSize() >= 4 )
             {
-                const UInt8* p = static_cast< const UInt8* >( message.payload.GetConstBufferPtr() );
+                const UInt8* p = static_cast< const UInt8* >( message.m_payload.GetConstBufferPtr() );
                 entry.counter = ( (UInt32) p[ 0 ] << 24 ) | ( (UInt32) p[ 1 ] << 16 ) | ( (UInt32) p[ 2 ] << 8 ) | p[ 3 ];
             }
-            entry.lane = message.lane;
-            entry.msgClass = message.msgClass;
-            entry.opcode = message.opcode;
-            entry.packetKind = message.packetKind;
+            entry.lane = message.m_lane;
+            entry.msgClass = message.m_msgClass;
+            entry.opcode = message.m_opcode;
+            entry.packetKind = message.m_packetKind;
             entries.push_back( entry );
         }
         else
@@ -171,9 +171,9 @@ class CKindRecorder : public CORE::CObserver
         {
             ++anomalies;
             if ( DRN::CDRNPeerLink::ProtectionAnomalyEvent == eventid )
-                lastAnomalyText = static_cast< DRN::CDRNLinkAnomalyEventData* >( eventdata )->GetData().text;
+                lastAnomalyText = static_cast< DRN::CDRNLinkAnomalyEventData* >( eventdata )->GetData().m_text;
             else
-                lastAnomalyText = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().anomaly.text;
+                lastAnomalyText = static_cast< DRN::CDRNNodeLinkEventData* >( eventdata )->GetData().m_anomaly.m_text;
         }
         else
         if ( DRN::CDRNPeerLink::LinkClosedEvent == eventid )
@@ -205,7 +205,7 @@ SetupPublicPair( CLinkedPair& pair, const CORE::CString& channelType, const CORE
     UInt16 port = NextTestPort();
     DRN::CDRNNodeSettings settings = PublicNodeSettings( protection );
     DRN::CDRNNodeSettings settingsB = settings;
-    settingsB.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+    settingsB.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
     return pair.Setup( settings, settingsB, LoopbackEndpoint( channelType, port ), LoopbackEndpoint( channelType, port, params ) );
 }
 
@@ -274,18 +274,18 @@ RunCapture( const CORE::CString& channel, DRN::TDRNPublicItemProtection protecti
 
     CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "capture", "lossy-" + channel, "?capture=1" );
     group.nodeSettings = PublicNodeSettings( protection );
-    group.nodeSettings.securityPolicy.allowPublicItems = allowPublic;
+    group.nodeSettings.m_securityPolicy.m_allowPublicItems = allowPublic;
     if ( !group.Start( 2 ) )
         return false;
 
     DRN::CDRNDataGridSettings settings;
-    settings.name = "prices";
-    settings.authority = DRN::DRN_AUTHORITY_OWNER;
-    settings.reliable = true;
-    settings.protection = DRN::DRN_PROTECTION_PUBLIC;
+    settings.m_name = "prices";
+    settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+    settings.m_reliable = true;
+    settings.m_protection = DRN::DRN_PROTECTION_PUBLIC;
     DRN::CDRNDataGrid* prices = group[ 1 ].CreateGrid( settings );
-    settings.name = "holdings";
-    settings.protection = DRN::DRN_PROTECTION_CONFIDENTIAL;
+    settings.m_name = "holdings";
+    settings.m_protection = DRN::DRN_PROTECTION_CONFIDENTIAL;
     DRN::CDRNDataGrid* holdings = group[ 1 ].CreateGrid( settings );
     if ( GUCEF_NULL == prices || GUCEF_NULL == holdings )
         return false;
@@ -474,7 +474,7 @@ PerformDRNItemProtectionTests( void )
         REQUIRE_TRUE( DRN::CDRNCrypto::RandomBytes( keyOne, 32 ) && DRN::CDRNCrypto::RandomBytes( keyTwo, 32 ) );
         DRN::CDRNPacketProtection sender;
         DRN::CDRNPacketProtection receiver;
-        CORE::CString cipher = DRN::CDRNSecurityPolicy().ciphers.front();
+        CORE::CString cipher = DRN::CDRNSecurityPolicy().m_ciphers.front();
         REQUIRE_TRUE( sender.Setup( cipher, keyOne, keyTwo, 0 ) && receiver.Setup( cipher, keyTwo, keyOne, 1 ) );
         CORE::CDynamicBuffer plain;
         {
@@ -544,10 +544,10 @@ PerformDRNItemProtectionTests( void )
         group.nodeSettings = PublicNodeSettings( DRN::DRN_PUBLICPROTECTION_MAC );
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "quotes";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.reliable = true;
-        settings.protection = DRN::DRN_PROTECTION_PUBLIC;
+        settings.m_name = "quotes";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_reliable = true;
+        settings.m_protection = DRN::DRN_PROTECTION_PUBLIC;
         DRN::CDRNDataGrid* quotes = group[ 1 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != quotes );
         for ( UInt32 i=0; i<200; ++i )
@@ -614,9 +614,9 @@ PerformDRNItemProtectionTests( void )
 
             // a confidential grid the server subscribed to
             DRN::CDRNDataGridSettings settings;
-            settings.name = "secret";
-            settings.authority = DRN::DRN_AUTHORITY_OWNER;
-            settings.reliable = true;
+            settings.m_name = "secret";
+            settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.m_reliable = true;
             DRN::CDRNDataGrid* secret = group[ 1 ].CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != secret );
             secret->SetValue( CORE::CVariant( (UInt32) 1 ), CORE::CVariant( "true value" ) );
@@ -763,10 +763,10 @@ PerformDRNItemProtectionTests( void )
         DRN::CDRNSecurityPolicy defaults;
         CORE::CString v2Hash = defaults.GetPolicyHashString();
         DRN::CDRNSecurityPolicy noPublic = defaults;
-        noPublic.publicItemProtection = DRN::DRN_PUBLICPROTECTION_NONE;     // irrelevant without allowPublicItems
+        noPublic.m_publicItemProtection = DRN::DRN_PUBLICPROTECTION_NONE;     // irrelevant without allowPublicItems
         ASSERT_TRUE( noPublic.GetPolicyHashString() == v2Hash );
         DRN::CDRNSecurityPolicy withPublic = defaults;
-        withPublic.allowPublicItems = true;
+        withPublic.m_allowPublicItems = true;
         ASSERT_TRUE( withPublic.GetPolicyHashString() != v2Hash );
         // the version 3 encoding is the version 2 one with the version byte 3 and the bytes 1 (allowPublicItems), 0 (mac)
         // appended; its SHA-256 was computed from those bytes outside DRN
@@ -777,7 +777,7 @@ PerformDRNItemProtectionTests( void )
         ASSERT_TRUE( v3Encoding.GetDataSize() == v2Encoding.GetDataSize() + 2 );
         ASSERT_TRUE( withPublic.GetPolicyHashString() == PublicMacPolicyHash );
         DRN::CDRNSecurityPolicy withNone = withPublic;
-        withNone.publicItemProtection = DRN::DRN_PUBLICPROTECTION_NONE;
+        withNone.m_publicItemProtection = DRN::DRN_PUBLICPROTECTION_NONE;
         ASSERT_TRUE( withNone.GetPolicyHashString() != withPublic.GetPolicyHashString() );
 
         // config round trip, only when not the default
@@ -806,9 +806,9 @@ PerformDRNItemProtectionTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "sealed", "udp" );
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "wanted-public";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.protection = DRN::DRN_PROTECTION_PUBLIC;
+        settings.m_name = "wanted-public";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_protection = DRN::DRN_PROTECTION_PUBLIC;
         DRN::CDRNDataGrid* grid = group[ 1 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         ASSERT_TRUE( DRN::DRN_PROTECTION_CONFIDENTIAL == grid->GetProtectionClass() );
@@ -840,7 +840,7 @@ PerformDRNItemProtectionTests( void )
         REQUIRE_TRUE( DRN::CDRNCrypto::RandomBytes( keyOne, 32 ) && DRN::CDRNCrypto::RandomBytes( keyTwo, 32 ) );
         DRN::CDRNPacketProtection sender;
         DRN::CDRNPacketProtection receiver;
-        CORE::CString cipher = DRN::CDRNSecurityPolicy().ciphers.front();
+        CORE::CString cipher = DRN::CDRNSecurityPolicy().m_ciphers.front();
         REQUIRE_TRUE( sender.Setup( cipher, keyOne, keyTwo, 0 ) && receiver.Setup( cipher, keyTwo, keyOne, 1 ) );
         sender.SetRekeyLimits( 5, 0 );
 
@@ -907,7 +907,7 @@ PerformDRNItemProtectionTests( void )
             CKindRecorder received;
             received.SubscribeTo( pair.linkB.GetPointerAlways() );
             const UInt32 count = 300;
-            UInt64 packetsBefore = pair.linkA->GetStats().packetsSent;
+            UInt64 packetsBefore = pair.linkA->GetStats().m_packetsSent;
             CORE::CDynamicBuffer payload;
             for ( UInt32 i=0; i<count; ++i )
             {
@@ -936,11 +936,11 @@ PerformDRNItemProtectionTests( void )
                     kindsKept = false;
             }
             ASSERT_TRUE( inOrder && kindsKept );
-            UInt64 interleavedPackets = pair.linkA->GetStats().packetsSent - packetsBefore;
+            UInt64 interleavedPackets = pair.linkA->GetStats().m_packetsSent - packetsBefore;
 
             // the same messages all sealed: what the runs of equal kind cost in packets
-            packetsBefore = pair.linkA->GetStats().packetsSent;
-            UInt64 bytesBefore = pair.linkA->GetStats().bytesSent;
+            packetsBefore = pair.linkA->GetStats().m_packetsSent;
+            UInt64 bytesBefore = pair.linkA->GetStats().m_bytesSent;
             for ( UInt32 i=0; i<count; ++i )
             {
                 MakeCounted( payload, count + i, 24 );
@@ -957,7 +957,7 @@ PerformDRNItemProtectionTests( void )
                 PumpFor( 5 );
             ASSERT_TRUE( 2 * count == received.entries.size() );
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Protection: " << count << " lane 0 messages over " << channels[ c ] << ": " << interleavedPackets << " packets with kinds interleaved per 3 messages, " <<
-                       pair.linkA->GetStats().packetsSent - packetsBefore << " packets all sealed (" << pair.linkA->GetStats().bytesSent - bytesBefore << " bytes)" );
+                       pair.linkA->GetStats().m_packetsSent - packetsBefore << " packets all sealed (" << pair.linkA->GetStats().m_bytesSent - bytesBefore << " bytes)" );
         }
     }
     catch ( ... )
@@ -1017,10 +1017,10 @@ PerformDRNItemProtectionTests( void )
         group.nodeSettings = PublicNodeSettings( DRN::DRN_PUBLICPROTECTION_NONE );
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "quotes";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.reliable = true;
-        settings.protection = DRN::DRN_PROTECTION_PUBLIC;
+        settings.m_name = "quotes";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_reliable = true;
+        settings.m_protection = DRN::DRN_PROTECTION_PUBLIC;
         DRN::CDRNDataGrid* quotes = group[ 1 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != quotes );
         quotes->SetValue( CORE::CVariant( (UInt32) 0 ), CORE::CVariant( "genuine-0" ) );
@@ -1176,11 +1176,11 @@ PerformDRNItemProtectionTests( void )
         group.nodeSettings = PublicNodeSettings( DRN::DRN_PUBLICPROTECTION_NONE );
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "spot";
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.reliable = false;
-        settings.protection = DRN::DRN_PROTECTION_PUBLIC;
-        settings.reliableKeys.push_back( CORE::CVariant( (UInt32) 1 ) );
+        settings.m_name = "spot";
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_reliable = false;
+        settings.m_protection = DRN::DRN_PROTECTION_PUBLIC;
+        settings.m_reliableKeys.push_back( CORE::CVariant( (UInt32) 1 ) );
         DRN::CDRNDataGrid* spot = group[ 1 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != spot );
         DRN::CDRNPeerLinkPtr clientLink = group[ 1 ].GetLinkToMember( group[ 0 ].GetLocalPeerId() );
@@ -1278,11 +1278,11 @@ PerformDRNItemProtectionTests( void )
     {
         // a peer that sends nothing by itself: no echoes; the other end times out after 400 ms of silence
         DRN::CDRNNodeSettings settingsA = PublicNodeSettings( DRN::DRN_PUBLICPROTECTION_NONE );
-        settingsA.echoIntervalMs = 60000;
-        settingsA.linkTimeoutMs = 60000;
+        settingsA.m_echoIntervalMs = 60000;
+        settingsA.m_linkTimeoutMs = 60000;
         DRN::CDRNNodeSettings settingsB = settingsA;
-        settingsB.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
-        settingsB.linkTimeoutMs = 400;
+        settingsB.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        settingsB.m_linkTimeoutMs = 400;
         UInt16 port = NextTestPort();
         CLinkedPair pair;
         REQUIRE_TRUE( pair.Setup( settingsA, settingsB, LoopbackEndpoint( "udp", port ), LoopbackEndpoint( "udp", port ) ) );
@@ -1360,10 +1360,10 @@ PerformDRNItemProtectionTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = PublicNodeSettings( DRN::DRN_PUBLICPROTECTION_NONE );
-        settings.securityPolicy.limits.maxMessagesPerSecond = 200;
-        settings.securityPolicy.limits.sustainedLimitSeconds = 1;
+        settings.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 200;
+        settings.m_securityPolicy.m_limits.m_sustainedLimitSeconds = 1;
         DRN::CDRNNodeSettings settingsB = settings;
-        settingsB.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        settingsB.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
         UInt16 port = NextTestPort();
         CLinkedPair pair;
         REQUIRE_TRUE( pair.Setup( settings, settingsB, LoopbackEndpoint( "udp", port ), LoopbackEndpoint( "udp", port ) ) );

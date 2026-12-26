@@ -773,7 +773,7 @@ PerformDRNResourceTransferTests( void )
         UInt64 size = 4 * ChunkSize + 99;
         REQUIRE_TRUE( WriteSynthFile( CORE::CombinePath( root, "s.bin" ), size, 13 ) );
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "res_sync", "tcp" );
-        group.nodeSettings.ownThread = true;
+        group.nodeSettings.m_ownThread = true;
         REQUIRE_TRUE( StartPair( group ) );
         REQUIRE_TRUE( group[ 0 ].GetResources().RegisterProvider( "files", FileProvider( root ), ShareAll() ) );
         CORE::CDynamicBuffer data;
@@ -1170,10 +1170,10 @@ PerformDRNResourceTransferTests( void )
         CORE::CString outDir = TestDirectory( "links_out" );
         {
             CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "res_plain", "tcp" );
-            group.nodeSettings.securityPolicy.requireEncryption = false;
-            group.nodeSettings.securityPolicy.ciphers.clear();
-            group.sessionSettings.securityPolicy.requireEncryption = false;
-            group.sessionSettings.securityPolicy.ciphers.clear();
+            group.nodeSettings.m_securityPolicy.m_requireEncryption = false;
+            group.nodeSettings.m_securityPolicy.m_ciphers.clear();
+            group.sessionSettings.m_securityPolicy.m_requireEncryption = false;
+            group.sessionSettings.m_securityPolicy.m_ciphers.clear();
             REQUIRE_TRUE( StartPair( group ) );
             REQUIRE_TRUE( group[ 0 ].GetResources().RegisterProvider( "files", FileProvider( root ), ShareAll() ) );
             ASSERT_TRUE( DRN::DRN_RESSTATUS_INSECURE_LINK == FetchFile( group, "files", "l.bin", CORE::CombinePath( outDir, "plain0.bin" ), TreeOptions() ) );
@@ -1187,7 +1187,7 @@ PerformDRNResourceTransferTests( void )
         }
         {
             CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "res_old", "tcp" );
-            group.nodeSettings.protocolMinor = DRN::DRN_PROTOCOL_MINOR_RPC;
+            group.nodeSettings.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_RPC;
             REQUIRE_TRUE( StartPair( group ) );
             REQUIRE_TRUE( group[ 0 ].GetResources().RegisterProvider( "files", FileProvider( root ), ShareAll() ) );
             ASSERT_TRUE( DRN::DRN_RESSTATUS_UNSUPPORTED == FetchFile( group, "files", "l.bin", CORE::CombinePath( outDir, "old.bin" ), TreeOptions() ) );
@@ -1349,7 +1349,7 @@ PerformDRNResourceTransferTests( void )
         UInt64 size = 40 * ChunkSize + 777;
         REQUIRE_TRUE( WriteSynthFile( CORE::CombinePath( root, "h.bin" ), size, 101 ) );
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "res_handles", "tcp" );
-        group.nodeSettings.ownThread = true;
+        group.nodeSettings.m_ownThread = true;
         REQUIRE_TRUE( StartPair( group ) );
         DRN::CDRNResourceSessionComponent& server = group[ 0 ].GetResources();
         DRN::CDRNResourceSessionComponent& requester = group[ 1 ].GetResources();
@@ -1425,7 +1425,7 @@ PerformDRNResourceTransferTests( void )
         for ( UInt32 i=0; i<3; ++i )
             REQUIRE_TRUE( WriteSynthFile( CORE::CombinePath( root, "f" + CORE::ToString( i ) + ".bin" ), size, 110 + i ) );
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "res_handles2", "tcp" );
-        group.nodeSettings.ownThread = true;
+        group.nodeSettings.m_ownThread = true;
         REQUIRE_TRUE( StartPair( group ) );
         DRN::CDRNResourceSessionComponent& server = group[ 0 ].GetResources();
         DRN::CDRNResourceSessionComponent& requester = group[ 1 ].GetResources();

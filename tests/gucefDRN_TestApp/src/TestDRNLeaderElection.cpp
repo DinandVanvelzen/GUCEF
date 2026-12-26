@@ -207,16 +207,16 @@ class CSimulatedElection
     {GUCEF_TRACE;
 
         random.Seed( seed );
-        settings.gatherMs = GatherMs;
-        settings.voteTimeoutMs = VoteTimeoutMs;
-        roster.version = 7;
-        roster.leaderPeerId = 1;
+        settings.m_gatherMs = GatherMs;
+        settings.m_voteTimeoutMs = VoteTimeoutMs;
+        roster.m_version = 7;
+        roster.m_leaderPeerId = 1;
         for ( UInt32 i=1; i<=memberCount; ++i )
         {
             DRN::CDRNLeaderRosterMember member;
-            member.peerId = i;
-            member.isEligible = true;
-            roster.members.push_back( member );
+            member.m_peerId = i;
+            member.m_isEligible = true;
+            roster.m_members.push_back( member );
             if ( i > 1 )
                 AddNode( i );
         }
@@ -241,29 +241,29 @@ class CSimulatedElection
     {GUCEF_TRACE;
 
         m_views.clear();
-        for ( UInt32 i=1; i<=roster.members.size(); ++i )
+        for ( UInt32 i=1; i<=roster.m_members.size(); ++i )
         {
             DRN::CDRNLeaderView view;
-            view.peerId = i;
-            view.figures.peerId = i;
-            view.figures.ramMiB = random.GetBelow( 65536 );
-            view.figures.cores = random.GetBelow( 32 );
-            view.figures.slowMHz = random.GetBelow( 5000 );
-            view.figures.fastMHz = random.GetBelow( 6000 );
-            for ( UInt32 n=2; n<=roster.members.size(); ++n )
+            view.m_peerId = i;
+            view.m_figures.m_peerId = i;
+            view.m_figures.m_ramMiB = random.GetBelow( 65536 );
+            view.m_figures.m_cores = random.GetBelow( 32 );
+            view.m_figures.m_slowMHz = random.GetBelow( 5000 );
+            view.m_figures.m_fastMHz = random.GetBelow( 6000 );
+            for ( UInt32 n=2; n<=roster.m_members.size(); ++n )
             {
                 if ( n == i )
                     continue;
                 DRN::CDRNLeaderLinkFigures link;
-                link.peerId = n;
-                link.channelType = 0 == random.GetBelow( 3 ) ? "tcp" : "udp";
-                link.isDirect = 0 != random.GetBelow( 5 );
-                link.isIncoming = i < n;
-                link.hasSample = true;
-                link.rttUs = random.GetBelow( 100000 );
-                link.varianceUs = random.GetBelow( 5000 );
-                view.figures.links.push_back( link );
-                view.heard.push_back( n );
+                link.m_peerId = n;
+                link.m_channelType = 0 == random.GetBelow( 3 ) ? "tcp" : "udp";
+                link.m_isDirect = 0 != random.GetBelow( 5 );
+                link.m_isIncoming = i < n;
+                link.m_hasSample = true;
+                link.m_rttUs = random.GetBelow( 100000 );
+                link.m_varianceUs = random.GetBelow( 5000 );
+                view.m_figures.m_links.push_back( link );
+                view.m_heard.push_back( n );
             }
             m_views.push_back( view );
         }
@@ -325,17 +325,17 @@ class CSimulatedElection
         DRN::CDRNElectionOutput output;
         while ( node.election.TakeOutput( output ) )
         {
-            if ( DRN::DRN_SESSION_FETCH == output.opcode )
+            if ( DRN::DRN_SESSION_FETCH == output.m_opcode )
                 ++fetchCount;
             for ( UInt32 i=0; i<nodes.size() && node.isAlive; ++i )
             {
-                if ( nodes[ i ]->peerId == node.peerId || ( 0 != output.toPeerId && nodes[ i ]->peerId != output.toPeerId ) )
+                if ( nodes[ i ]->peerId == node.peerId || ( 0 != output.m_toPeerId && nodes[ i ]->peerId != output.m_toPeerId ) )
                     continue;
                 CTransit transit;
                 transit.fromNode = nodeIndex;
                 transit.toNode = i;
-                transit.opcode = output.opcode;
-                transit.payload = output.payload;
+                transit.opcode = output.m_opcode;
+                transit.payload = output.m_payload;
                 transit.atMs = nowMs + GetDelay( node.peerId, nodes[ i ]->peerId );
                 ++messageCount;
                 bool isSent = !IsBroken( node.peerId, nodes[ i ]->peerId );
@@ -474,7 +474,7 @@ class CSimulatedElection
     UInt32 Elect( UInt32& rounds )
     {GUCEF_TRACE;
 
-        for ( rounds=1; rounds<=settings.maxRounds; ++rounds )
+        for ( rounds=1; rounds<=settings.m_maxRounds; ++rounds )
         {
             Round();
             if ( !IsOver() )
@@ -495,10 +495,10 @@ class CSimulatedElection
         for ( UInt32 i=0; i<nodes.size(); ++i )
         {
             if ( nodes[ i ]->isAlive )
-                figures.push_back( m_views[ nodes[ i ]->peerId - 1 ].figures );
+                figures.push_back( m_views[ nodes[ i ]->peerId - 1 ].m_figures );
         }
         DRN::TDRNLeaderScoreVector ranking;
-        return DRN::CDRNLeaderRanking::Compute( roster, figures, ranking ) ? ranking[ 0 ].peerId : 0;
+        return DRN::CDRNLeaderRanking::Compute( roster, figures, ranking ) ? ranking[ 0 ].m_peerId : 0;
     }
 
     /** The code this member gave in its CHECK, for the aggregate it accepted */
@@ -508,7 +508,7 @@ class CSimulatedElection
         const DRN::TDRNLeaderCheckVector& checks = Of( peerId ).GetChecks();
         for ( UInt32 i=0; i<checks.size(); ++i )
         {
-            if ( checks[ i ].peerId == peerId )
+            if ( checks[ i ].m_peerId == peerId )
                 return checks[ i ];
         }
         throw std::exception();
@@ -578,15 +578,15 @@ TestUndisturbed( void )
         ASSERT_TRUE( session.messageCount == ( 4 * aliveCount + 1 ) * ( aliveCount - 1 ) );
 
         const CElection& first = session.nodes[ 0 ]->election;
-        aggregators.insert( first.GetAggregate().peerId );
-        ASSERT_TRUE( aliveCount == first.GetAggregate().participants.size() && aliveCount == first.GetAggregate().views.size() );
+        aggregators.insert( first.GetAggregate().m_peerId );
+        ASSERT_TRUE( aliveCount == first.GetAggregate().m_participants.size() && aliveCount == first.GetAggregate().m_views.size() );
         for ( UInt32 i=0; i<session.nodes.size(); ++i )
         {
             const CElection& election = session.nodes[ i ]->election;
             ASSERT_TRUE( Encode( election.GetAggregate() ) == Encode( first.GetAggregate() ) );
             REQUIRE_TRUE( aliveCount == election.GetChecks().size() );
             for ( UInt32 n=0; n<aliveCount; ++n )
-                ASSERT_TRUE( n + 2 == election.GetChecks()[ n ].peerId && DRN::DRN_LEADERCHECK_AGREES == election.GetChecks()[ n ].code );
+                ASSERT_TRUE( n + 2 == election.GetChecks()[ n ].m_peerId && DRN::DRN_LEADERCHECK_AGREES == election.GetChecks()[ n ].m_code );
         }
 
         // nobody is left out of a next round
@@ -624,7 +624,7 @@ TestAggregatorOfTheLot( void )
         }
         session.Round();
         ASSERT_TRUE( session.IsElected() );
-        ASSERT_TRUE( expected == session.Of( 2 ).GetAggregate().peerId && sum == session.Of( 2 ).GetAggregate().GetSumOfNumbers() );
+        ASSERT_TRUE( expected == session.Of( 2 ).GetAggregate().m_peerId && sum == session.Of( 2 ).GetAggregate().GetSumOfNumbers() );
         if ( 0 == i )
             ASSERT_TRUE( 4 == expected );
         if ( 1 == i )
@@ -750,7 +750,7 @@ TestMemberVanishes( void )
                 {
                     for ( UInt32 i=2; i<=memberCount; ++i )
                     {
-                        DRN::TDRNPeerIdVector& heard = session.View( i ).heard;
+                        DRN::TDRNPeerIdVector& heard = session.View( i ).m_heard;
                         heard.erase( std::remove( heard.begin(), heard.end(), peerId ), heard.end() );
                     }
                     session.Round();
@@ -787,9 +787,9 @@ TestFetchFromOthers( void )
                 ASSERT_TRUE( 0 != session.GetWinner() && GUCEF_UINT32MAX != session.GetWinner() );
                 fetchCount += session.fetchCount;
                 const CElection& other = session.nodes[ 0 ]->election;
-                ASSERT_TRUE( 5 == other.GetAggregate().participants.size() );
+                ASSERT_TRUE( 5 == other.GetAggregate().m_participants.size() );
                 for ( UInt32 i=0; i<other.GetChecks().size(); ++i )
-                    ASSERT_TRUE( DRN::DRN_LEADERCHECK_AGREES == other.GetChecks()[ i ].code );
+                    ASSERT_TRUE( DRN::DRN_LEADERCHECK_AGREES == other.GetChecks()[ i ].m_code );
             }
         }
     }
@@ -905,11 +905,11 @@ TestOrderOfArrival( void )
             session.Round();
             REQUIRE_TRUE( session.IsElected() );
             const DRN::CDRNLeaderAggregate& aggregate = session.nodes[ 0 ]->election.GetAggregate();
-            ASSERT_TRUE( 7 == aggregate.participants.size() );
+            ASSERT_TRUE( 7 == aggregate.m_participants.size() );
             if ( 0 == order )
             {
                 first = Encode( aggregate );
-                if ( aggregate.result.counts.size() > 1 )
+                if ( aggregate.m_result.m_counts.size() > 1 )
                     ++severalCounts;
             }
             else
@@ -965,12 +965,12 @@ class CLiar : public CInterference
         if ( DRN::DRN_SESSION_BALLOT == transit.opcode && LIE_BALLOT == lie )
         {
             DRN::CDRNLeaderBallot ballot = Decode< DRN::CDRNLeaderBallot >( transit.payload );
-            if ( from == ballot.peerId )
+            if ( from == ballot.m_peerId )
             {
                 isLie = true;
-                ballot.ranking.erase( std::remove( ballot.ranking.begin(), ballot.ranking.end(), from ), ballot.ranking.end() );
-                ballot.ranking.insert( ballot.ranking.begin(), from );
-                std::reverse( ballot.ranking.begin() + 1, ballot.ranking.end() );
+                ballot.m_ranking.erase( std::remove( ballot.m_ranking.begin(), ballot.m_ranking.end(), from ), ballot.m_ranking.end() );
+                ballot.m_ranking.insert( ballot.m_ranking.begin(), from );
+                std::reverse( ballot.m_ranking.begin() + 1, ballot.m_ranking.end() );
                 transit.payload = Encode( ballot );
             }
         }
@@ -978,11 +978,11 @@ class CLiar : public CInterference
         if ( DRN::DRN_SESSION_NUMBER == transit.opcode && ( LIE_NUMBER == lie || LIE_NO_NUMBER == lie ) )
         {
             DRN::CDRNLeaderNumber number = Decode< DRN::CDRNLeaderNumber >( transit.payload );
-            if ( from == number.peerId )
+            if ( from == number.m_peerId )
             {
                 isLie = true;
                 isSent = LIE_NO_NUMBER != lie;
-                number.number = number.number > 1 ? number.number - 1 : 2;
+                number.m_number = number.m_number > 1 ? number.m_number - 1 : 2;
                 transit.payload = Encode( number );
             }
         }
@@ -990,10 +990,10 @@ class CLiar : public CInterference
         if ( DRN::DRN_SESSION_VIEW == transit.opcode && ( ( LIE_VIEW_TO_SOME == lie && 2 == to ) || ( LIE_VIEW_TO_HALF == lie && 0 == to % 2 ) ) )
         {
             DRN::CDRNLeaderView view = Decode< DRN::CDRNLeaderView >( transit.payload );
-            if ( from == view.peerId )
+            if ( from == view.m_peerId )
             {
                 isLie = true;
-                view.figures.ramMiB += 1000;
+                view.m_figures.m_ramMiB += 1000;
                 transit.payload = Encode( view );
             }
         }
@@ -1001,17 +1001,17 @@ class CLiar : public CInterference
         if ( DRN::DRN_SESSION_AGGREGATE == transit.opcode )
         {
             DRN::CDRNLeaderAggregate aggregate = Decode< DRN::CDRNLeaderAggregate >( transit.payload );
-            if ( from == aggregate.peerId )
+            if ( from == aggregate.m_peerId )
             {
                 isLie = LIE_WINNER == lie || LIE_OTHERS_BALLOT == lie || LIE_OTHERS_NUMBER == lie || LIE_NO_AGGREGATE == lie;
                 isSent = LIE_NO_AGGREGATE != lie;
-                UInt32 other = aggregate.participants[ 0 ].GetPeerId() == from ? 1 : 0;
+                UInt32 other = aggregate.m_participants[ 0 ].GetPeerId() == from ? 1 : 0;
                 if ( LIE_WINNER == lie )
-                    aggregate.result.winnerPeerId = aggregate.result.winnerPeerId == from ? aggregate.participants[ other ].GetPeerId() : from;
+                    aggregate.m_result.m_winnerPeerId = aggregate.m_result.m_winnerPeerId == from ? aggregate.m_participants[ other ].GetPeerId() : from;
                 if ( LIE_OTHERS_BALLOT == lie )
-                    std::reverse( aggregate.participants[ other ].ballot.ranking.begin(), aggregate.participants[ other ].ballot.ranking.end() );
+                    std::reverse( aggregate.m_participants[ other ].m_ballot.m_ranking.begin(), aggregate.m_participants[ other ].m_ballot.m_ranking.end() );
                 if ( LIE_OTHERS_NUMBER == lie )
-                    aggregate.participants[ other ].number.salt[ 0 ] ^= 1;
+                    aggregate.m_participants[ other ].m_number.m_salt[ 0 ] ^= 1;
                 transit.payload = Encode( aggregate );
             }
         }
@@ -1022,11 +1022,11 @@ class CLiar : public CInterference
             DRN::CDRNLeaderCheck check = Decode< DRN::CDRNLeaderCheck >( transit.payload );
             if ( LIE_REPORT == lie )
             {
-                check.code = DRN::DRN_LEADERCHECK_OTHER_CHANGED;
-                check.concernsPeerId = 2;
+                check.m_code = DRN::DRN_LEADERCHECK_OTHER_CHANGED;
+                check.m_concernsPeerId = 2;
             }
             else
-                check.digest[ 0 ] ^= 1;
+                check.m_digest[ 0 ] ^= 1;
             transit.payload = Encode( check );
         }
         if ( isLie )
@@ -1052,13 +1052,13 @@ TestLyingMembers( void )
             session.Round();
             ASSERT_TRUE( lie.lieCount > 0 );
             const DRN::CDRNLeaderAggregate& aggregate = session.Of( 2 ).GetAggregate();
-            if ( aggregate.peerId != liar )
+            if ( aggregate.m_peerId != liar )
             {
                 ASSERT_TRUE( session.IsElected() && session.GetBest() == session.GetWinner() );
-                ASSERT_TRUE( 5 == aggregate.participants.size() );
-                UInt32 votes = aggregate.result.counts[ 0 ].exhausted;
-                for ( UInt32 i=0; i<aggregate.result.counts[ 0 ].votes.size(); ++i )
-                    votes += aggregate.result.counts[ 0 ].votes[ i ];
+                ASSERT_TRUE( 5 == aggregate.m_participants.size() );
+                UInt32 votes = aggregate.m_result.m_counts[ 0 ].m_exhausted;
+                for ( UInt32 i=0; i<aggregate.m_result.m_counts[ 0 ].m_votes.size(); ++i )
+                    votes += aggregate.m_result.m_counts[ 0 ].m_votes[ i ];
                 ASSERT_TRUE( 4 == votes );
             }
         }
@@ -1098,7 +1098,7 @@ TestLyingMembers( void )
             session.CarryOver();
             session.Round();
             ASSERT_TRUE( session.IsElected() && liar != session.GetWinner() );
-            ASSERT_TRUE( 5 == session.Of( 2 ).GetAggregate().participants.size() );
+            ASSERT_TRUE( 5 == session.Of( 2 ).GetAggregate().m_participants.size() );
         }
 
         // another VIEW to one member: that one reports alone, the round stands
@@ -1149,7 +1149,7 @@ AggregatesWithSeed( UInt32 memberCount, UInt32 peerId, UInt32 seed )
 
     CSimulatedElection session( memberCount, seed );
     session.Round();
-    return peerId == session.nodes[ 0 ]->election.GetAggregate().peerId;
+    return peerId == session.nodes[ 0 ]->election.GetAggregate().m_peerId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1179,7 +1179,7 @@ TestLyingAggregator( void )
                     continue;
                 if ( CLiar::LIE_NO_AGGREGATE != lies[ i ] )
                 {
-                    DRN::TDRNLeaderCheckCode code = session.GetCheckOf( n ).code;
+                    DRN::TDRNLeaderCheckCode code = session.GetCheckOf( n ).m_code;
                     ASSERT_TRUE( ( CLiar::LIE_OTHERS_NUMBER == lies[ i ] ? DRN::DRN_LEADERCHECK_BAD_COMMITMENT : DRN::DRN_LEADERCHECK_WRONG_RESULT ) == code );
                 }
                 DRN::TDRNPeerIdVector caught;
@@ -1197,7 +1197,7 @@ TestLyingAggregator( void )
             {
                 ASSERT_TRUE( 1 == rounds && liar != winner );
                 const DRN::CDRNLeaderAggregate& aggregate = session.Of( 2 == liar ? 3 : 2 ).GetAggregate();
-                ASSERT_TRUE( liar != aggregate.peerId && 4 == aggregate.participants.size() );
+                ASSERT_TRUE( liar != aggregate.m_peerId && 4 == aggregate.m_participants.size() );
             }
         }
     }
@@ -1227,11 +1227,11 @@ class CKeepFrom : public CInterference
         if ( session->nodes[ transit.toNode ]->peerId != toPeerId )
             return true;
         if ( DRN::DRN_SESSION_VIEW == transit.opcode )
-            return ofPeerId != Decode< DRN::CDRNLeaderView >( transit.payload ).peerId;
+            return ofPeerId != Decode< DRN::CDRNLeaderView >( transit.payload ).m_peerId;
         if ( DRN::DRN_SESSION_BALLOT == transit.opcode )
-            return ofPeerId != Decode< DRN::CDRNLeaderBallot >( transit.payload ).peerId;
+            return ofPeerId != Decode< DRN::CDRNLeaderBallot >( transit.payload ).m_peerId;
         if ( DRN::DRN_SESSION_NUMBER == transit.opcode )
-            return ofPeerId != Decode< DRN::CDRNLeaderNumber >( transit.payload ).peerId;
+            return ofPeerId != Decode< DRN::CDRNLeaderNumber >( transit.payload ).m_peerId;
         return true;
     }
 };
@@ -1250,15 +1250,15 @@ TestLeftOut( void )
         session.Round();
         ASSERT_TRUE( GUCEF_UINT32MAX != session.GetWinner() );
         const DRN::CDRNLeaderAggregate& aggregate = session.Of( 3 ).GetAggregate();
-        if ( 2 != aggregate.peerId )
+        if ( 2 != aggregate.m_peerId )
             continue;
         ++reported;
-        ASSERT_TRUE( 4 == aggregate.participants.size() );
+        ASSERT_TRUE( 4 == aggregate.m_participants.size() );
         ASSERT_TRUE( 0 == session.GetWinner() );
         for ( UInt32 i=3; i<=6; ++i )
         {
             DRN::CDRNLeaderCheck check = session.GetCheckOf( i );
-            ASSERT_TRUE( DRN::DRN_LEADERCHECK_LEFT_OUT == check.code && 4 == check.concernsPeerId );
+            ASSERT_TRUE( DRN::DRN_LEADERCHECK_LEFT_OUT == check.m_code && 4 == check.m_concernsPeerId );
         }
 
         // nobody can prove it, so nobody is left out for it
@@ -1298,7 +1298,7 @@ class CTwoFaces : public CInterference
         if ( session->nodes[ transit.fromNode ]->peerId != peerId )
             return true;
         UInt32 face = transit.fromNode == peerId - 2 ? 0 : 1;
-        UInt32 lastOfHalf = ( (UInt32) session->roster.members.size() - 1 ) / 2 + 1;
+        UInt32 lastOfHalf = ( (UInt32) session->roster.m_members.size() - 1 ) / 2 + 1;
         if ( ( 0 == face ) != ( session->nodes[ transit.toNode ]->peerId <= lastOfHalf ) )
             return false;
         if ( DRN::DRN_SESSION_AGGREGATE == transit.opcode )
@@ -1308,18 +1308,18 @@ class CTwoFaces : public CInterference
         if ( DRN::DRN_SESSION_NUMBER == transit.opcode )
         {
             DRN::CDRNLeaderNumber number = Decode< DRN::CDRNLeaderNumber >( transit.payload );
-            if ( peerId == number.peerId )
-                std::reverse( number.held.begin(), number.held.end() );
+            if ( peerId == number.m_peerId )
+                std::reverse( number.m_held.begin(), number.m_held.end() );
             transit.payload = Encode( number );
         }
         else
         if ( DRN::DRN_SESSION_AGGREGATE == transit.opcode )
         {
             DRN::CDRNLeaderAggregate aggregate = Decode< DRN::CDRNLeaderAggregate >( transit.payload );
-            for ( UInt32 i=0; i<aggregate.participants.size(); ++i )
+            for ( UInt32 i=0; i<aggregate.m_participants.size(); ++i )
             {
-                if ( peerId == aggregate.participants[ i ].GetPeerId() )
-                    std::reverse( aggregate.participants[ i ].number.held.begin(), aggregate.participants[ i ].number.held.end() );
+                if ( peerId == aggregate.m_participants[ i ].GetPeerId() )
+                    std::reverse( aggregate.m_participants[ i ].m_number.m_held.begin(), aggregate.m_participants[ i ].m_number.m_held.end() );
             }
             transit.payload = Encode( aggregate );
             UInt8 digest[ DRN::DRN_LEADER_DIGEST_SIZE ];
@@ -1330,7 +1330,7 @@ class CTwoFaces : public CInterference
         if ( DRN::DRN_SESSION_CHECK == transit.opcode && otherDigest.GetDataSize() > 0 )
         {
             DRN::CDRNLeaderCheck check = Decode< DRN::CDRNLeaderCheck >( transit.payload );
-            memcpy( check.digest, otherDigest.GetConstBufferPtr(), sizeof( check.digest ) );
+            memcpy( check.m_digest, otherDigest.GetConstBufferPtr(), sizeof( check.m_digest ) );
             transit.payload = Encode( check );
         }
         return true;
@@ -1379,7 +1379,7 @@ TestOneChecker( void )
         CSimulatedElection session( 3, 850 + seed );
         session.Round();
         REQUIRE_TRUE( session.IsElected() );
-        UInt32 aggregator = session.Of( 2 ).GetAggregate().peerId;
+        UInt32 aggregator = session.Of( 2 ).GetAggregate().m_peerId;
         CSimulatedElection again( 3, 850 + seed );
         CLiar lie( again, 5 - aggregator, CLiar::LIE_REPORT );
         again.Round();
@@ -1446,7 +1446,7 @@ TestQuorum( void )
     UInt32 best = deaf.GetBest();
     for ( UInt32 i=2; i<=6; ++i )
     {
-        DRN::TDRNPeerIdVector& heard = deaf.View( i ).heard;
+        DRN::TDRNPeerIdVector& heard = deaf.View( i ).m_heard;
         if ( i != ( 2 == best ? 3u : 2u ) )
             heard.erase( std::remove( heard.begin(), heard.end(), best ), heard.end() );
     }
@@ -1456,7 +1456,7 @@ TestQuorum( void )
     // nobody can be elected
     CSimulatedElection nobody( 4, 953 );
     for ( UInt32 i=2; i<=4; ++i )
-        nobody.View( i ).figures.isEligible = false;
+        nobody.View( i ).m_figures.m_isEligible = false;
     nobody.Round();
     ASSERT_TRUE( 0 == nobody.GetWinner() && 3 == nobody.CountPhase( CElection::PHASE_FAILED ) );
 }
@@ -1509,7 +1509,7 @@ TestWitness( void )
     for ( UInt32 way=0; way<4; ++way )
     {
         CSimulatedElection session( 4, 1000 + way );
-        session.roster.hasWitness = 3 != way;
+        session.roster.m_hasWitness = 3 != way;
         session.Node( 3 ).isAlive = false;
         RunWithWitness( session, 0 == way, 2 != way );
         ASSERT_TRUE( ( 0 == way ) == session.IsElected() );
@@ -1518,11 +1518,11 @@ TestWitness( void )
 
     // it is not asked when it is not needed, nor with an odd number of members
     CSimulatedElection enough( 4, 1010 );
-    enough.roster.hasWitness = true;
+    enough.roster.m_hasWitness = true;
     RunWithWitness( enough, false, true );
     ASSERT_TRUE( enough.IsElected() );
     CSimulatedElection odd( 5, 1011 );
-    odd.roster.hasWitness = true;
+    odd.roster.m_hasWitness = true;
     odd.Node( 2 ).isAlive = false;
     odd.Node( 3 ).isAlive = false;
     RunWithWitness( odd, true, true );
@@ -1532,7 +1532,7 @@ TestWitness( void )
     for ( UInt32 seed=0; seed<10; ++seed )
     {
         CSimulatedElection split( 6, 1020 + seed );
-        split.roster.hasWitness = true;
+        split.roster.m_hasWitness = true;
         split.AddNode( 1 );
         for ( UInt32 a=1; a<=6; ++a )
         {
@@ -1575,7 +1575,7 @@ TestExclusions( void )
     {
         session.Round();
         ASSERT_TRUE( session.IsElected() && best != session.GetWinner() );
-        ASSERT_TRUE( 5 == session.Of( 2 ).GetAggregate().participants.size() );
+        ASSERT_TRUE( 5 == session.Of( 2 ).GetAggregate().m_participants.size() );
         session.CarryOver();
     }
 
@@ -1596,7 +1596,7 @@ TestExclusions( void )
             continue;
         ++electedCount;
         const DRN::CDRNLeaderAggregate& aggregate = small.Of( 2 ).GetAggregate();
-        ASSERT_TRUE( 4 != aggregate.peerId && 2 == aggregate.participants.size() );
+        ASSERT_TRUE( 4 != aggregate.m_peerId && 2 == aggregate.m_participants.size() );
         ASSERT_TRUE( 3 == small.Of( 2 ).GetChecks().size() );
     }
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, electedCount << " of 20 rounds have a result with a caught member in the quorum" );
@@ -1631,7 +1631,7 @@ CountOutputs( CElection& election, UInt32 opcode )
     UInt32 count = 0;
     DRN::CDRNElectionOutput output;
     while ( election.TakeOutput( output ) )
-        count += output.opcode == opcode ? 1 : 0;
+        count += output.m_opcode == opcode ? 1 : 0;
     return count;
 }
 
@@ -1647,8 +1647,8 @@ TestMessagesThatCannotBe( void )
     memset( salt, 7, sizeof( salt ) );
 
     DRN::CDRNLeaderView view = session.View( 3 );
-    view.term = 9;
-    view.rosterVersion = 7;
+    view.m_term = 9;
+    view.m_rosterVersion = 7;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_VIEW, view, 0 ) );
     ASSERT_TRUE( CElection::PHASE_IDLE == election.GetPhase() );
     election.OnTime( 1000000 );
@@ -1658,23 +1658,23 @@ TestMessagesThatCannotBe( void )
     election.Begin( SessionName, session.settings, 2, session.roster, 9, session.View( 2 ), 5, salt, 0 );
     ASSERT_TRUE( CElection::PHASE_VIEWS == election.GetPhase() && 9 == election.GetTerm() && 0 == election.GetWinner() );
     REQUIRE_TRUE( election.TakeOutput( output ) );
-    ASSERT_TRUE( 0 == output.toPeerId && DRN::DRN_SESSION_VIEW == output.opcode );
+    ASSERT_TRUE( 0 == output.m_toPeerId && DRN::DRN_SESSION_VIEW == output.m_opcode );
     ASSERT_FALSE( election.TakeOutput( output ) );
 
     // of another round, roster or sender
     DRN::CDRNLeaderView bad = view;
-    bad.term = 8;
+    bad.m_term = 8;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_VIEW, bad, 0 ) );
-    bad.term = 10;
+    bad.m_term = 10;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_VIEW, bad, 0 ) );
     bad = view;
-    bad.rosterVersion = 6;
+    bad.m_rosterVersion = 6;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_VIEW, bad, 0 ) );
     ASSERT_FALSE( Give( election, 4, DRN::DRN_SESSION_VIEW, view, 0 ) );
     ASSERT_FALSE( Give( election, 2, DRN::DRN_SESSION_VIEW, view, 0 ) );
     ASSERT_FALSE( Give( election, 99, DRN::DRN_SESSION_VIEW, view, 0 ) );
     bad = view;
-    bad.figures.peerId = 4;
+    bad.m_figures.m_peerId = 4;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_VIEW, bad, 0 ) );
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_ROSTER, view, 0 ) );
     DRN::CDRNWireReader empty( "", 0 );
@@ -1684,44 +1684,44 @@ TestMessagesThatCannotBe( void )
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_VIEW, view, 0 ) );
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_VIEW, view, 0 ) );
     bad = view;
-    ++bad.figures.cores;
+    ++bad.m_figures.m_cores;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_VIEW, bad, 0 ) );
     DRN::CDRNLeaderBallot ballot;
-    ballot.term = 9;
-    ballot.rosterVersion = 7;
-    ballot.peerId = 3;
-    ballot.ranking.push_back( 3 );
+    ballot.m_term = 9;
+    ballot.m_rosterVersion = 7;
+    ballot.m_peerId = 3;
+    ballot.m_ranking.push_back( 3 );
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_BALLOT, ballot, 0 ) );
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_BALLOT, ballot, 0 ) );
-    ballot.ranking.push_back( 2 );
+    ballot.m_ranking.push_back( 2 );
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_BALLOT, ballot, 0 ) );
     DRN::CDRNLeaderNumber number;
-    number.term = 9;
-    number.rosterVersion = 7;
-    number.peerId = 3;
+    number.m_term = 9;
+    number.m_rosterVersion = 7;
+    number.m_peerId = 3;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_NUMBER, number, 0 ) );
-    number.number = 12;
+    number.m_number = 12;
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_NUMBER, number, 0 ) );
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_NUMBER, number, 0 ) );
-    ++number.number;
+    ++number.m_number;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_NUMBER, number, 0 ) );
     DRN::CDRNLeaderCheck check;
-    check.term = 9;
-    check.rosterVersion = 7;
-    check.peerId = 3;
+    check.m_term = 9;
+    check.m_rosterVersion = 7;
+    check.m_peerId = 3;
     ASSERT_FALSE( Give( election, 4, DRN::DRN_SESSION_CHECK, check, 0 ) );
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_CHECK, check, 0 ) );
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_CHECK, check, 0 ) );
-    check.digest[ 3 ] = 1;
+    check.m_digest[ 3 ] = 1;
     ASSERT_FALSE( Give( election, 3, DRN::DRN_SESSION_CHECK, check, 0 ) );
 
     // the own number is a secret until the ballots are out
     DRN::CDRNLeaderFetch fetch;
-    fetch.term = 9;
-    fetch.rosterVersion = 7;
-    fetch.peerId = 3;
-    fetch.what = DRN::CDRNLeaderFetch::FETCH_MEMBER;
-    fetch.ofPeerId = 2;
+    fetch.m_term = 9;
+    fetch.m_rosterVersion = 7;
+    fetch.m_peerId = 3;
+    fetch.m_what = DRN::CDRNLeaderFetch::FETCH_MEMBER;
+    fetch.m_ofPeerId = 2;
     ASSERT_FALSE( Give( election, 4, DRN::DRN_SESSION_FETCH, fetch, 0 ) );
     ASSERT_TRUE( Give( election, 3, DRN::DRN_SESSION_FETCH, fetch, 0 ) );
     ASSERT_TRUE( 0 == CountOutputs( election, DRN::DRN_SESSION_NUMBER ) );
@@ -1737,11 +1737,11 @@ TestMessagesThatCannotBe( void )
     while ( answered < 1000 && Give( election, 3, DRN::DRN_SESSION_FETCH, fetch, 2 * GatherMs ) )
         ++answered;
     ASSERT_TRUE( answered >= 5 && answered < 50 );
-    fetch.peerId = 4;
+    fetch.m_peerId = 4;
     ASSERT_TRUE( Give( election, 4, DRN::DRN_SESSION_FETCH, fetch, 2 * GatherMs ) );
-    fetch.ofPeerId = 77;
+    fetch.m_ofPeerId = 77;
     ASSERT_FALSE( Give( election, 4, DRN::DRN_SESSION_FETCH, fetch, 2 * GatherMs ) );
-    fetch.what = DRN::CDRNLeaderFetch::FETCH_AGGREGATE;
+    fetch.m_what = DRN::CDRNLeaderFetch::FETCH_AGGREGATE;
     CountOutputs( election, 0 );
     ASSERT_TRUE( Give( election, 4, DRN::DRN_SESSION_FETCH, fetch, 2 * GatherMs ) );
     ASSERT_TRUE( 0 == CountOutputs( election, DRN::DRN_SESSION_AGGREGATE ) );
@@ -1770,7 +1770,7 @@ TestLateCheck( void )
             if ( DRN::DRN_SESSION_CHECK == transit.opcode && from >= 6 )
             {
                 DRN::CDRNLeaderCheck check = Decode< DRN::CDRNLeaderCheck >( transit.payload );
-                check.code = DRN::DRN_LEADERCHECK_OTHER_CHANGED;
+                check.m_code = DRN::DRN_LEADERCHECK_OTHER_CHANGED;
                 transit.payload = Encode( check );
                 transit.atMs += 7 == from ? 2 * VoteTimeoutMs : VoteTimeoutMs + VoteTimeoutMs / 2;
             }

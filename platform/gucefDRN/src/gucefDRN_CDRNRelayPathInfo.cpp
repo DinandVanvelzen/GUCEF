@@ -40,13 +40,13 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNRelayPathInfo::CDRNRelayPathInfo( void )
-    : relayKey()
-    , relayEndpoint()
-    , realm()
-    , ownPeerId( 0 )
-    , pingUs( 0 )
-    , isUsable( false )
-    , isOtherKnown( false )
+    : m_relayKey()
+    , m_relayEndpoint()
+    , m_realm()
+    , m_ownPeerId( 0 )
+    , m_pingUs( 0 )
+    , m_isUsable( false )
+    , m_isOtherKnown( false )
 {GUCEF_TRACE;
 
 }
@@ -57,13 +57,13 @@ void
 CDRNRelayPathInfo::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteString( relayKey );
-    writer.WriteString( relayEndpoint );
-    writer.WriteString( realm );
-    writer.WriteVarUInt32( ownPeerId );
-    writer.WriteVarUInt32( pingUs );
-    writer.WriteBool( isUsable );
-    writer.WriteBool( isOtherKnown );
+    writer.WriteString( m_relayKey );
+    writer.WriteString( m_relayEndpoint );
+    writer.WriteString( m_realm );
+    writer.WriteVarUInt32( m_ownPeerId );
+    writer.WriteVarUInt32( m_pingUs );
+    writer.WriteBool( m_isUsable );
+    writer.WriteBool( m_isOtherKnown );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -72,13 +72,13 @@ bool
 CDRNRelayPathInfo::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, relayKey, 128 ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, relayEndpoint, 512 ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, realm, 256 ) ||
-         !reader.ReadVarUInt32( ownPeerId ) ||
-         !reader.ReadVarUInt32( pingUs ) ||
-         !reader.ReadBool( isUsable ) ||
-         !reader.ReadBool( isOtherKnown ) )
+    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, m_relayKey, 128 ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_relayEndpoint, 512 ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_realm, 256 ) ||
+         !reader.ReadVarUInt32( m_ownPeerId ) ||
+         !reader.ReadVarUInt32( m_pingUs ) ||
+         !reader.ReadBool( m_isUsable ) ||
+         !reader.ReadBool( m_isOtherKnown ) )
         return false;
     return true;
 }

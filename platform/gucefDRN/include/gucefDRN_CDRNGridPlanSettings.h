@@ -66,12 +66,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNGridPlanSettings : public CORE::CIConfigurable
 
     static const CORE::CString ClassTypeName;
 
-    CORE::CString machinery;            /**< whose store the grid uses, empty = that of its connection */
-    CORE::CString connection;           /**< empty = "main" */
-    TDRNSendClass sendClass;            /**< of its unreliable deltas, default STATE; the reliable ones are INTERACTIVE */
-    UInt32 maxSubscribers;              /**< what the store makes room for at setup, default 16; it grows when there are more */
-    bool relevance;                     /**< a relevance policy decides per subscriber which keys it gets, default false: then nothing of it is made */
-    CDRNPlanValues values;              /**< tuning values that differ from those of the session */
+    CORE::CString m_machinery;            /**< whose store the grid uses, empty = that of its connection */
+    CORE::CString m_connection;           /**< empty = "main" */
+    TDRNSendClass m_sendClass;            /**< of its unreliable deltas, default STATE; the reliable ones are INTERACTIVE */
+    UInt32 m_maxSubscribers;              /**< what the store makes room for at setup, default 16; it grows when there are more */
+    bool m_relevance;                     /**< a relevance policy decides per subscriber which keys it gets, default false: then nothing of it is made */
+    CDRNPlanValues m_values;              /**< tuning values that differ from those of the session */
 
     CDRNGridPlanSettings( void );
     CDRNGridPlanSettings( const CDRNGridPlanSettings& src );

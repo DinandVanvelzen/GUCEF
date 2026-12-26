@@ -57,10 +57,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNGridKeySettings
 {
     public:
 
-    CDRNQuantisation quantisation;  /**< the same on publisher and replica: the format DRN_GRIDFORMAT_RUNS does not repeat it */
-    bool reliable;                  /**< its changes go with the reliable deltas and never with the others */
-    Float32 weight;                 /**< more = earlier when not everything fits, default 1; 0.000001 is the least that counts, so that every key comes at some time */
-    UInt32 group;                   /**< keys of the same group go in one delta or not at all, such as the x, y and z of one position; 0 = none. The keys of a group are neighbours */
+    CDRNQuantisation m_quantisation;  /**< the same on publisher and replica: the format DRN_GRIDFORMAT_RUNS does not repeat it */
+    bool m_reliable;                  /**< its changes go with the reliable deltas and never with the others */
+    Float32 m_weight;                 /**< more = earlier when not everything fits, default 1; 0.000001 is the least that counts, so that every key comes at some time */
+    UInt32 m_group;                   /**< keys of the same group go in one delta or not at all, such as the x, y and z of one position; 0 = none. The keys of a group are neighbours */
 
     CDRNGridKeySettings( void );
 };

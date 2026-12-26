@@ -113,28 +113,28 @@ CFuzzDRNWorld::Start( TKind kind, TFuzzDRNMessageRecordVector* records )
     m_inbox = GUCEF_NEW CFuzzDRNInbox();
 
     DRN::CDRNNodeSettings nodeSettings;
-    nodeSettings.echoIntervalMs = 50;
-    nodeSettings.pulseIntervalMs = 1;
+    nodeSettings.m_echoIntervalMs = 50;
+    nodeSettings.m_pulseIntervalMs = 1;
     // a leader election is only held over encrypted links
     if ( KIND_ELECTION != kind )
     {
-        nodeSettings.securityPolicy.requireEncryption = false;
-        nodeSettings.securityPolicy.ciphers.clear();
+        nodeSettings.m_securityPolicy.m_requireEncryption = false;
+        nodeSettings.m_securityPolicy.m_ciphers.clear();
     }
     else
     if ( !CFuzzDRNEnvironment::HasCrypto() )
         return false;
-    nodeSettings.securityPolicy.limits.maxMessagesPerSecond = 100000000;
-    nodeSettings.securityPolicy.limits.maxBytesPerSecond = 2000000000;
-    nodeSettings.securityPolicy.limits.maxHandshakesPerAddressPerMinute = 1000000;
+    nodeSettings.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 100000000;
+    nodeSettings.m_securityPolicy.m_limits.m_maxBytesPerSecond = 2000000000;
+    nodeSettings.m_securityPolicy.m_limits.m_maxHandshakesPerAddressPerMinute = 1000000;
 
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = "fuzz";
-    sessionSettings.publishLatency = false;
+    sessionSettings.m_sessionName = "fuzz";
+    sessionSettings.m_publishLatency = false;
     if ( KIND_ELECTION == kind )
-        sessionSettings.leaderElection.enabled = true;
+        sessionSettings.m_leaderElection.m_enabled = true;
     if ( KIND_LOCKSTEP == kind )
-        sessionSettings.lockstep.SetIsEnabled( true );
+        sessionSettings.m_lockstep.SetIsEnabled( true );
 
     DRN::CDRNEndpoint hostEndpoint( "fuzz://127.0.0.1:1000" );
     for ( UInt32 i=0; i<NodeCount; ++i )
@@ -158,8 +158,8 @@ CFuzzDRNWorld::Start( TKind kind, TFuzzDRNMessageRecordVector* records )
         else
         {
             DRN::CDRNSessionSettings joinSettings;
-            joinSettings.sessionName = sessionSettings.sessionName;
-            joinSettings.publishLatency = false;
+            joinSettings.m_sessionName = sessionSettings.m_sessionName;
+            joinSettings.m_publishLatency = false;
             if ( !m_sessions[ i ]->Join( DRN::CDRNEndpointList( hostEndpoint ), joinSettings ) )
                 return false;
             for ( UInt32 n=0; n<200 && !( m_sessions[ i ]->IsActive() && m_sessions[ i ]->GetMemberCount() == i+1 ); ++n )
@@ -282,13 +282,13 @@ CFuzzDRNWorld::Publish( void )
     for ( UInt32 i=0; i<5; ++i )
     {
         DRN::CDRNDataGridSettings settings;
-        settings.name = gridNames[ i ];
-        settings.authority = gridAuthorities[ i ];
-        settings.reliable = 2 != i && 4 != i;
-        settings.deltaAgainstAck = !settings.reliable;
-        settings.sendRateHz = 0;
-        settings.capacity = 16;
-        settings.votePolicy.timeoutMs = 200;
+        settings.m_name = gridNames[ i ];
+        settings.m_authority = gridAuthorities[ i ];
+        settings.m_reliable = 2 != i && 4 != i;
+        settings.m_deltaAgainstAck = !settings.m_reliable;
+        settings.m_sendRateHz = 0;
+        settings.m_capacity = 16;
+        settings.m_votePolicy.timeoutMs = 200;
         settings.SetQuantisation( CORE::CVariant( "speed" ), DRN::CDRNQuantisation( 2, 0 ) );
         if ( GUCEF_NULL == m_sessions[ gridNodes[ i ] ]->CreateGrid( settings ) )
             return false;

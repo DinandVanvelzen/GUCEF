@@ -57,8 +57,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNRunoffResult
 {
     public:
 
-    UInt32 winnerPeerId;                    /**< 0 = none, the round failed */
-    TDRNRunoffCountVector counts;
+    UInt32 m_winnerPeerId;                    /**< 0 = none, the round failed */
+    TDRNRunoffCountVector m_counts;
 
     CDRNRunoffResult( void );
 

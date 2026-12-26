@@ -71,10 +71,10 @@ static DRN::CDRNNodeSettings
 EncryptionNodeSettings( void )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 20;
-    settings.handshakeTimeoutMs = 2000;
-    settings.connectTimeoutMs = 2000;
-    settings.pulseIntervalMs = 1;
+    settings.m_echoIntervalMs = 20;
+    settings.m_handshakeTimeoutMs = 2000;
+    settings.m_connectTimeoutMs = 2000;
+    settings.m_pulseIntervalMs = 1;
     return settings;
 }
 
@@ -121,8 +121,8 @@ class CEncryptionConnectorRecorder : public CORE::CObserver
             if ( GUCEF_NULL != eventdata )
             {
                 const DRN::CDRNLinkClosedInfo& info = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData();
-                failReason = info.reason;
-                failText = info.text;
+                failReason = info.m_reason;
+                failText = info.m_text;
             }
             ++failed;
         }
@@ -370,7 +370,7 @@ PerformDRNEncryptionTests( void )
             UInt16 port = NextTestPort();
             REQUIRE_TRUE( pair.Setup( EncryptionNodeSettings(), EncryptionNodeSettings(), LoopbackEndpoint( channelType, port ), LoopbackEndpoint( channelType, port ) ) );
             ASSERT_TRUE( pair.linkA->IsProtected() && pair.linkB->IsProtected() );
-            CORE::CString expected = ExpectedCipher( pair.nodeA.GetSettings().securityPolicy );
+            CORE::CString expected = ExpectedCipher( pair.nodeA.GetSettings().m_securityPolicy );
             ASSERT_TRUE( !expected.IsNULLOrEmpty() && pair.linkA->GetProtection().GetCipher() == expected && pair.linkB->GetProtection().GetCipher() == expected );
             UInt8 keyB[ DRN::DRN_HANDSHAKE_KEY_SIZE ];
             REQUIRE_TRUE( pair.nodeB.GetPublicKey( keyB ) );
@@ -400,8 +400,8 @@ PerformDRNEncryptionTests( void )
         try
         {
             DRN::CDRNNodeSettings settings = EncryptionNodeSettings();
-            settings.securityPolicy.ciphers.clear();
-            settings.securityPolicy.ciphers.push_back( usableCiphers[ c ] );
+            settings.m_securityPolicy.m_ciphers.clear();
+            settings.m_securityPolicy.m_ciphers.push_back( usableCiphers[ c ] );
             CLinkedPair pair;
             UInt16 port = NextTestPort();
             REQUIRE_TRUE( pair.Setup( settings, settings, LoopbackEndpoint( "tcp", port ), LoopbackEndpoint( "tcp", port ) ) );
@@ -426,9 +426,9 @@ PerformDRNEncryptionTests( void )
         if ( usableCiphers.size() >= 2 )
         {
             DRN::CDRNNodeSettings settings = EncryptionNodeSettings();
-            settings.securityPolicy.ciphers.clear();
-            settings.securityPolicy.ciphers.push_back( "*" );
-            settings.securityPolicy.deniedCiphers.insert( usableCiphers.front() );
+            settings.m_securityPolicy.m_ciphers.clear();
+            settings.m_securityPolicy.m_ciphers.push_back( "*" );
+            settings.m_securityPolicy.m_deniedCiphers.insert( usableCiphers.front() );
             CLinkedPair pair;
             UInt16 port = NextTestPort();
             REQUIRE_TRUE( pair.Setup( settings, settings, LoopbackEndpoint( "tcp", port ), LoopbackEndpoint( "tcp", port ) ) );
@@ -489,7 +489,7 @@ PerformDRNEncryptionTests( void )
     try
     {
         DRN::CDRNNodeSettings settingsB = EncryptionNodeSettings();
-        settingsB.securityPolicy.limits.maxMessagesPerSecond = 1234;
+        settingsB.m_securityPolicy.m_limits.m_maxMessagesPerSecond = 1234;
         DRN::CDRNNode nodeA;
         DRN::CDRNNode nodeB;
         REQUIRE_TRUE( nodeA.SetSettings( EncryptionNodeSettings() ) && nodeB.SetSettings( settingsB ) );
@@ -512,7 +512,7 @@ PerformDRNEncryptionTests( void )
     try
     {
         DRN::CDRNNodeSettings settings = EncryptionNodeSettings();
-        settings.handshakeTimeoutMs = 500;
+        settings.m_handshakeTimeoutMs = 500;
         CLinkedPair pair;
         UInt16 port = NextTestPort();
         ASSERT_FALSE( pair.Setup( settings, settings, LoopbackEndpoint( "lossy-tcp", port ), LoopbackEndpoint( "lossy-tcp", port, "?downgrade=1" ), 3000 ) );
@@ -568,7 +568,7 @@ PerformDRNEncryptionTests( void )
         ASSERT_TRUE( PumpUntil( all, 15000 ) );
         PumpFor( 200 );
         ASSERT_TRUE( ArrivedInOrder( pair.recorderB, 200 ) );
-        ASSERT_TRUE( pair.linkB->GetStats().duplicatePackets > 0 );
+        ASSERT_TRUE( pair.linkB->GetStats().m_duplicatePackets > 0 );
         ASSERT_TRUE( 0 == pair.linkB->GetAuthenticationFailureCount() );
     }
     catch ( ... )
@@ -710,9 +710,9 @@ PerformDRNEncryptionTests( void )
         bans.Ban( DRN::DRN_BAN_PUBLIC_KEY, DRN::CDRNBanEntry::PublicKeyToString( userPublic, 32 ), 0, "known cheater" );
 
         DRN::CDRNNodeSettings hostSettings = EncryptionNodeSettings();
-        hostSettings.securityPolicy.requireSignedTokens = true;
-        hostSettings.auth.authenticatorType = "token";
-        hostSettings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuerPublic, 32 ) );
+        hostSettings.m_securityPolicy.m_requireSignedTokens = true;
+        hostSettings.m_auth.authenticatorType = "token";
+        hostSettings.m_auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( issuerPublic, 32 ) );
         DRN::CDRNNode host;
         REQUIRE_TRUE( host.SetSettings( hostSettings ) );
         host.SetBanList( &bans );
@@ -730,9 +730,9 @@ PerformDRNEncryptionTests( void )
         {
             REQUIRE_TRUE( !tokens[ i ].IsNULLOrEmpty() );
             DRN::CDRNNodeSettings userSettings = EncryptionNodeSettings();
-            userSettings.securityPolicy.requireSignedTokens = true;
-            userSettings.auth.authenticatorType = "token";
-            userSettings.auth.SetSetting( "token", tokens[ i ] );
+            userSettings.m_securityPolicy.m_requireSignedTokens = true;
+            userSettings.m_auth.authenticatorType = "token";
+            userSettings.m_auth.SetSetting( "token", tokens[ i ] );
             DRN::CDRNNode user;
             REQUIRE_TRUE( user.SetSettings( userSettings ) );
             CEncryptionConnectorRecorder recorder;
@@ -751,9 +751,9 @@ PerformDRNEncryptionTests( void )
 
         // a node that checks signed tokens has to have the issuer's key
         DRN::CDRNNodeSettings hmacOnly = EncryptionNodeSettings();
-        hmacOnly.securityPolicy.requireSignedTokens = true;
-        hmacOnly.auth.authenticatorType = "token";
-        hmacOnly.auth.SetSetting( "key", "lobby key" );
+        hmacOnly.m_securityPolicy.m_requireSignedTokens = true;
+        hmacOnly.m_auth.authenticatorType = "token";
+        hmacOnly.m_auth.SetSetting( "key", "lobby key" );
         DRN::CDRNNode hmacNode;
         ASSERT_FALSE( hmacNode.SetSettings( hmacOnly ) );
 
@@ -770,16 +770,16 @@ PerformDRNEncryptionTests( void )
     try
     {
         DRN::CDRNNodeSettings hostSettings = EncryptionNodeSettings();
-        hostSettings.securityPolicy.requireTokenPolicyHash = true;
-        hostSettings.auth.authenticatorType = "token";
-        hostSettings.auth.SetSetting( "key", "lobby key" );
+        hostSettings.m_securityPolicy.m_requireTokenPolicyHash = true;
+        hostSettings.m_auth.authenticatorType = "token";
+        hostSettings.m_auth.SetSetting( "key", "lobby key" );
         DRN::CDRNNode host;
         REQUIRE_TRUE( host.SetSettings( hostSettings ) );
         UInt16 port = NextTestPort();
         REQUIRE_TRUE( host.Listen( LoopbackEndpoint( "tcp", port ) ) );
 
         UInt8 policyHash[ DRN::DRN_HANDSHAKE_HASH_SIZE ];
-        hostSettings.securityPolicy.GetPolicyHash( policyHash );
+        hostSettings.m_securityPolicy.GetPolicyHash( policyHash );
         DRN::CDRNSecurityPolicy otherPolicy;
         UInt8 otherHash[ DRN::DRN_HANDSHAKE_HASH_SIZE ];
         otherPolicy.GetPolicyHash( otherHash );
@@ -792,9 +792,9 @@ PerformDRNEncryptionTests( void )
         for ( UInt32 i=0; i<3; ++i )
         {
             DRN::CDRNNodeSettings userSettings = EncryptionNodeSettings();
-            userSettings.securityPolicy.requireTokenPolicyHash = true;
-            userSettings.auth.authenticatorType = "token";
-            userSettings.auth.SetSetting( "token", tokens[ i ] );
+            userSettings.m_securityPolicy.m_requireTokenPolicyHash = true;
+            userSettings.m_auth.authenticatorType = "token";
+            userSettings.m_auth.SetSetting( "token", tokens[ i ] );
             DRN::CDRNNode user;
             REQUIRE_TRUE( user.SetSettings( userSettings ) );
             CEncryptionConnectorRecorder recorder;
@@ -831,7 +831,7 @@ PerformDRNEncryptionTests( void )
         CORE::CString keyFile = TestFilePath( "gucefDRN_TestApp_static.key" );
         CORE::DeleteFile( keyFile );
         DRN::CDRNNodeSettings settings = EncryptionNodeSettings();
-        settings.staticKeyFile = keyFile;
+        settings.m_staticKeyFile = keyFile;
         CORE::CString firstKey;
         {
             DRN::CDRNNode first;
@@ -846,7 +846,7 @@ PerformDRNEncryptionTests( void )
         CORE::CString content;
         REQUIRE_TRUE( CORE::LoadTextFileAsString( keyFile, content ) );
         DRN::CDRNNodeSettings given = EncryptionNodeSettings();
-        given.staticPrivateKey = content.RemoveChar( '\n' ).RemoveChar( '\r' );
+        given.m_staticPrivateKey = content.RemoveChar( '\n' ).RemoveChar( '\r' );
         DRN::CDRNNode third;
         REQUIRE_TRUE( third.SetSettings( given ) );
         ASSERT_TRUE( third.GetPublicKeyString() == firstKey );
@@ -996,10 +996,10 @@ PerformDRNEncryptionTests( void )
 
         // the round trip of a plain and of an encrypted link on loopback
         DRN::CDRNNodeSettings plainSettings = EncryptionNodeSettings();
-        plainSettings.securityPolicy.requireEncryption = false;
-        plainSettings.securityPolicy.ciphers.clear();
+        plainSettings.m_securityPolicy.m_requireEncryption = false;
+        plainSettings.m_securityPolicy.m_ciphers.clear();
         DRN::CDRNNodeSettings plainSettingsB = plainSettings;
-        plainSettingsB.nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
+        plainSettingsB.m_nodeId = DRN::CDRNNodeSettings::GenerateNodeId();
         CLinkedPair plainPair;
         UInt16 plainPort = NextTestPort();
         REQUIRE_TRUE( plainPair.Setup( plainSettings, plainSettingsB, LoopbackEndpoint( "udp", plainPort ), LoopbackEndpoint( "udp", plainPort ) ) );

@@ -52,13 +52,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderRosterMember
 {
     public:
 
-    UInt32 peerId;
-    CORE::CString nodeId;
-    CORE::CString userId;                   /**< of the authentication */
-    bool isEligible;                        /**< it can become leader */
-    bool hasVote;                           /**< in member votes */
-    bool isMissing;                         /**< it is not heard */
-    bool isRelayOnly;                       /**< it links through relays only */
+    UInt32 m_peerId;
+    CORE::CString m_nodeId;
+    CORE::CString m_userId;                   /**< of the authentication */
+    bool m_isEligible;                        /**< it can become leader */
+    bool m_hasVote;                           /**< in member votes */
+    bool m_isMissing;                         /**< it is not heard */
+    bool m_isRelayOnly;                       /**< it links through relays only */
 
     CDRNLeaderRosterMember( void );
 

@@ -69,7 +69,7 @@ CFuzzDRNMessageCounter::OnNotify( CORE::CNotifier* /* notifier */, const CORE::C
 {GUCEF_TRACE;
 
     if ( DRN::CDRNPeerLink::MessageReceivedEvent == eventid )
-        ++m_counts[ static_cast< const DRN::CDRNLinkMessageEventData* >( eventdata )->GetData().msgClass ];
+        ++m_counts[ static_cast< const DRN::CDRNLinkMessageEventData* >( eventdata )->GetData().m_msgClass ];
 }
 
 }; /* namespace DRNFUZZ */

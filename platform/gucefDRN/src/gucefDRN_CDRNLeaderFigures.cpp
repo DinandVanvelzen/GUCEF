@@ -40,14 +40,14 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderFigures::CDRNLeaderFigures( void )
-    : peerId( 0 )
-    , isEligible( true )
-    , links()
-    , ramMiB( 0 )
-    , cores( 0 )
-    , slowMHz( 0 )
-    , fastMHz( 0 )
-    , added()
+    : m_peerId( 0 )
+    , m_isEligible( true )
+    , m_links()
+    , m_ramMiB( 0 )
+    , m_cores( 0 )
+    , m_slowMHz( 0 )
+    , m_fastMHz( 0 )
+    , m_added()
 {GUCEF_TRACE;
 
 }
@@ -58,16 +58,16 @@ void
 CDRNLeaderFigures::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteBool( isEligible );
-    writer.WriteVarUInt32( (UInt32) links.size() );
-    for ( UInt32 i=0; i<links.size(); ++i )
-        links[ i ].Write( writer );
-    writer.WriteVarUInt32( ramMiB );
-    writer.WriteVarUInt32( cores );
-    writer.WriteVarUInt32( slowMHz );
-    writer.WriteVarUInt32( fastMHz );
-    CDRNLeadershipProtocol::WriteNamedNumbers( writer, added );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteBool( m_isEligible );
+    writer.WriteVarUInt32( (UInt32) m_links.size() );
+    for ( UInt32 i=0; i<m_links.size(); ++i )
+        m_links[ i ].Write( writer );
+    writer.WriteVarUInt32( m_ramMiB );
+    writer.WriteVarUInt32( m_cores );
+    writer.WriteVarUInt32( m_slowMHz );
+    writer.WriteVarUInt32( m_fastMHz );
+    CDRNLeadershipProtocol::WriteNamedNumbers( writer, m_added );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -76,26 +76,26 @@ bool
 CDRNLeaderFigures::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadBool( isEligible ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadBool( m_isEligible ) )
         return false;
     UInt32 linksCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, linksCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    links.clear();
-    links.reserve( linksCount );
+    m_links.clear();
+    m_links.reserve( linksCount );
     for ( UInt32 i=0; i<linksCount; ++i )
     {
         CDRNLeaderLinkFigures entry;
         if ( !entry.Read( reader ) )
             return false;
-        links.push_back( entry );
+        m_links.push_back( entry );
     }
-    if ( !reader.ReadVarUInt32( ramMiB ) ||
-         !reader.ReadVarUInt32( cores ) ||
-         !reader.ReadVarUInt32( slowMHz ) ||
-         !reader.ReadVarUInt32( fastMHz ) ||
-         !CDRNLeadershipProtocol::ReadNamedNumbers( reader, added, DRN_MAX_LEADER_FIGURES ) )
+    if ( !reader.ReadVarUInt32( m_ramMiB ) ||
+         !reader.ReadVarUInt32( m_cores ) ||
+         !reader.ReadVarUInt32( m_slowMHz ) ||
+         !reader.ReadVarUInt32( m_fastMHz ) ||
+         !CDRNLeadershipProtocol::ReadNamedNumbers( reader, m_added, DRN_MAX_LEADER_FIGURES ) )
         return false;
     return true;
 }
@@ -106,10 +106,10 @@ const CDRNLeaderLinkFigures*
 CDRNLeaderFigures::FindLink( UInt32 toPeerId ) const
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<links.size(); ++i )
+    for ( UInt32 i=0; i<m_links.size(); ++i )
     {
-        if ( links[ i ].peerId == toPeerId )
-            return &links[ i ];
+        if ( m_links[ i ].m_peerId == toPeerId )
+            return &m_links[ i ];
     }
     return GUCEF_NULL;
 }

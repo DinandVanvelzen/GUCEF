@@ -52,8 +52,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeadershipBlock
 {
     public:
 
-    CORE::CString userName;                 /**< CIDRNLeadershipUser::GetLeadershipUserName() */
-    CORE::CDynamicBuffer block;
+    CORE::CString m_userName;                 /**< CIDRNLeadershipUser::GetLeadershipUserName() */
+    CORE::CDynamicBuffer m_block;
 
     CDRNLeadershipBlock( void );
 

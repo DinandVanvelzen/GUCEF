@@ -281,10 +281,16 @@ void
 CDRNWireWriter::WriteString( const CORE::CString& str )
 {GUCEF_TRACE;
 
+    #if ( GUCEF_DEFAULT_STRING_FORMAT == GUCEF_DATATYPE_UTF8_STRING )
+    UInt32 byteSize = str.ByteSize();
+    UInt32 size = byteSize > 0 ? byteSize - 1 : 0;
+    WriteSizedBytes( str.C_String(), size );
+    #else
     CORE::CUtf8String utf8 = CORE::ToUtf8String( str );
     UInt32 byteSize = utf8.ByteSize();
     UInt32 size = byteSize > 0 ? byteSize - 1 : 0;
     WriteSizedBytes( utf8.C_String(), size );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/

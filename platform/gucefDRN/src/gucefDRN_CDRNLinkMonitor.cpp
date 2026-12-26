@@ -63,11 +63,11 @@ static const UInt64 OneSecondUs = 1000000;
 //-------------------------------------------------------------------------*/
 
 CDRNLinkAnomaly::CDRNLinkAnomaly( void )
-    : kind( DRN_ANOMALY_NONE )
-    , measured( 0 )
-    , threshold( 0 )
-    , nodeTime( 0 )
-    , text()
+    : m_kind( DRN_ANOMALY_NONE )
+    , m_measured( 0 )
+    , m_threshold( 0 )
+    , m_nodeTime( 0 )
+    , m_text()
 {GUCEF_TRACE;
 
 }
@@ -111,8 +111,8 @@ CDRNLinkMonitor::Reset( const CDRNPolicyLimits& limits, const CDRNAnomalyThresho
     m_limits = limits;
     m_thresholds = thresholds;
 
-    m_messageTokens = (Int64) m_limits.maxMessagesPerSecond;
-    m_byteTokens = (Int64) m_limits.maxBytesPerSecond;
+    m_messageTokens = (Int64) m_limits.m_maxMessagesPerSecond;
+    m_byteTokens = (Int64) m_limits.m_maxBytesPerSecond;
     m_messageRemainder = 0;
     m_byteRemainder = 0;
     m_lastRefill = nodeNow;
@@ -200,8 +200,8 @@ CDRNLinkMonitor::Refill( UInt64 nodeNow )
     UInt64 elapsed = nodeNow - m_lastRefill;
     m_lastRefill = nodeNow;
 
-    RefillBucket( m_limits.maxMessagesPerSecond, elapsed, m_messageTokens, m_messageRemainder );
-    RefillBucket( m_limits.maxBytesPerSecond, elapsed, m_byteTokens, m_byteRemainder );
+    RefillBucket( m_limits.m_maxMessagesPerSecond, elapsed, m_messageTokens, m_messageRemainder );
+    RefillBucket( m_limits.m_maxBytesPerSecond, elapsed, m_byteTokens, m_byteRemainder );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -249,12 +249,12 @@ CDRNLinkMonitor::MayReceive( UInt64 nodeNow, TDRNLinkAnomalyKind& exceeded )
 
     exceeded = DRN_ANOMALY_NONE;
     Refill( nodeNow );
-    if ( 0 != m_limits.maxMessagesPerSecond && m_messageTokens <= 0 )
+    if ( 0 != m_limits.m_maxMessagesPerSecond && m_messageTokens <= 0 )
     {
         exceeded = DRN_LIMIT_MESSAGES_PER_SECOND;
         return false;
     }
-    if ( 0 != m_limits.maxBytesPerSecond && m_byteTokens <= 0 )
+    if ( 0 != m_limits.m_maxBytesPerSecond && m_byteTokens <= 0 )
     {
         exceeded = DRN_LIMIT_BYTES_PER_SECOND;
         return false;
@@ -269,9 +269,9 @@ CDRNLinkMonitor::OnReceived( UInt32 bytes, UInt32 messages )
 {GUCEF_TRACE;
 
     // charged after the fact: a packet larger than what is left takes the bucket below zero, the peer waits it off
-    if ( 0 != m_limits.maxMessagesPerSecond )
+    if ( 0 != m_limits.m_maxMessagesPerSecond )
         m_messageTokens -= (Int64) messages;
-    if ( 0 != m_limits.maxBytesPerSecond )
+    if ( 0 != m_limits.m_maxBytesPerSecond )
         m_byteTokens -= (Int64) bytes;
     m_messagesThisSecond += messages;
     m_messagesTaken += messages;
@@ -310,7 +310,7 @@ CDRNLinkMonitor::IsOverLimitsSustained( UInt64 nodeNow )
 {GUCEF_TRACE;
 
     RollSecond( nodeNow );
-    return 0 != m_limits.sustainedLimitSeconds && m_consecutiveLimitSeconds >= m_limits.sustainedLimitSeconds;
+    return 0 != m_limits.m_sustainedLimitSeconds && m_consecutiveLimitSeconds >= m_limits.m_sustainedLimitSeconds;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -339,7 +339,7 @@ CDRNLinkMonitor::OnPacketArrival( UInt64 nodeNow, UInt32 bytes, CDRNLinkAnomaly&
         m_jitterUs += ( absDeviation - m_jitterUs ) / 16;
 
         // silence and then a burst: packets that were held back and let go at once
-        if ( 0 != m_thresholds.silenceMs && 0 != m_thresholds.burstPackets && interval >= (UInt64) m_thresholds.silenceMs * 1000 )
+        if ( 0 != m_thresholds.m_silenceMs && 0 != m_thresholds.m_burstPackets && interval >= (UInt64) m_thresholds.m_silenceMs * 1000 )
         {
             m_burstWatch = true;
             m_burstWatchStart = arrival;
@@ -349,19 +349,19 @@ CDRNLinkMonitor::OnPacketArrival( UInt64 nodeNow, UInt32 bytes, CDRNLinkAnomaly&
         else
         if ( m_burstWatch )
         {
-            if ( arrival - m_burstWatchStart <= (UInt64) m_thresholds.burstWindowMs * 1000 )
+            if ( arrival - m_burstWatchStart <= (UInt64) m_thresholds.m_burstWindowMs * 1000 )
             {
                 ++m_burstCount;
-                if ( m_burstCount >= m_thresholds.burstPackets )
+                if ( m_burstCount >= m_thresholds.m_burstPackets )
                 {
                     m_burstWatch = false;
                     ++m_trafficAnomalies;
-                    anomaly.kind = DRN_ANOMALY_BURST_AFTER_SILENCE;
-                    anomaly.measured = (Float64) m_burstSilenceUs / 1000.0;
-                    anomaly.threshold = (Float64) m_thresholds.silenceMs;
-                    anomaly.nodeTime = nodeNow;
-                    anomaly.text = "nothing for " + CORE::UInt64ToString( m_burstSilenceUs / 1000 ) + " ms, then " +
-                                   CORE::UInt32ToString( m_burstCount ) + " packets within " + CORE::UInt32ToString( m_thresholds.burstWindowMs ) + " ms";
+                    anomaly.m_kind = DRN_ANOMALY_BURST_AFTER_SILENCE;
+                    anomaly.m_measured = (Float64) m_burstSilenceUs / 1000.0;
+                    anomaly.m_threshold = (Float64) m_thresholds.m_silenceMs;
+                    anomaly.m_nodeTime = nodeNow;
+                    anomaly.m_text = "nothing for " + CORE::UInt64ToString( m_burstSilenceUs / 1000 ) + " ms, then " +
+                                   CORE::UInt32ToString( m_burstCount ) + " packets within " + CORE::UInt32ToString( m_thresholds.m_burstWindowMs ) + " ms";
                     found = true;
                 }
             }
@@ -373,15 +373,15 @@ CDRNLinkMonitor::OnPacketArrival( UInt64 nodeNow, UInt32 bytes, CDRNLinkAnomaly&
     }
     m_lastArrival = arrival;
 
-    if ( !found && 0 != m_thresholds.floodPacketsPerSecond && !m_floodReportedThisSecond && m_packetsThisSecond > m_thresholds.floodPacketsPerSecond )
+    if ( !found && 0 != m_thresholds.m_floodPacketsPerSecond && !m_floodReportedThisSecond && m_packetsThisSecond > m_thresholds.m_floodPacketsPerSecond )
     {
         m_floodReportedThisSecond = true;
         ++m_trafficAnomalies;
-        anomaly.kind = DRN_ANOMALY_FLOOD;
-        anomaly.measured = (Float64) m_packetsThisSecond;
-        anomaly.threshold = (Float64) m_thresholds.floodPacketsPerSecond;
-        anomaly.nodeTime = nodeNow;
-        anomaly.text = "more than " + CORE::UInt32ToString( m_thresholds.floodPacketsPerSecond ) + " packets in a second";
+        anomaly.m_kind = DRN_ANOMALY_FLOOD;
+        anomaly.m_measured = (Float64) m_packetsThisSecond;
+        anomaly.m_threshold = (Float64) m_thresholds.m_floodPacketsPerSecond;
+        anomaly.m_nodeTime = nodeNow;
+        anomaly.m_text = "more than " + CORE::UInt32ToString( m_thresholds.m_floodPacketsPerSecond ) + " packets in a second";
         found = true;
     }
     return found;
@@ -393,7 +393,7 @@ bool
 CDRNLinkMonitor::OnPacketTimed( UInt64 nodeNow, UInt64 localLinkTime, UInt64 peerSendTime, CDRNLinkAnomaly& anomaly )
 {GUCEF_TRACE;
 
-    if ( 0 == m_thresholds.clockDriftPercent || 0 == m_thresholds.clockWindowMs || peerSendTime > CDRNLatencyMeter::MaxStatedTime )
+    if ( 0 == m_thresholds.m_clockDriftPercent || 0 == m_thresholds.m_clockWindowMs || peerSendTime > CDRNLatencyMeter::MaxStatedTime )
         return false;
 
     // sendTime minus our time: constant plus the delay of the packet for clocks that run at the same speed; the
@@ -412,7 +412,7 @@ CDRNLinkMonitor::OnPacketTimed( UInt64 nodeNow, UInt64 localLinkTime, UInt64 pee
         m_clockBestOffset = offset;
         m_clockBestTime = nodeNow;
     }
-    if ( nodeNow < m_clockWindowStart + (UInt64) m_thresholds.clockWindowMs * 1000 )
+    if ( nodeNow < m_clockWindowStart + (UInt64) m_thresholds.m_clockWindowMs * 1000 )
         return false;
 
     // the window is done
@@ -422,22 +422,22 @@ CDRNLinkMonitor::OnPacketTimed( UInt64 nodeNow, UInt64 localLinkTime, UInt64 pee
         Float64 span = (Float64) ( m_clockBestTime - m_clockPreviousTime );
         m_lastDriftPercent = ( (Float64) ( m_clockBestOffset - m_clockPreviousOffset ) / span ) * 100.0;
         Float64 absDrift = m_lastDriftPercent < 0 ? -m_lastDriftPercent : m_lastDriftPercent;
-        if ( absDrift >= (Float64) m_thresholds.clockDriftPercent )
+        if ( absDrift >= (Float64) m_thresholds.m_clockDriftPercent )
         {
             if ( !m_clockDrifting )
             {
                 m_clockDrifting = true;
                 m_clockDriftSinceUs = m_clockPreviousTime;
             }
-            if ( nodeNow >= m_clockDriftSinceUs + (UInt64) m_thresholds.clockSustainMs * 1000 )
+            if ( nodeNow >= m_clockDriftSinceUs + (UInt64) m_thresholds.m_clockSustainMs * 1000 )
             {
                 m_clockDrifting = false;
                 ++m_clockAnomalies;
-                anomaly.kind = DRN_ANOMALY_CLOCK_DRIFT;
-                anomaly.measured = m_lastDriftPercent;
-                anomaly.threshold = (Float64) m_thresholds.clockDriftPercent;
-                anomaly.nodeTime = nodeNow;
-                anomaly.text = "the peer's clock drifts " + CORE::DoubleToString( m_lastDriftPercent ) + " percent";
+                anomaly.m_kind = DRN_ANOMALY_CLOCK_DRIFT;
+                anomaly.m_measured = m_lastDriftPercent;
+                anomaly.m_threshold = (Float64) m_thresholds.m_clockDriftPercent;
+                anomaly.m_nodeTime = nodeNow;
+                anomaly.m_text = "the peer's clock drifts " + CORE::DoubleToString( m_lastDriftPercent ) + " percent";
                 found = true;
             }
         }

@@ -40,10 +40,10 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNGridKeySettings::CDRNGridKeySettings( void )
-    : quantisation()
-    , reliable( false )
-    , weight( 1.0f )
-    , group( 0 )
+    : m_quantisation()
+    , m_reliable( false )
+    , m_weight( 1.0f )
+    , m_group( 0 )
 {GUCEF_TRACE;
 
 }

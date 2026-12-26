@@ -92,11 +92,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNChannelCapabilities
 {
     public:
 
-    bool isReliable;            /**< the transport itself never loses or reorders packets (TCP, WebSocket) */
-    bool isDatagram;            /**< packets travel as datagrams with a size budget */
-    UInt32 maxPacketSize;       /**< the budget of a datagram, 0 for streams */
-    bool isBrowserCompatible;   /**< a browser can be the other end */
-    bool canListen;             /**< channels of this type can be accepted by a listener */
+    bool m_isReliable;            /**< the transport itself never loses or reorders packets (TCP, WebSocket) */
+    bool m_isDatagram;            /**< packets travel as datagrams with a size budget */
+    UInt32 m_maxPacketSize;       /**< the budget of a datagram, 0 for streams */
+    bool m_isBrowserCompatible;   /**< a browser can be the other end */
+    bool m_canListen;             /**< channels of this type can be accepted by a listener */
 
     CDRNChannelCapabilities( void );
 };

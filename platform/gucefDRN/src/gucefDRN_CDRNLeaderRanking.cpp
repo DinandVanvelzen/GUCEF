@@ -55,9 +55,9 @@ static UInt32
 GetLinkCost( const CDRNLeaderLinkFigures& link )
 {GUCEF_TRACE;
 
-    if ( !link.hasSample )
+    if ( !link.m_hasSample )
         return NoLinkCost;
-    UInt64 cost = ( (UInt64) link.rttUs + 4 * (UInt64) link.varianceUs ) / 1000 + link.lossPermille;
+    UInt64 cost = ( (UInt64) link.m_rttUs + 4 * (UInt64) link.m_varianceUs ) / 1000 + link.m_lossPermille;
     return (UInt32) ( cost < MaxLinkCost ? cost : MaxLinkCost );
 }
 
@@ -78,18 +78,18 @@ static UInt32
 GetNodePoints( const CDRNLeaderRankingSettings& settings, const CDRNLeaderFigures& figures )
 {GUCEF_TRACE;
 
-    UInt64 machine = ( settings.ramWeight * GetPart( figures.ramMiB, settings.ramLimitMiB ) +
-                       settings.coresWeight * GetPart( figures.cores, settings.coresLimit ) +
-                       settings.slowClockWeight * GetPart( figures.slowMHz, settings.slowClockLimitMHz ) +
-                       settings.fastClockWeight * GetPart( figures.fastMHz, settings.fastClockLimitMHz ) ) / 100;
+    UInt64 machine = ( settings.m_ramWeight * GetPart( figures.m_ramMiB, settings.m_ramLimitMiB ) +
+                       settings.m_coresWeight * GetPart( figures.m_cores, settings.m_coresLimit ) +
+                       settings.m_slowClockWeight * GetPart( figures.m_slowMHz, settings.m_slowClockLimitMHz ) +
+                       settings.m_fastClockWeight * GetPart( figures.m_fastMHz, settings.m_fastClockLimitMHz ) ) / 100;
 
     UInt64 weights = 0;
     UInt64 added = 0;
-    for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator i=settings.figureWeights.begin(); i!=settings.figureWeights.end(); ++i )
+    for ( GUCEF::map< CORE::CString, UInt32 >::const_iterator i=settings.m_figureWeights.begin(); i!=settings.m_figureWeights.end(); ++i )
     {
         weights += (*i).second;
-        CIDRNLeaderFigureSource::TFigureMap::const_iterator figure = figures.added.find( (*i).first );
-        if ( figure != figures.added.end() )
+        CIDRNLeaderFigureSource::TFigureMap::const_iterator figure = figures.m_added.find( (*i).first );
+        if ( figure != figures.m_added.end() )
             added += (UInt64) (*i).second * GetPart( (*figure).second, MaxPoints );
     }
     return (UInt32) ( ( ( 100 - weights ) * machine + added ) / 100 );
@@ -101,7 +101,7 @@ static bool
 IsBefore( const CDRNLeaderFigures* a, const CDRNLeaderFigures* b )
 {GUCEF_TRACE;
 
-    return a->peerId < b->peerId;
+    return a->m_peerId < b->m_peerId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -110,11 +110,11 @@ static bool
 IsBetter( const CDRNLeaderScore& a, const CDRNLeaderScore& b )
 {GUCEF_TRACE;
 
-    if ( a.score != b.score )
-        return a.score > b.score;
-    if ( a.network != b.network )
-        return a.network > b.network;
-    return a.peerId < b.peerId;
+    if ( a.m_score != b.m_score )
+        return a.m_score > b.m_score;
+    if ( a.m_network != b.m_network )
+        return a.m_network > b.m_network;
+    return a.m_peerId < b.m_peerId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -131,12 +131,12 @@ FindNode( const TFiguresPtrVector& nodes, UInt32 peerId )
     while ( first < end )
     {
         UInt32 middle = first + ( end - first ) / 2;
-        if ( nodes[ middle ]->peerId < peerId )
+        if ( nodes[ middle ]->m_peerId < peerId )
             first = middle + 1;
         else
             end = middle;
     }
-    return first < nodes.size() && nodes[ first ]->peerId == peerId ? first : (UInt32) nodes.size();
+    return first < nodes.size() && nodes[ first ]->m_peerId == peerId ? first : (UInt32) nodes.size();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -146,7 +146,7 @@ CDRNLeaderRanking::Compute( const CDRNLeaderRoster& roster, const TDRNLeaderFigu
 {GUCEF_TRACE;
 
     ranking.clear();
-    const CDRNLeaderRankingSettings& settings = roster.ranking;
+    const CDRNLeaderRankingSettings& settings = roster.m_ranking;
     if ( !settings.IsValid() )
         return false;
 
@@ -161,9 +161,9 @@ CDRNLeaderRanking::Compute( const CDRNLeaderRoster& roster, const TDRNLeaderFigu
     {
         // of two entries for one node neither is known to be the right one
         UInt32 next = i + 1;
-        while ( next < nodes.size() && nodes[ next ]->peerId == nodes[ i ]->peerId )
+        while ( next < nodes.size() && nodes[ next ]->m_peerId == nodes[ i ]->m_peerId )
             ++next;
-        if ( next == i + 1 && GUCEF_NULL != roster.FindMember( nodes[ i ]->peerId ) )
+        if ( next == i + 1 && GUCEF_NULL != roster.FindMember( nodes[ i ]->m_peerId ) )
             nodes[ count++ ] = nodes[ i ];
         i = next;
     }
@@ -175,10 +175,10 @@ CDRNLeaderRanking::Compute( const CDRNLeaderRoster& roster, const TDRNLeaderFigu
     GUCEF::vector< const CDRNLeaderLinkFigures* > links( (size_t) count * count, (const CDRNLeaderLinkFigures*) GUCEF_NULL );
     for ( UInt32 i=0; i<count; ++i )
     {
-        const TDRNLeaderLinkFiguresVector& reported = nodes[ i ]->links;
+        const TDRNLeaderLinkFiguresVector& reported = nodes[ i ]->m_links;
         for ( UInt32 n=0; n<reported.size(); ++n )
         {
-            UInt32 other = FindNode( nodes, reported[ n ].peerId );
+            UInt32 other = FindNode( nodes, reported[ n ].m_peerId );
             if ( other < count && other != i && GUCEF_NULL == links[ (size_t) i * count + other ] )
                 links[ (size_t) i * count + other ] = &reported[ n ];
         }
@@ -186,8 +186,8 @@ CDRNLeaderRanking::Compute( const CDRNLeaderRoster& roster, const TDRNLeaderFigu
 
     for ( UInt32 i=0; i<count; ++i )
     {
-        const CDRNLeaderRosterMember* member = roster.FindMember( nodes[ i ]->peerId );
-        if ( !nodes[ i ]->isEligible || !member->isEligible )
+        const CDRNLeaderRosterMember* member = roster.FindMember( nodes[ i ]->m_peerId );
+        if ( !nodes[ i ]->m_isEligible || !member->m_isEligible )
             continue;
 
         UInt64 worst = MaxPoints;
@@ -206,16 +206,16 @@ CDRNLeaderRanking::Compute( const CDRNLeaderRoster& roster, const TDRNLeaderFigu
                 UInt32 cost = ownCost > otherCost ? ownCost : otherCost;
                 if ( NoLinkCost != cost )
                 {
-                    UInt32 ownType = settings.GetChannelTypePoints( own->channelType );
-                    UInt32 otherType = settings.GetChannelTypePoints( other->channelType );
-                    bool isDirect = own->isDirect && other->isDirect;
+                    UInt32 ownType = settings.GetChannelTypePoints( own->m_channelType );
+                    UInt32 otherType = settings.GetChannelTypePoints( other->m_channelType );
+                    bool isDirect = own->m_isDirect && other->m_isDirect;
                     // for the end that accepted the link, and for the one that the accepting end could reach as well
-                    bool isIncoming = isDirect && ( ( own->isIncoming && !other->isIncoming ) ||
-                                                    ( other->isIncoming && other->isOtherReachable ) );
-                    points = ( (UInt64) settings.qualityWeight * ( 100000 / ( 100 + cost ) ) +
-                               (UInt64) settings.typeWeight * ( ownType < otherType ? ownType : otherType ) +
-                               (UInt64) settings.directWeight * ( isDirect ? MaxPoints : 0 ) +
-                               (UInt64) settings.incomingWeight * ( isIncoming ? MaxPoints : 0 ) ) / 100;
+                    bool isIncoming = isDirect && ( ( own->m_isIncoming && !other->m_isIncoming ) ||
+                                                    ( other->m_isIncoming && other->m_isOtherReachable ) );
+                    points = ( (UInt64) settings.m_qualityWeight * ( 100000 / ( 100 + cost ) ) +
+                               (UInt64) settings.m_typeWeight * ( ownType < otherType ? ownType : otherType ) +
+                               (UInt64) settings.m_directWeight * ( isDirect ? MaxPoints : 0 ) +
+                               (UInt64) settings.m_incomingWeight * ( isIncoming ? MaxPoints : 0 ) ) / 100;
                 }
             }
             sum += points;
@@ -227,18 +227,18 @@ CDRNLeaderRanking::Compute( const CDRNLeaderRoster& roster, const TDRNLeaderFigu
         if ( count > 1 )
         {
             UInt64 others = count - 1;
-            network = ( settings.worstLinkWeight * others * worst + settings.averageLinkWeight * sum ) /
-                      ( ( (UInt64) settings.worstLinkWeight + settings.averageLinkWeight ) * others );
+            network = ( settings.m_worstLinkWeight * others * worst + settings.m_averageLinkWeight * sum ) /
+                      ( ( (UInt64) settings.m_worstLinkWeight + settings.m_averageLinkWeight ) * others );
         }
 
         CDRNLeaderScore score;
-        score.peerId = nodes[ i ]->peerId;
-        score.isRelayOnly = member->isRelayOnly;
-        if ( member->isRelayOnly )
-            score.relayOnlyDeduction = settings.relayOnlyDeduction < network ? settings.relayOnlyDeduction : (UInt32) network;
-        score.network = (UInt32) network - score.relayOnlyDeduction;
-        score.node = GetNodePoints( settings, *nodes[ i ] );
-        score.score = ( score.network / settings.networkStep ) * ( MaxPoints + 1 ) + score.node;
+        score.m_peerId = nodes[ i ]->m_peerId;
+        score.m_isRelayOnly = member->m_isRelayOnly;
+        if ( member->m_isRelayOnly )
+            score.m_relayOnlyDeduction = settings.m_relayOnlyDeduction < network ? settings.m_relayOnlyDeduction : (UInt32) network;
+        score.m_network = (UInt32) network - score.m_relayOnlyDeduction;
+        score.m_node = GetNodePoints( settings, *nodes[ i ] );
+        score.m_score = ( score.m_network / settings.m_networkStep ) * ( MaxPoints + 1 ) + score.m_node;
         ranking.push_back( score );
     }
     std::sort( ranking.begin(), ranking.end(), IsBetter );

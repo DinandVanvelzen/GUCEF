@@ -89,7 +89,7 @@ StartElectingRun( CTestDRNLockstepGroup& group, UInt32 count, DRN::TDRNTopology 
         {
             MT::CScopeMutex lock( group.peers[ i ]->session->GetNode().GetLock() );
             const DRN::CDRNRosterService& service = DRN::CDRNSessionTestAccess::GetRosterService( *group.peers[ i ]->session );
-            isSettled = service.GetRoster().members.size() == count && GUCEF_NULL == service.GetRosterUnderWay();
+            isSettled = service.GetRoster().m_members.size() == count && GUCEF_NULL == service.GetRosterUnderWay();
         }
         if ( isSettled )
             return true;
@@ -923,7 +923,7 @@ PerformDRNLockstepLeaderChangeTests( void )
             CTestDRNLockstepGroup group;
             group.settings.SetLeaderStallMs( 900 );
             group.settings.SetDropAfterMs( 0 );
-            group.nodeSettings.ownThread = true;        // the nodes work on while an application hangs
+            group.nodeSettings.m_ownThread = true;        // the nodes work on while an application hangs
             REQUIRE_TRUE( StartRun( group, 3 ) );
             group.peers[ 2 ]->frozen = true;
             group.PumpFor( 2500 );

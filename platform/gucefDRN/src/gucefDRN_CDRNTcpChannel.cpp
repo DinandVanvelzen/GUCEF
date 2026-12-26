@@ -102,11 +102,11 @@ CDRNTcpChannel::CDRNTcpChannel( void )
     , m_receiving( false )
 {GUCEF_TRACE;
 
-    m_capabilities.isReliable = true;
-    m_capabilities.isDatagram = false;
-    m_capabilities.maxPacketSize = 0;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = true;
+    m_capabilities.m_isDatagram = false;
+    m_capabilities.m_maxPacketSize = 0;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -128,11 +128,11 @@ CDRNTcpChannel::CDRNTcpChannel( COMCORE::CTCPServerConnection* connection, CORE:
     , m_receiving( false )
 {GUCEF_TRACE;
 
-    m_capabilities.isReliable = true;
-    m_capabilities.isDatagram = false;
-    m_capabilities.maxPacketSize = 0;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = true;
+    m_capabilities.m_isDatagram = false;
+    m_capabilities.m_maxPacketSize = 0;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
 
     if ( GUCEF_NULL != m_serverConnection )
     {

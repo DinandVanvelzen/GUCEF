@@ -92,11 +92,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkAnomaly
 {
     public:
 
-    TDRNLinkAnomalyKind kind;
-    Float64 measured;           /**< what was seen: a rate per second, a size, a drift in percent, a silence in ms */
-    Float64 threshold;          /**< the value of the policy it went over */
-    UInt64 nodeTime;            /**< CDRNClock time */
-    CORE::CString text;
+    TDRNLinkAnomalyKind m_kind;
+    Float64 m_measured;           /**< what was seen: a rate per second, a size, a drift in percent, a silence in ms */
+    Float64 m_threshold;          /**< the value of the policy it went over */
+    UInt64 m_nodeTime;            /**< CDRNClock time */
+    CORE::CString m_text;
 
     CDRNLinkAnomaly( void );
 

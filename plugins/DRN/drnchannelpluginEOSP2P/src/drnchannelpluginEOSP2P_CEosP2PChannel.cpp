@@ -85,11 +85,11 @@ CEosP2PChannel::CEosP2PChannel( void )
     , m_events()
 {GUCEF_TRACE;
 
-    m_capabilities.isReliable = false;
-    m_capabilities.isDatagram = true;
-    m_capabilities.maxPacketSize = PLUGINGLUE::EOS::EosP2PMaxPacketSize;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = false;
+    m_capabilities.m_isDatagram = true;
+    m_capabilities.m_maxPacketSize = PLUGINGLUE::EOS::EosP2PMaxPacketSize;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -120,11 +120,11 @@ CEosP2PChannel::CEosP2PChannel( CEosP2PChannelListener* listener       ,
     , m_events()
 {GUCEF_TRACE;
 
-    m_capabilities.isReliable = false;
-    m_capabilities.isDatagram = true;
-    m_capabilities.maxPacketSize = info.maxPacketSize;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = false;
+    m_capabilities.m_isDatagram = true;
+    m_capabilities.m_maxPacketSize = info.maxPacketSize;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -261,7 +261,7 @@ CEosP2PChannel::Connect( const DRN::CDRNEndpoint& remote )
     m_info = info;
     m_remoteUser = info.remoteUser;
     m_remote = remote;
-    m_capabilities.maxPacketSize = info.maxPacketSize;
+    m_capabilities.m_maxPacketSize = info.maxPacketSize;
     m_networkType = socket->GetNetworkType( info.remoteUser );
     Attach( platformLease.Keep(), socket );
 
@@ -367,7 +367,7 @@ bool
 CEosP2PChannel::SendPacket( const void* data, UInt32 size )
 {GUCEF_TRACE;
 
-    if ( !m_connected || GUCEF_NULL == m_socket || size > m_capabilities.maxPacketSize )
+    if ( !m_connected || GUCEF_NULL == m_socket || size > m_capabilities.m_maxPacketSize )
         return false;
     if ( !m_socket->SendPacket( m_remoteUser, data, size, m_info.reliability ) )
         return false;

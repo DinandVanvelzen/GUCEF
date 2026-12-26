@@ -253,9 +253,9 @@ class CPageWorld
         if ( !group.Start( 2 ) )
             return false;
         DRN::CDRNDataGridSettings gridSettings;
-        gridSettings.name = gridName;
-        gridSettings.reliable = true;
-        gridSettings.deltaAgainstAck = true;
+        gridSettings.m_name = gridName;
+        gridSettings.m_reliable = true;
+        gridSettings.m_deltaAgainstAck = true;
         grid = group[ 0 ].CreateGrid( gridSettings );
         if ( GUCEF_NULL == grid )
             return false;
@@ -766,7 +766,7 @@ PerformDRNTablePublisherTests( void )
     try
     {
         CPageWorld world( "pub-ticks" );
-        world.group.sessionSettings.maxBytesPerTickPerLink = 2000;
+        world.group.sessionSettings.m_maxBytesPerTickPerLink = 2000;
         REQUIRE_TRUE( world.Start() );
         REQUIRE_TRUE( world.Publish( 200 ) );
         world.group[ 1 ].Subscribe( "page" );
@@ -871,8 +871,8 @@ PerformDRNTablePublisherTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "pub-perf", "mem" );
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNDataGridSettings gridSettings;
-        gridSettings.name = "wide";
-        gridSettings.reliable = true;
+        gridSettings.m_name = "wide";
+        gridSettings.m_reliable = true;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( gridSettings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         DRN::CDRNTablePublisher publisher( *grid, DRN::CDRNTablePublisherSettings() );
@@ -1087,8 +1087,8 @@ PerformDRNTablePublisherTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "pub-hostile", "mem" );
         REQUIRE_TRUE( group.Start( 1 ) );
         DRN::CDRNDataGridSettings gridSettings;
-        gridSettings.name = "evil";
-        gridSettings.reliable = true;
+        gridSettings.m_name = "evil";
+        gridSettings.m_reliable = true;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( gridSettings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
 
@@ -1155,12 +1155,12 @@ PerformDRNTablePublisherTests( void )
     try
     {
         CPageWorld world( "pub-unlocked" );
-        world.group.nodeSettings.ownThread = true;
-        world.group.nodeSettings.idlePulseIntervalMs = 0;  // the host has no links: it pulses at its pulse interval all the same, the test looks at the gaps
+        world.group.nodeSettings.m_ownThread = true;
+        world.group.nodeSettings.m_idlePulseIntervalMs = 0;  // the host has no links: it pulses at its pulse interval all the same, the test looks at the gaps
         REQUIRE_TRUE( world.group.Start( 1 ) );
         DRN::CDRNDataGridSettings gridSettings;
-        gridSettings.name = "big";
-        gridSettings.reliable = true;
+        gridSettings.m_name = "big";
+        gridSettings.m_reliable = true;
         DRN::CDRNDataGrid* grid = world.group[ 0 ].CreateGrid( gridSettings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         DRN::CDRNTablePublisher publisher( *grid, DRN::CDRNTablePublisherSettings() );
@@ -1297,7 +1297,7 @@ PerformDRNTablePublisherTests( void )
     try
     {
         CPageWorld world( "pub-from-node-pulse" );
-        world.group.nodeSettings.ownThread = true;
+        world.group.nodeSettings.m_ownThread = true;
         REQUIRE_TRUE( world.Start() );
         CORE::CDataTableDefinition definition;
         definition.name = "source";

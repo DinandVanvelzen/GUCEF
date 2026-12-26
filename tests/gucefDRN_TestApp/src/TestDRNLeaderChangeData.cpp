@@ -97,8 +97,8 @@ class CItemEvents : public CORE::CObserver
         {
             ++lostEvents;
             const DRN::CDRNItemsLostInfo& info = static_cast< DRN::CDRNItemsLostInfoEventData* >( eventdata )->GetData();
-            for ( UInt32 i=0; i<info.items.size(); ++i )
-                lostNames += info.items[ i ].name + ";";
+            for ( UInt32 i=0; i<info.m_items.size(); ++i )
+                lostNames += info.m_items[ i ].m_name + ";";
         }
         else
         if ( DRN::CDRNSession::ItemAnnouncedEvent == eventid )
@@ -149,7 +149,7 @@ class CTransferTaker : public CORE::CObserver
         if ( DRN::CDRNBulkTransferManager::IncomingTransferEvent != eventid )
             return;
         const DRN::CDRNBulkTransferInfo& info = static_cast< DRN::CDRNBulkTransferEventData* >( eventdata )->GetData();
-        incoming = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.peerId, info.transferId );
+        incoming = static_cast< DRN::CDRNBulkTransferManager* >( notifier )->GetIncoming( info.m_peerId, info.m_transferId );
         if ( GUCEF_NULL != incoming )
             incoming->Accept();
     }
@@ -212,11 +212,11 @@ DRN::CDRNDataGrid*
 CreateHostGrid( DRN::CDRNSession& session, const CORE::CString& name, bool keepOnHostLoss = true, DRN::TDRNAuthority authority = DRN::DRN_AUTHORITY_HOST )
 {
     DRN::CDRNDataGridSettings settings;
-    settings.name = name;
-    settings.authority = authority;
-    settings.keepOnHostLoss = keepOnHostLoss;
-    settings.sendRateHz = 0;
-    settings.votePolicy.timeoutMs = 60000;
+    settings.m_name = name;
+    settings.m_authority = authority;
+    settings.m_keepOnHostLoss = keepOnHostLoss;
+    settings.m_sendRateHz = 0;
+    settings.m_votePolicy.timeoutMs = 60000;
     return session.CreateGrid( settings );
 }
 
@@ -431,7 +431,7 @@ PerformDRNLeaderChangeDataTests( void )
             // the member that hears nothing of the host notices that it is gone after the default time, or sooner
             CTestDRNLeadershipGroup group( Topologies[ t ], "newest", "lossy-udp" );
             if ( 1 == t )
-                group.nodeSettings.linkTimeoutMs = 3000;
+                group.nodeSettings.m_linkTimeoutMs = 3000;
             REQUIRE_TRUE( group.Start( 3 ) );
             DRN::CDRNDataGrid* world = CreateHostGrid( group[ 0 ], "world" );
             REQUIRE_TRUE( GUCEF_NULL != world );
@@ -473,14 +473,14 @@ PerformDRNLeaderChangeDataTests( void )
         for ( UInt32 t=0; t<2; ++t )
         {
             CTestDRNLeadershipGroup group( Topologies[ t ], "lost" );
-            group.sessionSettings.publishLatency = true;
+            group.sessionSettings.m_publishLatency = true;
             REQUIRE_TRUE( group.Start( 3 ) );
             REQUIRE_TRUE( GUCEF_NULL != CreateHostGrid( group[ 0 ], "scratch", false ) );
             REQUIRE_TRUE( GUCEF_NULL != CreateHostGrid( group[ 0 ], "world" ) );
             DRN::CDRNDataGridSettings settings;
-            settings.name = "mine";
-            settings.authority = DRN::DRN_AUTHORITY_OWNER;
-            settings.sendRateHz = 0;
+            settings.m_name = "mine";
+            settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.m_sendRateHz = 0;
             DRN::CDRNDataGrid* mine = group[ 1 ].CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != mine );
             mine->SetValue( Number( 1 ), Number( 1 ) );
@@ -746,8 +746,8 @@ PerformDRNLeaderChangeDataTests( void )
         for ( UInt32 length=0; length<size; ++length )
         {
             DRN::TDRNContributionVector contributions( 1 );
-            contributions[ 0 ].peerId = 1;
-            contributions[ 0 ].block.CopyFrom( length, whole.GetConstBufferPtr() );
+            contributions[ 0 ].m_peerId = 1;
+            contributions[ 0 ].m_block.CopyFrom( length, whole.GetConstBufferPtr() );
             ASSERT_TRUE( replicator.OnLeadershipTaken( group[ 1 ], contributions ) );
         }
         CORE::CVariant value;

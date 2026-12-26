@@ -40,8 +40,8 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNItemsLostInfo::CDRNItemsLostInfo( void )
-    : reason()
-    , items()
+    : m_reason()
+    , m_items()
 {GUCEF_TRACE;
 
 }

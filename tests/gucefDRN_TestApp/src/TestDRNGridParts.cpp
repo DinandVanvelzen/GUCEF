@@ -83,7 +83,7 @@ class CGridNodes
     {
         m_endpoint = LoopbackEndpoint( channel, NextTestPort(), params );
         DRN::CDRNSessionSettings sessionSettings;
-        sessionSettings.sessionName = GridName;
+        sessionSettings.m_sessionName = GridName;
         AddNode();
         if ( !m_nodes[ 0 ]->Listen( m_endpoint ) || !m_sessions[ 0 ]->Host( sessionSettings ) )
             return GUCEF_NULL;
@@ -191,15 +191,15 @@ class CGridNodes
         m_pulses.push_back( CORE::CPulseGenerator::CreateSharedObj() );
         m_nodes.push_back( GUCEF_NEW DRN::CDRNNode( m_pulses.back() ) );
         DRN::CDRNNodeSettings settings;
-        settings.pulseIntervalMs = 1;
-        settings.securityPolicy.limits.maxGridKeys = maxGridKeys;
-        settings.securityPolicy.allowPublicItems = allowPublicItems;
+        settings.m_pulseIntervalMs = 1;
+        settings.m_securityPolicy.m_limits.m_maxGridKeys = maxGridKeys;
+        settings.m_securityPolicy.m_allowPublicItems = allowPublicItems;
         if ( 0 != maxMessageSize )
-            settings.securityPolicy.limits.maxMessageSize = maxMessageSize;
+            settings.m_securityPolicy.m_limits.m_maxMessageSize = maxMessageSize;
         if ( m_nodes.size() <= minors.size() )
-            settings.protocolMinor = minors[ m_nodes.size() - 1 ];
+            settings.m_protocolMinor = minors[ m_nodes.size() - 1 ];
         else
-            settings.protocolMinor = DRN::DRN_FEATURE_NONE != features ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            settings.m_protocolMinor = DRN::DRN_FEATURE_NONE != features ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
         m_nodes.back()->SetSettings( settings );
         m_sessions.push_back( m_nodes.back()->CreateSession() );
     }
@@ -219,11 +219,11 @@ DRN::CDRNDataGridSettings
 MakeSettings( CORE::TDataTableLogicalType valueType )
 {
     DRN::CDRNDataGridSettings settings;
-    settings.name = GridName;
-    settings.authority = DRN::DRN_AUTHORITY_OWNER;
-    settings.sendRateHz = 0;
-    settings.notify = DRN::DRN_NOTIFY_POLL;
-    settings.valueType = valueType;
+    settings.m_name = GridName;
+    settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+    settings.m_sendRateHz = 0;
+    settings.m_notify = DRN::DRN_NOTIFY_POLL;
+    settings.m_valueType = valueType;
     return settings;
 }
 
@@ -463,9 +463,9 @@ PerformDRNGridPartsTests( void )
             random.Seed( 1000 + n );
             const bool isTyped = 0 != n % 2;
             DRN::CDRNDataGridSettings settings = MakeSettings( isTyped ? CORE::DATATABLE_TYPE_FLOAT32 : CORE::DATATABLE_TYPE_UNSUPPORTED );
-            settings.maxBytesPerTick = n >= 4 ? 300 : 0;
+            settings.m_maxBytesPerTick = n >= 4 ? 300 : 0;
             for ( UInt32 i=0; i<200; i+=5 )
-                settings.reliableKeys.push_back( CORE::CVariant( i ) );
+                settings.m_reliableKeys.push_back( CORE::CVariant( i ) );
             settings.SetQuantisation( CORE::CVariant( (UInt32) 3 ), DRN::CDRNQuantisation( 1, 0 ) );
             CGridNodes nodes;
             nodes.features = 0 != ( n / 2 ) % 2 ? AllFeatures : (UInt32) DRN::DRN_FEATURE_NONE;
@@ -629,10 +629,10 @@ PerformDRNGridPartsTests( void )
         {
             const bool hasFeatures = 0 != n % 2;
             CTestDRNLeadershipGroup group( n < 2 ? DRN::DRN_TOPOLOGY_CLIENT_SERVER : DRN::DRN_TOPOLOGY_PEER_TO_PEER, "typed" );
-            group.nodeSettings.protocolMinor = hasFeatures ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            group.nodeSettings.m_protocolMinor = hasFeatures ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
             REQUIRE_TRUE( group.Start( 4 ) );
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_INT32 );
-            settings.authority = DRN::DRN_AUTHORITY_HOST;
+            settings.m_authority = DRN::DRN_AUTHORITY_HOST;
             settings.SetKeyRank( CORE::CVariant( (UInt32) 3 ), 4.0f, 0 );
             DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != grid );
@@ -687,8 +687,8 @@ PerformDRNGridPartsTests( void )
         {
             static const UInt32 Keys = 300;
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_INT32 );
-            settings.maxBytesPerTick = 100;
-            settings.capacity = Keys;
+            settings.m_maxBytesPerTick = 100;
+            settings.m_capacity = Keys;
             settings.SetKeyRank( CORE::CVariant( (UInt32) 200 ), 100.0f );
             for ( UInt32 i=100; i<103; ++i )
                 settings.SetKeyRank( CORE::CVariant( i ), 1.0f, 7 );
@@ -744,10 +744,10 @@ PerformDRNGridPartsTests( void )
             const UInt32 keys = reliableKeys + cases[ n / 2 ][ 1 ];
             const UInt32 budget = cases[ n / 2 ][ 2 ];
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_FLOAT32 );
-            settings.maxBytesPerTick = budget;
-            settings.capacity = keys;
+            settings.m_maxBytesPerTick = budget;
+            settings.m_capacity = keys;
             for ( UInt32 i=0; i<reliableKeys; ++i )
-                settings.reliableKeys.push_back( CORE::CVariant( i ) );
+                settings.m_reliableKeys.push_back( CORE::CVariant( i ) );
             // the last key of each kind weighs more, the three before it stay together
             for ( UInt32 kind=0; kind<2; ++kind )
             {
@@ -864,7 +864,7 @@ PerformDRNGridPartsTests( void )
             CGridNodes nodes;
             nodes.features = 0 != n % 2 ? AllFeatures : (UInt32) DRN::DRN_FEATURE_NONE;
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_FLOAT32 );
-            settings.authority = n < 2 ? DRN::DRN_AUTHORITY_HOST : DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
+            settings.m_authority = n < 2 ? DRN::DRN_AUTHORITY_HOST : DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
             DRN::CDRNDataGrid* grid = nodes.Start( settings, 2 );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             for ( UInt32 i=0; i<100; ++i )
@@ -1045,14 +1045,14 @@ PerformDRNGridPartsTests( void )
             random.Seed( 500 + n );
             const bool isTyped = 0 == n || 3 == n;
             CTestDRNLeadershipGroup group( n < 2 ? DRN::DRN_TOPOLOGY_CLIENT_SERVER : DRN::DRN_TOPOLOGY_PEER_TO_PEER, "lossy", "lossy-udp" );
-            group.nodeSettings.protocolMinor = 0 != n % 2 ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            group.nodeSettings.m_protocolMinor = 0 != n % 2 ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
             group.channelParams = "?loss=0.1&reorder=0.1&dup=0.05&delay=2";
-            group.nodeSettings.linkTimeoutMs = 500;         // the host goes without a last word
+            group.nodeSettings.m_linkTimeoutMs = 500;         // the host goes without a last word
             REQUIRE_TRUE( group.Start( 4 ) );
             DRN::CDRNDataGridSettings settings = MakeSettings( isTyped ? CORE::DATATABLE_TYPE_INT32 : CORE::DATATABLE_TYPE_UNSUPPORTED );
-            settings.authority = DRN::DRN_AUTHORITY_HOST;
+            settings.m_authority = DRN::DRN_AUTHORITY_HOST;
             for ( UInt32 i=0; i<60; i+=5 )
-                settings.reliableKeys.push_back( CORE::CVariant( i ) );
+                settings.m_reliableKeys.push_back( CORE::CVariant( i ) );
             REQUIRE_TRUE( GUCEF_NULL != group[ 0 ].CreateGrid( settings ) );
             for ( UInt32 i=1; i<4; ++i )
                 group[ i ].Subscribe( GridName );
@@ -1100,7 +1100,7 @@ PerformDRNGridPartsTests( void )
                     REQUIRE_TRUE( group.TakeAway( host ) );
                     REQUIRE_TRUE( group.driver.ChangeLeader( group[ host + 1 ] ) );
                     // with the type it was declared with, whether or not a snapshot named it
-                    ASSERT_TRUE( settings.valueType == DRN::CDRNDataGridTestAccess::GetStoreType( *group[ host + 1 ].FindGrid( GridName ) ) );
+                    ASSERT_TRUE( settings.m_valueType == DRN::CDRNDataGridTestAccess::GetStoreType( *group[ host + 1 ].FindGrid( GridName ) ) );
                     continue;
                 }
                 DRN::CDRNDataGrid* replica = group[ 3 ].FindGrid( GridName );
@@ -1217,7 +1217,7 @@ PerformDRNGridPartsTests( void )
         REQUIRE_TRUE( settings.SaveConfig( node ) );
         DRN::CDRNDataGridSettings loaded;
         REQUIRE_TRUE( loaded.LoadConfig( node ) );
-        ASSERT_TRUE( CORE::DATATABLE_TYPE_FLOAT32 == loaded.valueType && 2 == loaded.keyRanks.size() );
+        ASSERT_TRUE( CORE::DATATABLE_TYPE_FLOAT32 == loaded.m_valueType && 2 == loaded.m_keyRanks.size() );
         ASSERT_TRUE( 2.5f == loaded.GetKeyRank( CORE::CVariant( (UInt32) 3 ) ).weight && 7 == loaded.GetKeyRank( CORE::CVariant( (UInt32) 3 ) ).group );
         ASSERT_TRUE( 0.5f == loaded.GetKeyRank( CORE::CVariant( CORE::CString( "door" ) ) ).weight && 1.0f == loaded.GetKeyRank( CORE::CVariant( (UInt32) 4 ) ).weight );
         // the types a snapshot names, and tags that name none
@@ -1324,11 +1324,11 @@ PerformDRNGridPartsTests( void )
             CTestDRNLeadershipGroup group( n < 2 ? DRN::DRN_TOPOLOGY_CLIENT_SERVER : DRN::DRN_TOPOLOGY_PEER_TO_PEER, "mixed" );
             for ( UInt32 i=0; i<4; ++i )
             {
-                group.nodeSettings.protocolMinor = i % 2 == n % 2 ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+                group.nodeSettings.m_protocolMinor = i % 2 == n % 2 ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
                 REQUIRE_TRUE( group.Prepare() && ( 0 == i ? group.Host() : group.Join( i ) ) );
             }
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_INT32 );
-            settings.authority = DRN::DRN_AUTHORITY_HOST;
+            settings.m_authority = DRN::DRN_AUTHORITY_HOST;
             REQUIRE_TRUE( GUCEF_NULL != group[ 0 ].CreateGrid( settings ) );
             for ( UInt32 i=1; i<4; ++i )
                 group[ i ].Subscribe( GridName );
@@ -1367,10 +1367,10 @@ PerformDRNGridPartsTests( void )
             const bool isTyped = n < 4;
             const bool isText = n >= 2;
             CTestDRNLeadershipGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "late", "lossy-udp" );
-            group.nodeSettings.linkTimeoutMs = 500;
+            group.nodeSettings.m_linkTimeoutMs = 500;
             REQUIRE_TRUE( group.Start( 3 ) );
             DRN::CDRNDataGridSettings settings = MakeSettings( isTyped ? CORE::DATATABLE_TYPE_INT32 : CORE::DATATABLE_TYPE_UNSUPPORTED );
-            settings.authority = DRN::DRN_AUTHORITY_HOST;
+            settings.m_authority = DRN::DRN_AUTHORITY_HOST;
             DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             group[ 1 ].Subscribe( GridName );
@@ -1454,7 +1454,7 @@ PerformDRNGridPartsTests( void )
         {
             CGridNodes nodes;
             DRN::CDRNDataGridSettings settings = MakeSettings( n < 2 ? CORE::DATATABLE_TYPE_UNSUPPORTED : CORE::DATATABLE_TYPE_FLOAT32 );
-            settings.authority = DRN::DRN_AUTHORITY_HOST;
+            settings.m_authority = DRN::DRN_AUTHORITY_HOST;
             DRN::CDRNDataGrid* grid = nodes.Start( settings, 1 );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             grid->SetValue( CORE::CVariant( (UInt32) 1 ), CORE::CVariant( 1.0f ) );
@@ -1519,7 +1519,7 @@ PerformDRNGridPartsTests( void )
         {
             CGridNodes nodes;
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_UNSUPPORTED );
-            settings.authority = 0 == n ? DRN::DRN_AUTHORITY_OWNER : DRN::DRN_AUTHORITY_HOST;
+            settings.m_authority = 0 == n ? DRN::DRN_AUTHORITY_OWNER : DRN::DRN_AUTHORITY_HOST;
             DRN::CDRNDataGrid* grid = nodes.Start( settings, 1 );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             CNoWritePolicy policy;
@@ -1555,13 +1555,13 @@ PerformDRNGridPartsTests( void )
     try
     {
         DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_UNSUPPORTED );
-        settings.authority = DRN::DRN_AUTHORITY_HOST;
-        settings.reliableKeys.push_back( CORE::CVariant( (UInt32) 5 ) );
+        settings.m_authority = DRN::DRN_AUTHORITY_HOST;
+        settings.m_reliableKeys.push_back( CORE::CVariant( (UInt32) 5 ) );
         settings.SetQuantisation( CORE::CVariant( (UInt32) 5 ), DRN::CDRNQuantisation( 1, 0 ) );
         settings.SetQuantisation( CORE::CVariant( 5.0 ), DRN::CDRNQuantisation( 2, 0 ) );
         settings.SetKeyRank( CORE::CVariant( 0.5 ), 2.0f );
         settings.SetKeyRank( CORE::CVariant( CORE::TInt64Fraction( 1, 2 ) ), 3.0f );
-        ASSERT_TRUE( 1 == settings.quantisation.size() && 1 == settings.keyRanks.size() && 3.0f == settings.GetKeyRank( CORE::CVariant( 0.5f ) ).weight );
+        ASSERT_TRUE( 1 == settings.m_quantisation.size() && 1 == settings.m_keyRanks.size() && 3.0f == settings.GetKeyRank( CORE::CVariant( 0.5f ) ).weight );
         ASSERT_TRUE( settings.IsReliableKey( CORE::CVariant( (Int64) 5 ) ) && !settings.IsReliableKey( CORE::CVariant( CORE::CString( "5" ) ) ) && !settings.IsReliableKey( CORE::CVariant( 5.5 ) ) );
         ASSERT_TRUE( 2 == settings.GetQuantisation( CORE::CVariant( (UInt8) 5 ) ).floatPrecision && settings.GetQuantisation( CORE::CVariant( (UInt32) 6 ) ).IsFull() );
         ASSERT_TRUE( 1.0f == settings.GetKeyRank( CORE::CVariant( true ) ).weight );
@@ -1601,7 +1601,7 @@ PerformDRNGridPartsTests( void )
             CGridNodes nodes;
             nodes.features = AllFeatures;
             DRN::CDRNDataGridSettings settings = MakeSettings( is32 ? CORE::DATATABLE_TYPE_FLOAT32 : CORE::DATATABLE_TYPE_FLOAT64 );
-            settings.authority = DRN::DRN_AUTHORITY_HOST;
+            settings.m_authority = DRN::DRN_AUTHORITY_HOST;
             DRN::CDRNDataGrid* grid = nodes.Start( settings, 1 );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             ASSERT_TRUE( grid->SetValue( CORE::CVariant( (UInt32) 1000 ), CORE::CVariant( (Int32) 16777216 ) ) );
@@ -1624,7 +1624,7 @@ PerformDRNGridPartsTests( void )
                 ASSERT_TRUE( DRN::CDRNVariantCodec::IsSame( own, proposed ) && ( is32 ? GUCEF_DATATYPE_FLOAT32 : GUCEF_DATATYPE_FLOAT64 ) == own.GetTypeId() );
                 ASSERT_TRUE( is32 ? (Float32) numbers[ i ].AsFloat64() == own.AsFloat32() : numbers[ i ].AsFloat64() == own.AsFloat64() );
             }
-            ASSERT_TRUE( settings.valueType == DRN::CDRNDataGridTestAccess::GetStoreType( *grid ) && settings.valueType == DRN::CDRNDataGridTestAccess::GetStoreType( *nodes.GetReplica( 1 ) ) );
+            ASSERT_TRUE( settings.m_valueType == DRN::CDRNDataGridTestAccess::GetStoreType( *grid ) && settings.m_valueType == DRN::CDRNDataGridTestAccess::GetStoreType( *nodes.GetReplica( 1 ) ) );
 
             // the publisher takes any type from here on, and no member hears of the text that made it so
             REQUIRE_TRUE( grid->SetValue( CORE::CVariant( (UInt32) 0 ), CORE::CVariant( CORE::CString( "text" ) ) ) );
@@ -1646,9 +1646,9 @@ PerformDRNGridPartsTests( void )
         for ( UInt32 budget=1; budget<10; budget+=2 )
         {
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_FLOAT32 );
-            settings.maxBytesPerTick = budget;
-            settings.reliableKeys.push_back( CORE::CVariant( (UInt32) 0 ) );
-            settings.reliableKeys.push_back( CORE::CVariant( (UInt32) 1 ) );
+            settings.m_maxBytesPerTick = budget;
+            settings.m_reliableKeys.push_back( CORE::CVariant( (UInt32) 0 ) );
+            settings.m_reliableKeys.push_back( CORE::CVariant( (UInt32) 1 ) );
             CGridNodes nodes;
             DRN::CDRNDataGrid* grid = nodes.Start( settings, 1, "mem" );
             REQUIRE_TRUE( GUCEF_NULL != grid );
@@ -1683,12 +1683,12 @@ PerformDRNGridPartsTests( void )
             nodes.maxMessageSize = 20000;
             nodes.allowPublicItems = n >= 4;
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_UNSUPPORTED );
-            settings.authority = DRN::DRN_AUTHORITY_HOST;
-            settings.deltaAgainstAck = 0 == ( n / 2 ) % 2;
-            settings.protection = n < 4 ? DRN::DRN_PROTECTION_CONFIDENTIAL : DRN::DRN_PROTECTION_PUBLIC;
-            settings.maxBytesPerTick = 3000;
+            settings.m_authority = DRN::DRN_AUTHORITY_HOST;
+            settings.m_deltaAgainstAck = 0 == ( n / 2 ) % 2;
+            settings.m_protection = n < 4 ? DRN::DRN_PROTECTION_CONFIDENTIAL : DRN::DRN_PROTECTION_PUBLIC;
+            settings.m_maxBytesPerTick = 3000;
             DRN::CDRNDataGrid* grid = nodes.Start( settings, 1 );
-            REQUIRE_TRUE( GUCEF_NULL != grid && settings.protection == grid->GetProtectionClass() );
+            REQUIRE_TRUE( GUCEF_NULL != grid && settings.m_protection == grid->GetProtectionClass() );
             for ( UInt32 i=0; i<20; ++i )
                 grid->SetValue( CORE::CVariant( i ), CORE::CVariant( (Int32) i ) );
             REQUIRE_TRUE( nodes.Settle( *grid ) );
@@ -1743,14 +1743,14 @@ PerformDRNGridPartsTests( void )
         DRN::CDRNDataGrid* first = nodes.Start( MakeSettings( CORE::DATATABLE_TYPE_INT32 ), 1 );
         REQUIRE_TRUE( GUCEF_NULL != first );
         DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_INT32 );
-        settings.name = "other";
-        settings.plan.connection = "nowhere";
+        settings.m_name = "other";
+        settings.m_plan.m_connection = "nowhere";
         ASSERT_TRUE( GUCEF_NULL == nodes.GetSession( 0 ).CreateGrid( settings ) );
         ASSERT_TRUE( GUCEF_NULL == nodes.GetSession( 0 ).FindGrid( "other" ) );
-        settings.plan.connection = MakeSettings( CORE::DATATABLE_TYPE_INT32 ).plan.connection;
-        settings.plan.sendClass = DRN::DRN_SENDCLASS_CONTROL;
+        settings.m_plan.m_connection = MakeSettings( CORE::DATATABLE_TYPE_INT32 ).m_plan.m_connection;
+        settings.m_plan.m_sendClass = DRN::DRN_SENDCLASS_CONTROL;
         ASSERT_TRUE( GUCEF_NULL == nodes.GetSession( 0 ).CreateGrid( settings ) );
-        settings.plan = MakeSettings( CORE::DATATABLE_TYPE_INT32 ).plan;
+        settings.m_plan = MakeSettings( CORE::DATATABLE_TYPE_INT32 ).m_plan;
         DRN::CDRNDataGrid* grid = nodes.GetSession( 0 ).CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         REQUIRE_TRUE( grid->SetValue( CORE::CVariant( (UInt32) 1 ), CORE::CVariant( (Int32) 5 ) ) );
@@ -1778,7 +1778,7 @@ PerformDRNGridPartsTests( void )
             nodes.features = 0 != n % 2 ? AllFeatures : (UInt32) DRN::DRN_FEATURE_NONE;
             nodes.maxGridKeys = 64;
             DRN::CDRNDataGridSettings settings = MakeSettings( CORE::DATATABLE_TYPE_FLOAT32 );
-            settings.authority = n < 2 ? DRN::DRN_AUTHORITY_HOST : DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
+            settings.m_authority = n < 2 ? DRN::DRN_AUTHORITY_HOST : DRN::DRN_AUTHORITY_PROPOSAL_VOTE;
             DRN::CDRNDataGrid* grid = nodes.Start( settings, 2 );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             for ( UInt32 i=0; i<40; ++i )

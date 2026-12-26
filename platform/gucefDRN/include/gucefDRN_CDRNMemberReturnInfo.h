@@ -58,9 +58,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNMemberReturnInfo
 {
     public:
 
-    UInt32 oldPeerId;
-    UInt32 peerId;                          /**< from here on */
-    bool wasDropped;
+    UInt32 m_oldPeerId;
+    UInt32 m_peerId;                          /**< from here on */
+    bool m_wasDropped;
 
     CDRNMemberReturnInfo( void );
 

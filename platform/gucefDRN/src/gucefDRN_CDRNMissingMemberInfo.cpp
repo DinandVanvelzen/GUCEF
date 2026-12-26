@@ -40,9 +40,9 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNMissingMemberInfo::CDRNMissingMemberInfo( void )
-    : peerId( 0 )
-    , missingForMs( 0 )
-    , timesMissing( 0 )
+    : m_peerId( 0 )
+    , m_missingForMs( 0 )
+    , m_timesMissing( 0 )
 {GUCEF_TRACE;
 
 }
@@ -53,9 +53,9 @@ void
 CDRNMissingMemberInfo::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( peerId );
-    writer.WriteVarUInt32( missingForMs );
-    writer.WriteVarUInt32( timesMissing );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteVarUInt32( m_missingForMs );
+    writer.WriteVarUInt32( m_timesMissing );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -64,9 +64,9 @@ bool
 CDRNMissingMemberInfo::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadVarUInt32( missingForMs ) ||
-         !reader.ReadVarUInt32( timesMissing ) )
+    if ( !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadVarUInt32( m_missingForMs ) ||
+         !reader.ReadVarUInt32( m_timesMissing ) )
         return false;
     return true;
 }

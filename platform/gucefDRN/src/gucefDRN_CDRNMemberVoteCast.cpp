@@ -40,9 +40,9 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNMemberVoteCast::CDRNMemberVoteCast( void )
-    : voteId( 0 )
-    , peerId( 0 )
-    , choice( 0 )
+    : m_voteId( 0 )
+    , m_peerId( 0 )
+    , m_choice( 0 )
 {GUCEF_TRACE;
 
 }
@@ -53,9 +53,9 @@ void
 CDRNMemberVoteCast::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( voteId );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteVarUInt32( choice );
+    writer.WriteVarUInt32( m_voteId );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteVarUInt32( m_choice );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -64,9 +64,9 @@ bool
 CDRNMemberVoteCast::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( voteId ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadVarUInt32( choice ) )
+    if ( !reader.ReadVarUInt32( m_voteId ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadVarUInt32( m_choice ) )
         return false;
     return true;
 }

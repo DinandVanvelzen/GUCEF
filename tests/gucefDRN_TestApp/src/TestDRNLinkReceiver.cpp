@@ -183,7 +183,7 @@ PerformDRNLinkReceiverTests( void )
         Pass( a, b, DRN::DRN_LANE_UNRELIABLE, 40500, sink, true );
         Pass( a, b, DRN::DRN_LANE_UNRELIABLE, 40500, sink );
         ASSERT_TRUE( !receiver.IsAckDue( 41999 ) && receiver.IsAckDue( 42000 ) && 42000 == receiver.GetNextAckTime() );
-        ASSERT_TRUE( 8 == sink.messages && 2 == b.GetStats().packetsLost );
+        ASSERT_TRUE( 8 == sink.messages && 2 == b.GetStats().m_packetsLost );
     }
     catch( ... )
     {
@@ -232,7 +232,7 @@ PerformDRNLinkReceiverTests( void )
         ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_ACCEPTED == halves.ProcessPlainPacket( static_cast< const UInt8* >( buffer.GetConstBufferPtr() ), writer.GetOffset(), sink, refused ) );
         ASSERT_TRUE( 2 == refused && 1 == sink.messages && 1 == halves.GetUnackedCount() && !halves.IsAckOwed() );
         ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_DUPLICATE == halves.ProcessPlainPacket( static_cast< const UInt8* >( buffer.GetConstBufferPtr() ), writer.GetOffset(), sink, refused ) );
-        ASSERT_TRUE( 0 == refused && 1 == sink.messages && 1 == halves.GetStats().duplicatePackets );
+        ASSERT_TRUE( 0 == refused && 1 == sink.messages && 1 == halves.GetStats().m_duplicatePackets );
     }
     catch( ... )
     {
@@ -287,7 +287,7 @@ PerformDRNLinkReceiverTests( void )
                 ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_ACCEPTED == Pass( a, b, DRN::DRN_LANE_UNRELIABLE, 10000 + i, sink, 2 == kind && 1 == i ) );
             UInt32 lost = 2 == kind ? 1 : 0;
             ASSERT_TRUE( 5 == a.GetNextSequence() && 6 - lost == sink.messages );
-            ASSERT_TRUE( lost == b.GetStats().packetsLost );
+            ASSERT_TRUE( lost == b.GetStats().m_packetsLost );
             ASSERT_TRUE( ( 0 != lost ) == b.IsAckDue( 20000, 5000, 16 ) );
         }
     }
@@ -362,9 +362,9 @@ PerformDRNLinkReceiverTests( void )
     try
     {
         DRN::CDRNAnomalyThresholds thresholds;
-        thresholds.silenceMs = 1000;
-        thresholds.burstPackets = 5;
-        thresholds.burstWindowMs = 100;
+        thresholds.m_silenceMs = 1000;
+        thresholds.m_burstPackets = 5;
+        thresholds.m_burstWindowMs = 100;
         DRN::CDRNLinkMonitor monitor;
         monitor.Reset( DRN::CDRNPolicyLimits(), thresholds, 1000000 );
         static const UInt32 Times[] = { 1000000, 3000000, 3001000, 3002000, 3001500, 3003000 };
@@ -414,7 +414,7 @@ PerformDRNLinkReceiverTests( void )
             ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_MALFORMED == Give( malformed, packet, sink ) );
             MakeFragment( packet, 2, (UInt8) lane, 0, 1, 1, 5, 4500, 901, 900 );
             ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_MALFORMED == Give( malformed, packet, sink ) );
-            ASSERT_TRUE( !malformed.IsAckOwed() && 0 == malformed.GetStats().packetsReceived );
+            ASSERT_TRUE( !malformed.IsAckOwed() && 0 == malformed.GetStats().m_packetsReceived );
 
             // another size for the message than its first fragment gave
             MakeFragment( packet, 3, (UInt8) lane, 0, 1, 0, 5, 4500, 0, 900 );
@@ -446,8 +446,8 @@ PerformDRNLinkReceiverTests( void )
                 for ( UInt32 kind=0; kind<2; ++kind )
                 {
                     DRN::CDRNPolicyLimits limits;
-                    limits.maxMessagesPerSecond = 0 == kind ? limit : 0;
-                    limits.maxBytesPerSecond = 0 == kind ? 0 : limit;
+                    limits.m_maxMessagesPerSecond = 0 == kind ? limit : 0;
+                    limits.m_maxBytesPerSecond = 0 == kind ? 0 : limit;
                     DRN::CDRNLinkMonitor monitor;
                     monitor.Reset( limits, DRN::CDRNAnomalyThresholds(), 1000000 );
                     UInt64 taken = 0;
@@ -483,8 +483,8 @@ PerformDRNLinkReceiverTests( void )
     try
     {
         DRN::CDRNPolicyLimits limits;
-        limits.maxMessagesPerSecond = 0;
-        limits.maxBytesPerSecond = 1000;
+        limits.m_maxMessagesPerSecond = 0;
+        limits.m_maxBytesPerSecond = 1000;
         DRN::CDRNLinkMonitor monitor;
         DRN::TDRNLinkAnomalyKind exceeded = DRN::DRN_ANOMALY_NONE;
         monitor.Reset( limits, DRN::CDRNAnomalyThresholds(), 5000000 );
@@ -508,14 +508,14 @@ PerformDRNLinkReceiverTests( void )
         ASSERT_TRUE( monitor.MayReceive( GUCEF_UINT64MAX / 2, exceeded ) );
         monitor.OnReceived( 1, 1 );
         ASSERT_FALSE( monitor.MayReceive( GUCEF_UINT64MAX / 2, exceeded ) );
-        limits.maxBytesPerSecond = GUCEF_UINT32MAX;
+        limits.m_maxBytesPerSecond = GUCEF_UINT32MAX;
         monitor.Reset( limits, DRN::CDRNAnomalyThresholds(), 5000000 );
         monitor.OnReceived( GUCEF_UINT32MAX, 1 );
         ASSERT_FALSE( monitor.MayReceive( 5000000, exceeded ) );
         ASSERT_TRUE( monitor.MayReceive( 5000000 + (UInt64) 3000000000u * 1000000, exceeded ) );
 
         // what is earned while there is a second's worth is gone, a part of a byte too
-        limits.maxBytesPerSecond = 1000;
+        limits.m_maxBytesPerSecond = 1000;
         monitor.Reset( limits, DRN::CDRNAnomalyThresholds(), 5000000 );
         ASSERT_TRUE( monitor.MayReceive( 5000999, exceeded ) );
         monitor.OnReceived( 1000, 1 );

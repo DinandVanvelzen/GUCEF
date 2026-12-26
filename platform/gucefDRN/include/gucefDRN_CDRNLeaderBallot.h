@@ -57,11 +57,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderBallot
 {
     public:
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    TDRNPeerIdVector ranking;               /**< peer ids, best first */
-    TDRNLeaderViewReferenceVector views;
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    TDRNPeerIdVector m_ranking;               /**< peer ids, best first */
+    TDRNLeaderViewReferenceVector m_views;
 
     CDRNLeaderBallot( void );
 

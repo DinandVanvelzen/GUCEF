@@ -171,14 +171,14 @@ static DRN::CDRNDataGridSettings
 HotGrid( const CORE::CString& name, bool declareTypes )
 {
     DRN::CDRNDataGridSettings settings;
-    settings.name = name;
-    settings.authority = DRN::DRN_AUTHORITY_OWNER;
-    settings.sendRateHz = 0;
-    settings.defaultQuantisation = DRN::CDRNQuantisation( 3, 0 );
+    settings.m_name = name;
+    settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+    settings.m_sendRateHz = 0;
+    settings.m_defaultQuantisation = DRN::CDRNQuantisation( 3, 0 );
     if ( declareTypes )
     {
-        settings.keyType = CORE::DATATABLE_TYPE_UINT32;
-        settings.valueType = CORE::DATATABLE_TYPE_FLOAT32;
+        settings.m_keyType = CORE::DATATABLE_TYPE_UINT32;
+        settings.m_valueType = CORE::DATATABLE_TYPE_FLOAT32;
     }
     return settings;
 }
@@ -193,7 +193,7 @@ static bool
 HotPathAllocations( bool withTables, UInt32& allocations, UInt32& updates, UInt32& subscriptionsAtGrid, bool allowPublicItems = false )
 {
     CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, withTables ? "no-alloc-table" : "no-alloc-plain", "mem" );
-    group.nodeSettings.securityPolicy.allowPublicItems = allowPublicItems;
+    group.nodeSettings.m_securityPolicy.m_allowPublicItems = allowPublicItems;
     if ( !group.Start( 2 ) )
         return false;
 
@@ -322,8 +322,8 @@ PerformDRNDataTablePerformanceTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "scan-alloc", "mem" );
         REQUIRE_TRUE( group.Start( 1 ) );
         DRN::CDRNDataGridSettings settings = HotGrid( "rows", true );
-        settings.valueType = CORE::DATATABLE_TYPE_UINT32;
-        settings.capacity = 40000;
+        settings.m_valueType = CORE::DATATABLE_TYPE_UINT32;
+        settings.m_capacity = 40000;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         DRN::CDRNDataGridTable table( group[ 0 ], *grid );
@@ -376,9 +376,9 @@ PerformDRNDataTablePerformanceTests( void )
         CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "tcp-snapshot", "tcp" );
         REQUIRE_TRUE( group.Start( 2 ) );
         DRN::CDRNDataGridSettings settings;
-        settings.name = "pages";
-        settings.reliable = true;
-        settings.snapshotOnSubscribe = true;
+        settings.m_name = "pages";
+        settings.m_reliable = true;
+        settings.m_snapshotOnSubscribe = true;
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
         CORE::CString value60( "0123456789012345678901234567890123456789012345678901234567" );    // 58 characters, a 60 byte value
@@ -399,9 +399,9 @@ PerformDRNDataTablePerformanceTests( void )
         REQUIRE_TRUE( GUCEF_NULL != replica );
         ASSERT_TRUE( KeyCount == replica->GetKeyCount() );
 
-        UInt64 messages = after.messagesSent - before.messagesSent;
-        UInt64 packets = after.packetsSent - before.packetsSent;
-        UInt64 bytes = after.bytesSent - before.bytesSent;
+        UInt64 messages = after.m_messagesSent - before.m_messagesSent;
+        UInt64 packets = after.m_packetsSent - before.m_packetsSent;
+        UInt64 bytes = after.m_bytesSent - before.m_bytesSent;
         UInt32 messageBudget = group[ 0 ].GetReplicator().GetMessageBudget( group[ 1 ].GetLocalPeerId() );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Snapshot of " << KeyCount << " keys of 60 bytes over tcp: " << messages << " messages, " << packets << " packets, " << bytes << " bytes, "
                    << ( elapsedUs / 1000 ) << " ms, message budget " << messageBudget << " bytes" );
@@ -470,14 +470,14 @@ PerformDRNDataTablePerformanceTests( void )
             for ( UInt32 mode=0; mode<3; ++mode )
             {
                 CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "public-snapshot", channels[ c ] );
-                group.nodeSettings.securityPolicy.allowPublicItems = 0 != mode;
-                group.nodeSettings.securityPolicy.publicItemProtection = 2 == mode ? DRN::DRN_PUBLICPROTECTION_NONE : DRN::DRN_PUBLICPROTECTION_MAC;
+                group.nodeSettings.m_securityPolicy.m_allowPublicItems = 0 != mode;
+                group.nodeSettings.m_securityPolicy.m_publicItemProtection = 2 == mode ? DRN::DRN_PUBLICPROTECTION_NONE : DRN::DRN_PUBLICPROTECTION_MAC;
                 REQUIRE_TRUE( group.Start( 5 ) );
                 DRN::CDRNDataGridSettings settings;
-                settings.name = "quotes";
-                settings.reliable = true;
-                settings.capacity = KeyCount;
-                settings.protection = 0 != mode ? DRN::DRN_PROTECTION_PUBLIC : DRN::DRN_PROTECTION_CONFIDENTIAL;
+                settings.m_name = "quotes";
+                settings.m_reliable = true;
+                settings.m_capacity = KeyCount;
+                settings.m_protection = 0 != mode ? DRN::DRN_PROTECTION_PUBLIC : DRN::DRN_PROTECTION_CONFIDENTIAL;
                 DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
                 REQUIRE_TRUE( GUCEF_NULL != grid );
                 for ( UInt32 k=0; k<KeyCount; ++k )
@@ -489,8 +489,8 @@ PerformDRNDataTablePerformanceTests( void )
                 {
                     DRN::CDRNPeerLinkPtr link = group[ 0 ].GetLinkToMember( group[ m ].GetLocalPeerId() );
                     REQUIRE_TRUE( !link.IsNULL() );
-                    packetsBefore += link->GetStats().packetsSent;
-                    bytesBefore += link->GetStats().bytesSent;
+                    packetsBefore += link->GetStats().m_packetsSent;
+                    bytesBefore += link->GetStats().m_bytesSent;
                 }
                 clock_t cpuStart = clock();
                 UInt64 start = DRN::CDRNClock::NowInMicroseconds();
@@ -508,8 +508,8 @@ PerformDRNDataTablePerformanceTests( void )
                 for ( UInt32 m=1; m<5; ++m )
                 {
                     DRN::CDRNPeerLinkPtr link = group[ 0 ].GetLinkToMember( group[ m ].GetLocalPeerId() );
-                    packets += link->GetStats().packetsSent;
-                    bytes += link->GetStats().bytesSent;
+                    packets += link->GetStats().m_packetsSent;
+                    bytes += link->GetStats().m_bytesSent;
                 }
                 packets -= packetsBefore;
                 bytes -= bytesBefore;
@@ -519,7 +519,7 @@ PerformDRNDataTablePerformanceTests( void )
                 for ( UInt32 m=1; m<5; ++m )
                 {
                     DRN::CDRNDataGrid* replica = group[ m ].FindGrid( "quotes" );
-                    ASSERT_TRUE( GUCEF_NULL != replica && KeyCount == replica->GetKeyCount() && settings.protection == replica->GetProtectionClass() );
+                    ASSERT_TRUE( GUCEF_NULL != replica && KeyCount == replica->GetKeyCount() && settings.m_protection == replica->GetProtectionClass() );
                 }
             }
         }
@@ -537,7 +537,7 @@ PerformDRNDataTablePerformanceTests( void )
         {
             const bool hasRuns = 0 != pass;
             CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "declared", "mem" );
-            group.nodeSettings.protocolMinor = hasRuns ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
+            group.nodeSettings.m_protocolMinor = hasRuns ? DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES : DRN::DRN_PROTOCOL_MINOR_LEADER_ELECTION;
             REQUIRE_TRUE( group.Start( 2 ) );
             DRN::CDRNDataGrid* typed = group[ 0 ].CreateGrid( HotGrid( "grid-a", true ) );
             DRN::CDRNDataGrid* plain = group[ 0 ].CreateGrid( HotGrid( "grid-b", false ) );

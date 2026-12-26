@@ -110,12 +110,12 @@ const CORE::CEvent CDRNReachabilityManager::ReachabilityCompleteEvent = "GUCEF::
 
 CDRNReachabilitySettings::CDRNReachabilitySettings( void )
     : CORE::CIConfigurable()
-    , portMappers()
-    , stunServers()
-    , relays()
-    , relayRealm()
-    , mappingLeaseInSecs( 3600 )
-    , timeoutMs( 5000 )
+    , m_portMappers()
+    , m_stunServers()
+    , m_relays()
+    , m_relayRealm()
+    , m_mappingLeaseInSecs( 3600 )
+    , m_timeoutMs( 5000 )
     , relayOnly( false )
 {GUCEF_TRACE;
 
@@ -125,12 +125,12 @@ CDRNReachabilitySettings::CDRNReachabilitySettings( void )
 
 CDRNReachabilitySettings::CDRNReachabilitySettings( const CDRNReachabilitySettings& src )
     : CORE::CIConfigurable( src )
-    , portMappers( src.portMappers )
-    , stunServers( src.stunServers )
-    , relays( src.relays )
-    , relayRealm( src.relayRealm )
-    , mappingLeaseInSecs( src.mappingLeaseInSecs )
-    , timeoutMs( src.timeoutMs )
+    , m_portMappers( src.m_portMappers )
+    , m_stunServers( src.m_stunServers )
+    , m_relays( src.m_relays )
+    , m_relayRealm( src.m_relayRealm )
+    , m_mappingLeaseInSecs( src.m_mappingLeaseInSecs )
+    , m_timeoutMs( src.m_timeoutMs )
     , relayOnly( src.relayOnly )
 {GUCEF_TRACE;
 
@@ -152,12 +152,12 @@ CDRNReachabilitySettings::operator=( const CDRNReachabilitySettings& src )
     if ( &src != this )
     {
         CORE::CIConfigurable::operator=( src );
-        portMappers = src.portMappers;
-        stunServers = src.stunServers;
-        relays = src.relays;
-        relayRealm = src.relayRealm;
-        mappingLeaseInSecs = src.mappingLeaseInSecs;
-        timeoutMs = src.timeoutMs;
+        m_portMappers = src.m_portMappers;
+        m_stunServers = src.m_stunServers;
+        m_relays = src.m_relays;
+        m_relayRealm = src.m_relayRealm;
+        m_mappingLeaseInSecs = src.m_mappingLeaseInSecs;
+        m_timeoutMs = src.m_timeoutMs;
         relayOnly = src.relayOnly;
     }
     return *this;
@@ -172,7 +172,7 @@ CDRNReachabilitySettings::AddPortMapper( const CORE::CString& name, const CORE::
     CPortMapperConfig mapper;
     mapper.name = name;
     mapper.config = config;
-    portMappers.push_back( mapper );
+    m_portMappers.push_back( mapper );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -191,21 +191,21 @@ CDRNReachabilitySettings::SaveConfig( CORE::CDataNode& cfg ) const
 {GUCEF_TRACE;
 
     bool totalSuccess = true;
-    totalSuccess = cfg.SetAttribute( "relayRealm", relayRealm ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "mappingLeaseInSecs", mappingLeaseInSecs ) && totalSuccess;
-    totalSuccess = cfg.SetAttribute( "timeoutMs", timeoutMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "relayRealm", m_relayRealm ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "mappingLeaseInSecs", m_mappingLeaseInSecs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "timeoutMs", m_timeoutMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "relayOnly", relayOnly ) && totalSuccess;
-    for ( UInt32 i=0; i<portMappers.size(); ++i )
+    for ( UInt32 i=0; i<m_portMappers.size(); ++i )
     {
         CORE::CDataNode* mapperNode = cfg.AddChild( "PortMapper" );
-        mapperNode->SetAttribute( "name", portMappers[ i ].name );
-        CORE::CDataNode* configNode = mapperNode->AddChild( portMappers[ i ].config );
+        mapperNode->SetAttribute( "name", m_portMappers[ i ].name );
+        CORE::CDataNode* configNode = mapperNode->AddChild( m_portMappers[ i ].config );
         configNode->SetName( "Config" );
     }
-    for ( UInt32 i=0; i<stunServers.size(); ++i )
-        cfg.AddChildWithValue( "StunServer", CORE::CVariant( stunServers[ i ] ) );
+    for ( UInt32 i=0; i<m_stunServers.size(); ++i )
+        cfg.AddChildWithValue( "StunServer", CORE::CVariant( m_stunServers[ i ] ) );
     CORE::CDataNode* relaysNode = cfg.FindOrAddChild( "Relays" );
-    totalSuccess = GUCEF_NULL != relaysNode && relays.SaveConfig( *relaysNode ) && totalSuccess;
+    totalSuccess = GUCEF_NULL != relaysNode && m_relays.SaveConfig( *relaysNode ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -215,13 +215,13 @@ bool
 CDRNReachabilitySettings::LoadConfig( const CORE::CDataNode& cfg )
 {GUCEF_TRACE;
 
-    relayRealm = cfg.GetAttributeValueOrChildValueByName( "relayRealm" ).AsString( relayRealm, true );
-    mappingLeaseInSecs = cfg.GetAttributeValueOrChildValueByName( "mappingLeaseInSecs" ).AsUInt32( mappingLeaseInSecs, true );
-    timeoutMs = cfg.GetAttributeValueOrChildValueByName( "timeoutMs" ).AsUInt32( timeoutMs, true );
+    m_relayRealm = cfg.GetAttributeValueOrChildValueByName( "relayRealm" ).AsString( m_relayRealm, true );
+    m_mappingLeaseInSecs = cfg.GetAttributeValueOrChildValueByName( "mappingLeaseInSecs" ).AsUInt32( m_mappingLeaseInSecs, true );
+    m_timeoutMs = cfg.GetAttributeValueOrChildValueByName( "timeoutMs" ).AsUInt32( m_timeoutMs, true );
     relayOnly = cfg.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( relayOnly, true );
 
-    portMappers.clear();
-    stunServers.clear();
+    m_portMappers.clear();
+    m_stunServers.clear();
     CORE::CDataNode::const_iterator i = cfg.ConstBegin();
     while ( i != cfg.ConstEnd() )
     {
@@ -235,19 +235,19 @@ CDRNReachabilitySettings::LoadConfig( const CORE::CDataNode& cfg )
             if ( GUCEF_NULL != configNode )
                 mapper.config = *configNode;
             if ( !mapper.name.IsNULLOrEmpty() )
-                portMappers.push_back( mapper );
+                m_portMappers.push_back( mapper );
         }
         else
         if ( child->GetName() == "StunServer" )
         {
             CORE::CString server = child->GetValue().AsString( CORE::CString::Empty, true );
             if ( !server.IsNULLOrEmpty() )
-                stunServers.push_back( server );
+                m_stunServers.push_back( server );
         }
     }
     const CORE::CDataNode* relaysNode = cfg.FindChild( "Relays" );
     if ( GUCEF_NULL != relaysNode )
-        relays.LoadConfig( *relaysNode );
+        m_relays.LoadConfig( *relaysNode );
     return true;
 }
 
@@ -348,9 +348,9 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
     // The port mappers are made before the node lock is taken: a factory runs code of others, and a mapper subscribes
     // its socket to the pulse generator of the application, whose pulses take the node lock
     TMapperVector mappers;
-    for ( UInt32 m=0; m<settings.portMappers.size() && !settings.relayOnly; ++m )
+    for ( UInt32 m=0; m<settings.m_portMappers.size() && !settings.relayOnly; ++m )
     {
-        const CDRNReachabilitySettings::CPortMapperConfig& mapperConfig = settings.portMappers[ m ];
+        const CDRNReachabilitySettings::CPortMapperConfig& mapperConfig = settings.m_portMappers[ m ];
         COMCORE::CIPortMapperPtr mapper = COMCORE::CComCoreGlobal::Instance()->GetPortMapperFactory().Create( mapperConfig.name );
         if ( mapper.IsNULL() )
         {
@@ -365,7 +365,7 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
     MT::CScopeMutex lock( m_node->GetLock() );
     m_settings = settings;
     m_node->SetAdvertisesRelaysOnly( settings.relayOnly );
-    m_deadline = CDRNClock::NowInMicroseconds() + (UInt64) settings.timeoutMs * 1000;
+    m_deadline = CDRNClock::NowInMicroseconds() + (UInt64) settings.m_timeoutMs * 1000;
     m_complete = false;
     m_lastList.Clear();
 
@@ -391,13 +391,13 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
             question.channelType = type;
             question.path = endpoint.GetPath();
             COMCORE::CPortMappingResult::TProtocol protocol = type == CDRNEndpoint::ChannelTypeUdp ? COMCORE::CPortMappingResult::PROTOCOL_UDP : COMCORE::CPortMappingResult::PROTOCOL_TCP;
-            if ( mapper->RequestMapping( protocol, endpoint.GetPort(), endpoint.GetPort(), settings.mappingLeaseInSecs, question.future ) )
+            if ( mapper->RequestMapping( protocol, endpoint.GetPort(), endpoint.GetPort(), settings.m_mappingLeaseInSecs, question.future ) )
                 m_questions.push_back( question );
         }
     }
 
     // STUN, for every UDP listener: the reflexive address of its socket
-    if ( !settings.stunServers.empty() && !settings.relayOnly )
+    if ( !settings.m_stunServers.empty() && !settings.relayOnly )
     {
         for ( UInt32 i=0; i<m_node->m_listeners.size(); ++i )
         {
@@ -410,20 +410,20 @@ CDRNReachabilityManager::Start( const CDRNReachabilitySettings& settings )
             COM::CStunClient* stun = GUCEF_NEW COM::CStunClient( *socket, m_node->GetWorkPulseGenerator() );
             m_stunClients.push_back( stun );
             m_stunListeners.push_back( listener );
-            for ( UInt32 s=0; s<settings.stunServers.size(); ++s )
+            for ( UInt32 s=0; s<settings.m_stunServers.size(); ++s )
             {
                 CQuestion question;
                 question.isStun = true;
                 question.channelType = CDRNEndpoint::ChannelTypeUdp;
-                if ( stun->QueryReflexiveAddress( COMCORE::CHostAddress( settings.stunServers[ s ] ), question.future ) )
+                if ( stun->QueryReflexiveAddress( COMCORE::CHostAddress( settings.m_stunServers[ s ] ), question.future ) )
                     m_questions.push_back( question );
             }
         }
     }
 
     // the relays, the last resort
-    for ( UInt32 i=0; i<settings.relays.GetCount(); ++i )
-        m_node->BindAtRelay( settings.relays.Get( i ), settings.relayRealm );
+    for ( UInt32 i=0; i<settings.m_relays.GetCount(); ++i )
+        m_node->BindAtRelay( settings.m_relays.Get( i ), settings.m_relayRealm );
 
     m_observer.SubscribeTo( m_node->GetWorkPulseGenerator().GetPointerAlways(), CORE::CPulseGenerator::PulseEvent );
     m_started = true;
@@ -492,8 +492,8 @@ CDRNReachabilityManager::OnPulse( void )
         }
     }
     bool relaysBound = true;
-    for ( UInt32 i=0; i<m_settings.relays.GetCount(); ++i )
-        relaysBound = relaysBound && m_node->IsBoundAtRelay( m_settings.relays.Get( i ), m_settings.relayRealm );
+    for ( UInt32 i=0; i<m_settings.m_relays.GetCount(); ++i )
+        relaysBound = relaysBound && m_node->IsBoundAtRelay( m_settings.m_relays.Get( i ), m_settings.m_relayRealm );
 
     CDRNEndpointList endpoints = GetEndpoints();
     CORE::CString list = endpoints.ToString();

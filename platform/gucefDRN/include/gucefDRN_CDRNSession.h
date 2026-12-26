@@ -163,13 +163,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNSessionMemberInfo
 {
     public:
 
-    UInt32 peerId;
-    CORE::CString nodeId;
-    CDRNEndpointList endpoints;
-    bool isLocal;
-    bool isSequencer;
-    bool hasDirectLink;
-    UInt32 reason;              /**< MemberLeftEvent: TDRNLeaveReason */
+    UInt32 m_peerId;
+    CORE::CString m_nodeId;
+    CDRNEndpointList m_endpoints;
+    bool m_isLocal;
+    bool m_isSequencer;
+    bool m_hasDirectLink;
+    UInt32 m_reason;              /**< MemberLeftEvent: TDRNLeaveReason */
 
     CDRNSessionMemberInfo( void );
 };
@@ -184,10 +184,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNAppMessage
 {
     public:
 
-    UInt32 fromPeer;
-    UInt32 toPeer;              /**< 0 = to all */
-    UInt8 lane;
-    CORE::CDynamicBuffer payload;
+    UInt32 m_fromPeer;
+    UInt32 m_toPeer;              /**< 0 = to all */
+    UInt8 m_lane;
+    CORE::CDynamicBuffer m_payload;
 
     CDRNAppMessage( void );
 };

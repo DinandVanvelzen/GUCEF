@@ -58,8 +58,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNItemsLostInfo
 {
     public:
 
-    CORE::CString reason;
-    TDRNItemInfoVector items;
+    CORE::CString m_reason;
+    TDRNItemInfoVector m_items;
 
     CDRNItemsLostInfo( void );
 };

@@ -62,7 +62,7 @@ bool
 CIDRNSessionComponent::MayAcceptPacketKind( const CDRNLinkMessage& message ) const
 {GUCEF_TRACE;
 
-    return DRN_PACKETKIND_AEAD == message.packetKind;
+    return DRN_PACKETKIND_AEAD == message.m_packetKind;
 }
 
 /*-------------------------------------------------------------------------*/

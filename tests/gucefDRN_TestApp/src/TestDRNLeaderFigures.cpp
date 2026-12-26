@@ -84,9 +84,9 @@ class CPipeEnd : public DRN::CIDRNChannel
         : DRN::CIDRNChannel(), other( GUCEF_NULL ), delayMs( 0 ), route( 0 ), sizeOnceConnected( 0 ), largest( 0 ), isBlocked( false ), statedLinkEpoch( 0 ), statedTimes( 0 )
         , probes( 0 ), probeReplies( 0 ), m_capabilities(), m_isConnected( true ), m_queue(), m_dueTimes(), m_pulseGenerator()
     {
-        m_capabilities.isReliable = false;
-        m_capabilities.isDatagram = true;
-        m_capabilities.maxPacketSize = 1200;
+        m_capabilities.m_isReliable = false;
+        m_capabilities.m_isDatagram = true;
+        m_capabilities.m_maxPacketSize = 1200;
     }
 
     virtual ~CPipeEnd() { SignalUpcomingObserverDestruction(); }
@@ -105,9 +105,9 @@ class CPipeEnd : public DRN::CIDRNChannel
     /** The transport neither loses nor changes the order, as a connection */
     void SetIsStream( void )
     {
-        m_capabilities.isReliable = true;
-        m_capabilities.isDatagram = false;
-        m_capabilities.maxPacketSize = 0;
+        m_capabilities.m_isReliable = true;
+        m_capabilities.m_isDatagram = false;
+        m_capabilities.m_maxPacketSize = 0;
     }
 
     /** As a channel that is not connected yet, until FinishConnect() */
@@ -120,7 +120,7 @@ class CPipeEnd : public DRN::CIDRNChannel
     void FinishConnect( void )
     {
         m_isConnected = true;
-        m_capabilities.maxPacketSize = sizeOnceConnected;
+        m_capabilities.m_maxPacketSize = sizeOnceConnected;
         NotifyObservers( ChannelConnectedEvent );
     }
 
@@ -274,8 +274,8 @@ class CLinkEndRecorder : public CORE::CObserver
             return;
         if ( 0 == refused + closed )
         {
-            reason = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().reason;
-            text = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().text;
+            reason = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().m_reason;
+            text = static_cast< DRN::CDRNLinkClosedEventData* >( eventdata )->GetData().m_text;
         }
         ++( isRefused ? refused : closed );
     }
@@ -303,12 +303,12 @@ class CPipedLinks
     {
         endA->other = endB;
         endB->other = endA;
-        settingsA.nodeId = "a";
-        settingsB.nodeId = "b";
-        settingsA.requireEncryption = settingsB.requireEncryption = false;
-        settingsA.echoIntervalMs = settingsB.echoIntervalMs = 20;
-        settingsA.linkTimeoutMs = settingsB.linkTimeoutMs = 120000;
-        settingsA.handshakeTimeoutMs = settingsB.handshakeTimeoutMs = 20000;
+        settingsA.m_nodeId = "a";
+        settingsB.m_nodeId = "b";
+        settingsA.m_requireEncryption = settingsB.m_requireEncryption = false;
+        settingsA.m_echoIntervalMs = settingsB.m_echoIntervalMs = 20;
+        settingsA.m_linkTimeoutMs = settingsB.m_linkTimeoutMs = 120000;
+        settingsA.m_handshakeTimeoutMs = settingsB.m_handshakeTimeoutMs = 20000;
     }
 
     ~CPipedLinks()
@@ -431,7 +431,7 @@ TestProbeOfOlderPeer( void )
 {GUCEF_TRACE;
 
     CPipedLinks links;
-    links.settingsB.protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
+    links.settingsB.m_protocolMinor = DRN::DRN_PROTOCOL_MINOR_LOCKSTEP;
     REQUIRE_TRUE( links.Link() );
     links.a->SetProbeInterval( 1 );
     links.b->SetProbeInterval( 1 );
@@ -622,9 +622,9 @@ TestExtremeTimes( void )
 
     DRN::CDRNPolicyLimits limits;
     DRN::CDRNAnomalyThresholds thresholds;
-    thresholds.clockDriftPercent = 5;
-    thresholds.clockWindowMs = 100;
-    thresholds.clockSustainMs = 200;
+    thresholds.m_clockDriftPercent = 5;
+    thresholds.m_clockWindowMs = 100;
+    thresholds.m_clockSustainMs = 200;
     DRN::CDRNLinkMonitor monitor;
     monitor.Reset( limits, thresholds, 1000000 );
     DRN::CDRNLinkAnomaly anomaly;
@@ -726,8 +726,8 @@ TestDeferredMemory( void )
     CPipedLinks links;
     links.endA->SetIsStream();
     links.endB->SetIsStream();
-    links.settingsB.limits.maxMessagesPerSecond = 1000;
-    links.settingsB.limits.maxBytesPerSecond = 0;
+    links.settingsB.m_limits.m_maxMessagesPerSecond = 1000;
+    links.settingsB.m_limits.m_maxBytesPerSecond = 0;
     REQUIRE_TRUE( links.Link() );
     CORE::CDynamicBuffer message;
     message.SetBufferSize( 1000, false );
@@ -769,9 +769,9 @@ TestBacklog( void )
     for ( UInt32 i=0; i<3; ++i )
     {
         CPipedLinks links;
-        links.settingsA.limits.maxMessageSize = 1 == i ? 200000 : 2000;     // the second one: two of the largest messages fit
-        links.settingsB.limits.maxMessageSize = links.settingsA.limits.maxMessageSize;
-        links.settingsA.maxSendBacklogBytes = 2 == i ? 0 : 100000;
+        links.settingsA.m_limits.m_maxMessageSize = 1 == i ? 200000 : 2000;     // the second one: two of the largest messages fit
+        links.settingsB.m_limits.m_maxMessageSize = links.settingsA.m_limits.m_maxMessageSize;
+        links.settingsA.m_maxSendBacklogBytes = 2 == i ? 0 : 100000;
         REQUIRE_TRUE( links.Link() );
 
         // who takes what is sent gets much more than the limit
@@ -838,7 +838,7 @@ class CFigureGroup
     CFigureGroup( DRN::TDRNTopology topology, const CORE::CString& name, const CORE::CString& channelType )
         : group( topology, name, channelType )
     {
-        group.sessionSettings.leaderElection.measureIntervalMs = 100;
+        group.sessionSettings.m_leaderElection.m_measureIntervalMs = 100;
     }
 
     static DRN::CDRNFigureService& GetService( DRN::CDRNSession& session )
@@ -861,11 +861,11 @@ class CFigureGroup
             for ( UInt32 n=0; n<count; ++n )
             {
                 DRN::CDRNLeaderFigures figures;
-                if ( !Get( i, n, figures ) || figures.links.size() != count - 1 )
+                if ( !Get( i, n, figures ) || figures.m_links.size() != count - 1 )
                     return false;
-                for ( UInt32 l=0; l<figures.links.size(); ++l )
+                for ( UInt32 l=0; l<figures.m_links.size(); ++l )
                 {
-                    if ( !figures.links[ l ].hasSample )
+                    if ( !figures.m_links[ l ].m_hasSample )
                         return false;
                 }
             }
@@ -917,23 +917,23 @@ TestFiguresOfAll( DRN::TDRNTopology topology )
             DRNTEST::PumpFor( 5 );
             REQUIRE_TRUE( g.Get( i, 1, figures ) );
         }
-        while ( figures.added.empty() && DRN::CDRNClock::NowInMilliseconds() < end );
-        ASSERT_TRUE( 2 == figures.added.size() && 700 == figures.added[ "speed" ] && 1000 == figures.added[ "power" ] );
-        ASSERT_TRUE( figures.peerId == g.group[ 1 ].GetLocalPeerId() && figures.isEligible );
-        ASSERT_TRUE( figures.cores > 0 && figures.ramMiB > 0 );
-        ASSERT_TRUE( figures.slowMHz == slow && figures.fastMHz == fast );
+        while ( figures.m_added.empty() && DRN::CDRNClock::NowInMilliseconds() < end );
+        ASSERT_TRUE( 2 == figures.m_added.size() && 700 == figures.m_added[ "speed" ] && 1000 == figures.m_added[ "power" ] );
+        ASSERT_TRUE( figures.m_peerId == g.group[ 1 ].GetLocalPeerId() && figures.m_isEligible );
+        ASSERT_TRUE( figures.m_cores > 0 && figures.m_ramMiB > 0 );
+        ASSERT_TRUE( figures.m_slowMHz == slow && figures.m_fastMHz == fast );
         const DRN::CDRNLeaderLinkFigures* link = figures.FindLink( g.group[ 0 ].GetLocalPeerId() );
         REQUIRE_TRUE( GUCEF_NULL != link );
-        ASSERT_TRUE( link->channelType == "udp" && link->isDirect && link->hasSample && !link->isIncoming );
+        ASSERT_TRUE( link->m_channelType == "udp" && link->m_isDirect && link->m_hasSample && !link->m_isIncoming );
         ASSERT_TRUE( g.Get( i, 0, figures ) );
         link = figures.FindLink( g.group[ 1 ].GetLocalPeerId() );
-        ASSERT_TRUE( GUCEF_NULL != link && link->isIncoming );
+        ASSERT_TRUE( GUCEF_NULL != link && link->m_isIncoming );
 
         MT::CScopeMutex lock( g.group[ i ].GetNode().GetLock() );
         DRN::TDRNLeaderFiguresVector all;
         CFigureGroup::GetService( g.group[ i ] ).GetAllFigures( all );
         REQUIRE_TRUE( 3 == all.size() );
-        ASSERT_TRUE( all[ 0 ].peerId < all[ 1 ].peerId && all[ 1 ].peerId < all[ 2 ].peerId );
+        ASSERT_TRUE( all[ 0 ].m_peerId < all[ 1 ].m_peerId && all[ 1 ].m_peerId < all[ 2 ].m_peerId );
     }
 
     // who left has none any more
@@ -968,16 +968,16 @@ TestReachOfOther( DRN::TDRNTopology topology )
     while ( !isReached && DRN::CDRNClock::NowInMilliseconds() < end )
     {
         DRNTEST::PumpFor( 5 );
-        isReached = g.Get( 2, 0, figures ) && GUCEF_NULL != figures.FindLink( id1 ) && figures.FindLink( id1 )->isOtherReachable;
+        isReached = g.Get( 2, 0, figures ) && GUCEF_NULL != figures.FindLink( id1 ) && figures.FindLink( id1 )->m_isOtherReachable;
     }
-    ASSERT_TRUE( isReached && figures.FindLink( id1 )->isIncoming );
+    ASSERT_TRUE( isReached && figures.FindLink( id1 )->m_isIncoming );
 
     // time for the other attempt to fail too
     DRNTEST::PumpFor( 1000 );
     REQUIRE_TRUE( g.Get( 1, 0, figures ) && GUCEF_NULL != figures.FindLink( id2 ) );
-    ASSERT_TRUE( figures.FindLink( id2 )->isIncoming && !figures.FindLink( id2 )->isOtherReachable );
+    ASSERT_TRUE( figures.FindLink( id2 )->m_isIncoming && !figures.FindLink( id2 )->m_isOtherReachable );
     REQUIRE_TRUE( g.Get( 0, 1, figures ) && GUCEF_NULL != figures.FindLink( g.group[ 0 ].GetLocalPeerId() ) );
-    ASSERT_FALSE( figures.FindLink( g.group[ 0 ].GetLocalPeerId() )->isIncoming || figures.FindLink( g.group[ 0 ].GetLocalPeerId() )->isOtherReachable );
+    ASSERT_FALSE( figures.FindLink( g.group[ 0 ].GetLocalPeerId() )->m_isIncoming || figures.FindLink( g.group[ 0 ].GetLocalPeerId() )->m_isOtherReachable );
 
     // the connection of the attempt is gone, those of the session are there
     ASSERT_TRUE( g.group.WaitUntilLinked( 3 ) );
@@ -999,22 +999,22 @@ TestFalseFigures( void )
     MT::CScopeMutex lock( g.group[ 0 ].GetNode().GetLock() );
     DRN::CDRNFigureService& service = CFigureGroup::GetService( g.group[ 0 ] );
     DRN::CDRNLeaderFigures good;
-    REQUIRE_TRUE( service.GetFigures( from, good ) && 2 == good.links.size() );
+    REQUIRE_TRUE( service.GetFigures( from, good ) && 2 == good.m_links.size() );
     for ( UInt32 i=0; i<10; ++i )
     {
         DRN::CDRNLeaderFigures figures( good );
-        figures.ramMiB = 123456 + i;
+        figures.m_ramMiB = 123456 + i;
         switch ( i )
         {
-            case 1: figures.peerId = g.group[ 2 ].GetLocalPeerId(); break;
-            case 2: figures.links[ 0 ].peerId = 0; break;
-            case 3: figures.links[ 1 ].peerId = figures.links[ 0 ].peerId; break;
-            case 4: figures.links[ 1 ].peerId = DRN::DRN_MAX_PEER_ID + 1; break;
-            case 5: figures.links[ 1 ].peerId = from; figures.links.erase( figures.links.begin() ); break;
-            case 6: figures.added[ "speed" ] = 1001; break;
-            case 7: figures.added[ "" ] = 1; break;
+            case 1: figures.m_peerId = g.group[ 2 ].GetLocalPeerId(); break;
+            case 2: figures.m_links[ 0 ].m_peerId = 0; break;
+            case 3: figures.m_links[ 1 ].m_peerId = figures.m_links[ 0 ].m_peerId; break;
+            case 4: figures.m_links[ 1 ].m_peerId = DRN::DRN_MAX_PEER_ID + 1; break;
+            case 5: figures.m_links[ 1 ].m_peerId = from; figures.m_links.erase( figures.m_links.begin() ); break;
+            case 6: figures.m_added[ "speed" ] = 1001; break;
+            case 7: figures.m_added[ "" ] = 1; break;
             case 8: break;      // cut off
-            case 9: figures.added[ "speed" ] = 1000; break;
+            case 9: figures.m_added[ "speed" ] = 1000; break;
             default: break;
         }
         CORE::CDynamicBuffer buffer;
@@ -1025,11 +1025,11 @@ TestFalseFigures( void )
         ASSERT_TRUE( isGood == service.OnPartMessage( from, DRN::DRN_SESSION_FIGURES, reader ) );
         DRN::CDRNLeaderFigures kept;
         ASSERT_TRUE( service.GetFigures( from, kept ) );
-        ASSERT_TRUE( kept.ramMiB == ( 9 == i ? 123465u : 123456u ) );
+        ASSERT_TRUE( kept.m_ramMiB == ( 9 == i ? 123465u : 123456u ) );
     }
     CORE::CDynamicBuffer unknown;
     DRN::CDRNWireWriter writer( unknown );
-    good.peerId = 99;
+    good.m_peerId = 99;
     good.Write( writer );
     DRN::CDRNWireReader reader( unknown.GetConstBufferPtr(), writer.GetOffset() );
     DRN::CDRNLeaderFigures kept;
@@ -1045,7 +1045,7 @@ TestNoElectionNoFigures( void )
 {GUCEF_TRACE;
 
     CFigureGroup g( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "figures-none", "mem" );
-    g.group.sessionSettings.leaderElection.enabled = false;
+    g.group.sessionSettings.m_leaderElection.m_enabled = false;
     REQUIRE_TRUE( g.group.Prepare() && g.group.Prepare() );
     REQUIRE_TRUE( g.group.Host() );
     REQUIRE_TRUE( g.group.Join( 1 ) );

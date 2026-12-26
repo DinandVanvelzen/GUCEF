@@ -62,11 +62,11 @@ namespace DRN {
 static void
 InitWebSocketCapabilities( CDRNChannelCapabilities& capabilities )
 {GUCEF_TRACE;
-    capabilities.isReliable = true;
-    capabilities.isDatagram = false;
-    capabilities.maxPacketSize = 0;
-    capabilities.isBrowserCompatible = true;
-    capabilities.canListen = true;
+    capabilities.m_isReliable = true;
+    capabilities.m_isDatagram = false;
+    capabilities.m_maxPacketSize = 0;
+    capabilities.m_isBrowserCompatible = true;
+    capabilities.m_canListen = true;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -235,8 +235,10 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     static void RegisterEvents( void );
 
     /** What the event ring of a session holds */
-    struct GUCEF_DRNUTILS_PUBLIC_CPP SRingState
+    class GUCEF_DRNUTILS_PUBLIC_CPP SRingState
     {
+        public:
+
         UInt64 nextEventSeq;
         UInt64 retainedFrom;
         UInt64 retainedBytes;
@@ -476,12 +478,21 @@ class GUCEF_DRNUTILS_PUBLIC_CPP CRemoteServiceHost : public CORE::CObservingNoti
     typedef GUCEF::map< COMCORE::CRpcEndpoint*, SEndpointBinding > TEndpointBindingMap;
     typedef GUCEF::map< COMCORE::CRpcServerCall*, CORE::CString > TEventCallMap;
 
-    struct SShare
+    class SShare
     {
+        public:
+
         DRN::CIDRNResourceProviderPtr provider;
         CORE::CString::StringSet roles;
         CIRemoteShareDecision* decision;
         bool served;
+
+        SShare( void )
+            : provider()
+            , roles()
+            , decision( GUCEF_NULL )
+            , served( false )
+        {}
     };
     typedef GUCEF::map< CORE::CString, SShare > TShareMap;
 

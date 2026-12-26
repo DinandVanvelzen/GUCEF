@@ -73,53 +73,53 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkPlan
 {
     public:
 
-    UInt32 connection;                      /**< index of the connection in the session, 0 = "main" */
-    CORE::CString name;                     /**< of the connection */
-    CORE::CString machinery;
-    CORE::CString controller;               /**< name of the congestion controller */
-    CORE::CString channel;                  /**< channel type, empty = that of the session */
-    CORE::CString preset;                   /**< the preset of the session, empty = none */
-    bool carriesTransfers;                  /**< the transfers of files and resources go over this connection */
-    CORE::CString warnings;                 /**< values far from what the machinery is made for, one per line */
-    TDRNConnectionOpen open;
-    TDRNConnectionTopology topology;
-    UInt64 closeAfterIdleUs;                /**< 0 = never */
-    UInt32 priority;                        /**< for CDRNPathBudget: 0 yields to nobody, a higher one yields to the lower ones */
-    GUCEF::vector< UInt32 > yieldTo;        /**< indices of the connections that go first */
+    UInt32 m_connection;                      /**< index of the connection in the session, 0 = "main" */
+    CORE::CString m_name;                     /**< of the connection */
+    CORE::CString m_machinery;
+    CORE::CString m_controller;               /**< name of the congestion controller */
+    CORE::CString m_channel;                  /**< channel type, empty = that of the session */
+    CORE::CString m_preset;                   /**< the preset of the session, empty = none */
+    bool m_carriesTransfers;                  /**< the transfers of files and resources go over this connection */
+    CORE::CString m_warnings;                 /**< values far from what the machinery is made for, one per line */
+    TDRNConnectionOpen m_open;
+    TDRNConnectionTopology m_topology;
+    UInt64 m_closeAfterIdleUs;                /**< 0 = never */
+    UInt32 m_priority;                        /**< for CDRNPathBudget: 0 yields to nobody, a higher one yields to the lower ones */
+    GUCEF::vector< UInt32 > m_yieldTo;        /**< indices of the connections that go first */
 
-    UInt32 ackDelayUs;                      /**< see TDRNPlanValue for these */
-    UInt32 ackEveryPackets;
-    UInt32 minRetransmitTimeoutUs;
-    UInt32 allowedQueueUs;
-    UInt32 collectDelayUs;
-    UInt32 redundancy;
-    UInt64 linkTimeoutUs;
-    UInt64 echoIntervalUs;
-    UInt64 maxBytesPerSecond;               /**< DRN_UNLIMITED = no limit */
-    UInt64 maxBytesPerTick;                 /**< DRN_UNLIMITED = no limit */
-    UInt64 fixedBytesPerSecond;             /**< DRN_UNLIMITED = no limit */
-    UInt32 maxProbeIntervalUs;
-    bool probeFromOldest;
-    UInt32 steadyProbingUs;                 /**< 0 = the time between two probes doubles at once */
-    UInt64 maxStateBytesPerSecond;          /**< of grids and streams, DRN_UNLIMITED = no limit */
-    UInt64 leastLatencyBytesPerSecond;      /**< what messages for others than files and streams may always send, 0 = nothing */
-    UInt32 initialPackets;
-    UInt32 classWeights[ DRN_SENDCLASS_COUNT ];     /**< control has none: it goes first */
+    UInt32 m_ackDelayUs;                      /**< see TDRNPlanValue for these */
+    UInt32 m_ackEveryPackets;
+    UInt32 m_minRetransmitTimeoutUs;
+    UInt32 m_allowedQueueUs;
+    UInt32 m_collectDelayUs;
+    UInt32 m_redundancy;
+    UInt64 m_linkTimeoutUs;
+    UInt64 m_echoIntervalUs;
+    UInt64 m_maxBytesPerSecond;               /**< DRN_UNLIMITED = no limit */
+    UInt64 m_maxBytesPerTick;                 /**< DRN_UNLIMITED = no limit */
+    UInt64 m_fixedBytesPerSecond;             /**< DRN_UNLIMITED = no limit */
+    UInt32 m_maxProbeIntervalUs;
+    bool m_probeFromOldest;
+    UInt32 m_steadyProbingUs;                 /**< 0 = the time between two probes doubles at once */
+    UInt64 m_maxStateBytesPerSecond;          /**< of grids and streams, DRN_UNLIMITED = no limit */
+    UInt64 m_leastLatencyBytesPerSecond;      /**< what messages for others than files and streams may always send, 0 = nothing */
+    UInt32 m_initialPackets;
+    UInt32 m_classWeights[ DRN_SENDCLASS_COUNT ];     /**< control has none: it goes first */
 
-    UInt32 maxPacketSize;                   /**< the budget of a packet before protection; 0 on a channel whose transport is a stream */
-    UInt32 packetOverhead;                  /**< bytes a packet takes on the line beside its own: protection and the headers below; set by the link */
-    UInt32 peerMessagesPerSecond;           /**< what the peer accepts, as both sides hold the same policy; 0 = no limit; set by the link */
-    UInt32 peerBytesPerSecond;              /**< same */
-    UInt32 peerFragmentGroups;              /**< same: messages of which only a part arrived */
-    UInt32 peerFragmentBytes;               /**< same: the bytes of these messages */
-    bool transportIsReliable;               /**< the channel never loses or reorders; set by the link */
-    UInt32 firstSequence;                   /**< of the first packet, never 0; set by the link */
-    UInt64 startBytesPerSecond;             /**< what is known of the path from before (CDRNPathMemory), 0 = nothing; set by the link */
-    UInt32 startBaseDelayUs;                /**< same */
-    UInt8 peerMinor;                        /**< what the peer announced, set by CDRNPlanBuilder::Negotiate() */
-    UInt32 features;                        /**< DRN_FEATURE_*: what both sides have, set by CDRNPlanBuilder::Negotiate(); 0 = only what every node takes */
+    UInt32 m_maxPacketSize;                   /**< the budget of a packet before protection; 0 on a channel whose transport is a stream */
+    UInt32 m_packetOverhead;                  /**< bytes a packet takes on the line beside its own: protection and the headers below; set by the link */
+    UInt32 m_peerMessagesPerSecond;           /**< what the peer accepts, as both sides hold the same policy; 0 = no limit; set by the link */
+    UInt32 m_peerBytesPerSecond;              /**< same */
+    UInt32 m_peerFragmentGroups;              /**< same: messages of which only a part arrived */
+    UInt32 m_peerFragmentBytes;               /**< same: the bytes of these messages */
+    bool m_transportIsReliable;               /**< the channel never loses or reorders; set by the link */
+    UInt32 m_firstSequence;                   /**< of the first packet, never 0; set by the link */
+    UInt64 m_startBytesPerSecond;             /**< what is known of the path from before (CDRNPathMemory), 0 = nothing; set by the link */
+    UInt32 m_startBaseDelayUs;                /**< same */
+    UInt8 m_peerMinor;                        /**< what the peer announced, set by CDRNPlanBuilder::Negotiate() */
+    UInt32 m_features;                        /**< DRN_FEATURE_*: what both sides have, set by CDRNPlanBuilder::Negotiate(); 0 = only what every node takes */
 
-    CDRNPlanValues values;                  /**< what the members were made of, and where it came from */
+    CDRNPlanValues m_values;                  /**< what the members were made of, and where it came from */
 
     CDRNLinkPlan( void );
 

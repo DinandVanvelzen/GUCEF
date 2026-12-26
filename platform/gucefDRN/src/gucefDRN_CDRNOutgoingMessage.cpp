@@ -40,17 +40,17 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNOutgoingMessage::CDRNOutgoingMessage( void )
-    : lane( DRN_LANE_RELIABLE_ORDERED )
-    , msgClass( 0 )
-    , opcode( 0 )
-    , packetKind( DRN_PACKETKIND_AEAD )
-    , sendClass( DRN_SENDCLASS_INTERACTIVE )
-    , group( 0 )
-    , repeat( false )
-    , part1( GUCEF_NULL )
-    , size1( 0 )
-    , part2( GUCEF_NULL )
-    , size2( 0 )
+    : m_lane( DRN_LANE_RELIABLE_ORDERED )
+    , m_msgClass( 0 )
+    , m_opcode( 0 )
+    , m_packetKind( DRN_PACKETKIND_AEAD )
+    , m_sendClass( DRN_SENDCLASS_INTERACTIVE )
+    , m_group( 0 )
+    , m_repeat( false )
+    , m_part1( GUCEF_NULL )
+    , m_size1( 0 )
+    , m_part2( GUCEF_NULL )
+    , m_size2( 0 )
 {GUCEF_TRACE;
 
 }

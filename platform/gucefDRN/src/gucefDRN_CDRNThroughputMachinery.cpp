@@ -109,7 +109,7 @@ CIDRNLinkSenderPtr
 CDRNThroughputMachinery::CreateLinkSender( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    if ( plan.controller == CDRNNoController::ControllerName )
+    if ( plan.m_controller == CDRNNoController::ControllerName )
         return CIDRNLinkSenderPtr( GUCEF_NEW CDRNUnpacedLinkSender() );
     return CIDRNLinkSenderPtr( GUCEF_NEW CDRNThroughputLinkSender() );
 }

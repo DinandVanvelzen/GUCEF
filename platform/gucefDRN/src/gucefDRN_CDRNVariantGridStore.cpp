@@ -296,7 +296,7 @@ CDRNVariantGridStore::CDRNVariantGridStore( const CDRNGridPlan& plan )
     : CIDRNGridStore()
     , m_plan( plan )
     , m_scratch()
-    , m_readType( plan.valueType )
+    , m_readType( plan.m_valueType )
     , m_hasRefusedValue( false )
     , m_values()
     , m_revisions()
@@ -316,7 +316,7 @@ CDRNVariantGridStore::CDRNVariantGridStore( const CDRNGridPlan& plan )
     , m_keyLimit( DRN_INVALID_INDEX )
     , m_hasUpdates( false )
     , m_subscribers()
-    , m_isTyped( CDRNGridRunCodec::IsTypeKnown( plan.valueType ) )
+    , m_isTyped( CDRNGridRunCodec::IsTypeKnown( plan.m_valueType ) )
     , m_largeValues()
     , m_freeLargeValues()
     , m_encodeBuffer()
@@ -338,15 +338,15 @@ CDRNVariantGridStore::CDRNVariantGridStore( const CDRNGridPlan& plan )
     , m_bucketStarts( BucketCount, 0 )
 {GUCEF_TRACE;
 
-    m_revisions.reserve( plan.capacity );
-    m_writers.reserve( plan.capacity );
-    m_rxSequences.reserve( plan.capacity );
-    m_quantisations.reserve( plan.capacity );
+    m_revisions.reserve( plan.m_capacity );
+    m_writers.reserve( plan.m_capacity );
+    m_rxSequences.reserve( plan.m_capacity );
+    m_quantisations.reserve( plan.m_capacity );
     m_bodyWriters[ 0 ] = DRN_INVALID_INDEX;
     m_bodyWriters[ 1 ] = DRN_INVALID_INDEX;
     m_bodiesOfWriter[ 0 ] = 0;
     m_bodiesOfWriter[ 1 ] = 0;
-    m_subscribers.reserve( plan.maxSubscribers );
+    m_subscribers.reserve( plan.m_maxSubscribers );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -381,7 +381,7 @@ CDRNVariantGridStore::SetKeyCount( UInt32 count )
     m_revisions.resize( count, 0 );
     m_writers.resize( count, 0 );
     m_rxSequences.resize( count, 0 );
-    m_quantisations.resize( count, m_plan.quantisation );
+    m_quantisations.resize( count, m_plan.m_quantisation );
     if ( !m_weights.empty() )
         m_weights.resize( count, 1.0f );
     if ( !m_groups.empty() )
@@ -394,13 +394,13 @@ CDRNVariantGridStore::SetKeyCount( UInt32 count )
     m_reliable.Resize( count );
     m_unknown.Resize( count );
     m_refused.Resize( count );
-    if ( m_plan.reliable )
+    if ( m_plan.m_reliable )
         m_reliable.AddRange( before, count - before );
     m_pending[ 0 ].Resize( count );
     m_pending[ 1 ].Resize( count );
     m_selected.Resize( count );
     for ( size_t i=0; i<m_subscribers.size(); ++i )
-        m_subscribers[ i ].Resize( count, m_plan.capacity, m_plan.relevance );
+        m_subscribers[ i ].Resize( count, m_plan.m_capacity, m_plan.m_relevance );
     ResizeValues( count );
 }
 
@@ -423,11 +423,11 @@ CDRNVariantGridStore::SetKeySettings( UInt32 index, const CDRNGridKeySettings& s
     if ( index >= keyCount )
         return;
 
-    if ( m_reliable.Contains( index ) != settings.reliable )
+    if ( m_reliable.Contains( index ) != settings.m_reliable )
     {
         // what is due goes with the other deltas from here on
-        UInt32 from = settings.reliable ? 0 : 1;
-        if ( settings.reliable )
+        UInt32 from = settings.m_reliable ? 0 : 1;
+        if ( settings.m_reliable )
             m_reliable.Add( index );
         else
             m_reliable.Remove( index );
@@ -438,24 +438,24 @@ CDRNVariantGridStore::SetKeySettings( UInt32 index, const CDRNGridKeySettings& s
                 m_subscribers[ i ].changes[ 1 - from ].Add( index );
     }
 
-    Float32 weight = settings.weight > MinWeight ? settings.weight : MinWeight;
+    Float32 weight = settings.m_weight > MinWeight ? settings.m_weight : MinWeight;
     if ( m_weights.empty() && 1.0f != weight )
     {
-        m_weights.reserve( m_plan.capacity );
+        m_weights.reserve( m_plan.m_capacity );
         m_weights.resize( keyCount, 1.0f );
     }
     if ( !m_weights.empty() )
         m_weights[ index ] = weight;
-    if ( m_groups.empty() && 0 != settings.group )
+    if ( m_groups.empty() && 0 != settings.m_group )
     {
-        m_groups.reserve( m_plan.capacity );
+        m_groups.reserve( m_plan.m_capacity );
         m_groups.resize( keyCount, 0 );
     }
     if ( !m_groups.empty() )
-        m_groups[ index ] = settings.group;
+        m_groups[ index ] = settings.m_group;
 
     CDRNQuantisation before = m_quantisations[ index ];
-    m_quantisations[ index ] = settings.quantisation;
+    m_quantisations[ index ] = settings.m_quantisation;
     OnQuantisationSet( index, before );
     ForgetEncoded( index );
     m_orderSubscriber = DRN_INVALID_INDEX;
@@ -475,7 +475,7 @@ void
 CDRNVariantGridStore::ResizeValues( UInt32 count )
 {GUCEF_TRACE;
 
-    m_values.reserve( count > m_plan.capacity ? count : m_plan.capacity );
+    m_values.reserve( count > m_plan.m_capacity ? count : m_plan.m_capacity );
     m_values.resize( count );
 }
 
@@ -496,7 +496,7 @@ CDRNVariantGridStore::EncodeValue( UInt32 index, TDRNGridFormat format, CDRNWire
 {GUCEF_TRACE;
 
     if ( DRN_GRIDFORMAT_RUNS == format )
-        CDRNGridRunCodec::WriteValue( writer, m_plan.valueType, m_values[ index ], m_quantisations[ index ] );
+        CDRNGridRunCodec::WriteValue( writer, m_plan.m_valueType, m_values[ index ], m_quantisations[ index ] );
     else
         CDRNGridRunCodec::WriteVariant( writer, m_values[ index ], m_quantisations[ index ] );
 }
@@ -711,7 +711,7 @@ CDRNVariantGridStore::AddSubscriber( TDRNGridFormat format )
     if ( index == m_subscribers.size() )
     {
         m_subscribers.push_back( CSubscriber() );
-        m_subscribers[ index ].Resize( GetKeyCount(), m_plan.capacity, m_plan.relevance );
+        m_subscribers[ index ].Resize( GetKeyCount(), m_plan.m_capacity, m_plan.m_relevance );
     }
     m_subscribers[ index ].Reset( format );
     MarkAllChanged( index );
@@ -914,7 +914,7 @@ CDRNVariantGridStore::GetEncoded( TDRNGridFormat format, UInt32 index, UInt32& s
     TEncodedVector& values = m_encoded[ m_isTyped && DRN_GRIDFORMAT_RUNS == format ? DRN_GRIDFORMAT_RUNS : DRN_GRIDFORMAT_VALUES ];
     if ( index >= values.size() )
     {
-        values.reserve( m_plan.capacity );
+        values.reserve( m_plan.m_capacity );
         values.resize( GetKeyCount() );
     }
     CEncoded& encoded = values[ index ];
@@ -1689,7 +1689,7 @@ void
 CDRNVariantGridStore::SetRelevance( UInt32 subscriber, const GUCEF::vector< UInt32 >& keys, const TDRNRelevanceVector& relevance )
 {GUCEF_TRACE;
 
-    if ( !m_plan.relevance || !IsSubscriber( subscriber ) )
+    if ( !m_plan.m_relevance || !IsSubscriber( subscriber ) )
         return;
     TakePendingChanges();
     CSubscriber& entry = m_subscribers[ subscriber ];
@@ -1875,8 +1875,8 @@ CDRNVariantGridStore::ReadRunValues( CDRNWireReader& reader, UInt32 firstIndex, 
 {GUCEF_TRACE;
 
     UInt32 valueSize = 0;
-    UInt8* packed = m_readType == m_plan.valueType ? GetPackedValues( valueSize ) : GUCEF_NULL;
-    bool isBool = CORE::DATATABLE_TYPE_BOOL == m_plan.valueType;
+    UInt8* packed = m_readType == m_plan.m_valueType ? GetPackedValues( valueSize ) : GUCEF_NULL;
+    bool isBool = CORE::DATATABLE_TYPE_BOOL == m_plan.m_valueType;
     UInt32 revision = 0;
     UInt32 writer = ownerPeerId;
     for ( UInt32 i=firstIndex; i<firstIndex+length; ++i )

@@ -108,34 +108,34 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkSettings
 {
     public:
 
-    CORE::CString nodeId;
-    CORE::CString serviceName;
-    UInt32 handshakeTimeoutMs;          /**< per handshake step */
-    UInt32 linkTimeoutMs;               /**< nothing received for this long closes the link */
-    UInt32 echoIntervalMs;              /**< an ECHO goes out when nothing else was sent for this long */
-    UInt32 latencyUpdateIntervalMs;     /**< interval of LatencyUpdateEvent */
-    UInt32 ackDelayMs;                  /**< datagram channels: longest wait before an ack-only packet */
-    UInt32 ackEveryPackets;             /**< datagram channels: packets after which one goes out at once, 0 = only after ackDelayMs, or 32 packets to a peer that takes no ranges */
-    UInt32 minRetransmitTimeoutMs;      /**< datagram channels: shortest time without an acknowledgement before a reliable message goes again */
-    UInt32 maxSendBacklogBytes;         /**< a link with more than this waiting to go out or to be acknowledged closes, 0 = no limit, as is without a limit for the size of a message; two messages of the largest size always fit */
-    UInt32 closeGraceMs;                /**< time for the last packets (CLOSE, REFUSE) to leave before the channel closes */
-    UInt32 firstSequence;               /**< sequence of the first packet, never 0 */
-    UInt32 linkId;                      /**< id the accepting node gives the link, sent in WELCOME */
-    CDRNPolicyLimits limits;            /**< of the node's security policy */
-    CDRNAnomalyThresholds anomalies;    /**< of the node's security policy */
-    CIDRNBanList* banList;              /**< consulted when a peer authenticated, not owned, may be NULL */
-    UInt8 policyHash[ DRN_HANDSHAKE_HASH_SIZE ];    /**< of the node's security policy, compared in the handshake */
-    bool requireEncryption;             /**< of the node's security policy */
-    bool requireTokenPolicyHash;        /**< of the node's security policy */
-    CORE::CString::StringVector ciphers;    /**< the effective ciphers of the node's security policy (GetEffectiveCiphers()), most wanted first */
-    bool haveStaticKey;                 /**< the node has a static x25519 key: it can accept encrypted links */
-    UInt8 staticPrivateKey[ DRN_HANDSHAKE_KEY_SIZE ];
-    UInt8 staticPublicKey[ DRN_HANDSHAKE_KEY_SIZE ];
-    UInt64 rekeyPackets;                /**< packet protection rekeys after this many packets, 0 = 2^31 */
-    UInt64 rekeyBytes;                  /**< ... or bytes, 0 = 64 GB */
-    bool allowPublicItems;              /**< of the node's security policy: MAC (and PLAIN) packets may be sent and are taken */
-    TDRNPublicItemProtection publicItemProtection;  /**< of the node's security policy */
-    UInt8 protocolMinor;                /**< the minor of protocol 2 announced in HELLO and CHALLENGE (CDRNNodeSettings::protocolMinor) */
+    CORE::CString m_nodeId;
+    CORE::CString m_serviceName;
+    UInt32 m_handshakeTimeoutMs;          /**< per handshake step */
+    UInt32 m_linkTimeoutMs;               /**< nothing received for this long closes the link */
+    UInt32 m_echoIntervalMs;              /**< an ECHO goes out when nothing else was sent for this long */
+    UInt32 m_latencyUpdateIntervalMs;     /**< interval of LatencyUpdateEvent */
+    UInt32 m_ackDelayMs;                  /**< datagram channels: longest wait before an ack-only packet */
+    UInt32 m_ackEveryPackets;             /**< datagram channels: packets after which one goes out at once, 0 = only after ackDelayMs, or 32 packets to a peer that takes no ranges */
+    UInt32 m_minRetransmitTimeoutMs;      /**< datagram channels: shortest time without an acknowledgement before a reliable message goes again */
+    UInt32 m_maxSendBacklogBytes;         /**< a link with more than this waiting to go out or to be acknowledged closes, 0 = no limit, as is without a limit for the size of a message; two messages of the largest size always fit */
+    UInt32 m_closeGraceMs;                /**< time for the last packets (CLOSE, REFUSE) to leave before the channel closes */
+    UInt32 m_firstSequence;               /**< sequence of the first packet, never 0 */
+    UInt32 m_linkId;                      /**< id the accepting node gives the link, sent in WELCOME */
+    CDRNPolicyLimits m_limits;            /**< of the node's security policy */
+    CDRNAnomalyThresholds m_anomalies;    /**< of the node's security policy */
+    CIDRNBanList* m_banList;              /**< consulted when a peer authenticated, not owned, may be NULL */
+    UInt8 m_policyHash[ DRN_HANDSHAKE_HASH_SIZE ];    /**< of the node's security policy, compared in the handshake */
+    bool m_requireEncryption;             /**< of the node's security policy */
+    bool m_requireTokenPolicyHash;        /**< of the node's security policy */
+    CORE::CString::StringVector m_ciphers;    /**< the effective ciphers of the node's security policy (GetEffectiveCiphers()), most wanted first */
+    bool m_haveStaticKey;                 /**< the node has a static x25519 key: it can accept encrypted links */
+    UInt8 m_staticPrivateKey[ DRN_HANDSHAKE_KEY_SIZE ];
+    UInt8 m_staticPublicKey[ DRN_HANDSHAKE_KEY_SIZE ];
+    UInt64 m_rekeyPackets;                /**< packet protection rekeys after this many packets, 0 = 2^31 */
+    UInt64 m_rekeyBytes;                  /**< ... or bytes, 0 = 64 GB */
+    bool m_allowPublicItems;              /**< of the node's security policy: MAC (and PLAIN) packets may be sent and are taken */
+    TDRNPublicItemProtection m_publicItemProtection;  /**< of the node's security policy */
+    UInt8 m_protocolMinor;                /**< the minor of protocol 2 announced in HELLO and CHALLENGE (CDRNNodeSettings::protocolMinor) */
 
     /**
      *  Names the machinery that makes the sender and the receiver of the link. Of its values the times of the
@@ -143,7 +143,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkSettings
      *  application set them (DRN_PLANORIGIN_BASE_SETTING and up); what a machinery or a preset proposes does not.
      *  linkTimeoutMs and echoIntervalMs count, not the members of the plan
      */
-    CDRNLinkPlan plan;
+    CDRNLinkPlan m_plan;
 
     CDRNLinkSettings( void );
 };
@@ -155,9 +155,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkClosedInfo
 {
     public:
 
-    TDRNLinkReason reason;
-    CORE::CString text;
-    bool wasOperational;
+    TDRNLinkReason m_reason;
+    CORE::CString m_text;
+    bool m_wasOperational;
 
     CDRNLinkClosedInfo( void );
 };
@@ -171,11 +171,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkMessage
 {
     public:
 
-    UInt8 lane;
-    UInt8 msgClass;
-    UInt32 opcode;
-    UInt8 packetKind;                   /**< TDRNPacketKind of the packet it came in (the weakest of its fragments) */
-    CORE::CDynamicBuffer payload;
+    UInt8 m_lane;
+    UInt8 m_msgClass;
+    UInt32 m_opcode;
+    UInt8 m_packetKind;                   /**< TDRNPacketKind of the packet it came in (the weakest of its fragments) */
+    CORE::CDynamicBuffer m_payload;
 
     CDRNLinkMessage( void );
 };

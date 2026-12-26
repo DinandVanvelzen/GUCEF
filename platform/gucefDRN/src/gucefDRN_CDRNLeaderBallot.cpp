@@ -40,11 +40,11 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderBallot::CDRNLeaderBallot( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , ranking()
-    , views()
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_ranking()
+    , m_views()
 {GUCEF_TRACE;
 
 }
@@ -55,13 +55,13 @@ void
 CDRNLeaderBallot::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    CDRNLeadershipProtocol::WriteNumbers( writer, ranking );
-    writer.WriteVarUInt32( (UInt32) views.size() );
-    for ( UInt32 i=0; i<views.size(); ++i )
-        views[ i ].Write( writer );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    CDRNLeadershipProtocol::WriteNumbers( writer, m_ranking );
+    writer.WriteVarUInt32( (UInt32) m_views.size() );
+    for ( UInt32 i=0; i<m_views.size(); ++i )
+        m_views[ i ].Write( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -70,22 +70,22 @@ bool
 CDRNLeaderBallot::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !CDRNLeadershipProtocol::ReadNumbers( reader, ranking, DRN_MAX_ROSTER_MEMBERS ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !CDRNLeadershipProtocol::ReadNumbers( reader, m_ranking, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
     UInt32 viewsCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, viewsCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    views.clear();
-    views.reserve( viewsCount );
+    m_views.clear();
+    m_views.reserve( viewsCount );
     for ( UInt32 i=0; i<viewsCount; ++i )
     {
         CDRNLeaderViewReference entry;
         if ( !entry.Read( reader ) )
             return false;
-        views.push_back( entry );
+        m_views.push_back( entry );
     }
     return true;
 }

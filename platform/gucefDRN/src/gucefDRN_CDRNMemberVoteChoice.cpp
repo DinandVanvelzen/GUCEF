@@ -40,8 +40,8 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNMemberVoteChoice::CDRNMemberVoteChoice( void )
-    : name()
-    , effect( EFFECT_NONE )
+    : m_name()
+    , m_effect( EFFECT_NONE )
 {GUCEF_TRACE;
 
 }
@@ -52,8 +52,8 @@ void
 CDRNMemberVoteChoice::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteString( name );
-    writer.WriteUInt8( (UInt8) effect );
+    writer.WriteString( m_name );
+    writer.WriteUInt8( (UInt8) m_effect );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -62,20 +62,20 @@ bool
 CDRNMemberVoteChoice::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, name, DRN_MAX_LEADERSHIP_NAME ) )
+    if ( !CDRNLeadershipProtocol::ReadBoundedString( reader, m_name, DRN_MAX_LEADERSHIP_NAME ) )
         return false;
     UInt8 effectCode = 0;
     if ( !reader.ReadUInt8( effectCode ) || effectCode > EFFECT_END_SESSION )
         return false;
-    effect = (TEffect) effectCode;
+    m_effect = (TEffect) effectCode;
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 CDRNMemberVoteChoice::CDRNMemberVoteChoice( const CORE::CString& choiceName, TEffect choiceEffect )
-    : name( choiceName )
-    , effect( choiceEffect )
+    : m_name( choiceName )
+    , m_effect( choiceEffect )
 {GUCEF_TRACE;
 
 }

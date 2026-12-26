@@ -107,11 +107,11 @@ CDRNUdpChannel::CDRNUdpChannel( void )
 {GUCEF_TRACE;
 
     memset( m_cookie, 0, sizeof( m_cookie ) );
-    m_capabilities.isReliable = false;
-    m_capabilities.isDatagram = true;
-    m_capabilities.maxPacketSize = DRN_DEFAULT_DATAGRAM_SIZE;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = false;
+    m_capabilities.m_isDatagram = true;
+    m_capabilities.m_maxPacketSize = DRN_DEFAULT_DATAGRAM_SIZE;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -145,11 +145,11 @@ CDRNUdpChannel::CDRNUdpChannel( CDRNUdpChannelListener* listener              ,
 {GUCEF_TRACE;
 
     memset( m_cookie, 0, sizeof( m_cookie ) );
-    m_capabilities.isReliable = false;
-    m_capabilities.isDatagram = true;
-    m_capabilities.maxPacketSize = maxPacketSize;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = false;
+    m_capabilities.m_isDatagram = true;
+    m_capabilities.m_maxPacketSize = maxPacketSize;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -183,11 +183,11 @@ CDRNUdpChannel::CDRNUdpChannel( CDRNUdpChannelListener* listener              ,
 {GUCEF_TRACE;
 
     memset( m_cookie, 0, sizeof( m_cookie ) );
-    m_capabilities.isReliable = false;
-    m_capabilities.isDatagram = true;
-    m_capabilities.maxPacketSize = maxPacketSize;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
+    m_capabilities.m_isReliable = false;
+    m_capabilities.m_isDatagram = true;
+    m_capabilities.m_maxPacketSize = maxPacketSize;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -253,7 +253,7 @@ CDRNUdpChannel::Connect( const CDRNEndpoint& remote )
         m_remoteAddress6 = address;
     else
         m_remoteAddress4 = address.GetIPv4Address();
-    m_capabilities.maxPacketSize = GetDatagramSize( remote );
+    m_capabilities.m_maxPacketSize = GetDatagramSize( remote );
 
     if ( m_pulseGenerator.IsNULL() )
         m_pulseGenerator = CORE::CCoreGlobal::Instance()->GetPulseGenerator();
@@ -457,7 +457,7 @@ CDRNUdpChannel::GetInterfacePacketLimit( void ) const
 {GUCEF_TRACE;
 
     const UInt32 limit = m_isIPv6 ? EthernetPacketLimitIPv6 : EthernetPacketLimitIPv4;
-    return m_capabilities.maxPacketSize > limit ? m_capabilities.maxPacketSize : limit;
+    return m_capabilities.m_maxPacketSize > limit ? m_capabilities.m_maxPacketSize : limit;
 }
 
 /*-------------------------------------------------------------------------*/

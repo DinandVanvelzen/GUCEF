@@ -197,7 +197,7 @@ CDRNMemberVoteService::OnPartTick( UInt64 nodeNow )
     m_lastTick = nodeNow;
     m_workTime += elapsed;
 
-    if ( 0 == GetRoster().version )
+    if ( 0 == GetRoster().m_version )
         return;
     SyncTerm();
     TrackMissing( elapsed );
@@ -235,7 +235,7 @@ bool
 CDRNMemberVoteService::OnPartMessage( UInt32 fromPeerId, UInt32 opcode, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( 0 == GetRoster().version )
+    if ( 0 == GetRoster().m_version )
         return false;
     SyncTerm();
     if ( DRN_SESSION_MEMBER_VOTE_CAST == opcode )
@@ -273,7 +273,7 @@ CDRNMemberVoteService::OnMemberLinkUp( UInt32 peerId )
         if ( !m_isLocal && m_session->IsSequencer() )
             SendQuestion( peerId );
         if ( m_hasOwnVote )
-            SendCast( peerId, m_vote.GetQuestion().voteId, m_ownChoice );
+            SendCast( peerId, m_vote.GetQuestion().m_voteId, m_ownChoice );
     }
     if ( 0 != m_closingVoteId && m_session->IsSequencer() )
         SendResult( peerId, m_closingResult );
@@ -301,7 +301,7 @@ CDRNMemberVoteService::IsOffering( const TDRNMemberVoteChoiceVector& choices, CD
 
     for ( UInt32 i=0; i<choices.size(); ++i )
     {
-        if ( choices[ i ].effect == effect )
+        if ( choices[ i ].m_effect == effect )
             return true;
     }
     return false;
@@ -318,11 +318,11 @@ CDRNMemberVoteService::AreChoicesValid( const TDRNMemberVoteChoiceVector& choice
     for ( UInt32 i=0; i<choices.size(); ++i )
     {
         const CDRNMemberVoteChoice& choice = choices[ i ];
-        if ( choice.name.IsNULLOrEmpty() || choice.name.ByteSize() > DRN_MAX_LEADERSHIP_NAME + 1 || choice.effect > CDRNMemberVoteChoice::EFFECT_END_SESSION )
+        if ( choice.m_name.IsNULLOrEmpty() || choice.m_name.ByteSize() > DRN_MAX_LEADERSHIP_NAME + 1 || choice.m_effect > CDRNMemberVoteChoice::EFFECT_END_SESSION )
             return false;
         for ( UInt32 n=0; n<i; ++n )
         {
-            if ( choices[ n ].name == choice.name )
+            if ( choices[ n ].m_name == choice.m_name )
                 return false;
         }
     }
@@ -338,7 +338,7 @@ CDRNMemberVoteService::WithoutDrop( const TDRNMemberVoteChoiceVector& choices, T
     remaining.clear();
     for ( UInt32 i=0; i<choices.size(); ++i )
     {
-        if ( CDRNMemberVoteChoice::EFFECT_DROP_MISSING != choices[ i ].effect )
+        if ( CDRNMemberVoteChoice::EFFECT_DROP_MISSING != choices[ i ].m_effect )
             remaining.push_back( choices[ i ] );
     }
 }
@@ -359,7 +359,7 @@ CDRNMemberVoteService::HasVote( UInt32 peerId ) const
 {GUCEF_TRACE;
 
     const CDRNLeaderRosterMember* member = GetRoster().FindMember( peerId );
-    return GUCEF_NULL != member && member->hasVote;
+    return GUCEF_NULL != member && member->m_hasVote;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -370,10 +370,10 @@ CDRNMemberVoteService::GetRosterVoters( TDRNPeerIdVector& voters ) const
 
     const CDRNLeaderRoster& roster = GetRoster();
     voters.clear();
-    for ( UInt32 i=0; i<roster.members.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_members.size(); ++i )
     {
-        if ( roster.members[ i ].hasVote )
-            voters.push_back( roster.members[ i ].peerId );
+        if ( roster.m_members[ i ].m_hasVote )
+            voters.push_back( roster.m_members[ i ].m_peerId );
     }
 }
 
@@ -426,7 +426,7 @@ CDRNMemberVoteService::IsReachable( UInt32 peerId ) const
         return false;
     // a leader without a quorum changes no roster, but it asks
     const CDRNLeaderRosterMember* member = GetRoster().FindMember( peerId );
-    return GUCEF_NULL != member && !member->isMissing && !Contains( m_reportedMissing, peerId );
+    return GUCEF_NULL != member && !member->m_isMissing && !Contains( m_reportedMissing, peerId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -479,7 +479,7 @@ CDRNMemberVoteService::IsMissingLongEnough( UInt32 peerId ) const
 {GUCEF_TRACE;
 
     TMissingTimeMap::const_iterator found = m_missingFor.find( peerId );
-    return m_missingFor.end() != found && (*found).second >= (UInt64) m_session->m_settings.leaderElection.askAfterMs * 1000;
+    return m_missingFor.end() != found && (*found).second >= (UInt64) m_session->m_settings.m_leaderElection.m_askAfterMs * 1000;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -488,7 +488,7 @@ void
 CDRNMemberVoteService::SyncTerm( void )
 {GUCEF_TRACE;
 
-    UInt32 term = GetRoster().term;
+    UInt32 term = GetRoster().m_term;
     if ( term == m_term )
         return;
     bool isFirst = 0 == m_term;
@@ -522,16 +522,16 @@ CDRNMemberVoteService::TrackMissing( UInt64 elapsed )
 
     TDRNMissingMemberInfoVector missing;
     m_session->m_rosterService->GetMissing( missing );
-    UInt64 silentBefore = (UInt64) m_session->m_settings.leaderElection.suspectAfterMs;
+    UInt64 silentBefore = (UInt64) m_session->m_settings.m_leaderElection.m_suspectAfterMs;
     TMissingTimeMap missingFor;
     for ( UInt32 i=0; i<missing.size(); ++i )
     {
-        TMissingTimeMap::const_iterator found = m_missingFor.find( missing[ i ].peerId );
+        TMissingTimeMap::const_iterator found = m_missingFor.find( missing[ i ].m_peerId );
         if ( m_missingFor.end() != found )
-            missingFor[ missing[ i ].peerId ] = (*found).second + elapsed;
+            missingFor[ missing[ i ].m_peerId ] = (*found).second + elapsed;
         else
             // it was silent before it counted as missing. A longer time is that of a node that did not work
-            missingFor[ missing[ i ].peerId ] = ( missing[ i ].missingForMs < silentBefore ? missing[ i ].missingForMs : silentBefore ) * 1000;
+            missingFor[ missing[ i ].m_peerId ] = ( missing[ i ].m_missingForMs < silentBefore ? missing[ i ].m_missingForMs : silentBefore ) * 1000;
     }
     m_missingFor.swap( missingFor );
 
@@ -541,7 +541,7 @@ CDRNMemberVoteService::TrackMissing( UInt64 elapsed )
     {
         const CDRNLeaderRosterMember* member = roster.FindMember( m_reportedMissing[ i ] );
         if ( GUCEF_NULL == member || m_session->m_rosterService->IsHeard( m_reportedMissing[ i ] ) ||
-             ( roster.version > m_reportedVersion && !member->isMissing ) )
+             ( roster.m_version > m_reportedVersion && !member->m_isMissing ) )
             m_reportedMissing.erase( m_reportedMissing.begin() + i );
         else
             ++i;
@@ -570,14 +570,14 @@ CDRNMemberVoteService::GetQuestionHere( CDRNMemberVoteInfo& info ) const
     if ( !IsDropPossibleHere() )
     {
         TDRNMemberVoteChoiceVector choices;
-        WithoutDrop( info.choices, choices );
-        info.choices.swap( choices );
+        WithoutDrop( info.m_choices, choices );
+        info.m_choices.swap( choices );
     }
-    info.votesPossible = 0;
+    info.m_votesPossible = 0;
     for ( UInt32 i=0; i<m_askedVoters.size(); ++i )
     {
         if ( m_vote.IsVoter( m_askedVoters[ i ] ) && IsReachable( m_askedVoters[ i ] ) )
-            ++info.votesPossible;
+            ++info.m_votesPossible;
     }
 }
 
@@ -588,8 +588,8 @@ CDRNMemberVoteService::StartQuestion( const CDRNMemberVoteInfo& question, bool i
 {GUCEF_TRACE;
 
     m_askedMissing.clear();
-    for ( UInt32 i=0; i<question.missing.size(); ++i )
-        m_askedMissing.push_back( question.missing[ i ].peerId );
+    for ( UInt32 i=0; i<question.m_missing.size(); ++i )
+        m_askedMissing.push_back( question.m_missing[ i ].m_peerId );
     GetRosterVoters( m_askedVoters );
     TDRNPeerIdVector voters( m_askedVoters );
     UInt32 lost = 0;
@@ -615,7 +615,7 @@ CDRNMemberVoteService::StartQuestion( const CDRNMemberVoteInfo& question, bool i
     bool hasVotes = false;
     for ( TCastMap::iterator i=m_earlyCasts.begin(); i!=m_earlyCasts.end(); )
     {
-        if ( (*i).second.voteId != question.voteId )
+        if ( (*i).second.m_voteId != question.m_voteId )
         {
             ++i;
             continue;
@@ -627,7 +627,7 @@ CDRNMemberVoteService::StartQuestion( const CDRNMemberVoteInfo& question, bool i
     if ( !isLocal && m_session->IsSequencer() )
         SendQuestion( 0 );
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNMemberVoteService: Question " << question.voteId << " to the members, " << m_vote.GetQuestion().votesNeeded << " votes decide" );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNMemberVoteService: Question " << question.m_voteId << " to the members, " << m_vote.GetQuestion().m_votesNeeded << " votes decide" );
     CDRNMemberVoteInfoEventData eventData;
     GetQuestionHere( eventData.GetData() );
     m_session->Emit( CDRNSession::MemberVoteEvent, &eventData );
@@ -641,7 +641,7 @@ bool
 CDRNMemberVoteService::Open( const CORE::CString& subject, const TDRNMemberVoteChoiceVector& choices )
 {GUCEF_TRACE;
 
-    if ( 0 == GetRoster().version )
+    if ( 0 == GetRoster().m_version )
         return false;
     SyncTerm();
     if ( !m_session->IsSequencer() || m_isOpen || 0 != m_closingVoteId || m_isTakingOver || IsBusy() ||
@@ -649,20 +649,20 @@ CDRNMemberVoteService::Open( const CORE::CString& subject, const TDRNMemberVoteC
         return false;
 
     CDRNMemberVoteInfo question;
-    m_session->m_rosterService->GetMissing( question.missing );
+    m_session->m_rosterService->GetMissing( question.m_missing );
     TDRNPeerIdVector missing;
-    for ( UInt32 i=0; i<question.missing.size(); ++i )
-        missing.push_back( question.missing[ i ].peerId );
+    for ( UInt32 i=0; i<question.m_missing.size(); ++i )
+        missing.push_back( question.m_missing[ i ].m_peerId );
     UInt32 lost = 0;
-    if ( missing.empty() || ( GetLostVoter( missing, lost ) && CDRNLeaderElectionSettings::TWOMEMBERS_ASK == GetRoster().twoMembers ) )
-        WithoutDrop( choices, question.choices );
+    if ( missing.empty() || ( GetLostVoter( missing, lost ) && CDRNLeaderElectionSettings::TWOMEMBERS_ASK == GetRoster().m_twoMembers ) )
+        WithoutDrop( choices, question.m_choices );
     else
-        question.choices = choices;
-    if ( question.choices.empty() )
+        question.m_choices = choices;
+    if ( question.m_choices.empty() )
         return false;
-    question.voteId = NextVoteId();
-    question.subject = subject;
-    question.votesNeeded = GetVotesNeeded( missing );
+    question.m_voteId = NextVoteId();
+    question.m_subject = subject;
+    question.m_votesNeeded = GetVotesNeeded( missing );
     StartQuestion( question, false );
     return true;
 }
@@ -690,17 +690,17 @@ CDRNMemberVoteService::AskAboutMissing( void )
     if ( GetLostVoter( missing, lost ) )
     {
         // with continue the one that is left does not ask, it goes on
-        if ( CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE == roster.twoMembers )
+        if ( CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE == roster.m_twoMembers )
             return;
-        WithoutDrop( roster.choices, question.choices );
+        WithoutDrop( roster.m_choices, question.m_choices );
     }
     else
-        question.choices = roster.choices;
-    if ( !AreChoicesValid( question.choices ) )
+        question.m_choices = roster.m_choices;
+    if ( !AreChoicesValid( question.m_choices ) )
         return;
-    m_session->m_rosterService->GetMissing( question.missing );
-    question.voteId = NextVoteId();
-    question.votesNeeded = GetVotesNeeded( missing );
+    m_session->m_rosterService->GetMissing( question.m_missing );
+    question.m_voteId = NextVoteId();
+    question.m_votesNeeded = GetVotesNeeded( missing );
     StartQuestion( question, false );
 }
 
@@ -720,19 +720,19 @@ CDRNMemberVoteService::AskWithoutLeader( void )
     {
         // the other one of two members leads and is not heard: no election can begin, nobody else asks
         UInt32 lost = 0;
-        if ( m_session->IsSequencer() || CDRNLeaderElectionSettings::TWOMEMBERS_ASK != roster.twoMembers ||
+        if ( m_session->IsSequencer() || CDRNLeaderElectionSettings::TWOMEMBERS_ASK != roster.m_twoMembers ||
              !GetLostVoter( missing, lost ) || lost != m_session->m_sequencerPeerId || !HasVote( m_session->m_localPeerId ) ||
              !IsMissingLongEnough( lost ) || m_session->m_rosterService->HasQuorum() || m_session->m_leaderService->IsElecting() )
             return;
     }
 
     CDRNMemberVoteInfo question;
-    WithoutDrop( roster.choices, question.choices );
-    if ( !AreChoicesValid( question.choices ) )
+    WithoutDrop( roster.m_choices, question.m_choices );
+    if ( !AreChoicesValid( question.m_choices ) )
         return;
-    m_session->m_rosterService->GetMissing( question.missing );
-    question.voteId = voteId;
-    question.votesNeeded = GetVotesNeeded( missing );
+    m_session->m_rosterService->GetMissing( question.m_missing );
+    question.m_voteId = voteId;
+    question.m_votesNeeded = GetVotesNeeded( missing );
     StartQuestion( question, true );
 }
 
@@ -742,7 +742,7 @@ void
 CDRNMemberVoteService::OnElectionFailed( void )
 {GUCEF_TRACE;
 
-    if ( 0 == GetRoster().version )
+    if ( 0 == GetRoster().m_version )
         return;
     SyncTerm();
     m_isElectionFailed = true;
@@ -756,31 +756,31 @@ bool
 CDRNMemberVoteService::Cast( UInt32 voteId, const CORE::CString& choiceName )
 {GUCEF_TRACE;
 
-    if ( 0 == GetRoster().version )
+    if ( 0 == GetRoster().m_version )
         return false;
     SyncTerm();
-    if ( !m_isOpen || voteId != m_vote.GetQuestion().voteId )
+    if ( !m_isOpen || voteId != m_vote.GetQuestion().m_voteId )
         return false;
 
-    const TDRNMemberVoteChoiceVector& choices = m_vote.GetQuestion().choices;
+    const TDRNMemberVoteChoiceVector& choices = m_vote.GetQuestion().m_choices;
     CDRNMemberVoteCast cast;
-    cast.voteId = voteId;
-    cast.peerId = m_session->m_localPeerId;
-    cast.choice = 0;
-    while ( cast.choice < choices.size() && choices[ cast.choice ].name != choiceName )
-        ++cast.choice;
-    if ( cast.choice >= choices.size() || ( CDRNMemberVoteChoice::EFFECT_DROP_MISSING == choices[ cast.choice ].effect && !IsDropPossibleHere() ) )
+    cast.m_voteId = voteId;
+    cast.m_peerId = m_session->m_localPeerId;
+    cast.m_choice = 0;
+    while ( cast.m_choice < choices.size() && choices[ cast.m_choice ].m_name != choiceName )
+        ++cast.m_choice;
+    if ( cast.m_choice >= choices.size() || ( CDRNMemberVoteChoice::EFFECT_DROP_MISSING == choices[ cast.m_choice ].m_effect && !IsDropPossibleHere() ) )
         return false;
     UInt32 before = 0;
-    bool hadVoted = m_vote.GetVoteOf( cast.peerId, before );
+    bool hadVoted = m_vote.GetVoteOf( cast.m_peerId, before );
     if ( !m_vote.Cast( cast ) )
         return false;
     m_hasOwnVote = true;
-    m_ownChoice = cast.choice;
-    if ( !hadVoted || before != cast.choice )
+    m_ownChoice = cast.m_choice;
+    if ( !hadVoted || before != cast.m_choice )
     {
         // the next tick carries out what this decides
-        SendCast( 0, voteId, cast.choice );
+        SendCast( 0, voteId, cast.m_choice );
         EmitProgress();
     }
     return true;
@@ -812,10 +812,10 @@ CDRNMemberVoteService::UpkeepQuestion( void )
         // a drop names exactly who is missing, and the majority is that of the voters there are
         TDRNPeerIdVector voters;
         GetRosterVoters( voters );
-        bool isAboutMissing = question.subject.IsNULLOrEmpty() || IsOffering( question.choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING );
+        bool isAboutMissing = question.m_subject.IsNULLOrEmpty() || IsOffering( question.m_choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING );
         // without a possible majority there is nothing to ask again for
         if ( ( isAboutMissing && missing != m_askedMissing ) || voters != m_askedVoters ||
-             ( m_workTime - m_openedAt >= (UInt64) m_session->m_settings.leaderElection.askAgainMs * 1000 && IsMajorityPossible() ) )
+             ( m_workTime - m_openedAt >= (UInt64) m_session->m_settings.m_leaderElection.m_askAgainMs * 1000 && IsMajorityPossible() ) )
         {
             m_nextAskAt = 0;
             CloseUndecided();
@@ -836,7 +836,7 @@ CDRNMemberVoteService::UpkeepQuestion( void )
         }
     }
     if ( m_hasOwnVote )
-        SendCast( 0, question.voteId, m_ownChoice );
+        SendCast( 0, question.m_voteId, m_ownChoice );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -848,7 +848,7 @@ CDRNMemberVoteService::Decide( void )
     CDRNMemberVoteResult result;
     m_vote.GetResult( result );
     // without a leader a question stays open until there is an effect
-    if ( !result.isDecided || ( m_isLocal && CDRNMemberVoteChoice::EFFECT_NONE == result.choice.effect ) )
+    if ( !result.m_isDecided || ( m_isLocal && CDRNMemberVoteChoice::EFFECT_NONE == result.m_choice.m_effect ) )
         return;
     Conclude( result, true );
 }
@@ -859,14 +859,14 @@ void
 CDRNMemberVoteService::Conclude( const CDRNMemberVoteResult& result, bool isToBeTold )
 {GUCEF_TRACE;
 
-    bool wasOpen = m_isOpen && m_vote.GetQuestion().voteId == result.voteId;
-    bool wasClosing = 0 != m_closingVoteId && m_closingVoteId == result.voteId;
+    bool wasOpen = m_isOpen && m_vote.GetQuestion().m_voteId == result.m_voteId;
+    bool wasClosing = 0 != m_closingVoteId && m_closingVoteId == result.m_voteId;
     TDRNPeerIdVector missing;
     bool offeredDrop = false;
     if ( wasOpen )
     {
         missing = m_askedMissing;
-        offeredDrop = IsOffering( m_vote.GetQuestion().choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING );
+        offeredDrop = IsOffering( m_vote.GetQuestion().m_choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING );
         m_isOpen = false;
     }
     else
@@ -874,28 +874,28 @@ CDRNMemberVoteService::Conclude( const CDRNMemberVoteResult& result, bool isToBe
         missing = m_closingMissing;
     if ( wasClosing )
         m_closingVoteId = 0;
-    m_endedVoteId = result.voteId;
+    m_endedVoteId = result.m_voteId;
     m_endedResult = result;
     if ( isToBeTold )
         SendResult( 0, result );
 
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNMemberVoteService: The members decided \"" << result.choice.name << "\" on question " << result.voteId );
-    if ( CDRNMemberVoteChoice::EFFECT_DROP_MISSING == result.choice.effect )
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNMemberVoteService: The members decided \"" << result.m_choice.m_name << "\" on question " << result.m_voteId );
+    if ( CDRNMemberVoteChoice::EFFECT_DROP_MISSING == result.m_choice.m_effect )
     {
         m_toDrop = missing;
         m_isDropGiven = false;
     }
     else
-    if ( CDRNMemberVoteChoice::EFFECT_NONE == result.choice.effect && ( wasOpen || wasClosing ) )
+    if ( CDRNMemberVoteChoice::EFFECT_NONE == result.m_choice.m_effect && ( wasOpen || wasClosing ) )
     {
-        m_nextAskAt = m_workTime + (UInt64) m_session->m_settings.leaderElection.askAgainMs * 1000;
+        m_nextAskAt = m_workTime + (UInt64) m_session->m_settings.m_leaderElection.m_askAgainMs * 1000;
         m_lastAsked = missing;
         if ( offeredDrop )
             m_holdAloneUntil = m_nextAskAt;
     }
 
-    CORE::CString choiceName = result.choice.name;
-    bool isEnd = CDRNMemberVoteChoice::EFFECT_END_SESSION == result.choice.effect;
+    CORE::CString choiceName = result.m_choice.m_name;
+    bool isEnd = CDRNMemberVoteChoice::EFFECT_END_SESSION == result.m_choice.m_effect;
     EmitEnded( result );
     if ( isEnd )
         m_session->CloseByVote( choiceName );
@@ -909,16 +909,16 @@ CDRNMemberVoteService::Withdraw( void )
 
     CDRNMemberVoteResult result;
     m_vote.GetResult( result );
-    result.isDecided = false;
-    result.choice = CDRNMemberVoteChoice();
+    result.m_isDecided = false;
+    result.m_choice = CDRNMemberVoteChoice();
     m_isOpen = false;
     if ( !m_isLocal )
     {
-        m_endedVoteId = result.voteId;
+        m_endedVoteId = result.m_voteId;
         m_endedResult = result;
     }
-    if ( IsOffering( m_vote.GetQuestion().choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) )
-        m_holdAloneUntil = m_workTime + (UInt64) m_session->m_settings.leaderElection.askAgainMs * 1000;
+    if ( IsOffering( m_vote.GetQuestion().m_choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) )
+        m_holdAloneUntil = m_workTime + (UInt64) m_session->m_settings.m_leaderElection.m_askAgainMs * 1000;
     EmitEnded( result );
 }
 
@@ -928,7 +928,7 @@ void
 CDRNMemberVoteService::CloseUndecided( void )
 {GUCEF_TRACE;
 
-    m_closingVoteId = m_vote.GetQuestion().voteId;
+    m_closingVoteId = m_vote.GetQuestion().m_voteId;
     m_closingMissing = m_askedMissing;
     m_lastAsked = m_askedMissing;
     m_confirmed.clear();
@@ -936,8 +936,8 @@ CDRNMemberVoteService::CloseUndecided( void )
         m_confirmed.push_back( m_session->m_localPeerId );
     m_closingResendAt = m_workTime + ResendUs;
     m_vote.GetResult( m_closingResult );
-    m_closingResult.isDecided = false;
-    m_closingResult.choice = CDRNMemberVoteChoice();
+    m_closingResult.m_isDecided = false;
+    m_closingResult.m_choice = CDRNMemberVoteChoice();
     SendResult( 0, m_closingResult );
     Withdraw();
     CheckClosed();
@@ -956,8 +956,8 @@ CDRNMemberVoteService::CheckClosed( void )
     TDRNPeerIdVector missing;
     GetMissingPeers( missing );
     UInt32 needed = GetVotesNeeded( missing );
-    if ( m_closingResult.votesNeeded < needed )
-        needed = m_closingResult.votesNeeded;
+    if ( m_closingResult.m_votesNeeded < needed )
+        needed = m_closingResult.m_votesNeeded;
     UInt32 count = 0;
     for ( UInt32 i=0; i<m_confirmed.size(); ++i )
     {
@@ -975,24 +975,24 @@ CDRNMemberVoteService::CheckUndecided( UInt64 elapsed )
 {GUCEF_TRACE;
 
     const CDRNLeaderRoster& roster = GetRoster();
-    if ( roster.undecidedChoice.IsNULLOrEmpty() || IsMajorityPossible() )
+    if ( roster.m_undecidedChoice.IsNULLOrEmpty() || IsMajorityPossible() )
     {
         m_noMajorityTime = 0;
         return;
     }
     m_noMajorityTime += elapsed;
-    if ( m_noMajorityTime < (UInt64) m_session->m_settings.leaderElection.undecidedAfterMs * 1000 )
+    if ( m_noMajorityTime < (UInt64) m_session->m_settings.m_leaderElection.m_undecidedAfterMs * 1000 )
         return;
 
-    for ( UInt32 i=0; i<roster.choices.size(); ++i )
+    for ( UInt32 i=0; i<roster.m_choices.size(); ++i )
     {
-        if ( roster.choices[ i ].name != roster.undecidedChoice || CDRNMemberVoteChoice::EFFECT_END_SESSION != roster.choices[ i ].effect )
+        if ( roster.m_choices[ i ].m_name != roster.m_undecidedChoice || CDRNMemberVoteChoice::EFFECT_END_SESSION != roster.m_choices[ i ].m_effect )
             continue;
         CDRNMemberVoteResult result;
-        result.voteId = m_isOpen ? m_vote.GetQuestion().voteId : LocalVoteIdFlag | ( m_term & ~LocalVoteIdFlag );
-        result.isDecided = true;
-        result.choice = roster.choices[ i ];
-        result.votesNeeded = roster.GetVoterMajority();
+        result.m_voteId = m_isOpen ? m_vote.GetQuestion().m_voteId : LocalVoteIdFlag | ( m_term & ~LocalVoteIdFlag );
+        result.m_isDecided = true;
+        result.m_choice = roster.m_choices[ i ];
+        result.m_votesNeeded = roster.GetVoterMajority();
         m_noMajorityTime = 0;
         // each side does this by itself
         Conclude( result, false );
@@ -1056,7 +1056,7 @@ CDRNMemberVoteService::CheckTwoMembers( void )
 {GUCEF_TRACE;
 
     const CDRNLeaderRoster& roster = GetRoster();
-    if ( CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE != roster.twoMembers || m_isAloneFailed || !m_toDrop.empty() || IsBusy() )
+    if ( CDRNLeaderElectionSettings::TWOMEMBERS_CONTINUE != roster.m_twoMembers || m_isAloneFailed || !m_toDrop.empty() || IsBusy() )
         return;
     TDRNPeerIdVector missing;
     GetMissingPeers( missing );
@@ -1064,7 +1064,7 @@ CDRNMemberVoteService::CheckTwoMembers( void )
     if ( !GetLostVoter( missing, lost ) || !IsMissingLongEnough( lost ) )
         return;
     // the application asks first
-    if ( m_workTime < m_holdAloneUntil || ( m_isOpen && IsOffering( m_vote.GetQuestion().choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) ) )
+    if ( m_workTime < m_holdAloneUntil || ( m_isOpen && IsOffering( m_vote.GetQuestion().m_choices, CDRNMemberVoteChoice::EFFECT_DROP_MISSING ) ) )
         return;
 
     if ( m_session->IsSequencer() )
@@ -1105,31 +1105,31 @@ void
 CDRNMemberVoteService::TakeOverRound( void )
 {GUCEF_TRACE;
 
-    if ( ++m_takeOverRounds > m_session->m_settings.leaderElection.maxRounds )
+    if ( ++m_takeOverRounds > m_session->m_settings.m_leaderElection.m_maxRounds )
     {
         GiveUpTakeOver();
         return;
     }
     m_isTaken = false;
-    m_takeOverDeadline = m_workTime + (UInt64) m_session->m_settings.leaderElection.takeOverTimeoutMs * 1000;
+    m_takeOverDeadline = m_workTime + (UInt64) m_session->m_settings.m_leaderElection.m_takeOverTimeoutMs * 1000;
 
     // the only contribution there is: that of this member
     TDRNLeaderTakeOverAckVector answers( 1 );
     CDRNLeaderTakeOverAck& own = answers[ 0 ];
-    if ( !m_session->m_leadershipUsers->WriteContributions( own.blocks ) || !m_isTakingOver )
+    if ( !m_session->m_leadershipUsers->WriteContributions( own.m_blocks ) || !m_isTakingOver )
         return;
 
     if ( !m_session->IsSequencer() )
     {
         CDRNLeaderRoster roster;
         m_session->m_rosterService->BuildRoster( roster );
-        ++roster.term;
-        roster.leaderPeerId = m_session->m_localPeerId;
+        ++roster.m_term;
+        roster.m_leaderPeerId = m_session->m_localPeerId;
         // the other one may have taken in members that this one does not know: their ids are not given again
-        UInt32 step = ( 0 != roster.maxMembers && roster.maxMembers < DRN_MAX_ROSTER_MEMBERS ? roster.maxMembers : DRN_MAX_ROSTER_MEMBERS ) + 1;
-        if ( roster.nextPeerId < DRN_MAX_PEER_ID - step )
-            roster.nextPeerId += step;
-        m_term = roster.term;
+        UInt32 step = ( 0 != roster.m_maxMembers && roster.m_maxMembers < DRN_MAX_ROSTER_MEMBERS ? roster.m_maxMembers : DRN_MAX_ROSTER_MEMBERS ) + 1;
+        if ( roster.m_nextPeerId < DRN_MAX_PEER_ID - step )
+            roster.m_nextPeerId += step;
+        m_term = roster.m_term;
         if ( !m_session->BecomeLeader( roster, m_session->GetSessionTime() ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNMemberVoteService: This member cannot take over the leadership" );
@@ -1139,11 +1139,11 @@ CDRNMemberVoteService::TakeOverRound( void )
         }
     }
 
-    own.term = m_term;
-    own.highestTerm = m_term;
-    own.rosterVersion = GetRoster().version;
-    own.peerId = m_session->m_localPeerId;
-    own.isAccepted = true;
+    own.m_term = m_term;
+    own.m_highestTerm = m_term;
+    own.m_rosterVersion = GetRoster().m_version;
+    own.m_peerId = m_session->m_localPeerId;
+    own.m_isAccepted = true;
     bool isTaken = m_session->m_leadershipUsers->Take( answers );
     if ( m_isTakingOver )
         m_isTaken = isTaken;
@@ -1180,11 +1180,11 @@ CDRNMemberVoteService::ContinueTakeOver( void )
 
     CDRNLeaderChangeInfoEventData eventData;
     CDRNLeaderChangeInfo& info = eventData.GetData();
-    info.term = m_term;
-    info.oldLeaderPeerId = m_oldLeaderPeerId;
-    info.newLeaderPeerId = m_session->m_localPeerId;
-    info.isLocalLeader = true;
-    info.isPlanned = false;
+    info.m_term = m_term;
+    info.m_oldLeaderPeerId = m_oldLeaderPeerId;
+    info.m_newLeaderPeerId = m_session->m_localPeerId;
+    info.m_isLocalLeader = true;
+    info.m_isPlanned = false;
     m_session->Emit( CDRNSession::LeaderChangedEvent, &eventData );
     if ( !m_session->IsElectionOn() || GUCEF_NULL == GetRoster().FindMember( m_oldLeaderPeerId ) )
         return;
@@ -1217,9 +1217,9 @@ CDRNMemberVoteService::OnQuestion( UInt32 fromPeerId, CDRNWireReader& reader )
     CDRNMemberVoteInfo question;
     if ( m_session->IsSequencer() || fromPeerId != m_session->m_sequencerPeerId || !question.Read( reader ) )
         return false;
-    if ( 0 == question.voteId || 0 != ( question.voteId & LocalVoteIdFlag ) || 0 == question.votesNeeded || !AreChoicesValid( question.choices ) )
+    if ( 0 == question.m_voteId || 0 != ( question.m_voteId & LocalVoteIdFlag ) || 0 == question.m_votesNeeded || !AreChoicesValid( question.m_choices ) )
         return false;
-    if ( ( m_isOpen && !m_isLocal && m_vote.GetQuestion().voteId == question.voteId ) || m_endedVoteId == question.voteId )
+    if ( ( m_isOpen && !m_isLocal && m_vote.GetQuestion().m_voteId == question.m_voteId ) || m_endedVoteId == question.m_voteId )
         return true;    // again
     if ( m_isOpen )
         Withdraw();
@@ -1228,9 +1228,9 @@ CDRNMemberVoteService::OnQuestion( UInt32 fromPeerId, CDRNWireReader& reader )
     m_toDrop.clear();
     m_isDropGiven = false;
     m_reportedMissing.clear();
-    for ( UInt32 i=0; i<question.missing.size(); ++i )
-        m_reportedMissing.push_back( question.missing[ i ].peerId );
-    m_reportedVersion = GetRoster().version;
+    for ( UInt32 i=0; i<question.m_missing.size(); ++i )
+        m_reportedMissing.push_back( question.m_missing[ i ].m_peerId );
+    m_reportedVersion = GetRoster().m_version;
     StartQuestion( question, false );
     return true;
 }
@@ -1241,31 +1241,31 @@ bool
 CDRNMemberVoteService::IsResultSound( const CDRNMemberVoteResult& result, UInt32 votesNeeded ) const
 {GUCEF_TRACE;
 
-    TDRNMemberVoteChoiceVector choice( 1, result.choice );
+    TDRNMemberVoteChoiceVector choice( 1, result.m_choice );
     if ( !AreChoicesValid( choice ) )
         return false;
 
     // a voter once, and as many for one place as decide
     TDRNPeerIdVector counted;
     GUCEF::map< UInt32, UInt32 > counts;
-    for ( UInt32 i=0; i<result.votes.size(); ++i )
+    for ( UInt32 i=0; i<result.m_votes.size(); ++i )
     {
-        const CDRNMemberVoteCast& vote = result.votes[ i ];
-        if ( vote.voteId != result.voteId || Contains( counted, vote.peerId ) )
+        const CDRNMemberVoteCast& vote = result.m_votes[ i ];
+        if ( vote.m_voteId != result.m_voteId || Contains( counted, vote.m_peerId ) )
             return false;
-        counted.push_back( vote.peerId );
-        if ( HasVote( vote.peerId ) && vote.choice < DRN_MAX_VOTE_CHOICES )
-            ++counts[ vote.choice ];
+        counted.push_back( vote.m_peerId );
+        if ( HasVote( vote.m_peerId ) && vote.m_choice < DRN_MAX_VOTE_CHOICES )
+            ++counts[ vote.m_choice ];
     }
-    bool isAsked = m_isOpen && m_vote.GetQuestion().voteId == result.voteId;
+    bool isAsked = m_isOpen && m_vote.GetQuestion().m_voteId == result.m_voteId;
     for ( GUCEF::map< UInt32, UInt32 >::const_iterator i=counts.begin(); i!=counts.end(); ++i )
     {
         if ( (*i).second < votesNeeded )
             continue;
         if ( !isAsked )
             return true;
-        const TDRNMemberVoteChoiceVector& choices = m_vote.GetQuestion().choices;
-        if ( (*i).first < choices.size() && choices[ (*i).first ].name == result.choice.name && choices[ (*i).first ].effect == result.choice.effect )
+        const TDRNMemberVoteChoiceVector& choices = m_vote.GetQuestion().m_choices;
+        if ( (*i).first < choices.size() && choices[ (*i).first ].m_name == result.m_choice.m_name && choices[ (*i).first ].m_effect == result.m_choice.m_effect )
             return true;
     }
     return false;
@@ -1278,16 +1278,16 @@ CDRNMemberVoteService::OnResult( UInt32 fromPeerId, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
     CDRNMemberVoteResult result;
-    if ( !result.Read( reader ) || 0 == result.voteId )
+    if ( !result.Read( reader ) || 0 == result.m_voteId )
         return false;
-    bool isFromLeader = !m_session->IsSequencer() && fromPeerId == m_session->m_sequencerPeerId && 0 == ( result.voteId & LocalVoteIdFlag );
+    bool isFromLeader = !m_session->IsSequencer() && fromPeerId == m_session->m_sequencerPeerId && 0 == ( result.m_voteId & LocalVoteIdFlag );
 
-    if ( !result.isDecided )
+    if ( !result.m_isDecided )
     {
         // only the leader ends a question, and it asks whether it was decided here after all
         if ( !isFromLeader )
             return false;
-        if ( m_isOpen && !m_isLocal && m_vote.GetQuestion().voteId == result.voteId )
+        if ( m_isOpen && !m_isLocal && m_vote.GetQuestion().m_voteId == result.m_voteId )
         {
             if ( m_vote.IsDecided() )
                 Decide();
@@ -1296,23 +1296,23 @@ CDRNMemberVoteService::OnResult( UInt32 fromPeerId, CDRNWireReader& reader )
             if ( !m_session->IsElectionOn() )
                 return true;
         }
-        if ( m_endedVoteId == result.voteId && m_endedResult.isDecided )
+        if ( m_endedVoteId == result.m_voteId && m_endedResult.m_isDecided )
         {
             SendResult( fromPeerId, m_endedResult );
             return true;
         }
-        m_endedVoteId = result.voteId;
+        m_endedVoteId = result.m_voteId;
         m_endedResult = result;
-        SendCast( fromPeerId, result.voteId, NoResultChoice );
+        SendCast( fromPeerId, result.m_voteId, NoResultChoice );
         return true;
     }
 
-    if ( m_endedVoteId == result.voteId && m_endedResult.isDecided )
+    if ( m_endedVoteId == result.m_voteId && m_endedResult.m_isDecided )
         return true;    // counted here or told before
-    bool isOpen = m_isOpen && m_vote.GetQuestion().voteId == result.voteId;
+    bool isOpen = m_isOpen && m_vote.GetQuestion().m_voteId == result.m_voteId;
     TDRNPeerIdVector missing;
     GetMissingPeers( missing );
-    UInt32 votesNeeded = isOpen ? m_vote.GetQuestion().votesNeeded : GetVotesNeeded( missing );
+    UInt32 votesNeeded = isOpen ? m_vote.GetQuestion().m_votesNeeded : GetVotesNeeded( missing );
     if ( !IsResultSound( result, votesNeeded ) )
         return false;
 
@@ -1321,10 +1321,10 @@ CDRNMemberVoteService::OnResult( UInt32 fromPeerId, CDRNWireReader& reader )
         // the word of one member: it counts with that of so many others that they could have decided it
         if ( !HasVote( fromPeerId ) )
             return true;
-        for ( UInt32 i=0; i<result.votes.size() && isOpen; ++i )
+        for ( UInt32 i=0; i<result.m_votes.size() && isOpen; ++i )
         {
             UInt32 before = 0;
-            if ( result.votes[ i ].peerId == fromPeerId && !m_vote.GetVoteOf( fromPeerId, before ) && m_vote.Cast( result.votes[ i ] ) )
+            if ( result.m_votes[ i ].m_peerId == fromPeerId && !m_vote.GetVoteOf( fromPeerId, before ) && m_vote.Cast( result.m_votes[ i ] ) )
                 EmitProgress();
         }
         if ( !m_session->IsElectionOn() )
@@ -1334,7 +1334,7 @@ CDRNMemberVoteService::OnResult( UInt32 fromPeerId, CDRNWireReader& reader )
         for ( TResultMap::const_iterator i=m_assertions.begin(); i!=m_assertions.end(); ++i )
         {
             const CDRNMemberVoteResult& told = (*i).second;
-            if ( told.voteId == result.voteId && told.choice.name == result.choice.name && told.choice.effect == result.choice.effect && HasVote( (*i).first ) )
+            if ( told.m_voteId == result.m_voteId && told.m_choice.m_name == result.m_choice.m_name && told.m_choice.m_effect == result.m_choice.m_effect && HasVote( (*i).first ) )
                 ++count;
         }
         if ( count < votesNeeded )
@@ -1342,7 +1342,7 @@ CDRNMemberVoteService::OnResult( UInt32 fromPeerId, CDRNWireReader& reader )
     }
 
     // who missed votes hears of the end from those that are left
-    Conclude( result, !isFromLeader && CDRNMemberVoteChoice::EFFECT_END_SESSION == result.choice.effect );
+    Conclude( result, !isFromLeader && CDRNMemberVoteChoice::EFFECT_END_SESSION == result.m_choice.m_effect );
     return true;
 }
 
@@ -1353,32 +1353,32 @@ CDRNMemberVoteService::OnCast( UInt32 fromPeerId, CDRNWireReader& reader )
 {GUCEF_TRACE;
 
     CDRNMemberVoteCast cast;
-    if ( !cast.Read( reader ) || 0 == cast.voteId || cast.peerId != fromPeerId )
+    if ( !cast.Read( reader ) || 0 == cast.m_voteId || cast.m_peerId != fromPeerId )
         return false;
 
-    if ( NoResultChoice == cast.choice )
+    if ( NoResultChoice == cast.m_choice )
     {
-        if ( m_session->IsSequencer() && 0 != m_closingVoteId && cast.voteId == m_closingVoteId && HasVote( fromPeerId ) && !Contains( m_confirmed, fromPeerId ) )
+        if ( m_session->IsSequencer() && 0 != m_closingVoteId && cast.m_voteId == m_closingVoteId && HasVote( fromPeerId ) && !Contains( m_confirmed, fromPeerId ) )
         {
             m_confirmed.push_back( fromPeerId );
             CheckClosed();
         }
         return true;
     }
-    if ( cast.choice >= DRN_MAX_VOTE_CHOICES )
+    if ( cast.m_choice >= DRN_MAX_VOTE_CHOICES )
         return false;
 
-    if ( m_isOpen && m_vote.GetQuestion().voteId == cast.voteId )
+    if ( m_isOpen && m_vote.GetQuestion().m_voteId == cast.m_voteId )
     {
         UInt32 before = 0;
         bool hadVoted = m_vote.GetVoteOf( fromPeerId, before );
         if ( !m_vote.Cast( cast ) )
             return false;
-        if ( !hadVoted || before != cast.choice )
+        if ( !hadVoted || before != cast.m_choice )
             EmitProgress();
         return true;
     }
-    if ( cast.voteId != m_endedVoteId )
+    if ( cast.m_voteId != m_endedVoteId )
         m_earlyCasts[ fromPeerId ] = cast;
     return true;
 }
@@ -1430,9 +1430,9 @@ CDRNMemberVoteService::SendCast( UInt32 toPeerId, UInt32 voteId, UInt32 choice )
 {GUCEF_TRACE;
 
     CDRNMemberVoteCast cast;
-    cast.voteId = voteId;
-    cast.peerId = m_session->m_localPeerId;
-    cast.choice = choice;
+    cast.m_voteId = voteId;
+    cast.m_peerId = m_session->m_localPeerId;
+    cast.m_choice = choice;
     CORE::CDynamicBuffer payload;
     CDRNWireWriter writer( payload );
     cast.Write( writer );

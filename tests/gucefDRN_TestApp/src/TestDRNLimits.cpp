@@ -537,7 +537,7 @@ class CLimitFixture
     CLimitFixture( const CORE::CString& name, UInt32 members = 2 )
         : group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, name, "tcp" ), root(), serverPeer( 0 ), memberCount( members ), gate( GUCEF_NULL ), clients()
     {
-        group.nodeSettings.ownThread = true;
+        group.nodeSettings.m_ownThread = true;
     }
 
     ~CLimitFixture()

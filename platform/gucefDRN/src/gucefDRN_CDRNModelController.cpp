@@ -364,7 +364,7 @@ CDRNModelController::Start( UInt64 now, const CDRNLinkPlan& plan )
     m_lossShare = 0;
     m_undoBandwidth = 0;
     m_pathTime = 0;
-    Restart( now, plan.startBytesPerSecond, plan.startBaseDelayUs );
+    Restart( now, plan.m_startBytesPerSecond, plan.m_startBaseDelayUs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -373,10 +373,10 @@ void
 CDRNModelController::ApplyPlan( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    m_maxBytesPerSecond = plan.fixedBytesPerSecond;
-    m_allowedQueueUs = plan.allowedQueueUs < MaxDelayUs ? plan.allowedQueueUs : MaxDelayUs;
-    m_initialPackets = plan.initialPackets > DRN_MIN_PACKETS_PER_ROUND ? plan.initialPackets : DRN_MIN_PACKETS_PER_ROUND;
-    SetPacketSize( plan.maxPacketSize );
+    m_maxBytesPerSecond = plan.m_fixedBytesPerSecond;
+    m_allowedQueueUs = plan.m_allowedQueueUs < MaxDelayUs ? plan.m_allowedQueueUs : MaxDelayUs;
+    m_initialPackets = plan.m_initialPackets > DRN_MIN_PACKETS_PER_ROUND ? plan.m_initialPackets : DRN_MIN_PACKETS_PER_ROUND;
+    SetPacketSize( plan.m_maxPacketSize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -770,13 +770,13 @@ void
 CDRNModelController::CheckOverload( const CDRNDeliverySample& sample )
 {GUCEF_TRACE;
 
-    m_checkDelivered += sample.bytesAcked;
-    UInt64 duration = sample.now - m_checkStart;
+    m_checkDelivered += sample.m_bytesAcked;
+    UInt64 duration = sample.m_now - m_checkStart;
     if ( duration < CheckUs || m_checkDelivered < (UInt64) CheckPackets * m_packetSize )
         return;
     UInt64 rate = m_checkDelivered * 1000000 / duration;
     bool isOverloaded = !m_isCompeting && STATE_START != m_state && GetRecentQueue() > GetTooLongQueue() && rate < Percent( m_bandwidth, 70 );
-    m_checkStart = sample.now;
+    m_checkStart = sample.m_now;
     m_checkDelivered = 0;
     if ( !isOverloaded )
     {
@@ -794,7 +794,7 @@ CDRNModelController::CheckOverload( const CDRNDeliverySample& sample )
     m_roundRate = 0;
     m_checkRate = 0;
     if ( STATE_MEASURE != m_state )
-        SetState( sample.now, STATE_YIELD );
+        SetState( sample.m_now, STATE_YIELD );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -834,45 +834,45 @@ CDRNModelController::OnAcknowledged( const CDRNDeliverySample& sample )
 
     if ( 0 != m_pathTime )
     {
-        if ( sample.now < m_pathTime + sample.rttUs )
+        if ( sample.m_now < m_pathTime + sample.m_rttUs )
             return;                         // left before the path changed
-        if ( 0 != sample.packetsAcked )
+        if ( 0 != sample.m_packetsAcked )
             m_pathTime = 0;
     }
-    if ( 0 != sample.rttUs )
+    if ( 0 != sample.m_rttUs )
     {
-        MeasureDelay( sample.now, sample.rttUs );
-        if ( STATE_MEASURE == m_state && sample.deliveredAtSend > m_stateDelivered )
+        MeasureDelay( sample.m_now, sample.m_rttUs );
+        if ( STATE_MEASURE == m_state && sample.m_deliveredAtSend > m_stateDelivered )
         {
             // it left after there was room: the queue from before was gone
             m_measuredDelays += m_lastDelayUs;
             ++m_measuredDelayCount;
         }
     }
-    if ( 0 != sample.packetsAcked )
+    if ( 0 != sample.m_packetsAcked )
     {
         UInt32 usualUs = m_allowedQueueUs / 5 * 4 < UsualEndsWaitUs ? m_allowedQueueUs / 5 * 4 : UsualEndsWaitUs;
-        m_endsWaitUs = sample.endsWaitUs > usualUs ? sample.endsWaitUs - usualUs : 0;
+        m_endsWaitUs = sample.m_endsWaitUs > usualUs ? sample.m_endsWaitUs - usualUs : 0;
     }
-    m_roundDelivered += sample.bytesAcked;
-    m_spanPackets += sample.packetsAcked + sample.packetsLost;
-    m_spanLost += sample.packetsLost;
-    OnNotLost( sample.now, sample.packetsNotLost );
-    m_undoAcked += sample.bytesAcked;
-    m_delivered = sample.delivered;
+    m_roundDelivered += sample.m_bytesAcked;
+    m_spanPackets += sample.m_packetsAcked + sample.m_packetsLost;
+    m_spanLost += sample.m_packetsLost;
+    OnNotLost( sample.m_now, sample.m_packetsNotLost );
+    m_undoAcked += sample.m_bytesAcked;
+    m_delivered = sample.m_delivered;
     if ( 0 != m_undoBandwidth && m_undoAcked > m_undoSent )
-        UndoPersistentLoss( sample.now );       // older packets are among them, although none was declared lost
+        UndoPersistentLoss( sample.m_now );       // older packets are among them, although none was declared lost
 
-    if ( 0 != sample.packetsAcked )
+    if ( 0 != sample.m_packetsAcked )
     {
         m_isPathDead = false;
         // nothing arrives faster than it left, whatever the other side says
         UInt64 fastest = m_roundSendRate > m_previousSendRate ? m_roundSendRate : m_previousSendRate;
         fastest = fastest < MaxRate ? fastest / 4 * 5 : MaxRate;
-        UInt64 rate = sample.deliveryRate < fastest ? sample.deliveryRate : fastest;
-        if ( !sample.isSenderLimited )
+        UInt64 rate = sample.m_deliveryRate < fastest ? sample.m_deliveryRate : fastest;
+        if ( !sample.m_isSenderLimited )
             m_roundFilled = true;
-        if ( ( !sample.isSenderLimited || rate > m_bandwidth ) && rate > m_roundRate )
+        if ( ( !sample.m_isSenderLimited || rate > m_bandwidth ) && rate > m_roundRate )
             m_roundRate = rate;
         if ( rate > m_bandwidth )
         {
@@ -881,9 +881,9 @@ CDRNModelController::OnAcknowledged( const CDRNDeliverySample& sample )
         }
     }
     CheckOverload( sample );
-    if ( DRN_UNLIMITED != m_window && 0 != sample.bytesAcked && m_roundFlight >= m_window / 4 * 3 )
-        GrowWindow( sample.now, sample.bytesAcked );
-    if ( 0 != sample.packetsAcked && sample.deliveredAtSend >= m_roundEnd && sample.now >= m_roundStart + MinRoundUs )
+    if ( DRN_UNLIMITED != m_window && 0 != sample.m_bytesAcked && m_roundFlight >= m_window / 4 * 3 )
+        GrowWindow( sample.m_now, sample.m_bytesAcked );
+    if ( 0 != sample.m_packetsAcked && sample.m_deliveredAtSend >= m_roundEnd && sample.m_now >= m_roundStart + MinRoundUs )
         EndRound( sample );
     Advance( sample );
     UpdateLimits();
@@ -959,9 +959,9 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
     if ( isQueueFull && 0 != m_spanPackets )
         m_queuedLossShare = (UInt32) ( (Int64) m_queuedLossShare + ( (Int64) ( m_spanLost * LossUnit / m_spanPackets ) - (Int64) m_queuedLossShare ) / 8 );
     if ( isQueueFull && STATE_START != m_state && STATE_MEASURE != m_state && m_queuedLossShare > m_lossShare + m_lossShare / 2 && IsLossExcessive( m_spanPackets, m_spanLost, 0 ) &&
-         ( DRN_UNLIMITED == m_window || sample.now >= m_windowTime + 2 * ( m_baseDelayUs + longestQueueUs ) ) )
+         ( DRN_UNLIMITED == m_window || sample.m_now >= m_windowTime + 2 * ( m_baseDelayUs + longestQueueUs ) ) )
     {
-        ReduceWindow( sample.now, m_roundFlight, longestQueueUs );
+        ReduceWindow( sample.m_now, m_roundFlight, longestQueueUs );
         m_spanPackets = 0;
         m_spanLost = 0;
     }
@@ -981,24 +981,24 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
     if ( m_isCompeting && filled )
         EnlargeWindow( m_window / 32 );     // the others may have grown for long before
     if ( m_isCompeting && ( ++m_competeRounds > CompeteRounds || ( isQueueFalling && m_competeRounds > LeastCompeteRounds ) ) )
-        EndCompetition( sample.now );       // without a part in the queue it shows whether others still make one; they do the same when it falls
+        EndCompetition( sample.m_now );       // without a part in the queue it shows whether others still make one; they do the same when it falls
     if ( queueUs > tooLongUs && STATE_START != m_state && STATE_DRAIN != m_state )
     {
         if ( 1 == ++m_queuedRounds && m_roundFlight > m_unqueuedFlight )
             m_unqueuedFlight = m_roundFlight;
-        bool isTrial = 0 != m_competeWindow && sample.now < m_competeTime + HeldDelayUs;
+        bool isTrial = 0 != m_competeWindow && sample.m_now < m_competeTime + HeldDelayUs;
         if ( isQueueFalling || STATE_MEASURE == m_state )
             m_queuedRounds = 1;
         if ( !m_isCompeting && queueUs > LeastCompetitionUs && m_queuedRounds >= ( isTrial ? RoundsToCompete : FirstRoundsToCompete ) )
         {
             if ( isTrial || m_isQueueMeasured )
-                Compete( sample.now, longestQueueUs, isTrial );
+                Compete( sample.m_now, longestQueueUs, isTrial );
             else
             {
                 // several senders with a queue of their own look the same until they leave room
                 m_isQueueMeasured = true;
                 m_queuedRounds = 1;
-                SetState( sample.now, STATE_MEASURE );
+                SetState( sample.m_now, STATE_MEASURE );
             }
         }
     }
@@ -1009,7 +1009,7 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
         m_unqueuedFlight = 0;
         m_isQueueMeasured = false;
         if ( m_isCompeting && queueUs <= m_allowedQueueUs )
-            EndCompetition( sample.now );
+            EndCompetition( sample.m_now );
         else
         if ( !m_isCompeting && queueUs <= m_allowedQueueUs && 0 == m_trialDelayUs )
             m_competeWindow = 0;            // the others are gone. In a trial their queue counts as delay of the path
@@ -1018,17 +1018,17 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
     if ( 0 != m_trialDelayUs )
     {
         if ( m_bandwidth >= Percent( m_trialBandwidth, TrialGrowth ) && queueUs <= Percent( m_allowedQueueUs, TrialQueue ) + LeastQueueUs + GetVariation() )
-            EndTrial( sample.now, true );
+            EndTrial( sample.m_now, true );
     }
-    MeasureSustainedRate( sample.now );
+    MeasureSustainedRate( sample.m_now );
 
     // with more on its way than the path holds at the fastest rate it ever had, and a queue of that size, it was full also when
     // the sender then had to wait. A few packets that leave together are no queue
     const bool wasPathFull = STATE_START == m_state && 0 != m_baseDelayUs && longestQueueUs > m_baseDelayUs / 4 &&
                              m_roundFlight > Percent( m_bandwidth * m_baseDelayUs / 1000000, 125 );
 
-    m_roundEnd = sample.delivered;
-    m_roundStart = sample.now;
+    m_roundEnd = sample.m_delivered;
+    m_roundStart = sample.m_now;
     m_roundDelivered = 0;
     m_roundSent = 0;
     m_roundRate = 0;
@@ -1061,7 +1061,7 @@ CDRNModelController::EndRound( const CDRNDeliverySample& sample )
             ++m_growthRounds;
         else
         if ( m_stateRounds > 1 )
-            SetState( sample.now, STATE_YIELD );
+            SetState( sample.m_now, STATE_YIELD );
     }
 }
 
@@ -1380,7 +1380,7 @@ void
 CDRNModelController::Advance( const CDRNDeliverySample& sample )
 {GUCEF_TRACE;
 
-    UInt64 now = sample.now;
+    UInt64 now = sample.m_now;
     UInt32 queueUs = GetRecentQueue();
     switch ( m_state )
     {
@@ -1397,7 +1397,7 @@ CDRNModelController::Advance( const CDRNDeliverySample& sample )
         case STATE_DRAIN:
         case STATE_YIELD:
         {
-            if ( sample.bytesInFlight <= GetPathBytes() || m_stateRounds >= 3 )
+            if ( sample.m_bytesInFlight <= GetPathBytes() || m_stateRounds >= 3 )
             {
                 if ( STATE_DRAIN == m_state )
                     SetState( now, STATE_MEASURE );     // whether what ended the start was a queue

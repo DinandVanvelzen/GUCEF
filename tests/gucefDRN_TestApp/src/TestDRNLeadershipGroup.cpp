@@ -123,11 +123,11 @@ CTestDRNLeadershipGroup::CTestDRNLeadershipGroup( DRN::TDRNTopology topology, co
     , m_isAway()
 {GUCEF_TRACE;
 
-    nodeSettings.echoIntervalMs = 50;
-    nodeSettings.pulseIntervalMs = 1;
-    sessionSettings.sessionName = name;
-    sessionSettings.topology = topology;
-    sessionSettings.leaderElection.enabled = true;
+    nodeSettings.m_echoIntervalMs = 50;
+    nodeSettings.m_pulseIntervalMs = 1;
+    sessionSettings.m_sessionName = name;
+    sessionSettings.m_topology = topology;
+    sessionSettings.m_leaderElection.m_enabled = true;
 }
 
 /*-------------------------------------------------------------------------*/

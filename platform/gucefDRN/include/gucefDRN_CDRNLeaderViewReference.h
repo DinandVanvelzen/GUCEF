@@ -52,8 +52,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderViewReference
 {
     public:
 
-    UInt32 peerId;                          /**< of the VIEW */
-    UInt8 digest[ DRN_LEADER_VIEW_DIGEST_SIZE ];  /**< the first bytes of its SHA-256 */
+    UInt32 m_peerId;                          /**< of the VIEW */
+    UInt8 m_digest[ DRN_LEADER_VIEW_DIGEST_SIZE ];  /**< the first bytes of its SHA-256 */
 
     CDRNLeaderViewReference( void );
 

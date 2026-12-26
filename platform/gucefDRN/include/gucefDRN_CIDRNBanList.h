@@ -73,10 +73,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNBanEntry
 {
     public:
 
-    TDRNBanKind kind;
-    CORE::CString value;
-    UInt64 expiryUnixSeconds;   /**< the ban ends at this time, 0 = never */
-    CORE::CString reason;
+    TDRNBanKind m_kind;
+    CORE::CString m_value;
+    UInt64 m_expiryUnixSeconds;   /**< the ban ends at this time, 0 = never */
+    CORE::CString m_reason;
 
     CDRNBanEntry( void );
 

@@ -154,11 +154,11 @@ CDRNBulkTransferManager::RegisterEvents( void )
 /*-------------------------------------------------------------------------*/
 
 CDRNBulkTransferInfo::CDRNBulkTransferInfo( void )
-    : peerId( 0 )
-    , transferId( 0 )
-    , name()
-    , size( 0 )
-    , isIncoming( false )
+    : m_peerId( 0 )
+    , m_transferId( 0 )
+    , m_name()
+    , m_size( 0 )
+    , m_isIncoming( false )
 {GUCEF_TRACE;
 
 }
@@ -167,30 +167,30 @@ CDRNBulkTransferInfo::CDRNBulkTransferInfo( void )
 
 CDRNHashTaskData::CDRNHashTaskData( void )
     : CORE::CICloneable()
-    , fromFile( false )
-    , filePath()
-    , data()
-    , sync( false )
-    , size( 0 )
-    , succeeded( false )
+    , m_fromFile( false )
+    , m_filePath()
+    , m_data()
+    , m_sync( false )
+    , m_size( 0 )
+    , m_succeeded( false )
 {GUCEF_TRACE;
 
-    memset( digest, 0, sizeof( digest ) );
+    memset( m_digest, 0, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CDRNHashTaskData::CDRNHashTaskData( const CDRNHashTaskData& src )
     : CORE::CICloneable( src )
-    , fromFile( src.fromFile )
-    , filePath( src.filePath )
-    , data( src.data )
-    , sync( src.sync )
-    , size( src.size )
-    , succeeded( src.succeeded )
+    , m_fromFile( src.m_fromFile )
+    , m_filePath( src.m_filePath )
+    , m_data( src.m_data )
+    , m_sync( src.m_sync )
+    , m_size( src.m_size )
+    , m_succeeded( src.m_succeeded )
 {GUCEF_TRACE;
 
-    memcpy( digest, src.digest, sizeof( digest ) );
+    memcpy( m_digest, src.m_digest, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -255,15 +255,15 @@ CDRNHashTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
         return true;
 
     CORE::CSha256 sha;
-    data->succeeded = false;
-    data->size = 0;
-    if ( data->fromFile )
+    data->m_succeeded = false;
+    data->m_size = 0;
+    if ( data->m_fromFile )
     {
         // to hand a file to storage some systems want it open for writing
-        CORE::CFileAccess file( data->filePath, data->sync ? "r+b" : "rb" );
+        CORE::CFileAccess file( data->m_filePath, data->m_sync ? "r+b" : "rb" );
         if ( !file.Opened() )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNHashTask: Cannot open \"" << data->filePath << "\"" );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNHashTask: Cannot open \"" << data->m_filePath << "\"" );
             return true;
         }
         CORE::CDynamicBuffer block( HashReadSize, true );
@@ -275,24 +275,24 @@ CDRNHashTaskConsumer::OnTaskCycle( CORE::CTaskPtr task )
             if ( 0 == read )
                 break;
             sha.Update( block.GetConstBufferPtr(), read );
-            data->size += read;
+            data->m_size += read;
         }
-        if ( data->sync && !file.Sync() )
+        if ( data->m_sync && !file.Sync() )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNHashTask: Cannot write \"" << data->filePath << "\" to storage" );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNHashTask: Cannot write \"" << data->m_filePath << "\" to storage" );
             return true;
         }
         file.Close();
     }
     else
     {
-        if ( data->data.IsNULL() )
+        if ( data->m_data.IsNULL() )
             return true;
-        sha.Update( data->data->GetConstBufferPtr(), data->data->GetDataSize() );
-        data->size = data->data->GetDataSize();
+        sha.Update( data->m_data->GetConstBufferPtr(), data->m_data->GetDataSize() );
+        data->m_size = data->m_data->GetDataSize();
     }
-    sha.Final( data->digest );
-    data->succeeded = true;
+    sha.Final( data->m_digest );
+    data->m_succeeded = true;
     return true;
 }
 
@@ -309,7 +309,7 @@ CDRNBulkTransfer::CDRNBulkTransfer( CDRNBulkTransferManager& manager )
     , m_partial()
     , m_isCheckingTarget( false )
     , m_targetModified()
-    , m_data( GUCEF_NEW CORE::CDynamicBuffer() )
+    , m_data()
     , m_resumeOffset( 0 )
     , m_nextOffset( 0 )
     , m_bytesDone( 0 )
@@ -425,6 +425,11 @@ const CORE::CDynamicBuffer&
 CDRNBulkTransfer::GetReceivedData( void ) const
 {GUCEF_TRACE;
 
+    if ( m_data.IsNULL() )
+    {
+        static const CORE::CDynamicBuffer empty;
+        return empty;
+    }
     return *m_data;
 }
 
@@ -444,12 +449,12 @@ CDRNBulkTransfer::StartHashing( void )
 {GUCEF_TRACE;
 
     CDRNHashTaskData taskData;
-    taskData.fromFile = m_toFile;
-    const bool isReceived = m_info.isIncoming && m_toFile && !m_isCheckingTarget;
-    taskData.filePath = isReceived ? m_partial.GetPartPath() : m_filePath;
-    taskData.sync = isReceived;
+    taskData.m_fromFile = m_toFile;
+    const bool isReceived = m_info.m_isIncoming && m_toFile && !m_isCheckingTarget;
+    taskData.m_filePath = isReceived ? m_partial.GetPartPath() : m_filePath;
+    taskData.m_sync = isReceived;
     if ( !m_toFile )
-        taskData.data = m_data;
+        taskData.m_data = m_data;
 
     CORE::ThreadPoolPtr threadPool = CORE::CCoreGlobal::Instance()->GetTaskManager().GetOrCreateThreadPool( CORE::CTaskManager::DefaultThreadPoolName );
     if ( threadPool.IsNULL() )
@@ -474,10 +479,10 @@ CDRNBulkTransfer::TryTakeHash( UInt8* digest, UInt64& size, bool& ok )
     if ( task.IsNULL() )
         return true;
     const CDRNHashTaskData* data = static_cast< const CDRNHashTaskData* >( task->GetTaskData() );
-    if ( GUCEF_NULL == data || !data->succeeded )
+    if ( GUCEF_NULL == data || !data->m_succeeded )
         return true;
-    memcpy( digest, data->digest, CORE::CSha256::DigestSize );
-    size = data->size;
+    memcpy( digest, data->m_digest, CORE::CSha256::DigestSize );
+    size = data->m_size;
     ok = true;
     return true;
 }
@@ -489,7 +494,7 @@ CDRNBulkTransfer::Accept( const CORE::CString& targetFilePath )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_manager->GetSession().GetNode().GetLock() );
-    if ( !m_info.isIncoming || TRANSFERSTATE_OFFERED != m_state )
+    if ( !m_info.m_isIncoming || TRANSFERSTATE_OFFERED != m_state )
         return false;
 
     if ( m_manager->IsReceivingInto( targetFilePath ) )
@@ -501,8 +506,8 @@ CDRNBulkTransfer::Accept( const CORE::CString& targetFilePath )
     m_filePath = targetFilePath;
 
     // a target that already is the offered content needs no data. What a part file holds goes first
-    if ( m_info.size > 0 && IsTargetOfSize( m_targetModified ) &&
-         0 == CDRNBulkPartialFile::PeekResumeOffset( m_filePath, m_info.size, m_sha256 ) )
+    if ( m_info.m_size > 0 && IsTargetOfSize( m_targetModified ) &&
+         0 == CDRNBulkPartialFile::PeekResumeOffset( m_filePath, m_info.m_size, m_sha256 ) )
     {
         m_isCheckingTarget = true;
         if ( StartHashing() )
@@ -525,7 +530,7 @@ CDRNBulkTransfer::IsTargetOfSize( CORE::CDateTime& modified ) const
 
     CORE::CResourceMetaData metaData;
     if ( CORE::DirExists( m_filePath ) || !CORE::GetFileMetaData( m_filePath, metaData ) ||
-         !metaData.hasResourceSizeInBytes || metaData.resourceSizeInBytes != m_info.size )
+         !metaData.hasResourceSizeInBytes || metaData.resourceSizeInBytes != m_info.m_size )
         return false;
     modified = metaData.modifiedDateTime;
     return true;
@@ -539,7 +544,7 @@ CDRNBulkTransfer::FinishTargetCheck( bool hashed, const UInt8* digest, UInt64 si
 
     m_isCheckingTarget = false;
     CORE::CDateTime modified;
-    if ( !hashed || size != m_info.size || !CORE::CSha256::ConstantTimeEquals( digest, m_sha256, CORE::CSha256::DigestSize ) ||
+    if ( !hashed || size != m_info.m_size || !CORE::CSha256::ConstantTimeEquals( digest, m_sha256, CORE::CSha256::DigestSize ) ||
          !IsTargetOfSize( modified ) || !( modified == m_targetModified ) )
     {
         StartReceiving();
@@ -552,7 +557,7 @@ CDRNBulkTransfer::FinishTargetCheck( bool hashed, const UInt8* digest, UInt64 si
     m_resumeOffset = size;
     m_bytesDone = size;
     CDRNBulkTransferManager& manager = *m_manager;
-    manager.SendCompleted( m_info.peerId, m_info.transferId, size );
+    manager.SendCompleted( m_info.m_peerId, m_info.m_transferId, size );
     CORE::TCloneableUInt64 eventData( m_bytesDone );
     Emit( ProgressEvent, &eventData );
 
@@ -567,7 +572,7 @@ bool
 CDRNBulkTransfer::StartReceiving( void )
 {GUCEF_TRACE;
 
-    if ( !m_partial.Open( m_filePath, m_info.size, m_sha256, m_resumeOffset ) )
+    if ( !m_partial.Open( m_filePath, m_info.m_size, m_sha256, m_resumeOffset ) )
     {
         Fail( "cannot write \"" + m_filePath + "\"", true );
         return false;
@@ -576,7 +581,7 @@ CDRNBulkTransfer::StartReceiving( void )
 
     SendAccept( m_resumeOffset );
     m_state = TRANSFERSTATE_TRANSFERRING;
-    if ( m_bytesDone >= m_info.size )
+    if ( m_bytesDone >= m_info.m_size )
     {
         m_partial.Close();
         m_state = TRANSFERSTATE_VERIFYING;
@@ -593,21 +598,23 @@ CDRNBulkTransfer::Accept( void )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_manager->GetSession().GetNode().GetLock() );
-    if ( !m_info.isIncoming || TRANSFERSTATE_OFFERED != m_state )
+    if ( !m_info.m_isIncoming || TRANSFERSTATE_OFFERED != m_state )
         return false;
-    if ( m_info.size > MaxSizeInMemory )
+    if ( m_info.m_size > MaxSizeInMemory )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransfer: \"" << m_info.name << "\" has " << m_info.size << " bytes, too many to receive into memory" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransfer: \"" << m_info.m_name << "\" has " << m_info.m_size << " bytes, too many to receive into memory" );
         return false;
     }
 
     m_toFile = false;
+    if ( m_data.IsNULL() )
+        m_data = TDRNBulkDataPtr( GUCEF_NEW CORE::CDynamicBuffer() );
     m_data->SetDataSize( 0 );
     m_resumeOffset = 0;
     m_bytesDone = 0;
     SendAccept( 0 );
     m_state = TRANSFERSTATE_TRANSFERRING;
-    if ( 0 == m_info.size )
+    if ( 0 == m_info.m_size )
     {
         m_state = TRANSFERSTATE_VERIFYING;
         if ( !StartHashing() )
@@ -623,7 +630,7 @@ CDRNBulkTransfer::Reject( const CORE::CString& reason )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_manager->GetSession().GetNode().GetLock() );
-    if ( !m_info.isIncoming || TRANSFERSTATE_OFFERED != m_state )
+    if ( !m_info.m_isIncoming || TRANSFERSTATE_OFFERED != m_state )
         return;
     Fail( reason.IsNULLOrEmpty() ? CORE::CString( "rejected" ) : reason, true );
 }
@@ -655,9 +662,9 @@ CDRNBulkTransfer::Fail( const CORE::CString& reason, bool tellPeer )
     if ( tellPeer )
     {
         const UInt32 localPeerId = m_manager->GetSession().GetLocalPeerId();
-        m_manager->SendCancel( m_info.peerId, localPeerId, m_info.isIncoming ? m_info.peerId : localPeerId, m_info.transferId, reason );
+        m_manager->SendCancel( m_info.m_peerId, localPeerId, m_info.m_isIncoming ? m_info.m_peerId : localPeerId, m_info.m_transferId, reason );
     }
-    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransfer: \"" << m_info.name << "\" " << ( m_info.isIncoming ? "from " : "to " ) << m_info.peerId << " failed: " << reason );
+    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNBulkTransfer: \"" << m_info.m_name << "\" " << ( m_info.m_isIncoming ? "from " : "to " ) << m_info.m_peerId << " failed: " << reason );
     CORE::TCloneableString eventData( reason );
     Emit( FailedEvent, &eventData );
 }
@@ -670,7 +677,7 @@ CDRNBulkTransfer::Complete( void )
 
     m_state = TRANSFERSTATE_COMPLETED;
     m_file.Close();
-    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNBulkTransfer: \"" << m_info.name << "\" " << ( m_info.isIncoming ? "from " : "to " ) << m_info.peerId << " completed, " << m_info.size << " bytes" );
+    GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNBulkTransfer: \"" << m_info.m_name << "\" " << ( m_info.m_isIncoming ? "from " : "to " ) << m_info.m_peerId << " completed, " << m_info.m_size << " bytes" );
     Emit( CompletedEvent );
 }
 
@@ -699,7 +706,7 @@ CDRNBulkTransfer::Verify( bool hashed, const UInt8* digest, UInt64 size )
         Fail( "cannot read what arrived", true );
         return;
     }
-    const bool match = size == m_info.size && CORE::CSha256::ConstantTimeEquals( digest, m_sha256, CORE::CSha256::DigestSize );
+    const bool match = size == m_info.m_size && CORE::CSha256::ConstantTimeEquals( digest, m_sha256, CORE::CSha256::DigestSize );
     if ( m_toFile )
     {
         if ( !match )
@@ -714,7 +721,7 @@ CDRNBulkTransfer::Verify( bool hashed, const UInt8* digest, UInt64 size )
         }
     }
     const UInt8 body = match ? 1 : 0;
-    m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_DONE, m_info.peerId, m_info.transferId, &body, 1 );
+    m_manager->Send( m_info.m_peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_DONE, m_info.m_peerId, m_info.m_transferId, &body, 1 );
     if ( match )
         Complete();
     else
@@ -729,7 +736,7 @@ CDRNBulkTransfer::ReadSource( UInt64 offset, UInt32 size, CORE::CDynamicBuffer& 
     dest.SetDataSize( 0 );
     if ( !m_toFile )
     {
-        if ( offset + size > m_data->GetDataSize() )
+        if ( m_data.IsNULL() || offset + size > m_data->GetDataSize() )
             return false;
         dest.CopyFrom( size, m_data->GetConstBufferPtr( (UInt32) offset ) );
         return true;
@@ -751,11 +758,11 @@ void
 CDRNBulkTransfer::PrepareSending( UInt32 windowThroughHost )
 {GUCEF_TRACE;
 
-    if ( TRANSFERSTATE_TRANSFERRING != m_state || m_info.isIncoming )
+    if ( TRANSFERSTATE_TRANSFERRING != m_state || m_info.m_isIncoming )
         return;
-    m_allowance = m_manager->GetFileAllowance( m_info.peerId );
+    m_allowance = m_manager->GetFileAllowance( m_info.m_peerId );
     m_chunksLeft = 0 == m_allowance ? MaxChunksPerTick : GUCEF_UINT32MAX;
-    m_sendLimit = m_canGoOn && m_manager->IsThroughHost( m_info.peerId ) ? m_confirmedOffset + windowThroughHost : GUCEF_UINT64MAX;
+    m_sendLimit = m_canGoOn && m_manager->IsThroughHost( m_info.m_peerId ) ? m_confirmedOffset + windowThroughHost : GUCEF_UINT64MAX;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -765,13 +772,13 @@ CDRNBulkTransfer::SendChunk( void )
 {GUCEF_TRACE;
 
     // false: nothing more goes in this tick
-    if ( TRANSFERSTATE_TRANSFERRING != m_state || m_info.isIncoming )
+    if ( TRANSFERSTATE_TRANSFERRING != m_state || m_info.m_isIncoming )
         return false;
-    if ( m_nextOffset < m_info.size )
+    if ( m_nextOffset < m_info.m_size )
     {
-        if ( 0 == m_chunksLeft || m_nextOffset >= m_sendLimit || !m_manager->HasRoom( m_info.peerId, m_allowance ) )
+        if ( 0 == m_chunksLeft || m_nextOffset >= m_sendLimit || !m_manager->HasRoom( m_info.m_peerId, m_allowance ) )
             return false;
-        UInt64 left = m_info.size - m_nextOffset;
+        UInt64 left = m_info.m_size - m_nextOffset;
         UInt32 size = left < ChunkSize ? (UInt32) left : ChunkSize;
         if ( !ReadSource( m_nextOffset, size, m_chunk ) )
         {
@@ -782,7 +789,7 @@ CDRNBulkTransfer::SendChunk( void )
         CDRNWireWriter writer( m_manager->m_txBuffer );
         writer.WriteVarUInt64( m_nextOffset );
         writer.WriteBytes( m_chunk.GetConstBufferPtr(), size );
-        if ( !m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_UNORDERED, DRN_BULK_CHUNK, m_manager->GetSession().GetLocalPeerId(), m_info.transferId,
+        if ( !m_manager->Send( m_info.m_peerId, DRN_LANE_RELIABLE_UNORDERED, DRN_BULK_CHUNK, m_manager->GetSession().GetLocalPeerId(), m_info.m_transferId,
                                m_manager->m_txBuffer.GetConstBufferPtr(), writer.GetOffset() ) )
             return false;
         --m_chunksLeft;
@@ -790,7 +797,7 @@ CDRNBulkTransfer::SendChunk( void )
         m_bytesDone = m_nextOffset;
         m_progressDue = true;
     }
-    if ( m_nextOffset < m_info.size )
+    if ( m_nextOffset < m_info.m_size )
         return true;
 
     // everything went out: the receiver confirms with DONE once it checked the hash
@@ -820,11 +827,11 @@ CDRNBulkTransfer::SendOffer( void )
 
     m_manager->m_txBuffer.SetDataSize( 0 );
     CDRNWireWriter writer( m_manager->m_txBuffer );
-    writer.WriteString( m_info.name );
-    writer.WriteVarUInt64( m_info.size );
+    writer.WriteString( m_info.m_name );
+    writer.WriteVarUInt64( m_info.m_size );
     writer.WriteBytes( m_sha256, sizeof( m_sha256 ) );
     writer.WriteUInt8( BulkCanGoOn );
-    m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_OFFER, m_manager->GetSession().GetLocalPeerId(), m_info.transferId,
+    m_manager->Send( m_info.m_peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_OFFER, m_manager->GetSession().GetLocalPeerId(), m_info.m_transferId,
                      m_manager->m_txBuffer.GetConstBufferPtr(), writer.GetOffset() );
 }
 
@@ -838,7 +845,7 @@ CDRNBulkTransfer::SendAccept( UInt64 offset )
     UInt32 bodySize = CDRNWireWriter::EncodeVarUInt64( offset, body );
     body[ bodySize++ ] = BulkCanGoOn;
     m_confirmedOffset = offset;
-    m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_ACCEPT, m_info.peerId, m_info.transferId, body, bodySize );
+    m_manager->Send( m_info.m_peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_ACCEPT, m_info.m_peerId, m_info.m_transferId, body, bodySize );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -868,12 +875,12 @@ CDRNBulkTransfer::SendState( void )
         }
         case TRANSFERSTATE_COMPLETED:
         {
-            m_manager->SendCompleted( m_info.peerId, m_info.transferId, m_info.size );
+            m_manager->SendCompleted( m_info.m_peerId, m_info.m_transferId, m_info.m_size );
             break;
         }
         case TRANSFERSTATE_FAILED:
         {
-            m_manager->SendCancel( m_info.peerId, m_manager->GetSession().GetLocalPeerId(), m_info.peerId, m_info.transferId, m_failureReason );
+            m_manager->SendCancel( m_info.m_peerId, m_manager->GetSession().GetLocalPeerId(), m_info.m_peerId, m_info.m_transferId, m_failureReason );
             break;
         }
         default:
@@ -889,7 +896,7 @@ CDRNBulkTransfer::OnRouteChanged( void )
 
     // what was under way over the former link, or at the former host, may be lost. The two ends notice it in any order,
     // and the message of the one that notices it last arrives
-    if ( m_info.isIncoming )
+    if ( m_info.m_isIncoming )
     {
         if ( m_canGoOn )
             SendState();
@@ -947,7 +954,7 @@ CDRNBulkTransfer::OnChunk( CDRNWireReader& reader )
         return;
     const UInt8* bytes = reader.GetCurrentPtr();
     UInt32 size = reader.GetRemaining();
-    if ( offset < m_resumeOffset || offset > m_info.size || size > m_info.size - offset )
+    if ( offset < m_resumeOffset || offset > m_info.m_size || size > m_info.m_size - offset )
     {
         Fail( "a chunk outside of the transfer", true );
         return;
@@ -965,6 +972,8 @@ CDRNBulkTransfer::OnChunk( CDRNWireReader& reader )
     else
     {
         // offset and size fit 32 bits, see MaxSizeInMemory. What a gap before the chunk skips is zero until it arrives
+        if ( m_data.IsNULL() )
+            m_data = TDRNBulkDataPtr( GUCEF_NEW CORE::CDynamicBuffer() );
         const UInt32 oldSize = m_data->GetDataSize();
         if ( size != m_data->CopyFrom( (UInt32) offset, size, bytes ) )
         {
@@ -987,7 +996,7 @@ CDRNBulkTransfer::OnChunk( CDRNWireReader& reader )
     if ( m_toFile )
     {
         const UInt64 prefix = GetReceivedPrefix();
-        if ( prefix >= m_partial.GetKept() + CDRNBulkPartialFile::RecordInterval || m_bytesDone >= m_info.size )
+        if ( prefix >= m_partial.GetKept() + CDRNBulkPartialFile::RecordInterval || m_bytesDone >= m_info.m_size )
         {
             // a disk that takes no more tells here or with a later write, long before the end of a large file
             if ( !m_partial.Keep( prefix ) )
@@ -998,7 +1007,7 @@ CDRNBulkTransfer::OnChunk( CDRNWireReader& reader )
         }
     }
 
-    if ( m_bytesDone >= m_info.size )
+    if ( m_bytesDone >= m_info.m_size )
     {
         m_partial.Close();
         m_state = TRANSFERSTATE_VERIFYING;
@@ -1019,39 +1028,39 @@ CDRNBulkTransfer::OnMessage( UInt32 opcode, CDRNWireReader& reader )
         {
             UInt64 resumeOffset = 0;
             const bool isRepeated = m_canGoOn && ( TRANSFERSTATE_TRANSFERRING == m_state || TRANSFERSTATE_VERIFYING == m_state );
-            if ( m_info.isIncoming || ( TRANSFERSTATE_OFFERED != m_state && !isRepeated ) || !reader.ReadVarUInt64( resumeOffset ) )
+            if ( m_info.m_isIncoming || ( TRANSFERSTATE_OFFERED != m_state && !isRepeated ) || !reader.ReadVarUInt64( resumeOffset ) )
                 return;
             UInt8 abilities = 0;
             m_canGoOn = reader.ReadUInt8( abilities ) && 0 != ( abilities & BulkCanGoOn );
-            if ( resumeOffset > m_info.size )
-                resumeOffset = m_info.size;
+            if ( resumeOffset > m_info.m_size )
+                resumeOffset = m_info.m_size;
             if ( !isRepeated )
                 m_resumeOffset = resumeOffset;
             m_nextOffset = resumeOffset;
             m_confirmedOffset = resumeOffset;
             m_bytesDone = resumeOffset;
             m_state = TRANSFERSTATE_TRANSFERRING;
-            if ( m_nextOffset >= m_info.size )
+            if ( m_nextOffset >= m_info.m_size )
                 m_state = TRANSFERSTATE_VERIFYING;
             break;
         }
         case DRN_BULK_CHUNK:
         {
-            if ( m_info.isIncoming )
+            if ( m_info.m_isIncoming )
                 OnChunk( reader );
             break;
         }
         case DRN_BULK_PROGRESS:
         {
             UInt64 offset = 0;
-            if ( !m_info.isIncoming && reader.ReadVarUInt64( offset ) && offset > m_confirmedOffset && offset <= m_nextOffset )
+            if ( !m_info.m_isIncoming && reader.ReadVarUInt64( offset ) && offset > m_confirmedOffset && offset <= m_nextOffset )
                 m_confirmedOffset = offset;
             break;
         }
         case DRN_BULK_DONE:
         {
             UInt8 hashOk = 0;
-            if ( m_info.isIncoming || TRANSFERSTATE_VERIFYING != m_state || !reader.ReadUInt8( hashOk ) )
+            if ( m_info.m_isIncoming || TRANSFERSTATE_VERIFYING != m_state || !reader.ReadUInt8( hashOk ) )
                 return;
             if ( 0 != hashOk )
                 Complete();
@@ -1077,7 +1086,7 @@ void
 CDRNBulkTransfer::Tick( UInt64 /* nodeNow */ )
 {GUCEF_TRACE;
     // the last route counts until there is another one
-    CDRNPeerLinkPtr route = m_manager->GetRouteTo( m_info.peerId );
+    CDRNPeerLinkPtr route = m_manager->GetRouteTo( m_info.m_peerId );
     if ( !route.IsNULL() && route.GetPointerAlways() != ( m_route.IsNULL() ? GUCEF_NULL : m_route.GetPointerAlways() ) )
     {
         const bool isFirst = m_route.IsNULL();
@@ -1086,7 +1095,7 @@ CDRNBulkTransfer::Tick( UInt64 /* nodeNow */ )
             OnRouteChanged();
     }
 
-    if ( TRANSFERSTATE_HASHING == m_state || ( TRANSFERSTATE_VERIFYING == m_state && m_info.isIncoming ) ||
+    if ( TRANSFERSTATE_HASHING == m_state || ( TRANSFERSTATE_VERIFYING == m_state && m_info.m_isIncoming ) ||
          ( TRANSFERSTATE_TRANSFERRING == m_state && m_isCheckingTarget ) )
     {
         UInt8 digest[ CORE::CSha256::DigestSize ];
@@ -1102,7 +1111,7 @@ CDRNBulkTransfer::Tick( UInt64 /* nodeNow */ )
                     return;
                 }
                 memcpy( m_sha256, digest, sizeof( m_sha256 ) );
-                m_info.size = size;
+                m_info.m_size = size;
                 m_state = TRANSFERSTATE_OFFERED;
 
                 SendOffer();
@@ -1121,14 +1130,14 @@ CDRNBulkTransfer::Tick( UInt64 /* nodeNow */ )
         }
     }
 
-    if ( TRANSFERSTATE_TRANSFERRING == m_state && m_info.isIncoming && m_canGoOn && m_manager->IsThroughHost( m_info.peerId ) )
+    if ( TRANSFERSTATE_TRANSFERRING == m_state && m_info.m_isIncoming && m_canGoOn && m_manager->IsThroughHost( m_info.m_peerId ) )
     {
         const UInt64 prefix = GetReceivedPrefix();
         if ( prefix >= m_confirmedOffset + ProgressInterval )
         {
             UInt8 body[ 16 ];
             const UInt32 bodySize = CDRNWireWriter::EncodeVarUInt64( prefix, body );
-            if ( m_manager->Send( m_info.peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_PROGRESS, m_info.peerId, m_info.transferId, body, bodySize ) )
+            if ( m_manager->Send( m_info.m_peerId, DRN_LANE_RELIABLE_ORDERED, DRN_BULK_PROGRESS, m_info.m_peerId, m_info.m_transferId, body, bodySize ) )
                 m_confirmedOffset = prefix;
         }
     }
@@ -1244,10 +1253,10 @@ CDRNBulkTransferManager::AddOutgoing( UInt32 toPeerId, const CORE::CString& name
     }
     CDRNBulkTransfer* transfer = GUCEF_NEW CDRNBulkTransfer( *this );
     transfer->m_isHandedOut = true;
-    transfer->m_info.peerId = toPeerId;
-    transfer->m_info.transferId = m_nextTransferId++;
-    transfer->m_info.name = name;
-    transfer->m_info.isIncoming = false;
+    transfer->m_info.m_peerId = toPeerId;
+    transfer->m_info.m_transferId = m_nextTransferId++;
+    transfer->m_info.m_name = name;
+    transfer->m_info.m_isIncoming = false;
     transfer->m_state = CDRNBulkTransfer::TRANSFERSTATE_HASHING;
     m_transfers.push_back( transfer );
     return transfer;
@@ -1318,7 +1327,7 @@ CDRNBulkTransferManager::FindTransfer( UInt32 peerId, UInt32 transferId, bool in
     for ( UInt32 i=0; i<m_transfers.size(); ++i )
     {
         CDRNBulkTransfer* transfer = m_transfers[ i ];
-        if ( transfer->m_info.transferId == transferId && transfer->m_info.peerId == peerId && transfer->m_info.isIncoming == incoming )
+        if ( transfer->m_info.m_transferId == transferId && transfer->m_info.m_peerId == peerId && transfer->m_info.m_isIncoming == incoming )
             return transfer;
     }
     return GUCEF_NULL;
@@ -1352,11 +1361,11 @@ CDRNBulkTransferManager::Release( CDRNBulkTransfer* transfer )
             {
                 if ( CDRNBulkTransfer::TRANSFERSTATE_COMPLETED != transfer->m_state && CDRNBulkTransfer::TRANSFERSTATE_FAILED != transfer->m_state )
                     return false;
-                if ( transfer->m_info.isIncoming && transfer->m_canGoOn && CDRNBulkTransfer::TRANSFERSTATE_COMPLETED == transfer->m_state )
+                if ( transfer->m_info.m_isIncoming && transfer->m_canGoOn && CDRNBulkTransfer::TRANSFERSTATE_COMPLETED == transfer->m_state )
                 {
                     CCompletedTransfer completed;
-                    completed.peerId = transfer->m_info.peerId;
-                    completed.transferId = transfer->m_info.transferId;
+                    completed.peerId = transfer->m_info.m_peerId;
+                    completed.transferId = transfer->m_info.m_transferId;
                     if ( m_completed.size() >= MaxRememberedTransfers )
                         m_completed.erase( m_completed.begin() );
                     m_completed.push_back( completed );
@@ -1450,7 +1459,7 @@ CDRNBulkTransferManager::PassOn( CDRNPeerLink& target, UInt32 fromPeerId, UInt32
         SendCancel( toPeerId, fromPeerId, senderPeerId, transferId, reason );
         return;
     }
-    target.Send( message.lane, DRN_MSGCLASS_BULK, message.opcode, message.payload.GetConstBufferPtr(), message.payload.GetDataSize() );
+    target.Send( message.m_lane, DRN_MSGCLASS_BULK, message.m_opcode, message.m_payload.GetConstBufferPtr(), message.m_payload.GetDataSize() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1494,7 +1503,7 @@ CDRNBulkTransferManager::IsReceivingInto( const CORE::CString& filePath ) const
     for ( UInt32 i=0; i<m_transfers.size(); ++i )
     {
         const CDRNBulkTransfer& transfer = *m_transfers[ i ];
-        if ( transfer.m_info.isIncoming && transfer.m_toFile &&
+        if ( transfer.m_info.m_isIncoming && transfer.m_toFile &&
              CDRNBulkTransfer::TRANSFERSTATE_COMPLETED != transfer.m_state && CDRNBulkTransfer::TRANSFERSTATE_FAILED != transfer.m_state &&
              CORE::RelativePath( transfer.m_filePath ) == path )
             return true;
@@ -1544,10 +1553,10 @@ CDRNBulkTransferManager::SendChunks( void )
     for ( UInt32 i=0; i<m_transfers.size(); ++i )
     {
         const CDRNBulkTransfer& transfer = *m_transfers[ i ];
-        if ( CDRNBulkTransfer::TRANSFERSTATE_TRANSFERRING != transfer.m_state || transfer.m_info.isIncoming )
+        if ( CDRNBulkTransfer::TRANSFERSTATE_TRANSFERRING != transfer.m_state || transfer.m_info.m_isIncoming )
             continue;
         ++sending;
-        if ( IsThroughHost( transfer.m_info.peerId ) )
+        if ( IsThroughHost( transfer.m_info.m_peerId ) )
             ++throughHost;
     }
     if ( 0 == sending )
@@ -1585,7 +1594,7 @@ void
 CDRNBulkTransferManager::OnSessionMessage( CDRNSession& session, CDRNPeerLink& /* link */, UInt32 linkPeerId, const CDRNLinkMessage& message )
 {GUCEF_TRACE;
 
-    CDRNWireReader reader( message.payload );
+    CDRNWireReader reader( message.m_payload );
     UInt32 fromPeerId = 0;
     UInt32 toPeerId = 0;
     UInt32 senderPeerId = 0;
@@ -1612,7 +1621,7 @@ CDRNBulkTransferManager::OnSessionMessage( CDRNSession& session, CDRNPeerLink& /
     if ( incoming && senderPeerId != fromPeerId )
         return;
 
-    if ( DRN_BULK_OFFER == message.opcode )
+    if ( DRN_BULK_OFFER == message.m_opcode )
     {
         if ( incoming )
             HandleOffer( senderPeerId, transferId, reader );
@@ -1621,7 +1630,7 @@ CDRNBulkTransferManager::OnSessionMessage( CDRNSession& session, CDRNPeerLink& /
 
     CDRNBulkTransfer* transfer = FindTransfer( incoming ? senderPeerId : fromPeerId, transferId, incoming );
     if ( GUCEF_NULL != transfer )
-        transfer->OnMessage( message.opcode, reader );
+        transfer->OnMessage( message.m_opcode, reader );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1646,7 +1655,7 @@ CDRNBulkTransferManager::HandleOffer( UInt32 senderPeerId, UInt32 transferId, CD
     if ( GUCEF_NULL != known )
     {
         // the sender asks how far it is. Another content under a number that is in use is no transfer
-        if ( canGoOn && known->m_canGoOn && size == known->m_info.size && 0 == memcmp( sha256, known->m_sha256, sizeof( sha256 ) ) )
+        if ( canGoOn && known->m_canGoOn && size == known->m_info.m_size && 0 == memcmp( sha256, known->m_sha256, sizeof( sha256 ) ) )
             known->SendState();
         return;
     }
@@ -1666,7 +1675,7 @@ CDRNBulkTransferManager::HandleOffer( UInt32 senderPeerId, UInt32 transferId, CD
     for ( size_t i=0; i<m_transfers.size(); ++i )
     {
         const CDRNBulkTransfer& transfer = *m_transfers[ i ];
-        if ( !transfer.m_info.isIncoming || transfer.m_info.peerId != senderPeerId )
+        if ( !transfer.m_info.m_isIncoming || transfer.m_info.m_peerId != senderPeerId )
             continue;
         if ( CDRNBulkTransfer::TRANSFERSTATE_COMPLETED != transfer.m_state && CDRNBulkTransfer::TRANSFERSTATE_FAILED != transfer.m_state )
         {
@@ -1689,11 +1698,11 @@ CDRNBulkTransferManager::HandleOffer( UInt32 senderPeerId, UInt32 transferId, CD
     }
 
     CDRNBulkTransfer* transfer = GUCEF_NEW CDRNBulkTransfer( *this );
-    transfer->m_info.peerId = senderPeerId;
-    transfer->m_info.transferId = transferId;
-    transfer->m_info.isIncoming = true;
-    transfer->m_info.name = name;
-    transfer->m_info.size = size;
+    transfer->m_info.m_peerId = senderPeerId;
+    transfer->m_info.m_transferId = transferId;
+    transfer->m_info.m_isIncoming = true;
+    transfer->m_info.m_name = name;
+    transfer->m_info.m_size = size;
     transfer->m_canGoOn = canGoOn;
     memcpy( transfer->m_sha256, sha256, sizeof( sha256 ) );
     transfer->m_state = CDRNBulkTransfer::TRANSFERSTATE_OFFERED;
@@ -1736,7 +1745,7 @@ CDRNBulkTransferManager::FailAll( const UInt32* peerId, const CORE::CString& rea
 
     const TTransferVector transfers( m_transfers );
     for ( UInt32 i=0; i<transfers.size(); ++i )
-        if ( IsKept( transfers[ i ] ) && ( GUCEF_NULL == peerId || transfers[ i ]->m_info.peerId == *peerId ) )
+        if ( IsKept( transfers[ i ] ) && ( GUCEF_NULL == peerId || transfers[ i ]->m_info.m_peerId == *peerId ) )
             transfers[ i ]->Fail( reason, false );
 }
 

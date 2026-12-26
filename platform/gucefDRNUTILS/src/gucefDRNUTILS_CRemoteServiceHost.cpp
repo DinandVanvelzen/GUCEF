@@ -487,12 +487,12 @@ CRemoteServiceHost::MakeSessionSecurityPolicy( void ) const
 {GUCEF_TRACE;
 
     DRN::CDRNSecurityPolicy policy;
-    policy.requireEncryption = true;
-    policy.requireSignedTokens = true;
-    policy.allowedAuthenticators.clear();
-    policy.allowedAuthenticators.insert( DRN::CDRNTokenAuthenticator::MethodName );
-    policy.limits.maxPendingHandshakes = m_settings.maxPendingHandshakes;
-    policy.limits.maxHandshakesPerAddressPerMinute = m_settings.maxHandshakesPerAddressPerMinute;
+    policy.m_requireEncryption = true;
+    policy.m_requireSignedTokens = true;
+    policy.m_allowedAuthenticators.clear();
+    policy.m_allowedAuthenticators.insert( DRN::CDRNTokenAuthenticator::MethodName );
+    policy.m_limits.m_maxPendingHandshakes = m_settings.maxPendingHandshakes;
+    policy.m_limits.m_maxHandshakesPerAddressPerMinute = m_settings.maxHandshakesPerAddressPerMinute;
     if ( 0 != m_settings.receiveBytesPerSecond )
         policy.SetLimitsForReceiveRate( m_settings.receiveBytesPerSecond );
     return policy;
@@ -505,11 +505,11 @@ CRemoteServiceHost::MakePairingSecurityPolicy( void )
 {GUCEF_TRACE;
 
     DRN::CDRNSecurityPolicy policy;
-    policy.requireEncryption = true;
-    policy.allowedAuthenticators.clear();
-    policy.allowedAuthenticators.insert( "shared-secret" );
-    policy.limits.maxPendingHandshakes = 16;
-    policy.limits.maxHandshakesPerAddressPerMinute = 30;
+    policy.m_requireEncryption = true;
+    policy.m_allowedAuthenticators.clear();
+    policy.m_allowedAuthenticators.insert( "shared-secret" );
+    policy.m_limits.m_maxPendingHandshakes = 16;
+    policy.m_limits.m_maxHandshakesPerAddressPerMinute = 30;
     return policy;
 }
 
@@ -712,17 +712,17 @@ CRemoteServiceHost::Start( CORE::CString& error )
 
     // the node of the session listener: its own thread, the static key, signed device tokens only
     DRN::CDRNNodeSettings nodeSettings;
-    nodeSettings.serviceName = m_settings.serviceName;
-    nodeSettings.ownThread = true;
-    nodeSettings.linkTimeoutMs = m_settings.linkTimeoutMs;
-    nodeSettings.echoIntervalMs = m_settings.echoIntervalMs;
-    nodeSettings.handshakeTimeoutMs = m_settings.handshakeTimeoutMs;
-    nodeSettings.auth.authenticatorType = DRN::CDRNTokenAuthenticator::MethodName;
-    nodeSettings.auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( m_issuerPublic, 32 ) );
-    nodeSettings.auth.SetSetting( "expectedSession", m_settings.drnSessionName );
-    nodeSettings.securityPolicy = MakeSessionSecurityPolicy();
-    nodeSettings.plan = linkPlan;
-    nodeSettings.staticPrivateKey = m_staticPrivateHex.Reveal();
+    nodeSettings.m_serviceName = m_settings.serviceName;
+    nodeSettings.m_ownThread = true;
+    nodeSettings.m_linkTimeoutMs = m_settings.linkTimeoutMs;
+    nodeSettings.m_echoIntervalMs = m_settings.echoIntervalMs;
+    nodeSettings.m_handshakeTimeoutMs = m_settings.handshakeTimeoutMs;
+    nodeSettings.m_auth.authenticatorType = DRN::CDRNTokenAuthenticator::MethodName;
+    nodeSettings.m_auth.SetSetting( "issuerPublicKey", CORE::ConvertBytesToLowerHexString( m_issuerPublic, 32 ) );
+    nodeSettings.m_auth.SetSetting( "expectedSession", m_settings.drnSessionName );
+    nodeSettings.m_securityPolicy = MakeSessionSecurityPolicy();
+    nodeSettings.m_plan = linkPlan;
+    nodeSettings.m_staticPrivateKey = m_staticPrivateHex.Reveal();
     m_node = GUCEF_NEW DRN::CDRNNode( m_pulse );
     if ( !m_node->SetSettings( nodeSettings ) )
     {
@@ -747,8 +747,8 @@ CRemoteServiceHost::Start( CORE::CString& error )
     m_sessionPort = listening.GetCount() > 0 ? listening.Get( 0 ).GetPort() : m_settings.sessionPort;
     m_drnSession = m_node->CreateSession();
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = m_settings.drnSessionName;
-    sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+    sessionSettings.m_sessionName = m_settings.drnSessionName;
+    sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
     {
         MT::CScopeMutex lock( m_node->GetLock() );
         if ( !m_drnSession->Host( sessionSettings ) )
@@ -2391,11 +2391,11 @@ CRemoteServiceHost::CloseDeviceLinks( const CORE::CString& deviceId )
     m_drnSession->GetMembers( members );
     for ( UInt32 i=0; i<members.size(); ++i )
     {
-        if ( members[ i ].isLocal )
+        if ( members[ i ].m_isLocal )
             continue;
-        if ( m_drnSession->GetMemberAuthResult( members[ i ].peerId ).userId != deviceId )
+        if ( m_drnSession->GetMemberAuthResult( members[ i ].m_peerId ).userId != deviceId )
             continue;
-        DRN::CDRNPeerLinkPtr link = m_drnSession->GetLinkToMember( members[ i ].peerId );
+        DRN::CDRNPeerLinkPtr link = m_drnSession->GetLinkToMember( members[ i ].m_peerId );
         if ( !link.IsNULL() )
             link->Close( DRN::DRN_LINKREASON_BANNED, "the device was revoked" );
     }

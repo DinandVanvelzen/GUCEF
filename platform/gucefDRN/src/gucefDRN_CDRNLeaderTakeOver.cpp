@@ -40,14 +40,14 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNLeaderTakeOver::CDRNLeaderTakeOver( void )
-    : term( 0 )
-    , rosterVersion( 0 )
-    , peerId( 0 )
-    , sessionTime( 0 )
-    , checks()
+    : m_term( 0 )
+    , m_rosterVersion( 0 )
+    , m_peerId( 0 )
+    , m_sessionTime( 0 )
+    , m_checks()
 {GUCEF_TRACE;
 
-    memset( digest, 0, sizeof( digest ) );
+    memset( m_digest, 0, sizeof( m_digest ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -56,14 +56,14 @@ void
 CDRNLeaderTakeOver::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( term );
-    writer.WriteVarUInt32( rosterVersion );
-    writer.WriteVarUInt32( peerId );
-    writer.WriteBytes( digest, sizeof( digest ) );
-    writer.WriteVarUInt64( sessionTime );
-    writer.WriteVarUInt32( (UInt32) checks.size() );
-    for ( UInt32 i=0; i<checks.size(); ++i )
-        checks[ i ].Write( writer );
+    writer.WriteVarUInt32( m_term );
+    writer.WriteVarUInt32( m_rosterVersion );
+    writer.WriteVarUInt32( m_peerId );
+    writer.WriteBytes( m_digest, sizeof( m_digest ) );
+    writer.WriteVarUInt64( m_sessionTime );
+    writer.WriteVarUInt32( (UInt32) m_checks.size() );
+    for ( UInt32 i=0; i<m_checks.size(); ++i )
+        m_checks[ i ].Write( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -72,23 +72,23 @@ bool
 CDRNLeaderTakeOver::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( term ) ||
-         !reader.ReadVarUInt32( rosterVersion ) ||
-         !reader.ReadVarUInt32( peerId ) ||
-         !reader.ReadBytes( digest, sizeof( digest ) ) ||
-         !reader.ReadVarUInt64( sessionTime ) )
+    if ( !reader.ReadVarUInt32( m_term ) ||
+         !reader.ReadVarUInt32( m_rosterVersion ) ||
+         !reader.ReadVarUInt32( m_peerId ) ||
+         !reader.ReadBytes( m_digest, sizeof( m_digest ) ) ||
+         !reader.ReadVarUInt64( m_sessionTime ) )
         return false;
     UInt32 checksCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, checksCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    checks.clear();
-    checks.reserve( checksCount );
+    m_checks.clear();
+    m_checks.reserve( checksCount );
     for ( UInt32 i=0; i<checksCount; ++i )
     {
         CDRNLeaderCheck entry;
         if ( !entry.Read( reader ) )
             return false;
-        checks.push_back( entry );
+        m_checks.push_back( entry );
     }
     return true;
 }

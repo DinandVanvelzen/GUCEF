@@ -40,8 +40,8 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNRunoffResult::CDRNRunoffResult( void )
-    : winnerPeerId( 0 )
-    , counts()
+    : m_winnerPeerId( 0 )
+    , m_counts()
 {GUCEF_TRACE;
 
 }
@@ -52,7 +52,7 @@ bool
 CDRNRunoffResult::operator==( const CDRNRunoffResult& other ) const
 {GUCEF_TRACE;
 
-    return winnerPeerId == other.winnerPeerId && counts == other.counts;
+    return m_winnerPeerId == other.m_winnerPeerId && m_counts == other.m_counts;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -70,10 +70,10 @@ void
 CDRNRunoffResult::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( winnerPeerId );
-    writer.WriteVarUInt32( (UInt32) counts.size() );
-    for ( UInt32 i=0; i<counts.size(); ++i )
-        counts[ i ].Write( writer );
+    writer.WriteVarUInt32( m_winnerPeerId );
+    writer.WriteVarUInt32( (UInt32) m_counts.size() );
+    for ( UInt32 i=0; i<m_counts.size(); ++i )
+        m_counts[ i ].Write( writer );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -82,19 +82,19 @@ bool
 CDRNRunoffResult::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( winnerPeerId ) )
+    if ( !reader.ReadVarUInt32( m_winnerPeerId ) )
         return false;
     UInt32 countsCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, countsCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    counts.clear();
-    counts.reserve( countsCount );
+    m_counts.clear();
+    m_counts.reserve( countsCount );
     for ( UInt32 i=0; i<countsCount; ++i )
     {
         CDRNRunoffCount entry;
         if ( !entry.Read( reader ) )
             return false;
-        counts.push_back( entry );
+        m_counts.push_back( entry );
     }
     return true;
 }

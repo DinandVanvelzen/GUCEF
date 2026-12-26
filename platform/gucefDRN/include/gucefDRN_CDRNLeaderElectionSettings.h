@@ -75,27 +75,27 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderElectionSettings : public CORE::CIConfigura
         TWOMEMBERS_CONTINUE         /**< it goes on alone after askAfterMs */
     };
 
-    bool enabled;                           /**< the leader decides for the session */
-    bool eligible;                          /**< whether this member can become leader */
-    bool hasMemberVote;                     /**< whether this member has a vote in member votes */
-    UInt32 suspectAfterMs;                  /**< of who hosts first: nothing from the leader for this long is a suspicion */
-    UInt32 gatherMs;                        /**< the longest a step of a round waits for the others */
-    UInt32 voteTimeoutMs;                   /**< ... and for the aggregate and the checks */
-    UInt32 takeOverTimeoutMs;               /**< of who hosts first: within this time the users of the leadership have to be ready */
-    UInt32 maxRounds;                       /**< rounds without a result, then the election failed */
-    UInt32 cooldownMs;                      /**< after a change: no election because of a leader that is heard, and the deposed one is not eligible */
-    UInt32 askAfterMs;                      /**< a member is missing this long before the members are asked */
-    UInt32 askAgainMs;                      /**< a vote without a majority comes again after this long */
-    UInt32 undecidedAfterMs;                /**< without a possible majority for this long undecidedChoice is carried out */
-    UInt32 measureIntervalMs;               /**< how often the figures go to the others when they changed */
-    UInt32 maxContributionBytes;            /**< the largest block of a user of the leadership */
-    UInt32 maxStandbyMembers;               /**< up to this many members all are linked with each other */
-    bool rebalance;                         /**< hand the leadership over to a better member while the leader is healthy */
-    bool allowSharedSecretTokens;           /**< of the leader: allow authenticators whose secret every member holds (HMAC tokens): any member can then make tokens */
-    CORE::CString undecidedChoice;          /**< of the leader: the name of a choice that ends the session; empty = wait without end */
-    TTwoMembers twoMembers;                 /**< of the leader */
-    TDRNMemberVoteChoiceVector missingChoices;  /**< of the leader: what the members are asked about missing ones; default "wait", "drop", "end" */
-    CDRNLeaderRankingSettings ranking;      /**< of the leader */
+    bool m_enabled;                           /**< the leader decides for the session */
+    bool m_eligible;                          /**< whether this member can become leader */
+    bool m_hasMemberVote;                     /**< whether this member has a vote in member votes */
+    UInt32 m_suspectAfterMs;                  /**< of who hosts first: nothing from the leader for this long is a suspicion */
+    UInt32 m_gatherMs;                        /**< the longest a step of a round waits for the others */
+    UInt32 m_voteTimeoutMs;                   /**< ... and for the aggregate and the checks */
+    UInt32 m_takeOverTimeoutMs;               /**< of who hosts first: within this time the users of the leadership have to be ready */
+    UInt32 m_maxRounds;                       /**< rounds without a result, then the election failed */
+    UInt32 m_cooldownMs;                      /**< after a change: no election because of a leader that is heard, and the deposed one is not eligible */
+    UInt32 m_askAfterMs;                      /**< a member is missing this long before the members are asked */
+    UInt32 m_askAgainMs;                      /**< a vote without a majority comes again after this long */
+    UInt32 m_undecidedAfterMs;                /**< without a possible majority for this long undecidedChoice is carried out */
+    UInt32 m_measureIntervalMs;               /**< how often the figures go to the others when they changed */
+    UInt32 m_maxContributionBytes;            /**< the largest block of a user of the leadership */
+    UInt32 m_maxStandbyMembers;               /**< up to this many members all are linked with each other */
+    bool m_rebalance;                         /**< hand the leadership over to a better member while the leader is healthy */
+    bool m_allowSharedSecretTokens;           /**< of the leader: allow authenticators whose secret every member holds (HMAC tokens): any member can then make tokens */
+    CORE::CString m_undecidedChoice;          /**< of the leader: the name of a choice that ends the session; empty = wait without end */
+    TTwoMembers m_twoMembers;                 /**< of the leader */
+    TDRNMemberVoteChoiceVector m_missingChoices;  /**< of the leader: what the members are asked about missing ones; default "wait", "drop", "end" */
+    CDRNLeaderRankingSettings m_ranking;      /**< of the leader */
 
     CDRNLeaderElectionSettings( void );
     CDRNLeaderElectionSettings( const CDRNLeaderElectionSettings& src );

@@ -40,12 +40,12 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 CDRNMemberVoteResult::CDRNMemberVoteResult( void )
-    : voteId( 0 )
-    , subject()
-    , isDecided( false )
-    , choice()
-    , votes()
-    , votesNeeded( 0 )
+    : m_voteId( 0 )
+    , m_subject()
+    , m_isDecided( false )
+    , m_choice()
+    , m_votes()
+    , m_votesNeeded( 0 )
 {GUCEF_TRACE;
 
 }
@@ -56,14 +56,14 @@ void
 CDRNMemberVoteResult::Write( CDRNWireWriter& writer ) const
 {GUCEF_TRACE;
 
-    writer.WriteVarUInt32( voteId );
-    writer.WriteString( subject );
-    writer.WriteBool( isDecided );
-    choice.Write( writer );
-    writer.WriteVarUInt32( (UInt32) votes.size() );
-    for ( UInt32 i=0; i<votes.size(); ++i )
-        votes[ i ].Write( writer );
-    writer.WriteVarUInt32( votesNeeded );
+    writer.WriteVarUInt32( m_voteId );
+    writer.WriteString( m_subject );
+    writer.WriteBool( m_isDecided );
+    m_choice.Write( writer );
+    writer.WriteVarUInt32( (UInt32) m_votes.size() );
+    for ( UInt32 i=0; i<m_votes.size(); ++i )
+        m_votes[ i ].Write( writer );
+    writer.WriteVarUInt32( m_votesNeeded );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -72,24 +72,24 @@ bool
 CDRNMemberVoteResult::Read( CDRNWireReader& reader )
 {GUCEF_TRACE;
 
-    if ( !reader.ReadVarUInt32( voteId ) ||
-         !CDRNLeadershipProtocol::ReadBoundedString( reader, subject, 256 ) ||
-         !reader.ReadBool( isDecided ) ||
-         !choice.Read( reader ) )
+    if ( !reader.ReadVarUInt32( m_voteId ) ||
+         !CDRNLeadershipProtocol::ReadBoundedString( reader, m_subject, 256 ) ||
+         !reader.ReadBool( m_isDecided ) ||
+         !m_choice.Read( reader ) )
         return false;
     UInt32 votesCount = 0;
     if ( !CDRNLeadershipProtocol::ReadCount( reader, votesCount, DRN_MAX_ROSTER_MEMBERS ) )
         return false;
-    votes.clear();
-    votes.reserve( votesCount );
+    m_votes.clear();
+    m_votes.reserve( votesCount );
     for ( UInt32 i=0; i<votesCount; ++i )
     {
         CDRNMemberVoteCast entry;
         if ( !entry.Read( reader ) )
             return false;
-        votes.push_back( entry );
+        m_votes.push_back( entry );
     }
-    if ( !reader.ReadVarUInt32( votesNeeded ) )
+    if ( !reader.ReadVarUInt32( m_votesNeeded ) )
         return false;
     return true;
 }

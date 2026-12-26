@@ -64,11 +64,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNPlanSettings : public CORE::CIConfigurable
 
     static const CORE::CString ClassTypeName;
 
-    CORE::CString preset;                       /**< a name of CDRNPlanPresets, empty = none */
-    CORE::CString machinery;                    /**< for the connections that name none; empty = that of the preset, else "balanced" */
-    CDRNPlanValues values;                      /**< for all connections and grids, before their own */
-    TDRNConnectionSettingsVector connections;   /**< "main" is added when it is not declared */
-    CORE::CString transfersConnection;          /**< carries the transfers of files and resources, empty = "main" */
+    CORE::CString m_preset;                       /**< a name of CDRNPlanPresets, empty = none */
+    CORE::CString m_machinery;                    /**< for the connections that name none; empty = that of the preset, else "balanced" */
+    CDRNPlanValues m_values;                      /**< for all connections and grids, before their own */
+    TDRNConnectionSettingsVector m_connections;   /**< "main" is added when it is not declared */
+    CORE::CString m_transfersConnection;          /**< carries the transfers of files and resources, empty = "main" */
 
     CDRNPlanSettings( void );
     CDRNPlanSettings( const CDRNPlanSettings& src );

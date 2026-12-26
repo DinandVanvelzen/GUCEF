@@ -63,12 +63,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNDroppedMemberInfo
         REASON_ALONE                /**< of two members the other one went on alone */
     };
 
-    UInt32 peerId;
-    CORE::CString nodeId;
-    CORE::CString userId;                   /**< of the authentication */
-    UInt32 term;                            /**< when it was dropped */
-    TReason reason;
-    UInt8 ticketHash[ DRN_LEADER_DIGEST_SIZE ];  /**< SHA-256 of the ticket it proves itself with, zeros without one */
+    UInt32 m_peerId;
+    CORE::CString m_nodeId;
+    CORE::CString m_userId;                   /**< of the authentication */
+    UInt32 m_term;                            /**< when it was dropped */
+    TReason m_reason;
+    UInt8 m_ticketHash[ DRN_LEADER_DIGEST_SIZE ];  /**< SHA-256 of the ticket it proves itself with, zeros without one */
 
     CDRNDroppedMemberInfo( void );
 

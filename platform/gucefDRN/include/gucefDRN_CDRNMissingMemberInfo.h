@@ -57,9 +57,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNMissingMemberInfo
 {
     public:
 
-    UInt32 peerId;
-    UInt32 missingForMs;
-    UInt32 timesMissing;                    /**< in this session, this time included */
+    UInt32 m_peerId;
+    UInt32 m_missingForMs;
+    UInt32 m_timesMissing;                    /**< in this session, this time included */
 
     CDRNMissingMemberInfo( void );
 

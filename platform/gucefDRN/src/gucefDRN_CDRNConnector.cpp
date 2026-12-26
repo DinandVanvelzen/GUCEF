@@ -203,7 +203,7 @@ CDRNConnector::Start( void )
         Fail( DRN_LINKREASON_AUTH_METHOD, "the authenticator could not be created" );
         return false;
     }
-    const CDRNSecurityPolicy& policy = m_node->GetSettings().securityPolicy;
+    const CDRNSecurityPolicy& policy = m_node->GetSettings().m_securityPolicy;
     CORE::CString whyNot;
     if ( !policy.CanBeHonoured( whyNot ) )
     {
@@ -286,7 +286,7 @@ CDRNConnector::StartNext( void )
         m_currentEndpoint = endpoint;
         ++m_attempts;
 
-        if ( !m_node->GetSettings().securityPolicy.IsChannelTypeAllowed( endpoint.GetChannelType() ) )
+        if ( !m_node->GetSettings().m_securityPolicy.IsChannelTypeAllowed( endpoint.GetChannelType() ) )
         {
             m_lastReason = DRN_LINKREASON_POLICY;
             m_lastText = "the security policy does not allow channel type \"" + endpoint.GetChannelType() + "\"";
@@ -318,7 +318,7 @@ CDRNConnector::StartNext( void )
         if ( m_haveServicePolicy )
         {
             CDRNLinkSettings settings = m_node->GetLinkSettings();
-            memcpy( settings.policyHash, m_servicePolicyHash, DRN_HANDSHAKE_HASH_SIZE );
+            memcpy( settings.m_policyHash, m_servicePolicyHash, DRN_HANDSHAKE_HASH_SIZE );
             candidate.link->StartConnect( channel, endpoint, settings, m_authenticator );
         }
         else
@@ -355,8 +355,8 @@ CDRNConnector::Fail( TDRNLinkReason reason, const CORE::CString& text )
 
     GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNConnector: Failed to connect: " << text );
     CDRNLinkClosedEventData eventData;
-    eventData.GetData().reason = reason;
-    eventData.GetData().text = text;
+    eventData.GetData().m_reason = reason;
+    eventData.GetData().m_text = text;
     NotifyObservers( ConnectFailedEvent, &eventData );
 }
 
@@ -497,8 +497,8 @@ CDRNConnector::OnNotify( CORE::CNotifier* notifier                 ,
         const CDRNLinkClosedInfo& info = static_cast< CDRNLinkClosedEventData* >( eventdata )->GetData();
         if ( !m_triesAllWays )
             m_nextIndex = m_endpoints.GetCount();
-        m_lastReason = info.reason;
-        m_lastText = info.text;
+        m_lastReason = info.m_reason;
+        m_lastText = info.m_text;
         CCandidate refused = m_candidates[ index ];
         m_candidates.erase( m_candidates.begin() + index );
         UnsubscribeFrom( refused.link.GetPointerAlways() );
@@ -518,8 +518,8 @@ CDRNConnector::OnNotify( CORE::CNotifier* notifier                 ,
     if ( CDRNPeerLink::LinkClosedEvent == eventid )
     {
         const CDRNLinkClosedInfo& info = static_cast< CDRNLinkClosedEventData* >( eventdata )->GetData();
-        m_lastReason = info.reason;
-        m_lastText = info.text;
+        m_lastReason = info.m_reason;
+        m_lastText = info.m_text;
         CCandidate closed = m_candidates[ index ];
         m_candidates.erase( m_candidates.begin() + index );
         UnsubscribeFrom( closed.link.GetPointerAlways() );

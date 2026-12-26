@@ -205,13 +205,13 @@ CTestDRNLeadershipDriver::Suspend( DRN::CDRNSession& newLeader, const TSessionVe
             continue;
 
         DRN::CDRNLeaderTakeOverAck answer;
-        answer.term = m_term;
-        answer.rosterVersion = TAccess::GetRosterService( session ).GetRoster().version;
-        answer.peerId = session.GetLocalPeerId();
-        answer.isAccepted = true;
-        answer.highestTerm = m_term;
+        answer.m_term = m_term;
+        answer.m_rosterVersion = TAccess::GetRosterService( session ).GetRoster().m_version;
+        answer.m_peerId = session.GetLocalPeerId();
+        answer.m_isAccepted = true;
+        answer.m_highestTerm = m_term;
         DRN::CDRNLeaderTakeOverAck received;
-        if ( !TAccess::GetUsers( session ).WriteContributions( answer.blocks ) || !SendThroughWire( answer, received ) )
+        if ( !TAccess::GetUsers( session ).WriteContributions( answer.m_blocks ) || !SendThroughWire( answer, received ) )
             return false;
         m_answers.push_back( received );
     }
@@ -230,8 +230,8 @@ CTestDRNLeadershipDriver::Take( void )
     MT::CScopeMutex lock( m_newLeader->GetNode().GetLock() );
     DRN::CDRNLeaderRoster roster;
     TAccess::GetRosterService( *m_newLeader ).BuildRoster( roster );
-    roster.term = m_term;
-    roster.leaderPeerId = m_newLeader->GetLocalPeerId();
+    roster.m_term = m_term;
+    roster.m_leaderPeerId = m_newLeader->GetLocalPeerId();
     if ( !SendThroughWire( roster, m_roster ) )
         return false;
     return ( m_newLeader->IsSequencer() || TAccess::BecomeLeader( *m_newLeader, m_roster, m_newLeader->GetSessionTime() ) ) &&
@@ -300,9 +300,9 @@ CTestDRNLeadershipDriver::SetMissing( UInt32 peerId, UInt32 missingForMs )
 {GUCEF_TRACE;
 
     DRN::CDRNMissingMemberInfo info;
-    info.peerId = peerId;
-    info.missingForMs = missingForMs;
-    info.timesMissing = 1;
+    info.m_peerId = peerId;
+    info.m_missingForMs = missingForMs;
+    info.m_timesMissing = 1;
     for ( UInt32 i=0; i<m_sessions.size(); ++i )
         TAccess::NotifyMemberMissing( *m_sessions[ i ], info );
 }
@@ -314,9 +314,9 @@ CTestDRNLeadershipDriver::SetBack( UInt32 oldPeerId, UInt32 peerId, bool wasDrop
 {GUCEF_TRACE;
 
     DRN::CDRNMemberReturnInfo info;
-    info.oldPeerId = oldPeerId;
-    info.peerId = peerId;
-    info.wasDropped = wasDropped;
+    info.m_oldPeerId = oldPeerId;
+    info.m_peerId = peerId;
+    info.m_wasDropped = wasDropped;
     for ( UInt32 i=0; i<m_sessions.size(); ++i )
         TAccess::NotifyMemberBack( *m_sessions[ i ], info );
 }
@@ -328,9 +328,9 @@ CTestDRNLeadershipDriver::Drop( UInt32 peerId, DRN::CDRNDroppedMemberInfo::TReas
 {GUCEF_TRACE;
 
     DRN::CDRNDroppedMemberInfo info;
-    info.peerId = peerId;
-    info.term = m_term;
-    info.reason = reason;
+    info.m_peerId = peerId;
+    info.m_term = m_term;
+    info.m_reason = reason;
     for ( UInt32 i=0; i<m_sessions.size(); ++i )
         TAccess::DropMember( *m_sessions[ i ], info );
 }

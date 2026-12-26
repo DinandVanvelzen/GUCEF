@@ -274,13 +274,13 @@ CSessionAgreement::WriteGrid( void )
     {
         m_session->Subscribe( m_name );
         DRN::CDRNDataGridSettings settings;
-        settings.name = m_name;
-        settings.authority = DRN::DRN_AUTHORITY_OWNER;
-        settings.reliable = true;
-        settings.sendRateHz = 0;
-        settings.notify = DRN::DRN_NOTIFY_POLL;
-        settings.keyType = CORE::DATATABLE_TYPE_UTF8;
-        settings.valueType = CORE::DATATABLE_TYPE_UTF8;
+        settings.m_name = m_name;
+        settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.m_reliable = true;
+        settings.m_sendRateHz = 0;
+        settings.m_notify = DRN::DRN_NOTIFY_POLL;
+        settings.m_keyType = CORE::DATATABLE_TYPE_UTF8;
+        settings.m_valueType = CORE::DATATABLE_TYPE_UTF8;
         m_grid = m_session->CreateGrid( settings );
         if ( GUCEF_NULL == m_grid )
             return;
@@ -315,7 +315,7 @@ CSessionAgreement::ReadMembers( TPeerIdVector& changed )
     {
         bool isThere = false;
         for ( size_t i=0; i<peers.size() && !isThere; ++i )
-            isThere = peers[ i ].peerId == (*m).first;
+            isThere = peers[ i ].m_peerId == (*m).first;
         if ( isThere )
             ++m;
         else
@@ -325,8 +325,8 @@ CSessionAgreement::ReadMembers( TPeerIdVector& changed )
     GUCEF::map< UInt32, CORE::CString > digestsBefore;
     for ( size_t i=0; i<peers.size(); ++i )
     {
-        CSessionAgreementMember& member = m_members[ peers[ i ].peerId ];
-        member.peerId = peers[ i ].peerId;
+        CSessionAgreementMember& member = m_members[ peers[ i ].m_peerId ];
+        member.peerId = peers[ i ].m_peerId;
         digestsBefore[ member.peerId ] = member.digest;
         if ( member.peerId == localPeerId )
         {

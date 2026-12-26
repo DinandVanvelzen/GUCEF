@@ -52,12 +52,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNLeaderNumber
 {
     public:
 
-    UInt32 term;
-    UInt32 rosterVersion;
-    UInt32 peerId;                          /**< of the sender */
-    UInt32 number;                          /**< from 1 */
-    UInt8 salt[ DRN_LEADER_SALT_SIZE ];     /**< of the commitment in its VIEW */
-    TDRNPeerIdVector held;                  /**< the members whose VIEW and BALLOT it has */
+    UInt32 m_term;
+    UInt32 m_rosterVersion;
+    UInt32 m_peerId;                          /**< of the sender */
+    UInt32 m_number;                          /**< from 1 */
+    UInt8 m_salt[ DRN_LEADER_SALT_SIZE ];     /**< of the commitment in its VIEW */
+    TDRNPeerIdVector m_held;                  /**< the members whose VIEW and BALLOT it has */
 
     CDRNLeaderNumber( void );
 

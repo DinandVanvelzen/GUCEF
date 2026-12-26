@@ -397,11 +397,11 @@ class CTransfer
             }
             while ( m_oldestMessage < messageCount && 0 != m_acked[ m_oldestMessage ] )
                 ++m_oldestMessage;
-            if ( 0 != sample.deliveryRate && !sample.isSenderLimited )
+            if ( 0 != sample.m_deliveryRate && !sample.m_isSenderLimited )
             {
-                lastDeliveryRate = sample.deliveryRate;
-                if ( sample.deliveryRate > maxDeliveryRate )
-                    maxDeliveryRate = sample.deliveryRate;
+                lastDeliveryRate = sample.m_deliveryRate;
+                if ( sample.m_deliveryRate > maxDeliveryRate )
+                    maxDeliveryRate = sample.m_deliveryRate;
             }
             if ( recovery.GetSmoothedRtt() > maxSmoothedRttUs )
                 maxSmoothedRttUs = recovery.GetSmoothedRtt();
@@ -840,10 +840,10 @@ CompareWithSlowModel( UInt32 seed, UInt32 firstSequence, UInt32 steps, UInt32 ti
             for ( size_t i=0; i<model.acked.size(); ++i )
                 if ( !recovery.TakeAcknowledged( sequence ) || sequence != model.acked[ i ] )
                     return "acknowledged";
-            if ( recovery.TakeAcknowledged( sequence ) || sample.packetsAcked != model.acked.size() )
+            if ( recovery.TakeAcknowledged( sequence ) || sample.m_packetsAcked != model.acked.size() )
                 return "more acknowledged";
             model.acked.clear();
-            lateCount += sample.packetsNotLost;
+            lateCount += sample.m_packetsNotLost;
         }
         model.FindLost( now );
         UInt32 sequence = 0;
@@ -1182,16 +1182,16 @@ PerformDRNLossRecoveryTests( void )
         ASSERT_TRUE( link.Ack( first + 2, 2 ) && 0 == link.TakeLost() && 8 == link.recovery.GetPacketsInFlight() );
         ASSERT_TRUE( link.Ack( first + 3 ) );
         // the sample has the loss that the same acknowledgement showed
-        ASSERT_TRUE( 1 == link.sample.packetsLost && 1000 == link.sample.bytesLost && 6000 == link.sample.bytesInFlight );
+        ASSERT_TRUE( 1 == link.sample.m_packetsLost && 1000 == link.sample.m_bytesLost && 6000 == link.sample.m_bytesInFlight );
         UInt32 sequence = 0;
         ASSERT_TRUE( link.recovery.TakeLost( link.now, sequence ) && first == sequence && !link.recovery.TakeLost( link.now, sequence ) );
-        ASSERT_TRUE( link.Ack( first + 3 ) && 0 == link.sample.packetsLost && 1 == link.recovery.GetPacketsLost() );
+        ASSERT_TRUE( link.Ack( first + 3 ) && 0 == link.sample.m_packetsLost && 1 == link.recovery.GetPacketsLost() );
         // the size of a datagram was tested: that is no loss for the sample
         CManual test;
         first = test.Send( 1, WantsAck | DRN::CDRNLossRecovery::PACKETFLAG_SIZE_TEST );
         test.Send( 3 );
         test.now += 100000;
-        ASSERT_TRUE( test.Ack( first + 3, 3 ) && 0 == test.sample.packetsLost && 0 == test.sample.bytesLost && 1 == test.TakeLost() && 0 == test.recovery.GetBytesInFlight() );
+        ASSERT_TRUE( test.Ack( first + 3, 3 ) && 0 == test.sample.m_packetsLost && 0 == test.sample.m_bytesLost && 1 == test.TakeLost() && 0 == test.recovery.GetBytesInFlight() );
     }
     catch( ... )
     {
@@ -1228,14 +1228,14 @@ PerformDRNLossRecoveryTests( void )
         lan.OnPacketSent( 1000, 1, 100, WantsAck );
         lan.OnPacketSent( 1000, 2, 100, WantsAck );
         ranges.Insert( 2 );
-        ASSERT_TRUE( lan.OnAcknowledged( 1200, ranges, sample ) && 0 == sample.packetsLost && 2000 == lan.GetNextTime() );
+        ASSERT_TRUE( lan.OnAcknowledged( 1200, ranges, sample ) && 0 == sample.m_packetsLost && 2000 == lan.GetNextTime() );
         // the latest round trip counts when it is the longer one, with the wait the receiver is allowed
         CManual slower;
         sendTime = slower.now;
         first = slower.Send( 2 );
         slower.now += 145000;
         ASSERT_TRUE( slower.Ack( first + 1, 1, 25000 ) && slower.recovery.GetSmoothedRtt() < 105000 );
-        ASSERT_TRUE( 1 == slower.sample.packetsLost );
+        ASSERT_TRUE( 1 == slower.sample.m_packetsLost );
         CManual later;
         sendTime = later.now;
         first = later.Send( 2 );
@@ -1361,9 +1361,9 @@ PerformDRNLossRecoveryTests( void )
         UInt32 first = link.Send( 10 );
         link.now += 100000;
         ASSERT_TRUE( link.Ack( first + 6, 6 ) && 1 == link.TakeLost() && 6 == link.TakeAcknowledged() );
-        UInt64 delivered = link.sample.delivered;
-        ASSERT_TRUE( link.Ack( first ) && 1 == link.TakeAcknowledged() && 1 == link.sample.packetsNotLost && 1000 == link.sample.bytesNotLost );
-        ASSERT_TRUE( delivered + 1000 == link.sample.delivered && 1 == link.recovery.GetPacketsNotLost() && 0 == link.sample.packetsLost );
+        UInt64 delivered = link.sample.m_delivered;
+        ASSERT_TRUE( link.Ack( first ) && 1 == link.TakeAcknowledged() && 1 == link.sample.m_packetsNotLost && 1000 == link.sample.m_bytesNotLost );
+        ASSERT_TRUE( delivered + 1000 == link.sample.m_delivered && 1 == link.recovery.GetPacketsNotLost() && 0 == link.sample.m_packetsLost );
         ASSERT_TRUE( 7 == link.recovery.GetReorderTolerance() && 3000 == link.recovery.GetBytesInFlight() );
         ASSERT_TRUE( link.Ack( first ) && 0 == link.TakeAcknowledged() );
         // a distance of six is no loss any more, one of seven is
@@ -1421,7 +1421,7 @@ PerformDRNLossRecoveryTests( void )
             link.now = sendTime + expected[ i ];
             ASSERT_TRUE( 2 == link.TakeLost() );
             link.now += 1000;
-            ASSERT_TRUE( link.Ack( first + 2, 3 ) && 2 == link.sample.packetsNotLost );
+            ASSERT_TRUE( link.Ack( first + 2, 3 ) && 2 == link.sample.m_packetsNotLost );
             link.Drain();
             link.now += 1000;
         }
@@ -1477,16 +1477,16 @@ PerformDRNLossRecoveryTests( void )
         CManual link;
         UInt32 first = link.Send( 1, 0 );           // it wants no acknowledgement, and measures all the same
         link.now += 3100000;
-        ASSERT_TRUE( link.Ack( first, 1, 3000000 ) && 100000 == link.sample.rttUs && 0 == link.sample.packetsAcked && 100000 == link.recovery.GetSmoothedRtt() );
+        ASSERT_TRUE( link.Ack( first, 1, 3000000 ) && 100000 == link.sample.m_rttUs && 0 == link.sample.m_packetsAcked && 100000 == link.recovery.GetSmoothedRtt() );
         // not the newest one that is acknowledged, or acknowledged before: no measurement
         first = link.Send( 3 );
         link.now += 50000;
-        ASSERT_TRUE( link.Ack( first + 1 ) && 50000 == link.sample.rttUs && 50000 == link.sample.minRttUs );
+        ASSERT_TRUE( link.Ack( first + 1 ) && 50000 == link.sample.m_rttUs && 50000 == link.sample.m_minRttUs );
         link.now += 50000;
-        ASSERT_TRUE( link.Ack( first + 1, 2 ) && 0 == link.sample.rttUs && 1 == link.sample.packetsAcked );
+        ASSERT_TRUE( link.Ack( first + 1, 2 ) && 0 == link.sample.m_rttUs && 1 == link.sample.m_packetsAcked );
         // nobody waits longer than the whole trip took
         UInt32 smoothed = link.recovery.GetSmoothedRtt();
-        ASSERT_TRUE( link.Ack( first + 2, 1, 100001 ) && 0 == link.sample.rttUs && 1 == link.sample.packetsAcked );
+        ASSERT_TRUE( link.Ack( first + 2, 1, 100001 ) && 0 == link.sample.m_rttUs && 1 == link.sample.m_packetsAcked );
         ASSERT_TRUE( smoothed == link.recovery.GetSmoothedRtt() && 50000 == link.recovery.GetMinRtt() );
         // the average and the variance move by 1/8 and 1/4
         CManual average;
@@ -1520,13 +1520,13 @@ PerformDRNLossRecoveryTests( void )
                 ASSERT_TRUE( 0 == link.TakeLost() && 0 == link.recovery.TakeProbes( link.now ) && !link.recovery.TakePersistentLoss( link.now ) );
                 ASSERT_TRUE( link.now + 5000 == link.recovery.GetNextTime() );
             }
-            ASSERT_TRUE( link.Ack( first + 4, 5 ) && 0 == link.sample.rttUs && link.sample.isSenderLimited );
+            ASSERT_TRUE( link.Ack( first + 4, 5 ) && 0 == link.sample.m_rttUs && link.sample.m_isSenderLimited );
             ASSERT_TRUE( link.Ack( first + 9, 10 ) && 10 == link.TakeAcknowledged() && 0 == link.TakeLost() );
             ASSERT_TRUE( smoothed == link.recovery.GetSmoothedRtt() && timeout == link.recovery.GetTimeout() );
             // packets from here on measure
             first = link.Send();
             link.now += 120000;
-            ASSERT_TRUE( link.Ack( first ) && 120000 == link.sample.rttUs );
+            ASSERT_TRUE( link.Ack( first ) && 120000 == link.sample.m_rttUs );
         }
         // when nothing had arrived the probes come after all
         CManual silent;
@@ -1587,12 +1587,12 @@ PerformDRNLossRecoveryTests( void )
         ASSERT_TRUE( link.now + 200000 == link.recovery.GetNextTime() );
         UInt32 second = link.Send( 4 );
         link.now += 50000;
-        ASSERT_TRUE( link.Ack( first ) && 0 == link.sample.rttUs && 0 == link.sample.deliveryRate && 1 == link.sample.packetsAcked );
+        ASSERT_TRUE( link.Ack( first ) && 0 == link.sample.m_rttUs && 0 == link.sample.m_deliveryRate && 1 == link.sample.m_packetsAcked );
         link.now += 10000;
-        ASSERT_TRUE( link.Ack( second ) && 60000 == link.sample.rttUs && 60000 == link.recovery.GetSmoothedRtt() );
+        ASSERT_TRUE( link.Ack( second ) && 60000 == link.sample.m_rttUs && 60000 == link.recovery.GetSmoothedRtt() );
         // packets of the old path that come late say nothing about the order on this one
         ASSERT_TRUE( link.Ack( second + 3, 4 ) && 3 == link.TakeLost() );
-        ASSERT_TRUE( link.Ack( first + 3, 3 ) && 0 == link.sample.packetsNotLost && 3 == link.recovery.GetPacketsNotLost() && 3 == link.recovery.GetReorderTolerance() );
+        ASSERT_TRUE( link.Ack( first + 3, 3 ) && 0 == link.sample.m_packetsNotLost && 3 == link.recovery.GetPacketsNotLost() && 3 == link.recovery.GetReorderTolerance() );
         ASSERT_TRUE( 0 == link.recovery.GetPacketsInFlight() );
         // the timers start with the path, and losses on the one before stay out of the samples
         CManual moved;
@@ -1606,7 +1606,7 @@ PerformDRNLossRecoveryTests( void )
         moved.now += 50000;
         moved.recovery.OnPathChanged( moved.now );
         ASSERT_TRUE( moved.now + 200000 == moved.recovery.GetNextTime() );
-        ASSERT_TRUE( moved.Ack( first + 2 ) && 0 == moved.sample.packetsLost && 0 == moved.sample.bytesLost );
+        ASSERT_TRUE( moved.Ack( first + 2 ) && 0 == moved.sample.m_packetsLost && 0 == moved.sample.m_bytesLost );
     }
     catch( ... )
     {
@@ -1723,7 +1723,7 @@ PerformDRNLossRecoveryTests( void )
         ASSERT_TRUE( !allocates && 1 == link.recovery.GetPacketsInFlight() && 1000 == link.recovery.GetBytesInFlight() && !link.recovery.IsFull() );
         ASSERT_TRUE( limit == link.TakeLost() );
         link.now += 50000;
-        ASSERT_TRUE( link.Ack( link.next - 1 ) && 1 == link.sample.packetsAcked && !link.Ack( link.next - 2 ) );
+        ASSERT_TRUE( link.Ack( link.next - 1 ) && 1 == link.sample.m_packetsAcked && !link.Ack( link.next - 2 ) );
     }
     catch( ... )
     {
@@ -1745,7 +1745,7 @@ PerformDRNLossRecoveryTests( void )
         }
         ASSERT_TRUE( link.recovery.GetPacketsInFlight() < 201 && 1 == link.TakeLost() );
         link.TakeAcknowledged();
-        ASSERT_TRUE( link.Ack( first ) && 1 == link.TakeAcknowledged() && 1 == link.sample.packetsNotLost );
+        ASSERT_TRUE( link.Ack( first ) && 1 == link.TakeAcknowledged() && 1 == link.sample.m_packetsNotLost );
 
         DRN::CDRNLossRecovery recovery;
         DRN::CDRNAckRanges ranges;
@@ -1756,7 +1756,7 @@ PerformDRNLossRecoveryTests( void )
         UInt32 sequence = 0;
         ASSERT_TRUE( recovery.TakeLost( 201000, sequence ) && recovery.TakeLost( 201000, sequence ) && !recovery.TakeLost( 201000, sequence ) );
         ranges.AddOlderRange( 4, 4 );
-        ASSERT_TRUE( recovery.OnAcknowledged( 201000, ranges, sample ) && 2 == sample.packetsNotLost && 200 == sample.bytesNotLost );
+        ASSERT_TRUE( recovery.OnAcknowledged( 201000, ranges, sample ) && 2 == sample.m_packetsNotLost && 200 == sample.m_bytesNotLost );
         // 9/8 of the round trip of 200 ms, as before
         recovery.OnPacketSent( 300000, 5, 100, WantsAck );
         recovery.OnPacketSent( 300000, 6, 100, WantsAck );
@@ -1771,7 +1771,7 @@ PerformDRNLossRecoveryTests( void )
         test.Send( 3 );
         test.now += 100000;
         test.Ack( first + 3, 3 );
-        ASSERT_TRUE( test.Ack( first ) && 1 == test.sample.packetsAcked && 0 == test.sample.packetsNotLost && 0 == test.sample.bytesNotLost );
+        ASSERT_TRUE( test.Ack( first ) && 1 == test.sample.m_packetsAcked && 0 == test.sample.m_packetsNotLost && 0 == test.sample.m_bytesNotLost );
     }
     catch( ... )
     {
@@ -1946,16 +1946,16 @@ PerformDRNLossRecoveryTests( void )
             link.Send();
             link.now += 1000;
             if ( i < 100 )
-                ASSERT_TRUE( link.Ack( old + i * 5 + 4, 5 ) && 0 == link.sample.deliveryRate && 5000 == link.sample.bytesAcked );
+                ASSERT_TRUE( link.Ack( old + i * 5 + 4, 5 ) && 0 == link.sample.m_deliveryRate && 5000 == link.sample.m_bytesAcked );
             if ( i < 59 )
                 continue;
-            ASSERT_TRUE( link.Ack( first + i - 59 ) && 0 == link.sample.packetsLost && 0 == link.sample.bytesLost );
-            maxRate = Max( maxRate, link.sample.deliveryRate );
-            ASSERT_TRUE( i > 59 || ( link.sample.deliveryRate > 15000 && link.sample.deliveryRate < 17000 ) );
+            ASSERT_TRUE( link.Ack( first + i - 59 ) && 0 == link.sample.m_packetsLost && 0 == link.sample.m_bytesLost );
+            maxRate = Max( maxRate, link.sample.m_deliveryRate );
+            ASSERT_TRUE( i > 59 || ( link.sample.m_deliveryRate > 15000 && link.sample.m_deliveryRate < 17000 ) );
         }
         ASSERT_TRUE( maxRate > 950000 && maxRate < 1050000 );
         ASSERT_TRUE( 500 == link.TakeLost() );
-        ASSERT_TRUE( link.Ack( old + 999 ) && 1 == link.sample.packetsAcked && 0 == link.sample.packetsNotLost && 0 == link.sample.bytesNotLost );
+        ASSERT_TRUE( link.Ack( old + 999 ) && 1 == link.sample.m_packetsAcked && 0 == link.sample.m_packetsNotLost && 0 == link.sample.m_bytesNotLost );
     }
     catch( ... )
     {
@@ -1990,8 +1990,8 @@ PerformDRNLossRecoveryTests( void )
                     arrived = n + 1;
             if ( arrived == acked )
                 continue;
-            ASSERT_TRUE( together.Ack( first + arrived - 1, arrived - acked ) && together.sample.deliveryRate <= 1020000 );
-            anyRate = anyRate || together.sample.deliveryRate > 980000;
+            ASSERT_TRUE( together.Ack( first + arrived - 1, arrived - acked ) && together.sample.m_deliveryRate <= 1020000 );
+            anyRate = anyRate || together.sample.m_deliveryRate > 980000;
             acked = arrived;
         }
         ASSERT_TRUE( anyRate && 600 == acked );
@@ -2006,9 +2006,9 @@ PerformDRNLossRecoveryTests( void )
             if ( i >= 99 )
             {
                 ASSERT_TRUE( idle.Ack( first + i - 99 ) );
-                ASSERT_TRUE( i >= 199 || idle.sample.deliveryRate >= (UInt64) ( i - 98 ) * 1000000 / ( i + 1 ) );
-                ASSERT_TRUE( i < 200 || ( idle.sample.deliveryRate > 980000 && idle.sample.deliveryRate < 1020000 ) );
-                ASSERT_TRUE( !idle.sample.isSenderLimited && ( i >= 199 || idle.sample.deliveredAtSend == idle.sample.delivered - ( i - 98 ) * 1000 ) );
+                ASSERT_TRUE( i >= 199 || idle.sample.m_deliveryRate >= (UInt64) ( i - 98 ) * 1000000 / ( i + 1 ) );
+                ASSERT_TRUE( i < 200 || ( idle.sample.m_deliveryRate > 980000 && idle.sample.m_deliveryRate < 1020000 ) );
+                ASSERT_TRUE( !idle.sample.m_isSenderLimited && ( i >= 199 || idle.sample.m_deliveredAtSend == idle.sample.m_delivered - ( i - 98 ) * 1000 ) );
             }
         }
         // a clock that goes back makes no rate out of nothing
@@ -2020,7 +2020,7 @@ PerformDRNLossRecoveryTests( void )
         back.now -= 150000;
         UInt32 earlier = back.Send();
         back.now += 250000;
-        ASSERT_TRUE( back.Ack( earlier ) && back.sample.deliveryRate > 1000 && back.sample.deliveryRate < 100000 );
+        ASSERT_TRUE( back.Ack( earlier ) && back.sample.m_deliveryRate > 1000 && back.sample.m_deliveryRate < 100000 );
         // a gap in what the sender had shows in the packets that leave before it is past, and in no other
         CManual gap;
         first = gap.Send( 5 );
@@ -2028,13 +2028,13 @@ PerformDRNLossRecoveryTests( void )
         gap.now += 50000;
         gap.Send( 2 );
         gap.now += 50000;
-        ASSERT_TRUE( gap.Ack( first + 4, 5 ) && !gap.sample.isSenderLimited );
-        ASSERT_TRUE( gap.Ack( first + 5 ) && gap.sample.isSenderLimited );
+        ASSERT_TRUE( gap.Ack( first + 4, 5 ) && !gap.sample.m_isSenderLimited );
+        ASSERT_TRUE( gap.Ack( first + 5 ) && gap.sample.m_isSenderLimited );
         gap.now += 50000;
-        ASSERT_TRUE( gap.Ack( first + 6 ) && gap.sample.isSenderLimited );
+        ASSERT_TRUE( gap.Ack( first + 6 ) && gap.sample.m_isSenderLimited );
         UInt32 after = gap.Send();
         gap.now += 100000;
-        ASSERT_TRUE( gap.Ack( after ) && !gap.sample.isSenderLimited );
+        ASSERT_TRUE( gap.Ack( after ) && !gap.sample.m_isSenderLimited );
     }
     catch( ... )
     {
@@ -2072,9 +2072,9 @@ PerformDRNLossRecoveryTests( void )
         DRN::CDRNAckRanges ranges;
         DRN::CDRNDeliverySample sample;
         ranges.Insert( 1 );
-        ASSERT_TRUE( recovery.OnAcknowledged( 2000, ranges, sample ) && 0 == sample.packetsLost );
+        ASSERT_TRUE( recovery.OnAcknowledged( 2000, ranges, sample ) && 0 == sample.m_packetsLost );
         ranges.Insert( 2 );
-        ASSERT_TRUE( recovery.OnAcknowledged( 2000, ranges, sample ) && 1 == sample.packetsLost );
+        ASSERT_TRUE( recovery.OnAcknowledged( 2000, ranges, sample ) && 1 == sample.m_packetsLost );
     }
     catch( ... )
     {
@@ -2089,21 +2089,21 @@ PerformDRNLossRecoveryTests( void )
         UInt32 first = link.Send( 5 );
         link.now += 50000;
         ASSERT_TRUE( !link.Ack( first + 5 ) && !link.Ack( first + 5, 6 ) && !link.Ack( first + 1000 ) );
-        ASSERT_TRUE( 0 == link.TakeAcknowledged() && 5 == link.recovery.GetPacketsInFlight() && 0 == link.sample.packetsAcked );
+        ASSERT_TRUE( 0 == link.TakeAcknowledged() && 5 == link.recovery.GetPacketsInFlight() && 0 == link.sample.m_packetsAcked );
         // a sequence that was left out was never sent either
         link.next = Advance( link.next, 1 );
         UInt32 last = link.Send( 3 ) + 2;
         ASSERT_TRUE( !link.Ack( last, 4 ) && 0 == link.TakeAcknowledged() && 8 == link.recovery.GetPacketsInFlight() );
         ASSERT_TRUE( link.Ack( last, 3 ) && 3 == link.TakeAcknowledged() );
-        UInt64 delivered = link.sample.delivered;
+        UInt64 delivered = link.sample.m_delivered;
         ASSERT_TRUE( !link.Ack( last, 4 ) && 0 == link.TakeAcknowledged() );
         // the same again, and an older one
         for ( UInt32 i=0; i<10; ++i )
         {
-            ASSERT_TRUE( link.Ack( last, 3 ) && 0 == link.sample.packetsAcked && 0 == link.sample.bytesAcked && 0 == link.sample.deliveryRate && 0 == link.sample.rttUs );
+            ASSERT_TRUE( link.Ack( last, 3 ) && 0 == link.sample.m_packetsAcked && 0 == link.sample.m_bytesAcked && 0 == link.sample.m_deliveryRate && 0 == link.sample.m_rttUs );
             ASSERT_TRUE( link.Ack( last - 2 ) && 0 == link.TakeAcknowledged() );
         }
-        ASSERT_TRUE( delivered == link.sample.delivered );
+        ASSERT_TRUE( delivered == link.sample.m_delivered );
         // a packet with an old sequence is not taken
         UInt32 inFlight = link.recovery.GetPacketsInFlight();
         link.recovery.OnPacketSent( link.now, first, 1000, WantsAck );
@@ -2117,7 +2117,7 @@ PerformDRNLossRecoveryTests( void )
         DRN::CDRNAckRanges ranges;
         ranges.AddOlderRange( 10, 5 );
         DRN::CDRNDeliverySample sample;
-        ASSERT_TRUE( taken.OnAcknowledged( 2000, ranges, sample ) && 1 == sample.packetsAcked );
+        ASSERT_TRUE( taken.OnAcknowledged( 2000, ranges, sample ) && 1 == sample.m_packetsAcked );
         ranges.Insert( 11 );
         ASSERT_TRUE( !taken.OnAcknowledged( 2000, ranges, sample ) );
 
@@ -2203,7 +2203,7 @@ PerformDRNLossRecoveryTests( void )
         for ( UInt32 i=1; i<=10000; ++i )
             received.Insert( next - i );
         DRN::CDRNDeliverySample sample;
-        asExpected = recovery.OnAcknowledged( now, received, sample ) && sample.packetsAcked >= 10000 && asExpected;
+        asExpected = recovery.OnAcknowledged( now, received, sample ) && sample.m_packetsAcked >= 10000 && asExpected;
         UInt32 allocations = StopAllocationCounting();
         ASSERT_TRUE( asExpected && 0 == allocations && 0 == recovery.GetPacketsInFlight() );
     }

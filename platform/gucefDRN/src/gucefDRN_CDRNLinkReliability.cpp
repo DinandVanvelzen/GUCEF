@@ -251,24 +251,24 @@ CDRNLinkStats::CDRNLinkStats( void )
 void
 CDRNLinkStats::Clear( void )
 {GUCEF_TRACE;
-    packetsSent = 0;
-    packetsReceived = 0;
-    bytesSent = 0;
-    bytesReceived = 0;
-    messagesSent = 0;
-    messagesReceived = 0;
-    packetsLost = 0;
-    duplicatePackets = 0;
-    tooOldPackets = 0;
-    staleMessages = 0;
-    duplicateMessages = 0;
-    packetsAcked = 0;
-    messagesResent = 0;
-    fragmentedMessages = 0;
-    preAuthRefusedPackets = 0;
-    rateLimitedPackets = 0;
-    windowRefusedPackets = 0;
-    plainTooFarPackets = 0;
+    m_packetsSent = 0;
+    m_packetsReceived = 0;
+    m_bytesSent = 0;
+    m_bytesReceived = 0;
+    m_messagesSent = 0;
+    m_messagesReceived = 0;
+    m_packetsLost = 0;
+    m_duplicatePackets = 0;
+    m_tooOldPackets = 0;
+    m_staleMessages = 0;
+    m_duplicateMessages = 0;
+    m_packetsAcked = 0;
+    m_messagesResent = 0;
+    m_fragmentedMessages = 0;
+    m_preAuthRefusedPackets = 0;
+    m_rateLimitedPackets = 0;
+    m_windowRefusedPackets = 0;
+    m_plainTooFarPackets = 0;
 }
 
 /*-------------------------------------------------------------------------*/

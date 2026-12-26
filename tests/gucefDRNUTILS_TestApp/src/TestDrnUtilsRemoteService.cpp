@@ -469,7 +469,7 @@ PerformDrnUtilsRemoteServiceTests( void )
         ASSERT_TRUE( !filter.Allows( "::ffff:127.0.0.1" ) && !filter.Allows( "2002:7f00:1::5" ) );
 
         DRN::CDRNNodeSettings settings;
-        settings.securityPolicy.requireEncryption = false;
+        settings.m_securityPolicy.m_requireEncryption = false;
         DRN::CDRNNode node;
         node.SetSettings( settings );
         node.SetBanList( &filter );
@@ -666,7 +666,7 @@ PerformDrnUtilsRemoteServiceTests( void )
             ASSERT_TRUE( filter.SetRanges( ranges, problem ) );
             ASSERT_TRUE( filter.Allows( "10.255.1.2" ) && !filter.Allows( "11.0.0.1" ) && !filter.Allows( "::1" ) && !filter.Allows( "" ) && !filter.Allows( "not an address" ) );
             DRN::CDRNBanEntry entry;
-            ASSERT_TRUE( filter.IsBanned( DRN::DRN_BAN_ADDRESS, "11.0.0.1", &entry ) && !entry.reason.IsNULLOrEmpty() );
+            ASSERT_TRUE( filter.IsBanned( DRN::DRN_BAN_ADDRESS, "11.0.0.1", &entry ) && !entry.m_reason.IsNULLOrEmpty() );
             ASSERT_TRUE( !filter.IsBanned( DRN::DRN_BAN_ADDRESS, "10.0.0.9" ) );
             ASSERT_TRUE( !filter.IsBanned( DRN::DRN_BAN_USER_ID, "anyone" ) );
             DRN::CDRNBanList bans;

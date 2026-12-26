@@ -88,18 +88,18 @@ MakePlans( const char* mainMachinery, const char* filesMachinery, UInt64 bytesPe
 
     DRN::CDRNSessionSettings session;
     DRN::CDRNPlanSettings settings;
-    settings.machinery = mainMachinery;
-    settings.values.Set( DRN::DRN_PLANVALUE_CONTROLLER, CORE::CString( "fixed" ) );
-    settings.values.Set( DRN::DRN_PLANVALUE_FIXED_BYTES_PER_SECOND, bytesPerSecond );
+    settings.m_machinery = mainMachinery;
+    settings.m_values.Set( DRN::DRN_PLANVALUE_CONTROLLER, CORE::CString( "fixed" ) );
+    settings.m_values.Set( DRN::DRN_PLANVALUE_FIXED_BYTES_PER_SECOND, bytesPerSecond );
     DRN::CDRNConnectionSettings files( "files" );
-    files.machinery = filesMachinery;
-    settings.connections.push_back( files );
-    settings.transfersConnection = "files";
+    files.m_machinery = filesMachinery;
+    settings.m_connections.push_back( files );
+    settings.m_transfersConnection = "files";
     CORE::CString refusal;
     if ( !DRN::CDRNPlanBuilder::BuildLinks( session, settings, links, refusal ) || 2 != links.size() )
         return false;
     for ( UInt32 i=0; i<links.size(); ++i )
-        links[ i ].firstSequence = 0xFFFFFF00 + i;      // over the wrap of the sequences
+        links[ i ].m_firstSequence = 0xFFFFFF00 + i;      // over the wrap of the sequences
     return true;
 }
 
@@ -110,10 +110,10 @@ MakeGridPlan( const DRN::TDRNLinkPlanVector& links, bool typed, DRN::CDRNGridPla
 {GUCEF_TRACE;
 
     DRN::CDRNDataGridSettings grid;
-    grid.name = "values";
-    grid.capacity = KeyCount;
+    grid.m_name = "values";
+    grid.m_capacity = KeyCount;
     if ( typed )
-        grid.valueType = CORE::DATATABLE_TYPE_FLOAT32;
+        grid.m_valueType = CORE::DATATABLE_TYPE_FLOAT32;
     DRN::CDRNGridPlanSettings gridSettings;
     DRN::CDRNPlanSettings settings;
     CORE::CString refusal;
@@ -126,11 +126,11 @@ static DRN::CIDRNGridStorePtr
 MakeStore( const DRN::CDRNGridPlan& plan )
 {GUCEF_TRACE;
 
-    DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( plan.machinery ) );
+    DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( plan.m_machinery ) );
     DRN::CIDRNGridStorePtr store = machinery->CreateGridStore( plan );
     store->SetKeyCount( KeyCount );
     DRN::CDRNGridKeySettings reliableKey;
-    reliableKey.reliable = true;
+    reliableKey.m_reliable = true;
     for ( UInt32 i=0; i<ReliableKeyCount; ++i )
         store->SetKeySettings( i, reliableKey );
     return store;
@@ -173,19 +173,19 @@ class CMachineryRun
             if ( !left[ i ].Start( now, nearPlans[ i ], forward, i ) || !right[ i ].Start( now, farPlans[ i ], backward, i ) )
                 return false;
 
-        DRN::CIDRNCongestionControllerPtr controller( DRN::CDRNGlobal::Instance()->GetCongestionControllerFactory().Create( nearPlans[ 0 ].controller ) );
+        DRN::CIDRNCongestionControllerPtr controller( DRN::CDRNGlobal::Instance()->GetCongestionControllerFactory().Create( nearPlans[ 0 ].m_controller ) );
         if ( controller.IsNULL() )
             return false;
         controller->Start( now, nearPlans[ 0 ] );
         nearBudget.Reset( controller );
         for ( UInt32 i=0; i<2; ++i )
-            left[ i ].GetSender().SetPathBudget( &nearBudget, nearBudget.AddConnection( nearPlans[ i ].priority, nearPlans[ i ].maxBytesPerSecond, nearPlans[ i ].allowedQueueUs, true ) );
+            left[ i ].GetSender().SetPathBudget( &nearBudget, nearBudget.AddConnection( nearPlans[ i ].m_priority, nearPlans[ i ].m_maxBytesPerSecond, nearPlans[ i ].m_allowedQueueUs, true ) );
 
         DRN::CDRNGridPlan plan;
         if ( !MakeGridPlan( nearPlans, typed, plan ) )
             return false;
         published = MakeStore( plan );
-        plan.machinery = farPlans[ 0 ].machinery;
+        plan.m_machinery = farPlans[ 0 ].m_machinery;
         replica = MakeStore( plan );
         left[ 0 ].Publish( published, format );
         right[ 0 ].Subscribe( replica, format );
@@ -508,36 +508,36 @@ PerformDRNMachineryTests( void )
         {
             DRN::CDRNPlanSettings settings;
             ASSERT_TRUE( DRN::CDRNPlanBuilder::BuildLinks( session, settings, links, refusal ) );
-            ASSERT_TRUE( 1 == links.size() && links[ 0 ].name == "main" && links[ 0 ].machinery == "balanced" && 0 == links[ 0 ].priority );
+            ASSERT_TRUE( 1 == links.size() && links[ 0 ].m_name == "main" && links[ 0 ].m_machinery == "balanced" && 0 == links[ 0 ].m_priority );
         }
         {
             DRN::CDRNPlanSettings settings;
-            settings.machinery = "unknown";
+            settings.m_machinery = "unknown";
             ASSERT_TRUE( !DRN::CDRNPlanBuilder::BuildLinks( session, settings, links, refusal ) );
             ASSERT_TRUE( links.empty() && refusal.HasSubstr( "unknown" ) >= 0 );
         }
         {
             DRN::CDRNPlanSettings settings;
             DRN::CDRNConnectionSettings first( "first" );
-            first.yieldTo.clear();
-            first.yieldTo.push_back( "second" );
+            first.m_yieldTo.clear();
+            first.m_yieldTo.push_back( "second" );
             DRN::CDRNConnectionSettings second( "second" );
-            second.yieldTo.clear();
-            second.yieldTo.push_back( "first" );
-            settings.connections.push_back( first );
-            settings.connections.push_back( second );
+            second.m_yieldTo.clear();
+            second.m_yieldTo.push_back( "first" );
+            settings.m_connections.push_back( first );
+            settings.m_connections.push_back( second );
             ASSERT_TRUE( !DRN::CDRNPlanBuilder::BuildLinks( session, settings, links, refusal ) );
             ASSERT_TRUE( refusal.HasSubstr( "first" ) >= 0 && refusal.HasSubstr( "second" ) >= 0 );
         }
         {
             DRN::CDRNPlanSettings settings;
             DRN::CDRNConnectionSettings direct( "voice" );
-            direct.topology = DRN::DRN_CONNECTIONTOPOLOGY_DIRECT;
-            settings.connections.push_back( direct );
+            direct.m_topology = DRN::DRN_CONNECTIONTOPOLOGY_DIRECT;
+            settings.m_connections.push_back( direct );
             ASSERT_TRUE( DRN::CDRNPlanBuilder::BuildLinks( session, settings, links, refusal ) );
-            ASSERT_TRUE( 2 == links.size() && 1 == links[ 1 ].priority );
+            ASSERT_TRUE( 2 == links.size() && 1 == links[ 1 ].m_priority );
             DRN::CDRNSessionSettings relayed;
-            relayed.securityPolicy.relayOnly = true;
+            relayed.m_securityPolicy.m_relayOnly = true;
             ASSERT_TRUE( !DRN::CDRNPlanBuilder::BuildLinks( relayed, settings, links, refusal ) );
             ASSERT_TRUE( refusal.HasSubstr( "relayOnly" ) >= 0 && refusal.HasSubstr( "voice" ) >= 0 );
         }
@@ -553,11 +553,11 @@ PerformDRNMachineryTests( void )
     {
         DRN::CDRNSessionSettings session;
         DRN::CDRNPlanSettings settings;
-        settings.preset = "datacenter";
-        settings.values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 700 );
+        settings.m_preset = "datacenter";
+        settings.m_values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 700 );
         DRN::CDRNConnectionSettings files( "files" );
-        files.values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 900 );
-        settings.connections.push_back( files );
+        files.m_values.Set( DRN::DRN_PLANVALUE_ACK_DELAY_US, (UInt32) 900 );
+        settings.m_connections.push_back( files );
 
         CORE::CDataNode node;
         ASSERT_TRUE( settings.SaveConfig( node ) );
@@ -566,19 +566,19 @@ PerformDRNMachineryTests( void )
         DRN::TDRNLinkPlanVector links;
         CORE::CString refusal;
         ASSERT_TRUE( DRN::CDRNPlanBuilder::BuildLinks( session, loaded, links, refusal ) );
-        ASSERT_TRUE( 2 == links.size() && links[ 0 ].machinery == "throughput" && links[ 0 ].controller == "fixed" );
-        ASSERT_TRUE( 700 == links[ 0 ].ackDelayUs && 900 == links[ 1 ].ackDelayUs && 64 == links[ 0 ].ackEveryPackets );
-        ASSERT_TRUE( DRN::DRN_PLANORIGIN_PRESET == links[ 0 ].values.GetOrigin( DRN::DRN_PLANVALUE_CONTROLLER ) );
+        ASSERT_TRUE( 2 == links.size() && links[ 0 ].m_machinery == "throughput" && links[ 0 ].m_controller == "fixed" );
+        ASSERT_TRUE( 700 == links[ 0 ].m_ackDelayUs && 900 == links[ 1 ].m_ackDelayUs && 64 == links[ 0 ].m_ackEveryPackets );
+        ASSERT_TRUE( DRN::DRN_PLANORIGIN_PRESET == links[ 0 ].m_values.GetOrigin( DRN::DRN_PLANVALUE_CONTROLLER ) );
         CORE::CString text = DRN::CDRNPlanBuilder::DescribePlan( links, DRN::TDRNGridPlanVector() );
         ASSERT_TRUE( text.HasSubstr( "files" ) >= 0 && text.HasSubstr( "ackDelayUs" ) >= 0 );
 
         UInt8 hash[ DRN::DRN_HANDSHAKE_HASH_SIZE ];
         UInt8 otherHash[ DRN::DRN_HANDSHAKE_HASH_SIZE ];
         DRN::CDRNPlanBuilder::GetAgreementHash( links, hash );
-        links[ 1 ].machinery = "latency";
+        links[ 1 ].m_machinery = "latency";
         DRN::CDRNPlanBuilder::GetAgreementHash( links, otherHash );
         ASSERT_TRUE( 0 == memcmp( hash, otherHash, sizeof( hash ) ) );
-        links[ 1 ].name = "other";
+        links[ 1 ].m_name = "other";
         DRN::CDRNPlanBuilder::GetAgreementHash( links, otherHash );
         ASSERT_TRUE( 0 != memcmp( hash, otherHash, sizeof( hash ) ) );
     }
@@ -625,10 +625,10 @@ PerformDRNMachineryTests( void )
         CMachineryPeer peer;
         ASSERT_TRUE( peer.Start( 1000, plans[ 0 ], path, 0 ) );
         DRN::CDRNAckRanges ranges;
-        ranges.Insert( plans[ 0 ].firstSequence );
+        ranges.Insert( plans[ 0 ].m_firstSequence );
         DRN::CDRNPacketHeader header;
         ASSERT_TRUE( !peer.GetSender().OnAcknowledged( 2000, header, &ranges ) );
-        header.ackSequence = plans[ 0 ].firstSequence;
+        header.ackSequence = plans[ 0 ].m_firstSequence;
         ASSERT_TRUE( !peer.GetSender().OnAcknowledged( 2000, header, GUCEF_NULL ) );
 
         CMachineryPeer other;
@@ -706,7 +706,7 @@ PerformDRNMachineryTests( void )
             CORE::CDynamicBuffer packet;
             DRN::CDRNWireWriter writer( packet );
             DRN::CDRNPacketHeader header;
-            header.sequence = plans[ 0 ].firstSequence + n;
+            header.sequence = plans[ 0 ].m_firstSequence + n;
             DRN::CDRNPacketCodec::WriteHeader( writer, header );
             UInt32 bodyStart = writer.GetOffset();
             UInt8 payload[ 40 ];
@@ -722,7 +722,7 @@ PerformDRNMachineryTests( void )
         }
         DRN::CDRNLinkStats stats;
         target.GetReceiver().AddStats( stats );
-        ASSERT_TRUE( stats.packetsReceived > 1000 && stats.packetsReceived < 20000 );
+        ASSERT_TRUE( stats.m_packetsReceived > 1000 && stats.m_packetsReceived < 20000 );
     }
     catch( ... )
     {
@@ -944,7 +944,7 @@ PerformDRNMachineryTests( void )
         ASSERT_TRUE( MakePlans( "balanced", "balanced", 250000, links ) );
         DRN::CDRNGridPlan plan;
         ASSERT_TRUE( MakeGridPlan( links, true, plan ) );
-        plan.relevance = true;
+        plan.m_relevance = true;
         DRN::CIDRNGridStorePtr store = MakeStore( plan );
         DRN::CIDRNGridStorePtr replica = MakeStore( plan );
         UInt32 subscriber = store->AddSubscriber( DRN::DRN_GRIDFORMAT_RUNS );
@@ -1048,7 +1048,7 @@ PerformDRNMachineryTests( void )
         ASSERT_TRUE( !connections.TakeOpen( 2000, index ) && connections.TakeOpen( connections.GetNextTime(), index ) );
         connections.OnOpened( 1, 2000000 );
         ASSERT_TRUE( 1 == connections.GetCarrier( 1 ) );
-        UInt64 closeTime = 2000000 + links[ 1 ].closeAfterIdleUs;
+        UInt64 closeTime = 2000000 + links[ 1 ].m_closeAfterIdleUs;
         ASSERT_TRUE( connections.GetNextTime() == closeTime && !connections.TakeClose( closeTime - 1, index ) && connections.TakeClose( closeTime, index ) );
         ASSERT_TRUE( DRN::CDRNConnectionSet::STATE_CLOSED == connections.GetState( 1 ) );
     }
