@@ -160,6 +160,9 @@ class GUCEF_WEB_PUBLIC_CPP CDevToolsBrowser
     /** Connects the client to the browser itself, which is what is needed to see all of its tabs */
     bool ConnectToBrowser( CChromeDevToolsClient& client, UInt32 timeoutInMs = 10000 ) const;
 
+    /** Brings the browser window to the foreground when supported by the platform */
+    bool BringToFront( void ) const;
+
     private:
 
     CDevToolsBrowser( const CDevToolsBrowser& src );                /**< not implemented */
@@ -170,6 +173,7 @@ class GUCEF_WEB_PUBLIC_CPP CDevToolsBrowser
     CORE::PulseGeneratorPtr m_pulseGenerator;
     CORE::CString m_executablePath;
     UInt16 m_debugPort;
+    UInt16 m_attachedPort;
     CORE::CString m_profileDir;
     bool m_headless;
     CORE::CString::StringVector m_extraArguments;

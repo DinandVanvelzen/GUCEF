@@ -66,9 +66,23 @@
 #define GUCEF_CORE_CLONEABLES_H
 #endif /* GUCEF_CORE_CLONEABLES_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
 #include "gucefWEB_CDevToolsBrowser.h"
 
-#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
+#include <winsock2.h>
+#include <ws2tcpip.h>
+#include <windows.h>
+#include <iphlpapi.h>
+#include <wchar.h>
+#else
 #include <unistd.h>
 extern char** environ;
 #endif
@@ -114,6 +128,156 @@ class CDevToolsProbeFailure : public CORE::CObserver
     }
 };
 
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+typedef DWORD ( WINAPI *TGetExtendedTcpTableFn )(
+    PVOID           pTcpTable,
+    PDWORD          pdwSize,
+    BOOL            bOrder,
+    ULONG           ulAf,
+    TCP_TABLE_CLASS TableClass,
+    ULONG           Reserved );
+
+class CWin32BrowserWindowFinder
+{
+    public:
+
+    explicit CWin32BrowserWindowFinder( DWORD targetPid )
+        : m_targetPid( targetPid )
+        , m_bestMatch( GUCEF_NULL )
+        , m_fallbackMatch( GUCEF_NULL )
+    {
+    }
+
+    static UInt16 NetworkPortToHost( DWORD networkPort )
+    {
+        return static_cast< UInt16 >( ( ( networkPort & 0x00FFU ) << 8 ) | ( ( networkPort >> 8 ) & 0x00FFU ) );
+    }
+
+    static DWORD FindListeningProcessIdForPort( UInt16 port )
+    {
+        HMODULE iphlpapi = ::LoadLibraryA( "iphlpapi.dll" );
+        if ( GUCEF_NULL == iphlpapi )
+            return 0;
+
+        TGetExtendedTcpTableFn getTable = reinterpret_cast< TGetExtendedTcpTableFn >( ::GetProcAddress( iphlpapi, "GetExtendedTcpTable" ) );
+        if ( GUCEF_NULL == getTable )
+        {
+            ::FreeLibrary( iphlpapi );
+            return 0;
+        }
+
+        DWORD owningPid = 0;
+
+        // Try IPv4 listeners first
+        DWORD size = 0;
+        DWORD status = getTable( GUCEF_NULL, &size, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0 );
+        for ( int attempt = 0; attempt < 3 && ERROR_INSUFFICIENT_BUFFER == status && size > 0; ++attempt )
+        {
+            CORE::CDynamicBuffer buffer;
+            buffer.SetBufferSize( size, false );
+            BYTE* bufPtr = static_cast< BYTE* >( buffer.GetBufferPtr() );
+            if ( GUCEF_NULL == bufPtr )
+                break;
+            status = getTable( bufPtr, &size, FALSE, AF_INET, TCP_TABLE_OWNER_PID_LISTENER, 0 );
+            if ( NO_ERROR == status )
+            {
+                const MIB_TCPTABLE_OWNER_PID* table = reinterpret_cast< const MIB_TCPTABLE_OWNER_PID* >( bufPtr );
+                for ( DWORD i = 0; i < table->dwNumEntries; ++i )
+                {
+                    const MIB_TCPROW_OWNER_PID& row = table->table[ i ];
+                    if ( MIB_TCP_STATE_LISTEN == row.dwState && NetworkPortToHost( row.dwLocalPort ) == port )
+                    {
+                        owningPid = row.dwOwningPid;
+                        break;
+                    }
+                }
+            }
+        }
+
+        // Fall back to IPv6 listeners if not found on IPv4
+        if ( 0 == owningPid )
+        {
+            size = 0;
+            status = getTable( GUCEF_NULL, &size, FALSE, AF_INET6, TCP_TABLE_OWNER_PID_LISTENER, 0 );
+            for ( int attempt = 0; attempt < 3 && ERROR_INSUFFICIENT_BUFFER == status && size > 0; ++attempt )
+            {
+                CORE::CDynamicBuffer buffer;
+                buffer.SetBufferSize( size, false );
+                BYTE* bufPtr = static_cast< BYTE* >( buffer.GetBufferPtr() );
+                if ( GUCEF_NULL == bufPtr )
+                    break;
+                status = getTable( bufPtr, &size, FALSE, AF_INET6, TCP_TABLE_OWNER_PID_LISTENER, 0 );
+                if ( NO_ERROR == status )
+                {
+                    const MIB_TCP6TABLE_OWNER_PID* table = reinterpret_cast< const MIB_TCP6TABLE_OWNER_PID* >( bufPtr );
+                    for ( DWORD i = 0; i < table->dwNumEntries; ++i )
+                    {
+                        const MIB_TCP6ROW_OWNER_PID& row = table->table[ i ];
+                        if ( MIB_TCP_STATE_LISTEN == row.dwState && NetworkPortToHost( row.dwLocalPort ) == port )
+                        {
+                            owningPid = row.dwOwningPid;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+
+        ::FreeLibrary( iphlpapi );
+        return owningPid;
+    }
+
+    static BOOL CALLBACK EnumWindowsProc( HWND hwnd, LPARAM lParam )
+    {
+        CWin32BrowserWindowFinder* finder = reinterpret_cast< CWin32BrowserWindowFinder* >( lParam );
+        if ( GUCEF_NULL == finder )
+            return FALSE;
+
+        if ( !::IsWindowVisible( hwnd ) )
+            return TRUE;
+        if ( GUCEF_NULL != ::GetWindow( hwnd, GW_OWNER ) )
+            return TRUE;
+
+        DWORD winPid = 0;
+        ::GetWindowThreadProcessId( hwnd, &winPid );
+        if ( 0 != finder->m_targetPid && winPid != finder->m_targetPid )
+            return TRUE;
+
+        if ( ::GetWindowTextLengthW( hwnd ) <= 0 )
+            return TRUE;
+
+        wchar_t className[ 64 ];
+        className[ 0 ] = L'\0';
+        if ( ::GetClassNameW( hwnd, className, 64 ) > 0 && 0 == ::wcscmp( className, L"Chrome_WidgetWin_1" ) )
+        {
+            finder->m_bestMatch = hwnd;
+            return FALSE;
+        }
+
+        if ( 0 != finder->m_targetPid && GUCEF_NULL == finder->m_fallbackMatch )
+            finder->m_fallbackMatch = hwnd;
+
+        return TRUE;
+    }
+
+    HWND FindWindow( void )
+    {
+        m_bestMatch = GUCEF_NULL;
+        m_fallbackMatch = GUCEF_NULL;
+        ::EnumWindows( EnumWindowsProc, reinterpret_cast< LPARAM >( this ) );
+        return ( GUCEF_NULL != m_bestMatch ) ? m_bestMatch : ( 0 != m_targetPid ? m_fallbackMatch : GUCEF_NULL );
+    }
+
+    private:
+
+    DWORD m_targetPid;
+    HWND m_bestMatch;
+    HWND m_fallbackMatch;
+};
+
+#endif
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -124,6 +288,7 @@ CDevToolsBrowser::CDevToolsBrowser( void )
     : m_pulseGenerator()
     , m_executablePath()
     , m_debugPort( 9222 )
+    , m_attachedPort( 0 )
     , m_profileDir()
     , m_headless( false )
     , m_extraArguments()
@@ -417,8 +582,10 @@ CDevToolsBrowser::Attach( void )
 {GUCEF_TRACE;
 
     m_browserWebSocketUrl.Clear();
+    m_attachedPort = 0;
     if ( IsAnswering() )
     {
+        m_attachedPort = m_debugPort;
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DevToolsBrowser: Using the browser that is running on debugging port " << m_debugPort );
         return true;
     }
@@ -444,6 +611,7 @@ CDevToolsBrowser::Attach( void )
             continue;
         }
         m_browserWebSocketUrl = "ws://127.0.0.1:" + CORE::UInt32ToString( port ) + path;
+        m_attachedPort = port;
         GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "DevToolsBrowser: Using the browser that is already running, which allows remote debugging (" << dirs[ i ] << ")" );
         return true;
     }
@@ -517,6 +685,7 @@ CDevToolsBrowser::Launch( const CORE::CString& startUrl, UInt32 timeoutInMs )
     }
     m_launched = true;
     m_browserWebSocketUrl.Clear();
+    m_attachedPort = 0;
 
     const UInt64 start = MT::PrecisionTickCount();
     const Float64 ticksPerMs = MT::PrecisionTimerResolution() / 1000.0;
@@ -524,7 +693,10 @@ CDevToolsBrowser::Launch( const CORE::CString& startUrl, UInt32 timeoutInMs )
     while ( ( MT::PrecisionTickCount() - start ) / ticksPerMs < timeoutInMs )
     {
         if ( IsAnswering( 1000 ) )
+        {
+            m_attachedPort = m_debugPort;
             return true;
+        }
         if ( !warned && !m_process.IsRunning() )
         {
             // chrome hands over to an instance that is already running when it finds one using the same profile
@@ -557,7 +729,54 @@ CDevToolsBrowser::Shutdown( void )
     if ( !m_launched )
         return true;
     m_launched = false;
+    m_attachedPort = 0;
     return m_process.Terminate( true, 5000 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDevToolsBrowser::BringToFront( void ) const
+{GUCEF_TRACE;
+
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    const UInt16 port = ( 0 != m_attachedPort ) ? m_attachedPort : m_debugPort;
+    const DWORD pid = ( 0 != port ) ? CWin32BrowserWindowFinder::FindListeningProcessIdForPort( port ) : 0;
+
+    CWin32BrowserWindowFinder finder( pid );
+    HWND hwnd = finder.FindWindow();
+    if ( GUCEF_NULL == hwnd )
+        return false;
+
+    if ( ::IsIconic( hwnd ) )
+        ::ShowWindow( hwnd, SW_RESTORE );
+    else
+        ::ShowWindow( hwnd, SW_SHOW );
+
+    ::AllowSetForegroundWindow( 0 != pid ? pid : ASFW_ANY );
+
+    const HWND foreground = ::GetForegroundWindow();
+    const DWORD foregroundThread = ( GUCEF_NULL != foreground ) ? ::GetWindowThreadProcessId( foreground, GUCEF_NULL ) : 0;
+    const DWORD currentThread = ::GetCurrentThreadId();
+    const bool attached = ( 0 != foregroundThread && foregroundThread != currentThread ) ?
+        ( FALSE != ::AttachThreadInput( currentThread, foregroundThread, TRUE ) ) : false;
+
+    ::BringWindowToTop( hwnd );
+    const BOOL focused = ::SetForegroundWindow( hwnd );
+
+    if ( attached )
+        ::AttachThreadInput( currentThread, foregroundThread, FALSE );
+
+    if ( FALSE == focused )
+    {
+        ::SetWindowPos( hwnd, HWND_TOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW );
+        ::SetWindowPos( hwnd, HWND_NOTOPMOST, 0, 0, 0, 0, SWP_NOMOVE | SWP_NOSIZE | SWP_SHOWWINDOW );
+        ::SetForegroundWindow( hwnd );
+    }
+    return true;
+    #else
+    return false;
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -569,8 +788,12 @@ CDevToolsBrowser::ConnectToBrowser( CChromeDevToolsClient& client, UInt32 timeou
     if ( !m_browserWebSocketUrl.IsNULLOrEmpty() )
     {
         // the browser asks its user whether this is allowed
+        BringToFront();
         GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "DevToolsBrowser: Connecting to the browser. If it asks whether to allow remote debugging, allow it." );
-        return client.ConnectAndWait( m_browserWebSocketUrl, timeoutInMs < 90000 ? 90000 : timeoutInMs );
+        const bool connected = client.ConnectAndWait( m_browserWebSocketUrl, timeoutInMs < 90000 ? 90000 : timeoutInMs );
+        if ( connected )
+            BringToFront();
+        return connected;
     }
     SChromeDiscoveryResult result;
     if ( !client.DiscoverTargetsAndWait( "127.0.0.1", m_debugPort, result, timeoutInMs ) )
@@ -580,7 +803,10 @@ CDevToolsBrowser::ConnectToBrowser( CChromeDevToolsClient& client, UInt32 timeou
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DevToolsBrowser: The browser did not give a web socket url for itself" );
         return false;
     }
-    return client.ConnectAndWait( result.browser.webSocketDebuggerUrl, timeoutInMs );
+    const bool connected = client.ConnectAndWait( result.browser.webSocketDebuggerUrl, timeoutInMs );
+    if ( connected )
+        BringToFront();
+    return connected;
 }
 
 /*-------------------------------------------------------------------------//
