@@ -27,7 +27,9 @@ CheckOptions:
   - key: readability-identifier-naming.MemberCase
     value: camelBack
   - key: readability-identifier-naming.PrivateMemberPrefix
-    value: ''
+    value: 'm_'
+  - key: readability-identifier-naming.ProtectedMemberPrefix
+    value: 'm_'
   - key: readability-identifier-naming.PublicMemberPrefix
     value: ''
   - key: readability-identifier-naming.EnumCase

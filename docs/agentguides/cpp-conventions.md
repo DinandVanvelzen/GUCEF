@@ -38,6 +38,44 @@ namespace CORE {
 
 - Add `{GUCEF_TRACE;` at the start of function bodies for tracing support
 
+## Member Variable Naming
+
+- **All data members of `class C*` (private, protected, and public) MUST be prefixed with `m_`** (for example `m_hits`, `m_total`, `m_resultKind`).
+- Plain C/POD `struct S*` and `T*` aggregates do not use the `m_` prefix.
+
+## Class, Not Struct
+
+- **Use `class` with a constructor, not `struct`.**
+- A `struct` is allowed only at C ABI / file / wire / GPU layout boundaries or for super-simple paperclip aggregates akin to `std::pair`. Annotate justified C++ `struct` definitions with `// GUCEF_STRUCT_JUSTIFIED: <reason>`.
+
+## Memory Allocation Policy & Switchable Memory Management
+
+- **Avoid dynamic allocations unless strictly unavoidable.** Performance-sensitive paths must not allocate on the heap when stack storage, value members, `LinkTo()`, `TransferOwnershipTo()` / `TransferOwnershipFrom()`, `PreAllocateDynamicMemory()`, or reusable buffers can be used.
+- **NEVER use raw `new` or `delete` in GUCEF C++ code.** All libraries must preserve switchable memory management. Avoid raw `malloc` / `calloc` / `realloc` / `free` in C++ code as well.
+- **Prefer `gucef_allocator` and allocator-aware containers** (`GUCEF::vector`, `GUCEF::map`, `GUCEF::set`, `CORE::CString`, `CDynamicBuffer`, `CVariantStream`) rather than raw `std::` containers (`std::vector`, `std::map`, `std::set`, `std::string`, `std::stringstream`) or direct `GUCEF_NEW`.
+- **`GUCEF_NEW` / `GUCEF_DELETE` are restricted** to memory-management classes, string classes, polymorphic factories/plugins, and `CICloneable::Clone()`. Any other direct use must justify why the class manages heap memory itself with `// GUCEF_ALLOC_JUSTIFIED: <reason>`.
+- For unavoidable raw `std::` interop at external API boundaries, annotate with `// GUCEF_STL_INTEROP_JUSTIFIED: <reason>`.
+- **Verify performance-sensitive cleanups with tests and benchmarks** (for example `gucefCORE`, `gucefDRN`, and `gucefDRNUTILS`) to confirm latency, throughput, wire overhead, and allocation counts do not regress.
+
+## Byte Order (Little Endian by Default)
+
+- **All first-party GUCEF wire protocols, binary serialization formats, and in-memory packed representations MUST default to little endian** (matching x86/x64, ARM64/ARM32, RISC-V, WebAssembly, `CORE::CBinaryWireWriter`, and `CVariantBinarySerializer`) to avoid needless byte-swapping on mainstream platforms.
+- Use **big endian** only when an external standard, RFC, file format, or cryptographic specification explicitly mandates it (for example IP/TCP/UDP/DNS/mDNS/NAT-PMP, RSA/SHA/JWK big-endian octet strings, or PNG), or when handling externally supplied big-endian data on demand (such as `CVariant` storing and converting non-native-endian values only when requested).
+- **Reuse `CORE::CBinaryWireWriter` / `CORE::CBinaryWireReader`** rather than creating module-specific binary wire writers/readers.
+
+## Local Functions and Helper Classes
+
+- **Do NOT add anonymous `namespace { ... }` blocks or file-local unattached `static` free functions in `.cpp` files.** Unless the code is genuinely exotic and specific to that file (or implementing a C ABI callback), there is zero reason for a local unattached function.
+- Before writing any helper, check existing GUCEF classes (`CVariant`, `CString`, `CDynamicBuffer`, `dvcppfileutils`, `dvcppstringutils`, `gucefMT`, `gucefIMAGE`, etc.). If new logic is needed, add it as a member or `static` method on the owning class.
+- Annotate rare justified file-local helpers with `// GUCEF_LOCAL_HELPER_JUSTIFIED: <reason>`.
+- **Do NOT invent single-use local RAII/reference wrapper classes** (such as `CThreadPoolRef`) when existing GUCEF ownership/lifecycle mechanisms (`CIDynamicDestructorBase`, `CTBasicSharedPtr`, `CTWeakPtr`, `CScopeMutex`) already provide the hook.
+
+## Pre-Commit Checks
+
+- Automated checks live in `scripts/git-hooks/gucef_pre_commit_check.py`.
+- Install the hook once per clone with `scripts/git-hooks/install_hooks.bat` (Windows) or `scripts/git-hooks/install_hooks.sh` (Linux/macOS).
+- Run manually with `python scripts/git-hooks/gucef_pre_commit_check.py --staged` (or `--files <paths...>` / `--diff <rev-range>`).
+
 ## Logging
 
 - **Always use GUCEF logging macros**, not `std::cout` or other direct output

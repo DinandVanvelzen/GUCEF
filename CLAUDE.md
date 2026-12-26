@@ -8,7 +8,7 @@ condition matches the task at hand, before starting on that part, and leave it u
 | Read | When |
 |---|---|
 | [docs/agentguides/project-generation.md](docs/agentguides/project-generation.md) | You add, remove or rename a source file or a module; change dependencies, defines, the C++ standard, include directories or platforms; touch `ModuleInfo.xml`, `ProjectGenInstructions.xml`, `tools/ProjectGen*` or a generated file; or need to regenerate or configure a build |
-| [docs/agentguides/cpp-conventions.md](docs/agentguides/cpp-conventions.md) | You write, change or review C or C++: naming, include guards, namespaces, tracing, logging, compatibility macros, platform abstraction and porting, changing an interface |
+| [docs/agentguides/cpp-conventions.md](docs/agentguides/cpp-conventions.md) | You write, change or review C or C++: naming (including `m_` member prefix), include guards, namespaces, tracing, logging, memory allocation & `gucef_allocator` rules, no unattached local helper functions, pre-commit checks, compatibility macros, platform abstraction and porting, changing an interface |
 | [docs/agentguides/testing.md](docs/agentguides/testing.md) | You write, change or convert test code |
 | [docs/agentguides/local-llm.md](docs/agentguides/local-llm.md) | The `local-llm` MCP tools (`ask_local_llm`, `delegate_to_local_llm`, `run_and_digest`) are available in the session |
 | [docs/agentguides/visual-studio.md](docs/agentguides/visual-studio.md) | The session runs inside Visual Studio, or the task involves Visual Studio, its project files (`.vcxproj`, `.sln`) or the VS MCP Server. Not for VS Code or a terminal |
