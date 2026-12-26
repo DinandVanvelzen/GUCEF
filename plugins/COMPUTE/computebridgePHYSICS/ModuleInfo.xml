@@ -1,0 +1,36 @@
+<ModuleInfoEntry>
+    <Module Name="computebridgePHYSICS" Type="SharedLibrary" Platform="All" Tags="plugin">
+        <ModuleMetaData>
+            <License>APACHEv2</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>gucefCOMPUTE bridge plugin providing CPU parallel execution and compute batch providers for gucefPHYSICS</DescriptionHeadline>
+            <DescriptionDetails>Installs a COMPUTE::CCpuParallelFor-backed CIPhysicsParallelExecutor, registers MULTICORE bit-exact providers for the PHYSICS.* batch kernels, and installs a CIPhysicsStepAccelerator on CPhysicsGlobal. gucefPHYSICS never depends on gucefCOMPUTE: this plugin depends on both.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefPHYSICS" />
+            <Dependency Name="gucefCOMPUTE" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATH" />
+            <Dependency Name="gucefGEOMETRY" />
+            <Dependency Name="gucefPHYSICS" />
+            <Dependency Name="gucefCOMPUTE" />
+        </Linker>
+        <Preprocessor>
+            <Define String="COMPUTEBRIDGEPHYSICS_BUILD_MODULE" />
+        </Preprocessor>
+    </Module>
+</ModuleInfoEntry>
