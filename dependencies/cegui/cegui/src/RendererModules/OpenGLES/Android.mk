@@ -33,9 +33,16 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS := -DCEGUIOPENGLESRENDERER_EXPORTS -DMODULE_CONSENSUS_NAME=CEGUI_RendererModule_OpenGLES -DMODULE_NAME=CEGUI_RendererModule_OpenGLES
 
+LOCAL_CPPFLAGS +=-fvisibility=default -fno-visibility-inlines-hidden
+
 
 LOCAL_SHARED_LIBRARIES := \
   CEGUI
+
+
+LOCAL_LDLIBS := \
+  -lEGL \
+  -lGLESv1_CM
 
 include $(BUILD_SHARED_LIBRARY)
 

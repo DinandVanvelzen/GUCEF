@@ -33,22 +33,20 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH) \
   $(MY_MODULE_PATH)/support/tolua++bin \
   $(MY_MODULE_PATH)/../../../../../lua/src \
-  $(MY_MODULE_PATH)/../../../../../tolua/include \
-  $(MY_MODULE_PATH)/../../../../../tolua/src \
-  $(MY_MODULE_PATH)/../../../../../tolua/src/lib \
   $(MY_MODULE_PATH)/../../../../../toluapp/include \
   $(MY_MODULE_PATH)/../../../../../toluapp/src \
   $(MY_MODULE_PATH)/../../../../../toluapp/src/lib \
   $(MY_MODULE_PATH)/../../../include \
   $(MY_MODULE_PATH)/support
 
-LOCAL_CFLAGS := -DCEGUILUASCRIPTMODULE_EXPORTS -DLUA_BUILD_AS_DLL -DMODULE_CONSENSUS_NAME=CEGUI_ScriptModule_Lua -DMODULE_NAME=CEGUI_ScriptModule_Lua
+LOCAL_CFLAGS := -DCEGUILUASCRIPTMODULE_EXPORTS -DMODULE_CONSENSUS_NAME=CEGUI_ScriptModule_Lua -DMODULE_NAME=CEGUI_ScriptModule_Lua
+
+LOCAL_CPPFLAGS +=-fvisibility=default -fno-visibility-inlines-hidden
 
 
 LOCAL_SHARED_LIBRARIES := \
   CEGUI \
-  lua \
-  tolua
+  lua
 
 
 LOCAL_STATIC_LIBRARIES := \

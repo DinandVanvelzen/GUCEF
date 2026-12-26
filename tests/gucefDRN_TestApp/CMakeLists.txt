@@ -21,6 +21,9 @@ if (LINUX32)
     include/TestDRNCongestion.h
     include/TestDRNConnections.h
     include/TestDRNConnectivity.h
+    include/TestDRNControlledLinkReceiver.h
+    include/TestDRNControlledLinkSender.h
+    include/TestDRNControlledMachinery.h
     include/TestDRNCounterUser.h
     include/TestDRNDataTablePerformance.h
     include/TestDRNDataTables.h
@@ -47,6 +50,8 @@ if (LINUX32)
     include/TestDRNLeadershipGroup.h
     include/TestDRNLeadershipUser.h
     include/TestDRNLimits.h
+    include/TestDRNLinkAcknowledgement.h
+    include/TestDRNLinkHalves.h
     include/TestDRNLinkMove.h
     include/TestDRNLinkParts.h
     include/TestDRNLinkReceiver.h
@@ -69,6 +74,7 @@ if (LINUX32)
     include/TestDRNMemoryChannel.h
     include/TestDRNMtuSearch.h
     include/TestDRNNamespace.h
+    include/TestDRNNodeMachinery.h
     include/TestDRNOrderingGroups.h
     include/TestDRNPacing.h
     include/TestDRNPeerLinkTestAccess.h
@@ -119,6 +125,9 @@ if (LINUX32)
     src/TestDRNCongestion.cpp
     src/TestDRNConnections.cpp
     src/TestDRNConnectivity.cpp
+    src/TestDRNControlledLinkReceiver.cpp
+    src/TestDRNControlledLinkSender.cpp
+    src/TestDRNControlledMachinery.cpp
     src/TestDRNCounterUser.cpp
     src/TestDRNDataTablePerformance.cpp
     src/TestDRNDataTables.cpp
@@ -144,6 +153,8 @@ if (LINUX32)
     src/TestDRNLeadershipGroup.cpp
     src/TestDRNLeadershipUser.cpp
     src/TestDRNLimits.cpp
+    src/TestDRNLinkAcknowledgement.cpp
+    src/TestDRNLinkHalves.cpp
     src/TestDRNLinkMove.cpp
     src/TestDRNLinkParts.cpp
     src/TestDRNLinkReceiver.cpp
@@ -169,6 +180,7 @@ if (LINUX32)
     src/TestDRNMemoryChannel.cpp
     src/TestDRNMtuSearch.cpp
     src/TestDRNNamespace.cpp
+    src/TestDRNNodeMachinery.cpp
     src/TestDRNOrderingGroups.cpp
     src/TestDRNPacing.cpp
     src/TestDRNPlan.cpp
@@ -218,6 +230,9 @@ elseif (LINUX64)
     include/TestDRNCongestion.h
     include/TestDRNConnections.h
     include/TestDRNConnectivity.h
+    include/TestDRNControlledLinkReceiver.h
+    include/TestDRNControlledLinkSender.h
+    include/TestDRNControlledMachinery.h
     include/TestDRNCounterUser.h
     include/TestDRNDataTablePerformance.h
     include/TestDRNDataTables.h
@@ -244,6 +259,8 @@ elseif (LINUX64)
     include/TestDRNLeadershipGroup.h
     include/TestDRNLeadershipUser.h
     include/TestDRNLimits.h
+    include/TestDRNLinkAcknowledgement.h
+    include/TestDRNLinkHalves.h
     include/TestDRNLinkMove.h
     include/TestDRNLinkParts.h
     include/TestDRNLinkReceiver.h
@@ -266,6 +283,7 @@ elseif (LINUX64)
     include/TestDRNMemoryChannel.h
     include/TestDRNMtuSearch.h
     include/TestDRNNamespace.h
+    include/TestDRNNodeMachinery.h
     include/TestDRNOrderingGroups.h
     include/TestDRNPacing.h
     include/TestDRNPeerLinkTestAccess.h
@@ -316,6 +334,9 @@ elseif (LINUX64)
     src/TestDRNCongestion.cpp
     src/TestDRNConnections.cpp
     src/TestDRNConnectivity.cpp
+    src/TestDRNControlledLinkReceiver.cpp
+    src/TestDRNControlledLinkSender.cpp
+    src/TestDRNControlledMachinery.cpp
     src/TestDRNCounterUser.cpp
     src/TestDRNDataTablePerformance.cpp
     src/TestDRNDataTables.cpp
@@ -341,6 +362,8 @@ elseif (LINUX64)
     src/TestDRNLeadershipGroup.cpp
     src/TestDRNLeadershipUser.cpp
     src/TestDRNLimits.cpp
+    src/TestDRNLinkAcknowledgement.cpp
+    src/TestDRNLinkHalves.cpp
     src/TestDRNLinkMove.cpp
     src/TestDRNLinkParts.cpp
     src/TestDRNLinkReceiver.cpp
@@ -366,6 +389,7 @@ elseif (LINUX64)
     src/TestDRNMemoryChannel.cpp
     src/TestDRNMtuSearch.cpp
     src/TestDRNNamespace.cpp
+    src/TestDRNNodeMachinery.cpp
     src/TestDRNOrderingGroups.cpp
     src/TestDRNPacing.cpp
     src/TestDRNPlan.cpp
@@ -415,6 +439,9 @@ elseif (WIN32)
     include/TestDRNCongestion.h
     include/TestDRNConnections.h
     include/TestDRNConnectivity.h
+    include/TestDRNControlledLinkReceiver.h
+    include/TestDRNControlledLinkSender.h
+    include/TestDRNControlledMachinery.h
     include/TestDRNCounterUser.h
     include/TestDRNDataTablePerformance.h
     include/TestDRNDataTables.h
@@ -441,6 +468,8 @@ elseif (WIN32)
     include/TestDRNLeadershipGroup.h
     include/TestDRNLeadershipUser.h
     include/TestDRNLimits.h
+    include/TestDRNLinkAcknowledgement.h
+    include/TestDRNLinkHalves.h
     include/TestDRNLinkMove.h
     include/TestDRNLinkParts.h
     include/TestDRNLinkReceiver.h
@@ -463,6 +492,7 @@ elseif (WIN32)
     include/TestDRNMemoryChannel.h
     include/TestDRNMtuSearch.h
     include/TestDRNNamespace.h
+    include/TestDRNNodeMachinery.h
     include/TestDRNOrderingGroups.h
     include/TestDRNPacing.h
     include/TestDRNPeerLinkTestAccess.h
@@ -513,6 +543,9 @@ elseif (WIN32)
     src/TestDRNCongestion.cpp
     src/TestDRNConnections.cpp
     src/TestDRNConnectivity.cpp
+    src/TestDRNControlledLinkReceiver.cpp
+    src/TestDRNControlledLinkSender.cpp
+    src/TestDRNControlledMachinery.cpp
     src/TestDRNCounterUser.cpp
     src/TestDRNDataTablePerformance.cpp
     src/TestDRNDataTables.cpp
@@ -538,6 +571,8 @@ elseif (WIN32)
     src/TestDRNLeadershipGroup.cpp
     src/TestDRNLeadershipUser.cpp
     src/TestDRNLimits.cpp
+    src/TestDRNLinkAcknowledgement.cpp
+    src/TestDRNLinkHalves.cpp
     src/TestDRNLinkMove.cpp
     src/TestDRNLinkParts.cpp
     src/TestDRNLinkReceiver.cpp
@@ -563,6 +598,7 @@ elseif (WIN32)
     src/TestDRNMemoryChannel.cpp
     src/TestDRNMtuSearch.cpp
     src/TestDRNNamespace.cpp
+    src/TestDRNNodeMachinery.cpp
     src/TestDRNOrderingGroups.cpp
     src/TestDRNPacing.cpp
     src/TestDRNPlan.cpp
@@ -612,6 +648,9 @@ elseif (WIN64)
     include/TestDRNCongestion.h
     include/TestDRNConnections.h
     include/TestDRNConnectivity.h
+    include/TestDRNControlledLinkReceiver.h
+    include/TestDRNControlledLinkSender.h
+    include/TestDRNControlledMachinery.h
     include/TestDRNCounterUser.h
     include/TestDRNDataTablePerformance.h
     include/TestDRNDataTables.h
@@ -638,6 +677,8 @@ elseif (WIN64)
     include/TestDRNLeadershipGroup.h
     include/TestDRNLeadershipUser.h
     include/TestDRNLimits.h
+    include/TestDRNLinkAcknowledgement.h
+    include/TestDRNLinkHalves.h
     include/TestDRNLinkMove.h
     include/TestDRNLinkParts.h
     include/TestDRNLinkReceiver.h
@@ -660,6 +701,7 @@ elseif (WIN64)
     include/TestDRNMemoryChannel.h
     include/TestDRNMtuSearch.h
     include/TestDRNNamespace.h
+    include/TestDRNNodeMachinery.h
     include/TestDRNOrderingGroups.h
     include/TestDRNPacing.h
     include/TestDRNPeerLinkTestAccess.h
@@ -710,6 +752,9 @@ elseif (WIN64)
     src/TestDRNCongestion.cpp
     src/TestDRNConnections.cpp
     src/TestDRNConnectivity.cpp
+    src/TestDRNControlledLinkReceiver.cpp
+    src/TestDRNControlledLinkSender.cpp
+    src/TestDRNControlledMachinery.cpp
     src/TestDRNCounterUser.cpp
     src/TestDRNDataTablePerformance.cpp
     src/TestDRNDataTables.cpp
@@ -735,6 +780,8 @@ elseif (WIN64)
     src/TestDRNLeadershipGroup.cpp
     src/TestDRNLeadershipUser.cpp
     src/TestDRNLimits.cpp
+    src/TestDRNLinkAcknowledgement.cpp
+    src/TestDRNLinkHalves.cpp
     src/TestDRNLinkMove.cpp
     src/TestDRNLinkParts.cpp
     src/TestDRNLinkReceiver.cpp
@@ -760,6 +807,7 @@ elseif (WIN64)
     src/TestDRNMemoryChannel.cpp
     src/TestDRNMtuSearch.cpp
     src/TestDRNNamespace.cpp
+    src/TestDRNNodeMachinery.cpp
     src/TestDRNOrderingGroups.cpp
     src/TestDRNPacing.cpp
     src/TestDRNPlan.cpp

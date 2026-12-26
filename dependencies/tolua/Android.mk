@@ -36,6 +36,8 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=tolua -DMODULE_NAME=tolua
 
+LOCAL_CFLAGS +=-fvisibility=default
+
 
 LOCAL_SHARED_LIBRARIES := \
   lua

@@ -139,6 +139,7 @@ configuration( { "LINUX32" } )
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
       "include/common/TestCookerScenes.h",
+      "include/common/TestFoliageTrees.h",
       "include/common/TestLevelSurface.h"
     } )
 
@@ -174,6 +175,7 @@ configuration( { "LINUX32" } )
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
       "src/common/TestCookerScenes.cpp",
+      "src/common/TestFoliageTrees.cpp",
       "src/common/TestLevelSurface.cpp"
     } )
 
@@ -211,6 +213,7 @@ configuration( { "LINUX64" } )
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
       "include/common/TestCookerScenes.h",
+      "include/common/TestFoliageTrees.h",
       "include/common/TestLevelSurface.h"
     } )
 
@@ -246,6 +249,7 @@ configuration( { "LINUX64" } )
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
       "src/common/TestCookerScenes.cpp",
+      "src/common/TestFoliageTrees.cpp",
       "src/common/TestLevelSurface.cpp"
     } )
 
@@ -283,6 +287,7 @@ configuration( { "WIN32" } )
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
       "include/common/TestCookerScenes.h",
+      "include/common/TestFoliageTrees.h",
       "include/common/TestLevelSurface.h"
     } )
 
@@ -318,6 +323,7 @@ configuration( { "WIN32" } )
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
       "src/common/TestCookerScenes.cpp",
+      "src/common/TestFoliageTrees.cpp",
       "src/common/TestLevelSurface.cpp"
     } )
 
@@ -355,6 +361,7 @@ configuration( { "WIN64" } )
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
       "include/common/TestCookerScenes.h",
+      "include/common/TestFoliageTrees.h",
       "include/common/TestLevelSurface.h"
     } )
 
@@ -390,6 +397,7 @@ configuration( { "WIN64" } )
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
       "src/common/TestCookerScenes.cpp",
+      "src/common/TestFoliageTrees.cpp",
       "src/common/TestLevelSurface.cpp"
     } )
 

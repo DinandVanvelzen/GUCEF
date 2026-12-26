@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules toluapp depends on
-set( MODULE_DEPENDENCIES gucefHeaders lua tolua )
+set( MODULE_DEPENDENCIES gucefHeaders lua )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

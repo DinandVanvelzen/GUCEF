@@ -62,7 +62,6 @@ set( SOURCE_FILES
   src/LinkedEvent.cpp
   src/Logger.cpp
   src/MinibidiVisualMapping.cpp
-  src/MinizipResourceProvider.cpp
   src/MouseCursor.cpp
   src/NamedElement.cpp
   src/NamedXMLResourceManager.cpp
@@ -104,7 +103,6 @@ set( SOURCE_FILES
   src/XMLHandler.cpp
   src/XMLParser.cpp
   src/XMLSerializer.cpp
-  src/minibidi.cpp
   src/falagard/ComponentBase.cpp
   src/falagard/Dimensions.cpp
   src/falagard/EventAction.cpp
@@ -244,6 +242,9 @@ add_library( ${MODULE_NAME} ${ALL_FILES} )
 add_dependencies( ${MODULE_NAME} freetype pcre )
 target_link_libraries( ${MODULE_NAME} PUBLIC freetype pcre )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIBASE_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI;MODULE_NAME=CEGUI" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 
 if ( OSX )
   target_link_libraries( ${MODULE_NAME} PRIVATE -liconv )

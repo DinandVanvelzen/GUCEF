@@ -34,6 +34,7 @@ LOCAL_SRC_FILES := \
   src/TestBinaryWire.cpp \
   src/TestBrowserLauncher.cpp \
   src/TestBusyWaitPulseGeneratorDriver.cpp \
+  src/TestCanonicalText.cpp \
   src/TestCodecPlugins.cpp \
   src/TestCommandIdempotencyCache.cpp \
   src/TestConfigStore.cpp \
@@ -46,6 +47,8 @@ LOCAL_SRC_FILES := \
   src/TestCsvTableCodecRoundTrip.cpp \
   src/TestCsvTableCodecWriter.cpp \
   src/TestCyclicDynamicBuffer.cpp \
+  src/TestDStoreCodecConformance.cpp \
+  src/TestDStoreCodecStoreResult.cpp \
   src/TestDStoreStreaming.cpp \
   src/TestDataDrivenDStoreCodecs.cpp \
   src/TestDataNode.cpp \
@@ -94,7 +97,9 @@ LOCAL_SRC_FILES := \
   src/TestJobScheduler.cpp \
   src/TestJobSchedulerPolicies.cpp \
   src/TestJobSchedulerSupport.cpp \
+  src/TestJsonCodecConformance.cpp \
   src/TestJsonDataNodeFidelity.cpp \
+  src/TestJsonReader.cpp \
   src/TestJsonSchema.cpp \
   src/TestJsonSyntaxValidator.cpp \
   src/TestLogManagerLockOrder.cpp \
@@ -156,10 +161,13 @@ LOCAL_SRC_FILES := \
   src/TestVars.cpp \
   src/TestVersion.cpp \
   src/TestWeakPtr.cpp \
+  src/TestWriteLimitedAccess.cpp \
   src/TestX11Clipboard.cpp \
   src/TestX11ClipboardPeer.cpp \
   src/TestX11EventDispatcher.cpp \
+  src/TestXmlCodecConformance.cpp \
   src/TestXmlDStoreCodec.cpp \
+  src/TestXmlReader.cpp \
   src/TestXxHash64.cpp \
   src/TestZonedCronWorkSource.cpp \
   src/gucefCORE_TestApp_main.cpp

@@ -32,6 +32,7 @@ if (LINUX32)
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
     include/TestPackFlowDiagram.h
+    include/TestPackProjectRemotePublish.h
     include/TestPackProjectSession.h
     include/TestPackWorkspace.h
     include/TestStageBackend.h
@@ -64,6 +65,7 @@ if (LINUX32)
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
     src/TestPackFlowDiagram.cpp
+    src/TestPackProjectRemotePublish.cpp
     src/TestPackProjectSession.cpp
     src/TestPackWorkspace.cpp
     src/TestSurfaceInspection.cpp
@@ -91,6 +93,7 @@ elseif (LINUX64)
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
     include/TestPackFlowDiagram.h
+    include/TestPackProjectRemotePublish.h
     include/TestPackProjectSession.h
     include/TestPackWorkspace.h
     include/TestStageBackend.h
@@ -123,6 +126,7 @@ elseif (LINUX64)
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
     src/TestPackFlowDiagram.cpp
+    src/TestPackProjectRemotePublish.cpp
     src/TestPackProjectSession.cpp
     src/TestPackWorkspace.cpp
     src/TestSurfaceInspection.cpp
@@ -150,6 +154,7 @@ elseif (WIN32)
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
     include/TestPackFlowDiagram.h
+    include/TestPackProjectRemotePublish.h
     include/TestPackProjectSession.h
     include/TestPackWorkspace.h
     include/TestStageBackend.h
@@ -182,6 +187,7 @@ elseif (WIN32)
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
     src/TestPackFlowDiagram.cpp
+    src/TestPackProjectRemotePublish.cpp
     src/TestPackProjectSession.cpp
     src/TestPackWorkspace.cpp
     src/TestSurfaceInspection.cpp
@@ -209,6 +215,7 @@ elseif (WIN64)
     include/TestFakeSignInBrowser.h
     include/TestFakeSourceStore.h
     include/TestPackFlowDiagram.h
+    include/TestPackProjectRemotePublish.h
     include/TestPackProjectSession.h
     include/TestPackWorkspace.h
     include/TestStageBackend.h
@@ -241,6 +248,7 @@ elseif (WIN64)
     src/TestFakeConverterHook.cpp
     src/TestFakeSourceStore.cpp
     src/TestPackFlowDiagram.cpp
+    src/TestPackProjectRemotePublish.cpp
     src/TestPackProjectSession.cpp
     src/TestPackWorkspace.cpp
     src/TestSurfaceInspection.cpp

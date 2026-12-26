@@ -15,6 +15,7 @@
 
 if (ANDROID32)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -36,6 +37,7 @@ if (ANDROID32)
 
 elseif (ANDROID64)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -57,6 +59,7 @@ elseif (ANDROID64)
 
 elseif (EMSCRIPTEN32)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -78,6 +81,7 @@ elseif (EMSCRIPTEN32)
 
 elseif (EMSCRIPTEN64)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -99,6 +103,7 @@ elseif (EMSCRIPTEN64)
 
 elseif (LINUX32)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -121,6 +126,7 @@ elseif (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -143,6 +149,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -165,6 +172,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_SOURCE_FILES 
+    GL.cpp
     GL3FBOTextureTarget.cpp
     GL3GeometryBuffer.cpp
     GL3Renderer.cpp
@@ -233,50 +241,74 @@ if ( ANDROID32 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( ANDROID32 )
 
 if ( ANDROID64 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( LINUX32 )
 
 if ( LINUX64 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( LINUX64 )
 
 if ( WIN32 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
 target_link_libraries( ${MODULE_NAME} PRIVATE opengl32 )
-  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL;NOMINMAX" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( WIN32 )
 
 if ( WIN64 )
   add_dependencies( ${MODULE_NAME} CEGUI glew )
   target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI glew )
 target_link_libraries( ${MODULE_NAME} PRIVATE opengl32 )
-  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL" )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUIOPENGLRENDERER_EXPORTS;MODULE_NAME=CEGUI_RendererModule_OpenGL;NOMINMAX" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 endif( WIN64 )
 
 if ( ANDROID32 )

@@ -183,12 +183,14 @@ configuration( { "ANDROID" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -209,6 +211,7 @@ configuration( { "ANDROID" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -220,12 +223,14 @@ configuration( { "ANDROID32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -246,6 +251,7 @@ configuration( { "ANDROID32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -257,12 +263,14 @@ configuration( { "ANDROID64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -283,6 +291,7 @@ configuration( { "ANDROID64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -294,12 +303,14 @@ configuration( { "ARDUINO" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -320,6 +331,7 @@ configuration( { "ARDUINO" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -331,12 +343,14 @@ configuration( { "EMSCRIPTEN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -357,6 +371,7 @@ configuration( { "EMSCRIPTEN" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -368,12 +383,14 @@ configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -394,6 +411,7 @@ configuration( { "EMSCRIPTEN32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -405,12 +423,14 @@ configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -431,6 +451,7 @@ configuration( { "EMSCRIPTEN64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -442,12 +463,14 @@ configuration( { "GLX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -468,6 +491,7 @@ configuration( { "GLX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -479,12 +503,14 @@ configuration( { "GTK" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -505,6 +531,7 @@ configuration( { "GTK" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -516,12 +543,14 @@ configuration( { "IOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -542,6 +571,7 @@ configuration( { "IOS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -553,12 +583,14 @@ configuration( { "IPHONE" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -579,6 +611,7 @@ configuration( { "IPHONE" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -590,12 +623,14 @@ configuration( { "IPHONEOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -616,6 +651,7 @@ configuration( { "IPHONEOS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -627,12 +663,14 @@ configuration( { "LINUX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -653,6 +691,7 @@ configuration( { "LINUX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -664,6 +703,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h",
       "include/TestOgreNextCommandLine.h",
       "include/TestOgreNextCook.h",
@@ -684,6 +724,7 @@ configuration( { "LINUX32" } )
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
       "include/TestOgreNextTerrains.h",
+      "include/TestOgreNextTreeZoom.h",
       "include/TestOgreNextVertices.h",
       "include/TestOgreNextWholeScene.h"
     } )
@@ -691,6 +732,7 @@ configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -711,6 +753,7 @@ configuration( { "LINUX32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -722,6 +765,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h",
       "include/TestOgreNextCommandLine.h",
       "include/TestOgreNextCook.h",
@@ -742,6 +786,7 @@ configuration( { "LINUX64" } )
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
       "include/TestOgreNextTerrains.h",
+      "include/TestOgreNextTreeZoom.h",
       "include/TestOgreNextVertices.h",
       "include/TestOgreNextWholeScene.h"
     } )
@@ -749,6 +794,7 @@ configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -769,6 +815,7 @@ configuration( { "LINUX64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -780,12 +827,14 @@ configuration( { "MAC" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -806,6 +855,7 @@ configuration( { "MAC" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -817,12 +867,14 @@ configuration( { "MACOS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -843,6 +895,7 @@ configuration( { "MACOS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -854,12 +907,14 @@ configuration( { "MACOSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -880,6 +935,7 @@ configuration( { "MACOSX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -891,12 +947,14 @@ configuration( { "MSWIN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -917,6 +975,7 @@ configuration( { "MSWIN" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -928,12 +987,14 @@ configuration( { "NACL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -954,6 +1015,7 @@ configuration( { "NACL" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -965,12 +1027,14 @@ configuration( { "OSX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -991,6 +1055,7 @@ configuration( { "OSX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -1002,12 +1067,14 @@ configuration( { "POSIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -1028,6 +1095,7 @@ configuration( { "POSIX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -1039,12 +1107,14 @@ configuration( { "SDL" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -1065,6 +1135,7 @@ configuration( { "SDL" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -1076,12 +1147,14 @@ configuration( { "SYMBIAN" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -1102,6 +1175,7 @@ configuration( { "SYMBIAN" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -1113,12 +1187,14 @@ configuration( { "UNIX" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -1139,6 +1215,7 @@ configuration( { "UNIX" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -1150,6 +1227,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h",
       "include/TestOgreNextCommandLine.h",
       "include/TestOgreNextCook.h",
@@ -1170,6 +1248,7 @@ configuration( { "WIN32" } )
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
       "include/TestOgreNextTerrains.h",
+      "include/TestOgreNextTreeZoom.h",
       "include/TestOgreNextVertices.h",
       "include/TestOgreNextWholeScene.h"
     } )
@@ -1177,6 +1256,7 @@ configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -1197,6 +1277,7 @@ configuration( { "WIN32" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -1208,6 +1289,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h",
       "include/TestOgreNextCommandLine.h",
       "include/TestOgreNextCook.h",
@@ -1228,6 +1310,7 @@ configuration( { "WIN64" } )
       "include/TestOgreNextSceneExtrasLoader.h",
       "include/TestOgreNextSkeletons.h",
       "include/TestOgreNextTerrains.h",
+      "include/TestOgreNextTreeZoom.h",
       "include/TestOgreNextVertices.h",
       "include/TestOgreNextWholeScene.h"
     } )
@@ -1235,6 +1318,7 @@ configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -1255,6 +1339,7 @@ configuration( { "WIN64" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"
@@ -1266,12 +1351,14 @@ configuration( { "WINDOWS" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h",
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
       "../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp",
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp",
       "src/TestOgreNextCommandLine.cpp",
       "src/TestOgreNextCook.cpp",
@@ -1292,6 +1379,7 @@ configuration( { "WINDOWS" } )
       "src/TestOgreNextSceneExtrasLoader.cpp",
       "src/TestOgreNextSkeletons.cpp",
       "src/TestOgreNextTerrains.cpp",
+      "src/TestOgreNextTreeZoom.cpp",
       "src/TestOgreNextVertices.cpp",
       "src/TestOgreNextWholeScene.cpp",
       "src/assetcookerOGRENEXT_TestApp.cpp"

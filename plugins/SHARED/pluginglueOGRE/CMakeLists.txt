@@ -134,6 +134,8 @@ set( HEADER_FILES
   include/pluginglueOGRE_CTerrainMeshBuilder.h
   include/pluginglueOGRE_CTransformSubRenderState.h
   include/pluginglueOGRE_CTransformSubRenderStateFactory.h
+  include/pluginglueOGRE_CTwoSidedSubRenderState.h
+  include/pluginglueOGRE_CTwoSidedSubRenderStateFactory.h
   include/pluginglueOGRE_CVertexColourSubRenderState.h
   include/pluginglueOGRE_CVertexColourSubRenderStateFactory.h
   include/pluginglueOGRE_CVirtualTextureSampleSubRenderState.h
@@ -281,6 +283,8 @@ set( SOURCE_FILES
   src/pluginglueOGRE_CTerrainMeshBuilder.cpp
   src/pluginglueOGRE_CTransformSubRenderState.cpp
   src/pluginglueOGRE_CTransformSubRenderStateFactory.cpp
+  src/pluginglueOGRE_CTwoSidedSubRenderState.cpp
+  src/pluginglueOGRE_CTwoSidedSubRenderStateFactory.cpp
   src/pluginglueOGRE_CVertexColourSubRenderState.cpp
   src/pluginglueOGRE_CVertexColourSubRenderStateFactory.cpp
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp

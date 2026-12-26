@@ -25,6 +25,7 @@ set( HEADER_FILES
   include/TestBinaryWire.h
   include/TestBrowserLauncher.h
   include/TestBusyWaitPulseGeneratorDriver.h
+  include/TestCanonicalText.h
   include/TestCodecPlugins.h
   include/TestCommandIdempotencyCache.h
   include/TestConfigStore.h
@@ -38,6 +39,8 @@ set( HEADER_FILES
   include/TestCsvTableCodecSupport.h
   include/TestCsvTableCodecWriter.h
   include/TestCyclicDynamicBuffer.h
+  include/TestDStoreCodecConformance.h
+  include/TestDStoreCodecStoreResult.h
   include/TestDStoreStreaming.h
   include/TestDataDrivenDStoreCodecs.h
   include/TestDataNode.h
@@ -88,7 +91,9 @@ set( HEADER_FILES
   include/TestJobScheduler.h
   include/TestJobSchedulerPolicies.h
   include/TestJobSchedulerSupport.h
+  include/TestJsonCodecConformance.h
   include/TestJsonDataNodeFidelity.h
+  include/TestJsonReader.h
   include/TestJsonSchema.h
   include/TestJsonSyntaxValidator.h
   include/TestLogManagerLockOrder.h
@@ -152,10 +157,13 @@ set( HEADER_FILES
   include/TestVars.h
   include/TestVersion.h
   include/TestWeakPtr.h
+  include/TestWriteLimitedAccess.h
   include/TestX11Clipboard.h
   include/TestX11ClipboardPeer.h
   include/TestX11EventDispatcher.h
+  include/TestXmlCodecConformance.h
   include/TestXmlDStoreCodec.h
+  include/TestXmlReader.h
   include/TestXxHash64.h
   include/TestZonedCronWorkSource.h
   src/TestFreeList.h
@@ -175,6 +183,7 @@ set( SOURCE_FILES
   src/TestBinaryWire.cpp
   src/TestBrowserLauncher.cpp
   src/TestBusyWaitPulseGeneratorDriver.cpp
+  src/TestCanonicalText.cpp
   src/TestCodecPlugins.cpp
   src/TestCommandIdempotencyCache.cpp
   src/TestConfigStore.cpp
@@ -187,6 +196,8 @@ set( SOURCE_FILES
   src/TestCsvTableCodecRoundTrip.cpp
   src/TestCsvTableCodecWriter.cpp
   src/TestCyclicDynamicBuffer.cpp
+  src/TestDStoreCodecConformance.cpp
+  src/TestDStoreCodecStoreResult.cpp
   src/TestDStoreStreaming.cpp
   src/TestDataDrivenDStoreCodecs.cpp
   src/TestDataNode.cpp
@@ -235,7 +246,9 @@ set( SOURCE_FILES
   src/TestJobScheduler.cpp
   src/TestJobSchedulerPolicies.cpp
   src/TestJobSchedulerSupport.cpp
+  src/TestJsonCodecConformance.cpp
   src/TestJsonDataNodeFidelity.cpp
+  src/TestJsonReader.cpp
   src/TestJsonSchema.cpp
   src/TestJsonSyntaxValidator.cpp
   src/TestLogManagerLockOrder.cpp
@@ -297,10 +310,13 @@ set( SOURCE_FILES
   src/TestVars.cpp
   src/TestVersion.cpp
   src/TestWeakPtr.cpp
+  src/TestWriteLimitedAccess.cpp
   src/TestX11Clipboard.cpp
   src/TestX11ClipboardPeer.cpp
   src/TestX11EventDispatcher.cpp
+  src/TestXmlCodecConformance.cpp
   src/TestXmlDStoreCodec.cpp
+  src/TestXmlReader.cpp
   src/TestXxHash64.cpp
   src/TestZonedCronWorkSource.cpp
   src/gucefCORE_TestApp_main.cpp

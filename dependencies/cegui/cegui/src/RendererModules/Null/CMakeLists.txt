@@ -32,6 +32,9 @@ add_library( ${MODULE_NAME} ${ALL_FILES} )
 add_dependencies( ${MODULE_NAME} CEGUI )
 target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUINULLRENDERER_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI_RendererModule_Null;MODULE_NAME=CEGUI_RendererModule_Null" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
 
 GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 

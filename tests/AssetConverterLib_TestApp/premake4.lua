@@ -33,16 +33,88 @@ configuration( {} )
 configuration( {} )
 language( "C" )
 
+configuration( { "ANDROID" } )
+language( "C++" )
+
+configuration( { "ANDROID32" } )
+language( "C++" )
+
+configuration( { "ANDROID64" } )
+language( "C++" )
+
+configuration( { "ARDUINO" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN32" } )
+language( "C++" )
+
+configuration( { "EMSCRIPTEN64" } )
+language( "C++" )
+
+configuration( { "GLX" } )
+language( "C++" )
+
+configuration( { "GTK" } )
+language( "C++" )
+
+configuration( { "IOS" } )
+language( "C++" )
+
+configuration( { "IPHONE" } )
+language( "C++" )
+
+configuration( { "IPHONEOS" } )
+language( "C++" )
+
+configuration( { "LINUX" } )
+language( "C++" )
+
 configuration( { "LINUX32" } )
 language( "C++" )
 
 configuration( { "LINUX64" } )
 language( "C++" )
 
+configuration( { "MAC" } )
+language( "C++" )
+
+configuration( { "MACOS" } )
+language( "C++" )
+
+configuration( { "MACOSX" } )
+language( "C++" )
+
+configuration( { "MSWIN" } )
+language( "C++" )
+
+configuration( { "NACL" } )
+language( "C++" )
+
+configuration( { "OSX" } )
+language( "C++" )
+
+configuration( { "POSIX" } )
+language( "C++" )
+
+configuration( { "SDL" } )
+language( "C++" )
+
+configuration( { "SYMBIAN" } )
+language( "C++" )
+
+configuration( { "UNIX" } )
+language( "C++" )
+
 configuration( { "WIN32" } )
 language( "C++" )
 
 configuration( { "WIN64" } )
+language( "C++" )
+
+configuration( { "WINDOWS" } )
 language( "C++" )
 
 configuration( { "LINUX32" } )
@@ -107,73 +179,15 @@ configuration( { "WIN64" } )
 defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
 
 
-configuration( { "LINUX32" } )
+configuration( { "ANDROID" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
-      "include/TestArrangeModel.h",
-      "include/TestAssetCameraScene.h",
-      "include/TestAssetCameraSequence.h",
-      "include/TestAssetClothGroomRig.h",
-      "include/TestAssetClothHairConversion.h",
-      "include/TestAssetConverterAnimation.h",
-      "include/TestAssetConverterAudio.h",
-      "include/TestAssetConverterCli.h",
-      "include/TestAssetConverterCubeTexture.h",
-      "include/TestAssetConverterGas.h",
-      "include/TestAssetConverterModel.h",
-      "include/TestAssetConverterPackIndex.h",
-      "include/TestAssetConverterParticles.h",
-      "include/TestAssetConverterPipeline.h",
-      "include/TestAssetConverterProcessing.h",
-      "include/TestAssetConverterRigDocuments.h",
-      "include/TestAssetConverterRigEdit.h",
-      "include/TestAssetConverterRigQuality.h",
-      "include/TestAssetConverterRunModes.h",
-      "include/TestAssetConverterSkinWeights.h",
-      "include/TestAssetConverterSupport.h",
-      "include/TestAssetConverterTerrain.h",
-      "include/TestAssetConverterTerrainDetail.h",
-      "include/TestAssetCookPreparation.h",
-      "include/TestAssetDataObject.h",
-      "include/TestAssetDecal.h",
-      "include/TestAssetEnvironment.h",
-      "include/TestAssetFoliage.h",
-      "include/TestAssetIndexOrder.h",
-      "include/TestAssetLook.h",
-      "include/TestAssetMaterialData.h",
-      "include/TestAssetMaterialGraph.h",
-      "include/TestAssetRigLogicConversion.h",
-      "include/TestAssetRuntimeVirtualTexture.h",
-      "include/TestAssetSceneClone.h",
-      "include/TestAssetSceneMath.h",
-      "include/TestAssetTextureEncoder.h",
-      "include/TestBakedLighting.h",
-      "include/TestMaterialSurfaceSampler.h",
-      "include/TestMeshSimplifier.h",
-      "include/TestPackBuildCache.h",
-      "include/TestPackBuildKeys.h",
-      "include/TestPackBuildOutputs.h",
-      "include/TestPackBuildPlanner.h",
-      "include/TestPackBuildReferences.h",
-      "include/TestPackBuildRun.h",
-      "include/TestPackBuildSteps.h",
-      "include/TestPackProjectContract.h",
-      "include/TestPackProjectModel.h",
-      "include/TestPackProjectOperations.h",
-      "include/TestPackProjectScript.h",
-      "include/TestPackProjectTable.h",
-      "include/TestPlatformProfiles.h",
-      "include/TestSurfaceComparison.h",
-      "include/TestSurfaceImportance.h",
-      "include/TestSurfaceTransfer.h",
-      "include/TestSurfaceTransferBake.h",
-      "include/TestSurfaceTuner.h",
-      "include/TestTextureSizeRule.h",
-      "include/TestViewAwareReduction.h"
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
@@ -213,6 +227,7 @@ configuration( { "LINUX32" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
       "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
@@ -225,6 +240,1057 @@ configuration( { "LINUX32" } )
       "src/TestPackProjectContract.cpp",
       "src/TestPackProjectModel.cpp",
       "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "ANDROID32" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "ANDROID64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "ARDUINO" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "EMSCRIPTEN" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "EMSCRIPTEN32" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "EMSCRIPTEN64" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "GLX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "GTK" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "IOS" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "IPHONE" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "IPHONEOS" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "LINUX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "LINUX32" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
+      "include/TestArrangeModel.h",
+      "include/TestAssetCameraScene.h",
+      "include/TestAssetCameraSequence.h",
+      "include/TestAssetClothGroomRig.h",
+      "include/TestAssetClothHairConversion.h",
+      "include/TestAssetConverterAnimation.h",
+      "include/TestAssetConverterAudio.h",
+      "include/TestAssetConverterCli.h",
+      "include/TestAssetConverterCubeTexture.h",
+      "include/TestAssetConverterGas.h",
+      "include/TestAssetConverterModel.h",
+      "include/TestAssetConverterPackIndex.h",
+      "include/TestAssetConverterParticles.h",
+      "include/TestAssetConverterPipeline.h",
+      "include/TestAssetConverterProcessing.h",
+      "include/TestAssetConverterRigDocuments.h",
+      "include/TestAssetConverterRigEdit.h",
+      "include/TestAssetConverterRigQuality.h",
+      "include/TestAssetConverterRunModes.h",
+      "include/TestAssetConverterSkinWeights.h",
+      "include/TestAssetConverterSupport.h",
+      "include/TestAssetConverterTerrain.h",
+      "include/TestAssetConverterTerrainDetail.h",
+      "include/TestAssetCookPreparation.h",
+      "include/TestAssetDataObject.h",
+      "include/TestAssetDecal.h",
+      "include/TestAssetEnvironment.h",
+      "include/TestAssetFoliage.h",
+      "include/TestAssetIndexOrder.h",
+      "include/TestAssetLook.h",
+      "include/TestAssetMaterialData.h",
+      "include/TestAssetMaterialGraph.h",
+      "include/TestAssetRigLogicConversion.h",
+      "include/TestAssetRuntimeVirtualTexture.h",
+      "include/TestAssetSceneClone.h",
+      "include/TestAssetSceneMath.h",
+      "include/TestAssetTextureEncoder.h",
+      "include/TestBakedLighting.h",
+      "include/TestFoliageLevels.h",
+      "include/TestMaterialSurfaceSampler.h",
+      "include/TestMeshSimplifier.h",
+      "include/TestPackBuildCache.h",
+      "include/TestPackBuildKeys.h",
+      "include/TestPackBuildOutputs.h",
+      "include/TestPackBuildPlanner.h",
+      "include/TestPackBuildReferences.h",
+      "include/TestPackBuildRun.h",
+      "include/TestPackBuildSteps.h",
+      "include/TestPackProjectContract.h",
+      "include/TestPackProjectModel.h",
+      "include/TestPackProjectOperations.h",
+      "include/TestPackProjectPublish.h",
+      "include/TestPackProjectScript.h",
+      "include/TestPackProjectTable.h",
+      "include/TestPlatformProfiles.h",
+      "include/TestSurfaceComparison.h",
+      "include/TestSurfaceImportance.h",
+      "include/TestSurfaceTransfer.h",
+      "include/TestSurfaceTransferBake.h",
+      "include/TestSurfaceTuner.h",
+      "include/TestTextureSizeRule.h",
+      "include/TestViewAwareReduction.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
       "src/TestPlatformProfiles.cpp",
@@ -242,6 +1308,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "include/TestArrangeModel.h",
       "include/TestAssetCameraScene.h",
       "include/TestAssetCameraSequence.h",
@@ -280,6 +1347,7 @@ configuration( { "LINUX64" } )
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
       "include/TestBakedLighting.h",
+      "include/TestFoliageLevels.h",
       "include/TestMaterialSurfaceSampler.h",
       "include/TestMeshSimplifier.h",
       "include/TestPackBuildCache.h",
@@ -292,6 +1360,7 @@ configuration( { "LINUX64" } )
       "include/TestPackProjectContract.h",
       "include/TestPackProjectModel.h",
       "include/TestPackProjectOperations.h",
+      "include/TestPackProjectPublish.h",
       "include/TestPackProjectScript.h",
       "include/TestPackProjectTable.h",
       "include/TestPlatformProfiles.h",
@@ -306,6 +1375,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
@@ -345,6 +1415,7 @@ configuration( { "LINUX64" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
       "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
@@ -357,6 +1428,767 @@ configuration( { "LINUX64" } )
       "src/TestPackProjectContract.cpp",
       "src/TestPackProjectModel.cpp",
       "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "MAC" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "MACOS" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "MACOSX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "MSWIN" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "NACL" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "OSX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "POSIX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "SDL" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "SYMBIAN" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "UNIX" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
       "src/TestPlatformProfiles.cpp",
@@ -374,6 +2206,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "include/TestArrangeModel.h",
       "include/TestAssetCameraScene.h",
       "include/TestAssetCameraSequence.h",
@@ -412,6 +2245,7 @@ configuration( { "WIN32" } )
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
       "include/TestBakedLighting.h",
+      "include/TestFoliageLevels.h",
       "include/TestMaterialSurfaceSampler.h",
       "include/TestMeshSimplifier.h",
       "include/TestPackBuildCache.h",
@@ -424,6 +2258,7 @@ configuration( { "WIN32" } )
       "include/TestPackProjectContract.h",
       "include/TestPackProjectModel.h",
       "include/TestPackProjectOperations.h",
+      "include/TestPackProjectPublish.h",
       "include/TestPackProjectScript.h",
       "include/TestPackProjectTable.h",
       "include/TestPlatformProfiles.h",
@@ -438,6 +2273,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
@@ -477,6 +2313,7 @@ configuration( { "WIN32" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
       "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
@@ -489,6 +2326,7 @@ configuration( { "WIN32" } )
       "src/TestPackProjectContract.cpp",
       "src/TestPackProjectModel.cpp",
       "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
       "src/TestPlatformProfiles.cpp",
@@ -506,6 +2344,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h",
       "include/TestArrangeModel.h",
       "include/TestAssetCameraScene.h",
       "include/TestAssetCameraSequence.h",
@@ -544,6 +2383,7 @@ configuration( { "WIN64" } )
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
       "include/TestBakedLighting.h",
+      "include/TestFoliageLevels.h",
       "include/TestMaterialSurfaceSampler.h",
       "include/TestMeshSimplifier.h",
       "include/TestPackBuildCache.h",
@@ -556,6 +2396,7 @@ configuration( { "WIN64" } )
       "include/TestPackProjectContract.h",
       "include/TestPackProjectModel.h",
       "include/TestPackProjectOperations.h",
+      "include/TestPackProjectPublish.h",
       "include/TestPackProjectScript.h",
       "include/TestPackProjectTable.h",
       "include/TestPlatformProfiles.h",
@@ -570,6 +2411,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
       "src/AssetConverterLib_TestApp.cpp",
       "src/TestArrangeModel.cpp",
       "src/TestAssetCameraScene.cpp",
@@ -609,6 +2451,7 @@ configuration( { "WIN64" } )
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
       "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
       "src/TestMaterialSurfaceSampler.cpp",
       "src/TestMeshSimplifier.cpp",
       "src/TestPackBuildCache.cpp",
@@ -621,6 +2464,83 @@ configuration( { "WIN64" } )
       "src/TestPackProjectContract.cpp",
       "src/TestPackProjectModel.cpp",
       "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp",
+      "src/TestSurfaceComparison.cpp",
+      "src/TestSurfaceImportance.cpp",
+      "src/TestSurfaceTransfer.cpp",
+      "src/TestSurfaceTransferBake.cpp",
+      "src/TestSurfaceTuner.cpp",
+      "src/TestTextureSizeRule.cpp",
+      "src/TestViewAwareReduction.cpp"
+    } )
+
+
+
+configuration( { "WINDOWS" } )
+    vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
+    files( {
+      "../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h"
+    } )
+
+    vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
+    files( {
+      "../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp",
+      "src/AssetConverterLib_TestApp.cpp",
+      "src/TestArrangeModel.cpp",
+      "src/TestAssetCameraScene.cpp",
+      "src/TestAssetCameraSequence.cpp",
+      "src/TestAssetClothGroomRig.cpp",
+      "src/TestAssetClothHairConversion.cpp",
+      "src/TestAssetConverterAnimation.cpp",
+      "src/TestAssetConverterAudio.cpp",
+      "src/TestAssetConverterCli.cpp",
+      "src/TestAssetConverterCubeTexture.cpp",
+      "src/TestAssetConverterGas.cpp",
+      "src/TestAssetConverterModel.cpp",
+      "src/TestAssetConverterPackIndex.cpp",
+      "src/TestAssetConverterParticles.cpp",
+      "src/TestAssetConverterPipeline.cpp",
+      "src/TestAssetConverterProcessing.cpp",
+      "src/TestAssetConverterRigDocuments.cpp",
+      "src/TestAssetConverterRigEdit.cpp",
+      "src/TestAssetConverterRigQuality.cpp",
+      "src/TestAssetConverterRunModes.cpp",
+      "src/TestAssetConverterSkinWeights.cpp",
+      "src/TestAssetConverterSupport.cpp",
+      "src/TestAssetConverterTerrain.cpp",
+      "src/TestAssetConverterTerrainDetail.cpp",
+      "src/TestAssetCookPreparation.cpp",
+      "src/TestAssetDataObject.cpp",
+      "src/TestAssetDecal.cpp",
+      "src/TestAssetEnvironment.cpp",
+      "src/TestAssetFoliage.cpp",
+      "src/TestAssetIndexOrder.cpp",
+      "src/TestAssetLook.cpp",
+      "src/TestAssetMaterialData.cpp",
+      "src/TestAssetMaterialGraph.cpp",
+      "src/TestAssetRigLogicConversion.cpp",
+      "src/TestAssetRuntimeVirtualTexture.cpp",
+      "src/TestAssetSceneClone.cpp",
+      "src/TestAssetSceneMath.cpp",
+      "src/TestAssetTextureEncoder.cpp",
+      "src/TestBakedLighting.cpp",
+      "src/TestFoliageLevels.cpp",
+      "src/TestMaterialSurfaceSampler.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectPublish.cpp",
       "src/TestPackProjectScript.cpp",
       "src/TestPackProjectTable.cpp",
       "src/TestPlatformProfiles.cpp",
@@ -637,14 +2557,86 @@ configuration( { "WIN64" } )
 configuration( {} )
 includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../dependencies/dr_libs", "../../dependencies/facebook/zstd/lib", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/jpcy/xatlas/source", "../../dependencies/jpcy/xatlas/source/xatlas", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libparsifal/include", "../../dependencies/libparsifal/include/libparsifal", "../../dependencies/lz4/lz4/lib", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefLIGHTBAKE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetpluginGLTF/include", "../../plugins/AUDIO/audiocodecpluginFLAC/include", "../../plugins/AUDIO/audiocodecpluginMP3/include", "../../plugins/CORE/codecspluginLZ4/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/dstorepluginPARSIFALXML/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/VFS/vfspluginGUPPACK/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include" } )
 
+configuration( { "ANDROID" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "ANDROID32" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "ANDROID64" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "ARDUINO" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "EMSCRIPTEN" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "EMSCRIPTEN32" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "EMSCRIPTEN64" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "GLX" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "GTK" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "IOS" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "IPHONE" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "IPHONEOS" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "LINUX" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
 configuration( { "LINUX32" } )
-includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/linux", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/linux", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../assetcookerOGRE_TestApp/include/common/", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/linux", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/linux", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../assetcookerOGRE_TestApp/include/common/", "include" } )
+
+configuration( { "MAC" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "MACOS" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "MACOSX" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "MSWIN" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "NACL" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "OSX" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "POSIX" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "SDL" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "SYMBIAN" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
+
+configuration( { "UNIX" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../assetcookerOGRE_TestApp/include/common/", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../assetcookerOGRE_TestApp/include/common/", "include" } )
+
+configuration( { "WINDOWS" } )
+includedirs( { "../assetcookerOGRE_TestApp/include/common/" } )

@@ -67,6 +67,7 @@ if (ANDROID32)
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
     include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
+    include/pluginglueOGRENEXT_COgreNextLevelFade.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -177,6 +178,7 @@ if (ANDROID32)
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
     src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelFade.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -278,6 +280,7 @@ elseif (ANDROID64)
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
     include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
+    include/pluginglueOGRENEXT_COgreNextLevelFade.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -388,6 +391,7 @@ elseif (ANDROID64)
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
     src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelFade.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -489,6 +493,7 @@ elseif (LINUX32)
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
     include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
+    include/pluginglueOGRENEXT_COgreNextLevelFade.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -599,6 +604,7 @@ elseif (LINUX32)
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
     src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelFade.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -700,6 +706,7 @@ elseif (LINUX64)
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
     include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
+    include/pluginglueOGRENEXT_COgreNextLevelFade.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -810,6 +817,7 @@ elseif (LINUX64)
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
     src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelFade.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -911,6 +919,7 @@ elseif (OSX)
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
     include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
+    include/pluginglueOGRENEXT_COgreNextLevelFade.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -1021,6 +1030,7 @@ elseif (OSX)
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
     src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelFade.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -1122,6 +1132,7 @@ elseif (WIN32)
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
     include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
+    include/pluginglueOGRENEXT_COgreNextLevelFade.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -1232,6 +1243,7 @@ elseif (WIN32)
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
     src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelFade.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -1333,6 +1345,7 @@ elseif (WIN64)
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
     include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
+    include/pluginglueOGRENEXT_COgreNextLevelFade.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -1443,6 +1456,7 @@ elseif (WIN64)
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
     src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
+    src/pluginglueOGRENEXT_COgreNextLevelFade.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp

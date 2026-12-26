@@ -83,6 +83,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp \
   src/pluginglueOGRENEXT_COgreNextInstanceField.cpp \
   src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp \
+  src/pluginglueOGRENEXT_COgreNextLevelFade.cpp \
   src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp \
   src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp \
   src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp \

@@ -99,6 +99,7 @@ dependencies/libsquish/*
 dependencies/libvorbis/*
 dependencies/libvpx/*
 dependencies/libwebm/*
+dependencies/lua/*
 dependencies/lz4/lz4/lib/*
 dependencies/meshoptimizer/*
 dependencies/minizip/*
@@ -114,6 +115,7 @@ dependencies/pugixml/*
 dependencies/rapidjson/include/*
 dependencies/stbrumme-hash-library/*
 dependencies/tiff/libtiff/*
+dependencies/toluapp/*
 dependencies/ufbx/*
 dependencies/utfcpp/*
 dependencies/zlib/*
@@ -248,6 +250,7 @@ tests/AssetWorkbenchStageOGRENEXT_TestApp/*
 tests/AssetWorkbenchStageOGRE_TestApp/*
 tests/Launcher_TestApp/*
 tests/OgreLineCoexistence_TestApp/*
+tests/OgreNextPackRender_TestApp/*
 tests/OgreNext_TestApp/*
 tests/OgreTools_TestApp/*
 tests/animpluginOGRENEXT_TestApp/*
@@ -286,6 +289,7 @@ tests/gucefMULTIPLAY_DesktopNotifyTestApp/*
 tests/gucefPRODMANGUI_TestApp/*
 tests/gucefVFS_TestApp/src//*
 tests/gucefWEB_TestApp/src//*
+tests/guidriverCEGUI_TestApp/*
 tests/guidriverImGuiOgreNext_TestApp/*
 tests/guidriverImGuiOgre_TestApp/*
 tests/guidriverImGuiOpenGL_TestApp/*

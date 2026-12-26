@@ -44,6 +44,7 @@ if (LINUX32)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestFoliageTrees.h
     include/common/TestLevelSurface.h
   )
 
@@ -81,6 +82,7 @@ if (LINUX32)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestFoliageTrees.cpp
     src/common/TestLevelSurface.cpp
   )
 
@@ -118,6 +120,7 @@ elseif (LINUX64)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestFoliageTrees.h
     include/common/TestLevelSurface.h
   )
 
@@ -155,6 +158,7 @@ elseif (LINUX64)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestFoliageTrees.cpp
     src/common/TestLevelSurface.cpp
   )
 
@@ -192,6 +196,7 @@ elseif (WIN32)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestFoliageTrees.h
     include/common/TestLevelSurface.h
   )
 
@@ -229,6 +234,7 @@ elseif (WIN32)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestFoliageTrees.cpp
     src/common/TestLevelSurface.cpp
   )
 
@@ -266,6 +272,7 @@ elseif (WIN64)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestFoliageTrees.h
     include/common/TestLevelSurface.h
   )
 
@@ -303,6 +310,7 @@ elseif (WIN64)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestFoliageTrees.cpp
     src/common/TestLevelSurface.cpp
   )
 

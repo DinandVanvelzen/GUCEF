@@ -147,6 +147,9 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CEncodedTextureLedger.cpp \
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp \
   src/AssetConverterLib_CFoliageCardReducer.cpp \
+  src/AssetConverterLib_CFoliageClusterBuilder.cpp \
+  src/AssetConverterLib_CFoliageLevelSettings.cpp \
+  src/AssetConverterLib_CFoliageLevelsPostProcessor.cpp \
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp \
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
   src/AssetConverterLib_CHairConverter.cpp \
@@ -167,6 +170,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CIPackBuildStoreSource.cpp \
   src/AssetConverterLib_CIPackIndexObserver.cpp \
   src/AssetConverterLib_CIPackProjectHost.cpp \
+  src/AssetConverterLib_CIPackPublishReceiver.cpp \
   src/AssetConverterLib_CIPieceProcessor.cpp \
   src/AssetConverterLib_CISkinWeightMethod.cpp \
   src/AssetConverterLib_CIesProfileReader.cpp \
@@ -219,6 +223,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackBuildKeyChain.cpp \
   src/AssetConverterLib_CPackBuildKeyRequest.cpp \
   src/AssetConverterLib_CPackBuildLinesReferenceCodec.cpp \
+  src/AssetConverterLib_CPackBuildMediaInput.cpp \
   src/AssetConverterLib_CPackBuildMountDescription.cpp \
   src/AssetConverterLib_CPackBuildOutputRequest.cpp \
   src/AssetConverterLib_CPackBuildOutputResult.cpp \
@@ -301,6 +306,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackProjectIndexReference.cpp \
   src/AssetConverterLib_CPackProjectIndexRoot.cpp \
   src/AssetConverterLib_CPackProjectItem.cpp \
+  src/AssetConverterLib_CPackProjectLicence.cpp \
   src/AssetConverterLib_CPackProjectLink.cpp \
   src/AssetConverterLib_CPackProjectMount.cpp \
   src/AssetConverterLib_CPackProjectOperationRequest.cpp \
@@ -324,6 +330,11 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackProjectWorkflow.cpp \
   src/AssetConverterLib_CPackProjectWorkflowBranch.cpp \
   src/AssetConverterLib_CPackProjectWorkflowStep.cpp \
+  src/AssetConverterLib_CPackPublishContent.cpp \
+  src/AssetConverterLib_CPackPublishFile.cpp \
+  src/AssetConverterLib_CPackPublishLayout.cpp \
+  src/AssetConverterLib_CPackPublishTransfer.cpp \
+  src/AssetConverterLib_CPackPublisher.cpp \
   src/AssetConverterLib_CPackRedoRequest.cpp \
   src/AssetConverterLib_CPackWorkGate.cpp \
   src/AssetConverterLib_CPieceTaskConsumer.cpp \

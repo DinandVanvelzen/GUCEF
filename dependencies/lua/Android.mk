@@ -25,7 +25,6 @@ LOCAL_SRC_FILES := \
   src/lapi.c \
   src/lauxlib.c \
   src/lbaselib.c \
-  src/lbitlib.c \
   src/lcode.c \
   src/lcorolib.c \
   src/lctype.c \
@@ -51,7 +50,6 @@ LOCAL_SRC_FILES := \
   src/ltable.c \
   src/ltablib.c \
   src/ltm.c \
-  src/luac.c \
   src/lundump.c \
   src/lutf8lib.c \
   src/lvm.c \
@@ -60,7 +58,9 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/src
 
-LOCAL_CFLAGS := -DLUA_BUILD_AS_DLL -DMODULE_CONSENSUS_NAME=lua -DMODULE_NAME=lua
+LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=lua -DMODULE_NAME=lua
+
+LOCAL_CFLAGS +=-fvisibility=default
 
 include $(BUILD_SHARED_LIBRARY)
 

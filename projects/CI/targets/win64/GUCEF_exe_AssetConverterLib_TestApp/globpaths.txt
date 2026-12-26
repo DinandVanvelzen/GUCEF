@@ -87,4 +87,6 @@ plugins/VFS/vfspluginGUPPACK/*
 plugins/VFS/vfspluginZIP/*
 plugins/VIDEO/videocodecpluginWEBM/*
 tests/AssetConverterLib_TestApp/*
+tests/assetcookerOGRE_TestApp/include/common//*
+tests/assetcookerOGRE_TestApp/src/common//*
 tools/AssetConverterLib/*

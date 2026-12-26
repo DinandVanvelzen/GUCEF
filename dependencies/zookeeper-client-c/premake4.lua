@@ -30,7 +30,19 @@ kind( "StaticLib" )
 
 
 configuration( {} )
-defines( { "MODULE_CONSENSUS_NAME=zookeeper", "MODULE_NAME=zookeeper" } )
+defines( { "MODULE_CONSENSUS_NAME=zookeeper", "MODULE_NAME=zookeeper", "THREADED", "USE_STATIC_LIB" } )
+
+configuration( { "LINUX32" } )
+links( { "m", "pthread" } )
+
+configuration( { "LINUX64" } )
+links( { "m", "pthread" } )
+
+configuration( { "WIN32" } )
+links( { "ws2_32" } )
+
+configuration( { "WIN64" } )
+links( { "ws2_32" } )
 
 
 configuration( {} )
@@ -44,6 +56,7 @@ files( {
   "include/zookeeper_log.h",
   "include/zookeeper_version.h",
   "src/addrvec.h",
+  "src/config.h",
   "src/winport.h",
   "src/zk_adaptor.h",
   "src/zk_hashtable.h",
@@ -59,11 +72,8 @@ vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "generated/zookeeper.jute.c",
   "src/addrvec.c",
-  "src/cli.c",
-  "src/load_gen.c",
   "src/mt_adaptor.c",
   "src/recordio.c",
-  "src/st_adaptor.c",
   "src/winport.c",
   "src/zk_hashtable.c",
   "src/zk_log.c",

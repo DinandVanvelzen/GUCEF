@@ -52,7 +52,7 @@ links( { "CEGUI", "d3d10", "d3d11", "d3dcompiler", "d3dx10", "d3dx11", "d3dx9" }
 
 
 configuration( { "WIN32" } )
-defines( { "CEGUIDIRECT3D11RENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Direct3D11" } )
+defines( { "CEGUIDIRECT3D11RENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Direct3D11", "NOMINMAX" } )
 
 configuration( { "WIN64" } )
 links( { "CEGUI" } )
@@ -62,7 +62,7 @@ links( { "CEGUI", "d3d10", "d3d11", "d3dcompiler", "d3dx10", "d3dx11", "d3dx9" }
 
 
 configuration( { "WIN64" } )
-defines( { "CEGUIDIRECT3D11RENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Direct3D11" } )
+defines( { "CEGUIDIRECT3D11RENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_Direct3D11", "NOMINMAX" } )
 
 
 configuration( { "WIN32" } )

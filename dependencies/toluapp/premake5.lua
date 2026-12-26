@@ -29,10 +29,10 @@ configuration( {} )
 kind( "StaticLib" )
 
 configuration( {} )
-links( { "lua", "tolua" } )
+links( { "lua" } )
 
 configuration( {} )
-links( { "lua", "tolua" } )
+links( { "lua" } )
 
 
 configuration( {} )
@@ -60,4 +60,4 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../lua/src", "../tolua/include", "../tolua/src", "../tolua/src/lib", "src", "include", "src/lib" } )
+includedirs( { "../lua/src", "src", "include", "src/lib" } )

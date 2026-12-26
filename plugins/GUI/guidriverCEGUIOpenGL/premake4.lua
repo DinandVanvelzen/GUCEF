@@ -131,7 +131,7 @@ configuration( { "EMSCRIPTEN64" } )
 defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "LINUX32" } )
-links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "LINUX32" } )
 links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "GL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
@@ -141,7 +141,7 @@ configuration( { "LINUX32" } )
 defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "LINUX64" } )
-links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "LINUX64" } )
 links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "GL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
@@ -151,7 +151,7 @@ configuration( { "LINUX64" } )
 defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "WIN32" } )
-links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "WIN32" } )
 links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "OpenGL32", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
@@ -161,7 +161,7 @@ configuration( { "WIN32" } )
 defines( { "GUCEF_GUIDRIVERCEGUIGL_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=guidriverCEGUIOpenGL" } )
 
 configuration( { "WIN64" } )
-links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
+links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "glew", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
 
 configuration( { "WIN64" } )
 links( { "CEGUI", "CEGUI.RendererModule.OpenGL", "OpenGL32", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "guidriverCEGUI" } )
@@ -195,7 +195,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../dependencies/cegui/cegui/include", "../../../dependencies/freetype/include", "../../../dependencies/freetype/include/freetype", "../../../dependencies/freetype/include/freetype/config", "../../../dependencies/freetype/include/freetype/internal", "../../../dependencies/freetype/include/freetype/internal/services", "../../../dependencies/freetype/src", "../../../dependencies/freetype/src/winfonts", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "../guidriverCEGUI/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/cegui/cegui/include", "../../../dependencies/freetype/include", "../../../dependencies/freetype/include/freetype", "../../../dependencies/freetype/include/freetype/config", "../../../dependencies/freetype/include/freetype/internal", "../../../dependencies/freetype/include/freetype/internal/services", "../../../dependencies/freetype/src", "../../../dependencies/freetype/src/winfonts", "../../../dependencies/glew/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefCOM/include", "../../../platform/gucefCOMCORE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUI/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../platform/gucefWEB/include", "../guidriverCEGUI/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

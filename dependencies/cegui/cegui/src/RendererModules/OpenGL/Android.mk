@@ -22,6 +22,7 @@ LOCAL_MODULE_FILENAME := libCEGUI.RendererModule.OpenGL
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  GL.cpp \
   GL3FBOTextureTarget.cpp \
   GL3GeometryBuffer.cpp \
   GL3Renderer.cpp \
@@ -43,6 +44,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../include
 
 LOCAL_CFLAGS := -DCEGUIOPENGLRENDERER_EXPORTS -DMODULE_NAME=CEGUI_RendererModule_OpenGL
+
+LOCAL_CPPFLAGS +=-fvisibility=default -fno-visibility-inlines-hidden
 
 
 LOCAL_SHARED_LIBRARIES := \

@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules CEGUI.ScriptModule.Lua depends on
-set( MODULE_DEPENDENCIES CEGUI CEGUI.Includes gucefHeaders lua tolua toluapp )
+set( MODULE_DEPENDENCIES CEGUI CEGUI.Includes gucefHeaders lua toluapp )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

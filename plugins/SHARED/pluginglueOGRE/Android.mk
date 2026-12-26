@@ -153,6 +153,8 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRE_CTerrainMeshBuilder.cpp \
   src/pluginglueOGRE_CTransformSubRenderState.cpp \
   src/pluginglueOGRE_CTransformSubRenderStateFactory.cpp \
+  src/pluginglueOGRE_CTwoSidedSubRenderState.cpp \
+  src/pluginglueOGRE_CTwoSidedSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CVertexColourSubRenderState.cpp \
   src/pluginglueOGRE_CVertexColourSubRenderStateFactory.cpp \
   src/pluginglueOGRE_CVirtualTextureSampleSubRenderState.cpp \

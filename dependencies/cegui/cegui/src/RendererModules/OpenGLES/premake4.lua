@@ -38,6 +38,18 @@ links( { "CEGUI" } )
 configuration( {} )
 defines( { "CEGUIOPENGLESRENDERER_EXPORTS", "MODULE_CONSENSUS_NAME=CEGUI_RendererModule_OpenGLES", "MODULE_NAME=CEGUI_RendererModule_OpenGLES" } )
 
+configuration( { "ANDROID32" } )
+links( { "EGL", "GLESv1_CM" } )
+
+configuration( { "ANDROID64" } )
+links( { "EGL", "GLESv1_CM" } )
+
+configuration( { "LINUX32" } )
+links( { "EGL", "GLESv1_CM" } )
+
+configuration( { "LINUX64" } )
+links( { "EGL", "GLESv1_CM" } )
+
 
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }

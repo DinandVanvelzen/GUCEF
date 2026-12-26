@@ -32,6 +32,8 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS := -DCEGUINULLRENDERER_EXPORTS -DMODULE_CONSENSUS_NAME=CEGUI_RendererModule_Null -DMODULE_NAME=CEGUI_RendererModule_Null
 
+LOCAL_CPPFLAGS +=-fvisibility=default -fno-visibility-inlines-hidden
+
 
 LOCAL_SHARED_LIBRARIES := \
   CEGUI

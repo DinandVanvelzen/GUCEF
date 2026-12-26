@@ -30,6 +30,7 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNBalancedLinkSender.cpp \
   src/gucefDRN_CDRNBalancedMachinery.cpp \
   src/gucefDRN_CDRNBanList.cpp \
+  src/gucefDRN_CDRNBulkPartialFile.cpp \
   src/gucefDRN_CDRNBulkTransfer.cpp \
   src/gucefDRN_CDRNByteTokens.cpp \
   src/gucefDRN_CDRNClock.cpp \
@@ -105,16 +106,21 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNLinkReliability.cpp \
   src/gucefDRN_CDRNLockstep.cpp \
   src/gucefDRN_CDRNLockstepDesyncInfo.cpp \
+  src/gucefDRN_CDRNLockstepHistory.cpp \
   src/gucefDRN_CDRNLockstepInboxItem.cpp \
   src/gucefDRN_CDRNLockstepLog.cpp \
   src/gucefDRN_CDRNLockstepMemberInfo.cpp \
+  src/gucefDRN_CDRNLockstepPosition.cpp \
   src/gucefDRN_CDRNLockstepProtocol.cpp \
+  src/gucefDRN_CDRNLockstepResume.cpp \
   src/gucefDRN_CDRNLockstepRosterChange.cpp \
   src/gucefDRN_CDRNLockstepRunInfo.cpp \
+  src/gucefDRN_CDRNLockstepSentInput.cpp \
   src/gucefDRN_CDRNLockstepSequencer.cpp \
   src/gucefDRN_CDRNLockstepSequencerMember.cpp \
   src/gucefDRN_CDRNLockstepSettings.cpp \
   src/gucefDRN_CDRNLockstepStallInfo.cpp \
+  src/gucefDRN_CDRNLockstepTakeOver.cpp \
   src/gucefDRN_CDRNLockstepTurn.cpp \
   src/gucefDRN_CDRNLockstepTurnQueue.cpp \
   src/gucefDRN_CDRNLossRecovery.cpp \
@@ -220,6 +226,7 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNThroughputLinkSender.cpp \
   src/gucefDRN_CDRNThroughputMachinery.cpp \
   src/gucefDRN_CDRNTokenAuthenticator.cpp \
+  src/gucefDRN_CDRNTransferWindow.cpp \
   src/gucefDRN_CDRNTransportController.cpp \
   src/gucefDRN_CDRNUdpChannel.cpp \
   src/gucefDRN_CDRNUdpChannelListener.cpp \

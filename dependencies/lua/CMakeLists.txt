@@ -20,11 +20,13 @@ set( HEADER_FILES
   src/ldo.h
   src/lfunc.h
   src/lgc.h
+  src/ljumptab.h
   src/llex.h
   src/llimits.h
   src/lmem.h
   src/lobject.h
   src/lopcodes.h
+  src/lopnames.h
   src/lparser.h
   src/lprefix.h
   src/lstate.h
@@ -44,7 +46,6 @@ set( SOURCE_FILES
   src/lapi.c
   src/lauxlib.c
   src/lbaselib.c
-  src/lbitlib.c
   src/lcode.c
   src/lcorolib.c
   src/lctype.c
@@ -70,7 +71,6 @@ set( SOURCE_FILES
   src/ltable.c
   src/ltablib.c
   src/ltm.c
-  src/luac.c
   src/lundump.c
   src/lutf8lib.c
   src/lvm.c
@@ -88,7 +88,26 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "lua" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "LUA_BUILD_AS_DLL;MODULE_CONSENSUS_NAME=lua;MODULE_NAME=lua" )
+set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=lua;MODULE_NAME=lua" )
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=default> )
+endif()
+
+if ( LINUX32 )
+  target_link_libraries( ${MODULE_NAME} PRIVATE m )
+endif( LINUX32 )
+
+if ( LINUX64 )
+  target_link_libraries( ${MODULE_NAME} PRIVATE m )
+endif( LINUX64 )
+
+if ( WIN32 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "LUA_BUILD_AS_DLL" )
+endif( WIN32 )
+
+if ( WIN64 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "LUA_BUILD_AS_DLL" )
+endif( WIN64 )
 
 include_directories( src )
 

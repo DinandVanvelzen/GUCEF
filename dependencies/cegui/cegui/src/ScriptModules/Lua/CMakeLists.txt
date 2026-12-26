@@ -36,12 +36,22 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "CEGUI.ScriptModule.Lua" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} CEGUI lua tolua toluapp )
-target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI lua tolua toluapp )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUILUASCRIPTMODULE_EXPORTS;LUA_BUILD_AS_DLL;MODULE_CONSENSUS_NAME=CEGUI_ScriptModule_Lua;MODULE_NAME=CEGUI_ScriptModule_Lua" )
+add_dependencies( ${MODULE_NAME} CEGUI lua toluapp )
+target_link_libraries( ${MODULE_NAME} PUBLIC CEGUI lua toluapp )
+set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "CEGUILUASCRIPTMODULE_EXPORTS;MODULE_CONSENSUS_NAME=CEGUI_ScriptModule_Lua;MODULE_NAME=CEGUI_ScriptModule_Lua" )
+if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-fvisibility=default;-fno-visibility-inlines-hidden> )
+endif()
+
+if ( WIN32 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "LUA_BUILD_AS_DLL" )
+endif( WIN32 )
+
+if ( WIN64 )
+  set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "LUA_BUILD_AS_DLL" )
+endif( WIN64 )
 
 GUCEF_dependency_include_directories( lua ../../../../../lua/src )
-GUCEF_dependency_include_directories( tolua ../../../../../tolua/include ../../../../../tolua/src ../../../../../tolua/src/lib )
 GUCEF_dependency_include_directories( toluapp ../../../../../toluapp/include ../../../../../toluapp/src ../../../../../toluapp/src/lib )
 GUCEF_dependency_include_directories( CEGUI.Includes ../../../include )
 include_directories( ../Lua support support/tolua++bin )

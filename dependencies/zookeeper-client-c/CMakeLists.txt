@@ -20,6 +20,7 @@ set( HEADER_FILES
   include/zookeeper_log.h
   include/zookeeper_version.h
   src/addrvec.h
+  src/config.h
   src/winport.h
   src/zk_adaptor.h
   src/zk_hashtable.h
@@ -31,11 +32,8 @@ set( HEADER_FILES
 set( SOURCE_FILES 
   generated/zookeeper.jute.c
   src/addrvec.c
-  src/cli.c
-  src/load_gen.c
   src/mt_adaptor.c
   src/recordio.c
-  src/st_adaptor.c
   src/winport.c
   src/zk_hashtable.c
   src/zk_log.c
@@ -55,7 +53,23 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "zookeeper" )
 add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=zookeeper;MODULE_NAME=zookeeper" )
+set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=zookeeper;MODULE_NAME=zookeeper;THREADED;USE_STATIC_LIB" )
+
+if ( LINUX32 )
+  target_link_libraries( ${MODULE_NAME} PRIVATE m pthread )
+endif( LINUX32 )
+
+if ( LINUX64 )
+  target_link_libraries( ${MODULE_NAME} PRIVATE m pthread )
+endif( LINUX64 )
+
+if ( WIN32 )
+  target_link_libraries( ${MODULE_NAME} PRIVATE ws2_32 )
+endif( WIN32 )
+
+if ( WIN64 )
+  target_link_libraries( ${MODULE_NAME} PRIVATE ws2_32 )
+endif( WIN64 )
 
 include_directories( generated include src src/hashtable )
 

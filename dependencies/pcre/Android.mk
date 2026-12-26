@@ -35,7 +35,6 @@ LOCAL_SRC_FILES := \
   pcre16_maketables.c \
   pcre16_newline.c \
   pcre16_ord2utf16.c \
-  pcre16_printint.c \
   pcre16_refcount.c \
   pcre16_string_utils.c \
   pcre16_study.c \
@@ -58,7 +57,6 @@ LOCAL_SRC_FILES := \
   pcre32_maketables.c \
   pcre32_newline.c \
   pcre32_ord2utf32.c \
-  pcre32_printint.c \
   pcre32_refcount.c \
   pcre32_string_utils.c \
   pcre32_study.c \
@@ -81,7 +79,6 @@ LOCAL_SRC_FILES := \
   pcre_maketables.c \
   pcre_newline.c \
   pcre_ord2utf8.c \
-  pcre_printint.c \
   pcre_refcount.c \
   pcre_string_utils.c \
   pcre_study.c \
@@ -94,7 +91,9 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)
 
-LOCAL_CFLAGS := -DHAVE_CONFIG_H -DHAVE_STDLIB_H -DHAVE_SYS_STAT_H -DHAVE_SYS_TYPES_H -DMODULE_CONSENSUS_NAME=pcre -DMODULE_NAME=pcre
+LOCAL_CFLAGS := -DHAVE_CONFIG_H -DHAVE_STDLIB_H -DHAVE_SYS_STAT_H -DHAVE_SYS_TYPES_H -DMODULE_CONSENSUS_NAME=pcre -DMODULE_NAME=pcre -DSUPPORT_UTF
+
+LOCAL_CFLAGS +=-fvisibility=default
 
 include $(BUILD_SHARED_LIBRARY)
 

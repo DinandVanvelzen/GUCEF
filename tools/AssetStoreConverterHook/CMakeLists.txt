@@ -42,6 +42,7 @@ set( HEADER_FILES
   include/AssetStoreConverterHook_CPipelineResourceOperations.h
   include/AssetStoreConverterHook_CPipelineRunOperations.h
   include/AssetStoreConverterHook_CStorePackConnection.h
+  include/AssetStoreConverterHook_CStorePackPublishReceiver.h
   include/AssetStoreConverterHook_CStorePackSourceResolver.h
   include/AssetStoreConverterHook_CTextLineDiff.h
   include/AssetStoreConverterHook_CWorkbenchProcessRenderHook.h
@@ -80,6 +81,7 @@ set( SOURCE_FILES
   src/AssetStoreConverterHook_CPipelineResourceOperations.cpp
   src/AssetStoreConverterHook_CPipelineRunOperations.cpp
   src/AssetStoreConverterHook_CStorePackConnection.cpp
+  src/AssetStoreConverterHook_CStorePackPublishReceiver.cpp
   src/AssetStoreConverterHook_CStorePackSourceResolver.cpp
   src/AssetStoreConverterHook_CTextLineDiff.cpp
   src/AssetStoreConverterHook_CWorkbenchProcessRenderHook.cpp

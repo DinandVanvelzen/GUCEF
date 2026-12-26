@@ -20,6 +20,7 @@ set( HEADER_FILES
   include/gucefDRN_CDRNBalancedLinkSender.h
   include/gucefDRN_CDRNBalancedMachinery.h
   include/gucefDRN_CDRNBanList.h
+  include/gucefDRN_CDRNBulkPartialFile.h
   include/gucefDRN_CDRNBulkTransfer.h
   include/gucefDRN_CDRNByteTokens.h
   include/gucefDRN_CDRNClock.h
@@ -95,16 +96,21 @@ set( HEADER_FILES
   include/gucefDRN_CDRNLinkReliability.h
   include/gucefDRN_CDRNLockstep.h
   include/gucefDRN_CDRNLockstepDesyncInfo.h
+  include/gucefDRN_CDRNLockstepHistory.h
   include/gucefDRN_CDRNLockstepInboxItem.h
   include/gucefDRN_CDRNLockstepLog.h
   include/gucefDRN_CDRNLockstepMemberInfo.h
+  include/gucefDRN_CDRNLockstepPosition.h
   include/gucefDRN_CDRNLockstepProtocol.h
+  include/gucefDRN_CDRNLockstepResume.h
   include/gucefDRN_CDRNLockstepRosterChange.h
   include/gucefDRN_CDRNLockstepRunInfo.h
+  include/gucefDRN_CDRNLockstepSentInput.h
   include/gucefDRN_CDRNLockstepSequencer.h
   include/gucefDRN_CDRNLockstepSequencerMember.h
   include/gucefDRN_CDRNLockstepSettings.h
   include/gucefDRN_CDRNLockstepStallInfo.h
+  include/gucefDRN_CDRNLockstepTakeOver.h
   include/gucefDRN_CDRNLockstepTurn.h
   include/gucefDRN_CDRNLockstepTurnQueue.h
   include/gucefDRN_CDRNLossRecovery.h
@@ -210,6 +216,7 @@ set( HEADER_FILES
   include/gucefDRN_CDRNThroughputLinkSender.h
   include/gucefDRN_CDRNThroughputMachinery.h
   include/gucefDRN_CDRNTokenAuthenticator.h
+  include/gucefDRN_CDRNTransferWindow.h
   include/gucefDRN_CDRNTransportController.h
   include/gucefDRN_CDRNUdpChannel.h
   include/gucefDRN_CDRNUdpChannelListener.h
@@ -266,6 +273,7 @@ set( SOURCE_FILES
   src/gucefDRN_CDRNBalancedLinkSender.cpp
   src/gucefDRN_CDRNBalancedMachinery.cpp
   src/gucefDRN_CDRNBanList.cpp
+  src/gucefDRN_CDRNBulkPartialFile.cpp
   src/gucefDRN_CDRNBulkTransfer.cpp
   src/gucefDRN_CDRNByteTokens.cpp
   src/gucefDRN_CDRNClock.cpp
@@ -341,16 +349,21 @@ set( SOURCE_FILES
   src/gucefDRN_CDRNLinkReliability.cpp
   src/gucefDRN_CDRNLockstep.cpp
   src/gucefDRN_CDRNLockstepDesyncInfo.cpp
+  src/gucefDRN_CDRNLockstepHistory.cpp
   src/gucefDRN_CDRNLockstepInboxItem.cpp
   src/gucefDRN_CDRNLockstepLog.cpp
   src/gucefDRN_CDRNLockstepMemberInfo.cpp
+  src/gucefDRN_CDRNLockstepPosition.cpp
   src/gucefDRN_CDRNLockstepProtocol.cpp
+  src/gucefDRN_CDRNLockstepResume.cpp
   src/gucefDRN_CDRNLockstepRosterChange.cpp
   src/gucefDRN_CDRNLockstepRunInfo.cpp
+  src/gucefDRN_CDRNLockstepSentInput.cpp
   src/gucefDRN_CDRNLockstepSequencer.cpp
   src/gucefDRN_CDRNLockstepSequencerMember.cpp
   src/gucefDRN_CDRNLockstepSettings.cpp
   src/gucefDRN_CDRNLockstepStallInfo.cpp
+  src/gucefDRN_CDRNLockstepTakeOver.cpp
   src/gucefDRN_CDRNLockstepTurn.cpp
   src/gucefDRN_CDRNLockstepTurnQueue.cpp
   src/gucefDRN_CDRNLossRecovery.cpp
@@ -456,6 +469,7 @@ set( SOURCE_FILES
   src/gucefDRN_CDRNThroughputLinkSender.cpp
   src/gucefDRN_CDRNThroughputMachinery.cpp
   src/gucefDRN_CDRNTokenAuthenticator.cpp
+  src/gucefDRN_CDRNTransferWindow.cpp
   src/gucefDRN_CDRNTransportController.cpp
   src/gucefDRN_CDRNUdpChannel.cpp
   src/gucefDRN_CDRNUdpChannelListener.cpp

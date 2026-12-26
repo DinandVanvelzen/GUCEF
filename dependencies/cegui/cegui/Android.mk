@@ -73,7 +73,6 @@ LOCAL_SRC_FILES := \
   src/LinkedEvent.cpp \
   src/Logger.cpp \
   src/MinibidiVisualMapping.cpp \
-  src/MinizipResourceProvider.cpp \
   src/MouseCursor.cpp \
   src/NamedElement.cpp \
   src/NamedXMLResourceManager.cpp \
@@ -115,7 +114,6 @@ LOCAL_SRC_FILES := \
   src/XMLHandler.cpp \
   src/XMLParser.cpp \
   src/XMLSerializer.cpp \
-  src/minibidi.cpp \
   src/falagard/ComponentBase.cpp \
   src/falagard/Dimensions.cpp \
   src/falagard/EventAction.cpp \
@@ -195,6 +193,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include
 
 LOCAL_CFLAGS := -DCEGUIBASE_EXPORTS -DMODULE_CONSENSUS_NAME=CEGUI -DMODULE_NAME=CEGUI
+
+LOCAL_CPPFLAGS +=-fvisibility=default -fno-visibility-inlines-hidden
 
 
 LOCAL_SHARED_LIBRARIES := \

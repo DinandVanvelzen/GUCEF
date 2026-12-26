@@ -329,6 +329,7 @@ configuration( { "LINUX32" } )
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
       "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectRemotePublish.h",
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
@@ -359,6 +360,7 @@ configuration( { "LINUX32" } )
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectRemotePublish.cpp",
       "src/TestPackProjectSession.cpp",
       "src/TestPackWorkspace.cpp",
       "src/TestSurfaceInspection.cpp"
@@ -386,6 +388,7 @@ configuration( { "LINUX64" } )
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
       "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectRemotePublish.h",
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
@@ -416,6 +419,7 @@ configuration( { "LINUX64" } )
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectRemotePublish.cpp",
       "src/TestPackProjectSession.cpp",
       "src/TestPackWorkspace.cpp",
       "src/TestSurfaceInspection.cpp"
@@ -543,6 +547,7 @@ configuration( { "WIN32" } )
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
       "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectRemotePublish.h",
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
@@ -573,6 +578,7 @@ configuration( { "WIN32" } )
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectRemotePublish.cpp",
       "src/TestPackProjectSession.cpp",
       "src/TestPackWorkspace.cpp",
       "src/TestSurfaceInspection.cpp"
@@ -600,6 +606,7 @@ configuration( { "WIN64" } )
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
       "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectRemotePublish.h",
       "include/TestPackProjectSession.h",
       "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
@@ -630,6 +637,7 @@ configuration( { "WIN64" } )
       "src/TestFakeConverterHook.cpp",
       "src/TestFakeSourceStore.cpp",
       "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectRemotePublish.cpp",
       "src/TestPackProjectSession.cpp",
       "src/TestPackWorkspace.cpp",
       "src/TestSurfaceInspection.cpp"

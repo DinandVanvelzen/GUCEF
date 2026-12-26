@@ -24,11 +24,8 @@ LOCAL_MODULE_FILENAME := libzookeeper
 LOCAL_SRC_FILES := \
   generated/zookeeper.jute.c \
   src/addrvec.c \
-  src/cli.c \
-  src/load_gen.c \
   src/mt_adaptor.c \
   src/recordio.c \
-  src/st_adaptor.c \
   src/winport.c \
   src/zk_hashtable.c \
   src/zk_log.c \
@@ -42,7 +39,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/src \
   $(MY_MODULE_PATH)/src/hashtable
 
-LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=zookeeper -DMODULE_NAME=zookeeper
+LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=zookeeper -DMODULE_NAME=zookeeper -DTHREADED -DUSE_STATIC_LIB
 
 include $(BUILD_STATIC_LIBRARY)
 

@@ -52,6 +52,7 @@ LOCAL_SRC_FILES := \
   src/AssetStoreConverterHook_CPipelineResourceOperations.cpp \
   src/AssetStoreConverterHook_CPipelineRunOperations.cpp \
   src/AssetStoreConverterHook_CStorePackConnection.cpp \
+  src/AssetStoreConverterHook_CStorePackPublishReceiver.cpp \
   src/AssetStoreConverterHook_CStorePackSourceResolver.cpp \
   src/AssetStoreConverterHook_CTextLineDiff.cpp \
   src/AssetStoreConverterHook_CWorkbenchProcessRenderHook.cpp

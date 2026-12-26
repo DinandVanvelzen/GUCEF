@@ -30,7 +30,21 @@ kind( "SharedLib" )
 
 
 configuration( {} )
-defines( { "LUA_BUILD_AS_DLL", "MODULE_CONSENSUS_NAME=lua", "MODULE_NAME=lua" } )
+defines( { "MODULE_CONSENSUS_NAME=lua", "MODULE_NAME=lua" } )
+
+configuration( { "LINUX32" } )
+links( { "m" } )
+
+configuration( { "LINUX64" } )
+links( { "m" } )
+
+
+configuration( { "WIN32" } )
+defines( { "LUA_BUILD_AS_DLL" } )
+
+
+configuration( { "WIN64" } )
+defines( { "LUA_BUILD_AS_DLL" } )
 
 
 configuration( {} )
@@ -44,11 +58,13 @@ files( {
   "src/ldo.h",
   "src/lfunc.h",
   "src/lgc.h",
+  "src/ljumptab.h",
   "src/llex.h",
   "src/llimits.h",
   "src/lmem.h",
   "src/lobject.h",
   "src/lopcodes.h",
+  "src/lopnames.h",
   "src/lparser.h",
   "src/lprefix.h",
   "src/lstate.h",
@@ -72,7 +88,6 @@ files( {
   "src/lapi.c",
   "src/lauxlib.c",
   "src/lbaselib.c",
-  "src/lbitlib.c",
   "src/lcode.c",
   "src/lcorolib.c",
   "src/lctype.c",
@@ -98,7 +113,6 @@ files( {
   "src/ltable.c",
   "src/ltablib.c",
   "src/ltm.c",
-  "src/luac.c",
   "src/lundump.c",
   "src/lutf8lib.c",
   "src/lvm.c",

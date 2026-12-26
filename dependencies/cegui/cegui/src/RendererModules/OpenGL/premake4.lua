@@ -181,7 +181,7 @@ links( { "CEGUI", "glew", "opengl32" } )
 
 
 configuration( { "WIN32" } )
-defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL", "NOMINMAX" } )
 
 configuration( { "WIN64" } )
 links( { "CEGUI", "glew" } )
@@ -191,12 +191,13 @@ links( { "CEGUI", "glew", "opengl32" } )
 
 
 configuration( { "WIN64" } )
-defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL" } )
+defines( { "CEGUIOPENGLRENDERER_EXPORTS", "MODULE_NAME=CEGUI_RendererModule_OpenGL", "NOMINMAX" } )
 
 
 configuration( { "ANDROID32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",
@@ -218,6 +219,7 @@ configuration( { "ANDROID32" } )
 configuration( { "ANDROID64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",
@@ -239,6 +241,7 @@ configuration( { "ANDROID64" } )
 configuration( { "EMSCRIPTEN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",
@@ -260,6 +263,7 @@ configuration( { "EMSCRIPTEN32" } )
 configuration( { "EMSCRIPTEN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",
@@ -281,6 +285,7 @@ configuration( { "EMSCRIPTEN64" } )
 configuration( { "LINUX32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",
@@ -303,6 +308,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",
@@ -333,6 +339,7 @@ configuration( { "OSX" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",
@@ -355,6 +362,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "GL.cpp",
       "GL3FBOTextureTarget.cpp",
       "GL3GeometryBuffer.cpp",
       "GL3Renderer.cpp",

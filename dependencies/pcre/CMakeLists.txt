@@ -36,7 +36,6 @@ set( SOURCE_FILES
   pcre16_maketables.c
   pcre16_newline.c
   pcre16_ord2utf16.c
-  pcre16_printint.c
   pcre16_refcount.c
   pcre16_string_utils.c
   pcre16_study.c
@@ -59,7 +58,6 @@ set( SOURCE_FILES
   pcre32_maketables.c
   pcre32_newline.c
   pcre32_ord2utf32.c
-  pcre32_printint.c
   pcre32_refcount.c
   pcre32_string_utils.c
   pcre32_study.c
@@ -82,7 +80,6 @@ set( SOURCE_FILES
   pcre_maketables.c
   pcre_newline.c
   pcre_ord2utf8.c
-  pcre_printint.c
   pcre_refcount.c
   pcre_string_utils.c
   pcre_study.c
@@ -104,7 +101,10 @@ set( ALL_FILES ${HEADER_FILES} ${SOURCE_FILES} ${PLATFORM_HEADER_FILES} ${PLATFO
 
 set( MODULE_NAME "pcre" )
 add_library( ${MODULE_NAME} ${ALL_FILES} )
-set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "HAVE_CONFIG_H;MODULE_CONSENSUS_NAME=pcre;MODULE_NAME=pcre" )
+set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "HAVE_CONFIG_H;MODULE_CONSENSUS_NAME=pcre;MODULE_NAME=pcre;SUPPORT_UTF" )
+if ( CMAKE_C_COMPILER_ID STREQUAL "GNU" OR CMAKE_C_COMPILER_ID MATCHES "Clang" )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C>:-fvisibility=default> )
+endif()
 
 if ( ANDROID32 )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "HAVE_STDLIB_H;HAVE_SYS_STAT_H;HAVE_SYS_TYPES_H" )

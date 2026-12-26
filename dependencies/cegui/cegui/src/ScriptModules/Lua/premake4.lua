@@ -29,14 +29,22 @@ configuration( {} )
 kind( "SharedLib" )
 
 configuration( {} )
-links( { "CEGUI", "lua", "tolua", "toluapp" } )
+links( { "CEGUI", "lua", "toluapp" } )
 
 configuration( {} )
-links( { "CEGUI", "lua", "tolua", "toluapp" } )
+links( { "CEGUI", "lua", "toluapp" } )
 
 
 configuration( {} )
-defines( { "CEGUILUASCRIPTMODULE_EXPORTS", "LUA_BUILD_AS_DLL", "MODULE_CONSENSUS_NAME=CEGUI_ScriptModule_Lua", "MODULE_NAME=CEGUI_ScriptModule_Lua" } )
+defines( { "CEGUILUASCRIPTMODULE_EXPORTS", "MODULE_CONSENSUS_NAME=CEGUI_ScriptModule_Lua", "MODULE_NAME=CEGUI_ScriptModule_Lua" } )
+
+
+configuration( { "WIN32" } )
+defines( { "LUA_BUILD_AS_DLL" } )
+
+
+configuration( { "WIN64" } )
+defines( { "LUA_BUILD_AS_DLL" } )
 
 
 configuration( {} )
@@ -61,4 +69,4 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../../../lua/src", "../../../../../tolua/include", "../../../../../tolua/src", "../../../../../tolua/src/lib", "../../../../../toluapp/include", "../../../../../toluapp/src", "../../../../../toluapp/src/lib", "../../../include", "support", "../Lua", "support/tolua++bin" } )
+includedirs( { "../../../../../lua/src", "../../../../../toluapp/include", "../../../../../toluapp/src", "../../../../../toluapp/src/lib", "../../../include", "support", "../Lua", "support/tolua++bin" } )

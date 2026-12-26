@@ -16,6 +16,7 @@
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
     ../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h
+    ../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h
     ../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h
     include/TestOgreNextCommandLine.h
     include/TestOgreNextCook.h
@@ -36,6 +37,7 @@ if (LINUX32)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextTerrains.h
+    include/TestOgreNextTreeZoom.h
     include/TestOgreNextVertices.h
     include/TestOgreNextWholeScene.h
   )
@@ -45,6 +47,7 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     ../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp
+    ../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp
     ../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp
     src/TestOgreNextCommandLine.cpp
     src/TestOgreNextCook.cpp
@@ -65,6 +68,7 @@ if (LINUX32)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextTerrains.cpp
+    src/TestOgreNextTreeZoom.cpp
     src/TestOgreNextVertices.cpp
     src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp
@@ -76,6 +80,7 @@ if (LINUX32)
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
     ../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h
+    ../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h
     ../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h
     include/TestOgreNextCommandLine.h
     include/TestOgreNextCook.h
@@ -96,6 +101,7 @@ elseif (LINUX64)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextTerrains.h
+    include/TestOgreNextTreeZoom.h
     include/TestOgreNextVertices.h
     include/TestOgreNextWholeScene.h
   )
@@ -105,6 +111,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     ../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp
+    ../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp
     ../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp
     src/TestOgreNextCommandLine.cpp
     src/TestOgreNextCook.cpp
@@ -125,6 +132,7 @@ elseif (LINUX64)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextTerrains.cpp
+    src/TestOgreNextTreeZoom.cpp
     src/TestOgreNextVertices.cpp
     src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp
@@ -136,6 +144,7 @@ elseif (LINUX64)
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
     ../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h
+    ../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h
     ../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h
     include/TestOgreNextCommandLine.h
     include/TestOgreNextCook.h
@@ -156,6 +165,7 @@ elseif (WIN32)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextTerrains.h
+    include/TestOgreNextTreeZoom.h
     include/TestOgreNextVertices.h
     include/TestOgreNextWholeScene.h
   )
@@ -165,6 +175,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     ../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp
+    ../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp
     ../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp
     src/TestOgreNextCommandLine.cpp
     src/TestOgreNextCook.cpp
@@ -185,6 +196,7 @@ elseif (WIN32)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextTerrains.cpp
+    src/TestOgreNextTreeZoom.cpp
     src/TestOgreNextVertices.cpp
     src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp
@@ -196,6 +208,7 @@ elseif (WIN32)
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
     ../assetcookerOGRE_TestApp/include/common/TestCookerScenes.h
+    ../assetcookerOGRE_TestApp/include/common/TestFoliageTrees.h
     ../assetcookerOGRE_TestApp/include/common/TestLevelSurface.h
     include/TestOgreNextCommandLine.h
     include/TestOgreNextCook.h
@@ -216,6 +229,7 @@ elseif (WIN64)
     include/TestOgreNextSceneExtrasLoader.h
     include/TestOgreNextSkeletons.h
     include/TestOgreNextTerrains.h
+    include/TestOgreNextTreeZoom.h
     include/TestOgreNextVertices.h
     include/TestOgreNextWholeScene.h
   )
@@ -225,6 +239,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     ../assetcookerOGRE_TestApp/src/common/TestCookerScenes.cpp
+    ../assetcookerOGRE_TestApp/src/common/TestFoliageTrees.cpp
     ../assetcookerOGRE_TestApp/src/common/TestLevelSurface.cpp
     src/TestOgreNextCommandLine.cpp
     src/TestOgreNextCook.cpp
@@ -245,6 +260,7 @@ elseif (WIN64)
     src/TestOgreNextSceneExtrasLoader.cpp
     src/TestOgreNextSkeletons.cpp
     src/TestOgreNextTerrains.cpp
+    src/TestOgreNextTreeZoom.cpp
     src/TestOgreNextVertices.cpp
     src/TestOgreNextWholeScene.cpp
     src/assetcookerOGRENEXT_TestApp.cpp

@@ -33,6 +33,8 @@ LOCAL_C_INCLUDES := \
 
 LOCAL_CFLAGS := -DCEGUICOMMONDIALOGS_EXPORTS -DMODULE_CONSENSUS_NAME=CEGUI_CommonDialogs -DMODULE_NAME=CEGUI_CommonDialogs
 
+LOCAL_CPPFLAGS +=-fvisibility=default -fno-visibility-inlines-hidden
+
 
 LOCAL_SHARED_LIBRARIES := \
   CEGUI

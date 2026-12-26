@@ -30,6 +30,7 @@ if (LINUX32)
     include/TestOgreNextImpostors.h
     include/TestOgreNextIndirectLight.h
     include/TestOgreNextIndirectPass.h
+    include/TestOgreNextLevelFade.h
     include/TestOgreNextLevelSequence.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextMaterialGraphs.h
@@ -85,6 +86,7 @@ if (LINUX32)
     src/TestOgreNextImpostors.cpp
     src/TestOgreNextIndirectLight.cpp
     src/TestOgreNextIndirectPass.cpp
+    src/TestOgreNextLevelFade.cpp
     src/TestOgreNextLevelSequence.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextMaterialGraphs.cpp
@@ -131,6 +133,7 @@ elseif (LINUX64)
     include/TestOgreNextImpostors.h
     include/TestOgreNextIndirectLight.h
     include/TestOgreNextIndirectPass.h
+    include/TestOgreNextLevelFade.h
     include/TestOgreNextLevelSequence.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextMaterialGraphs.h
@@ -186,6 +189,7 @@ elseif (LINUX64)
     src/TestOgreNextImpostors.cpp
     src/TestOgreNextIndirectLight.cpp
     src/TestOgreNextIndirectPass.cpp
+    src/TestOgreNextLevelFade.cpp
     src/TestOgreNextLevelSequence.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextMaterialGraphs.cpp
@@ -232,6 +236,7 @@ elseif (OSX)
     include/TestOgreNextImpostors.h
     include/TestOgreNextIndirectLight.h
     include/TestOgreNextIndirectPass.h
+    include/TestOgreNextLevelFade.h
     include/TestOgreNextLevelSequence.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextMaterialGraphs.h
@@ -287,6 +292,7 @@ elseif (OSX)
     src/TestOgreNextImpostors.cpp
     src/TestOgreNextIndirectLight.cpp
     src/TestOgreNextIndirectPass.cpp
+    src/TestOgreNextLevelFade.cpp
     src/TestOgreNextLevelSequence.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextMaterialGraphs.cpp
@@ -333,6 +339,7 @@ elseif (WIN32)
     include/TestOgreNextImpostors.h
     include/TestOgreNextIndirectLight.h
     include/TestOgreNextIndirectPass.h
+    include/TestOgreNextLevelFade.h
     include/TestOgreNextLevelSequence.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextMaterialGraphs.h
@@ -388,6 +395,7 @@ elseif (WIN32)
     src/TestOgreNextImpostors.cpp
     src/TestOgreNextIndirectLight.cpp
     src/TestOgreNextIndirectPass.cpp
+    src/TestOgreNextLevelFade.cpp
     src/TestOgreNextLevelSequence.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextMaterialGraphs.cpp
@@ -434,6 +442,7 @@ elseif (WIN64)
     include/TestOgreNextImpostors.h
     include/TestOgreNextIndirectLight.h
     include/TestOgreNextIndirectPass.h
+    include/TestOgreNextLevelFade.h
     include/TestOgreNextLevelSequence.h
     include/TestOgreNextLogAdapter.h
     include/TestOgreNextMaterialGraphs.h
@@ -489,6 +498,7 @@ elseif (WIN64)
     src/TestOgreNextImpostors.cpp
     src/TestOgreNextIndirectLight.cpp
     src/TestOgreNextIndirectPass.cpp
+    src/TestOgreNextLevelFade.cpp
     src/TestOgreNextLevelSequence.cpp
     src/TestOgreNextLogAdapter.cpp
     src/TestOgreNextMaterialGraphs.cpp
