@@ -546,6 +546,331 @@ PerformNsisInstallerTests( void )
             ERRORHERE;
         }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test 6: Custom NSIS Icon wiring in generated CMakeLists.txt" )
+        try
+        {
+            ASSERT_TRUE( EnsureNsisTestXmlCodecIsAvailable() );
+            CORE::CString tempDir = MakeNsisTempDir( "IconAndRc" );
+            CORE::CString appDir = CORE::CombinePath( tempDir, "apps/IconApp" );
+            CORE::CString iconDir = CORE::CombinePath( appDir, "resources/mswin" );
+
+            ASSERT_TRUE( WriteNsisTestFile( appDir, "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"IconApp\" Type=\"Executable\" Platform=\"mswin\">\n"
+                "    <ModuleMetaData><SemVer>1.2.3.0</SemVer></ModuleMetaData>\n"
+                "  </Module>\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( appDir, "src" ), "main.cpp", "int main() { return 0; }\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( iconDir, "IconApp.ico", "ICO" ) );
+
+            PROJECTGEN::CProjectInfoPtr proj = PROJECTGEN::CProjectInfo::CreateSharedObj();
+            PopulateDefaultWinPlatforms( *proj );
+            PROJECTGEN::TStringVector roots;
+            roots.push_back( tempDir );
+
+            CORE::CValueList params;
+            params.Set( "projectName", "IconProj" );
+            params.Set( "nsisgen:Installers", "IconApp" );
+            params.Set( "nsisgen:Installer:IconApp:DisplayName", "Icon App" );
+            params.Set( "nsisgen:Installer:IconApp:Icon", CORE::CombinePath( iconDir, "IconApp.ico" ) );
+            params.Set( "nsisgen:Installer:IconApp:Groups", "app" );
+            params.Set( "nsisgen:Installer:IconApp:Group:app:Modules", "IconApp" );
+
+            PROJECTGEN::CDirCrawlingProjectInfoGatherer gatherer;
+            proj->SetSetttings( params );
+            gatherer.GatherInfo( roots, proj, params );
+
+            PROJECTGEN::CNsisInstallerGenerator gen;
+            ASSERT_TRUE( gen.GenerateProject( *proj, tempDir, false, params ) );
+
+            CORE::CString cmakeTxt;
+            ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( tempDir, "projects/NSIS/IconApp/CMakeLists.txt" ), cmakeTxt, true, "\n" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "set( CPACK_NSIS_MUI_ICON " ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "set( CPACK_NSIS_MUI_UNIICON " ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "IconApp.ico" ) );
+
+            CORE::DeleteDir( tempDir, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test 7: Additive targets config parsing, dependency closure, and XML round-trip" )
+        try
+        {
+            ASSERT_TRUE( EnsureNsisTestXmlCodecIsAvailable() );
+            CORE::CString tempDir = MakeNsisTempDir( "AdditiveTargets" );
+
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "BaseLib" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"BaseLib\" Type=\"SharedLibrary\" Platform=\"all\" />\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "HostApp" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"HostApp\" Type=\"Executable\" Platform=\"mswin\">\n"
+                "    <Dependencies><Dependency Name=\"BaseLib\" /></Dependencies>\n"
+                "    <Linker><Dependency Name=\"BaseLib\" /></Linker>\n"
+                "  </Module>\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "AddonHelperLib" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"AddonHelperLib\" Type=\"SharedLibrary\" Platform=\"all\" />\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "AddonPluginA" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"AddonPluginA\" Type=\"SharedLibrary\" Platform=\"mswin\" Tags=\"myaddon\">\n"
+                "    <Dependencies>\n"
+                "      <Dependency Name=\"BaseLib\" />\n"
+                "      <Dependency Name=\"AddonHelperLib\" />\n"
+                "    </Dependencies>\n"
+                "  </Module>\n"
+                "</ModuleInfoEntry>\n" ) );
+
+            PROJECTGEN::CProjectInfoPtr proj = PROJECTGEN::CProjectInfo::CreateSharedObj();
+            PopulateDefaultWinPlatforms( *proj );
+
+            CORE::CDataNode config;
+            CORE::CDataNode* addRoot = config.AddChild( "ProjectGenerator" )->AddChild( "AdditiveTargets" );
+            CORE::CDataNode* addNode = addRoot->AddChild( "MyPack" );
+            addNode->SetAttribute( "BaseTarget", "AddonProj_exe_HostApp" );
+            addNode->SetAttribute( "Tags", "myaddon" );
+            proj->ApplyConfig( config );
+
+            ASSERT_TRUE( proj->GetAdditiveTargets().size() == 1 );
+
+            PROJECTGEN::TStringVector roots;
+            roots.push_back( tempDir );
+            CORE::CValueList params;
+            params.Set( "projectName", "AddonProj" );
+            PROJECTGEN::CDirCrawlingProjectInfoGatherer gatherer;
+            proj->SetSetttings( params );
+            gatherer.GatherInfo( roots, proj, params );
+
+            PROJECTGEN::CProjectTargetInfoBundle targets;
+            ASSERT_TRUE( proj->GetAllTargets( targets, false, false ) );
+
+            PROJECTGEN::CProjectTargetInfoPtr addonTarget = targets.GetPlatformProjectTarget( "AddonProj_addon_MyPack", "win64" );
+            ASSERT_FALSE( addonTarget.IsNULL() );
+            if ( !addonTarget.IsNULL() )
+            {
+                ASSERT_TRUE( addonTarget->m_isAdditive );
+                ASSERT_TRUE( addonTarget->m_baseTargetName == "AddonProj_exe_HostApp" );
+                ASSERT_TRUE( addonTarget->m_additiveSeedModuleNames.find( "AddonPluginA" ) != addonTarget->m_additiveSeedModuleNames.end() );
+                ASSERT_TRUE( addonTarget->moduleNames.find( "AddonPluginA" ) != addonTarget->moduleNames.end() );
+                ASSERT_TRUE( addonTarget->moduleNames.find( "AddonHelperLib" ) != addonTarget->moduleNames.end() );
+                ASSERT_TRUE( addonTarget->moduleNames.find( "BaseLib" ) != addonTarget->moduleNames.end() );
+
+                // Round-trip XML serialization preserves additive fields
+                CORE::CDataNode dom;
+                CORE::CDataNodeSerializableSettings settings;
+                ASSERT_TRUE( addonTarget->Serialize( dom, settings ) );
+                PROJECTGEN::CProjectTargetInfo roundTrip;
+                ASSERT_TRUE( roundTrip.Deserialize( dom, settings ) );
+                ASSERT_TRUE( roundTrip.m_isAdditive );
+                ASSERT_TRUE( roundTrip.m_baseTargetName == "AddonProj_exe_HostApp" );
+                ASSERT_TRUE( roundTrip.m_additiveSeedModuleNames.find( "AddonPluginA" ) != roundTrip.m_additiveSeedModuleNames.end() );
+            }
+
+            // Non-additive target must omit IsAdditive attribute
+            PROJECTGEN::CProjectTargetInfoPtr exeTarget = targets.GetPlatformProjectTarget( "AddonProj_exe_HostApp", "win64" );
+            ASSERT_FALSE( exeTarget.IsNULL() );
+            if ( !exeTarget.IsNULL() )
+            {
+                ASSERT_FALSE( exeTarget->m_isAdditive );
+                CORE::CDataNode exeDom;
+                CORE::CDataNodeSerializableSettings settings;
+                ASSERT_TRUE( exeTarget->Serialize( exeDom, settings ) );
+                ASSERT_TRUE( exeDom.GetAttribute( "IsAdditive" ) == GUCEF_NULL );
+            }
+
+            CORE::DeleteDir( tempDir, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test 8: Addon NSIS installer delta exclusion, hooks, autoload toggle, and INI updater" )
+        try
+        {
+            ASSERT_TRUE( EnsureNsisTestXmlCodecIsAvailable() );
+            CORE::CString tempDir = MakeNsisTempDir( "AddonInstaller" );
+
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "BaseLib" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"BaseLib\" Type=\"SharedLibrary\" Platform=\"all\" />\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "HostApp" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"HostApp\" Type=\"Executable\" Platform=\"mswin\">\n"
+                "    <ModuleMetaData><SemVer>0.1.0.0</SemVer></ModuleMetaData>\n"
+                "    <Dependencies><Dependency Name=\"BaseLib\" /></Dependencies>\n"
+                "    <Linker><Dependency Name=\"BaseLib\" /></Linker>\n"
+                "  </Module>\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "AddonHelperLib" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"AddonHelperLib\" Type=\"SharedLibrary\" Platform=\"all\" />\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "PluginA" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"PluginA\" Type=\"SharedLibrary\" Platform=\"mswin\">\n"
+                "    <ModuleMetaData><DescriptionHeadline>Plugin Alpha</DescriptionHeadline></ModuleMetaData>\n"
+                "    <Dependencies>\n"
+                "      <Dependency Name=\"BaseLib\" />\n"
+                "      <Dependency Name=\"AddonHelperLib\" />\n"
+                "    </Dependencies>\n"
+                "  </Module>\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "PluginB" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"PluginB\" Type=\"SharedLibrary\" Platform=\"mswin\">\n"
+                "    <ModuleMetaData><DescriptionHeadline>Plugin Beta</DescriptionHeadline></ModuleMetaData>\n"
+                "    <Dependencies><Dependency Name=\"BaseLib\" /></Dependencies>\n"
+                "  </Module>\n"
+                "</ModuleInfoEntry>\n" ) );
+
+            PROJECTGEN::CProjectInfoPtr proj = PROJECTGEN::CProjectInfo::CreateSharedObj();
+            PopulateDefaultWinPlatforms( *proj );
+            PROJECTGEN::TStringVector roots;
+            roots.push_back( tempDir );
+            CORE::CValueList params;
+            params.Set( "projectName", "HostProj" );
+            PROJECTGEN::CDirCrawlingProjectInfoGatherer gatherer;
+            proj->SetSetttings( params );
+            gatherer.GatherInfo( roots, proj, params );
+
+            params.Set( "nsisgen:Installers", "ExtraPack" );
+            params.Set( "nsisgen:Installer:ExtraPack:Type", "addon" );
+            params.Set( "nsisgen:Installer:ExtraPack:DisplayName", "Host Extra Pack" );
+            params.Set( "nsisgen:Installer:ExtraPack:Vendor", "TestVendor" );
+            params.Set( "nsisgen:Installer:ExtraPack:BaseRegistryKey", "HostApp_Key" );
+            params.Set( "nsisgen:Installer:ExtraPack:BaseVendor", "TestVendor" );
+            params.Set( "nsisgen:Installer:ExtraPack:BaseDisplayName", "Host App" );
+            params.Set( "nsisgen:Installer:ExtraPack:BaseModules", "HostApp" );
+            params.Set( "nsisgen:Installer:ExtraPack:AdditiveTarget", "ExtraPack" );
+            params.Set( "nsisgen:Installer:ExtraPack:TargetIniFiles", "bin/HostApp_bootstrap.ini" );
+            params.Set( "nsisgen:Installer:ExtraPack:PluginGroupName", "extra_pack" );
+            params.Set( "nsisgen:Installer:ExtraPack:DefaultAutoLoad", "true" );
+            params.Set( "nsisgen:Installer:ExtraPack:Plugin:PluginA:Type", "GucefGenericPlugin" );
+            params.Set( "nsisgen:Installer:ExtraPack:Groups", "extras" );
+            params.Set( "nsisgen:Installer:ExtraPack:Group:extras:DisplayName", "Extra Plugins" );
+            params.Set( "nsisgen:Installer:ExtraPack:Group:extras:Modules", "PluginA,PluginB" );
+
+            PROJECTGEN::CNsisInstallerGenerator gen;
+            ASSERT_TRUE( gen.GenerateProject( *proj, tempDir, false, params ) );
+
+            CORE::CString outDir = CORE::CombinePath( tempDir, "projects/NSIS/ExtraPack" );
+            CORE::CString cmakeTxt;
+            CORE::CString hooksNsh;
+            CORE::CString updaterPs1;
+            CORE::CString manifestJson;
+            ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( outDir, "CMakeLists.txt" ), cmakeTxt, true, "\n" ) );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( outDir, "installer-addon-hooks.nsh" ), hooksNsh, true, "\n" ) );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( outDir, "scripts/update-ExtraPack-plugins.ps1" ), updaterPs1, true, "\n" ) );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( outDir, "installer-manifest.json" ), manifestJson, true, "\n" ) );
+
+            // BaseLib must NOT be installed; AddonHelperLib, PluginA, PluginB MUST be installed
+            ASSERT_FALSE( HasText( cmakeTxt, "BaseLib.dll" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "AddonHelperLib.dll" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "PluginA.dll" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "PluginB.dll" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL OFF )" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "set( CPACK_NSIS_UNINSTALL_NAME \"Uninstall-ExtraPack\" )" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "cpack_add_component( addon_autoload" ) );
+            ASSERT_FALSE( HasText( cmakeTxt, "DESCRIPTION \"Set LoadImmediately=true for the installed plugins in the host product configuration\"\n    DISABLED" ) );
+
+            // Hooks NSH probes base registry key and validates host dir
+            ASSERT_TRUE( HasText( hooksNsh, "GUCEF_AddonDetectHostDir" ) );
+            ASSERT_TRUE( HasText( hooksNsh, "GUCEF_AddonValidateHostDir" ) );
+            ASSERT_TRUE( HasText( hooksNsh, "HostApp_Key" ) );
+            ASSERT_TRUE( HasText( hooksNsh, "TestVendor" ) );
+
+            // INI updater contains marker delimiters, plugin catalog, and target INI
+            ASSERT_TRUE( HasText( updaterPs1, "; >>> BEGIN GUCEF_ADDON:$AddonId >>>" ) );
+            ASSERT_TRUE( HasText( updaterPs1, "; <<< END GUCEF_ADDON:$AddonId <<<" ) );
+            ASSERT_TRUE( HasText( updaterPs1, "bin\\HostApp_bootstrap.ini" ) );
+            ASSERT_TRUE( HasText( updaterPs1, "PluginA" ) );
+            ASSERT_TRUE( HasText( updaterPs1, "PluginB" ) );
+
+            // Manifest records addon type and additive target
+            ASSERT_TRUE( HasText( manifestJson, "\"type\": \"addon\"" ) );
+            ASSERT_TRUE( HasText( manifestJson, "\"HostProj_addon_ExtraPack\"" ) );
+
+            // Also verify DefaultAutoLoad=false marks addon_autoload as DISABLED
+            params.Delete( "nsisgen:Installer:ExtraPack:DefaultAutoLoad" );
+            params.Set( "nsisgen:Installer:ExtraPack:DefaultAutoLoad", "false" );
+            ASSERT_TRUE( gen.GenerateProject( *proj, tempDir, false, params ) );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( outDir, "CMakeLists.txt" ), cmakeTxt, true, "\n" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "DESCRIPTION \"Set LoadImmediately=true for the installed plugins in the host product configuration\"\n    DISABLED" ) );
+
+            CORE::DeleteDir( tempDir, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test 9: IncludeModuleDataDirs=false, ExtraFiles, and OptionalPackFiles" )
+        try
+        {
+            ASSERT_TRUE( EnsureNsisTestXmlCodecIsAvailable() );
+            CORE::CString tempDir = MakeNsisTempDir( "PackAndExtraFiles" );
+            CORE::CString appDir = CORE::CombinePath( tempDir, "apps/PackApp" );
+            CORE::CString dataDir = CORE::CombinePath( appDir, "data" );
+            CORE::CString creditsDir = CORE::CombinePath( tempDir, "docs" );
+
+            ASSERT_TRUE( WriteNsisTestFile( appDir, "ModuleInfo.xml",
+                "<ModuleInfoEntry>\n"
+                "  <Module Name=\"PackApp\" Type=\"Executable\" Platform=\"mswin\">\n"
+                "    <ModuleMetaData><SemVer>0.2.0.0</SemVer></ModuleMetaData>\n"
+                "  </Module>\n"
+                "</ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( appDir, "src" ), "main.cpp", "int main() { return 0; }\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( dataDir, "loose.txt", "should not be installed\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( creditsDir, "credits.txt", "Credits line\n" ) );
+
+            PROJECTGEN::CProjectInfoPtr proj = PROJECTGEN::CProjectInfo::CreateSharedObj();
+            PopulateDefaultWinPlatforms( *proj );
+            PROJECTGEN::TStringVector roots;
+            roots.push_back( tempDir );
+
+            CORE::CValueList params;
+            params.Set( "projectName", "PackProj" );
+            params.Set( "nsisgen:Installers", "PackApp" );
+            params.Set( "nsisgen:Installer:PackApp:DisplayName", "Pack App" );
+            params.Set( "nsisgen:Installer:PackApp:Groups", "game" );
+            params.Set( "nsisgen:Installer:PackApp:Group:game:Modules", "PackApp" );
+            params.Set( "nsisgen:Installer:PackApp:Group:game:IncludeModuleDataDirs", "false" );
+            params.Set( "nsisgen:Installer:PackApp:Group:game:ExtraFiles", CORE::CombinePath( creditsDir, "credits.txt" ) + ":CREDITS.txt" );
+            params.Set( "nsisgen:Installer:PackApp:Group:game:OptionalPackFiles", "MY_PACK:data:PackApp.guppack" );
+
+            PROJECTGEN::CDirCrawlingProjectInfoGatherer gatherer;
+            proj->SetSetttings( params );
+            gatherer.GatherInfo( roots, proj, params );
+
+            PROJECTGEN::CNsisInstallerGenerator gen;
+            ASSERT_TRUE( gen.GenerateProject( *proj, tempDir, false, params ) );
+
+            CORE::CString cmakeTxt;
+            ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( tempDir, "projects/NSIS/PackApp/CMakeLists.txt" ), cmakeTxt, true, "\n" ) );
+            ASSERT_FALSE( HasText( cmakeTxt, "DESTINATION \"data/PackApp\"" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "DESTINATION \".\" RENAME \"CREDITS.txt\"" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "set( MY_PACK \"$ENV{MY_PACK}\" CACHE FILEPATH" ) );
+            ASSERT_TRUE( HasText( cmakeTxt, "DESTINATION \"data\" RENAME \"PackApp.guppack\"" ) );
+
+            CORE::DeleteDir( tempDir, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

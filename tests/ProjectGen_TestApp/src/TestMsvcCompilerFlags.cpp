@@ -168,7 +168,7 @@ PerformMsvcCompilerFlagsTests( void )
 
         CORE::CString cmakeLists;
         ASSERT_TRUE( CORE::LoadTextFileAsString( CORE::CombinePath( libDir, "CMakeLists.txt" ), cmakeLists, true, "\n" ) );
-        ASSERT_TRUE( cmakeLists.HasSubstr( "if ( MSVC )\n  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise;/Gy )\nendif()\n" ) >= 0 );
+        ASSERT_TRUE( cmakeLists.HasSubstr( "if ( MSVC )\n  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/fp:precise;/Gy> )\nendif()\n" ) >= 0 );
         ASSERT_TRUE( cmakeLists.HasSubstr( "$<$<COMPILE_LANGUAGE:CXX>:-std=gnu++14;-ffp-contract=off>" ) >= 0 );
 
         // The standard of the G++ flags is the one of the target, whatever CMAKE_CXX_STANDARD is

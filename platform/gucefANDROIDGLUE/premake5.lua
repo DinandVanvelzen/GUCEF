@@ -112,7 +112,7 @@ configuration( {} )
 includedirs( { "../../common/include", "../gucefCORE/include", "../gucefCORE/include/c_api", "../gucefMT/include" } )
 
 configuration( { "ANDROID32" } )
-includedirs( { "../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include", "../gucefCORE/include/android", "include/android" } )
+includedirs( { "../gucefCORE/include/android", "..\..\dependencies\external\google-maven\androidx.games_games-activity\prefab\modules\game-activity\include", "include/android" } )
 
 configuration( { "ANDROID64" } )
-includedirs( { "../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include", "../gucefCORE/include/android", "include/android" } )
+includedirs( { "../gucefCORE/include/android", "..\..\dependencies\external\google-maven\androidx.games_games-activity\prefab\modules\game-activity\include", "include/android" } )

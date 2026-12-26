@@ -121,7 +121,8 @@ function(GUCEF_config_common TARGETNAME)
   GUCEF_set_abi_tag(${TARGETNAME})
 
   if (MSVC)
-    add_definitions( "/D_CRT_SECURE_NO_WARNINGS /wd4251 /nologo" )
+    target_compile_definitions(${TARGETNAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:_CRT_SECURE_NO_WARNINGS>)
+    target_compile_options(${TARGETNAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/wd4251> $<$<COMPILE_LANGUAGE:C,CXX>:/nologo>)
   endif()
 
   # A module can carry build settings that its generated build file cannot express, such as an optional library: they are in

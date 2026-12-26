@@ -1,0 +1,52 @@
+{
+  "id": "AssetWorkbench",
+  "type": "product",
+  "displayName": "GUCEF Asset Workbench",
+  "vendor": "Vanvelzen Software",
+  "version": "0.1.0",
+  "platform": "win64",
+  "projectName": "GUCEF",
+  "targets": ["GUCEF_exe_AssetWorkbench"],
+  "groups": [
+    {
+      "id": "workbench",
+      "displayName": "Asset Workbench",
+      "defaultSelected": true,
+      "installSubDir": "",
+      "modules": ["AssetWorkbench"],
+      "coreModules": ["AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbench", "AssetWorkbenchLib", "AssetWorkbenchStageOGRE", "FreeImage", "Ogre", "OgreCodec_Assimp", "OgreCodec_GucefIMAGE", "OgreGLSupport", "OgreMeshLodGenerator", "OgrePaging", "OgrePlugin_DotScene", "OgrePlugin_GLSLangProgramManager", "OgrePlugin_GucefParticleFX", "OgrePlugin_GucefVFS", "OgrePlugin_ParticleFX", "OgreRTShaderSystem", "OgreRenderSystem_GL3Plus", "OgreRenderSystem_Vulkan", "OgreTerrain", "animpluginOGRE", "assetcookerOGRE", "assetcookerOGRECOMMON", "assimp", "audiodriverWASAPI", "codecspluginMONOCYPHER", "codecspluginZLIB", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "fontpluginFREETYPE", "freetype", "glslang", "gucefANIMATION", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefBEHAVETREE", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefGEOMETRY", "gucefGUI", "gucefGUPPACK", "gucefIMAGE", "gucefINPUT", "gucefLIGHTBAKE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverImGui", "guidriverImGuiOgre", "guidriverOgre", "guidriverWin32", "imgpluginFreeImage", "imgui", "inputdriverMSWINMSG", "jsonbuilder", "jsonparser", "libarchive", "libparsifal", "meshoptimizer", "minizip", "monocypher", "ooz_extract", "pluginglueOGRE", "pugixml", "tablecodecpluginPARQUET", "vfspluginLIBARCHIVE", "vfspluginZIP", "xatlas", "zlib", "zziplib"],
+      "foldedOptionalModules": [],
+      "optionalPlugins": [
+        { "module": "AssetWorkbenchStageOGRENEXT", "component": "workbench_plugin_AssetWorkbenchStageOGRENEXT", "crossDeps": ["pluginglueOGRENEXT"], "exclusiveModules": ["AssetWorkbenchStageOGRENEXT", "OgreNextCodec_GucefIMAGE", "OgreNextMeshLodGenerator", "OgreNextPlugin_GucefTerrain", "OgreNextPlugin_GucefVFS", "OgreNextPlugin_ParticleFX", "OgreNextRenderSystem_GL3Plus", "OgreNextRenderSystem_NULL", "OgreNextSceneFormat", "animpluginOGRENEXT", "assetcookerOGRENEXT", "guidriverImGuiOgreNext", "guidriverOgreNext"] },
+        { "module": "OgreNextRenderSystem_Vulkan", "component": "workbench_plugin_OgreNextRenderSystem_Vulkan", "crossDeps": [], "exclusiveModules": ["OgreNextMain", "OgreNextRenderSystem_Vulkan"] },
+        { "module": "assetpluginABC", "component": "workbench_plugin_assetpluginABC", "crossDeps": [], "exclusiveModules": ["assetpluginABC"] },
+        { "module": "assetpluginASSIMP", "component": "workbench_plugin_assetpluginASSIMP", "crossDeps": [], "exclusiveModules": ["assetpluginASSIMP"] },
+        { "module": "assetpluginBLEND", "component": "workbench_plugin_assetpluginBLEND", "crossDeps": [], "exclusiveModules": ["assetpluginBLEND"] },
+        { "module": "assetpluginFBX", "component": "workbench_plugin_assetpluginFBX", "crossDeps": [], "exclusiveModules": ["assetpluginFBX", "ufbx"] },
+        { "module": "assetpluginGLTF", "component": "workbench_plugin_assetpluginGLTF", "crossDeps": [], "exclusiveModules": ["assetpluginGLTF", "cgltf"] },
+        { "module": "assetpluginGODOT", "component": "workbench_plugin_assetpluginGODOT", "crossDeps": [], "exclusiveModules": ["assetpluginGODOT"] },
+        { "module": "assetpluginMAX", "component": "workbench_plugin_assetpluginMAX", "crossDeps": [], "exclusiveModules": ["assetpluginMAX"] },
+        { "module": "assetpluginMAYA", "component": "workbench_plugin_assetpluginMAYA", "crossDeps": [], "exclusiveModules": ["assetpluginMAYA"] },
+        { "module": "assetpluginUNITY", "component": "workbench_plugin_assetpluginUNITY", "crossDeps": [], "exclusiveModules": ["assetpluginUNITY"] },
+        { "module": "assetpluginUNREAL", "component": "workbench_plugin_assetpluginUNREAL", "crossDeps": [], "exclusiveModules": ["assetpluginUNREAL"] },
+        { "module": "assetpluginUSD", "component": "workbench_plugin_assetpluginUSD", "crossDeps": [], "exclusiveModules": ["assetpluginUSD"] },
+        { "module": "audiocodecpluginFLAC", "component": "workbench_plugin_audiocodecpluginFLAC", "crossDeps": [], "exclusiveModules": ["audiocodecpluginFLAC"] },
+        { "module": "audiocodecpluginMP3", "component": "workbench_plugin_audiocodecpluginMP3", "crossDeps": [], "exclusiveModules": ["audiocodecpluginMP3"] },
+        { "module": "audiocodecpluginOGG", "component": "workbench_plugin_audiocodecpluginOGG", "crossDeps": [], "exclusiveModules": ["audiocodecpluginOGG", "libogg", "libvorbis", "opus", "opusfile"] },
+        { "module": "codecspluginLZ4", "component": "workbench_plugin_codecspluginLZ4", "crossDeps": [], "exclusiveModules": ["codecspluginLZ4", "lz4"] },
+        { "module": "codecspluginZSTD", "component": "workbench_plugin_codecspluginZSTD", "crossDeps": [], "exclusiveModules": ["codecspluginZSTD", "zstd"] },
+        { "module": "imgcompresspluginASTCENC", "component": "workbench_plugin_imgcompresspluginASTCENC", "crossDeps": [], "exclusiveModules": ["astcenc", "imgcompresspluginASTCENC"] },
+        { "module": "imgcompresspluginBC7ENC", "component": "workbench_plugin_imgcompresspluginBC7ENC", "crossDeps": [], "exclusiveModules": ["bc7enc_rdo", "imgcompresspluginBC7ENC"] },
+        { "module": "imgcompresspluginETCPAK", "component": "workbench_plugin_imgcompresspluginETCPAK", "crossDeps": [], "exclusiveModules": ["etcpak", "imgcompresspluginETCPAK"] },
+        { "module": "imgcompresspluginSQUISH", "component": "workbench_plugin_imgcompresspluginSQUISH", "crossDeps": [], "exclusiveModules": ["imgcompresspluginSQUISH", "squish"] },
+        { "module": "pluginglueOGRENEXT", "component": "workbench_plugin_pluginglueOGRENEXT", "crossDeps": [], "exclusiveModules": ["OgreNextHlmsPbs", "OgreNextHlmsUnlit", "OgreNextMain", "OgreNextPlanarReflections", "pluginglueOGRENEXT"] },
+        { "module": "vfspluginCFB", "component": "workbench_plugin_vfspluginCFB", "crossDeps": [], "exclusiveModules": ["vfspluginCFB"] },
+        { "module": "vfspluginDRN", "component": "workbench_plugin_vfspluginDRN", "crossDeps": [], "exclusiveModules": ["vfspluginDRN"] },
+        { "module": "vfspluginGUPPACK", "component": "workbench_plugin_vfspluginGUPPACK", "crossDeps": [], "exclusiveModules": ["vfspluginGUPPACK"] },
+        { "module": "vfspluginISO9660", "component": "workbench_plugin_vfspluginISO9660", "crossDeps": [], "exclusiveModules": ["vfspluginISO9660"] },
+        { "module": "vfspluginUNITYPACKAGE", "component": "workbench_plugin_vfspluginUNITYPACKAGE", "crossDeps": [], "exclusiveModules": ["vfspluginUNITYPACKAGE"] },
+        { "module": "videocodecpluginWEBM", "component": "workbench_plugin_videocodecpluginWEBM", "crossDeps": [], "exclusiveModules": ["libvpx", "libwebm", "opus", "videocodecpluginWEBM"] }
+      ]
+    }
+  ]
+}

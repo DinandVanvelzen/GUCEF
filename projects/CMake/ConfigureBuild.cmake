@@ -105,11 +105,9 @@ if (GUCEF_STANDALONE_BUILD)
 endif()
 
 if (MSVC)
-  # Enable intrinsics on MSVC in debug mode
-  # Not actually necessary in release mode since /O2 implies /Oi but can't easily add this per build type?
-  add_definitions(/Oi)
-  
-  add_compile_options(-bigobj)
+  # Enable intrinsics on MSVC in debug mode and allow large object files.
+  # Guard with COMPILE_LANGUAGE:C,CXX so MSVC flags are never passed to rc.exe.
+  add_compile_options($<$<COMPILE_LANGUAGE:C,CXX>:/Oi> $<$<COMPILE_LANGUAGE:C,CXX>:/bigobj>)
 endif (MSVC)
 
 if (EMSCRIPTEN)

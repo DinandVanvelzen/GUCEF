@@ -60,12 +60,20 @@ namespace PROJECTGEN {
  *    <OutputDir>/<id>/installer-manifest.json
  *    <OutputDir>/<id>/build-installer.ps1
  *
+ *  For Type=addon installers, also generates:
+ *    <OutputDir>/<id>/installer-addon-hooks.nsh
+ *    <OutputDir>/<id>/scripts/update-<id>-plugins.ps1
+ *    <OutputDir>/<id>/scripts/addon-<id>-autoload.txt
+ *
  *  Each group installs its executables, required build/link/runtime shared libraries,
  *  config files, module data directories, and optional PowerShell service scripts.
  *  Runtime dependencies marked Optional="true" in ModuleInfo.xml become selectable
  *  plugin checkboxes nested under the group (with cross-plugin DEPENDS wired up),
  *  unless they are also required via build/link or non-optional runtime dependencies,
  *  in which case they are automatically folded into the group's core component.
+ *  Additive (Type=addon) installers detect an existing base product install, subtract
+ *  the base product's core dependency closure, use a distinct uninstaller binary, and
+ *  update the host product's INI files idempotently with an optional auto-load toggle.
  */
 class GUCEF_PROJECTGEN_PUBLIC_CPP CNsisInstallerGenerator : public CIProjectGenerator
 {

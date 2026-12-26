@@ -51,37 +51,37 @@
         <Compiler MinCppStandard="14" />
         <RuntimeDependencies>
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
-            <RuntimeDependency Name="audiocodecpluginFLAC" />
-            <RuntimeDependency Name="audiocodecpluginOGG" />
+            <RuntimeDependency Name="audiocodecpluginFLAC" Optional="true" />
+            <RuntimeDependency Name="audiocodecpluginOGG" Optional="true" />
             <RuntimeDependency Name="tablecodecpluginPARQUET" />
             <RuntimeDependency Name="dbpluginVFSTABLES" />
             <RuntimeDependency Name="codecspluginZLIB" />
-            <RuntimeDependency Name="codecspluginZSTD" />
-            <RuntimeDependency Name="codecspluginLZ4" />
+            <RuntimeDependency Name="codecspluginZSTD" Optional="true" />
+            <RuntimeDependency Name="codecspluginLZ4" Optional="true" />
             <RuntimeDependency Name="codecspluginMONOCYPHER" />
-            <RuntimeDependency Name="vfspluginISO9660" />
+            <RuntimeDependency Name="vfspluginISO9660" Optional="true" />
             <RuntimeDependency Name="vfspluginLIBARCHIVE" />
             <RuntimeDependency Name="vfspluginZIP" />
-            <RuntimeDependency Name="vfspluginUNITYPACKAGE" />
-            <RuntimeDependency Name="vfspluginCFB" />
-            <RuntimeDependency Name="vfspluginDRN" />
+            <RuntimeDependency Name="vfspluginUNITYPACKAGE" Optional="true" />
+            <RuntimeDependency Name="vfspluginCFB" Optional="true" />
+            <RuntimeDependency Name="vfspluginDRN" Optional="true" />
             <RuntimeDependency Name="fontpluginFREETYPE" />
             <RuntimeDependency Name="imgpluginFreeImage" />
-            <RuntimeDependency Name="imgcompresspluginSQUISH" />
-            <RuntimeDependency Name="imgcompresspluginBC7ENC" />
-            <RuntimeDependency Name="imgcompresspluginETCPAK" />
-            <RuntimeDependency Name="imgcompresspluginASTCENC" />
-            <RuntimeDependency Name="assetpluginGLTF" />
-            <RuntimeDependency Name="assetpluginFBX" />
-            <RuntimeDependency Name="assetpluginBLEND" />
-            <RuntimeDependency Name="assetpluginUSD" />
-            <RuntimeDependency Name="assetpluginMAX" />
-            <RuntimeDependency Name="assetpluginABC" />
-            <RuntimeDependency Name="assetpluginASSIMP" />
-            <RuntimeDependency Name="assetpluginMAYA" />
-            <RuntimeDependency Name="assetpluginUNITY" />
-            <RuntimeDependency Name="assetpluginGODOT" />
-            <RuntimeDependency Name="assetpluginUNREAL" />
+            <RuntimeDependency Name="imgcompresspluginSQUISH" Optional="true" />
+            <RuntimeDependency Name="imgcompresspluginBC7ENC" Optional="true" />
+            <RuntimeDependency Name="imgcompresspluginETCPAK" Optional="true" />
+            <RuntimeDependency Name="imgcompresspluginASTCENC" Optional="true" />
+            <RuntimeDependency Name="assetpluginGLTF" Optional="true" />
+            <RuntimeDependency Name="assetpluginFBX" Optional="true" />
+            <RuntimeDependency Name="assetpluginBLEND" Optional="true" />
+            <RuntimeDependency Name="assetpluginUSD" Optional="true" />
+            <RuntimeDependency Name="assetpluginMAX" Optional="true" />
+            <RuntimeDependency Name="assetpluginABC" Optional="true" />
+            <RuntimeDependency Name="assetpluginASSIMP" Optional="true" />
+            <RuntimeDependency Name="assetpluginMAYA" Optional="true" />
+            <RuntimeDependency Name="assetpluginUNITY" Optional="true" />
+            <RuntimeDependency Name="assetpluginGODOT" Optional="true" />
+            <RuntimeDependency Name="assetpluginUNREAL" Optional="true" />
             <RuntimeDependency Name="assetcookerOGRE" />
             <RuntimeDependency Name="pluginglueOGRE" />
             <RuntimeDependency Name="AssetWorkbenchStageOGRE" />
@@ -98,21 +98,21 @@
             <RuntimeDependency Name="OgreRenderSystem_GL3Plus" />
             <RuntimeDependency Name="OgreRenderSystem_Vulkan" />
             <RuntimeDependency Name="OgrePlugin_GLSLangProgramManager" />
-            <RuntimeDependency Name="assetcookerOGRENEXT" />
-            <RuntimeDependency Name="pluginglueOGRENEXT" />
-            <RuntimeDependency Name="AssetWorkbenchStageOGRENEXT" />
-            <RuntimeDependency Name="guidriverOgreNext" />
-            <RuntimeDependency Name="guidriverImGuiOgreNext" />
-            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
-            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
-            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
-            <RuntimeDependency Name="OgreNextPlugin_GucefTerrain" />
-            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
-            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <RuntimeDependency Name="assetcookerOGRENEXT" Optional="true" />
+            <RuntimeDependency Name="pluginglueOGRENEXT" Optional="true" />
+            <RuntimeDependency Name="AssetWorkbenchStageOGRENEXT" Optional="true" />
+            <RuntimeDependency Name="guidriverOgreNext" Optional="true" />
+            <RuntimeDependency Name="guidriverImGuiOgreNext" Optional="true" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefVFS" Optional="true" />
+            <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" Optional="true" />
+            <RuntimeDependency Name="OgreNextPlugin_ParticleFX" Optional="true" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefTerrain" Optional="true" />
+            <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" Optional="true" />
+            <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" Optional="true" />
             <RuntimeDependency Name="dstorepluginPARSIFALXML" />
-            <RuntimeDependency Name="vfspluginGUPPACK" />
-            <RuntimeDependency Name="audiocodecpluginMP3" />
-            <RuntimeDependency Name="videocodecpluginWEBM" />
+            <RuntimeDependency Name="vfspluginGUPPACK" Optional="true" />
+            <RuntimeDependency Name="audiocodecpluginMP3" Optional="true" />
+            <RuntimeDependency Name="videocodecpluginWEBM" Optional="true" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">

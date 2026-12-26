@@ -95,6 +95,8 @@ LOCAL_SRC_FILES := \
   src/TestGuiWindow.cpp \
   src/TestGuiWorkspaces.cpp \
   src/gucefGUI_TestApp.cpp \
+  src/gucefGUI_TestAutopilot.cpp \
+  src/gucefGUI_TestChoreography.cpp \
   src/gucefGUI_TestDiagramCanvas.cpp \
   src/gucefGUI_TestDiagramEditing.cpp \
   src/gucefGUI_TestDiagramForm.cpp \

@@ -86,6 +86,9 @@ CProjectTargetInfo::CProjectTargetInfo( void )
     , mainModuleName()
     , modules()
     , moduleNames()
+    , m_isAdditive( false )
+    , m_baseTargetName()
+    , m_additiveSeedModuleNames()
     , m_platformName()
 {GUCEF_TRACE;
 
@@ -101,6 +104,9 @@ CProjectTargetInfo::CProjectTargetInfo( const CProjectTargetInfo& src )
     , mainModuleName( src.mainModuleName )
     , modules( src.modules )
     , moduleNames( src.moduleNames )
+    , m_isAdditive( src.m_isAdditive )
+    , m_baseTargetName( src.m_baseTargetName )
+    , m_additiveSeedModuleNames( src.m_additiveSeedModuleNames )
     , m_platformName( src.m_platformName )
 {GUCEF_TRACE;
 
@@ -118,6 +124,9 @@ CProjectTargetInfo::CProjectTargetInfo( CProjectTargetInfo&& src ) GUCEF_NOEXCEP
     , mainModuleName( GUCEF_MOVE( src.mainModuleName ) )
     , modules( GUCEF_MOVE( src.modules ) )
     , moduleNames( GUCEF_MOVE( src.moduleNames ) )
+    , m_isAdditive( src.m_isAdditive )
+    , m_baseTargetName( GUCEF_MOVE( src.m_baseTargetName ) )
+    , m_additiveSeedModuleNames( GUCEF_MOVE( src.m_additiveSeedModuleNames ) )
     , m_platformName( GUCEF_MOVE( src.m_platformName ) )
 {GUCEF_TRACE;
 
@@ -144,6 +153,9 @@ CProjectTargetInfo::Clear( void )
     mainModuleName.Clear();
     modules.clear();
     moduleNames.clear();
+    m_isAdditive = false;
+    m_baseTargetName.Clear();
+    m_additiveSeedModuleNames.clear();
     m_platformName.Clear();
 }
 
@@ -236,6 +248,14 @@ CProjectTargetInfo::Serialize( CORE::CDataNode& domRootNode                     
     if ( !mainModuleName.IsNULLOrEmpty() )
         totalSuccess = domRootNode.SetAttribute( "MainModuleName", mainModuleName ) && totalSuccess;
     totalSuccess = domRootNode.SetAttribute( "Platform", m_platformName ) && totalSuccess;
+    if ( m_isAdditive )
+    {
+        totalSuccess = domRootNode.SetAttribute( "IsAdditive", m_isAdditive ) && totalSuccess;
+        if ( !m_baseTargetName.IsNULLOrEmpty() )
+            totalSuccess = domRootNode.SetAttribute( "BaseTargetName", m_baseTargetName ) && totalSuccess;
+        if ( !m_additiveSeedModuleNames.empty() )
+            totalSuccess = domRootNode.SetValuesOfChildByName( "AdditiveSeedModuleNames", m_additiveSeedModuleNames, false, "ModuleName" ) && totalSuccess;
+    }
     totalSuccess = domRootNode.SetValuesOfChildByName( "ModuleNames", moduleNames, false, "ModuleName" ) && totalSuccess; 
     
     return totalSuccess;
@@ -253,6 +273,11 @@ CProjectTargetInfo::Deserialize( const CORE::CDataNode& domRootNode             
     projectName = domRootNode.GetAttributeValueOrChildValueByName( "ProjectName", projectName ).AsString( projectName, true );   
     mainModuleName = domRootNode.GetAttributeValueOrChildValueByName( "MainModuleName", mainModuleName ).AsString( mainModuleName, true );
     m_platformName = domRootNode.GetAttributeValueOrChildValueByName( "Platform", m_platformName ).AsString( m_platformName, true );
+    m_isAdditive = domRootNode.GetAttributeValueOrChildValueByName( "IsAdditive" ).AsBool( false, true );
+    m_baseTargetName = domRootNode.GetAttributeValueOrChildValueByName( "BaseTargetName", m_baseTargetName ).AsString( m_baseTargetName, true );
+    m_additiveSeedModuleNames.clear();
+    if ( GUCEF_NULL != domRootNode.FindChild( "AdditiveSeedModuleNames" ) )
+        totalSuccess = domRootNode.GetValuesOfChildByName( "AdditiveSeedModuleNames", m_additiveSeedModuleNames ) && totalSuccess;
     totalSuccess = domRootNode.GetValuesOfChildByName( "ModuleNames", moduleNames ) && totalSuccess;
 
     return totalSuccess;

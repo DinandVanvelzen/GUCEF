@@ -97,6 +97,17 @@ TDependencyProject::TDependencyProject( void )
 
 /*---------------------------------------------------------------------------*/
 
+CAdditiveTargetDefinition::CAdditiveTargetDefinition( void )
+    : m_name()
+    , m_baseTargetName()
+    , m_modules()
+    , m_tags()
+{GUCEF_TRACE;
+
+}
+
+/*---------------------------------------------------------------------------*/
+
 /**
  *  An absolute dir in the form used to compare dirs: '/' separators, no '.' or '..' and no trailing separator
  */
@@ -151,6 +162,7 @@ CProjectInfo::CProjectInfo( void )
     , m_inputFingerprint()
     , m_projectDependencies()
     , m_dependencyProjects()
+    , m_additiveTargets()
     , m_projectTargets()
     , m_rwLock( true )
 {GUCEF_TRACE;
@@ -175,6 +187,7 @@ CProjectInfo::CProjectInfo( const CProjectInfo& src )
     , m_inputFingerprint( src.m_inputFingerprint )
     , m_projectDependencies( src.m_projectDependencies )
     , m_dependencyProjects( src.m_dependencyProjects )
+    , m_additiveTargets( src.m_additiveTargets )
     , m_projectTargets( src.m_projectTargets )
     , m_rwLock( true )
 {GUCEF_TRACE;
@@ -455,6 +468,94 @@ CProjectInfo::GetAllTargets( CProjectTargetInfoBundle& targets     ,
                 }                
             }
             ++i;
+        }
+    }
+
+    if ( !m_additiveTargets.empty() )
+    {
+        TAdditiveTargetDefinitionMap::const_iterator aIt = m_additiveTargets.begin();
+        while ( aIt != m_additiveTargets.end() )
+        {
+            const CAdditiveTargetDefinition& addDef = (*aIt).second;
+            CORE::CString prefix = m_projectName + "_addon_";
+            CORE::CString targetName = addDef.m_name;
+            if ( targetName.HasSubstr( prefix, true ) != 0 )
+                targetName = prefix + targetName;
+
+            TStringSet::const_iterator pIt = platformsToConsider.begin();
+            while ( pIt != platformsToConsider.end() )
+            {
+                const CORE::CString& platform = (*pIt);
+                CORE::CString::StringSet seedNamesForPlatform;
+
+                CORE::CString::StringSet::const_iterator sm = addDef.m_modules.begin();
+                while ( sm != addDef.m_modules.end() )
+                {
+                    CModuleInfoEntryPtr entry = GetModuleInfoEntry( (*sm), platform );
+                    if ( !entry.IsNULL() && entry->IsApplicableForPlatform( platform ) )
+                        seedNamesForPlatform.insert( entry->GetConsensusName() );
+                    ++sm;
+                }
+
+                CORE::CString::StringSet::const_iterator tg = addDef.m_tags.begin();
+                while ( tg != addDef.m_tags.end() )
+                {
+                    CORE::CString::StringSet taggedNames;
+                    GetTaggedModulesByName( (*tg), taggedNames, platform );
+                    CORE::CString::StringSet::const_iterator tn = taggedNames.begin();
+                    while ( tn != taggedNames.end() )
+                    {
+                        CModuleInfoEntryPtr entry = GetModuleInfoEntry( (*tn), platform );
+                        if ( !entry.IsNULL() && entry->IsApplicableForPlatform( platform ) )
+                            seedNamesForPlatform.insert( entry->GetConsensusName() );
+                        ++tn;
+                    }
+                    ++tg;
+                }
+
+                if ( !seedNamesForPlatform.empty() )
+                {
+                    CProjectTargetInfoPtr target = targets.GetOrCreatePlatformProjectTarget( targetName, platform );
+                    if ( !target.IsNULL() )
+                    {
+                        target->projectName = targetName;
+                        target->mainModule.Unlink();
+                        target->m_isAdditive = true;
+                        target->m_baseTargetName = addDef.m_baseTargetName;
+                        target->m_additiveSeedModuleNames = seedNamesForPlatform;
+                        target->modules.clear();
+
+                        CORE::CString::StringSet::const_iterator sn = seedNamesForPlatform.begin();
+                        while ( sn != seedNamesForPlatform.end() )
+                        {
+                            CModuleInfoEntryPtr seedEntry = GetModuleInfoEntry( (*sn), platform );
+                            if ( !seedEntry.IsNULL() )
+                            {
+                                target->modules.insert( seedEntry );
+                                TModuleInfoEntryPtrSet foundDependencies;
+                                if ( GetModuleDependencies( seedEntry, platform, foundDependencies, true, true, false ) )
+                                {
+                                    TModuleInfoEntryPtrSet::iterator j = foundDependencies.begin();
+                                    while ( j != foundDependencies.end() )
+                                    {
+                                        target->modules.insert( (*j) );
+                                        ++j;
+                                    }
+                                }
+                            }
+                            ++sn;
+                        }
+                        target->SyncObjectsToNames();
+
+                        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ProjectInfo:GetAllTargets: Additive target \"" << targetName <<
+                            "\" for platform \"" << platform << "\" has " << seedNamesForPlatform.size() <<
+                            " seed modules and " << target->modules.size() << " total modules (base: \"" <<
+                            addDef.m_baseTargetName << "\")" );
+                    }
+                }
+                ++pIt;
+            }
+            ++aIt;
         }
     }
 
@@ -2292,6 +2393,7 @@ CProjectInfo::Clear( void )
     dirProcessingInstructions.clear();
     globalDirExcludeList.clear();
     m_knownPlatforms.clear();
+    m_additiveTargets.clear();
     m_projectTargets.Unlink();
     ClearDependencyChains();
 }
@@ -3729,6 +3831,54 @@ CProjectInfo::ApplyConfig( const CORE::CDataNode& loadedConfig )
         }
         ++i;
     }
+
+    // Load config-defined additive targets (addon targets extending a base target)
+    CORE::CDataNode::TConstDataNodeSet additiveTargetDefs = loadedConfig.FindChildrenOfType( "AdditiveTargets", true );
+    CORE::CDataNode::TConstDataNodeSet::const_iterator atg = additiveTargetDefs.begin();
+    while ( atg != additiveTargetDefs.end() )
+    {
+        const CORE::CDataNode* groupNode = (*atg);
+        CORE::CDataNode::const_iterator n = groupNode->ConstBegin();
+        while ( n != groupNode->ConstEnd() )
+        {
+            const CORE::CDataNode* targetNode = (*n);
+            CAdditiveTargetDefinition def;
+            def.m_name = targetNode->GetName();
+            def.m_baseTargetName = targetNode->GetAttributeValueOrChildValueByName( "BaseTarget" ).AsString( CORE::CString::Empty, true );
+            CORE::CString modsStr = targetNode->GetAttributeValueOrChildValueByName( "Modules" ).AsString( CORE::CString::Empty, true ).ReplaceChar( ',', ';' );
+            CORE::CString tagsStr = targetNode->GetAttributeValueOrChildValueByName( "Tags" ).AsString( CORE::CString::Empty, true ).ReplaceChar( ',', ';' );
+            def.m_modules = modsStr.ParseUniqueElements( ';', false );
+            def.m_tags = tagsStr.ParseUniqueElements( ';', false );
+            if ( !def.m_name.IsNULLOrEmpty() )
+            {
+                m_additiveTargets[ def.m_name ] = def;
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ProjectInfo:ApplyConfig: Registered additive target \"" << def.m_name <<
+                    "\" (base: \"" << def.m_baseTargetName << "\", modules: " << def.m_modules.size() <<
+                    ", tags: " << def.m_tags.size() << ")" );
+            }
+            ++n;
+        }
+        ++atg;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CProjectInfo::AddAdditiveTarget( const CAdditiveTargetDefinition& additiveTargetDef )
+{GUCEF_TRACE;
+
+    if ( !additiveTargetDef.m_name.IsNULLOrEmpty() )
+        m_additiveTargets[ additiveTargetDef.m_name ] = additiveTargetDef;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const TAdditiveTargetDefinitionMap&
+CProjectInfo::GetAdditiveTargets( void ) const
+{GUCEF_TRACE;
+
+    return m_additiveTargets;
 }
 
 /*-------------------------------------------------------------------------*/

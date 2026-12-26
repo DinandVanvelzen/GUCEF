@@ -58,6 +58,7 @@ set( HEADER_FILES
   include/gucefGUI_CFileOpenDialogForm.h
   include/gucefGUI_CFileSaveDialogForm.h
   include/gucefGUI_CFileSystemDialogForm.h
+  include/gucefGUI_CFittsBezierMotionModel.h
   include/gucefGUI_CFoldablePanel.h
   include/gucefGUI_CFontRasterizer.h
   include/gucefGUI_CFontRasterizerRegistry.h
@@ -96,9 +97,14 @@ set( HEADER_FILES
   include/gucefGUI_CGridViewPainter.h
   include/gucefGUI_CGroupBox.h
   include/gucefGUI_CGuiActionAdapter.h
+  include/gucefGUI_CGuiAutopilot.h
+  include/gucefGUI_CGuiAutopilotSettings.h
+  include/gucefGUI_CGuiChoreography.h
+  include/gucefGUI_CGuiChoreographyStep.h
   include/gucefGUI_CGuiEffect.h
   include/gucefGUI_CGuiGlobal.h
   include/gucefGUI_CGuiInputPreferences.h
+  include/gucefGUI_CGuiTarget.h
   include/gucefGUI_CHelpCatalogue.h
   include/gucefGUI_CHelpDocument.h
   include/gucefGUI_CHelpHistory.h
@@ -116,6 +122,10 @@ set( HEADER_FILES
   include/gucefGUI_CIGridExportTarget.h
   include/gucefGUI_CIGridHelpProvider.h
   include/gucefGUI_CIGridPreferenceStore.h
+  include/gucefGUI_CIGuiAnnotationPresenter.h
+  include/gucefGUI_CIGuiInputPreview.h
+  include/gucefGUI_CIGuiTargetLocator.h
+  include/gucefGUI_CIGuiValueGesture.h
   include/gucefGUI_CIHelpSource.h
   include/gucefGUI_CIMenuInteractionHost.h
   include/gucefGUI_CISearchModel.h
@@ -150,6 +160,7 @@ set( HEADER_FILES
   include/gucefGUI_CLayoutSlot.h
   include/gucefGUI_CLayoutState.h
   include/gucefGUI_CLightRigForm.h
+  include/gucefGUI_CLinearMotionModel.h
   include/gucefGUI_CListBox.h
   include/gucefGUI_CListMenu.h
   include/gucefGUI_CListMenuPainter.h
@@ -171,6 +182,7 @@ set( HEADER_FILES
   include/gucefGUI_COverlayPanel.h
   include/gucefGUI_CPanel.h
   include/gucefGUI_CPathFieldForm.h
+  include/gucefGUI_CPointerMotionModel.h
   include/gucefGUI_CPopupMenu.h
   include/gucefGUI_CProgressBar.h
   include/gucefGUI_CPropertyInspectorForm.h
@@ -209,6 +221,8 @@ set( HEADER_FILES
   include/gucefGUI_CSpriteImage.h
   include/gucefGUI_CSpriteImageCache.h
   include/gucefGUI_CStatusStripForm.h
+  include/gucefGUI_CSyntheticPointer.h
+  include/gucefGUI_CSyntheticTyping.h
   include/gucefGUI_CTabAreaNavigator.h
   include/gucefGUI_CTabContentPane.h
   include/gucefGUI_CTabControl.h
@@ -257,6 +271,7 @@ set( HEADER_FILES
   include/gucefGUI_CWidgetFactory.h
   include/gucefGUI_CWidgetHandler.h
   include/gucefGUI_CWidgetPainter.h
+  include/gucefGUI_CWidgetPathLocator.h
   include/gucefGUI_CWidgetPropertyValue.h
   include/gucefGUI_CWidgetTypeRegistry.h
   include/gucefGUI_CWindow.h
@@ -328,6 +343,7 @@ set( SOURCE_FILES
   src/gucefGUI_CFileOpenDialogForm.cpp
   src/gucefGUI_CFileSaveDialogForm.cpp
   src/gucefGUI_CFileSystemDialogForm.cpp
+  src/gucefGUI_CFittsBezierMotionModel.cpp
   src/gucefGUI_CFoldablePanel.cpp
   src/gucefGUI_CFontRasterizer.cpp
   src/gucefGUI_CFontRasterizerRegistry.cpp
@@ -366,9 +382,14 @@ set( SOURCE_FILES
   src/gucefGUI_CGridViewPainter.cpp
   src/gucefGUI_CGroupBox.cpp
   src/gucefGUI_CGuiActionAdapter.cpp
+  src/gucefGUI_CGuiAutopilot.cpp
+  src/gucefGUI_CGuiAutopilotSettings.cpp
+  src/gucefGUI_CGuiChoreography.cpp
+  src/gucefGUI_CGuiChoreographyStep.cpp
   src/gucefGUI_CGuiEffect.cpp
   src/gucefGUI_CGuiGlobal.cpp
   src/gucefGUI_CGuiInputPreferences.cpp
+  src/gucefGUI_CGuiTarget.cpp
   src/gucefGUI_CHelpCatalogue.cpp
   src/gucefGUI_CHelpDocument.cpp
   src/gucefGUI_CHelpHistory.cpp
@@ -419,6 +440,7 @@ set( SOURCE_FILES
   src/gucefGUI_CLayoutSlot.cpp
   src/gucefGUI_CLayoutState.cpp
   src/gucefGUI_CLightRigForm.cpp
+  src/gucefGUI_CLinearMotionModel.cpp
   src/gucefGUI_CListMenu.cpp
   src/gucefGUI_CListMenuPainter.cpp
   src/gucefGUI_CListbox.cpp
@@ -440,6 +462,7 @@ set( SOURCE_FILES
   src/gucefGUI_COverlayPanel.cpp
   src/gucefGUI_CPanel.cpp
   src/gucefGUI_CPathFieldForm.cpp
+  src/gucefGUI_CPointerMotionModel.cpp
   src/gucefGUI_CPopupMenu.cpp
   src/gucefGUI_CProgressBar.cpp
   src/gucefGUI_CPropertyInspectorForm.cpp
@@ -478,6 +501,8 @@ set( SOURCE_FILES
   src/gucefGUI_CSpriteImage.cpp
   src/gucefGUI_CSpriteImageCache.cpp
   src/gucefGUI_CStatusStripForm.cpp
+  src/gucefGUI_CSyntheticPointer.cpp
+  src/gucefGUI_CSyntheticTyping.cpp
   src/gucefGUI_CTabAreaNavigator.cpp
   src/gucefGUI_CTabContentPane.cpp
   src/gucefGUI_CTabControl.cpp
@@ -526,6 +551,7 @@ set( SOURCE_FILES
   src/gucefGUI_CWidgetFactory.cpp
   src/gucefGUI_CWidgetHandler.cpp
   src/gucefGUI_CWidgetPainter.cpp
+  src/gucefGUI_CWidgetPathLocator.cpp
   src/gucefGUI_CWidgetPropertyValue.cpp
   src/gucefGUI_CWidgetTypeRegistry.cpp
   src/gucefGUI_CWindow.cpp

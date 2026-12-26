@@ -1554,7 +1554,7 @@ GenerateCMakeModuleCompilerFlagsLine( const CModuleInfoPtr& moduleInfo  ,
             {
                 // Target options come after the directory level ones (such as /fp:fast) so these win
                 sectionContent += "if ( MSVC )\n"
-                                  "  target_compile_options( ${MODULE_NAME} PRIVATE " + flagList + " )\n"
+                                  "  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:" + flagList + "> )\n"
                                   "endif()\n";
             }
             else if ( !flagList.IsNULLOrEmpty() )

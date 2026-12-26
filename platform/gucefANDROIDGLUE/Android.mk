@@ -30,11 +30,11 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include/android \
   $(MY_MODULE_PATH)/../../common/include \
-  $(MY_MODULE_PATH)/../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include \
   $(MY_MODULE_PATH)/../gucefCORE/include \
   $(MY_MODULE_PATH)/../gucefCORE/include/android \
   $(MY_MODULE_PATH)/../gucefCORE/include/c_api \
-  $(MY_MODULE_PATH)/../gucefMT/include
+  $(MY_MODULE_PATH)/../gucefMT/include \
+  $(MY_MODULE_PATH)/../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include
 
 LOCAL_CFLAGS := -DGUCEFANDROIDGLUE_BUILD_MODULE -DMODULE_NAME=gucefANDROIDGLUE -DMODULE_SEMVER=0_1_0_0
 

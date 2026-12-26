@@ -97,9 +97,63 @@ struct SPluginInfo
     TNameSet exclusiveModules;       // this plugin + any helper shared libs not in core or crossDeps
 };
 
-typedef GUCEF::vector< SShortcutDef >  TShortcutVector;
-typedef GUCEF::vector< SConfigDirDef > TConfigDirVector;
-typedef GUCEF::vector< SPluginInfo >   TPluginInfoVector;
+class CExtraFileDef
+{
+    public:
+
+    CORE::CString m_srcPath;
+    CORE::CString m_destRelPath;
+
+    CExtraFileDef( void )
+        : m_srcPath()
+        , m_destRelPath()
+    {
+    }
+};
+
+class COptionalPackDef
+{
+    public:
+
+    CORE::CString m_cmakeVar;
+    CORE::CString m_destRelDir;
+    CORE::CString m_destFileName;
+
+    COptionalPackDef( void )
+        : m_cmakeVar()
+        , m_destRelDir()
+        , m_destFileName()
+    {
+    }
+};
+
+typedef GUCEF::vector< SShortcutDef >      TShortcutVector;
+typedef GUCEF::vector< SConfigDirDef >     TConfigDirVector;
+typedef GUCEF::vector< SPluginInfo >       TPluginInfoVector;
+typedef GUCEF::vector< CExtraFileDef >     TExtraFileVector;
+typedef GUCEF::vector< COptionalPackDef >  TOptionalPackVector;
+
+class CPluginIniMeta
+{
+    public:
+
+    CORE::CString m_pluginType;
+    CORE::CString m_description;
+    CORE::CString m_param;
+    CORE::CString m_loadFailAllowed;
+    CORE::CString m_groupName;
+
+    CPluginIniMeta( void )
+        : m_pluginType( "GucefGenericPlugin" )
+        , m_description()
+        , m_param()
+        , m_loadFailAllowed( "true" )
+        , m_groupName()
+    {
+    }
+};
+
+typedef GUCEF::map< CORE::CString, CPluginIniMeta > TPluginIniMetaMap;
 
 struct SGroupDef
 {
@@ -113,6 +167,9 @@ struct SGroupDef
     CORE::CString installSubDir;
     TShortcutVector shortcuts;
     TConfigDirVector configDirs;
+    bool includeModuleDataDirs;
+    TExtraFileVector extraFiles;
+    TOptionalPackVector optionalPacks;
     CORE::CString installScript;
     CORE::CString uninstallScript;
     CORE::CString serviceName;
@@ -120,6 +177,7 @@ struct SGroupDef
     // Resolved dependency graph
     TNameSet coreModules;
     TNameSet foldedOptionalModules;
+    TNameSet excludedBaseModules;
     TPluginInfoVector selectablePlugins;
 };
 
@@ -128,6 +186,7 @@ typedef GUCEF::vector< SGroupDef > TGroupDefVector;
 struct SInstallerDef
 {
     CORE::CString id;
+    CORE::CString safeId;
     CORE::CString displayName;
     CORE::CString vendor;
     CORE::CString contact;
@@ -136,11 +195,29 @@ struct SInstallerDef
     CORE::CString installDir;
     CORE::CString registryKey;
     CORE::CString platform;
+    CORE::CString iconFile;
     CORE::CString extraDefinesNsh;
     CORE::CString extraInstallNsh;
     CORE::CString extraUninstallNsh;
     GUCEF::map< CORE::CString, TNameVector > bundledCompanions;
     TGroupDefVector groups;
+
+    // Additive (plugin-addon) installer fields (active when isAddon == true)
+    bool isAddon;
+    CORE::CString baseRegistryKey;
+    CORE::CString baseVendor;
+    CORE::CString baseDisplayName;
+    CORE::CString baseInstallDir;
+    CORE::CString baseInstallSubDir;
+    TNameVector baseModules;
+    TNameVector baseMarkerFiles;
+    CORE::CString additiveTarget;
+    TNameVector targetIniFiles;
+    CORE::CString pluginGroupName;
+    CORE::CString pluginGroupPriority;
+    bool defaultAutoLoad;
+    TPluginIniMetaMap pluginIniMeta;
+    TNameSet baseCoreModules;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -177,7 +254,8 @@ ParseCsvList( const CORE::CString& text )
 {GUCEF_TRACE;
 
     TNameVector result;
-    TStringVector parts = text.ParseElements( ',', false );
+    CORE::CString normalized = text.ReplaceChar( ';', ',' );
+    TStringVector parts = normalized.ParseElements( ',', false );
     TStringVector::const_iterator i = parts.begin();
     while ( i != parts.end() )
     {
@@ -187,6 +265,15 @@ ParseCsvList( const CORE::CString& text )
         ++i;
     }
     return result;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::CString
+PsSingleQuoteEscape( const CORE::CString& text )
+{GUCEF_TRACE;
+
+    return text.ReplaceSubstr( "'", "''" );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -647,6 +734,501 @@ ResolveGroupGraph( const CProjectInfo& projectInfo                              
 
 /*-------------------------------------------------------------------------*/
 
+static bool
+ResolveAddonGroupGraph( const CProjectInfo& projectInfo                                   ,
+                        const SInstallerDef& installer                                    ,
+                        SGroupDef& group                                                  )
+{GUCEF_TRACE;
+
+    const CORE::CString& platform = installer.platform;
+    const TNameSet& baseCore = installer.baseCoreModules;
+
+    TNameSet seedModules;
+    TNameVector::const_iterator m = group.exeModules.begin();
+    while ( m != group.exeModules.end() )
+    {
+        CModuleInfoEntryPtr entry = projectInfo.GetModuleInfoEntry( (*m), platform );
+        if ( entry.IsNULL() )
+            entry = projectInfo.GetModuleInfoEntry( (*m) );
+        if ( entry.IsNULL() )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CNsisInstallerGenerator: addon group '" << group.id <<
+                "' references module '" << (*m) << "' which was not found for platform '" << platform << "'" );
+            return false;
+        }
+        seedModules.insert( entry->GetConsensusName() );
+        ++m;
+    }
+
+    // Identify companion plugins bundled with a primary selectable plugin
+    TNameSet bundledCompanionNames;
+    GUCEF::map< CORE::CString, TNameVector >::const_iterator bIt = installer.bundledCompanions.begin();
+    while ( bIt != installer.bundledCompanions.end() )
+    {
+        const CORE::CString& primaryName = (*bIt).first;
+        if ( seedModules.find( primaryName ) != seedModules.end() )
+        {
+            const TNameVector& companions = (*bIt).second;
+            for ( size_t ci = 0; ci < companions.size(); ++ci )
+            {
+                if ( seedModules.find( companions[ ci ] ) != seedModules.end() )
+                    bundledCompanionNames.insert( companions[ ci ] );
+            }
+        }
+        ++bIt;
+    }
+
+    TNameSet selectableNames;
+    TNameSet::const_iterator s = seedModules.begin();
+    while ( s != seedModules.end() )
+    {
+        if ( bundledCompanionNames.find( (*s) ) == bundledCompanionNames.end() )
+            selectableNames.insert( (*s) );
+        ++s;
+    }
+
+    // Compute each addon plugin's full required closure (including bundled companions)
+    TNameToSetMap pluginClosures;
+    TNameSet::const_iterator sp = selectableNames.begin();
+    while ( sp != selectableNames.end() )
+    {
+        const CORE::CString& pluginName = (*sp);
+        TNameSet pluginSeed;
+        pluginSeed.insert( pluginName );
+        GUCEF::map< CORE::CString, TNameVector >::const_iterator bc = installer.bundledCompanions.find( pluginName );
+        if ( bc != installer.bundledCompanions.end() )
+        {
+            const TNameVector& companions = (*bc).second;
+            for ( size_t ci = 0; ci < companions.size(); ++ci )
+            {
+                if ( bundledCompanionNames.find( companions[ ci ] ) != bundledCompanionNames.end() )
+                    pluginSeed.insert( companions[ ci ] );
+            }
+        }
+        TNameSet pluginReq;
+        TNameSet pluginOpt;
+        CollectRequiredClosure( projectInfo, pluginSeed, platform, pluginReq, pluginOpt );
+        pluginClosures[ pluginName ] = pluginReq;
+        ++sp;
+    }
+
+    // Track non-base helper modules referenced by more than one independent selectable plugin
+    GUCEF::map< CORE::CString, UInt32 > helperRefCount;
+    sp = selectableNames.begin();
+    while ( sp != selectableNames.end() )
+    {
+        const CORE::CString& pluginName = (*sp);
+        const TNameSet& closure = pluginClosures[ pluginName ];
+        TNameSet::const_iterator cm = closure.begin();
+        while ( cm != closure.end() )
+        {
+            if ( baseCore.find( (*cm) ) != baseCore.end() )
+            {
+                group.excludedBaseModules.insert( (*cm) );
+            }
+            else if ( selectableNames.find( (*cm) ) == selectableNames.end() &&
+                      bundledCompanionNames.find( (*cm) ) == bundledCompanionNames.end() )
+            {
+                helperRefCount[ (*cm) ] += 1;
+            }
+            ++cm;
+        }
+        ++sp;
+    }
+
+    // Build SPluginInfo entries with cross-plugin deps and exclusive module sets (minus base product core)
+    sp = selectableNames.begin();
+    while ( sp != selectableNames.end() )
+    {
+        const CORE::CString& pluginName = (*sp);
+        const TNameSet& closure = pluginClosures[ pluginName ];
+        CModuleInfoEntryPtr pluginEntry = projectInfo.GetModuleInfoEntry( pluginName, platform );
+        if ( pluginEntry.IsNULL() )
+            pluginEntry = projectInfo.GetModuleInfoEntry( pluginName );
+
+        SPluginInfo pInfo;
+        pInfo.moduleName = pluginName;
+        pInfo.componentId = group.safeId + "_plugin_" + SanitizeIdentifier( pluginName );
+        TPluginIniMetaMap::const_iterator metaIt = installer.pluginIniMeta.find( pluginName );
+        if ( metaIt != installer.pluginIniMeta.end() && !metaIt->second.m_description.IsNULLOrEmpty() )
+            pInfo.description = metaIt->second.m_description;
+        else
+            pInfo.description = GetModuleDescription( pluginEntry, platform );
+
+        TNameSet coveredByCrossDeps;
+        TNameSet::const_iterator q = selectableNames.begin();
+        while ( q != selectableNames.end() )
+        {
+            const CORE::CString& otherName = (*q);
+            if ( otherName != pluginName && closure.find( otherName ) != closure.end() )
+            {
+                pInfo.crossDeps.insert( otherName );
+                const TNameSet& otherClosure = pluginClosures[ otherName ];
+                coveredByCrossDeps.insert( otherClosure.begin(), otherClosure.end() );
+            }
+            ++q;
+        }
+
+        // Always include the plugin itself unless it is already part of baseCore
+        if ( baseCore.find( pluginName ) == baseCore.end() )
+            pInfo.exclusiveModules.insert( pluginName );
+
+        TNameSet::const_iterator cm = closure.begin();
+        while ( cm != closure.end() )
+        {
+            const CORE::CString& modName = (*cm);
+            if ( baseCore.find( modName ) != baseCore.end() ||
+                 coveredByCrossDeps.find( modName ) != coveredByCrossDeps.end() )
+            {
+                ++cm;
+                continue;
+            }
+
+            GUCEF::map< CORE::CString, UInt32 >::const_iterator rc = helperRefCount.find( modName );
+            if ( rc != helperRefCount.end() && rc->second > 1 )
+            {
+                group.coreModules.insert( modName );
+            }
+            else
+            {
+                pInfo.exclusiveModules.insert( modName );
+            }
+            ++cm;
+        }
+
+        group.selectablePlugins.push_back( pInfo );
+        ++sp;
+    }
+
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::CString
+GenerateAddonHooksNsh( const SInstallerDef& installer )
+{GUCEF_TRACE;
+
+    CORE::CString nsh;
+    nsh += "; Generated by ProjectGenerator (nsis) for additive installer '" + installer.id + "'.\n";
+    nsh += "; Do not edit: regenerate from ProjectGenerator.ini.\n\n";
+
+    CORE::CString baseVendor = NsisEscapeString( installer.baseVendor );
+    CORE::CString baseKey = NsisEscapeString( installer.baseRegistryKey );
+    CORE::CString baseDisplay = NsisEscapeString( installer.baseDisplayName );
+
+    nsh += "Function GUCEF_AddonStripUninstallExe\n";
+    nsh += "  Exch $R0\n";
+    nsh += "  Push $R1\n";
+    nsh += "  Push $R2\n";
+    nsh += "  StrCpy $R1 $R0 1 0\n";
+    nsh += "  StrCmp $R1 \"$\\\"\" 0 +2\n";
+    nsh += "    StrCpy $R0 $R0 \"\" 1\n";
+    nsh += "  StrCpy $R1 $R0 1 -1\n";
+    nsh += "  StrCmp $R1 \"$\\\"\" 0 +2\n";
+    nsh += "    StrCpy $R0 $R0 -1\n";
+    nsh += "  ; Walk backwards to the last backslash to drop \\Uninstall*.exe\n";
+    nsh += "  StrLen $R2 $R0\n";
+    nsh += "  ${DoWhile} $R2 > 0\n";
+    nsh += "    IntOp $R2 $R2 - 1\n";
+    nsh += "    StrCpy $R1 $R0 1 $R2\n";
+    nsh += "    ${If} $R1 == \"\\\"\n";
+    nsh += "      StrCpy $R0 $R0 $R2\n";
+    nsh += "      ${ExitDo}\n";
+    nsh += "    ${EndIf}\n";
+    nsh += "  ${Loop}\n";
+    nsh += "  Pop $R2\n";
+    nsh += "  Pop $R1\n";
+    nsh += "  Exch $R0\n";
+    nsh += "FunctionEnd\n\n";
+
+    nsh += "Function GUCEF_AddonProbeHostInView\n";
+    nsh += "  ; Outputs candidate host directory on top of stack (empty if not found)\n";
+    nsh += "  ReadRegStr $R0 HKLM \"Software\\" + baseVendor + "\\" + baseKey + "\" \"\"\n";
+    nsh += "  ${If} $R0 != \"\"\n";
+    nsh += "    IfFileExists \"$R0\\*.*\" done_probe\n";
+    nsh += "  ${EndIf}\n";
+    nsh += "  ReadRegStr $R0 HKCU \"Software\\" + baseVendor + "\\" + baseKey + "\" \"\"\n";
+    nsh += "  ${If} $R0 != \"\"\n";
+    nsh += "    IfFileExists \"$R0\\*.*\" done_probe\n";
+    nsh += "  ${EndIf}\n";
+    nsh += "  ReadRegStr $R0 HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + baseKey + "\" \"InstallLocation\"\n";
+    nsh += "  ${If} $R0 != \"\"\n";
+    nsh += "    IfFileExists \"$R0\\*.*\" done_probe\n";
+    nsh += "  ${EndIf}\n";
+    nsh += "  ReadRegStr $R0 HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + baseKey + "\" \"UninstallString\"\n";
+    nsh += "  ${If} $R0 != \"\"\n";
+    nsh += "    Push $R0\n";
+    nsh += "    Call GUCEF_AddonStripUninstallExe\n";
+    nsh += "    Pop $R0\n";
+    nsh += "    ${If} $R0 != \"\"\n";
+    nsh += "      IfFileExists \"$R0\\*.*\" done_probe\n";
+    nsh += "    ${EndIf}\n";
+    nsh += "  ${EndIf}\n";
+    nsh += "  StrCpy $R0 \"\"\n";
+    nsh += "  done_probe:\n";
+    nsh += "  Push $R0\n";
+    nsh += "FunctionEnd\n\n";
+
+    nsh += "Function GUCEF_AddonDetectHostDir\n";
+    nsh += "  StrCmp \"$IS_DEFAULT_INSTALLDIR\" \"1\" 0 done_detect\n";
+    nsh += "  Push $R0\n";
+    nsh += "  SetRegView 64\n";
+    nsh += "  Call GUCEF_AddonProbeHostInView\n";
+    nsh += "  Pop $R0\n";
+    nsh += "  ${If} $R0 == \"\"\n";
+    nsh += "    SetRegView 32\n";
+    nsh += "    Call GUCEF_AddonProbeHostInView\n";
+    nsh += "    Pop $R0\n";
+    nsh += "  ${EndIf}\n";
+    nsh += "  SetRegView 32\n";
+    nsh += "  ${If} $R0 != \"\"\n";
+    nsh += "    StrCpy $INSTDIR \"$R0\"\n";
+    nsh += "    StrCpy $IS_DEFAULT_INSTALLDIR 0\n";
+    nsh += "  ${EndIf}\n";
+    nsh += "  Pop $R0\n";
+    nsh += "  done_detect:\n";
+    nsh += "FunctionEnd\n\n";
+
+    nsh += "Function GUCEF_AddonValidateHostDir\n";
+    if ( !installer.baseMarkerFiles.empty() )
+    {
+        for ( size_t i = 0; i < installer.baseMarkerFiles.size(); ++i )
+        {
+            CORE::CString marker = NsisEscapeString( ToBackSlashes( installer.baseMarkerFiles[ i ] ) );
+            nsh += "  IfFileExists \"$INSTDIR\\" + marker + "\" host_valid\n";
+        }
+        nsh += "  MessageBox MB_YESNO|MB_ICONEXCLAMATION \"" + baseDisplay +
+               " was not detected in:$\\n$\\n$INSTDIR$\\n$\\nDo you want to install these plugins here anyway?\" /SD IDNO IDYES host_valid\n";
+        nsh += "  Abort\n";
+        nsh += "  host_valid:\n";
+    }
+    nsh += "FunctionEnd\n";
+
+    return nsh;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CORE::CString
+GenerateAddonIniUpdaterPs1( const CProjectInfo& projectInfo  ,
+                            const SInstallerDef& installer   )
+{GUCEF_TRACE;
+
+    CORE::CString ps;
+    ps += "# Generated by ProjectGenerator (nsis) for additive installer '" + installer.id + "'.\n";
+    ps += "# Do not edit: regenerate from ProjectGenerator.ini.\n";
+    ps += "param(\n";
+    ps += "    [Parameter(Mandatory = $true)]\n";
+    ps += "    [ValidateSet('Install', 'Uninstall')]\n";
+    ps += "    [string]$Action,\n";
+    ps += "    [Parameter(Mandatory = $true)]\n";
+    ps += "    [string]$InstallDir,\n";
+    ps += "    [string]$AutoLoad = 'true',\n";
+    ps += "    [string]$Plugins = ''\n";
+    ps += ")\n\n";
+    ps += "Set-StrictMode -Version 2.0\n";
+    ps += "$ErrorActionPreference = 'Stop'\n\n";
+    ps += "$AddonId = '" + PsSingleQuoteEscape( installer.id ) + "'\n";
+    ps += "$DefaultGroupName = '" + PsSingleQuoteEscape( installer.pluginGroupName ) + "'\n";
+    ps += "$GroupPriority = '" + PsSingleQuoteEscape( installer.pluginGroupPriority ) + "'\n";
+    ps += "$BeginMarker = \"; >>> BEGIN GUCEF_ADDON:$AddonId >>>\"\n";
+    ps += "$EndMarker   = \"; <<< END GUCEF_ADDON:$AddonId <<<\"\n\n";
+
+    ps += "$TargetIniFiles = @(\n";
+    for ( size_t i = 0; i < installer.targetIniFiles.size(); ++i )
+    {
+        CORE::CString iniRel = ToBackSlashes( installer.targetIniFiles[ i ] );
+        ps += "    '" + PsSingleQuoteEscape( iniRel ) + "'";
+        if ( i + 1 < installer.targetIniFiles.size() )
+            ps += ",";
+        ps += "\n";
+    }
+    ps += ")\n\n";
+
+    ps += "$PluginCatalog = @(\n";
+    bool firstPlugin = true;
+    TGroupDefVector::const_iterator g = installer.groups.begin();
+    while ( g != installer.groups.end() )
+    {
+        TPluginInfoVector::const_iterator p = g->selectablePlugins.begin();
+        while ( p != g->selectablePlugins.end() )
+        {
+            if ( !firstPlugin )
+                ps += ",\n";
+            firstPlugin = false;
+
+            TPluginIniMetaMap::const_iterator mIt = installer.pluginIniMeta.find( p->moduleName );
+            CORE::CString pType = ( mIt != installer.pluginIniMeta.end() && !mIt->second.m_pluginType.IsNULLOrEmpty() )
+                                  ? mIt->second.m_pluginType : CORE::CString( "GucefGenericPlugin" );
+            CORE::CString pLoadFail = ( mIt != installer.pluginIniMeta.end() && !mIt->second.m_loadFailAllowed.IsNULLOrEmpty() )
+                                      ? mIt->second.m_loadFailAllowed : CORE::CString( "true" );
+            CORE::CString pParam = ( mIt != installer.pluginIniMeta.end() ) ? mIt->second.m_param : CORE::CString::Empty;
+            CORE::CString pGroup = ( mIt != installer.pluginIniMeta.end() && !mIt->second.m_groupName.IsNULLOrEmpty() )
+                                   ? mIt->second.m_groupName : installer.pluginGroupName;
+            CORE::CString pDesc = p->description;
+            if ( pDesc.IsNULLOrEmpty() )
+                pDesc = "Addon plugin " + p->moduleName;
+            pDesc = pDesc.ReplaceSubstr( "\r\n", " " ).ReplaceSubstr( "\n", " " ).ReplaceSubstr( "\"", "'" );
+
+            CORE::CString altName = p->moduleName + "_d";
+            CModuleInfoEntryPtr entry = projectInfo.GetModuleInfoEntry( p->moduleName, installer.platform );
+            if ( entry.IsNULL() )
+                entry = projectInfo.GetModuleInfoEntry( p->moduleName );
+            CORE::CString fileName = p->moduleName;
+            if ( !entry.IsNULL() )
+            {
+                CORE::CString targetName = entry->GetModuleTargetName( installer.platform, true );
+                if ( !targetName.IsNULLOrEmpty() )
+                {
+                    fileName = targetName;
+                    altName = targetName + "_d";
+                }
+            }
+
+            ps += "    @{ Name = '" + PsSingleQuoteEscape( p->moduleName ) +
+                  "'; Filename = '" + PsSingleQuoteEscape( fileName ) +
+                  "'; AltFilename = '" + PsSingleQuoteEscape( altName ) +
+                  "'; Type = '" + PsSingleQuoteEscape( pType ) +
+                  "'; Description = '" + PsSingleQuoteEscape( pDesc ) +
+                  "'; LoadFailAllowed = '" + PsSingleQuoteEscape( pLoadFail ) +
+                  "'; Param = '" + PsSingleQuoteEscape( pParam ) +
+                  "'; GroupName = '" + PsSingleQuoteEscape( pGroup ) + "' }";
+            ++p;
+        }
+        ++g;
+    }
+    ps += "\n)\n\n";
+
+    ps += "function Strip-AddonBlock([string]$Text, [string]$Begin, [string]$End) {\n";
+    ps += "    $lines = $Text -split \"`r?`n\"\n";
+    ps += "    $out = New-Object System.Collections.Generic.List[string]\n";
+    ps += "    $inBlock = $false\n";
+    ps += "    foreach ($line in $lines) {\n";
+    ps += "        $trimmed = $line.Trim()\n";
+    ps += "        if ($trimmed -eq $Begin) {\n";
+    ps += "            $inBlock = $true\n";
+    ps += "            continue\n";
+    ps += "        }\n";
+    ps += "        if ($inBlock) {\n";
+    ps += "            if ($trimmed -eq $End) {\n";
+    ps += "                $inBlock = $false\n";
+    ps += "            }\n";
+    ps += "            continue\n";
+    ps += "        }\n";
+    ps += "        $out.Add($line)\n";
+    ps += "    }\n";
+    ps += "    while ($out.Count -gt 0 -and $out[$out.Count - 1].Trim() -eq '') {\n";
+    ps += "        $out.RemoveAt($out.Count - 1)\n";
+    ps += "    }\n";
+    ps += "    return ($out -join \"`r`n\")\n";
+    ps += "}\n\n";
+
+    ps += "$utf8NoBom = New-Object System.Text.UTF8Encoding($false)\n";
+    ps += "$autoLoadVal = if ($AutoLoad -match '^(1|true|yes)$') { 'true' } else { 'false' }\n";
+    ps += "$selectedSet = @{}\n";
+    ps += "if ($Plugins -ne '') {\n";
+    ps += "    foreach ($p in ($Plugins -split '[,;]')) {\n";
+    ps += "        $pn = $p.Trim()\n";
+    ps += "        if ($pn -ne '') { $selectedSet[$pn] = $true }\n";
+    ps += "    }\n";
+    ps += "}\n\n";
+
+    ps += "$selectedEntries = @()\n";
+    ps += "foreach ($entry in $PluginCatalog) {\n";
+    ps += "    if ($selectedSet.ContainsKey($entry.Name)) {\n";
+    ps += "        $selectedEntries += $entry\n";
+    ps += "    }\n";
+    ps += "}\n\n";
+
+    ps += "foreach ($relIni in $TargetIniFiles) {\n";
+    ps += "    $iniPath = Join-Path $InstallDir $relIni\n";
+    ps += "    $iniParent = Split-Path -Parent $iniPath\n";
+    ps += "    $exists = Test-Path -LiteralPath $iniPath\n";
+    ps += "    if ($Action -eq 'Uninstall') {\n";
+    ps += "        if (-not $exists) {\n";
+    ps += "            Write-Host \"[GUCEF Addon] INI not found, skipping uninstall cleanup: $iniPath\"\n";
+    ps += "            continue\n";
+    ps += "        }\n";
+    ps += "        $orig = [System.IO.File]::ReadAllText($iniPath)\n";
+    ps += "        $cleaned = Strip-AddonBlock $orig $BeginMarker $EndMarker\n";
+    ps += "        if ($cleaned -ne '') { $cleaned += \"`r`n\" }\n";
+    ps += "        [System.IO.File]::WriteAllText($iniPath, $cleaned, $utf8NoBom)\n";
+    ps += "        Write-Host \"[GUCEF Addon] Removed $AddonId block from $iniPath\"\n";
+    ps += "        continue\n";
+    ps += "    }\n\n";
+
+    ps += "    if (-not $exists -and -not (Test-Path -LiteralPath $iniParent)) {\n";
+    ps += "        Write-Warning \"[GUCEF Addon] Target INI directory does not exist, skipping: $iniPath\"\n";
+    ps += "        continue\n";
+    ps += "    }\n\n";
+
+    ps += "    $baseText = ''\n";
+    ps += "    if ($exists) {\n";
+    ps += "        $orig = [System.IO.File]::ReadAllText($iniPath)\n";
+    ps += "        $baseText = Strip-AddonBlock $orig $BeginMarker $EndMarker\n";
+    ps += "    }\n\n";
+
+    ps += "    if ($selectedEntries.Count -eq 0) {\n";
+    ps += "        if ($exists) {\n";
+    ps += "            $outText = $baseText\n";
+    ps += "            if ($outText -ne '') { $outText += \"`r`n\" }\n";
+    ps += "            [System.IO.File]::WriteAllText($iniPath, $outText, $utf8NoBom)\n";
+    ps += "        }\n";
+    ps += "        Write-Host \"[GUCEF Addon] No plugins selected for $AddonId; cleared block in $iniPath\"\n";
+    ps += "        continue\n";
+    ps += "    }\n\n";
+
+    ps += "    $blockLines = New-Object System.Collections.Generic.List[string]\n";
+    ps += "    $blockLines.Add($BeginMarker)\n";
+    ps += "    $groupOrder = New-Object System.Collections.Generic.List[string]\n";
+    ps += "    $grouped = @{}\n";
+    ps += "    foreach ($entry in $selectedEntries) {\n";
+    ps += "        $gn = if ($entry.GroupName -ne '') { $entry.GroupName } else { $DefaultGroupName }\n";
+    ps += "        if (-not $grouped.ContainsKey($gn)) {\n";
+    ps += "            $grouped[$gn] = New-Object System.Collections.Generic.List[hashtable]\n";
+    ps += "            $groupOrder.Add($gn)\n";
+    ps += "        }\n";
+    ps += "        $grouped[$gn].Add($entry)\n";
+    ps += "    }\n\n";
+
+    ps += "    foreach ($gn in $groupOrder) {\n";
+    ps += "        $blockLines.Add('[Bootstrap\\PluginGroup]')\n";
+    ps += "        $blockLines.Add('\"GroupName\"=\"' + $gn + '\"')\n";
+    ps += "        $blockLines.Add('\"LoadImmediately\"=\"' + $autoLoadVal + '\"')\n";
+    ps += "        $blockLines.Add('\"GroupPriority\"=\"' + $GroupPriority + '\"')\n";
+    ps += "        foreach ($entry in $grouped[$gn]) {\n";
+    ps += "            $blockLines.Add('')\n";
+    ps += "            $blockLines.Add('[Bootstrap\\PluginGroup\\PluginMetaData]')\n";
+    ps += "            $blockLines.Add('\"Description\"=\"' + $entry.Description + '\"')\n";
+    ps += "            $blockLines.Add('\"Path\"=\"$MODULEDIR$\"')\n";
+    ps += "            $blockLines.Add('\"Filename\"=\"' + $entry.Filename + '\"')\n";
+    ps += "            $blockLines.Add('\"AltFilename\"=\"' + $entry.AltFilename + '\"')\n";
+    ps += "            $blockLines.Add('\"Type\"=\"' + $entry.Type + '\"')\n";
+    ps += "            $blockLines.Add('\"LoadFailAllowed\"=\"' + $entry.LoadFailAllowed + '\"')\n";
+    ps += "            if ($entry.Param -ne '') {\n";
+    ps += "                $blockLines.Add('\"Param\"=\"' + $entry.Param + '\"')\n";
+    ps += "            }\n";
+    ps += "        }\n";
+    ps += "        $blockLines.Add('')\n";
+    ps += "    }\n";
+    ps += "    $blockLines.Add($EndMarker)\n\n";
+
+    ps += "    $blockText = ($blockLines -join \"`r`n\") + \"`r`n\"\n";
+    ps += "    if ($baseText -ne '') {\n";
+    ps += "        $finalText = $baseText + \"`r`n`r`n\" + $blockText\n";
+    ps += "    } else {\n";
+    ps += "        $finalText = $blockText\n";
+    ps += "    }\n";
+    ps += "    [System.IO.File]::WriteAllText($iniPath, $finalText, $utf8NoBom)\n";
+    ps += "    Write-Host \"[GUCEF Addon] Updated $iniPath with $($selectedEntries.Count) plugin(s) (LoadImmediately=$autoLoadVal)\"\n";
+    ps += "}\n";
+
+    return ps;
+}
+
+/*-------------------------------------------------------------------------*/
+
 static CORE::CString
 GenerateNshDefines( const SInstallerDef& installer )
 {GUCEF_TRACE;
@@ -754,6 +1336,52 @@ GenerateNshInstall( const CProjectInfo& projectInfo ,
         ++g;
     }
 
+    if ( installer.isAddon && !installer.targetIniFiles.empty() )
+    {
+        CORE::CString baseSubBack = ToBackSlashes( installer.baseInstallSubDir );
+        CORE::CString scriptsDir = baseSubBack.IsNULLOrEmpty() ? CORE::CString( "$INSTDIR\\scripts" ) : ( "$INSTDIR\\" + baseSubBack + "\\scripts" );
+        CORE::CString updaterPath = scriptsDir + "\\update-" + installer.id + "-plugins.ps1";
+        CORE::CString skipLabel = "skip_addon_ini_install_" + installer.safeId;
+
+        content += "\n  ; ---- Update host product INI files for addon '" + installer.id + "' ----\n";
+        content += "  IfFileExists \"" + updaterPath + "\" 0 " + skipLabel + "\n";
+        content += "    StrCpy $R1 \"false\"\n";
+        content += "    SectionGetFlags ${addon_autoload} $R0\n";
+        content += "    IntOp $R0 $R0 & ${SF_SELECTED}\n";
+        content += "    ${If} $R0 != 0\n";
+        content += "      StrCpy $R1 \"true\"\n";
+        content += "    ${EndIf}\n";
+        content += "    StrCpy $R2 \"\"\n";
+        TGroupDefVector::const_iterator ag = installer.groups.begin();
+        while ( ag != installer.groups.end() )
+        {
+            TPluginInfoVector::const_iterator ap = ag->selectablePlugins.begin();
+            while ( ap != ag->selectablePlugins.end() )
+            {
+                content += "    SectionGetFlags ${" + ap->componentId + "} $R0\n";
+                content += "    IntOp $R0 $R0 & ${SF_SELECTED}\n";
+                content += "    ${If} $R0 != 0\n";
+                content += "      ${If} $R2 != \"\"\n";
+                content += "        StrCpy $R2 \"$R2," + NsisEscapeString( ap->moduleName ) + "\"\n";
+                content += "      ${Else}\n";
+                content += "        StrCpy $R2 \"" + NsisEscapeString( ap->moduleName ) + "\"\n";
+                content += "      ${EndIf}\n";
+                content += "    ${EndIf}\n";
+                ++ap;
+            }
+            ++ag;
+        }
+        content += "    DetailPrint \"Updating configuration for " + NsisEscapeString( installer.displayName ) + "\"\n";
+        content += "    ${DisableX64FSRedirection}\n";
+        content += "    nsExec::ExecToLog '\"$SYSDIR\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + updaterPath + "\" -Action Install -InstallDir \"$INSTDIR\" -AutoLoad \"$R1\" -Plugins \"$R2\"'\n";
+        content += "    Pop $R4\n";
+        content += "    ${EnableX64FSRedirection}\n";
+        content += "    ${If} $R4 != \"0\"\n";
+        content += "      MessageBox MB_OK|MB_ICONEXCLAMATION \"Warning: updating host configuration for " + NsisEscapeString( installer.displayName ) + " returned exit code $R4.\" /SD IDOK\n";
+        content += "    ${EndIf}\n";
+        content += "  " + skipLabel + ":\n";
+    }
+
     if ( !installer.extraInstallNsh.IsNULLOrEmpty() )
     {
         CORE::CString extra;
@@ -785,6 +1413,26 @@ GenerateNshUninstall( const SInstallerDef& installer )
         content += "  SetRegView 64\n";
         content += "  DeleteRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\" + NsisEscapeString( installer.registryKey ) + "\"\n";
         content += "  SetRegView 32\n";
+    }
+
+    if ( installer.isAddon && !installer.targetIniFiles.empty() )
+    {
+        CORE::CString baseSubBack = ToBackSlashes( installer.baseInstallSubDir );
+        CORE::CString scriptsDir = baseSubBack.IsNULLOrEmpty() ? CORE::CString( "$INSTDIR\\scripts" ) : ( "$INSTDIR\\" + baseSubBack + "\\scripts" );
+        CORE::CString updaterPath = scriptsDir + "\\update-" + installer.id + "-plugins.ps1";
+        CORE::CString skipLabel = "skip_addon_ini_uninstall_" + installer.safeId;
+
+        content += "\n  ; ---- Remove addon '" + installer.id + "' block from host INI files before deleting files ----\n";
+        content += "  IfFileExists \"" + updaterPath + "\" 0 " + skipLabel + "\n";
+        content += "    DetailPrint \"Removing configuration entries for " + NsisEscapeString( installer.displayName ) + "\"\n";
+        content += "    ${DisableX64FSRedirection}\n";
+        content += "    nsExec::ExecToLog '\"$SYSDIR\\WindowsPowerShell\\v1.0\\powershell.exe\" -NoProfile -NonInteractive -ExecutionPolicy Bypass -File \"" + updaterPath + "\" -Action Uninstall -InstallDir \"$INSTDIR\"'\n";
+        content += "    Pop $R0\n";
+        content += "    ${EnableX64FSRedirection}\n";
+        content += "    ${If} $R0 != \"0\"\n";
+        content += "      DetailPrint \"Warning: failed to remove addon configuration entries (exit code $R0).\"\n";
+        content += "    ${EndIf}\n";
+        content += "  " + skipLabel + ":\n";
     }
 
     TGroupDefVector::const_iterator g = installer.groups.begin();
@@ -847,6 +1495,7 @@ AppendInstallModuleFiles( CORE::CString& body                    ,
                           const TNameSet& moduleNames            ,
                           const CORE::CString& installSubDir     ,
                           const CORE::CString& componentId       ,
+                          bool includeModuleDataDirs             ,
                           TUsedRootMap& usedRoots                )
 {GUCEF_TRACE;
 
@@ -873,12 +1522,15 @@ AppendInstallModuleFiles( CORE::CString& body                    ,
             body += "install( FILES \"${" + varName + "}\" DESTINATION \"" + binDest + "\" COMPONENT " + componentId + " )\n";
         }
 
-        CORE::CString dataDir = CORE::CombinePath( entry->GetAbsolutePathToModuleRootDir(), "data" );
-        if ( CORE::DirExists( dataDir ) )
+        if ( includeModuleDataDirs )
         {
-            CORE::CString dataExpr = ResolveCMakePath( projectInfo, installerDir, dataDir, usedRoots );
-            CORE::CString dataDest = JoinSubDir( installSubDir, "data/" + entry->GetConsensusName() );
-            body += "install( DIRECTORY \"" + dataExpr + "/\" DESTINATION \"" + dataDest + "\" COMPONENT " + componentId + " )\n";
+            CORE::CString dataDir = CORE::CombinePath( entry->GetAbsolutePathToModuleRootDir(), "data" );
+            if ( CORE::DirExists( dataDir ) )
+            {
+                CORE::CString dataExpr = ResolveCMakePath( projectInfo, installerDir, dataDir, usedRoots );
+                CORE::CString dataDest = JoinSubDir( installSubDir, "data/" + entry->GetConsensusName() );
+                body += "install( DIRECTORY \"" + dataExpr + "/\" DESTINATION \"" + dataDest + "\" COMPONENT " + componentId + " )\n";
+            }
         }
         ++m;
     }
@@ -895,26 +1547,37 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
     TUsedRootMap usedRoots;
     CORE::CString body;
 
-    // Collect unique executable targets
+    // Collect unique targets
     TNameSet uniqueTargets;
     TNameVector targetList;
-    TGroupDefVector::const_iterator g = installer.groups.begin();
-    while ( g != installer.groups.end() )
+    if ( installer.isAddon )
     {
-        TNameVector::const_iterator m = g->exeModules.begin();
-        while ( m != g->exeModules.end() )
+        if ( !installer.additiveTarget.IsNULLOrEmpty() )
         {
-            CORE::CString targetName = projectInfo.GetProjectName() + "_exe_" + (*m);
-            if ( uniqueTargets.insert( targetName ).second )
-                targetList.push_back( targetName );
-            ++m;
+            targetList.push_back( installer.additiveTarget );
+            uniqueTargets.insert( installer.additiveTarget );
         }
-        ++g;
+    }
+    else
+    {
+        TGroupDefVector::const_iterator tg = installer.groups.begin();
+        while ( tg != installer.groups.end() )
+        {
+            TNameVector::const_iterator m = tg->exeModules.begin();
+            while ( m != tg->exeModules.end() )
+            {
+                CORE::CString targetName = projectInfo.GetProjectName() + "_exe_" + (*m);
+                if ( uniqueTargets.insert( targetName ).second )
+                    targetList.push_back( targetName );
+                ++m;
+            }
+            ++tg;
+        }
     }
 
     // Install rules per group
     TNameVector allComponents;
-    g = installer.groups.begin();
+    TGroupDefVector::const_iterator g = installer.groups.begin();
     while ( g != installer.groups.end() )
     {
         const SGroupDef& group = (*g);
@@ -935,8 +1598,18 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
                 ++f;
             }
         }
+        if ( !group.excludedBaseModules.empty() )
+        {
+            body += "# NOTE: The following modules belong to the base product and are excluded from this addon:\n";
+            TNameSet::const_iterator eb = group.excludedBaseModules.begin();
+            while ( eb != group.excludedBaseModules.end() )
+            {
+                body += "#   - " + (*eb) + "\n";
+                ++eb;
+            }
+        }
 
-        AppendInstallModuleFiles( body, projectInfo, installerDir, installer.platform, group.coreModules, group.installSubDir, coreComp, usedRoots );
+        AppendInstallModuleFiles( body, projectInfo, installerDir, installer.platform, group.coreModules, group.installSubDir, coreComp, group.includeModuleDataDirs, usedRoots );
 
         // Config dirs
         CORE::CString binDest = JoinSubDir( group.installSubDir, "bin" );
@@ -963,6 +1636,59 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
             ++cd;
         }
 
+        // Extra explicit files
+        TExtraFileVector::const_iterator ef = group.extraFiles.begin();
+        while ( ef != group.extraFiles.end() )
+        {
+            if ( CORE::FileExists( ef->m_srcPath ) )
+            {
+                CORE::CString srcExpr = ResolveCMakePath( projectInfo, installerDir, ef->m_srcPath, usedRoots );
+                CORE::CString destNorm = ToForwardSlashes( ef->m_destRelPath );
+                Int32 lastSlash = destNorm.HasChar( '/', false );
+                CORE::CString destDir = lastSlash >= 0 ? destNorm.SubstrToIndex( (UInt32) lastSlash, true ) : CORE::CString::Empty;
+                CORE::CString destFile = lastSlash >= 0 ? destNorm.CutChars( (UInt32) ( lastSlash + 1 ), true ) : destNorm;
+                destDir = JoinSubDir( group.installSubDir, destDir );
+                if ( destDir.IsNULLOrEmpty() )
+                    destDir = ".";
+                body += "install( FILES \"" + srcExpr + "\" DESTINATION \"" + destDir + "\" RENAME \"" + CMakeEscape( destFile ) + "\" COMPONENT " + coreComp + " )\n";
+            }
+            else
+            {
+                GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "CNsisInstallerGenerator: extra file '" << ef->m_srcPath <<
+                    "' in group '" << group.id << "' was not found and will be skipped" );
+            }
+            ++ef;
+        }
+
+        // Optional resource pack files
+        TOptionalPackVector::const_iterator op = group.optionalPacks.begin();
+        while ( op != group.optionalPacks.end() )
+        {
+            CORE::CString packVar = "GUCEF_PACK_" + SanitizeIdentifier( op->m_cmakeVar ).Uppercase();
+            CORE::CString destDir = JoinSubDir( group.installSubDir, op->m_destRelDir );
+            if ( destDir.IsNULLOrEmpty() )
+                destDir = ".";
+            body += "# Optional resource pack: " + op->m_destFileName + "\n";
+            body += "set( " + packVar + " \"\" )\n";
+            body += "if( " + op->m_cmakeVar + " AND EXISTS \"${" + op->m_cmakeVar + "}\" )\n";
+            body += "    set( " + packVar + " \"${" + op->m_cmakeVar + "}\" )\n";
+            body += "else()\n";
+            body += "    foreach( dir IN LISTS GUCEF_NSIS_BIN_SEARCH_DIRS )\n";
+            body += "        if( EXISTS \"${dir}/../" + ToForwardSlashes( JoinSubDir( op->m_destRelDir, op->m_destFileName ) ) + "\" )\n";
+            body += "            get_filename_component( " + packVar + " \"${dir}/../" + ToForwardSlashes( JoinSubDir( op->m_destRelDir, op->m_destFileName ) ) + "\" ABSOLUTE )\n";
+            body += "            break()\n";
+            body += "        endif()\n";
+            body += "    endforeach()\n";
+            body += "endif()\n";
+            body += "if( " + packVar + " )\n";
+            body += "    message( STATUS \"Bundling optional resource pack: ${" + packVar + "}\" )\n";
+            body += "    install( FILES \"${" + packVar + "}\" DESTINATION \"" + destDir + "\" RENAME \"" + CMakeEscape( op->m_destFileName ) + "\" COMPONENT " + coreComp + " )\n";
+            body += "else()\n";
+            body += "    message( STATUS \"Optional resource pack '" + CMakeEscape( op->m_destFileName ) + "' not found (pass -D" + op->m_cmakeVar + "=<path> or set " + op->m_cmakeVar + " env var to bundle it)\" )\n";
+            body += "endif()\n";
+            ++op;
+        }
+
         // Service scripts
         CORE::CString scriptsDest = JoinSubDir( group.installSubDir, "scripts" );
         if ( !group.installScript.IsNULLOrEmpty() )
@@ -976,18 +1702,38 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
             body += "install( FILES \"" + expr + "\" DESTINATION \"" + scriptsDest + "\" COMPONENT " + coreComp + " )\n";
         }
 
+        // Addon INI updater script installed with the first group's core component
+        if ( installer.isAddon && g == installer.groups.begin() && !installer.targetIniFiles.empty() )
+        {
+            CORE::CString addonScriptsDest = JoinSubDir( installer.baseInstallSubDir, "scripts" );
+            body += "install( FILES \"${CMAKE_CURRENT_SOURCE_DIR}/scripts/update-" + installer.id + "-plugins.ps1\" DESTINATION \"" + addonScriptsDest + "\" COMPONENT " + coreComp + " )\n";
+        }
+
         // Selectable plugins
         TPluginInfoVector::const_iterator p = group.selectablePlugins.begin();
         while ( p != group.selectablePlugins.end() )
         {
             allComponents.push_back( p->componentId );
             body += "\n# Optional plugin: " + p->moduleName + "\n";
-            AppendInstallModuleFiles( body, projectInfo, installerDir, installer.platform, p->exclusiveModules, group.installSubDir, p->componentId, usedRoots );
+            AppendInstallModuleFiles( body, projectInfo, installerDir, installer.platform, p->exclusiveModules, group.installSubDir, p->componentId, group.includeModuleDataDirs, usedRoots );
             ++p;
         }
         body += "\n";
         ++g;
     }
+
+    // Auto-load toggle component for addon installers
+    if ( installer.isAddon )
+    {
+        CORE::CString addonScriptsDest = JoinSubDir( installer.baseInstallSubDir, "scripts" );
+        allComponents.push_back( "addon_autoload" );
+        body += "# Addon auto-load option marker\n";
+        body += "install( FILES \"${CMAKE_CURRENT_SOURCE_DIR}/scripts/addon-" + installer.safeId + "-autoload.txt\" DESTINATION \"" + addonScriptsDest + "\" COMPONENT addon_autoload )\n\n";
+    }
+
+    CORE::CString iconExpr;
+    if ( !installer.iconFile.IsNULLOrEmpty() )
+        iconExpr = ResolveCMakePath( projectInfo, installerDir, installer.iconFile, usedRoots );
 
     // Header + bin dir options + project root discovery
     CORE::CString out;
@@ -1012,6 +1758,23 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
         ++t;
     }
     out += "\n";
+
+    // Optional resource pack cache variables
+    TNameSet emittedPackVars;
+    TGroupDefVector::const_iterator pg = installer.groups.begin();
+    while ( pg != installer.groups.end() )
+    {
+        TOptionalPackVector::const_iterator op = pg->optionalPacks.begin();
+        while ( op != pg->optionalPacks.end() )
+        {
+            if ( emittedPackVars.insert( op->m_cmakeVar ).second )
+                out += "set( " + op->m_cmakeVar + " \"$ENV{" + op->m_cmakeVar + "}\" CACHE FILEPATH \"Optional resource pack file for " + CMakeEscape( op->m_destFileName ) + "\" )\n";
+            ++op;
+        }
+        ++pg;
+    }
+    if ( !emittedPackVars.empty() )
+        out += "\n";
 
     // Resolve any dependency project roots referenced by data/scripts
     if ( !usedRoots.empty() )
@@ -1080,7 +1843,8 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
     out += "set( CPACK_PACKAGE_VERSION \"${INSTALLER_VERSION}\" )\n";
     out += "set( CPACK_PACKAGE_FILE_NAME \"" + CMakeEscape( installer.id ) + "-${INSTALLER_VERSION}-setup\" )\n";
     // Escape backslashes twice: once for CMakeLists.txt parsing and once for CPackConfig.cmake parsing
-    out += "set( CPACK_PACKAGE_INSTALL_DIRECTORY \"" + CMakeEscape( ToBackSlashes( installer.installDir ).ReplaceSubstr( "\\", "\\\\" ) ) + "\" )\n";
+    CORE::CString effectiveInstallDir = installer.isAddon ? installer.baseInstallDir : installer.installDir;
+    out += "set( CPACK_PACKAGE_INSTALL_DIRECTORY \"" + CMakeEscape( ToBackSlashes( effectiveInstallDir ).ReplaceSubstr( "\\", "\\\\" ) ) + "\" )\n";
     out += "set( CPACK_PACKAGE_INSTALL_REGISTRY_KEY \"" + CMakeEscape( installer.registryKey ) + "\" )\n";
     out += "set( CPACK_MONOLITHIC_INSTALL OFF )\n";
     out += "set( CPACK_STRIP_FILES FALSE )\n";
@@ -1109,7 +1873,23 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
     out += "set( CPACK_NSIS_COMPRESSOR \"/SOLID lzma\" )\n";
     out += "set( CPACK_NSIS_MODIFY_PATH OFF )\n";
     out += "set( CPACK_NSIS_IGNORE_LICENSE_PAGE ON )\n";
-    out += "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON )\n";
+    if ( installer.isAddon )
+    {
+        out += "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL OFF )\n";
+        out += "set( CPACK_NSIS_UNINSTALL_NAME \"Uninstall-" + CMakeEscape( installer.id ) + "\" )\n";
+    }
+    else
+    {
+        out += "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON )\n";
+    }
+
+    if ( !installer.iconFile.IsNULLOrEmpty() )
+    {
+        out += "file( TO_NATIVE_PATH \"" + iconExpr + "\" GUCEF_NSIS_ICON_NATIVE )\n";
+        out += "string( REPLACE \"\\\\\" \"\\\\\\\\\" GUCEF_NSIS_ICON_CPACK \"${GUCEF_NSIS_ICON_NATIVE}\" )\n";
+        out += "set( CPACK_NSIS_MUI_ICON \"${GUCEF_NSIS_ICON_CPACK}\" )\n";
+        out += "set( CPACK_NSIS_MUI_UNIICON \"${GUCEF_NSIS_ICON_CPACK}\" )\n";
+    }
 
     // Set Installed Apps icon to the first declared shortcut executable when present
     CORE::CString installedIcon;
@@ -1205,6 +1985,33 @@ GenerateCMakeLists( const CProjectInfo& projectInfo   ,
         ++g;
     }
 
+    if ( installer.isAddon )
+    {
+        out += "cpack_add_component( addon_autoload\n";
+        out += "    DISPLAY_NAME \"Enable plugins for automatic loading on startup\"\n";
+        out += "    DESCRIPTION \"Set LoadImmediately=true for the installed plugins in the host product configuration\"";
+        if ( !installer.defaultAutoLoad )
+            out += "\n    DISABLED";
+        out += " )\n\n";
+
+        out += "# Patch CPack NSIS template to inject host install discovery & validation hooks\n";
+        out += "set( GUCEF_NSIS_TEMPLATE_DIR \"${CMAKE_CURRENT_BINARY_DIR}/cpack_templates\" )\n";
+        out += "file( MAKE_DIRECTORY \"${GUCEF_NSIS_TEMPLATE_DIR}\" )\n";
+        out += "file( READ \"${CMAKE_ROOT}/Modules/Internal/CPack/NSIS.template.in\" GUCEF_NSIS_TPL )\n";
+        out += "file( TO_NATIVE_PATH \"${CMAKE_CURRENT_SOURCE_DIR}/installer-addon-hooks.nsh\" GUCEF_ADDON_HOOKS_NATIVE )\n";
+        out += "string( REPLACE \"  !insertmacro MUI_PAGE_DIRECTORY\"\n";
+        out += "    \"  !define MUI_PAGE_CUSTOMFUNCTION_PRE GUCEF_AddonDetectHostDir\\n  !define MUI_PAGE_CUSTOMFUNCTION_LEAVE GUCEF_AddonValidateHostDir\\n  !insertmacro MUI_PAGE_DIRECTORY\"\n";
+        out += "    GUCEF_NSIS_TPL \"${GUCEF_NSIS_TPL}\" )\n";
+        out += "string( REPLACE \"Function .onInit\"\n";
+        out += "    \"!include \\\"${GUCEF_ADDON_HOOKS_NATIVE}\\\"\\n\\nFunction .onInit\"\n";
+        out += "    GUCEF_NSIS_TPL \"${GUCEF_NSIS_TPL}\" )\n";
+        out += "string( REPLACE \"  noOptionsPage:\"\n";
+        out += "    \"  noOptionsPage:\\n  IfSilent 0 +2\\n    Call GUCEF_AddonDetectHostDir\"\n";
+        out += "    GUCEF_NSIS_TPL \"${GUCEF_NSIS_TPL}\" )\n";
+        out += "file( WRITE \"${GUCEF_NSIS_TEMPLATE_DIR}/NSIS.template.in\" \"${GUCEF_NSIS_TPL}\" )\n";
+        out += "list( PREPEND CMAKE_MODULE_PATH \"${GUCEF_NSIS_TEMPLATE_DIR}\" )\n\n";
+    }
+
     out += "include( CPack )\n";
     return out;
 }
@@ -1254,23 +2061,43 @@ GenerateManifestJson( const CProjectInfo& projectInfo ,
 
     TNameSet uniqueTargets;
     TNameVector targetList;
-    TGroupDefVector::const_iterator g = installer.groups.begin();
-    while ( g != installer.groups.end() )
+    if ( installer.isAddon )
     {
-        TNameVector::const_iterator m = g->exeModules.begin();
-        while ( m != g->exeModules.end() )
+        if ( !installer.additiveTarget.IsNULLOrEmpty() )
         {
-            CORE::CString targetName = projectInfo.GetProjectName() + "_exe_" + (*m);
-            if ( uniqueTargets.insert( targetName ).second )
-                targetList.push_back( targetName );
-            ++m;
+            targetList.push_back( installer.additiveTarget );
+            uniqueTargets.insert( installer.additiveTarget );
         }
-        ++g;
+    }
+    else
+    {
+        TGroupDefVector::const_iterator g = installer.groups.begin();
+        while ( g != installer.groups.end() )
+        {
+            TNameVector::const_iterator m = g->exeModules.begin();
+            while ( m != g->exeModules.end() )
+            {
+                CORE::CString targetName = projectInfo.GetProjectName() + "_exe_" + (*m);
+                if ( uniqueTargets.insert( targetName ).second )
+                    targetList.push_back( targetName );
+                ++m;
+            }
+            ++g;
+        }
     }
 
     CORE::CString json;
     json += "{\n";
     json += "  \"id\": \"" + JsonEscape( installer.id ) + "\",\n";
+    json += "  \"type\": \"" + CORE::CString( installer.isAddon ? "addon" : "product" ) + "\",\n";
+    if ( installer.isAddon )
+    {
+        json += "  \"baseRegistryKey\": \"" + JsonEscape( installer.baseRegistryKey ) + "\",\n";
+        json += "  \"baseVendor\": \"" + JsonEscape( installer.baseVendor ) + "\",\n";
+        json += "  \"targetIniFiles\": " + WriteJsonStringArray( installer.targetIniFiles ) + ",\n";
+        json += "  \"pluginGroupName\": \"" + JsonEscape( installer.pluginGroupName ) + "\",\n";
+        json += "  \"defaultAutoLoad\": " + CORE::CString( installer.defaultAutoLoad ? "true" : "false" ) + ",\n";
+    }
     json += "  \"displayName\": \"" + JsonEscape( installer.displayName ) + "\",\n";
     json += "  \"vendor\": \"" + JsonEscape( installer.vendor ) + "\",\n";
     json += "  \"version\": \"" + JsonEscape( installer.version ) + "\",\n";
@@ -1289,6 +2116,8 @@ GenerateManifestJson( const CProjectInfo& projectInfo ,
         json += "      \"modules\": " + WriteJsonStringArray( group.exeModules ) + ",\n";
         json += "      \"coreModules\": " + WriteJsonStringArrayFromSet( group.coreModules ) + ",\n";
         json += "      \"foldedOptionalModules\": " + WriteJsonStringArrayFromSet( group.foldedOptionalModules ) + ",\n";
+        if ( installer.isAddon )
+            json += "      \"excludedBaseModules\": " + WriteJsonStringArrayFromSet( group.excludedBaseModules ) + ",\n";
         json += "      \"optionalPlugins\": [\n";
         for ( size_t pi = 0; pi < group.selectablePlugins.size(); ++pi )
         {
@@ -1467,6 +2296,7 @@ CNsisInstallerGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
 
         SInstallerDef installer;
         installer.id = id;
+        installer.safeId = SanitizeIdentifier( id );
         installer.displayName = params.GetValueAlways( prefix + "DisplayName" ).AsString( id, true );
         installer.vendor = params.GetValueAlways( prefix + "Vendor" ).AsString( "Vanvelzen LLC", true );
         installer.contact = params.GetValueAlways( prefix + "Contact" ).AsString( CORE::CString::Empty, true );
@@ -1475,16 +2305,106 @@ CNsisInstallerGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
         installer.installDir = params.GetValueAlways( prefix + "InstallDir" ).AsString( id, true );
         installer.registryKey = params.GetValueAlways( prefix + "RegistryKey" ).AsString( id, true );
         installer.platform = params.GetValueAlways( prefix + "Platform" ).AsString( KnownPlatforms::Win64, true ).Lowercase();
+        installer.iconFile = params.GetValueAlways( prefix + "Icon" ).AsString( CORE::CString::Empty, true );
         installer.extraDefinesNsh = params.GetValueAlways( prefix + "ExtraDefinesNsh" ).AsString( CORE::CString::Empty, true );
         installer.extraInstallNsh = params.GetValueAlways( prefix + "ExtraInstallNsh" ).AsString( CORE::CString::Empty, true );
         installer.extraUninstallNsh = params.GetValueAlways( prefix + "ExtraUninstallNsh" ).AsString( CORE::CString::Empty, true );
 
+        if ( !installer.iconFile.IsNULLOrEmpty() )
+            installer.iconFile = CORE::RelativePath( installer.iconFile, true );
         if ( !installer.extraDefinesNsh.IsNULLOrEmpty() )
             installer.extraDefinesNsh = CORE::RelativePath( installer.extraDefinesNsh, true );
         if ( !installer.extraInstallNsh.IsNULLOrEmpty() )
             installer.extraInstallNsh = CORE::RelativePath( installer.extraInstallNsh, true );
         if ( !installer.extraUninstallNsh.IsNULLOrEmpty() )
             installer.extraUninstallNsh = CORE::RelativePath( installer.extraUninstallNsh, true );
+
+        CORE::CString installerType = params.GetValueAlways( prefix + "Type" ).AsString( "product", true ).Lowercase();
+        installer.isAddon = ( installerType == "addon" );
+        installer.defaultAutoLoad = true;
+        if ( installer.isAddon )
+        {
+            installer.baseRegistryKey = params.GetValueAlways( prefix + "BaseRegistryKey" ).AsString( CORE::CString::Empty, true );
+            installer.baseVendor = params.GetValueAlways( prefix + "BaseVendor" ).AsString( installer.vendor, true );
+            installer.baseDisplayName = params.GetValueAlways( prefix + "BaseDisplayName" ).AsString( installer.baseRegistryKey, true );
+            installer.baseInstallDir = params.GetValueAlways( prefix + "BaseInstallDir" ).AsString( installer.installDir, true );
+            installer.baseInstallSubDir = ToForwardSlashes( params.GetValueAlways( prefix + "BaseInstallSubDir" ).AsString( CORE::CString::Empty, true ) );
+            installer.baseModules = ParseCsvList( params.GetValueAlways( prefix + "BaseModules" ).AsString( CORE::CString::Empty, true ) );
+            installer.baseMarkerFiles = ParseCsvList( params.GetValueAlways( prefix + "BaseMarkerFiles" ).AsString( CORE::CString::Empty, true ) );
+            installer.targetIniFiles = ParseCsvList( params.GetValueAlways( prefix + "TargetIniFiles" ).AsString( CORE::CString::Empty, true ) );
+            installer.pluginGroupName = params.GetValueAlways( prefix + "PluginGroupName" ).AsString( "addon_" + installer.safeId, true );
+            installer.pluginGroupPriority = params.GetValueAlways( prefix + "PluginGroupPriority" ).AsString( "50", true );
+            installer.defaultAutoLoad = CORE::StringToBool( params.GetValueAlways( prefix + "DefaultAutoLoad" ).AsString( "true", true ), true );
+
+            CORE::CString addTarget = params.GetValueAlways( prefix + "AdditiveTarget" ).AsString( CORE::CString::Empty, true );
+            if ( !addTarget.IsNULLOrEmpty() )
+            {
+                if ( addTarget.HasSubstr( "_addon_", true ) < 0 )
+                    addTarget = projectInfo.GetProjectName() + "_addon_" + addTarget;
+                installer.additiveTarget = addTarget;
+            }
+
+            // Per-plugin INI metadata overrides: nsisgen:Installer:<id>:Plugin:<mod>:{Type,Description,Param,LoadFailAllowed,GroupName}
+            CORE::CString pluginMetaPrefix = prefix + "Plugin:";
+            TStringVector metaKeys = params.GetKeysWithWildcardKeyMatch( pluginMetaPrefix + "*", '*', true );
+            for ( size_t mk = 0; mk < metaKeys.size(); ++mk )
+            {
+                CORE::CString rest = metaKeys[ mk ].CutChars( pluginMetaPrefix.Length(), true );
+                Int32 colon = rest.HasChar( ':', true );
+                if ( colon > 0 )
+                {
+                    CORE::CString modName = TrimStr( rest.SubstrToIndex( (UInt32) colon, true ) );
+                    CORE::CString field = TrimStr( rest.CutChars( (UInt32) ( colon + 1 ), true ) ).Lowercase();
+                    CORE::CString val = params.GetValueAlways( metaKeys[ mk ] ).AsString( CORE::CString::Empty, true );
+                    if ( !modName.IsNULLOrEmpty() )
+                    {
+                        CPluginIniMeta& meta = installer.pluginIniMeta[ modName ];
+                        if ( field == "type" ) meta.m_pluginType = val;
+                        else if ( field == "description" ) meta.m_description = val;
+                        else if ( field == "param" ) meta.m_param = val;
+                        else if ( field == "loadfailallowed" ) meta.m_loadFailAllowed = val;
+                        else if ( field == "groupname" ) meta.m_groupName = val;
+                    }
+                }
+            }
+
+            // Compute base product core closure to exclude already-shipped DLLs from addon payload
+            if ( !installer.baseModules.empty() )
+            {
+                TNameSet baseSeed;
+                for ( size_t bi = 0; bi < installer.baseModules.size(); ++bi )
+                {
+                    CModuleInfoEntryPtr bEntry = projectInfo.GetModuleInfoEntry( installer.baseModules[ bi ], installer.platform );
+                    if ( bEntry.IsNULL() )
+                        bEntry = projectInfo.GetModuleInfoEntry( installer.baseModules[ bi ] );
+                    if ( !bEntry.IsNULL() )
+                        baseSeed.insert( bEntry->GetConsensusName() );
+                }
+                TNameSet baseOptionalIgnored;
+                CollectRequiredClosure( projectInfo, baseSeed, installer.platform, installer.baseCoreModules, baseOptionalIgnored );
+            }
+
+            // Auto-derive host directory validation marker files when not explicitly specified
+            if ( installer.baseMarkerFiles.empty() )
+            {
+                CORE::CString subDirBack = ToBackSlashes( installer.baseInstallSubDir );
+                for ( size_t bi = 0; bi < installer.baseModules.size(); ++bi )
+                {
+                    CModuleInfoEntryPtr bEntry = projectInfo.GetModuleInfoEntry( installer.baseModules[ bi ], installer.platform );
+                    if ( !bEntry.IsNULL() && MODULETYPE_EXECUTABLE == bEntry->GetModuleType( installer.platform ) )
+                    {
+                        CORE::CString exeFile = GetModuleBinaryFileName( bEntry, installer.platform );
+                        if ( !exeFile.IsNULLOrEmpty() )
+                        {
+                            CORE::CString relExe = subDirBack.IsNULLOrEmpty() ? ( "bin\\" + exeFile ) : ( subDirBack + "\\bin\\" + exeFile );
+                            installer.baseMarkerFiles.push_back( relExe );
+                        }
+                    }
+                }
+                for ( size_t ii = 0; ii < installer.targetIniFiles.size(); ++ii )
+                    installer.baseMarkerFiles.push_back( ToBackSlashes( installer.targetIniFiles[ ii ] ) );
+            }
+        }
 
         // Optional companion plugin bundling: nsisgen:Installer:<id>:BundleWithPlugin:<primary>=<companion1,companion2>
         CORE::CString bundlePrefix = prefix + "BundleWithPlugin:";
@@ -1559,6 +2479,41 @@ CNsisInstallerGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
                 }
             }
 
+            group.includeModuleDataDirs = CORE::StringToBool( params.GetValueAlways( gPrefix + "IncludeModuleDataDirs" ).AsString( "true", true ), true );
+
+            TNameVector extraFiles = ParseCsvList( params.GetValueAlways( gPrefix + "ExtraFiles" ).AsString( CORE::CString::Empty, true ) );
+            for ( size_t ef = 0; ef < extraFiles.size(); ++ef )
+            {
+                // Split on the LAST ':' so Windows drive letters like C:\... remain intact
+                Int32 colon = extraFiles[ ef ].HasChar( ':', false );
+                if ( colon > 0 )
+                {
+                    CExtraFileDef item;
+                    item.m_srcPath = TrimStr( extraFiles[ ef ].SubstrToIndex( (UInt32) colon, true ) );
+                    item.m_destRelPath = ToForwardSlashes( TrimStr( extraFiles[ ef ].CutChars( (UInt32) ( colon + 1 ), true ) ) );
+                    if ( !item.m_srcPath.IsNULLOrEmpty() && !item.m_destRelPath.IsNULLOrEmpty() )
+                    {
+                        item.m_srcPath = CORE::RelativePath( item.m_srcPath, true );
+                        group.extraFiles.push_back( item );
+                    }
+                }
+            }
+
+            TNameVector optPacks = ParseCsvList( params.GetValueAlways( gPrefix + "OptionalPackFiles" ).AsString( CORE::CString::Empty, true ) );
+            for ( size_t op = 0; op < optPacks.size(); ++op )
+            {
+                TStringVector parts = optPacks[ op ].ParseElements( ':', false );
+                if ( parts.size() >= 3 )
+                {
+                    COptionalPackDef pack;
+                    pack.m_cmakeVar = TrimStr( parts[ 0 ] );
+                    pack.m_destRelDir = ToForwardSlashes( TrimStr( parts[ 1 ] ) );
+                    pack.m_destFileName = TrimStr( parts[ 2 ] );
+                    if ( !pack.m_cmakeVar.IsNULLOrEmpty() && !pack.m_destFileName.IsNULLOrEmpty() )
+                        group.optionalPacks.push_back( pack );
+                }
+            }
+
             if ( group.exeModules.empty() )
             {
                 GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CNsisInstallerGenerator: group '" + gid + "' of installer '" + id + "' has no Modules configured" );
@@ -1566,7 +2521,10 @@ CNsisInstallerGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
                 break;
             }
 
-            if ( !ResolveGroupGraph( projectInfo, installer.platform, installer.bundledCompanions, group ) )
+            bool groupResolved = installer.isAddon
+                ? ResolveAddonGroupGraph( projectInfo, installer, group )
+                : ResolveGroupGraph( projectInfo, installer.platform, installer.bundledCompanions, group );
+            if ( !groupResolved )
             {
                 installerOk = false;
                 break;
@@ -1600,6 +2558,24 @@ CNsisInstallerGenerator::GenerateProject( const CProjectInfo& projectInfo      ,
             totalSuccess = false;
             ++idIt;
             continue;
+        }
+
+        if ( installer.isAddon )
+        {
+            CORE::CString scriptsDir = CORE::CombinePath( installerDir, "scripts" );
+            if ( !CORE::CreateDirs( scriptsDir ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CNsisInstallerGenerator: Failed to create scripts directory: " << scriptsDir );
+                totalSuccess = false;
+            }
+            else
+            {
+                CORE::CString markerText = "Addon auto-load option marker for " + installer.id + ".\n";
+                totalSuccess = WriteGeneratedFile( scriptsDir, "addon-" + installer.safeId + "-autoload.txt", markerText ) && totalSuccess;
+                if ( !installer.targetIniFiles.empty() )
+                    totalSuccess = WriteGeneratedFile( scriptsDir, "update-" + installer.id + "-plugins.ps1", GenerateAddonIniUpdaterPs1( projectInfo, installer ) ) && totalSuccess;
+            }
+            totalSuccess = WriteGeneratedFile( installerDir, "installer-addon-hooks.nsh", GenerateAddonHooksNsh( installer ) ) && totalSuccess;
         }
 
         totalSuccess = WriteGeneratedFile( installerDir, "installer-defines.nsh", GenerateNshDefines( installer ) ) && totalSuccess;

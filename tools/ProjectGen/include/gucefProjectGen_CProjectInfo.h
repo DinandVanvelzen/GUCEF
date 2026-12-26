@@ -134,6 +134,22 @@ typedef std::vector< TDependencyProject >   TDependencyProjectVector;
 
 /*-------------------------------------------------------------------------*/
 
+class GUCEF_PROJECTGEN_PUBLIC_CPP CAdditiveTargetDefinition
+{
+    public:
+
+    CORE::CString m_name;
+    CORE::CString m_baseTargetName;
+    CORE::CString::StringSet m_modules;
+    CORE::CString::StringSet m_tags;
+
+    CAdditiveTargetDefinition( void );
+};
+
+typedef GUCEF::map< CORE::CString, CAdditiveTargetDefinition >   TAdditiveTargetDefinitionMap;
+
+/*-------------------------------------------------------------------------*/
+
 class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectInfo : public CORE::CTSharedObjCreator< CProjectInfo, MT::CMutex > ,
                                                  public CORE::CIDataNodeSerializable ,
                                                  public MT::CILockable
@@ -583,6 +599,10 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectInfo : public CORE::CTSharedObjCreator
 
     void SetProjectDependencies( const TStringVector& projectDependencies );
 
+    void AddAdditiveTarget( const CAdditiveTargetDefinition& additiveTargetDef );
+
+    const TAdditiveTargetDefinitionMap& GetAdditiveTargets( void ) const;
+
     /** All projects loaded for this project: the ones it depends on and, recursively, the ones those depend on */
     const TDependencyProjectVector& GetDependencyProjects( void ) const;
 
@@ -781,6 +801,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectInfo : public CORE::CTSharedObjCreator
     CORE::CString m_inputFingerprint;               // Fingerprint of the inputs the project information was gathered from
     TStringVector m_projectDependencies;            // Names of the projects this project depends on, in resolution order
     TDependencyProjectVector m_dependencyProjects;  // The projects loaded for this project, see AddDependencyProject()
+    TAdditiveTargetDefinitionMap m_additiveTargets; // Additive (addon) target definitions that extend another base target
     CProjectTargetInfoBundlePtr m_projectTargets; 
     MT::CReadWriteLock m_rwLock;
 

@@ -1,0 +1,34 @@
+name: GUCEF Windows NSIS Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      installer_version:
+        description: 'Optional installer version override (e.g. 0.1.0)'
+        required: false
+        default: ''
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  assetworkbench-nsis:
+    runs-on: gucef-windows
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build AssetWorkbench NSIS installer
+        shell: pwsh
+        run: |
+          $argsList = @('-RepoRoot', '.', '-Installer', 'AssetWorkbench')
+          if ('${{ inputs.installer_version }}' -ne '') {
+            $argsList += @('-Version', '${{ inputs.installer_version }}')
+          }
+          & .\projects\CI\scripts\ci_nsis.ps1 @argsList
+
+      - name: Upload installer artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AssetWorkbench-windows-installer
+          path: common/bin/AssetWorkbench-windows-installer/*.exe

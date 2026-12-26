@@ -210,7 +210,7 @@ configuration( {} )
 includedirs( { "../../OgreMain/include", "../../OgreMain/include/Threading", "../../OgreMain/src", "../../OgreMain/src/zip", "../../include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include", "include" } )
+includedirs( { "..\..\..\external\nuget-org\Microsoft.DXSDK.D3DX\nuget-packages\microsoft.dxsdk.d3dx\9.29.952.8\build\native\include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include", "include" } )
+includedirs( { "..\..\..\external\nuget-org\Microsoft.DXSDK.D3DX\nuget-packages\microsoft.dxsdk.d3dx\9.29.952.8\build\native\include", "include" } )

@@ -272,7 +272,7 @@ target_link_libraries( ${MODULE_NAME} PRIVATE d3d11.lib d3dcompiler.lib dxgi.lib
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_IS_PLUGIN=1;MODULE_NAME=OgreNextRenderSystem_Direct3D11;MODULE_SEMVER=3_0_0_0;OGRED3DENGINEDLL_EXPORTS;Ogre=OgreNext;_USRDLL" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
 if ( MSVC )
-  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/bigobj> )
 endif()
 endif( WIN32 )
 
@@ -283,7 +283,7 @@ target_link_libraries( ${MODULE_NAME} PRIVATE d3d11.lib d3dcompiler.lib dxgi.lib
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_IS_PLUGIN=1;MODULE_NAME=OgreNextRenderSystem_Direct3D11;MODULE_SEMVER=3_0_0_0;OGRED3DENGINEDLL_EXPORTS;Ogre=OgreNext;_USRDLL" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_11 )
 if ( MSVC )
-  target_compile_options( ${MODULE_NAME} PRIVATE /bigobj )
+  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/bigobj> )
 endif()
 endif( WIN64 )
 

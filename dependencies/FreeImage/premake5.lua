@@ -454,6 +454,7 @@ configuration( { "EMSCRIPTEN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "FreeImage.rc",
       "Source/DeprecationManager/Deprecated.cpp",
       "Source/DeprecationManager/DeprecationMgr.cpp",
       "Source/FreeImage/BitmapAccess.cpp",
@@ -1218,6 +1219,7 @@ configuration( { "EMSCRIPTEN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "FreeImage.rc",
       "Source/DeprecationManager/Deprecated.cpp",
       "Source/DeprecationManager/DeprecationMgr.cpp",
       "Source/FreeImage/BitmapAccess.cpp",
@@ -1982,6 +1984,7 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "FreeImage.rc",
       "Source/DeprecationManager/Deprecated.cpp",
       "Source/DeprecationManager/DeprecationMgr.cpp",
       "Source/FreeImage/BitmapAccess.cpp",
@@ -2746,6 +2749,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "FreeImage.rc",
       "Source/DeprecationManager/Deprecated.cpp",
       "Source/DeprecationManager/DeprecationMgr.cpp",
       "Source/FreeImage/BitmapAccess.cpp",
@@ -3518,6 +3522,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "FreeImage.rc",
       "Source/DeprecationManager/Deprecated.cpp",
       "Source/DeprecationManager/DeprecationMgr.cpp",
       "Source/FreeImage/BitmapAccess.cpp",
@@ -4282,6 +4287,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "FreeImage.rc",
       "Source/DeprecationManager/Deprecated.cpp",
       "Source/DeprecationManager/DeprecationMgr.cpp",
       "Source/FreeImage/BitmapAccess.cpp",

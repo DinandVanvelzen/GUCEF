@@ -111,6 +111,9 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CProjectTargetInfo : public CORE::CIDataNodeSe
     CORE::CString mainModuleName;             // consensus name of the main module if any
     TModuleInfoEntryPtrSet modules;           // all relevant modules per the target's platform
     CORE::CString::StringSet moduleNames;     // all relevant module consensus names for the target's platform
+    bool m_isAdditive;                          // true when this target extends/depends on another base target
+    CORE::CString m_baseTargetName;             // name of the base target this additive target extends
+    CORE::CString::StringSet m_additiveSeedModuleNames; // seed addon modules before dependency expansion
 
     void Clear( void );
 

@@ -68,6 +68,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CFileOpenDialogForm.cpp \
   src/gucefGUI_CFileSaveDialogForm.cpp \
   src/gucefGUI_CFileSystemDialogForm.cpp \
+  src/gucefGUI_CFittsBezierMotionModel.cpp \
   src/gucefGUI_CFoldablePanel.cpp \
   src/gucefGUI_CFontRasterizer.cpp \
   src/gucefGUI_CFontRasterizerRegistry.cpp \
@@ -106,9 +107,14 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CGridViewPainter.cpp \
   src/gucefGUI_CGroupBox.cpp \
   src/gucefGUI_CGuiActionAdapter.cpp \
+  src/gucefGUI_CGuiAutopilot.cpp \
+  src/gucefGUI_CGuiAutopilotSettings.cpp \
+  src/gucefGUI_CGuiChoreography.cpp \
+  src/gucefGUI_CGuiChoreographyStep.cpp \
   src/gucefGUI_CGuiEffect.cpp \
   src/gucefGUI_CGuiGlobal.cpp \
   src/gucefGUI_CGuiInputPreferences.cpp \
+  src/gucefGUI_CGuiTarget.cpp \
   src/gucefGUI_CHelpCatalogue.cpp \
   src/gucefGUI_CHelpDocument.cpp \
   src/gucefGUI_CHelpHistory.cpp \
@@ -159,6 +165,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CLayoutSlot.cpp \
   src/gucefGUI_CLayoutState.cpp \
   src/gucefGUI_CLightRigForm.cpp \
+  src/gucefGUI_CLinearMotionModel.cpp \
   src/gucefGUI_CListMenu.cpp \
   src/gucefGUI_CListMenuPainter.cpp \
   src/gucefGUI_CListbox.cpp \
@@ -180,6 +187,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_COverlayPanel.cpp \
   src/gucefGUI_CPanel.cpp \
   src/gucefGUI_CPathFieldForm.cpp \
+  src/gucefGUI_CPointerMotionModel.cpp \
   src/gucefGUI_CPopupMenu.cpp \
   src/gucefGUI_CProgressBar.cpp \
   src/gucefGUI_CPropertyInspectorForm.cpp \
@@ -218,6 +226,8 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CSpriteImage.cpp \
   src/gucefGUI_CSpriteImageCache.cpp \
   src/gucefGUI_CStatusStripForm.cpp \
+  src/gucefGUI_CSyntheticPointer.cpp \
+  src/gucefGUI_CSyntheticTyping.cpp \
   src/gucefGUI_CTabAreaNavigator.cpp \
   src/gucefGUI_CTabContentPane.cpp \
   src/gucefGUI_CTabControl.cpp \
@@ -266,6 +276,7 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CWidgetFactory.cpp \
   src/gucefGUI_CWidgetHandler.cpp \
   src/gucefGUI_CWidgetPainter.cpp \
+  src/gucefGUI_CWidgetPathLocator.cpp \
   src/gucefGUI_CWidgetPropertyValue.cpp \
   src/gucefGUI_CWidgetTypeRegistry.cpp \
   src/gucefGUI_CWindow.cpp \

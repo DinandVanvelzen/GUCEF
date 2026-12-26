@@ -50,7 +50,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
-  $(MY_MODULE_PATH)/../../../platform/gucefWEB/include
+  $(MY_MODULE_PATH)/../../../platform/gucefWEB/include \
+  $(MY_MODULE_PATH)/../../../dependencies/external/google-maven/androidx.games_games-activity/prefab/modules/game-activity/include
 
 LOCAL_CFLAGS := -DGUIDRIVERANDROIDGLES_BUILD_MODULE -DMODULE_CONSENSUS_NAME=guidriverAndroidGLES -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=guidriverAndroidGLES
 

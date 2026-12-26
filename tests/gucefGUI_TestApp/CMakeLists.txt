@@ -21,6 +21,8 @@ if (ANDROID32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -114,6 +116,8 @@ if (ANDROID32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
@@ -131,6 +135,8 @@ elseif (ANDROID64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -224,6 +230,8 @@ elseif (ANDROID64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
@@ -241,6 +249,8 @@ elseif (EMSCRIPTEN32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -334,6 +344,8 @@ elseif (EMSCRIPTEN32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
@@ -351,6 +363,8 @@ elseif (EMSCRIPTEN64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -444,6 +458,8 @@ elseif (EMSCRIPTEN64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
@@ -461,6 +477,8 @@ elseif (LINUX32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -554,6 +572,8 @@ elseif (LINUX32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
@@ -571,6 +591,8 @@ elseif (LINUX64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -664,6 +686,8 @@ elseif (LINUX64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
@@ -681,6 +705,8 @@ elseif (WIN32)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -774,6 +800,8 @@ elseif (WIN32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
@@ -791,6 +819,8 @@ elseif (WIN64)
     include/TestWebViewSupport.h
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
+    include/gucefGUI_TestAutopilot.h
+    include/gucefGUI_TestChoreography.h
     include/gucefGUI_TestCommon.h
     include/gucefGUI_TestDiagramCanvas.h
     include/gucefGUI_TestDiagramEditing.h
@@ -884,6 +914,8 @@ elseif (WIN64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestAutopilot.cpp
+    src/gucefGUI_TestChoreography.cpp
     src/gucefGUI_TestDiagramCanvas.cpp
     src/gucefGUI_TestDiagramEditing.cpp
     src/gucefGUI_TestDiagramForm.cpp
