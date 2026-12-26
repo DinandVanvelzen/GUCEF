@@ -154,11 +154,14 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneExtras
     /** Makes the v2 meshes of the v1 files, those of the prefabs included. False, with a text in GetProblems(), when one cannot be made */
     bool ImportMeshes( void );
 
-    /** After the import below 'dynamicRoot' and 'staticRoot' (may be NULL). Without an importer the instances of prefabs stay empty, which GetProblems() says */
+    /** After the import below 'dynamicRoot' and 'staticRoot' (may be NULL). Without an importer the instances of prefabs stay empty, which GetProblems() says. What an earlier call made goes first */
     void Apply( Ogre::SceneManager& sceneManager, Ogre::SceneNode& dynamicRoot, Ogre::SceneNode* staticRoot, CIOgreNextSceneImporter* importer );
 
     /** Advances the clips of the morph targets and shows the levels of detail for the camera; without one the levels stay */
     void Update( const Ogre::Camera* camera, Float32 deltaSeconds );
+
+    /** Takes what Apply() made out of the scene. The documents and the meshes of ImportMeshes() stay, for another Apply() */
+    void Detach( void );
 
     /** Takes what was made out of the scene and out of the mesh manager and forgets the documents */
     void Clear( void );
@@ -166,7 +169,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneExtras
     /** The document of the scene, NULL without one */
     const CORE::CDataNode* GetDocument( void ) const;
 
-    /** The nodes with user data that Apply() found, those in instances of prefabs included. Until Clear() */
+    /** The nodes with user data that Apply() found, those in instances of prefabs included. Until Detach() or Clear() */
     const TNodeDataVector& GetNodeData( void ) const;
 
     COgreNextMorphPlayer& GetMorphs( void );

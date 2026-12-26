@@ -451,8 +451,8 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
     GUCEF::vector< Int32 > slotOfPage( definition.pages.size(), -1 );
     for ( size_t k=0; k<definition.pages.size(); ++k )
     {
-        if ( definition.pages[ k ].x < definition.pagesX && definition.pages[ k ].z < definition.pagesZ )
-            slotOfPage[ k ] = (Int32) ( definition.pages[ k ].z * definition.pagesX + definition.pages[ k ].x );
+        if ( definition.pages[ k ].GetX() < definition.pagesX && definition.pages[ k ].GetZ() < definition.pagesZ )
+            slotOfPage[ k ] = (Int32) ( definition.pages[ k ].GetZ() * definition.pagesX + definition.pages[ k ].GetX() );
     }
 
     // the (foliage, grass type, layer) triples that a grass map covers with "layer:<i>"
@@ -460,14 +460,14 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
 
     for ( size_t m=0; m<definition.grassMaps.size(); ++m )
     {
-        const CTerrainDefinition::SGrassMap& map = definition.grassMaps[ m ];
-        const CORE::CString subject = "the grass map " + CORE::UInt32ToString( (UInt32) m ) + " (" + map.grass.grassType + ")";
-        if ( !map.mode.IsNULLOrEmpty() && CTerrainDefinition::GrassModeWeight != map.mode )
+        const CTerrainDefinition::CGrassMap& map = definition.grassMaps[ m ];
+        const CORE::CString subject = "the grass map " + CORE::UInt32ToString( (UInt32) m ) + " (" + map.GetGrass().GetGrassType() + ")";
+        if ( !map.GetMode().IsNULLOrEmpty() && CTerrainDefinition::GrassModeWeight != map.GetMode() )
         {
-            refusals.push_back( subject + " has the mode " + map.mode + ", only " + CTerrainDefinition::GrassModeWeight + " is known: no grass from this map" );
+            refusals.push_back( subject + " has the mode " + map.GetMode() + ", only " + CTerrainDefinition::GrassModeWeight + " is known: no grass from this map" );
             continue;
         }
-        const CORE::CString foliageName = map.grass.foliage.IsNULLOrEmpty() ? definition.foliageFile : map.grass.foliage;
+        const CORE::CString foliageName = map.GetGrass().GetFoliage().IsNULLOrEmpty() ? definition.foliageFile : map.GetGrass().GetFoliage();
         CORE::CString problem;
         const SFX::CFoliageDefinition* definitionOfFoliage = foliage.Get( foliageName, problem );
         if ( GUCEF_NULL == definitionOfFoliage )
@@ -478,43 +478,43 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
         const SFX::CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
         for ( size_t g=0; g<definitionOfFoliage->grassTypes.size(); ++g )
         {
-            if ( definitionOfFoliage->grassTypes[ g ].name == map.grass.grassType )
+            if ( definitionOfFoliage->grassTypes[ g ].name == map.GetGrass().GetGrassType() )
                 grassType = &definitionOfFoliage->grassTypes[ g ];
         }
         if ( GUCEF_NULL == grassType )
         {
-            refusals.push_back( subject + ": the foliage definition " + foliageName + " has no grass type " + map.grass.grassType + ": no grass from this map" );
+            refusals.push_back( subject + ": the foliage definition " + foliageName + " has no grass type " + map.GetGrass().GetGrassType() + ": no grass from this map" );
             continue;
         }
 
         SSource source;
         source.foliage = foliageName;
-        source.grassType = map.grass.grassType;
+        source.grassType = map.GetGrass().GetGrassType();
         source.varieties = grassType->varieties;
         source.pageWeights.assign( gridCount, CORE::CString() );
         bool refused = false;
         CORE::CString::StringVector layersOfMap;
-        for ( size_t k=0; k<map.pages.size() && !refused; ++k )
+        for ( size_t k=0; k<map.GetPages().size() && !refused; ++k )
         {
             if ( k >= slotOfPage.size() || slotOfPage[ k ] < 0 )
                 continue;
-            source.pageWeights[ (size_t) slotOfPage[ k ] ] = map.pages[ k ];
+            source.pageWeights[ (size_t) slotOfPage[ k ] ] = map.GetPages()[ k ];
             UInt32 layer = 0;
-            if ( ParseLayerSpec( map.pages[ k ], layer ) )
+            if ( ParseLayerSpec( map.GetPages()[ k ], layer ) )
             {
                 if ( layer >= definition.layers.size() )
                 {
                     refusals.push_back( subject + " names the layer " + CORE::UInt32ToString( layer ) + " that the terrain does not have: no grass from this map" );
                     refused = true;
                 }
-                else if ( !IsWeightBlend( definition.layers[ layer ].blend ) )
+                else if ( !IsWeightBlend( definition.layers[ layer ].GetBlend() ) )
                 {
-                    refusals.push_back( subject + " takes the weight of the layer " + definition.layers[ layer ].name + " that blends by " + definition.layers[ layer ].blend +
+                    refusals.push_back( subject + " takes the weight of the layer " + definition.layers[ layer ].GetName() + " that blends by " + definition.layers[ layer ].GetBlend() +
                                         ": that weight needs the heights of the layer textures, which are not on the CPU: no grass from this map" );
                     refused = true;
                 }
                 else
-                    covered.push_back( foliageName + "|" + map.grass.grassType + "|" + CORE::UInt32ToString( layer ) );
+                    covered.push_back( foliageName + "|" + map.GetGrass().GetGrassType() + "|" + CORE::UInt32ToString( layer ) );
             }
         }
         if ( refused )
@@ -524,17 +524,17 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
 
     for ( size_t l=0; l<definition.layers.size(); ++l )
     {
-        const CTerrainDefinition::SLayer& layer = definition.layers[ l ];
-        for ( size_t g=0; g<layer.grass.size(); ++g )
+        const CTerrainDefinition::CLayer& layer = definition.layers[ l ];
+        for ( size_t g=0; g<layer.GetGrass().size(); ++g )
         {
-            const CORE::CString foliageName = layer.grass[ g ].foliage.IsNULLOrEmpty() ? definition.foliageFile : layer.grass[ g ].foliage;
-            const CORE::CString key = foliageName + "|" + layer.grass[ g ].grassType + "|" + CORE::UInt32ToString( (UInt32) l );
+            const CORE::CString foliageName = layer.GetGrass()[ g ].GetFoliage().IsNULLOrEmpty() ? definition.foliageFile : layer.GetGrass()[ g ].GetFoliage();
+            const CORE::CString key = foliageName + "|" + layer.GetGrass()[ g ].GetGrassType() + "|" + CORE::UInt32ToString( (UInt32) l );
             if ( std::find( covered.begin(), covered.end(), key ) != covered.end() )
                 continue;
-            const CORE::CString subject = "the grass type " + layer.grass[ g ].grassType + " of the layer " + layer.name;
-            if ( !IsWeightBlend( layer.blend ) )
+            const CORE::CString subject = "the grass type " + layer.GetGrass()[ g ].GetGrassType() + " of the layer " + layer.GetName();
+            if ( !IsWeightBlend( layer.GetBlend() ) )
             {
-                refusals.push_back( subject + " grows by the weight of a layer that blends by " + layer.blend + ", which needs the heights of the layer textures that are not on the CPU: no grass from this link" );
+                refusals.push_back( subject + " grows by the weight of a layer that blends by " + layer.GetBlend() + ", which needs the heights of the layer textures that are not on the CPU: no grass from this link" );
                 continue;
             }
             CORE::CString problem;
@@ -547,7 +547,7 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
             const SFX::CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
             for ( size_t t=0; t<definitionOfFoliage->grassTypes.size(); ++t )
             {
-                if ( definitionOfFoliage->grassTypes[ t ].name == layer.grass[ g ].grassType )
+                if ( definitionOfFoliage->grassTypes[ t ].name == layer.GetGrass()[ g ].GetGrassType() )
                     grassType = &definitionOfFoliage->grassTypes[ t ];
             }
             if ( GUCEF_NULL == grassType )
@@ -557,16 +557,16 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
             }
             SSource source;
             source.foliage = foliageName;
-            source.grassType = layer.grass[ g ].grassType;
+            source.grassType = layer.GetGrass()[ g ].GetGrassType();
             source.varieties = grassType->varieties;
             source.pageWeights.assign( gridCount, CORE::CString() );
             for ( size_t k=0; k<definition.pages.size(); ++k )
             {
                 if ( slotOfPage[ k ] < 0 )
                     continue;
-                for ( size_t u=0; u<definition.pages[ k ].layers.size(); ++u )
+                for ( size_t u=0; u<definition.pages[ k ].GetLayers().size(); ++u )
                 {
-                    if ( definition.pages[ k ].layers[ u ] == (UInt32) l )
+                    if ( definition.pages[ k ].GetLayers()[ u ] == (UInt32) l )
                         source.pageWeights[ (size_t) slotOfPage[ k ] ] = CORE::CString( LayerPrefix ) + CORE::UInt32ToString( (UInt32) l );
                 }
             }
@@ -576,8 +576,8 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
 
     for ( size_t d=0; d<definition.details.size(); ++d )
     {
-        const CTerrainDefinition::SDetail& detail = definition.details[ d ];
-        const CORE::CString subject = "the detail layer " + CORE::UInt32ToString( (UInt32) d ) + " (" + detail.grassType + ")";
+        const CTerrainDefinition::CDetail& detail = definition.details[ d ];
+        const CORE::CString subject = "the detail layer " + CORE::UInt32ToString( (UInt32) d ) + " (" + detail.GetGrassType() + ")";
         CORE::CString problem;
         const SFX::CFoliageDefinition* definitionOfFoliage = foliage.Get( definition.foliageFile, problem );
         if ( GUCEF_NULL == definitionOfFoliage )
@@ -588,7 +588,7 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
         const SFX::CFoliageDefinition::SGrassType* grassType = GUCEF_NULL;
         for ( size_t t=0; t<definitionOfFoliage->grassTypes.size(); ++t )
         {
-            if ( definitionOfFoliage->grassTypes[ t ].name == detail.grassType )
+            if ( definitionOfFoliage->grassTypes[ t ].name == detail.GetGrassType() )
                 grassType = &definitionOfFoliage->grassTypes[ t ];
         }
         if ( GUCEF_NULL == grassType )
@@ -598,17 +598,17 @@ CGrassField::BuildSources( const CTerrainDefinition& definition, TFoliageLookup 
         }
         SSource source;
         source.foliage = definition.foliageFile;
-        source.grassType = detail.grassType;
+        source.grassType = detail.GetGrassType();
         source.varieties = grassType->varieties;
         source.pageWeights.assign( gridCount, CORE::CString() );
         source.detail = (Int32) d;
-        source.detailDensity = detail.density;
-        source.detailResolution = detail.resolution;
-        source.detailAsCount = CTerrainDefinition::DensityInstanceCount == detail.mode;
-        source.detailScale = detail.densityScale;
-        source.detailExtent[ 0 ] = detail.extent[ 0 ];
-        source.detailExtent[ 1 ] = detail.extent[ 1 ];
-        source.detailVisibleTo = detail.visibleTo;
+        source.detailDensity = detail.GetDensity();
+        source.detailResolution = detail.GetResolution();
+        source.detailAsCount = CTerrainDefinition::DensityInstanceCount == detail.GetMode();
+        source.detailScale = detail.GetDensityScale();
+        source.detailExtent[ 0 ] = detail.GetExtent( 0 );
+        source.detailExtent[ 1 ] = detail.GetExtent( 1 );
+        source.detailVisibleTo = detail.GetVisibleTo();
         sources.push_back( source );
     }
 
@@ -726,9 +726,9 @@ CGrassField::Attach( Ogre::SceneManager& scene, Ogre::SceneNode& terrainNode, co
     m_pageOfGrid.assign( (size_t) definition.pagesX * definition.pagesZ, -1 );
     for ( size_t k=0; k<definition.pages.size(); ++k )
     {
-        const CTerrainDefinition::SPage& page = definition.pages[ k ];
-        if ( page.x < definition.pagesX && page.z < definition.pagesZ )
-            m_pageOfGrid[ (size_t) page.z * definition.pagesX + page.x ] = (Int32) k;
+        const CTerrainDefinition::CPage& page = definition.pages[ k ];
+        if ( page.GetX() < definition.pagesX && page.GetZ() < definition.pagesZ )
+            m_pageOfGrid[ (size_t) page.GetZ() * definition.pagesX + page.GetX() ] = (Int32) k;
     }
 
     SFieldLookup lookup;
@@ -923,47 +923,47 @@ CGrassField::LoadLayerWeights( UInt32 gridIndex, UInt32 layer, GUCEF::vector< UI
 
     if ( gridIndex >= m_pageOfGrid.size() || m_pageOfGrid[ gridIndex ] < 0 )
         return false;
-    const CTerrainDefinition::SPage& page = m_definition.pages[ (size_t) m_pageOfGrid[ gridIndex ] ];
-    size_t position = page.layers.size();
-    for ( size_t k=0; k<page.layers.size(); ++k )
+    const CTerrainDefinition::CPage& page = m_definition.pages[ (size_t) m_pageOfGrid[ gridIndex ] ];
+    size_t position = page.GetLayers().size();
+    for ( size_t k=0; k<page.GetLayers().size(); ++k )
     {
-        if ( page.layers[ k ] == layer )
+        if ( page.GetLayers()[ k ] == layer )
             position = k;
     }
-    if ( position >= page.layers.size() )
+    if ( position >= page.GetLayers().size() )
         return false;
     const UInt32 side = m_definition.pageQuads + 1;
     CORE::CString problem;
     UInt32 size = 0;
     if ( position > 0 )
     {
-        if ( position - 1 >= page.blend.size() )
+        if ( position - 1 >= page.GetBlend().size() )
             return false;
-        if ( !ReadPicture( page.blend[ position - 1 ], weights, size, side, problem ) )
+        if ( !ReadPicture( page.GetBlend()[ position - 1 ], weights, size, side, problem ) )
         {
-            Refuse( "the blend picture of the layer " + m_definition.layers[ layer ].name + " cannot be read: " + problem );
+            Refuse( "the blend picture of the layer " + m_definition.layers[ layer ].GetName() + " cannot be read: " + problem );
             return false;
         }
         return true;
     }
 
     // the base layer has what the others leave, which holds when all layers of the page blend by weight
-    for ( size_t k=0; k<page.layers.size(); ++k )
+    for ( size_t k=0; k<page.GetLayers().size(); ++k )
     {
-        if ( !IsWeightBlend( m_definition.layers[ page.layers[ k ] ].blend ) )
+        if ( !IsWeightBlend( m_definition.layers[ page.GetLayers()[ k ] ].GetBlend() ) )
         {
-            Refuse( "the weight of the base layer of a page whose layer " + m_definition.layers[ page.layers[ k ] ].name + " blends by " + m_definition.layers[ page.layers[ k ] ].blend +
+            Refuse( "the weight of the base layer of a page whose layer " + m_definition.layers[ page.GetLayers()[ k ] ].GetName() + " blends by " + m_definition.layers[ page.GetLayers()[ k ] ].GetBlend() +
                     " needs the heights of the layer textures, which are not on the CPU: no grass on that page" );
             return false;
         }
     }
     GUCEF::vector< UInt32 > sum( (size_t) side * side, 0 );
-    for ( size_t b=0; b<page.blend.size(); ++b )
+    for ( size_t b=0; b<page.GetBlend().size(); ++b )
     {
         GUCEF::vector< UInt8 > bytes;
-        if ( !ReadPicture( page.blend[ b ], bytes, size, side, problem ) )
+        if ( !ReadPicture( page.GetBlend()[ b ], bytes, size, side, problem ) )
         {
-            Refuse( "the blend picture " + page.blend[ b ] + " cannot be read: " + problem );
+            Refuse( "the blend picture " + page.GetBlend()[ b ] + " cannot be read: " + problem );
             return false;
         }
         for ( size_t i=0; i<sum.size(); ++i )
@@ -1042,8 +1042,8 @@ CGrassField::GetHoles( UInt32 pageX, UInt32 pageZ )
     const UInt32 slot = pageZ * m_definition.pagesX + pageX;
     if ( slot >= m_pageOfGrid.size() || m_pageOfGrid[ slot ] < 0 )
         return GUCEF_NULL;
-    const CTerrainDefinition::SPage& page = m_definition.pages[ (size_t) m_pageOfGrid[ slot ] ];
-    if ( page.holes.IsNULLOrEmpty() )
+    const CTerrainDefinition::CPage& page = m_definition.pages[ (size_t) m_pageOfGrid[ slot ] ];
+    if ( page.GetHoles().IsNULLOrEmpty() )
         return GUCEF_NULL;
     THoleMap::iterator found = m_holes.find( slot );
     if ( found != m_holes.end() )
@@ -1052,9 +1052,9 @@ CGrassField::GetHoles( UInt32 pageX, UInt32 pageZ )
     CORE::CString problem;
     UInt32 size = 0;
     const UInt32 expected = m_definition.holesPerQuad ? m_definition.pageQuads : m_definition.pageQuads + 1;
-    if ( !ReadPicture( page.holes, *holes, size, expected, problem ) )
+    if ( !ReadPicture( page.GetHoles(), *holes, size, expected, problem ) )
     {
-        Refuse( "the hole picture " + page.holes + " cannot be read: " + problem + ": the grass ignores the holes of that page" );
+        Refuse( "the hole picture " + page.GetHoles() + " cannot be read: " + problem + ": the grass ignores the holes of that page" );
         holes->clear();
     }
     m_holes[ slot ] = holes;

@@ -295,7 +295,7 @@ CGupTerrainMaterialGenerator::HasHoles( const Ogre::Terrain* terrain ) const
     UInt32 page = 0;
     if ( !FindPage( terrain, definition, page ) || !definition || page >= definition->pages.size() )
         return false;
-    return !definition->pages[ page ].holes.IsNULLOrEmpty();
+    return !definition->pages[ page ].GetHoles().IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -325,7 +325,7 @@ CGupTerrainMaterialGenerator::HasLayerNormals( const Ogre::Terrain* terrain ) co
     if ( FindPage( terrain, definition, page ) && definition )
     {
         for ( size_t d=0; d<definition->layers.size(); ++d )
-            if ( !definition->layers[ d ].normalHeight.IsNULLOrEmpty() )
+            if ( !definition->layers[ d ].GetNormalHeight().IsNULLOrEmpty() )
                 return true;
         return false;
     }

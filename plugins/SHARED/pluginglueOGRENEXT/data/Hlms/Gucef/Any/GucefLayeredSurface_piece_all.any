@@ -1,0 +1,390 @@
+//	The surface with layers of COgreNextLayeredSurface of pluginglueOGRENEXT: ground of several kinds, or a wall with strata. All in the world, up is +Y.
+//
+//		gucef_layered				1 ground, 2 wall
+//		gucef_layered_blend			the layers that a pixel has at most, 1 to 3
+//		gucef_layered_projections	1 from above, or for a wall from the side that it faces; 2 two of the three axes on slopes
+//		gucef_layered_types			the kinds of ground: more than 4 need the second slice of the weights
+//		gucef_layered_colour, _normals, _surface, _weights, _state, _stress, _macro, _user		the textures that are there
+//		gucef_layered_normals_signed	the normals are stored from -1 to 1
+//		gucef_layered_edge_noise, _slope, _variation, _far, _hex, _glow		the parts of the surface that are on
+//
+//	The values of the material, in float4:
+//
+//		0		the corner of the maps in x and z, 1 / their size in x and z
+//		1		the number of kinds, the band of heights that is blended, the shift of the borders in metres, the share of the height
+//		2		the slope from which on there is one projection, 1 / size of the variation, its strength, the scale of the far layer
+//		3		metres per pixel from which on the far layer comes, its share, the slopes where the cover of a wall starts and is complete
+//		4		wall: the two layers of the strata, the layer of the cover, the height of a stratum
+//		5		wall: the number of strata, their waves in metres, the strength of the streaks, that of the dust on top
+//		6		the colour of burnt ground as a factor, its roughness
+//		7		the colour of the dust, its roughness
+//		8		the light of heat, what wet ground loses of its colour
+//		9		the colour of the stress, its light
+//		10		the size of the cells of the stress, the speed of its lines, the width of its cracks, the strength of their slopes
+//		11		the reflectance as the specular value, the roughness of wet ground, the strength of the occlusion, the light of heat on what is around
+//		12		values of the application, 4
+//		16		the layer and the layer on slopes of the kinds, two kinds in each
+//		20		the colours of 8 strata, w: which of the two layers
+//		28		the layers, 3 for each: the tint and 1 / width; the factor and the offset of the roughness, the strength of the normals, the porosity;
+//				the factor and the offset of the height, the light of the emission mask, the metalness
+@property( gucef_layered && !hlms_shadowcaster )
+	@piece( GucefLayered_userTexture )textureMaps@value( roughness_map_idx ), samplerState@value( roughness_map_sampler )@end
+
+	@piece( GucefGraph_ps_code )
+		@insertpiece( GucefSurface_values )
+		@insertpiece( GucefSurface_vertexValues )
+		float3 gucefPosDx = OGRE_ddx( gucefWorldPos );
+		float3 gucefPosDy = OGRE_ddy( gucefWorldPos );
+		float4 gucefLayeredArea = GUCEF_SURFACE_VALUE( 0 );
+		float4 gucefLayeredBlending = GUCEF_SURFACE_VALUE( 1 );
+		float4 gucefLayeredDetail = GUCEF_SURFACE_VALUE( 2 );
+		float4 gucefLayeredFar = GUCEF_SURFACE_VALUE( 3 );
+		float4 gucefLayeredLook = GUCEF_SURFACE_VALUE( 11 );
+		float2 gucefMapUv = ( gucefWorldPos.xz - gucefLayeredArea.xy ) * gucefLayeredArea.zw;
+
+		// ---- the layers of the pixel, the strongest first
+		int gucefLayers[3];
+		float gucefWeights[3];
+		gucefLayers[0] = 0; gucefLayers[1] = 0; gucefLayers[2] = 0;
+		gucefWeights[0] = 1.0; gucefWeights[1] = 0.0; gucefWeights[2] = 0.0;
+		float3 gucefStratum = float3( 1.0, 1.0, 1.0 );
+
+		@property( gucef_layered == 1 )
+		{
+			float kinds[8];
+			for( int i=0; i<8; ++i )
+				kinds[i] = 0.0;
+			kinds[0] = 1.0;
+			@property( gucef_layered_weights )
+				float2 uv = gucefMapUv;
+				@property( gucef_layered_edge_noise )
+					float2 shift = float2( GucefSurfaceNoise( gucefWorldPos.xz * 0.83 ), GucefSurfaceNoise( gucefWorldPos.zx * 0.83 + 17.0 ) ) * 0.7 +
+								   float2( GucefSurfaceNoise( gucefWorldPos.xz * 2.9 + 5.0 ), GucefSurfaceNoise( gucefWorldPos.zx * 2.9 + 41.0 ) ) * 0.3;
+					uv += ( shift * 2.0 - 1.0 ) * gucefLayeredBlending.z * gucefLayeredArea.zw;
+				@end
+				float4 first = OGRE_SampleArray2DLevel( textureMaps@value( detail_map2_idx ), samplerState@value( detail_map2_sampler ), uv, 0.0, 0.0 );
+				kinds[0] = first.x; kinds[1] = first.y; kinds[2] = first.z; kinds[3] = first.w;
+				@property( gucef_layered_types > 4 )
+					float4 second = OGRE_SampleArray2DLevel( textureMaps@value( detail_map2_idx ), samplerState@value( detail_map2_sampler ), uv, 1.0, 0.0 );
+					kinds[4] = second.x; kinds[5] = second.y; kinds[6] = second.z; kinds[7] = second.w;
+				@end
+			@end
+			float steep = 0.0;
+			@property( gucef_layered_slope )
+				steep = smoothstep( 0.0, 1.0, saturate( ( 0.94 - gucefNormal.y ) * 8.0 + ( GucefSurfaceNoise( gucefWorldPos.xz * 1.7 ) - 0.5 ) * 0.8 ) );
+			@end
+			gucefWeights[0] = -1.0; gucefWeights[1] = -1.0; gucefWeights[2] = -1.0;
+			int count = int( gucefLayeredBlending.x );
+			for( int k=0; k<count; ++k )
+			{
+				float4 pair = GUCEF_SURFACE_VALUE( 16 + ( k >> 1 ) );
+				float2 layers = ( k & 1 ) == 0 ? pair.xy : pair.zw;
+				for( int s=0; s<2; ++s )
+				{
+					int layer = int( s == 0 ? layers.x : layers.y );
+					float weight = kinds[k] * ( s == 0 ? 1.0 - steep : steep );
+					if( weight > gucefWeights[0] )
+					{
+						gucefWeights[2] = gucefWeights[1]; gucefLayers[2] = gucefLayers[1];
+						gucefWeights[1] = gucefWeights[0]; gucefLayers[1] = gucefLayers[0];
+						gucefWeights[0] = weight; gucefLayers[0] = layer;
+					}
+					else if( weight > gucefWeights[1] )
+					{
+						gucefWeights[2] = gucefWeights[1]; gucefLayers[2] = gucefLayers[1];
+						gucefWeights[1] = weight; gucefLayers[1] = layer;
+					}
+					else if( weight > gucefWeights[2] )
+					{
+						gucefWeights[2] = weight; gucefLayers[2] = layer;
+					}
+				}
+			}
+		}
+		@end
+
+		@property( gucef_layered == 2 )
+		float gucefLayeredDust = 0.0;
+		{
+			float4 layers = GUCEF_SURFACE_VALUE( 4 );
+			float4 strata = GUCEF_SURFACE_VALUE( 5 );
+			// strata run on around corners: they follow the height, with slow waves
+			float along = gucefWorldPos.x + gucefWorldPos.z;
+			float across = gucefWorldPos.x - gucefWorldPos.z;
+			float level = ( gucefWorldPos.y + ( GucefSurfaceNoise( float2( along, across ) * 0.11 ) - 0.5 ) * 2.0 * strata.y + 512.0 ) / layers.w;
+			float band = floor( level );
+			float soft = saturate( ( level - band ) * layers.w / 0.12 );
+			float count = max( strata.x, 1.0 );
+			float4 here = GUCEF_SURFACE_VALUE( 20.0 + band - floor( band / count ) * count );
+			float4 below = GUCEF_SURFACE_VALUE( 20.0 + band - 1.0 - floor( ( band - 1.0 ) / count ) * count );
+			gucefStratum = lerp( below.xyz, here.xyz, soft );
+			gucefLayers[0] = int( here.w < 0.5 ? layers.x : layers.y );
+			float cover = smoothstep( gucefLayeredFar.z, gucefLayeredFar.w, gucefNormal.y + ( GucefSurfaceNoise( float2( along, across ) * 1.3 ) - 0.5 ) * 0.3 );
+			gucefLayers[1] = int( layers.z );
+			gucefWeights[0] = 1.0 - cover;
+			gucefWeights[1] = cover;
+			// streaks run down from the lip
+			float streak = GucefSurfaceNoise( float2( along * 2.3, gucefWorldPos.y * 0.17 ) ) * GucefSurfaceNoise( float2( across * 2.9, gucefWorldPos.y * 0.13 ) );
+			gucefStratum *= 1.0 - strata.z * smoothstep( 0.25, 0.6, streak ) * gucefVertexValues.z;
+			gucefStratum = lerp( gucefStratum, float3( 1.0, 1.0, 1.0 ), cover );
+			gucefLayeredDust = strata.w * smoothstep( 0.3, 0.8, gucefNormal.y );
+			if( cover > 0.5 )
+			{
+				gucefLayers[1] = gucefLayers[0]; gucefLayers[0] = int( layers.z );
+				gucefWeights[1] = 1.0 - cover; gucefWeights[0] = cover;
+			}
+		}
+		@end
+
+		// ---- the axes from which the pictures are laid on the surface. The third goes to 0 where it changes places with the second
+		int gucefAxes[2];
+		float gucefAxisWeights[2];
+		{
+			float limit = sqrt( max( 1.0 - gucefLayeredDetail.x * gucefLayeredDetail.x, 0.0 ) );
+			float3 size = float3( max( abs( gucefNormal.x ) - limit, 0.0 ), abs( gucefNormal.y ), max( abs( gucefNormal.z ) - limit, 0.0 ) );
+			gucefAxes[0] = 1; gucefAxes[1] = 1;
+			gucefAxisWeights[0] = 1.0; gucefAxisWeights[1] = 0.0;
+			@property( gucef_layered == 2 || gucef_layered_projections > 1 )
+				float least = min( size.x, min( size.y, size.z ) );
+				float most = max( size.x, max( size.y, size.z ) );
+				int a = size.y >= most ? 1 : ( size.x >= most ? 0 : 2 );
+				int c = size.x <= least && a != 0 ? 0 : ( size.z <= least && a != 2 ? 2 : 1 );
+				gucefAxes[0] = a;
+				@property( gucef_layered_projections > 1 )
+					int b = 3 - a - c;
+					float middle = b == 0 ? size.x : ( b == 1 ? size.y : size.z );
+					gucefAxes[1] = b;
+					gucefAxisWeights[1] = ( middle - least ) / max( most + middle - 2.0 * least, 1.0e-4 );
+					gucefAxisWeights[0] = 1.0 - gucefAxisWeights[1];
+				@end
+			@end
+		}
+
+		// ---- the layers
+		float gucefMetresPerPixel = max( length( gucefPosDx ), length( gucefPosDy ) );
+		float4 gucefColours[3];
+		float4 gucefDetails[3];			// roughness, occlusion, porosity, emission
+		float4 gucefNormals[3];			// w: metalness
+		float gucefHeights[3];
+		for( int i=0; i<@value( gucef_layered_blend ); ++i )
+		{
+			float4 tint = GUCEF_SURFACE_VALUE( 28 + gucefLayers[i] * 3 );
+			float4 surface = GUCEF_SURFACE_VALUE( 29 + gucefLayers[i] * 3 );
+			float4 relief = GUCEF_SURFACE_VALUE( 30 + gucefLayers[i] * 3 );
+			float4 colour = float4( 0.0, 0.0, 0.0, 0.0 );
+			float4 details = float4( 0.0, 0.0, 0.0, 0.0 );
+			float3 normal = float3( 0.0, 0.0, 0.0 );
+			float layer = float( gucefLayers[i] );
+			for( int p=0; p<@value( gucef_layered_projections ) && gucefWeights[i] > 0.0; ++p )
+			{
+				float share = gucefAxisWeights[p];
+				if( share <= 0.0 )
+					continue;
+				int axis = gucefAxes[p];
+				float2 uv = ( axis == 1 ? gucefWorldPos.xz : ( axis == 0 ? gucefWorldPos.zy : gucefWorldPos.xy ) ) * tint.w;
+				float2 dx = ( axis == 1 ? gucefPosDx.xz : ( axis == 0 ? gucefPosDx.zy : gucefPosDx.xy ) ) * tint.w;
+				float2 dy = ( axis == 1 ? gucefPosDy.xz : ( axis == 0 ? gucefPosDy.zy : gucefPosDy.xy ) ) * tint.w;
+				float3 shares = float3( 1.0, 0.0, 0.0 );
+				float2 offsets[3];
+				offsets[0] = float2( 0.0, 0.0 ); offsets[1] = float2( 0.0, 0.0 ); offsets[2] = float2( 0.0, 0.0 );
+				int places = 1;
+				@property( gucef_layered_hex )
+					// the strongest layer has a place of its own in the picture for each corner of a triangle
+					if( i == 0 )
+					{
+						float2 skewed = float2( uv.x - uv.y * 0.57735027, uv.y * 1.15470054 ) * 1.7;
+						float2 corner = floor( skewed );
+						float2 inside = skewed - corner;
+						float side = inside.x + inside.y > 1.0 ? 1.0 : 0.0;
+						offsets[0] = GucefSurfaceHash2( corner + float2( side, side ) );
+						offsets[1] = GucefSurfaceHash2( corner + float2( 1.0, 0.0 ) );
+						offsets[2] = GucefSurfaceHash2( corner + float2( 0.0, 1.0 ) );
+						shares = side < 0.5 ? float3( 1.0 - inside.x - inside.y, inside.x, inside.y ) : float3( inside.x + inside.y - 1.0, 1.0 - inside.y, 1.0 - inside.x );
+						shares = shares * shares * shares;
+						shares /= shares.x + shares.y + shares.z;
+						places = 3;
+					}
+				@end
+				float4 seen = float4( 0.0, 0.0, 0.0, 0.0 );
+				float4 mask = float4( 0.0, 0.0, 0.0, 0.0 );
+				float2 slope = float2( 0.0, 0.0 );
+				for( int h=0; h<places; ++h )
+				{
+					float part = h == 0 ? shares.x : ( h == 1 ? shares.y : shares.z );
+					float2 place = uv + offsets[h];
+					@property( gucef_layered_colour )
+						seen += part * OGRE_SampleArray2DGrad( textureMaps@value( diffuse_map_idx ), samplerState@value( diffuse_map_sampler ), place, layer, dx, dy );
+					@else
+						seen += part * float4( 1.0, 1.0, 1.0, 0.5 );
+					@end
+					@property( gucef_layered_surface )
+						mask += part * OGRE_SampleArray2DGrad( textureMaps@value( detail_map1_idx ), samplerState@value( detail_map1_sampler ), place, layer, dx, dy );
+					@else
+						mask += part * float4( 1.0, 1.0, 0.5, 0.0 );
+					@end
+					@property( gucef_layered_normals )
+						slope += part * OGRE_SampleArray2DGrad( textureMaps@value( detail_map0_idx ), samplerState@value( detail_map0_sampler ), place, layer, dx, dy ).xy;
+					@end
+				}
+				@property( gucef_layered_normals && !gucef_layered_normals_signed )
+					slope = slope * 2.0 - 1.0;
+				@end
+				@property( gucef_layered_far && gucef_layered_colour )
+					// far away the same picture once more in another size hides that it repeats
+					float far = saturate( gucefMetresPerPixel / gucefLayeredFar.x - 1.0 ) * gucefLayeredFar.y * smoothstep( 0.3, 0.7, GucefSurfaceNoise( gucefWorldPos.xz * 0.06 + layer ) );
+					if( far > 0.0 )
+					{
+						// turned and slowly shifted, so that it does not repeat in rows along the axes
+						float2 turned = float2( uv.x * 0.7986 - uv.y * 0.6018, uv.x * 0.6018 + uv.y * 0.7986 ) * gucefLayeredDetail.w + 0.37;
+						turned += float2( GucefSurfaceNoise( gucefWorldPos.xz * 0.037 + 11.0 ), GucefSurfaceNoise( gucefWorldPos.zx * 0.037 + 53.0 ) );
+						float2 turnedX = float2( dx.x * 0.7986 - dx.y * 0.6018, dx.x * 0.6018 + dx.y * 0.7986 ) * gucefLayeredDetail.w;
+						float2 turnedY = float2( dy.x * 0.7986 - dy.y * 0.6018, dy.x * 0.6018 + dy.y * 0.7986 ) * gucefLayeredDetail.w;
+						seen.xyz = lerp( seen.xyz, OGRE_SampleArray2DGrad( textureMaps@value( diffuse_map_idx ), samplerState@value( diffuse_map_sampler ), turned, layer, turnedX, turnedY ).xyz, far );
+					}
+				@end
+				slope *= surface.z;
+				float up = sqrt( max( 1.0 - dot( slope, slope ), 0.04 ) );
+				float3 bent = axis == 1 ? float3( slope.x + gucefNormal.x, up * gucefNormal.y, slope.y + gucefNormal.z ) :
+							  ( axis == 0 ? float3( up * gucefNormal.x, slope.y + gucefNormal.y, slope.x + gucefNormal.z ) :
+											float3( slope.x + gucefNormal.x, slope.y + gucefNormal.y, up * gucefNormal.z ) );
+				colour += share * seen;
+				details += share * mask;
+				normal += share * bent;
+			}
+			gucefColours[i] = float4( colour.xyz * tint.xyz, colour.w );
+			gucefDetails[i] = float4( saturate( details.x * surface.x + surface.y ), details.y, saturate( details.z * surface.w * 2.0 ), details.w * relief.z );
+			gucefNormals[i] = float4( normal, relief.w );
+			// a layer without weight has no height, so that it does not stand out where it begins
+			gucefHeights[i] = gucefWeights[i] + ( colour.w * relief.x + relief.y ) * gucefLayeredBlending.w * saturate( gucefWeights[i] * 8.0 );
+		}
+
+		// ---- of the heights only what lies in a band below the highest counts: fine layers fill the gaps between coarse ones
+		float4 gucefColour = gucefColours[0];
+		float4 gucefDetail = gucefDetails[0];
+		float4 gucefBent = gucefNormals[0];
+		@property( gucef_layered_blend > 1 )
+		{
+			float highest = gucefHeights[0];
+			for( int i=1; i<@value( gucef_layered_blend ); ++i )
+				highest = max( highest, gucefHeights[i] );
+			float sum = 0.0;
+			gucefColour = float4( 0.0, 0.0, 0.0, 0.0 );
+			gucefDetail = float4( 0.0, 0.0, 0.0, 0.0 );
+			gucefBent = float4( 0.0, 0.0, 0.0, 0.0 );
+			for( int i=0; i<@value( gucef_layered_blend ); ++i )
+			{
+				float share = gucefWeights[i] > 0.0 ? max( gucefHeights[i] - highest + gucefLayeredBlending.y, 0.0 ) : 0.0;
+				gucefColour += share * gucefColours[i];
+				gucefDetail += share * gucefDetails[i];
+				gucefBent += share * gucefNormals[i];
+				sum += share;
+			}
+			sum = 1.0 / max( sum, 1.0e-5 );
+			gucefColour *= sum;
+			gucefDetail *= sum;
+			gucefBent *= sum;
+		}
+		@end
+
+		float3 gucefSurfaceBaseColor = gucefColour.xyz * gucefStratum;
+		float gucefSurfaceRoughness = gucefDetail.x;
+		float gucefSurfaceMetallic = gucefBent.w;
+		float3 gucefSurfaceNormal = GucefGraphNormalize( gucefBent.xyz );
+		float3 gucefSurfaceEmissive = gucefColour.xyz * gucefDetail.w;
+		float gucefSurfaceSpecular = gucefLayeredLook.x;
+		float gucefSurfaceOcclusion = lerp( 1.0, gucefVertexValues.x * gucefDetail.y, gucefLayeredLook.z );
+		float gucefSurfaceOpacity = 1.0;
+		float gucefSurfaceOpacityMask = 1.0;
+		float gucefSurfaceMaskClip = 0.0;
+
+		@property( gucef_layered_variation )
+		{
+			// slow changes of brightness and hue over the whole surface
+			@property( gucef_layered_macro )
+				// the picture twice, turned by two angles and in sizes without a common multiple: the sum has no visible period
+				float4 slowPlace = float4( gucefWorldPos.x * 0.8290 - gucefWorldPos.z * 0.5592, gucefWorldPos.x * 0.5592 + gucefWorldPos.z * 0.8290,
+										   gucefWorldPos.x * 0.3584 + gucefWorldPos.z * 0.9336, gucefWorldPos.z * 0.3584 - gucefWorldPos.x * 0.9336 ) * gucefLayeredDetail.y;
+				float slowLevel = gucefMetresPerPixel * gucefLayeredDetail.y;
+				float3 slow = OGRE_SampleArray2DGrad( textureMaps@value( specular_map_idx ), samplerState@value( specular_map_sampler ), slowPlace.xy, 0.0, float2( slowLevel, 0.0 ), float2( 0.0, slowLevel ) ).xyz +
+							  OGRE_SampleArray2DGrad( textureMaps@value( specular_map_idx ), samplerState@value( specular_map_sampler ), slowPlace.zw * 0.381966 + 0.21, 0.0, float2( slowLevel, 0.0 ) * 0.381966, float2( 0.0, slowLevel ) * 0.381966 ).xyz;
+				slow = ( slow - 1.0 ) * 1.4;
+			@else
+				float2 place = gucefWorldPos.xz * gucefLayeredDetail.y;
+				float bright = GucefSurfaceNoise( place * 4.0 ) * 0.6 + GucefSurfaceNoise( place * 11.0 + 3.0 ) * 0.4;
+				float hue = GucefSurfaceNoise( place * 5.0 + 71.0 ) * 2.0 - 1.0;
+				float3 slow = float3( 1.0, 1.0, 1.0 ) * ( bright * 2.0 - 1.0 ) + float3( 0.4, 0.0, -0.4 ) * hue;
+			@end
+			gucefSurfaceBaseColor *= max( float3( 1.0, 1.0, 1.0 ) + slow * gucefLayeredDetail.z, 0.0 );
+		}
+		@end
+
+		// ---- what happened to the surface
+		@property( gucef_layered_state )
+		{
+			float4 state = OGRE_SampleArray2DLevel( textureMaps@value( detail_map3_idx ), samplerState@value( detail_map3_sampler ), gucefMapUv, 0.0, 0.0 );
+			@property( gucef_layered == 2 )
+				state.w = max( state.w, gucefLayeredDust );
+			@end
+			float4 burnt = GUCEF_SURFACE_VALUE( 6 );
+			float4 dust = GUCEF_SURFACE_VALUE( 7 );
+			float4 heat = GUCEF_SURFACE_VALUE( 8 );
+			gucefSurfaceBaseColor *= lerp( float3( 1.0, 1.0, 1.0 ), burnt.xyz, state.x );
+			gucefSurfaceRoughness = lerp( gucefSurfaceRoughness, burnt.w, state.x );
+			float lying = saturate( state.w * 1.5 - gucefColour.w * 0.5 ) * saturate( gucefSurfaceNormal.y * 1.5 );
+			gucefSurfaceBaseColor = lerp( gucefSurfaceBaseColor, dust.xyz, lying );
+			gucefSurfaceRoughness = lerp( gucefSurfaceRoughness, dust.w, lying );
+			gucefSurfaceBaseColor *= 1.0 - state.y * heat.w * gucefDetail.z;
+			gucefSurfaceRoughness = lerp( gucefSurfaceRoughness, min( gucefSurfaceRoughness, gucefLayeredLook.y ), state.y );
+			// deep places are the hottest, from dark red to the colour of the heat
+			float glow = saturate( state.z * 1.3 - gucefColour.w * 0.3 );
+			gucefSurfaceEmissive += heat.xyz * float3( glow, glow * glow, glow * glow * glow ) * glow;
+			@property( gucef_layered_glow )
+				float around = 0.0;
+				for( int i=0; i<4; ++i )
+				{
+					float2 way = i == 0 ? float2( 3.0, 1.2 ) : ( i == 1 ? float2( -1.2, 3.0 ) : ( i == 2 ? float2( -3.0, -1.2 ) : float2( 1.2, -3.0 ) ) );
+					around += OGRE_SampleArray2DLevel( textureMaps@value( detail_map3_idx ), samplerState@value( detail_map3_sampler ), gucefMapUv + way * gucefLayeredArea.zw, 0.0, 0.0 ).z * 0.25;
+				}
+				gucefSurfaceEmissive += gucefSurfaceBaseColor * heat.xyz * around * gucefLayeredLook.w;
+			@end
+		}
+		@end
+		@property( gucef_layered == 2 && !gucef_layered_state )
+			gucefSurfaceBaseColor = lerp( gucefSurfaceBaseColor, GUCEF_SURFACE_VALUE( 7 ).xyz, gucefLayeredDust );
+		@end
+
+		@property( gucef_layered_stress )
+		{
+			// from 0 to 4: faint lines that move, a net of cracks, wide cracks with light. The stages differ in their pattern
+			float stress = OGRE_SampleArray2DLevel( textureMaps@value( detail_weight_map_idx ), samplerState@value( detail_weight_map_sampler ), gucefMapUv, 0.0, 0.0 ).x * 4.0;
+			if( stress > 0.0 )
+			{
+				float4 accent = GUCEF_SURFACE_VALUE( 9 );
+				float4 shape = GUCEF_SURFACE_VALUE( 10 );
+				float2 place = gucefWorldPos.xz / shape.x;
+				float wave = place.x + place.y + GucefSurfaceNoise( place * 0.7 ) * 2.0 - passBuf.gucefGraphTime.y * shape.y;
+				float beat = abs( fract( wave ) * 2.0 - 1.0 );
+				float moving = smoothstep( 0.86, 1.0, beat ) * saturate( stress ) * 0.25;
+				gucefSurfaceBaseColor = lerp( gucefSurfaceBaseColor, accent.xyz, moving );
+				if( stress > 1.0 )
+				{
+					float4 net = GucefSurfaceNet( place + ( float2( GucefSurfaceNoise( place * 3.1 ), GucefSurfaceNoise( place * 3.1 + 9.0 ) ) - 0.5 ) * 0.25 );
+					float width = shape.z * saturate( stress - 1.0 ) * ( 1.0 + saturate( stress - 2.0 ) + 0.5 * saturate( stress - 3.0 ) );
+					float blur = max( gucefMetresPerPixel / shape.x, 0.004 );
+					float crack = 1.0 - smoothstep( width, width + blur + width * 0.5, net.x );
+					gucefSurfaceBaseColor *= 1.0 - 0.85 * crack;
+					gucefSurfaceBaseColor = lerp( gucefSurfaceBaseColor, gucefSurfaceBaseColor * ( accent.xyz + 0.5 ), saturate( stress - 1.0 ) * 0.35 );
+					float open = saturate( stress - 2.0 );
+					gucefSurfaceEmissive += accent.xyz * accent.w * open * ( crack + 0.06 * ( 1.0 - smoothstep( width, width * 2.5 + blur, net.x ) ) );
+					// the borders of the pieces rise in the light only
+					float lift = ( 1.0 - smoothstep( width, width * 3.0 + 0.02, net.x ) ) * ( 1.0 - crack ) * open * shape.w;
+					float2 outwards = net.zw / max( net.y, 0.05 );
+					gucefSurfaceNormal = GucefGraphNormalize( gucefSurfaceNormal + float3( outwards.x, 0.0, outwards.y ) * lift );
+				}
+			}
+		}
+		@end
+		@insertpiece( GucefLayered_code )
+		#undef GUCEF_SURFACE_VALUE
+	@end
+@end

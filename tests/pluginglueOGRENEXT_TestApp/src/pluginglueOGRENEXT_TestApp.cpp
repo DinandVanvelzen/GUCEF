@@ -84,7 +84,11 @@
 #include "TestOgreNextVirtualTextures.h"
 #include "TestOgreNextSceneContent.h"
 #include "TestOgreNextDebugDraw.h"
+#include "TestOgreNextDynamicMesh.h"
+#include "TestOgreNextScreenWarp.h"
+#include "TestOgreNextSurfaces.h"
 #include "TestOgreNextSymbols.h"
+#include "TestOgreNextTerrain.h"
 #include "common/TestStreamAdapters.h"
 #include "common/TestVfsArchive.h"
 #include "common/TestSfxConversion.h"
@@ -177,6 +181,10 @@ GUCEF_OSMAIN_BEGIN
         PerformOgreNextSceneContentTests();
         PerformOgreNextImpostorTests();
         PerformOgreNextVirtualTextureTests();
+        PerformOgreNextDynamicMeshTests();
+        PerformOgreNextScreenWarpTests();
+        PerformOgreNextSurfaceTests();
+        PerformOgreNextTerrainTests();
 
         // the debug draw renderer and the particle stepping of the support library
         PerformDebugDrawTests();

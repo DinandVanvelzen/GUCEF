@@ -6,5 +6,6 @@
         <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestVfsArchive.cpp" TYPE="FILE" />
         <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestIOAccessArchive.cpp" TYPE="FILE" />
         <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestSfxConversion.cpp" TYPE="FILE" />
+        <ITEM NAME="../pluginglueOGRE_TestApp/src/common/TestTerrainReference.cpp" TYPE="FILE" />
     </INCLUDES>
 </PROJECTGENERATOR>

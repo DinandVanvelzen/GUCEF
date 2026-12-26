@@ -1,0 +1,40 @@
+<ModuleInfoEntry>
+    <Module Name="OgreNextPlugin_GucefTerrain" Type="SharedLibrary" Platform="linux;mswin;android;osx" Tags="plugin">
+        <ModuleMetaData>
+            <License>Apache 2.0</License>
+            <SemVer>0.1.0.0</SemVer>
+            <DescriptionHeadline>OgreNext plugin with the terrain renderer of GUCEF</DescriptionHeadline>
+            <DescriptionDetails>Draws terrains of the format gupterrain with OgreNext: a height map in the vertex shader with rings of detail around the camera that turn into each other without steps, up to 8 layers per page with pictures or material graphs on the PBS of pluginglueOGRENEXT, holes, and the shadow of the ground from compute shaders. The rings, the height map and the shadow come from the Terra sample of OgreNext. The plugin adds its factory to COgreNextTerrainFactories of pluginglueOGRENEXT, which the scenes make their terrains with.</DescriptionDetails>
+            <Authors>
+                <Author>Dinand Vanvelzen</Author>
+            </Authors>
+            <Maintainers>
+                <Maintainer>Dinand Vanvelzen</Maintainer>
+            </Maintainers>
+        </ModuleMetaData>
+        <Dependencies>
+            <Dependency Name="gucefHeaders" />
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="pluginglueOGRECOMMON" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNext.CommonInclude" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+        </Dependencies>
+        <Linker>
+            <Dependency Name="gucefMT" />
+            <Dependency Name="gucefCORE" />
+            <Dependency Name="gucefMATERIAL" />
+            <Dependency Name="pluginglueOGRENEXT" />
+            <Dependency Name="OgreNextMain" />
+            <Dependency Name="OgreNextHlmsPbs" />
+        </Linker>
+        <Preprocessor>
+            <Define String="GUCEF_OGRENEXTPLUGIN_GUCEFTERRAIN_BUILD_MODULE" />
+            <Define String="Ogre=OgreNext" />
+        </Preprocessor>
+        <Compiler MinCppStandard="14" />
+    </Module>
+</ModuleInfoEntry>

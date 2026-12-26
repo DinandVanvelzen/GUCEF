@@ -266,11 +266,12 @@ CMaterialTestPbs::Register( bool withLibrary )
 
 /*-------------------------------------------------------------------------*/
 
-CMaterialTestScene::CMaterialTestScene( bool withShadows, const char* workspace )
+CMaterialTestScene::CMaterialTestScene( bool withShadows, const char* workspace, UInt32 size )
     : m_rig()
     , m_camera( GUCEF_NULL )
     , m_texture( GUCEF_NULL )
     , m_workspace( GUCEF_NULL )
+    , m_size( size )
     , m_image()
 {GUCEF_TRACE;
 
@@ -289,7 +290,7 @@ CMaterialTestScene::CMaterialTestScene( bool withShadows, const char* workspace 
     Ogre::TextureGpuManager* textures = root.getRenderSystem()->getTextureGpuManager();
     m_texture = textures->createTexture( ( "MaterialPicture" + CORE::UInt32ToString( ++counter ) ).STL_String(), Ogre::GpuPageOutStrategy::Discard,
                                          Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D );
-    m_texture->setResolution( PictureSize, PictureSize );
+    m_texture->setResolution( size, size );
     m_texture->setPixelFormat( Ogre::PFG_RGBA8_UNORM );
     m_texture->scheduleTransitionTo( Ogre::GpuResidency::Resident );
 
@@ -381,8 +382,8 @@ CMaterialTestScene::Byte( Ogre::Real x, Ogre::Real y, UInt32 channel ) const
 {GUCEF_TRACE;
 
     const Ogre::Real halfWidth = 6.0f * (Ogre::Real) tan( 22.5 * 3.14159265358979 / 180.0 );
-    const UInt32 column = (UInt32) ( ( x / halfWidth * 0.5f + 0.5f ) * (Ogre::Real) PictureSize );
-    const UInt32 row = (UInt32) ( ( 0.5f - y / halfWidth * 0.5f ) * (Ogre::Real) PictureSize );
+    const UInt32 column = (UInt32) ( ( x / halfWidth * 0.5f + 0.5f ) * (Ogre::Real) m_size );
+    const UInt32 row = (UInt32) ( ( 0.5f - y / halfWidth * 0.5f ) * (Ogre::Real) m_size );
     return (Int32) static_cast< const UInt8* >( m_image.getData( 0 ).at( column, row, 0 ) )[ channel ];
 }
 
@@ -419,21 +420,33 @@ CMaterialTestScene::GetCamera( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-CLookTestScene::CLookTestScene( bool sRgbTarget )
+const Ogre::Image2&
+CMaterialTestScene::GetPicture( void ) const
+{GUCEF_TRACE;
+
+    return m_image;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLookTestScene::CLookTestScene( bool sRgbTarget, UInt32 size )
     : scene( false )
     , look()
     , m_target( GUCEF_NULL )
+    , m_size( size )
     , m_image()
 {GUCEF_TRACE;
 
     static UInt32 counter = 0;
     m_target = Ogre::Root::getSingleton().getRenderSystem()->getTextureGpuManager()->createTexture( ( "LookPicture" + CORE::UInt32ToString( ++counter ) ).STL_String(), Ogre::GpuPageOutStrategy::Discard,
                                                                                                     Ogre::TextureFlags::RenderToTexture, Ogre::TextureTypes::Type2D );
-    m_target->setResolution( 128, 128 );
+    m_target->setResolution( size, size );
     m_target->setPixelFormat( sRgbTarget ? Ogre::PFG_RGBA8_UNORM_SRGB : Ogre::PFG_RGBA8_UNORM );
     m_target->scheduleTransitionTo( Ogre::GpuResidency::Resident );
     // the values of the other tests are those of the light of the lights alone
     look.Enable( PLUGINGLUE::OGRENEXT::COgreNextSceneLook::FEATURE_INDIRECT_LIGHT, false );
+    // and the texels at an edge those of its two sides
+    look.Enable( PLUGINGLUE::OGRENEXT::COgreNextSceneLook::FEATURE_ANTIALIASING, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -490,7 +503,7 @@ CLookTestScene::Byte( Ogre::Real x, Ogre::Real y, UInt32 channel ) const
 {GUCEF_TRACE;
 
     const Ogre::Real halfWidth = 6.0f * 0.414213562f;
-    return (Int32) static_cast< const UInt8* >( m_image.getData( 0 ).at( (size_t) ( ( x / halfWidth * 0.5f + 0.5f ) * 128.0f ), (size_t) ( ( 0.5f - y / halfWidth * 0.5f ) * 128.0f ), 0 ) )[ channel ];
+    return (Int32) static_cast< const UInt8* >( m_image.getData( 0 ).at( (size_t) ( ( x / halfWidth * 0.5f + 0.5f ) * (Ogre::Real) m_size ), (size_t) ( ( 0.5f - y / halfWidth * 0.5f ) * (Ogre::Real) m_size ), 0 ) )[ channel ];
 }
 
 /*-------------------------------------------------------------------------*/
@@ -529,9 +542,18 @@ Ogre::Vector3
 CLookTestScene::GetRay( Ogre::Real x, Ogre::Real y ) const
 {GUCEF_TRACE;
 
-    const Ogre::Real width = 12.0f * 0.414213562f / 128.0f;
+    const Ogre::Real width = 12.0f * 0.414213562f / (Ogre::Real) m_size;
     const Ogre::Vector3 inView( ( Ogre::Math::Floor( x / width ) + 0.5f ) * width, ( Ogre::Math::Ceil( y / width ) - 0.5f ) * width, -6.0f );
     return scene.GetCamera()->getDerivedOrientation() * inView.normalisedCopy();
+}
+
+/*-------------------------------------------------------------------------*/
+
+const Ogre::Image2&
+CLookTestScene::GetPicture( void ) const
+{GUCEF_TRACE;
+
+    return m_image;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -692,6 +714,61 @@ MakeMaterialTestTexture( const char* name, UInt8 r, UInt8 g, UInt8 b, UInt8 a )
     texture->_setNextResidencyStatus( Ogre::GpuResidency::Resident );
     image.uploadTo( texture, 0, 0 );
     return texture;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+SaveMaterialTestPicture( const CORE::CString& name, const Ogre::Image2& picture )
+{GUCEF_TRACE;
+
+    CORE::CString path = CORE::GetEnv( "GUCEF_TEST_PICTURES" );
+    if ( path.IsNULLOrEmpty() )
+        return;
+    CORE::AppendToPath( path, name + ".ppm" );
+    CORE::CFileAccess file( path, "wb" );
+    const CORE::CString header = "P6 " + CORE::ToString( picture.getWidth() ) + " " + CORE::ToString( picture.getHeight() ) + " 255\n";
+    file.Write( header.C_String(), header.ByteSize() - 1, 1 );
+    GUCEF::vector< UInt8 > row( (size_t) picture.getWidth() * 3 );
+    for ( UInt32 y=0; y<picture.getHeight(); ++y )
+    {
+        const UInt8* texel = static_cast< const UInt8* >( picture.getData( 0 ).at( 0, y, 0 ) );
+        for ( size_t x=0; x<picture.getWidth(); ++x )
+            for ( size_t c=0; c<3; ++c )
+                row[ x * 3 + c ] = texel[ x * 4 + c ];
+        file.Write( &row[ 0 ], (UInt32) row.size(), 1 );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CompareMaterialTestPictures( const Ogre::Image2& a, const Ogre::Image2& b, Int32 tolerance, Float32& mean )
+{GUCEF_TRACE;
+
+    mean = 255.0f;
+    if ( 0 == a.getWidth() || a.getWidth() != b.getWidth() || a.getHeight() != b.getHeight() )
+        return 1.0f;
+    UInt64 sum = 0;
+    UInt32 different = 0;
+    for ( UInt32 y=0; y<a.getHeight(); ++y )
+        for ( UInt32 x=0; x<a.getWidth(); ++x )
+        {
+            const UInt8* first = static_cast< const UInt8* >( a.getData( 0 ).at( x, y, 0 ) );
+            const UInt8* second = static_cast< const UInt8* >( b.getData( 0 ).at( x, y, 0 ) );
+            Int32 most = 0;
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const Int32 difference = abs( (Int32) first[ c ] - (Int32) second[ c ] );
+                most = difference > most ? difference : most;
+                sum += (UInt64) difference;
+            }
+            if ( most > tolerance )
+                ++different;
+        }
+    const Float32 pixels = (Float32) a.getWidth() * (Float32) a.getHeight();
+    mean = (Float32) sum / ( pixels * 3.0f );
+    return (Float32) different / pixels;
 }
 
 /*-------------------------------------------------------------------------*/

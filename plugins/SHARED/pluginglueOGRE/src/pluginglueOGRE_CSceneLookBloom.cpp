@@ -54,6 +54,21 @@ namespace OGRE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The parameters of the fragment program of the first pass, NULL when there is none */
+static Ogre::GpuProgramParametersSharedPtr
+GetFragmentParameters( const Ogre::MaterialPtr& material )
+{GUCEF_TRACE;
+
+    if ( !material )
+        return Ogre::GpuProgramParametersSharedPtr();
+    Ogre::Technique* technique = material->getBestTechnique();
+    if ( GUCEF_NULL == technique || technique->getNumPasses() < 1 || !technique->getPass( 0 )->hasFragmentProgram() )
+        return Ogre::GpuProgramParametersSharedPtr();
+    return technique->getPass( 0 )->getFragmentProgramParameters();
+}
+
+/*-------------------------------------------------------------------------*/
+
 const char*
 CSceneLookBloom::GetCompositorName( void )
 {GUCEF_TRACE;
@@ -154,15 +169,37 @@ CSceneLookBloom::GetPrefilterAmount( Float32 luminance, Float32 threshold )
 /*-------------------------------------------------------------------------*/
 
 void
+CSceneLookBloom::notifyMaterialSetup( Ogre::uint32 passId, Ogre::MaterialPtr& material )
+{GUCEF_TRACE;
+
+    if ( PASSID_UP != passId && PASSID_COMPOSITE != passId )
+        return;
+    Ogre::GpuProgramParametersSharedPtr parameters = GetFragmentParameters( material );
+    if ( !parameters )
+        return;
+    // a sampler that is bound in the source is no parameter
+    parameters->setIgnoreMissingParams( true );
+    try
+    {
+        parameters->setNamedConstant( PASSID_UP == passId ? "fineTex" : "sceneTex", (int) 0 );
+        parameters->setNamedConstant( PASSID_UP == passId ? "coarseTex" : "bloomTex", (int) 1 );
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CSceneLookBloom: The samplers of compositor pass " << (UInt32) passId << " cannot be set: " << e.getDescription() );
+    }
+    parameters->setIgnoreMissingParams( false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CSceneLookBloom::notifyMaterialRender( Ogre::uint32 passId, Ogre::MaterialPtr& material )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL == m_settings || !material )
+    if ( GUCEF_NULL == m_settings )
         return;
-    Ogre::Technique* technique = material->getBestTechnique();
-    if ( GUCEF_NULL == technique || technique->getNumPasses() < 1 || !technique->getPass( 0 )->hasFragmentProgram() )
-        return;
-    Ogre::GpuProgramParametersSharedPtr parameters = technique->getPass( 0 )->getFragmentProgramParameters();
+    Ogre::GpuProgramParametersSharedPtr parameters = GetFragmentParameters( material );
     if ( !parameters )
         return;
     try

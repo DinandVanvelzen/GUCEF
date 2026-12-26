@@ -498,6 +498,26 @@ PerformOgreNextPlatformTests( void )
             ASSERT_TRUE( 1 == TSupport::GetPulseIntervalInMs( 1000 ) );
             ASSERT_TRUE( 1 == TSupport::GetPulseIntervalInMs( 5000 ) );
 
+            // ten seconds of pulses every 2 ms
+            const UInt32 frequencies[ 4 ] = { 30, 60, 144, 500 };
+            for ( UInt32 f=0; f<4; ++f )
+            {
+                Float64 nextFrame = 0.0;
+                UInt32 frames = 0;
+                for ( UInt32 p=0; p<5000; ++p )
+                    if ( TSupport::IsFrameDue( frequencies[ f ], 1000000.0 + 2.0 * p, nextFrame ) )
+                        ++frames;
+                ASSERT_TRUE( frames >= 10 * frequencies[ f ] - 2 && frames <= 10 * frequencies[ f ] + 2 );
+            }
+            // a pause is not made up for, a higher frequency counts at once, and 0 has no limit
+            Float64 nextFrame = 0.0;
+            ASSERT_TRUE( TSupport::IsFrameDue( 60, 1000.0, nextFrame ) );
+            ASSERT_FALSE( TSupport::IsFrameDue( 60, 1010.0, nextFrame ) );
+            ASSERT_TRUE( TSupport::IsFrameDue( 60, 5000.0, nextFrame ) );
+            ASSERT_FALSE( TSupport::IsFrameDue( 60, 5002.0, nextFrame ) );
+            ASSERT_TRUE( TSupport::IsFrameDue( 200, 5006.0, nextFrame ) );
+            ASSERT_TRUE( TSupport::IsFrameDue( 0, 5006.0, nextFrame ) && TSupport::IsFrameDue( 0, 5006.0, nextFrame ) );
+
             ASSERT_TRUE( TSupport::CanResizeOffscreenWindow( TSupport::RENDERSYSTEMKIND_GL3PLUS ) );
             ASSERT_FALSE( TSupport::CanResizeOffscreenWindow( TSupport::RENDERSYSTEMKIND_VULKAN ) );
 

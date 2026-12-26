@@ -101,8 +101,8 @@ class CMaterialTestScene
 
     static const GUCEF::UInt32 PictureSize = 128;
 
-    /** With shadows there is one map for one directional light. 'workspace' is the definition to use instead of the usual one */
-    CMaterialTestScene( bool withShadows, const char* workspace = GUCEF_NULL );
+    /** With shadows there is one map for one directional light. 'workspace' is the definition to use instead of the usual one, 'size' the pixels of a side of the picture */
+    CMaterialTestScene( bool withShadows, const char* workspace = GUCEF_NULL, GUCEF::UInt32 size = PictureSize );
 
     ~CMaterialTestScene();
 
@@ -126,6 +126,9 @@ class CMaterialTestScene
 
     Ogre::Camera* GetCamera( void ) const;
 
+    /** The picture of the last Draw() */
+    const Ogre::Image2& GetPicture( void ) const;
+
     private:
 
     CMaterialTestScene( const CMaterialTestScene& src );              /**< not implemented */
@@ -135,6 +138,7 @@ class CMaterialTestScene
     Ogre::Camera* m_camera;
     Ogre::TextureGpu* m_texture;
     Ogre::CompositorWorkspace* m_workspace;
+    GUCEF::UInt32 m_size;
     Ogre::Image2 m_image;
 };
 
@@ -145,7 +149,7 @@ class CLookTestScene
 {
     public:
 
-    CLookTestScene( bool sRgbTarget = false );
+    CLookTestScene( bool sRgbTarget = false, GUCEF::UInt32 size = CMaterialTestScene::PictureSize );
 
     ~CLookTestScene();
 
@@ -168,6 +172,9 @@ class CLookTestScene
     /** The direction in the world from the camera through the middle of the pixel of a place */
     Ogre::Vector3 GetRay( Ogre::Real x, Ogre::Real y ) const;
 
+    /** The picture of the last Draw() */
+    const Ogre::Image2& GetPicture( void ) const;
+
     CMaterialTestScene scene;
     GUCEF::PLUGINGLUE::OGRENEXT::COgreNextSceneLook look;
 
@@ -177,6 +184,7 @@ class CLookTestScene
     CLookTestScene& operator=( const CLookTestScene& src );   /**< not implemented */
 
     Ogre::TextureGpu* m_target;
+    GUCEF::UInt32 m_size;
     Ogre::Image2 m_image;
 };
 
@@ -228,6 +236,14 @@ MakeMaterialTestShadowNode( const char* name );
 /** A small texture array with one slice of one colour in RGBA8 */
 Ogre::TextureGpu*
 MakeMaterialTestTexture( const char* name, GUCEF::UInt8 r, GUCEF::UInt8 g, GUCEF::UInt8 b, GUCEF::UInt8 a );
+
+/** Writes a picture as a .ppm to the directory that the environment variable GUCEF_TEST_PICTURES names, for a look at it. Nothing without the variable */
+void
+SaveMaterialTestPicture( const GUCEF::CORE::CString& name, const Ogre::Image2& picture );
+
+/** The share of the pixels that differ by more than 'tolerance' in a channel, 1 for pictures of different sizes. 'mean' is the mean difference of the channels */
+GUCEF::Float32
+CompareMaterialTestPictures( const Ogre::Image2& a, const Ogre::Image2& b, GUCEF::Int32 tolerance, GUCEF::Float32& mean );
 
 /** Runs 'tests' with the OgreNext systems on OpenGL and on Vulkan, each when it can be used on this system */
 void

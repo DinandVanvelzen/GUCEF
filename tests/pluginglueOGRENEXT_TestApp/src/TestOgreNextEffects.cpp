@@ -142,6 +142,7 @@ SetUpEffectSystems( const char* renderSystemPlugin, const char* renderer, bool g
     AddBootstrapEntry( *group, renderSystemPlugin, "OgreNextPlugin", false );
     AddBootstrapEntry( *group, "OgreNextPlugin_GucefVFS", "OgreNextPlugin", false );
     AddBootstrapEntry( *group, "OgreNextPlugin_ParticleFX", "OgreNextPlugin", false );
+    AddBootstrapEntry( *group, "OgreNextPlugin_GucefTerrain", "OgreNextPlugin", false );
     if ( !CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config ) )
         return false;
     PLUGINGLUE::OGRENEXT::COgreNextRootSetup& setup = PLUGINGLUE::OGRENEXT::COgreNextGlobal::Instance()->GetRootSetup();

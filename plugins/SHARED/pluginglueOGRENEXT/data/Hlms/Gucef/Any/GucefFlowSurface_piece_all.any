@@ -1,0 +1,191 @@
+//	The surface of something that flows, of COgreNextFlowSurface of pluginglueOGRENEXT: a liquid, or a crust that lies on something that shines.
+//	All in the world, up is +Y.
+//
+//		gucef_flow				1 liquid, 2 crust
+//		gucef_flow_taps			the places along the flow that make a streak, 3 to 9
+//		gucef_flow_map, _normals, _colour, _user	the textures that are there
+//		gucef_flow_normals_signed	the normals are stored from -1 to 1
+//		gucef_flow_foam, _temperature, _scene_depth	the parts of the surface that are on
+//
+//	The patterns move by exactly the speed of the map: each is drawn twice, half a cycle apart, and the one that starts anew has no weight then.
+//	Places far from each other are at different times of the cycle, which hides the pulse. That changes so slowly from place to place that it stretches the
+//	pattern by some percent at most.
+//
+//	The values of the vertices: the depth, the distance to the bank, to what stands in the flow and to a drop, each as a share of its range.
+//
+//	The values of the material, in float4:
+//
+//		0		the corner of the map in x and z, 1 / its size in x and z
+//		1		the seconds of a cycle, the width of a streak in metres, its length for each metre per second, the contrast
+//		2		the colour of shallow places, their opacity
+//		3		the colour of deep places, their opacity
+//		4		the depth of the value 1, the depth up to which a place counts as shallow, the width of the foam as a share of the range, the roughness
+//		5		the colour of the foam and of fast streaks, their strength
+//		6		the speeds below which it is smooth and above which the streaks are white, the strength of the ripples, 1 / their size
+//		7		the colour of the crust, its roughness
+//		8		the light below the crust, the share that the crust leaves open
+//		9		1 / size of the plates, the specular value, the speed on steep places, the index of refraction
+//		10		values of the application, 4
+@property( gucef_flow && !hlms_shadowcaster )
+	@piece( GucefFlow_userTexture )textureMaps@value( roughness_map_idx ), samplerState@value( roughness_map_sampler )@end
+
+	@piece( GucefGraph_ps_code )
+		@insertpiece( GucefSurface_values )
+		@insertpiece( GucefSurface_vertexValues )
+		float4 gucefFlowArea = GUCEF_SURFACE_VALUE( 0 );
+		float4 gucefFlowPattern = GUCEF_SURFACE_VALUE( 1 );
+		float4 gucefFlowSpeeds = GUCEF_SURFACE_VALUE( 6 );
+		float4 gucefFlowShape = GUCEF_SURFACE_VALUE( 9 );
+		float2 gucefMapUv = ( gucefWorldPos.xz - gucefFlowArea.xy ) * gucefFlowArea.zw;
+		float2 gucefFlowPlace = gucefWorldPos.xz;
+		float2 gucefFlowVelocity = float2( 0.0, 0.0 );
+		float gucefFlowTemperature = 1.0;
+		@property( gucef_flow_map )
+		{
+			float4 flow = OGRE_SampleArray2DLevel( textureMaps@value( detail_map2_idx ), samplerState@value( detail_map2_sampler ), gucefMapUv, 0.0, 0.0 );
+			gucefFlowVelocity = flow.xy;
+			@property( gucef_flow_temperature )
+				gucefFlowTemperature = saturate( flow.z );
+			@end
+		}
+		@end
+		if( gucefNormal.y < 0.5 )
+		{
+			// a steep place: it falls, whatever the map has there
+			float2 side = float2( gucefNormal.z, -gucefNormal.x ) / max( length( gucefNormal.xz ), 1.0e-4 );
+			gucefFlowPlace = float2( dot( gucefWorldPos.xz, side ), -gucefWorldPos.y );
+			gucefFlowVelocity = float2( 0.0, gucefFlowShape.z );
+		}
+		float gucefFlowSpeed = length( gucefFlowVelocity );
+		float2 gucefFlowWay = gucefFlowVelocity / max( gucefFlowSpeed, 1.0e-3 );
+
+		// ---- the two phases: where the pattern of each is now, its weight and its number
+		float2 gucefFlowPlaces[2];
+		float gucefFlowShares[2];
+		{
+			float time = passBuf.gucefGraphTime.y / gucefFlowPattern.x + GucefSurfaceNoise( gucefFlowPlace * 0.015 );
+			for( int k=0; k<2; ++k )
+			{
+				float phase = time + float( k ) * 0.5;
+				float cycle = floor( phase );
+				phase -= cycle;
+				gucefFlowShares[k] = 1.0 - abs( phase * 2.0 - 1.0 );
+				// another part of the pattern in each cycle, so that nothing comes back
+				cycle = cycle - floor( cycle / 64.0 ) * 64.0;
+				gucefFlowPlaces[k] = gucefFlowPlace - gucefFlowVelocity * ( phase - 0.5 ) * gucefFlowPattern.x + float2( cycle * 7.31 + float( k ) * 31.7, cycle * 3.17 );
+			}
+		}
+
+		float gucefSurfaceOpacityMask = 1.0;
+		float gucefSurfaceMaskClip = 0.0;
+		float gucefSurfaceMetallic = 0.0;
+		float gucefSurfaceSpecular = gucefFlowShape.y;
+		float gucefSurfaceOcclusion = 1.0;
+		float3 gucefSurfaceEmissive = float3( 0.0, 0.0, 0.0 );
+		float3 gucefSurfaceNormal = gucefNormal;
+
+		@property( gucef_flow == 1 )
+			// ---- streaks: noise that is smeared along the flow, longer and denser with the speed
+			float gucefFlowStreak = 0.0;
+			{
+				float reach = gucefFlowPattern.y + gucefFlowSpeed * gucefFlowPattern.z;
+				for( int k=0; k<2; ++k )
+				{
+					float sum = 0.0;
+					for( int i=0; i<@value( gucef_flow_taps ); ++i )
+					{
+						float along = ( float( i ) / float( @value( gucef_flow_taps ) - 1 ) - 0.5 ) * reach;
+						sum += GucefSurfaceNoise( ( gucefFlowPlaces[k] + gucefFlowWay * along ) / gucefFlowPattern.y );
+					}
+					gucefFlowStreak += gucefFlowShares[k] * sum / float( @value( gucef_flow_taps ) );
+				}
+				gucefFlowStreak = saturate( ( gucefFlowStreak - 0.5 ) * gucefFlowPattern.w + 0.5 );
+			}
+			float gucefFlowFast = saturate( ( gucefFlowSpeed - gucefFlowSpeeds.x ) / max( gucefFlowSpeeds.y - gucefFlowSpeeds.x, 1.0e-3 ) );
+			float gucefFlowLines = smoothstep( 0.75 - 0.1 * gucefFlowFast, 0.95 - 0.1 * gucefFlowFast, gucefFlowStreak ) * lerp( 0.12, 1.0, gucefFlowFast ) * saturate( gucefFlowSpeed * 10.0 );
+
+			// ---- the depth, in two ranges that do not touch
+			float4 gucefFlowDepths = GUCEF_SURFACE_VALUE( 4 );
+			float gucefFlowDepth = gucefVertexValues.x * gucefFlowDepths.x;
+			@property( gucef_flow_scene_depth )
+			{
+				float3 seen = float3( inPs.pos );
+				float2 uv = float2( gucefPixelPos.x, passBuf.gucefGraphViewport.y - gucefPixelPos.y ) / passBuf.gucefGraphViewport.xy;
+				float behind = @insertpiece( GucefScene_depthBegin )uv @insertpiece( GucefScene_depthEnd );
+				float3 ray = gucefWorldPos - passBuf.gucefGraphCamera.xyz;
+				gucefFlowDepth = min( max( behind + seen.z, 0.0 ) * abs( ray.y ) / max( -seen.z, 1.0e-3 ), gucefFlowDepth * 1.5 );
+			}
+			@end
+			float gucefFlowDeep = gucefFlowDepth < gucefFlowDepths.y ? 0.3 * gucefFlowDepth / gucefFlowDepths.y : 1.0 - 0.4 * exp( -( gucefFlowDepth - gucefFlowDepths.y ) * 1.5 );
+			float4 gucefFlowShallowColour = GUCEF_SURFACE_VALUE( 2 );
+			float4 gucefFlowDeepColour = GUCEF_SURFACE_VALUE( 3 );
+			float4 gucefFlowFoamColour = GUCEF_SURFACE_VALUE( 5 );
+			float gucefFlowFoam = 0.0;
+			@property( gucef_flow_foam )
+				float gucefFlowNear = min( gucefVertexValues.y, min( gucefVertexValues.z, gucefVertexValues.w ) );
+				gucefFlowFoam = 1.0 - smoothstep( 0.5, 1.0, gucefFlowNear / max( gucefFlowDepths.z, 1.0e-3 ) + ( gucefFlowStreak - 0.5 ) * 0.9 );
+			@end
+			float gucefFlowWhite = saturate( max( gucefFlowFoam, gucefFlowLines ) * gucefFlowFoamColour.w );
+			float3 gucefSurfaceBaseColor = lerp( lerp( gucefFlowShallowColour.xyz, gucefFlowDeepColour.xyz, gucefFlowDeep ), gucefFlowFoamColour.xyz, gucefFlowWhite );
+			// the edge is where the ground comes out: no depth, nothing to see
+			float gucefSurfaceOpacity = lerp( gucefFlowShallowColour.w, gucefFlowDeepColour.w, gucefFlowDeep ) * saturate( gucefFlowDepth * 12.0 );
+			gucefSurfaceOpacity = max( gucefSurfaceOpacity, gucefFlowWhite * 0.9 );
+			float gucefSurfaceRoughness = lerp( gucefFlowDepths.w, 0.9, gucefFlowWhite );
+			@property( gucef_flow_normals )
+			{
+				float3 dx = OGRE_ddx( gucefWorldPos ) * gucefFlowSpeeds.w;
+				float3 dy = OGRE_ddy( gucefWorldPos ) * gucefFlowSpeeds.w;
+				float2 slope = float2( 0.0, 0.0 );
+				for( int k=0; k<2; ++k )
+				{
+					float2 uv = gucefFlowPlaces[k] * gucefFlowSpeeds.w;
+					float2 seen = OGRE_SampleArray2DGrad( textureMaps@value( detail_map0_idx ), samplerState@value( detail_map0_sampler ), uv, 0.0, dx.xz, dy.xz ).xy +
+								  OGRE_SampleArray2DGrad( textureMaps@value( detail_map0_idx ), samplerState@value( detail_map0_sampler ), uv * 2.7 + 0.31, 0.0, dx.xz * 2.7, dy.xz * 2.7 ).xy;
+					@property( !gucef_flow_normals_signed )
+						seen = seen * 2.0 - 2.0;
+					@end
+					slope += gucefFlowShares[k] * seen * 0.5;
+				}
+				slope *= gucefFlowSpeeds.z * ( 0.3 + 0.7 * gucefFlowFast );
+				gucefSurfaceNormal = GucefGraphNormalize( gucefNormal + float3( slope.x, 0.0, slope.y ) );
+			}
+			@end
+			float gucefSurfaceRefraction = gucefFlowShape.w;
+		@end
+
+		@property( gucef_flow == 2 )
+			// ---- plates that drift with the flow. The hotter, the wider is what they leave open
+			float4 gucefFlowCrust = GUCEF_SURFACE_VALUE( 7 );
+			float4 gucefFlowGlow = GUCEF_SURFACE_VALUE( 8 );
+			float gucefFlowOpen = 0.0;
+			float gucefFlowGrain = 0.0;
+			float3 gucefFlowPicture = float3( 0.0, 0.0, 0.0 );
+			{
+				float width = gucefFlowGlow.w * ( 0.2 + 1.8 * gucefFlowTemperature );
+				float3 dx = OGRE_ddx( gucefWorldPos ) * gucefFlowShape.x;
+				float3 dy = OGRE_ddy( gucefWorldPos ) * gucefFlowShape.x;
+				float blur = max( length( dx ), length( dy ) ) + 0.05;
+				for( int k=0; k<2; ++k )
+				{
+					float2 place = gucefFlowPlaces[k] * gucefFlowShape.x;
+					float4 net = GucefSurfaceNet( place + GucefSurfaceNoise( place * 2.3 ) * 0.4 );
+					gucefFlowOpen += gucefFlowShares[k] * ( 1.0 - smoothstep( width, width + blur, net.x ) );
+					gucefFlowGrain += gucefFlowShares[k] * GucefSurfaceNoise( place * 9.0 );
+					@property( gucef_flow_colour )
+						gucefFlowPicture += gucefFlowShares[k] * OGRE_SampleArray2DGrad( textureMaps@value( diffuse_map_idx ), samplerState@value( diffuse_map_sampler ), place, 0.0, dx.xz, dy.xz ).xyz;
+					@else
+						gucefFlowPicture += gucefFlowShares[k] * float3( 1.0, 1.0, 1.0 );
+					@end
+				}
+			}
+			float3 gucefSurfaceBaseColor = gucefFlowCrust.xyz * gucefFlowPicture * ( 0.7 + 0.6 * gucefFlowGrain ) * ( 1.0 - gucefFlowOpen );
+			float gucefSurfaceOpacity = 1.0;
+			float gucefSurfaceRoughness = gucefFlowCrust.w;
+			// from dark red to the full light
+			float gucefFlowHeat = gucefFlowOpen * ( 0.25 + 0.75 * gucefFlowTemperature );
+			gucefSurfaceEmissive = gucefFlowGlow.xyz * float3( gucefFlowHeat, gucefFlowHeat * gucefFlowHeat, gucefFlowHeat * gucefFlowHeat * gucefFlowHeat );
+		@end
+		@insertpiece( GucefFlow_code )
+		#undef GUCEF_SURFACE_VALUE
+	@end
+@end

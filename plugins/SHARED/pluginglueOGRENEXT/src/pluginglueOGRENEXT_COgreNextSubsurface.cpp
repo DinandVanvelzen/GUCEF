@@ -42,6 +42,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTHLMSPBS_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOUTLINE_H
+#include "pluginglueOGRENEXT_COgreNextOutline.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOUTLINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOUTLINE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTQUADPASS_H
 #include "pluginglueOGRENEXT_COgreNextQuadPass.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTQUADPASS_H
@@ -197,7 +202,8 @@ COgreNextSubsurface::UpdateObjects( const COgreNextHlmsPbs& hlms )
         {
             bool isV1 = false;
             Ogre::MovableObject* object = GetObjectOf( renderables[ r ], isV1 );
-            if ( GUCEF_NULL == object || object->getRenderQueueGroup() >= 200 )
+            if ( GUCEF_NULL == object || object->getRenderQueueGroup() >= 200 ||
+                 COgreNextOutline::V2Queue == object->getRenderQueueGroup() || COgreNextOutline::V1Queue == object->getRenderQueueGroup() )
                 continue;
             const UInt8 queue = isV1 ? V1Queue : V2Queue;
             if ( queue != object->getRenderQueueGroup() )

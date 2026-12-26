@@ -37,5 +37,7 @@
     <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h" TYPE="FILE" />
     <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp" TYPE="FILE" />
     <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h" TYPE="FILE" />
+    <ITEM NAME="../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp" TYPE="FILE" />
   </INCLUDES>
 </PROJECTGENERATOR>

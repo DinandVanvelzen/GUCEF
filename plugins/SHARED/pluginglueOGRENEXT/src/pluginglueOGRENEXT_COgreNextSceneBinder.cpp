@@ -104,6 +104,11 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEWARMUP_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEWARMUP_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTTERRAINFACTORIES_H
+#include "pluginglueOGRENEXT_COgreNextTerrainFactories.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTTERRAINFACTORIES_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTTERRAINFACTORIES_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H
 #include "pluginglueOGRENEXT_COgreNextSceneBinder.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCENEBINDER_H
@@ -210,6 +215,10 @@ COgreNextSceneBinder::COgreNextSceneBinder( void )
     , m_bakedLighting( GUCEF_NULL )
     , m_look()
     , m_sceneManager( GUCEF_NULL )
+    , m_terrainFactory( GUCEF_NULL )
+    , m_terrains()
+    , m_terrainNodes()
+    , m_terrainProblems()
     , m_virtualTextureVolumes()
     , m_virtualTextures()
     , m_checkedExtensions( 0 )
@@ -292,6 +301,8 @@ void
 COgreNextSceneBinder::Apply( Ogre::SceneManager& sceneManager, Ogre::SceneNode& dynamicRoot, Ogre::SceneNode* staticRoot, CIOgreNextSceneImporter* importer )
 {GUCEF_TRACE;
 
+    // each part owns what it made, which a second call would lose
+    Detach();
     m_extras.Apply( sceneManager, dynamicRoot, staticRoot, importer );
     m_problems = m_extras.GetProblems();
     const CORE::CDataNode* document = m_extras.GetDocument();
@@ -330,6 +341,8 @@ COgreNextSceneBinder::Apply( Ogre::SceneManager& sceneManager, Ogre::SceneNode& 
         if ( m_features[ FEATURE_SEQUENCES ] && !sequences.IsNULLOrEmpty() )
             ApplySequences( sceneManager, sequences );
         m_sceneManager = &sceneManager;
+        if ( m_features[ FEATURE_TERRAINS ] )
+            ApplyTerrains( sceneManager );
         if ( GUCEF_NULL != hlms && m_features[ FEATURE_VIRTUAL_TEXTURES ] )
             ApplyVirtualTextures( *document, dynamicRoot, staticRoot );
         const CORE::CString look = GetText( userData, "sceneLook" );
@@ -608,6 +621,101 @@ COgreNextSceneBinder::ApplySequences( Ogre::SceneManager& sceneManager, const CO
 /*-------------------------------------------------------------------------*/
 
 void
+COgreNextSceneBinder::ApplyTerrains( Ogre::SceneManager& sceneManager )
+{GUCEF_TRACE;
+
+    const COgreNextSceneExtras::TNodeDataVector& nodes = m_extras.GetNodeData();
+    for ( size_t n=0; n<nodes.size(); ++n )
+    {
+        const CORE::CDataNode& userData = *nodes[ n ].userData;
+        const CORE::CString file = GetText( userData, "terrain" );
+        if ( file.IsNULLOrEmpty() )
+            continue;
+        Ogre::SceneNode& node = *nodes[ n ].node;
+        const CORE::CString subject = "The terrain " + file + " of the node " + CORE::CString( node.getName() );
+        CORE::CString problem;
+        CIOgreNextTerrain* terrain = GUCEF_NULL;
+        if ( GUCEF_NULL == m_terrainFactory )
+            m_terrainFactory = COgreNextTerrainFactories::Get();
+        if ( GUCEF_NULL == m_terrainFactory )
+            problem = "there is no plugin for terrains";
+        else
+        {
+            CTerrainDefinition definition;
+            try
+            {
+                const Ogre::String content = Ogre::ResourceGroupManager::getSingleton().openResource( file.STL_String(), m_group.STL_String() )->getAsString();
+                CORE::CDynamicBuffer buffer( content.c_str(), (UInt32) content.size(), true );
+                CORE::CDynamicBufferAccess access( buffer );
+                if ( CTerrainDefinition::Load( access, file, definition, problem ) )
+                {
+                    if ( !node._getDerivedOrientationUpdated().equals( Ogre::Quaternion::IDENTITY, Ogre::Radian( 0.001f ) ) || !node._getDerivedScaleUpdated().positionEquals( Ogre::Vector3::UNIT_SCALE, 0.001f ) )
+                        GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextSceneBinder: " << m_sceneName << ": the node " << node.getName() << " turns or scales its terrain, which is drawn without that" );
+                    const Ogre::Vector3 origin = node._getDerivedPositionUpdated() + Ogre::Vector3( userData.GetAttributeValueOrChildValueByName( "terrainOffsetX" ).AsFloat32( 0.0f ), 0.0f,
+                                                                                                    userData.GetAttributeValueOrChildValueByName( "terrainOffsetZ" ).AsFloat32( 0.0f ) );
+                    terrain = m_terrainFactory->CreateTerrain( sceneManager, definition, m_group, origin, problem );
+                }
+            }
+            catch ( const Ogre::Exception& e )
+            {
+                problem = CORE::CString( e.getDescription() );
+            }
+        }
+        if ( GUCEF_NULL == terrain )
+        {
+            AddProblem( subject + " is left out: " + problem );
+            m_terrainProblems.push_back( m_problems.back() );
+            continue;
+        }
+        m_terrains.push_back( terrain );
+        m_terrainNodes.push_back( &node );
+        for ( size_t p=0; p<terrain->GetProblems().size(); ++p )
+        {
+            AddProblem( subject + ": " + terrain->GetProblems()[ p ] );
+            m_terrainProblems.push_back( m_problems.back() );
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+COgreNextSceneBinder::GetTerrainCount( void ) const
+{GUCEF_TRACE;
+
+    return (UInt32) m_terrains.size();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CIOgreNextTerrain*
+COgreNextSceneBinder::GetTerrain( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_terrains.size() ? m_terrains[ index ] : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Ogre::SceneNode*
+COgreNextSceneBinder::GetTerrainNode( UInt32 index ) const
+{GUCEF_TRACE;
+
+    return index < m_terrainNodes.size() ? m_terrainNodes[ index ] : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CORE::CString::StringVector&
+COgreNextSceneBinder::GetTerrainProblems( void ) const
+{GUCEF_TRACE;
+
+    return m_terrainProblems;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 COgreNextSceneBinder::ApplyVirtualTextures( const CORE::CDataNode& document, Ogre::SceneNode& dynamicRoot, Ogre::SceneNode* staticRoot )
 {GUCEF_TRACE;
 
@@ -766,6 +874,8 @@ COgreNextSceneBinder::Update( const Ogre::Camera* camera, Float32 deltaSeconds )
         if ( m_sequences[ s ]->IsPlaying() )
             m_sequences[ s ]->Update( deltaSeconds );
     m_extras.Update( camera, deltaSeconds );
+    for ( size_t t=0; GUCEF_NULL != camera && t<m_terrains.size(); ++t )
+        m_terrains[ t ]->Update( *camera );
     if ( GUCEF_NULL != camera && !m_virtualTextureVolumes.empty() )
         UpdateVirtualTextures( *camera );
     if ( m_look.IsCreated() )
@@ -785,13 +895,19 @@ COgreNextSceneBinder::Update( const Ogre::Camera* camera, Float32 deltaSeconds )
 /*-------------------------------------------------------------------------*/
 
 void
-COgreNextSceneBinder::Clear( void )
+COgreNextSceneBinder::Detach( void )
 {GUCEF_TRACE;
 
     m_look.Destroy();
     m_isWarm = false;
     m_virtualTextures.Destroy();
     m_virtualTextureVolumes.clear();
+    for ( size_t t=0; t<m_terrains.size(); ++t )
+        m_terrainFactory->DestroyTerrain( m_terrains[ t ] );
+    m_terrains.clear();
+    m_terrainNodes.clear();
+    m_terrainProblems.clear();
+    m_terrainFactory = GUCEF_NULL;
     m_isSampled = false;
     m_checkedExtensions = 0;
     m_sceneManager = GUCEF_NULL;
@@ -810,6 +926,16 @@ COgreNextSceneBinder::Clear( void )
     if ( GUCEF_NULL != hlms && !m_windNode.IsNULLOrEmpty() )
         SetWind( *hlms, Ogre::Vector3::UNIT_X, 0.0f, 0.0f, 0.0f, 0.0f );
     m_windNode.Clear();
+    m_extras.Detach();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextSceneBinder::Clear( void )
+{GUCEF_TRACE;
+
+    Detach();
     m_extras.Clear();
     m_sceneName.Clear();
     m_group.Clear();

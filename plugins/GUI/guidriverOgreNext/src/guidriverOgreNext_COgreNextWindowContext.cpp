@@ -36,6 +36,11 @@
 #include <Compositor/OgreCompositorManager2.h>
 #include <Compositor/OgreCompositorWorkspace.h>
 
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -161,6 +166,7 @@ COgreNextWindowContext::COgreNextWindowContext( void )
     , m_frameCount( 0 )
     , m_inFrame( false )
     , m_pacingFrames( false )
+    , m_nextFrameInMs( 0.0 )
     , m_frameListenerAdded( false )
     , m_videoSettings()
     , m_surfaceState()
@@ -1333,7 +1339,9 @@ void
 COgreNextWindowContext::OnPlatformRedraw( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    RenderFrame( GUCEF_NULL );
+    const Float64 nowInMs = (Float64) MT::PrecisionTickCount() * 1000.0 / (Float64) MT::PrecisionTimerResolution();
+    if ( COgreNextPlatformWindowSupport::IsFrameDue( m_videoSettings.GetFrequency(), nowInMs, m_nextFrameInMs ) )
+        RenderFrame( GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/

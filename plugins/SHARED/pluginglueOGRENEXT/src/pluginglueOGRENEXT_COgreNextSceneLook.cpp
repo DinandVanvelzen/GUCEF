@@ -106,6 +106,9 @@ namespace {
 
 const char* const TargetName = "LookTarget";
 const char* const HistoryName = "LookExposureHistory";
+const char* const FinishedName = "LookFinished";
+
+const char* const FinishTextureNames[] = { "pictureTex", "sceneDepthTex", "outlineDepthTex" };
 
 const UInt32 UnexposedPassIdentifier = 0x47554345;
 const UInt32 DepthPassIdentifier = 0x47554346;
@@ -116,8 +119,8 @@ const UInt32 SurfacePassIdentifier = 0x4755434A;
 
 const UInt32 NoChangeCount = 0xFFFFFFFF;
 
-// the depth, its three quads, the picture, the light below the surfaces with its blur, the fog, the copies, the second part and the lens
-const UInt32 MaxSceneTargetPasses = 24;
+// the depth, its three quads, the picture, the light below the surfaces with its blur, the fog, the copies, the second part, the lens and the two passes of the outline
+const UInt32 MaxSceneTargetPasses = 26;
 
 /*-------------------------------------------------------------------------*/
 
@@ -231,6 +234,9 @@ COgreNextSceneLook::COgreNextSceneLook( void )
     , m_screenSpace()
     , m_volumetricFog()
     , m_subsurface()
+    , m_outline()
+    , m_screenWarp()
+    , m_antialiasingStrength( 1.0f )
     , m_indirectLight()
     , m_failedIndirectLight( COgreNextIndirectLight::KIND_NONE )
     , m_hasBakedLight( false )
@@ -324,6 +330,42 @@ COgreNextSceneLook::GetIndirectLight( void )
 {GUCEF_TRACE;
 
     return m_indirectLight;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextSceneLook::SetAntialiasingStrength( Float32 strength )
+{GUCEF_TRACE;
+
+    m_antialiasingStrength = MATH::Clamp( strength, 0.0f, 1.0f );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+COgreNextSceneLook::GetAntialiasingStrength( void ) const
+{GUCEF_TRACE;
+
+    return m_antialiasingStrength;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COgreNextOutline&
+COgreNextSceneLook::GetOutline( void )
+{GUCEF_TRACE;
+
+    return m_outline;
+}
+
+/*-------------------------------------------------------------------------*/
+
+COgreNextScreenWarp&
+COgreNextSceneLook::GetScreenWarp( void )
+{GUCEF_TRACE;
+
+    return m_screenWarp;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -464,6 +506,13 @@ COgreNextSceneLook::Destroy( void )
     m_screenSpace.Release();
     m_volumetricFog.Release();
     m_subsurface.Release();
+    m_outline.Reset();
+    for ( UInt32 i=0; i<2; ++i )
+    {
+        if ( m_finishMaterials[ i ] )
+            COgreNextQuadPass::RemoveMaterial( GetFinishMaterialName( 1 == i ) );
+        m_finishMaterials[ i ].reset();
+    }
     m_materialChangeCount = NoChangeCount;
     m_hasSceneReaders = m_hasSurfaceReaders = false;
     m_builtParts = 0;
@@ -519,6 +568,8 @@ COgreNextSceneLook::Update( Float32 deltaSeconds )
         UpdateIndirectLight( deltaSeconds );
         UpdateAmbient();
         UpdateConstants();
+        m_screenWarp.Update( *m_camera, (Float32) m_target->getWidth() / (Float32) m_target->getHeight(), deltaSeconds );
+        UpdateFinishConstants();
     }
     catch ( const Ogre::Exception& e )
     {
@@ -1269,6 +1320,42 @@ COgreNextSceneLook::UpdateConstants( void )
 
 /*-------------------------------------------------------------------------*/
 
+void
+COgreNextSceneLook::UpdateFinishConstants( void )
+{GUCEF_TRACE;
+
+    if ( !IsBuiltWith( PART_FINISH ) )
+        return;
+    const bool withOutline = IsBuiltWith( PART_OUTLINE );
+    const Ogre::Real width = (Ogre::Real) m_target->getWidth(), height = (Ogre::Real) m_target->getHeight();
+    Ogre::GpuProgramParametersSharedPtr parameters = COgreNextQuadPass::GetParameters( m_finishMaterials[ withOutline ? 1 : 0 ] );
+    parameters->setNamedConstant( "texSize", Ogre::Vector4( width, height, 1.0f / width, 1.0f / height ) );
+    parameters->setNamedConstant( "options", Ogre::Vector4( IsAntialiasingOn() ? m_antialiasingStrength : 0.0f, Ogre::PixelFormatGpuUtils::isSRgb( m_target->getPixelFormat() ) ? 1.0f : 0.0f, 0.0f, 0.0f ) );
+    m_screenWarp.SetParameters( *parameters, m_features[ FEATURE_SCREEN_WARP ] && m_screenWarp.IsWarpOn(), m_features[ FEATURE_COLOUR_FILTER ] && m_screenWarp.IsFilterOn() );
+    if ( withOutline )
+        m_outline.SetParameters( *parameters, *m_camera, true );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextSceneLook::IsAntialiasingOn( void ) const
+{GUCEF_TRACE;
+
+    return m_features[ FEATURE_ANTIALIASING ] && m_antialiasingStrength > 0.0f && !m_target->isMultisample();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+COgreNextSceneLook::GetFinishMaterialName( bool withOutline ) const
+{GUCEF_TRACE;
+
+    return m_name + ( withOutline ? "/FinishWithOutline" : "/Finish" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 MATERIAL::CScreenSpaceSettings
 COgreNextSceneLook::GetScreenSpaceSettings( void ) const
 {GUCEF_TRACE;
@@ -1300,6 +1387,10 @@ COgreNextSceneLook::GetWantedParts( void )
     parts |= screenSpace.IsReflectionOn() ? PART_REFLECTION : 0;
     parts |= screenSpace.IsDepthOfFieldOn() || screenSpace.IsMotionBlurOn() ? PART_LENS : 0;
     parts |= m_features[ FEATURE_VOLUMETRIC_FOG ] && m_definition.volumetricFog.IsOn() ? PART_FOG : 0;
+    if ( m_features[ FEATURE_OUTLINE ] && m_outline.UpdateObjects( *m_sceneManager ) )
+        parts |= PART_OUTLINE | PART_FINISH;
+    if ( IsAntialiasingOn() || ( m_features[ FEATURE_SCREEN_WARP ] && m_screenWarp.IsWarpOn() ) || ( m_features[ FEATURE_COLOUR_FILTER ] && m_screenWarp.IsFilterOn() ) )
+        parts |= PART_FINISH;
     const COgreNextHlmsPbs* hlms = FindHlmsPbs();
     if ( GUCEF_NULL != hlms )
     {
@@ -1337,6 +1428,16 @@ COgreNextSceneLook::PrepareParts( UInt32 parts, CORE::CString& problem )
         return false;
     if ( 0 != ( parts & PART_FOG ) && !m_volumetricFog.IsCreated() && !m_volumetricFog.Create( m_name + "/VolumetricFog", problem ) )
         return false;
+    // both, so that the first hidden object does not wait for a shader
+    for ( UInt32 i=0; i<2 && 0 != ( parts & PART_FINISH ); ++i )
+    {
+        if ( m_finishMaterials[ i ] )
+            continue;
+        m_finishMaterials[ i ] = COgreNextQuadPass::MakeMaterial( GetFinishMaterialName( 1 == i ), "GucefFinish", FinishTextureNames, 1 == i ? 3 : 1,
+                                                                  1 == i ? "GUCEF_FINISH_OUTLINE=1" : "GUCEF_FINISH_OUTLINE=0", "GucefBloom", problem );
+        if ( !m_finishMaterials[ i ] )
+            return false;
+    }
     return 0 == ( parts & PART_SUBSURFACE ) || m_subsurface.IsCreated() || m_subsurface.Create( m_name + "/Subsurface", problem );
 }
 
@@ -1392,6 +1493,17 @@ COgreNextSceneLook::AddScenePasses( Ogre::CompositorNodeDef& node, UInt32 parts 
     Ogre::CompositorPassSceneDef* pass = AddScenePass( node, TScreen::DepthTextureName, 0, split < 200 ? split : 200, DepthPassIdentifier, true );
     pass->mEnableForwardPlus = false;
     m_screenSpace.AddDepthPasses( node, settings );
+    if ( 0 != ( parts & PART_OUTLINE ) )
+    {
+        COgreNextOutline::AddTexture( node );
+        const UInt8 queues[ 2 ] = { COgreNextOutline::V2Queue, COgreNextOutline::V1Queue };
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            pass = AddScenePass( node, COgreNextOutline::DepthTextureName, queues[ i ], (UInt8) ( queues[ i ] + 1 ), DepthPassIdentifier, 0 == i );
+            pass->mUpdateLodLists = false;
+            pass->mEnableForwardPlus = false;
+        }
+    }
     if ( 0 != ( parts & PART_SURFACEREADERS ) )
     {
         // on the depth that is there already
@@ -1459,15 +1571,22 @@ COgreNextSceneLook::Build( CORE::CString& problem )
     m_bloom.AddTextures( *node, withBloom );
     if ( withMeter )
         m_meter.AddTextures( *node );
-    node->setNumTargetPass( MaxSceneTargetPasses + 2 + ( withMeter ? COgreNextExposureMeter::GetTargetPassCount() : 0 ) + ( withBloom ? COgreNextBloom::GetTargetPassCount() - 1 : 0 ) );
+    node->setNumTargetPass( MaxSceneTargetPasses + 2 + ( withMeter ? COgreNextExposureMeter::GetTargetPassCount() : 0 ) + ( withBloom ? COgreNextBloom::GetTargetPassCount() - 1 : 0 ) + 1 );
     AddScenePasses( *node, parts );
+    const bool withFinish = 0 != ( parts & PART_FINISH ), withOutline = 0 != ( parts & PART_OUTLINE );
+    if ( withFinish )
+        COgreNextQuadPass::AddTexture( *node, FinishedName, m_target->getPixelFormat() );
 
     if ( withMeter )
         m_meter.AddPasses( *node, COgreNextBloom::SceneTextureName, HistoryName );
     if ( withBloom )
         m_bloom.AddPyramidPasses( *node );
-    COgreNextQuadPass::Add( *node, TargetName, m_name + "/Tonemap", COgreNextBloom::SceneTextureName, withBloom ? COgreNextBloom::BloomTextureName : COgreNextBloom::SceneTextureName,
+    COgreNextQuadPass::Add( *node, withFinish ? FinishedName : TargetName, m_name + "/Tonemap", COgreNextBloom::SceneTextureName, withBloom ? COgreNextBloom::BloomTextureName : COgreNextBloom::SceneTextureName,
                             withMeter ? COgreNextExposureMeter::ExposureTextureName : COgreNextBloom::SceneTextureName );
+
+    if ( withFinish )
+        COgreNextQuadPass::Add( *node, TargetName, GetFinishMaterialName( withOutline ), FinishedName, withOutline ? COgreNextScreenSpace::DepthTextureName : GUCEF_NULL,
+                                withOutline ? COgreNextOutline::DepthTextureName : GUCEF_NULL );
 
     Ogre::CompositorTargetDef* finished = node->addTargetPass( TargetName );
     finished->setNumPasses( 1 );

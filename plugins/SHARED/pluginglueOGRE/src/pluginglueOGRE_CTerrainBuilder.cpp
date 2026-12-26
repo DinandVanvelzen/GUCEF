@@ -354,22 +354,22 @@ CTerrainBuilder::Build( const CTerrainDefinition& definition   ,
 
         for ( size_t p=0; p<definition.pages.size(); ++p )
         {
-            const CTerrainDefinition::SPage& page = definition.pages[ p ];
+            const CTerrainDefinition::CPage& page = definition.pages[ p ];
             GUCEF::vector< Float32 > heights;
-            ComputePageHeights( definition, samples, page.x, page.z, heights );
+            ComputePageHeights( definition, samples, page.GetX(), page.GetZ(), heights );
             Ogre::Terrain::LayerInstanceList layers;
-            for ( size_t l=0; l<page.layers.size(); ++l )
+            for ( size_t l=0; l<page.GetLayers().size(); ++l )
             {
-                const CTerrainDefinition::SLayer& layer = definition.layers[ page.layers[ l ] ];
+                const CTerrainDefinition::CLayer& layer = definition.layers[ page.GetLayers()[ l ] ];
                 Ogre::Terrain::LayerInstance instance;
-                instance.worldSize = layer.repeat;
-                instance.textureNames.push_back( layer.albedoSpecular.STL_String() );
-                instance.textureNames.push_back( layer.normalHeight.STL_String() );
-                instance.textureNames.push_back( layer.surface.STL_String() );
+                instance.worldSize = layer.GetRepeat();
+                instance.textureNames.push_back( layer.GetAlbedoSpecular().STL_String() );
+                instance.textureNames.push_back( layer.GetNormalHeight().STL_String() );
+                instance.textureNames.push_back( layer.GetSurface().STL_String() );
                 layers.push_back( instance );
             }
             long slotX = 0, slotY = 0;
-            GetPageSlot( page.x, page.z, slotX, slotY );
+            GetPageSlot( page.GetX(), page.GetZ(), slotX, slotY );
             made->defineTerrain( slotX, slotY, &heights[ 0 ], &layers );
         }
         made->loadAllTerrains( true );
@@ -380,7 +380,7 @@ CTerrainBuilder::Build( const CTerrainDefinition& definition   ,
         for ( size_t p=0; p<definition.pages.size() && GUCEF_NULL != generator; ++p )
         {
             long slotX = 0, slotY = 0;
-            GetPageSlot( definition.pages[ p ].x, definition.pages[ p ].z, slotX, slotY );
+            GetPageSlot( definition.pages[ p ].GetX(), definition.pages[ p ].GetZ(), slotX, slotY );
             Ogre::Terrain* terrain = made->getTerrain( slotX, slotY );
             if ( GUCEF_NULL != terrain )
                 generator->SetPage( terrain, shared, (UInt32) p );
@@ -389,22 +389,22 @@ CTerrainBuilder::Build( const CTerrainDefinition& definition   ,
         // the blend maps of the layers after the base of every page
         for ( size_t p=0; p<definition.pages.size(); ++p )
         {
-            const CTerrainDefinition::SPage& page = definition.pages[ p ];
+            const CTerrainDefinition::CPage& page = definition.pages[ p ];
             long slotX = 0, slotY = 0;
-            GetPageSlot( page.x, page.z, slotX, slotY );
+            GetPageSlot( page.GetX(), page.GetZ(), slotX, slotY );
             Ogre::Terrain* terrain = made->getTerrain( slotX, slotY );
             if ( GUCEF_NULL == terrain )
             {
-                problem = "the terrain of page " + CORE::CString( CORE::UInt32ToString( page.x ) ) + ", " + CORE::UInt32ToString( page.z ) + " did not load";
+                problem = "the terrain of page " + CORE::CString( CORE::UInt32ToString( page.GetX() ) ) + ", " + CORE::UInt32ToString( page.GetZ() ) + " did not load";
                 Destroy( made );
                 return false;
             }
             const UInt32 mapSize = terrain->getLayerBlendMapSize();
-            for ( size_t l=1; l<page.layers.size() && l<=page.blend.size(); ++l )
+            for ( size_t l=1; l<page.GetLayers().size() && l<=page.GetBlend().size(); ++l )
             {
                 GUCEF::vector< UInt8 > bytes;
                 UInt32 imageSize = 0;
-                if ( !ReadBlendImage( page.blend[ l-1 ], resourceGroup, bytes, imageSize, problem ) )
+                if ( !ReadBlendImage( page.GetBlend()[ l-1 ], resourceGroup, bytes, imageSize, problem ) )
                 {
                     Destroy( made );
                     return false;

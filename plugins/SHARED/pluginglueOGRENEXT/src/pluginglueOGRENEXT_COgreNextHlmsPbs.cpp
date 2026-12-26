@@ -406,7 +406,7 @@ COgreNextHlmsPbs::preparePassHash( const Ogre::CompositorShadowNode* shadowNode,
     if ( GUCEF_NULL == m_objectData.GetVectorBuffer().GetBuffer() || GUCEF_NULL == m_parameterBuffer.GetBuffer() )
         UploadChanges();
     const Ogre::HlmsCache cache = Ogre::HlmsPbs::preparePassHash( shadowNode, casterPass, dualParaboloid, sceneManager );
-    m_listener.BeginPass( mSetProperties, casterPass );
+    m_listener.BeginPass( cache.setProperties, casterPass );
     return cache;
 }
 

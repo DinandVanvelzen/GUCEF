@@ -40,10 +40,10 @@
 #define GUCEF_CORE_CIOACCESS_H
 #endif /* GUCEF_CORE_CIOACCESS_H ? */
 
-#ifndef GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#include "pluginglueOGRE_macros.h"
-#define GUCEF_PLUGINGLUE_OGRE_MACROS_H
-#endif /* GUCEF_PLUGINGLUE_OGRE_MACROS_H ? */
+#ifndef GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#include "pluginglueOGRE_ogreline.h"
+#define GUCEF_PLUGINGLUE_OGRE_OGRELINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRE_OGRELINE_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -53,7 +53,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -71,7 +71,7 @@ namespace OGRE {
  *  height of a sample is bias + scale * sample along +Y. Page (i, j) covers the columns i * pageQuads .. (i + 1) * pageQuads
  *  and the rows j * pageQuads .. (j + 1) * pageQuads. The heights file holds the padded grid of
  *  pagesX * pageQuads + 1 columns by pagesZ * pageQuads + 1 rows, so 'columns' and 'rows' are at least that many.
- *  This class holds data only and has no dependency on the Ogre terrain component.
+ *  This class holds data only and has no dependency on the Ogre terrain component. Both Ogre lines compile it, each in its own namespace.
  *
  *  The layer textures repeat in the local space of the node: a point (x, z) of the grid samples a layer at
  *  rotate( (x + offset[0], z + offset[1]), rotation ) / (repeat, repeatZ), continuous over the page borders.
@@ -79,7 +79,7 @@ namespace OGRE {
  *  of 'formatVersion': version 1 holds the heights, the foliage file, the layers with name, textures, repeat and grass type names, and the pages with layers and blend
  *  images; GetVersion2Features() names what a definition holds beyond that.
  */
-class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataNodeSerializable
+class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataNodeSerializable
 {
     public:
 
@@ -98,79 +98,241 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
     static const char* const GrassModeWeight;       /**< "weight": a texel / 255 of a grass map is the weight of the grass type (Unreal grass weight) */
 
     /** The grass type a layer or a grass map links to: the grass type 'grassType' of the foliage definition (resource name) 'foliage' */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGrassLink
-    {
-        CORE::CString foliage;                  /**< resource name of a ".gupfoliage" file */
-        CORE::CString grassType;                /**< name of the grass type in it */
-        SGrassLink( void );
-    };
-    typedef GUCEF::vector< SGrassLink > TGrassLinkVector;
-
-    /** A layer of the terrain (a record of the file): its textures, the length of one repeat and how it blends with the layers below */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SLayer
-    {
-        CORE::CString name;
-        CORE::CString albedoSpecular;           /**< resource name: albedo in RGB, specular in A */
-        CORE::CString normalHeight;             /**< resource name: normal in RGB, height in A */
-        Float32 repeat;                         /**< world length of one repeat of the textures along x, metres */
-        CORE::CString::StringVector grassTypes; /**< names of the grass types (of the foliage file of the terrain) that grow on the layer */
-        Float32 repeatZ;                        /**< metres per repeat along z; 0: the same as repeat */
-        Float32 offset[ 2 ];                    /**< metres added to the terrain-local x, z before dividing by the repeat */
-        Float32 rotation;                       /**< radians, rotation of the layer UVs about the terrain-local origin */
-        CORE::CString surface;                  /**< resource name: R metallic, G roughness, B occlusion; empty: none */
-        CORE::CString albedoSpecularSlice;      /**< resource name: the picture again as a block compressed slice of a texture array (CGupTerrainLayerArrays::GetCompressed); empty: none */
-        CORE::CString normalHeightSlice;        /**< as albedoSpecularSlice */
-        CORE::CString surfaceSlice;             /**< as albedoSpecularSlice; also for a layer without a surface when another layer has one */
-        CORE::CString blend;                    /**< BlendWeight (default), BlendHeight, BlendHeightTransition or BlendAlpha */
-        Float32 heightTransition;               /**< the transition of BlendHeightTransition in the 0..1 height space; 0.1 */
-        TGrassLinkVector grass;                 /**< the grass types that grow on the layer, with their foliage definitions */
-        CORE::CString materialGraph;            /**< resource name of a "<name>.gupmatgraph.<codec>" whose pixel stage gives the surface of the layer (CGupTerrainSurface); empty: the pictures */
-
-        SLayer( void );
-    };
-    typedef GUCEF::vector< SLayer > TLayerVector;
-
-    /** A page: its place, the layers it uses (indices into the layers of the terrain, base first) and the blend images of all but the base */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SPage
-    {
-        UInt32 x;
-        UInt32 z;
-        GUCEF::vector< UInt32 > layers;
-        CORE::CString::StringVector blend;      /**< resource names of 8 bit grey images of pageQuads + 1 square: one per layer after the first */
-        CORE::CString holes;                    /**< resource name of an 8 bit picture, 255 hole; empty: no holes on the page */
-        CORE::CString composite;                /**< resource name of an 8 bit RGBA picture of the colour of the page for the mesh terrain, compositeTexelsPerQuad * pageQuads square, row 0 at the smallest z; empty: the runtime blends it from the layers */
-
-        SPage( void );
-    };
-    typedef GUCEF::vector< SPage > TPageVector;
-
-    /** A painted density map (a record of the file) that feeds the grass at run time */
-    class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SDetail
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CGrassLink
     {
         public:
 
-        CORE::CString name;
-        CORE::CString grassType;                /**< name of a grass type of the foliage file */
-        CORE::CString density;                  /**< resource name of the 8 bit density picture, resolution x resolution, row 0 at z = 0 */
-        UInt32 resolution;
-        CORE::CString mode;                     /**< DensityInstanceCount (default) or DensityCoverage */
-        Float32 densityScale;                   /**< multiplies the instances; 1 */
-        Float32 extent[ 2 ];                    /**< metres along x and z from the origin of the cooked grid that the picture covers */
-        Float32 visibleTo;                      /**< metres, 0: no limit */
+        CGrassLink( void );
 
-        SDetail( void );
+        /** Resource name of a ".gupfoliage" file */
+        const CORE::CString& GetFoliage( void ) const { return m_foliage; }
+        void SetFoliage( const CORE::CString& value ) { m_foliage = value; }
+
+        /** Name of the grass type in it */
+        const CORE::CString& GetGrassType( void ) const { return m_grassType; }
+        void SetGrassType( const CORE::CString& value ) { m_grassType = value; }
+
+        private:
+
+        CORE::CString m_foliage;
+        CORE::CString m_grassType;
     };
-    typedef GUCEF::vector< SDetail > TDetailVector;
+    typedef GUCEF::vector< CGrassLink > TGrassLinkVector;
+
+    /** A layer of the terrain (a record of the file): its textures, the length of one repeat and how it blends with the layers below */
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CLayer
+    {
+        public:
+
+        CLayer( void );
+
+        const CORE::CString& GetName( void ) const { return m_name; }
+        void SetName( const CORE::CString& value ) { m_name = value; }
+
+        /** Resource name: albedo in RGB, specular in A */
+        const CORE::CString& GetAlbedoSpecular( void ) const { return m_albedoSpecular; }
+        void SetAlbedoSpecular( const CORE::CString& value ) { m_albedoSpecular = value; }
+
+        /** Resource name: normal in RGB, height in A */
+        const CORE::CString& GetNormalHeight( void ) const { return m_normalHeight; }
+        void SetNormalHeight( const CORE::CString& value ) { m_normalHeight = value; }
+
+        /** World length of one repeat of the textures along x, metres */
+        Float32 GetRepeat( void ) const { return m_repeat; }
+        void SetRepeat( Float32 value ) { m_repeat = value; }
+
+        /** Names of the grass types (of the foliage file of the terrain) that grow on the layer */
+        const CORE::CString::StringVector& GetGrassTypes( void ) const { return m_grassTypes; }
+        CORE::CString::StringVector& GetGrassTypes( void ) { return m_grassTypes; }
+
+        /** Metres per repeat along z; 0: the same as repeat */
+        Float32 GetRepeatZ( void ) const { return m_repeatZ; }
+        void SetRepeatZ( Float32 value ) { m_repeatZ = value; }
+
+        /** Metres added to the terrain-local x, z before dividing by the repeat */
+        const Float32* GetOffset( void ) const { return m_offset; }
+        Float32* GetOffset( void ) { return m_offset; }
+        Float32 GetOffset( UInt32 index ) const { return m_offset[ index ]; }
+        void SetOffset( UInt32 index, Float32 value ) { m_offset[ index ] = value; }
+
+        /** Radians, rotation of the layer UVs about the terrain-local origin */
+        Float32 GetRotation( void ) const { return m_rotation; }
+        void SetRotation( Float32 value ) { m_rotation = value; }
+
+        /** Resource name: R metallic, G roughness, B occlusion; empty: none */
+        const CORE::CString& GetSurface( void ) const { return m_surface; }
+        void SetSurface( const CORE::CString& value ) { m_surface = value; }
+
+        /** Resource name: the picture again as a block compressed slice of a texture array (CGupTerrainLayerArrays::GetCompressed); empty: none */
+        const CORE::CString& GetAlbedoSpecularSlice( void ) const { return m_albedoSpecularSlice; }
+        void SetAlbedoSpecularSlice( const CORE::CString& value ) { m_albedoSpecularSlice = value; }
+
+        /** As albedoSpecularSlice */
+        const CORE::CString& GetNormalHeightSlice( void ) const { return m_normalHeightSlice; }
+        void SetNormalHeightSlice( const CORE::CString& value ) { m_normalHeightSlice = value; }
+
+        /** As albedoSpecularSlice; also for a layer without a surface when another layer has one */
+        const CORE::CString& GetSurfaceSlice( void ) const { return m_surfaceSlice; }
+        void SetSurfaceSlice( const CORE::CString& value ) { m_surfaceSlice = value; }
+
+        /** BlendWeight (default), BlendHeight, BlendHeightTransition or BlendAlpha */
+        const CORE::CString& GetBlend( void ) const { return m_blend; }
+        void SetBlend( const CORE::CString& value ) { m_blend = value; }
+
+        /** The transition of BlendHeightTransition in the 0..1 height space; 0.1 */
+        Float32 GetHeightTransition( void ) const { return m_heightTransition; }
+        void SetHeightTransition( Float32 value ) { m_heightTransition = value; }
+
+        /** The grass types that grow on the layer, with their foliage definitions */
+        const TGrassLinkVector& GetGrass( void ) const { return m_grass; }
+        TGrassLinkVector& GetGrass( void ) { return m_grass; }
+        void SetGrass( const TGrassLinkVector& value ) { m_grass = value; }
+
+        /** Resource name of a "<name>.gupmatgraph.<codec>" whose pixel stage gives the surface of the layer (CGupTerrainSurface); empty: the pictures */
+        const CORE::CString& GetMaterialGraph( void ) const { return m_materialGraph; }
+        void SetMaterialGraph( const CORE::CString& value ) { m_materialGraph = value; }
+
+        private:
+
+        CORE::CString m_name;
+        CORE::CString m_albedoSpecular;
+        CORE::CString m_normalHeight;
+        Float32 m_repeat;
+        CORE::CString::StringVector m_grassTypes;
+        Float32 m_repeatZ;
+        Float32 m_offset[ 2 ];
+        Float32 m_rotation;
+        CORE::CString m_surface;
+        CORE::CString m_albedoSpecularSlice;
+        CORE::CString m_normalHeightSlice;
+        CORE::CString m_surfaceSlice;
+        CORE::CString m_blend;
+        Float32 m_heightTransition;
+        TGrassLinkVector m_grass;
+        CORE::CString m_materialGraph;
+    };
+    typedef GUCEF::vector< CLayer > TLayerVector;
+
+    /** A page: its place, the layers it uses (indices into the layers of the terrain, base first) and the blend images of all but the base */
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CPage
+    {
+        public:
+
+        CPage( void );
+
+        UInt32 GetX( void ) const { return m_x; }
+        void SetX( UInt32 value ) { m_x = value; }
+
+        UInt32 GetZ( void ) const { return m_z; }
+        void SetZ( UInt32 value ) { m_z = value; }
+
+        const GUCEF::vector< UInt32 >& GetLayers( void ) const { return m_layers; }
+        GUCEF::vector< UInt32 >& GetLayers( void ) { return m_layers; }
+        void SetLayers( const GUCEF::vector< UInt32 >& value ) { m_layers = value; }
+
+        /** Resource names of 8 bit grey images of pageQuads + 1 square: one per layer after the first */
+        const CORE::CString::StringVector& GetBlend( void ) const { return m_blend; }
+        CORE::CString::StringVector& GetBlend( void ) { return m_blend; }
+        void SetBlend( const CORE::CString::StringVector& value ) { m_blend = value; }
+
+        /** Resource name of an 8 bit picture, 255 hole; empty: no holes on the page */
+        const CORE::CString& GetHoles( void ) const { return m_holes; }
+        void SetHoles( const CORE::CString& value ) { m_holes = value; }
+
+        /** Resource name of an 8 bit RGBA picture of the colour of the page for the mesh terrain, compositeTexelsPerQuad * pageQuads square, row 0 at the smallest z; empty: the runtime blends it from the layers */
+        const CORE::CString& GetComposite( void ) const { return m_composite; }
+        void SetComposite( const CORE::CString& value ) { m_composite = value; }
+
+        private:
+
+        UInt32 m_x;
+        UInt32 m_z;
+        GUCEF::vector< UInt32 > m_layers;
+        CORE::CString::StringVector m_blend;
+        CORE::CString m_holes;
+        CORE::CString m_composite;
+    };
+    typedef GUCEF::vector< CPage > TPageVector;
+
+    /** A painted density map (a record of the file) that feeds the grass at run time */
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CDetail
+    {
+        public:
+
+        CDetail( void );
+
+        const CORE::CString& GetName( void ) const { return m_name; }
+        void SetName( const CORE::CString& value ) { m_name = value; }
+
+        /** Name of a grass type of the foliage file */
+        const CORE::CString& GetGrassType( void ) const { return m_grassType; }
+        void SetGrassType( const CORE::CString& value ) { m_grassType = value; }
+
+        /** Resource name of the 8 bit density picture, resolution x resolution, row 0 at z = 0 */
+        const CORE::CString& GetDensity( void ) const { return m_density; }
+        void SetDensity( const CORE::CString& value ) { m_density = value; }
+
+        UInt32 GetResolution( void ) const { return m_resolution; }
+        void SetResolution( UInt32 value ) { m_resolution = value; }
+
+        /** DensityInstanceCount (default) or DensityCoverage */
+        const CORE::CString& GetMode( void ) const { return m_mode; }
+        void SetMode( const CORE::CString& value ) { m_mode = value; }
+
+        /** Multiplies the instances; 1 */
+        Float32 GetDensityScale( void ) const { return m_densityScale; }
+        void SetDensityScale( Float32 value ) { m_densityScale = value; }
+
+        /** Metres along x and z from the origin of the cooked grid that the picture covers */
+        const Float32* GetExtent( void ) const { return m_extent; }
+        Float32* GetExtent( void ) { return m_extent; }
+        Float32 GetExtent( UInt32 index ) const { return m_extent[ index ]; }
+        void SetExtent( UInt32 index, Float32 value ) { m_extent[ index ] = value; }
+
+        /** Metres, 0: no limit */
+        Float32 GetVisibleTo( void ) const { return m_visibleTo; }
+        void SetVisibleTo( Float32 value ) { m_visibleTo = value; }
+
+        private:
+
+        CORE::CString m_name;
+        CORE::CString m_grassType;
+        CORE::CString m_density;
+        UInt32 m_resolution;
+        CORE::CString m_mode;
+        Float32 m_densityScale;
+        Float32 m_extent[ 2 ];
+        Float32 m_visibleTo;
+    };
+    typedef GUCEF::vector< CDetail > TDetailVector;
 
     /** The weight of a grass type over the terrain: per page a picture or a layer (a record of the file) */
-    struct GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP SGrassMap
+    class GUCEF_PLUGINGLUE_OGRELINE_EXPORT_CPP CGrassMap
     {
-        SGrassLink grass;
-        CORE::CString mode;                     /**< GrassModeWeight */
-        CORE::CString::StringVector pages;      /**< per page in the order of 'pages' (row by row): the resource name of an 8 bit picture of pageQuads + 1 square (the weight at the vertices), "layer:<i>" (the weight of layer i of the terrain), or empty (no weight on the page) */
-        SGrassMap( void );
+        public:
+
+        CGrassMap( void );
+
+        const CGrassLink& GetGrass( void ) const { return m_grass; }
+        CGrassLink& GetGrass( void ) { return m_grass; }
+        void SetGrass( const CGrassLink& value ) { m_grass = value; }
+
+        /** GrassModeWeight */
+        const CORE::CString& GetMode( void ) const { return m_mode; }
+        void SetMode( const CORE::CString& value ) { m_mode = value; }
+
+        /** Per page in the order of 'pages' (row by row): the resource name of an 8 bit picture of pageQuads + 1 square (the weight at the vertices), "layer:<i>" (the weight of layer i of the terrain), or empty (no weight on the page) */
+        const CORE::CString::StringVector& GetPages( void ) const { return m_pages; }
+        CORE::CString::StringVector& GetPages( void ) { return m_pages; }
+        void SetPages( const CORE::CString::StringVector& value ) { m_pages = value; }
+
+        private:
+
+        CGrassLink m_grass;
+        CORE::CString m_mode;
+        CORE::CString::StringVector m_pages;
     };
-    typedef GUCEF::vector< SGrassMap > TGrassMapVector;
+    typedef GUCEF::vector< CGrassMap > TGrassMapVector;
 
     CORE::CString name;
     CORE::CString heightFile;                   /**< resource name of the raw heights */
@@ -260,7 +422,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CTerrainDefinition : public CORE::CIDataN
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

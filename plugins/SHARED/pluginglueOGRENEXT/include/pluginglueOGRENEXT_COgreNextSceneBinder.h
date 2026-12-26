@@ -84,6 +84,8 @@ namespace OGRENEXT {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CIOgreNextTerrain;
+class CIOgreNextTerrainFactory;
 class CLevelSequencePlayer;
 
 /*-------------------------------------------------------------------------*/
@@ -108,6 +110,9 @@ class CLevelSequencePlayer;
  *    - FEATURE_LIGHT_PROFILES: the user data "lightProfile" of the nodes with lights (COgreNextLightProfiles)
  *    - FEATURE_SEQUENCES: the scene user data "sequences", names joined by ";": a CLevelSequencePlayer each, with the definitions of its sub
  *      sequences. One with autoPlay plays; Update() advances those that play. The application gets the notifications of a player, camera cuts for example
+ *    - FEATURE_TERRAINS: the terrains whose definitions nodes name with "terrain", made by the factory of COgreNextTerrainFactories
+ *      (OgreNextPlugin_GucefTerrain). A terrain lies at the place of its node, moved by "terrainOffsetX" and "terrainOffsetZ"; it is not turned and has the
+ *      size of its definition. Update() chooses its detail for the camera
  *    - FEATURE_VIRTUAL_TEXTURES: the "runtimeVirtualTextureVolumes" of the document, the first COgreNextRuntimeVirtualTexture::MaxVolumes of them. Their textures are made and
  *      drawn by Update() from the time on when a material samples one (COgreNextRuntimeVirtualTexture::SetSampling() with the index of FindVirtualTexture())
  *    - FEATURE_LOOK: the scene user data "sceneLook" with the target and the camera of SetTarget() (COgreNextSceneLook)
@@ -129,6 +134,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
         FEATURE_BAKED_LIGHTING,
         FEATURE_LIGHT_PROFILES,
         FEATURE_SEQUENCES,
+        FEATURE_TERRAINS,
         FEATURE_VIRTUAL_TEXTURES,
         FEATURE_LOOK,
         FEATURE_WARM_UP,
@@ -158,7 +164,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
     bool Load( const CORE::CString& sceneName, const CORE::CString& group, const CORE::CString& meshGroup );
 
     /** After the import below 'dynamicRoot' and 'staticRoot' (may be NULL). 'importer' reads prefabs and the scenes among the meshes of batches, during the
-     *  call only */
+     *  call only. What an earlier call made goes first, out of the scene manager of that call, which has to exist
+     *  still */
     void Apply( Ogre::SceneManager& sceneManager, Ogre::SceneNode& dynamicRoot, Ogre::SceneNode* staticRoot, CIOgreNextSceneImporter* importer );
 
     /** Before a frame, with the time since the last one. 'camera' chooses the levels of detail, NULL leaves them */
@@ -200,6 +207,17 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
     /** The name of the node whose wind blows, empty for none */
     const CORE::CString& GetWindNode( void ) const;
 
+    UInt32 GetTerrainCount( void ) const;
+
+    /** NULL when the index is out of range */
+    CIOgreNextTerrain* GetTerrain( UInt32 index ) const;
+
+    /** The node that names a terrain, NULL when the index is out of range */
+    Ogre::SceneNode* GetTerrainNode( UInt32 index ) const;
+
+    /** What GetProblems() has about terrains */
+    const CORE::CString::StringVector& GetTerrainProblems( void ) const;
+
     /** The number of lights that got a profile */
     UInt32 GetProfileLightCount( void ) const;
 
@@ -223,6 +241,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
 
     typedef GUCEF::vector< CVirtualTexture > TVirtualTextureVector;
 
+    /** Takes what Apply() made out of the scene */
+    void Detach( void );
     void AddProblem( const CORE::CString& problem );
     void ApplyCollections( COgreNextHlmsPbs& hlms );
     void ApplyWind( COgreNextHlmsPbs& hlms );
@@ -232,6 +252,7 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
     void ApplyLightProfiles( COgreNextHlmsPbs& hlms );
     void ApplySequences( Ogre::SceneManager& sceneManager, const CORE::CString& files );
     bool ReadSubSequences( const SFX::CLevelSequenceDefinition& definition, UInt32 depth, CORE::CString::StringVector& known, CLevelSequencePlayer& player );
+    void ApplyTerrains( Ogre::SceneManager& sceneManager );
     void ApplyVirtualTextures( const CORE::CDataNode& document, Ogre::SceneNode& dynamicRoot, Ogre::SceneNode* staticRoot );
     bool CreateVirtualTextures( COgreNextHlmsPbs& hlms, CORE::CString& problem );
     void UpdateVirtualTextures( const Ogre::Camera& camera );
@@ -256,6 +277,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneBinder
     COgreNextBakedLighting* m_bakedLighting;
     COgreNextSceneLook m_look;
     Ogre::SceneManager* m_sceneManager;
+    CIOgreNextTerrainFactory* m_terrainFactory;             /**< the one that made the terrains */
+    GUCEF::vector< CIOgreNextTerrain* > m_terrains;
+    GUCEF::vector< Ogre::SceneNode* > m_terrainNodes;       /**< of the terrains */
+    CORE::CString::StringVector m_terrainProblems;
     TVirtualTextureVector m_virtualTextureVolumes;
     COgreNextRuntimeVirtualTexture m_virtualTextures;
     UInt32 m_checkedExtensions;                             /**< the change count of the extensions when they were last searched for samplers */

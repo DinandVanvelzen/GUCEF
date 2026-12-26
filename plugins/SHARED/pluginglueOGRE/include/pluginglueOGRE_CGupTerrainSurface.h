@@ -158,7 +158,7 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CGupTerrainSurface : public Ogre::RTShade
      *  offset x, offset z), rotation = (cos, sin, height transition, blend mode: 0 weight, 1 height (Unreal), 2 height
      *  transition (Unity)). A layer without a repeat along z repeats as along x
      */
-    static void GetLayerParameters( const CTerrainDefinition::SLayer& layer, Float32 uvParams[ 4 ], Float32 rotation[ 4 ] );
+    static void GetLayerParameters( const CTerrainDefinition::CLayer& layer, Float32 uvParams[ 4 ], Float32 rotation[ 4 ] );
 
     /** The blend mode number of a blend name (0 weight, 1 height, 2 height transition, 3 alpha); 0 for an unknown name */
     static UInt32 GetBlendMode( const CORE::CString& blend );

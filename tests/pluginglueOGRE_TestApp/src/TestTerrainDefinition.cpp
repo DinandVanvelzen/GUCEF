@@ -85,21 +85,21 @@ MakeTerrain( void )
     d.pagesZ = 1;
     for ( UInt32 l=0; l<3; ++l )
     {
-        TDefinition::SLayer layer;
-        layer.name = CORE::CString( "Layer" ) + CORE::UInt32ToString( l );
-        layer.albedoSpecular = layer.name + "_as.png";
-        layer.normalHeight = layer.name + "_nh.png";
-        layer.repeat = 4.0f + (Float32) l;
+        TDefinition::CLayer layer;
+        layer.SetName( CORE::CString( "Layer" ) + CORE::UInt32ToString( l ) );
+        layer.SetAlbedoSpecular( layer.GetName() + "_as.png" );
+        layer.SetNormalHeight( layer.GetName() + "_nh.png" );
+        layer.SetRepeat( 4.0f + (Float32) l );
         d.layers.push_back( layer );
     }
-    TDefinition::SPage first;
-    first.x = 0; first.z = 0;
-    first.layers.push_back( 0 ); first.layers.push_back( 2 ); first.layers.push_back( 1 );
-    first.blend.push_back( "hills_0_0_1.png" ); first.blend.push_back( "hills_0_0_2.png" );
+    TDefinition::CPage first;
+    first.SetX( 0 ); first.SetZ( 0 );
+    first.GetLayers().push_back( 0 ); first.GetLayers().push_back( 2 ); first.GetLayers().push_back( 1 );
+    first.GetBlend().push_back( "hills_0_0_1.png" ); first.GetBlend().push_back( "hills_0_0_2.png" );
     d.pages.push_back( first );
-    TDefinition::SPage second;
-    second.x = 1; second.z = 0;
-    second.layers.push_back( 1 );
+    TDefinition::CPage second;
+    second.SetX( 1 ); second.SetZ( 0 );
+    second.GetLayers().push_back( 1 );
     d.pages.push_back( second );
     d.approximations.push_back( "the terrain extends 3 quads beyond the landscape on the far edges" );
     return d;
@@ -117,28 +117,28 @@ MakeTerrainV2( void )
     d.castShadows = false;
     d.maxPixelError = 5.0f;
     d.compositeMapDistance = 1000.0f;
-    d.layers[ 0 ].repeatZ = 6.5f;
-    d.layers[ 0 ].offset[ 0 ] = 0.25f;
-    d.layers[ 0 ].offset[ 1 ] = -1.5f;
-    d.layers[ 0 ].rotation = 0.75f;
-    d.layers[ 0 ].surface = "Layer0_surface.png";
-    d.layers[ 0 ].albedoSpecularSlice = "Layer0_albedo_slice.dds";
-    d.layers[ 0 ].normalHeightSlice = "Layer0_normal_slice.dds";
-    d.layers[ 0 ].surfaceSlice = "Layer0_surface_slice.dds";
-    d.layers[ 1 ].blend = TDefinition::BlendHeight;
-    d.layers[ 2 ].blend = TDefinition::BlendHeightTransition;
-    d.layers[ 2 ].heightTransition = 0.3f;
-    d.pages[ 1 ].holes = "hills_1_0_holes.png";
-    TDefinition::SDetail detail;
-    detail.name = "Grass0";
-    detail.grassType = "Meadow";
-    detail.density = "hills_detail_0.png";
-    detail.resolution = 32;
-    detail.mode = TDefinition::DensityCoverage;
-    detail.densityScale = 0.5f;
-    detail.extent[ 0 ] = 128.0f;
-    detail.extent[ 1 ] = 64.0f;
-    detail.visibleTo = 80.0f;
+    d.layers[ 0 ].SetRepeatZ( 6.5f );
+    d.layers[ 0 ].SetOffset( 0, 0.25f );
+    d.layers[ 0 ].SetOffset( 1, -1.5f );
+    d.layers[ 0 ].SetRotation( 0.75f );
+    d.layers[ 0 ].SetSurface( "Layer0_surface.png" );
+    d.layers[ 0 ].SetAlbedoSpecularSlice( "Layer0_albedo_slice.dds" );
+    d.layers[ 0 ].SetNormalHeightSlice( "Layer0_normal_slice.dds" );
+    d.layers[ 0 ].SetSurfaceSlice( "Layer0_surface_slice.dds" );
+    d.layers[ 1 ].SetBlend( TDefinition::BlendHeight );
+    d.layers[ 2 ].SetBlend( TDefinition::BlendHeightTransition );
+    d.layers[ 2 ].SetHeightTransition( 0.3f );
+    d.pages[ 1 ].SetHoles( "hills_1_0_holes.png" );
+    TDefinition::CDetail detail;
+    detail.SetName( "Grass0" );
+    detail.SetGrassType( "Meadow" );
+    detail.SetDensity( "hills_detail_0.png" );
+    detail.SetResolution( 32 );
+    detail.SetMode( TDefinition::DensityCoverage );
+    detail.SetDensityScale( 0.5f );
+    detail.SetExtent( 0, 128.0f );
+    detail.SetExtent( 1, 64.0f );
+    detail.SetVisibleTo( 80.0f );
     d.details.push_back( detail );
     return d;
 }
@@ -170,24 +170,24 @@ Same( const TDefinition& a, const TDefinition& b )
         return false;
     for ( size_t l=0; l<a.layers.size(); ++l )
     {
-        const TDefinition::SLayer& x = a.layers[ l ];
-        const TDefinition::SLayer& y = b.layers[ l ];
-        if ( x.name != y.name || x.albedoSpecular != y.albedoSpecular || x.normalHeight != y.normalHeight || x.repeat != y.repeat ||
-             x.repeatZ != y.repeatZ || x.offset[ 0 ] != y.offset[ 0 ] || x.offset[ 1 ] != y.offset[ 1 ] || x.rotation != y.rotation ||
-             x.albedoSpecularSlice != y.albedoSpecularSlice || x.normalHeightSlice != y.normalHeightSlice || x.surfaceSlice != y.surfaceSlice ||
-             x.surface != y.surface || x.blend != y.blend || x.heightTransition != y.heightTransition )
+        const TDefinition::CLayer& x = a.layers[ l ];
+        const TDefinition::CLayer& y = b.layers[ l ];
+        if ( x.GetName() != y.GetName() || x.GetAlbedoSpecular() != y.GetAlbedoSpecular() || x.GetNormalHeight() != y.GetNormalHeight() || x.GetRepeat() != y.GetRepeat() ||
+             x.GetRepeatZ() != y.GetRepeatZ() || x.GetOffset( 0 ) != y.GetOffset( 0 ) || x.GetOffset( 1 ) != y.GetOffset( 1 ) || x.GetRotation() != y.GetRotation() ||
+             x.GetAlbedoSpecularSlice() != y.GetAlbedoSpecularSlice() || x.GetNormalHeightSlice() != y.GetNormalHeightSlice() || x.GetSurfaceSlice() != y.GetSurfaceSlice() ||
+             x.GetSurface() != y.GetSurface() || x.GetBlend() != y.GetBlend() || x.GetHeightTransition() != y.GetHeightTransition() )
             return false;
     }
     for ( size_t p=0; p<a.pages.size(); ++p )
-        if ( a.pages[ p ].x != b.pages[ p ].x || a.pages[ p ].z != b.pages[ p ].z || a.pages[ p ].layers != b.pages[ p ].layers ||
-             a.pages[ p ].blend != b.pages[ p ].blend || a.pages[ p ].holes != b.pages[ p ].holes )
+        if ( a.pages[ p ].GetX() != b.pages[ p ].GetX() || a.pages[ p ].GetZ() != b.pages[ p ].GetZ() || a.pages[ p ].GetLayers() != b.pages[ p ].GetLayers() ||
+             a.pages[ p ].GetBlend() != b.pages[ p ].GetBlend() || a.pages[ p ].GetHoles() != b.pages[ p ].GetHoles() )
             return false;
     for ( size_t d=0; d<a.details.size(); ++d )
     {
-        const TDefinition::SDetail& x = a.details[ d ];
-        const TDefinition::SDetail& y = b.details[ d ];
-        if ( x.name != y.name || x.grassType != y.grassType || x.density != y.density || x.resolution != y.resolution || x.mode != y.mode ||
-             x.densityScale != y.densityScale || x.extent[ 0 ] != y.extent[ 0 ] || x.extent[ 1 ] != y.extent[ 1 ] || x.visibleTo != y.visibleTo )
+        const TDefinition::CDetail& x = a.details[ d ];
+        const TDefinition::CDetail& y = b.details[ d ];
+        if ( x.GetName() != y.GetName() || x.GetGrassType() != y.GetGrassType() || x.GetDensity() != y.GetDensity() || x.GetResolution() != y.GetResolution() || x.GetMode() != y.GetMode() ||
+             x.GetDensityScale() != y.GetDensityScale() || x.GetExtent( 0 ) != y.GetExtent( 0 ) || x.GetExtent( 1 ) != y.GetExtent( 1 ) || x.GetVisibleTo() != y.GetVisibleTo() )
             return false;
     }
     return true;
@@ -221,7 +221,7 @@ PerformTerrainDefinitionTests( void )
             TDefinition back;
             ASSERT_TRUE( back.Deserialize( document, settings ) );
             ASSERT_TRUE( Same( source, back ) );
-            ASSERT_TRUE( 1 == back.pages[ 1 ].layers.size() && back.pages[ 1 ].blend.empty() );
+            ASSERT_TRUE( 1 == back.pages[ 1 ].GetLayers().size() && back.pages[ 1 ].GetBlend().empty() );
 
             // the clone is the same
             CORE::CICloneable* clone = source.Clone();
@@ -251,12 +251,12 @@ PerformTerrainDefinitionTests( void )
             ASSERT_TRUE( problem.HasSubstr( "power of two" ) >= 0 );
 
             d = MakeTerrain();
-            d.pages[ 0 ].layers[ 1 ] = 7;
+            d.pages[ 0 ].GetLayers()[ 1 ] = 7;
             ASSERT_FALSE( d.Validate( problem ) );
             ASSERT_TRUE( problem.HasSubstr( "layer 7" ) >= 0 );
 
             d = MakeTerrain();
-            d.pages[ 0 ].blend.pop_back();
+            d.pages[ 0 ].GetBlend().pop_back();
             ASSERT_FALSE( d.Validate( problem ) );
             ASSERT_TRUE( problem.HasSubstr( "blend images" ) >= 0 );
 
@@ -267,7 +267,7 @@ PerformTerrainDefinitionTests( void )
             d.pages.pop_back();
             ASSERT_FALSE( d.Validate( problem ) );
             d = MakeTerrain();
-            d.pages[ 1 ].x = 0;
+            d.pages[ 1 ].SetX( 0 );
             ASSERT_FALSE( d.Validate( problem ) );
             d = MakeTerrain();
             d.spacing = 0.0f;
@@ -364,7 +364,7 @@ PerformTerrainDefinitionTests( void )
 
             // an invalid definition is not saved
             TDefinition invalid = source;
-            invalid.layers[ 0 ].blend = "overlay";
+            invalid.layers[ 0 ].SetBlend( "overlay" );
             ASSERT_FALSE( TDefinition::Save( "/terrainv2/invalid.gupterrain.json", invalid, problem ) );
             vfs.UnmountArchiveByName( "ogre_test_terrain_v2" );
         }
@@ -395,13 +395,13 @@ PerformTerrainDefinitionTests( void )
             ASSERT_TRUE( 2 == loaded.layers.size() && 1 == loaded.pages.size() );
             for ( size_t l=0; l<loaded.layers.size(); ++l )
             {
-                const TDefinition::SLayer& layer = loaded.layers[ l ];
-                ASSERT_TRUE( layer.blend == TDefinition::BlendWeight );
-                ASSERT_TRUE( 0.0f == layer.repeatZ && 0.0f == layer.offset[ 0 ] && 0.0f == layer.offset[ 1 ] && 0.0f == layer.rotation );
-                ASSERT_TRUE( layer.surface.IsNULLOrEmpty() );
-                ASSERT_TRUE( 0.1f == layer.heightTransition );
+                const TDefinition::CLayer& layer = loaded.layers[ l ];
+                ASSERT_TRUE( layer.GetBlend() == TDefinition::BlendWeight );
+                ASSERT_TRUE( 0.0f == layer.GetRepeatZ() && 0.0f == layer.GetOffset( 0 ) && 0.0f == layer.GetOffset( 1 ) && 0.0f == layer.GetRotation() );
+                ASSERT_TRUE( layer.GetSurface().IsNULLOrEmpty() );
+                ASSERT_TRUE( 0.1f == layer.GetHeightTransition() );
             }
-            ASSERT_TRUE( loaded.pages[ 0 ].holes.IsNULLOrEmpty() );
+            ASSERT_TRUE( loaded.pages[ 0 ].GetHoles().IsNULLOrEmpty() );
             ASSERT_TRUE( loaded.details.empty() );
             ASSERT_FALSE( loaded.holesPerQuad );
             ASSERT_TRUE( 0.5f == loaded.holeThreshold );
@@ -426,16 +426,16 @@ PerformTerrainDefinitionTests( void )
         {
             CORE::CString problem;
             TDefinition d = MakeTerrainV2();
-            d.layers[ 1 ].blend = "overlay";
+            d.layers[ 1 ].SetBlend( "overlay" );
             ASSERT_FALSE( d.Validate( problem ) );
             ASSERT_TRUE( problem.HasSubstr( "overlay" ) >= 0 );
 
             d = MakeTerrainV2();
-            d.layers[ 2 ].heightTransition = -0.1f;
+            d.layers[ 2 ].SetHeightTransition( -0.1f );
             ASSERT_FALSE( d.Validate( problem ) );
 
             d = MakeTerrainV2();
-            d.layers[ 0 ].repeatZ = -1.0f;
+            d.layers[ 0 ].SetRepeatZ( -1.0f );
             ASSERT_FALSE( d.Validate( problem ) );
 
             d = MakeTerrainV2();
@@ -444,20 +444,20 @@ PerformTerrainDefinitionTests( void )
             ASSERT_TRUE( problem.HasSubstr( "foliage file" ) >= 0 );
 
             d = MakeTerrainV2();
-            d.details[ 0 ].resolution = 0;
+            d.details[ 0 ].SetResolution( 0 );
             ASSERT_FALSE( d.Validate( problem ) );
             ASSERT_TRUE( problem.HasSubstr( "resolution" ) >= 0 );
 
             d = MakeTerrainV2();
-            d.details[ 0 ].grassType = CORE::CString::Empty;
+            d.details[ 0 ].SetGrassType( CORE::CString::Empty );
             ASSERT_FALSE( d.Validate( problem ) );
 
             d = MakeTerrainV2();
-            d.details[ 0 ].mode = "painted";
+            d.details[ 0 ].SetMode( "painted" );
             ASSERT_FALSE( d.Validate( problem ) );
 
             d = MakeTerrainV2();
-            d.details[ 0 ].extent[ 1 ] = 0.0f;
+            d.details[ 0 ].SetExtent( 1, 0.0f );
             ASSERT_FALSE( d.Validate( problem ) );
 
             d = MakeTerrainV2();
@@ -475,7 +475,7 @@ PerformTerrainDefinitionTests( void )
 
             // a page with holes outside the page grid
             d = MakeTerrainV2();
-            d.pages[ 1 ].x = 2;
+            d.pages[ 1 ].SetX( 2 );
             ASSERT_FALSE( d.Validate( problem ) );
             ASSERT_TRUE( problem.HasSubstr( "outside" ) >= 0 );
 
@@ -492,15 +492,15 @@ PerformTerrainDefinitionTests( void )
         try
         {
             TDefinition source = MakeTerrain();
-            TDefinition::SGrassLink link;
-            link.foliage = "level/grass.gupfoliage.json";
-            link.grassType = "GT_Meadow";
-            source.layers[ 0 ].grass.push_back( link );
-            TDefinition::SGrassMap map;
-            map.grass = link;
-            map.pages.push_back( "level.terrain_grass_0.png" );
-            map.pages.push_back( "layer:1" );
-            map.pages.push_back( CORE::CString() );
+            TDefinition::CGrassLink link;
+            link.SetFoliage( "level/grass.gupfoliage.json" );
+            link.SetGrassType( "GT_Meadow" );
+            source.layers[ 0 ].GetGrass().push_back( link );
+            TDefinition::CGrassMap map;
+            map.SetGrass( link );
+            map.GetPages().push_back( "level.terrain_grass_0.png" );
+            map.GetPages().push_back( "layer:1" );
+            map.GetPages().push_back( CORE::CString() );
             source.grassMaps.push_back( map );
             CORE::CString problem;
             ASSERT_TRUE( source.Validate( problem ) );
@@ -510,16 +510,16 @@ PerformTerrainDefinitionTests( void )
             ASSERT_TRUE( source.Serialize( document, settings ) );
             TDefinition back;
             ASSERT_TRUE( back.Deserialize( document, settings ) );
-            ASSERT_TRUE( 1 == back.layers[ 0 ].grass.size() && link.foliage == back.layers[ 0 ].grass[ 0 ].foliage && link.grassType == back.layers[ 0 ].grass[ 0 ].grassType );
-            ASSERT_TRUE( back.layers[ 1 ].grass.empty() );
-            ASSERT_TRUE( 1 == back.grassMaps.size() && link.grassType == back.grassMaps[ 0 ].grass.grassType && link.foliage == back.grassMaps[ 0 ].grass.foliage );
-            ASSERT_TRUE( TDefinition::GrassModeWeight == back.grassMaps[ 0 ].mode );
-            ASSERT_TRUE( 3 == back.grassMaps[ 0 ].pages.size() && "layer:1" == back.grassMaps[ 0 ].pages[ 1 ] && back.grassMaps[ 0 ].pages[ 2 ].IsNULLOrEmpty() );
-            ASSERT_TRUE( "level.terrain_grass_0.png" == back.grassMaps[ 0 ].pages[ 0 ] );
+            ASSERT_TRUE( 1 == back.layers[ 0 ].GetGrass().size() && link.GetFoliage() == back.layers[ 0 ].GetGrass()[ 0 ].GetFoliage() && link.GetGrassType() == back.layers[ 0 ].GetGrass()[ 0 ].GetGrassType() );
+            ASSERT_TRUE( back.layers[ 1 ].GetGrass().empty() );
+            ASSERT_TRUE( 1 == back.grassMaps.size() && link.GetGrassType() == back.grassMaps[ 0 ].GetGrass().GetGrassType() && link.GetFoliage() == back.grassMaps[ 0 ].GetGrass().GetFoliage() );
+            ASSERT_TRUE( TDefinition::GrassModeWeight == back.grassMaps[ 0 ].GetMode() );
+            ASSERT_TRUE( 3 == back.grassMaps[ 0 ].GetPages().size() && "layer:1" == back.grassMaps[ 0 ].GetPages()[ 1 ] && back.grassMaps[ 0 ].GetPages()[ 2 ].IsNULLOrEmpty() );
+            ASSERT_TRUE( "level.terrain_grass_0.png" == back.grassMaps[ 0 ].GetPages()[ 0 ] );
 
             // the copy and the clone keep them
             CORE::CICloneable* clone = source.Clone();
-            ASSERT_TRUE( GUCEF_NULL != clone && 1 == static_cast< TDefinition* >( clone )->grassMaps.size() && 1 == static_cast< TDefinition* >( clone )->layers[ 0 ].grass.size() );
+            ASSERT_TRUE( GUCEF_NULL != clone && 1 == static_cast< TDefinition* >( clone )->grassMaps.size() && 1 == static_cast< TDefinition* >( clone )->layers[ 0 ].GetGrass().size() );
             delete clone;
         }
         catch ( ... )
@@ -536,9 +536,9 @@ PerformTerrainDefinitionTests( void )
             source.lod0Distribution = 1.5f;
             source.lodDistribution = 2.5f;
             source.compositeTexelsPerQuad = 2;
-            source.pages[ 0 ].composite = "hills_0_0_composite.png";
-            source.layers[ 0 ].grassTypes.clear();
-            source.layers[ 0 ].grassTypes.push_back( "Meadow" );
+            source.pages[ 0 ].SetComposite( "hills_0_0_composite.png" );
+            source.layers[ 0 ].GetGrassTypes().clear();
+            source.layers[ 0 ].GetGrassTypes().push_back( "Meadow" );
             CORE::CString problem;
             ASSERT_TRUE( source.Validate( problem ) );
             const CORE::CDataNodeSerializableSettings settings;
@@ -547,7 +547,7 @@ PerformTerrainDefinitionTests( void )
             TDefinition back;
             ASSERT_TRUE( back.Deserialize( document, settings ) );
             ASSERT_TRUE( 0.4f == back.lod0ScreenSize && 1.5f == back.lod0Distribution && 2.5f == back.lodDistribution );
-            ASSERT_TRUE( 2 == back.compositeTexelsPerQuad && "hills_0_0_composite.png" == back.pages[ 0 ].composite && back.pages[ 1 ].composite.IsNULLOrEmpty() );
+            ASSERT_TRUE( 2 == back.compositeTexelsPerQuad && "hills_0_0_composite.png" == back.pages[ 0 ].GetComposite() && back.pages[ 1 ].GetComposite().IsNULLOrEmpty() );
             ASSERT_TRUE( 2 == back.formatVersion );
 
             // a composite picture without texels per quad, an unknown version and a negative level of detail value are invalid
@@ -580,14 +580,14 @@ PerformTerrainDefinitionTests( void )
             ASSERT_TRUE( GUCEF_NULL != pages && GUCEF_NULL != pages->GetFirstChild() && !pages->GetFirstChild()->IsAttribute( "holes" ) && !pages->GetFirstChild()->IsAttribute( "composite" ) );
             TDefinition loaded;
             ASSERT_TRUE( loaded.Deserialize( v1, settings ) );
-            ASSERT_TRUE( 1 == loaded.formatVersion && 3 == loaded.layers.size() && loaded.layers[ 0 ].blend == TDefinition::BlendWeight && loaded.details.empty() );
-            ASSERT_TRUE( 0.0f == loaded.lod0ScreenSize && 0 == loaded.compositeTexelsPerQuad && loaded.pages[ 0 ].composite.IsNULLOrEmpty() );
+            ASSERT_TRUE( 1 == loaded.formatVersion && 3 == loaded.layers.size() && loaded.layers[ 0 ].GetBlend() == TDefinition::BlendWeight && loaded.details.empty() );
+            ASSERT_TRUE( 0.0f == loaded.lod0ScreenSize && 0 == loaded.compositeTexelsPerQuad && loaded.pages[ 0 ].GetComposite().IsNULLOrEmpty() );
             // the foliage file and the grass type names of the layers are version 1 members
-            ASSERT_TRUE( "hills.gupfoliage.json" == loaded.foliageFile && 1 == loaded.layers[ 0 ].grassTypes.size() && "Meadow" == loaded.layers[ 0 ].grassTypes[ 0 ] );
+            ASSERT_TRUE( "hills.gupfoliage.json" == loaded.foliageFile && 1 == loaded.layers[ 0 ].GetGrassTypes().size() && "Meadow" == loaded.layers[ 0 ].GetGrassTypes()[ 0 ] );
             features.clear();
             TDefinition onlyV1 = MakeTerrain();
             onlyV1.foliageFile = "hills.gupfoliage.json";
-            onlyV1.layers[ 0 ].grassTypes.push_back( "Meadow" );
+            onlyV1.layers[ 0 ].GetGrassTypes().push_back( "Meadow" );
             onlyV1.GetVersion2Features( features );
             ASSERT_TRUE( features.empty() );
 

@@ -143,24 +143,24 @@ MakeTerrain( UInt32 pagesX )
     d.pageQuads = 8;
     d.pagesX = pagesX;
     d.pagesZ = 1;
-    TDefinition::SLayer layer;
-    layer.name = "Soil";
-    layer.albedoSpecular = "soil_as.png";
-    layer.normalHeight = "soil_nh.png";
-    layer.repeat = 4.0f;
+    TDefinition::CLayer layer;
+    layer.SetName( "Soil" );
+    layer.SetAlbedoSpecular( "soil_as.png" );
+    layer.SetNormalHeight( "soil_nh.png" );
+    layer.SetRepeat( 4.0f );
     d.layers.push_back( layer );
-    TDefinition::SGrassMap map;
-    map.grass.foliage = "meadow.gupfoliage";
-    map.grass.grassType = "Meadow";
-    map.mode = TDefinition::GrassModeWeight;
+    TDefinition::CGrassMap map;
+    map.GetGrass().SetFoliage( "meadow.gupfoliage" );
+    map.GetGrass().SetGrassType( "Meadow" );
+    map.SetMode( TDefinition::GrassModeWeight );
     for ( UInt32 x=0; x<pagesX; ++x )
     {
-        TDefinition::SPage page;
-        page.x = x;
-        page.z = 0;
-        page.layers.push_back( 0 );
+        TDefinition::CPage page;
+        page.SetX( x );
+        page.SetZ( 0 );
+        page.GetLayers().push_back( 0 );
         d.pages.push_back( page );
-        map.pages.push_back( 0 == x ? "w0.png" : "w1.png" );
+        map.GetPages().push_back( 0 == x ? "w0.png" : "w1.png" );
     }
     d.grassMaps.push_back( map );
     return d;
@@ -324,16 +324,16 @@ TestSources( void )
         {
             TDefinition d = MakeTerrain( 2 );
             // a layer link that no map covers, a second map of the same grass type that takes the weight of a layer
-            d.layers[ 0 ].grass.push_back( TDefinition::SGrassLink() );
-            d.layers[ 0 ].grass[ 0 ].foliage = "meadow.gupfoliage";
-            d.layers[ 0 ].grass[ 0 ].grassType = "Meadow";
-            TDefinition::SLayer second;
-            second.name = "Rock";
-            second.albedoSpecular = "rock_as.png";
-            second.normalHeight = "rock_nh.png";
-            second.repeat = 4.0f;
-            second.blend = TDefinition::BlendHeight;
-            second.grass.push_back( d.layers[ 0 ].grass[ 0 ] );
+            d.layers[ 0 ].GetGrass().push_back( TDefinition::CGrassLink() );
+            d.layers[ 0 ].GetGrass()[ 0 ].SetFoliage( "meadow.gupfoliage" );
+            d.layers[ 0 ].GetGrass()[ 0 ].SetGrassType( "Meadow" );
+            TDefinition::CLayer second;
+            second.SetName( "Rock" );
+            second.SetAlbedoSpecular( "rock_as.png" );
+            second.SetNormalHeight( "rock_nh.png" );
+            second.SetRepeat( 4.0f );
+            second.SetBlend( TDefinition::BlendHeight );
+            second.GetGrass().push_back( d.layers[ 0 ].GetGrass()[ 0 ] );
             d.layers.push_back( second );
             TField::TSourceVector sources;
             CORE::CString::StringVector refusals;
@@ -349,22 +349,22 @@ TestSources( void )
             ASSERT_TRUE( 1 == refusals.size() && refusals[ 0 ].HasSubstr( "Rock" ) >= 0 && refusals[ 0 ].HasSubstr( "heights" ) >= 0 );
 
             // a map that names the layer takes the place of the link of that layer
-            d.grassMaps[ 0 ].pages[ 0 ] = "layer:0";
+            d.grassMaps[ 0 ].GetPages()[ 0 ] = "layer:0";
             TField::BuildSources( d, &FindMeadow, GUCEF_NULL, sources, refusals );
             ASSERT_TRUE( 1 == sources.size() && "layer:0" == sources[ 0 ].pageWeights[ 0 ] );
 
             // refused by name: a mode that is not known, a grass type that does not exist, a weight of a layer that blends by height
             TDefinition e = MakeTerrain( 2 );
-            e.grassMaps[ 0 ].mode = "density";
+            e.grassMaps[ 0 ].SetMode( "density" );
             TField::BuildSources( e, &FindMeadow, GUCEF_NULL, sources, refusals );
             ASSERT_TRUE( sources.empty() && 1 == refusals.size() && refusals[ 0 ].HasSubstr( "density" ) >= 0 );
             e = MakeTerrain( 2 );
-            e.grassMaps[ 0 ].grass.grassType = "Reeds";
+            e.grassMaps[ 0 ].GetGrass().SetGrassType( "Reeds" );
             TField::BuildSources( e, &FindMeadow, GUCEF_NULL, sources, refusals );
             ASSERT_TRUE( sources.empty() && 1 == refusals.size() && refusals[ 0 ].HasSubstr( "Reeds" ) >= 0 );
             e = MakeTerrain( 2 );
-            e.layers[ 0 ].blend = TDefinition::BlendHeightTransition;
-            e.grassMaps[ 0 ].pages[ 1 ] = "layer:0";
+            e.layers[ 0 ].SetBlend( TDefinition::BlendHeightTransition );
+            e.grassMaps[ 0 ].GetPages()[ 1 ] = "layer:0";
             TField::BuildSources( e, &FindMeadow, GUCEF_NULL, sources, refusals );
             ASSERT_TRUE( sources.empty() && 1 == refusals.size() );
         }
@@ -577,19 +577,19 @@ TestCellJob( void )
             TDefinition d = MakeTerrain( 2 );
             d.grassMaps.clear();
             d.foliageFile = "meadow.gupfoliage";
-            TDefinition::SDetail detail;
-            detail.name = "Meadow";
-            detail.grassType = "Meadow";
-            detail.density = "counts.png";
-            detail.resolution = 4;
-            detail.mode = TDefinition::DensityInstanceCount;
-            detail.densityScale = 0.5f;
-            detail.extent[ 0 ] = 64.0f;
-            detail.extent[ 1 ] = 32.0f;
-            detail.visibleTo = 20.0f;
+            TDefinition::CDetail detail;
+            detail.SetName( "Meadow" );
+            detail.SetGrassType( "Meadow" );
+            detail.SetDensity( "counts.png" );
+            detail.SetResolution( 4 );
+            detail.SetMode( TDefinition::DensityInstanceCount );
+            detail.SetDensityScale( 0.5f );
+            detail.SetExtent( 0, 64.0f );
+            detail.SetExtent( 1, 32.0f );
+            detail.SetVisibleTo( 20.0f );
             d.details.push_back( detail );
-            detail.name = "Reeds";
-            detail.grassType = "Reeds";
+            detail.SetName( "Reeds" );
+            detail.SetGrassType( "Reeds" );
             d.details.push_back( detail );
             TField::TSourceVector sources;
             CORE::CString::StringVector refusals;
@@ -600,7 +600,7 @@ TestCellJob( void )
             ASSERT_TRUE( 0 == sources[ 0 ].detail && "counts.png" == sources[ 0 ].detailDensity && 4 == sources[ 0 ].detailResolution && sources[ 0 ].detailAsCount );
             ASSERT_TRUE( Near( 0.5f, sources[ 0 ].detailScale ) && Near( 64.0f, sources[ 0 ].detailExtent[ 0 ] ) && Near( 20.0f, sources[ 0 ].detailVisibleTo ) && 1 == sources[ 0 ].varieties.size() );
             d.details.pop_back();
-            d.details[ 0 ].mode = TDefinition::DensityCoverage;
+            d.details[ 0 ].SetMode( TDefinition::DensityCoverage );
             TField::BuildSources( d, &FindMeadow, GUCEF_NULL, sources, refusals );
             ASSERT_TRUE( 1 == sources.size() && refusals.empty() && !sources[ 0 ].detailAsCount );
 
@@ -612,10 +612,10 @@ TestCellJob( void )
             bare.details.push_back( d.details[ 0 ] );
             ASSERT_TRUE( PLUGINGLUE::OGRE::CSceneLoaderHooks::HasGrass( bare ) );
             bare.details.clear();
-            TDefinition::SGrassLink link;
-            link.foliage = "meadow.gupfoliage";
-            link.grassType = "Meadow";
-            bare.layers[ 0 ].grass.push_back( link );
+            TDefinition::CGrassLink link;
+            link.SetFoliage( "meadow.gupfoliage" );
+            link.SetGrassType( "Meadow" );
+            bare.layers[ 0 ].GetGrass().push_back( link );
             ASSERT_TRUE( PLUGINGLUE::OGRE::CSceneLoaderHooks::HasGrass( bare ) );
         }
         catch ( ... )
@@ -924,14 +924,14 @@ PerformGrassFieldRenderTests( void )
             TDefinition d = MakeTerrain( 2 );
             d.grassMaps.clear();
             d.foliageFile = "meadow.gupfoliage";
-            TDefinition::SDetail detail;
-            detail.name = "Meadow counts";
-            detail.grassType = "Meadow";
-            detail.density = "counts.png";
-            detail.resolution = 4;
-            detail.mode = TDefinition::DensityInstanceCount;
-            detail.extent[ 0 ] = 64.0f;
-            detail.extent[ 1 ] = 64.0f;
+            TDefinition::CDetail detail;
+            detail.SetName( "Meadow counts" );
+            detail.SetGrassType( "Meadow" );
+            detail.SetDensity( "counts.png" );
+            detail.SetResolution( 4 );
+            detail.SetMode( TDefinition::DensityInstanceCount );
+            detail.SetExtent( 0, 64.0f );
+            detail.SetExtent( 1, 64.0f );
             d.details.push_back( detail );
             CORE::CString problem;
             ASSERT_TRUE( d.Validate( problem ) );
@@ -965,8 +965,8 @@ PerformGrassFieldRenderTests( void )
             const TDefinition d = MakeTerrain( 8 );
             const GUCEF::vector< UInt16 > samples = FlatSamples( d );
             TDefinition grassy = d;
-            for ( size_t p=0; p<grassy.grassMaps[ 0 ].pages.size(); ++p )
-                grassy.grassMaps[ 0 ].pages[ p ] = "w0.png";
+            for ( size_t p=0; p<grassy.grassMaps[ 0 ].GetPages().size(); ++p )
+                grassy.grassMaps[ 0 ].GetPages()[ p ] = "w0.png";
             TField field;
             TField::SSettings settings = MakeSettings( false );
             settings.maxCellsPerUpdate = 2;
@@ -1012,14 +1012,14 @@ PerformGrassFieldRenderTests( void )
             {
                 TDefinition layered = MakeTerrain( 1 );
                 layered.grassMaps.clear();
-                TDefinition::SLayer top = layered.layers[ 0 ];
-                top.name = "Moss";
+                TDefinition::CLayer top = layered.layers[ 0 ];
+                top.SetName( "Moss" );
                 layered.layers.push_back( top );
-                layered.layers[ 0 ].grass.push_back( TDefinition::SGrassLink() );
-                layered.layers[ 0 ].grass[ 0 ].foliage = "meadow.gupfoliage";
-                layered.layers[ 0 ].grass[ 0 ].grassType = "Meadow";
-                layered.pages[ 0 ].layers.push_back( 1 );
-                layered.pages[ 0 ].blend.push_back( "half.png" );
+                layered.layers[ 0 ].GetGrass().push_back( TDefinition::CGrassLink() );
+                layered.layers[ 0 ].GetGrass()[ 0 ].SetFoliage( "meadow.gupfoliage" );
+                layered.layers[ 0 ].GetGrass()[ 0 ].SetGrassType( "Meadow" );
+                layered.pages[ 0 ].GetLayers().push_back( 1 );
+                layered.pages[ 0 ].GetBlend().push_back( "half.png" );
                 TField onLayer;
                 onLayer.SetSettings( MakeSettings( false ) );
                 onLayer.AddFoliage( "meadow.gupfoliage", MakeMeadow( 50.0f, QuadMesh ) );

@@ -55,6 +55,9 @@ const CORE::CString COgreNextPlatformWindowSupport::CocoaBackend = "Cocoa";
 const CORE::CString COgreNextPlatformWindowSupport::OffscreenBackend = "Offscreen";
 const CORE::CString COgreNextPlatformWindowSupport::PlatformBackendParameterName = "PlatformBackend";
 
+/** How much earlier than its time a frame is drawn, as pulses come at whole milliseconds */
+static const Float64 FrameSlackInMs = 0.5;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      IMPLEMENTATION                                                     //
@@ -272,6 +275,27 @@ COgreNextPlatformWindowSupport::GetPulseIntervalInMs( UInt32 frequency )
     if ( 0 == frequency )
         return 0;
     return frequency < 1000 ? 1000 / frequency : 1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+COgreNextPlatformWindowSupport::IsFrameDue( UInt32 frequency, Float64 nowInMs, Float64& nextFrameInMs )
+{GUCEF_TRACE;
+
+    if ( 0 == frequency )
+        return true;
+
+    // a time that is further away than a period is that of a lower frequency
+    const Float64 interval = 1000.0 / (Float64) frequency;
+    if ( nowInMs + FrameSlackInMs < nextFrameInMs && nextFrameInMs <= nowInMs + interval + FrameSlackInMs )
+        return false;
+
+    // a frame that is somewhat late does not delay those after it, frames that were missed are not made up for
+    const Float64 difference = nowInMs - nextFrameInMs;
+    const bool isInStep = difference < interval && difference > -interval;
+    nextFrameInMs = ( isInStep ? nextFrameInMs : nowInMs ) + interval;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

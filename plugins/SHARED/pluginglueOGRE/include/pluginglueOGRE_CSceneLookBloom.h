@@ -114,6 +114,9 @@ class GUCEF_PLUGINGLUE_OGRE_EXPORT_CPP CSceneLookBloom : public Ogre::Compositor
     /** The luminance of the prefilter: 0.3 r + 0.59 g + 0.11 b */
     static Float32 GetLuminance( Float32 r, Float32 g, Float32 b );
 
+    /** Sets the texture units of the samplers, for the shader languages that have no binding of a sampler in the source */
+    virtual void notifyMaterialSetup( Ogre::uint32 passId, Ogre::MaterialPtr& material ) GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void notifyMaterialRender( Ogre::uint32 passId, Ogre::MaterialPtr& material ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:

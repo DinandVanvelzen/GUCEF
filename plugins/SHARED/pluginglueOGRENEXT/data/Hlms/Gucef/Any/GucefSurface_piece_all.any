@@ -1,0 +1,87 @@
+//	What the layered surface (GucefLayeredSurface_piece_all.any) and the flow surface (GucefFlowSurface_piece_all.any) have in common. Both are
+//	written as the graph of a material (GucefGraph_piece_ps.any): their text sets the variables gucefSurface*.
+//
+//		gucef_surface_transition	the vertices come from the place that their offset tells, by the first user value of the object: 0 at the
+//									offset, 1 at the place in the mesh. Shadow maps have it too
+//
+//	The noise has no sine, so that all graphics cards give the same picture.
+@property( ( gucef_layered || gucef_flow ) && !hlms_shadowcaster )
+	@piece( GucefSurface_ps_functions )
+		float GucefSurfaceHash( float2 p )
+		{
+			float3 q = fract( float3( p.x, p.y, p.x ) * 0.1031 );
+			q += dot( q, q.yzx + 33.33 );
+			return fract( ( q.x + q.y ) * q.z );
+		}
+
+		float2 GucefSurfaceHash2( float2 p )
+		{
+			float3 q = fract( float3( p.x, p.y, p.x ) * float3( 0.1031, 0.1030, 0.0973 ) );
+			q += dot( q, q.yzx + 33.33 );
+			return fract( ( q.xx + q.yz ) * q.zy );
+		}
+
+		// from 0 to 1, one hill or valley for each unit
+		float GucefSurfaceNoise( float2 p )
+		{
+			float2 cell = floor( p );
+			float2 f = p - cell;
+			f = f * f * ( float2( 3.0, 3.0 ) - 2.0 * f );
+			return lerp( lerp( GucefSurfaceHash( cell ), GucefSurfaceHash( cell + float2( 1.0, 0.0 ) ), f.x ),
+						 lerp( GucefSurfaceHash( cell + float2( 0.0, 1.0 ) ), GucefSurfaceHash( cell + float2( 1.0, 1.0 ) ), f.x ), f.y );
+		}
+
+		// the distance to the border between two cells of an irregular net with cells of the size 1, about 0 to 0.5; zw: the place in the cell
+		float4 GucefSurfaceNet( float2 p )
+		{
+			float2 cell = floor( p );
+			float2 f = p - cell;
+			float2 nearest = float2( 0.0, 0.0 );
+			float first = 8.0;
+			float second = 8.0;
+			for( int y=-1; y<=1; ++y )
+			{
+				for( int x=-1; x<=1; ++x )
+				{
+					float2 offset = float2( float( x ), float( y ) );
+					float2 away = offset + GucefSurfaceHash2( cell + offset ) * 0.8 + 0.1 - f;
+					float d = dot( away, away );
+					if( d < first )
+					{
+						second = first;
+						first = d;
+						nearest = away;
+					}
+					else
+					{
+						second = min( second, d );
+					}
+				}
+			}
+			first = sqrt( first );
+			return float4( ( sqrt( second ) - first ) * 0.5, first, nearest.x, nearest.y );
+		}
+	@end
+
+	// the values of the material: gucefParameterOffset is that of the graphs
+	@piece( GucefSurface_values )
+		#define GUCEF_SURFACE_VALUE( i ) readOnlyFetch( gucefParameterBuf, int( gucefParameterOffset ) + int( i ) )
+	@end
+
+	// the four values of the vertices
+	@piece( GucefSurface_vertexValues )
+		@property( hlms_uv_count0 > 3 )
+			float4 gucefVertexValues = float4( inPs.uv0 );
+		@else
+			float4 gucefVertexValues = float4( 1.0, 1.0, 1.0, 0.5 );
+		@end
+	@end
+@end
+
+@property( gucef_surface_transition )
+	@piece( GucefGraph_vs_code )
+		@property( hlms_uv_count > 1 || gucef_graph_vs_caster_uv_count > 1 )
+			gucefOffset += GucefGraphMul( gucefObjectX, gucefObjectY, gucefObjectZ, float3( @insertpiece( GucefGraphInput )uv1.xyz ) ) * ( 1.0 - saturate( GucefObjectData3.x ) );
+		@end
+	@end
+@end

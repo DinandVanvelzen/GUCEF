@@ -85,10 +85,20 @@
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSKYLIGHT_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSKYLIGHT_H ? */
 
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOUTLINE_H
+#include "pluginglueOGRENEXT_COgreNextOutline.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOUTLINE_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTOUTLINE_H ? */
+
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCREENSPACE_H
 #include "pluginglueOGRENEXT_COgreNextScreenSpace.h"
 #define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCREENSPACE_H
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCREENSPACE_H ? */
+
+#ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCREENWARP_H
+#include "pluginglueOGRENEXT_COgreNextScreenWarp.h"
+#define GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCREENWARP_H
+#endif /* GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSCREENWARP_H ? */
 
 #ifndef GUCEF_PLUGINGLUE_OGRENEXT_COGRENEXTSUBSURFACE_H
 #include "pluginglueOGRENEXT_COgreNextSubsurface.h"
@@ -188,6 +198,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
         FEATURE_VOLUMETRIC_FOG,
         FEATURE_SUBSURFACE,         /**< the blur of the light below the surface */
         FEATURE_INDIRECT_LIGHT,     /**< the light between the surfaces */
+        FEATURE_ANTIALIASING,       /**< the filter on the finished picture */
+        FEATURE_OUTLINE,            /**< the line around hidden objects */
+        FEATURE_SCREEN_WARP,        /**< the distortion and the fringe */
+        FEATURE_COLOUR_FILTER,
         FEATURE_COUNT
     };
 
@@ -216,6 +230,19 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
 
     /** For its resolution and range before Create(), and for its state */
     COgreNextIndirectLight& GetIndirectLight( void );
+
+    /**
+     *  The antialiasing of the finished picture, 0 to 1; 1 at first. It smooths the steps of the edges that the picture has. A target with several samples for a pixel
+     *  gets none
+     */
+    void SetAntialiasingStrength( Float32 strength );
+    Float32 GetAntialiasingStrength( void ) const;
+
+    /** The line around objects that are behind others. The settings can change at any time and hold after Destroy() */
+    COgreNextOutline& GetOutline( void );
+
+    /** The distortion of the picture and the colour filter. The settings can change at any time and hold after Destroy() */
+    COgreNextScreenWarp& GetScreenWarp( void );
 
     /** Makes the look with a copy of 'definition'. 'resourceGroup' has its grading tables. False with the reason; nothing is left behind then */
     bool Create( Ogre::SceneManager* sceneManager, Ogre::TextureGpu* target, Ogre::Camera* camera, const MATERIAL::CSceneLookDefinition& definition,
@@ -284,8 +311,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
         PART_SUBSURFACE = 64,
         PART_SCENEREADERS = 128,    /**< materials that read the opaque scene */
         PART_SURFACEREADERS = 256,  /**< materials that read the materials of the opaque scene; with PART_SCENEREADERS */
+        PART_FINISH = 512,          /**< a last pass on the finished picture */
+        PART_OUTLINE = 1024,        /**< the outline in that pass; with PART_FINISH */
 
-        PARTS_WITH_DEPTH = PART_OCCLUSION | PART_REFLECTION | PART_LENS | PART_FOG | PART_SUBSURFACE | PART_SCENEREADERS
+        PARTS_WITH_DEPTH = PART_OCCLUSION | PART_REFLECTION | PART_LENS | PART_FOG | PART_SUBSURFACE | PART_SCENEREADERS | PART_OUTLINE
     };
 
     virtual void workspacePreUpdate( Ogre::CompositorWorkspace* workspace ) GUCEF_VIRTUAL_OVERRIDE;
@@ -344,6 +373,11 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
 
     Ogre::CompositorPassSceneDef* AddScenePass( Ogre::CompositorNodeDef& node, const CORE::CString& target, UInt8 firstQueue, UInt8 endQueue, UInt32 identifier, bool isFirst ) const;
 
+    bool IsAntialiasingOn( void ) const;
+
+    /** The material of the last pass with the outline or without it */
+    CORE::CString GetFinishMaterialName( bool withOutline ) const;
+
     /** Switches what the features add to the materials on for the passes of the look */
     void SetFeaturesActive( bool isActive );
 
@@ -353,6 +387,8 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
     bool LoadSourceLut( const CORE::CString& textureName, CORE::CString& problem );
 
     void UpdateConstants( void );
+
+    void UpdateFinishConstants( void );
 
     bool Build( CORE::CString& problem );
 
@@ -395,6 +431,10 @@ class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSceneLook : private Ogre::Co
     COgreNextScreenSpace m_screenSpace;
     COgreNextVolumetricFog m_volumetricFog;
     COgreNextSubsurface m_subsurface;
+    COgreNextOutline m_outline;
+    COgreNextScreenWarp m_screenWarp;
+    Float32 m_antialiasingStrength;
+    Ogre::MaterialPtr m_finishMaterials[ 2 ];   /**< without and with the outline */
     COgreNextIndirectLight m_indirectLight;
     COgreNextIndirectLight::EKind m_failedIndirectLight;    /**< what could not be made, for one message */
     bool m_hasBakedLight;

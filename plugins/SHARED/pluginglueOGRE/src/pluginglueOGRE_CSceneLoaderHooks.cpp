@@ -350,7 +350,7 @@ HasHoles( const CTerrainDefinition& definition )
 {GUCEF_TRACE;
 
     for ( size_t p=0; p<definition.pages.size(); ++p )
-        if ( !definition.pages[ p ].holes.IsNULLOrEmpty() )
+        if ( !definition.pages[ p ].GetHoles().IsNULLOrEmpty() )
             return true;
     return false;
 }
@@ -1476,7 +1476,7 @@ CSceneLoaderHooks::HasGrass( const CTerrainDefinition& definition )
     if ( !definition.grassMaps.empty() || !definition.details.empty() )
         return true;
     for ( size_t l=0; l<definition.layers.size(); ++l )
-        if ( !definition.layers[ l ].grass.empty() )
+        if ( !definition.layers[ l ].GetGrass().empty() )
             return true;
     return false;
 }
@@ -1558,10 +1558,10 @@ CSceneLoaderHooks::LoadFoliage( const CTerrainDefinition& definition, const CORE
     CORE::CString::StringVector names;
     AddUnique( names, definition.foliageFile );
     for ( size_t m=0; m<definition.grassMaps.size(); ++m )
-        AddUnique( names, definition.grassMaps[ m ].grass.foliage );
+        AddUnique( names, definition.grassMaps[ m ].GetGrass().GetFoliage() );
     for ( size_t l=0; l<definition.layers.size(); ++l )
-        for ( size_t g=0; g<definition.layers[ l ].grass.size(); ++g )
-            AddUnique( names, definition.layers[ l ].grass[ g ].foliage );
+        for ( size_t g=0; g<definition.layers[ l ].GetGrass().size(); ++g )
+            AddUnique( names, definition.layers[ l ].GetGrass()[ g ].GetFoliage() );
 
     for ( size_t n=0; n<names.size(); ++n )
     {

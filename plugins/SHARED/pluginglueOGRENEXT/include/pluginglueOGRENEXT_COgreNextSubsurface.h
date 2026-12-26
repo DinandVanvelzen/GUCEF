@@ -62,7 +62,7 @@ class COgreNextHlmsPbs;
  *  The scene is drawn as always. Another pass draws the objects with such a material again, only with their diffuse light (the property
  *  gucef_subsurface_split of the PBS of GUCEF), and what the blur changes of that light is added to the picture. UpdateObjects() therefore puts these objects
  *  into render queues of their own: V2Queue, or V1Queue for the objects of the namespace v1. Objects in a queue from 200 on, which are drawn after the
- *  opaque scene, stay where they are and are lit without the blur.
+ *  opaque scene, and those in the queues of COgreNextOutline stay where they are and are lit without the blur.
  */
 class GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_CPP COgreNextSubsurface : public COgreNextHlmsPassFeature
 {

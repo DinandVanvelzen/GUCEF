@@ -1,0 +1,54 @@
+//	The shadow that a terrain throws on itself and on what stands on it (COgreNextTerrainShadow of OgreNextPlugin_GucefTerrain), for the light that made it.
+//	The picture covers the terrain from above: the share of the light at the ground, the height where a place above is in full shadow, and one over the
+//	height that the soft border has above that. The heights are shares of the range of the terrain.
+//
+//		gucef_terrain_shadow	the passes that have it. Shadow maps have none
+//
+//	GucefLightVisibility_piece_all.any darkens the light with gucefTerrainShade.
+//	The picture and its use come from the terrain sample of OGRE-Next, (c) Torus Knot Software Ltd, under the MIT license: the README of the plugin has it.
+@property( gucef_terrain_shadow )
+	@piece( GucefTerrainShadow_passBuffer )
+		float4 gucefTerrainShadowPlace;	// the factor on x and z that gives the place in the picture, and what is added
+		float4 gucefTerrainShadowRange;	// the factor on the height that gives the share of the range, and what is added
+		float4 gucefTerrainShadowLight;	// the place of the light among the directional lights of the pass, -1 when it is not there
+	@end
+@end
+
+@property( gucef_terrain_shadow && !hlms_shadowcaster )
+	@piece( GucefTerrainShadow_ps_uniformDeclaration )
+		@property( syntax == glsl || syntax == glsles || syntax == glslvk )
+			vulkan_layout( ogre_t@value(gucefTerrainShadowMap) ) uniform texture2D gucefTerrainShadowMap;
+			vulkan( layout( ogre_s@value(gucefTerrainShadowMap) ) uniform sampler gucefTerrainShadowMapSampler );
+		@end
+		@property( syntax == hlsl )
+			Texture2D gucefTerrainShadowMap				: register(t@value(gucefTerrainShadowMap));
+			SamplerState gucefTerrainShadowMapSampler	: register(s@value(gucefTerrainShadowMap));
+		@end
+		@property( syntax == metal )
+			, texture2d<float> gucefTerrainShadowMap	[[texture(@value(gucefTerrainShadowMap))]]
+			, sampler gucefTerrainShadowMapSampler	[[sampler(@value(gucefTerrainShadowMap))]]
+		@end
+	@end
+@end
+
+@property( gucef_terrain_shadow && ( hlms_normal || hlms_qtangent ) && !hlms_shadowcaster && !hlms_prepass && !hlms_render_depth_only )
+	@piece( GucefTerrainShadow_ps_preLights )
+		float gucefTerrainShade = 1.0;
+		{
+			float4 view = float4( inPs.pos.xyz, 1.0 );
+			float3 place = float3( dot( passBuf.gucefGraphInvView0, view ), dot( passBuf.gucefGraphInvView1, view ), dot( passBuf.gucefGraphInvView2, view ) );
+			float2 uv = place.xz * passBuf.gucefTerrainShadowPlace.xy + passBuf.gucefTerrainShadowPlace.zw;
+			// beside the terrain there is no shadow
+			if( min( uv.x, uv.y ) >= 0.0 && max( uv.x, uv.y ) <= 1.0 )
+			{
+				float3 seen = OGRE_SampleLevel( gucefTerrainShadowMap, gucefTerrainShadowMapSampler, uv, 0.0 ).xyz;
+				@property( gucef_terrain )
+					gucefTerrainShade = seen.x;
+				@else
+					float above = ( place.y * passBuf.gucefTerrainShadowRange.x + passBuf.gucefTerrainShadowRange.y - seen.y ) * seen.z * 1023.0;
+					gucefTerrainShade = lerp( seen.x, 1.0, saturate( above ) );
+				@end
+			}
+		}
+	@end
+@end

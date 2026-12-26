@@ -554,6 +554,7 @@ COgreNextSceneExtras::Apply( Ogre::SceneManager& sceneManager, Ogre::SceneNode& 
     TSceneMap::const_iterator scene = m_scenes.find( m_sceneName );
     if ( m_scenes.end() == scene )
         return;
+    Detach();
     m_sceneManager = &sceneManager;
     m_importer = importer;
     ApplyScene( *(*scene).second, dynamicRoot, staticRoot, 0, CORE::CString::Empty );
@@ -943,7 +944,7 @@ COgreNextSceneExtras::DestroyContent( Ogre::SceneNode& node )
 /*-------------------------------------------------------------------------*/
 
 void
-COgreNextSceneExtras::Clear( void )
+COgreNextSceneExtras::Detach( void )
 {GUCEF_TRACE;
 
     m_nodeData.clear();
@@ -980,13 +981,38 @@ COgreNextSceneExtras::Clear( void )
         for ( TSceneMap::const_iterator s = m_scenes.begin(); s != m_scenes.end(); ++s )
         {
             CScene* scene = (*s).second;
+            scene->importTried = false;
+            scene->visibilityFlags.clear();
+            scene->unknownObjects.Clear();
             if ( GUCEF_NULL == scene->dynamicRoot )
                 continue;
             DestroyContent( *scene->dynamicRoot );
             DestroyContent( *scene->staticRoot );
             m_sceneManager->destroySceneNode( scene->dynamicRoot );
             m_sceneManager->destroySceneNode( scene->staticRoot );
+            scene->dynamicRoot = GUCEF_NULL;
+            scene->staticRoot = GUCEF_NULL;
         }
+    }
+    catch ( const Ogre::Exception& e )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextSceneExtras: What was made for " << m_sceneName << " cannot be taken out of the scene: " << e.getDescription() );
+    }
+    m_particleSystems.clear();
+    m_instances.clear();
+    m_animations.clear();
+    m_sceneManager = GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+COgreNextSceneExtras::Clear( void )
+{GUCEF_TRACE;
+
+    Detach();
+    try
+    {
         // the items of the scene keep their mesh until they go
         for ( size_t m=0; m<m_importedMeshes.size() && GUCEF_NULL != Ogre::MeshManager::getSingletonPtr(); ++m )
         {
@@ -997,16 +1023,12 @@ COgreNextSceneExtras::Clear( void )
     }
     catch ( const Ogre::Exception& e )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextSceneExtras: What was made for " << m_sceneName << " cannot be taken out of the scene: " << e.getDescription() );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "COgreNextSceneExtras: The meshes that were made for " << m_sceneName << " cannot be removed: " << e.getDescription() );
     }
-    m_particleSystems.clear();
-    m_instances.clear();
-    m_animations.clear();
     m_importedMeshes.clear();
     for ( TSceneMap::const_iterator s = m_scenes.begin(); s != m_scenes.end(); ++s )
         GUCEF_DELETE (*s).second;
     m_scenes.clear();
-    m_sceneManager = GUCEF_NULL;
     m_group.Clear();
     m_meshGroup.Clear();
     m_sceneName.Clear();

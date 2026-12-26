@@ -172,7 +172,7 @@ bool
 COgreNextHlmsSetup::AddInternalResourceLocations( const CORE::CString& languageFolder )
 {GUCEF_TRACE;
 
-    // the set of resources2.cfg of the OgreNext samples, with the compute media that the plugin set keeps
+    // the set of resources2.cfg of the OgreNext samples, with the compute media that the plugin set keeps and those of this module
     const CORE::CString main = ModuleMain + '/';
     CORE::CString::StringVector folders;
     folders.push_back( main + "Materials/Common" );
@@ -188,6 +188,7 @@ COgreNextHlmsSetup::AddInternalResourceLocations( const CORE::CString& languageF
     folders.push_back( ModuleHlmsPbs + "/Hlms/Pbs/Any" );
     folders.push_back( ModuleHlmsPbs + "/VCT" );
     folders.push_back( ModuleHlmsPbs + "/Compute/Algorithms/IrradianceFields" );
+    folders.push_back( ModuleGlue + "/Compute" );
 
     bool totalSuccess = true;
     Ogre::ResourceGroupManager& groups = Ogre::ResourceGroupManager::getSingleton();

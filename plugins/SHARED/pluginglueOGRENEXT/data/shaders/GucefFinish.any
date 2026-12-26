@@ -1,0 +1,228 @@
+// The last pass of a look on the finished picture (COgreNextSceneLook), one source for all languages: antialiasing, the outline of hidden objects
+// (COgreNextOutline), the distortion, the fringe and the filter (COgreNextScreenWarp). Each part has a strength; with 0 it leaves the picture as it is.
+//
+// The distortion gives the place of the picture that a pixel shows. The antialiasing moves that place across an edge by up to half a texel, so that the
+// bilinear texture mixes the two sides. The outline and the filter work on the colours of the display, encoded in sRGB.
+//
+// GUCEF_FINISH_OUTLINE 1 has the outline with the two depth buffers, 0 has not.
+
+GUCEF_TEXTURE2D( pictureTex, 0 )
+#if GUCEF_FINISH_OUTLINE == 1
+GUCEF_TEXTURE2D( sceneDepthTex, 1 )
+GUCEF_TEXTURE2D( outlineDepthTex, 2 )
+#endif
+
+#define FarDepth 1.0e6
+
+GUCEF_UNIFORMS_BEGIN
+uniform vec4 texSize;           // the size in texels and its inverse
+uniform vec4 options;           // the strength of the antialiasing, 1 for a picture that is linear when it is read
+uniform vec4 warpParams;        // the number of sources, the fringe, the rings of a ripple, their phase
+uniform vec4 warpPlaces[16];    // the middle, the radius in heights of the picture, the pull
+uniform vec4 warpEffects[16];   // the turn in radians, the ripple in heights of the picture
+uniform vec4 filterDark;        // w: the strength
+uniform vec4 filterBright;      // w: 1 for the edges of the picture alone
+uniform vec4 filterGrade;       // saturation, contrast
+#if GUCEF_FINISH_OUTLINE == 1
+uniform vec4 depthParams;       // P22 and P23 of the projection of the render system, the depth of the background
+uniform vec4 outlineColour;     // w: the strength
+uniform vec4 outlineParams;     // the width in texels, the share of the colour inside, the tolerance in metres
+#endif
+GUCEF_UNIFORMS_END
+
+vec3 GUCEF_toLinear( vec3 c )
+{
+    return mix( c / 12.92, pow( ( c + vec3_splat( 0.055 ) ) / 1.055, vec3_splat( 2.4 ) ), step( vec3_splat( 0.04045 ), c ) );
+}
+
+vec3 GUCEF_toDisplay( vec3 c )
+{
+    return mix( c * 12.92, 1.055 * pow( c, vec3_splat( 1.0 / 2.4 ) ) - vec3_splat( 0.055 ), step( vec3_splat( 0.0031308 ), c ) );
+}
+
+// the brightness as it is seen
+float GUCEF_brightness( vec2 uv )
+{
+    float value = dot( GUCEF_SAMPLE2D( pictureTex, uv ).rgb, vec3( 0.299, 0.587, 0.114 ) );
+    return options.y > 0.5 ? sqrt( value ) : value;
+}
+
+// COgreNextScreenWarp::GetUndistortedPlace() is the same
+vec2 GUCEF_warpedPlace( vec2 uv )
+{
+    vec2 result = uv;
+    float aspect = texSize.x * texSize.w;
+    for( int i = 0; i < 16; ++i )
+    {
+        if( float( i ) >= warpParams.x )
+            break;
+        vec4 place = warpPlaces[i];
+        vec2 away = vec2( ( uv.x - place.x ) * aspect, uv.y - place.y );
+        float dist = length( away );
+        float share = dist / place.z;
+        if( share < 1.0 )
+        {
+            float weight = ( 1.0 - share * share ) * ( 1.0 - share * share );
+            float angle = warpEffects[i].x * weight;
+            float ring = warpEffects[i].y * weight * sin( ( share * warpParams.z - warpParams.w ) * 6.28318531 ) / max( dist, 1.0e-5 );
+            float c = cos( angle );
+            float s = sin( angle );
+            vec2 turned = vec2( away.x * c - away.y * s, away.x * s + away.y * c );
+            vec2 moved = turned * ( 1.0 + place.w * weight ) + away * ring - away;
+            result += vec2( moved.x / aspect, moved.y );
+        }
+    }
+    return clamp( result, 0.5 * texSize.zw, vec2( 1.0, 1.0 ) - 0.5 * texSize.zw );
+}
+
+// The antialiasing: where the brightness of a texel and its neighbours differs, the ends of the edge are searched along it. A texel near an end takes
+// more from the other side, which makes the steps of the edge a ramp. A detail that is smaller than a texel is mixed with what is around it.
+vec2 GUCEF_antialiasedPlace( vec2 uv )
+{
+    vec2 texel = texSize.zw;
+    float middle = GUCEF_brightness( uv );
+    float up = GUCEF_brightness( uv + vec2( 0.0, -texel.y ) );
+    float down = GUCEF_brightness( uv + vec2( 0.0, texel.y ) );
+    float left = GUCEF_brightness( uv + vec2( -texel.x, 0.0 ) );
+    float right = GUCEF_brightness( uv + vec2( texel.x, 0.0 ) );
+    float highest = max( middle, max( max( up, down ), max( left, right ) ) );
+    float lowest = min( middle, min( min( up, down ), min( left, right ) ) );
+    float range = highest - lowest;
+    if( range < max( 0.04, highest * 0.12 ) )
+        return uv;
+
+    float upLeft = GUCEF_brightness( uv + vec2( -texel.x, -texel.y ) );
+    float upRight = GUCEF_brightness( uv + vec2( texel.x, -texel.y ) );
+    float downLeft = GUCEF_brightness( uv + vec2( -texel.x, texel.y ) );
+    float downRight = GUCEF_brightness( uv + vec2( texel.x, texel.y ) );
+    float acrossRows = abs( upLeft + downLeft - 2.0 * left ) + 2.0 * abs( up + down - 2.0 * middle ) + abs( upRight + downRight - 2.0 * right );
+    float acrossColumns = abs( upLeft + upRight - 2.0 * up ) + 2.0 * abs( left + right - 2.0 * middle ) + abs( downLeft + downRight - 2.0 * down );
+    bool isLevel = acrossRows >= acrossColumns;
+
+    float first = isLevel ? up : left;
+    float second = isLevel ? down : right;
+    bool isFirst = abs( first - middle ) >= abs( second - middle );
+    float other = isFirst ? first : second;
+    vec2 across = isLevel ? vec2( 0.0, texel.y ) : vec2( texel.x, 0.0 );
+    vec2 along = isLevel ? vec2( texel.x, 0.0 ) : vec2( 0.0, texel.y );
+    if( isFirst )
+        across = -across;
+    float edge = 0.5 * ( other + middle );
+    float limit = 0.25 * abs( other - middle );
+
+    // the texture between the two rows has their mean until one of them ends
+    vec2 start = uv + 0.5 * across;
+    float reach = 0.0;
+    float backDistance = 0.0;
+    float aheadDistance = 0.0;
+    float backEnd = 0.0;
+    float aheadEnd = 0.0;
+    bool isBackFound = false;
+    bool isAheadFound = false;
+    for( int i = 0; i < 12; ++i )
+    {
+        reach += i < 5 ? 1.0 : ( i < 9 ? 2.0 : 4.0 );
+        if( !isBackFound )
+        {
+            backEnd = GUCEF_brightness( start - along * reach ) - edge;
+            backDistance = reach;
+            isBackFound = abs( backEnd ) >= limit;
+        }
+        if( !isAheadFound )
+        {
+            aheadEnd = GUCEF_brightness( start + along * reach ) - edge;
+            aheadDistance = reach;
+            isAheadFound = abs( aheadEnd ) >= limit;
+        }
+        if( isBackFound && isAheadFound )
+            break;
+    }
+    bool isBackCloser = backDistance < aheadDistance;
+    float closerEnd = isBackCloser ? backEnd : aheadEnd;
+    float amount = 0.0;
+    if( ( closerEnd < 0.0 ) != ( middle < edge ) )
+        amount = 0.5 - min( backDistance, aheadDistance ) / ( backDistance + aheadDistance );
+
+    float mean = ( 2.0 * ( up + down + left + right ) + upLeft + upRight + downLeft + downRight ) / 12.0;
+    float detail = saturate( abs( mean - middle ) / range );
+    detail = detail * detail * ( 3.0 - 2.0 * detail );
+    amount = max( amount, 0.6 * detail * detail );
+    return uv + across * ( amount * options.x );
+}
+
+#if GUCEF_FINISH_OUTLINE == 1
+float GUCEF_viewDepth( float d )
+{
+    return d == depthParams.z ? FarDepth : depthParams.y / ( d + depthParams.x );
+}
+
+// x: 1 where an object with an outline is behind the scene, y: 1 where there is such an object
+vec2 GUCEF_hiddenAt( vec2 texelPlace )
+{
+    ivec2 place = ivec2( clamp( texelPlace, vec2( 0.0, 0.0 ), texSize.xy - vec2( 1.0, 1.0 ) ) );
+    float objectDepth = GUCEF_viewDepth( GUCEF_FETCH2D( outlineDepthTex, place ).r );
+    if( objectDepth >= FarDepth )
+        return vec2( 0.0, 0.0 );
+    float sceneDepth = GUCEF_viewDepth( GUCEF_FETCH2D( sceneDepthTex, place ).r );
+    return vec2( objectDepth > sceneDepth + outlineParams.z ? 1.0 : 0.0, 1.0 );
+}
+
+float GUCEF_outlineAt( vec2 uv )
+{
+    vec2 place = uv * texSize.xy;
+    vec2 own = GUCEF_hiddenAt( place );
+    if( own.y > 0.5 )
+        return own.x * outlineParams.y;
+    float sum = 0.0;
+    for( int i = 0; i < 16; ++i )
+    {
+        float angle = float( i ) * 0.39269908;
+        float radius = i - 2 * ( i / 2 ) == 0 ? outlineParams.x : 0.6 * outlineParams.x;
+        sum += GUCEF_hiddenAt( place + vec2( cos( angle ), sin( angle ) ) * radius ).x;
+    }
+    return saturate( sum * 0.34 );
+}
+#endif
+
+vec4 GucefMain( vec2 pixel, vec2 uv )
+{
+    vec2 place = uv;
+    if( warpParams.x > 0.5 )
+        place = GUCEF_warpedPlace( uv );
+    vec2 colourPlace = place;
+    if( options.x > 0.0 )
+        colourPlace = GUCEF_antialiasedPlace( place );
+    vec4 colour = GUCEF_SAMPLE2D( pictureTex, colourPlace );
+    if( warpParams.y > 0.0 )
+    {
+        vec2 away = place - vec2( 0.5, 0.5 );
+        vec2 shift = away * ( dot( away, away ) * warpParams.y * 0.06 );
+        colour.r = GUCEF_SAMPLE2D( pictureTex, colourPlace - shift ).r;
+        colour.b = GUCEF_SAMPLE2D( pictureTex, colourPlace + shift ).b;
+    }
+
+    float outline = 0.0;
+#if GUCEF_FINISH_OUTLINE == 1
+    if( outlineColour.w > 0.0 )
+        outline = GUCEF_outlineAt( place ) * outlineColour.w;
+#endif
+    if( outline <= 0.0 && filterDark.w <= 0.0 )
+        return colour;
+
+    vec3 display = options.y > 0.5 ? GUCEF_toDisplay( colour.rgb ) : colour.rgb;
+    if( filterDark.w > 0.0 )
+    {
+        float light = dot( display, vec3( 0.2126, 0.7152, 0.0722 ) );
+        vec3 graded = mix( vec3( light, light, light ), display, filterGrade.x );
+        graded = saturate( ( graded - vec3_splat( 0.5 ) ) * filterGrade.y + vec3_splat( 0.5 ) );
+        float brightness = saturate( ( light - 0.5 ) * filterGrade.y + 0.5 );
+        graded *= mix( filterDark.rgb, filterBright.rgb, brightness );
+        vec2 away = 2.0 * uv - vec2( 1.0, 1.0 );
+        float edge = smoothstep( 0.3, 1.4, dot( away, away ) );
+        display = mix( display, saturate( graded ), filterDark.w * mix( 1.0, edge, filterBright.w ) );
+    }
+#if GUCEF_FINISH_OUTLINE == 1
+    display = mix( display, outlineColour.rgb, outline );
+#endif
+    return vec4( options.y > 0.5 ? GUCEF_toLinear( display ) : display, colour.a );
+}

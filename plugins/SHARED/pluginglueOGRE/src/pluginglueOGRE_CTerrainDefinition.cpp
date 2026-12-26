@@ -69,7 +69,7 @@
 
 namespace GUCEF {
 namespace PLUGINGLUE {
-namespace OGRE {
+namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -167,74 +167,74 @@ GetPair( const CORE::CDataNode& node, const char* name, Float32 values[ 2 ] )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-CTerrainDefinition::SLayer::SLayer( void )
-    : name()
-    , albedoSpecular()
-    , normalHeight()
-    , repeat( 1.0f )
-    , grassTypes()
-    , repeatZ( 0.0f )
-    , rotation( 0.0f )
-    , surface()
-    , albedoSpecularSlice()
-    , normalHeightSlice()
-    , surfaceSlice()
-    , blend( CTerrainDefinition::BlendWeight )
-    , heightTransition( 0.1f )
-    , grass()
-    , materialGraph()
+CTerrainDefinition::CLayer::CLayer( void )
+    : m_name()
+    , m_albedoSpecular()
+    , m_normalHeight()
+    , m_repeat( 1.0f )
+    , m_grassTypes()
+    , m_repeatZ( 0.0f )
+    , m_rotation( 0.0f )
+    , m_surface()
+    , m_albedoSpecularSlice()
+    , m_normalHeightSlice()
+    , m_surfaceSlice()
+    , m_blend( CTerrainDefinition::BlendWeight )
+    , m_heightTransition( 0.1f )
+    , m_grass()
+    , m_materialGraph()
 {GUCEF_TRACE;
 
-    offset[ 0 ] = 0.0f;
-    offset[ 1 ] = 0.0f;
+    m_offset[ 0 ] = 0.0f;
+    m_offset[ 1 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
 
-CTerrainDefinition::SGrassLink::SGrassLink( void )
-    : foliage()
-    , grassType()
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-CTerrainDefinition::SGrassMap::SGrassMap( void )
-    : grass()
-    , mode( CTerrainDefinition::GrassModeWeight )
-    , pages()
+CTerrainDefinition::CGrassLink::CGrassLink( void )
+    : m_foliage()
+    , m_grassType()
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-CTerrainDefinition::SPage::SPage( void )
-    : x( 0 )
-    , z( 0 )
-    , layers()
-    , blend()
-    , holes()
-    , composite()
+CTerrainDefinition::CGrassMap::CGrassMap( void )
+    : m_grass()
+    , m_mode( CTerrainDefinition::GrassModeWeight )
+    , m_pages()
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-CTerrainDefinition::SDetail::SDetail( void )
-    : name()
-    , grassType()
-    , density()
-    , resolution( 0 )
-    , mode( CTerrainDefinition::DensityInstanceCount )
-    , densityScale( 1.0f )
-    , visibleTo( 0.0f )
+CTerrainDefinition::CPage::CPage( void )
+    : m_x( 0 )
+    , m_z( 0 )
+    , m_layers()
+    , m_blend()
+    , m_holes()
+    , m_composite()
 {GUCEF_TRACE;
 
-    extent[ 0 ] = 0.0f;
-    extent[ 1 ] = 0.0f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CTerrainDefinition::CDetail::CDetail( void )
+    : m_name()
+    , m_grassType()
+    , m_density()
+    , m_resolution( 0 )
+    , m_mode( CTerrainDefinition::DensityInstanceCount )
+    , m_densityScale( 1.0f )
+    , m_visibleTo( 0.0f )
+{GUCEF_TRACE;
+
+    m_extent[ 0 ] = 0.0f;
+    m_extent[ 1 ] = 0.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -390,34 +390,34 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
     }
     for ( size_t l=0; l<layers.size(); ++l )
     {
-        if ( layers[ l ].albedoSpecular.IsNULLOrEmpty() || layers[ l ].normalHeight.IsNULLOrEmpty() )
+        if ( layers[ l ].GetAlbedoSpecular().IsNULLOrEmpty() || layers[ l ].GetNormalHeight().IsNULLOrEmpty() )
         {
             problem = "the layer " + CORE::UInt32ToString( (UInt32) l ) + " has no textures";
             return false;
         }
-        const SLayer& layer = layers[ l ];
+        const CLayer& layer = layers[ l ];
         const CORE::CString where = "the layer " + CORE::UInt32ToString( (UInt32) l );
-        if ( !IsFiniteNumber( layer.repeat ) || layer.repeat <= 0.0f )
+        if ( !IsFiniteNumber( layer.GetRepeat() ) || layer.GetRepeat() <= 0.0f )
         {
             problem = where + " has no positive repeat length";
             return false;
         }
-        if ( !IsFiniteNumber( layer.repeatZ ) || layer.repeatZ < 0.0f )
+        if ( !IsFiniteNumber( layer.GetRepeatZ() ) || layer.GetRepeatZ() < 0.0f )
         {
             problem = where + " has a repeat length along z that is negative or not a finite number";
             return false;
         }
-        if ( !IsFiniteNumber( layer.offset[ 0 ] ) || !IsFiniteNumber( layer.offset[ 1 ] ) || !IsFiniteNumber( layer.rotation ) )
+        if ( !IsFiniteNumber( layer.GetOffset( 0 ) ) || !IsFiniteNumber( layer.GetOffset( 1 ) ) || !IsFiniteNumber( layer.GetRotation() ) )
         {
             problem = where + " has an offset or a rotation that is not a finite number";
             return false;
         }
-        if ( !IsKnownBlend( layer.blend ) )
+        if ( !IsKnownBlend( layer.GetBlend() ) )
         {
-            problem = where + " has the unknown blend \"" + layer.blend + "\"";
+            problem = where + " has the unknown blend \"" + layer.GetBlend() + "\"";
             return false;
         }
-        if ( !IsFiniteNumber( layer.heightTransition ) || layer.heightTransition < 0.0f )
+        if ( !IsFiniteNumber( layer.GetHeightTransition() ) || layer.GetHeightTransition() < 0.0f )
         {
             problem = where + " has a height transition that is negative or not a finite number";
             return false;
@@ -451,46 +451,46 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
     GUCEF::vector< bool > seen( pages.size(), false );
     for ( size_t p=0; p<pages.size(); ++p )
     {
-        const SPage& page = pages[ p ];
-        const CORE::CString where = "page " + CORE::UInt32ToString( page.x ) + "," + CORE::UInt32ToString( page.z );
-        if ( page.x >= pagesX || page.z >= pagesZ )
+        const CPage& page = pages[ p ];
+        const CORE::CString where = "page " + CORE::UInt32ToString( page.GetX() ) + "," + CORE::UInt32ToString( page.GetZ() );
+        if ( page.GetX() >= pagesX || page.GetZ() >= pagesZ )
         {
             problem = where + " lies outside the page grid";
             return false;
         }
-        const size_t slot = (size_t) page.z * pagesX + page.x;
+        const size_t slot = (size_t) page.GetZ() * pagesX + page.GetX();
         if ( seen[ slot ] )
         {
             problem = where + " occurs twice";
             return false;
         }
         seen[ slot ] = true;
-        if ( page.layers.empty() )
+        if ( page.GetLayers().empty() )
         {
             problem = where + " has no layers";
             return false;
         }
-        for ( size_t i=0; i<page.layers.size(); ++i )
+        for ( size_t i=0; i<page.GetLayers().size(); ++i )
         {
-            if ( page.layers[ i ] >= layers.size() )
+            if ( page.GetLayers()[ i ] >= layers.size() )
             {
-                problem = where + " names the layer " + CORE::UInt32ToString( page.layers[ i ] ) + ", which does not exist";
+                problem = where + " names the layer " + CORE::UInt32ToString( page.GetLayers()[ i ] ) + ", which does not exist";
                 return false;
             }
         }
-        if ( !page.composite.IsNULLOrEmpty() && 0 == compositeTexelsPerQuad )
+        if ( !page.GetComposite().IsNULLOrEmpty() && 0 == compositeTexelsPerQuad )
         {
             problem = where + " has a composite picture and the terrain has no composite texels per quad";
             return false;
         }
-        if ( page.blend.size() + 1 != page.layers.size() )
+        if ( page.GetBlend().size() + 1 != page.GetLayers().size() )
         {
-            problem = where + " has " + CORE::UInt32ToString( (UInt32) page.layers.size() ) + " layers and " + CORE::UInt32ToString( (UInt32) page.blend.size() ) + " blend images";
+            problem = where + " has " + CORE::UInt32ToString( (UInt32) page.GetLayers().size() ) + " layers and " + CORE::UInt32ToString( (UInt32) page.GetBlend().size() ) + " blend images";
             return false;
         }
-        for ( size_t i=0; i<page.blend.size(); ++i )
+        for ( size_t i=0; i<page.GetBlend().size(); ++i )
         {
-            if ( page.blend[ i ].IsNULLOrEmpty() )
+            if ( page.GetBlend()[ i ].IsNULLOrEmpty() )
             {
                 problem = where + " has a blend image without a name";
                 return false;
@@ -504,29 +504,29 @@ CTerrainDefinition::Validate( CORE::CString& problem ) const
     }
     for ( size_t d=0; d<details.size(); ++d )
     {
-        const SDetail& detail = details[ d ];
+        const CDetail& detail = details[ d ];
         const CORE::CString where = "the detail " + CORE::UInt32ToString( (UInt32) d );
-        if ( detail.grassType.IsNULLOrEmpty() )
+        if ( detail.GetGrassType().IsNULLOrEmpty() )
         {
             problem = where + " has no grass type";
             return false;
         }
-        if ( detail.density.IsNULLOrEmpty() || 0 == detail.resolution )
+        if ( detail.GetDensity().IsNULLOrEmpty() || 0 == detail.GetResolution() )
         {
             problem = where + " has no density picture or a resolution of 0";
             return false;
         }
-        if ( !IsKnownDensityMode( detail.mode ) )
+        if ( !IsKnownDensityMode( detail.GetMode() ) )
         {
-            problem = where + " has the unknown mode \"" + detail.mode + "\"";
+            problem = where + " has the unknown mode \"" + detail.GetMode() + "\"";
             return false;
         }
-        if ( !IsFiniteNumber( detail.extent[ 0 ] ) || !IsFiniteNumber( detail.extent[ 1 ] ) || detail.extent[ 0 ] <= 0.0f || detail.extent[ 1 ] <= 0.0f )
+        if ( !IsFiniteNumber( detail.GetExtent( 0 ) ) || !IsFiniteNumber( detail.GetExtent( 1 ) ) || detail.GetExtent( 0 ) <= 0.0f || detail.GetExtent( 1 ) <= 0.0f )
         {
             problem = where + " has no positive extent";
             return false;
         }
-        if ( !IsFiniteNumber( detail.densityScale ) || detail.densityScale < 0.0f || !IsFiniteNumber( detail.visibleTo ) || detail.visibleTo < 0.0f )
+        if ( !IsFiniteNumber( detail.GetDensityScale() ) || detail.GetDensityScale() < 0.0f || !IsFiniteNumber( detail.GetVisibleTo() ) || detail.GetVisibleTo() < 0.0f )
         {
             problem = where + " has a density scale or a visible distance that is negative or not a finite number";
             return false;
@@ -569,21 +569,21 @@ CTerrainDefinition::GetVersion2Features( CORE::CString::StringVector& features )
     UInt32 repeatZ = 0, offsets = 0, rotations = 0, surfaces = 0, slices = 0, blends = 0, graphs = 0, grassLinks = 0;
     for ( size_t l=0; l<layers.size(); ++l )
     {
-        const SLayer& layer = layers[ l ];
-        repeatZ += layer.repeatZ > 0.0f ? 1 : 0;
-        offsets += ( 0.0f != layer.offset[ 0 ] || 0.0f != layer.offset[ 1 ] ) ? 1 : 0;
-        rotations += 0.0f != layer.rotation ? 1 : 0;
-        surfaces += layer.surface.IsNULLOrEmpty() ? 0 : 1;
-        slices += layer.albedoSpecularSlice.IsNULLOrEmpty() && layer.normalHeightSlice.IsNULLOrEmpty() && layer.surfaceSlice.IsNULLOrEmpty() ? 0 : 1;
-        blends += ( !layer.blend.IsNULLOrEmpty() && BlendWeight != layer.blend ) ? 1 : 0;
-        graphs += layer.materialGraph.IsNULLOrEmpty() ? 0 : 1;
-        grassLinks += (UInt32) layer.grass.size();
+        const CLayer& layer = layers[ l ];
+        repeatZ += layer.GetRepeatZ() > 0.0f ? 1 : 0;
+        offsets += ( 0.0f != layer.GetOffset( 0 ) || 0.0f != layer.GetOffset( 1 ) ) ? 1 : 0;
+        rotations += 0.0f != layer.GetRotation() ? 1 : 0;
+        surfaces += layer.GetSurface().IsNULLOrEmpty() ? 0 : 1;
+        slices += layer.GetAlbedoSpecularSlice().IsNULLOrEmpty() && layer.GetNormalHeightSlice().IsNULLOrEmpty() && layer.GetSurfaceSlice().IsNULLOrEmpty() ? 0 : 1;
+        blends += ( !layer.GetBlend().IsNULLOrEmpty() && BlendWeight != layer.GetBlend() ) ? 1 : 0;
+        graphs += layer.GetMaterialGraph().IsNULLOrEmpty() ? 0 : 1;
+        grassLinks += (UInt32) layer.GetGrass().size();
     }
     UInt32 holePages = 0, compositePages = 0;
     for ( size_t p=0; p<pages.size(); ++p )
     {
-        holePages += pages[ p ].holes.IsNULLOrEmpty() ? 0 : 1;
-        compositePages += pages[ p ].composite.IsNULLOrEmpty() ? 0 : 1;
+        holePages += pages[ p ].GetHoles().IsNULLOrEmpty() ? 0 : 1;
+        compositePages += pages[ p ].GetComposite().IsNULLOrEmpty() ? 0 : 1;
     }
     if ( repeatZ > 0 )
         features.push_back( "the repeat length along z of " + CORE::UInt32ToString( repeatZ ) + " layer(s)" );
@@ -680,38 +680,38 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
     {
         CORE::CDataNode* node = layerList->AddChild( "layer", GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL == node                                                 ||
-             !node->SetAttribute( "name", layers[ l ].name )                    ||
-             !node->SetAttribute( "albedoSpecular", layers[ l ].albedoSpecular ) ||
-             !node->SetAttribute( "normalHeight", layers[ l ].normalHeight )    ||
-             !node->SetAttribute( "repeat", layers[ l ].repeat )                )
+             !node->SetAttribute( "name", layers[ l ].GetName() )                    ||
+             !node->SetAttribute( "albedoSpecular", layers[ l ].GetAlbedoSpecular() ) ||
+             !node->SetAttribute( "normalHeight", layers[ l ].GetNormalHeight() )    ||
+             !node->SetAttribute( "repeat", layers[ l ].GetRepeat() )                )
             return false;
-        if ( !layers[ l ].grassTypes.empty() && !node->SetValuesOfChildByName( "grassTypes", layers[ l ].grassTypes ) )
+        if ( !layers[ l ].GetGrassTypes().empty() && !node->SetValuesOfChildByName( "grassTypes", layers[ l ].GetGrassTypes() ) )
             return false;
         if ( !full )
             continue;
-        if ( !node->SetAttribute( "repeatZ", layers[ l ].repeatZ )                      ||
-             !SetPair( *node, "offset", layers[ l ].offset )                            ||
-             !node->SetAttribute( "rotation", layers[ l ].rotation )                    ||
-             !node->SetAttribute( "blend", layers[ l ].blend )                          ||
-             !node->SetAttribute( "heightTransition", layers[ l ].heightTransition )    )
+        if ( !node->SetAttribute( "repeatZ", layers[ l ].GetRepeatZ() )                      ||
+             !SetPair( *node, "offset", layers[ l ].GetOffset() )                            ||
+             !node->SetAttribute( "rotation", layers[ l ].GetRotation() )                    ||
+             !node->SetAttribute( "blend", layers[ l ].GetBlend() )                          ||
+             !node->SetAttribute( "heightTransition", layers[ l ].GetHeightTransition() )    )
             return false;
-        if ( !layers[ l ].surface.IsNULLOrEmpty() && !node->SetAttribute( "surface", layers[ l ].surface ) )
+        if ( !layers[ l ].GetSurface().IsNULLOrEmpty() && !node->SetAttribute( "surface", layers[ l ].GetSurface() ) )
             return false;
-        if ( ( !layers[ l ].albedoSpecularSlice.IsNULLOrEmpty() && !node->SetAttribute( "albedoSpecularSlice", layers[ l ].albedoSpecularSlice ) ) ||
-             ( !layers[ l ].normalHeightSlice.IsNULLOrEmpty() && !node->SetAttribute( "normalHeightSlice", layers[ l ].normalHeightSlice ) )       ||
-             ( !layers[ l ].surfaceSlice.IsNULLOrEmpty() && !node->SetAttribute( "surfaceSlice", layers[ l ].surfaceSlice ) )                      )
+        if ( ( !layers[ l ].GetAlbedoSpecularSlice().IsNULLOrEmpty() && !node->SetAttribute( "albedoSpecularSlice", layers[ l ].GetAlbedoSpecularSlice() ) ) ||
+             ( !layers[ l ].GetNormalHeightSlice().IsNULLOrEmpty() && !node->SetAttribute( "normalHeightSlice", layers[ l ].GetNormalHeightSlice() ) )       ||
+             ( !layers[ l ].GetSurfaceSlice().IsNULLOrEmpty() && !node->SetAttribute( "surfaceSlice", layers[ l ].GetSurfaceSlice() ) )                      )
             return false;
-        if ( !layers[ l ].materialGraph.IsNULLOrEmpty() && !node->SetAttribute( "materialGraph", layers[ l ].materialGraph ) )
+        if ( !layers[ l ].GetMaterialGraph().IsNULLOrEmpty() && !node->SetAttribute( "materialGraph", layers[ l ].GetMaterialGraph() ) )
             return false;
-        if ( !layers[ l ].grass.empty() )
+        if ( !layers[ l ].GetGrass().empty() )
         {
             CORE::CDataNode* links = node->AddChild( "grass", GUCEF_DATATYPE_ARRAY );
             if ( GUCEF_NULL == links )
                 return false;
-            for ( size_t k=0; k<layers[ l ].grass.size(); ++k )
+            for ( size_t k=0; k<layers[ l ].GetGrass().size(); ++k )
             {
                 CORE::CDataNode* link = links->AddChild( "link", GUCEF_DATATYPE_OBJECT );
-                if ( GUCEF_NULL == link || !link->SetAttribute( "foliage", layers[ l ].grass[ k ].foliage ) || !link->SetAttribute( "grassType", layers[ l ].grass[ k ].grassType ) )
+                if ( GUCEF_NULL == link || !link->SetAttribute( "foliage", layers[ l ].GetGrass()[ k ].GetFoliage() ) || !link->SetAttribute( "grassType", layers[ l ].GetGrass()[ k ].GetGrassType() ) )
                     return false;
             }
         }
@@ -722,20 +722,20 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
         return false;
     for ( size_t p=0; p<pages.size(); ++p )
     {
-        const SPage& page = pages[ p ];
+        const CPage& page = pages[ p ];
         CORE::CDataNode* node = pageList->AddChild( "page", GUCEF_DATATYPE_OBJECT );
-        if ( GUCEF_NULL == node || !node->SetAttribute( "x", page.x ) || !node->SetAttribute( "z", page.z ) )
+        if ( GUCEF_NULL == node || !node->SetAttribute( "x", page.GetX() ) || !node->SetAttribute( "z", page.GetZ() ) )
             return false;
         CORE::CDataNode* indices = node->AddChild( "layers", GUCEF_DATATYPE_ARRAY );
         if ( GUCEF_NULL == indices )
             return false;
-        for ( size_t i=0; i<page.layers.size(); ++i )
-            indices->AddValueAsChild( CORE::CVariant( page.layers[ i ] ) );
-        if ( !node->SetValuesOfChildByName( "blend", page.blend ) )
+        for ( size_t i=0; i<page.GetLayers().size(); ++i )
+            indices->AddValueAsChild( CORE::CVariant( page.GetLayers()[ i ] ) );
+        if ( !node->SetValuesOfChildByName( "blend", page.GetBlend() ) )
             return false;
-        if ( full && !page.holes.IsNULLOrEmpty() && !node->SetAttribute( "holes", page.holes ) )
+        if ( full && !page.GetHoles().IsNULLOrEmpty() && !node->SetAttribute( "holes", page.GetHoles() ) )
             return false;
-        if ( full && !page.composite.IsNULLOrEmpty() && !node->SetAttribute( "composite", page.composite ) )
+        if ( full && !page.GetComposite().IsNULLOrEmpty() && !node->SetAttribute( "composite", page.GetComposite() ) )
             return false;
     }
 
@@ -746,17 +746,17 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
             return false;
         for ( size_t d=0; d<details.size(); ++d )
         {
-            const SDetail& detail = details[ d ];
+            const CDetail& detail = details[ d ];
             CORE::CDataNode* node = detailList->AddChild( "detail", GUCEF_DATATYPE_OBJECT );
             if ( GUCEF_NULL == node                                             ||
-                 !node->SetAttribute( "name", detail.name )                     ||
-                 !node->SetAttribute( "grassType", detail.grassType )           ||
-                 !node->SetAttribute( "density", detail.density )               ||
-                 !node->SetAttribute( "resolution", detail.resolution )         ||
-                 !node->SetAttribute( "mode", detail.mode )                     ||
-                 !node->SetAttribute( "densityScale", detail.densityScale )     ||
-                 !SetPair( *node, "extent", detail.extent )                     ||
-                 !node->SetAttribute( "visibleTo", detail.visibleTo )           )
+                 !node->SetAttribute( "name", detail.GetName() )                     ||
+                 !node->SetAttribute( "grassType", detail.GetGrassType() )           ||
+                 !node->SetAttribute( "density", detail.GetDensity() )               ||
+                 !node->SetAttribute( "resolution", detail.GetResolution() )         ||
+                 !node->SetAttribute( "mode", detail.GetMode() )                     ||
+                 !node->SetAttribute( "densityScale", detail.GetDensityScale() )     ||
+                 !SetPair( *node, "extent", detail.GetExtent() )                     ||
+                 !node->SetAttribute( "visibleTo", detail.GetVisibleTo() )           )
                 return false;
         }
     }
@@ -770,10 +770,10 @@ CTerrainDefinition::Serialize( CORE::CDataNode& domRootNode                     
         {
             CORE::CDataNode* node = mapList->AddChild( "grassMap", GUCEF_DATATYPE_OBJECT );
             if ( GUCEF_NULL == node                                                 ||
-                 !node->SetAttribute( "foliage", grassMaps[ m ].grass.foliage )     ||
-                 !node->SetAttribute( "grassType", grassMaps[ m ].grass.grassType ) ||
-                 !node->SetAttribute( "mode", grassMaps[ m ].mode )                 ||
-                 !node->SetValuesOfChildByName( "pages", grassMaps[ m ].pages )    )
+                 !node->SetAttribute( "foliage", grassMaps[ m ].GetGrass().GetFoliage() )     ||
+                 !node->SetAttribute( "grassType", grassMaps[ m ].GetGrass().GetGrassType() ) ||
+                 !node->SetAttribute( "mode", grassMaps[ m ].GetMode() )                 ||
+                 !node->SetValuesOfChildByName( "pages", grassMaps[ m ].GetPages() )    )
                 return false;
         }
     }
@@ -839,33 +839,33 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     {
         for ( const CORE::CDataNode* node = layerList->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext() )
         {
-            SLayer layer;
-            layer.name = ReadString( *node, "name" );
-            layer.albedoSpecular = ReadString( *node, "albedoSpecular" );
-            layer.normalHeight = ReadString( *node, "normalHeight" );
-            layer.repeat = node->GetAttributeValueOrChildValueByName( "repeat" ).AsFloat32( layer.repeat );
-            node->GetValuesOfChildByName( "grassTypes", layer.grassTypes );
-            layer.repeatZ = node->GetAttributeValueOrChildValueByName( "repeatZ" ).AsFloat32( layer.repeatZ );
-            GetPair( *node, "offset", layer.offset );
-            layer.rotation = node->GetAttributeValueOrChildValueByName( "rotation" ).AsFloat32( layer.rotation );
-            layer.surface = ReadString( *node, "surface" );
-            layer.albedoSpecularSlice = ReadString( *node, "albedoSpecularSlice" );
-            layer.normalHeightSlice = ReadString( *node, "normalHeightSlice" );
-            layer.surfaceSlice = ReadString( *node, "surfaceSlice" );
-            layer.materialGraph = ReadString( *node, "materialGraph" );
+            CLayer layer;
+            layer.SetName( ReadString( *node, "name" ) );
+            layer.SetAlbedoSpecular( ReadString( *node, "albedoSpecular" ) );
+            layer.SetNormalHeight( ReadString( *node, "normalHeight" ) );
+            layer.SetRepeat( node->GetAttributeValueOrChildValueByName( "repeat" ).AsFloat32( layer.GetRepeat() ) );
+            node->GetValuesOfChildByName( "grassTypes", layer.GetGrassTypes() );
+            layer.SetRepeatZ( node->GetAttributeValueOrChildValueByName( "repeatZ" ).AsFloat32( layer.GetRepeatZ() ) );
+            GetPair( *node, "offset", layer.GetOffset() );
+            layer.SetRotation( node->GetAttributeValueOrChildValueByName( "rotation" ).AsFloat32( layer.GetRotation() ) );
+            layer.SetSurface( ReadString( *node, "surface" ) );
+            layer.SetAlbedoSpecularSlice( ReadString( *node, "albedoSpecularSlice" ) );
+            layer.SetNormalHeightSlice( ReadString( *node, "normalHeightSlice" ) );
+            layer.SetSurfaceSlice( ReadString( *node, "surfaceSlice" ) );
+            layer.SetMaterialGraph( ReadString( *node, "materialGraph" ) );
             const CORE::CDataNode* grassLinks = node->FindChild( "grass" );
             for ( const CORE::CDataNode* link = GUCEF_NULL != grassLinks ? grassLinks->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != link; link = link->GetNext() )
             {
-                SGrassLink grassLink;
-                grassLink.foliage = ReadString( *link, "foliage" );
-                grassLink.grassType = ReadString( *link, "grassType" );
-                if ( !grassLink.foliage.IsNULLOrEmpty() && !grassLink.grassType.IsNULLOrEmpty() )
-                    layer.grass.push_back( grassLink );
+                CGrassLink grassLink;
+                grassLink.SetFoliage( ReadString( *link, "foliage" ) );
+                grassLink.SetGrassType( ReadString( *link, "grassType" ) );
+                if ( !grassLink.GetFoliage().IsNULLOrEmpty() && !grassLink.GetGrassType().IsNULLOrEmpty() )
+                    layer.GetGrass().push_back( grassLink );
             }
             const CORE::CString blend = ReadString( *node, "blend" );
             if ( !blend.IsNULLOrEmpty() )
-                layer.blend = blend;
-            layer.heightTransition = node->GetAttributeValueOrChildValueByName( "heightTransition" ).AsFloat32( layer.heightTransition );
+                layer.SetBlend( blend );
+            layer.SetHeightTransition( node->GetAttributeValueOrChildValueByName( "heightTransition" ).AsFloat32( layer.GetHeightTransition() ) );
             parsed.layers.push_back( layer );
         }
     }
@@ -875,16 +875,16 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     {
         for ( const CORE::CDataNode* node = pageList->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext() )
         {
-            SPage page;
-            page.x = node->GetAttributeValueOrChildValueByName( "x" ).AsUInt32( 0 );
-            page.z = node->GetAttributeValueOrChildValueByName( "z" ).AsUInt32( 0 );
+            CPage page;
+            page.SetX( node->GetAttributeValueOrChildValueByName( "x" ).AsUInt32( 0 ) );
+            page.SetZ( node->GetAttributeValueOrChildValueByName( "z" ).AsUInt32( 0 ) );
             const CORE::CDataNode* indices = node->FindChild( "layers" );
             if ( GUCEF_NULL != indices )
                 for ( const CORE::CDataNode* index = indices->GetFirstChild(); GUCEF_NULL != index; index = index->GetNext() )
-                    page.layers.push_back( index->GetValue().AsUInt32( 0 ) );
-            node->GetValuesOfChildByName( "blend", page.blend );
-            page.holes = ReadString( *node, "holes" );
-            page.composite = ReadString( *node, "composite" );
+                    page.GetLayers().push_back( index->GetValue().AsUInt32( 0 ) );
+            node->GetValuesOfChildByName( "blend", page.GetBlend() );
+            page.SetHoles( ReadString( *node, "holes" ) );
+            page.SetComposite( ReadString( *node, "composite" ) );
             parsed.pages.push_back( page );
         }
     }
@@ -894,30 +894,30 @@ CTerrainDefinition::Deserialize( const CORE::CDataNode& domRootNode             
     {
         for ( const CORE::CDataNode* node = detailList->GetFirstChild(); GUCEF_NULL != node; node = node->GetNext() )
         {
-            SDetail detail;
-            detail.name = ReadString( *node, "name" );
-            detail.grassType = ReadString( *node, "grassType" );
-            detail.density = ReadString( *node, "density" );
-            detail.resolution = node->GetAttributeValueOrChildValueByName( "resolution" ).AsUInt32( 0 );
+            CDetail detail;
+            detail.SetName( ReadString( *node, "name" ) );
+            detail.SetGrassType( ReadString( *node, "grassType" ) );
+            detail.SetDensity( ReadString( *node, "density" ) );
+            detail.SetResolution( node->GetAttributeValueOrChildValueByName( "resolution" ).AsUInt32( 0 ) );
             const CORE::CString mode = ReadString( *node, "mode" );
             if ( !mode.IsNULLOrEmpty() )
-                detail.mode = mode;
-            detail.densityScale = node->GetAttributeValueOrChildValueByName( "densityScale" ).AsFloat32( detail.densityScale );
-            GetPair( *node, "extent", detail.extent );
-            detail.visibleTo = node->GetAttributeValueOrChildValueByName( "visibleTo" ).AsFloat32( detail.visibleTo );
+                detail.SetMode( mode );
+            detail.SetDensityScale( node->GetAttributeValueOrChildValueByName( "densityScale" ).AsFloat32( detail.GetDensityScale() ) );
+            GetPair( *node, "extent", detail.GetExtent() );
+            detail.SetVisibleTo( node->GetAttributeValueOrChildValueByName( "visibleTo" ).AsFloat32( detail.GetVisibleTo() ) );
             parsed.details.push_back( detail );
         }
     }
     const CORE::CDataNode* grassMapList = domRootNode.FindChild( "grassMaps" );
     for ( const CORE::CDataNode* node = GUCEF_NULL != grassMapList ? grassMapList->GetFirstChild() : GUCEF_NULL; GUCEF_NULL != node; node = node->GetNext() )
     {
-        SGrassMap map;
-        map.grass.foliage = ReadString( *node, "foliage" );
-        map.grass.grassType = ReadString( *node, "grassType" );
+        CGrassMap map;
+        map.GetGrass().SetFoliage( ReadString( *node, "foliage" ) );
+        map.GetGrass().SetGrassType( ReadString( *node, "grassType" ) );
         const CORE::CString mode = ReadString( *node, "mode" );
         if ( !mode.IsNULLOrEmpty() )
-            map.mode = mode;
-        node->GetValuesOfChildByName( "pages", map.pages );
+            map.SetMode( mode );
+        node->GetValuesOfChildByName( "pages", map.GetPages() );
         parsed.grassMaps.push_back( map );
     }
     domRootNode.GetValuesOfChildByName( "approximations", parsed.approximations );
@@ -947,7 +947,7 @@ const CORE::CString&
 CTerrainDefinition::GetClassTypeName( void ) const
 {GUCEF_TRACE;
 
-    static const CORE::CString classTypeName = "GUCEF::PLUGINGLUE::OGRE::CTerrainDefinition";
+    static const CORE::CString classTypeName = "GUCEF::PLUGINGLUE::" GUCEF_PLUGINGLUE_OGRELINE_NAMESPACE_NAME "::CTerrainDefinition";
     return classTypeName;
 }
 
@@ -1056,7 +1056,7 @@ CTerrainDefinition::Save( const CORE::CString& vfsPath, const CTerrainDefinition
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-}; /* namespace OGRE */
+}; /* namespace GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE */
 }; /* namespace PLUGINGLUE */
 }; /* namespace GUCEF */
 

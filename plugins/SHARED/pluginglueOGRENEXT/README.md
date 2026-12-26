@@ -29,12 +29,17 @@ no operating system packages of its own; those of a render system are in the doc
 | `COgreNextSky`, `COgreNextSkyAtmosphere`, `COgreNextSkyLight` | the sky with its clouds, the tables of the atmosphere, the light of the sky |
 | `COgreNextCloudShadow`, `COgreNextAerialPerspective` | the shadow of the clouds and the air between the camera and the scene, on all materials of the PBS of GUCEF |
 | `COgreNextBakedLighting`, `COgreNextBakedProbes` | lightmaps and the shadow masks of mixed lights; the light probes and the reflection probes, see below |
+| `CIOgreNextTerrain`, `CIOgreNextTerrainFactory`, `COgreNextTerrainFactories` | a terrain, what makes it, and where the plugin with the terrain renderer registers |
 | `COgreNextInstanceBuilder` | places the instances of a `.gupinst` file |
 | `COgreNextInstanceField`, `COgreNextInstanceCell`, `COgreNextDistanceFade` | many static instances of one mesh without an Item each; the pattern with which objects fade by their distance |
 | `COgreNextImpostorMaterial` | draws an object as a square with the views of an atlas |
 | `COgreNextLightProfiles` | gives spot and point lights the intensities of a measured profile, and their channel in the shadow masks |
 | `COgreNextDecals` | the order, the opacity, the fades and the effect of decals |
 | `COgreNextRuntimeVirtualTexture`, `COgreNextVirtualTextureVolume` | the surface of the ground in textures that other materials read |
+| `COgreNextDynamicMeshData`, `COgreNextDynamicMesh` | a mesh of arrays that is replaced while it is drawn, see below |
+| `COgreNextRegionTexture` | a texture with its picture in memory, of which only what changed is sent |
+| `CIOgreNextUpload`, `COgreNextUploadQueue` | what sends data in pieces, and the limit of the bytes that a frame sends |
+| `COgreNextSurfaceMaterial`, `COgreNextLayeredSurface`, `COgreNextFlowSurface` | surfaces of the PBS that are made by code: ground and walls of layers, and what flows |
 | `COgreNextSceneBinder` | puts all files that the cooker writes beside a scene to use |
 | `COgreNextSceneWarmUp` | draws a scene once with all of its objects, so the shaders are made while it loads |
 | `COgreNextQuadPass` | a pass over the whole target with a fragment program of `data/shaders` |
@@ -48,8 +53,13 @@ no operating system packages of its own; those of a render system are in the doc
 | `COgreNextMorphPlayer`, `COgreNextLevelMeshes` | the morph target weights and the levels of detail of a cooked scene |
 | `CEffectPlayer`, `CSpecialEffectPlayer`, `CEffectNodeSocketSource`, `CGasGrid`, `CGasGridSolver` | plays the effects of gucefSFX, see below |
 | `COgreNextGasVolume` | the ray marched volume of a gas layer |
+| `COgreNextOutline`, `COgreNextScreenWarp` | parts of the last pass of a look: the line around hidden objects; the distortion, the fringe and the colour filter |
 | `COgreNextBloom` | bloom and exposure as passes of a compositor node that the application defines; the look is that of `CSceneLookBloom` of `pluginglueOGRE` |
 | `COgreNextLowLevelProgram` | the GLSL, HLSL and Metal programs in `data/shaders` for the render system in use |
+
+A program that links the module calls `pluginglueOGRENEXT_GUCEFPlugin_Load()` and `pluginglueOGRENEXT_GUCEFPlugin_Unload()`, or
+`COgreNextGlobal` itself. The names without the module name are those the plugin loader looks up; every plugin has them, so in a program
+that links several plugins such a call reaches the first of them.
 
 ## Configuration
 
@@ -166,11 +176,19 @@ look.Update( secondsSinceLastFrame );
 | volumetric fog | a grid along the view with the light of up to `maxLights` lights; those with a shadow map have shafts |
 | ambient occlusion, reflections | in the materials: they change the light from around, not that of light sources. A reflection shows the picture of the last frame |
 | depth of field, motion blur | passes over the picture |
+| antialiasing | a filter on the finished picture that turns the steps of its edges into ramps. `SetAntialiasingStrength()`, 1 at first. A target with several samples for a pixel has none |
+| outline | `GetOutline()`: a line around the parts of objects that are behind something, for objects in the render queue `COgreNextOutline::V2Queue` (`V1Queue` for the namespace v1) |
+| distortion | `GetScreenWarp()`: up to 16 places of the world with a radius in metres that pull, turn or ripple the picture around them, and a fringe of red and blue towards the edges |
+| colour filter | `GetScreenWarp()`: a tint from dark to bright, saturation and contrast, on the whole picture or towards its edges |
 | light below the surface | the light of materials with a subsurface profile is blurred with the kernel of the profile |
 | light between the surfaces | see below |
 | volumes | the settings are blended at the place of the camera. Only parts that need passes of their own make the workspace again |
 
 - Queues from `SetUnexposedQueue()` on (254 at first) are drawn after the tone mapping, without fog.
+- The antialiasing, the outline, the distortion and the filter share one pass after the tone mapping. Each has a strength from 0 to 1. Without a strength, a source or
+  an object for any of them there is no pass and the picture has every bit of the one without it. The first and the last of them make the workspace again, which takes
+  0.1 to 1 ms in a debug build once the shader is there (15 ms on Vulkan the first time); the outline adds the pass of the depth of the scene and two small ones. What is drawn from `SetUnexposedQueue()` on is not changed.
+- `COgreNextScreenWarp::GetUndistortedPlace()` gives the place of the scene that a place of the picture shows, for a pointer.
 - `Enable()` switches a part off. The look logs which parts of a definition it does not draw: a sky of the kind mesh, and, with the stock
   HLMS, the fog and the screen space effects.
 - The tables of the atmosphere, the clouds and the light of the sky are made by pixel shaders and need no compute.
@@ -250,6 +268,51 @@ distance, size and time, and what of the surface it changes. Decals without sett
 
 `COgreNextImpostorMaterial` draws a `.gupimpostor` atlas on a square that faces the camera, lit by the normals of the atlas, also in shadow maps. A material
 file names it: `"gucef" : { "impostor" : "tree_impostor.gupimpostor.json" }`. It is a level of detail of a mesh, or the mesh of an instance batch or field.
+
+## Meshes that change
+
+`COgreNextDynamicMesh` shows a mesh made of arrays, in parts with a material each and with levels of detail, and replaces it without a frame that has neither or half of one:
+
+```cpp
+data.Clear( 1, 2 );                                        // COgreNextDynamicMeshData: plain memory, a task can fill it
+data.AddVertices( 0, positions, normals, values, count );
+data.AddIndices( 0, 0, indices, indexCount );
+mesh.Create( sceneManager, "Ground/3", position, true );
+mesh.SetDatablock( 0, datablock );
+mesh.Build( data );                                        // takes the arrays, sends nothing
+queue.Add( mesh );                                         // COgreNextUploadQueue
+// every frame
+queue.Update();                                            // sends at most SetBudget() bytes, 1 MB at first
+if ( mesh.IsReady() ) mesh.Swap();                         // several meshes can be exchanged in one frame
+```
+
+- The levels follow the part of the picture that the mesh fills: `SetLevelScreenShares()`, and `GetScreenShare()` for a radius and a distance.
+- A vertex has four values from 0 to 1 for its material. It can have an offset too, the way back to its place in another mesh: with
+  `COgreNextSurfaceMaterial::SetTransition()` the mesh moves from there with the value of its object record.
+- Times of a debug build on a GeForce RTX 5080: a mesh of 1 MB is sent in 1.0 ms (median, single ones take up to 1.8 ms) and one of 2 MB in 2.0 ms; the exchange
+  takes less than 0.1 ms. Pieces of 512 KB stay below 1 ms. On Vulkan the first exchanges, and those while another program keeps the GPU busy, take
+  several times as long: set a budget of 512 KB where a frame has no room for that.
+
+`COgreNextRegionTexture` is a texture whose picture stays in memory. `Write()` or `GetPixels()` with `MarkChanged()` change it, and the queue sends the squares of 16
+texels that changed.
+
+## Surfaces of layers and surfaces that flow
+
+`COgreNextLayeredSurface` and `COgreNextFlowSurface` put their shader text (`data/Hlms/Gucef/Any/GucefLayeredSurface_piece_all.any`, `GucefFlowSurface_piece_all.any`) on a
+datablock of the PBS of GUCEF, so lights, shadows, decals, fog and ambient occlusion are those of other materials. Their headers have the values of the vertices and examples.
+
+| Surface | Content |
+|---|---|
+| layered, ground | up to eight kinds by a map of weights, the layer with the highest texels on top; another layer where it is steep, projected from two sides; variation against repetition |
+| layered, wall | strata at heights of the world, a cover where it is flat, streaks below the edge |
+| both | a map of what happened to the place (burnt, wet, hot, dusty) and one of its stress with cracks |
+| flow, liquid | ripples and streaks that move with the metres per second of a map, foam at banks and obstacles, the colour by the depth, refraction |
+| flow, crust | plates that drift with the map, with a glow between them by the temperature |
+
+- `COgreNextLayeredSurface::SetShortForm()` and `SetDetail()` select how many layers a place mixes and whether steep places have two projections; `EnableFeature()` switches the parts of the full form. Each form is a shader of its own.
+- Every texture can be missing: its part is a plain value then. The arrays of the layers come from the setting `layerArrays` of `assetcookerOGRENEXT`.
+- `SetCode()` adds a piece of shader text with values and a texture of the application.
+- The PBS is not changed for other datablocks. The texts exist for GLSL, HLSL and Metal; the HLSL and Metal texts have not been compiled.
 
 ## Runtime virtual textures
 
@@ -340,7 +403,7 @@ extras.Clear();
 | `morph` | the weights at rest are set; `GetMorphs()` plays the clips and sets weights |
 | `lodMeshes` | `Update()` shows the level that the size on the screen asks for |
 | `instanceBatches`, `prefabScene` | the prefab is imported below each of its nodes |
-| `particleSystem` | a system of the template in render queue group 230, which emits when `playOnAwake` says so; the prewarm is on the node (`COgreNextParticleStepping::GetPrewarm()`). The application reads the script `<stem>.particle` before |
+| `particleSystem` | a system of the template in render queue group 230, which emits when `playOnAwake` says so; the prewarm is on the node (`COgreNextParticleStepping::GetPrewarm()`). The application reads the script `<stem>.particle` before. The systems run on the frame time of OgreNext (`Ogre::ControllerManager`), not on the time given to `Update()` |
 | `animations` | an animation of the scene manager per clip and node, `<clip>/<node>`, switched off; below an instance of a prefab the name starts with the name of the instance. The node becomes dynamic. `GetAnimationNames()` lists them, for a `CLevelSequencePlayer` or the application |
 | `decal` | the roughness, the metalness and the settings for `COgreNextDecals` of the decals that the scene file made. A scene has them when it is imported with `Ogre::SceneFlags::Decals` and has a clustered Forward+ with decals. Decals in prefabs are not drawn |
 
@@ -348,8 +411,11 @@ User data, cameras, sockets and the environment of the document are left to the 
 `COgreNextBakedLighting` and `CLevelSequencePlayer`.
 
 `COgreNextSceneBinder` does all of this and applies those files too: `Load()` and `ImportMeshes()` before the import, `Apply()` after it, `Update()` every frame,
-`Clear()` before the scene goes. Parameter collections, wind, instance batches, baked light, light profiles, sequences, virtual textures, the look and the warm up
+`Clear()` before the scene goes. Parameter collections, wind, instance batches, baked light, light profiles, sequences, terrains, virtual textures, the look and the warm up
 of the shaders are features that are on at first and that `Enable()` switches off. `tools/AssetWorkbenchStageOGRENEXT` uses it.
+
+The terrains of the nodes with the user data `terrain` are made by the factory that `OgreNextPlugin_GucefTerrain` registers in `COgreNextTerrainFactories`.
+Without the plugin `GetTerrainProblems()` names the nodes whose terrain is not drawn.
 
 `DestroyResourceGroup()` takes a resource group down with the datablocks and the templates of particle systems that its files made. OgreNext keeps those
 when a group goes, and refuses the files when they are loaded again.

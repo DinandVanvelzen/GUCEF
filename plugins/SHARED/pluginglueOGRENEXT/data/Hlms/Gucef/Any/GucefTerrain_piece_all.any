@@ -1,0 +1,413 @@
+//	The ground of OgreNextPlugin_GucefTerrain: patches of a grid that take their place and height from a picture of heights, with up to 8 layers per
+//	page whose weights are pictures. The rules of the blending are those of GupTerrainSurface.glsl of pluginglueOGRE, so a terrain looks the same on both.
+//
+//		gucef_terrain					the material is that of a terrain
+//		gucef_terrain_layers			the layers that a page has at most, 1 to 8
+//		gucef_terrain_signed_normals	the picture of the normals has a sign, else 0 is 32768 of 16 bits
+//		gucef_terrain_holes				there is a picture of holes: the pixels in one are left out, in shadow maps too
+//		gucef_terrain_pictures, _surfaces	the layers have pictures of colour and normal, and of metalness, roughness and occlusion
+//		gucef_terrain_height_blend		layers blend by their heights
+//		gucef_terrain_alpha				layers lie over the others with an opacity
+//		gucef_terrain_steep				steep places have the pictures from the side
+//		gucef_terrain_graphs			layers have material graphs, their text is the piece GucefTerrain_graphs
+//		gucef_terrain_variation			slow changes of brightness, and far away the pictures in another size, against visible repetition
+//
+//	The record of a patch: value 3 the place of its first corner in the grid, its step, the distance where it starts to turn into the next coarser
+//	grid; value 7 one over the length of that way. All lengths of the grid are in quads.
+//
+//	The values of the material, in float4:
+//
+//		0		the place of the eye in the grid, its height above the ground in quads, the metres of a quad
+//		1		the origin in the world, the metres from the lowest to the highest value of the picture of heights
+//		2		the quads along x and z, the quads of a page, the pages along x
+//		3		the scale and bias of the place in a page for the weights; what is added to the place and to the size of the grid for the holes
+//		4		from which value on there is a hole, the strength of the variation, one over its size, the scale of the pictures far away
+//		5		metres per pixel from which on the far pictures come, their share, the y of the normal where the side pictures start and are alone
+//		6		the specular value
+//		7		the first value of the layers
+//		8		values of the application, 4
+//		12		the pages, 3 for each: the layers 0 to 3; the layers 4 to 7; the number of layers, the first slice of the weights
+//		then	the layers, 3 for each: 1 / the repeat along x and z, the offset; the cosine and sine of the rotation, the kind of blending (0 weight,
+//				1 height, 2 height transition, 3 opacity), the transition; the slice, 1 with a surface, the graph or -1, the strength of the normals
+@property( gucef_terrain )
+	@piece( GucefTerrain_values )
+		#define GUCEF_SURFACE_VALUE( i ) readOnlyFetch( gucefParameterBuf, int( gucefParameterOffset ) + int( i ) )
+	@end
+
+	@piece( GucefTerrain_slope )
+		@property( !gucef_terrain_signed_normals )
+			slope = ( slope * 65535.0 - 32768.0 ) / 32767.0;
+		@end
+	@end
+
+	// the lower and the upper vertex of a coarse edge or diagonal have the vertex between them in their middle: the finer grid turns into the
+	// coarser one without a step, and at the end of the way both are the same surface
+	@piece( GucefGraph_vs_code )
+		{
+			@insertpiece( GucefTerrain_values )
+			float4 cell = GucefObjectData3;
+			float4 way = GucefObjectData7;
+			float4 eye = GUCEF_SURFACE_VALUE( 0 );
+			float4 origin = GUCEF_SURFACE_VALUE( 1 );
+			float2 last = GUCEF_SURFACE_VALUE( 2 ).xy;
+			float2 corner = cell.xy + inVs_vertex.xz * cell.z;
+			float2 grid = clamp( corner, float2( 0.0, 0.0 ), last );
+			float2 away = abs( grid - eye.xy );
+			float turn = saturate( ( max( max( away.x, away.y ), eye.z ) - cell.w ) * way.x );
+			float2 odd = fract( inVs_vertex.xz * 0.5 ) * 2.0 * cell.z;
+			float2 lower = clamp( corner - odd, float2( 0.0, 0.0 ), last );
+			float2 upper = clamp( corner + odd, float2( 0.0, 0.0 ), last );
+			float height = OGRE_LoadArray2D( textureMaps@value( detail_map3_idx ), rshort2( grid ), 0, 0 ).x;
+			float coarse = 0.5 * ( OGRE_LoadArray2D( textureMaps@value( detail_map3_idx ), rshort2( lower ), 0, 0 ).x +
+								   OGRE_LoadArray2D( textureMaps@value( detail_map3_idx ), rshort2( upper ), 0, 0 ).x );
+			float2 place = lerp( grid, 0.5 * ( lower + upper ), turn );
+			worldPos.xyz = origin.xyz + float3( place.x * eye.w, lerp( height, coarse, turn ) * origin.w, place.y * eye.w );
+			@property( hlms_normal )
+				float2 slope = OGRE_LoadArray2D( textureMaps@value( detail_map2_idx ), rshort2( grid ), 0, 0 ).xy;
+				@insertpiece( GucefTerrain_slope )
+				inputNormal = midf3_c( slope.x, sqrt( max( 1.0 - dot( slope, slope ), 0.0 ) ), slope.y );
+				@property( hlms_num_shadow_map_lights )
+					worldNorm = inputNormal;
+				@end
+			@end
+			#undef GUCEF_SURFACE_VALUE
+		}
+	@end
+
+	@piece( GucefTerrain_userTexture )textureMaps@value( roughness_map_idx ), samplerState@value( roughness_map_sampler )@end
+
+	@piece( GucefTerrain_hole )
+		float gucefTerrainHole = 0.0;
+		@property( gucef_terrain_holes )
+			gucefTerrainHole = OGRE_SampleArray2DLevel( textureMaps@value( emissive_map_idx ), samplerState@value( emissive_map_sampler ),
+														( clamp( ( gucefWorldPos.xz - GUCEF_SURFACE_VALUE( 1 ).xz ) / GUCEF_SURFACE_VALUE( 0 ).w, float2( 0.0, 0.0 ), GUCEF_SURFACE_VALUE( 2 ).xy ) + GUCEF_SURFACE_VALUE( 3 ).z ) /
+														( GUCEF_SURFACE_VALUE( 2 ).xy + GUCEF_SURFACE_VALUE( 3 ).w ), 0.0, 0.0 ).x;
+		@end
+		float gucefSurfaceOpacityMask = 1.0 - gucefTerrainHole;
+		float gucefSurfaceMaskClip = 1.00001 - GUCEF_SURFACE_VALUE( 4 ).x;
+	@end
+@end
+
+@property( gucef_terrain && hlms_shadowcaster )
+	@piece( GucefGraph_ps_code )
+		@insertpiece( GucefTerrain_values )
+		@insertpiece( GucefTerrain_hole )
+		#undef GUCEF_SURFACE_VALUE
+	@end
+@end
+
+@property( gucef_terrain && !hlms_shadowcaster )
+	@piece( GucefTerrain_ps_functions )
+		float GucefTerrainHash( float2 p )
+		{
+			float3 q = fract( float3( p.x, p.y, p.x ) * 0.1031 );
+			q += dot( q, q.yzx + 33.33 );
+			return fract( ( q.x + q.y ) * q.z );
+		}
+
+		// from 0 to 1, one hill or valley for each unit
+		float GucefTerrainNoise( float2 p )
+		{
+			float2 cell = floor( p );
+			float2 f = p - cell;
+			f = f * f * ( float2( 3.0, 3.0 ) - 2.0 * f );
+			return lerp( lerp( GucefTerrainHash( cell ), GucefTerrainHash( cell + float2( 1.0, 0.0 ) ), f.x ),
+						 lerp( GucefTerrainHash( cell + float2( 0.0, 1.0 ) ), GucefTerrainHash( cell + float2( 1.0, 1.0 ) ), f.x ), f.y );
+		}
+	@end
+
+	// Around the text of a graph, in a block with gucefTerrainGraph, its number, and gucefTerrainGraphLayer, the layer of the terrain that it makes: the
+	// sets of texture coordinates are the place in the pictures of the layer, the place in the terrain in metres and the place in the page
+	@piece( GucefTerrain_startGraph )
+		@property( gucef_graph_ps_uv0 )
+		{
+			int values = int( GUCEF_SURFACE_VALUE( 7 ).x ) + gucefTerrainGraphLayer * 3;
+			float4 repeat = GUCEF_SURFACE_VALUE( values );
+			float2 turned = GUCEF_SURFACE_VALUE( values + 1 ).xy;
+			float2 p = gucefTerrainLocal.xz + repeat.zw;
+			gucefUv0 = float2( turned.x * p.x - turned.y * p.y, turned.y * p.x + turned.x * p.y ) * repeat.xy;
+		}
+		@end
+		@property( gucef_graph_ps_uv1 )
+			gucefUv1 = gucefTerrainLocal.xz;
+		@end
+		@property( gucef_graph_ps_uv2 )
+			gucefUv2 = gucefTerrainGrid / gucefTerrainSize.z - min( floor( gucefTerrainGrid / gucefTerrainSize.z ), gucefTerrainSize.xy / gucefTerrainSize.z - 1.0 );
+		@end
+	@end
+	// gucefTerrainGraphHeight is 1 for a graph with a height of its own
+	@piece( GucefTerrain_storeGraph )
+		for( int i=0; i<@value( gucef_terrain_layers ); ++i )
+		{
+			if( abs( gucefTerrainKinds[i].z - gucefTerrainGraph ) < 0.5 )
+			{
+				gucefTerrainColours[i] = float4( gucefLayer.baseColor, 1.0 - gucefLayer.roughness );
+				gucefTerrainNormals[i] = float4( gucefLayer.normal, gucefTerrainGraphHeight > 0.5 ? gucefLayer.height : gucefTerrainNormals[i].w );
+				gucefTerrainSurfaces[i] = float3( gucefLayer.occlusion, gucefLayer.roughness, gucefLayer.metallic );
+				gucefTerrainLights[i] = gucefLayer.emissive;
+			}
+		}
+	@end
+	@piece( GucefGraph_ps_code )
+		@insertpiece( GucefTerrain_values )
+		float3 gucefTerrainDx = OGRE_ddx( gucefWorldPos );
+		float3 gucefTerrainDy = OGRE_ddy( gucefWorldPos );
+		@insertpiece( GucefTerrain_hole )
+		@property( gucef_terrain_holes )
+			if( gucefSurfaceOpacityMask < gucefSurfaceMaskClip )
+				discard;
+		@end
+		float4 gucefTerrainEye = GUCEF_SURFACE_VALUE( 0 );
+		float4 gucefTerrainSize = GUCEF_SURFACE_VALUE( 2 );
+		float4 gucefTerrainScale = GUCEF_SURFACE_VALUE( 3 );
+		float4 gucefTerrainLook = GUCEF_SURFACE_VALUE( 4 );
+		float4 gucefTerrainFar = GUCEF_SURFACE_VALUE( 5 );
+		float3 gucefTerrainLocal = gucefWorldPos - GUCEF_SURFACE_VALUE( 1 ).xyz;
+		float2 gucefTerrainGrid = clamp( gucefTerrainLocal.xz / gucefTerrainEye.w, float2( 0.0, 0.0 ), gucefTerrainSize.xy );
+
+		// ---- the normal of the ground between the vertices
+		float3 gucefTerrainNormal;
+		{
+			float2 texel = 1.0 / ( gucefTerrainSize.xy + 1.0 );
+			float2 slope = OGRE_SampleArray2DGrad( textureMaps@value( detail_map2_idx ), samplerState@value( detail_map2_sampler ), ( gucefTerrainGrid + 0.5 ) * texel, 0.0,
+												   gucefTerrainDx.xz * texel / gucefTerrainEye.w, gucefTerrainDy.xz * texel / gucefTerrainEye.w ).xy;
+			@insertpiece( GucefTerrain_slope )
+			gucefTerrainNormal = float3( slope.x, sqrt( max( 1.0 - dot( slope, slope ), 1.0e-4 ) ), slope.y );
+		}
+
+		// ---- the layers of the page and their weights: the blends lie over each other from the last layer down
+		int gucefTerrainLayers[8];
+		float gucefTerrainBlends[8];
+		float gucefTerrainWeights[@value( gucef_terrain_layers )];
+		float gucefTerrainOpacities[@value( gucef_terrain_layers )];
+		float4 gucefTerrainKinds[@value( gucef_terrain_layers )];			// the kind of blending, the transition, the graph, 1 with a layer
+		float4 gucefTerrainColours[@value( gucef_terrain_layers )];			// the colour, 1 - roughness
+		float4 gucefTerrainNormals[@value( gucef_terrain_layers )];			// the normal in the frame of the ground, the height
+		float3 gucefTerrainSurfaces[@value( gucef_terrain_layers )];		// occlusion, roughness, metalness
+		@property( gucef_terrain_graphs )
+			float3 gucefTerrainLights[@value( gucef_terrain_layers )];			// what a graph lights up with
+		@end
+		float3 gucefTerrainLight = float3( 0.0, 0.0, 0.0 );
+		{
+			float2 page = min( floor( gucefTerrainGrid / gucefTerrainSize.z ), gucefTerrainSize.xy / gucefTerrainSize.z - 1.0 );
+			float2 uv = ( gucefTerrainGrid / gucefTerrainSize.z - page ) * gucefTerrainScale.x + gucefTerrainScale.y;
+			float2 dx = gucefTerrainDx.xz * gucefTerrainScale.x / ( gucefTerrainEye.w * gucefTerrainSize.z );
+			float2 dy = gucefTerrainDy.xz * gucefTerrainScale.x / ( gucefTerrainEye.w * gucefTerrainSize.z );
+			int record = 12 + int( page.y * gucefTerrainSize.w + page.x + 0.5 ) * 3;
+			float4 list0 = GUCEF_SURFACE_VALUE( record );
+			float4 list1 = GUCEF_SURFACE_VALUE( record + 1 );
+			float4 facts = GUCEF_SURFACE_VALUE( record + 2 );
+			gucefTerrainLayers[0] = int( list0.x ); gucefTerrainLayers[1] = int( list0.y ); gucefTerrainLayers[2] = int( list0.z ); gucefTerrainLayers[3] = int( list0.w );
+			gucefTerrainLayers[4] = int( list1.x ); gucefTerrainLayers[5] = int( list1.y ); gucefTerrainLayers[6] = int( list1.z ); gucefTerrainLayers[7] = int( list1.w );
+			gucefTerrainBlends[0] = 1.0; gucefTerrainBlends[1] = 0.0; gucefTerrainBlends[2] = 0.0; gucefTerrainBlends[3] = 0.0;
+			gucefTerrainBlends[4] = 0.0; gucefTerrainBlends[5] = 0.0; gucefTerrainBlends[6] = 0.0; gucefTerrainBlends[7] = 0.0;
+			@property( gucef_terrain_layers > 1 )
+				if( facts.x > 1.5 )
+				{
+					float4 blends = OGRE_SampleArray2DGrad( textureMaps@value( detail_weight_map_idx ), samplerState@value( detail_weight_map_sampler ), uv, facts.y, dx, dy );
+					gucefTerrainBlends[1] = blends.x; gucefTerrainBlends[2] = blends.y; gucefTerrainBlends[3] = blends.z; gucefTerrainBlends[4] = blends.w;
+				}
+			@end
+			@property( gucef_terrain_layers > 5 )
+				if( facts.x > 5.5 )
+				{
+					float4 blends = OGRE_SampleArray2DGrad( textureMaps@value( detail_weight_map_idx ), samplerState@value( detail_weight_map_sampler ), uv, facts.y + 1.0, dx, dy );
+					gucefTerrainBlends[5] = blends.x; gucefTerrainBlends[6] = blends.y; gucefTerrainBlends[7] = blends.z;
+				}
+			@end
+			float rest = 1.0;
+			for( int i=@value( gucef_terrain_layers )-1; i>=0; --i )
+			{
+				gucefTerrainWeights[i] = 0.0;
+				gucefTerrainOpacities[i] = 0.0;
+				gucefTerrainKinds[i] = float4( 0.0, 0.0, -1.0, 0.0 );
+				gucefTerrainColours[i] = float4( 0.5, 0.5, 0.5, 0.0 );
+				gucefTerrainNormals[i] = float4( 0.0, 0.0, 1.0, 1.0 );
+				gucefTerrainSurfaces[i] = float3( 1.0, 1.0, 0.0 );
+				@property( gucef_terrain_graphs )
+					gucefTerrainLights[i] = float3( 0.0, 0.0, 0.0 );
+				@end
+				if( float( i ) < facts.x )
+				{
+					int values = int( GUCEF_SURFACE_VALUE( 7 ).x ) + gucefTerrainLayers[i] * 3;
+					gucefTerrainKinds[i] = float4( GUCEF_SURFACE_VALUE( values + 1 ).zw, GUCEF_SURFACE_VALUE( values + 2 ).z, 1.0 );
+					// the lowest layer has nothing below it
+					if( i == 0 && gucefTerrainKinds[i].x > 2.5 )
+						gucefTerrainKinds[i].x = 0.0;
+					if( gucefTerrainKinds[i].x > 2.5 )
+					{
+						gucefTerrainOpacities[i] = gucefTerrainBlends[i];
+					}
+					else
+					{
+						gucefTerrainWeights[i] = gucefTerrainBlends[i] * rest;
+						rest *= 1.0 - gucefTerrainBlends[i];
+					}
+				}
+			}
+		}
+
+		// ---- the pictures of the layers that are there
+		float gucefTerrainMetresPerPixel = max( length( gucefTerrainDx.xz ), length( gucefTerrainDy.xz ) );
+		@property( gucef_terrain_pictures )
+		{
+			// how much of the picture from the side a steep place has
+			float side = 0.0;
+			bool sideIsX = abs( gucefTerrainNormal.x ) > abs( gucefTerrainNormal.z );
+			@property( gucef_terrain_steep )
+				side = saturate( ( gucefTerrainFar.z - gucefTerrainNormal.y ) / max( gucefTerrainFar.z - gucefTerrainFar.w, 1.0e-4 ) );
+			@end
+			for( int i=0; i<@value( gucef_terrain_layers ); ++i )
+			{
+				if( gucefTerrainWeights[i] + gucefTerrainOpacities[i] < 0.002 )
+					continue;
+				int values = int( GUCEF_SURFACE_VALUE( 7 ).x ) + gucefTerrainLayers[i] * 3;
+				float4 repeat = GUCEF_SURFACE_VALUE( values );
+				float2 turned = GUCEF_SURFACE_VALUE( values + 1 ).xy;
+				float4 facts = GUCEF_SURFACE_VALUE( values + 2 );
+				float4 colour = float4( 0.0, 0.0, 0.0, 0.0 );
+				float4 relief = float4( 0.0, 0.0, 0.0, 0.0 );
+				float4 surface = float4( 0.0, 0.0, 0.0, 0.0 );
+				for( int s=0; s<2; ++s )
+				{
+					float share = s == 0 ? 1.0 - side : side;
+					if( share <= 0.0 )
+						continue;
+					float2 uv, dx, dy;
+					if( s == 0 )
+					{
+						float2 p = gucefTerrainLocal.xz + repeat.zw;
+						uv = float2( turned.x * p.x - turned.y * p.y, turned.y * p.x + turned.x * p.y ) * repeat.xy;
+						dx = float2( turned.x * gucefTerrainDx.x - turned.y * gucefTerrainDx.z, turned.y * gucefTerrainDx.x + turned.x * gucefTerrainDx.z ) * repeat.xy;
+						dy = float2( turned.x * gucefTerrainDy.x - turned.y * gucefTerrainDy.z, turned.y * gucefTerrainDy.x + turned.x * gucefTerrainDy.z ) * repeat.xy;
+					}
+					else
+					{
+						uv = ( sideIsX ? gucefTerrainLocal.zy : gucefTerrainLocal.xy ) * repeat.xy;
+						dx = ( sideIsX ? gucefTerrainDx.zy : gucefTerrainDx.xy ) * repeat.xy;
+						dy = ( sideIsX ? gucefTerrainDy.zy : gucefTerrainDy.xy ) * repeat.xy;
+					}
+					float4 seen = OGRE_SampleArray2DGrad( textureMaps@value( diffuse_map_idx ), samplerState@value( diffuse_map_sampler ), uv, facts.x, dx, dy );
+					float4 shape = OGRE_SampleArray2DGrad( textureMaps@value( detail_map0_idx ), samplerState@value( detail_map0_sampler ), uv, facts.x, dx, dy );
+					@property( gucef_terrain_variation )
+						float far = saturate( gucefTerrainMetresPerPixel / gucefTerrainFar.x - 1.0 ) * gucefTerrainFar.y;
+						if( far > 0.0 )
+						{
+							far *= smoothstep( 0.3, 0.7, GucefTerrainNoise( gucefTerrainLocal.xz * 0.021 + facts.x * 7.0 ) );
+							float2 place = uv * gucefTerrainLook.w + 0.37;
+							float4 again = OGRE_SampleArray2DGrad( textureMaps@value( diffuse_map_idx ), samplerState@value( diffuse_map_sampler ), place, facts.x, dx * gucefTerrainLook.w, dy * gucefTerrainLook.w );
+							seen = lerp( seen, again, far );
+						}
+					@end
+					float3 bent = float3( shape.xyz * 2.0 - 1.0 );
+					bent.xy *= facts.w;
+					// a picture from the side has its y along the height, which is against the slope of the ground seen from above
+					if( s == 1 )
+					{
+						bent = sideIsX ? float3( -bent.y * ( gucefTerrainNormal.x < 0.0 ? -1.0 : 1.0 ), bent.x, bent.z ) : float3( bent.x, -bent.y * ( gucefTerrainNormal.z < 0.0 ? -1.0 : 1.0 ), bent.z );
+					}
+					colour += share * seen;
+					relief += share * float4( bent, shape.w );
+					@property( gucef_terrain_surfaces )
+						surface += share * OGRE_SampleArray2DGrad( textureMaps@value( detail_map1_idx ), samplerState@value( detail_map1_sampler ), uv, facts.x, dx, dy );
+					@end
+				}
+				gucefTerrainColours[i] = colour;
+				gucefTerrainNormals[i] = relief;
+				gucefTerrainSurfaces[i] = facts.y > 0.5 ? surface.zyx : float3( 1.0, 1.0 - colour.w, 0.0 );
+			}
+		}
+		@end
+		// ---- the graphs of layers
+		@property( gucef_terrain_graphs )
+			@property( gucef_graph_ps_normal )
+				gucefNormal = gucefTerrainNormal;
+			@end
+			@property( gucef_graph_ps_tangent )
+				gucefBitangent = GucefGraphNormalize( cross( float3( 1.0, 0.0, 0.0 ), gucefTerrainNormal ) );
+				gucefTangent = cross( gucefTerrainNormal, gucefBitangent );
+			@end
+			@insertpiece( GucefTerrain_graphs )
+		@end
+
+		// ---- the heights change the weights
+		@property( gucef_terrain_height_blend )
+		{
+			float largest = 0.0;
+			for( int i=0; i<@value( gucef_terrain_layers ); ++i )
+				if( gucefTerrainKinds[i].x > 1.5 && gucefTerrainKinds[i].x < 2.5 )
+					largest = max( largest, gucefTerrainNormals[i].w * gucefTerrainWeights[i] );
+			for( int i=0; i<@value( gucef_terrain_layers ); ++i )
+			{
+				float weight = gucefTerrainWeights[i];
+				float height = gucefTerrainNormals[i].w;
+				if( gucefTerrainKinds[i].x > 0.5 && gucefTerrainKinds[i].x < 1.5 )
+					gucefTerrainWeights[i] = weight > 0.0 ? clamp( weight * 2.0 - 1.0 + height, 0.0001, 1.0 ) : 0.0;
+				else if( gucefTerrainKinds[i].x > 1.5 && gucefTerrainKinds[i].x < 2.5 )
+					gucefTerrainWeights[i] = ( max( 0.0, height * weight + max( gucefTerrainKinds[i].y, 0.00001 ) - largest ) + 0.000001 ) * weight;
+			}
+		}
+		@end
+
+		// ---- the sum of the layers; the normals are added as slopes
+		float4 gucefTerrainColour = float4( 0.0, 0.0, 0.0, 0.0 );
+		float2 gucefTerrainSlope = float2( 0.0, 0.0 );
+		float3 gucefTerrainSurface = float3( 0.0, 0.0, 0.0 );
+		{
+			float total = 0.0;
+			for( int i=0; i<@value( gucef_terrain_layers ); ++i )
+			{
+				float weight = gucefTerrainWeights[i];
+				gucefTerrainColour += gucefTerrainColours[i] * weight;
+				gucefTerrainSlope += gucefTerrainNormals[i].xy / max( gucefTerrainNormals[i].z, 0.001 ) * weight;
+				gucefTerrainSurface += gucefTerrainSurfaces[i] * weight;
+				@property( gucef_terrain_graphs )
+					gucefTerrainLight += gucefTerrainLights[i] * weight;
+				@end
+				total += weight;
+			}
+			total = 1.0 / max( total, 0.0000001 );
+			gucefTerrainColour *= total;
+			gucefTerrainSlope *= total;
+			gucefTerrainSurface *= total;
+			gucefTerrainLight *= total;
+			@property( gucef_terrain_alpha )
+				for( int i=0; i<@value( gucef_terrain_layers ); ++i )
+				{
+					float opacity = gucefTerrainOpacities[i];
+					gucefTerrainColour = lerp( gucefTerrainColour, gucefTerrainColours[i], opacity );
+					gucefTerrainSlope = lerp( gucefTerrainSlope, gucefTerrainNormals[i].xy / max( gucefTerrainNormals[i].z, 0.001 ), opacity );
+					gucefTerrainSurface = lerp( gucefTerrainSurface, gucefTerrainSurfaces[i], opacity );
+					@property( gucef_terrain_graphs )
+						gucefTerrainLight = lerp( gucefTerrainLight, gucefTerrainLights[i], opacity );
+					@end
+				}
+			@end
+		}
+
+		float3 gucefSurfaceBaseColor = gucefTerrainColour.xyz;
+		float gucefSurfaceRoughness = gucefTerrainSurface.y;
+		float gucefSurfaceMetallic = gucefTerrainSurface.z;
+		float gucefSurfaceOcclusion = gucefTerrainSurface.x;
+		float gucefSurfaceSpecular = GUCEF_SURFACE_VALUE( 6 ).x;
+		float3 gucefSurfaceEmissive = gucefTerrainLight;
+		float gucefSurfaceOpacity = 1.0;
+		float3 gucefSurfaceNormal;
+		{
+			// the tangent of the ground goes along +X, its bitangent along +Z
+			float3 bent = GucefGraphNormalize( float3( gucefTerrainSlope, 1.0 ) );
+			float3 binormal = cross( float3( 1.0, 0.0, 0.0 ), gucefTerrainNormal );
+			float3 tangent = cross( gucefTerrainNormal, binormal );
+			gucefSurfaceNormal = GucefGraphNormalize( tangent * bent.x + binormal * bent.y + gucefTerrainNormal * bent.z );
+		}
+		@property( gucef_terrain_variation )
+		{
+			float2 place = gucefTerrainLocal.xz * gucefTerrainLook.z;
+			float bright = GucefTerrainNoise( place ) * 0.5 + GucefTerrainNoise( place * 3.7 + 11.0 ) * 0.3 + GucefTerrainNoise( place * 11.0 + 3.0 ) * 0.2;
+			gucefSurfaceBaseColor *= 1.0 + ( bright * 2.0 - 1.0 ) * gucefTerrainLook.y;
+		}
+		@end
+		@insertpiece( GucefTerrain_code )
+		#undef GUCEF_SURFACE_VALUE
+	@end
+@end

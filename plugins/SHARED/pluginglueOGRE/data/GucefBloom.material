@@ -1,5 +1,6 @@
 // The materials of the bloom of the scene look (CSceneLookBloom). CSceneLookBloom sets bloomParams (the threshold of the prefilter,
-// the scatter of the upsamples) and bloomTint (the tint times the intensity) per instance of the compositor.
+// the scatter of the upsamples) and bloomTint (the tint times the intensity) per instance of the compositor. It sets the units of
+// the samplers too: they are parameters only where the shader language has no binding of a sampler in the source.
 
 material GucefSceneLook/BloomPrefilter
 {
@@ -78,8 +79,6 @@ material GucefSceneLook/BloomUp
             fragment_program_ref GucefSceneLook/BloomUpFP
             {
                 param_named_auto texelSize inverse_texture_size 1
-                param_named fineTex int 0
-                param_named coarseTex int 1
                 param_named bloomParams float4 0.7 0 0 0
             }
 
@@ -115,8 +114,6 @@ material GucefSceneLook/BloomComposite
 
             fragment_program_ref GucefSceneLook/BloomCompositeFP
             {
-                param_named sceneTex int 0
-                param_named bloomTex int 1
                 param_named bloomTint float4 0 0 0 1
             }
 

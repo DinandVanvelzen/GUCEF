@@ -36,14 +36,13 @@
 #endif /* GUCEF_PLUGINGLUE_OGRENEXT_MACROS_H ? */
 
 /*
- *  On the web there is no loading of modules: the library is linked into the application and its entry points get
- *  unique names (pluginglueOGRENEXT_GUCEFPlugin_Load ...), which the application calls itself
+ *  The entry points of this module. Each has two names:
+ *    - a name of its own (pluginglueOGRENEXT_GUCEFPlugin_Load ...), which a program that links the module calls;
+ *    - the name that the plugin loader looks up in a module that it loads (GUCEFPlugin_Load ...). Every plugin has it, and
+ *      it has C linkage, so in a program that links more than one plugin it reaches the first of them in the link order,
+ *      whatever namespace the call names. On the web no modules are loaded and it is left out.
  */
-#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
-  #define PLUGINGLUEOGRENEXT_ENTRY( func ) pluginglueOGRENEXT_##func
-#else
-  #define PLUGINGLUEOGRENEXT_ENTRY( func ) func
-#endif
+#define PLUGINGLUEOGRENEXT_ENTRY( func ) pluginglueOGRENEXT_##func
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -75,6 +74,30 @@ PLUGINGLUEOGRENEXT_ENTRY( GUCEFPlugin_GetDescription )( void ) GUCEF_PLUGIN_CALL
 
 GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
 PLUGINGLUEOGRENEXT_ENTRY( GUCEFPlugin_GetLinkBackModuleDependencies )( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+/*-------------------------------------------------------------------------*/
+
+#if ( GUCEF_PLATFORM != GUCEF_PLATFORM_WASM_EMSCRIPTEN )
+
+GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C CORE::Int32 GUCEF_PLUGIN_CALLSPEC_PREFIX
+GUCEFPlugin_Load( CORE::UInt32 argc, const char** argv ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C void GUCEF_PLUGIN_CALLSPEC_PREFIX
+GUCEFPlugin_Unload( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C void GUCEF_PLUGIN_CALLSPEC_PREFIX
+GUCEFPlugin_GetVersion( CORE::TVersion* versionInfo ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
+GUCEFPlugin_GetCopyright( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
+GUCEFPlugin_GetDescription( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+GUCEF_PLUGINGLUE_OGRENEXT_EXPORT_C const char* GUCEF_PLUGIN_CALLSPEC_PREFIX
+GUCEFPlugin_GetLinkBackModuleDependencies( void ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
+
+#endif /* GUCEF_PLATFORM != GUCEF_PLATFORM_WASM_EMSCRIPTEN ? */
 
 #ifdef __cplusplus
 }; /* extern "C" */

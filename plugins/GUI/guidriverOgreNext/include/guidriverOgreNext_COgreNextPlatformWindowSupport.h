@@ -177,6 +177,15 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextPlatformWindowSupport
     /** The period of the pulses of a window that paces itself, 0 for no pulses (frequency 0) */
     static UInt32 GetPulseIntervalInMs( UInt32 frequency );
 
+    /**
+     *  Whether a window that is asked to draw at 'nowInMs' has to: not more often than its frequency on average. The pulses
+     *  that drive a window come at the common divider of all periods that are asked of the pulse generator, which is more
+     *  often than the window itself asks for. Always for frequency 0.
+     *
+     *  @param nextFrameInMs    when the next frame is due, kept by the caller; 0 before the first frame
+     */
+    static bool IsFrameDue( UInt32 frequency, Float64 nowInMs, Float64& nextFrameInMs );
+
     /** The parameters of the video settings: title, vsync, FSAA */
     static void AddVideoSettingParams( const GUI::CVideoSettings& videoSettings ,
                                        const CORE::CString& title               ,

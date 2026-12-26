@@ -24,6 +24,7 @@
 
 #include <math.h>
 #include <OgreDecal.h>
+#include <OgreForwardPlusBase.h>
 #include <OgreTextureGpuManager.h>
 #include <OgreArchiveManager.h>
 #include <OgreHlmsManager.h>
@@ -1039,6 +1040,103 @@ TestLightProfiles( const char* renderer )
 
 /*-------------------------------------------------------------------------*/
 
+/** What the clustered grids of a scene keep */
+class CLightGridState : public Ogre::ForwardPlusBase
+{
+    public:
+
+    /** The number of grid buffers that are in use, and how many of them were cleared because there was nothing to put into them */
+    static void Count( Ogre::SceneManager& sceneManager, UInt32& buffers, UInt32& cleared )
+    {GUCEF_TRACE;
+
+        buffers = cleared = 0;
+        const CachedGridVec& grids = sceneManager.getForwardPlus()->*( &CLightGridState::mCachedGrid );
+        for ( size_t g=0; g<grids.size(); ++g )
+        {
+            for ( size_t b=0; b<grids[ g ].gridBuffers.size(); ++b )
+            {
+                const CachedGridBuffer& buffer = grids[ g ].gridBuffers[ b ];
+                if ( GUCEF_NULL != buffer.gridBuffer )
+                {
+                    ++buffers;
+                    if ( buffer.isGridEmpty )
+                        ++cleared;
+                }
+            }
+        }
+    }
+
+    private:
+
+    CLightGridState( void );                                     /**< not implemented */
+    CLightGridState( const CLightGridState& src );               /**< not implemented */
+    CLightGridState& operator=( const CLightGridState& src );    /**< not implemented */
+};
+
+/*-------------------------------------------------------------------------*/
+
+void
+TestLightGridWithoutLights( const char* renderer )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Clustered light grid: without a light it is cleared once and kept, and the lights that come back are drawn in the frame they come back" )
+        try
+        {
+            CMaterialTestPbs::Register( true );
+            {
+                CMaterialTestScene scene( false );
+                Ogre::SceneManager& sceneManager = *scene.GetSceneManager();
+                sceneManager.setForwardClustered( true, 4, 4, 4, 8, 0, 0, 0.5f, 50.0f );
+                MakeMaterialTestDatablock( WhiteDatablock, TVector( 1.0f, 1.0f, 1.0f ) )->setSpecular( TVector::ZERO );
+                scene.AddItem( WhiteDatablock, TVector::ZERO, 5.0f );
+                Ogre::Light* light = scene.AddLight( Ogre::Light::LT_POINT, TVector( -1.5f, 0.0f, 0.5f ), TVector( 0.0f, 0.0f, -1.0f ), 1.0f );
+                light->setCastShadows( false );
+                light->setAttenuation( 1.5f, 0.0f, 0.0f, 0.5f );
+
+                // more frames of each kind than the buffers have regions
+                const UInt32 frames = 5;
+                UInt32 buffers = 0, cleared = 0;
+                Int32 lit[ 2 ] = { 0, 0 };
+                for ( UInt32 round=0; round<4; ++round )
+                {
+                    const UInt32 side = round % 2;
+                    const Ogre::Real x = 0 == side ? -1.5f : 1.5f;
+                    light->getParentNode()->setPosition( x, 0.0f, 0.5f );
+                    light->setVisible( true );
+                    for ( UInt32 f=0; f<frames; ++f )
+                    {
+                        scene.Draw();
+                        if ( 0 == lit[ side ] )
+                            lit[ side ] = scene.Byte( x, 0.0f, 0 );
+                        CLightGridState::Count( sceneManager, buffers, cleared );
+                        if ( lit[ side ] < 50 || abs( scene.Byte( x, 0.0f, 0 ) - lit[ side ] ) > 1 || 0 != scene.Byte( -x, 0.0f, 0 ) || 0 == buffers || 0 != cleared )
+                        {
+                            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Scene content tests on " << renderer << ": round " << round << " frame " << f << " with a light has " << scene.Byte( x, 0.0f, 0 )
+                                    << " at the light and " << scene.Byte( -x, 0.0f, 0 ) << " on the other side, " << cleared << " of " << buffers << " grids are empty" );
+                            ERRORHERE;
+                        }
+                    }
+                    light->setVisible( false );
+                    for ( UInt32 f=0; f<frames; ++f )
+                    {
+                        scene.Draw();
+                        CLightGridState::Count( sceneManager, buffers, cleared );
+                        if ( 0 != scene.Byte( x, 0.0f, 0 ) || 0 != scene.Byte( -x, 0.0f, 0 ) || 0 == buffers || cleared != buffers )
+                        {
+                            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Scene content tests on " << renderer << ": round " << round << " frame " << f << " without a light has " << scene.Byte( x, 0.0f, 0 )
+                                    << " and " << scene.Byte( -x, 0.0f, 0 ) << ", " << cleared << " of " << buffers << " grids are empty" );
+                            ERRORHERE;
+                        }
+                    }
+                }
+            }
+            CMaterialTestPbs::Register( true );
+        }
+        END_OF_RENDERER_TESTCASE
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** A field with light that differs from place to place and with the direction, and the definition that uses it */
 void
 MakeProbeField( TBakeData& data, TBakeDefinition& definition, bool isGrid )
@@ -1581,6 +1679,15 @@ TestSceneBinder( const char* renderer )
                     scene.Draw();
                     ASSERT_TRUE( Shows( scene, 0.0f, 1.2f, 0.4f, 0.2f, 0.6f ) && Shows( scene, -1.0f, -1.5f, 0.8f, 0.0f, 0.0f ) && Shows( scene, 1.0f, -1.5f, 0.8f, 0.0f, 0.0f ) );
 
+                    // again without another Load(): the scene has everything once
+                    const UInt32 recordsBefore = hlms->GetObjectData().GetCount();
+                    binder.Apply( sceneManager, root, GUCEF_NULL, GUCEF_NULL );
+                    ASSERT_TRUE( 5 == binder.GetProblems().size() && 1 == binder.GetSequenceCount() && "Wind" == binder.GetWindNode() );
+                    ASSERT_TRUE( CountItems( &sceneManager ) == itemsBefore + 2 && 1 == binder.GetProfileLightCount() && 1 == hlms->GetLightProfiles().GetLightCount() );
+                    ASSERT_TRUE( 1 == binder.GetInstances()->GetBatchCount() && 1 == binder.GetBakedLighting()->GetObjectCount() && recordsBefore == hlms->GetObjectData().GetCount() );
+                    scene.Draw();
+                    ASSERT_TRUE( Shows( scene, 0.0f, 1.2f, 0.4f, 0.2f, 0.6f ) && Shows( scene, -1.0f, -1.5f, 0.8f, 0.0f, 0.0f ) && Shows( scene, 1.0f, -1.5f, 0.8f, 0.0f, 0.0f ) );
+
                     binder.Clear();
                     ASSERT_TRUE( CountItems( &sceneManager ) == itemsBefore && 0 == hlms->GetLightProfiles().GetLightCount() && binder.GetProblems().empty() && 0 == binder.GetSequenceCount() );
                     ASSERT_TRUE( graphs.GetCollectionValue( "gucef:wind", "strength", value ) && 0.0f == value[ 0 ] );
@@ -1781,6 +1888,7 @@ TestSceneContentOnRenderer( const char* renderer )
     TestInstanceFields( renderer );
     TestInstanceCost( renderer );
     TestLightProfiles( renderer );
+    TestLightGridWithoutLights( renderer );
     TestLightProbes( renderer );
     TestReflectionProbes( renderer );
     TestDecals( renderer );

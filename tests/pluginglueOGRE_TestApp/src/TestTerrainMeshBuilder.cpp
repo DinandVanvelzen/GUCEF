@@ -122,21 +122,21 @@ MakeTerrain( void )
     const char* names[ 2 ] = { "red", "green" };
     for ( UInt32 l=0; l<2; ++l )
     {
-        TDefinition::SLayer layer;
-        layer.name = names[ l ];
-        layer.albedoSpecular = CORE::CString( names[ l ] ) + "_as.png";
-        layer.normalHeight = CORE::CString( names[ l ] ) + "_nh.png";
-        layer.repeat = 4.0f;
+        TDefinition::CLayer layer;
+        layer.SetName( names[ l ] );
+        layer.SetAlbedoSpecular( CORE::CString( names[ l ] ) + "_as.png" );
+        layer.SetNormalHeight( CORE::CString( names[ l ] ) + "_nh.png" );
+        layer.SetRepeat( 4.0f );
         d.layers.push_back( layer );
     }
     for ( UInt32 x=0; x<2; ++x )
     {
-        TDefinition::SPage page;
-        page.x = x;
-        page.z = 0;
-        page.layers.push_back( 0 );
-        page.layers.push_back( 1 );
-        page.blend.push_back( 0 == x ? "none.png" : "all.png" );
+        TDefinition::CPage page;
+        page.SetX( x );
+        page.SetZ( 0 );
+        page.GetLayers().push_back( 0 );
+        page.GetLayers().push_back( 1 );
+        page.GetBlend().push_back( 0 == x ? "none.png" : "all.png" );
         d.pages.push_back( page );
     }
     return d;
@@ -357,7 +357,7 @@ TestComposite( void )
 
             // a blend of 128 / 255 of the second layer
             TDefinition half = d;
-            half.pages[ 0 ].blend[ 0 ] = "all.png";
+            half.pages[ 0 ].GetBlend()[ 0 ] = "all.png";
             TBuilder::SOptions options = MakeOptions();
             options.compositeTexelsPerQuad = 1;
             builder.SetOptions( options );
@@ -365,7 +365,7 @@ TestComposite( void )
             ASSERT_TRUE( 0 == rgba[ 0 ] && 120 == rgba[ 1 ] );
 
             // a picture that cannot be read is named
-            half.layers[ 1 ].albedoSpecular = "nothing.png";
+            half.layers[ 1 ].SetAlbedoSpecular( "nothing.png" );
             ASSERT_FALSE( builder.ComposePage( half, 0, "", rgba, size, problem ) );
             ASSERT_TRUE( problem.HasSubstr( "nothing.png" ) >= 0 );
         }
@@ -579,7 +579,7 @@ PerformTerrainMeshBuilderRenderTests( void )
         {
             CMeshScene scene;
             TDefinition d = MakeTerrain();
-            d.pages[ 1 ].holes = "holes.png";
+            d.pages[ 1 ].SetHoles( "holes.png" );
             const GUCEF::vector< UInt16 > samples = Ramp( d );
             TBuilder builder;
             builder.SetOptions( MakeOptions() );
@@ -634,8 +634,8 @@ PerformTerrainMeshBuilderRenderTests( void )
             CMeshScene scene;
             TDefinition d = MakeTerrain();
             d.compositeTexelsPerQuad = 2;
-            d.pages[ 0 ].composite = "composite.png";
-            d.pages[ 1 ].holes = "faint.png";
+            d.pages[ 0 ].SetComposite( "composite.png" );
+            d.pages[ 1 ].SetHoles( "faint.png" );
             d.holeThreshold = 0.9f;
             d.lod0ScreenSize = 1000.0f;
             const GUCEF::vector< UInt16 > samples = Ramp( d );
@@ -675,11 +675,11 @@ PerformTerrainMeshBuilderRenderTests( void )
             builder.Destroy();
 
             // a cooked picture of the second page that is not 8 quads * 2 texels square: refused by name, what the first page made is taken back and the builder can build again
-            d.pages[ 1 ].composite = "composite_small.png";
+            d.pages[ 1 ].SetComposite( "composite_small.png" );
             ASSERT_FALSE( builder.Build( d, samples, MeshGroup, *scene.sceneManager, *scene.terrainNode, problem ) );
             ASSERT_TRUE( problem.HasSubstr( "composite_small.png" ) >= 0 && 0 == builder.GetTileCount() && 0 == builder.GetPageCount() );
             ASSERT_FALSE( Ogre::TextureManager::getSingleton().resourceExists( "MeshHill/mesh/p0_0/composite", MeshGroup ) );
-            d.pages[ 1 ].composite.Clear();
+            d.pages[ 1 ].SetComposite( "" );
             ASSERT_TRUE( builder.Build( d, samples, MeshGroup, *scene.sceneManager, *scene.terrainNode, problem ) && 8 == builder.GetTileCount() );
             builder.Destroy();
         }

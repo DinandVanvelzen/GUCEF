@@ -322,11 +322,11 @@ TestLowLevelProgramSources( void )
         {
             typedef PLUGINGLUE::OGRENEXT::COgreNextLowLevelProgram TLowLevelProgram;
 
-            static const char* const sources[ 10 ] = { "GucefAtmosphere", "GucefBloom", "GucefCloudShadow", "GucefExposureMeter", "GucefGasRaymarch",
+            static const char* const sources[ 11 ] = { "GucefAtmosphere", "GucefBloom", "GucefCloudShadow", "GucefExposureMeter", "GucefFinish", "GucefGasRaymarch",
                                                       "GucefPostProcess", "GucefSky", "GucefSkyPrefilter", "GucefTonemap", "GucefVirtualTexture" };
             static const char* const languages[ 4 ] = { "glsl", "glslvk", "hlsl", "metal" };
             UInt32 sharedTexts = 0;
-            for ( UInt32 i=0; i<10; ++i )
+            for ( UInt32 i=0; i<11; ++i )
             {
                 for ( UInt32 k=0; k<4; ++k )
                 {
@@ -373,7 +373,7 @@ TestLowLevelProgramSources( void )
                                  Ogre::String::npos != shared.find( "\n#define " + name + " gucefUniforms->" + name + "\r" ) );
                 }
             }
-            ASSERT_TRUE( 6 == sharedTexts );
+            ASSERT_TRUE( 7 == sharedTexts );
 
             // a source that is not there says so
             Ogre::String text;

@@ -1,0 +1,49 @@
+//	The picture of the shadow of a terrain (COgreNextTerrainShadow of OgreNextPlugin_GucefTerrain), the same text for all languages.
+//
+//	With gucef_terrain_blur the pass is one direction of a filter with Gaussian weights over the picture. Without it each thread walks one line of the
+//	picture away from the light. The lines are parallel and begin one texel beside each other, so each texel is on one line. A thread takes the height where
+//	the shadow of the heights that it has passed lies, which sinks with the light, and a lower one for the soft border.
+//
+//	The shadow comes from the terrain sample of OGRE-Next, (c) Torus Knot Software Ltd, under the MIT license: the README of the plugin has it. The
+//	lines are found with a multiplication for each step here, and the picture has 16 bits.
+@piece( GucefTerrainShadow_main )
+	@property( gucef_terrain_blur )
+		GUCEF_INT2 place = GUCEF_INT2( int( gucefThread.x ), int( gucefThread.y ) );
+		if( place.x < terrain_size.x && place.y < terrain_size.y )
+		{
+			GUCEF_FLOAT3 sum = gucefRead( place ).xyz * 0.204164;
+			for( int i=1; i<=4; ++i )
+			{
+				float weight = i == 1 ? 0.180174 : ( i == 2 ? 0.123832 : ( i == 3 ? 0.066282 : 0.027631 ) );
+				GUCEF_INT2 low = place - terrain_direction * i;
+				GUCEF_INT2 high = place + terrain_direction * i;
+				low.x = max( low.x, 0 ); low.y = max( low.y, 0 );
+				high.x = min( high.x, terrain_size.x - 1 ); high.y = min( high.y, terrain_size.y - 1 );
+				sum += ( gucefRead( low ).xyz + gucefRead( high ).xyz ) * weight;
+			}
+			gucefWrite( place, GUCEF_FLOAT4( sum, 1.0 ) );
+		}
+	@else
+		// terrain_direction.x: 1 when the lines go mainly along y, terrain_direction.y: 1 when they go towards 0
+		int count = terrain_direction.x != 0 ? terrain_size.y : terrain_size.x;
+		int width = terrain_direction.x != 0 ? terrain_size.x : terrain_size.y;
+		int lane = int( gucefThread.x ) + int( terrain_walk.z );
+		GUCEF_FLOAT2 shadow = GUCEF_FLOAT2( 0.0, 0.0 );
+		for( int i=0; i<count; ++i )
+		{
+			int side = lane + int( floor( float( i ) * terrain_walk.x + 0.5 ) );
+			if( side < 0 || side >= width )
+				continue;
+			int along = terrain_direction.y != 0 ? count - 1 - i : i;
+			GUCEF_INT2 place = terrain_direction.x != 0 ? GUCEF_INT2( side, along ) : GUCEF_INT2( along, side );
+			shadow.x -= terrain_walk.y;
+			shadow.y = shadow.y * terrain_walk.w - terrain_walk.y;
+			float height = gucefRead( place * terrain_spacing ).x;
+			float light = smoothstep( shadow.y, max( shadow.x, shadow.y + 0.000001 ), height + 0.001 );
+			shadow = max( shadow, GUCEF_FLOAT2( height, height ) );
+			// one below the ground in 10 bits, so that an object on the ground is not in the shadow of the ground under it
+			GUCEF_FLOAT2 stored = clamp( shadow, 0.0, 1.0 ) - 1.0 / 1023.0;
+			gucefWrite( place, GUCEF_FLOAT4( light, max( stored.y, 0.0 ), 1.0 / ( ( stored.x - stored.y ) * 1023.0 + 1.0 ), 1.0 ) );
+		}
+	@end
+@end

@@ -136,6 +136,7 @@
 #include "TestSupport.h"
 #include "TestRenderScene.h"
 #include "TestTerrainSurface.h"
+#include "common/TestTerrainReference.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -271,24 +272,24 @@ MakeFlatTerrain( UInt32 pagesX, UInt32 pageQuads = PageQuads )
     definition.heightBias = 0.0f;
     for ( UInt32 p=0; p<pagesX; ++p )
     {
-        TDefinition::SPage page;
-        page.x = p;
-        page.z = 0;
+        TDefinition::CPage page;
+        page.SetX( p );
+        page.SetZ( 0 );
         definition.pages.push_back( page );
     }
     return definition;
 }
 
 /** A layer with a flat normal map of height 'height' (0..255) */
-TDefinition::SLayer
+TDefinition::CLayer
 MakeLayer( const CORE::CString& albedo, const CORE::CString& normal, Float32 repeat )
 {GUCEF_TRACE;
 
-    TDefinition::SLayer layer;
-    layer.name = albedo;
-    layer.albedoSpecular = albedo;
-    layer.normalHeight = normal;
-    layer.repeat = repeat;
+    TDefinition::CLayer layer;
+    layer.SetName( albedo );
+    layer.SetAlbedoSpecular( albedo );
+    layer.SetNormalHeight( normal );
+    layer.SetRepeat( repeat );
     return layer;
 }
 
@@ -333,6 +334,12 @@ class CTerrainTestScene
         samples[ 0 ] = 100;
         for ( UInt32 p=1; p<definition.pagesX; ++p )
             samples[ ( p + 1 ) * definition.pageQuads ] = 100;
+        return Build( definition, samples );
+    }
+
+    bool Build( const TDefinition& definition, const GUCEF::vector< UInt16 >& samples )
+    {GUCEF_TRACE;
+
         CORE::CString problem;
         if ( !TBuilder::Build( definition, samples, RenderTestGroup, *scene.sceneManager, Ogre::Vector3::ZERO, group, problem ) )
         {
@@ -473,10 +480,10 @@ TestGeneratorAndDeclaration( void )
         {
             CTerrainTestScene test( "pluginglueOGRE_TestApp_TerrainSurface_Declaration", Ogre::Vector3( 4.0f, 6.0f, 4.0f ), SunDirection );
             TDefinition definition = MakeFlatTerrain( 1 );
-            TDefinition::SLayer layer = MakeLayer( "ts_white.png", "ts_flat_full.png", 2.0f );
-            layer.surface = "ts_dielectric.png";
+            TDefinition::CLayer layer = MakeLayer( "ts_white.png", "ts_flat_full.png", 2.0f );
+            layer.SetSurface( "ts_dielectric.png" );
             definition.layers.push_back( layer );
-            definition.pages[ 0 ].layers.push_back( 0 );
+            definition.pages[ 0 ].GetLayers().push_back( 0 );
             ASSERT_TRUE( test.Build( definition ) );
 
             TGenerator* generator = TGenerator::GetDefault();
@@ -520,8 +527,8 @@ TestHoles( void )
             CTerrainTestScene test( "pluginglueOGRE_TestApp_TerrainSurface_Holes", Ogre::Vector3( 4.0f, 6.0f, 4.0f ), SunDirection );
             TDefinition definition = MakeFlatTerrain( 1 );
             definition.layers.push_back( MakeLayer( "ts_white.png", "ts_flat_full.png", 2.0f ) );
-            definition.pages[ 0 ].layers.push_back( 0 );
-            definition.pages[ 0 ].holes = "ts_holes.png";
+            definition.pages[ 0 ].GetLayers().push_back( 0 );
+            definition.pages[ 0 ].SetHoles( "ts_holes.png" );
             definition.holesPerQuad = true;
             ASSERT_TRUE( test.Build( definition ) );
 
@@ -555,8 +562,8 @@ TestHoles( void )
                 CTerrainTestScene test( t ? "pluginglueOGRE_TestApp_TerrainSurface_HoleThresholdHigh" : "pluginglueOGRE_TestApp_TerrainSurface_HoleThresholdLow", Ogre::Vector3( 4.0f, 6.0f, 4.0f ), SunDirection );
                 TDefinition definition = MakeFlatTerrain( 1 );
                 definition.layers.push_back( MakeLayer( "ts_white.png", "ts_flat_full.png", 2.0f ) );
-                definition.pages[ 0 ].layers.push_back( 0 );
-                definition.pages[ 0 ].holes = "ts_holes_weight.png";
+                definition.pages[ 0 ].GetLayers().push_back( 0 );
+                definition.pages[ 0 ].SetHoles( "ts_holes_weight.png" );
                 definition.holesPerQuad = true;
                 definition.holeThreshold = t ? 0.7f : 0.5f;
                 ASSERT_TRUE( test.Build( definition ) );
@@ -590,17 +597,17 @@ DrawHeightTransition( Float32 transition, Int32& red, Int32& green )
     CTerrainTestScene test( transition > 0.5f ? "pluginglueOGRE_TestApp_TerrainSurface_Transition1" : "pluginglueOGRE_TestApp_TerrainSurface_Transition0",
                             Ogre::Vector3( 4.0f, 6.0f, 4.0f ), SunDirection );
     TDefinition definition = MakeFlatTerrain( 1 );
-    TDefinition::SLayer low = MakeLayer( "ts_red.png", "ts_flat_low.png", 2.0f );
-    low.blend = TDefinition::BlendHeightTransition;
-    low.heightTransition = transition;
-    TDefinition::SLayer high = MakeLayer( "ts_green.png", "ts_flat_high.png", 2.0f );
-    high.blend = TDefinition::BlendHeightTransition;
-    high.heightTransition = transition;
+    TDefinition::CLayer low = MakeLayer( "ts_red.png", "ts_flat_low.png", 2.0f );
+    low.SetBlend( TDefinition::BlendHeightTransition );
+    low.SetHeightTransition( transition );
+    TDefinition::CLayer high = MakeLayer( "ts_green.png", "ts_flat_high.png", 2.0f );
+    high.SetBlend( TDefinition::BlendHeightTransition );
+    high.SetHeightTransition( transition );
     definition.layers.push_back( low );
     definition.layers.push_back( high );
-    definition.pages[ 0 ].layers.push_back( 0 );
-    definition.pages[ 0 ].layers.push_back( 1 );
-    definition.pages[ 0 ].blend.push_back( "ts_half.png" );
+    definition.pages[ 0 ].GetLayers().push_back( 0 );
+    definition.pages[ 0 ].GetLayers().push_back( 1 );
+    definition.pages[ 0 ].GetBlend().push_back( "ts_half.png" );
     red = green = -1;
     if ( !test.Build( definition ) )
         return;
@@ -645,11 +652,11 @@ DrawStripes( const char* name, Float32 offsetX, Float32 rotation, Int32 sums[ 4 
 
     CTerrainTestScene test( name, Ogre::Vector3( 4.0f, 6.0f, 4.0f ), SunDirection );
     TDefinition definition = MakeFlatTerrain( 1 );
-    TDefinition::SLayer layer = MakeLayer( "ts_stripes.png", "ts_flat_full.png", 4.0f );
-    layer.offset[ 0 ] = offsetX;
-    layer.rotation = rotation;
+    TDefinition::CLayer layer = MakeLayer( "ts_stripes.png", "ts_flat_full.png", 4.0f );
+    layer.SetOffset( 0, offsetX );
+    layer.SetRotation( rotation );
     definition.layers.push_back( layer );
-    definition.pages[ 0 ].layers.push_back( 0 );
+    definition.pages[ 0 ].GetLayers().push_back( 0 );
     sums[ 0 ] = sums[ 1 ] = sums[ 2 ] = sums[ 3 ] = -1;
     if ( !test.Build( definition ) )
         return;
@@ -720,8 +727,8 @@ TestPageSeam( void )
             CTerrainTestScene test( "pluginglueOGRE_TestApp_TerrainSurface_Seam", Ogre::Vector3( 7.5f, 11.0f, 4.0f ), SunDirection );
             TDefinition definition = MakeFlatTerrain( 2 );
             definition.layers.push_back( MakeLayer( "ts_stripes.png", "ts_flat_full.png", 3.0f ) );
-            definition.pages[ 0 ].layers.push_back( 0 );
-            definition.pages[ 1 ].layers.push_back( 0 );
+            definition.pages[ 0 ].GetLayers().push_back( 0 );
+            definition.pages[ 1 ].GetLayers().push_back( 0 );
             ASSERT_TRUE( test.Build( definition ) );
 
             // white where x / 3 has a fraction below 0.5: the stripes of 1.5 metres continue over x = 8
@@ -753,15 +760,15 @@ TestMetallicSurface( void )
         {
             CTerrainTestScene test( "pluginglueOGRE_TestApp_TerrainSurface_Metal", Ogre::Vector3( 4.0f, 6.0f, 4.0f ), Ogre::Vector3( 1.0f, -1.0f, 0.0f ) );
             TDefinition definition = MakeFlatTerrain( 1 );
-            TDefinition::SLayer dielectric = MakeLayer( "ts_grey.png", "ts_flat_full.png", 2.0f );
-            dielectric.surface = "ts_dielectric.png";
-            TDefinition::SLayer metal = MakeLayer( "ts_grey.png", "ts_flat_full.png", 2.0f );
-            metal.surface = "ts_metal.png";
+            TDefinition::CLayer dielectric = MakeLayer( "ts_grey.png", "ts_flat_full.png", 2.0f );
+            dielectric.SetSurface( "ts_dielectric.png" );
+            TDefinition::CLayer metal = MakeLayer( "ts_grey.png", "ts_flat_full.png", 2.0f );
+            metal.SetSurface( "ts_metal.png" );
             definition.layers.push_back( dielectric );
             definition.layers.push_back( metal );
-            definition.pages[ 0 ].layers.push_back( 0 );
-            definition.pages[ 0 ].layers.push_back( 1 );
-            definition.pages[ 0 ].blend.push_back( "ts_split.png" );
+            definition.pages[ 0 ].GetLayers().push_back( 0 );
+            definition.pages[ 0 ].GetLayers().push_back( 1 );
+            definition.pages[ 0 ].GetBlend().push_back( "ts_split.png" );
             ASSERT_TRUE( test.Build( definition ) );
 
             const Int32 left = test.Sum( 1.5f, 4.0f ), right = test.Sum( 6.5f, 4.0f );
@@ -845,8 +852,8 @@ TestShadowHoles( void )
 
             TDefinition definition = MakeFlatTerrain( 1 );
             definition.layers.push_back( MakeLayer( "ts_white.png", "ts_flat_full.png", 2.0f ) );
-            definition.pages[ 0 ].layers.push_back( 0 );
-            definition.pages[ 0 ].holes = "ts_shadow_holes.png";
+            definition.pages[ 0 ].GetLayers().push_back( 0 );
+            definition.pages[ 0 ].SetHoles( "ts_shadow_holes.png" );
             definition.holesPerQuad = true;
             definition.castShadows = true;
 
@@ -970,7 +977,7 @@ DrawTerrainLook( const char* name, TLookDefinition definition, const Ogre::Vecto
     CTerrainTestScene test( ( CORE::CString( "pluginglueOGRE_TestApp_TerrainSurface_" ) + name ).C_String(), Ogre::Vector3( 8.0f, 10.0f, 4.0f ), light );
     TDefinition terrainDefinition = MakeFlatTerrain( 1 );
     terrainDefinition.layers.push_back( MakeLayer( "ts_grey.png", "ts_flat_full.png", 2.0f ) );
-    terrainDefinition.pages[ 0 ].layers.push_back( 0 );
+    terrainDefinition.pages[ 0 ].GetLayers().push_back( 0 );
     const Float32 white[ 3 ] = { 1.0f, 1.0f, 1.0f };
     test.scene.AddOrientedSquare( LookMeshMaterial, RenderTestGroup, 8.0f, Ogre::Vector3( 12.0f, 0.0f, 4.0f ),
                                   Ogre::Vector3::UNIT_X, Ogre::Vector3::NEGATIVE_UNIT_Z, white );
@@ -1167,17 +1174,17 @@ MakeManyLayerTerrain( TDefinition& definition, bool writePictures )
         }
         definition.layers.push_back( MakeLayer( albedo, normal, 4.0f ) );
     }
-    definition.layers[ 2 ].surface = "ts_dielectric.png";
-    definition.layers[ 4 ].blend = TDefinition::BlendHeightTransition;
-    definition.layers[ 4 ].heightTransition = 0.2f;
-    definition.layers[ 5 ].blend = TDefinition::BlendHeight;
-    definition.layers[ 6 ].blend = TDefinition::BlendAlpha;
+    definition.layers[ 2 ].SetSurface( "ts_dielectric.png" );
+    definition.layers[ 4 ].SetBlend( TDefinition::BlendHeightTransition );
+    definition.layers[ 4 ].SetHeightTransition( 0.2f );
+    definition.layers[ 5 ].SetBlend( TDefinition::BlendHeight );
+    definition.layers[ 6 ].SetBlend( TDefinition::BlendAlpha );
 
     const UInt32 side = ManyQuads + 1;
     for ( UInt32 p=0; p<2; ++p )
     {
         for ( UInt32 l=0; l<ManyLayers; ++l )
-            definition.pages[ p ].layers.push_back( g_pageLayers[ p ][ l ] );
+            definition.pages[ p ].GetLayers().push_back( g_pageLayers[ p ][ l ] );
         for ( UInt32 l=1; l<ManyLayers; ++l )
         {
             GUCEF::vector< UInt8 > rgba( (size_t) side * side * 4, 255 );
@@ -1190,7 +1197,7 @@ MakeManyLayerTerrain( TDefinition& definition, bool writePictures )
                 }
             const CORE::CString name = "tl_blend" + CORE::CString( CORE::UInt32ToString( p ) ) + "_" + CORE::UInt32ToString( l ) + ".png";
             ok = ( !writePictures || WritePicture( name, side, side, rgba ) ) && ok;
-            definition.pages[ p ].blend.push_back( name );
+            definition.pages[ p ].GetBlend().push_back( name );
         }
     }
     return ok;
@@ -1206,9 +1213,9 @@ ExpectedLayerColour( const TDefinition& definition, UInt32 page, const Float32 b
     for ( UInt32 l=0; l<ManyLayers; ++l )
     {
         const UInt32 d = g_pageLayers[ page ][ l ];
-        modes[ l ] = TSurface::GetBlendMode( definition.layers[ d ].blend );
+        modes[ l ] = TSurface::GetBlendMode( definition.layers[ d ].GetBlend() );
         heights[ l ] = (Float32) g_layerHeight[ d ] / 255.0f;
-        transitions[ l ] = definition.layers[ d ].heightTransition;
+        transitions[ l ] = definition.layers[ d ].GetHeightTransition();
     }
     TSurface::GetLayerWeights( ManyLayers, blend, modes, heights, transitions, weights );
     rgb[ 0 ] = rgb[ 1 ] = rgb[ 2 ] = 0.0f;
@@ -1294,11 +1301,11 @@ TestLayerWeights( void )
             TDefinition definition = MakeFlatTerrain( 1 );
             definition.layers.push_back( MakeLayer( "ts_red.png", "ts_flat_full.png", 2.0f ) );
             definition.layers.push_back( MakeLayer( "ts_green.png", "ts_flat_full.png", 2.0f ) );
-            definition.layers[ 1 ].blend = TDefinition::BlendAlpha;
+            definition.layers[ 1 ].SetBlend( TDefinition::BlendAlpha );
             definition.textureArraySize = 256;
-            definition.pages[ 0 ].layers.push_back( 0 );
-            definition.pages[ 0 ].layers.push_back( 1 );
-            definition.pages[ 0 ].blend.push_back( "ts_half.png" );
+            definition.pages[ 0 ].GetLayers().push_back( 0 );
+            definition.pages[ 0 ].GetLayers().push_back( 1 );
+            definition.pages[ 0 ].GetBlend().push_back( "ts_half.png" );
             CORE::CString problem;
             const bool valid = definition.Validate( problem );
             if ( !valid )
@@ -1310,7 +1317,7 @@ TestLayerWeights( void )
             TDefinition back;
             ASSERT_TRUE( back.Deserialize( document, settings ) );
             ASSERT_TRUE( 256 == back.textureArraySize );
-            ASSERT_TRUE( 2 == back.layers.size() && back.layers[ 1 ].blend == TDefinition::BlendAlpha );
+            ASSERT_TRUE( 2 == back.layers.size() && back.layers[ 1 ].GetBlend() == TDefinition::BlendAlpha );
             ASSERT_TRUE( 3 == TSurface::GetBlendMode( TDefinition::BlendAlpha ) );
         }
         catch ( ... )
@@ -1368,7 +1375,7 @@ TestCompressedSlices( void )
             TDefinition definition;
             ASSERT_TRUE( MakeManyLayerTerrain( definition, false ) );
             for ( size_t l=0; l<definition.layers.size(); ++l )
-                definition.layers[ l ].albedoSpecularSlice = "slice_blue.dds";
+                definition.layers[ l ].SetAlbedoSpecularSlice( "slice_blue.dds" );
             if ( !test.Build( definition ) )
                 throw std::runtime_error( "the terrain cannot be built" );
             const Ogre::TerrainGroup::TerrainSlotMap& slots = test.group->getTerrainSlots();
@@ -1721,9 +1728,9 @@ TestVirtualTextureSurface( void )
                 definition.layers.push_back( MakeLayer( "ts_green.png", "ts_flat_full.png", 2.0f ) );
                 definition.layers.push_back( MakeLayer( "ts_blue.png", "ts_flat_full.png", 2.0f ) );
                 for ( UInt32 l=0; l<3; ++l )
-                    definition.pages[ 0 ].layers.push_back( l );
-                definition.pages[ 0 ].blend.push_back( "ts_split.png" );
-                definition.pages[ 0 ].blend.push_back( "ts_split_rows.png" );
+                    definition.pages[ 0 ].GetLayers().push_back( l );
+                definition.pages[ 0 ].GetBlend().push_back( "ts_split.png" );
+                definition.pages[ 0 ].GetBlend().push_back( "ts_split_rows.png" );
                 ASSERT_TRUE( test.Build( definition ) );
 
                 // points in level 0 (4 m around the camera) and in level 1 (the volume), 1.5 m and more from the blend borders
@@ -2141,13 +2148,13 @@ TestLayerGraph( void )
             // the definition keeps the graph of a layer
             TDefinition definition = MakeFlatTerrain( 1 );
             definition.layers.push_back( MakeLayer( "ts_red.png", "ts_flat_full.png", 2.0f ) );
-            definition.layers[ 0 ].materialGraph = "ts_layer.gupmatgraph.json";
-            definition.pages[ 0 ].layers.push_back( 0 );
+            definition.layers[ 0 ].SetMaterialGraph( "ts_layer.gupmatgraph.json" );
+            definition.pages[ 0 ].GetLayers().push_back( 0 );
             CORE::CDataNode document;
             ASSERT_TRUE( definition.Serialize( document, CORE::CDataNodeSerializableSettings() ) );
             TDefinition read;
             ASSERT_TRUE( read.Deserialize( document, CORE::CDataNodeSerializableSettings() ) );
-            ASSERT_TRUE( 1 == read.layers.size() && "ts_layer.gupmatgraph.json" == read.layers[ 0 ].materialGraph );
+            ASSERT_TRUE( 1 == read.layers.size() && "ts_layer.gupmatgraph.json" == read.layers[ 0 ].GetMaterialGraph() );
         }
         catch ( ... )
         {
@@ -2174,11 +2181,11 @@ TestLayerGraph( void )
                 TDefinition definition = MakeFlatTerrain( 1 );
                 definition.layers.push_back( MakeLayer( "ts_red.png", "ts_flat_full.png", 2.0f ) );
                 definition.layers.push_back( MakeLayer( "ts_white.png", "ts_flat_full.png", 2.0f ) );
-                definition.layers[ 1 ].materialGraph = "ts_layer.gupmatgraph.json";
-                definition.layers[ 1 ].blend = TDefinition::BlendHeight;
-                definition.pages[ 0 ].layers.push_back( 0 );
-                definition.pages[ 0 ].layers.push_back( 1 );
-                definition.pages[ 0 ].blend.push_back( "ts_half.png" );
+                definition.layers[ 1 ].SetMaterialGraph( "ts_layer.gupmatgraph.json" );
+                definition.layers[ 1 ].SetBlend( TDefinition::BlendHeight );
+                definition.pages[ 0 ].GetLayers().push_back( 0 );
+                definition.pages[ 0 ].GetLayers().push_back( 1 );
+                definition.pages[ 0 ].GetBlend().push_back( "ts_half.png" );
                 if ( !test.Build( definition ) )
                     throw std::runtime_error( "the terrain cannot be built" );
                 test.scene.Draw( GUCEF_NULL );
@@ -2277,6 +2284,61 @@ TestLayerGraph( void )
 }
 #endif /* OGRE_BUILD_COMPONENT_TERRAIN ? */
 
+/*-------------------------------------------------------------------------*/
+
+#ifdef OGRE_BUILD_COMPONENT_TERRAIN
+namespace {
+
+/** The picture that the terrain of the other line is compared with */
+void
+TestReferencePicture( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "TerrainSurface: the terrain that both Ogre lines draw has the picture that the tests of both compare with" )
+        try
+        {
+            typedef OgreLineTest::CTerrainReference TReference;
+            CTerrainTestScene test( "pluginglueOGRE_TestApp_TerrainSurface_Reference", Ogre::Vector3( TReference::Eye[ 0 ], TReference::Eye[ 1 ], TReference::Eye[ 2 ] ), SunDirection );
+            test.scene.camera->setFOVy( Ogre::Degree( 45.0f ) );
+            test.scene.cameraNode->lookAt( Ogre::Vector3( TReference::Target[ 0 ], TReference::Target[ 1 ], TReference::Target[ 2 ] ), Ogre::Node::TS_WORLD );
+            test.scene.sceneManager->getLight( "terrainSun" )->setVisible( false );
+            test.scene.sceneManager->setAmbientLight( Ogre::ColourValue::White );
+            TDefinition definition;
+            TReference::GetDefinition( definition );
+            GUCEF::vector< UInt16 > samples;
+            CORE::CString problem;
+            const bool isBuilt = TBuilder::ReadHeights( definition, RenderTestGroup, samples, problem ) && test.Build( definition, samples );
+            ASSERT_TRUE( isBuilt );
+            if ( isBuilt )
+            {
+                CORE::CString kinds;
+                for ( UInt32 y=0; y<TReference::PictureSize; ++y )
+                    for ( UInt32 x=0; x<TReference::PictureSize; ++x )
+                    {
+                        const Int32 colour[ 3 ] = { test.scene.Byte( x, y, 0 ), test.scene.Byte( x, y, 1 ), test.scene.Byte( x, y, 2 ) };
+                        kinds += TReference::GetKind( colour );
+                    }
+                Float32 mixed = 0.0f;
+                const Float32 different = TReference::Compare( kinds, mixed );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TerrainSurface tests: the share " << different << " of the reference picture is different, " << mixed << " is mixed:" << TReference::GetRows( kinds ) );
+                ASSERT_TRUE( TReference::PictureSize == RenderTargetSize && different < 0.01f && mixed < 0.35f );
+            }
+        }
+        catch ( const Ogre::Exception& e )
+        {
+            GUCEF_LOG( CORE::LOGLEVEL_CRITICAL, "TerrainSurface tests: " << e.getFullDescription() );
+            ERRORHERE;
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+}
+#endif /* OGRE_BUILD_COMPONENT_TERRAIN ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -2296,7 +2358,7 @@ PerformTerrainSurfaceRenderTests( void )
         try
         {
             g_pictureDir = MakeCleanTestDir( "terrain_surface" );
-            ready = WriteTextures() && WriteSlice( "slice_red.dds", 16, 0xF800 ) && WriteSlice( "slice_blue.dds", 16, 0x001F ) && WriteSlice( "slice_small.dds", 8, 0x001F );
+            ready = WriteTextures() && OgreLineTest::CTerrainReference::WriteFiles( g_pictureDir ) && WriteSlice( "slice_red.dds", 16, 0xF800 ) && WriteSlice( "slice_blue.dds", 16, 0x001F ) && WriteSlice( "slice_small.dds", 8, 0x001F );
             ASSERT_TRUE( ready );
             // the files reach Ogre through the VFS
             ready = ready && VFS::CVfsGlobal::Instance()->GetVfs().AddRoot( g_pictureDir, PictureArchive, false, false, PictureMount );
@@ -2334,6 +2396,7 @@ PerformTerrainSurfaceRenderTests( void )
     TestVirtualTextureSurface();
     TestVirtualTextureMipmaps();
     TestLayerGraph();
+    TestReferencePicture();
 
     try
     {

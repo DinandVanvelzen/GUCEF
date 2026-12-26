@@ -525,8 +525,8 @@ CTerrainMeshBuilder::ComposePage( const CTerrainDefinition& definition, UInt32 p
         problem = "the page " + CORE::UInt32ToString( pageIndex ) + " does not exist";
         return false;
     }
-    const CTerrainDefinition::SPage& page = definition.pages[ pageIndex ];
-    const UInt32 layerCount = (UInt32) page.layers.size();
+    const CTerrainDefinition::CPage& page = definition.pages[ pageIndex ];
+    const UInt32 layerCount = (UInt32) page.GetLayers().size();
     const UInt32 quads = definition.pageQuads;
     const UInt32 side = quads + 1;
     size = quads * m_options.compositeTexelsPerQuad;
@@ -538,24 +538,24 @@ CTerrainMeshBuilder::ComposePage( const CTerrainDefinition& definition, UInt32 p
     GUCEF::vector< bool > hasHeight( layerCount, false );
     for ( UInt32 l=0; l<layerCount; ++l )
     {
-        const CTerrainDefinition::SLayer& layer = definition.layers[ page.layers[ l ] ];
-        if ( !colours( m_options.readerUser, layer.albedoSpecular, resourceGroup, albedos[ l ].rgba, albedos[ l ].width, albedos[ l ].height, problem ) )
+        const CTerrainDefinition::CLayer& layer = definition.layers[ page.GetLayers()[ l ] ];
+        if ( !colours( m_options.readerUser, layer.GetAlbedoSpecular(), resourceGroup, albedos[ l ].rgba, albedos[ l ].width, albedos[ l ].height, problem ) )
             return false;
-        if ( !layer.normalHeight.IsNULLOrEmpty() )
+        if ( !layer.GetNormalHeight().IsNULLOrEmpty() )
         {
             CORE::CString ignored;
-            hasHeight[ l ] = colours( m_options.readerUser, layer.normalHeight, resourceGroup, heights[ l ].rgba, heights[ l ].width, heights[ l ].height, ignored );
+            hasHeight[ l ] = colours( m_options.readerUser, layer.GetNormalHeight(), resourceGroup, heights[ l ].rgba, heights[ l ].width, heights[ l ].height, ignored );
         }
     }
     GUCEF::vector< GUCEF::vector< UInt8 > > blends( layerCount );
-    for ( UInt32 l=1; l<layerCount && l <= page.blend.size(); ++l )
+    for ( UInt32 l=1; l<layerCount && l <= page.GetBlend().size(); ++l )
     {
         UInt32 blendSize = 0;
-        if ( !greys( m_options.readerUser, page.blend[ l - 1 ], resourceGroup, blends[ l ], blendSize, problem ) )
+        if ( !greys( m_options.readerUser, page.GetBlend()[ l - 1 ], resourceGroup, blends[ l ], blendSize, problem ) )
             return false;
         if ( blendSize != side )
         {
-            problem = "the blend image " + page.blend[ l - 1 ] + " is not " + CORE::UInt32ToString( side ) + " pixels square";
+            problem = "the blend image " + page.GetBlend()[ l - 1 ] + " is not " + CORE::UInt32ToString( side ) + " pixels square";
             return false;
         }
     }
@@ -565,17 +565,17 @@ CTerrainMeshBuilder::ComposePage( const CTerrainDefinition& definition, UInt32 p
     GUCEF::vector< Float32 > uvParams( layerCount * 4 ), rotations( layerCount * 4 );
     for ( UInt32 l=0; l<layerCount; ++l )
     {
-        const CTerrainDefinition::SLayer& layer = definition.layers[ page.layers[ l ] ];
-        modes[ l ] = CGupTerrainSurface::GetBlendMode( layer.blend );
-        transitions[ l ] = layer.heightTransition;
+        const CTerrainDefinition::CLayer& layer = definition.layers[ page.GetLayers()[ l ] ];
+        modes[ l ] = CGupTerrainSurface::GetBlendMode( layer.GetBlend() );
+        transitions[ l ] = layer.GetHeightTransition();
         CGupTerrainSurface::GetLayerParameters( layer, &uvParams[ l * 4 ], &rotations[ l * 4 ] );
     }
 
     rgba.assign( (size_t) size * size * 4, 255 );
     GUCEF::vector< Float32 > blend( layerCount, 0.0f ), layerHeights( layerCount, 0.0f ), weights( layerCount, 0.0f );
     GUCEF::vector< Float32 > colourOf( layerCount * 4 );
-    const Float32 originX = (Float32) ( page.x * quads ) * definition.spacing;
-    const Float32 originZ = (Float32) ( page.z * quads ) * definition.spacing;
+    const Float32 originX = (Float32) ( page.GetX() * quads ) * definition.spacing;
+    const Float32 originZ = (Float32) ( page.GetZ() * quads ) * definition.spacing;
     const Float32 pageLength = (Float32) quads * definition.spacing;
     for ( UInt32 j=0; j<size; ++j )
     {
@@ -661,20 +661,20 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
     {
         for ( size_t pi=0; pi<definition.pages.size(); ++pi )
         {
-            const CTerrainDefinition::SPage& page = definition.pages[ pi ];
+            const CTerrainDefinition::CPage& page = definition.pages[ pi ];
             GUCEF::vector< UInt8 > composite;
             UInt32 compositeSize = 0;
-            if ( !page.composite.IsNULLOrEmpty() )
+            if ( !page.GetComposite().IsNULLOrEmpty() )
             {
                 // the composite picture of the cooked page
                 const TColourReader colours = GUCEF_NULL != m_options.colourReader ? m_options.colourReader : &ReadOgreColour;
                 UInt32 width = 0, height = 0;
-                if ( !colours( m_options.readerUser, page.composite, resourceGroup, composite, width, height, problem ) )
+                if ( !colours( m_options.readerUser, page.GetComposite(), resourceGroup, composite, width, height, problem ) )
                     return false;
                 const UInt32 expected = definition.pageQuads * definition.compositeTexelsPerQuad;
                 if ( width != height || width != expected || composite.size() < (size_t) width * height * 4 )
                 {
-                    problem = "the composite picture " + page.composite + " of the page " + CORE::UInt32ToString( page.x ) + "," + CORE::UInt32ToString( page.z ) + " is " +
+                    problem = "the composite picture " + page.GetComposite() + " of the page " + CORE::UInt32ToString( page.GetX() ) + "," + CORE::UInt32ToString( page.GetZ() ) + " is " +
                               CORE::UInt32ToString( width ) + " by " + CORE::UInt32ToString( height ) + " texels, not " + CORE::UInt32ToString( expected ) + " square";
                     return false;
                 }
@@ -685,7 +685,7 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
                 return false;
             m_composites.push_back( composite );
             m_compositeSizes.push_back( compositeSize );
-            const CORE::CString pageName = definition.name + "/mesh/p" + CORE::UInt32ToString( page.x ) + "_" + CORE::UInt32ToString( page.z );
+            const CORE::CString pageName = definition.name + "/mesh/p" + CORE::UInt32ToString( page.GetX() ) + "_" + CORE::UInt32ToString( page.GetZ() );
 
             Ogre::TexturePtr texture = Ogre::TextureManager::getSingleton().createManual( ( pageName + "/composite" ).STL_String(), resourceGroup.STL_String(),
                                                                                            Ogre::TEX_TYPE_2D, compositeSize, compositeSize, 0, Ogre::PF_BYTE_RGBA );
@@ -701,15 +701,15 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
 
             // the holes of the page
             GUCEF::vector< UInt8 > holes;
-            if ( !page.holes.IsNULLOrEmpty() )
+            if ( !page.GetHoles().IsNULLOrEmpty() )
             {
                 UInt32 holeSize = 0;
                 const TGreyReader greys = GUCEF_NULL != m_options.greyReader ? m_options.greyReader : &ReadOgreGrey;
-                if ( !greys( m_options.readerUser, page.holes, resourceGroup, holes, holeSize, problem ) )
+                if ( !greys( m_options.readerUser, page.GetHoles(), resourceGroup, holes, holeSize, problem ) )
                     return false;
                 if ( holeSize != ( definition.holesPerQuad ? definition.pageQuads : definition.pageQuads + 1 ) )
                 {
-                    problem = "the hole picture " + page.holes + " has the wrong size";
+                    problem = "the hole picture " + page.GetHoles() + " has the wrong size";
                     return false;
                 }
                 const UInt8 holeMinimum = definition.GetHoleMinimum();
@@ -724,7 +724,7 @@ CTerrainMeshBuilder::Build( const CTerrainDefinition& definition, const GUCEF::v
                     STile* tile = GUCEF_NEW STile();
                     m_tiles.push_back( tile );
                     GUCEF::vector< Float32 > vertices;
-                    BuildTileVertices( definition, samples, page.x, page.z, tx, tz, tileQuads, m_options.skirtDepth, vertices );
+                    BuildTileVertices( definition, samples, page.GetX(), page.GetZ(), tx, tz, tileQuads, m_options.skirtDepth, vertices );
                     const UInt32 vertexCount = (UInt32) ( vertices.size() / 8 );
                     Float32 low[ 3 ] = { 1e30f, 1e30f, 1e30f }, high[ 3 ] = { -1e30f, -1e30f, -1e30f };
                     for ( UInt32 v=0; v<vertexCount; ++v )

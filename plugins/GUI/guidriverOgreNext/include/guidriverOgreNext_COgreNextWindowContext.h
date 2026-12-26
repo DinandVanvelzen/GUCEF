@@ -380,6 +380,7 @@ class GUIDRIVEROGRENEXT_PUBLIC_CPP COgreNextWindowContext : public GUI::CWindowC
     UInt64 m_frameCount;
     bool m_inFrame;
     bool m_pacingFrames;            /**< subscribed to the pulse generator to pace the frames of a window without a platform window */
+    Float64 m_nextFrameInMs;        /**< when a window on a platform window draws again, see COgreNextPlatformWindowSupport::IsFrameDue() */
     bool m_frameListenerAdded;
     GUI::CVideoSettings m_videoSettings;
     COgreNextSurfaceState m_surfaceState;

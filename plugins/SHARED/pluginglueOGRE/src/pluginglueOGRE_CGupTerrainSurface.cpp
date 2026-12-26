@@ -384,19 +384,19 @@ CGupTerrainSurface::GetLayerWeights( UInt32 layerCount, const Float32* blend, co
 /*-------------------------------------------------------------------------*/
 
 void
-CGupTerrainSurface::GetLayerParameters( const CTerrainDefinition::SLayer& layer, Float32 uvParams[ 4 ], Float32 rotation[ 4 ] )
+CGupTerrainSurface::GetLayerParameters( const CTerrainDefinition::CLayer& layer, Float32 uvParams[ 4 ], Float32 rotation[ 4 ] )
 {GUCEF_TRACE;
 
-    const Float32 repeatX = layer.repeat > 0.0f ? layer.repeat : 1.0f;
-    const Float32 repeatZ = layer.repeatZ > 0.0f ? layer.repeatZ : repeatX;
+    const Float32 repeatX = layer.GetRepeat() > 0.0f ? layer.GetRepeat() : 1.0f;
+    const Float32 repeatZ = layer.GetRepeatZ() > 0.0f ? layer.GetRepeatZ() : repeatX;
     uvParams[ 0 ] = 1.0f / repeatX;
     uvParams[ 1 ] = 1.0f / repeatZ;
-    uvParams[ 2 ] = layer.offset[ 0 ];
-    uvParams[ 3 ] = layer.offset[ 1 ];
-    rotation[ 0 ] = (Float32) cos( (Float64) layer.rotation );
-    rotation[ 1 ] = (Float32) sin( (Float64) layer.rotation );
-    rotation[ 2 ] = layer.heightTransition;
-    rotation[ 3 ] = (Float32) GetBlendMode( layer.blend );
+    uvParams[ 2 ] = layer.GetOffset( 0 );
+    uvParams[ 3 ] = layer.GetOffset( 1 );
+    rotation[ 0 ] = (Float32) cos( (Float64) layer.GetRotation() );
+    rotation[ 1 ] = (Float32) sin( (Float64) layer.GetRotation() );
+    rotation[ 2 ] = layer.GetHeightTransition();
+    rotation[ 3 ] = (Float32) GetBlendMode( layer.GetBlend() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -522,7 +522,7 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
     // the page of a definition, when the terrain has one
     m_definition.reset();
     m_page = 0;
-    const CTerrainDefinition::SPage* page = GUCEF_NULL;
+    const CTerrainDefinition::CPage* page = GUCEF_NULL;
     CGupTerrainMaterialGenerator* generator = CGupTerrainMaterialGenerator::GetDefault();
     if ( GUCEF_NULL != generator && generator->FindPage( m_terrain, m_definition, m_page ) && m_definition && m_page < m_definition->pages.size() )
         page = &m_definition->pages[ m_page ];
@@ -542,11 +542,11 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
     m_layerGraphUniforms.clear();
     m_graphInputs = 0;
     Ogre::TextureUnitState* holesUnit = GUCEF_NULL;
-    if ( GUCEF_NULL != page && !page->holes.IsNULLOrEmpty() )
+    if ( GUCEF_NULL != page && !page->GetHoles().IsNULLOrEmpty() )
     {
         try
         {
-            Ogre::TexturePtr holes = Ogre::TextureManager::getSingleton().load( page->holes.STL_String(), m_terrain->_getDerivedResourceGroup(),
+            Ogre::TexturePtr holes = Ogre::TextureManager::getSingleton().load( page->GetHoles().STL_String(), m_terrain->_getDerivedResourceGroup(),
                                                                                 Ogre::TEX_TYPE_2D, 0 );
             Ogre::SamplerPtr holeSampler = Ogre::TextureManager::getSingleton().createSampler();
             holeSampler->setAddressingMode( Ogre::TAM_CLAMP );
@@ -561,7 +561,7 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
         }
         catch ( const Ogre::Exception& e )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CGupTerrainSurface: The hole picture " << page->holes << " cannot be loaded, the page is drawn without holes: " << e.getDescription() );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CGupTerrainSurface: The hole picture " << page->GetHoles() << " cannot be loaded, the page is drawn without holes: " << e.getDescription() );
         }
     }
     if ( m_holesOnly )
@@ -606,10 +606,10 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
     m_layerSlices.assign( m_layerCount, 0 );
     for ( UInt32 l=0; l<m_layerCount; ++l )
     {
-        const bool known = m_definition && GUCEF_NULL != page && l < page->layers.size() && page->layers[ l ] < m_definition->layers.size();
+        const bool known = m_definition && GUCEF_NULL != page && l < page->GetLayers().size() && page->GetLayers()[ l ] < m_definition->layers.size();
         if ( known )
-            m_layerModes[ l ] = GetBlendMode( m_definition->layers[ page->layers[ l ] ].blend );
-        m_layerSlices[ l ] = known ? page->layers[ l ] : l;
+            m_layerModes[ l ] = GetBlendMode( m_definition->layers[ page->GetLayers()[ l ] ].GetBlend() );
+        m_layerSlices[ l ] = known ? page->GetLayers()[ l ] : l;
     }
     // the base of a page has nothing below it to lerp over: it blends by weight
     if ( m_layerCount > 0 && 3 == m_layerModes[ 0 ] )
@@ -626,12 +626,12 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
         {
             for ( size_t d=0; d<m_definition->layers.size(); ++d )
             {
-                albedoNames.push_back( m_definition->layers[ d ].albedoSpecular.STL_String() );
-                normalNames.push_back( m_definition->layers[ d ].normalHeight.STL_String() );
-                surfaceNames.push_back( m_definition->layers[ d ].surface.STL_String() );
-                albedoSlices.push_back( m_definition->layers[ d ].albedoSpecularSlice.STL_String() );
-                normalSlices.push_back( m_definition->layers[ d ].normalHeightSlice.STL_String() );
-                surfaceSlices.push_back( m_definition->layers[ d ].surfaceSlice.STL_String() );
+                albedoNames.push_back( m_definition->layers[ d ].GetAlbedoSpecular().STL_String() );
+                normalNames.push_back( m_definition->layers[ d ].GetNormalHeight().STL_String() );
+                surfaceNames.push_back( m_definition->layers[ d ].GetSurface().STL_String() );
+                albedoSlices.push_back( m_definition->layers[ d ].GetAlbedoSpecularSlice().STL_String() );
+                normalSlices.push_back( m_definition->layers[ d ].GetNormalHeightSlice().STL_String() );
+                surfaceSlices.push_back( m_definition->layers[ d ].GetSurfaceSlice().STL_String() );
             }
         }
         else
@@ -705,9 +705,9 @@ CGupTerrainSurface::preAddToRenderState( const Ogre::RTShader::RenderState* /*re
     m_layerGraphUniforms.assign( m_layerCount, CMaterialGraphUniforms() );
     for ( UInt32 l=0; l<m_layerCount; ++l )
     {
-        if ( !m_definition || GUCEF_NULL == page || l >= page->layers.size() || page->layers[ l ] >= m_definition->layers.size() )
+        if ( !m_definition || GUCEF_NULL == page || l >= page->GetLayers().size() || page->GetLayers()[ l ] >= m_definition->layers.size() )
             continue;
-        const CORE::CString& graphName = m_definition->layers[ page->layers[ l ] ].materialGraph;
+        const CORE::CString& graphName = m_definition->layers[ page->GetLayers()[ l ] ].GetMaterialGraph();
         if ( !graphName.IsNULLOrEmpty() )
             LoadLayerGraph( l, graphName, *srcPass );
     }
@@ -1146,7 +1146,7 @@ CGupTerrainSurface::UpdateParams( void )
     if ( GUCEF_NULL == m_terrain )
         return;
 
-    const CTerrainDefinition::SPage* page = ( m_definition && m_page < m_definition->pages.size() ) ? &m_definition->pages[ m_page ] : GUCEF_NULL;
+    const CTerrainDefinition::CPage* page = ( m_definition && m_page < m_definition->pages.size() ) ? &m_definition->pages[ m_page ] : GUCEF_NULL;
     if ( m_holeUniform )
     {
         Ogre::Vector3 holeUV( 1.0f, 0.0f, m_definition ? (Ogre::Real) m_definition->holeThreshold : 0.5f );
@@ -1174,7 +1174,7 @@ CGupTerrainSurface::UpdateParams( void )
         if ( GUCEF_NULL != page )
         {
             const Ogre::Real pageSize = (Ogre::Real) m_definition->pageQuads * m_definition->spacing;
-            placement = Ogre::Vector4( (Ogre::Real) page->x * pageSize, (Ogre::Real) page->z * pageSize, size, size );
+            placement = Ogre::Vector4( (Ogre::Real) page->GetX() * pageSize, (Ogre::Real) page->GetZ() * pageSize, size, size );
         }
         else
         {
@@ -1187,9 +1187,9 @@ CGupTerrainSurface::UpdateParams( void )
     {
         Float32 uvParams[ 4 ] = { 1.0f, 1.0f, 0.0f, 0.0f };
         Float32 misc[ 4 ] = { 1.0f, 0.0f, 0.1f, 0.0f };
-        if ( GUCEF_NULL != page && l < page->layers.size() && page->layers[ l ] < m_definition->layers.size() )
+        if ( GUCEF_NULL != page && l < page->GetLayers().size() && page->GetLayers()[ l ] < m_definition->layers.size() )
         {
-            GetLayerParameters( m_definition->layers[ page->layers[ l ] ], uvParams, misc );
+            GetLayerParameters( m_definition->layers[ page->GetLayers()[ l ] ], uvParams, misc );
         }
         else
         {
