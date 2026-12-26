@@ -311,7 +311,9 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
      *  resources can only be had from what is mounted already. The prefix is compared with the case folded and
      *  the separators and repeated separators normalised, so that variants of the prefix are sealed too.
      *  An application that has no sealed prefixes has the behaviour that the VFS always had.
-     *  Fails if something of another type is mounted there already.
+     *  Fails if something of another type is mounted there already. An archive of the given type that is mounted above
+     *  the prefix stays and serves it: the application chose it before it sealed. Once sealed, no archive of any type
+     *  can be mounted above the prefix.
      */
     bool SealPrefix( const CString& prefix, const CString& allowedArchiveType );
 
@@ -850,6 +852,8 @@ class GUCEF_VFS_PUBLIC_CPP CVFS : public CORE::CTSGNotifier          ,
      *  CMake utils), read only, at the name of the module. They are in $MODULEDIR$/../data/<module>, on the web at
      *  /data/<module>, where the build puts them; a web build run by node (the real file system, no preloaded files)
      *  finds them next to the folder it runs in, $CURWORKDIR$/../data/<module>.
+     *  An archive that is mounted already and has a folder with the name of the module at that place, such as the pack
+     *  of an application at the root, holds the data files: they are used and nothing else is mounted.
      *
      *  @return true when they are mounted, also when they already were
      */

@@ -133,16 +133,41 @@ CObserverSwitch::RemoveObserverFromGroup( const CString& groupName ,
     TObserverGroupMap::iterator i = m_observerGroups.find( groupName );
     if ( i != m_observerGroups.end() )
     {
-        TObserverSet& set = (*i).second;
-        set.erase( &observer );
-        if ( set.size() == 0 )
-        {
-            m_observerGroups.erase( i );
-        }
+        // A group that has no observers left stays: it can be the active one, or the one that OnNotify() walks
+        (*i).second.erase( &observer );
     }
     Unlock();
 }
-    
+
+/*-------------------------------------------------------------------------*/
+
+void
+CObserverSwitch::OnObserverDestruction( CObserver* observer )
+{GUCEF_TRACE;
+
+    Lock();
+    TObserverGroupMap::iterator i = m_observerGroups.begin();
+    while ( i != m_observerGroups.end() )
+    {
+        (*i).second.erase( observer );
+        ++i;
+    }
+    Unlock();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CObserver*
+CObserverSwitch::GetNextObserver( const TObserverSet& group, CObserver* observer ) const
+{GUCEF_TRACE;
+
+    Lock();
+    TObserverSet::const_iterator i = GUCEF_NULL == observer ? group.begin() : group.upper_bound( observer );
+    CObserver* nextObserver = i != group.end() ? *i : GUCEF_NULL;
+    Unlock();
+    return nextObserver;
+}
+
 /*-------------------------------------------------------------------------*/
 
 void 
@@ -185,23 +210,33 @@ CObserverSwitch::OnNotify( CNotifier* notifier                 ,
 
     GUCEF_DEBUG_LOG( LOGLEVEL_EVERYTHING, "CObserverSwitch(" + PointerToString( this ) + "): Dispatching event \"" + eventid.GetName() + "\" to group: " + m_activeGroupName );
 
-    if ( GUCEF_NULL != m_activeGroup )
-    {
-        TObserverSet::iterator i = m_activeGroup->begin();
-        while ( i != m_activeGroup->end() )
-        {
-            if ( !NotifySpecificObserver( *notifier ,
-                                          *(*i)     ,
-                                          eventid   ,
-                                          eventdata ) )
-            {
-                Unlock();
-                return;
-            }
-            ++i;
-        }
-    }
+    // The event is for the group that is active at this point, also when an observer makes another group active
+    const TObserverSet* group = m_activeGroup;
     Unlock();
+    if ( GUCEF_NULL == group )
+        return;
+
+    // An observer can take observers out of the group, destroy them, or destroy this switch or the notifier the event is
+    // from: the lock is not held while an observer is called, and the place in the group is looked up again after it
+    const bool wasLinked = AsObserver().IsLinkedTo( notifier );
+    CObserver* observer = GetNextObserver( *group, GUCEF_NULL );
+    while ( GUCEF_NULL != observer )
+    {
+        if ( !NotifySpecificObserver( *notifier ,
+                                      *observer ,
+                                      eventid   ,
+                                      eventdata ) )
+        {
+            // This switch does not exist anymore
+            return;
+        }
+
+        // A notifier that is destroyed takes away its link to this switch. It cannot be passed on as the sender then
+        if ( wasLinked && !AsObserver().IsLinkedTo( notifier ) )
+            return;
+
+        observer = GetNextObserver( *group, observer );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

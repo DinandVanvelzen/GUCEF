@@ -28,7 +28,6 @@
 #include <string.h>             /* needed for memcpy() */
 #include <stdarg.h>             /* needed for va_list / vsnprintf */
 #include <stdio.h>              /* needed for vsnprintf */
-#include <assert.h>
 
 #ifndef GUCEF_CORE_CIOACCESS_H
 #include "CIOAccess.h"
@@ -264,15 +263,34 @@ CDynamicBuffer::~CDynamicBuffer()
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDynamicBuffer::EnsureDataAtIndex( UInt32 index, bool alwaysEnlarge )
+{GUCEF_TRACE;
+
+    if ( !SecureLinkBeforeMutation() )
+        return false;
+    if ( index < m_dataSize )
+        return true;
+    if ( index >= _bsize )
+    {
+        if ( GUCEF_UINT32MAX == index )
+            return false;
+        if ( !( alwaysEnlarge ? SetBufferSize( index+1, false, true ) : EnsureBufferSizeForGrowth( index+1 ) ) )
+            return false;
+    }
+    m_dataSize = index+1;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt8&
 CDynamicBuffer::GetUByte( UInt32 index )
 {GUCEF_TRACE;
 
-    SecureLinkBeforeMutation();
-    
-    if ( index+1 > m_dataSize )
+    if ( ( m_linked || index >= m_dataSize ) && !EnsureDataAtIndex( index, false ) )
     {
-            m_dataSize = index+1;
+        GUCEF_EMSGTHROW( EIllegalCast, "GUCEF::CORE::CDynamicBuffer::GetUByte(): There is no byte at index " + ToString( index ) );
     }
     return *((UInt8*)_buffer+index);
 }
@@ -284,13 +302,8 @@ CDynamicBuffer::SetUByte( UInt32 index ,
                           UInt8 data   )
 {GUCEF_TRACE;
         
-    SecureLinkBeforeMutation();
-    
-    if ( index+1 > m_dataSize )
-    {
-        m_dataSize = index+1;
-    }
-    _buffer[ index ] = (char)data;
+    if ( ( !m_linked && index < m_dataSize ) || EnsureDataAtIndex( index, false ) )
+        _buffer[ index ] = (char)data;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -299,9 +312,7 @@ void
 CDynamicBuffer::SetBytes( UInt8 byteInitValue )
 {GUCEF_TRACE;
         
-    SecureLinkBeforeMutation();
-    
-    if ( GUCEF_NULL != _buffer && 0 < _bsize )
+    if ( SecureLinkBeforeMutation() && GUCEF_NULL != _buffer && 0 < _bsize )
         memset( _buffer, byteInitValue, (size_t) _bsize ); 
 }
 
@@ -311,11 +322,9 @@ char&
 CDynamicBuffer::GetChar( UInt32 index )
 {GUCEF_TRACE;
 
-    SecureLinkBeforeMutation();
-    
-    if ( index+1 > m_dataSize )
+    if ( ( m_linked || index >= m_dataSize ) && !EnsureDataAtIndex( index, false ) )
     {
-        m_dataSize = index+1;
+        GUCEF_EMSGTHROW( EIllegalCast, "GUCEF::CORE::CDynamicBuffer::GetChar(): There is no byte at index " + ToString( index ) );
     }
     return reinterpret_cast< char* >( _buffer )[ index ];
 }
@@ -330,13 +339,8 @@ CDynamicBuffer::SetChar( UInt32 index ,
                          char data    )
 {GUCEF_TRACE;
 
-    SecureLinkBeforeMutation();
-    
-    if ( index+1 > m_dataSize )
-    {
-        m_dataSize = index+1;
-    }
-    _buffer[ index ] = data;
+    if ( ( !m_linked && index < m_dataSize ) || EnsureDataAtIndex( index, false ) )
+        _buffer[ index ] = data;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -347,12 +351,9 @@ CDynamicBuffer::SetChar( UInt32 index ,
 char&
 CDynamicBuffer::operator[]( UInt32 index )
 {GUCEF_TRACE;
-        SecureLinkBeforeMutation();
-        
-        if ( index+1 > m_dataSize )
+        if ( ( m_linked || index >= m_dataSize ) && !EnsureDataAtIndex( index, true ) )
         {
-                SetBufferSize( index+1, false );
-                m_dataSize = index+1;
+            GUCEF_EMSGTHROW( EIllegalCast, "GUCEF::CORE::CDynamicBuffer::operator[](): There is no byte at index " + ToString( index ) );
         }
         return reinterpret_cast< char* >( _buffer )[ index ];
 }
@@ -500,7 +501,8 @@ CDynamicBuffer::SetBufferSize( const UInt32 newSize                   ,
 
     try
     {
-        SecureLinkBeforeMutation();
+        if ( !SecureLinkBeforeMutation() )
+            return false;
     
         if ( _bsize == newSize ) 
             return true;  // already at the desired size
@@ -514,7 +516,6 @@ CDynamicBuffer::SetBufferSize( const UInt32 newSize                   ,
         }
 
         Int8* newBuffer = (Int8*) realloc( _buffer, newSize );
-        assert( GUCEF_NULL != newBuffer );
         if ( GUCEF_NULL != newBuffer )
         {
             _buffer = newBuffer;
@@ -692,7 +693,7 @@ CDynamicBuffer::LoadContentFromFile( const CString& filePath   ,
         if ( bytesToRead < 0 )
         {
             UInt64 fileSize = fileAccess.GetSize();
-            UInt64 expectedBytesToRead = fileSize - offsetInFile;
+            UInt64 expectedBytesToRead = fileSize > offsetInFile ? fileSize - offsetInFile : 0;
             SetBufferSize( (UInt32) expectedBytesToRead, false );
         }
         else
@@ -775,32 +776,21 @@ CDynamicBuffer::CopyFrom( UInt32 destinationOffset   ,
 
     if ( 0 == size || GUCEF_NULL == src )
         return 0;
-    
-    SecureLinkBeforeMutation();
 
-    if ( _bsize < destinationOffset+size )         
-    {
-        if ( _autoenlarge )
-        {
-            if ( !EnsureBufferSizeForGrowth( destinationOffset+size ) )
-            {
-                return 0;
-            }
-        }
-        else
-        {       
-            Int32 max = (Int32)_bsize - (Int32)destinationOffset - (Int32)size;
-            if ( max < 0 ) 
-            {
-                return 0;
-            }                                
-            size = max;
-        }                
-    }                                                
+    // the end of the bytes has to be an offset too
+    if ( size > GUCEF_UINT32MAX - destinationOffset )
+        return 0;
     
-    if ( destinationOffset + size > m_dataSize )
+    if ( !SecureLinkBeforeMutation() )
+        return 0;
+
+    const UInt32 end = destinationOffset + size;
+    if ( _bsize < end && !EnsureBufferSizeForGrowth( end ) )
+        return 0;
+    
+    if ( end > m_dataSize )
     {
-        m_dataSize = destinationOffset + size;
+        m_dataSize = end;
     }
     memcpy( _buffer+destinationOffset, src, size );
     return size;
@@ -838,6 +828,9 @@ UInt32
 CDynamicBuffer::CopyFrom( const CDynamicBuffer& source, UInt32 destinationOffset, UInt32 nrOfBytes, UInt32 sourceOffset )
 {GUCEF_TRACE;
 
+    // the bytes lie inside the source
+    if ( sourceOffset > source._bsize || nrOfBytes > source._bsize - sourceOffset )
+        return 0;
     return CopyFrom( destinationOffset, nrOfBytes, source.GetConstBufferPtr( sourceOffset ) );
 }
 
@@ -907,18 +900,12 @@ CDynamicBuffer::CopyTo( UInt32 offset ,
                         void *dest    ) const
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != _buffer )
+    if ( GUCEF_NULL != _buffer && offset < m_dataSize )
     {
-        if ( offset+size > m_dataSize )
-        {
-            Int32 maxPossible = (Int32)m_dataSize - (Int32)offset;
-            if ( maxPossible > 0 )
-            {
-                memcpy( dest, _buffer+offset, maxPossible );
-                return maxPossible;
-            }
-            return 0;
-        }
+        // at most the data there is from the offset on
+        const UInt32 maxPossible = m_dataSize - offset;
+        if ( size > maxPossible )
+            size = maxPossible;
         memcpy( dest, _buffer+offset, size );
         return size;
     }
@@ -954,7 +941,8 @@ CDynamicBuffer::CopyTo( CDynamicBuffer& dest ) const
 void* 
 CDynamicBuffer::GetBufferPtr( const UInt32 offset /* = 0 */ )
 {GUCEF_TRACE;
-        SecureLinkBeforeMutation();
+        if ( !SecureLinkBeforeMutation() )
+            return GUCEF_NULL;
         
         return _buffer + offset;
 }
@@ -974,7 +962,8 @@ bool
 CDynamicBuffer::RelinquishDataOwnership( void*& data, UInt32& dataSize )
 {GUCEF_TRACE;
 
-    SecureLinkBeforeMutation();
+    if ( !SecureLinkBeforeMutation() )
+        return false;
 
     // yield ownership
     data = _buffer;
@@ -1006,11 +995,12 @@ CDynamicBuffer::Append( const void* data                            ,
                         const bool appendToLogicalData /* = true */ )
 {GUCEF_TRACE;
 
-    SecureLinkBeforeMutation();
+    if ( !SecureLinkBeforeMutation() )
+        return 0;
 
     if ( appendToLogicalData )
     {
-        if ( EnsureBufferSizeForGrowth( m_dataSize + size ) )
+        if ( size <= GUCEF_UINT32MAX - m_dataSize && EnsureBufferSizeForGrowth( m_dataSize + size ) )
         {
             // nothing to copy may come as a null pointer, to a buffer that has no memory yet
             if ( size > 0 )
@@ -1023,7 +1013,7 @@ CDynamicBuffer::Append( const void* data                            ,
     {
         // This appends after the end of the buffer and makes the whole buffer data, so it always grows exactly:
         // room left over by a growth strategy would become data
-        if ( !_autoenlarge )
+        if ( !_autoenlarge || size > GUCEF_UINT32MAX - _bsize )
             return 0;
 
         UInt32 oldBufferSize = _bsize;
@@ -1067,8 +1057,8 @@ CDynamicBuffer::Append( CIOAccess& data                ,
 
     if ( inputSize > -1 )
     {
-        // Copy the recource data all at once
-        if ( SetBufferSize( (UInt32) inputSize, false, true ) )
+        // Copy the recource data all at once, after the data there is
+        if ( inputSize <= (Int64) ( GUCEF_UINT32MAX - m_dataSize ) && SetBufferSize( m_dataSize + (UInt32) inputSize, false, true ) )
         {
             UInt32 bytesAppended = data.Read( *this     ,
                                               1         ,
@@ -1083,6 +1073,8 @@ CDynamicBuffer::Append( CIOAccess& data                ,
         UInt32 bytesAppended = 0;
         while ( !data.Eof() )
         {
+            if ( m_dataSize > GUCEF_UINT32MAX - 1024 || !SetBufferSize( m_dataSize + 1024, false, true ) )
+                break;
             UInt32 newBytesAppended = data.Read( *this ,
                                                  1     ,
                                                  1024  );
@@ -1105,7 +1097,7 @@ CDynamicBuffer::Find( const void* data        ,
                       UInt32 offset /* = 0 */ ) const
 {GUCEF_TRACE;
     
-    if ( offset+size > m_dataSize )
+    if ( size > m_dataSize || offset > m_dataSize - size )
         return -1;
 
     UInt32 max = m_dataSize - size;
@@ -1126,15 +1118,15 @@ CDynamicBuffer::FindPerElement( const void* searchData                ,
                                 UInt32 offset                         ) const
 {GUCEF_TRACE;
     
-    UInt32 searchDataByteSize = searchDataSizeInElements * elementSize;
+    const UInt64 searchDataByteSize = (UInt64) searchDataSizeInElements * elementSize;
     
-    if ( offset+searchDataByteSize > m_dataSize )
+    if ( offset + searchDataByteSize > m_dataSize )
         return -1;
 
-    UInt32 max = m_dataSize - searchDataByteSize;
-    for ( UInt32 i=offset; i<max; i+=elementSize )
+    const UInt64 max = m_dataSize - searchDataByteSize;
+    for ( UInt64 i=offset; i<max; i+=elementSize )
     {
-        if ( 0 == memcmp( _buffer+i, searchData, searchDataByteSize ) )
+        if ( 0 == memcmp( _buffer+i, searchData, (size_t) searchDataByteSize ) )
             return (Int32) i;
     }
     return -1;
@@ -1280,7 +1272,8 @@ CDynamicBuffer::Downshift( const UInt32 bytesToWipe )
     if ( 0 == bytesToWipe )
         return true;
 
-    SecureLinkBeforeMutation();
+    if ( !SecureLinkBeforeMutation() )
+        return false;
     
     if ( bytesToWipe > m_dataSize )
         return false;
@@ -1366,10 +1359,9 @@ CDynamicBuffer::Swap( CDynamicBuffer& other )
 void
 CDynamicBuffer::SetDataSize( const UInt32 newSize )
 {GUCEF_TRACE;
-        SecureLinkBeforeMutation();
-        
-        SetBufferSize( newSize, false );
-        m_dataSize = newSize;        
+        // data is only what the buffer has room for
+        if ( SecureLinkBeforeMutation() && SetBufferSize( newSize, false, true ) )
+            m_dataSize = newSize;        
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1444,7 +1436,7 @@ CDynamicBuffer::IsLinked( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-void
+bool
 CDynamicBuffer::SecureLinkBeforeMutation( void )
 {GUCEF_TRACE;
 
@@ -1473,11 +1465,21 @@ CDynamicBuffer::SecureLinkBeforeMutation( void )
          *  After the copy it is safe to mutate the buffer because we have ownership
          */
         _autoenlarge = true; 
-        CopyFrom( extBufferSize  ,
-                  externalBuffer );
+        const bool copied = extBufferSize == CopyFrom( extBufferSize  ,
+                                                       externalBuffer );
         _autoenlarge = autoEnlarge;
+        if ( !copied )
+        {
+            // There is no memory for a private copy: the link stays as it was and nothing may be mutated
+            _buffer = externalBuffer;
+            _bsize = extBufferSize;
+            m_dataSize = dataSize;
+            m_linked = true;
+            return false;
+        }
         m_dataSize = dataSize;
     }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1496,7 +1498,7 @@ CDynamicBuffer::AsVariant( UInt32 bufferOffset, UInt8 varType ) const
 {GUCEF_TRACE;
 
     const void* buffer = GetConstBufferPtr( bufferOffset );
-    if ( GUCEF_NULL != buffer )
+    if ( GUCEF_NULL != buffer && bufferOffset <= GetDataSize() )
     {        
         return CVariant( buffer, GetDataSize() - bufferOffset, varType );
     }
@@ -1613,6 +1615,8 @@ CDynamicBuffer::AppendPrintf( const char* format, ... )
 
     // Grow the buffer if needed to hold existing data + new content + null terminator
     UInt32 writeOffset = m_dataSize;
+    if ( (UInt64) writeOffset + (UInt32) requiredSize + 1 > GUCEF_UINT32MAX )
+        return -1;
     UInt32 neededBufferSize = writeOffset + (UInt32) requiredSize + 1;
     if ( neededBufferSize > _bsize )
     {
@@ -1622,6 +1626,8 @@ CDynamicBuffer::AppendPrintf( const char* format, ... )
 
     // Second pass: write directly into the buffer at the current data end
     char* writePtr = static_cast< char* >( GetBufferPtr( writeOffset ) );
+    if ( GUCEF_NULL == writePtr )
+        return -1;
     va_start( args, format );
     Int32 written = vsnprintf( writePtr, (UInt32) requiredSize + 1, format, args );
     va_end( args );

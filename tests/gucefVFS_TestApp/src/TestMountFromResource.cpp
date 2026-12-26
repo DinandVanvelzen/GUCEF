@@ -332,6 +332,29 @@ PerformMountFromResourceTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: The data files of a module are taken from an archive that has them" )
+        const CORE::CString root = CORE::RelativePath( "$MODULEDIR$/moduledatatest" );
+        const CORE::CString content = CORE::CombinePath( root, "aModuleInAPack/content.txt" );
+        try
+        {
+            ASSERT_FALSE( vfs.MountModuleData( "aModuleInAPack" ) );
+            ASSERT_TRUE( CORE::CreateDirs( CORE::CombinePath( root, "aModuleInAPack" ) ) );
+            ASSERT_TRUE( CORE::WriteStringAsTextFile( content, payload ) );
+            ASSERT_TRUE( vfs.MountArchive( "aPack", root, VFS::CVFS::FileSystemArchiveTypeName, "/", false, false, root ) );
+            ASSERT_TRUE( vfs.MountModuleData( "aModuleInAPack" ) );
+            ASSERT_TRUE( vfs.FileExists( "aModuleInAPack/content.txt" ) );
+            ASSERT_FALSE( vfs.IsMountedArchive( "aModuleInAPack" ) );
+            ASSERT_FALSE( vfs.MountModuleData( "aModuleThatIsNowhere" ) );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "aPack" ) );
+            ASSERT_FALSE( vfs.MountModuleData( "aModuleInAPack" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        CORE::Remove_Directory( root.C_String(), 1 );
+    GUCEF_TESTFW_TESTCASE_END
+
     vfs.UnregisterArchiveFactory( CTestResourceArchive::TypeName );
     vfs.UnregisterArchiveFactory( CTestKeepingArchive::TypeName );
 }

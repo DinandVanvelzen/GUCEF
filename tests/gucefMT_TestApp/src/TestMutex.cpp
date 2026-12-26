@@ -368,6 +368,32 @@ PerformFailedUnlockIsReportedTest( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+PerformDestructionOfHeldMutexTest( void )
+{
+    GUCEF_TESTFW_TESTCASE( "Mutex: A mutex that the destroying thread holds is released before it is destroyed" )
+    try
+    {
+        // what is wrong with destroying a locked mutex is only seen by a tool like ThreadSanitizer: here it has to end
+        for ( UInt32 locks=0; locks<4; ++locks )
+        {
+            MT::CMutex* mutex = GUCEF_NEW MT::CMutex();
+            for ( UInt32 i=0; i<locks; ++i )
+                ASSERT_TRUE( MT::LOCKSTATUS_OPERATION_SUCCESS == mutex->Lock( MUTEX_TEST_LOCK_TIMEOUT_IN_MS ) );
+            if ( locks > 1 )
+                ASSERT_TRUE( MT::LOCKSTATUS_OPERATION_SUCCESS == mutex->Unlock() );
+            GUCEF_DELETE mutex;
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 PerformBasicMutexTests( void )
 {
     GUCEF_TESTFW_TESTCASE( "Mutex: Basic single-threaded lock and unlock" )
@@ -1096,6 +1122,7 @@ PerformMutexTests( void )
 
     PerformBasicMutexTests();
     PerformFailedUnlockIsReportedTest();
+    PerformDestructionOfHeldMutexTest();
     PerformScopeMutexTests();
     PerformRecursiveMutexTests();
     PerformMutexTimeoutTest();

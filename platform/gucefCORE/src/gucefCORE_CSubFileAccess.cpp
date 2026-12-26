@@ -145,17 +145,20 @@ CSubFileAccess::Read( void *dest      ,
                       UInt32 elements )
 {GUCEF_TRACE;
 
-    Int64 pos = ftell( m_file );
-    UInt64 readBytes = esize * elements;
-    
-    if ( pos + readBytes > m_offset + m_size )
-    {        
-        UInt64 remainder = m_size - ( pos - m_offset );
-        elements = (UInt32) ( remainder / esize ); // intentional cutoff using int division
-        if ( 0 == elements ) 
-            return 0;
-    }
-    
+    if ( GUCEF_NULL == m_file || 0 == esize || 0 == elements )
+        return 0;
+
+    // Never read past the end of the window, partial elements are cut off. As with a file the position can be
+    // beyond the end, there is nothing to read there
+    const UInt64 pos = Tell();
+    if ( pos >= m_size )
+        return 0;
+    const UInt64 elementsLeft = ( m_size - pos ) / esize;
+    if ( elementsLeft < elements )
+        elements = (UInt32) elementsLeft;
+    if ( 0 == elements )
+        return 0;
+
     return (UInt32) fread( dest     ,
                            esize    ,
                            elements ,
@@ -178,36 +181,23 @@ CSubFileAccess::Seek( Int64 offset ,
                       Int32 origin )
 {GUCEF_TRACE;
     
-    if ( origin == SEEK_END )
-    {
-        return fseek( m_file            , 
-                      (long) ( m_offset + m_size ), 
-                      SEEK_SET          );
-    }
-    if ( origin == SEEK_CUR )
-    {
-        Int32 pos = ftell( m_file );
-        if ( ( pos + offset < (Int32) m_size )   && 
-             ( pos + offset > (Int32) m_offset )  )
-        {    
-            return fseek( m_file       ,
-                          (long) ( pos + offset ) ,
-                          SEEK_SET     );
-        }
+    if ( GUCEF_NULL == m_file )
         return 1;
-    }
-    if ( origin == SEEK_SET )
+
+    Int64 target = 0;
+    switch ( origin )
     {
-        if ( ( m_offset + offset < m_totalSize ) &&
-             ( offset < (Int32) m_size )          )
-        {
-            return fseek( m_file            ,
-                          (long) ( m_offset + offset ),
-                          SEEK_SET          );
-        }
-        return 1;
+        case SEEK_SET: { target = offset; break; }
+        case SEEK_CUR: { target = (Int64) Tell() + offset; break; }
+        case SEEK_END: { target = (Int64) m_size + offset; break; }
+        default: { return 1; }
     }
-    return 1;
+
+    // as fseek(): before the start fails, beyond the end is allowed (reads there return nothing)
+    if ( target < 0 )
+        return 1;
+
+    return fseek( m_file, (long) ( m_offset + target ), SEEK_SET );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -225,7 +215,10 @@ char
 CSubFileAccess::GetChar( void )
 {GUCEF_TRACE;
 
-    return (char) fgetc( m_file );
+    char c = 0;
+    if ( 1 == Read( &c, 1, 1 ) )
+        return c;
+    return (char) EOF;
 }
 
 /*-------------------------------------------------------------------------*/

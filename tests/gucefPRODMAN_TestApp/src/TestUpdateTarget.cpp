@@ -41,6 +41,11 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
+#ifndef GUCEF_TEST_CHILD_PROCESS_H
+#include "gucef_test_child_process.h"
+#define GUCEF_TEST_CHILD_PROCESS_H
+#endif /* GUCEF_TEST_CHILD_PROCESS_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -474,7 +479,7 @@ PerformControlTests( void )
         CORE::CProcess probe;
         ASSERT_TRUE( probe.Launch( exe, args ) );
         CORE::CString original;
-        ASSERT_TRUE( CORE::GetExeImagePathForProcessId( probe.GetProcessId(), original ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( probe.GetProcessId(), original ) );
         ASSERT_TRUE( probe.Terminate( false ) );
 
         TESTFW::CScopedTestDir scratch( "gucefPRODMAN_TestApp_ProcessTarget" );
@@ -492,7 +497,11 @@ PerformControlTests( void )
         ASSERT_TRUE( first.Launch( copyPath, args ) && second.Launch( copyPath, args ) );
         CORE::CProcess outside;
         ASSERT_TRUE( outside.Launch( exe, args ) );
-        MT::PrecisionDelay( 100 );
+        // the target is found by image path: every process has to run its own program first
+        CORE::CString image;
+        ASSERT_TRUE( TESTFW::GetChildImagePath( first.GetProcessId(), image ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( second.GetProcessId(), image ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( outside.GetProcessId(), image ) );
 
         CInstallDir install( "Process" );
         CReleaseSourceDir source( "Process" );

@@ -418,6 +418,22 @@ CASync::StartChain( const CString& taskType        ,
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CASync::IsSubmissionAccepted( const CFutureResult& submission, const CTaskPtr& awaitedTask )
+{GUCEF_TRACE;
+
+    // the pool refuses with a task made for the refusal, or with the given task carrying one of the statuses below
+    if ( awaitedTask.IsNULL() || submission.GetTaskId() != awaitedTask->GetTaskId() )
+        return false;
+
+    const TTaskStatus status = awaitedTask->GetTaskStatus();
+    return CORE::TASKSTATUS_SETUP_FAILED != status &&
+           CORE::TASKSTATUS_RESOURCE_LIMIT_REACHED != status &&
+           CORE::TASKSTATUS_STARTUP_FAILED != status;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CFutureResult
 CASync::Submit( void )
 {GUCEF_TRACE;
@@ -454,7 +470,7 @@ CASync::Submit( void )
             CFutureResult future = m_state->m_tasks.size() > 1 ?
                                    m_state->m_threadPool->StartTaskChain( m_state->m_tasks ) :
                                    m_state->m_threadPool->StartTask( m_state->m_tasks.front() );
-            if ( future.HasAFuture() )
+            if ( IsSubmissionAccepted( future, m_state->m_tasks.back() ) )
             {
                 m_state->m_chainHasBeenSubmitted = true;
                 GUCEF_DEBUG_LOG( LOGLEVEL_BELOW_NORMAL, "ASync: Chain has been submitted to threadpool for immediate start" );
@@ -473,7 +489,7 @@ CASync::Submit( void )
             CFutureResult future = m_state->m_tasks.size() > 1 ?
                                    m_state->m_threadPool->QueueTaskChain( m_state->m_tasks ) :
                                    m_state->m_threadPool->QueueTask( m_state->m_tasks.front() );
-            if ( future.HasAFuture() )
+            if ( IsSubmissionAccepted( future, m_state->m_tasks.back() ) )
             {
                 m_state->m_chainHasBeenSubmitted = true;
                 GUCEF_DEBUG_LOG( LOGLEVEL_BELOW_NORMAL, "ASync: Chain has been submitted to threadpool for queueing" );

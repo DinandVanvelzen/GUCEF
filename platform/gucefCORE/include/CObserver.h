@@ -127,6 +127,12 @@ class GUCEF_CORE_PUBLIC_CPP CObserver : public CIObserver
 
     UInt32 GetNotifierCount( void ) const;
 
+    /**
+     *  Tells whether the notifier has this observer on its administration: the notifier is then told when the observer
+     *  is destroyed, which is what lets it forget the requests it still has queued for the observer
+     */
+    bool IsLinkedTo( const CNotifier* notifier ) const;
+
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual const MT::CILockable* AsLockable( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -165,22 +171,21 @@ class GUCEF_CORE_PUBLIC_CPP CObserver : public CIObserver
      */
     void UnlinkFrom( CNotifier* notifier );
 
-    /*
-     *  Tells whether the notifier has this observer on its administration: the notifier is then told when the observer
-     *  is destroyed, which is what lets it forget the requests it still has queued for the observer
-     */
-    bool IsLinkedTo( const CNotifier* notifier ) const;
-
     void SubscribeToImp( CNotifier* notifier                 ,
                          const CEvent& eventid               ,
                          CIEventHandlerFunctorBase* callback );
 
     private:
 
+    /** A walk over the notifiers during which a callback can destroy the observer or notifiers still ahead of it */
+    class CNotifierWalk;
+    friend class CNotifierWalk;
+
     typedef GUCEF::set< CNotifier*, std::less< CNotifier* >, gucef_allocator< CNotifier* > > TNotifierList;
 
     TNotifierList m_notifiers;
-    MT::CMutex m_notifiersLock;     /**< guards m_notifiers only, never held while a notifier is called: a leaf lock */
+    CNotifierWalk* m_notifierWalks; /**< the walks in progress, the last one started first */
+    MT::CMutex m_notifiersLock;     /**< guards m_notifiers and m_notifierWalks only, never held while a notifier is called: a leaf lock */
 };
 
 /*-------------------------------------------------------------------------//

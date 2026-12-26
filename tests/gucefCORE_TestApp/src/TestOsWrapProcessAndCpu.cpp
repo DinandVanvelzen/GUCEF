@@ -369,6 +369,43 @@ PerformOsWrapProcessAndCpuTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "CpuInfo: the highest clocks of the slowest and the fastest core" )
+    try
+    {
+        CORE::UInt32 slowest = 1;
+        CORE::UInt32 fastest = 1;
+        bool isKnown = CORE::GetCpuCoreMaxClocks( slowest, fastest );
+        if ( isKnown )
+        {
+            ASSERT_TRUE( slowest >= 10 && slowest <= fastest && fastest < 100000 );
+
+            // they do not depend on what the cores do at the moment
+            CORE::UInt32 slowestAgain = 0;
+            CORE::UInt32 fastestAgain = 0;
+            ASSERT_TRUE( CORE::GetCpuCoreMaxClocks( slowestAgain, fastestAgain ) );
+            #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+            FILE* clockFile = fopen( "/sys/devices/system/cpu/cpu0/cpufreq/cpuinfo_max_freq", "r" );
+            if ( NULL != clockFile )
+            {
+                unsigned long kiloHertz = 0;
+                ASSERT_TRUE( 1 == fscanf( clockFile, "%lu", &kiloHertz ) );
+                fclose( clockFile );
+                ASSERT_TRUE( slowestAgain == slowest && fastestAgain == fastest );
+                ASSERT_TRUE( slowest <= kiloHertz / 1000 && kiloHertz / 1000 <= fastest );
+            }
+            #endif
+        }
+        else
+        {
+            ASSERT_TRUE( 0 == slowest && 0 == fastest );
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "CpuInfo: a text with multi byte characters is parsed to its last byte when it comes in a string" )
     try
     {

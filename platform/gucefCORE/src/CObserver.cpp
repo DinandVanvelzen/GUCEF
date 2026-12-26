@@ -65,7 +65,70 @@ namespace CORE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/**
+ *  Walks the notifiers an observer is linked to when the walk starts, none of its locks is held in between. A notifier
+ *  that is called can have the observer destroyed, or a notifier that the walk did not get to yet:
+ *  - the destruction of the observer ends the walk
+ *  - a notifier that is unlinked on the thread of the walk is passed by. One that another thread unlinks is not: that
+ *    thread may still be calling the observer, and the call to the notifier waits for it
+ */
+class CObserver::CNotifierWalk
+{
+    public:
+
+    explicit CNotifierWalk( CObserver& observer )
+        : m_observer( &observer )
+        , m_outerWalk( GUCEF_NULL )
+        , m_threadId( MT::GetCurrentThreadID() )
+        , m_ahead()
+    {
+        MT::CScopeMutex lock( observer.m_notifiersLock );
+        m_ahead = observer.m_notifiers;
+        m_outerWalk = observer.m_notifierWalks;
+        observer.m_notifierWalks = this;
+    }
+
+    ~CNotifierWalk()
+    {
+        if ( GUCEF_NULL == m_observer )
+            return;
+
+        MT::CScopeMutex lock( m_observer->m_notifiersLock );
+        CNotifierWalk** link = &m_observer->m_notifierWalks;
+        while ( GUCEF_NULL != *link && this != *link )
+            link = &(*link)->m_outerWalk;
+        if ( GUCEF_NULL != *link )
+            *link = m_outerWalk;
+    }
+
+    /** @return the next notifier, NULL when there is none or the observer is gone */
+    CNotifier* Next( void )
+    {
+        if ( GUCEF_NULL == m_observer || m_ahead.empty() )
+            return GUCEF_NULL;
+        CNotifier* notifier = *m_ahead.begin();
+        m_ahead.erase( m_ahead.begin() );
+        return notifier;
+    }
+
+    CObserver* m_observer;          /**< NULL once the observer is destroyed */
+    CNotifierWalk* m_outerWalk;
+    TThreadId m_threadId;
+    TNotifierList m_ahead;          /**< only used on the thread of the walk */
+
+    private:
+
+    CNotifierWalk( const CNotifierWalk& src );                  /**< not implemented */
+    CNotifierWalk& operator=( const CNotifierWalk& src );       /**< not implemented */
+};
+
+/*-------------------------------------------------------------------------*/
+
 CObserver::CObserver( void )
+    : CIObserver()
+    , m_notifiers()
+    , m_notifierWalks( GUCEF_NULL )
+    , m_notifiersLock()
 {GUCEF_TRACE;
 
 }
@@ -73,6 +136,10 @@ CObserver::CObserver( void )
 /*-------------------------------------------------------------------------*/
 
 CObserver::CObserver( const CObserver& src )
+    : CIObserver( src )
+    , m_notifiers()
+    , m_notifierWalks( GUCEF_NULL )
+    , m_notifiersLock()
 {GUCEF_TRACE;
 
     // We intentionally do not copy subscriptions
@@ -102,21 +169,24 @@ CObserver::SignalUpcomingObserverDestruction( void )
      *  notifier takes its lock to remove us, which waits for a delivery in progress, and has us updated through
      *  UnlinkFrom().
      */
-    TNotifierList listcopy;
     {
-        MT::CScopeMutex lock( m_notifiersLock );
-        listcopy = m_notifiers;
-    }
-
-    TNotifierList::iterator i( listcopy.begin() );
-    while ( i != listcopy.end() )
-    {
-        (*i)->OnObserverDestroy( this );
-        ++i;
+        CNotifierWalk walk( *this );
+        CNotifier* notifier = walk.Next();
+        while ( GUCEF_NULL != notifier )
+        {
+            notifier->OnObserverDestroy( this );
+            notifier = walk.Next();
+        }
     }
 
     MT::CScopeMutex lock( m_notifiersLock );
     m_notifiers.clear();
+    while ( GUCEF_NULL != m_notifierWalks )
+    {
+        // This observer is destroyed by a callback of the walk, which ends without it
+        m_notifierWalks->m_observer = GUCEF_NULL;
+        m_notifierWalks = m_notifierWalks->m_outerWalk;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -149,21 +219,18 @@ CObserver::UnsubscribeAllFromObserver( void )
      *  Neatly un-subscribe from all notifiers
      *  The list lock is not held while calling a notifier, see SignalUpcomingObserverDestruction()
      */
-    TNotifierList listcopy;
-    {
-        MT::CScopeMutex lock( m_notifiersLock );
-        listcopy = m_notifiers;
-    }
-    TNotifierList::iterator i( listcopy.begin() );
-    while ( i != listcopy.end() )
+    CNotifierWalk walk( *this );
+    CNotifier* notifier = walk.Next();
+    while ( GUCEF_NULL != notifier )
     {
         /*
          *  It might not be evident here but it is the notifier
-         *  who updates our administration which is why we had to make a copy of
+         *  who updates our administration which is why the walk has a copy of
          *  our notifier list.
+         *  This observer may be gone after the call, destroyed when it was told that it is unsubscribed
          */
-        (*i)->Unsubscribe( this );
-        ++i;
+        notifier->Unsubscribe( this );
+        notifier = walk.Next();
     }
 }
 
@@ -234,6 +301,15 @@ CObserver::UnlinkFrom( CNotifier* notifier )
 
     MT::CScopeMutex lock( m_notifiersLock );
     m_notifiers.erase( notifier );
+    if ( GUCEF_NULL != m_notifierWalks )
+    {
+        const TThreadId threadId = MT::GetCurrentThreadID();
+        for ( CNotifierWalk* walk = m_notifierWalks; GUCEF_NULL != walk; walk = walk->m_outerWalk )
+        {
+            if ( threadId == walk->m_threadId )
+                walk->m_ahead.erase( notifier );
+        }
+    }
 }
 
 /*-------------------------------------------------------------------------*/

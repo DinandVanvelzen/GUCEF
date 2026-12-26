@@ -126,6 +126,7 @@ rwl_create( UInt32 writer_overrules );
  *      This function should only be called when all threads using the lock have
  *      finished using it. A thread that waits for the lock at that moment does not get it and one that has it
  *      is waited for, but a thread that uses the lock afterwards uses memory that is gone.
+ *      What the calling thread itself still has of the lock is let go of.
  */
 GUCEF_MT_PUBLIC_C void
 rwl_destroy( TRWLock *rwlock );

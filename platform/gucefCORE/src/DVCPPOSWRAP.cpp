@@ -3278,6 +3278,79 @@ GetLogicalCpuDescriptions( TLogicalCpuDescriptionVector& descriptions )
     #endif
 }
 
+/*--------------------------------------------------------------------------*/
+
+/** Takes the clock of one more core into the lowest and highest one, 0 being no clock */
+static void
+AddCoreClock( UInt32 megaHertz, UInt32& slowestMHz, UInt32& fastestMHz )
+{GUCEF_TRACE;
+
+    if ( 0 == megaHertz )
+        return;
+    if ( 0 == slowestMHz || megaHertz < slowestMHz )
+        slowestMHz = megaHertz;
+    if ( megaHertz > fastestMHz )
+        fastestMHz = megaHertz;
+}
+
+/*--------------------------------------------------------------------------*/
+
+bool
+GetCpuCoreMaxClocks( UInt32& slowestMHz, UInt32& fastestMHz )
+{GUCEF_TRACE;
+
+    slowestMHz = 0;
+    fastestMHz = 0;
+
+    #if ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) )
+
+    // in kHz per logical processor; one that is off line has no file
+    const long configuredCount = ::sysconf( _SC_NPROCESSORS_CONF );
+    for ( long i=0; i<configuredCount; ++i )
+    {
+        char path[ 96 ];
+        sprintf( path, "/sys/devices/system/cpu/cpu%ld/cpufreq/cpuinfo_max_freq", i );
+        FILE* clockFile = fopen( path, "r" );
+        if ( GUCEF_NULL == clockFile )
+            continue;
+        unsigned long kiloHertz = 0;
+        if ( 1 == fscanf( clockFile, "%lu", &kiloHertz ) )
+            AddCoreClock( (UInt32) ( kiloHertz / 1000 ), slowestMHz, fastestMHz );
+        fclose( clockFile );
+    }
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS )
+
+    UInt64 frequencyInHz = 0;
+    size_t size = sizeof( frequencyInHz );
+    if ( 0 == ::sysctlbyname( "hw.cpufrequency_max", &frequencyInHz, &size, GUCEF_NULL, 0 ) )
+        AddCoreClock( (UInt32) ( frequencyInHz / 1000000 ), slowestMHz, fastestMHz );
+
+    #elif ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    GUCEF::vector< PROCESSOR_POWER_INFORMATION > powerInfo( GetLogicalCPUCount() );
+    if ( !powerInfo.empty() )
+    {
+        memset( &powerInfo[ 0 ], 0, sizeof( PROCESSOR_POWER_INFORMATION ) * powerInfo.size() );
+        if ( 0 == ::CallNtPowerInformation( ProcessorInformation, GUCEF_NULL, 0, &powerInfo[ 0 ], (ULONG) ( sizeof( PROCESSOR_POWER_INFORMATION ) * powerInfo.size() ) ) )
+        {
+            for ( size_t i=0; i<powerInfo.size(); ++i )
+                AddCoreClock( (UInt32) powerInfo[ i ].MaxMhz, slowestMHz, fastestMHz );
+        }
+    }
+
+    #endif
+
+    if ( 0 == fastestMHz )
+    {
+        TLogicalCpuDescriptionVector descriptions;
+        GetLogicalCpuDescriptions( descriptions );
+        for ( size_t i=0; i<descriptions.size(); ++i )
+            AddCoreClock( (UInt32) descriptions[ i ].cpuMhz, slowestMHz, fastestMHz );
+    }
+    return fastestMHz > 0;
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

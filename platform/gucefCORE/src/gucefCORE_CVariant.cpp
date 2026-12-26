@@ -185,76 +185,57 @@ MicrosFromVariantPayload( const TVariantData& data )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  The text form "numerator/denominator" of a fraction variant payload in either byte order, as CTFraction writes it.
+ *  The text form "numerator/denominator" of a fraction variant payload in native byte order, as CTFraction writes it.
  *  Returns false when the payload is not there (a 64 bit pair without its heap data)
  */
 static bool
 FractionVariantAsText( const TVariantData& data, CString& text )
 {
-    // the type ids of the little endian variants are even, those of the big endian variants odd
-    #if ( GUCEF_PLATFORM_BYTEORDER_ENDIAN == GUCEF_BYTEORDER_LITTLE_ENDIAN )
-    const bool swap = 0 != ( data.containedType % 2 );
-    #else
-    const bool swap = 0 == ( data.containedType % 2 );
-    #endif
-
     switch ( data.containedType )
     {
-        case GUCEF_DATATYPE_INT32T2_LE_FRACTION:
-        case GUCEF_DATATYPE_INT32T2_BE_FRACTION:
+        case GUCEF_DATATYPE_INT32T2_FRACTION:
         {
             Int32 n = data.union_data.fraction_data.union_data.int32t2_data.numerator;
             Int32 d = data.union_data.fraction_data.union_data.int32t2_data.denominator;
-            if ( swap ) { n = SwapEndianInt32( n ); d = SwapEndianInt32( d ); }
             text = ToString( n ) + '/' + ToString( d );
             return true;
         }
-        case GUCEF_DATATYPE_UINT32T2_LE_FRACTION:
-        case GUCEF_DATATYPE_UINT32T2_BE_FRACTION:
+        case GUCEF_DATATYPE_UINT32T2_FRACTION:
         {
             UInt32 n = data.union_data.fraction_data.union_data.uint32t2_data.numerator;
             UInt32 d = data.union_data.fraction_data.union_data.uint32t2_data.denominator;
-            if ( swap ) { n = SwapEndianUInt32( n ); d = SwapEndianUInt32( d ); }
             text = ToString( n ) + '/' + ToString( d );
             return true;
         }
-        case GUCEF_DATATYPE_INT64_INT32_LE_FRACTION:
-        case GUCEF_DATATYPE_INT64_INT32_BE_FRACTION:
+        case GUCEF_DATATYPE_INT64_INT32_FRACTION:
         {
             Int64 n = data.union_data.fraction_data.union_data.int64_int32_data.numerator;
             Int32 d = data.union_data.fraction_data.union_data.int64_int32_data.denominator;
-            if ( swap ) { n = SwapEndianInt64( n ); d = SwapEndianInt32( d ); }
             text = ToString( n ) + '/' + ToString( d );
             return true;
         }
-        case GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION:
-        case GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION:
+        case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
         {
             UInt64 n = data.union_data.fraction_data.union_data.uint64_uint32_data.numerator;
             UInt32 d = data.union_data.fraction_data.union_data.uint64_uint32_data.denominator;
-            if ( swap ) { n = SwapEndianUInt64( n ); d = SwapEndianUInt32( d ); }
             text = ToString( n ) + '/' + ToString( d );
             return true;
         }
-        case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
-        case GUCEF_DATATYPE_INT64T2_BE_FRACTION:
+        case GUCEF_DATATYPE_INT64T2_FRACTION:
         {
             if ( data.union_data.heap_data.union_data.void_heap_data == GUCEF_NULL || data.union_data.heap_data.heap_data_size < sizeof( TInt64T2Fraction ) )
                 return false;
             Int64 n = data.union_data.heap_data.union_data.fraction_int64t2_data->numerator;
             Int64 d = data.union_data.heap_data.union_data.fraction_int64t2_data->denominator;
-            if ( swap ) { n = SwapEndianInt64( n ); d = SwapEndianInt64( d ); }
             text = ToString( n ) + '/' + ToString( d );
             return true;
         }
-        case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
-        case GUCEF_DATATYPE_UINT64T2_BE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_FRACTION:
         {
             if ( data.union_data.heap_data.union_data.void_heap_data == GUCEF_NULL || data.union_data.heap_data.heap_data_size < sizeof( TUInt64T2Fraction ) )
                 return false;
             UInt64 n = data.union_data.heap_data.union_data.fraction_uint64t2_data->numerator;
             UInt64 d = data.union_data.heap_data.union_data.fraction_uint64t2_data->denominator;
-            if ( swap ) { n = SwapEndianUInt64( n ); d = SwapEndianUInt64( d ); }
             text = ToString( n ) + '/' + ToString( d );
             return true;
         }
@@ -278,6 +259,69 @@ DecimalFromVariantPayload( const TVariantData& data, CDecimal& result )
     if ( DecimalStatusIsError( CDecimal::FromUnscaled( unscaled, data.union_data.decimal_data.scale, result ) ) )
         return DECIMALSTATUS_INVALID_OPERAND;
     return DECIMALSTATUS_OK;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Whether the value is a number, fraction or text held in the byte order this machine does not calculate in.
+ *  The accessors read such a value through a copy in the byte order of this machine.
+ *  Timestamps, dates and decimals are converted where their payload is read
+ */
+static bool
+IsInOtherByteOrder( const CVariant& var )
+{
+    switch ( var.GetTypeId() )
+    {
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_INT64_UINT8_LE_DECIMAL:
+        case GUCEF_DATATYPE_INT64_UINT8_BE_DECIMAL:
+        case GUCEF_DATATYPE_BOOLEAN_UTF16_LE_STRING:
+        case GUCEF_DATATYPE_BOOLEAN_UTF16_BE_STRING:
+        case GUCEF_DATATYPE_BOOLEAN_UTF32_LE_STRING:
+        case GUCEF_DATATYPE_BOOLEAN_UTF32_BE_STRING:
+            return false;
+        default:
+        {
+            #if ( ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN ) || ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_UNKNOWN_ENDIAN ) )
+            return var.IsBigEndian();
+            #else
+            return var.IsLittleEndian();
+            #endif
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+static CVariant
+NativeByteOrderCopy( const CVariant& var )
+{
+    CVariant native( var );
+    native.ToNativeEndian();
+    return native;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The number of code units of UTF-16 or UTF-32 data, a terminating null code unit is not part of the text */
+static UInt32
+TextCodeUnits( const TVariantData& data, UInt32 unitSize )
+{
+    static const char nullUnit[ sizeof( UInt32 ) ] = { 0, 0, 0, 0 };
+    UInt32 units = data.union_data.heap_data.heap_data_size / unitSize;
+    if ( 0 < units && 0 == memcmp( data.union_data.heap_data.union_data.char_heap_data + ( ( units-1 ) * unitSize ), nullUnit, unitSize ) )
+        --units;
+    return units;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1079,6 +1123,34 @@ CVariant::CVariant( const CDecimal& data )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Whether data of the given type can be linked to at the given address. Heap data of the UTF-16 and UTF-32 string
+ *  types is read as code units and that of the 64 bit fraction types as 64 bit numbers: at an address that is not
+ *  aligned for them the reads are misaligned (undefined behaviour, a fault on some processors). Linked data comes
+ *  from wherever the caller has it, for instance a value at any offset in a serialized buffer.
+ */
+static bool
+IsAlignedForLinking( const void* data, UInt8 varType )
+{GUCEF_TRACE;
+
+    size_t alignment = 1;
+    switch ( varType )
+    {
+        case GUCEF_DATATYPE_UTF16_LE_STRING:
+        case GUCEF_DATATYPE_UTF16_BE_STRING:        { alignment = sizeof( UInt16 ); break; }
+        case GUCEF_DATATYPE_UTF32_LE_STRING:
+        case GUCEF_DATATYPE_UTF32_BE_STRING:        { alignment = sizeof( UInt32 ); break; }
+        case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64T2_BE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_BE_FRACTION:   { alignment = sizeof( UInt64 ); break; }
+        default:                                    { break; }
+    }
+    return 0 == ( reinterpret_cast< size_t >( data ) % alignment );
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CVariant::Set( const TVariantData* src, bool linkOnlyForDynMem )
 {GUCEF_TRACE;
@@ -1091,7 +1163,8 @@ CVariant::Set( const TVariantData* src, bool linkOnlyForDynMem )
         // into a private copy
         if ( UsesDynamicMemory( src->containedType ) )
         {
-            if ( !linkOnlyForDynMem )
+            // data that is not aligned for the type is copied also when a link is asked for, the copy is aligned
+            if ( !linkOnlyForDynMem || !IsAlignedForLinking( src->union_data.heap_data.union_data.void_heap_data, src->containedType ) )
             {
                 if ( 0 < src->union_data.heap_data.heap_data_size && GUCEF_NULL != src->union_data.heap_data.union_data.void_heap_data )
                 {
@@ -1262,6 +1335,13 @@ CVariant&
 CVariant::ToLittleEndian( void )
 {GUCEF_TRACE;
 
+    // linked data belongs to the caller: its bytes are swapped in a copy
+    if ( IsDynamicMemoryLinked() && IsBigEndian() )
+    {
+        CVariant owned( *this );
+        owned.TransferOwnershipTo( *this );
+    }
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_BE_INT16:
@@ -1350,15 +1430,21 @@ CVariant::ToLittleEndian( void )
 
         case GUCEF_DATATYPE_INT64T2_BE_FRACTION:
             {
-                m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator );
-                m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator );
+                if ( sizeof( TInt64T2Fraction ) <= m_variantData.union_data.heap_data.heap_data_size )
+                {
+                    m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator );
+                    m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator );
+                }
                 m_variantData.containedType = GUCEF_DATATYPE_INT64T2_LE_FRACTION;
                 return *this;
             }
         case GUCEF_DATATYPE_UINT64T2_BE_FRACTION:
             {
-                m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator );
-                m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator );
+                if ( sizeof( TUInt64T2Fraction ) <= m_variantData.union_data.heap_data.heap_data_size )
+                {
+                    m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator );
+                    m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator );
+                }
                 m_variantData.containedType = GUCEF_DATATYPE_UINT64T2_LE_FRACTION;
                 return *this;
             }
@@ -1383,6 +1469,13 @@ CVariant::ToLittleEndian( void )
 CVariant&
 CVariant::ToBigEndian( void )
 {GUCEF_TRACE;
+
+    // linked data belongs to the caller: its bytes are swapped in a copy
+    if ( IsDynamicMemoryLinked() && IsLittleEndian() )
+    {
+        CVariant owned( *this );
+        owned.TransferOwnershipTo( *this );
+    }
 
     switch ( m_variantData.containedType )
     {
@@ -1473,15 +1566,21 @@ CVariant::ToBigEndian( void )
 
         case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
             {
-                m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator );
-                m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator );
+                if ( sizeof( TInt64T2Fraction ) <= m_variantData.union_data.heap_data.heap_data_size )
+                {
+                    m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->numerator );
+                    m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_int64t2_data->denominator );
+                }
                 m_variantData.containedType = GUCEF_DATATYPE_INT64T2_BE_FRACTION;
                 return *this;
             }
         case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
             {
-                m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator );
-                m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator );
+                if ( sizeof( TUInt64T2Fraction ) <= m_variantData.union_data.heap_data.heap_data_size )
+                {
+                    m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->numerator );
+                    m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator = SwapEndianInt64( m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data->denominator );
+                }
                 m_variantData.containedType = GUCEF_DATATYPE_UINT64T2_BE_FRACTION;
                 return *this;
             }
@@ -1672,8 +1771,10 @@ CVariant::IsFloat( void ) const
 
     switch ( m_variantData.containedType )
     {
-        case GUCEF_DATATYPE_FLOAT32:
-        case GUCEF_DATATYPE_FLOAT64:
+        case GUCEF_DATATYPE_LE_FLOAT32:
+        case GUCEF_DATATYPE_BE_FLOAT32:
+        case GUCEF_DATATYPE_LE_FLOAT64:
+        case GUCEF_DATATYPE_BE_FLOAT64:
         {
             return true;
         }
@@ -1793,7 +1894,8 @@ CVariant::IsString( void ) const
         case GUCEF_DATATYPE_UTF8_STRING:
         case GUCEF_DATATYPE_UTF16_LE_STRING:
         case GUCEF_DATATYPE_UTF16_BE_STRING:
-        case GUCEF_DATATYPE_UTF32_STRING:
+        case GUCEF_DATATYPE_UTF32_LE_STRING:
+        case GUCEF_DATATYPE_UTF32_BE_STRING:
         case GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING:
         case GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING:
         {
@@ -1979,7 +2081,8 @@ CVariant::IsNULLOrEmpty( void ) const
             return 0 == m_variantData.union_data.heap_data.heap_data_size ||
                    ( 2 == m_variantData.union_data.heap_data.heap_data_size && 0 == *( (const UInt16*) m_variantData.union_data.heap_data.union_data.char_heap_data ) );
         }
-        case GUCEF_DATATYPE_UTF32_STRING:
+        case GUCEF_DATATYPE_UTF32_LE_STRING:
+        case GUCEF_DATATYPE_UTF32_BE_STRING:
         {
             return 0 == m_variantData.union_data.heap_data.heap_data_size ||
                    ( 4 == m_variantData.union_data.heap_data.heap_data_size && 0 == *( (const UInt32*) m_variantData.union_data.heap_data.union_data.char_heap_data ) );
@@ -2088,6 +2191,9 @@ bool
 CVariant::AsBool( bool defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsBool( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_BOOLEAN_INT32:
@@ -2128,7 +2234,7 @@ CVariant::AsBool( bool defaultIfNeeded, bool resolveVarsIfApplicable ) const
             if ( IsInteger() )
                 return 0 != AsUInt64();
             if ( IsFloat() || IsFraction() )
-                return std::fabs( AsFloat64() - 0.0 ) < GUCEF_FLOAT64_COMPARISON_EPSILON;
+                return std::fabs( AsFloat64() ) >= GUCEF_FLOAT64_COMPARISON_EPSILON;
 
             return defaultIfNeeded;
         }
@@ -2140,6 +2246,9 @@ CVariant::AsBool( bool defaultIfNeeded, bool resolveVarsIfApplicable ) const
 Int8
 CVariant::AsInt8( Int8 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt8( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2184,6 +2293,9 @@ UInt8
 CVariant::AsUInt8( UInt8 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt8( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT8: return (UInt8) m_variantData.union_data.int8_data;
@@ -2226,6 +2338,9 @@ CVariant::AsUInt8( UInt8 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 Int16
 CVariant::AsInt16( Int16 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt16( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2270,6 +2385,9 @@ UInt16
 CVariant::AsUInt16( UInt16 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt16( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT8: return (UInt16) m_variantData.union_data.int8_data;
@@ -2312,6 +2430,9 @@ CVariant::AsUInt16( UInt16 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 Int32
 CVariant::AsInt32( Int32 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt32( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2357,6 +2478,9 @@ CVariant::AsInt32( Int32 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 UInt32
 CVariant::AsUInt32( UInt32 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt32( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2406,6 +2530,9 @@ CVariant::AsUInt32( UInt32 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 Int64
 CVariant::AsInt64( Int64 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt64( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2459,6 +2586,9 @@ CVariant::AsInt64( Int64 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 UInt64
 CVariant::AsUInt64( UInt64 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt64( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2519,6 +2649,9 @@ size_t
 CVariant::AsSizeT( size_t defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsSizeT( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT8: return (size_t) m_variantData.union_data.int8_data;
@@ -2571,6 +2704,9 @@ CVariant::AsSizeT( size_t defaultIfNeeded, bool resolveVarsIfApplicable ) const
 Float32
 CVariant::AsFloat32( Float32 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsFloat32( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2637,6 +2773,9 @@ CVariant::AsFloat32( Float32 defaultIfNeeded, bool resolveVarsIfApplicable ) con
 Float64
 CVariant::AsFloat64( Float64 defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsFloat64( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -2736,48 +2875,63 @@ CVariant::AsVoidPtr( const void* defaultIfNeeded ) const
         case GUCEF_DATATYPE_VOID: return GUCEF_NULL;
         case GUCEF_DATATYPE_INT8: return &m_variantData.union_data.int8_data;
         case GUCEF_DATATYPE_UINT8: return &m_variantData.union_data.uint8_data;
-        case GUCEF_DATATYPE_INT16: return &m_variantData.union_data.int16_data;
-        case GUCEF_DATATYPE_UINT16: return &m_variantData.union_data.uint16_data;
-        case GUCEF_DATATYPE_INT32: return &m_variantData.union_data.int32_data;
-        case GUCEF_DATATYPE_UINT32: return &m_variantData.union_data.uint32_data;
-        case GUCEF_DATATYPE_INT64: return &m_variantData.union_data.int64_data;
-        case GUCEF_DATATYPE_UINT64: return &m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_FLOAT32: return &m_variantData.union_data.float32_data;
-        case GUCEF_DATATYPE_FLOAT64: return &m_variantData.union_data.float64_data;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.int64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.int64_data;
-        case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.int32_data;
-        case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.int32_data;
+        case GUCEF_DATATYPE_LE_INT16:
+        case GUCEF_DATATYPE_BE_INT16: return &m_variantData.union_data.int16_data;
+        case GUCEF_DATATYPE_LE_UINT16:
+        case GUCEF_DATATYPE_BE_UINT16: return &m_variantData.union_data.uint16_data;
+        case GUCEF_DATATYPE_LE_INT32:
+        case GUCEF_DATATYPE_BE_INT32:
+        case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
         case GUCEF_DATATYPE_BOOLEAN_INT32: return &m_variantData.union_data.int32_data;
-        case GUCEF_DATATYPE_BINARY_BSOB: return m_variantData.union_data.bsob_data;
-        case GUCEF_DATATYPE_INT32T2_FRACTION: return &m_variantData.union_data.fraction_data.union_data.int32t2_data;
-        case GUCEF_DATATYPE_UINT32T2_FRACTION: return &m_variantData.union_data.fraction_data.union_data.uint32t2_data;
-        case GUCEF_DATATYPE_INT64_INT32_FRACTION: return &m_variantData.union_data.fraction_data.union_data.int64_int32_data;
-        case GUCEF_DATATYPE_UINT64_UINT32_FRACTION: return &m_variantData.union_data.fraction_data.union_data.uint64_uint32_data;
-        case GUCEF_DATATYPE_INT64_UINT8_LE_DECIMAL: return &m_variantData.union_data.decimal_data;
+        case GUCEF_DATATYPE_LE_UINT32:
+        case GUCEF_DATATYPE_BE_UINT32: return &m_variantData.union_data.uint32_data;
+        case GUCEF_DATATYPE_LE_INT64:
+        case GUCEF_DATATYPE_BE_INT64:
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.int64_data;
+        case GUCEF_DATATYPE_LE_UINT64:
+        case GUCEF_DATATYPE_BE_UINT64:
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH: return &m_variantData.union_data.uint64_data;
+        case GUCEF_DATATYPE_LE_FLOAT32:
+        case GUCEF_DATATYPE_BE_FLOAT32: return &m_variantData.union_data.float32_data;
+        case GUCEF_DATATYPE_LE_FLOAT64:
+        case GUCEF_DATATYPE_BE_FLOAT64: return &m_variantData.union_data.float64_data;
+        case GUCEF_DATATYPE_INT32T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT32T2_BE_FRACTION: return &m_variantData.union_data.fraction_data.union_data.int32t2_data;
+        case GUCEF_DATATYPE_UINT32T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT32T2_BE_FRACTION: return &m_variantData.union_data.fraction_data.union_data.uint32t2_data;
+        case GUCEF_DATATYPE_INT64_INT32_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64_INT32_BE_FRACTION: return &m_variantData.union_data.fraction_data.union_data.int64_int32_data;
+        case GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION: return &m_variantData.union_data.fraction_data.union_data.uint64_uint32_data;
+        case GUCEF_DATATYPE_INT64_UINT8_LE_DECIMAL:
         case GUCEF_DATATYPE_INT64_UINT8_BE_DECIMAL: return &m_variantData.union_data.decimal_data;
-        case GUCEF_DATATYPE_CONST_DATA_MEMORY_ADDRESS: return m_variantData.union_data.memory_address_data.objPtr;
+        case GUCEF_DATATYPE_BINARY_BSOB: return m_variantData.union_data.bsob_data;
+        case GUCEF_DATATYPE_CONST_DATA_MEMORY_ADDRESS:
         case GUCEF_DATATYPE_DATA_MEMORY_ADDRESS: return m_variantData.union_data.memory_address_data.objPtr;
         case GUCEF_DATATYPE_FUNCTION_MEMORY_ADDRESS: return sizeof( TDefaultFuncPtr ) == sizeof( void* ) ? reinterpret_cast< const void* >( m_variantData.union_data.memory_address_data.funcPtr ) : defaultIfNeeded;
 
-        case GUCEF_DATATYPE_BOOLEAN_ASCII_STRING: return m_variantData.union_data.heap_data.union_data.char_heap_data;
-        case GUCEF_DATATYPE_BOOLEAN_UTF8_STRING: return m_variantData.union_data.heap_data.union_data.char_heap_data;
-        case GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING: return m_variantData.union_data.heap_data.union_data.char_heap_data;
-        case GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING: return m_variantData.union_data.heap_data.union_data.char_heap_data;
-        case GUCEF_DATATYPE_ASCII_STRING: return m_variantData.union_data.heap_data.union_data.char_heap_data;
+        case GUCEF_DATATYPE_BOOLEAN_ASCII_STRING:
+        case GUCEF_DATATYPE_BOOLEAN_UTF8_STRING:
+        case GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING:
+        case GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING:
+        case GUCEF_DATATYPE_ASCII_STRING:
         case GUCEF_DATATYPE_UTF8_STRING: return m_variantData.union_data.heap_data.union_data.char_heap_data;
-        case GUCEF_DATATYPE_UTF16_LE_STRING: return m_variantData.union_data.heap_data.union_data.void_heap_data;
-        case GUCEF_DATATYPE_UTF16_BE_STRING: return m_variantData.union_data.heap_data.union_data.void_heap_data;
-        case GUCEF_DATATYPE_UTF32_STRING: return m_variantData.union_data.heap_data.union_data.void_heap_data;
+        case GUCEF_DATATYPE_UTF16_LE_STRING:
+        case GUCEF_DATATYPE_UTF16_BE_STRING:
+        case GUCEF_DATATYPE_UTF32_LE_STRING:
+        case GUCEF_DATATYPE_UTF32_BE_STRING:
         case GUCEF_DATATYPE_BINARY_BLOB: return m_variantData.union_data.heap_data.union_data.void_heap_data;
-        case GUCEF_DATATYPE_INT64T2_FRACTION: return m_variantData.union_data.heap_data.union_data.fraction_int64t2_data;
-        case GUCEF_DATATYPE_UINT64T2_FRACTION: return m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data;
+        case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64T2_BE_FRACTION: return m_variantData.union_data.heap_data.union_data.fraction_int64t2_data;
+        case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_BE_FRACTION: return m_variantData.union_data.heap_data.union_data.fraction_uint64t2_data;
 
         default:
         {
@@ -2803,29 +2957,7 @@ CVariant::ByteSize( bool includeNullTerm ) const
 
     switch ( m_variantData.containedType )
     {
-        case GUCEF_DATATYPE_INT8: return sizeof m_variantData.union_data.int8_data;
-        case GUCEF_DATATYPE_UINT8: return sizeof m_variantData.union_data.uint8_data;
-        case GUCEF_DATATYPE_INT16: return sizeof m_variantData.union_data.int16_data;
-        case GUCEF_DATATYPE_UINT16: return sizeof m_variantData.union_data.uint16_data;
-        case GUCEF_DATATYPE_INT32: return sizeof m_variantData.union_data.int32_data;
-        case GUCEF_DATATYPE_UINT32: return sizeof m_variantData.union_data.uint32_data;
-        case GUCEF_DATATYPE_INT64: return sizeof m_variantData.union_data.int64_data;
-        case GUCEF_DATATYPE_UINT64: return sizeof m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_FLOAT32: return sizeof m_variantData.union_data.float32_data;
-        case GUCEF_DATATYPE_FLOAT64: return sizeof m_variantData.union_data.float64_data;
-        case GUCEF_DATATYPE_BOOLEAN_INT32: return sizeof m_variantData.union_data.int32_data;
-        case GUCEF_DATATYPE_BINARY_BSOB: return sizeof m_variantData.union_data.bsob_data;
         case GUCEF_DATATYPE_BINARY_BLOB: return m_variantData.union_data.heap_data.heap_data_size;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.uint64_data;
-        case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.int64_data;
-        case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.int64_data;
-        case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.int32_data;
-        case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH: return sizeof m_variantData.union_data.int32_data;
 
         case GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING:
         case GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING:
@@ -2845,41 +2977,37 @@ CVariant::ByteSize( bool includeNullTerm ) const
         case GUCEF_DATATYPE_UTF16_LE_STRING:
         case GUCEF_DATATYPE_UTF16_BE_STRING:
         {
-            if ( includeNullTerm || 1 > m_variantData.union_data.heap_data.heap_data_size )
+            if ( includeNullTerm || sizeof( UInt16 ) > m_variantData.union_data.heap_data.heap_data_size )
                 return m_variantData.union_data.heap_data.heap_data_size;
 
-            const UInt16 lastCodePoint = *reinterpret_cast< const UInt16* >( m_variantData.union_data.heap_data.union_data.char_heap_data + m_variantData.union_data.heap_data.heap_data_size - 2 );
+            // the size need not be a multiple of the code unit, the last bytes are then not aligned for it
+            UInt16 lastCodePoint = 0;
+            memcpy( &lastCodePoint, m_variantData.union_data.heap_data.union_data.char_heap_data + m_variantData.union_data.heap_data.heap_data_size - sizeof( UInt16 ), sizeof( UInt16 ) );
             if ( 0 == lastCodePoint )
                 return m_variantData.union_data.heap_data.heap_data_size-2;
             return m_variantData.union_data.heap_data.heap_data_size;
         }
-        case GUCEF_DATATYPE_UTF32_STRING:
+        case GUCEF_DATATYPE_UTF32_LE_STRING:
+        case GUCEF_DATATYPE_UTF32_BE_STRING:
         {
-            if ( includeNullTerm || 4 > m_variantData.union_data.heap_data.heap_data_size )
+            if ( includeNullTerm || sizeof( UInt32 ) > m_variantData.union_data.heap_data.heap_data_size )
                 return m_variantData.union_data.heap_data.heap_data_size;
 
-            const UInt32 lastCodePoint = *reinterpret_cast< const UInt32* >( m_variantData.union_data.heap_data.union_data.char_heap_data + m_variantData.union_data.heap_data.heap_data_size - 4 );
+            // the size need not be a multiple of the code unit, the last bytes are then not aligned for it
+            UInt32 lastCodePoint = 0;
+            memcpy( &lastCodePoint, m_variantData.union_data.heap_data.union_data.char_heap_data + m_variantData.union_data.heap_data.heap_data_size - sizeof( UInt32 ), sizeof( UInt32 ) );
             if ( 0 == lastCodePoint )
                 return m_variantData.union_data.heap_data.heap_data_size-4;
             return m_variantData.union_data.heap_data.heap_data_size;
         }
 
-        case GUCEF_DATATYPE_INT32T2_FRACTION: return sizeof m_variantData.union_data.fraction_data.union_data.int32t2_data;
-        case GUCEF_DATATYPE_UINT32T2_FRACTION: return sizeof m_variantData.union_data.fraction_data.union_data.uint32t2_data;
-        case GUCEF_DATATYPE_INT64_INT32_FRACTION: return sizeof m_variantData.union_data.fraction_data.union_data.int64_int32_data;
-        case GUCEF_DATATYPE_UINT64_UINT32_FRACTION: return sizeof m_variantData.union_data.fraction_data.union_data.uint64_uint32_data;
-        case GUCEF_DATATYPE_INT64T2_FRACTION: return m_variantData.union_data.heap_data.heap_data_size;
-        case GUCEF_DATATYPE_UINT64T2_FRACTION: return m_variantData.union_data.heap_data.heap_data_size;
-        case GUCEF_DATATYPE_INT64_UINT8_LE_DECIMAL: return GUCEF_DECIMAL_PAYLOAD_SIZE;
-        case GUCEF_DATATYPE_INT64_UINT8_BE_DECIMAL: return GUCEF_DECIMAL_PAYLOAD_SIZE;
+        case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64T2_BE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_BE_FRACTION: return m_variantData.union_data.heap_data.heap_data_size;
 
-        case GUCEF_DATATYPE_CONST_DATA_MEMORY_ADDRESS: return sizeof m_variantData.union_data.memory_address_data.objPtr;
-        case GUCEF_DATATYPE_DATA_MEMORY_ADDRESS: return sizeof m_variantData.union_data.memory_address_data.objPtr;
-        case GUCEF_DATATYPE_FUNCTION_MEMORY_ADDRESS: return sizeof m_variantData.union_data.memory_address_data.funcPtr;
-
-        case GUCEF_DATATYPE_NULL:
-        case GUCEF_DATATYPE_NIL:
-        default: return 0;
+        // every other type has a fixed size, the same in both byte orders and on every platform
+        default: return GucefByteSizeOfFixedSizeType( m_variantData.containedType );
     }
 }
 
@@ -3262,34 +3390,6 @@ CVariant::operator=( void*& src )
 
 /*-------------------------------------------------------------------------*/
 
-/**
- *  Whether data of the given type can be linked to at the given address. Heap data of the UTF-16 and UTF-32 string
- *  types is read as code units and that of the 64 bit fraction types as 64 bit numbers: at an address that is not
- *  aligned for them the reads are misaligned (undefined behaviour, a fault on some processors). Linked data comes
- *  from wherever the caller has it, for instance a value at any offset in a serialized buffer.
- */
-static bool
-IsAlignedForLinking( const void* data, UInt8 varType )
-{GUCEF_TRACE;
-
-    size_t alignment = 1;
-    switch ( varType )
-    {
-        case GUCEF_DATATYPE_UTF16_LE_STRING:
-        case GUCEF_DATATYPE_UTF16_BE_STRING:        { alignment = sizeof( UInt16 ); break; }
-        case GUCEF_DATATYPE_UTF32_LE_STRING:
-        case GUCEF_DATATYPE_UTF32_BE_STRING:        { alignment = sizeof( UInt32 ); break; }
-        case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
-        case GUCEF_DATATYPE_INT64T2_BE_FRACTION:
-        case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
-        case GUCEF_DATATYPE_UINT64T2_BE_FRACTION:   { alignment = sizeof( UInt64 ); break; }
-        default:                                    { break; }
-    }
-    return 0 == ( reinterpret_cast< size_t >( data ) % alignment );
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CVariant::Set( const void* data, UInt32 dataSize, UInt8 varType, bool linkOnlyForDynMem )
 {GUCEF_TRACE;
@@ -3316,49 +3416,36 @@ CVariant::Set( const void* data, UInt32 dataSize, UInt8 varType, bool linkOnlyFo
         }
         case GUCEF_DATATYPE_LE_INT16:
         case GUCEF_DATATYPE_BE_INT16:
-        {
-            if ( GUCEF_NULL == data || dataSize < sizeof(Int16) )
-                return false;
-            memcpy( &m_variantData.union_data.int16_data, data, sizeof( Int16 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = GUCEF_DATATYPE_INT16;
-            return true;
-        }
         case GUCEF_DATATYPE_LE_UINT16:
         case GUCEF_DATATYPE_BE_UINT16:
         {
             if ( GUCEF_NULL == data || dataSize < sizeof(UInt16) )
                 return false;
             memcpy( &m_variantData.union_data.uint16_data, data, sizeof( UInt16 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = GUCEF_DATATYPE_UINT16;
+            m_variantData.containedType = varType;
             return true;
         }
         case GUCEF_DATATYPE_LE_INT32:
         case GUCEF_DATATYPE_BE_INT32:
-        {
-            if ( GUCEF_NULL == data || dataSize < sizeof(Int32) )
-                return false;
-            memcpy( &m_variantData.union_data.int32_data, data, sizeof( Int32 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = GUCEF_DATATYPE_INT32;
-            return true;
-        }
         case GUCEF_DATATYPE_LE_UINT32:
         case GUCEF_DATATYPE_BE_UINT32:
+        case GUCEF_DATATYPE_LE_FLOAT32:
+        case GUCEF_DATATYPE_BE_FLOAT32:
+        case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
+        case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
         {
             if ( GUCEF_NULL == data || dataSize < sizeof(UInt32) )
                 return false;
             memcpy( &m_variantData.union_data.uint32_data, data, sizeof( UInt32 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = GUCEF_DATATYPE_UINT32;
+            m_variantData.containedType = varType;
             return true;
         }
         case GUCEF_DATATYPE_LE_INT64:
         case GUCEF_DATATYPE_BE_INT64:
-        {
-            if ( GUCEF_NULL == data || dataSize < sizeof(Int64) )
-                return false;
-            memcpy( &m_variantData.union_data.int64_data, data, sizeof( Int64 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = GUCEF_DATATYPE_INT64;
-            return true;
-        }
+        case GUCEF_DATATYPE_LE_UINT64:
+        case GUCEF_DATATYPE_BE_UINT64:
+        case GUCEF_DATATYPE_LE_FLOAT64:
+        case GUCEF_DATATYPE_BE_FLOAT64:
         case GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH:
         case GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH:
         case GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH:
@@ -3367,38 +3454,11 @@ CVariant::Set( const void* data, UInt32 dataSize, UInt8 varType, bool linkOnlyFo
         case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MS_SINCE_UNIX_EPOCH:
         case GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
         case GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH:
-        case GUCEF_DATATYPE_LE_UINT64:
-        case GUCEF_DATATYPE_BE_UINT64:
         {
             if ( GUCEF_NULL == data || dataSize < sizeof(UInt64) )
                 return false;
             memcpy( &m_variantData.union_data.uint64_data, data, sizeof( UInt64 ) );     // the data need not be aligned for the type
             m_variantData.containedType = varType;
-            return true;
-        }
-        case GUCEF_DATATYPE_LE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
-        case GUCEF_DATATYPE_BE_DATE_IN_DAYS_SINCE_UNIX_EPOCH:
-        {
-            if ( GUCEF_NULL == data || dataSize < sizeof(Int32) )
-                return false;
-            memcpy( &m_variantData.union_data.int32_data, data, sizeof( Int32 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = varType;
-            return true;
-        }
-        case GUCEF_DATATYPE_FLOAT32:
-        {
-            if ( GUCEF_NULL == data || dataSize < sizeof(Float32) )
-                return false;
-            memcpy( &m_variantData.union_data.float32_data, data, sizeof( Float32 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = GUCEF_DATATYPE_FLOAT32;
-            return true;
-        }
-        case GUCEF_DATATYPE_FLOAT64:
-        {
-            if ( GUCEF_NULL == data || dataSize < sizeof(Float64) )
-                return false;
-            memcpy( &m_variantData.union_data.float64_data, data, sizeof( Float64 ) );     // the data need not be aligned for the type
-            m_variantData.containedType = GUCEF_DATATYPE_FLOAT64;
             return true;
         }
         case GUCEF_DATATYPE_BOOLEAN_INT32:
@@ -3427,7 +3487,8 @@ CVariant::Set( const void* data, UInt32 dataSize, UInt8 varType, bool linkOnlyFo
         case GUCEF_DATATYPE_UTF8_STRING:
         case GUCEF_DATATYPE_UTF16_LE_STRING:
         case GUCEF_DATATYPE_UTF16_BE_STRING:
-        case GUCEF_DATATYPE_UTF32_STRING:
+        case GUCEF_DATATYPE_UTF32_LE_STRING:
+        case GUCEF_DATATYPE_UTF32_BE_STRING:
         case GUCEF_DATATYPE_BOOLEAN_ASCII_STRING:
         case GUCEF_DATATYPE_BOOLEAN_UTF8_STRING:
         case GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING:
@@ -3476,44 +3537,32 @@ CVariant::Set( const void* data, UInt32 dataSize, UInt8 varType, bool linkOnlyFo
                 }
             }
         }
-        case GUCEF_DATATYPE_INT32T2_FRACTION:
+        case GUCEF_DATATYPE_INT32T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT32T2_BE_FRACTION:
+        case GUCEF_DATATYPE_UINT32T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT32T2_BE_FRACTION:
         {
-            if ( GUCEF_NULL == data || dataSize < (2*sizeof( Int32 )) )
+            if ( GUCEF_NULL == data || dataSize < ( sizeof( UInt32 ) + sizeof( UInt32 ) ) )
                 return false;
 
-            m_variantData.union_data.fraction_data.union_data.int32t2_data.numerator = ((Int32*)data)[ 0 ];
-            m_variantData.union_data.fraction_data.union_data.int32t2_data.denominator = ((Int32*)data)[ 1 ];
-            m_variantData.containedType = GUCEF_DATATYPE_INT32T2_FRACTION;
+            // the data need not be aligned for the type
+            memcpy( &m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator, data, sizeof( UInt32 ) );
+            memcpy( &m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator, static_cast< const char* >( data ) + sizeof( UInt32 ), sizeof( UInt32 ) );
+            m_variantData.containedType = varType;
             return true;
         }
-        case GUCEF_DATATYPE_UINT32T2_FRACTION:
-        {
-            if ( GUCEF_NULL == data || dataSize < (2*sizeof( UInt32 )) )
-                return false;
-
-            m_variantData.union_data.fraction_data.union_data.uint32t2_data.numerator = ((UInt32*)data)[ 0 ];
-            m_variantData.union_data.fraction_data.union_data.uint32t2_data.denominator = ((UInt32*)data)[ 1 ];
-            m_variantData.containedType = GUCEF_DATATYPE_UINT32T2_FRACTION;
-            return true;
-        }
-        case GUCEF_DATATYPE_INT64_INT32_FRACTION:
-        {
-            if ( GUCEF_NULL == data || dataSize < ( sizeof( Int64 ) + sizeof( Int32 ) ) )
-                return false;
-
-            m_variantData.union_data.fraction_data.union_data.int64_int32_data.numerator = *(Int64*) data;
-            m_variantData.union_data.fraction_data.union_data.int64_int32_data.denominator = *(Int32*) ( ((char*)data)+sizeof(Int64) );
-            m_variantData.containedType = GUCEF_DATATYPE_INT64_INT32_FRACTION;
-            return true;
-        }
-        case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
+        case GUCEF_DATATYPE_INT64_INT32_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64_INT32_BE_FRACTION:
+        case GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION:
         {
             if ( GUCEF_NULL == data || dataSize < ( sizeof( UInt64 ) + sizeof( UInt32 ) ) )
                 return false;
 
-            m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator = *(UInt64*) data;
-            m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator = *(UInt32*) ( ((char*)data)+sizeof(UInt64) );
-            m_variantData.containedType = GUCEF_DATATYPE_UINT64_UINT32_FRACTION;
+            // the data need not be aligned for the type
+            memcpy( &m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.numerator, data, sizeof( UInt64 ) );
+            memcpy( &m_variantData.union_data.fraction_data.union_data.uint64_uint32_data.denominator, static_cast< const char* >( data ) + sizeof( UInt64 ), sizeof( UInt32 ) );
+            m_variantData.containedType = varType;
             return true;
         }
 
@@ -3668,7 +3717,9 @@ CVariant&
 CVariant::LinkTo( const CVariant& src )
 {GUCEF_TRACE;
 
-    Set( src.AsVoidPtr(), src.ByteSize(), src.GetTypeId(), true );
+    // from the variant data: for a memory address the value is the address, not what AsVoidPtr() points to
+    if ( this != &src )
+        Set( &src.m_variantData, true );
     return *this;
 }
 
@@ -3922,8 +3973,10 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
         case GUCEF_DATATYPE_BE_INT64:
             { *this = StringToInt64( data, defaultValue.AsInt64() ); return true; }
 
-        case GUCEF_DATATYPE_FLOAT32:               { *this = StringToFloat( data, defaultValue.AsFloat32() ); return true; }
-        case GUCEF_DATATYPE_FLOAT64:               { *this = StringToDouble( data, defaultValue.AsFloat64() ); return true; }
+        case GUCEF_DATATYPE_LE_FLOAT32:
+        case GUCEF_DATATYPE_BE_FLOAT32:            { *this = StringToFloat( data, defaultValue.AsFloat32() ); return true; }
+        case GUCEF_DATATYPE_LE_FLOAT64:
+        case GUCEF_DATATYPE_BE_FLOAT64:            { *this = StringToDouble( data, defaultValue.AsFloat64() ); return true; }
         case GUCEF_DATATYPE_BOOLEAN_INT32:         { *this = StringToBool( data, defaultValue.AsBool() ); return true; }
         case GUCEF_DATATYPE_BOOLEAN_ASCII_STRING:  { return SetString( varType, data, defaultValue ); }
         case GUCEF_DATATYPE_BOOLEAN_UTF8_STRING:   { return SetString( varType, data, defaultValue ); }
@@ -3936,7 +3989,8 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
             return Base64Decode( data, HeapReserve( length ), length, m_variantData.union_data.heap_data.heap_data_size );
         }
 
-        case GUCEF_DATATYPE_INT32T2_FRACTION:
+        case GUCEF_DATATYPE_INT32T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT32T2_BE_FRACTION:
         {
             TInt32Fraction fraction;
             if ( fraction.FromString( data ) )
@@ -3946,7 +4000,8 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
             }
             return false;
         }
-        case GUCEF_DATATYPE_UINT32T2_FRACTION:
+        case GUCEF_DATATYPE_UINT32T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT32T2_BE_FRACTION:
         {
             TUInt32Fraction fraction;
             if ( fraction.FromString( data ) )
@@ -3956,7 +4011,8 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
             }
             return false;
         }
-        case GUCEF_DATATYPE_INT64_INT32_FRACTION:
+        case GUCEF_DATATYPE_INT64_INT32_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64_INT32_BE_FRACTION:
         {
             TInt64Int32Fraction fraction;
             if ( fraction.FromString( data ) )
@@ -3966,7 +4022,8 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
             }
             return false;
         }
-        case GUCEF_DATATYPE_UINT64_UINT32_FRACTION:
+        case GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION:
         {
             TUInt64UInt32Fraction fraction;
             if ( fraction.FromString( data ) )
@@ -3976,7 +4033,8 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
             }
             return false;
         }
-        case GUCEF_DATATYPE_INT64T2_FRACTION:
+        case GUCEF_DATATYPE_INT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_INT64T2_BE_FRACTION:
         {
             TInt64Fraction fraction;
             if ( fraction.FromString( data ) )
@@ -3986,7 +4044,8 @@ CVariant::SetFromString( UInt8 varType, const CString& data, const CVariant& def
             }
             return false;
         }
-        case GUCEF_DATATYPE_UINT64T2_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_LE_FRACTION:
+        case GUCEF_DATATYPE_UINT64T2_BE_FRACTION:
         {
             TUInt64Fraction fraction;
             if ( fraction.FromString( data ) )
@@ -4310,13 +4369,16 @@ CUtf16String
 CVariant::AsUtf16String( const CUtf16String& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUtf16String( defaultIfNeeded, resolveVarsIfApplicable );
+
     if ( GUCEF_DATATYPE_UTF16_LE_STRING == m_variantData.containedType ||
          GUCEF_DATATYPE_UTF16_BE_STRING == m_variantData.containedType )
     {
-        if ( m_variantData.union_data.heap_data.heap_data_size > sizeof(UInt16) )
+        if ( 0 < TextCodeUnits( m_variantData, sizeof(UInt16) ) )
         {
             const UInt16* ptr = static_cast< const UInt16* >( m_variantData.union_data.heap_data.union_data.void_heap_data );
-            UInt32 codeUnits = ( m_variantData.union_data.heap_data.heap_data_size / sizeof(UInt16) ) - 1;
+            UInt32 codeUnits = TextCodeUnits( m_variantData, sizeof(UInt16) );
             CUtf16String tmp( ptr, codeUnits );
             if ( resolveVarsIfApplicable )
                 return CUtf16String( ResolveVars( CString( tmp.STL_String() ) ) );
@@ -4333,13 +4395,16 @@ CUtf32String
 CVariant::AsUtf32String( const CUtf32String& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUtf32String( defaultIfNeeded, resolveVarsIfApplicable );
+
     if ( GUCEF_DATATYPE_UTF32_LE_STRING == m_variantData.containedType ||
          GUCEF_DATATYPE_UTF32_BE_STRING == m_variantData.containedType )
     {
-        if ( m_variantData.union_data.heap_data.heap_data_size > sizeof(UInt32) )
+        if ( 0 < TextCodeUnits( m_variantData, sizeof(UInt32) ) )
         {
             const UInt32* ptr = static_cast< const UInt32* >( m_variantData.union_data.heap_data.union_data.void_heap_data );
-            UInt32 codePoints = ( m_variantData.union_data.heap_data.heap_data_size / sizeof(UInt32) ) - 1;
+            UInt32 codePoints = TextCodeUnits( m_variantData, sizeof(UInt32) );
             CUtf32String tmp( ptr, codePoints );
             if ( resolveVarsIfApplicable )
                 return CUtf32String( ResolveVars( CString( tmp.STL_String() ) ) );
@@ -4355,6 +4420,9 @@ CVariant::AsUtf32String( const CUtf32String& defaultIfNeeded, bool resolveVarsIf
 CString
 CVariant::AsString( const CString& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsString( defaultIfNeeded, resolveVarsIfApplicable );
 
     if ( resolveVarsIfApplicable )
     {
@@ -4452,10 +4520,10 @@ CVariant::AsString( const CString& defaultIfNeeded, bool resolveVarsIfApplicable
             case GUCEF_DATATYPE_UTF16_LE_STRING:
             case GUCEF_DATATYPE_UTF16_BE_STRING:
             {
-                if ( m_variantData.union_data.heap_data.heap_data_size > sizeof(UInt16) )
+                if ( 0 < TextCodeUnits( m_variantData, sizeof(UInt16) ) )
                 {
                     const UInt16* ptr = static_cast< const UInt16* >( m_variantData.union_data.heap_data.union_data.void_heap_data );
-                    UInt32 codeUnits = ( m_variantData.union_data.heap_data.heap_data_size / sizeof(UInt16) ) - 1;
+                    UInt32 codeUnits = TextCodeUnits( m_variantData, sizeof(UInt16) );
                     CString result( CUtf16String( ptr, codeUnits ).STL_String() );
                     return resolveVarsIfApplicable ? ResolveVars( result ) : result;
                 }
@@ -4465,10 +4533,10 @@ CVariant::AsString( const CString& defaultIfNeeded, bool resolveVarsIfApplicable
             case GUCEF_DATATYPE_UTF32_LE_STRING:
             case GUCEF_DATATYPE_UTF32_BE_STRING:
             {
-                if ( m_variantData.union_data.heap_data.heap_data_size > sizeof(UInt32) )
+                if ( 0 < TextCodeUnits( m_variantData, sizeof(UInt32) ) )
                 {
                     const UInt32* ptr = static_cast< const UInt32* >( m_variantData.union_data.heap_data.union_data.void_heap_data );
-                    UInt32 codePoints = ( m_variantData.union_data.heap_data.heap_data_size / sizeof(UInt32) ) - 1;
+                    UInt32 codePoints = TextCodeUnits( m_variantData, sizeof(UInt32) );
                     CString result( CUtf32String( ptr, codePoints ).STL_String() );
                     return resolveVarsIfApplicable ? ResolveVars( result ) : result;
                 }
@@ -4554,10 +4622,10 @@ CVariant::AsString( const CString& defaultIfNeeded, bool resolveVarsIfApplicable
             case GUCEF_DATATYPE_UTF16_LE_STRING:
             case GUCEF_DATATYPE_UTF16_BE_STRING:
             {
-                if ( m_variantData.union_data.heap_data.heap_data_size > sizeof(UInt16) )
+                if ( 0 < TextCodeUnits( m_variantData, sizeof(UInt16) ) )
                 {
                     const UInt16* ptr = static_cast< const UInt16* >( m_variantData.union_data.heap_data.union_data.void_heap_data );
-                    UInt32 codeUnits = ( m_variantData.union_data.heap_data.heap_data_size / sizeof(UInt16) ) - 1;
+                    UInt32 codeUnits = TextCodeUnits( m_variantData, sizeof(UInt16) );
                     CString result( CUtf16String( ptr, codeUnits ).STL_String() );
                     return resolveVarsIfApplicable ? ResolveVars( result ) : result;
                 }
@@ -4567,10 +4635,10 @@ CVariant::AsString( const CString& defaultIfNeeded, bool resolveVarsIfApplicable
             case GUCEF_DATATYPE_UTF32_LE_STRING:
             case GUCEF_DATATYPE_UTF32_BE_STRING:
             {
-                if ( m_variantData.union_data.heap_data.heap_data_size > sizeof(UInt32) )
+                if ( 0 < TextCodeUnits( m_variantData, sizeof(UInt32) ) )
                 {
                     const UInt32* ptr = static_cast< const UInt32* >( m_variantData.union_data.heap_data.union_data.void_heap_data );
-                    UInt32 codePoints = ( m_variantData.union_data.heap_data.heap_data_size / sizeof(UInt32) ) - 1;
+                    UInt32 codePoints = TextCodeUnits( m_variantData, sizeof(UInt32) );
                     CString result( CUtf32String( ptr, codePoints ).STL_String() );
                     return resolveVarsIfApplicable ? ResolveVars( result ) : result;
                 }
@@ -4608,6 +4676,9 @@ CVariant::AsBuffer( void ) const
 CDateTime
 CVariant::AsDateTime( const CDateTime& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsDateTime( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -4676,6 +4747,9 @@ CVariant::AsDateTime( const CDateTime& defaultIfNeeded, bool resolveVarsIfApplic
 CTimestamp
 CVariant::AsTimestamp( const CTimestamp& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsTimestamp( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -4750,6 +4824,9 @@ TInt8Fraction
 CVariant::AsInt8Fraction( const TInt8Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt8Fraction( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
@@ -4821,6 +4898,9 @@ CVariant::AsInt8Fraction( const TInt8Fraction& defaultIfNeeded, bool resolveVars
 TUInt8Fraction
 CVariant::AsUInt8Fraction( const TUInt8Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt8Fraction( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -4894,6 +4974,9 @@ TInt16Fraction
 CVariant::AsInt16Fraction( const TInt16Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt16Fraction( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
@@ -4965,6 +5048,9 @@ CVariant::AsInt16Fraction( const TInt16Fraction& defaultIfNeeded, bool resolveVa
 TUInt16Fraction
 CVariant::AsUInt16Fraction( const TUInt16Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt16Fraction( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -5038,6 +5124,9 @@ TInt32Fraction
 CVariant::AsInt32Fraction( const TInt32Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt32Fraction( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
@@ -5109,6 +5198,9 @@ CVariant::AsInt32Fraction( const TInt32Fraction& defaultIfNeeded, bool resolveVa
 TUInt32Fraction
 CVariant::AsUInt32Fraction( const TUInt32Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt32Fraction( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -5182,6 +5274,9 @@ TInt64Fraction
 CVariant::AsInt64Fraction( const TInt64Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt64Fraction( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
@@ -5253,6 +5348,9 @@ CVariant::AsInt64Fraction( const TInt64Fraction& defaultIfNeeded, bool resolveVa
 TUInt64Fraction
 CVariant::AsUInt64Fraction( const TUInt64Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt64Fraction( defaultIfNeeded, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {
@@ -5326,6 +5424,9 @@ TInt64Int32Fraction
 CVariant::AsInt64Int32Fraction( const TInt64Int32Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsInt64Int32Fraction( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
@@ -5398,6 +5499,9 @@ TUInt64UInt32Fraction
 CVariant::AsUInt64UInt32Fraction( const TUInt64UInt32Fraction& defaultIfNeeded, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
 
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).AsUInt64UInt32Fraction( defaultIfNeeded, resolveVarsIfApplicable );
+
     switch ( m_variantData.containedType )
     {
         case GUCEF_DATATYPE_INT32T2_FRACTION:
@@ -5469,6 +5573,9 @@ CVariant::AsUInt64UInt32Fraction( const TUInt64UInt32Fraction& defaultIfNeeded, 
 TDecimalStatus
 CVariant::GetDecimal( CDecimal& result, bool resolveVarsIfApplicable ) const
 {GUCEF_TRACE;
+
+    if ( IsInOtherByteOrder( *this ) )
+        return NativeByteOrderCopy( *this ).GetDecimal( result, resolveVarsIfApplicable );
 
     switch ( m_variantData.containedType )
     {

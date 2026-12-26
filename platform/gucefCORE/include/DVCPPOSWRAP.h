@@ -370,6 +370,19 @@ GetLogicalCpuDescriptions( TLogicalCpuDescriptionVector& descriptions );
 /*--------------------------------------------------------------------------*/
 
 /**
+ *  The highest clock of the slowest and of the fastest core of the system, in MHz: they differ on a machine with more
+ *  than one kind of core. What a core runs at now does not matter, an idle one is not slow.
+ *  Linux and Android: the cpufreq information of the kernel, the clocks of /proc/cpuinfo where there is none (virtual
+ *  machines). Windows: the power information of the processors, which has their nominal clock. macOS: sysctl, which only
+ *  Intel machines answer. Other platforms report nothing.
+ *  @return false when the operating system does not tell, both are 0 then
+ */
+GUCEF_CORE_PUBLIC_CPP bool
+GetCpuCoreMaxClocks( UInt32& slowestMHz, UInt32& fastestMHz );
+
+/*--------------------------------------------------------------------------*/
+
+/**
  *  The operating system this code runs on as a stable lower case name, for places that name an operating system in
  *  a file name, a protocol or a report: "windows", "linux", "macos", "android", "ios", "ipados", "tvos", "visionos",
  *  "wasm" (a browser or an Emscripten host) or "arduino". Fixed when the module is built: the platform of the

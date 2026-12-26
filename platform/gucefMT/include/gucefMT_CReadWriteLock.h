@@ -107,6 +107,7 @@ class GUCEF_MT_PUBLIC_CPP CReadWriteLock : public CILockable
      *      Cleans up the lock.
      *      The destructor will block untill all readers and writers are
      *      finished !!!.
+     *      What the calling thread itself still has of the lock is let go of.
      */
     virtual ~CReadWriteLock();
 

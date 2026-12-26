@@ -3546,6 +3546,29 @@ TakeLockForGood( void* argument )
 
 /*-------------------------------------------------------------------------*/
 
+/** Destroys locks that the thread itself still has: as a writer, as a reader, as both and more than once */
+void
+DestroyHeldLocks( void* argument )
+{
+    MT::CTAtomic< UInt32 >& destroyed = *static_cast< MT::CTAtomic< UInt32 >* >( argument );
+    for ( UInt32 writes=0; writes<3; ++writes )
+    {
+        for ( UInt32 reads=0; reads<3; ++reads )
+        {
+            {
+                MT::CReadWriteLock lock( true );
+                for ( UInt32 i=0; i<writes; ++i )
+                    lock.WriterStart( 1000 );
+                for ( UInt32 i=0; i<reads; ++i )
+                    lock.ReaderStart( 1000 );
+            }
+            ++destroyed;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Tries the lock on another thread for 'timeoutInMs' and gives what came of it */
 MT::CReadWriteLock::TRWLockStates
 TryLockOnOtherThread( CRwLockProbe& probe, bool wantsWrite, UInt32 timeoutInMs )
@@ -3732,6 +3755,25 @@ PerformReaderWriterLockTests( void )
             ASSERT_TRUE( refused );
             probe.lock.SignalThreadKilled( probe.threadId );
             ASSERT_TRUE( 0 == probe.lock.ActiveWriterCount() );
+        }
+        catch(...) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Destruction: a lock that the destroying thread has itself does not wait for that thread" )
+        try
+        {
+            // a thread that waits for itself forever cannot be ended, it is left behind then with what it uses
+            MT::CTAtomic< UInt32 >* destroyed = GUCEF_NEW MT::CTAtomic< UInt32 >( 0 );
+            CRwLockTestThread* destroyer = GUCEF_NEW CRwLockTestThread( &DestroyHeldLocks, destroyed );
+            ASSERT_TRUE( destroyer->Activate() );
+            const bool done = destroyer->WaitUntilDone( 5000 );
+            ASSERT_TRUE( done );
+            ASSERT_TRUE( 9 == destroyed->Load() );
+            if ( done )
+            {
+                GUCEF_DELETE destroyer;
+                GUCEF_DELETE destroyed;
+            }
         }
         catch(...) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END

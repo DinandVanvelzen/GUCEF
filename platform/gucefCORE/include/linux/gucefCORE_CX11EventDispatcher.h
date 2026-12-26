@@ -150,6 +150,9 @@ class GUCEF_CORE_PUBLIC_CPP CX11EventDispatcher : public CObservingNotifier
     typedef std::set< CObserver* > TObserverSet;
     typedef std::map< ::Window, TObserverSet >  TWindowObserverMap;
 
+    /** @return the observer of the window that comes after the given one, which may be gone; the first one for NULL; NULL at the end */
+    CObserver* GetNextObserverOfWindow( ::Window window, CObserver* observer ) const;
+
     static CX11EventDispatcher* g_instance;
     static MT::CMutex g_mutex;
     TWindowObserverMap m_windowObserverMap;

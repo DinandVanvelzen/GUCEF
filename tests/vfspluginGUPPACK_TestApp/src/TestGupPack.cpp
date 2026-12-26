@@ -1016,6 +1016,24 @@ PerformGupPackTests( void )
         vfs.UnsealPrefix( "gpsealed" );
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A prefix can be sealed for the type of the archive that is mounted above it" )
+        try
+        {
+            ASSERT_TRUE( vfs.MountArchive( "gpabove", "gptemp", "FileSystem", "gpabove", false, false, dir ) );
+            ASSERT_FALSE( vfs.SealPrefix( "gpabove/data", "guppack" ) );
+            ASSERT_TRUE( vfs.SealPrefix( "gpabove/data", "FileSystem" ) );
+            ASSERT_TRUE( vfs.IsPrefixSealed( "gpabove/data" ) );
+            ASSERT_TRUE( vfs.FileExists( "gpabove/signed.guppack" ) );                                                    // what is mounted goes on
+            ASSERT_FALSE( vfs.MountArchive( "gpabove2", "gptemp", "FileSystem", "gpabove", false, false, dir ) );       // nothing comes above it later
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+        vfs.UnsealPrefix( "gpabove/data" );
+        vfs.UnmountArchiveByName( "gpabove" );
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: A prefix cannot be sealed while something else already serves it" )
         try
         {

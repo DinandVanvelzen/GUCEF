@@ -336,6 +336,10 @@ CDynamicBufferAccess::Read( void *dest      ,
                             UInt32 elements )
 {GUCEF_TRACE;
 
+    // as fread(): elements of no size are no elements
+    if ( 0 == esize )
+        return 0;
+
     UInt32 bytesCopied = m_buffer->CopyTo( m_carat        , 
                                            esize*elements , 
                                            dest           );
@@ -456,7 +460,8 @@ CDynamicBufferAccess::Write( const void* srcdata ,
                              UInt32 elements     )
 {GUCEF_TRACE;
 
-    if ( IsWriteable() )
+    // as fwrite(): elements of no size are no elements
+    if ( 0 != esize && IsWriteable() )
     {
         if ( m_hasOwnGrowthStrategy )
             m_buffer->EnsureBufferSizeForGrowth( m_carat + esize*elements, m_growthStrategy, m_growthStrategyParam );

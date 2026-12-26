@@ -67,6 +67,7 @@ namespace MT {
 struct SMutexData
 {
     bool isLocked;
+    UInt32 lockDepth;               /* the locks that the owning thread has not released yet. An unlock by another thread fails and takes its change back */
     GUCEF_SYSTEM_THREAD_ID_MEMBER( systemThreadLastOwningLock )    /* display only, recorded with threadLastOwningLock */
     TThreadId threadLastOwningLock;
 
@@ -78,6 +79,7 @@ struct SMutexData
 
     SMutexData( void )
         : isLocked( false )
+        , lockDepth( 0 )
         GUCEF_SYSTEM_THREAD_ID_MEMBER_INIT( systemThreadLastOwningLock, 0 )
         , threadLastOwningLock( 0 )
         , id( 0 )
@@ -90,6 +92,7 @@ struct SMutexData
     
     SMutexData( void )
         : isLocked( false )
+        , lockDepth( 0 )
         GUCEF_SYSTEM_THREAD_ID_MEMBER_INIT( systemThreadLastOwningLock, 0 )
         , threadLastOwningLock( 0 )
         , critsection()
@@ -105,6 +108,7 @@ struct SMutexData
 
     SMutexData( void )
         : isLocked( false )
+        , lockDepth( 0 )
         GUCEF_SYSTEM_THREAD_ID_MEMBER_INIT( systemThreadLastOwningLock, 0 )
         , threadLastOwningLock( 0 )
         , id()
@@ -120,13 +124,14 @@ typedef struct SMutexData TMutexData;
 
 /*--------------------------------------------------------------------------*/
 
-/** Records the calling thread as the one holding the lock: its identity and, where it differs, its system id */
+/** Records the calling thread as the one holding the lock, once more: its identity and, where it differs, its system id */
 inline void
 RecordLockOwner( TMutexData* mutexData )
 {
     SThreadIds owner;
     GetCurrentThreadIds( &owner );
     mutexData->threadLastOwningLock = owner.threadId;
+    ++mutexData->lockDepth;
     GUCEF_SYSTEM_THREAD_ID_CODE( mutexData->systemThreadLastOwningLock = owner.systemThreadId; )
 }
 
@@ -276,8 +281,15 @@ CMutex::~CMutex()
     // Waits for a thread that may still hold the lock, then lets go again: a mutex must not be destroyed while it is
     // locked. pthreads leaves that undefined and musl (Emscripten) keeps a locked recursive mutex linked in the owning
     // thread's list of held mutexes, where the next lock or unlock by that thread writes into the freed memory
-    Lock( GUCEF_MT_INFINITE_LOCK_TIMEOUT );
-    Unlock();
+    // The calling thread can have the lock already: an object that has its own lock held can be destroyed by what it calls
+    if ( LOCKSTATUS_OPERATION_FAILED != Lock( GUCEF_MT_INFINITE_LOCK_TIMEOUT ) )
+    {
+        for ( UInt32 locksHeld = _mutexdata->lockDepth; locksHeld > 0; --locksHeld )
+        {
+            if ( LOCKSTATUS_OPERATION_SUCCESS != Unlock() )
+                break;
+        }
+    }
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     
@@ -342,6 +354,8 @@ CMutex::Lock( UInt32 lockWaitTimeoutInMs ) const
 
             RecordLockOwner( (TMutexData*) _mutexdata );
             ((TMutexData*)_mutexdata)->isLocked = true;
+            /* the thread that ended with the lock took its own locks with it */
+            ((TMutexData*)_mutexdata)->lockDepth = 1;
             GUCEF_TRACE_EXCLUSIVE_LOCK_ABANDONED( ((TMutexData*)_mutexdata)->id );
             return LOCKSTATUS_ABANDONED;
         }
@@ -418,10 +432,12 @@ CMutex::Unlock( void ) const
     #if ( GUCEF_MT_MUTEX_WINDOWS_LOCK_IMPLEMENTATION == GUCEF_MT_MUTEX_LOCK_IMPLEMENTATION_WIN32_MUTEX )
 
     _mutexdata->isLocked = false;
+    --_mutexdata->lockDepth;
     GUCEF_TRACE_EXCLUSIVE_LOCK_RELEASED( _mutexdata->id );
 
     if ( ReleaseMutex( _mutexdata->id ) == FALSE )
     {
+        ++_mutexdata->lockDepth;
         ((TMutexData*)_mutexdata)->isLocked = true;
         GUCEF_TRACE_EXCLUSIVE_LOCK_OBTAINED( _mutexdata->id );
         return LOCKSTATUS_OPERATION_FAILED;
@@ -446,6 +462,7 @@ CMutex::Unlock( void ) const
     if ( _mutexdata->threadLastOwningLock == GetCurrentThreadID() )
     {
         _mutexdata->isLocked = false;
+        --_mutexdata->lockDepth;
         GUCEF_TRACE_EXCLUSIVE_LOCK_RELEASED( &_mutexdata->critsection );
         ::LeaveCriticalSection( &_mutexdata->critsection );
         return LOCKSTATUS_OPERATION_SUCCESS;
@@ -458,6 +475,7 @@ CMutex::Unlock( void ) const
 
     bool wasLocked = ((TMutexData*)_mutexdata)->isLocked;
     ((TMutexData*)_mutexdata)->isLocked = false;
+    --((TMutexData*)_mutexdata)->lockDepth;
     GUCEF_TRACE_EXCLUSIVE_LOCK_RELEASED( &((TMutexData*)_mutexdata)->id );
 
     /* pthreads reports failure as a positive errno value (EPERM when we do not own the lock), never as a negative one */
@@ -465,6 +483,7 @@ CMutex::Unlock( void ) const
     {
         /* the lock is still held by its owner, undo our administration update */
         ((TMutexData*)_mutexdata)->isLocked = wasLocked;
+        ++((TMutexData*)_mutexdata)->lockDepth;
         if ( wasLocked )
         {
             GUCEF_TRACE_EXCLUSIVE_LOCK_OBTAINED( &((TMutexData*)_mutexdata)->id );

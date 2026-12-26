@@ -332,6 +332,48 @@ PerformFileAccessTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A window on a file is positioned in bytes of the window and reads nothing past its end" )
+        try
+        {
+            // the window holds "456789ab" of the payload
+            CORE::CSubFileAccess window;
+            ASSERT_TRUE( window.Load( filePath, 4, 8 ) );
+            char readBuffer[ 16 ] = { 0 };
+
+            ASSERT_TRUE( 3 == window.Read( readBuffer, 1, 3 ) );
+            ASSERT_TRUE( 0 == memcmp( readBuffer, "456", 3 ) );
+            ASSERT_TRUE( 3 == window.Tell() );
+
+            ASSERT_TRUE( 0 == window.Seek( 2, SEEK_CUR ) );
+            ASSERT_TRUE( 5 == window.Tell() );
+            ASSERT_TRUE( 1 == window.Read( readBuffer, 1, 1 ) );
+            ASSERT_TRUE( '9' == readBuffer[ 0 ] );
+            ASSERT_TRUE( 0 == window.Seek( -1, SEEK_CUR ) );
+            ASSERT_TRUE( 5 == window.Tell() );
+
+            ASSERT_TRUE( 0 == window.Seek( 0, SEEK_SET ) );
+            ASSERT_TRUE( 0 == window.Tell() );
+            ASSERT_TRUE( 0 == window.Seek( -2, SEEK_END ) );
+            ASSERT_TRUE( 6 == window.Tell() );
+            ASSERT_TRUE( 2 == window.Read( readBuffer, 1, 10 ) );
+            ASSERT_TRUE( 0 == memcmp( readBuffer, "ab", 2 ) );
+            ASSERT_TRUE( window.Eof() );
+
+            // as with a file a position past the end is allowed, one before the start is not
+            ASSERT_TRUE( 0 == window.Setpos( 20 ) );
+            ASSERT_TRUE( 20 == window.Tell() );
+            ASSERT_TRUE( 0 == window.Read( readBuffer, 1, 1 ) );
+            ASSERT_TRUE( 0 == window.Read( readBuffer, 0, 1 ) );
+            ASSERT_TRUE( 0 != window.Seek( -1, SEEK_SET ) );
+            ASSERT_TRUE( 0 != window.Seek( -9, SEEK_END ) );
+            ASSERT_TRUE( 20 == window.Tell() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: A named file keeps working with the 64 bit capable positioning" )
         try
         {

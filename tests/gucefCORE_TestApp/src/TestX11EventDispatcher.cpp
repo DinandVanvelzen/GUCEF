@@ -23,7 +23,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <stdlib.h>
 #include <string.h>
+#include <algorithm>
+#include <functional>
 
 #ifndef GUCEF_CORE_MACROS_H
 #include "gucefCORE_macros.h"
@@ -36,6 +39,16 @@
 #include "gucefCORE_CX11EventDispatcher.h"
 #define GUCEF_CORE_CX11EVENTDISPATCHER_H
 #endif /* GUCEF_CORE_CX11EVENTDISPATCHER_H ? */
+
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CPULSEGENERATOR_H
+#include "gucefCORE_CPulseGenerator.h"
+#define GUCEF_CORE_CPULSEGENERATOR_H
+#endif /* GUCEF_CORE_CPULSEGENERATOR_H ? */
 #endif /* GUCEF_LINUX_BUILD ? */
 
 #ifndef GUCEF_TEST_FRAMEWORK_H
@@ -93,6 +106,116 @@ class CTimedStartupIdProvider : public CORE::CX11ActivationTokenProvider
 
     virtual UInt32 GetUserInputTime( void ) const GUCEF_VIRTUAL_OVERRIDE { return m_time; }
 };
+
+/** What an observer of a window does when it gets an X11 event */
+enum EWindowObserverAction
+{
+    WINDOWOBSERVERACTION_REMOVE_SELF = 0,
+    WINDOWOBSERVERACTION_REMOVE_NEXT,
+    WINDOWOBSERVERACTION_REMOVE_ALL,
+    WINDOWOBSERVERACTION_DESTROY_SELF,
+    WINDOWOBSERVERACTION_DESTROY_NEXT,
+    WINDOWOBSERVERACTION_DESTROY_ALL,
+    WINDOWOBSERVERACTION_COUNT
+};
+
+class CWindowTestObserver;
+
+/** What the observers of a window share. The observers are in the order in which the dispatcher calls them */
+class CWindowTestSetup
+{
+    public:
+
+    enum { ObserverCount = 3 };
+
+    CWindowTestObserver* observers[ ObserverCount ];
+    UInt32 received[ ObserverCount ];
+    ::Window window;
+    EWindowObserverAction action;
+    UInt32 actor;
+    bool acted;
+
+    CWindowTestSetup( ::Window theWindow, EWindowObserverAction whatToDo, UInt32 whoActs );
+    ~CWindowTestSetup();
+
+    void Remove( UInt32 index );
+    void Destroy( UInt32 index );
+
+    private:
+
+    CWindowTestSetup( const CWindowTestSetup& src );                /**< not implemented */
+    CWindowTestSetup& operator=( const CWindowTestSetup& src );     /**< not implemented */
+};
+
+class CWindowTestObserver : public CORE::CObserver
+{
+    public:
+
+    CWindowTestSetup* setup;
+    UInt32 index;
+
+    CWindowTestObserver( void ) : CORE::CObserver(), setup( GUCEF_NULL ), index( 0 ) {}
+    virtual ~CWindowTestObserver() {}
+
+    virtual void OnNotify( CORE::CNotifier* sender, const CORE::CEvent& eventId, CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( !( CORE::CX11EventDispatcher::X11Event == eventId ) )
+            return;
+        CWindowTestSetup& theSetup = *setup;
+        const UInt32 self = index;
+        ++theSetup.received[ self ];
+        if ( self != theSetup.actor || theSetup.acted )
+            return;
+        theSetup.acted = true;
+        for ( UInt32 i=0; i<CWindowTestSetup::ObserverCount; ++i )
+        {
+            const EWindowObserverAction action = theSetup.action;
+            if ( WINDOWOBSERVERACTION_REMOVE_ALL == action || ( WINDOWOBSERVERACTION_REMOVE_SELF == action && self == i ) || ( WINDOWOBSERVERACTION_REMOVE_NEXT == action && self + 1 == i ) )
+                theSetup.Remove( i );
+            if ( WINDOWOBSERVERACTION_DESTROY_ALL == action || ( WINDOWOBSERVERACTION_DESTROY_SELF == action && self == i ) || ( WINDOWOBSERVERACTION_DESTROY_NEXT == action && self + 1 == i ) )
+                theSetup.Destroy( i );
+        }
+    }
+};
+
+CWindowTestSetup::CWindowTestSetup( ::Window theWindow, EWindowObserverAction whatToDo, UInt32 whoActs )
+    : window( theWindow )
+    , action( whatToDo )
+    , actor( whoActs )
+    , acted( false )
+{
+    for ( UInt32 i=0; i<ObserverCount; ++i )
+        observers[ i ] = GUCEF_NEW CWindowTestObserver();
+    std::sort( observers, observers + ObserverCount, std::less< CWindowTestObserver* >() );
+    for ( UInt32 i=0; i<ObserverCount; ++i )
+    {
+        received[ i ] = 0;
+        observers[ i ]->setup = this;
+        observers[ i ]->index = i;
+        CORE::CX11EventDispatcher::Instance()->SubscribeOnBehalfOfWindow( *observers[ i ], window );
+    }
+}
+
+CWindowTestSetup::~CWindowTestSetup()
+{
+    for ( UInt32 i=0; i<ObserverCount; ++i )
+        Destroy( i );
+}
+
+void
+CWindowTestSetup::Remove( UInt32 index )
+{
+    if ( GUCEF_NULL != observers[ index ] )
+        CORE::CX11EventDispatcher::Instance()->UnsubscribeOnBehalfOfWindow( *observers[ index ], window );
+}
+
+void
+CWindowTestSetup::Destroy( UInt32 index )
+{
+    CWindowTestObserver* observer = observers[ index ];
+    observers[ index ] = GUCEF_NULL;
+    GUCEF_DELETE observer;
+}
 
 }
 
@@ -220,6 +343,45 @@ PerformX11EventDispatcherTests( void )
         provider.m_time = 987700;
         ASSERT_TRUE( provider.GetActivationToken( token, kind, 0 ) );
         ASSERT_TRUE( CORE::CX11ActivationTokenProvider::MakeStartupId( "testapp", (UInt32) ::getpid(), 1, hostName, 987700 ) == token );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "X11EventDispatcher: An observer of a window that takes out or destroys observers of the window while it gets an event of it" )
+    GUCEF_TESTFW_SKIP_IF( GUCEF_NULL == ::getenv( "DISPLAY" ), "DISPLAY is not set, events of a window need an X server" );
+    try
+    {
+        ::Display* display = CORE::CX11EventDispatcher::Instance()->GetDisplay();
+        ASSERT_TRUE( GUCEF_NULL != display );
+        ::Window window = ::XCreateSimpleWindow( display, DefaultRootWindow( display ), 0, 0, 10, 10, 0, 0, 0 );
+        for ( UInt32 action=0; action<WINDOWOBSERVERACTION_COUNT; ++action )
+        {
+            for ( UInt32 actor=0; actor<CWindowTestSetup::ObserverCount; ++actor )
+            {
+                CWindowTestSetup setup( window, (EWindowObserverAction) action, actor );
+
+                ::XEvent event;
+                memset( &event, 0, sizeof( event ) );
+                event.type = ClientMessage;
+                event.xclient.window = window;
+                event.xclient.message_type = XInternAtom( display, "GUCEF_TEST_MESSAGE", False );
+                event.xclient.format = 32;
+                ASSERT_TRUE( 0 != ::XSendEvent( display, window, False, 0, &event ) );
+                CORE::CCoreGlobal::Instance()->GetPulseGenerator()->ForceDirectPulse();
+
+                const bool forAll = WINDOWOBSERVERACTION_REMOVE_ALL == action || WINDOWOBSERVERACTION_DESTROY_ALL == action;
+                const bool forNext = WINDOWOBSERVERACTION_REMOVE_NEXT == action || WINDOWOBSERVERACTION_DESTROY_NEXT == action;
+                for ( UInt32 i=0; i<CWindowTestSetup::ObserverCount; ++i )
+                {
+                    const bool expected = i <= actor || !( forAll || ( forNext && actor + 1 == i ) );
+                    ASSERT_TRUE( ( expected ? 1u : 0u ) == setup.received[ i ] );
+                }
+            }
+        }
+        ::XDestroyWindow( display, window );
     }
     catch ( ... )
     {

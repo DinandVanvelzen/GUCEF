@@ -373,6 +373,13 @@ class GUCEF_CORE_PUBLIC_CPP CASync
 
     bool GetTaskIdsInChain( TTaskIdVector& taskIds ) const;
 
+    /**
+     *  Whether the thread pool accepted a submission: 'submission' is what the pool answered and 'awaitedTask' the
+     *  task it answers with on acceptance, the last one of the chain. An accepted task may have run and failed by the
+     *  time the answer is looked at, so its error state alone does not make it a refusal
+     */
+    static bool IsSubmissionAccepted( const CFutureResult& submission, const CTaskPtr& awaitedTask );
+
     class GUCEF_CORE_PRIVATE_CPP CASyncChainState : public CTSharedObjCreator< CASyncChainState, MT::CNoLock >
     {
         public:

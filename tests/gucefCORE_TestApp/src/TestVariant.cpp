@@ -56,10 +56,20 @@
 #define GUCEF_CORE_CDYNAMICBUFFER_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#include "CDynamicBufferAccess.h"
+#define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
+
 #ifndef GUCEF_CORE_CVALUELIST_H
 #include "CValueList.h"
 #define GUCEF_CORE_CVALUELIST_H
 #endif /* GUCEF_CORE_CVALUELIST_H ? */
+
+#ifndef GUCEF_CORE_CVARIANTBINARYSERIALIZER_H
+#include "gucefCORE_CVariantBinarySerializer.h"
+#define GUCEF_CORE_CVARIANTBINARYSERIALIZER_H
+#endif /* GUCEF_CORE_CVARIANTBINARYSERIALIZER_H ? */
 
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
@@ -207,6 +217,447 @@ PerformVariantFractionTextTests( void )
             const Int64 reinterpreted = CORE::CVariant( huge ).AsInt64();
             const CORE::TInt64Fraction b = CORE::CVariant( CORE::TUInt64Fraction( huge, 7 ) ).AsInt64Fraction();
             ASSERT_TRUE( reinterpreted == b.GetNumerator() && 7 == b.GetDenominator() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The number of types in the table of types which have a byte order */
+#define BYTEORDER_CASE_COUNT    14
+
+/** The type ids of each type of the table, little endian first */
+static const UInt8 g_byteOrderCaseTypeIds[ BYTEORDER_CASE_COUNT ][ 2 ] =
+{
+    { GUCEF_DATATYPE_LE_INT16, GUCEF_DATATYPE_BE_INT16 },
+    { GUCEF_DATATYPE_LE_UINT16, GUCEF_DATATYPE_BE_UINT16 },
+    { GUCEF_DATATYPE_LE_INT32, GUCEF_DATATYPE_BE_INT32 },
+    { GUCEF_DATATYPE_LE_UINT32, GUCEF_DATATYPE_BE_UINT32 },
+    { GUCEF_DATATYPE_LE_INT64, GUCEF_DATATYPE_BE_INT64 },
+    { GUCEF_DATATYPE_LE_UINT64, GUCEF_DATATYPE_BE_UINT64 },
+    { GUCEF_DATATYPE_LE_FLOAT32, GUCEF_DATATYPE_BE_FLOAT32 },
+    { GUCEF_DATATYPE_LE_FLOAT64, GUCEF_DATATYPE_BE_FLOAT64 },
+    { GUCEF_DATATYPE_INT32T2_LE_FRACTION, GUCEF_DATATYPE_INT32T2_BE_FRACTION },
+    { GUCEF_DATATYPE_UINT32T2_LE_FRACTION, GUCEF_DATATYPE_UINT32T2_BE_FRACTION },
+    { GUCEF_DATATYPE_INT64_INT32_LE_FRACTION, GUCEF_DATATYPE_INT64_INT32_BE_FRACTION },
+    { GUCEF_DATATYPE_UINT64_UINT32_LE_FRACTION, GUCEF_DATATYPE_UINT64_UINT32_BE_FRACTION },
+    { GUCEF_DATATYPE_INT64T2_LE_FRACTION, GUCEF_DATATYPE_INT64T2_BE_FRACTION },
+    { GUCEF_DATATYPE_UINT64T2_LE_FRACTION, GUCEF_DATATYPE_UINT64T2_BE_FRACTION }
+};
+
+/** The sizes of the numbers that make up a value of each type of the table, each has its own byte order */
+static const UInt32 g_byteOrderCasePartSizes[ BYTEORDER_CASE_COUNT ][ 2 ] =
+{
+    { 2, 0 }, { 2, 0 }, { 4, 0 }, { 4, 0 }, { 8, 0 }, { 8, 0 }, { 4, 0 }, { 8, 0 },
+    { 4, 4 }, { 4, 4 }, { 8, 4 }, { 8, 4 }, { 8, 8 }, { 8, 8 }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A value of each type of the table, held in the byte order of this machine */
+static void
+GetByteOrderCaseValues( CORE::CVariant* values )
+{
+    const Int64 wide = ( static_cast< Int64 >( 1 ) << 36 ) + 3;
+    const Int64 wider = ( static_cast< Int64 >( 1 ) << 40 ) + 3;
+
+    values[ 0 ] = (Int16) -12345;
+    values[ 1 ] = (UInt16) 54321;
+    values[ 2 ] = (Int32) -1234567890;
+    values[ 3 ] = (UInt32) 3456789012u;
+    values[ 4 ] = -( ( static_cast< Int64 >( 0x11223344 ) << 32 ) + 0x55667788 );
+    values[ 5 ] = ( static_cast< UInt64 >( 0x0000018A ) << 32 ) + 0x55667788;
+    values[ 6 ] = (Float32) 65.5f;
+    values[ 7 ] = (Float64) 97.25;
+    values[ 8 ] = CORE::TInt32Fraction( 100000, 1601 );
+    values[ 9 ] = CORE::TUInt32Fraction( 4000000000u, 100000007u );
+    values[ 10 ] = CORE::TInt64Int32Fraction( -wide, -( ( 1 << 30 ) + 1 ) );
+    values[ 11 ] = CORE::TUInt64UInt32Fraction( static_cast< UInt64 >( wide ), ( 1u << 30 ) + 1 );
+    values[ 12 ] = CORE::TInt64Fraction( wider, ( static_cast< Int64 >( 1 ) << 34 ) + 1 );
+    values[ 13 ] = CORE::TUInt64Fraction( static_cast< UInt64 >( wider ), ( static_cast< UInt64 >( 1 ) << 34 ) + 1 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The bytes of a value of the table, in the byte order of this machine or in the other one */
+static UInt32
+GetByteOrderCaseBytes( const CORE::CVariant& value, UInt32 index, bool otherByteOrder, UInt8* bytes )
+{
+    const UInt32 size = g_byteOrderCasePartSizes[ index ][ 0 ] + g_byteOrderCasePartSizes[ index ][ 1 ];
+    memcpy( bytes, value.AsVoidPtr(), size );
+    if ( otherByteOrder )
+    {
+        UInt32 offset = 0;
+        for ( UInt32 p=0; p<2; ++p )
+        {
+            const UInt32 partSize = g_byteOrderCasePartSizes[ index ][ p ];
+            for ( UInt32 i=0; i<partSize/2; ++i )
+            {
+                const UInt8 byte = bytes[ offset+i ];
+                bytes[ offset+i ] = bytes[ offset+partSize-1-i ];
+                bytes[ offset+partSize-1-i ] = byte;
+            }
+            offset += partSize;
+        }
+    }
+    return size;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformVariantByteOrderTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "A value set from bytes of either byte order reads as the same value" )
+        try
+        {
+            CORE::CVariant values[ BYTEORDER_CASE_COUNT ];
+            GetByteOrderCaseValues( values );
+
+            for ( UInt32 i=0; i<BYTEORDER_CASE_COUNT; ++i )
+            {
+                const CORE::CVariant& expected = values[ i ];
+                const UInt8 nativeTypeId = expected.GetTypeId();
+                for ( UInt32 order=0; order<2; ++order )
+                {
+                    const UInt8 typeId = g_byteOrderCaseTypeIds[ i ][ order ];
+                    UInt8 bytes[ 16 ];
+                    const UInt32 size = GetByteOrderCaseBytes( expected, i, nativeTypeId != typeId, bytes );
+
+                    // at an odd address, as a value in a serialized buffer can be
+                    UInt64 storage[ 3 ];
+                    memcpy( reinterpret_cast< UInt8* >( storage ) + 1, bytes, size );
+
+                    CORE::CVariant value;
+                    ASSERT_TRUE( value.Set( reinterpret_cast< UInt8* >( storage ) + 1, size, typeId ) );
+                    ASSERT_TRUE( typeId == value.GetTypeId() );
+                    ASSERT_TRUE( size == value.ByteSize() );
+                    ASSERT_TRUE( size == CORE::CVariant::ByteSizeOfFixedSizeType( typeId ) );
+                    ASSERT_TRUE( GUCEF_NULL != value.AsVoidPtr() && 0 == memcmp( bytes, value.AsVoidPtr(), size ) );
+
+                    ASSERT_TRUE( value.IsNumber() );
+                    ASSERT_TRUE( expected.IsInteger() == value.IsInteger() );
+                    ASSERT_TRUE( expected.IsSignedInteger() == value.IsSignedInteger() );
+                    ASSERT_TRUE( expected.IsFloat() == value.IsFloat() );
+                    ASSERT_TRUE( expected.IsFraction() == value.IsFraction() );
+                    ASSERT_TRUE( ( i == 6 || i == 7 ) == value.IsFloat() );
+
+                    ASSERT_TRUE( expected.AsString() == value.AsString() );
+                    ASSERT_TRUE( expected.AsString( "", true ) == value.AsString( "", true ) );
+                    ASSERT_TRUE( expected.AsUtf8String() == value.AsUtf8String() );
+                    ASSERT_TRUE( expected.AsInt8() == value.AsInt8() );
+                    ASSERT_TRUE( expected.AsUInt8() == value.AsUInt8() );
+                    ASSERT_TRUE( expected.AsInt16() == value.AsInt16() );
+                    ASSERT_TRUE( expected.AsUInt16() == value.AsUInt16() );
+                    ASSERT_TRUE( expected.AsInt32() == value.AsInt32() );
+                    ASSERT_TRUE( expected.AsUInt32() == value.AsUInt32() );
+                    ASSERT_TRUE( expected.AsInt64() == value.AsInt64() );
+                    ASSERT_TRUE( expected.AsUInt64() == value.AsUInt64() );
+                    ASSERT_TRUE( expected.AsSizeT() == value.AsSizeT() );
+                    ASSERT_TRUE( expected.AsFloat32() == value.AsFloat32() );
+                    ASSERT_TRUE( expected.AsFloat64() == value.AsFloat64() );
+                    ASSERT_TRUE( expected.AsBool() == value.AsBool() );
+                    ASSERT_TRUE( expected.AsDecimal( CORE::CDecimal() ) == value.AsDecimal( CORE::CDecimal() ) );
+                    ASSERT_TRUE( expected.AsDateTime() == value.AsDateTime() );
+                    ASSERT_TRUE( expected.AsTimestamp() == value.AsTimestamp() );
+                    ASSERT_TRUE( expected.AsInt32Fraction().ToString() == value.AsInt32Fraction().ToString() );
+                    ASSERT_TRUE( expected.AsUInt32Fraction().ToString() == value.AsUInt32Fraction().ToString() );
+                    ASSERT_TRUE( expected.AsInt64Int32Fraction().ToString() == value.AsInt64Int32Fraction().ToString() );
+                    ASSERT_TRUE( expected.AsUInt64UInt32Fraction().ToString() == value.AsUInt64UInt32Fraction().ToString() );
+                    ASSERT_TRUE( expected.AsInt64Fraction().ToString() == value.AsInt64Fraction().ToString() );
+                    ASSERT_TRUE( expected.AsUInt64Fraction().ToString() == value.AsUInt64Fraction().ToString() );
+
+                    ASSERT_TRUE( expected == value );
+                    ASSERT_TRUE( !( expected < value ) );
+                    ASSERT_TRUE( !( value < expected ) );
+
+                    // changing the byte order keeps the value
+                    CORE::CVariant converted( value );
+                    converted.ToNativeEndian();
+                    ASSERT_TRUE( nativeTypeId == converted.GetTypeId() );
+                    ASSERT_TRUE( expected == converted );
+                    if ( g_byteOrderCaseTypeIds[ i ][ 0 ] == typeId )
+                        converted.ToBigEndian().ToLittleEndian();
+                    else
+                        converted.ToLittleEndian().ToBigEndian();
+                    ASSERT_TRUE( typeId == converted.GetTypeId() );
+                    ASSERT_TRUE( GUCEF_NULL != converted.AsVoidPtr() && 0 == memcmp( bytes, converted.AsVoidPtr(), size ) );
+
+                    // the text form is read back under the same type id, as the value in the byte order of this machine
+                    CORE::CVariant parsed;
+                    ASSERT_TRUE( parsed.SetFromString( typeId, expected.AsString(), CORE::CVariant() ) );
+                    ASSERT_TRUE( expected == parsed );
+                }
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Every way of binary serialization writes and reads a value of either byte order the same way" )
+        try
+        {
+            CORE::CVariant values[ BYTEORDER_CASE_COUNT ];
+            GetByteOrderCaseValues( values );
+
+            for ( UInt32 i=0; i<BYTEORDER_CASE_COUNT; ++i )
+            {
+                const CORE::CVariant& expected = values[ i ];
+                for ( UInt32 order=0; order<2; ++order )
+                {
+                    const UInt8 typeId = g_byteOrderCaseTypeIds[ i ][ order ];
+                    UInt8 bytes[ 16 ];
+                    const UInt32 size = GetByteOrderCaseBytes( expected, i, expected.GetTypeId() != typeId, bytes );
+                    CORE::CVariant value;
+                    ASSERT_TRUE( value.Set( bytes, size, typeId ) );
+                    const UInt32 typedSize = 1 + size + ( value.UsesDynamicMemory() ? (UInt32) sizeof( UInt32 ) : 0 );
+
+                    // two values behind each other: a size that differs between writing and reading moves the second one
+                    CORE::CDynamicBuffer typed;
+                    CORE::CDynamicBuffer raw;
+                    CORE::CDynamicBuffer typedIo;
+                    CORE::CDynamicBuffer rawIo;
+                    CORE::CDynamicBufferAccess typedAccess( typedIo );
+                    CORE::CDynamicBufferAccess rawAccess( rawIo );
+                    UInt32 typedWritten = 0;
+                    UInt32 rawWritten = 0;
+                    UInt32 typedIoWritten = 0;
+                    UInt32 rawIoWritten = 0;
+                    for ( UInt32 n=0; n<2; ++n )
+                    {
+                        ASSERT_TRUE( CORE::CVariantBinarySerializer::Serialize( value, typedWritten, typed, typedWritten ) );
+                        ASSERT_TRUE( CORE::CVariantBinarySerializer::SerializeRaw( value, rawWritten, raw, rawWritten ) );
+                        ASSERT_TRUE( CORE::CVariantBinarySerializer::Serialize( value, typedAccess, typedIoWritten ) );
+                        ASSERT_TRUE( CORE::CVariantBinarySerializer::SerializeRaw( value, rawAccess, rawIoWritten ) );
+                    }
+                    ASSERT_TRUE( 2*typedSize == typedWritten && typedWritten == typed.GetDataSize() );
+                    ASSERT_TRUE( 2*typedSize == typedIoWritten && typedIoWritten == typedIo.GetDataSize() );
+                    ASSERT_TRUE( 2*size == rawWritten && rawWritten == raw.GetDataSize() );
+                    ASSERT_TRUE( 2*size == rawIoWritten && rawIoWritten == rawIo.GetDataSize() );
+                    ASSERT_TRUE( typed.GetDataSize() == typedIo.GetDataSize() && 0 == memcmp( typed.GetConstBufferPtr(), typedIo.GetConstBufferPtr(), typed.GetDataSize() ) );
+                    ASSERT_TRUE( raw.GetDataSize() == rawIo.GetDataSize() && 0 == memcmp( raw.GetConstBufferPtr(), rawIo.GetConstBufferPtr(), raw.GetDataSize() ) );
+
+                    UInt32 typedRead = 0;
+                    UInt32 rawRead = 0;
+                    UInt32 rawIoRead = 0;
+                    rawAccess.Setpos( 0 );
+                    for ( UInt32 n=0; n<2; ++n )
+                    {
+                        CORE::CVariant result;
+                        ASSERT_TRUE( CORE::CVariantBinarySerializer::Deserialize( result, typedRead, typed, false, typedRead ) );
+                        ASSERT_TRUE( typeId == result.GetTypeId() && expected == result );
+                        ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( result, typeId, rawRead, raw, false, rawRead, size ) );
+                        ASSERT_TRUE( typeId == result.GetTypeId() && expected == result );
+                        ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( result, typeId, rawAccess, rawIoRead, size ) );
+                        ASSERT_TRUE( typeId == result.GetTypeId() && expected == result );
+                    }
+                    ASSERT_TRUE( typed.GetDataSize() == typedRead );
+                    ASSERT_TRUE( raw.GetDataSize() == rawRead );
+                    ASSERT_TRUE( rawIo.GetDataSize() == rawIoRead );
+                }
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "UTF-16 and UTF-32 text of either byte order reads as the same text, with and without a terminator" )
+        try
+        {
+            const UInt8 types[ 4 ] = { GUCEF_DATATYPE_UTF16_LE_STRING, GUCEF_DATATYPE_UTF16_BE_STRING, GUCEF_DATATYPE_UTF32_LE_STRING, GUCEF_DATATYPE_UTF32_BE_STRING };
+            const UInt16 utf16[ 6 ] = { 'h', 0x00E9, 'l', 'l', 'o', 0 };
+            const UInt32 utf32[ 6 ] = { 'h', 0x00E9, 'l', 'l', 'o', 0 };
+            const CORE::CString expected( "h\xC3\xA9llo" );
+
+            for ( UInt32 t=0; t<4; ++t )
+            {
+                const UInt32 unitSize = t < 2 ? 2 : 4;
+                const bool bigEndianId = 1 == t % 2;
+
+                // the code units in the byte order of the type id
+                UInt8 bytes[ 24 ];
+                for ( UInt32 u=0; u<6; ++u )
+                {
+                    for ( UInt32 b=0; b<unitSize; ++b )
+                        bytes[ u*unitSize + b ] = (UInt8) ( utf32[ u ] >> ( 8 * ( bigEndianId ? unitSize-1-b : b ) ) );
+                }
+
+                for ( UInt32 units=5; units<=6; ++units )
+                {
+                    CORE::CVariant text;
+                    ASSERT_TRUE( text.Set( bytes, units*unitSize, types[ t ] ) );
+                    ASSERT_TRUE( types[ t ] == text.GetTypeId() );
+                    ASSERT_TRUE( text.IsString() );
+                    ASSERT_TRUE( !text.IsNULLOrEmpty() );
+                    ASSERT_TRUE( units*unitSize == text.ByteSize( true ) );
+                    ASSERT_TRUE( 5*unitSize == text.ByteSize( false ) );
+                    ASSERT_TRUE( GUCEF_NULL != text.AsVoidPtr() );
+                    ASSERT_TRUE( expected == text.AsString() );
+                    ASSERT_TRUE( expected == text.AsString( "", true ) );
+                    ASSERT_TRUE( CORE::ToUtf8String( expected ) == text.AsUtf8String() );
+                    ASSERT_TRUE( CORE::CUtf16String( utf16, 5 ) == text.AsUtf16String() );
+                    ASSERT_TRUE( CORE::CUtf32String( utf32 ) == text.AsUtf32String() );
+                    ASSERT_TRUE( CORE::CVariant( expected ) == text );
+
+                    CORE::CDynamicBuffer buffer;
+                    UInt32 written = 0;
+                    UInt32 read = 0;
+                    CORE::CVariant result;
+                    ASSERT_TRUE( CORE::CVariantBinarySerializer::Serialize( text, 0, buffer, written ) );
+                    ASSERT_TRUE( 1 + sizeof( UInt32 ) + units*unitSize == written );
+                    ASSERT_TRUE( CORE::CVariantBinarySerializer::Deserialize( result, 0, buffer, false, read ) );
+                    ASSERT_TRUE( written == read );
+                    ASSERT_TRUE( types[ t ] == result.GetTypeId() && expected == result.AsString() );
+                }
+
+                const UInt8 zeros[ 4 ] = { 0, 0, 0, 0 };
+                CORE::CVariant empty;
+                ASSERT_TRUE( empty.Set( zeros, unitSize, types[ t ] ) );
+                ASSERT_TRUE( empty.IsNULLOrEmpty() );
+                ASSERT_TRUE( empty.AsString().IsNULLOrEmpty() );
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Changing the byte order of linked data leaves the caller's data alone" )
+        try
+        {
+            const UInt8 types[ 3 ] = { GUCEF_DATATYPE_UTF16_LE_STRING, GUCEF_DATATYPE_UTF32_LE_STRING, GUCEF_DATATYPE_INT64T2_LE_FRACTION };
+            const UInt64 original[ 2 ] = { 3, 4 };
+
+            for ( UInt32 t=0; t<3; ++t )
+            {
+                UInt64 data[ 2 ] = { original[ 0 ], original[ 1 ] };
+                CORE::CVariant linked;
+                linked.LinkTo( data, sizeof( data ), types[ t ] );
+                ASSERT_TRUE( linked.IsDynamicMemoryLinked() );
+
+                linked.ToBigEndian();
+                ASSERT_TRUE( types[ t ] + 1 == linked.GetTypeId() );
+                ASSERT_TRUE( 0 == memcmp( data, original, sizeof( data ) ) );
+                ASSERT_TRUE( sizeof( data ) == linked.ByteSize() );
+                ASSERT_TRUE( GUCEF_NULL != linked.AsVoidPtr() && 0 != memcmp( linked.AsVoidPtr(), original, sizeof( data ) ) );
+
+                linked.ToLittleEndian();
+                ASSERT_TRUE( types[ t ] == linked.GetTypeId() );
+                ASSERT_TRUE( GUCEF_NULL != linked.AsVoidPtr() && 0 == memcmp( linked.AsVoidPtr(), original, sizeof( data ) ) );
+                ASSERT_TRUE( 0 == memcmp( data, original, sizeof( data ) ) );
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A floating point or fraction value of zero is false, any other value is true" )
+        try
+        {
+            ASSERT_TRUE( !CORE::CVariant( (Float32) 0.0f ).AsBool( true ) );
+            ASSERT_TRUE( !CORE::CVariant( (Float64) 0.0 ).AsBool( true ) );
+            ASSERT_TRUE( !CORE::CVariant( CORE::TInt32Fraction( 0, 1 ) ).AsBool( true ) );
+            ASSERT_TRUE( CORE::CVariant( (Float32) 1.5f ).AsBool( false ) );
+            ASSERT_TRUE( CORE::CVariant( (Float64) -0.25 ).AsBool( false ) );
+            ASSERT_TRUE( CORE::CVariant( CORE::TInt32Fraction( -1, 3 ) ).AsBool( false ) );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "A memory address is linked and serialized as the address, not as what is at the address" )
+        try
+        {
+            UInt64 target = ( static_cast< UInt64 >( 0x11223344 ) << 32 ) + 0x55667788;
+            CORE::CVariant address( static_cast< void* >( &target ) );
+
+            CORE::CVariant linked;
+            linked.LinkTo( address );
+            ASSERT_TRUE( address.GetTypeId() == linked.GetTypeId() );
+            ASSERT_TRUE( static_cast< const void* >( &target ) == linked.AsVoidPtr() );
+
+            CORE::CDynamicBuffer buffer;
+            UInt32 written = 0;
+            ASSERT_TRUE( CORE::CVariantBinarySerializer::SerializeRaw( address, 0, buffer, written ) );
+            ASSERT_TRUE( sizeof( void* ) == written );
+            UInt32 read = 0;
+            CORE::CVariant result;
+            ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( result, address.GetTypeId(), 0, buffer, false, read ) );
+            ASSERT_TRUE( static_cast< const void* >( &target ) == result.AsVoidPtr() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Values without any bytes are serialized and read back through every way" )
+        try
+        {
+            CORE::CVariant values[ 5 ];
+            ASSERT_TRUE( values[ 0 ].Set( GUCEF_NULL, 0, GUCEF_DATATYPE_NIL ) );
+            ASSERT_TRUE( values[ 1 ].Set( GUCEF_NULL, 0, GUCEF_DATATYPE_NULL ) );
+            ASSERT_TRUE( values[ 2 ].Set( GUCEF_NULL, 0, GUCEF_DATATYPE_UTF8_STRING ) );
+            ASSERT_TRUE( values[ 3 ].Set( GUCEF_NULL, 0, GUCEF_DATATYPE_BINARY_BLOB ) );
+            ASSERT_TRUE( values[ 4 ].Set( GUCEF_NULL, 0, GUCEF_DATATYPE_UTF32_BE_STRING ) );
+
+            for ( UInt32 i=0; i<5; ++i )
+            {
+                const UInt8 typeId = values[ i ].GetTypeId();
+
+                CORE::CDynamicBuffer typed;
+                CORE::CDynamicBuffer typedIo;
+                CORE::CDynamicBuffer raw;
+                CORE::CDynamicBuffer rawIo;
+                CORE::CDynamicBufferAccess typedAccess( typedIo );
+                CORE::CDynamicBufferAccess rawAccess( rawIo );
+                UInt32 typedWritten = 0;
+                UInt32 typedIoWritten = 0;
+                UInt32 rawWritten = 0;
+                UInt32 rawIoWritten = 0;
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::Serialize( values[ i ], 0, typed, typedWritten ) );
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::Serialize( values[ i ], typedAccess, typedIoWritten ) );
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::SerializeRaw( values[ i ], 0, raw, rawWritten ) );
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::SerializeRaw( values[ i ], rawAccess, rawIoWritten ) );
+                ASSERT_TRUE( typedWritten == typedIoWritten && typedWritten == typedIo.GetDataSize() );
+                ASSERT_TRUE( 0 == rawWritten && 0 == rawIoWritten );
+
+                CORE::CVariant result;
+                UInt32 read = 0;
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::Deserialize( result, 0, typed, false, read ) );
+                ASSERT_TRUE( typeId == result.GetTypeId() && 0 == result.ByteSize() );
+                ASSERT_TRUE( typedWritten == read );
+                result.Clear();
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( result, typeId, 0, raw, false, read ) );
+                ASSERT_TRUE( typeId == result.GetTypeId() && 0 == result.ByteSize() );
+                result.Clear();
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( result, typeId, rawAccess, read ) );
+                ASSERT_TRUE( typeId == result.GetTypeId() && 0 == result.ByteSize() );
+            }
+
+            // as fread() and fwrite(): elements of no size are no elements
+            CORE::CDynamicBuffer buffer;
+            buffer.CopyFrom( 0, 3, "abc" );
+            CORE::CDynamicBufferAccess access( buffer );
+            char byte = 0;
+            ASSERT_TRUE( 0 == access.Read( &byte, 0, 1 ) );
+            ASSERT_TRUE( 0 == access.Write( &byte, 0, 1 ) );
+            CORE::CDynamicBuffer copy;
+            ASSERT_TRUE( 0 == access.CORE::CIOAccess::Read( copy, 0 ) );
+            ASSERT_TRUE( 0 == access.Tell() );
         }
         catch( ... )
         {
@@ -1660,7 +2111,169 @@ PerformVariantTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Fraction data is read at any address" )
+        try
+        {
+            // a fraction is taken from where the caller has it, in a serialized buffer at any byte offset
+            const Int32 int32Parts[ 2 ] = { -3, 4 };
+            const UInt32 uint32Parts[ 2 ] = { 3, 4000000000u };
+            const Int64 numerator = -( static_cast< Int64 >( 1 ) << 40 ) - 3;
+            const UInt64 unsignedNumerator = ( static_cast< UInt64 >( 1 ) << 63 ) + 3;
+            const Int32 denominator = -7;
+            const UInt32 unsignedDenominator = 4000000001u;
+
+            UInt64 storage[ 4 ];
+            for ( UInt32 offset=0; offset<8; ++offset )
+            {
+                char* data = reinterpret_cast< char* >( storage ) + offset;
+                CORE::CVariant value;
+
+                memcpy( data, int32Parts, sizeof( int32Parts ) );
+                ASSERT_TRUE( value.Set( data, sizeof( int32Parts ), GUCEF_DATATYPE_INT32T2_FRACTION ) );
+                ASSERT_TRUE( int32Parts[ 0 ] == value.CStyleAccess()->union_data.fraction_data.union_data.int32t2_data.numerator );
+                ASSERT_TRUE( int32Parts[ 1 ] == value.CStyleAccess()->union_data.fraction_data.union_data.int32t2_data.denominator );
+
+                memcpy( data, uint32Parts, sizeof( uint32Parts ) );
+                ASSERT_TRUE( value.Set( data, sizeof( uint32Parts ), GUCEF_DATATYPE_UINT32T2_FRACTION ) );
+                ASSERT_TRUE( uint32Parts[ 0 ] == value.CStyleAccess()->union_data.fraction_data.union_data.uint32t2_data.numerator );
+                ASSERT_TRUE( uint32Parts[ 1 ] == value.CStyleAccess()->union_data.fraction_data.union_data.uint32t2_data.denominator );
+
+                // the wider number first, the narrower one directly after it
+                memcpy( data, &numerator, sizeof( numerator ) );
+                memcpy( data + sizeof( numerator ), &denominator, sizeof( denominator ) );
+                ASSERT_TRUE( value.Set( data, sizeof( numerator ) + sizeof( denominator ), GUCEF_DATATYPE_INT64_INT32_FRACTION ) );
+                ASSERT_TRUE( numerator == value.CStyleAccess()->union_data.fraction_data.union_data.int64_int32_data.numerator );
+                ASSERT_TRUE( denominator == value.CStyleAccess()->union_data.fraction_data.union_data.int64_int32_data.denominator );
+
+                memcpy( data, &unsignedNumerator, sizeof( unsignedNumerator ) );
+                memcpy( data + sizeof( unsignedNumerator ), &unsignedDenominator, sizeof( unsignedDenominator ) );
+                ASSERT_TRUE( value.Set( data, sizeof( unsignedNumerator ) + sizeof( unsignedDenominator ), GUCEF_DATATYPE_UINT64_UINT32_FRACTION ) );
+                ASSERT_TRUE( unsignedNumerator == value.CStyleAccess()->union_data.fraction_data.union_data.uint64_uint32_data.numerator );
+                ASSERT_TRUE( unsignedDenominator == value.CStyleAccess()->union_data.fraction_data.union_data.uint64_uint32_data.denominator );
+
+                // the way data from the network is decoded
+                CORE::CDynamicBuffer buffer;
+                buffer.CopyFrom( offset, sizeof( unsignedNumerator ), &unsignedNumerator );
+                buffer.CopyFrom( offset + sizeof( unsignedNumerator ), sizeof( unsignedDenominator ), &unsignedDenominator );
+                UInt32 bytesRead = 0;
+                ASSERT_TRUE( CORE::CVariantBinarySerializer::DeserializeRaw( value, GUCEF_DATATYPE_UINT64_UINT32_FRACTION, offset, buffer, true, bytesRead ) );
+                ASSERT_TRUE( unsignedNumerator == value.CStyleAccess()->union_data.fraction_data.union_data.uint64_uint32_data.numerator );
+                ASSERT_TRUE( unsignedDenominator == value.CStyleAccess()->union_data.fraction_data.union_data.uint64_uint32_data.denominator );
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Size without terminator of UTF-16 and UTF-32 data that does not end on a code unit" )
+        try
+        {
+            const UInt8 types[ 3 ] = { GUCEF_DATATYPE_UTF16_LE_STRING, GUCEF_DATATYPE_UTF16_BE_STRING, GUCEF_DATATYPE_UTF32_STRING };
+            const UInt32 unitSizes[ 3 ] = { sizeof( UInt16 ), sizeof( UInt16 ), sizeof( UInt32 ) };
+            const char zeros[ 9 ] = { 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+            const char ones[ 9 ] = { 1, 1, 1, 1, 1, 1, 1, 1, 1 };
+
+            for ( UInt32 t=0; t<3; ++t )
+            {
+                for ( UInt32 size=1; size<=9; ++size )
+                {
+                    CORE::CVariant text;
+                    ASSERT_TRUE( text.Set( zeros, size, types[ t ] ) );
+                    ASSERT_TRUE( size == text.ByteSize( true ) );
+                    ASSERT_TRUE( ( size >= unitSizes[ t ] ? size - unitSizes[ t ] : size ) == text.ByteSize( false ) );
+
+                    ASSERT_TRUE( text.Set( ones, size, types[ t ] ) );
+                    ASSERT_TRUE( size == text.ByteSize( false ) );
+                }
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Linking to variant data whose heap data is not aligned for its type makes an aligned copy" )
+        try
+        {
+            const UInt32 utf32Text[ 6 ] = { 'h', 'e', 'l', 'l', 'o', 0 };
+            const UInt16 utf16Text[ 6 ] = { 'h', 'e', 'l', 'l', 'o', 0 };
+            const Int64 fraction[ 2 ] = { 3, 4 };
+
+            const UInt8 types[ 3 ] = { GUCEF_DATATYPE_UTF32_STRING, GUCEF_DATATYPE_UTF16_LE_STRING, GUCEF_DATATYPE_INT64T2_FRACTION };
+            const void* values[ 3 ] = { utf32Text, utf16Text, fraction };
+            const UInt32 sizes[ 3 ] = { sizeof( utf32Text ), sizeof( utf16Text ), sizeof( fraction ) };
+            const UInt32 alignments[ 3 ] = { sizeof( UInt32 ), sizeof( UInt16 ), sizeof( Int64 ) };
+
+            UInt64 storage[ 5 ];
+            for ( UInt32 offset=0; offset<8; ++offset )
+            {
+                for ( UInt32 t=0; t<3; ++t )
+                {
+                    char* data = reinterpret_cast< char* >( storage ) + offset;
+                    memcpy( data, values[ t ], sizes[ t ] );
+
+                    CORE::TVariantData raw;
+                    memset( &raw, 0, sizeof( raw ) );
+                    raw.containedType = types[ t ];
+                    raw.union_data.heap_data.union_data.char_heap_data = data;
+                    raw.union_data.heap_data.heap_data_size = sizes[ t ];
+                    raw.union_data.heap_data.heap_data_is_linked = 1;
+
+                    CORE::CVariant linked( raw, true );
+                    ASSERT_TRUE( types[ t ] == linked.GetTypeId() );
+                    ASSERT_TRUE( sizes[ t ] == linked.ByteSize() );
+                    ASSERT_TRUE( 0 == ( (size_t) linked.AsVoidPtr() ) % alignments[ t ] );
+                    ASSERT_TRUE( ( 0 == ( (size_t) data ) % alignments[ t ] ) == linked.IsDynamicMemoryLinked() );
+                    if ( GUCEF_DATATYPE_INT64T2_FRACTION == types[ t ] )
+                        ASSERT_TRUE( 0.75 == linked.AsFloat64() );
+                    else
+                        ASSERT_TRUE( "hello" == linked.AsString() );
+                }
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Changing the byte order of a 64 bit fraction that is cut short leaves its bytes alone" )
+        try
+        {
+            const UInt8 littleTypes[ 2 ] = { GUCEF_DATATYPE_INT64T2_LE_FRACTION, GUCEF_DATATYPE_UINT64T2_LE_FRACTION };
+            const UInt8 bigTypes[ 2 ] = { GUCEF_DATATYPE_INT64T2_BE_FRACTION, GUCEF_DATATYPE_UINT64T2_BE_FRACTION };
+            const UInt32 sizes[ 3 ] = { 15, 8, 0 };
+            const Int64 parts[ 2 ] = { 3, 4 };
+
+            for ( UInt32 s=0; s<3; ++s )
+            {
+                for ( UInt32 t=0; t<2; ++t )
+                {
+                    CORE::CVariant ratio;
+                    ASSERT_TRUE( ratio.Set( parts, sizes[ s ], littleTypes[ t ] ) );
+
+                    ratio.ToBigEndian();
+                    ASSERT_TRUE( bigTypes[ t ] == ratio.GetTypeId() );
+                    ASSERT_TRUE( sizes[ s ] == ratio.CStyleAccess()->union_data.heap_data.heap_data_size );
+                    ASSERT_TRUE( 0 == sizes[ s ] || 0 == memcmp( parts, ratio.CStyleAccess()->union_data.heap_data.union_data.char_heap_data, sizes[ s ] ) );
+
+                    ratio.ToLittleEndian();
+                    ASSERT_TRUE( littleTypes[ t ] == ratio.GetTypeId() );
+                    ASSERT_TRUE( 0 == sizes[ s ] || 0 == memcmp( parts, ratio.CStyleAccess()->union_data.heap_data.union_data.char_heap_data, sizes[ s ] ) );
+                }
+            }
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     PerformVariantFractionTextTests();
+    PerformVariantByteOrderTests();
 
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CVariant TESTS COMPLETED" );

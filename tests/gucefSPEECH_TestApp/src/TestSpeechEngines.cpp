@@ -495,6 +495,8 @@ PerformSpeechEngineTests( void )
             SPEECH::CISpeechRecognizerBackendPtr recognizer;
             CORE::CString error;
             ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateRecognizer( settings, recognizer, error ) );
+            if ( recognizer.IsNULL() )
+                throw 1;
 
             engine.Answer( 200, "{\"text\":\" Hello there. Thanks for watching.\",\"language\":\"english\",\"duration\":4.5,\"segments\":["
                                 "{\"start\":0.0,\"end\":2.0,\"text\":\" Hello there.\",\"avg_logprob\":-0.2,\"no_speech_prob\":0.01},"
@@ -553,6 +555,8 @@ PerformSpeechEngineTests( void )
             SPEECH::CISpeechRecognizerBackendPtr recognizer;
             CORE::CString error;
             ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateRecognizer( settings, recognizer, error ) );
+            if ( recognizer.IsNULL() )
+                throw 1;
             SPEECH::CSpeechRecognitionResult result;
 
             engine.Answer( 500, "{\"detail\":\"the model is not loaded\"}" );
@@ -587,6 +591,8 @@ PerformSpeechEngineTests( void )
             settings.baseUrl = "http://127.0.0.1:1/v1";
             SPEECH::CISpeechRecognizerBackendPtr away;
             ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateRecognizer( settings, away, error ) );
+            if ( away.IsNULL() )
+                throw 1;
             ASSERT_FALSE( away->Transcribe( Recording(), SPEECH::TSpeechCancelTokenPtr(), result ) );
             ASSERT_TRUE( SPEECH::SPEECHERROR_UNREACHABLE == result.errorKind );
         }
@@ -607,6 +613,8 @@ PerformSpeechEngineTests( void )
             SPEECH::CISpeechSynthesizerBackendPtr synthesizer;
             CORE::CString error;
             ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateSynthesizer( settings, synthesizer, error ) );
+            if ( synthesizer.IsNULL() )
+                throw 1;
 
             // an odd number of bytes: the half sample at the end is no frame
             const std::string pcm = Pattern( 400001 );
@@ -673,6 +681,8 @@ PerformSpeechEngineTests( void )
             SPEECH::CISpeechSynthesizerBackendPtr synthesizer;
             CORE::CString error;
             ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateSynthesizer( settings, synthesizer, error ) );
+            if ( synthesizer.IsNULL() )
+                throw 1;
 
             SPEECH::TSpeechVoiceInfoVector voices;
             ASSERT_TRUE( synthesizer->ListVoices( "", voices, error ) );
@@ -806,6 +816,8 @@ PerformSpeechEngineTests( void )
             away.connectTimeoutInMs = 500;
             SPEECH::CISpeakerEmbedderBackendPtr gone;
             ASSERT_TRUE( SPEECH::CSpeechGlobal::Instance()->CreateSpeakerEmbedder( away, gone, error ) );
+            if ( gone.IsNULL() )
+                throw 1;
             ASSERT_FALSE( gone->Embed( request, SPEECH::TSpeechCancelTokenPtr(), result ) );
             ASSERT_TRUE( SPEECH::SPEECHERROR_UNREACHABLE == result.errorKind );
         }

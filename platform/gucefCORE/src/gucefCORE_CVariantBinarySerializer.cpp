@@ -157,7 +157,7 @@ CVariantBinarySerializer::Serialize( const CVariant& var, CIOAccess& access, UIn
             bytesWritten += sizeof( payloadSize );
         }
 
-        if ( 1 != access.Write( GetPayloadBytes( var ), payloadSize, 1 ) )
+        if ( 0 != payloadSize && 1 != access.Write( GetPayloadBytes( var ), payloadSize, 1 ) )
         {
             GUCEF_WARNING_LOG( LOGLEVEL_NORMAL, "VariantBinarySerializer:Serialize: payload of payloadSize " + ToString( payloadSize ) + " bytes was not written correctly" );
             return false;
@@ -181,7 +181,7 @@ CVariantBinarySerializer::SerializeRaw( const CVariant& var, UInt32 currentTarge
     try
     {
         UInt32 payloadSize = var.ByteSize();
-        UInt32 nrOfBytesWritten = target.CopyFrom( var, currentTargetOffset );
+        UInt32 nrOfBytesWritten = target.CopyFrom( currentTargetOffset, payloadSize, GetPayloadBytes( var ) );
 
         bytesWritten += nrOfBytesWritten;
 
@@ -392,6 +392,9 @@ CVariantBinarySerializer::DeserializeRaw( CVariant& var            ,
         UInt32 dataSize = dataSizeIfDynamic;
         if ( CVariant::UsesDynamicMemory( varType ) )
         {
+            if ( 0 == dataSize )
+                return var.Set( GUCEF_NULL, 0, varType, false );
+
             void* varBuffer = var.PreAllocateDynamicMemory( dataSize, varType );
             if ( GUCEF_NULL != varBuffer )
             {
@@ -403,6 +406,7 @@ CVariantBinarySerializer::DeserializeRaw( CVariant& var            ,
                 }
                 else
                 {
+                    var.Clear();
                     GUCEF_WARNING_LOG(LOGLEVEL_NORMAL, "VariantBinarySerializer:DeserializeRaw: Failed to read " +
                         ToString( dataSize ) + " bytes for dynamic data type " + CVariant::TypeNameForTypeId( varType ) +
                         ". Only " + ToString( srcBytesRead ) + " bytes were read" );

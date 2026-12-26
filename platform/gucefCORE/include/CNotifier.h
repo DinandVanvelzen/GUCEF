@@ -104,6 +104,12 @@ class CNotifierImplementor;
  *  notifier has been destroyed. Any attempt to access data in that object will result
  *  in invalid memory access. If the notifier has been destroyed you should exit the code
  *  that called the member function without accessing any data members.
+ *
+ *  Note that an observer can destroy the notifier that calls it, on the thread of that call, only when no other thread
+ *  is in a member function of the notifier or can still get into one. That holds for ScheduleForDestruction() as well.
+ *  A lock does not help: a thread that waits for the lock of the notifier, or that is about to, uses the notifier when
+ *  it gets the lock. Whoever owns a notifier that other threads use first makes sure that they are done with it and
+ *  cannot get at it again, and destroys it after that, or shares the ownership with those threads.
  */
 class GUCEF_CORE_PUBLIC_CPP CNotifier : public CINotifier
 {

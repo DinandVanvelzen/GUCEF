@@ -34,6 +34,8 @@
  *    CORE::CProcess::TStringMap environment;
  *    GUCEF::TESTFW::KeepChildExitCodeUnderSanitizers( environment );
  *    child.Launch( exePath, args, CORE::CString(), environment );
+ *
+ *  A child that was just started can still be on its way to its own program: GetChildImagePath() waits for that.
  */
 
 #ifndef GUCEF_TEST_CHILD_PROCESS_H
@@ -60,6 +62,11 @@
 #include "dvcppstringutils.h"
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
 namespace GUCEF {
 namespace TESTFW {
@@ -127,6 +134,30 @@ ChildEnvironmentWithOwnExitCode( void )
     CORE::CProcess::TStringMap envOverrides;
     KeepChildExitCodeUnderSanitizers( envOverrides );
     return envOverrides;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The path of the program that a child runs. Where a child starts as a copy of its parent it can still have the image of this
+ *  process right after the launch: that one is not taken, the image is read again until the child has its own.
+ *  Not for a child that runs the same program as this process.
+ *
+ *  @return false when the child has no image of its own within the given time
+ */
+inline bool
+GetChildImagePath( CORE::TProcessId pid, CORE::CString& imagePath, UInt32 maxWaitInMs = 10000 )
+{
+    CORE::CString ownImagePath;
+    CORE::GetExeImagePathForProcessId( CORE::GetOwnProcessId(), ownImagePath );
+    for ( UInt32 waited=0; ; waited+=5 )
+    {
+        if ( CORE::GetExeImagePathForProcessId( pid, imagePath ) && !imagePath.IsNULLOrEmpty() && imagePath != ownImagePath )
+            return true;
+        if ( waited >= maxWaitInMs )
+            return false;
+        MT::ThreadDelay( 5 );
+    }
 }
 
 /*-------------------------------------------------------------------------*/

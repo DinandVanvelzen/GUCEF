@@ -130,6 +130,8 @@ class GUCEF_CORE_PUBLIC_CPP CDynamicBuffer : public CICloneable
     /**
      *  Returns the unsigned byte located at the index given.
      *  Note that if the buffer is linked this operation will result in the creation of a private copy
+     *
+     *  @throw EIllegalCast thrown when the buffer has no room for the byte and cannot grow, as by GetChar() and operator[]
      */
     UInt8& GetUByte( UInt32 index );
 
@@ -219,6 +221,7 @@ class GUCEF_CORE_PUBLIC_CPP CDynamicBuffer : public CICloneable
     /**
      *      Sets the logical buffer size ( used buffer space )
      *      This is assumed to be useful data and the remainder simply extra buffer space
+     *      The buffer grows when needed, when it cannot the size stays as it was
      */
     void SetDataSize( const UInt32 newSize );
 
@@ -291,6 +294,8 @@ class GUCEF_CORE_PUBLIC_CPP CDynamicBuffer : public CICloneable
      *
      *  "destinationOffset" is the offset in this buffer where you want the data to be copied to
      *  if the buffer is not large enough it will be enlarged if auto-enlarge is enabled.
+     *
+     *  @return size, or 0 if the buffer has no room for the bytes and cannot grow: nothing has changed then
      */
     UInt32 CopyFrom( UInt32 destinationOffset ,
                      UInt32 size              ,
@@ -468,6 +473,20 @@ class GUCEF_CORE_PUBLIC_CPP CDynamicBuffer : public CICloneable
      */
     void* GetBufferPtr( const UInt32 offset = 0 );
 
+    /**
+     *  Pointer to size bytes at offset, for a caller that writes them right away, when the buffer owns room for them:
+     *  the data size is extended to cover them.
+     *  @return null when the buffer has to grow first or is linked to memory of someone else, nothing has changed then
+     */
+    inline UInt8* TryClaimRoom( const UInt32 offset, const UInt32 size )
+    {
+        if ( m_linked || offset > _bsize || size > _bsize - offset )
+            return GUCEF_NULL;
+        if ( m_dataSize < offset + size )
+            m_dataSize = offset + size;
+        return reinterpret_cast< UInt8* >( _buffer ) + offset;
+    }
+
     const void* GetConstBufferPtr( const UInt32 offset = 0 ) const;
 
     void Clear( const bool logicalClearOnly = true );
@@ -586,8 +605,17 @@ class GUCEF_CORE_PUBLIC_CPP CDynamicBuffer : public CICloneable
         *  on the buffer. If the buffer is in a linked state the
         *  external buffer will first be copied, causing us to unlink,
         *  before proceeding with the mutation.
+        *  Returns false if there is no memory for the copy: the buffer
+        *  is still linked then and may not be mutated.
         */
-    void SecureLinkBeforeMutation( void );
+    bool SecureLinkBeforeMutation( void );
+
+    /**
+     *  Makes the byte at the index part of the data, enlarging the buffer when it has no room for it
+     *  @param alwaysEnlarge enlarge by exactly what is needed, also when auto enlarge is off
+     *  @return false if there is no such byte, nothing has changed then
+     */
+    bool EnsureDataAtIndex( UInt32 index, bool alwaysEnlarge );
 
     /**
      *  Makes sure the buffer holds at least requiredSize bytes for an operation that grows the buffer implicitly
@@ -628,7 +656,7 @@ T&
 CDynamicBuffer::AsType( const UInt32 byteOffset /* = 0 */ )
 {GUCEF_TRACE;
 
-    if ( byteOffset + sizeof( T ) <= GetDataSize() )
+    if ( sizeof( T ) <= GetRemainingDataSize( byteOffset ) )
     {
         return *reinterpret_cast< T* >( static_cast< char* >( GetBufferPtr() ) + byteOffset );
     }
@@ -644,7 +672,7 @@ const T&
 CDynamicBuffer::AsConstType( const UInt32 byteOffset /* = 0 */ ) const
 {GUCEF_TRACE;
 
-    if ( byteOffset + sizeof( T ) <= GetDataSize() )
+    if ( sizeof( T ) <= GetRemainingDataSize( byteOffset ) )
     {
         return *reinterpret_cast< const T* >( static_cast< const char* >( GetConstBufferPtr() ) + byteOffset );
     }
@@ -660,7 +688,7 @@ T
 CDynamicBuffer::ReadValue( const UInt32 byteOffset /* = 0 */ ) const
 {GUCEF_TRACE;
 
-    if ( byteOffset + sizeof( T ) <= GetDataSize() )
+    if ( sizeof( T ) <= GetRemainingDataSize( byteOffset ) )
     {
         T value;
         memcpy( &value, static_cast< const char* >( GetConstBufferPtr() ) + byteOffset, sizeof( T ) );
@@ -679,7 +707,7 @@ CDynamicBuffer::AsConstTypePtr( const UInt32 byteOffset /* = 0 */ ) const
 {GUCEF_TRACE;
 
     // We should have room for at least 1 element of T before the end of the buffer
-    if ( byteOffset + sizeof( T ) <= GetDataSize() )
+    if ( sizeof( T ) <= GetRemainingDataSize( byteOffset ) )
     {
         return reinterpret_cast< const T* >( static_cast< const char* >( GetConstBufferPtr() ) + byteOffset );
     }
@@ -696,7 +724,7 @@ CDynamicBuffer::AsTypePtr( const UInt32 byteOffset /* = 0 */ )
 {GUCEF_TRACE;
 
     // We should have room for at least 1 element of T before the end of the buffer
-    if ( byteOffset + sizeof( T ) <= GetDataSize() )
+    if ( sizeof( T ) <= GetRemainingDataSize( byteOffset ) )
     {
         return reinterpret_cast< T* >( static_cast< char* >( GetBufferPtr() ) + byteOffset );
     }
@@ -713,7 +741,7 @@ CDynamicBuffer::AsConstTypePtr( const UInt32 byteOffset, const UInt32 requiredSi
 {GUCEF_TRACE;
 
     // We should have room for at least 1 element of T before the end of the buffer
-    if ( byteOffset + requiredSizeOfT <= GetDataSize() )
+    if ( (UInt64) byteOffset + requiredSizeOfT <= GetDataSize() )
     {
         return reinterpret_cast< const T* >( static_cast< const char* >( GetConstBufferPtr() ) + byteOffset );
     }

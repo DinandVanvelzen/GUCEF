@@ -181,6 +181,16 @@ CNotifierScopeLock::EarlyUnlock( void )
 
 /*-------------------------------------------------------------------------*/
 
+void
+CNotifierScopeLock::Abandon( void )
+{GUCEF_TRACE;
+
+    m_lockableNotifier = GUCEF_NULL;
+    m_isLocked = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CNotifierScopeReadOnlyLock::CNotifierScopeReadOnlyLock( const CINotifier* lockableNotifier, UInt32 lockWaitTimeoutInMs )
     : m_lockableNotifier( lockableNotifier )
     , m_isLocked( false )

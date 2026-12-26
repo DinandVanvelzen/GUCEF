@@ -446,6 +446,11 @@ class CASyncTestAccess : public CORE::CASync
         TASyncChainStatePtr state = GetChainState();
         return state ? state->m_threadPool : CORE::ThreadPoolPtr();
     }
+
+    static bool IsSubmissionAcceptedPublic( const CORE::CFutureResult& submission, const CORE::CTaskPtr& awaitedTask )
+    {
+        return IsSubmissionAccepted( submission, awaitedTask );
+    }
 };
 
 /*-------------------------------------------------------------------------//
@@ -979,14 +984,23 @@ void TestErrorHandling()
             {
                 CASyncTestAccess async;
                 CORE::CFutureResult result = async.QueueCallback(ErrorCallback);
-           
-                ASSERT_TRUE(result.HasAFuture());
+
+                // a failed task has no future, and this one can fail before the caller looks: nothing about
+                // the future is certain until the task ended
                 try
                 {
                     CORE::CTaskPtr task = result.GetResult(5000);
 
-                    // Task should exist but may be in an error state
                     ASSERT_TRUE(!task.IsNULL());
+                    if ( !task.IsNULL() )
+                    {
+                        ASSERT_TRUE( task->IsTaskInErrorState() );
+                        ASSERT_TRUE( result.HasNoFuture() );
+
+                        // submitting again answers with the task and its outcome
+                        CORE::CFutureResult again = async.Submit();
+                        ASSERT_TRUE( again.GetTaskId() == task->GetTaskId() );
+                    }
                     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Error callback test completed - task state: " + task->GetTaskStatusString() );
                 }
                 catch(const std::exception& e)
@@ -995,6 +1009,19 @@ void TestErrorHandling()
                 }
             }
             
+            // What the pool answers to a submission: accepted whatever the task did since, refused otherwise
+            {
+                CORE::CTaskPtr failed = CORE::CTask::CreateSharedObjWithParam( CORE::TASKSTATUS_EXCEPTION_DURING_RUN );
+                ASSERT_TRUE( CASyncTestAccess::IsSubmissionAcceptedPublic( CORE::CFutureResult( failed ), failed ) );
+                ASSERT_TRUE( !CASyncTestAccess::IsSubmissionAcceptedPublic( CORE::CFutureResult( CORE::TASKSTATUS_QUEUEING_FAILED ), failed ) );
+                ASSERT_TRUE( !CASyncTestAccess::IsSubmissionAcceptedPublic( CORE::CFutureResult( failed ), CORE::CTaskPtr() ) );
+
+                CORE::CTaskPtr refused = CORE::CTask::CreateSharedObjWithParam( CORE::TASKSTATUS_SETUP_FAILED );
+                ASSERT_TRUE( !CASyncTestAccess::IsSubmissionAcceptedPublic( CORE::CFutureResult( refused ), refused ) );
+                refused = CORE::CTask::CreateSharedObjWithParam( CORE::TASKSTATUS_STARTUP_FAILED );
+                ASSERT_TRUE( !CASyncTestAccess::IsSubmissionAcceptedPublic( CORE::CFutureResult( refused ), refused ) );
+            }
+
             // Test timeout handling
             {
                 CASyncTestAccess async;

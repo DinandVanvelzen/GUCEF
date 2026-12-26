@@ -95,7 +95,7 @@ void
 CObservingNotifier::UnsubscribeAllFromObserver( void )
 {GUCEF_TRACE;
 
-    CNotifierScopeLock lock( this );
+    // Called without the lock of this object, see SubscribeTo()
     m_observer.UnsubscribeAllFromObserver();
 }
 
@@ -137,9 +137,10 @@ void
 CObservingNotifier::SubscribeTo( CNotifier* notifier )
 {GUCEF_TRACE;
 
+    // The notifier is called without the lock of this object: it tells this object that it is subscribed, which may
+    // destroy it, and the notifier takes a lock of its own. The observer guards its list of notifiers itself
     if ( GUCEF_NULL != notifier )
     {
-        CNotifierScopeLock lock( this );
         notifier->Subscribe( &m_observer );
     }
 }
@@ -175,7 +176,7 @@ CObservingNotifier::SubscribeToImp( CNotifier* notifier                 ,
 
     if ( GUCEF_NULL != notifier )
     {
-        CNotifierScopeLock lock( this );
+        // Called without the lock of this object, see SubscribeTo()
         notifier->Subscribe( &m_observer ,
                              eventid     ,
                              callback    );
@@ -190,7 +191,7 @@ CObservingNotifier::UnsubscribeFrom( CNotifier* notifier )
 
     if ( GUCEF_NULL != notifier )
     {
-        CNotifierScopeLock lock( this );
+        // Called without the lock of this object, see SubscribeTo()
         notifier->Unsubscribe( &m_observer );
     }
 }
@@ -204,7 +205,7 @@ CObservingNotifier::UnsubscribeFrom( CNotifier* notifier   ,
 
     if ( GUCEF_NULL != notifier )
     {
-        CNotifierScopeLock lock( this );
+        // Called without the lock of this object, see SubscribeTo()
         notifier->Unsubscribe( &m_observer ,
                                eventid     );
     }

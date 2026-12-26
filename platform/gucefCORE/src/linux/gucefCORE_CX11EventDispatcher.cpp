@@ -181,22 +181,13 @@ CX11EventDispatcher::OnObserverDestruction( CObserver* observer )
     TWindowObserverMap::iterator i = m_windowObserverMap.begin();
     while ( i != m_windowObserverMap.end() )
     {
-        TObserverSet& observerSet = (*i).second;
-        TObserverSet::iterator n = observerSet.begin();
-        while ( n != observerSet.end() )
-        {
-            if ( (*n) == observer )
-            {
-                observerSet.erase( n );
-                if ( observerSet.empty() )
-                {
-                    m_windowObserverMap.erase( i );
-                }
-                break;
-            }
-            ++n;
-        }
+        TWindowObserverMap::iterator current = i;
         ++i;
+        (*current).second.erase( observer );
+        if ( (*current).second.empty() )
+        {
+            m_windowObserverMap.erase( current );
+        }
     }
 
     g_mutex.Unlock();
@@ -222,24 +213,48 @@ CX11EventDispatcher::UnlockData( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+CObserver*
+CX11EventDispatcher::GetNextObserverOfWindow( ::Window window, CObserver* observer ) const
+{GUCEF_TRACE;
+
+    CObserver* nextObserver = GUCEF_NULL;
+    g_mutex.Lock();
+    TWindowObserverMap::const_iterator i = m_windowObserverMap.find( window );
+    if ( i != m_windowObserverMap.end() )
+    {
+        const TObserverSet& observerSet = (*i).second;
+        TObserverSet::const_iterator n = GUCEF_NULL == observer ? observerSet.begin() : observerSet.upper_bound( observer );
+        if ( n != observerSet.end() )
+            nextObserver = *n;
+    }
+    g_mutex.Unlock();
+    return nextObserver;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CX11EventDispatcher::DispatchEventToWindow( ::XEvent& event ,
                                             ::Window window )
 {GUCEF_TRACE;
 
-    TWindowObserverMap::iterator i = m_windowObserverMap.find( window );
-    if ( i != m_windowObserverMap.end() )
+    CObserver* observer = GetNextObserverOfWindow( window, GUCEF_NULL );
+    if ( GUCEF_NULL == observer )
+        return;
+
+    // An observer can cancel subscriptions on behalf of the window, destroy observers or destroy this dispatcher: the
+    // place in the set of the window is looked up again after each one
+    TX11EventData eventData( event );
+    while ( GUCEF_NULL != observer )
     {
-        TX11EventData eventData( event );
-        TObserverSet& observerSet = (*i).second;
-        TObserverSet::iterator n = observerSet.begin();
-        while ( n != observerSet.end() )
+        if ( !NotifySpecificObserver( *observer  ,
+                                      X11Event   ,
+                                      &eventData ) )
         {
-            NotifySpecificObserver( *(*n)      ,
-                                    X11Event   ,
-                                    &eventData );
-            ++n;
+            // This dispatcher does not exist anymore
+            return;
         }
+        observer = GetNextObserverOfWindow( window, observer );
     }
 }
 
@@ -453,6 +468,10 @@ CX11EventDispatcher::OnNotify( CNotifier* notifier    ,
                 ::XNextEvent( m_display, &event );
             }
             ProcessEvent( event );
+
+            // An observer can have this dispatcher destroyed
+            if ( this != g_instance )
+                return;
         }
     }
 }

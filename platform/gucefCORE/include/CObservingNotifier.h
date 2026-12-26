@@ -87,6 +87,10 @@ class GUCEF_CORE_PUBLIC_CPP CObservingNotifier : public CNotifier ,
      *  Subscribes the given observer to all
      *  notifier events. Every event dispatched by
      *  the notifier will be sent to the observer.
+     *
+     *  The members that subscribe and unsubscribe do not hold the lock of
+     *  this object while they call the notifier. OnNotify() can destroy this
+     *  object when it is told of the subscription or of its end.
      */
     void SubscribeTo( CNotifier* notifier );
 

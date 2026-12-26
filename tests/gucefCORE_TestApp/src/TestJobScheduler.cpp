@@ -1109,6 +1109,12 @@ PerformWorkSourceTests( void )
         job.SetLaneName( "provider" );
         ASSERT_TRUE( scheduler->AddWorkSourceJob( job, &source, error ) );
 
+        // the next wake is the one the source asks for, as long as no run can have ended: before the source has items
+        ClearJsRunLog();
+        TAccess::StartManual( *scheduler, error );
+        ASSERT_TRUE( 42000 == TAccess::Cycle( *scheduler ) );
+        ASSERT_TRUE( 1 == source.evaluations );
+
         const char* keys[ 3 ] = { "late", "urgent", "failing" };
         UInt32 priorities[ 3 ] = { 3, 0, 1 };
         for ( UInt32 i=0; i<3; ++i )
@@ -1129,11 +1135,8 @@ PerformWorkSourceTests( void )
         duplicate.payload.SetAttribute( "value", "dup" );
         source.AddItem( duplicate );
 
-        ClearJsRunLog();
-        TAccess::StartManual( *scheduler, error );
-        Int64 delay = TAccess::Cycle( *scheduler );
-        ASSERT_TRUE( 1 == source.evaluations );
-        ASSERT_TRUE( 42000 == delay );
+        TAccess::Cycle( *scheduler );
+        ASSERT_TRUE( 2 == source.evaluations );
         ASSERT_TRUE( CycleUntilIdle( *scheduler ) );
         ASSERT_TRUE( 3 == source.FinishedCount() );
         ASSERT_TRUE( CORE::JOBRUNSTATE_SUCCEEDED == source.FinishedState( "urgent" ) );

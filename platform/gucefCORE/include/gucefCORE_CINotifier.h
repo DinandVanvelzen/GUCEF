@@ -218,6 +218,12 @@ class GUCEF_CORE_PUBLIC_CPP CNotifierScopeLock
      */
     bool EarlyUnlock( void );
 
+    /**
+     *  Lets go of the lockable object without unlocking it, for when the object no longer exists: its lock went with
+     *  it, neither EarlyUnlock() nor the destruction of this object may touch it
+     */
+    void Abandon( void );
+
     private:
     const CINotifier* m_lockableNotifier;
     bool m_isLocked;

@@ -2500,7 +2500,8 @@ CVFS::MountModuleData( const CString& moduleName )
 
     if ( moduleName.IsNULLOrEmpty() )
         return false;
-    if ( IsMountedArchive( moduleName ) )
+    // a pack of an application can hold the data files of its modules, each in a folder with the name of the module
+    if ( IsMountedArchive( moduleName ) || DirExists( moduleName ) )
         return true;
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN )
@@ -3392,7 +3393,7 @@ CVFS::SealPrefix( const CString& prefix, const CString& allowedArchiveType )
                 const bool same = mountKey == key;
                 const bool inside = !same && ByteCountOf( mountKey ) > ByteCountOf( key ) && 0 == memcmp( mountKey.C_String(), key.C_String(), ByteCountOf( key ) ) && mountKey.C_String()[ ByteCountOf( key ) ] == '/';
                 const bool contains = !same && !inside && ( mountKey.IsNULLOrEmpty() || ( ByteCountOf( key ) > ByteCountOf( mountKey ) && 0 == memcmp( key.C_String(), mountKey.C_String(), ByteCountOf( mountKey ) ) && key.C_String()[ ByteCountOf( mountKey ) ] == '/' ) );
-                if ( contains || ( ( same || inside ) && entry->archiveType != allowedArchiveType && entry->parentArchiveName.IsNULLOrEmpty() ) )
+                if ( entry->archiveType != allowedArchiveType && ( contains || ( ( same || inside ) && entry->parentArchiveName.IsNULLOrEmpty() ) ) )
                 {
                     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "VFS:SealPrefix: The prefix \"" + prefix + "\" cannot be sealed: an archive of type \"" + entry->archiveType + "\" is mounted at \"" + (*p) + "\"" );
                     return false;

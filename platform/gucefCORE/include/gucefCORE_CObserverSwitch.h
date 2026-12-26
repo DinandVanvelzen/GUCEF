@@ -92,12 +92,17 @@ class GUCEF_CORE_PUBLIC_CPP CObserverSwitch : public CObservingNotifier
                            const CEvent& eventid         ,
                            CICloneable* eventdata = GUCEF_NULL );
 
+    virtual void OnObserverDestruction( CObserver* observer ) GUCEF_VIRTUAL_OVERRIDE;
+
     private:
 
     typedef GUCEF::set< CObserver* > TObserverSet;
     typedef GUCEF::map< CString, TObserverSet > TObserverGroupMap;
 
-    TObserverGroupMap m_observerGroups;
+    /** @return the observer of the group that comes after the given one, which may be gone; the first one for NULL; NULL at the end */
+    CObserver* GetNextObserver( const TObserverSet& group, CObserver* observer ) const;
+
+    TObserverGroupMap m_observerGroups;     /**< a group is never taken out, see RemoveObserverFromGroup() */
     CString m_activeGroupName;
     TObserverSet* m_activeGroup;
 };

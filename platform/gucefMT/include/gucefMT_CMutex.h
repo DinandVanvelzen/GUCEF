@@ -104,6 +104,10 @@ class GUCEF_MT_PUBLIC_CPP CMutex : public CILockable
     CMutex( CMutex&& src ) GUCEF_NOEXCEPT;
     #endif
 
+    /**
+     *  Waits for another thread that has the lock. The locks that the calling thread itself still has are released: an
+     *  object can be destroyed by something it calls while it has its own lock
+     */
     virtual ~CMutex();
 
     private:

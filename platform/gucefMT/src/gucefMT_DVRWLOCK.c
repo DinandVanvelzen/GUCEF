@@ -605,7 +605,21 @@ rwl_destroy( TRWLock* rwlock )
 
     rwl_impl_enter( rwlock );
 
-    /* those that wait give up, those that have the lock are waited for */
+    /* what the calling thread has of the lock is let go of: waiting for it would be waiting for itself forever */
+    {
+        const TThreadId threadId = GetCurrentThreadID();
+        TThreadSlot* slot = rwl_impl_find_slot( rwlock, threadId );
+        if ( 0 != rwl_impl_is_active_writer( rwlock, threadId ) )
+            rwlock->writeCount = 0;
+        if ( GUCEF_NULL != slot )
+        {
+            while ( slot->readCount > 0 )
+                rwl_impl_remove_read( rwlock, slot );
+            rwl_impl_release_unused_slot( rwlock, slot );
+        }
+    }
+
+    /* those that wait give up, other threads that have the lock are waited for */
     rwlock->delflag = 1;
     rwl_impl_signal_change( rwlock );
     while ( GUCEF_NULL != rwlock->threads || rwlock->writeCount > 0 )

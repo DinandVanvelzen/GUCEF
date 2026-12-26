@@ -34,6 +34,11 @@
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
 
+#ifndef GUCEF_CORE_CVARIANT_H
+#include "gucefCORE_CVariant.h"
+#define GUCEF_CORE_CVARIANT_H
+#endif /* GUCEF_CORE_CVARIANT_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -45,6 +50,23 @@
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
 #include "TestDynamicBuffer.h"
+
+// a process with little address space left shows what a buffer does that cannot grow
+#if ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX )
+    #if defined( __SANITIZE_ADDRESS__ ) || defined( __SANITIZE_THREAD__ )
+        #define TESTDYNAMICBUFFER_SANITIZED
+    #elif defined( __has_feature )
+        #if __has_feature( address_sanitizer ) || __has_feature( thread_sanitizer )
+            #define TESTDYNAMICBUFFER_SANITIZED
+        #endif
+    #endif
+    #if !defined( TESTDYNAMICBUFFER_SANITIZED )
+        #include <stdio.h>
+        #include <unistd.h>
+        #include <sys/resource.h>
+        #define TESTDYNAMICBUFFER_CAN_LIMIT_MEMORY
+    #endif
+#endif
 
 using namespace GUCEF;
 
@@ -97,6 +119,51 @@ HasPattern( const CORE::CDynamicBuffer& buffer, UInt32 count )
             return false;
     return true;
 }
+
+/** Whether the buffer still is the one of 16 bytes with the 10 bytes "0123456789" as data */
+bool
+IsUnchanged( const CORE::CDynamicBuffer& buffer )
+{
+    return 16 == buffer.GetBufferSize() && 10 == buffer.GetDataSize() && 0 == memcmp( buffer.GetConstBufferPtr(), "0123456789", 10 );
+}
+
+#ifdef TESTDYNAMICBUFFER_CAN_LIMIT_MEMORY
+
+/** Leaves the process 256 MB of address space as long as it exists */
+class CMemoryLimit
+{
+    public:
+
+    CMemoryLimit( void ) : m_limited( false )
+    {
+        unsigned long pages = 0;
+        FILE* statm = fopen( "/proc/self/statm", "r" );
+        if ( GUCEF_NULL == statm )
+            return;
+        bool known = 1 == fscanf( statm, "%lu", &pages );
+        fclose( statm );
+        if ( !known || 0 != getrlimit( RLIMIT_AS, &m_before ) )
+            return;
+        struct rlimit limit = m_before;
+        limit.rlim_cur = (rlim_t) pages * (rlim_t) sysconf( _SC_PAGESIZE ) + 256 * 1024 * 1024;
+        m_limited = 0 == setrlimit( RLIMIT_AS, &limit );
+    }
+
+    ~CMemoryLimit()
+    {
+        if ( m_limited )
+            setrlimit( RLIMIT_AS, &m_before );
+    }
+
+    bool IsLimited( void ) const { return m_limited; }
+
+    private:
+
+    struct rlimit m_before;
+    bool m_limited;
+};
+
+#endif /* TESTDYNAMICBUFFER_CAN_LIMIT_MEMORY ? */
 
 }
 
@@ -436,6 +503,266 @@ PerformDynamicBufferTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DynamicBuffer: Room is claimed only where the buffer owns it, and claiming extends the data size without ever reducing it" )
+    try
+    {
+        CORE::CDynamicBuffer buffer( 16, false );
+        ASSERT_TRUE( 0 == buffer.GetDataSize() && 16 == buffer.GetBufferSize() );
+        const UInt8* base = static_cast< const UInt8* >( buffer.GetConstBufferPtr() );
+
+        ASSERT_TRUE( base + 4 == buffer.TryClaimRoom( 4, 6 ) );
+        ASSERT_TRUE( 10 == buffer.GetDataSize() );
+        ASSERT_TRUE( base == buffer.TryClaimRoom( 0, 2 ) );         // claiming inside the data leaves its size
+        ASSERT_TRUE( 10 == buffer.GetDataSize() );
+
+        // one byte too many, an offset beyond the end, and a sum that does not fit 32 bits
+        ASSERT_TRUE( GUCEF_NULL == buffer.TryClaimRoom( 12, 5 ) );
+        ASSERT_TRUE( GUCEF_NULL == buffer.TryClaimRoom( 16, 1 ) );
+        ASSERT_TRUE( GUCEF_NULL == buffer.TryClaimRoom( 17, 1 ) );
+        ASSERT_TRUE( GUCEF_NULL == buffer.TryClaimRoom( 17, 0 ) );
+        ASSERT_TRUE( GUCEF_NULL == buffer.TryClaimRoom( 8, 0xFFFFFFFC ) );
+        ASSERT_TRUE( GUCEF_NULL == buffer.TryClaimRoom( 0xFFFFFFFC, 8 ) );
+        ASSERT_TRUE( 10 == buffer.GetDataSize() && 16 == buffer.GetBufferSize() );
+
+        // an exact fit, and nothing at the end
+        ASSERT_TRUE( base + 12 == buffer.TryClaimRoom( 12, 4 ) );
+        ASSERT_TRUE( 16 == buffer.GetDataSize() );
+        ASSERT_TRUE( base + 16 == buffer.TryClaimRoom( 16, 0 ) );
+        ASSERT_TRUE( 16 == buffer.GetDataSize() && 16 == buffer.GetBufferSize() );
+
+        // a buffer linked to memory of someone else gives no room and stays linked
+        const char external[] = "abcdefgh";
+        CORE::CDynamicBuffer linked;
+        linked.LinkTo( external, 8 );
+        ASSERT_TRUE( GUCEF_NULL == linked.TryClaimRoom( 0, 4 ) );
+        ASSERT_TRUE( GUCEF_NULL == linked.TryClaimRoom( 8, 0 ) );
+        ASSERT_TRUE( linked.IsLinked() && 8 == linked.GetDataSize() && 8 == linked.GetBufferSize() );
+        ASSERT_TRUE( external == linked.GetConstBufferPtr() );
+
+        // a buffer without memory
+        CORE::CDynamicBuffer empty;
+        ASSERT_TRUE( GUCEF_NULL == empty.TryClaimRoom( 0, 1 ) );
+        ASSERT_TRUE( GUCEF_NULL == empty.TryClaimRoom( 0, 0 ) );
+        ASSERT_TRUE( 0 == empty.GetDataSize() && 0 == empty.GetBufferSize() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DynamicBuffer: Bytes are written only where offset and size together fit the buffer, a refused write changes nothing" )
+    try
+    {
+        for ( UInt32 enlarge=0; enlarge<2; ++enlarge )
+        {
+            CORE::CDynamicBuffer buffer( 16, 1 == enlarge );
+            ASSERT_TRUE( 10 == buffer.CopyFrom( 0, 10, "0123456789" ) );
+            ASSERT_TRUE( IsUnchanged( buffer ) );
+
+            // sums that do not fit 32 bits
+            ASSERT_TRUE( 0 == buffer.CopyFrom( 0xFFFFFFFF, 1, "abcdefgh" ) );
+            ASSERT_TRUE( 0 == buffer.CopyFrom( 0xFFFFFFFC, 8, "abcdefgh" ) );
+            ASSERT_TRUE( 0 == buffer.CopyFrom( 0xFFFFFFF8, 8, "abcdefgh" ) );
+            ASSERT_TRUE( 0 == buffer.CopyFrom( 8, 0xFFFFFFFC, "abcdefgh" ) );
+            ASSERT_TRUE( 0 == buffer.CopyFrom( 1, 0xFFFFFFFF, "abcdefgh" ) );
+            ASSERT_TRUE( 0 == buffer.Append( "abcdefgh", 0xFFFFFFFF ) );
+            ASSERT_TRUE( 0 == buffer.Append( "abcdefgh", 0xFFFFFFF6 ) );
+            ASSERT_TRUE( 0 == buffer.Append( "abcdefgh", 0xFFFFFFFF, false ) );
+            ASSERT_TRUE( 0 == buffer.Append( "abcdefgh", 0xFFFFFFF0, false ) );
+            ASSERT_TRUE( IsUnchanged( buffer ) );
+
+            // an exact fit
+            ASSERT_TRUE( 6 == buffer.CopyFrom( 10, 6, "abcdef" ) );
+            ASSERT_TRUE( 16 == buffer.GetBufferSize() && 16 == buffer.GetDataSize() && 0 == memcmp( buffer.GetConstBufferPtr(), "0123456789abcdef", 16 ) );
+            buffer.SetDataSize( 10 );
+            ASSERT_TRUE( 6 == buffer.Append( "ABCDEF", 6 ) );
+            ASSERT_TRUE( 16 == buffer.GetBufferSize() && 16 == buffer.GetDataSize() && 0 == memcmp( buffer.GetConstBufferPtr(), "0123456789ABCDEF", 16 ) );
+            buffer.SetDataSize( 10 );
+
+            // one byte more
+            if ( 0 == enlarge )
+            {
+                ASSERT_TRUE( 0 == buffer.CopyFrom( 10, 7, "abcdefg" ) );
+                ASSERT_TRUE( 0 == buffer.CopyFrom( 16, 1, "a" ) );
+                ASSERT_TRUE( 0 == buffer.CopyFrom( 0x80000000, 0x7FFFFFFF, "a" ) );
+                ASSERT_TRUE( 0 == buffer.Append( "abcdefg", 7 ) );
+                ASSERT_TRUE( IsUnchanged( buffer ) );
+            }
+            else
+            {
+                ASSERT_TRUE( 7 == buffer.CopyFrom( 10, 7, "abcdefg" ) );
+                ASSERT_TRUE( 17 == buffer.GetBufferSize() && 17 == buffer.GetDataSize() && 0 == memcmp( buffer.GetConstBufferPtr(), "0123456789abcdefg", 17 ) );
+            }
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DynamicBuffer: A single byte is reached only where the buffer has it or can grow to have it" )
+    try
+    {
+        CORE::CDynamicBuffer buffer( 16, false );
+        ASSERT_TRUE( 10 == buffer.CopyFrom( 0, 10, "0123456789" ) );
+        buffer.SetUByte( 16, 1 );
+        buffer.SetChar( 16, 'a' );
+        buffer.SetUByte( 0xFFFFFFFF, 1 );
+        buffer.SetChar( 0xFFFFFFFF, 'a' );
+        ASSERT_TRUE( IsUnchanged( buffer ) );
+        UInt32 refused = 0;
+        static const UInt32 indices[] = { 16, 0xFFFFFFFF };
+        for ( UInt32 i=0; i<2; ++i )
+        {
+            try { buffer.GetUByte( indices[ i ] ) = 1; } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+            try { buffer.GetChar( indices[ i ] ) = 1; } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+        }
+        ASSERT_TRUE( 4 == refused && IsUnchanged( buffer ) );
+        try { buffer[ 0xFFFFFFFF ] = 1; } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+        ASSERT_TRUE( 5 == refused && IsUnchanged( buffer ) );
+
+        buffer.SetUByte( 15, 'f' );
+        ASSERT_TRUE( 16 == buffer.GetDataSize() && 16 == buffer.GetBufferSize() && 'f' == buffer.GetUByte( 15 ) && 'f' == buffer.GetChar( 15 ) );
+        buffer[ 16 ] = 'g';     // grows whatever auto enlarge says
+        ASSERT_TRUE( 17 == buffer.GetDataSize() && 17 == buffer.GetBufferSize() && 'g' == buffer.GetChar( 16 ) );
+
+        CORE::CDynamicBuffer growing;
+        growing.SetUByte( 0, 'a' );
+        growing.SetChar( 1, 'b' );
+        growing.GetUByte( 2 ) = 'c';
+        growing.GetChar( 3 ) = 'd';
+        ASSERT_TRUE( 4 == growing.GetDataSize() && 0 == memcmp( growing.GetConstBufferPtr(), "abcd", 4 ) );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DynamicBuffer: Bytes are read only where offset and size together fit the data" )
+    try
+    {
+        CORE::CDynamicBuffer buffer( 16, true );
+        ASSERT_TRUE( 10 == buffer.CopyFrom( 0, 10, "0123456789" ) );
+        char target[ 32 ];
+        memset( target, 'x', sizeof( target ) );
+        ASSERT_TRUE( 4 == buffer.CopyTo( 6, 4, target ) && 0 == memcmp( target, "6789x", 5 ) );
+        ASSERT_TRUE( 4 == buffer.CopyTo( 6, 5, target ) && 0 == memcmp( target, "6789x", 5 ) );
+        ASSERT_TRUE( 4 == buffer.CopyTo( 6, 0xFFFFFFFC, target ) && 0 == memcmp( target, "6789x", 5 ) );
+        ASSERT_TRUE( 0 == buffer.CopyTo( 10, 1, target ) );
+        ASSERT_TRUE( 0 == buffer.CopyTo( 11, 0xFFFFFFFF, target ) );
+        ASSERT_TRUE( 0 == buffer.CopyTo( 0xFFFFFFFF, 2, target ) );
+        ASSERT_TRUE( 0 == memcmp( target, "6789x", 5 ) );
+
+        ASSERT_TRUE( 4 == buffer.Find( "45", 2, 2 ) );
+        ASSERT_TRUE( -1 == buffer.Find( "45", 2, 9 ) );
+        ASSERT_TRUE( -1 == buffer.Find( "45", 0xFFFFFFFE, 2 ) );
+        ASSERT_TRUE( -1 == buffer.Find( "45", 0xFFFFFFFF, 1 ) );
+        ASSERT_TRUE( -1 == buffer.Find( "45", 2, 0xFFFFFFFF ) );
+        ASSERT_TRUE( 4 == buffer.FindPerElement( "45", 1, 2 ) );
+        ASSERT_TRUE( -1 == buffer.FindPerElement( "45", 0x80000001, 2 ) );
+        ASSERT_TRUE( -1 == buffer.FindPerElement( "45", 1, 2, 0xFFFFFFFF ) );
+
+        // from one buffer into another
+        CORE::CDynamicBuffer other;
+        ASSERT_TRUE( 4 == other.CopyFrom( buffer, 0, 4, 6 ) && 0 == memcmp( other.GetConstBufferPtr(), "6789", 4 ) );
+        ASSERT_TRUE( 0 == other.CopyFrom( buffer, 0, 17, 0 ) );
+        ASSERT_TRUE( 0 == other.CopyFrom( buffer, 0, 7, 10 ) );
+        ASSERT_TRUE( 0 == other.CopyFrom( buffer, 0, 8, 0xFFFFFFFC ) );
+        ASSERT_TRUE( 4 == other.GetDataSize() );
+
+        ASSERT_TRUE( 0 == memcmp( buffer.AsConstTypePtr< char >( 6, 4 ), "6789", 4 ) );
+        UInt32 refused = 0;
+        try { buffer.AsConstTypePtr< char >( 6, 5 ); } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+        try { buffer.AsConstTypePtr< char >( 6, 0xFFFFFFFC ); } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+        try { buffer.AsConstTypePtr< char >( 0xFFFFFFFC, 6 ); } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+        try { buffer.ReadValue< UInt32 >( 7 ); } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+        try { buffer.ReadValue< UInt32 >( 0xFFFFFFFE ); } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+        ASSERT_TRUE( 5 == refused );
+        ASSERT_TRUE( 0 == memcmp( buffer.AsConstTypePtr< UInt32 >( 6 ), "6789", 4 ) );
+
+        ASSERT_TRUE( 4 == buffer.AsVariant( 6 ).ByteSize() );
+        ASSERT_TRUE( 0 == buffer.AsVariant( 11 ).ByteSize() );
+        ASSERT_TRUE( 0 == buffer.AsVariant( 0xFFFFFFFF ).ByteSize() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DynamicBuffer: What is read from a resource is put after the data there is" )
+    try
+    {
+        CORE::CDynamicBuffer source;
+        for ( UInt32 i=0; i<5000; ++i )
+            source.SetUByte( i, (UInt8) ( ( i + 3 ) % 251 ) );
+        CORE::CDynamicBuffer target;
+        UInt8 start[] = { 0, 1, 2 };
+        ASSERT_TRUE( 3 == target.Append( start, 3 ) );
+        CORE::CDynamicBufferAccess access( source );
+        ASSERT_TRUE( 5000 == target.Append( access ) );
+        ASSERT_TRUE( HasPattern( target, 5003 ) && 5003 == target.GetBufferSize() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    #ifdef TESTDYNAMICBUFFER_CAN_LIMIT_MEMORY
+    GUCEF_TESTFW_TESTCASE( "DynamicBuffer: A buffer that cannot grow keeps its size and its content" )
+    try
+    {
+        const UInt32 tooMuch = 0xF0000000;
+        CORE::CDynamicBuffer buffer( 16, true );
+        ASSERT_TRUE( 10 == buffer.CopyFrom( 0, 10, "0123456789" ) );
+        const char external[] = "0123456789";
+        CORE::CDynamicBuffer linked;
+        linked.LinkTo( external, tooMuch );     // more than there is, the copy fails before it reads any of it
+        bool unchanged = true;
+        bool limited = false;
+        UInt32 refused = 0;
+        {
+            CMemoryLimit limit;
+            limited = limit.IsLimited();
+            if ( limited )
+            {
+                buffer.SetDataSize( tooMuch );
+                unchanged = unchanged && IsUnchanged( buffer );
+                unchanged = unchanged && !buffer.SetBufferSize( tooMuch ) && IsUnchanged( buffer );
+                unchanged = unchanged && 0 == buffer.CopyFrom( tooMuch, 4, "abcd" ) && IsUnchanged( buffer );
+                unchanged = unchanged && 0 == buffer.Append( external, tooMuch ) && IsUnchanged( buffer );
+                unchanged = unchanged && 0 == buffer.Append( external, tooMuch, false ) && IsUnchanged( buffer );
+                buffer.SetUByte( tooMuch, 1 );
+                unchanged = unchanged && IsUnchanged( buffer );
+                try { buffer[ tooMuch ] = 1; } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+                unchanged = unchanged && IsUnchanged( buffer );
+
+                // no private copy of what a buffer is linked to: it stays linked and nothing is written there
+                linked.SetUByte( 0, 'x' );
+                linked.SetDataSize( 5 );
+                linked.SetBytes( 'x' );
+                unchanged = unchanged && 0 == linked.CopyFrom( 0, 1, "x" ) && 0 == linked.Append( "x", 1 ) && !linked.Downshift( 1 ) && GUCEF_NULL == linked.GetBufferPtr();
+                try { linked.GetUByte( 0 ) = 'x'; } catch ( const CORE::CDynamicBuffer::EIllegalCast& ) { ++refused; }
+            }
+        }
+        ASSERT_TRUE( limited );
+        ASSERT_TRUE( unchanged );
+        ASSERT_TRUE( 2 == refused );
+        ASSERT_TRUE( linked.IsLinked() && tooMuch == linked.GetDataSize() && external == linked.GetConstBufferPtr() );
+        ASSERT_TRUE( 0 == memcmp( external, "0123456789", 11 ) );
+        ASSERT_TRUE( 6 == buffer.Append( "abcdef", 6 ) && 16 == buffer.GetDataSize() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+    #endif /* TESTDYNAMICBUFFER_CAN_LIMIT_MEMORY ? */
 }
 
 /*-------------------------------------------------------------------------*/

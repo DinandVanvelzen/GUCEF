@@ -57,6 +57,11 @@
 #define GUCEF_PATCHER_CHEALTHPROBEPROCESS_H
 #endif /* GUCEF_PATCHER_CHEALTHPROBEPROCESS_H ? */
 
+#ifndef GUCEF_TEST_CHILD_PROCESS_H
+#include "gucef_test_child_process.h"
+#define GUCEF_TEST_CHILD_PROCESS_H
+#endif /* GUCEF_TEST_CHILD_PROCESS_H ? */
+
 #include "TestPatcherUtils.h"
 #include "TestScratchInstall.h"
 #include "TestHealthProbes.h"
@@ -165,7 +170,7 @@ CopySleeperInto( const CORE::CString& directory, CORE::CString& copiedExe, CORE:
     if ( !probe.Launch( exe, args ) )
         return false;
     CORE::CString imagePath;
-    const bool found = CORE::GetExeImagePathForProcessId( (CORE::TProcessId) probe.GetProcessId(), imagePath );
+    const bool found = TESTFW::GetChildImagePath( (CORE::TProcessId) probe.GetProcessId(), imagePath );
     probe.Terminate( false );
     Int32 exitCode = 0;
     probe.WaitForExit( 5000, exitCode );
@@ -377,10 +382,14 @@ PerformHealthProbesTests( void )
         GetSleeper( exe, otherArgs );
         CORE::CProcess elsewhere;
         ASSERT_TRUE( elsewhere.Launch( exe, otherArgs ) );
+        // the probe looks at image paths: every process has to run its own program before it is checked
+        CORE::CString image;
+        ASSERT_TRUE( TESTFW::GetChildImagePath( (CORE::TProcessId) elsewhere.GetProcessId(), image ) );
         ASSERT_TRUE( HP::HEALTH_PENDING == probe.Check( 100, detail ) );
 
         CORE::CProcess child;
         ASSERT_TRUE( child.Launch( sleeper, args ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( (CORE::TProcessId) child.GetProcessId(), image ) );
         ASSERT_TRUE( HP::HEALTH_PENDING == probe.Check( 1000, detail ) );      // first seen
         ASSERT_TRUE( HP::HEALTH_PENDING == probe.Check( 1200, detail ) );      // 200 of the 300 ms
         ASSERT_TRUE( HP::HEALTH_HEALTHY == probe.Check( 1300, detail ) );
@@ -398,6 +407,7 @@ PerformHealthProbesTests( void )
         HG gate;
         CORE::CProcess first;
         ASSERT_TRUE( first.Launch( sleeper, args ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( (CORE::TProcessId) first.GetProcessId(), image ) );
         ASSERT_TRUE( HG::DECISION_WAIT == gate.Evaluate( probe, 1000, 60000, clock ) );
         clock.Advance( 500 );
         ASSERT_TRUE( HG::DECISION_WAIT == gate.Evaluate( probe, 1000, 60000, clock ) );
@@ -405,6 +415,7 @@ PerformHealthProbesTests( void )
         first.WaitForExit( 5000, exitCode );
         CORE::CProcess second;
         ASSERT_TRUE( second.Launch( sleeper, args ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( (CORE::TProcessId) second.GetProcessId(), image ) );
         clock.Advance( 500 );
         ASSERT_TRUE( HG::DECISION_ROLLBACK == gate.Evaluate( probe, 1000, 60000, clock ) );
         second.Terminate( false );
@@ -416,6 +427,7 @@ PerformHealthProbesTests( void )
         gate.Reset();
         CORE::CProcess healthy;
         ASSERT_TRUE( healthy.Launch( sleeper, args ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( (CORE::TProcessId) healthy.GetProcessId(), image ) );
         UInt64 decidedAt = 0;
         ASSERT_TRUE( HG::DECISION_KEEP == RunGate( gate, probe, clock, 500, 10000, 100, 1000, decidedAt ) );
         ASSERT_TRUE( 800 == decidedAt );
@@ -425,6 +437,7 @@ PerformHealthProbesTests( void )
         // excluded: the caller's own process does not count
         CORE::CProcess own;
         ASSERT_TRUE( own.Launch( sleeper, args ) );
+        ASSERT_TRUE( TESTFW::GetChildImagePath( (CORE::TProcessId) own.GetProcessId(), image ) );
         CHealthProbeProcess excluding( install.DiskPath( CORE::CString::Empty ), 0 );
         excluding.SetExcludedProcessId( (CORE::TProcessId) own.GetProcessId() );
         ASSERT_TRUE( HP::HEALTH_PENDING == excluding.Check( 0, detail ) );

@@ -486,6 +486,10 @@ CIOAccess::Read( CDynamicBuffer& dest ,
                  UInt32 esize         )
 {GUCEF_TRACE;
 
+    // as fread(): elements of no size are no elements
+    if ( 0 == esize )
+        return 0;
+
     UInt64 currentOffset = Tell();
     Seek( 0, SEEK_END );
     UInt64 endOffset = Tell();

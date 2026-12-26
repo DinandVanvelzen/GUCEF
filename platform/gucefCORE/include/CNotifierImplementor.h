@@ -108,6 +108,9 @@ class GUCEF_HIDDEN CNotifierImplementor : public MT::CILockable
 
     private:
     friend class CNotifier;
+
+    class CCallScope;
+    friend class CCallScope;
     
     static CNotifierImplementor* Create( CNotifier* ownerNotifier );
     
@@ -292,18 +295,14 @@ class GUCEF_HIDDEN CNotifierImplementor : public MT::CILockable
     
     void ProcessMailbox( void );
 
+    bool HasMail( void ) const { return !m_cmdMailStack.empty() || !m_eventMailStack.empty(); }
+
     /** Whether the observer is subscribed to the event specifically */
     bool IsSubscribedToEvent( CObserver* observer, const CEvent& eventid ) const;
     
     void ProcessCmdMailbox( void );
     
     void ProcessEventMailbox( void );
-
-    /**
-     *  Destroys the owner notifier which was scheduled for destruction the way a regular destruction does:
-     *  the observers get the destruction event and are unlinked, then this object deletes itself
-     */
-    void DestroyScheduledOwner( void );
 
     // Adds the bi-directional link between the notifier and observer if this is a new link
     // Returns whether the this is a new link
@@ -363,6 +362,11 @@ class GUCEF_HIDDEN CNotifierImplementor : public MT::CILockable
     typedef GUCEF::vector< TEventMailElement, gucef_allocator< TEventMailElement > > TEventMailVector;
     typedef GUCEF::vector< TCmdMailElement, gucef_allocator< TCmdMailElement > >     TCmdMailVector;
 
+    /** Leaves the delivery of an event: the notifier is as it was before the delivery, see NotifyObservers() */
+    void EndDelivery( TObserverVector* outerNewSubscribers ,
+                      bool wasBusy                         ,
+                      bool usesOwnSpill                    );
+
     private:
     
     CNotifier* m_ownerNotifier;
@@ -371,6 +375,7 @@ class GUCEF_HIDDEN CNotifierImplementor : public MT::CILockable
     TObserverList m_observers;
     
     bool m_isBusy;
+    UInt32 m_callsInProgress;       /**< the calls that can reach an observer and have not ended yet, see CCallScope */
     bool m_scheduledForDestruction;
     TEventMailVector m_eventMailStack;
     TCmdMailVector m_cmdMailStack;

@@ -171,9 +171,81 @@ class CNotifiedObservers
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  A call into the notification mechanism that can reach an observer. It holds the notification lock of the owner
+ *  notifier, and it keeps the CNotifierImplementor alive: an observer may destroy the notifier while it is called, and
+ *  the calls further out still use the CNotifierImplementor when they return.
+ *  The outermost call destroys an owner notifier that was scheduled for destruction, and it destroys the
+ *  CNotifierImplementor when the owner notifier is gone. The lock is part of the owner notifier: once that is gone the
+ *  lock is not touched.
+ */
+class CNotifierImplementor::CCallScope
+{
+    public:
+
+    explicit CCallScope( CNotifierImplementor& implementor )
+        : m_implementor( &implementor )
+        , m_lock( implementor.m_ownerNotifier )
+    {
+        ++implementor.m_callsInProgress;
+    }
+
+    ~CCallScope()
+    {
+        End();
+    }
+
+    /**
+     *  Ends the call. The caller does not use the CNotifierImplementor after this
+     *  @return whether the owner notifier still exists
+     */
+    bool End( void )
+    {
+        if ( GUCEF_NULL == m_implementor )
+            return false;
+        CNotifierImplementor& implementor = *m_implementor;
+        m_implementor = GUCEF_NULL;
+
+        if ( implementor.m_scheduledForDestruction && !implementor.m_isBusy && 1 == implementor.m_callsInProgress )
+        {
+            // Another thread that waits for the lock can get it before the owner notifier is destroyed. Its call is not the
+            // outermost one, so it does not destroy the owner notifier as well.
+            // The owner keeps its link to the implementor so that its destruction runs OnDeathOfOwnerNotifier()
+            implementor.m_scheduledForDestruction = false;
+            CNotifier* ownerNotifier = implementor.m_ownerNotifier;
+            m_lock.EarlyUnlock();
+            GUCEF_DELETE ownerNotifier;
+        }
+
+        const bool ownerIsAlive = GUCEF_NULL != implementor.m_ownerNotifier;
+        const UInt32 callsLeft = --implementor.m_callsInProgress;
+        if ( ownerIsAlive )
+        {
+            m_lock.EarlyUnlock();
+            return true;
+        }
+
+        m_lock.Abandon();
+        if ( 0 == callsLeft )
+            Destroy( &implementor );
+        return false;
+    }
+
+    private:
+
+    CCallScope( const CCallScope& src );                /**< not implemented */
+    CCallScope& operator=( const CCallScope& src );     /**< not implemented */
+
+    CNotifierImplementor* m_implementor;
+    CNotifierScopeLock m_lock;
+};
+
+/*-------------------------------------------------------------------------*/
+
 
 CNotifierImplementor::CNotifierImplementor( CNotifier* ownerNotifier )
     : m_isBusy( false )                 ,
+      m_callsInProgress( 0 )            ,
       m_observers()                     ,
       m_eventobservers()                ,
       m_eventMailStack()                ,
@@ -196,6 +268,7 @@ CNotifierImplementor::CNotifierImplementor( CNotifier* ownerNotifier )
 CNotifierImplementor::CNotifierImplementor( CNotifier* ownerNotifier ,
                                             const CNotifier& src     )
     : m_isBusy( false )                 ,
+      m_callsInProgress( 0 )            ,
       m_observers()                     ,
       m_eventobservers()                ,
       m_eventMailStack()                ,
@@ -358,7 +431,6 @@ CNotifierImplementor::ForceNotifyObserversOnce( const CEvent& eventid ,
                     // Gracefully handle the destruction sequence
                     m_newSubscribersOfDelivery = outerNewSubscribers;
                     m_isBusy = false;
-                    Destroy( this );
                     return false;
                 }
 
@@ -397,14 +469,6 @@ CNotifierImplementor::ForceNotifyObserversOnce( const CEvent& eventid ,
 
     m_newSubscribersOfDelivery = outerNewSubscribers;
     m_isBusy = false;
-
-    // The destruction event is sent while the owner notifier is already being destroyed
-    if ( m_scheduledForDestruction && CNotifier::DestructionEvent != eventid )
-    {
-        DestroyScheduledOwner();
-        return false;
-    }
-
     return true;
 }
 
@@ -475,25 +539,12 @@ CNotifierImplementor::Subscribe( CObserver* observer                      ,
                                  bool busyProcessingMailbox /* = false */ )
 {GUCEF_TRACE;
 
-    CNotifierScopeLock lock( m_ownerNotifier );
+    CCallScope call( *this );
 
     if ( !m_isBusy || busyProcessingMailbox )
     {
-        if ( !LinkObserver( observer, true, busyProcessingMailbox ) )
-        {
-            // While the mailbox is processed the frame which processes it takes care of a scheduled destruction
-            if ( !busyProcessingMailbox )
-            {
-                if ( !m_scheduledForDestruction )
-                    ProcessMailbox();
-                if ( m_scheduledForDestruction )
-                {
-                    lock.EarlyUnlock();
-                    DestroyScheduledOwner();
-                    return false;
-                }
-            }
-        }
+        if ( !LinkObserver( observer, true, busyProcessingMailbox ) && !busyProcessingMailbox )
+            ProcessMailbox();
     }
     else
     {
@@ -509,7 +560,7 @@ CNotifierImplementor::Subscribe( CObserver* observer                      ,
         LinkObserver( observer, true, false );
     }
 
-    return true;
+    return call.End();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -521,7 +572,7 @@ CNotifierImplementor::Subscribe( CObserver* observer                            
                                  bool busyProcessingMailbox /* = false */               )
 {GUCEF_TRACE;
     
-    CNotifierScopeLock lock( m_ownerNotifier );
+    CCallScope call( *this );
 
     bool wasBusy = m_isBusy;
     if ( !m_isBusy || busyProcessingMailbox )
@@ -613,18 +664,8 @@ CNotifierImplementor::Subscribe( CObserver* observer                            
         
         LinkObserver( observer, false, busyProcessingMailbox );
 
-        // While the mailbox is processed the frame which processes it takes care of a scheduled destruction
         if ( !busyProcessingMailbox )
-        {
-            if ( !m_scheduledForDestruction )
-                ProcessMailbox();
-            if ( m_scheduledForDestruction )
-            {
-                lock.EarlyUnlock();
-                DestroyScheduledOwner();
-                return false;
-            }
-        }
+            ProcessMailbox();
     }
     else
     {
@@ -647,7 +688,7 @@ CNotifierImplementor::Subscribe( CObserver* observer                            
         LinkObserver( observer, false, false );
     }
 
-    return true;
+    return call.End();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -728,7 +769,7 @@ void
 CNotifierImplementor::Unsubscribe( CObserver* observer )
 {GUCEF_TRACE;
 
-    CNotifierScopeLock lock( m_ownerNotifier );
+    CCallScope call( *this );
 
     UnsubscribeFromAllEvents( observer ,
                               true     ,
@@ -814,8 +855,17 @@ CNotifierImplementor::UnsubscribeFromAllEvents( CObserver* observer            ,
             /*
              *  Send the standard un-subscribe event
              */
-            observer->OnNotify( m_ownerNotifier             ,
-                                CNotifier::UnsubscribeEvent );
+            try
+            {
+                observer->OnNotify( m_ownerNotifier             ,
+                                    CNotifier::UnsubscribeEvent );
+            }
+            catch ( ... )
+            {
+                // The exception leaves the request, the notifier delivers its later events as usual
+                m_isBusy = wasBusy;
+                throw;
+            }
         }
 
     if ( observerDestruction )
@@ -850,18 +900,8 @@ CNotifierImplementor::UnsubscribeFromAllEvents( CObserver* observer            ,
 
         // When an observer is destroyed while we deliver an event the mail waits for the end of that delivery:
         // processing it here would change the administration under the feet of the delivery
-        // While the mailbox is processed the frame which processes it takes care of a scheduled destruction
         if ( !busyProcessingMailbox && !wasBusy )
-        {
-            if ( !m_scheduledForDestruction )
-                ProcessMailbox();
-            if ( m_scheduledForDestruction )
-            {
-                NotificationUnlock();
-                DestroyScheduledOwner();
-                return;
-            }
-        }
+            ProcessMailbox();
     }
     else
     {
@@ -889,7 +929,7 @@ CNotifierImplementor::Unsubscribe( CObserver* observer                      ,
                                    bool busyProcessingMailbox /* = false */ )
 {GUCEF_TRACE;
 
-    CNotifierScopeLock lock( m_ownerNotifier );
+    CCallScope call( *this );
 
     bool wasBusy = m_isBusy;
     if ( !m_isBusy || busyProcessingMailbox )
@@ -930,18 +970,8 @@ CNotifierImplementor::Unsubscribe( CObserver* observer                      ,
 
         m_isBusy = wasBusy;
 
-        // While the mailbox is processed the frame which processes it takes care of a scheduled destruction
         if ( !busyProcessingMailbox )
-        {
-            if ( !m_scheduledForDestruction )
-                ProcessMailbox();
-            if ( m_scheduledForDestruction )
-            {
-                lock.EarlyUnlock();
-                DestroyScheduledOwner();
-                return;
-            }
-        }
+            ProcessMailbox();
     }
     else
     {
@@ -1003,31 +1033,27 @@ bool
 CNotifierImplementor::NotifyObservers( void )
 {GUCEF_TRACE;
 
-    NotificationLock();
-    bool ownerAlive = true;
+    CCallScope call( *this );
+
+    // An observer can send the modify event while the notifier delivers another event: what is mailed during that is
+    // delivered when the outermost delivery ends
+    const bool wasBusy = m_isBusy;
     try
     {
-        ownerAlive = ForceNotifyObserversOnce( CNotifier::ModifyEvent );
+        ForceNotifyObserversOnce( CNotifier::ModifyEvent );
     }
     catch ( ... )
     {
-        // An observer threw: the exception leaves the delivery, which ends as it would have otherwise
-        if ( m_ownerNotifier == GUCEF_NULL )
-            Destroy( this );
-        else
-        if ( m_scheduledForDestruction )
-            DestroyScheduledOwner();
-        else
-            NotificationUnlock();
+        // An observer threw: the delivery ends as it would have otherwise, see NotifyObservers() below
+        if ( !wasBusy )
+            ProcessMailbox();
         throw;
     }
-    if ( ownerAlive )
-    {
-        NotificationUnlock();
-        return true;
-    }
-    // Notifier is destroyed, don't unlock just return
-    return false;
+
+    // Now we check if any requests where received while we where busy
+    if ( !wasBusy )
+        ProcessMailbox();
+    return call.End();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1076,7 +1102,7 @@ CNotifierImplementor::NotifyObservers( CNotifier& sender          ,
      *  in a new notification request on the same notifier this could muck up our administration
      *  It could also cause stack overflows if the event chain where long enough.
      */
-    CNotifierScopeLock lock( m_ownerNotifier );
+    CCallScope call( *this );
 
     bool wasBusy = m_isBusy;
     if ( !m_isBusy || busyProcessingMailbox )
@@ -1167,12 +1193,7 @@ CNotifierImplementor::NotifyObservers( CNotifier& sender          ,
                                     if ( m_ownerNotifier == GUCEF_NULL )
                                     {
                                         // Gracefully handle the destruction sequence
-                                        m_newSubscribersOfDelivery = outerNewSubscribers;
-                                        m_isBusy = wasBusy;
-                                        if ( usesOwnSpill )
-                                            m_notifiedSpillInUse = false;
-                                        lock.EarlyUnlock();
-                                        Destroy( this );
+                                        EndDelivery( outerNewSubscribers, wasBusy, usesOwnSpill );
                                         return false;
                                     }
 
@@ -1200,12 +1221,7 @@ CNotifierImplementor::NotifyObservers( CNotifier& sender          ,
                             if ( m_ownerNotifier == GUCEF_NULL )
                             {
                                 // Gracefully handle the destruction sequence
-                                m_newSubscribersOfDelivery = outerNewSubscribers;
-                                m_isBusy = wasBusy;
-                                if ( usesOwnSpill )
-                                    m_notifiedSpillInUse = false;
-                                lock.EarlyUnlock();
-                                Destroy( this );
+                                EndDelivery( outerNewSubscribers, wasBusy, usesOwnSpill );
                                 return false;
                             }
 
@@ -1296,12 +1312,7 @@ CNotifierImplementor::NotifyObservers( CNotifier& sender          ,
                         if ( m_ownerNotifier == GUCEF_NULL )
                         {
                             // Gracefully handle the destruction sequence
-                            m_newSubscribersOfDelivery = outerNewSubscribers;
-                            m_isBusy = wasBusy;
-                            if ( usesOwnSpill )
-                                m_notifiedSpillInUse = false;
-                            lock.EarlyUnlock();
-                            Destroy( this );
+                            EndDelivery( outerNewSubscribers, wasBusy, usesOwnSpill );
                             return false;
                         }
 
@@ -1341,47 +1352,17 @@ CNotifierImplementor::NotifyObservers( CNotifier& sender          ,
         {
             // An observer threw: the exception leaves the delivery, and the notifier is left as a delivery that ends
             // leaves it, so it delivers its later events and carries out subscription requests as usual
-            m_newSubscribersOfDelivery = outerNewSubscribers;
-            m_isBusy = wasBusy;
-            if ( usesOwnSpill )
-                m_notifiedSpillInUse = false;
-            if ( m_ownerNotifier == GUCEF_NULL )
-            {
-                lock.EarlyUnlock();
-                Destroy( this );
-                throw;
-            }
+            EndDelivery( outerNewSubscribers, wasBusy, usesOwnSpill );
             if ( !busyProcessingMailbox )
-            {
-                if ( !m_scheduledForDestruction )
-                    ProcessMailbox();
-                if ( m_scheduledForDestruction )
-                {
-                    lock.EarlyUnlock();
-                    DestroyScheduledOwner();
-                }
-            }
+                ProcessMailbox();
             throw;
         }
 
-        m_newSubscribersOfDelivery = outerNewSubscribers;
-        m_isBusy = wasBusy;
-        if ( usesOwnSpill )
-            m_notifiedSpillInUse = false;
+        EndDelivery( outerNewSubscribers, wasBusy, usesOwnSpill );
 
         // Now we check if any requests where received while we where busy
-        // While the mailbox is processed the frame which processes it takes care of a scheduled destruction
         if ( !busyProcessingMailbox )
-        {
-            if ( !m_scheduledForDestruction )
-                ProcessMailbox();
-            if ( m_scheduledForDestruction )
-            {
-                lock.EarlyUnlock();
-                DestroyScheduledOwner();
-                return false;
-            }
-        }
+            ProcessMailbox();
     }
     else
     {
@@ -1406,7 +1387,21 @@ CNotifierImplementor::NotifyObservers( CNotifier& sender          ,
         m_eventMailStack.push_back( mail );
     }
 
-    return true;
+    return call.End();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CNotifierImplementor::EndDelivery( TObserverVector* outerNewSubscribers ,
+                                   bool wasBusy                         ,
+                                   bool usesOwnSpill                    )
+{GUCEF_TRACE;
+
+    m_newSubscribersOfDelivery = outerNewSubscribers;
+    m_isBusy = wasBusy;
+    if ( usesOwnSpill )
+        m_notifiedSpillInUse = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1418,11 +1413,11 @@ CNotifierImplementor::ProcessCmdMailbox( void )
     // Now we check if any command requests where received while we where busy
     // They are carried out in the order in which they were given: an unsubscribe followed by a subscribe
     // must leave the subscription in place
-    // Once the owner notifier is scheduled for destruction the remaining mail is no longer carried out
+    // Once the owner notifier is scheduled for destruction, or is gone, the remaining mail is no longer carried out
     // The requests are taken in place and the list is cleared once all of them were carried out: taking each one off
     // the front would move all the others every time, and a busy notifier (a pulse generator during a pulse) gets
     // thousands. Requests carried out by a nested call are not seen again: the position is the notifier's own
-    while ( m_cmdMailProcessed < m_cmdMailStack.size() && !m_scheduledForDestruction )
+    while ( m_cmdMailProcessed < m_cmdMailStack.size() && !m_scheduledForDestruction && GUCEF_NULL != m_ownerNotifier )
     {
         TCmdMailElement cmdMailElement( m_cmdMailStack[ m_cmdMailProcessed ] );
         m_cmdMailStack[ m_cmdMailProcessed ].callback = GUCEF_NULL;
@@ -1502,12 +1497,12 @@ CNotifierImplementor::ProcessEventMailbox( void )
 
     // Now we check if any notifications requests where received while we where busy
     // They are delivered in the order in which they were sent, all of them
-    // Once the owner notifier is scheduled for destruction the remaining mail is no longer delivered
+    // Once the owner notifier is scheduled for destruction, or is gone, the remaining mail is no longer delivered
     // The mail is taken in place and the list is cleared once all of it was delivered: taking each one off the front
     // would move all the others every time, which made the delivery of much mail quadratic in its amount (a busy
     // connection mails every event it raises while it delivers one). Mail delivered by a nested call is not seen
     // again: the position is the notifier's own
-    while ( m_eventMailProcessed < m_eventMailStack.size() && !m_scheduledForDestruction )
+    while ( m_eventMailProcessed < m_eventMailStack.size() && !m_scheduledForDestruction && GUCEF_NULL != m_ownerNotifier )
     {
         TEventMailElement entry( m_eventMailStack[ m_eventMailProcessed ] );
         m_eventMailStack[ m_eventMailProcessed ].eventData = GUCEF_NULL;
@@ -1558,18 +1553,6 @@ CNotifierImplementor::ProcessMailbox( void )
 
 /*-------------------------------------------------------------------------*/
 
-void
-CNotifierImplementor::DestroyScheduledOwner( void )
-{GUCEF_TRACE;
-
-    // The owner keeps its link to this object so that its destruction runs OnDeathOfOwnerNotifier()
-    m_scheduledForDestruction = false;
-    CNotifier* ownerNotifier = m_ownerNotifier;
-    GUCEF_DELETE ownerNotifier;
-}
-
-/*-------------------------------------------------------------------------*/
-
 bool
 CNotifierImplementor::NotifySpecificObserverFrom( CNotifier& sender           ,
                                                   CObserver& specificObserver ,
@@ -1616,7 +1599,7 @@ CNotifierImplementor::NotifySpecificObserver( CNotifier& sender           ,
      *  in a new notification request on the same notifier this could muck up our administration
      *  It could also cause stack overflows if the event chain where long enough.
      */
-    CNotifierScopeLock lock( m_ownerNotifier );
+    CCallScope call( *this );
 
     if ( !m_isBusy || busyProcessingMailbox )
     {
@@ -1644,55 +1627,19 @@ CNotifierImplementor::NotifySpecificObserver( CNotifier& sender           ,
                     // An observer threw: the exception leaves the delivery, and the notifier is left as after a
                     // delivery, see NotifyObservers()
                     m_isBusy = false;
-                    if ( m_ownerNotifier == GUCEF_NULL )
-                    {
-                        lock.EarlyUnlock();
-                        Destroy( this );
-                        throw;
-                    }
                     if ( !busyProcessingMailbox )
-                    {
-                        if ( !m_cmdMailStack.empty() && !m_scheduledForDestruction )
-                            ProcessCmdMailbox();
-                        if ( m_scheduledForDestruction )
-                        {
-                            lock.EarlyUnlock();
-                            DestroyScheduledOwner();
-                        }
-                    }
+                        ProcessMailbox();
                     throw;
                 }
                 m_isBusy = false;
 
-                // Check if someone deleted our owner notifier
-                if ( m_ownerNotifier == GUCEF_NULL )
-                {
-                    // Gracefully handle the destruction sequence
-                    lock.EarlyUnlock();
-                    Destroy( this );
-                    return false;
-                }
-
-                // Process command mail if needed
-                // While the mailbox is processed the frame which processes it takes care of a scheduled destruction
-                if ( !busyProcessingMailbox )
-                {
-                    if ( !m_cmdMailStack.empty() && !m_scheduledForDestruction )
-                    {
-                        // We have command mail
-                        ProcessCmdMailbox();
-                    }
-                    if ( m_scheduledForDestruction )
-                    {
-                        lock.EarlyUnlock();
-                        DestroyScheduledOwner();
-                        return false;
-                    }
-                }
+                // Now we check if any requests where received while we where busy
+                if ( !busyProcessingMailbox && HasMail() )
+                    ProcessMailbox();
 
                 // Since we only have no notify a single observer we can stop here
                 // since an observer cannot be notified twice for the same event
-                return true;
+                return call.End();
             }
         }
 
@@ -1713,6 +1660,7 @@ CNotifierImplementor::NotifySpecificObserver( CNotifier& sender           ,
                     while ( m != callbacks.end() )
                     {
                         CIEventHandlerFunctorBase* callback = (*m);
+                        const UInt32 erasuresBefore = m_subscriptionErasures;
 
                         GUCEF_DEBUG_LOG_EVERYTHING( "CNotifierImplementor(" + CORE::PointerToString( this ) + "): Class " + m_ownerNotifier->GetClassTypeName() + 
                             ": Dispatching event \"" + eventid.GetName() + "\" to " + callback->GetClassTypeName() + "(" + CORE::PointerToString( callback ) + ")" );
@@ -1720,6 +1668,10 @@ CNotifierImplementor::NotifySpecificObserver( CNotifier& sender           ,
                         callback->OnNotify( &sender   ,
                                             eventid   ,
                                             eventData );
+
+                        // The notifier or the observer may be gone, destroyed by the callback: then so are the callbacks
+                        if ( erasuresBefore != m_subscriptionErasures && !IsSubscribedToEvent( &specificObserver, eventid ) )
+                            break;
                         ++m;
                     }
                 }
@@ -1738,54 +1690,19 @@ CNotifierImplementor::NotifySpecificObserver( CNotifier& sender           ,
                 // An observer threw: the exception leaves the delivery, and the notifier is left as after a
                 // delivery, see NotifyObservers()
                 m_isBusy = false;
-                if ( m_ownerNotifier == GUCEF_NULL )
-                {
-                    lock.EarlyUnlock();
-                    Destroy( this );
-                    throw;
-                }
                 if ( !busyProcessingMailbox )
-                {
-                    if ( !m_cmdMailStack.empty() && !m_scheduledForDestruction )
-                        ProcessCmdMailbox();
-                    if ( m_scheduledForDestruction )
-                    {
-                        lock.EarlyUnlock();
-                        DestroyScheduledOwner();
-                    }
-                }
+                    ProcessMailbox();
                 throw;
             }
 
-            m_isBusy = false;
-
-            // Check if someone deleted our owner notifier
-            if ( m_ownerNotifier == GUCEF_NULL )
-            {
-                // Gracefully handle the destruction sequence
-                lock.EarlyUnlock();
-                Destroy( this );
-                return false;
-            }
-
-            // Process command mail if needed
-            if ( !busyProcessingMailbox )
-            {
-                if ( !m_cmdMailStack.empty() && !m_scheduledForDestruction )
-                {
-                    // We have command mail
-                    ProcessMailbox();
-                }
-            }
         }
 
-        // While the mailbox is processed the frame which processes it takes care of a scheduled destruction
-        if ( m_scheduledForDestruction && !busyProcessingMailbox )
-        {
-            lock.EarlyUnlock();
-            DestroyScheduledOwner();
-            return false;
-        }
+        // An observer without a subscription to the event gets nothing
+        m_isBusy = false;
+
+        // Now we check if any requests where received while we where busy
+        if ( !busyProcessingMailbox && HasMail() )
+            ProcessMailbox();
     }
     else
     {
@@ -1809,7 +1726,7 @@ CNotifierImplementor::NotifySpecificObserver( CNotifier& sender           ,
         m_eventMailStack.push_back( mail );
     }
 
-    return true;
+    return call.End();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1818,7 +1735,7 @@ void
 CNotifierImplementor::OnObserverDestroy( CObserver* observer )
 {GUCEF_TRACE;
     
-    CNotifierScopeLock lock( m_ownerNotifier );
+    CCallScope call( *this );
 
     GUCEF_DEBUG_LOG_EVERYTHING( "NotifierImplementor(" + CORE::PointerToString( this ) + "):OnObserverDestroy: for observer " + observer->GetClassTypeName() + "(" + CORE::PointerToString( observer ) + ")" );    
     
@@ -1827,9 +1744,13 @@ CNotifierImplementor::OnObserverDestroy( CObserver* observer )
                               true     ,
                               false    );
 
-    lock.EarlyUnlock();
-
-    m_ownerNotifier->OnObserverDestruction( observer );
+    // Mail that was carried out for the observer may have destroyed the owner notifier.
+    // The owner notifier is told without the lock
+    CNotifier* ownerNotifier = m_ownerNotifier;
+    if ( call.End() )
+    {
+        ownerNotifier->OnObserverDestruction( observer );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1848,6 +1769,13 @@ CNotifierImplementor::OnDeathOfOwnerNotifier( void )
      */
     UnsubscribeAllFromNotifier( false );
 
+    // An observer whose request to subscribe waits in the mailbox was linked when it made it
+    for ( size_t i=m_cmdMailProcessed; i<m_cmdMailStack.size(); ++i )
+    {
+        if ( GUCEF_NULL != m_cmdMailStack[ i ].observer )
+            m_cmdMailStack[ i ].observer->UnlinkFrom( m_ownerNotifier );
+    }
+
     /*
      *  This is an important step,..
      *  We null the owner pointer which functions as a flag signaling that
@@ -1855,12 +1783,12 @@ CNotifierImplementor::OnDeathOfOwnerNotifier( void )
      */
     m_ownerNotifier = GUCEF_NULL;
 
-    if ( !m_isBusy )
+    if ( 0 == m_callsInProgress )
     {
         /*
-         *  We are not busy, meaning we did not arrive here trough some action
+         *  No call is in progress, meaning we did not arrive here trough some action
          *  trigger by the notifier itself. Thus we can safely delete ourselves
-         *  right now.
+         *  right now. Otherwise the outermost call does it when it ends, see CCallScope
          */
         Destroy( this );
     }
@@ -1875,7 +1803,7 @@ CNotifierImplementor::ScheduleForDestruction( void )
 
    GUCEF_DEBUG_LOG_EVERYTHING( "CNotifierImplementor(" + CORE::PointerToString( this ) + "): Scheduling for destruction" );
 
-   if ( !m_isBusy )
+   if ( !m_isBusy && 0 == m_callsInProgress )
     {
         /*
          *  We are not busy, meaning we did not arrive here trough some action

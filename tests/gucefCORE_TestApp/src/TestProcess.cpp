@@ -458,11 +458,12 @@ PerformProcessTests( void )
         {
             CORE::CProcess::TStringVector args;
             args.push_back( "-c" );
-            args.push_back( "trap '' TERM; while :; do sleep 1; done" );
+            args.push_back( "trap '' TERM; echo ready; while :; do sleep 1; done" );
 
             CORE::CProcess process;
-            ASSERT_TRUE( process.Launch( "sh", args ) );
-            MT::ThreadDelay( 200 );    // give the shell time to install the trap
+            ASSERT_TRUE( process.LaunchWithPipes( "sh", args, false, true, false ) );
+            // the shell says when the trap is installed: a polite request before that would end it
+            ASSERT_TRUE( process.GetStdoutPipe()->WaitForData( 10000 ) );
             ASSERT_TRUE( process.Terminate( true, 300 ) );
             ASSERT_FALSE( process.IsRunning() );
 
@@ -1090,8 +1091,7 @@ PerformProcessTests( void )
             const CORE::TProcessId pid = process.GetProcessId();
 
             CORE::CString image;
-            ASSERT_TRUE( CORE::GetExeImagePathForProcessId( pid, image ) );
-            ASSERT_FALSE( image.IsNULLOrEmpty() );
+            ASSERT_TRUE( TESTFW::GetChildImagePath( pid, image ) );
 
             CORE::TProcessIdVector found;
             ASSERT_TRUE( CORE::FindProcessesByImagePath( image, CORE::PROCESSIMAGEMATCH_EXACT_PATH, found ) );
@@ -1135,7 +1135,7 @@ PerformProcessTests( void )
             CORE::CProcess probe;
             ASSERT_TRUE( probe.Launch( exe, args ) );
             CORE::CString original;
-            ASSERT_TRUE( CORE::GetExeImagePathForProcessId( probe.GetProcessId(), original ) );
+            ASSERT_TRUE( TESTFW::GetChildImagePath( probe.GetProcessId(), original ) );
             ASSERT_TRUE( probe.Terminate( false ) );
 
             TESTFW::CScopedTestDir scratch( "gucefCORE_TestApp_FindProcessUnicode" );
@@ -1155,6 +1155,8 @@ PerformProcessTests( void )
             CORE::CProcess process;
             ASSERT_TRUE( process.Launch( copyPath, args ) );
             const CORE::TProcessId pid = process.GetProcessId();
+            CORE::CString image;
+            ASSERT_TRUE( TESTFW::GetChildImagePath( pid, image ) );
 
             CORE::TProcessIdVector found;
             ASSERT_TRUE( CORE::FindProcessesByImagePath( dirCafe2, CORE::PROCESSIMAGEMATCH_UNDER_DIRECTORY, found ) );
@@ -1241,15 +1243,15 @@ PerformProcessTests( void )
         {
             CORE::CProcess::TStringVector args;
             args.push_back( "-c" );
-            args.push_back( "trap '' TERM; while :; do sleep 1; done" );
+            args.push_back( "trap '' TERM; echo ready; while :; do sleep 1; done" );
 
             CORE::CProcess process;
-            ASSERT_TRUE( process.Launch( "sh", args ) );
+            ASSERT_TRUE( process.LaunchWithPipes( "sh", args, false, true, false ) );
             const CORE::TProcessId pid = process.GetProcessId();
             ASSERT_TRUE( process.IsRunning() );
 
-            // give the shell time to install the trap, or the polite request would end it
-            MT::PrecisionDelay( 200 );
+            // the shell says when the trap is installed: a polite request before that would end it
+            ASSERT_TRUE( process.GetStdoutPipe()->WaitForData( 10000 ) );
 
             UInt64 start = MT::PrecisionTickCount();
             ASSERT_TRUE( CORE::TerminateProcessById( pid, true, 400 ) );
