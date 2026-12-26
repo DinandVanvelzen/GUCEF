@@ -78,6 +78,11 @@
 #define GUCEF_GUPPACK_CGUPPACKENTRYDIGEST_H
 #endif /* GUCEF_GUPPACK_CGUPPACKENTRYDIGEST_H ? */
 
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H
+#include "vfspluginGUPPACK_CGupPackMountPolicy.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H ? */
+
 #ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKTREELISTER_H
 #include "vfspluginGUPPACK_CGupPackTreeLister.h"
 #define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKTREELISTER_H
@@ -165,10 +170,11 @@ CGupPackArchive::GetEntryCount( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-void
+bool
 CGupPackArchive::ConfigureLoader( PACKLIB::CGupPackLoader& loader       ,
                                   const VFS::CString& archiveName       ,
-                                  const VFS::CArchiveSettings* settings )
+                                  const VFS::CArchiveSettings* settings ,
+                                  CORE::CString& error                  )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL != settings )
@@ -178,9 +184,21 @@ CGupPackArchive::ConfigureLoader( PACKLIB::CGupPackLoader& loader       ,
             loader.SetBlockCacheBytes( specific.GetValue( SettingBlockCacheBytes ).AsUInt64( 16 * 1024 * 1024 ) );
         if ( specific.HasKey( SettingVerifyBlocks ) && specific.GetValue( SettingVerifyBlocks ).AsString().Lowercase() == "always" )
             loader.SetVerifyBlocks( true );
+        if ( specific.HasKey( CGupPackMountPolicy::SettingKeyProvider ) )
+            loader.SetCheckContentKeys( true );
     }
-    // the application's policy is looked up by the mount path of the pack
-    loader.SetPolicyPath( GUCEF_NULL != settings && !settings->GetMountPath().IsNULLOrEmpty() ? settings->GetMountPath() : archiveName );
+    // the application's policy is looked up by the mount path of the pack, the settings of the mount add to it
+    PACKLIB::CGupPackTrustPolicy policy;
+    bool havePolicy = false;
+    if ( !CGupPackMountPolicy::Resolve( archiveName, settings, policy, havePolicy, error ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: The pack \"" << archiveName << "\" is not mounted: " << error );
+        return false;
+    }
+    loader.SetPolicyPath( CGupPackMountPolicy::GetPolicyPath( archiveName, settings ) );
+    if ( havePolicy )
+        loader.SetPolicy( policy );
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -193,10 +211,15 @@ CGupPackArchive::LoadFromAccess( const VFS::CString& archiveName               ,
 {GUCEF_TRACE;
 
     UnloadArchive();
+    m_loadFailure.Clear();
     PACKLIB::CGupPackLoader loader;
-    ConfigureLoader( loader, archiveName, settings );
-    if ( !loader.LoadBase( access, PACKLIB::TGupPackVolumeOpenerPtr(), m_set ) )
+    if ( !ConfigureLoader( loader, archiveName, settings, m_loadFailure ) )
         return false;
+    if ( !loader.LoadBase( access, PACKLIB::TGupPackVolumeOpenerPtr(), m_set ) )
+    {
+        m_loadFailure = loader.GetErrorMessage();
+        return false;
+    }
     m_archiveName = archiveName;
     m_archivePath = archivePath;
     m_tree.Build( m_set );
@@ -245,7 +268,8 @@ CGupPackArchive::LoadArchive( const VFS::CArchiveSettings& settings )
 
     // the vfs hands over the actual path of the pack file: the volumes and the patch packs are files next to it
     PACKLIB::CGupPackLoader loader;
-    ConfigureLoader( loader, settings.GetArchiveName(), &settings );
+    if ( !ConfigureLoader( loader, settings.GetArchiveName(), &settings, m_loadFailure ) )
+        return false;
     if ( !loader.LoadSet( settings.GetActualArchivePath(), patchNames, m_set ) )
     {
         m_loadFailure = loader.GetErrorMessage();
@@ -345,6 +369,7 @@ CGupPackArchive::MountSubArchives( const VFS::CArchiveSettings& settings )
         VFS::CArchiveSettings subSettings = VFS::CVFS::MakeSubArchiveSettings( settings, name, type );
         subSettings.GetArchiveSpecificSettings().Set( SettingDepth, CORE::CVariant( depth + 1 ) );
         subSettings.GetArchiveSpecificSettings().Set( SettingMounts, CORE::CVariant( budget - 1 ) );
+        CGupPackMountPolicy::Inherit( specific, subSettings.GetArchiveSpecificSettings() );
         --budget;
         if ( !vfs.MountArchive( subSettings, resource ) )
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "GupPackArchive: The archive \"" + name + "\" of type \"" + type + "\" could not be mounted" );

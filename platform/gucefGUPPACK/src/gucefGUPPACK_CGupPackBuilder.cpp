@@ -1044,7 +1044,7 @@ CGupPackBuilder::AddEntry( const CORE::CString& name              ,
             break;
         task->plain.SetDataSize( got );
 
-        if ( first && got < blockSize && m_settings.GetUseSolidBlocks() && !settings.GetPassthrough() && got <= m_settings.GetSolidMaxEntrySize() )
+        if ( first && got < blockSize && m_settings.GetUseSolidBlocks() && settings.GetAllowSolid() && !settings.GetPassthrough() && got <= m_settings.GetSolidMaxEntrySize() )
             return AddToSolid( entryIndex, task->plain.GetBufferPtr(), got, settings );
 
         if ( !AddEntryData( entryIndex, task, first, settings ) )
@@ -1091,7 +1091,7 @@ CGupPackBuilder::AddChunkedEntry( UInt32 entryIndex, CORE::CIOAccess& source, co
             break;
 
         const UInt32 cut = m_chunker->NextCut( buffer, have );
-        if ( first && atEnd && cut == have && m_settings.GetUseSolidBlocks() && cut <= m_settings.GetSolidMaxEntrySize() )
+        if ( first && atEnd && cut == have && m_settings.GetUseSolidBlocks() && settings.GetAllowSolid() && cut <= m_settings.GetSolidMaxEntrySize() )
             return AddToSolid( entryIndex, buffer, cut, settings );
 
         TGupPackBuildTaskRef task;

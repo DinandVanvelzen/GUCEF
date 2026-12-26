@@ -41,6 +41,11 @@
 #define GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H
 #endif /* GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H ? */
 
+#ifndef GUCEF_GUPPACK_CGUPPACKKEYPROVIDERREGISTRY_H
+#include "gucefGUPPACK_CGupPackKeyProviderRegistry.h"
+#define GUCEF_GUPPACK_CGUPPACKKEYPROVIDERREGISTRY_H
+#endif /* GUCEF_GUPPACK_CGUPPACKKEYPROVIDERREGISTRY_H ? */
+
 #ifndef GUCEF_GUPPACK_CGUPPACKJOBTASKCONSUMER_H
 #include "gucefGUPPACK_CGupPackJobTaskConsumer.h"
 #define GUCEF_GUPPACK_CGUPPACKJOBTASKCONSUMER_H
@@ -110,6 +115,7 @@ CGupPackGlobal::CGupPackGlobal( void )
     : m_lock()
     , m_workers( GUCEF_NULL )
     , m_policyRegistry( GUCEF_NEW CGupPackPolicyRegistry() )
+    , m_keyProviderRegistry( GUCEF_NEW CGupPackKeyProviderRegistry() )
 {GUCEF_TRACE;
 
     // the asynchronous updates run as tasks of the task manager
@@ -124,6 +130,8 @@ CGupPackGlobal::~CGupPackGlobal()
     // the threads end before anything that they use
     CGupPackJobTaskConsumer::UnregisterFactory();
     StopWorkers();
+    GUCEF_DELETE m_keyProviderRegistry;
+    m_keyProviderRegistry = GUCEF_NULL;
     GUCEF_DELETE m_policyRegistry;
     m_policyRegistry = GUCEF_NULL;
 }
@@ -162,6 +170,15 @@ CGupPackGlobal::GetPolicyRegistry( void )
 {GUCEF_TRACE;
 
     return *m_policyRegistry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CGupPackKeyProviderRegistry&
+CGupPackGlobal::GetKeyProviderRegistry( void )
+{GUCEF_TRACE;
+
+    return *m_keyProviderRegistry;
 }
 
 /*-------------------------------------------------------------------------//

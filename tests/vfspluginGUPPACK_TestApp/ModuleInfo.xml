@@ -7,6 +7,10 @@
             <Dependency Name="gucefVFS" />
             <Dependency Name="vfspluginGUPPACK" />
             <Dependency Name="gucefGUPPACK" />
+            <!-- loaded at run time: named here too, so that building the test builds them -->
+            <Dependency Name="codecspluginZLIB" />
+            <Dependency Name="codecspluginMONOCYPHER" />
+            <Dependency Name="codecspluginZSTD" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -22,6 +26,7 @@
             <RuntimeDependency Name="vfspluginGUPPACK" />
             <RuntimeDependency Name="codecspluginZLIB" />
             <RuntimeDependency Name="codecspluginMONOCYPHER" />
+            <RuntimeDependency Name="codecspluginZSTD" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

@@ -73,7 +73,10 @@ CGupPackLoader::CGupPackLoader( void )
     , m_haveBlockCacheBytes( false )
     , m_blockCacheBytes( 0 )
     , m_verifyBlocks( false )
+    , m_checkContentKeys( false )
     , m_policyPath()
+    , m_havePolicy( false )
+    , m_policy()
     , m_error()
 {GUCEF_TRACE;
 
@@ -86,7 +89,10 @@ CGupPackLoader::CGupPackLoader( const TGupPackFileAccessPtr& fileAccess )
     , m_haveBlockCacheBytes( false )
     , m_blockCacheBytes( 0 )
     , m_verifyBlocks( false )
+    , m_checkContentKeys( false )
     , m_policyPath()
+    , m_havePolicy( false )
+    , m_policy()
     , m_error()
 {GUCEF_TRACE;
 
@@ -130,6 +136,15 @@ CGupPackLoader::SetVerifyBlocks( bool verify )
 /*-------------------------------------------------------------------------*/
 
 void
+CGupPackLoader::SetCheckContentKeys( bool check )
+{GUCEF_TRACE;
+
+    m_checkContentKeys = check;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CGupPackLoader::SetPolicyPath( const CORE::CString& path )
 {GUCEF_TRACE;
 
@@ -143,6 +158,16 @@ CGupPackLoader::GetPolicyPath( void ) const
 {GUCEF_TRACE;
 
     return m_policyPath;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGupPackLoader::SetPolicy( const CGupPackTrustPolicy& policy )
+{GUCEF_TRACE;
+
+    m_policy = policy;
+    m_havePolicy = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -174,13 +199,15 @@ CGupPackLoader::LoadReader( CORE::IOAccessPtr access, TGupPackVolumeOpenerPtr op
         reader->SetVerifyBlocks( true );
 
     // the policy of the application for this path: without one a pack that is signed or protected is refused
-    CGupPackTrustPolicy policy;
-    const bool havePolicy = CGupPackPolicyRegistry::Instance().FindPolicy( m_policyPath, policy );
+    CGupPackTrustPolicy policy( m_policy );
+    const bool havePolicy = m_havePolicy || CGupPackPolicyRegistry::Instance().FindPolicy( m_policyPath, policy );
     if ( !reader->Load( access, SGupPackLimits(), havePolicy ? &policy : GUCEF_NULL, opener ) )
     {
         m_error = reader->GetErrorMessage();
         return TGupPackReaderPtr();
     }
+    if ( m_checkContentKeys && !reader->CheckContentKeys( m_error ) )
+        return TGupPackReaderPtr();
     return reader;
 }
 

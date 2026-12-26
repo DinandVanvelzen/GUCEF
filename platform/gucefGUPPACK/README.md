@@ -72,6 +72,7 @@ Security
 |---|---|
 | `CGupPackTrustPolicy` | what an application accepts: required profile, trust anchors per channel, title and pack restrictions, minimum generation, state store, catalog, key provider |
 | `CGupPackPolicyRegistry` | the policies of an application by mount path |
+| `CGupPackKeyProviderRegistry` | the key providers of an application by name; the settings of a mount name a provider and never hold a key |
 | `CGupPackCatalog` (with `SGupPackCatalogEntry`) | the signed release catalog |
 | `IGupPackStateStore`, `CGupPackMemoryStateStore` | the record of the highest generation accepted per pack, against rollback |
 | `IGupPackKeyProvider`, `CGupPackStaticKeyProvider` | content keys |

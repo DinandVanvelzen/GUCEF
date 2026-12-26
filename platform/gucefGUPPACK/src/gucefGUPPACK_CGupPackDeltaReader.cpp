@@ -267,6 +267,8 @@ CGupPackDeltaReader::Load( CORE::IOAccessPtr source, const CGupPackTrustPolicy* 
         return false;
     if ( !CheckProfile() )
         return false;
+    if ( !m_signed && !CheckIdentity() )
+        return false;
 
     m_status = STATUS_OK;
     return true;
@@ -429,6 +431,23 @@ CGupPackDeltaReader::LoadSectionTable( void )
 /*-------------------------------------------------------------------------*/
 
 bool
+CGupPackDeltaReader::CheckIdentity( void )
+{GUCEF_TRACE;
+
+    if ( !m_havePolicy )
+        return true;
+    if ( !m_policy.IsTitleAllowed( m_titleId ) )
+        return Fail( STATUS_REFUSED, "The delta pack is of a title that the policy does not accept" );
+    if ( !m_policy.IsPackAllowed( m_packId ) )
+        return Fail( STATUS_REFUSED, "The delta pack is not of one of the packs that the policy accepts" );
+    if ( m_resultGeneration < m_policy.GetMinimumGeneration() )
+        return Fail( STATUS_REFUSED, "The generation that the delta pack makes is older than the policy accepts" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CGupPackDeltaReader::VerifySignedRoot( void )
 {GUCEF_TRACE;
 
@@ -436,7 +455,7 @@ CGupPackDeltaReader::VerifySignedRoot( void )
     if ( !m_havePolicy || m_policy.GetTrustAnchorCount() == 0 )
     {
         if ( m_havePolicy && m_policy.GetAcceptUnverified() )
-            return true;                // for development: the delta is used as it is, and it is not verified
+            return CheckIdentity();                // for development: the delta is used as it is, and it is not verified
         return Fail( STATUS_REFUSED, "The delta pack is signed and the policy has no trust anchor to check the signature against" );
     }
 
@@ -504,12 +523,8 @@ CGupPackDeltaReader::VerifySignedRoot( void )
     memcpy( m_rootDigest, rootDigest, 32 );
 
     // what the policy says about this delta: the pack that it makes has to be one that it accepts
-    if ( !m_policy.IsTitleAllowed( m_titleId ) )
-        return Fail( STATUS_REFUSED, "The delta pack is of a title that the policy does not accept" );
-    if ( !m_policy.IsPackAllowed( m_packId ) )
-        return Fail( STATUS_REFUSED, "The delta pack is not of one of the packs that the policy accepts" );
-    if ( m_resultGeneration < m_policy.GetMinimumGeneration() )
-        return Fail( STATUS_REFUSED, "The generation that the delta pack makes is older than the policy accepts" );
+    if ( !CheckIdentity() )
+        return false;
 
     // the rows: one for every section but the root and the signatures, equal to the section table entry
     const UInt8* rows = r + CGupPackDeltaFormat::RootFixedSize;

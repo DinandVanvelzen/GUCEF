@@ -509,6 +509,11 @@
 #define GUCEF_GUPPACK_IGUPPACKUPDATEOBSERVER_H
 #endif /* GUCEF_GUPPACK_IGUPPACKUPDATEOBSERVER_H ? */
 
+#ifndef GUCEF_GUPPACK_CGUPPACKKEYPROVIDERREGISTRY_H
+#include "gucefGUPPACK_CGupPackKeyProviderRegistry.h"
+#define GUCEF_GUPPACK_CGUPPACKKEYPROVIDERREGISTRY_H
+#endif /* GUCEF_GUPPACK_CGUPPACKKEYPROVIDERREGISTRY_H ? */
+
 /*-------------------------------------------------------------------------*/
 
 #endif /* GUCEF_GUPPACK_H ? */

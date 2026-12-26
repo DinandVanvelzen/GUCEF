@@ -50,6 +50,7 @@
 #include "TestGupPackDelta.h"
 #include "TestGupPackUpdate.h"
 #include "TestGupPackLayers.h"
+#include "TestGupPackKeyProviders.h"
 
 using namespace GUCEF;
 
@@ -79,6 +80,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGupPackDeltaTests();
         PerformGupPackUpdateTests();
         PerformGupPackLayerTests();
+        PerformGupPackKeyProviderTests();
 
         CORE::CLogStreamScope::FlushLogs();
         CORE::CString xmlPath = CORE::RelativePath( "$CURWORKDIR$" );

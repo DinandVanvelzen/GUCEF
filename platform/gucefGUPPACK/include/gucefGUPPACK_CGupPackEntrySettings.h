@@ -88,6 +88,10 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackEntrySettings
     bool GetPassthrough( void ) const;
     void SetPassthrough( bool value );
 
+    /** whether a small entry may go into a shared block when the pack has solid blocks, default true */
+    bool GetAllowSolid( void ) const;
+    void SetAllowSolid( bool value );
+
     /** the entry is an archive that a consumer can mount (a VFS, a tool) */
     bool GetIsArchive( void ) const;
     void SetIsArchive( bool value );
@@ -107,6 +111,7 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackEntrySettings
     CORE::CString m_codecType;
     CORE::CString::StringMap m_codecParams;
     bool m_passthrough;
+    bool m_allowSolid;
     bool m_isArchive;
     CORE::CString m_archiveType;
     UInt64 m_modificationTimeMs;

@@ -209,7 +209,7 @@ class GUCEF_VFSPLUGIN_GUPPACK_EXPORT_CPP CGupPackDeltaArchive : public VFS::CArc
                          const VFS::CString& archivePath               ,
                          CORE::IOAccessPtr access                      ,
                          const VFS::CArchiveSettings* settings         );
-    bool LoadBase( const CORE::CString& basePath, const CORE::CString& policyPath );
+    bool LoadBase( const CORE::CString& basePath, const PACKLIB::CGupPackTrustPolicy* policy );
     bool BuildTree( void );
     bool FindNode( const VFS::CString& path, SNode& node ) const;
     CORE::CString MakeInfoText( void ) const;

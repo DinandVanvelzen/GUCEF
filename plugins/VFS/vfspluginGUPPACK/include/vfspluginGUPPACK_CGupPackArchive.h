@@ -191,16 +191,16 @@ class GUCEF_VFSPLUGIN_GUPPACK_EXPORT_CPP CGupPackArchive : public VFS::CArchive
     CGupPackArchive( const CGupPackArchive& src );
     CGupPackArchive& operator=( const CGupPackArchive& src );
 
-    /** a loader that has the options of a mount: the cache and verification settings and the path of the policy */
-    static void ConfigureLoader( PACKLIB::CGupPackLoader& loader      ,
-                                 const VFS::CString& archiveName      ,
-                                 const VFS::CArchiveSettings* settings );
+    /** gives a loader the options of a mount: the cache and verification settings and the policy; false with the reason when the settings are not valid */
+    static bool ConfigureLoader( PACKLIB::CGupPackLoader& loader       ,
+                                 const VFS::CString& archiveName       ,
+                                 const VFS::CArchiveSettings* settings ,
+                                 CORE::CString& error                  );
     bool LoadFromAccess( const VFS::CString& archiveName               ,
                          const VFS::CString& archivePath               ,
                          CORE::IOAccessPtr access                      ,
                          const VFS::CArchiveSettings* settings         );
     void MountSubArchives( const VFS::CArchiveSettings& settings );
-
 
     private:
 

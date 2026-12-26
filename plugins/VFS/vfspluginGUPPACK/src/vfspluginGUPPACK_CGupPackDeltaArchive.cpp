@@ -53,10 +53,10 @@
 #define GUCEF_GUPPACK_CGUPPACKLOADER_H
 #endif /* GUCEF_GUPPACK_CGUPPACKLOADER_H ? */
 
-#ifndef GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#include "gucefGUPPACK_CGupPackPolicyRegistry.h"
-#define GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#endif /* GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKTRUSTPOLICY_H
+#include "gucefGUPPACK_CGupPackTrustPolicy.h"
+#define GUCEF_GUPPACK_CGUPPACKTRUSTPOLICY_H
+#endif /* GUCEF_GUPPACK_CGUPPACKTRUSTPOLICY_H ? */
 
 #ifndef GUCEF_GUPPACK_CGUPPACKPACKROOTSOURCE_H
 #include "gucefGUPPACK_CGupPackPackRootSource.h"
@@ -87,6 +87,11 @@
 #include "gucefGUPPACK_CGupPackNativeFileAccess.h"
 #define GUCEF_GUPPACK_CGUPPACKNATIVEFILEACCESS_H
 #endif /* GUCEF_GUPPACK_CGUPPACKNATIVEFILEACCESS_H ? */
+
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H
+#include "vfspluginGUPPACK_CGupPackMountPolicy.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H ? */
 
 #ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKTREELISTER_H
 #include "vfspluginGUPPACK_CGupPackTreeLister.h"
@@ -229,11 +234,12 @@ CGupPackDeltaArchive::GetLastReadRefusalReason( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
-CGupPackDeltaArchive::LoadBase( const CORE::CString& basePath, const CORE::CString& policyPath )
+CGupPackDeltaArchive::LoadBase( const CORE::CString& basePath, const PACKLIB::CGupPackTrustPolicy* policy )
 {GUCEF_TRACE;
 
     PACKLIB::CGupPackLoader loader;
-    loader.SetPolicyPath( policyPath );
+    if ( GUCEF_NULL != policy )
+        loader.SetPolicy( *policy );
     m_base = loader.LoadReaderFromFile( basePath );
     if ( m_base.IsNULL() )
     {
@@ -391,10 +397,11 @@ CGupPackDeltaArchive::LoadFromAccess( const VFS::CString& archiveName           
     UnloadArchive();
     m_loadFailure.Clear();
 
-    // the application's policy is looked up by the mount path, as for a pack
-    const CORE::CString policyPath = GUCEF_NULL != settings && !settings->GetMountPath().IsNULLOrEmpty() ? settings->GetMountPath() : archiveName;
+    // the application's policy is looked up by the mount path and the settings of the mount add to it, as for a pack
     PACKLIB::CGupPackTrustPolicy policy;
-    const bool havePolicy = PACKLIB::CGupPackPolicyRegistry::Instance().FindPolicy( policyPath, policy );
+    bool havePolicy = false;
+    if ( !CGupPackMountPolicy::Resolve( archiveName, settings, policy, havePolicy, m_loadFailure ) )
+        return false;
 
     m_delta = PACKLIB::TGupPackDeltaReaderPtr( GUCEF_NEW PACKLIB::CGupPackDeltaReader() );
     if ( !m_delta->Load( access, havePolicy ? &policy : GUCEF_NULL ) )
@@ -406,7 +413,7 @@ CGupPackDeltaArchive::LoadFromAccess( const VFS::CString& archiveName           
 
     if ( GUCEF_NULL != settings && settings->GetArchiveSpecificSettings().HasKey( SettingBase ) )
     {
-        if ( !LoadBase( settings->GetArchiveSpecificSettings().GetValue( SettingBase ).AsString(), policyPath ) )
+        if ( !LoadBase( settings->GetArchiveSpecificSettings().GetValue( SettingBase ).AsString(), havePolicy ? &policy : GUCEF_NULL ) )
         {
             m_delta.Unlink();
             return false;

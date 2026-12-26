@@ -575,6 +575,8 @@ CGupPackIndex::Load( CORE::CIOAccess& source, UInt64 sourceSize, const SGupPackL
     // a policy that is not satisfied by what the header says needs no more reading
     if ( m_havePolicy && m_policy.GetRequiredProfile() >= 1 && !m_signed )
         return Fail( STATUS_REFUSED, "The policy requires a signed pack" );
+    if ( !m_signed && !CheckIdentity() )
+        return false;
 
     CORE::CDynamicBuffer data( true );
     bool present = false;
@@ -1863,6 +1865,23 @@ CGupPackIndex::ParseKeyTable( const CORE::CDynamicBuffer& data )
 /*-------------------------------------------------------------------------*/
 
 bool
+CGupPackIndex::CheckIdentity( void )
+{GUCEF_TRACE;
+
+    if ( !m_havePolicy )
+        return true;
+    if ( !m_policy.IsTitleAllowed( m_header.titleId ) )
+        return Fail( STATUS_REFUSED, "The pack is of a title that the policy does not accept" );
+    if ( !m_policy.IsPackAllowed( m_header.packId ) )
+        return Fail( STATUS_REFUSED, "The pack is not one of the packs that the policy accepts" );
+    if ( m_header.generation < m_policy.GetMinimumGeneration() )
+        return Fail( STATUS_REFUSED, "The generation of the pack is older than the policy accepts" );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CGupPackIndex::VerifySignedRoot( CORE::CIOAccess& source )
 {GUCEF_TRACE;
 
@@ -1870,7 +1889,7 @@ CGupPackIndex::VerifySignedRoot( CORE::CIOAccess& source )
     if ( !m_havePolicy || m_policy.GetTrustAnchorCount() == 0 )
     {
         if ( m_havePolicy && m_policy.GetAcceptUnverified() )
-            return true;                // for development: the pack is used as it is, and it is not verified
+            return CheckIdentity();                // for development: the pack is used as it is, and it is not verified
         return Fail( STATUS_REFUSED, "The pack is signed and the policy has no trust anchor to check the signature against" );
     }
 
@@ -1953,12 +1972,8 @@ CGupPackIndex::VerifySignedRoot( CORE::CIOAccess& source )
     if ( m_hasBase != HasIncompat( CGupPackFormat::IncompatOverlay ) )
         return Fail( STATUS_DAMAGED, "The overlay feature bit and the base binding of the signed root do not agree" );
     CORE::CSha256::Hash( root.GetConstBufferPtr(), root.GetDataSize(), m_rootDigest );
-    if ( !m_policy.IsTitleAllowed( m_header.titleId ) )
-        return Fail( STATUS_REFUSED, "The pack is of a title that the policy does not accept" );
-    if ( !m_policy.IsPackAllowed( m_header.packId ) )
-        return Fail( STATUS_REFUSED, "The pack is not one of the packs that the policy accepts" );
-    if ( m_header.generation < m_policy.GetMinimumGeneration() )
-        return Fail( STATUS_REFUSED, "The generation of the pack is older than the policy accepts" );
+    if ( !CheckIdentity() )
+        return false;
 
     // the application's own record of what it accepted before: an old signed pack is not accepted again
     IGupPackStateStore* stateStore = m_policy.GetStateStore();

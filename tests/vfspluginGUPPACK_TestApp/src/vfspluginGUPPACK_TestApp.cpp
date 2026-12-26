@@ -49,6 +49,7 @@
 #include "TestGupPackConformance.h"
 #include "TestGupPackDeltaMount.h"
 #include "TestGupPackLayeredMount.h"
+#include "TestGupPackMountPolicy.h"
 
 using namespace GUCEF;
 
@@ -80,6 +81,7 @@ GUCEF_OSMAIN_BEGIN
         PerformGupPackConformanceTests();
         PerformGupPackDeltaMountTests();
         PerformGupPackLayeredMountTests();
+        PerformGupPackMountPolicyTests();
 
         CORE::CLogStreamScope::FlushLogs();
         CORE::CString xmlPath = CORE::RelativePath( "$CURWORKDIR$" );

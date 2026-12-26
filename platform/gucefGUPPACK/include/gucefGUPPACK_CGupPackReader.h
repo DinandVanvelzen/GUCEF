@@ -117,6 +117,12 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackReader
     void SetVerifyBlocks( bool verify );
     bool GetVerifyBlocks( void ) const;
 
+    /**
+     *  Whether the content keys that the key provider gave open the pack, tried with the smallest block of each key. A block
+     *  that is damaged or cannot be read does not count against its key.
+     */
+    bool CheckContentKeys( CORE::CString& error );
+
     /** the decoded bytes of a block, a NULL pointer if the block cannot be read or decoded */
     TBufferPtr GetBlock( UInt32 blockIndex );
 
@@ -196,6 +202,9 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackReader
     bool ReadBlockBytes( UInt32 blockIndex, UInt32 offsetInBlock, void* dest, UInt32 size );
 
     TBufferPtr FetchStored( UInt32 blockIndex );
+
+    /** replaces the stored bytes of an encrypted block with the opened ones; 'refused' when the key does not fit them */
+    bool OpenSealedBlock( UInt32 blockIndex, TBufferPtr& stored, bool& refused );
 
     /** the work of GetBlock for a block that is not in the cache: read, verify, open, decode, cache */
     TBufferPtr DecodeBlock( UInt32 blockIndex );

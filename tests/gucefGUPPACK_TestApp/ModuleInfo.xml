@@ -5,6 +5,9 @@
             <Dependency Name="gucefMT" />
             <Dependency Name="gucefCORE" />
             <Dependency Name="gucefGUPPACK" />
+            <!-- loaded at run time: named here too, so that building the test builds them -->
+            <Dependency Name="codecspluginZLIB" />
+            <Dependency Name="codecspluginMONOCYPHER" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />

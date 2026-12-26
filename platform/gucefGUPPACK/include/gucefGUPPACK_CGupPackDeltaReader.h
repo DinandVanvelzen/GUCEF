@@ -263,6 +263,8 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackDeltaReader
     bool LoadHeader( void );
     bool LoadSectionTable( void );
     const SGupPackSectionEntry* FindSection( UInt32 typeId ) const;
+    /** whether the title, the pack and the generation that the delta makes are those that the policy accepts */
+    bool CheckIdentity( void );
     bool VerifySignedRoot( void );
     bool LoadSection( UInt32 typeId, bool required, CORE::CDynamicBuffer& data, bool& present );
     bool GetString( const CORE::CDynamicBuffer& strings, UInt32 offset, CORE::CString& value ) const;

@@ -872,6 +872,18 @@ PerformGupPackLibTests( void )
                 ASSERT_TRUE( ReadEquals( vfs, "gpsolid/" + names[ i ], data[ i ] ) );
             ASSERT_TRUE( RangeEquals( vfs, "gpsolid/small/file_51.txt", data[ 51 ], 100, 300 ) );
             ASSERT_TRUE( vfs.UnmountArchiveByName( "gpsolid" ) );
+
+            // entries that do not allow it have blocks of their own, compressed or not
+            for ( size_t i=0; i<settings.size(); ++i )
+                settings[ i ].SetAllowSolid( false );
+            const CORE::CString apartPath = CORE::CombinePath( dir, "apart.guppack" );
+            ASSERT_TRUE( BuildPack( apartPath, packSettings, names, data, settings ) );
+            ASSERT_TRUE( ReadFileBytes( apartPath, pack ) );
+            ASSERT_TRUE( 0 == ( GetU64( pack, 40 ) & ( (UInt64) 1 << 4 ) ) );
+            ASSERT_TRUE( vfs.MountArchive( "gpapart", "gptemp/apart.guppack", "guppack", "gpapart", false, false ) );
+            for ( UInt32 i = 0; i < 100; ++i )
+                ASSERT_TRUE( ReadEquals( vfs, "gpapart/" + names[ i ], data[ i ] ) );
+            ASSERT_TRUE( vfs.UnmountArchiveByName( "gpapart" ) );
         }
         catch ( ... )
         {
@@ -1130,6 +1142,131 @@ PerformGupPackLibTests( void )
             CGupPackPolicyRegistry::Instance().SetPolicy( "/gpopen", open );
             ASSERT_TRUE( vfs.MountArchive( "gpopen", "gptemp/basic.guppack", "guppack", "gpopen", false, false ) );
             ASSERT_TRUE( vfs.UnmountArchiveByName( "gpopen" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The title, the pack and the generation that a policy accepts hold for packs whose signature is not checked too" )
+        try
+        {
+            // "basic" has no signature, "signed" is accepted without a check: in both cases the header says what the pack is
+            for ( UInt32 k = 0; k < 2; ++k )
+            {
+                const CORE::CString file = 0 == k ? "gptemp/basic.guppack" : "gptemp/signed.guppack";
+                CGupPackTrustPolicy base;
+                base.SetAcceptUnverified( 1 == k );
+                CGupPackPolicyRegistry::Instance().SetPolicy( "/gpidentity", base );
+                ASSERT_TRUE( vfs.MountArchive( "gpidentity", file, "guppack", "gpidentity", false, false ) );
+                ASSERT_TRUE( vfs.UnmountArchiveByName( "gpidentity" ) );
+
+                CGupPackTrustPolicy title( base );
+                title.RestrictToTitle( keys.otherTitleId );
+                CGupPackPolicyRegistry::Instance().SetPolicy( "/gpidentity", title );
+                ASSERT_FALSE( vfs.MountArchive( "gpidentity", file, "guppack", "gpidentity", false, false ) );
+
+                CGupPackTrustPolicy packs( base );
+                packs.AddAllowedPackId( keys.titleId );
+                CGupPackPolicyRegistry::Instance().SetPolicy( "/gpidentity", packs );
+                ASSERT_FALSE( vfs.MountArchive( "gpidentity", file, "guppack", "gpidentity", false, false ) );
+
+                CGupPackTrustPolicy generation( base );
+                generation.SetMinimumGeneration( 6 );
+                CGupPackPolicyRegistry::Instance().SetPolicy( "/gpidentity", generation );
+                ASSERT_FALSE( vfs.MountArchive( "gpidentity", file, "guppack", "gpidentity", false, false ) );
+            }
+            CGupPackPolicyRegistry::Instance().RemovePolicy( "/gpidentity" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The demands of another policy make a policy stricter and never weaker" )
+        try
+        {
+            CORE::CString reason;
+            UInt8 key[ 32 ];
+            UInt32 channel = 0;
+
+            // the higher profile and generation hold, whichever policy has them
+            CGupPackTrustPolicy code;
+            code.SetRequiredProfile( 2 );
+            code.SetMinimumGeneration( 3 );
+            CGupPackTrustPolicy demands;
+            demands.SetMinimumGeneration( 9 );
+            ASSERT_TRUE( code.Restrict( demands, reason ) );
+            ASSERT_TRUE( 2 == code.GetRequiredProfile() && 9 == code.GetMinimumGeneration() );
+            demands.SetRequiredProfile( 3 );
+            demands.SetMinimumGeneration( 1 );
+            ASSERT_TRUE( code.Restrict( demands, reason ) );
+            ASSERT_TRUE( 3 == code.GetRequiredProfile() && 9 == code.GetMinimumGeneration() );
+
+            // anchors: those of both, for the channel that both allow
+            CGupPackTrustPolicy anchors;
+            anchors.AddTrustAnchor( keys.publicKey );
+            anchors.AddTrustAnchor( keys.otherPublicKey, 4 );
+            CGupPackTrustPolicy wanted;
+            wanted.AddTrustAnchor( keys.publicKey, 1 );
+            CGupPackTrustPolicy result( anchors );
+            ASSERT_TRUE( result.Restrict( wanted, reason ) );
+            ASSERT_TRUE( 1 == result.GetTrustAnchorCount() && result.GetTrustAnchor( 0, key, channel ) && 1 == channel && 0 == memcmp( key, keys.publicKey, 32 ) );
+            CGupPackTrustPolicy anyChannel;
+            anyChannel.AddTrustAnchor( keys.otherPublicKey );
+            result = anchors;
+            ASSERT_TRUE( result.Restrict( anyChannel, reason ) );
+            ASSERT_TRUE( 1 == result.GetTrustAnchorCount() && result.GetTrustAnchor( 0, key, channel ) && 4 == channel );
+            CGupPackTrustPolicy otherChannel;
+            otherChannel.AddTrustAnchor( keys.otherPublicKey, 5 );
+            result = anchors;
+            ASSERT_FALSE( result.Restrict( otherChannel, reason ) );
+            ASSERT_TRUE( 2 == result.GetTrustAnchorCount() && !reason.IsNULLOrEmpty() );
+
+            // a policy without anchors refuses signed packs and keeps doing so; one that accepts them unverified gets the check
+            CGupPackTrustPolicy noAnchors;
+            ASSERT_TRUE( noAnchors.Restrict( wanted, reason ) );
+            ASSERT_TRUE( 0 == noAnchors.GetTrustAnchorCount() );
+            CGupPackTrustPolicy unverified;
+            unverified.SetAcceptUnverified( true );
+            ASSERT_TRUE( unverified.Restrict( wanted, reason ) );
+            ASSERT_TRUE( 1 == unverified.GetTrustAnchorCount() && !unverified.GetAcceptUnverified() );
+
+            // permissions are not taken over
+            CGupPackTrustPolicy permissions;
+            permissions.SetAcceptUnverified( true );
+            permissions.SetAllowKeylessAccess( true );
+            CGupPackTrustPolicy plain;
+            ASSERT_TRUE( plain.Restrict( permissions, reason ) );
+            ASSERT_FALSE( plain.GetAcceptUnverified() || plain.GetAllowKeylessAccess() );
+
+            // titles and packs: those that both accept
+            CGupPackTrustPolicy title;
+            title.RestrictToTitle( keys.titleId );
+            title.AddAllowedPackId( keys.titleId );
+            title.AddAllowedPackId( keys.domainId );
+            CGupPackTrustPolicy otherTitle;
+            otherTitle.RestrictToTitle( keys.otherTitleId );
+            ASSERT_FALSE( title.Restrict( otherTitle, reason ) );
+            ASSERT_TRUE( title.IsTitleAllowed( keys.titleId ) && !title.IsTitleAllowed( keys.otherTitleId ) );
+            CGupPackTrustPolicy onePack;
+            onePack.AddAllowedPackId( keys.domainId );
+            onePack.AddAllowedPackId( keys.otherTitleId );
+            ASSERT_TRUE( title.Restrict( onePack, reason ) );
+            ASSERT_TRUE( title.IsPackAllowed( keys.domainId ) && !title.IsPackAllowed( keys.titleId ) && !title.IsPackAllowed( keys.otherTitleId ) );
+            CGupPackTrustPolicy strangePack;
+            strangePack.AddAllowedPackId( keys.otherTitleId );
+            ASSERT_FALSE( title.Restrict( strangePack, reason ) );
+
+            // the key provider of the policy stays, one without gets that of the demands
+            CGupPackStaticKeyProvider first, second;
+            CGupPackTrustPolicy withFirst, withSecond, withNone;
+            withFirst.SetKeyProvider( &first );
+            withSecond.SetKeyProvider( &second );
+            ASSERT_TRUE( withFirst.Restrict( withSecond, reason ) && withNone.Restrict( withSecond, reason ) );
+            ASSERT_TRUE( &first == withFirst.GetKeyProvider() && &second == withNone.GetKeyProvider() );
         }
         catch ( ... )
         {

@@ -1130,7 +1130,16 @@ Settings are given as archive-specific settings of the mount. They may only make
 | `guppack.patches` | the patch packs of the mounted base, a comma separated list of file names in the directory of the index file, in the order of the chain (section 8.8). A name that is a path, a pack that does not extend the one before it, or a pack that the policy does not accept makes the whole mount fail |
 | `guppack.layers` | the delta packs that are laid over the mounted base, a comma separated list of file names in the directory of the index file, in the order of the versions that they make. They are listed and never looked for. A name that is a path, a layer that does not apply to the version below it (by its pack, its generation or its content), or a layer that the policy does not accept makes the whole mount fail, with the reason. A mount has patch packs or layers, not both |
 | `keyFile` | a key file for development; refused by a policy that forbids it |
+| `guppack.requiredProfile` | the least protection that is accepted: `open`, `signed`, `protected` or `protectedHidden` (P0 to P3). Without it, trust anchors require `signed` |
+| `guppack.trustAnchors` | the public keys whose signatures are accepted: 64 hexadecimal digits each, comma separated, each followed by `@` and a decimal channel when it is trusted for that channel only |
+| `guppack.titleId`, `guppack.packId` | accept only packs of the title, or only the packs of the comma separated list: ids of 32 hexadecimal digits |
+| `guppack.minimumGeneration` | refuse a pack of a lower generation |
+| `guppack.keyProvider` | the name of a key provider that the application registered; a name that is not registered makes the mount fail, and so does a content key that does not open the blocks of the pack |
 | `prefetchGroups` | names of load groups to prefetch after mounting |
+
+When the application has a trust policy for the mount path, the settings `guppack.requiredProfile` to `guppack.keyProvider` are added to it: the higher profile and generation hold, only trust anchors, titles and packs that both name are accepted, and the key provider of the policy is used if it has one. Trust anchors of a mount are not added to a policy that has none, except to one that accepts unverified packs, which then accepts verified packs only. Settings that leave nothing to accept make the mount fail. Without a policy of the application these settings are the policy of the mount; whoever can write them then decides which packs are trusted. A setting that cannot be read makes the mount fail. No setting holds a secret key.
+
+A nested pack that is mounted automatically inherits the required profile, the trust anchors, the title and the key provider of the mount around it. `guppack.packId` and `guppack.minimumGeneration` identify the outer pack and are not inherited.
 
 ### 12.3 Trust policy
 

@@ -245,6 +245,8 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackIndex
     bool ParseCodecTable( const CORE::CDynamicBuffer& data );
     bool ParseCipherTable( const CORE::CDynamicBuffer& data );
     bool ParseKeyTable( const CORE::CDynamicBuffer& data );
+    /** whether the title, the pack and its generation are those that the policy accepts */
+    bool CheckIdentity( void );
     bool VerifySignedRoot( CORE::CIOAccess& source );
     bool CheckProfile( void );
     void ComputePathTag( const CORE::CString& canonicalPath, UInt8* tag16 ) const;

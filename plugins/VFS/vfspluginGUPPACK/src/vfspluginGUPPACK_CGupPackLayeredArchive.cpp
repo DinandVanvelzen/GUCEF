@@ -63,10 +63,10 @@
 #define GUCEF_GUPPACK_CGUPPACKLOADER_H
 #endif /* GUCEF_GUPPACK_CGUPPACKLOADER_H ? */
 
-#ifndef GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#include "gucefGUPPACK_CGupPackPolicyRegistry.h"
-#define GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H
-#endif /* GUCEF_GUPPACK_CGUPPACKPOLICYREGISTRY_H ? */
+#ifndef GUCEF_GUPPACK_CGUPPACKTRUSTPOLICY_H
+#include "gucefGUPPACK_CGupPackTrustPolicy.h"
+#define GUCEF_GUPPACK_CGUPPACKTRUSTPOLICY_H
+#endif /* GUCEF_GUPPACK_CGUPPACKTRUSTPOLICY_H ? */
 
 #ifndef GUCEF_GUPPACK_CGUPPACKNATIVEFILEACCESS_H
 #include "gucefGUPPACK_CGupPackNativeFileAccess.h"
@@ -77,6 +77,11 @@
 #include "gucefGUPPACK_CGupPackFormat.h"
 #define GUCEF_GUPPACK_CGUPPACKFORMAT_H
 #endif /* GUCEF_GUPPACK_CGUPPACKFORMAT_H ? */
+
+#ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H
+#include "vfspluginGUPPACK_CGupPackMountPolicy.h"
+#define GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H
+#endif /* GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKMOUNTPOLICY_H ? */
 
 #ifndef GUCEF_VFSPLUGIN_GUPPACK_CGUPPACKTREELISTER_H
 #include "vfspluginGUPPACK_CGupPackTreeLister.h"
@@ -203,14 +208,20 @@ CGupPackLayeredArchive::LoadArchive( const VFS::CArchiveSettings& settings )
     if ( specific.HasKey( SettingLayers ) && !ParseLayerNames( specific.GetValue( SettingLayers ).AsString(), layerNames, m_loadFailure ) )
         return false;
 
-    // the base pack is loaded as a mount of a pack is: the policy of the application for the mount path, the options of the mount
-    const CORE::CString policyPath = !settings.GetMountPath().IsNULLOrEmpty() ? settings.GetMountPath() : settings.GetArchiveName();
+    // the base pack is loaded as a mount of a pack is: the policy for the mount path, the options of the mount
+    PACKLIB::CGupPackTrustPolicy policy;
+    bool havePolicy = false;
+    if ( !CGupPackMountPolicy::Resolve( settings.GetArchiveName(), &settings, policy, havePolicy, m_loadFailure ) )
+        return false;
     PACKLIB::CGupPackLoader loader;
-    loader.SetPolicyPath( policyPath );
+    if ( havePolicy )
+        loader.SetPolicy( policy );
     if ( specific.HasKey( SettingBlockCacheBytes ) )
         loader.SetBlockCacheBytes( specific.GetValue( SettingBlockCacheBytes ).AsUInt64( 16 * 1024 * 1024 ) );
     if ( specific.HasKey( SettingVerifyBlocks ) && specific.GetValue( SettingVerifyBlocks ).AsString().Lowercase() == "always" )
         loader.SetVerifyBlocks( true );
+    if ( specific.HasKey( CGupPackMountPolicy::SettingKeyProvider ) )
+        loader.SetCheckContentKeys( true );
     PACKLIB::TGupPackReaderPtr base = loader.LoadReaderFromFile( settings.GetActualArchivePath() );
     if ( base.IsNULL() )
     {
@@ -218,8 +229,6 @@ CGupPackLayeredArchive::LoadArchive( const VFS::CArchiveSettings& settings )
         return false;
     }
 
-    PACKLIB::CGupPackTrustPolicy policy;
-    const bool havePolicy = PACKLIB::CGupPackPolicyRegistry::Instance().FindPolicy( policyPath, policy );
     const CORE::CString directory = CORE::StripFilename( settings.GetActualArchivePath() );
     if ( !m_chain.SetBase( base, true ) )
     {

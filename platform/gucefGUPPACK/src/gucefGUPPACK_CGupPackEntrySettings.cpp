@@ -52,6 +52,7 @@ CGupPackEntrySettings::CGupPackEntrySettings( void )
     , m_codecType( "deflate" )
     , m_codecParams()
     , m_passthrough( false )
+    , m_allowSolid( true )
     , m_isArchive( false )
     , m_archiveType()
     , m_modificationTimeMs( 0 )
@@ -67,6 +68,7 @@ CGupPackEntrySettings::CGupPackEntrySettings( const CGupPackEntrySettings& src )
     , m_codecType( src.m_codecType )
     , m_codecParams( src.m_codecParams )
     , m_passthrough( src.m_passthrough )
+    , m_allowSolid( src.m_allowSolid )
     , m_isArchive( src.m_isArchive )
     , m_archiveType( src.m_archiveType )
     , m_modificationTimeMs( src.m_modificationTimeMs )
@@ -87,6 +89,7 @@ CGupPackEntrySettings::operator=( const CGupPackEntrySettings& src )
         m_codecType = src.m_codecType;
         m_codecParams = src.m_codecParams;
         m_passthrough = src.m_passthrough;
+        m_allowSolid = src.m_allowSolid;
         m_isArchive = src.m_isArchive;
         m_archiveType = src.m_archiveType;
         m_modificationTimeMs = src.m_modificationTimeMs;
@@ -198,6 +201,24 @@ CGupPackEntrySettings::SetPassthrough( bool value )
 {GUCEF_TRACE;
 
     m_passthrough = value;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGupPackEntrySettings::GetAllowSolid( void ) const
+{GUCEF_TRACE;
+
+    return m_allowSolid;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGupPackEntrySettings::SetAllowSolid( bool value )
+{GUCEF_TRACE;
+
+    m_allowSolid = value;
 }
 
 /*-------------------------------------------------------------------------*/

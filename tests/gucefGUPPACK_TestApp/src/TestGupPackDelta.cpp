@@ -1359,6 +1359,10 @@ PerformGupPackDeltaTests( void )
             CGupPackDeltaReader unverified;
             ASSERT_TRUE( unverified.LoadFromFile( TGupPackFileAccessPtr(), path, &dev ) );
             ASSERT_FALSE( unverified.IsVerified() );
+            CGupPackTrustPolicy devTitle = dev;
+            devTitle.RestrictToTitle( otherTitle );
+            CGupPackDeltaReader unverifiedTitle;
+            ASSERT_FALSE( unverifiedTitle.LoadFromFile( TGupPackFileAccessPtr(), path, &devTitle ) );
             CGupPackTrustPolicy devProfile = dev;
             devProfile.SetRequiredProfile( 1 );
             CGupPackDeltaReader notGoodEnough;

@@ -105,6 +105,20 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackTrustPolicy
     void SetCatalog( const TGupPackCatalogPtr& catalog );
     const TGupPackCatalogPtr& GetCatalog( void ) const;
 
+    /**
+     *  Adds the demands of another policy, from a less trusted place such as a configuration file, to this one. The result
+     *  accepts nothing that this policy refuses for its protection, signature, title, pack or generation:
+     *    the required profile and the minimum generation become the higher of the two;
+     *    the trust anchors become those that both have, each for the channel that both allow. Without anchors in this
+     *    policy those of the demands are taken only when it accepts unverified packs, which it then no longer does;
+     *    the title and the ids of the packs become those that both allow;
+     *    the key provider, the state store and the catalog are those of this policy, or those of the demands where it has none.
+     *  The other permissions of the demands (SetAcceptUnverified(), SetAllowKeylessAccess()) are ignored.
+     *  @param reason receives why no pack could satisfy both
+     *  @return false, with this policy as it was, when no pack could satisfy both
+     */
+    bool Restrict( const CGupPackTrustPolicy& demands, CORE::CString& reason );
+
     private:
 
     struct SAnchor

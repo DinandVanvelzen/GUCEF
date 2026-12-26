@@ -195,6 +195,89 @@ IGupPackStateStore* CGupPackTrustPolicy::GetStateStore( void ) const { return m_
 void CGupPackTrustPolicy::SetCatalog( const TGupPackCatalogPtr& catalog ) { m_catalog = catalog; }
 const TGupPackCatalogPtr& CGupPackTrustPolicy::GetCatalog( void ) const { return m_catalog; }
 
+/*-------------------------------------------------------------------------*/
+
+bool
+CGupPackTrustPolicy::Restrict( const CGupPackTrustPolicy& demands, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    CGupPackTrustPolicy result( *this );
+    if ( demands.m_requiredProfile > result.m_requiredProfile )
+        result.m_requiredProfile = demands.m_requiredProfile;
+    if ( demands.m_minimumGeneration > result.m_minimumGeneration )
+        result.m_minimumGeneration = demands.m_minimumGeneration;
+
+    if ( !demands.m_anchors.empty() )
+    {
+        if ( !m_anchors.empty() )
+        {
+            // an anchor for any channel gives way to the same key for one channel
+            result.m_anchors.clear();
+            for ( size_t d = 0; d < demands.m_anchors.size(); ++d )
+            {
+                for ( size_t a = 0; a < m_anchors.size(); ++a )
+                {
+                    if ( 0 != memcmp( demands.m_anchors[ d ].key, m_anchors[ a ].key, 32 ) )
+                        continue;
+                    const UInt32 wanted = demands.m_anchors[ d ].channel;
+                    const UInt32 allowed = m_anchors[ a ].channel;
+                    if ( wanted == allowed || AnyChannel == allowed )
+                        result.m_anchors.push_back( demands.m_anchors[ d ] );
+                    else
+                    if ( AnyChannel == wanted )
+                        result.m_anchors.push_back( m_anchors[ a ] );
+                }
+            }
+            if ( result.m_anchors.empty() )
+            {
+                reason = "None of the trust anchors is one that the policy of the application accepts";
+                return false;
+            }
+        }
+        else
+        if ( m_acceptUnverified )
+        {
+            result.m_anchors = demands.m_anchors;
+            result.m_acceptUnverified = false;
+        }
+        // without anchors the policy refuses every signed pack: anchors from elsewhere would make it accept some
+    }
+
+    if ( demands.m_restrictTitle )
+    {
+        if ( !IsTitleAllowed( demands.m_titleId ) )
+        {
+            reason = "The title is not the one that the policy of the application accepts";
+            return false;
+        }
+        result.RestrictToTitle( demands.m_titleId );
+    }
+
+    if ( !demands.m_allowedPacks.empty() )
+    {
+        result.m_allowedPacks.clear();
+        for ( size_t i = 0; i < demands.m_allowedPacks.size(); ++i )
+            if ( IsPackAllowed( demands.m_allowedPacks[ i ].id ) )
+                result.m_allowedPacks.push_back( demands.m_allowedPacks[ i ] );
+        if ( result.m_allowedPacks.empty() )
+        {
+            reason = "None of the packs is one that the policy of the application accepts";
+            return false;
+        }
+    }
+
+    if ( GUCEF_NULL == result.m_keyProvider )
+        result.m_keyProvider = demands.m_keyProvider;
+    if ( GUCEF_NULL == result.m_stateStore )
+        result.m_stateStore = demands.m_stateStore;
+    if ( result.m_catalog.IsNULL() )
+        result.m_catalog = demands.m_catalog;
+    *this = result;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 }; /* namespace GUPPACK */
 }; /* namespace GUCEF */
 

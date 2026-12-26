@@ -641,6 +641,84 @@ CGupPackReader::RunPrefetch( UInt32 blockIndex )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CGupPackReader::OpenSealedBlock( UInt32 blockIndex, TBufferPtr& stored, bool& refused )
+{GUCEF_TRACE;
+
+    refused = false;
+    const SGupPackBlock& block = m_index.GetBlock( blockIndex );
+    const SGupPackKeySet* keys = m_index.GetKeySet( block.keyIdx );
+    if ( GUCEF_NULL == keys || block.keyIdx >= m_cipherPools.size() )
+        return false;
+    const CORE::CString* codecName = &CORE::CString::Empty;
+    UInt8 noDigest[ 32 ];
+    memset( noDigest, 0, sizeof( noDigest ) );
+    const UInt8* paramsDigest = noDigest;
+    if ( block.codecIdx != CGupPackFormat::NoIndex16 )
+    {
+        const CGupPackCodecDescriptor* descriptor = m_index.GetCodecDescriptorPtr( block.codecIdx );
+        codecName = m_index.GetCodecNamePtr( block.codecIdx );
+        if ( GUCEF_NULL == descriptor || GUCEF_NULL == codecName )
+            return false;
+        paramsDigest = descriptor->paramsDigest;
+    }
+
+    // the cipher of a thread is made once and used for every block that the thread opens
+    CORE::CTPooledRef< CGupPackCipher > cipher = m_cipherPools[ block.keyIdx ]->Acquire();
+    if ( cipher.IsNULL() || ( !cipher->IsReady() && !cipher->Init( keys->blockKey ) ) )
+        return false;
+    CORE::CDynamicBuffer& aad = cipher->GetAadScratch();
+    CGupPackCrypto::MakeBlockAad( aad, *keys, *codecName, paramsDigest, block.dictIdx, block.plainSize, block.flags );
+    TBufferPtr opened = AcquireBuffer( block.storedSize );
+    if ( opened.IsNULL() )
+        return false;
+    if ( !cipher->Open( aad.GetConstBufferPtr(), aad.GetDataSize(), stored->GetConstBufferPtr(), stored->GetDataSize(), *opened ) )
+    {
+        refused = true;
+        return false;
+    }
+    stored = opened;            // the buffer of the stored bytes goes back to the pool
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGupPackReader::CheckContentKeys( CORE::CString& error )
+{GUCEF_TRACE;
+
+    // the smallest sealed block of every key that is there
+    GUCEF::map< UInt16, UInt32 > smallest;
+    for ( UInt32 i=0; i<m_index.GetBlockCount(); ++i )
+    {
+        const SGupPackBlock& block = m_index.GetBlock( i );
+        if ( block.cipherIdx == CGupPackFormat::NoIndex16 || GUCEF_NULL == m_index.GetKeySet( block.keyIdx ) )
+            continue;
+        GUCEF::map< UInt16, UInt32 >::iterator known = smallest.find( block.keyIdx );
+        if ( known == smallest.end() )
+            smallest[ block.keyIdx ] = i;
+        else
+        if ( block.storedSize < m_index.GetBlock( (*known).second ).storedSize )
+            (*known).second = i;
+    }
+    for ( GUCEF::map< UInt16, UInt32 >::const_iterator i=smallest.begin(); i!=smallest.end(); ++i )
+    {
+        // a block that is damaged or is not there says nothing about the key: the reads of it fail
+        TBufferPtr stored = AcquireBuffer( m_index.GetBlock( (*i).second ).storedSize );
+        bool refused = false;
+        if ( stored.IsNULL() || !ReadStoredBlock( (*i).second, *stored ) )
+            continue;
+        if ( !OpenSealedBlock( (*i).second, stored, refused ) && refused )
+        {
+            error = "The content key that the key provider gives does not open the blocks of the pack";
+            return false;
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CGupPackReader::TBufferPtr
 CGupPackReader::DecodeBlock( UInt32 blockIndex )
 {GUCEF_TRACE;
@@ -656,39 +734,12 @@ CGupPackReader::DecodeBlock( UInt32 blockIndex )
     const SGupPackBlock& block = m_index.GetBlock( blockIndex );
 
     // an encrypted block is opened with the key of its row, and its place in the pack is part of what is authenticated
-    if ( block.cipherIdx != CGupPackFormat::NoIndex16 )
+    bool isRefused = false;
+    if ( block.cipherIdx != CGupPackFormat::NoIndex16 && !OpenSealedBlock( blockIndex, stored, isRefused ) )
     {
-        const SGupPackKeySet* keys = m_index.GetKeySet( block.keyIdx );
-        if ( GUCEF_NULL == keys || block.keyIdx >= m_cipherPools.size() )
-            return TBufferPtr();
-        const CORE::CString* codecName = &CORE::CString::Empty;
-        UInt8 noDigest[ 32 ];
-        memset( noDigest, 0, sizeof( noDigest ) );
-        const UInt8* paramsDigest = noDigest;
-        if ( block.codecIdx != CGupPackFormat::NoIndex16 )
-        {
-            const CGupPackCodecDescriptor* descriptor = m_index.GetCodecDescriptorPtr( block.codecIdx );
-            codecName = m_index.GetCodecNamePtr( block.codecIdx );
-            if ( GUCEF_NULL == descriptor || GUCEF_NULL == codecName )
-                return TBufferPtr();
-            paramsDigest = descriptor->paramsDigest;
-        }
-
-        // the cipher of a thread is made once and used for every block that the thread opens
-        CORE::CTPooledRef< CGupPackCipher > cipher = m_cipherPools[ block.keyIdx ]->Acquire();
-        if ( cipher.IsNULL() || ( !cipher->IsReady() && !cipher->Init( keys->blockKey ) ) )
-            return TBufferPtr();
-        CORE::CDynamicBuffer& aad = cipher->GetAadScratch();
-        CGupPackCrypto::MakeBlockAad( aad, *keys, *codecName, paramsDigest, block.dictIdx, block.plainSize, block.flags );
-        TBufferPtr opened = AcquireBuffer( block.storedSize );
-        if ( opened.IsNULL() )
-            return TBufferPtr();
-        if ( !cipher->Open( aad.GetConstBufferPtr(), aad.GetDataSize(), stored->GetConstBufferPtr(), stored->GetDataSize(), *opened ) )
-        {
+        if ( isRefused )
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GupPackReader: Block " << blockIndex << " does not authenticate with its key" );
-            return TBufferPtr();
-        }
-        stored = opened;            // the buffer of the stored bytes goes back to the pool
+        return TBufferPtr();
     }
 
     if ( block.codecIdx == CGupPackFormat::NoIndex16 )

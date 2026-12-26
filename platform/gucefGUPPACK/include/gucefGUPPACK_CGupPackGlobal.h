@@ -51,13 +51,15 @@ namespace GUPPACK {
 
 class CGupPackWorkers;
 class CGupPackPolicyRegistry;
+class CGupPackKeyProviderRegistry;
 
 /**
  *  The global systems of the library, created on first use after the globals of gucefCORE: the workers that make
- *  the blocks of readers and builders ready, and the policy registry of the application. Both are reached through
- *  their own Instance() accessors, which forward here.
+ *  the blocks of readers and builders ready, and the registries of the policies and of the key providers of the
+ *  application. They are reached through their own Instance() accessors, which forward here.
  *
- *  Deinstance() ends everything that the library holds (the worker threads end, the policies are dropped). A host
+ *  Deinstance() ends everything that the library holds (the worker threads end, the policies and the registrations of key
+ *  providers are dropped). A host
  *  that has made use of the library calls it before it unloads the library or ends the process. A host that unloads
  *  only a plugin on top of the library stops just the workers with CGupPackWorkers::Deinstance(), which leaves the
  *  policies of the application in place.
@@ -80,6 +82,9 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackGlobal
 
     CGupPackPolicyRegistry& GetPolicyRegistry( void );
 
+    /** the key providers of the application, by name */
+    CGupPackKeyProviderRegistry& GetKeyProviderRegistry( void );
+
     private:
 
     CGupPackGlobal( void );
@@ -92,6 +97,7 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackGlobal
     MT::CMutex m_lock;
     CGupPackWorkers* m_workers;
     CGupPackPolicyRegistry* m_policyRegistry;
+    CGupPackKeyProviderRegistry* m_keyProviderRegistry;
 };
 
 /*-------------------------------------------------------------------------//
