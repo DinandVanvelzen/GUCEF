@@ -390,6 +390,38 @@ GeneratePremake5FileSection( const CORE::CString& sectionContent ,
 
 /*---------------------------------------------------------------------------*/
 
+/**
+ *  The files that are for certain CPU architectures only. Premake does not tell its scripts which CPU the build is for:
+ *  the environment variable GUCEF_TARGET_CPU names it, without it the build is taken to be for amd64
+ */
+CORE::CString
+GeneratePremake5CpuSpecificFilesSection( const TStringSetMapPerCpuSelection& filesPerCpuSelection )
+{GUCEF_TRACE;
+
+    CORE::CString sectionContent;
+    TStringSetMapPerCpuSelection::const_iterator i = filesPerCpuSelection.begin();
+    while ( i != filesPerCpuSelection.end() )
+    {
+        const CCpuSelection& cpus = (*i).first;
+        CORE::CString cpuNames = ";";
+        CORE::CString::StringSet::const_iterator c = cpus.GetListedCpuNames().begin();
+        while ( c != cpus.GetListedCpuNames().end() )
+        {
+            cpuNames += (*c) + ";";
+            ++c;
+        }
+
+        sectionContent += "if ( string.find( \"" + cpuNames + "\", \";\" .. ( os.getenv( \"GUCEF_TARGET_CPU\" ) or \"amd64\" ) .. \";\", 1, true ) ";
+        sectionContent += cpus.IsAllExceptListed() ? "== nil ) then\n" : "~= nil ) then\n";
+        sectionContent += GeneratePremake5FileSection( CORE::CString::Empty, (*i).second );
+        sectionContent += "end\n\n";
+        ++i;
+    }
+    return sectionContent;
+}
+
+/*---------------------------------------------------------------------------*/
+
 CORE::CString
 GeneratePremake5FileIncludeSection( const CModuleInfoEntryPtr& moduleInfoEntry ,
                                     const CORE::CString& consensusModuleName   )
@@ -432,7 +464,12 @@ GeneratePremake5FileSrcSection( const CModuleInfoEntryPtr& moduleInfoEntry ,
         if ( !srcFiles.empty() )
         {
             sectionContent = "\n\nconfiguration( {} )\nvpaths { [\"Source\"] = { \"**.c\", \"**.cpp\", \"**.cs\", \"**.asm\" } }\n";
-            sectionContent += GeneratePremake5FileSection( sectionContent, srcFiles );
+
+            TStringSetMap filesForEveryCpu;
+            TStringSetMapPerCpuSelection filesForCertainCpus;
+            SplitFilesPerCpuSelection( srcFiles, (*i).second->GetSourceFileCpus(), filesForEveryCpu, filesForCertainCpus );
+            sectionContent += GeneratePremake5FileSection( sectionContent, filesForEveryCpu );
+            sectionContent += GeneratePremake5CpuSpecificFilesSection( filesForCertainCpus );
 
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Processed " + CORE::ToString( srcFiles.size() ) + " source dirs for module " + consensusModuleName );
             return sectionContent;
@@ -503,9 +540,13 @@ GeneratePremake5FilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInfoE
             hasPlatformSourceFiles = true;
             sourceSection = "    vpaths { [\"Platform Source\"] = { \"**.c\", \"**.cpp\", \"**.cs\", \"**.asm\" } }\n    files( {\n";
 
+            TStringSetMap filesForEveryCpu;
+            TStringSetMapPerCpuSelection filesForCertainCpus;
+            SplitFilesPerCpuSelection( platformSourceFiles, (*m).second->GetSourceFileCpus(), filesForEveryCpu, filesForCertainCpus );
+
             bool first = true;
-            TStringSetMap::const_iterator n = platformSourceFiles.begin();
-            while ( n != platformSourceFiles.end() )
+            TStringSetMap::const_iterator n = filesForEveryCpu.begin();
+            while ( n != filesForEveryCpu.end() )
             {
                 const TStringSet& platformSourceFilesDir = (*n).second;
                 TStringSet::const_iterator i = platformSourceFilesDir.begin();
@@ -532,6 +573,7 @@ GeneratePremake5FilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInfoE
                 ++n;
             }
             sourceSection += "\n    } )\n\n";
+            sourceSection += GeneratePremake5CpuSpecificFilesSection( filesForCertainCpus );
         }
     }
 }

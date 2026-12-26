@@ -88,6 +88,7 @@ CModuleInfo::CModuleInfo( void )
     , m_namesOfLogicalDependencies()
     , m_includeDirs()
     , m_sourceDirs()
+    , m_sourceFileCpus()
     , m_includeDirsExcludedFromSearchPaths()
 {GUCEF_TRACE;
 
@@ -119,6 +120,7 @@ CModuleInfo::CModuleInfo( const CModuleInfo& src )
     , m_namesOfLogicalDependencies( src.m_namesOfLogicalDependencies )
     , m_includeDirs( src.m_includeDirs )
     , m_sourceDirs( src.m_sourceDirs )
+    , m_sourceFileCpus( src.m_sourceFileCpus )
     , m_includeDirsExcludedFromSearchPaths( src.m_includeDirsExcludedFromSearchPaths )
 {GUCEF_TRACE;
 
@@ -152,6 +154,7 @@ CModuleInfo::CModuleInfo( CModuleInfo&& src ) GUCEF_NOEXCEPT
     , m_namesOfLogicalDependencies( GUCEF_MOVE( src.m_namesOfLogicalDependencies ) )
     , m_includeDirs( GUCEF_MOVE( src.m_includeDirs ) )
     , m_sourceDirs( GUCEF_MOVE( src.m_sourceDirs ) )
+    , m_sourceFileCpus( GUCEF_MOVE( src.m_sourceFileCpus ) )
     , m_includeDirsExcludedFromSearchPaths( GUCEF_MOVE( src.m_includeDirsExcludedFromSearchPaths ) )
 {GUCEF_TRACE;
 
@@ -196,6 +199,7 @@ CModuleInfo::Clear( void )
     m_namesOfLogicalDependencies.clear();
     m_includeDirs.clear();
     m_sourceDirs.clear();
+    m_sourceFileCpus.clear();
     m_includeDirsExcludedFromSearchPaths.clear();
 }
 
@@ -227,7 +231,7 @@ CModuleInfo::Merge( CModuleInfoPtr moduleInfoToMergeIn ,
         moduleType = moduleInfoToMergeIn->moduleType;
 
     MergeStringSetMap( m_includeDirs, moduleInfoToMergeIn->m_includeDirs, true );
-    MergeStringSetMap( m_sourceDirs, moduleInfoToMergeIn->m_sourceDirs, true );
+    MergeFilesForCpus( m_sourceDirs, m_sourceFileCpus, moduleInfoToMergeIn->m_sourceDirs, moduleInfoToMergeIn->m_sourceFileCpus, true );
     MergeStringSet( m_includeDirsExcludedFromSearchPaths, moduleInfoToMergeIn->m_includeDirsExcludedFromSearchPaths, true );
 
     MergeStringSet( tags, moduleInfoToMergeIn->tags, true );
@@ -377,8 +381,15 @@ CModuleInfo::Deserialize( const CORE::CDataNode& domRootNode                  ,
                 else
                 if ( filesType == "Source" )
                 {
-                    // We have a list of source files
-                    AddSourceFile( path, filename );
+                    // We have a list of source files, some of which can be for certain CPU architectures only
+                    CCpuSelection cpus;
+                    const CORE::CString cpusText = (*m)->GetAttributeValue( "Cpu" );
+                    if ( !cpus.FromString( cpusText ) )
+                    {
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "DeserializeModuleInfo: source file \"" << filename << "\" has a Cpu attribute \"" << cpusText <<
+                                         "\" that cannot be understood, it is taken as a file for every CPU" );
+                    }
+                    AddFileForCpus( m_sourceDirs, m_sourceFileCpus, path, filename, cpus );
                 }
                 ++m;
             }
@@ -700,6 +711,7 @@ CModuleInfo::SetSourceFiles( const TStringSetMap& files )
 {GUCEF_TRACE;
 
     m_sourceDirs = files;
+    m_sourceFileCpus.clear();
 }
 
 /*---------------------------------------------------------------------------*/
@@ -710,6 +722,7 @@ CModuleInfo::SetSourceFiles( const CORE::CString& pathToFiles ,
 {GUCEF_TRACE;
 
     m_sourceDirs[ pathToFiles ] = files;
+    m_sourceFileCpus.erase( pathToFiles );
 }
 
 /*---------------------------------------------------------------------------*/
@@ -719,8 +732,9 @@ CModuleInfo::AddSourceFiles( const CORE::CString& pathToFiles ,
                              const TStringSet& files          )
 {GUCEF_TRACE;
 
-    TStringSet& preExisting = m_sourceDirs[ pathToFiles ];
-    MergeStringSet( preExisting, files, false );
+    TStringSetMap filesPerDir;
+    filesPerDir[ pathToFiles ] = files;
+    AddSourceFiles( filesPerDir, TCpuSelectionMapMap() );
 }
 
 /*---------------------------------------------------------------------------*/
@@ -729,7 +743,56 @@ void
 CModuleInfo::AddSourceFiles( const TStringSetMap& files )
 {GUCEF_TRACE;
 
-    MergeStringSetMap( m_sourceDirs, files, false );
+    AddSourceFiles( files, TCpuSelectionMapMap() );
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CModuleInfo::AddSourceFiles( const TStringSetMap& files          ,
+                             const TCpuSelectionMapMap& fileCpus )
+{GUCEF_TRACE;
+
+    MergeFilesForCpus( m_sourceDirs, m_sourceFileCpus, files, fileCpus, false );
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CModuleInfo::AddSourceFiles( const CORE::CString& pathToFiles       ,
+                             const CModuleInfo& otherModule         ,
+                             const CORE::CString& pathInOtherModule )
+{GUCEF_TRACE;
+
+    TStringSetMap files;
+    TStringSetMap::const_iterator i = otherModule.m_sourceDirs.find( pathInOtherModule );
+    if ( i != otherModule.m_sourceDirs.end() )
+        files[ pathToFiles ] = (*i).second;
+
+    TCpuSelectionMapMap fileCpus;
+    TCpuSelectionMapMap::const_iterator n = otherModule.m_sourceFileCpus.find( pathInOtherModule );
+    if ( n != otherModule.m_sourceFileCpus.end() )
+        fileCpus[ pathToFiles ] = (*n).second;
+
+    AddSourceFiles( files, fileCpus );
+}
+
+/*---------------------------------------------------------------------------*/
+
+const TCpuSelectionMapMap&
+CModuleInfo::GetSourceFileCpus( void ) const
+{GUCEF_TRACE;
+
+    return m_sourceFileCpus;
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CModuleInfo::SetSourceFileCpus( const TCpuSelectionMapMap& fileCpus )
+{GUCEF_TRACE;
+
+    m_sourceFileCpus = fileCpus;
 }
 
 /*---------------------------------------------------------------------------*/
@@ -748,7 +811,7 @@ CModuleInfo::AddSourceFile( const CORE::CString& pathToFiles ,
                             const CORE::CString& filename    )
 {GUCEF_TRACE;
 
-    m_sourceDirs[ pathToFiles ].insert( filename );
+    AddFileForCpus( m_sourceDirs, m_sourceFileCpus, pathToFiles, filename, CCpuSelection() );
 }
 
 /*---------------------------------------------------------------------------*/

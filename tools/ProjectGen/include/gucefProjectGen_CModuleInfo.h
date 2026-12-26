@@ -173,6 +173,32 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfo : public CORE::CTSharedObjCreator<
                         const CORE::CString& filename    );
 
     /**
+     *  Adds source files of which some are for certain CPU architectures only
+     */
+    void AddSourceFiles( const TStringSetMap& files          ,
+                         const TCpuSelectionMapMap& fileCpus );
+
+    /**
+     *  Adds the source files another module has in the given dir, for the CPU architectures they have in that module
+     */
+    void AddSourceFiles( const CORE::CString& pathToFiles       ,
+                         const CModuleInfo& otherModule         ,
+                         const CORE::CString& pathInOtherModule );
+
+    /**
+     *  The CPU architectures the source files are for, per dir and file. A source file without an entry is for all of them.
+     *  This is driven by the CPU attribute in the processing instructions. Which CPU a build is for is only known to that
+     *  build: the files are part of the module and the generated build files hold the condition.
+     */
+    const TCpuSelectionMapMap& GetSourceFileCpus( void ) const;
+
+    /**
+     *  The functions which set or add source files without CPU architectures make them files for all architectures,
+     *  call this one after those
+     */
+    void SetSourceFileCpus( const TCpuSelectionMapMap& fileCpus );
+
+    /**
      *  Whether this module's subdirectories should be considered when looking for additional information
      *  Its a wholesale include/exclude switch thus it applies to all subdirs for any purpose
      *  The default value is true, it has to be explicitly set to false to disable subdir consideration
@@ -273,6 +299,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfo : public CORE::CTSharedObjCreator<
 
     TStringSetMap m_includeDirs;                   // include directories of this module's own headers
     TStringSetMap m_sourceDirs;                    // source directories of this module's own source
+    TCpuSelectionMapMap m_sourceFileCpus;          // per source dir and file the CPU architectures it is for, if not for all
     TStringSet m_includeDirsExcludedFromSearchPaths; // subset of the include dirs which are not to be used as include search paths
 
 };

@@ -630,15 +630,17 @@ SerializeModuleInfo( const CModuleInfoEntryPtr& moduleEntry ,
             pathNode.SetName( "Dir" );
             pathNode.SetAttribute( "Path", (*n).first );
 
-            CORE::CDataNode fileNode;
-            fileNode.SetName( "File" );
-
             const TStringSet& fileSet = (*n).second;
             pathNode.SetAttribute( "FileCount", CORE::ToString( fileSet.size() ) );
             TStringSet::const_iterator m = fileSet.begin();
             while ( m != fileSet.end() )
             {
+                CORE::CDataNode fileNode;
+                fileNode.SetName( "File" );
                 fileNode.SetAttribute( "Name", (*m) );
+                const CCpuSelection cpus = GetCpusOfFile( moduleInfo->GetSourceFileCpus(), (*n).first, (*m) );
+                if ( !cpus.IsEveryCpu() )
+                    fileNode.SetAttribute( "Cpu", cpus.ToString() );
                 pathNode.AddChild( fileNode );
                 ++m;
             }
@@ -1868,17 +1870,30 @@ CModuleInfoEntry::GetSourceFilesForPlatform( const CORE::CString& platformName ,
                                              bool autoConsiderAllPlatforms     ) const
 {GUCEF_TRACE;
 
+    TCpuSelectionMapMap fileCpus;
+    GetSourceFilesForPlatform( platformName, files, fileCpus, autoConsiderAllPlatforms );
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+CModuleInfoEntry::GetSourceFilesForPlatform( const CORE::CString& platformName ,
+                                             TStringSetMap& files              ,
+                                             TCpuSelectionMapMap& fileCpus     ,
+                                             bool autoConsiderAllPlatforms     ) const
+{GUCEF_TRACE;
+
     CModuleInfoPtr moduleInfo = FindModuleInfoForPlatform( platformName );
     if ( !moduleInfo.IsNULL() )
     {
-        MergeStringSetMap( files, moduleInfo->GetSourceDirs(), false );
+        MergeFilesForCpus( files, fileCpus, moduleInfo->GetSourceDirs(), moduleInfo->GetSourceFileCpus(), false );
     }
     if ( autoConsiderAllPlatforms && ( platformName != KnownPlatforms::AllPlatforms && !platformName.IsNULLOrEmpty() ) )
     {
         moduleInfo = FindModuleInfoForPlatform( KnownPlatforms::AllPlatforms );
         if ( !moduleInfo.IsNULL() )
         {
-            MergeStringSetMap( files, moduleInfo->GetSourceDirs(), false );
+            MergeFilesForCpus( files, fileCpus, moduleInfo->GetSourceDirs(), moduleInfo->GetSourceFileCpus(), false );
         }
     }
 }

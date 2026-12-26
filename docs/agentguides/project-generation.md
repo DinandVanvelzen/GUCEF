@@ -12,7 +12,8 @@ standard, include directories or platforms: change the inputs and regenerate. Do
      override it for that platform. The full format is in `tools/ProjectGenerator/README.md`.
    - `ProjectGenInstructions.xml` in any directory of a module: `<EXCLUDES PLATFORM="..">` and `<INCLUDES PLATFORM="..">`
      with `<ITEM NAME=".." TYPE="FILE|DIR" />` to leave files or directories out (per platform) or to add files from
-     elsewhere (`../OtherModule/src/file.cpp`).
+     elsewhere (`../OtherModule/src/file.cpp`). A `CPU` attribute, such as `CPU="!mips"`, limits a section to CPU
+     architectures: the generated build files hold that condition.
    - `ProjectGenExcludeList.txt`: directories the generator does not scan.
    - The source files themselves: the generator finds the `.h`, `.c` and `.cpp` files by scanning the module directory, so
      a new, removed or renamed file only needs a regeneration.

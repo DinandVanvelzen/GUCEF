@@ -119,6 +119,80 @@ GenerateAndroidProjectRootDefaults( const TStringSet& rootVariablesUsed )
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  The lines which list the files, as the value of a make variable
+ *
+ *  @param rootVariablesUsed gets the root variables of the other projects that files are part of
+ */
+static CORE::CString
+GenerateSourceFilesList( const TStringSetMap& files    ,
+                         TStringSet& rootVariablesUsed )
+{GUCEF_TRACE;
+
+    CORE::CString srcFilesSection;
+    bool firstLoop = true;
+    TStringSetMap::const_iterator i = files.begin();
+    while ( i != files.end() )
+    {
+        const CORE::CString& srcDir = (*i).first;
+        const TStringSet& srcFiles = (*i).second;
+
+        TStringSet::const_iterator n = srcFiles.begin();
+        while ( n != srcFiles.end() )
+        {
+            if ( !firstLoop )
+            {
+                srcFilesSection += " \\\n";
+            }
+            firstLoop = false;
+
+            CORE::CString relFilePath = srcDir;
+            if ( 0 == srcDir.HasSubstr( "$ENVVAR:", true ) )
+            {
+                // a file of another project (processing instructions): $ENVVAR:PROJECT_ROOT_<NAME>$/<path>
+                Int32 end = srcDir.HasChar( '$', 8, true );
+                if ( end > 8 )
+                {
+                    CORE::CString variable = srcDir.SubstrFromRange( 8, (UInt32) end );
+                    if ( 0 == variable.HasSubstr( "PROJECT_ROOT_", true ) )
+                        rootVariablesUsed.insert( variable );
+                }
+                relFilePath = srcDir.ReplaceEnvelopingSubstr( "$ENVVAR:", "$", "$(", ")" );
+            }
+            CORE::AppendToPath( relFilePath, (*n) );
+
+            srcFilesSection += "  " + relFilePath.ReplaceChar( '\\', '/' );
+
+            ++n;
+        }
+        ++i;
+    }
+    return srcFilesSection;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The condition for files that are for certain CPU architectures only: ndk-build names the CPU in TARGET_ARCH
+ */
+static CORE::CString
+GenerateCpuCondition( const CCpuSelection& cpus )
+{GUCEF_TRACE;
+
+    CORE::CString archNames;
+    CORE::CString::StringSet::const_iterator i = cpus.GetListedCpuNames().begin();
+    while ( i != cpus.GetListedCpuNames().end() )
+    {
+        if ( !archNames.IsNULLOrEmpty() )
+            archNames += " ";
+        archNames += CCpuSelection::Amd64 == (*i) ? CORE::CString( "x86_64" ) : (*i);
+        ++i;
+    }
+    return CORE::CString( cpus.IsAllExceptListed() ? "ifeq" : "ifneq" ) + " ($(filter " + archNames + ",$(TARGET_ARCH)),)\n";
+}
+
+/*-------------------------------------------------------------------------*/
+
 CORE::CString
 GenerateContentForAndroidMakefile( const CProjectInfo& projectInfo              ,
                                    const TModuleInfoEntryPairVector& mergeLinks ,
@@ -156,54 +230,28 @@ GenerateContentForAndroidMakefile( const CProjectInfo& projectInfo              
 
     // Generate the source files section
     TStringSet rootVariablesUsed;
-    CORE::CString srcFilesSection = "LOCAL_SRC_FILES := \\\n";
-    bool firstLoop = true;
-    TStringSetMap::const_iterator i = moduleInfo.GetSourceDirs().begin();
-    while ( i != moduleInfo.GetSourceDirs().end() )
-    {
-        const CORE::CString& srcDir = (*i).first;
-        const TStringSet& srcFiles = (*i).second;
-
-        TStringSet::const_iterator n = srcFiles.begin();
-        while ( n != srcFiles.end() )
-        {
-            if ( !firstLoop )
-            {
-                srcFilesSection += " \\\n";
-            }
-            firstLoop = false;
-
-            CORE::CString relFilePath = srcDir;
-            if ( 0 == srcDir.HasSubstr( "$ENVVAR:", true ) )
-            {
-                // a file of another project (processing instructions): $ENVVAR:PROJECT_ROOT_<NAME>$/<path>
-                Int32 end = srcDir.HasChar( '$', 8, true );
-                if ( end > 8 )
-                {
-                    CORE::CString variable = srcDir.SubstrFromRange( 8, (UInt32) end );
-                    if ( 0 == variable.HasSubstr( "PROJECT_ROOT_", true ) )
-                        rootVariablesUsed.insert( variable );
-                }
-                relFilePath = srcDir.ReplaceEnvelopingSubstr( "$ENVVAR:", "$", "$(", ")" );
-            }
-            CORE::AppendToPath( relFilePath, (*n) );
-
-            srcFilesSection += "  " + relFilePath.ReplaceChar( '\\', '/' );
-
-            ++n;
-        }
-        ++i;
-    }
+    TStringSetMap filesForEveryCpu;
+    TStringSetMapPerCpuSelection filesForCertainCpus;
+    SplitFilesPerCpuSelection( moduleInfo.GetSourceDirs(), moduleInfo.GetSourceFileCpus(), filesForEveryCpu, filesForCertainCpus );
+    CORE::CString srcFilesSection = "LOCAL_SRC_FILES := \\\n" + GenerateSourceFilesList( filesForEveryCpu, rootVariablesUsed );
 
     // Add some spacing for readability
     srcFilesSection += "\n\n";
+
+    TStringSetMapPerCpuSelection::const_iterator c = filesForCertainCpus.begin();
+    while ( c != filesForCertainCpus.end() )
+    {
+        srcFilesSection += GenerateCpuCondition( (*c).first ) +
+                           "LOCAL_SRC_FILES += \\\n" + GenerateSourceFilesList( (*c).second, rootVariablesUsed ) + "\nendif\n\n";
+        ++c;
+    }
 
     // Generate the included files section
     // for android make files we only need the path
     // it will locate the header file on its own
     CORE::CString includeFilesSection = "LOCAL_C_INCLUDES := \\\n";
-    i = moduleInfo.GetIncludeDirs().begin();
-    firstLoop = true;
+    TStringSetMap::const_iterator i = moduleInfo.GetIncludeDirs().begin();
+    bool firstLoop = true;
     while ( i != moduleInfo.GetIncludeDirs().end() )
     {
         if ( moduleInfo.IsIncludeDirExcludedFromSearchPaths( (*i).first ) )

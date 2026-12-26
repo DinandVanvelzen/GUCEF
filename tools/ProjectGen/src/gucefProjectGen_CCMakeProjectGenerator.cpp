@@ -690,6 +690,54 @@ GenerateCMakeListsFileSection( const CORE::CString& sectionContent ,
 
 /*---------------------------------------------------------------------------*/
 
+/**
+ *  The files that are for certain CPU architectures only: which CPU a build is for is known when CMake configures it
+ */
+CORE::CString
+GenerateCMakeListsCpuSpecificFilesSection( const TStringSetMapPerCpuSelection& filesPerCpuSelection ,
+                                           const CORE::CString& variableName                        ,
+                                           const CORE::CString& indentation                         )
+{GUCEF_TRACE;
+
+    CORE::CString sectionContent;
+    TStringSetMapPerCpuSelection::const_iterator i = filesPerCpuSelection.begin();
+    while ( i != filesPerCpuSelection.end() )
+    {
+        const CCpuSelection& cpus = (*i).first;
+        sectionContent += indentation + "GUCEF_add_cpu_sources( " + variableName + ( cpus.IsAllExceptListed() ? " EXCEPT" : " ONLY" );
+        CORE::CString::StringSet::const_iterator c = cpus.GetListedCpuNames().begin();
+        while ( c != cpus.GetListedCpuNames().end() )
+        {
+            sectionContent += " " + (*c);
+            ++c;
+        }
+        sectionContent += " FILES\n";
+
+        TStringSetMap::const_iterator n = (*i).second.begin();
+        while ( n != (*i).second.end() )
+        {
+            TStringSet::const_iterator m = (*n).second.begin();
+            while ( m != (*n).second.end() )
+            {
+                CORE::CString path = CORE::CombinePath( ConvertEnvVarStrings( (*n).first ), (*m) );
+                path = path.ReplaceChar( '\\', '/' );
+
+                // CMake needs spaces in paths to be escaped
+                path = path.ReplaceSubstr( " ", "\\ " );
+
+                sectionContent += indentation + "  " + path + "\n";
+                ++m;
+            }
+            ++n;
+        }
+        sectionContent += indentation + ")\n\n";
+        ++i;
+    }
+    return sectionContent;
+}
+
+/*---------------------------------------------------------------------------*/
+
 CORE::CString
 GenerateCMakeListsFileIncludeSection( const CModuleInfoEntryPtr& moduleInfoEntry ,
                                       const CORE::CString& consensusModuleName   )
@@ -728,8 +776,13 @@ GenerateCMakeListsFileSrcSection( const CModuleInfoEntryPtr& moduleInfoEntry ,
         const TStringSetMap& srcFiles = moduleInfo->GetSourceDirs();
         if ( !srcFiles.empty() )
         {
+            TStringSetMap filesForEveryCpu;
+            TStringSetMapPerCpuSelection filesForCertainCpus;
+            SplitFilesPerCpuSelection( srcFiles, moduleInfo->GetSourceFileCpus(), filesForEveryCpu, filesForCertainCpus );
+
             sectionContent = "set( SOURCE_FILES \n";
-            sectionContent = GenerateCMakeListsFileSection( sectionContent, srcFiles );
+            sectionContent = GenerateCMakeListsFileSection( sectionContent, filesForEveryCpu );
+            sectionContent += GenerateCMakeListsCpuSpecificFilesSection( filesForCertainCpus, "SOURCE_FILES", CORE::CString::Empty );
 
             GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Processed " + CORE::ToString( srcFiles.size() ) + " include dirs for module " + consensusModuleName );
             return sectionContent;
@@ -798,14 +851,19 @@ GenerateCMakeListsFilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInf
         }
 
         TStringSetMap platformSourceFiles;
-        moduleInfoEntry->GetSourceFilesForPlatform( platformName, platformSourceFiles, !hasAllPlatformsPlatform );
+        TCpuSelectionMapMap platformSourceFileCpus;
+        moduleInfoEntry->GetSourceFilesForPlatform( platformName, platformSourceFiles, platformSourceFileCpus, !hasAllPlatformsPlatform );
         if ( !platformSourceFiles.empty() )
         {
             hasPlatformSourceFiles = true;
             sourceSection = "  set( PLATFORM_SOURCE_FILES \n";
 
-            TStringSetMap::const_iterator n = platformSourceFiles.begin();
-            while ( n != platformSourceFiles.end() )
+            TStringSetMap filesForEveryCpu;
+            TStringSetMapPerCpuSelection filesForCertainCpus;
+            SplitFilesPerCpuSelection( platformSourceFiles, platformSourceFileCpus, filesForEveryCpu, filesForCertainCpus );
+
+            TStringSetMap::const_iterator n = filesForEveryCpu.begin();
+            while ( n != filesForEveryCpu.end() )
             {
                 const TStringSet& platformSourceFilesDir = (*n).second;
                 TStringSet::const_iterator i = platformSourceFilesDir.begin();
@@ -823,6 +881,7 @@ GenerateCMakeListsFilePlatformFilesSection( const CModuleInfoEntryPtr& moduleInf
                 ++n;
             }
             sourceSection += "  )\n\n";
+            sourceSection += GenerateCMakeListsCpuSpecificFilesSection( filesForCertainCpus, "PLATFORM_SOURCE_FILES", "  " );
 
             sourceSection += "  set( PLATFORM_SOURCE_INSTALL \"" + platformName.Uppercase() + "\" )\n";
             sourceSection += "  source_group( \"Platform Source Files\" FILES ${PLATFORM_SOURCE_FILES} )\n\n";

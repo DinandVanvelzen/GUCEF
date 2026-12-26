@@ -236,6 +236,59 @@ build*/
 node_modules/
 *.bak
 
+#### ProjectGenInstructions.xml
+
+Can be placed in any directory of a module. It names files and directories, relative to that directory, which are left out
+of the module or added to it:
+
+```xml
+<PROJECTGENERATOR>
+    <EXCLUDES PLATFORM="All">
+        <ITEM NAME="example_*.c" TYPE="FILE" />
+    </EXCLUDES>
+    <INCLUDES PLATFORM="linux">
+        <ITEM NAME="example_unix.c" TYPE="FILE" />
+    </INCLUDES>
+    <EXCLUDES PLATFORM="All" CPU="!mips">
+        <ITEM NAME="*_mips32.c" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>
+```
+
+`PLATFORM` takes the names of the table above, `;` separated. `TYPE` is `FILE`, `DIR` or, in `EXCLUDES`, `INCLUDEDIR`: a
+directory that is not to be an include search path while its headers stay part of the module.
+
+##### Files for certain CPU architectures
+
+The optional attribute `CPU` limits a section to CPU architectures. It is a `;` separated list of names, or of names that all
+have a `!` in front for every CPU except those. The last section of the example excludes the files for every CPU that is not
+`mips`, on all platforms: they are only compiled in a build for MIPS.
+
+| Name | CPU |
+|------|-----|
+| `x86`, `amd64` | 32 and 64 bit x86 |
+| `arm`, `arm64` | 32 and 64 bit ARM |
+| `mips`, `mips64` | 32 and 64 bit MIPS, of either byte order |
+| `wasm` | WebAssembly |
+| `atmega328p`, `atmega2560`, `atmega4809` | the AVR microcontrollers of Arduino boards |
+
+* Apart from `mips` and `mips64` these are the `GUCEF_CPU_ARCHITECTURE_` names of `gucef_platform.h` in lowercase.
+* A section with an unknown name, or with a mixture of names with and without `!`, is ignored with an error in the log.
+* The CPU is a property of the build, not of the platform, so it is not known when the build files are generated. The files
+  are part of the module, and the generated build files hold the condition.
+* It applies to source files: `FILE` items, and `DIR` items of an `EXCLUDES` section for all source files below the directory.
+  Headers are not compiled and stay listed. An `INCLUDES` section adds to what is found already: it does not limit a file
+  that is not excluded. A file is compiled for the CPUs that are left after all `EXCLUDES`, plus those of the `INCLUDES`.
+* A source file in a `Files` section of a `ModuleInfo.xml` has the same as attribute `Cpu` (`<File Name=".." Cpu="mips" />`),
+  which is also how `Project.xml` stores it.
+
+| Generator | How the build knows the CPU |
+|-----------|-----------------------------|
+| CMake, also used by the Conan recipes and the Android Gradle projects | `GUCEF_add_cpu_sources()` of `projects/CMake/Utils/GUCEFTargetCpu.cmake` compares with `GUCEF_TARGET_CPUS`, which is determined from the toolchain. Give `-DGUCEF_TARGET_CPUS=<name>` for a toolchain whose processor name is not recognized. A macOS build for several architectures compiles a file that at least one of them needs |
+| Android.mk | `TARGET_ARCH` of ndk-build |
+| Premake 4 and 5 | Premake does not tell its scripts the CPU: the environment variable `GUCEF_TARGET_CPU` names it when Premake runs, `amd64` if it is not set |
+| Arduino CLI | cannot express it: all files are part of the sketch folder, and a warning is logged |
+
 ## Quick Start
 
 ### Basic Module Definition

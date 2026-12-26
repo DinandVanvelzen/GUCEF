@@ -64,6 +64,11 @@
 #define GUCEF_PROJECTGEN_MACROS_H
 #endif /* GUCEF_PROJECTGEN_MACROS_H ? */
 
+#ifndef GUCEF_PROJECTGEN_CCPUSELECTION_H
+#include "gucefProjectGen_CCpuSelection.h"
+#define GUCEF_PROJECTGEN_CCPUSELECTION_H
+#endif /* GUCEF_PROJECTGEN_CCPUSELECTION_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -157,6 +162,9 @@ typedef GUCEF::map< CORE::CString, Int32 >    TStringToInt32Map;
 typedef CORE::CString::StringMapSet TStringSetMap;
 typedef CORE::CString::StringVector TStringVector;
 typedef GUCEF::map< CORE::CString, TStringVector > TStringVectorMap;
+typedef GUCEF::map< CORE::CString, CCpuSelection > TCpuSelectionMap;
+typedef GUCEF::map< CORE::CString, TCpuSelectionMap > TCpuSelectionMapMap;
+typedef GUCEF::map< CCpuSelection, TStringSetMap > TStringSetMapPerCpuSelection;
 typedef GUCEF::map< CORE::CString, TStringVectorMap > TStringVectorMapMap;
 
 /*---------------------------------------------------------------------------*/
@@ -465,6 +473,10 @@ struct SDirProcessingInstructions
 
     TStringVectorMap includeDirExcludeList; // list of dirs which are not to be used as include search paths while their files remain part of the module, maps a list of per platform. "." refers to the dir holding the instructions
 
+    TCpuSelectionMapMap dirCpuExcludeList;  // directories that are to be excluded for some CPU architectures only: per platform, per item, for which ones
+    TCpuSelectionMapMap fileCpuExcludeList; // files that are to be excluded for some CPU architectures only: per platform, per item, for which ones
+    TCpuSelectionMapMap fileCpuIncludeList; // files that are to be included for some CPU architectures only: per platform, per item, for which ones
+
     TPlatformDefinitionMap platforms;       // Supplemental platform definitions
     
     CORE::CDataNode processingInstructions; // All unparsed processing instruction data
@@ -517,6 +529,52 @@ void
 MergeStringSetMap( TStringSetMap& targetMap          ,
                    const TStringSetMap& mapToMergeIn ,
                    bool caseSensitive                );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Adds a file to a map of files per dir, for the given CPU architectures.
+ *  Which architectures a file is for is kept per dir and file in fileCpus, a file without an entry is for all of them.
+ *  A file that is in the map already ends up being for the architectures of both.
+ */
+GUCEF_PROJECTGEN_PUBLIC_CPP
+void
+AddFileForCpus( TStringSetMap& files          ,
+                TCpuSelectionMapMap& fileCpus ,
+                const CORE::CString& path     ,
+                const CORE::CString& filename ,
+                const CCpuSelection& cpus     );
+
+/*-------------------------------------------------------------------------*/
+
+GUCEF_PROJECTGEN_PUBLIC_CPP
+void
+MergeFilesForCpus( TStringSetMap& files                     ,
+                   TCpuSelectionMapMap& fileCpus            ,
+                   const TStringSetMap& filesToMergeIn      ,
+                   const TCpuSelectionMapMap& cpusToMergeIn ,
+                   bool caseSensitive                       );
+
+/*-------------------------------------------------------------------------*/
+
+GUCEF_PROJECTGEN_PUBLIC_CPP
+CCpuSelection
+GetCpusOfFile( const TCpuSelectionMapMap& fileCpus ,
+               const CORE::CString& path           ,
+               const CORE::CString& filename       );
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Separates the files that are for every CPU architecture from the ones that are for some of them, the latter grouped by
+ *  the architectures they are for
+ */
+GUCEF_PROJECTGEN_PUBLIC_CPP
+void
+SplitFilesPerCpuSelection( const TStringSetMap& files                        ,
+                           const TCpuSelectionMapMap& fileCpus               ,
+                           TStringSetMap& filesForEveryCpu                   ,
+                           TStringSetMapPerCpuSelection& filesForCertainCpus );
 
 /*-------------------------------------------------------------------------*/
 

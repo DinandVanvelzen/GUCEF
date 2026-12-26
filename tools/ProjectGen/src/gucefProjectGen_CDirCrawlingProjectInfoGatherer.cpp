@@ -612,6 +612,53 @@ ExcludeEntriesAsSpecifiedForFile( const TDirProcessingInstructions& allInstructi
 
 /*---------------------------------------------------------------------------*/
 
+/**
+ *  Provides the dir, relative to the root of the module, and the name of a file which an include list names
+ */
+void
+GetPathOfIncludedFile( const CORE::CString& fullEntry   ,
+                       const CORE::CString& currentPath ,
+                       CORE::CString& path              ,
+                       CORE::CString& filename          )
+{GUCEF_TRACE;
+
+    filename = CORE::ExtractFilename( fullEntry );
+    if ( 0 == fullEntry.HasSubstr( "$ENVVAR:", true ) )
+    {
+        // A file of another project, as $ENVVAR:PROJECT_ROOT_<NAME>$/<path>: the dir stays in that portable
+        // form, which the generators write with the root variable of the project
+        path = fullEntry.CutChars( filename.Length(), false ).ReplaceChar( '\\', '/' );
+        while ( path.Length() > 0 && '/' == path[ path.Length()-1 ] )
+            path = path.CutChars( 1, false );
+    }
+    else
+    {
+        path = currentPath;
+        CORE::AppendToPath( path, fullEntry.CutChars( filename.Length(), false ) );
+        path = CORE::RelativePath( path );
+        path = path.ReplaceChar( '\\', '/' );
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
+/**
+ *  Whether a file which an include list names is of one of the given file types.
+ *  Objective-C and Objective-C++ sources are not found by scanning a dir, they only become part of a module when an include
+ *  list names them. They are sources: they are taken when the list of source file types is the one asked for
+ */
+bool
+IsIncludedFileOfType( const CORE::CString& fullEntry ,
+                      const TStringVector& fileTypes )
+{GUCEF_TRACE;
+
+    const CORE::CString fileExt = CORE::ExtractFileExtention( fullEntry );
+    const bool isObjectiveCSource = ( fileExt.Equals( "mm", false ) || fileExt.Equals( "m", false ) ) && IsStringInList( fileTypes, false, "cpp" );
+    return isObjectiveCSource || IsStringInList( fileTypes, false, fileExt );
+}
+
+/*---------------------------------------------------------------------------*/
+
 void
 IncludeEntriesAsSpecifiedForFile( const TDirProcessingInstructions& allInstructions ,
                                   const CORE::CString& platform                     ,
@@ -630,31 +677,12 @@ IncludeEntriesAsSpecifiedForFile( const TDirProcessingInstructions& allInstructi
         while ( n != includeList.end() )
         {
             const CORE::CString& fullEntry = (*n);
-            CORE::CString fileExt = CORE::ExtractFileExtention( fullEntry );
 
-            // Objective-C and Objective-C++ sources are not found by scanning a dir, they only become part of a module when an include
-            // list names them. They are sources: they are taken when the list of source file types is the one asked for
-            const bool isObjectiveCSource = ( fileExt.Equals( "mm", false ) || fileExt.Equals( "m", false ) ) && IsStringInList( fileTypes, false, "cpp" );
-
-            if ( isObjectiveCSource || IsStringInList( fileTypes, false, fileExt ) )
+            if ( IsIncludedFileOfType( fullEntry, fileTypes ) )
             {
-                CORE::CString filename = CORE::ExtractFilename( fullEntry );
+                CORE::CString filename;
                 CORE::CString path;
-                if ( 0 == fullEntry.HasSubstr( "$ENVVAR:", true ) )
-                {
-                    // A file of another project, as $ENVVAR:PROJECT_ROOT_<NAME>$/<path>: the dir stays in that portable
-                    // form, which the generators write with the root variable of the project
-                    path = fullEntry.CutChars( filename.Length(), false ).ReplaceChar( '\\', '/' );
-                    while ( path.Length() > 0 && '/' == path[ path.Length()-1 ] )
-                        path = path.CutChars( 1, false );
-                }
-                else
-                {
-                    path = currentPath;
-                    CORE::AppendToPath( path, fullEntry.CutChars( filename.Length(), false ) );
-                    path = CORE::RelativePath( path );
-                    path = path.ReplaceChar( '\\', '/' );
-                }
+                GetPathOfIncludedFile( fullEntry, currentPath, path, filename );
 
                 allEntries[ path ].insert( filename );
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Included the file \"" + filename + "\" based on the include list for this dir using path " + path );
@@ -802,6 +830,93 @@ IsProcessingInstructionsItemADir( const CORE::CString& instructionDir ,
 
 /*---------------------------------------------------------------------------*/
 
+/**
+ *  Adds the CPU architectures to the ones the item has for the platform
+ */
+void
+AddCpusForItem( TCpuSelectionMapMap& cpusPerPlatform ,
+                const CORE::CString& platformName    ,
+                const CORE::CString& itemName        ,
+                const CCpuSelection& cpus            )
+{GUCEF_TRACE;
+
+    const CORE::CString& platform = platformName.IsNULLOrEmpty() ? KnownPlatforms::AllPlatforms : platformName;
+    TCpuSelectionMap& cpusPerItem = cpusPerPlatform[ platform ];
+    TCpuSelectionMap::iterator i = cpusPerItem.find( itemName );
+    if ( i != cpusPerItem.end() )
+        (*i).second.Add( cpus );
+    else
+        cpusPerItem[ itemName ] = cpus;
+}
+
+/*---------------------------------------------------------------------------*/
+
+/**
+ *  Parses an EXCLUDES or INCLUDES section with a CPU attribute: one that applies to certain CPU architectures only
+ */
+void
+ParseCpuSpecificProcessingInstructions( const CORE::CDataNode& sectionNode             ,
+                                        const TStringSet& platforms                    ,
+                                        const CORE::CString& cpusText                  ,
+                                        bool isExcludesSection                         ,
+                                        const CORE::CString& instructionsDir           ,
+                                        TDirProcessingInstructions& instructionStorage )
+{GUCEF_TRACE;
+
+    CCpuSelection cpus;
+    if ( !cpus.FromString( cpusText ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "The section " << sectionNode.GetName() << " with CPU \"" << cpusText << "\" in the processing instructions of dir \"" <<
+                         instructionsDir << "\" is ignored: it names an unknown CPU or mixes names with and without '!'" );
+        return;
+    }
+
+    CORE::CDataNode::const_iterator n = sectionNode.ConstBegin();
+    while ( n != sectionNode.ConstEnd() )
+    {
+        const CORE::CDataNode* itemNode = (*n);
+        ++n;
+        if ( itemNode->GetName() != "ITEM" )
+            continue;
+
+        const CORE::CString itemName = itemNode->GetAttributeValue( "NAME" );
+        const CORE::CString itemType = itemNode->GetAttributeValue( "TYPE" );
+        if ( itemName.IsNULLOrEmpty() )
+            continue;
+
+        const bool isDirAndFilePattern = itemName.HasChar( '*' ) != -1 && itemType.IsNULLOrEmpty();
+        const bool isIncludeDir = itemType.Equals( "INCLUDEDIR", false );
+        const bool isADir = !isIncludeDir && !isDirAndFilePattern && IsProcessingInstructionsItemADir( instructionsDir, itemName, itemType );
+        if ( isIncludeDir || ( isADir && !isExcludesSection ) )
+        {
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "Item \"" << itemName << "\" of the section " << sectionNode.GetName() << " with CPU \"" << cpusText <<
+                             "\" in the processing instructions of dir \"" << instructionsDir << "\" is ignored: only files, and the dirs of an EXCLUDES section, can be CPU specific" );
+            continue;
+        }
+
+        TStringSet::const_iterator p = platforms.begin();
+        while ( p != platforms.end() )
+        {
+            if ( !isExcludesSection )
+            {
+                AddCpusForItem( instructionStorage.fileCpuIncludeList, (*p), itemName, cpus );
+            }
+            else
+            {
+                if ( isADir || isDirAndFilePattern )
+                    AddCpusForItem( instructionStorage.dirCpuExcludeList, (*p), itemName, cpus );
+                if ( !isADir )
+                    AddCpusForItem( instructionStorage.fileCpuExcludeList, (*p), itemName, cpus );
+            }
+            GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "Added " << sectionNode.GetName() << " entry \"" << itemName << "\" for platform " << (*p) << " and CPU " << cpus.ToString() <<
+                       " based on the processing instructions for this dir" );
+            ++p;
+        }
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
 void
 ParseProcessingInstructions( const CProjectInfo& projectInfo                ,
                              const CORE::CString& instructionsDir           ,
@@ -820,6 +935,7 @@ ParseProcessingInstructions( const CProjectInfo& projectInfo                ,
         static const CORE::CString includesNodeName = "INCLUDES";
         static const CORE::CString platformNodeName = "PLATFORM";
         static const CORE::CString platformsNodeName = "PLATFORMS";
+        static const CORE::CString cpuAttribName = "CPU";
         static const CORE::CString itemNodeName = "ITEM";
         static const CORE::CString nameAttribName = "NAME";
         static const CORE::CString typeAttribName = "TYPE";
@@ -879,6 +995,20 @@ ParseProcessingInstructions( const CProjectInfo& projectInfo                ,
                         platforms = ResolveMultiPlatformName( platformValue, &projectInfo.GetPlatformDefinitions() );
                     if ( !instructionStorage.platforms.empty() )
                         MergeStringSet( platforms, ResolveMultiPlatformName( platformValue, &instructionStorage.platforms ), false );
+
+                    // What applies to certain CPU architectures only is stored apart, nothing is left to do for the section
+                    const CORE::CString cpusText = curNode->GetAttributeValue( cpuAttribName );
+                    if ( !cpusText.IsNULLOrEmpty() )
+                    {
+                        ParseCpuSpecificProcessingInstructions( *curNode                                ,
+                                                                platforms                               ,
+                                                                cpusText                                ,
+                                                                curNode->GetName() == excludesNodeName  ,
+                                                                instructionsDir                         ,
+                                                                instructionStorage                      );
+                        platforms.clear();
+                    }
+
                     TStringSet::iterator p = platforms.begin();
                     while ( p != platforms.end() )
                     {
@@ -984,6 +1114,20 @@ ParseProcessingInstructions( const CProjectInfo& projectInfo                ,
                         platforms = ResolveMultiPlatformName( platformValue, &projectInfo.GetPlatformDefinitions() );
                     if ( !instructionStorage.platforms.empty() )
                         MergeStringSet( platforms, ResolveMultiPlatformName( platformValue, &instructionStorage.platforms ), false );
+
+                    // What applies to certain CPU architectures only is stored apart, nothing is left to do for the section
+                    const CORE::CString cpusText = curNode->GetAttributeValue( cpuAttribName );
+                    if ( !cpusText.IsNULLOrEmpty() )
+                    {
+                        ParseCpuSpecificProcessingInstructions( *curNode                                ,
+                                                                platforms                               ,
+                                                                cpusText                                ,
+                                                                curNode->GetName() == excludesNodeName  ,
+                                                                instructionsDir                         ,
+                                                                instructionStorage                      );
+                        platforms.clear();
+                    }
+
                     TStringSet::iterator p = platforms.begin();
                     while ( p != platforms.end() )
                     {
@@ -1800,6 +1944,89 @@ CMakeParseModuleProperties( const CORE::CString& fileSuffix ,
 
 /*---------------------------------------------------------------------------*/
 
+/**
+ *  Takes the CPU architectures for which the exclude list has the file or dir out of the given ones
+ */
+void
+RemoveCpusExcludedForItem( const TCpuSelectionMapMap& excludeList ,
+                           const CORE::CString& platform          ,
+                           const CORE::CString& name              ,
+                           CCpuSelection& cpus                    )
+{GUCEF_TRACE;
+
+    TCpuSelectionMapMap::const_iterator i = excludeList.find( platform );
+    if ( i == excludeList.end() )
+        return;
+
+    TCpuSelectionMap::const_iterator n = (*i).second.begin();
+    while ( n != (*i).second.end() )
+    {
+        const CORE::CString& pattern = (*n).first;
+        if ( name == pattern || ( pattern.HasChar( '*', true ) >= 0 && name.WildcardEquals( pattern, '*', true ) ) )
+        {
+            cpus.Remove( (*n).second );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Excluded \"" << name << "\" for CPU " << (*n).second.ToString() << " based on the exclude list for this dir" );
+        }
+        ++n;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
+/**
+ *  Takes the CPU architectures for which the instructions of a dir exclude a file or sub dir of it out of the given ones
+ */
+void
+RemoveCpusExcludedByInstructions( const TDirProcessingInstructions* instructions ,
+                                  bool isADir                                    ,
+                                  const CORE::CString& platform                  ,
+                                  bool applyOnlyPlatformInstructions             ,
+                                  const CORE::CString& name                      ,
+                                  CCpuSelection& cpus                            )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == instructions )
+        return;
+
+    const TCpuSelectionMapMap& excludeList = isADir ? instructions->dirCpuExcludeList : instructions->fileCpuExcludeList;
+    if ( !applyOnlyPlatformInstructions )
+        RemoveCpusExcludedForItem( excludeList, KnownPlatforms::AllPlatforms, name, cpus );
+    if ( !platform.IsNULLOrEmpty() && platform != KnownPlatforms::AllPlatforms )
+        RemoveCpusExcludedForItem( excludeList, platform, name, cpus );
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+IncludeFilesForCpus( const TCpuSelectionMapMap& includeList ,
+                     const CORE::CString& platform          ,
+                     const CORE::CString& currentPath       ,
+                     const TStringVector& fileTypes         ,
+                     TStringSetMap& files                   ,
+                     TCpuSelectionMapMap& fileCpus          )
+{GUCEF_TRACE;
+
+    TCpuSelectionMapMap::const_iterator i = includeList.find( platform );
+    if ( i == includeList.end() )
+        return;
+
+    TCpuSelectionMap::const_iterator n = (*i).second.begin();
+    while ( n != (*i).second.end() )
+    {
+        if ( IsIncludedFileOfType( (*n).first, fileTypes ) )
+        {
+            CORE::CString path;
+            CORE::CString filename;
+            GetPathOfIncludedFile( (*n).first, currentPath, path, filename );
+            AddFileForCpus( files, fileCpus, path, filename, (*n).second );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Included the file \"" << filename << "\" for CPU " << (*n).second.ToString() << " based on the include list for this dir using path " << path );
+        }
+        ++n;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
 void
 FindSubDirsWithFileTypes( const CProjectInfo& projectInfo                          ,
                           TStringSetMap& fileMap                                   ,
@@ -1809,8 +2036,16 @@ FindSubDirsWithFileTypes( const CProjectInfo& projectInfo                       
                           const CORE::CString& curRootDir                          ,
                           const CORE::CString& curRootDirSeg                       ,
                           TDirProcessingInstructionsMap& newProcessingInstructions ,
-                          bool processSubDirsUnderCurRootDir                       )
+                          bool processSubDirsUnderCurRootDir                       ,
+                          TCpuSelectionMapMap* fileCpus = GUCEF_NULL               ,
+                          const CCpuSelection& dirCpus = CCpuSelection()           )
 {GUCEF_TRACE;
+
+    // fileCpus gets the CPU architectures the found files are for, dirCpus are the ones the current dir is for. Without
+    // fileCpus the CPU specific instructions are not considered, which is for files that are not compiled: headers
+    const TDirProcessingInstructions* instructions = GUCEF_NULL;
+    if ( GUCEF_NULL != fileCpus )
+        instructions = GetProcessingInstructions( projectInfo, curRootDir, newProcessingInstructions );
 
     TStringSet fileList;
     PopulateFileListFromDir( projectInfo, curRootDir, fileTypes, fileList, platform );
@@ -1822,15 +2057,37 @@ FindSubDirsWithFileTypes( const CProjectInfo& projectInfo                       
                                          applyOnlyPlatformInstructions ,
                                          fileList                      ,
                                          newProcessingInstructions     );
-    IncludeFileEntriesAsSpecifiedForDir( projectInfo                   ,
-                                         curRootDir                    ,
-                                         platform                      ,
-                                         curRootDirSeg                 ,
-                                         applyOnlyPlatformInstructions ,
-                                         fileMap                       ,
-                                         fileTypes                     ,
-                                         newProcessingInstructions     );
+    TStringSetMap includedFiles;
+    IncludeFileEntriesAsSpecifiedForDir( projectInfo                                      ,
+                                         curRootDir                                       ,
+                                         platform                                         ,
+                                         curRootDirSeg                                    ,
+                                         applyOnlyPlatformInstructions                    ,
+                                         GUCEF_NULL == fileCpus ? fileMap : includedFiles ,
+                                         fileTypes                                        ,
+                                         newProcessingInstructions                        );
 
+    if ( GUCEF_NULL != fileCpus )
+    {
+        MergeFilesForCpus( fileMap, *fileCpus, includedFiles, TCpuSelectionMapMap(), true );
+        if ( GUCEF_NULL != instructions )
+        {
+            if ( !applyOnlyPlatformInstructions )
+                IncludeFilesForCpus( instructions->fileCpuIncludeList, KnownPlatforms::AllPlatforms, curRootDirSeg, fileTypes, fileMap, *fileCpus );
+            if ( !platform.IsNULLOrEmpty() && platform != KnownPlatforms::AllPlatforms )
+                IncludeFilesForCpus( instructions->fileCpuIncludeList, platform, curRootDirSeg, fileTypes, fileMap, *fileCpus );
+        }
+
+        TStringSet::const_iterator f = fileList.begin();
+        while ( f != fileList.end() )
+        {
+            CCpuSelection cpus( dirCpus );
+            RemoveCpusExcludedByInstructions( instructions, false, platform, applyOnlyPlatformInstructions, (*f), cpus );
+            AddFileForCpus( fileMap, *fileCpus, curRootDirSeg, (*f), cpus );
+            ++f;
+        }
+    }
+    else
     if ( fileList.size() > 0 )
     {
         // found files in the current root
@@ -1878,6 +2135,9 @@ FindSubDirsWithFileTypes( const CProjectInfo& projectInfo                       
                 subDirSeg = CORE::CombinePath( subDirSeg, (*i) );
                 subDirSeg = subDirSeg.ReplaceChar( '\\', '/' );
 
+                CCpuSelection subDirCpus( dirCpus );
+                RemoveCpusExcludedByInstructions( instructions, true, platform, applyOnlyPlatformInstructions, (*i), subDirCpus );
+
                 FindSubDirsWithFileTypes( projectInfo                   ,
                                           fileMap                       ,
                                           fileTypes                     ,
@@ -1886,7 +2146,9 @@ FindSubDirsWithFileTypes( const CProjectInfo& projectInfo                       
                                           subDir                        ,
                                           subDirSeg                     ,
                                           newProcessingInstructions     ,
-                                          processSubDirsUnderCurRootDir );
+                                          processSubDirsUnderCurRootDir ,
+                                          fileCpus                      ,
+                                          subDirCpus                    );
             }
             ++i;
         }
@@ -2187,6 +2449,7 @@ FindSubDirsWithSource( const CProjectInfo& projectInfo                          
 {GUCEF_TRACE;
 
     TStringSetMap fileMap;
+    TCpuSelectionMapMap fileCpus;
     FindSubDirsWithFileTypes( projectInfo                                       ,
                               fileMap                                           ,
                               GetSourceFileExtensions()                         ,
@@ -2195,7 +2458,8 @@ FindSubDirsWithSource( const CProjectInfo& projectInfo                          
                               moduleInfoEntry->GetAbsolutePathToModuleRootDir() ,
                               CORE::CString::Empty                              ,
                               newProcessingInstructions                         ,
-                              processSubDirsUnderCurRootDir                     );
+                              processSubDirsUnderCurRootDir                     ,
+                              &fileCpus                                         );
 
     if ( !fileMap.empty() )
     {
@@ -2205,7 +2469,7 @@ FindSubDirsWithSource( const CProjectInfo& projectInfo                          
             CModuleInfoPtr moduleInfo = (*i).second;
             if ( !moduleInfo->hasConsiderSubDirs || ( moduleInfo->hasConsiderSubDirs && moduleInfo->considerSubDirs ) )
             {
-                moduleInfo->AddSourceFiles( fileMap );
+                moduleInfo->AddSourceFiles( fileMap, fileCpus );
             }
             else
             {
@@ -2229,7 +2493,7 @@ FindSubDirsWithSource( const CProjectInfo& projectInfo                          
                     CModuleInfoPtr moduleInfo = (*i).second;
                     if ( !moduleInfo->hasConsiderSubDirs || ( moduleInfo->hasConsiderSubDirs && moduleInfo->considerSubDirs ) )
                     {
-                        moduleInfo->AddSourceFiles( fileMap );
+                        moduleInfo->AddSourceFiles( fileMap, fileCpus );
                     }
                     else
                     {
@@ -2243,6 +2507,7 @@ FindSubDirsWithSource( const CProjectInfo& projectInfo                          
             {
                 CModuleInfoPtr moduleInfo = moduleInfoEntry->FindOrCreateModuleInfoForPlatform( platform, true );
                 moduleInfo->SetSourceFiles( fileMap );
+                moduleInfo->SetSourceFileCpus( fileCpus );
             }
         }
     }

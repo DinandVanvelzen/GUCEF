@@ -68,6 +68,7 @@
 #include "TestNsisInstaller.h"
 #include "TestConanRecipe.h"
 #include "TestConanPackages.h"
+#include "TestCpuInstruction.h"
 #include "TestCargoPackages.h"
 #include "TestMsvcCompilerFlags.h"
 #include "TestNuGetPackages.h"
@@ -129,6 +130,7 @@ GUCEF_OSMAIN_BEGIN
 
         PerformPackageDefinitionTests();
         PerformIncludeDirInstructionTests();
+        PerformCpuInstructionTests();
         PerformModuleInfoMergeTests();
         PerformGeneratorFeatureTests();
         PerformAndroidGradleTests();

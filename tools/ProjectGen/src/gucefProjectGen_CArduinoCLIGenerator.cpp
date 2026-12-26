@@ -147,6 +147,12 @@ GenerateContentForArduinoCLIWindowsSymlinkBatchfile( const TModuleInfoEntryPairV
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Generating symlinks script for all source files for module: " + moduleInfo->name );
         content += "\necho Generating symlinks for all source files for module: " + moduleInfo->name + "\n";
 
+        if ( !moduleInfo->GetSourceFileCpus().empty() )
+        {
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "Module " << moduleInfo->name << " has source files for certain CPU architectures only: "
+                               "a sketch folder is not made for one CPU, all of them are part of it" );
+        }
+
         TStringSetMap::const_iterator i = moduleInfo->GetSourceDirs().begin();
         while ( i != moduleInfo->GetSourceDirs().end() )
         {

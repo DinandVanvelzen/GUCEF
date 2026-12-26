@@ -1,0 +1,7 @@
+<PROJECTGENERATOR>
+    <!-- the optimizations for 32 bit MIPS: compilers that read raw strings in C stop at the string macros of these files -->
+    <EXCLUDES PLATFORM="All" CPU="!mips">
+        <ITEM NAME="*_mips32.c" TYPE="FILE" />
+        <ITEM NAME="*_mips_dsp_r2.c" TYPE="FILE" />
+    </EXCLUDES>
+</PROJECTGENERATOR>

@@ -393,6 +393,14 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CModuleInfoEntry : public CORE::CIDataNodeSeri
                                     bool autoConsiderAllPlatforms = true ) const;
 
     /**
+     *  As above, and also provides which CPU architectures the files are for, see CModuleInfo::GetSourceFileCpus()
+     */
+    void GetSourceFilesForPlatform( const CORE::CString& platformName    ,
+                                    TStringSetMap& files                 ,
+                                    TCpuSelectionMapMap& fileCpus        ,
+                                    bool autoConsiderAllPlatforms = true ) const;
+
+    /**
      *  Provides all the include folders and their contents for the given platform
      *  By default will merge the dirs/files across the 'all' platform and the given platform to the extent applicable
      */

@@ -95,6 +95,7 @@ set(CMAKE_MODULE_PATH
 include(CMakeDependentOption)
 include(MacroLogFeature)
 include(GUCEFConfigTargets)
+include(GUCEFTargetCpu)
 include(PreprocessorUtils)
 set(GUCEF_TEMPLATES_DIR "${GUCEF_SOURCE_DIR}/projects/CMake/Templates")
 set(GUCEF_WORK_DIR ${GUCEF_BINARY_DIR})

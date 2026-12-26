@@ -379,6 +379,114 @@ MergeStringSetMap( TStringSetMap& targetMap          ,
 
 /*---------------------------------------------------------------------------*/
 
+CCpuSelection
+GetCpusOfFile( const TCpuSelectionMapMap& fileCpus ,
+               const CORE::CString& path           ,
+               const CORE::CString& filename       )
+{GUCEF_TRACE;
+
+    TCpuSelectionMapMap::const_iterator i = fileCpus.find( path );
+    if ( i != fileCpus.end() )
+    {
+        TCpuSelectionMap::const_iterator n = (*i).second.find( filename );
+        if ( n != (*i).second.end() )
+            return (*n).second;
+    }
+    return CCpuSelection();
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+AddFileForCpus( TStringSetMap& files          ,
+                TCpuSelectionMapMap& fileCpus ,
+                const CORE::CString& path     ,
+                const CORE::CString& filename ,
+                const CCpuSelection& cpus     )
+{GUCEF_TRACE;
+
+    if ( cpus.IsNoCpu() )
+        return;
+
+    CCpuSelection allCpusOfFile( cpus );
+    if ( !files[ path ].insert( filename ).second )
+        allCpusOfFile.Add( GetCpusOfFile( fileCpus, path, filename ) );
+
+    if ( !allCpusOfFile.IsEveryCpu() )
+    {
+        fileCpus[ path ][ filename ] = allCpusOfFile;
+        return;
+    }
+
+    TCpuSelectionMapMap::iterator i = fileCpus.find( path );
+    if ( i != fileCpus.end() )
+    {
+        (*i).second.erase( filename );
+        if ( (*i).second.empty() )
+            fileCpus.erase( i );
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+MergeFilesForCpus( TStringSetMap& files                     ,
+                   TCpuSelectionMapMap& fileCpus            ,
+                   const TStringSetMap& filesToMergeIn      ,
+                   const TCpuSelectionMapMap& cpusToMergeIn ,
+                   bool caseSensitive                       )
+{GUCEF_TRACE;
+
+    TStringSetMap::const_iterator i = filesToMergeIn.begin();
+    while ( i != filesToMergeIn.end() )
+    {
+        const CORE::CString& path = (*i).first;
+        const TStringSet& filesOfDir = files[ path ];
+
+        TStringSet::const_iterator n = (*i).second.begin();
+        while ( n != (*i).second.end() )
+        {
+            // As MergeStringSet(): a name that only differs in case from one that is there already is not added
+            const bool isOtherCaseOfPresentFile = !caseSensitive                              &&
+                                                  filesOfDir.find( (*n) ) == filesOfDir.end() &&
+                                                  IsStringInList( filesOfDir, false, (*n) );
+            if ( !isOtherCaseOfPresentFile )
+                AddFileForCpus( files, fileCpus, path, (*n), GetCpusOfFile( cpusToMergeIn, path, (*n) ) );
+            ++n;
+        }
+        ++i;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
+void
+SplitFilesPerCpuSelection( const TStringSetMap& files                        ,
+                           const TCpuSelectionMapMap& fileCpus               ,
+                           TStringSetMap& filesForEveryCpu                   ,
+                           TStringSetMapPerCpuSelection& filesForCertainCpus )
+{GUCEF_TRACE;
+
+    TStringSetMap::const_iterator i = files.begin();
+    while ( i != files.end() )
+    {
+        const CORE::CString& path = (*i).first;
+        TStringSet::const_iterator n = (*i).second.begin();
+        while ( n != (*i).second.end() )
+        {
+            const CCpuSelection cpus = GetCpusOfFile( fileCpus, path, (*n) );
+            if ( cpus.IsEveryCpu() )
+                filesForEveryCpu[ path ].insert( (*n) );
+            else
+                filesForCertainCpus[ cpus ][ path ].insert( (*n) );
+            ++n;
+        }
+        ++i;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
 CORE::CString
 ModuleTypeToString( const TModuleType moduleType )
 {GUCEF_TRACE;

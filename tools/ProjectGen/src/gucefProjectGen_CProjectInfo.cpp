@@ -3234,7 +3234,15 @@ CProjectInfo::RewriteModulePaths( CModuleInfoEntry& moduleEntry ,
             sourceDirs[ toPortable ? ToPortablePath( moduleDir, (*n).first ) : FromPortablePath( moduleDir, (*n).first ) ] = (*n).second;
             ++n;
         }
+        TCpuSelectionMapMap sourceFileCpus;
+        TCpuSelectionMapMap::const_iterator c = moduleInfo->GetSourceFileCpus().begin();
+        while ( c != moduleInfo->GetSourceFileCpus().end() )
+        {
+            sourceFileCpus[ toPortable ? ToPortablePath( moduleDir, (*c).first ) : FromPortablePath( moduleDir, (*c).first ) ] = (*c).second;
+            ++c;
+        }
         moduleInfo->SetSourceFiles( sourceDirs );
+        moduleInfo->SetSourceFileCpus( sourceFileCpus );
     }
 }
 
@@ -4287,7 +4295,7 @@ CProjectInfo::MergeIntegrationLocationsIntoModuleForPlatform( const CORE::CStrin
                 CORE::AppendToPath( fullPathToSourceLocation, (*n).first );
 
                 // Use the merge function just in case this location is already added by other means
-                moduleInfo->AddSourceFiles( fullPathToSourceLocation, (*n).second );
+                moduleInfo->AddSourceFiles( fullPathToSourceLocation, *moduleInfoToMergeIn, (*n).first );
 
                 ++n;
             }
@@ -4362,7 +4370,7 @@ CProjectInfo::MergeIntegrationLocationsIntoModuleForAllPlatformsPlatform( const 
                     CORE::AppendToPath( fullPathToSourceLocation, (*n).first );
 
                     // Use the merge function just in case this location is already added by other means
-                    moduleInfo->AddSourceFiles( fullPathToSourceLocation, (*n).second );
+                    moduleInfo->AddSourceFiles( fullPathToSourceLocation, *moduleInfoToMergeIn, (*n).first );
                     ++n;
                 }
             }
@@ -4414,7 +4422,7 @@ CProjectInfo::MergeIntegrationLocationsIntoModuleForAllPlatformsPlatform( const 
                             CORE::AppendToPath( fullPathToSourceLocation, (*n).first );
 
                             // Use the merge function just in case this location is already added by other means
-                            moduleInfo->AddSourceFiles( fullPathToSourceLocation, (*n).second );
+                            moduleInfo->AddSourceFiles( fullPathToSourceLocation, *moduleInfoToMergeIn, (*n).first );
 
                             ++n;
                         }
