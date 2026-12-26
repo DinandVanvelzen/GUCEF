@@ -114,6 +114,27 @@ CILobbyService::WithdrawListing( const CORE::CString& listingId )
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CILobbyService::SetRelayOnly( bool relayOnly, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    if ( !relayOnly )
+        return true;
+    reason = "The lobby service does not offer relay-only";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobbyService::IsRelayOnly( void ) const
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CLobbyResultData::CLobbyResultData( void )
     : TBase()
 {GUCEF_TRACE;

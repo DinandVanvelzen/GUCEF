@@ -152,6 +152,7 @@ namespace MULTIPLAY {
 const CORE::CEvent CGucefLobbyServer::LobbyCreatedEvent = "GUCEF::MULTIPLAY::CGucefLobbyServer::LobbyCreatedEvent";
 const CORE::CEvent CGucefLobbyServer::LobbyClosedEvent = "GUCEF::MULTIPLAY::CGucefLobbyServer::LobbyClosedEvent";
 const CORE::CEvent CGucefLobbyServer::LobbyLaunchedEvent = "GUCEF::MULTIPLAY::CGucefLobbyServer::LobbyLaunchedEvent";
+const CORE::CEvent CGucefLobbyServer::GameResultEvent = "GUCEF::MULTIPLAY::CGucefLobbyServer::GameResultEvent";
 const CORE::CEvent CGucefLobbyServer::PlayerReportedEvent = "GUCEF::MULTIPLAY::CGucefLobbyServer::PlayerReportedEvent";
 
 #define GUCEF_MULTIPLAY_LOBBYSERVER_TICK_MS     10
@@ -342,6 +343,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         CORE::CString::StringVector endpoints;
         CORE::CString publicKey;
         CORE::CValueList integrity;
+        bool relayOnly;
     };
     typedef struct SAdmission TAdmission;
     typedef GUCEF::map< CORE::CString, TAdmission > TAdmissionMap;
@@ -388,6 +390,23 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
     bool m_dirty;
     UInt32 m_chatCount;
     CGameAdvertiser* m_advertiser;
+    CORE::CString::StringSet m_match;       /**< the members that were given a launch and were not dropped since */
+    TBucketMap m_tokenBuckets;
+    typedef GUCEF::map< CORE::CString, CLobbyHostReport > THostReportMap;
+    THostReportMap m_hostReports;           /**< of every member its latest one */
+    CORE::CString m_gameHostId;             /**< set once a quorum reported a new host */
+    UInt32 m_gameHostPeerId;
+    UInt32 m_gameHostTerm;
+    UInt32 m_witnessTerm;                   /**< of the last vote given as witness */
+    CORE::CString m_witnessDigest;
+    typedef GUCEF::map< CORE::CString, CORE::CString::StringSet > TStringSetMap;
+    TStringSetMap m_dropReports;            /**< member -> who reports it dropped */
+    typedef GUCEF::map< CORE::CString, CLobbyGameResult > TResultMap;
+    TResultMap m_resultReports;             /**< reporter -> what it reported */
+    CLobbyGameResult m_gameResult;
+    bool m_hasGameResult;
+    typedef GUCEF::map< CORE::CString, bool > TBoolMap;
+    TBoolMap m_leftRelayOnly;               /**< whether who left the lobby was relay-only */
 
     CHostedLobby( CGucefLobbyServer& server, const CORE::CString& lobbyId, const CLobbyCreateParams& params )
         : CORE::CObserver()
@@ -428,6 +447,19 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         , m_dirty( true )
         , m_chatCount( 0 )
         , m_advertiser( GUCEF_NULL )
+        , m_match()
+        , m_tokenBuckets()
+        , m_hostReports()
+        , m_gameHostId()
+        , m_gameHostPeerId( 1 )
+        , m_gameHostTerm( 0 )
+        , m_witnessTerm( 0 )
+        , m_witnessDigest()
+        , m_dropReports()
+        , m_resultReports()
+        , m_gameResult()
+        , m_hasGameResult( false )
+        , m_leftRelayOnly()
     {GUCEF_TRACE;
 
         if ( 0 != params.maxPlayers )
@@ -453,6 +485,25 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         params.GetStartSettings( m_state.settings );
         m_state.chatBackend = "lobby";
         m_state.chatChannel = "lobby:" + lobbyId;
+
+        // Relay-only needs a relay that no participant runs
+        CORE::CString::StringVector relays;
+        server.GetGameRelays( relays );
+        if ( !IsIndependent() )
+            m_state.relayUnavailableReason = "The lobby server runs in the process of a player";
+        else
+        if ( relays.empty() )
+            m_state.relayUnavailableReason = "The lobby server has no relay";
+        else
+            m_state.relayAvailable = true;
+        m_state.allowRelayOnly = m_rules.allowRelayOnly && params.allowRelayOnly;
+    }
+
+    /** Whether the server is not in the process of a participant */
+    bool IsIndependent( void ) const
+    {GUCEF_TRACE;
+
+        return !m_server.m_settings.hostedByPlayer && !( m_rules.closeWhenHostLeaves && !m_params.isPublic );
     }
 
     virtual ~CHostedLobby()
@@ -547,7 +598,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
     /** A user may join, see the directory's "join" request */
     bool Admit( const CORE::CString& userId, const CORE::CString& name, const CORE::CString& password, bool asSpectator,
                 const CORE::CString::StringVector& endpoints, const CORE::CString& publicKey, const CORE::CValueList& integrity,
-                bool isCreator, CORE::CString& reason )
+                bool isCreator, bool relayOnly, CORE::CString& reason )
     {GUCEF_TRACE;
 
         if ( m_closing || m_closed )
@@ -574,6 +625,8 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         }
         if ( !m_rules.CheckJoin( m_state, asSpectator, reason ) )
             return false;
+        if ( relayOnly && !m_rules.CheckRelayOnly( m_state, userId, true, reason ) )
+            return false;
 
         TAdmission& admission = m_admissions[ userId ];
         admission.name = name;
@@ -581,6 +634,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         admission.endpoints = endpoints;
         admission.publicKey = publicKey;
         admission.integrity = integrity;
+        admission.relayOnly = relayOnly;
         if ( isCreator )
         {
             m_creatorId = userId;
@@ -746,6 +800,19 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
                 m_state.FindSlotOfMember( memberId )->colour = valueText;
             }
             else
+            if ( "relayOnly" == field )
+            {
+                bool relayOnly = value.AsBool( false, true );
+                if ( LOBBYPHASE_OPEN != m_state.phase && LOBBYPHASE_COUNTDOWN != m_state.phase )
+                {
+                    refusalReason = "The game is already under way";
+                    return false;
+                }
+                if ( !m_rules.CheckRelayOnly( m_state, memberId, relayOnly, refusalReason ) )
+                    return false;
+                m_state.FindMember( memberId )->relayOnly = relayOnly;
+            }
+            else
             if ( "spectator" == field )
             {
                 bool spectate = value.AsBool( false, true );
@@ -863,7 +930,8 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         m_admissions.erase( a );
 
         CORE::CString reason;
-        if ( GUCEF_NULL != m_state.FindMember( userId ) || !m_rules.CheckJoin( m_state, admission.spectator, reason ) )
+        if ( GUCEF_NULL != m_state.FindMember( userId ) || !m_rules.CheckJoin( m_state, admission.spectator, reason ) ||
+             ( admission.relayOnly && !m_rules.CheckRelayOnly( m_state, userId, true, reason ) ) )
         {
             m_peerToMember[ peerId ] = userId;
             m_memberToPeer[ userId ] = peerId;
@@ -873,7 +941,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
             return;
         }
 
-        m_rules.ApplyJoin( m_state, userId, admission.name, admission.spectator );
+        m_rules.ApplyJoin( m_state, userId, admission.name, admission.spectator ).relayOnly = admission.relayOnly;
         m_peerToMember[ peerId ] = userId;
         m_memberToPeer[ userId ] = peerId;
         m_memberEndpoints[ userId ] = admission.endpoints;
@@ -903,6 +971,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
 
         if ( GUCEF_NULL == m_state.FindMember( memberId ) )
             return;
+        m_leftRelayOnly[ memberId ] = m_state.FindMember( memberId )->relayOnly;
         CORE::CString voteId = m_state.activeVote.id;
         CLobbyRules::TLeaveOutcome outcome;
         m_rules.ApplyLeave( m_state, memberId, IsHost( memberId ), outcome );
@@ -912,6 +981,8 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
             m_lastVoteId = voteId;
         }
         m_dirty = true;
+        // who left is not waited for any more
+        EvaluateGameResult();
         if ( outcome.lobbyClosed )
             Close( closeReason );
     }
@@ -1071,7 +1142,340 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
                 Refuse( memberId, "launch", "The game has not started" );
             return;
         }
+        if ( "allowrelayonly" == verb )
+        {
+            bool allowed = false;
+            args >> allowed;
+            if ( m_state.bossId != memberId )
+                Refuse( memberId, "allowRelayOnly", "Only the boss changes this" );
+            else
+            if ( LOBBYPHASE_OPEN != m_state.phase )
+                Refuse( memberId, "allowRelayOnly", "The lobby is not open" );
+            else
+            if ( allowed && !m_rules.allowRelayOnly )
+                Refuse( memberId, "allowRelayOnly", "The server does not allow relay-only" );
+            else
+            {
+                m_state.allowRelayOnly = allowed;
+                for ( size_t i=0; !allowed && i<m_state.members.size(); ++i )
+                {
+                    bool countdownCancelled = false;
+                    if ( m_state.members[ i ].relayOnly )
+                        m_rules.ApplyReady( m_state, m_state.members[ i ].id, false, countdownCancelled );
+                }
+                m_dirty = true;
+            }
+            return;
+        }
+        if ( "endpoints" == verb )
+        {
+            // of a member that stops being relay-only, which joined without giving any
+            CORE::CString endpoints;
+            args >> endpoints;
+            m_memberEndpoints[ memberId ] = SplitStrings( endpoints );
+            return;
+        }
+        if ( "token" == verb )
+        {
+            OnTokenRequest( memberId );
+            return;
+        }
+        if ( "host" == verb )
+        {
+            CORE::CVariant blob;
+            args >> blob;
+            OnHostReport( memberId, blob );
+            return;
+        }
+        if ( "dropped" == verb )
+        {
+            CORE::CString dropped;
+            args >> dropped;
+            OnDropReport( memberId, SplitStrings( dropped ) );
+            return;
+        }
+        if ( "result" == verb )
+        {
+            CORE::CVariant blob;
+            args >> blob;
+            OnResultReport( memberId, blob );
+            return;
+        }
+        if ( "witness" == verb )
+        {
+            UInt32 term = 0;
+            CORE::CString digest;
+            args >> term >> digest;
+            OnWitnessRequest( memberId, term, digest );
+            return;
+        }
         Refuse( memberId, verb, "There is no such command" );
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    /** Whether the member takes part in the match of this lobby, which what it reports about the game asks */
+    bool CheckInMatch( const CORE::CString& memberId, const CORE::CString& what )
+    {GUCEF_TRACE;
+
+        if ( LOBBYPHASE_IN_GAME != m_state.phase )
+            Refuse( memberId, what, "The game has not started" );
+        else
+        if ( m_match.find( memberId ) == m_match.end() )
+            Refuse( memberId, what, "Not in the match" );
+        else
+            return true;
+        return false;
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    /** Whether 'count' members, with the witness when it has a say, are more than half of the match */
+    bool IsQuorum( UInt32 count, bool hasWitnessVote ) const
+    {GUCEF_TRACE;
+
+        UInt32 members = (UInt32) m_match.size();
+        // the witness only counts when the members are even in number
+        if ( 0 == members % 2 && hasWitnessVote )
+            return ( count + 1 ) * 2 > members + 1;
+        return count * 2 > members;
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    /** Whether the member is one of two in the match and the other one is not in the lobby any more */
+    bool IsTheOneOfTwoLeft( const CORE::CString& memberId ) const
+    {GUCEF_TRACE;
+
+        if ( 2 != m_match.size() )
+            return false;
+        for ( CORE::CString::StringSet::const_iterator i = m_match.begin(); i != m_match.end(); ++i )
+            if ( (*i) != memberId && GUCEF_NULL != m_state.FindMember( (*i) ) )
+                return false;
+        return true;
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    void OnTokenRequest( const CORE::CString& memberId )
+    {GUCEF_TRACE;
+
+        if ( !CheckInMatch( memberId, "token" ) )
+            return;
+        TBucketMap::iterator bucket = m_tokenBuckets.find( memberId );
+        if ( bucket == m_tokenBuckets.end() )
+        {
+            bucket = m_tokenBuckets.insert( std::pair< CORE::CString, CTokenBucket >( memberId, CTokenBucket() ) ).first;
+            (*bucket).second.SetRate( 1, 3 );
+        }
+        if ( !(*bucket).second.Take( CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() ) )
+        {
+            Refuse( memberId, "token", "Too many requests, wait a moment" );
+            return;
+        }
+        SendToMember( memberId, CGucefLobbyProtocol::MESSAGE_TOKEN, CGucefLobbyProtocol::MakeGameSessionName( m_lobbyId ), MakeGameToken( memberId ) );
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    CORE::CString GetGameHostId( void ) const
+    {GUCEF_TRACE;
+
+        if ( 0 != m_gameHostTerm )
+            return m_gameHostId;
+        // The creator hosts; when it left the boss does
+        const CLobbyMember* creator = m_state.FindMember( m_creatorId );
+        return GUCEF_NULL != creator && !creator->IsSpectator() ? m_creatorId : m_state.bossId;
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    CORE::CString MakeGameToken( const CORE::CString& memberId ) const
+    {GUCEF_TRACE;
+
+        const CLobbyMember* member = m_state.FindMember( memberId );
+        const bool spectator = GUCEF_NULL != member && member->IsSpectator();
+        const CORE::CString role = spectator ? "spectator" : ( memberId == GetGameHostId() ? "host" : "player" );
+        TStringMap::const_iterator key = m_memberKeys.find( memberId );
+        return m_server.IssueGameToken( CGucefLobbyProtocol::MakeGameSessionName( m_lobbyId ), memberId, role,
+                                        key != m_memberKeys.end() ? (*key).second : CORE::CString::Empty, m_gamePolicy );
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    void OnHostReport( const CORE::CString& memberId, const CORE::CVariant& blob )
+    {GUCEF_TRACE;
+
+        if ( !CheckInMatch( memberId, "hostChange" ) )
+            return;
+        CORE::CDataNode tree;
+        CLobbyHostReport report;
+        if ( !CGucefLobbyProtocol::VariantToDataTree( blob, tree ) || !report.LoadFrom( tree ) )
+        {
+            Refuse( memberId, "hostChange", "The report cannot be read" );
+            return;
+        }
+        if ( m_match.find( report.hostMemberId ) == m_match.end() )
+        {
+            Refuse( memberId, "hostChange", "The host is not in the match" );
+            return;
+        }
+        // what was accepted already, or is older
+        if ( report.term <= m_gameHostTerm )
+            return;
+        m_hostReports[ memberId ] = report;
+
+        UInt32 agreeing = 0;
+        UInt32 checks = 0;
+        for ( THostReportMap::const_iterator i = m_hostReports.begin(); i != m_hostReports.end(); ++i )
+        {
+            if ( (*i).second.IsSameChange( report ) && m_match.find( (*i).first ) != m_match.end() )
+            {
+                ++agreeing;
+                if ( (*i).second.CountAgreeingChecks() > checks )
+                    checks = (*i).second.CountAgreeingChecks();
+            }
+        }
+        const bool hasWitnessVote = report.term == m_witnessTerm && report.digest == m_witnessDigest;
+        const bool quorum = IsQuorum( agreeing, hasWitnessVote ) &&
+                            // a round of an election also has to show a quorum of CHECKs
+                            ( report.digest.IsNULLOrEmpty() || IsQuorum( checks, hasWitnessVote ) );
+        if ( !quorum && !( 1 == agreeing && IsTheOneOfTwoLeft( memberId ) ) )
+            return;
+
+        m_gameHostTerm = report.term;
+        m_gameHostId = report.hostMemberId;
+        m_gameHostPeerId = report.hostPeerId;
+        m_hostReports.clear();
+        m_dirty = true;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GucefLobbyServer: The match of lobby " << m_lobbyId << " is hosted by " << m_gameHostId << " in term " << m_gameHostTerm );
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    void OnDropReport( const CORE::CString& memberId, const CORE::CString::StringVector& dropped )
+    {GUCEF_TRACE;
+
+        if ( !CheckInMatch( memberId, "dropped" ) )
+            return;
+        for ( size_t i=0; i<dropped.size(); ++i )
+        {
+            const CORE::CString& target = dropped[ i ];
+            if ( target == memberId || m_match.find( target ) == m_match.end() )
+                continue;
+            CORE::CString::StringSet& reporters = m_dropReports[ target ];
+            reporters.insert( memberId );
+            UInt32 count = 0;
+            for ( CORE::CString::StringSet::const_iterator r = reporters.begin(); r != reporters.end(); ++r )
+                if ( m_match.find( *r ) != m_match.end() )
+                    ++count;
+            // more than half of the others
+            if ( count * 2 > (UInt32) m_match.size() - 1 && ( m_match.size() > 2 || IsTheOneOfTwoLeft( memberId ) ) )
+            {
+                m_match.erase( target );
+                m_dropReports.erase( target );
+                EvaluateGameResult();
+            }
+        }
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    void OnResultReport( const CORE::CString& memberId, const CORE::CVariant& blob )
+    {GUCEF_TRACE;
+
+        if ( !CheckInMatch( memberId, "gameResult" ) )
+            return;
+        CORE::CDataNode tree;
+        CLobbyGameResult result;
+        if ( !CGucefLobbyProtocol::VariantToDataTree( blob, tree ) || !result.LoadFrom( tree ) )
+        {
+            Refuse( memberId, "gameResult", "The result cannot be read" );
+            return;
+        }
+        result.lobbyId = m_lobbyId;
+        m_resultReports[ memberId ] = result;
+        EvaluateGameResult();
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    /**
+     *  An outcome is settled when more than half of the match reports it, or exactly half with nobody reporting
+     *  another and every member that is still in the lobby among them
+     */
+    void EvaluateGameResult( void )
+    {GUCEF_TRACE;
+
+        if ( m_resultReports.empty() || ( m_hasGameResult && m_gameResult.isSettled ) )
+            return;
+
+        const CLobbyGameResult* best = GUCEF_NULL;
+        UInt32 bestCount = 0;
+        for ( TResultMap::const_iterator i = m_resultReports.begin(); i != m_resultReports.end(); ++i )
+        {
+            UInt32 count = 0;
+            for ( TResultMap::const_iterator j = m_resultReports.begin(); j != m_resultReports.end(); ++j )
+                if ( (*i).second.IsSameOutcome( (*j).second ) )
+                    ++count;
+            if ( count > bestCount )
+            {
+                bestCount = count;
+                best = &(*i).second;
+            }
+        }
+
+        bool settled = IsQuorum( bestCount, false );
+        if ( !settled && bestCount == m_resultReports.size() && bestCount * 2 >= m_match.size() )
+        {
+            settled = true;
+            for ( CORE::CString::StringSet::const_iterator m = m_match.begin(); settled && m != m_match.end(); ++m )
+                settled = GUCEF_NULL == m_state.FindMember( *m ) || m_resultReports.find( *m ) != m_resultReports.end();
+        }
+
+        if ( m_hasGameResult && m_gameResult.IsSameOutcome( *best ) && m_gameResult.reporterCount == bestCount && !settled )
+            return;
+        m_gameResult = *best;
+        m_gameResult.reporterCount = bestCount;
+        m_gameResult.isSettled = settled;
+        m_hasGameResult = true;
+        m_dirty = true;
+        if ( settled )
+        {
+            CLobbyGameResultEventData eventData( m_gameResult );
+            m_server.NotifyObservers( GameResultEvent, &eventData );
+        }
+    }
+
+    /*---------------------------------------------------------------------*/
+
+    void OnWitnessRequest( const CORE::CString& memberId, UInt32 term, const CORE::CString& digest )
+    {GUCEF_TRACE;
+
+        if ( !CheckInMatch( memberId, "witness" ) )
+            return;
+        UInt8 bytes[ DRN::DRN_LEADER_DIGEST_SIZE ];
+        if ( 0 == term || !DRN::CDRNCrypto::FromHex( digest, bytes, sizeof( bytes ) ) )
+        {
+            Refuse( memberId, "witness", "The request cannot be read" );
+            return;
+        }
+        if ( !IsIndependent() )
+        {
+            Refuse( memberId, "witness", "The lobby server runs in the process of a player" );
+            return;
+        }
+        // one vote per term
+        bool given = false;
+        if ( term > m_witnessTerm && term > m_gameHostTerm )
+        {
+            m_witnessTerm = term;
+            m_witnessDigest = digest.Lowercase();
+            given = true;
+        }
+        else
+            given = term == m_witnessTerm && digest.Lowercase() == m_witnessDigest;
+        SendToMember( memberId, CGucefLobbyProtocol::MESSAGE_WITNESS, CORE::ToString( term ) + ":" + digest.Lowercase(), given ? "1" : "0" );
     }
 
     /*---------------------------------------------------------------------*/
@@ -1094,6 +1498,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         m_state.phase = LOBBYPHASE_LAUNCHING;
         Publish();
 
+        m_match.clear();
         for ( size_t i=0; i<m_state.members.size(); ++i )
             SendLaunch( m_state.members[ i ].id );
 
@@ -1102,6 +1507,24 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GucefLobbyServer: Lobby " << m_lobbyId << " launched its game" );
         CORE::TCloneableString lobbyId( m_lobbyId );
         m_server.NotifyObservers( LobbyLaunchedEvent, &lobbyId );
+    }
+
+    /** What is known of a member for a launch description */
+    CLaunchMember MakeLaunchMember( const CORE::CString& memberId, bool withEndpoints ) const
+    {GUCEF_TRACE;
+
+        CLaunchMember launchMember;
+        launchMember.id = memberId;
+        TEndpointMap::const_iterator e = m_memberEndpoints.find( memberId );
+        if ( withEndpoints && e != m_memberEndpoints.end() )
+            launchMember.endpoints = (*e).second;
+        TStringMap::const_iterator k = m_memberKeys.find( memberId );
+        if ( k != m_memberKeys.end() )
+            launchMember.publicKey = (*k).second;
+        TIntegrityMap::const_iterator n = m_memberIntegrity.find( memberId );
+        if ( n != m_memberIntegrity.end() )
+            launchMember.integrity = (*n).second;
+        return launchMember;
     }
 
     CLaunchDescription MakeLaunchDescription( const CORE::CString& memberId ) const
@@ -1114,54 +1537,52 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         launch.sessionName = CGucefLobbyProtocol::MakeGameSessionName( m_lobbyId );
         launch.topology = m_params.topology;
 
-        // The host serves, or orders the peers; when it left the boss does
-        CORE::CString hostId = GUCEF_NULL != m_state.FindMember( m_creatorId ) && !m_state.FindMember( m_creatorId )->IsSpectator() ? m_creatorId : m_state.bossId;
+        const CORE::CString hostId = GetGameHostId();
         if ( GAMETOPOLOGY_PEER_TO_PEER == m_params.topology )
             launch.sequencerMemberId = hostId;
         else
             launch.serverMemberId = hostId;
+        launch.hostPeerId = m_gameHostPeerId;
+        launch.leaderElection = m_params.leaderElection;
+        launch.allowRelayOnly = m_state.allowRelayOnly;
 
+        // No address of a relay-only member is given to anyone, and a relay-only member is given none
+        const CLobbyMember* member = m_state.FindMember( memberId );
+        const bool recipientRelayOnly = GUCEF_NULL != member && member->relayOnly;
         for ( size_t i=0; i<m_state.members.size(); ++i )
         {
-            const CLobbyMember& member = m_state.members[ i ];
-            CLaunchMember launchMember;
-            launchMember.id = member.id;
-            launchMember.name = member.name;
-            launchMember.role = member.role;
-            launchMember.slot = member.slot;
-            TEndpointMap::const_iterator e = m_memberEndpoints.find( member.id );
-            if ( e != m_memberEndpoints.end() )
-                launchMember.endpoints = (*e).second;
-            TStringMap::const_iterator k = m_memberKeys.find( member.id );
-            if ( k != m_memberKeys.end() )
-                launchMember.publicKey = (*k).second;
-            TIntegrityMap::const_iterator n = m_memberIntegrity.find( member.id );
-            if ( n != m_memberIntegrity.end() )
-                launchMember.integrity = (*n).second;
+            const CLobbyMember& other = m_state.members[ i ];
+            CLaunchMember launchMember = MakeLaunchMember( other.id, !recipientRelayOnly && !other.relayOnly );
+            launchMember.name = other.name;
+            launchMember.role = other.role;
+            launchMember.slot = other.slot;
+            launchMember.relayOnly = other.relayOnly;
+            launch.members.push_back( launchMember );
+        }
+        // A host that left the lobby and still runs the match
+        if ( 0 != m_gameHostTerm && GUCEF_NULL == m_state.FindMember( hostId ) )
+        {
+            TBoolMap::const_iterator r = m_leftRelayOnly.find( hostId );
+            const bool hostRelayOnly = r != m_leftRelayOnly.end() && (*r).second;
+            CLaunchMember launchMember = MakeLaunchMember( hostId, !recipientRelayOnly && !hostRelayOnly );
+            launchMember.relayOnly = hostRelayOnly;
             launch.members.push_back( launchMember );
         }
         launch.settings = m_state.settings;
         launch.slots = m_state.slots;
         launch.localMemberId = memberId;
 
-        const CLobbyMember* member = m_state.FindMember( memberId );
         launch.spectator = GUCEF_NULL != member && member->IsSpectator();
-        CORE::CString role = launch.spectator ? "spectator" : ( memberId == hostId ? "host" : "player" );
         // Signed by the server: whoever checks them has the public key only, no member can make a token
         launch.securityPolicy = m_gamePolicy;
         launch.serverPublicKey = m_server.GetPublicKey();
-        TStringMap::const_iterator key = m_memberKeys.find( memberId );
-        launch.token = m_server.IssueGameToken( launch.sessionName, memberId, role, key != m_memberKeys.end() ? (*key).second : CORE::CString::Empty, m_gamePolicy );
+        launch.token = MakeGameToken( memberId );
 
-        // The relay runs the server's game policy and publishes its hash and the relay's key with its endpoints: the
-        // links with the relay run under that policy, the links of the game over it under the game's own
-        if ( m_server.m_settings.node.relayEnabled )
-        {
-            DRN::CDRNEndpointList endpoints = m_server.GetRelayEndpoints();
-            for ( UInt32 i=0; i<endpoints.GetCount() && launch.relay.IsNULLOrEmpty(); ++i )
-                if ( DRN::CDRNEndpoint::ChannelTypeRelay != endpoints.Get( i ).GetChannelType() )
-                    launch.relay = endpoints.Get( i ).ToString();
-        }
+        // A relay runs the server's game policy and publishes its hash and its key with its endpoints: the links
+        // with the relay run under that policy, the links of the game over it under the game's own
+        m_server.GetGameRelays( launch.relays );
+        if ( !launch.relays.empty() )
+            launch.relay = launch.relays.front();
         return launch;
     }
 
@@ -1171,6 +1592,8 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         UInt32 peerId = GetPeerOfMember( memberId );
         if ( 0 == peerId )
             return;
+        m_match.insert( memberId );
+        m_dropReports.erase( memberId );
         CLaunchDescription launch = MakeLaunchDescription( memberId );
         CORE::CDataNode tree( "launch" );
         launch.Serialize( tree, CORE::CDataNodeSerializableSettings() );
@@ -1234,6 +1657,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         listing.extra.Set( "serverKey", m_server.GetPublicKey() );
         listing.extra.Set( "nodeKey", m_server.GetNodePublicKey() );
         listing.extra.Set( "policyHash", m_gamePolicy.GetPolicyHashString() );
+        listing.extra.Set( "allowRelayOnly", CORE::ToString( m_state.allowRelayOnly && m_state.relayAvailable ) );
         listing.lastSeen = CORE::CDateTime::NowUTCDateTime();
         return listing;
     }
@@ -1274,6 +1698,19 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         Put( m_lobbyGrid, "vote/lastId", CORE::CVariant( m_lastVoteId ) );
         Put( m_lobbyGrid, "vote/lastResult", CORE::CVariant( m_lastVoteResult ) );
 
+        Put( m_lobbyGrid, "allowRelayOnly", CORE::CVariant( m_state.allowRelayOnly ) );
+        Put( m_lobbyGrid, "relayAvailable", CORE::CVariant( m_state.relayAvailable ) );
+        Put( m_lobbyGrid, "relayReason", CORE::CVariant( m_state.relayUnavailableReason ) );
+        Put( m_lobbyGrid, "relayDeduction", CORE::CVariant( (UInt32) m_params.leaderElection.ranking.relayOnlyDeduction ) );
+        if ( 0 != m_gameHostTerm )
+            Put( m_lobbyGrid, "game/host", CORE::CVariant( m_gameHostId ) );
+        if ( m_hasGameResult )
+        {
+            CORE::CDataNode result( "result", GUCEF_DATATYPE_OBJECT );
+            m_gameResult.SaveTo( result );
+            Put( m_lobbyGrid, "game/result", CGucefLobbyProtocol::DataTreeToVariant( result ) );
+        }
+
         CORE::CString::StringSet present;
         for ( size_t i=0; i<m_state.members.size(); ++i )
         {
@@ -1288,6 +1725,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
             Put( m_membersGrid, prefix + "latency", CORE::CVariant( member.latencyMs ) );
             Put( m_membersGrid, prefix + "joinOrder", CORE::CVariant( member.joinOrder ) );
             Put( m_membersGrid, prefix + "spectator", CORE::CVariant( member.IsSpectator() ) );
+            Put( m_membersGrid, prefix + "relayOnly", CORE::CVariant( member.relayOnly ) );
             Put( m_membersGrid, prefix + "faction", CORE::CVariant( GUCEF_NULL != slot ? slot->faction : CORE::CString::Empty ) );
             Put( m_membersGrid, prefix + "colour", CORE::CVariant( GUCEF_NULL != slot ? slot->colour : CORE::CString::Empty ) );
         }
@@ -1296,7 +1734,7 @@ class CGucefLobbyServer::CHostedLobby : public CORE::CObserver ,
         {
             if ( present.find( (*p) ) == present.end() )
             {
-                static const char* fields[] = { "name", "role", "ready", "slot", "latency", "joinOrder", "spectator", "faction", "colour" };
+                static const char* fields[] = { "name", "role", "ready", "slot", "latency", "joinOrder", "spectator", "faction", "colour", "relayOnly" };
                 for ( UInt32 f=0; f<sizeof( fields ) / sizeof( fields[ 0 ] ); ++f )
                     m_membersGrid->RemoveKey( CORE::CVariant( (*p) + "/" + fields[ f ] ) );
             }
@@ -1509,6 +1947,8 @@ CGucefLobbyServerSettings::CGucefLobbyServerSettings( void )
     , rules()
     , relayListen()
     , gameServiceName( DRN::CDRNNodeSettings().serviceName )
+    , relays()
+    , hostedByPlayer( false )
 {GUCEF_TRACE;
 
     node.serviceName = CGucefLobbyProtocol::ServiceName;
@@ -1554,6 +1994,8 @@ CGucefLobbyServerSettings::CGucefLobbyServerSettings( const CGucefLobbyServerSet
     , rules( src.rules )
     , relayListen( src.relayListen )
     , gameServiceName( src.gameServiceName )
+    , relays( src.relays )
+    , hostedByPlayer( src.hostedByPlayer )
 {GUCEF_TRACE;
 
 }
@@ -1596,6 +2038,8 @@ CGucefLobbyServerSettings::operator=( const CGucefLobbyServerSettings& src )
         rules = src.rules;
         relayListen = src.relayListen;
         gameServiceName = src.gameServiceName;
+        relays = src.relays;
+        hostedByPlayer = src.hostedByPlayer;
     }
     return *this;
 }
@@ -1628,6 +2072,8 @@ CGucefLobbyServerSettings::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "relayEnabled", node.relayEnabled );
     config.SetAttribute( "relayListen", relayListen.ToString() );
     config.SetAttribute( "gameServiceName", gameServiceName );
+    config.SetAttribute( "relays", relays.ToString() );
+    config.SetAttribute( "hostedByPlayer", hostedByPlayer );
     node.SaveConfig( *config.AddChild( "Node", GUCEF_DATATYPE_OBJECT ) );
     rules.SaveConfig( *config.AddChild( "Rules", GUCEF_DATATYPE_OBJECT ) );
     CORE::CDataNode advertiser( advertiserConfig );
@@ -1676,6 +2122,13 @@ CGucefLobbyServerSettings::LoadConfig( const CORE::CDataNode& config )
     if ( !relayListenText.IsNULLOrEmpty() && !relayListen.FromString( relayListenText ) )
         return false;
     gameServiceName = config.GetAttributeValueOrChildValueByName( "gameServiceName" ).AsString( gameServiceName, true );
+    hostedByPlayer = config.GetAttributeValueOrChildValueByName( "hostedByPlayer" ).AsBool( hostedByPlayer, true );
+    CORE::CString relaysText = config.GetAttributeValueOrChildValueByName( "relays" ).AsString( CORE::CString::Empty, true );
+    if ( !relaysText.IsNULLOrEmpty() && !relays.FromString( relaysText ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GucefLobbyServer: The relays cannot be read: " << relaysText );
+        return false;
+    }
     if ( node.serviceName.IsNULLOrEmpty() || "drn" == node.serviceName )
         node.serviceName = CGucefLobbyProtocol::ServiceName;
     const CORE::CDataNode* rulesConfig = config.FindChild( "Rules" );
@@ -1707,6 +2160,7 @@ CGucefLobbyServer::RegisterEvents( void )
     LobbyClosedEvent.Initialize();
     LobbyLaunchedEvent.Initialize();
     PlayerReportedEvent.Initialize();
+    GameResultEvent.Initialize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1928,6 +2382,33 @@ CGucefLobbyServer::GetRelayEndpoints( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CGucefLobbyServer::GetGameRelays( CORE::CString::StringVector& relays ) const
+{GUCEF_TRACE;
+
+    relays.clear();
+    CORE::CString::StringSet keys;
+    DRN::CDRNEndpointList own = GetRelayEndpoints();
+    for ( UInt32 i=0; i<own.GetCount() && relays.empty(); ++i )
+    {
+        if ( DRN::CDRNEndpoint::ChannelTypeRelay != own.Get( i ).GetChannelType() )
+        {
+            relays.push_back( own.Get( i ).ToString() );
+            keys.insert( own.Get( i ).GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true ) );
+        }
+    }
+    for ( UInt32 i=0; i<m_settings.relays.GetCount(); ++i )
+    {
+        const DRN::CDRNEndpoint& endpoint = m_settings.relays.Get( i );
+        CORE::CString key = endpoint.GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true );
+        // several endpoints of one relay are one relay
+        if ( DRN::CDRNEndpoint::ChannelTypeRelay != endpoint.GetChannelType() && ( key.IsNULLOrEmpty() || keys.insert( key ).second ) )
+            relays.push_back( endpoint.ToString() );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CGucefLobbyServer::StartRelay( void )
 {GUCEF_TRACE;
@@ -1973,6 +2454,19 @@ CGucefLobbyServer::StartRelay( void )
         return false;
     }
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "GucefLobbyServer: The relay for the game sessions is at " << m_relayNode.GetListenEndpoints().ToString() );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGucefLobbyServer::GetGameResult( const CORE::CString& lobbyId, CLobbyGameResult& result ) const
+{GUCEF_TRACE;
+
+    const CHostedLobby* lobby = FindLobby( lobbyId );
+    if ( GUCEF_NULL == lobby || !lobby->m_hasGameResult )
+        return false;
+    result = lobby->m_gameResult;
     return true;
 }
 
@@ -2712,6 +3206,8 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
         CORE::CVariant integrityBlob;
         args >> paramsBlob >> endpoints;
         args >> integrityBlob;
+        bool relayOnly = false;
+        args >> relayOnly;
         CORE::CDataNode paramsTree;
         CLobbyCreateParams params;
         if ( !CGucefLobbyProtocol::VariantToDataTree( paramsBlob, paramsTree ) || !params.LoadConfig( paramsTree ) )
@@ -2720,6 +3216,11 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
             return;
         }
         CORE::CString why;
+        if ( params.leaderElection.enabled && !params.leaderElection.IsValid( &why ) )
+        {
+            Reply( peerId, requestId, false, "The leader election settings do not go together: " + why );
+            return;
+        }
         if ( MakeGamePolicy( params.securityPolicy ).IsWeakerThan( m_settings.minimumSecurityPolicy, why ) )
         {
             Reply( peerId, requestId, false, "The security policy of the game is weaker than the server allows: " + why );
@@ -2741,7 +3242,7 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
         CORE::CString lobbyId = MakeLobbyId( ++m_lobbyCount );
         CHostedLobby* lobby = GUCEF_NEW CHostedLobby( *this, lobbyId, params );
         CORE::CString reason;
-        if ( !lobby->Start() || !lobby->Admit( client.userId, client.name, CORE::CString::Empty, false, SplitStrings( endpoints ), client.publicKey, integrity, true, reason ) )
+        if ( !lobby->Start() || !lobby->Admit( client.userId, client.name, CORE::CString::Empty, false, SplitStrings( endpoints ), client.publicKey, integrity, true, relayOnly, reason ) )
         {
             if ( GUCEF_NULL != lobby->m_session )
                 m_node.DestroySession( lobby->m_session );
@@ -2770,6 +3271,8 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
         CORE::CVariant integrityBlob;
         args >> lobbyId >> password >> asSpectator >> endpoints;
         args >> integrityBlob;
+        bool relayOnly = false;
+        args >> relayOnly;
         CORE::CValueList integrity;
         ReadIntegrity( integrityBlob, integrity );
         CHostedLobby* lobby = FindLobby( lobbyId );
@@ -2780,7 +3283,7 @@ CGucefLobbyServer::OnRequest( UInt32 peerId, UInt32 requestId, const CORE::CStri
             return;
         }
         if ( !CheckIntegrity( m_settings.expectedIntegrity, integrity, reason ) ||
-             !lobby->Admit( client.userId, client.name, password, asSpectator, SplitStrings( endpoints ), client.publicKey, integrity, false, reason ) )
+             !lobby->Admit( client.userId, client.name, password, asSpectator, SplitStrings( endpoints ), client.publicKey, integrity, false, relayOnly, reason ) )
         {
             Reply( peerId, requestId, false, reason );
             return;

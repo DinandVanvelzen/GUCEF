@@ -120,6 +120,7 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobbySummary
     bool passworded;
     CORE::CString passwordSalt;             /**< hex, when passworded */
     bool allowSpectators;
+    bool allowRelayOnly;                    /**< the rule of the lobby on relay-only members */
     UInt32 maxPlayers;
     UInt32 spectatorSlots;
     MULTIPLAY::TLobbyPhase phase;
@@ -174,6 +175,7 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobbyCodec
     static const CORE::CString KeyPassworded;
     static const CORE::CString KeyPasswordSalt;
     static const CORE::CString KeyAllowSpectators;
+    static const CORE::CString KeyAllowRelayOnly;
     static const CORE::CString KeyMaxPlayers;
     static const CORE::CString KeySpectatorSlots;
     static const CORE::CString KeyPhase;
@@ -189,6 +191,7 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobbyCodec
     static const CORE::CString MemberKeyName;
     static const CORE::CString MemberKeyPasswordProof;
     static const CORE::CString MemberKeySpectator;
+    static const CORE::CString MemberKeyRelayOnly;      /**< the member joins relay-only */
     static const CORE::CString MemberKeyReady;
     static const CORE::CString MemberKeyRequest;
 

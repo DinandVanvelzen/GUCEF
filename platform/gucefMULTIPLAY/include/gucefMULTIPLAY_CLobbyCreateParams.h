@@ -35,6 +35,11 @@
 #define GUCEF_DRN_CDRNSECURITYPOLICY_H
 #endif /* GUCEF_DRN_CDRNSECURITYPOLICY_H ? */
 
+#ifndef GUCEF_DRN_CDRNLEADERELECTIONSETTINGS_H
+#include "gucefDRN_CDRNLeaderElectionSettings.h"
+#define GUCEF_DRN_CDRNLEADERELECTIONSETTINGS_H
+#endif /* GUCEF_DRN_CDRNLEADERELECTIONSETTINGS_H ? */
+
 #ifndef GUCEF_MULTIPLAY_CLOBBYSETTINGSSCHEMA_H
 #include "gucefMULTIPLAY_CLobbySettingsSchema.h"
 #define GUCEF_MULTIPLAY_CLOBBYSETTINGSSCHEMA_H
@@ -97,6 +102,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyCreateParams : public CORE::CIConfigurabl
     TGameTopology topology;
     DRN::CDRNSecurityPolicy securityPolicy;     /**< the game's policy: its nodes, session and tokens; a lobby server refuses one weaker than its minimum */
     TLobbyInvitationVector invitations;         /**< the players asked to take part, for a lobby service that invites by name; empty for the others */
+    bool allowRelayOnly;                        /**< members may ask to be reached through relays only; the server's rule can forbid it for all lobbies */
+    DRN::CDRNLeaderElectionSettings leaderElection; /**< how the game goes on without its host, off by default */
 
     CLobbyCreateParams( void );
 

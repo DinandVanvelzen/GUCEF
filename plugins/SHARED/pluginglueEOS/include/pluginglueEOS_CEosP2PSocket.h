@@ -153,6 +153,12 @@ class GUCEF_PLUGINGLUE_EOS_EXPORT_CPP CEosP2PSocket : public CORE::CObservingNot
 
     bool IsConnectedTo( const CORE::CString& remoteUser ) const;
 
+    /**
+     *  Directly or through the relay, as the SDK told when the connection to the peer was established; EOSNETWORK_NONE
+     *  until then. For whoever comes after that event, such as the channel of an accepted connection
+     */
+    EEosNetworkType GetNetworkType( const CORE::CString& remoteUser ) const;
+
     /** Sends one packet of at most EosP2PMaxPacketSize bytes. False when it was refused: too big, no local user, the SDK said no */
     bool SendPacket( const CORE::CString& remoteUser, const void* data, UInt32 size, EEosPacketReliability reliability, UInt8 channel = 0 );
 
@@ -193,6 +199,7 @@ class GUCEF_PLUGINGLUE_EOS_EXPORT_CPP CEosP2PSocket : public CORE::CObservingNot
     struct SPeerId
     {
         char text[ EosP2PUserIdBufferSize ];
+        EEosNetworkType networkType;
     };
     typedef GUCEF::vector< SPeerId > TPeerVector;
 

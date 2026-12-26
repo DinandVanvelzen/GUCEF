@@ -56,7 +56,7 @@ namespace MULTIPLAY {
  *  cases included. Nothing here talks to the network, so a game can subclass it to change any rule.
  *
  *  Config: minPlayers, maxPlayers, allowSpectators, requireAllReady, allowForceStart, startByVote,
- *  countdownInSecs, voteDurationInSecs, closeWhenHostLeaves
+ *  countdownInSecs, voteDurationInSecs, closeWhenHostLeaves, allowRelayOnly
  */
 class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRules : public CORE::CIConfigurable
 {
@@ -89,6 +89,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRules : public CORE::CIConfigurable
     UInt32 countdownInSecs;
     UInt32 voteDurationInSecs;
     bool closeWhenHostLeaves;           /**< a LAN lobby lives in the process of its host */
+    bool allowRelayOnly;                /**< members may ask to be reached through relays only */
 
     CLobbyRules( void );
 
@@ -131,6 +132,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRules : public CORE::CIConfigurable
     virtual bool CheckColour( const CLobbyState& state, const CLobbySettingsSchema& schema, const CORE::CString& memberId, const CORE::CString& colour, CORE::CString& reason ) const;
 
     virtual bool CheckSlotKind( const CLobbyState& state, const CORE::CString& memberId, UInt32 slotIndex, TLobbySlotKind kind, CORE::CString& reason ) const;
+
+    /** Whether the member, or someone about to join, may be or stop being relay-only */
+    virtual bool CheckRelayOnly( const CLobbyState& state, const CORE::CString& memberId, bool relayOnly, CORE::CString& reason ) const;
 
     virtual bool CheckReady( const CLobbyState& state, const CORE::CString& memberId, CORE::CString& reason ) const;
 

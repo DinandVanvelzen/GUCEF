@@ -112,6 +112,27 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobby : public CILobby
     virtual bool ForceStart( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool Leave( void ) GUCEF_VIRTUAL_OVERRIDE;
 
+    virtual CLobbyRelayOnlyInfo GetRelayOnlyInfo( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SetRelayOnly( bool relayOnly ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SetRelayOnlyAllowed( bool allowed ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool RenewToken( void ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool ReportHostChange( const CLobbyHostReport& report ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool ReportMembersDropped( const CORE::CString::StringVector& memberIds ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool ReportGameResult( const CLobbyGameResult& result ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool RequestWitnessVote( UInt32 term, UInt32 winnerPeerId, const UInt8* digest ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The host the server takes the match to have after it moved, empty while it did not */
+    const CORE::CString& GetGameHostMemberId( void ) const;
+
+    /** What the members of the match report about its end; false when none did */
+    bool GetGameResult( CLobbyGameResult& result ) const;
+
+    /**
+     *  How this client entered the lobby: whether it asked to be relay-only, and the endpoints it gives the server
+     *  when it stops being so
+     */
+    void SetEntry( bool relayOnly, const CORE::CString::StringVector& localEndpoints );
+
     /** Says something in the lobby chat */
     bool SendChat( const CORE::CString& text );
 
@@ -180,6 +201,12 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobby : public CILobby
     UInt32 m_startCount;
     CORE::CString m_lastEndedVoteId;
     CORE::CString::StringSet m_startedVoteIds;
+    bool m_enteredRelayOnly;
+    CORE::CString::StringVector m_localEndpoints;
+    UInt32 m_relayDeduction;
+    CORE::CString m_gameHostId;
+    CLobbyGameResult m_gameResult;
+    bool m_hasGameResult;
 };
 
 /*-------------------------------------------------------------------------//

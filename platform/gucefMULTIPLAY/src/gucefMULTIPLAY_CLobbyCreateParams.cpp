@@ -93,6 +93,8 @@ CLobbyCreateParams::CLobbyCreateParams( void )
     , topology( GAMETOPOLOGY_CLIENT_SERVER )
     , securityPolicy()
     , invitations()
+    , allowRelayOnly( true )
+    , leaderElection()
 {GUCEF_TRACE;
 
 }
@@ -114,6 +116,8 @@ CLobbyCreateParams::CLobbyCreateParams( const CLobbyCreateParams& src )
     , topology( src.topology )
     , securityPolicy( src.securityPolicy )
     , invitations( src.invitations )
+    , allowRelayOnly( src.allowRelayOnly )
+    , leaderElection( src.leaderElection )
 {GUCEF_TRACE;
 
 }
@@ -146,6 +150,8 @@ CLobbyCreateParams::operator=( const CLobbyCreateParams& src )
         topology = src.topology;
         securityPolicy = src.securityPolicy;
         invitations = src.invitations;
+        allowRelayOnly = src.allowRelayOnly;
+        leaderElection = src.leaderElection;
     }
     return *this;
 }
@@ -176,6 +182,8 @@ CLobbyCreateParams::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "maxPlayers", maxPlayers );
     config.SetAttribute( "allowSpectators", allowSpectators );
     config.SetAttribute( "isPublic", isPublic );
+    config.SetAttribute( "allowRelayOnly", allowRelayOnly );
+    leaderElection.SaveConfig( *config.AddChild( "LeaderElection", GUCEF_DATATYPE_OBJECT ) );
     config.SetAttribute( "gameId", gameId );
     config.SetAttribute( "gameVersion", gameVersion );
     config.SetAttribute( "topology", CORE::CString( GameTopologyToString( topology ) ) );
@@ -210,6 +218,10 @@ CLobbyCreateParams::LoadConfig( const CORE::CDataNode& config )
     maxPlayers = config.GetAttributeValueOrChildValueByName( "maxPlayers" ).AsUInt32( maxPlayers, true );
     allowSpectators = config.GetAttributeValueOrChildValueByName( "allowSpectators" ).AsBool( allowSpectators, true );
     isPublic = config.GetAttributeValueOrChildValueByName( "isPublic" ).AsBool( isPublic, true );
+    allowRelayOnly = config.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( allowRelayOnly, true );
+    const CORE::CDataNode* electionNode = config.FindChild( "LeaderElection" );
+    if ( GUCEF_NULL != electionNode && !leaderElection.LoadConfig( *electionNode ) )
+        return false;
     gameId = config.GetAttributeValueOrChildValueByName( "gameId" ).AsString( gameId, true );
     gameVersion = config.GetAttributeValueOrChildValueByName( "gameVersion" ).AsString( gameVersion, true );
     topology = StringToGameTopology( config.GetAttributeValueOrChildValueByName( "topology" ).AsString( CORE::CString( GameTopologyToString( topology ) ), true ) );

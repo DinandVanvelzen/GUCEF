@@ -150,6 +150,7 @@ CLobbyMember::CLobbyMember( void )
     , slot( -1 )
     , latencyMs( -1 )
     , joinOrder( 0 )
+    , relayOnly( false )
     , statusText()
 {GUCEF_TRACE;
 
@@ -177,6 +178,8 @@ CLobbyMember::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "slot", slot );
     node.SetAttribute( "latencyMs", latencyMs );
     node.SetAttribute( "joinOrder", joinOrder );
+    if ( relayOnly )
+        node.SetAttribute( "relayOnly", relayOnly );
     if ( !statusText.IsNULLOrEmpty() )
         node.SetAttribute( "statusText", statusText );
 }
@@ -194,6 +197,7 @@ CLobbyMember::Deserialize( const CORE::CDataNode& node )
     slot = node.GetAttributeValueOrChildValueByName( "slot" ).AsInt32( -1, true );
     latencyMs = node.GetAttributeValueOrChildValueByName( "latencyMs" ).AsInt32( -1, true );
     joinOrder = node.GetAttributeValueOrChildValueByName( "joinOrder" ).AsUInt32( 0, true );
+    relayOnly = node.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( false, true );
     statusText = node.GetAttributeValueOrChildValueByName( "statusText" ).AsString( CORE::CString::Empty, true );
 }
 
@@ -335,6 +339,9 @@ CLobbyState::CLobbyState( void )
     , activeVote()
     , chatBackend()
     , chatChannel()
+    , allowRelayOnly( true )
+    , relayAvailable( false )
+    , relayUnavailableReason()
 {GUCEF_TRACE;
 
     settings.SetAllowMultipleValues( false );
@@ -354,6 +361,9 @@ CLobbyState::CLobbyState( const CLobbyState& src )
     , activeVote( src.activeVote )
     , chatBackend( src.chatBackend )
     , chatChannel( src.chatChannel )
+    , allowRelayOnly( src.allowRelayOnly )
+    , relayAvailable( src.relayAvailable )
+    , relayUnavailableReason( src.relayUnavailableReason )
 {GUCEF_TRACE;
 
 }
@@ -383,6 +393,9 @@ CLobbyState::operator=( const CLobbyState& src )
         activeVote = src.activeVote;
         chatBackend = src.chatBackend;
         chatChannel = src.chatChannel;
+        allowRelayOnly = src.allowRelayOnly;
+        relayAvailable = src.relayAvailable;
+        relayUnavailableReason = src.relayUnavailableReason;
     }
     return *this;
 }
@@ -513,6 +526,9 @@ CLobbyState::Serialize( CORE::CDataNode& domRootNode                        ,
     domRootNode.SetAttribute( "bossId", bossId );
     domRootNode.SetAttribute( "chatBackend", chatBackend );
     domRootNode.SetAttribute( "chatChannel", chatChannel );
+    domRootNode.SetAttribute( "allowRelayOnly", allowRelayOnly );
+    domRootNode.SetAttribute( "relayAvailable", relayAvailable );
+    domRootNode.SetAttribute( "relayUnavailableReason", relayUnavailableReason );
 
     CORE::CDataNode* membersNode = domRootNode.AddChild( "members", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<members.size(); ++i )
@@ -540,6 +556,9 @@ CLobbyState::Deserialize( const CORE::CDataNode& domRootNode                  ,
     bossId = domRootNode.GetAttributeValueOrChildValueByName( "bossId" ).AsString( CORE::CString::Empty, true );
     chatBackend = domRootNode.GetAttributeValueOrChildValueByName( "chatBackend" ).AsString( CORE::CString::Empty, true );
     chatChannel = domRootNode.GetAttributeValueOrChildValueByName( "chatChannel" ).AsString( CORE::CString::Empty, true );
+    allowRelayOnly = domRootNode.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( true, true );
+    relayAvailable = domRootNode.GetAttributeValueOrChildValueByName( "relayAvailable" ).AsBool( false, true );
+    relayUnavailableReason = domRootNode.GetAttributeValueOrChildValueByName( "relayUnavailableReason" ).AsString( CORE::CString::Empty, true );
 
     members.clear();
     const CORE::CDataNode* membersNode = domRootNode.FindChild( "members" );

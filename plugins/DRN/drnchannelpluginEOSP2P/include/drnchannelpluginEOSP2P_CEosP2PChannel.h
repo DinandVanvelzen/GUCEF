@@ -114,6 +114,11 @@ class GUCEF_DRNPLUGIN_EOSP2P_EXPORT_CPP CEosP2PChannel : public DRN::CIDRNChanne
 
     virtual CORE::CString GetChannelType( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** Whether the relay of Epic carries the connection; before it is established, whether only the relay may */
+    virtual bool IsRelayed( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual UInt32 GetRouteNumber( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void SetPulseGenerator( CORE::PulseGeneratorPtr pulseGenerator ) GUCEF_VIRTUAL_OVERRIDE;
 
     virtual CORE::PulseGeneratorPtr GetPulseGenerator( void ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -193,6 +198,7 @@ class GUCEF_DRNPLUGIN_EOSP2P_EXPORT_CPP CEosP2PChannel : public DRN::CIDRNChanne
     bool m_established;
     UInt64 m_deadlineInMs;
     PLUGINGLUE::EOS::EEosNetworkType m_networkType;
+    UInt32 m_routeNumber;
     UInt32 m_sent;
     UInt32 m_received;
     CEosP2PSocketEventQueue m_events;           /**< from the tick of the platform to the next pulse of m_pulseGenerator */

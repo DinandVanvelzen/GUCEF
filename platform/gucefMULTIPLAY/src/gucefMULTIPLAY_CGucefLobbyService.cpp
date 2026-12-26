@@ -181,6 +181,7 @@ CGucefLobbyService::CGucefLobbyService( void )
     , m_password()
     , m_integrity( GUCEF_NULL )
     , m_localEndpoints()
+    , m_relayOnly( false )
     , m_identity()
     , m_connectResult()
     , m_connectPending( false )
@@ -402,7 +403,8 @@ CGucefLobbyService::FailPending( const CORE::CString& reason )
 
 UInt32
 CGucefLobbyService::SendRequest( const CORE::CString& verb, const CORE::CVariant* arg1, const CORE::CVariant* arg2,
-                                 const CORE::CVariant* arg3, const CORE::CVariant* arg4, const CORE::CVariant* arg5 )
+                                 const CORE::CVariant* arg3, const CORE::CVariant* arg4, const CORE::CVariant* arg5 ,
+                                 const CORE::CVariant* arg6 )
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL == m_requests )
@@ -410,8 +412,8 @@ CGucefLobbyService::SendRequest( const CORE::CString& verb, const CORE::CVariant
     UInt32 requestId = ++m_nextRequestId;
     CORE::CVariantStream& entry = m_requests->GetWriteStream();
     entry << requestId << verb;
-    const CORE::CVariant* args[ 5 ] = { arg1, arg2, arg3, arg4, arg5 };
-    for ( UInt32 i=0; i<5; ++i )
+    const CORE::CVariant* args[ 6 ] = { arg1, arg2, arg3, arg4, arg5, arg6 };
+    for ( UInt32 i=0; i<6; ++i )
         if ( GUCEF_NULL != args[ i ] )
             entry << *args[ i ];
     entry.WriteSegmentEnd();
@@ -552,9 +554,11 @@ CGucefLobbyService::CreateLobby( const CLobbyCreateParams& params, CORE::CFuture
     CORE::CDataNode tree( "params" );
     params.SaveConfig( tree );
     CORE::CVariant blob = CGucefLobbyProtocol::DataTreeToVariant( tree );
-    CORE::CVariant endpoints( JoinStrings( m_localEndpoints ) );
+    // A relay-only player's addresses are not even given to the server
+    CORE::CVariant endpoints( m_relayOnly ? CORE::CString::Empty : JoinStrings( m_localEndpoints ) );
     CORE::CVariant integrity( MakeIntegrityBlob() );
-    UInt32 requestId = SendRequest( "create", &blob, &endpoints, &integrity );
+    CORE::CVariant relayOnly( m_relayOnly );
+    UInt32 requestId = SendRequest( "create", &blob, &endpoints, &integrity, &relayOnly );
     if ( 0 == requestId )
         return false;
     TPendingRequest& request = m_pendingRequests[ requestId ];
@@ -578,9 +582,10 @@ CGucefLobbyService::JoinLobby( const CORE::CString& lobbyId    ,
     CORE::CVariant id( lobbyId );
     CORE::CVariant secret( password );
     CORE::CVariant spectator( asSpectator );
-    CORE::CVariant endpoints( JoinStrings( m_localEndpoints ) );
+    CORE::CVariant endpoints( m_relayOnly ? CORE::CString::Empty : JoinStrings( m_localEndpoints ) );
     CORE::CVariant integrity( MakeIntegrityBlob() );
-    UInt32 requestId = SendRequest( "join", &id, &secret, &spectator, &endpoints, &integrity );
+    CORE::CVariant relayOnly( m_relayOnly );
+    UInt32 requestId = SendRequest( "join", &id, &secret, &spectator, &endpoints, &integrity, &relayOnly );
     if ( 0 == requestId )
         return false;
     TPendingRequest& request = m_pendingRequests[ requestId ];
@@ -588,6 +593,25 @@ CGucefLobbyService::JoinLobby( const CORE::CString& lobbyId    ,
     request.asSpectator = asSpectator;
     future = request.result.GetFuture();
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGucefLobbyService::SetRelayOnly( bool relayOnly, CORE::CString& /* reason */ )
+{GUCEF_TRACE;
+
+    m_relayOnly = relayOnly;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGucefLobbyService::IsRelayOnly( void ) const
+{GUCEF_TRACE;
+
+    return m_relayOnly;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -679,6 +703,7 @@ CGucefLobbyService::OnLobbyGranted( TPendingRequest& request, const CORE::CVaria
     pending.lobby = CILobbyPtr( lobby );
     pending.result = request.result;
     SubscribeToLobby( lobby );
+    lobby->SetEntry( m_relayOnly, m_localEndpoints );
     if ( !lobby->Start( endpoints, token, request.asSpectator ) )
     {
         UnsubscribeFrom( lobby );

@@ -770,6 +770,614 @@ class CGame
 
 /*-------------------------------------------------------------------------*/
 
+/** Records what a lobby tells its member about the game that runs */
+class CGameReportRecorder : public CORE::CObserver
+{
+    public:
+
+    UInt32 tokens;
+    UInt32 hostChanges;
+    UInt32 results;
+    UInt32 witnessVotes;
+    CORE::CString token;
+    CORE::CString gameHostId;
+    MULTIPLAY::CLobbyGameResult result;
+    bool witnessGiven;
+    UInt32 witnessTerm;
+
+    CGameReportRecorder( void )
+        : CORE::CObserver(), tokens( 0 ), hostChanges( 0 ), results( 0 ), witnessVotes( 0 ), token(), gameHostId(), result(), witnessGiven( false ), witnessTerm( 0 )
+    {
+    }
+
+    void Watch( MULTIPLAY::CILobbyPtr lobby )
+    {
+        if ( !lobby.IsNULL() )
+            SubscribeTo( lobby.GetPointerAlways() );
+    }
+
+    virtual const CORE::CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE
+    {
+        static const CORE::CString classTypeName = "CGameReportRecorder";
+        return classTypeName;
+    }
+
+    protected:
+
+    virtual void OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( MULTIPLAY::CILobby::TokenRenewedEvent == eventId )
+        {
+            ++tokens;
+            token = static_cast< const MULTIPLAY::CILobby::TTokenRenewedEventData* >( eventData )->GetData();
+        }
+        else
+        if ( MULTIPLAY::CILobby::GameHostChangedEvent == eventId )
+        {
+            ++hostChanges;
+            gameHostId = static_cast< const MULTIPLAY::CILobby::TMemberEventData* >( eventData )->GetData();
+        }
+        else
+        if ( MULTIPLAY::CILobby::GameResultEvent == eventId )
+        {
+            ++results;
+            result = static_cast< const MULTIPLAY::CLobbyGameResultEventData* >( eventData )->GetData();
+        }
+        else
+        if ( MULTIPLAY::CILobby::WitnessVoteEvent == eventId )
+        {
+            ++witnessVotes;
+            const MULTIPLAY::CILobby::TWitnessVoteEventData* vote = static_cast< const MULTIPLAY::CILobby::TWitnessVoteEventData* >( eventData );
+            witnessGiven = vote->isGiven;
+            witnessTerm = vote->term;
+        }
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** Starts the game of the fixture's lobby and waits until every member has its launch */
+static bool
+StartMatch( CGucefFixture& fixture, UInt32 memberCount )
+{
+    if ( !fixture.lobbies[ 0 ]->ForceStart() )
+        return false;
+    for ( UInt32 i=0; i<memberCount; ++i )
+    {
+        CCountAtLeast launched( fixture.events[ i ].launches, 1 );
+        if ( !PumpUntil( launched, 5000 ) )
+            return false;
+        CStateCondition inGame( fixture.lobbies[ i ], CStateCondition::PHASE, CORE::CString::Empty, CORE::CString::Empty, MULTIPLAY::LOBBYPHASE_IN_GAME );
+        if ( !PumpUntil( inGame, 5000 ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static MULTIPLAY::CLobbyHostReport
+MakeHostReport( UInt32 term, const CORE::CString& hostId, UInt32 hostPeerId )
+{
+    MULTIPLAY::CLobbyHostReport report;
+    report.term = term;
+    report.hostMemberId = hostId;
+    report.hostPeerId = hostPeerId;
+    return report;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Adds the CHECKs of the given peers agreeing with the digest of the report */
+static void
+AddAgreeingChecks( MULTIPLAY::CLobbyHostReport& report, UInt32 count )
+{
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        DRN::CDRNLeaderCheck check;
+        check.term = report.term;
+        check.peerId = i + 1;
+        check.code = DRN::DRN_LEADERCHECK_AGREES;
+        DRN::CDRNCrypto::FromHex( report.digest, check.digest, sizeof( check.digest ) );
+        report.checks.push_back( check );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+PerformLobbyHostMigrationTests( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Test: Relay-only rules: refused without an independent relay or when the lobby forbids it, a member in it cannot ready or start" )
+        try
+        {
+            MULTIPLAY::CLobbyRules rules;
+            MULTIPLAY::CLobbyState state;
+            CORE::CString reason;
+            rules.ApplyJoin( state, "a", "Alice", false );
+            rules.ApplyJoin( state, "b", "Bob", false );
+            state.relayUnavailableReason = "no relay here";
+            ASSERT_FALSE( rules.CheckRelayOnly( state, "a", true, reason ) );
+            ASSERT_TRUE( "no relay here" == reason );
+            ASSERT_TRUE( rules.CheckRelayOnly( state, "a", false, reason ) );
+            state.relayAvailable = true;
+            ASSERT_TRUE( rules.CheckRelayOnly( state, "a", true, reason ) );
+            state.allowRelayOnly = false;
+            ASSERT_FALSE( rules.CheckRelayOnly( state, "a", true, reason ) );
+
+            state.FindMember( "b" )->relayOnly = true;
+            state.FindMember( "a" )->ready = true;
+            state.FindMember( "b" )->ready = true;
+            ASSERT_FALSE( rules.CheckReady( state, "b", reason ) );
+            ASSERT_FALSE( rules.IsStartAllowed( state, reason ) );
+            rules.allowForceStart = true;
+            bool needsVote = false;
+            ASSERT_FALSE( rules.CheckStart( state, "a", true, needsVote, reason ) );
+            state.allowRelayOnly = true;
+            ASSERT_TRUE( rules.IsStartAllowed( state, reason ) );
+            ASSERT_TRUE( rules.CheckStart( state, "a", true, needsVote, reason ) );
+
+            rules.allowRelayOnly = false;
+            ASSERT_FALSE( rules.CheckRelayOnly( state, "a", true, reason ) );
+            CORE::CDataNode config( "Rules" );
+            ASSERT_TRUE( rules.SaveConfig( config ) );
+            MULTIPLAY::CLobbyRules loaded;
+            ASSERT_TRUE( loaded.LoadConfig( config ) && !loaded.allowRelayOnly );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The launch description carries the election, the relays and the host's peer id; a relay-only member connects through them only" )
+        try
+        {
+            MULTIPLAY::CLaunchDescription launch;
+            launch.lobbyId = "lobby-1";
+            launch.sessionName = "gucef.game.lobby-1";
+            launch.serverMemberId = "a";
+            launch.localMemberId = "b";
+            launch.token = "token";
+            launch.relays.push_back( "udp://127.0.0.1:4001?key=aa" );
+            launch.relays.push_back( "udp://127.0.0.1:4002?key=bb" );
+            launch.relay = launch.relays.front();
+            launch.allowRelayOnly = true;
+            launch.hostPeerId = 3;
+            launch.leaderElection.enabled = true;
+            launch.leaderElection.suspectAfterMs = 1234;
+            MULTIPLAY::CLaunchMember host;
+            host.id = "a";
+            host.endpoints.push_back( "udp://127.0.0.1:5000" );
+            launch.members.push_back( host );
+            MULTIPLAY::CLaunchMember self;
+            self.id = "b";
+            launch.members.push_back( self );
+
+            CORE::CDataNode tree( "launch" );
+            ASSERT_TRUE( launch.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
+            MULTIPLAY::CLaunchDescription read;
+            REQUIRE_TRUE( read.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) );
+            ASSERT_TRUE( 2 == read.relays.size() && read.relay == launch.relay && read.allowRelayOnly && 3 == read.hostPeerId );
+            ASSERT_TRUE( read.leaderElection.enabled && 1234 == read.leaderElection.suspectAfterMs );
+            ASSERT_FALSE( read.IsLocalMemberRelayOnly() );
+
+            // Every member gets the login settings, each may come to host
+            DRN::CDRNNodeSettings node;
+            node.listenEndpoints.FromString( "udp://127.0.0.1:5001" );
+            read.ApplyToNodeSettings( node );
+            ASSERT_TRUE( "token" == node.auth.authenticatorType && !node.listenEndpoints.IsEmpty() );
+            DRN::CDRNSessionSettings session;
+            read.MakeSessionSettings( session );
+            ASSERT_TRUE( session.leaderElection.enabled && !session.relayOnly && session.allowRelayOnlyMembers );
+
+            DRN::CDRNEndpointList hostEndpoints;
+            REQUIRE_TRUE( read.GetHostEndpoints( hostEndpoints ) );
+            ASSERT_TRUE( 3 == hostEndpoints.GetCount() && "udp" == hostEndpoints.Get( 0 ).GetChannelType() && "relay" == hostEndpoints.Get( 2 ).GetChannelType() );
+
+            read.members[ 1 ].relayOnly = true;
+            ASSERT_TRUE( read.IsLocalMemberRelayOnly() );
+            node.relayEnabled = true;
+            read.ApplyToNodeSettings( node );
+            ASSERT_TRUE( node.listenEndpoints.IsEmpty() && !node.relayEnabled );
+            read.MakeSessionSettings( session );
+            ASSERT_TRUE( session.relayOnly );
+            hostEndpoints.Clear();
+            REQUIRE_TRUE( read.GetHostEndpoints( hostEndpoints ) );
+            ASSERT_TRUE( 2 == hostEndpoints.GetCount() && "relay" == hostEndpoints.Get( 0 ).GetChannelType() && "relay" == hostEndpoints.Get( 1 ).GetChannelType() );
+            ASSERT_TRUE( -1 != hostEndpoints.Get( 0 ).ToString().HasSubstr( "/gucef.game.lobby-1/3", true ) );
+            DRN::CDRNEndpointList bindings;
+            CORE::CString realm;
+            ASSERT_TRUE( read.GetRelayBindings( bindings, realm ) && 2 == bindings.GetCount() && read.sessionName == realm );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A host report and a game result keep their values as data trees, what cannot be is refused" )
+        try
+        {
+            MULTIPLAY::CLobbyHostReport report = MakeHostReport( 4, "b", 2 );
+            report.digest = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+            AddAgreeingChecks( report, 3 );
+            report.checks.push_back( report.checks[ 0 ] );      // one peer counts once
+            CORE::CDataNode tree( "report" );
+            report.SaveTo( tree );
+            MULTIPLAY::CLobbyHostReport read;
+            REQUIRE_TRUE( read.LoadFrom( tree ) );
+            ASSERT_TRUE( read.IsSameChange( report ) && 4 == read.checks.size() && 3 == read.CountAgreeingChecks() );
+            tree.SetAttribute( "digest", CORE::CString( "xyz" ) );
+            ASSERT_FALSE( read.LoadFrom( tree ) );
+            tree.SetAttribute( "digest", CORE::CString::Empty );
+            tree.SetAttribute( "term", (UInt32) 0 );
+            ASSERT_FALSE( read.LoadFrom( tree ) );
+
+            DRN::CDRNLeaderChangeInfo info;
+            info.term = 7;
+            info.newLeaderPeerId = 5;
+            memset( info.digest, 0, sizeof( info.digest ) );
+            MULTIPLAY::CLobbyHostReport made = MULTIPLAY::CLobbyHostReport::FromLeaderChange( info, "c" );
+            ASSERT_TRUE( 7 == made.term && 5 == made.hostPeerId && "c" == made.hostMemberId && made.digest.IsNULLOrEmpty() );
+            info.digest[ 31 ] = 1;
+            made = MULTIPLAY::CLobbyHostReport::FromLeaderChange( info, "c" );
+            ASSERT_TRUE( 64 == made.digest.Length() );
+
+            MULTIPLAY::CLobbyGameResult result;
+            result.choiceName = "drop";
+            result.closeReason = 3;
+            MULTIPLAY::CLobbyGameResult::CMissingMember missing;
+            missing.memberId = "c";
+            missing.timesMissing = 2;
+            missing.missingForMs = 9000;
+            result.missing.push_back( missing );
+            result.droppedMemberIds.push_back( "c" );
+            result.droppedMemberIds.push_back( "d" );
+            CORE::CDataNode resultTree( "result" );
+            result.SaveTo( resultTree );
+            MULTIPLAY::CLobbyGameResult readResult;
+            REQUIRE_TRUE( readResult.LoadFrom( resultTree ) );
+            ASSERT_TRUE( readResult.IsSameOutcome( result ) && 1 == readResult.missing.size() && 9000 == readResult.missing[ 0 ].missingForMs );
+            std::swap( readResult.droppedMemberIds[ 0 ], readResult.droppedMemberIds[ 1 ] );
+            ASSERT_TRUE( readResult.IsSameOutcome( result ) );
+            readResult.choiceName = "end";
+            ASSERT_FALSE( readResult.IsSameOutcome( result ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A relay-only member: no address of it reaches the others and it is given none; turning it off gives its address" )
+        try
+        {
+            CGucefFixture fixture;
+            fixture.serverSettings.node.relayEnabled = true;
+            REQUIRE_TRUE( fixture.StartServer() );
+            for ( UInt32 i=0; i<3; ++i )
+                REQUIRE_TRUE( fixture.Connect( i ) );
+            CORE::CString reason;
+            REQUIRE_TRUE( fixture.services[ 1 ]->SetRelayOnly( true, reason ) && fixture.services[ 1 ]->IsRelayOnly() );
+            REQUIRE_TRUE( fixture.Enter( 0, true, false ) && fixture.Enter( 1, false, false ) && fixture.Enter( 2, false, false ) );
+            CStateCondition everyone( fixture.lobbies[ 0 ], CStateCondition::MEMBER_COUNT, CORE::CString::Empty, CORE::CString::Empty, 3 );
+            REQUIRE_TRUE( PumpUntil( everyone, 5000 ) );
+            REQUIRE_TRUE( GUCEF_NULL != fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] ) );
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] )->relayOnly );
+            MULTIPLAY::CLobbyRelayOnlyInfo info = fixture.lobbies[ 1 ]->GetRelayOnlyInfo();
+            ASSERT_TRUE( info.isAvailable && info.isAllowed && info.isOn && 100 == info.scoreDeduction );
+            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetRelayOnlyInfo().isOn );
+
+            REQUIRE_TRUE( StartMatch( fixture, 3 ) );
+            const MULTIPLAY::CLaunchDescription& hostLaunch = fixture.events[ 0 ].launch;
+            const MULTIPLAY::CLaunchDescription& relayLaunch = fixture.events[ 1 ].launch;
+            REQUIRE_TRUE( GUCEF_NULL != hostLaunch.FindMember( Ids[ 1 ] ) && GUCEF_NULL != hostLaunch.FindMember( Ids[ 2 ] ) );
+            ASSERT_TRUE( hostLaunch.FindMember( Ids[ 1 ] )->endpoints.empty() && hostLaunch.FindMember( Ids[ 1 ] )->relayOnly );
+            ASSERT_TRUE( 1 == hostLaunch.FindMember( Ids[ 2 ] )->endpoints.size() );
+            ASSERT_TRUE( relayLaunch.IsLocalMemberRelayOnly() && 1 == relayLaunch.relays.size() );
+            for ( size_t i=0; i<relayLaunch.members.size(); ++i )
+                ASSERT_TRUE( relayLaunch.members[ i ].endpoints.empty() );
+            CORE::CString json;
+            ASSERT_TRUE( hostLaunch.ToJsonString( json ) );
+            ASSERT_TRUE( -1 == json.HasSubstr( fixture.GameEndpoint( 1 ), true ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The boss forbids relay-only: its members lose their readiness, the start is refused and nobody joins with it; off again it can start" )
+        try
+        {
+            CGucefFixture fixture;
+            fixture.serverSettings.node.relayEnabled = true;
+            REQUIRE_TRUE( fixture.StartServer() );
+            for ( UInt32 i=0; i<3; ++i )
+                REQUIRE_TRUE( fixture.Connect( i ) );
+            CORE::CString reason;
+            REQUIRE_TRUE( fixture.services[ 1 ]->SetRelayOnly( true, reason ) && fixture.services[ 2 ]->SetRelayOnly( true, reason ) );
+            REQUIRE_TRUE( fixture.Enter( 0, true, false ) && fixture.Enter( 1, false, false ) );
+            CStateCondition both( fixture.lobbies[ 0 ], CStateCondition::MEMBER_COUNT, CORE::CString::Empty, CORE::CString::Empty, 2 );
+            REQUIRE_TRUE( PumpUntil( both, 5000 ) );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->SetReady( true ) );
+            CStateCondition ready( fixture.lobbies[ 0 ], CStateCondition::READY_OF, Ids[ 1 ], CORE::CString::Empty, 1 );
+            REQUIRE_TRUE( PumpUntil( ready, 5000 ) );
+
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->SetRelayOnlyAllowed( true ) );     // not the boss
+            CCountAtLeast notBoss( fixture.events[ 1 ].refusals, 1 );
+            ASSERT_TRUE( PumpUntil( notBoss, 5000 ) && "allowRelayOnly" == fixture.events[ 1 ].refusedWhat );
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->SetRelayOnlyAllowed( false ) );
+            CStateCondition unready( fixture.lobbies[ 0 ], CStateCondition::READY_OF, Ids[ 1 ], CORE::CString::Empty, 0 );
+            ASSERT_TRUE( PumpUntil( unready, 5000 ) );
+            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetState().allowRelayOnly );
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->ForceStart() );
+            CCountAtLeast refused( fixture.events[ 0 ].refusals, 1 );
+            ASSERT_TRUE( PumpUntil( refused, 5000 ) && "forceStart" == fixture.events[ 0 ].refusedWhat );
+            ASSERT_FALSE( fixture.Enter( 2, false, false ) );
+
+            // The member stops being relay-only: the others get its address
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->SetRelayOnly( false ) );
+            PumpFor( 500 );
+            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] )->relayOnly );
+            REQUIRE_TRUE( StartMatch( fixture, 2 ) );
+            const MULTIPLAY::CLaunchMember* member = fixture.events[ 0 ].launch.FindMember( Ids[ 1 ] );
+            REQUIRE_TRUE( GUCEF_NULL != member );
+            ASSERT_TRUE( !member->relayOnly && 1 == member->endpoints.size() && fixture.GameEndpoint( 1 ) == member->endpoints[ 0 ] );
+            ASSERT_FALSE( fixture.events[ 0 ].launch.allowRelayOnly );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Relay-only needs a relay that no participant runs: none, a server in a player's process and a forbidding server refuse it" )
+        try
+        {
+            for ( UInt32 variant=0; variant<3; ++variant )
+            {
+                CGucefFixture fixture;
+                fixture.serverSettings.node.relayEnabled = variant > 0;
+                fixture.serverSettings.hostedByPlayer = 1 == variant;
+                fixture.serverSettings.rules.allowRelayOnly = 2 != variant;
+                REQUIRE_TRUE( fixture.StartServer() );
+                REQUIRE_TRUE( fixture.Connect( 0 ) && fixture.Connect( 1 ) );
+                REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
+                CORE::CString reason;
+                REQUIRE_TRUE( fixture.services[ 1 ]->SetRelayOnly( true, reason ) );
+                ASSERT_FALSE( fixture.Enter( 1, false, false ) );
+                const MULTIPLAY::CLobbyRelayOnlyInfo info = fixture.lobbies[ 0 ]->GetRelayOnlyInfo();
+                ASSERT_TRUE( ( 2 == variant ) == info.isAvailable && !info.reason.IsNULLOrEmpty() );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A member of the match gets a new game token that opens the game, before the game there is none" )
+        try
+        {
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.Setup( 2 ) );
+            CGameReportRecorder reports;
+            reports.Watch( fixture.lobbies[ 1 ] );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->RenewToken() );
+            CCountAtLeast refused( fixture.events[ 1 ].refusals, 1 );
+            ASSERT_TRUE( PumpUntil( refused, 5000 ) && "token" == fixture.events[ 1 ].refusedWhat && 0 == reports.tokens );
+            REQUIRE_TRUE( StartMatch( fixture, 2 ) );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->RenewToken() );
+            CCountAtLeast renewed( reports.tokens, 1 );
+            REQUIRE_TRUE( PumpUntil( renewed, 5000 ) );
+
+            GUCEF::vector< MULTIPLAY::CLaunchDescription > launches;
+            launches.push_back( fixture.events[ 0 ].launch );
+            launches.push_back( fixture.events[ 1 ].launch );
+            launches[ 1 ].token = reports.token;
+            CGame game;
+            ASSERT_TRUE( game.Start( launches ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The server takes a new host once a quorum of the match reports it, and names it to those who join later" )
+        try
+        {
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.Setup( 3 ) );
+            REQUIRE_TRUE( StartMatch( fixture, 3 ) );
+            CGameReportRecorder reports;
+            reports.Watch( fixture.lobbies[ 2 ] );
+
+            // One member of three is no quorum, a report of another host or term does not add to it
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( MakeHostReport( 2, Ids[ 1 ], 2 ) ) );
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( MakeHostReport( 2, Ids[ 2 ], 3 ) ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( fixture.Lobby( 2 ).GetGameHostMemberId().IsNULLOrEmpty() );
+
+            // A round of an election has to show its CHECKs
+            MULTIPLAY::CLobbyHostReport elected = MakeHostReport( 2, Ids[ 1 ], 2 );
+            elected.digest = "1111111111111111111111111111111111111111111111111111111111111111";
+            AddAgreeingChecks( elected, 1 );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( elected ) );
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( elected ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( 0 == reports.hostChanges );
+
+            elected.checks.clear();
+            AddAgreeingChecks( elected, 2 );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( elected ) );
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( elected ) );
+            CCountAtLeast changed( reports.hostChanges, 1 );
+            REQUIRE_TRUE( PumpUntil( changed, 5000 ) );
+            ASSERT_TRUE( Ids[ 1 ] == reports.gameHostId );
+
+            // An earlier term changes nothing
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->ReportHostChange( MakeHostReport( 2, Ids[ 0 ], 1 ) ) );
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( MakeHostReport( 2, Ids[ 0 ], 1 ) ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( Ids[ 1 ] == fixture.Lobby( 2 ).GetGameHostMemberId() );
+
+            // A spectator who joins the match in progress is sent to the new host
+            REQUIRE_TRUE( fixture.Connect( 4 ) && fixture.Enter( 4, false, true ) );
+            CCountAtLeast launched( fixture.events[ 4 ].launches, 1 );
+            REQUIRE_TRUE( PumpUntil( launched, 5000 ) );
+            const MULTIPLAY::CLaunchDescription& late = fixture.events[ 4 ].launch;
+            ASSERT_TRUE( Ids[ 1 ] == late.serverMemberId && 2 == late.hostPeerId );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Of a match of two the one that is left reports the new host alone, with both there one does not" )
+        try
+        {
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.Setup( 2 ) );
+            REQUIRE_TRUE( StartMatch( fixture, 2 ) );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( MakeHostReport( 2, Ids[ 1 ], 2 ) ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( fixture.Lobby( 1 ).GetGameHostMemberId().IsNULLOrEmpty() );
+
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->Leave() );
+            CStateCondition alone( fixture.lobbies[ 1 ], CStateCondition::MEMBER_COUNT, CORE::CString::Empty, CORE::CString::Empty, 1 );
+            REQUIRE_TRUE( PumpUntil( alone, 5000 ) );
+            CGameReportRecorder reports;
+            reports.Watch( fixture.lobbies[ 1 ] );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( MakeHostReport( 2, Ids[ 1 ], 2 ) ) );
+            CCountAtLeast changed( reports.hostChanges, 1 );
+            ASSERT_TRUE( PumpUntil( changed, 5000 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The server is a witness with one vote per term, which completes the half of an even match; in a player's process it is none" )
+        try
+        {
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.Setup( 4 ) );
+            REQUIRE_TRUE( StartMatch( fixture, 4 ) );
+            CGameReportRecorder reports;
+            reports.Watch( fixture.lobbies[ 1 ] );
+            UInt8 digest[ DRN::DRN_LEADER_DIGEST_SIZE ];
+            memset( digest, 0x22, sizeof( digest ) );
+            UInt8 other[ DRN::DRN_LEADER_DIGEST_SIZE ];
+            memset( other, 0x33, sizeof( other ) );
+
+            // two of four are half: not enough by themselves
+            MULTIPLAY::CLobbyHostReport elected = MakeHostReport( 3, Ids[ 1 ], 2 );
+            elected.digest = CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) );
+            AddAgreeingChecks( elected, 2 );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( elected ) );
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( elected ) );
+            PumpFor( 500 );
+            ASSERT_TRUE( fixture.Lobby( 1 ).GetGameHostMemberId().IsNULLOrEmpty() );
+
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->RequestWitnessVote( 3, 2, digest ) );
+            CCountAtLeast first( reports.witnessVotes, 1 );
+            REQUIRE_TRUE( PumpUntil( first, 5000 ) );
+            ASSERT_TRUE( reports.witnessGiven && 3 == reports.witnessTerm );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->RequestWitnessVote( 3, 3, other ) );
+            CCountAtLeast second( reports.witnessVotes, 2 );
+            REQUIRE_TRUE( PumpUntil( second, 5000 ) );
+            ASSERT_FALSE( reports.witnessGiven );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->RequestWitnessVote( 3, 2, digest ) );
+            CCountAtLeast third( reports.witnessVotes, 3 );
+            REQUIRE_TRUE( PumpUntil( third, 5000 ) );
+            ASSERT_TRUE( reports.witnessGiven );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->RequestWitnessVote( 2, 2, digest ) );
+            CCountAtLeast fourth( reports.witnessVotes, 4 );
+            REQUIRE_TRUE( PumpUntil( fourth, 5000 ) );
+            ASSERT_FALSE( reports.witnessGiven );
+
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( elected ) );
+            CCountAtLeast changed( reports.hostChanges, 1 );
+            ASSERT_TRUE( PumpUntil( changed, 5000 ) );
+
+            CGucefFixture playerRun;
+            playerRun.serverSettings.hostedByPlayer = true;
+            REQUIRE_TRUE( playerRun.Setup( 2 ) );
+            REQUIRE_TRUE( StartMatch( playerRun, 2 ) );
+            CGameReportRecorder playerReports;
+            playerReports.Watch( playerRun.lobbies[ 1 ] );
+            ASSERT_TRUE( playerRun.lobbies[ 1 ]->RequestWitnessVote( 3, 2, digest ) );
+            CCountAtLeast noWitness( playerRun.events[ 1 ].refusals, 1 );
+            ASSERT_TRUE( PumpUntil( noWitness, 5000 ) && "witness" == playerRun.events[ 1 ].refusedWhat && 0 == playerReports.witnessVotes );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A game result counts when the majority of the match reports it, a dropped member does not count any more" )
+        try
+        {
+            CGucefFixture fixture;
+            REQUIRE_TRUE( fixture.Setup( 3 ) );
+            REQUIRE_TRUE( StartMatch( fixture, 3 ) );
+            CGameReportRecorder reports;
+            reports.Watch( fixture.lobbies[ 0 ] );
+
+            MULTIPLAY::CLobbyGameResult other;
+            other.choiceName = "end";
+            other.droppedMemberIds.push_back( Ids[ 0 ] );
+            MULTIPLAY::CLobbyGameResult result;
+            result.choiceName = "drop";
+            result.droppedMemberIds.push_back( Ids[ 2 ] );
+
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportGameResult( other ) );
+            CCountAtLeast first( reports.results, 1 );
+            REQUIRE_TRUE( PumpUntil( first, 5000 ) );
+            ASSERT_TRUE( !reports.result.isSettled && 1 == reports.result.reporterCount );
+            MULTIPLAY::CLobbyGameResult kept;
+            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && !kept.isSettled );
+
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->ReportGameResult( result ) );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportGameResult( result ) );
+            CCountAtLeast second( reports.results, 2 );
+            REQUIRE_TRUE( PumpUntil( second, 5000 ) );
+            PumpFor( 200 );
+            ASSERT_TRUE( reports.result.isSettled && 2 == reports.result.reporterCount && "drop" == reports.result.choiceName );
+            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && kept.isSettled && kept.IsSameOutcome( result ) );
+
+            // Settled: what the other side says afterwards changes nothing
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportGameResult( other ) );
+            PumpFor( 300 );
+            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && "drop" == kept.choiceName );
+
+            // Dropped by two of three, the third cannot report any more
+            CORE::CString::StringVector dropped;
+            dropped.push_back( Ids[ 2 ] );
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->ReportMembersDropped( dropped ) );
+            ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportMembersDropped( dropped ) );
+            PumpFor( 300 );
+            const UInt32 refusals = fixture.events[ 2 ].refusals;
+            ASSERT_TRUE( fixture.lobbies[ 2 ]->RenewToken() );
+            CCountAtLeast refused( fixture.events[ 2 ].refusals, refusals + 1 );
+            ASSERT_TRUE( PumpUntil( refused, 5000 ) && "token" == fixture.events[ 2 ].refusedWhat );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 SetTestAppExecutable( const char* argv0 )
 {GUCEF_TRACE;
@@ -2243,6 +2851,8 @@ PerformGucefLobbyTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     UnregisterMemoryChannelFactories();
+
+    PerformLobbyHostMigrationTests();
 }
 
 /*-------------------------------------------------------------------------*/

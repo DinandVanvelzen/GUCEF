@@ -72,6 +72,7 @@ CLaunchMember::CLaunchMember( void )
     , endpoints()
     , publicKey()
     , integrity()
+    , relayOnly( false )
 {GUCEF_TRACE;
 
 }
@@ -91,6 +92,8 @@ CLaunchMember::Serialize( CORE::CDataNode& node ) const
         node.SetAttribute( "publicKey", publicKey );
     if ( integrity.GetKeyCount() > 0 )
         node.SetAttributesOfChildByName( "integrity", integrity );
+    if ( relayOnly )
+        node.SetAttribute( "relayOnly", relayOnly );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -107,6 +110,7 @@ CLaunchMember::Deserialize( const CORE::CDataNode& node )
     publicKey = node.GetAttributeValueOrChildValueByName( "publicKey" ).AsString( CORE::CString::Empty, true );
     integrity.Clear();
     node.GetAttributesOfChildByName( "integrity", integrity );
+    relayOnly = node.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( false, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -129,6 +133,10 @@ CLaunchDescription::CLaunchDescription( void )
     , spectator( false )
     , serverPublicKey()
     , securityPolicy()
+    , relays()
+    , allowRelayOnly( false )
+    , leaderElection()
+    , hostPeerId( 1 )
 {GUCEF_TRACE;
 
 }
@@ -153,6 +161,10 @@ CLaunchDescription::CLaunchDescription( const CLaunchDescription& src )
     , spectator( src.spectator )
     , serverPublicKey( src.serverPublicKey )
     , securityPolicy( src.securityPolicy )
+    , relays( src.relays )
+    , allowRelayOnly( src.allowRelayOnly )
+    , leaderElection( src.leaderElection )
+    , hostPeerId( src.hostPeerId )
 {GUCEF_TRACE;
 
 }
@@ -188,6 +200,10 @@ CLaunchDescription::operator=( const CLaunchDescription& src )
         spectator = src.spectator;
         serverPublicKey = src.serverPublicKey;
         securityPolicy = src.securityPolicy;
+        relays = src.relays;
+        allowRelayOnly = src.allowRelayOnly;
+        leaderElection = src.leaderElection;
+        hostPeerId = src.hostPeerId;
     }
     return *this;
 }
@@ -220,6 +236,19 @@ CLaunchDescription::GetHostEndpoints( CORE::CString::StringVector& endpoints ) c
 
 /*-------------------------------------------------------------------------*/
 
+/**
+ *  Whether an endpoint of a relay-only member can be used as it is: an endpoint of Epic Online Services shows no address,
+ *  and whoever is relay-only there has the relays of Epic forced
+ */
+static bool
+IsThroughPlatformRelay( const DRN::CDRNEndpoint& endpoint )
+{GUCEF_TRACE;
+
+    return "eos-p2p" == endpoint.GetChannelType();
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CLaunchDescription::IsLocalMemberHost( void ) const
 {GUCEF_TRACE;
@@ -231,14 +260,48 @@ CLaunchDescription::IsLocalMemberHost( void ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CLaunchDescription::IsLocalMemberRelayOnly( void ) const
+{GUCEF_TRACE;
+
+    const CLaunchMember* member = FindMember( localMemberId );
+    return GUCEF_NULL != member && member->relayOnly;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CLaunchDescription::GetRelayBinding( DRN::CDRNEndpoint& relayService, CORE::CString& realm, UInt32& relayPeerId ) const
 {GUCEF_TRACE;
 
     if ( relay.IsNULLOrEmpty() || !relayService.FromString( relay ) )
         return false;
     realm = sessionName;
-    relayPeerId = 1;
+    relayPeerId = hostPeerId;
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CLaunchDescription::GetRelayBindings( DRN::CDRNEndpointList& relayServices, CORE::CString& realm ) const
+{GUCEF_TRACE;
+
+    realm = sessionName;
+    CORE::CString::StringVector all( relays );
+    if ( all.empty() && !relay.IsNULLOrEmpty() )
+        all.push_back( relay );
+
+    bool found = false;
+    for ( size_t i=0; i<all.size(); ++i )
+    {
+        DRN::CDRNEndpoint service;
+        if ( service.FromString( all[ i ] ) )
+        {
+            relayServices.Add( service );
+            found = true;
+        }
+    }
+    return found;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -249,19 +312,22 @@ CLaunchDescription::GetHostEndpoints( DRN::CDRNEndpointList& endpoints ) const
 
     CORE::CString::StringVector hostEndpoints;
     bool found = GetHostEndpoints( hostEndpoints );
+    // a relay-only member does not connect to anyone directly
+    const bool relayOnly = IsLocalMemberRelayOnly();
     for ( size_t i=0; i<hostEndpoints.size(); ++i )
     {
         DRN::CDRNEndpoint endpoint;
-        if ( endpoint.FromString( hostEndpoints[ i ] ) )
+        if ( endpoint.FromString( hostEndpoints[ i ] ) && ( !relayOnly || IsThroughPlatformRelay( endpoint ) ) )
             endpoints.Add( endpoint );
     }
 
-    DRN::CDRNEndpoint relayService;
+    DRN::CDRNEndpointList relayServices;
     CORE::CString realm;
-    UInt32 relayPeerId = 0;
-    if ( GetRelayBinding( relayService, realm, relayPeerId ) )
+    GetRelayBindings( relayServices, realm );
+    for ( UInt32 i=0; i<relayServices.GetCount(); ++i )
     {
-        DRN::CDRNEndpoint relayed( "relay://" + relayService.GetAddress() + "/" + realm + "/" + CORE::ToString( relayPeerId ) +
+        const DRN::CDRNEndpoint& relayService = relayServices.Get( i );
+        DRN::CDRNEndpoint relayed( "relay://" + relayService.GetAddress() + "/" + realm + "/" + CORE::ToString( hostPeerId ) +
                                    "?via=" + DRN::CDRNEndpoint::SchemeForChannelType( relayService.GetChannelType() ) );
         // the link with the relay runs under the relay's policy and pins its key, the game's link over it under the game's
         CORE::CString relayPolicy = relayService.GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true );
@@ -287,6 +353,9 @@ CLaunchDescription::MakeSessionSettings( DRN::CDRNSessionSettings& settings ) co
     settings.topology = GAMETOPOLOGY_PEER_TO_PEER == topology ? DRN::DRN_TOPOLOGY_PEER_TO_PEER : DRN::DRN_TOPOLOGY_CLIENT_SERVER;
     settings.maxMembers = (UInt32) members.size();
     settings.securityPolicy = securityPolicy;
+    settings.leaderElection = leaderElection;
+    settings.relayOnly = IsLocalMemberRelayOnly();
+    settings.allowRelayOnlyMembers = allowRelayOnly;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -310,8 +379,17 @@ CLaunchDescription::ApplyToNodeSettings( DRN::CDRNNodeSettings& settings ) const
 {GUCEF_TRACE;
 
     settings.securityPolicy = securityPolicy;
-    if ( IsLocalMemberHost() || GAMETOPOLOGY_PEER_TO_PEER == topology )
+    if ( IsLocalMemberHost() || GAMETOPOLOGY_PEER_TO_PEER == topology || leaderElection.enabled )
         MakeAuthSettings( settings.auth );
+    if ( IsLocalMemberRelayOnly() )
+    {
+        DRN::CDRNEndpointList relayed;
+        for ( UInt32 i=0; i<settings.listenEndpoints.GetCount(); ++i )
+            if ( IsThroughPlatformRelay( settings.listenEndpoints.Get( i ) ) )
+                relayed.Add( settings.listenEndpoints.Get( i ) );
+        settings.listenEndpoints = relayed;
+        settings.relayEnabled = false;
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -393,6 +471,10 @@ CLaunchDescription::Serialize( CORE::CDataNode& domRootNode                     
     domRootNode.SetAttribute( "spectator", spectator );
     domRootNode.SetAttribute( "serverPublicKey", serverPublicKey );
     securityPolicy.SaveConfig( *domRootNode.AddChild( "securityPolicy", GUCEF_DATATYPE_OBJECT ) );
+    domRootNode.SetValuesOfChildByName( "relays", relays );
+    domRootNode.SetAttribute( "allowRelayOnly", allowRelayOnly );
+    domRootNode.SetAttribute( "hostPeerId", hostPeerId );
+    leaderElection.SaveConfig( *domRootNode.AddChild( "LeaderElection", GUCEF_DATATYPE_OBJECT ) );
 
     CORE::CDataNode* membersNode = domRootNode.AddChild( "members", GUCEF_DATATYPE_ARRAY );
     for ( size_t i=0; i<members.size(); ++i )
@@ -428,6 +510,17 @@ CLaunchDescription::Deserialize( const CORE::CDataNode& domRootNode             
     securityPolicy = DRN::CDRNSecurityPolicy();
     const CORE::CDataNode* policyNode = domRootNode.FindChild( "securityPolicy" );
     if ( GUCEF_NULL != policyNode && !securityPolicy.LoadConfig( *policyNode ) )
+        return false;
+
+    relays.clear();
+    domRootNode.GetValuesOfChildByName( "relays", relays );
+    if ( relays.empty() && !relay.IsNULLOrEmpty() )
+        relays.push_back( relay );
+    allowRelayOnly = domRootNode.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( false, true );
+    hostPeerId = domRootNode.GetAttributeValueOrChildValueByName( "hostPeerId" ).AsUInt32( 1, true );
+    leaderElection = DRN::CDRNLeaderElectionSettings();
+    const CORE::CDataNode* electionNode = domRootNode.FindChild( "LeaderElection" );
+    if ( GUCEF_NULL != electionNode && !leaderElection.LoadConfig( *electionNode ) )
         return false;
 
     members.clear();

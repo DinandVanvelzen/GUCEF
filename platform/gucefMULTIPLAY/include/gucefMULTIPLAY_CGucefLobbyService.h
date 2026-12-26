@@ -105,6 +105,10 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyService : public CILobbyService
     virtual bool IsConnected( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual bool Browse( const CGameListingFilter& filter, CORE::CFutureResult& future ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool CreateLobby( const CLobbyCreateParams& params, CORE::CFutureResult& future ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SetRelayOnly( bool relayOnly, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
+
+    virtual bool IsRelayOnly( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual bool JoinLobby( const CORE::CString& lobbyId    ,
                             const CORE::CString& password   ,
                             bool asSpectator                ,
@@ -135,7 +139,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyService : public CILobbyService
      */
     UInt32 SendRequest( const CORE::CString& verb, const CORE::CVariant* arg1 = GUCEF_NULL, const CORE::CVariant* arg2 = GUCEF_NULL,
                         const CORE::CVariant* arg3 = GUCEF_NULL, const CORE::CVariant* arg4 = GUCEF_NULL,
-                        const CORE::CVariant* arg5 = GUCEF_NULL );
+                        const CORE::CVariant* arg5 = GUCEF_NULL, const CORE::CVariant* arg6 = GUCEF_NULL );
 
     /** Starts or stops receiving the entries of a global chat channel of the server */
     bool SubscribeChannel( const CORE::CString& channel, bool subscribe );
@@ -246,6 +250,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyService : public CILobbyService
     CORE::CString m_password;
     CIClientIntegrity* m_integrity;
     CORE::CString::StringVector m_localEndpoints;
+    bool m_relayOnly;                       /**< lobbies are made and joined relay-only */
     CPlayerIdentity m_identity;
     CORE::CFutureResultSource m_connectResult;
     bool m_connectPending;

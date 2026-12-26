@@ -136,6 +136,7 @@ CEosLobbyService::CEosLobbyService( void )
     , m_p2pShim()
     , m_haveShim( false )
     , m_haveP2PShim( false )
+    , m_relayOnly( false )
     , m_platform( GUCEF_NULL )
     , m_tickDemand( 0 )
     , m_identity()
@@ -314,6 +315,48 @@ CEosLobbyService::GetRouter( void ) const
 {GUCEF_TRACE;
 
     return GUCEF_NULL == m_platform ? GUCEF_NULL : m_platform->GetP2PRouter();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosLobbyService::SetRelayOnly( bool relayOnly, CORE::CString& reason )
+{GUCEF_TRACE;
+
+    CEosP2PRouter* router = GetRouter();
+    if ( relayOnly && ( ( m_haveShim && ( !m_haveP2PShim || GUCEF_NULL == m_p2pShim.setRelayControl ) ) ||
+                        ( GUCEF_NULL != router && GUCEF_NULL == router->GetShim().setRelayControl ) ) )
+    {
+        reason = "The EOS SDK cannot force its relays";
+        return false;
+    }
+    m_relayOnly = relayOnly;
+
+    // While in a lobby the choice is made on the lobby, this one is for the next
+    CORE::CString ignore;
+    return !m_lobbies.empty() || GUCEF_NULL == router || ApplyRelayOnly( reason );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosLobbyService::IsRelayOnly( void ) const
+{GUCEF_TRACE;
+
+    return m_relayOnly;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosLobbyService::ApplyRelayOnly( CORE::CString& reason )
+{GUCEF_TRACE;
+
+    CEosP2PRouter* router = GetRouter();
+    if ( ( GUCEF_NULL != router && router->SetRelayOnly( m_relayOnly ) ) || !m_relayOnly )
+        return true;
+    reason = "The EOS SDK cannot force its relays";
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -781,7 +824,7 @@ CEosLobbyService::CreateLobby( const MULTIPLAY::CLobbyCreateParams& params, CORE
 
     // What does not fit the attributes of a lobby is found out before there is a lobby
     CORE::CString reason;
-    if ( !CEosLobby::Validate( *this, params, reason ) )
+    if ( !ApplyRelayOnly( reason ) || !CEosLobby::Validate( *this, params, reason ) )
     {
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "EosLobbyService: The lobby cannot be made: " << reason );
         source.Fail( CORE::TASKSTATUS_STARTUP_FAILED, reason );
@@ -841,6 +884,12 @@ CEosLobbyService::JoinLobby( const CORE::CString& lobbyId    ,
     if ( GUCEF_NULL != FindLobby( lobbyId ) )
     {
         source.Fail( CORE::TASKSTATUS_STARTUP_FAILED, "The local user is in that lobby already" );
+        return false;
+    }
+    CORE::CString relayReason;
+    if ( !ApplyRelayOnly( relayReason ) )
+    {
+        source.Fail( CORE::TASKSTATUS_STARTUP_FAILED, relayReason );
         return false;
     }
 

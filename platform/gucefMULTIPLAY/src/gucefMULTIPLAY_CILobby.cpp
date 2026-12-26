@@ -48,6 +48,10 @@ const CORE::CEvent CILobby::CountdownEvent = "GUCEF::MULTIPLAY::CILobby::Countdo
 const CORE::CEvent CILobby::LaunchEvent = "GUCEF::MULTIPLAY::CILobby::LaunchEvent";
 const CORE::CEvent CILobby::LobbyClosedEvent = "GUCEF::MULTIPLAY::CILobby::LobbyClosedEvent";
 const CORE::CEvent CILobby::RequestRefusedEvent = "GUCEF::MULTIPLAY::CILobby::RequestRefusedEvent";
+const CORE::CEvent CILobby::TokenRenewedEvent = "GUCEF::MULTIPLAY::CILobby::TokenRenewedEvent";
+const CORE::CEvent CILobby::GameResultEvent = "GUCEF::MULTIPLAY::CILobby::GameResultEvent";
+const CORE::CEvent CILobby::GameHostChangedEvent = "GUCEF::MULTIPLAY::CILobby::GameHostChangedEvent";
+const CORE::CEvent CILobby::WitnessVoteEvent = "GUCEF::MULTIPLAY::CILobby::WitnessVoteEvent";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -140,6 +144,122 @@ CILobby::RegisterEvents( void )
     LaunchEvent.Initialize();
     LobbyClosedEvent.Initialize();
     RequestRefusedEvent.Initialize();
+    TokenRenewedEvent.Initialize();
+    GameResultEvent.Initialize();
+    GameHostChangedEvent.Initialize();
+    WitnessVoteEvent.Initialize();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLobbyWitnessVoteEventData::CLobbyWitnessVoteEventData( void )
+    : CORE::CICloneable()
+    , term( 0 )
+    , digest()
+    , isGiven( false )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLobbyWitnessVoteEventData::CLobbyWitnessVoteEventData( UInt32 voteTerm, const CORE::CString& voteDigest, bool given )
+    : CORE::CICloneable()
+    , term( voteTerm )
+    , digest( voteDigest )
+    , isGiven( given )
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLobbyWitnessVoteEventData::~CLobbyWitnessVoteEventData()
+{GUCEF_TRACE;
+
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CICloneable*
+CLobbyWitnessVoteEventData::Clone( void ) const
+{GUCEF_TRACE;
+
+    return GUCEF_NEW CLobbyWitnessVoteEventData( *this );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CLobbyRelayOnlyInfo
+CILobby::GetRelayOnlyInfo( void ) const
+{GUCEF_TRACE;
+
+    CLobbyRelayOnlyInfo info;
+    info.reason = "The lobby does not offer relay-only";
+    return info;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobby::SetRelayOnly( bool /* relayOnly */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobby::SetRelayOnlyAllowed( bool /* allowed */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobby::RenewToken( void )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobby::ReportHostChange( const CLobbyHostReport& /* report */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobby::ReportMembersDropped( const CORE::CString::StringVector& /* memberIds */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobby::ReportGameResult( const CLobbyGameResult& /* result */ )
+{GUCEF_TRACE;
+
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CILobby::RequestWitnessVote( UInt32 /* term */, UInt32 /* winnerPeerId */, const UInt8* /* digest */ )
+{GUCEF_TRACE;
+
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

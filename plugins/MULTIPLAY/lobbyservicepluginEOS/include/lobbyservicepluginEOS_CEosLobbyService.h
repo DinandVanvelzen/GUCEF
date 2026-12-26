@@ -127,6 +127,13 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobbyService : public MULTIPLAY::
                             bool asSpectator                ,
                             CORE::CFutureResult& future     ) GUCEF_VIRTUAL_OVERRIDE;
     virtual MULTIPLAY::CLobbyServiceCapabilities GetCapabilities( void ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  Relay-only is offered by forcing the relays of EOS, which is one setting for the P2P interface of the process.
+     *  It applies to the lobbies made and joined from then on; refused when the SDK cannot force its relays
+     */
+    virtual bool SetRelayOnly( bool relayOnly, CORE::CString& reason ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool IsRelayOnly( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual const CORE::CString& GetServiceName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** Makes a lobby of the local user that is hosted here visible: the permission level public. False for a listing of anything else */
@@ -214,6 +221,7 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobbyService : public MULTIPLAY::
 
     bool FailConnect( CORE::CFutureResultSource& source, const CORE::CString& reason );
     bool ResolveShim( CORE::CString& reason );
+    bool ApplyRelayOnly( CORE::CString& reason );
     void ReleasePlatform( void );
     void UpdateTickDemand( void );
     void OnTick( void );
@@ -262,6 +270,7 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobbyService : public MULTIPLAY::
     PLUGINGLUE::EOS::SEosP2PShim m_p2pShim;
     bool m_haveShim;
     bool m_haveP2PShim;
+    bool m_relayOnly;
     PLUGINGLUE::EOS::CEosPlatform* m_platform;
     UInt32 m_tickDemand;
     MULTIPLAY::CPlayerIdentity m_identity;

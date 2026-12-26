@@ -178,6 +178,16 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CILobbyService : public CORE::CObservingNotifie
 
     virtual bool WithdrawListing( const CORE::CString& listingId );
 
+    /**
+     *  Whether the lobbies created or joined after this are entered relay-only, so that no address of the local
+     *  player is ever given to others, see CILobby::SetRelayOnly().
+     *
+     *  @param reason why the service cannot, which the default implementation is
+     */
+    virtual bool SetRelayOnly( bool relayOnly, CORE::CString& reason );
+
+    virtual bool IsRelayOnly( void ) const;
+
     /** Gets the lobby from a finished CreateLobby() or JoinLobby() future */
     static bool TryGetLobbyFromFuture( const CORE::CFutureResult& future, CILobbyPtr& lobby );
 

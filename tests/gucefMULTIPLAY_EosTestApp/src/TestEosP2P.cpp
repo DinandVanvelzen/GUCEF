@@ -907,6 +907,95 @@ PerformEosP2PTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: A channel tells whether the relay carries it, at the end that connected and at the accepted end" )
+        try
+        {
+            ASSERT_TRUE( LoadTestPlugin( "drnchannelpluginEOSP2P", "eosp2p" ) );
+            DRN::CDRNGlobal* global = DRN::CDRNGlobal::Instance();
+            for ( UInt32 relayed=0; relayed<2; ++relayed )
+            {
+                CEosFixture fixture( 2, false );
+                fixture.world.network.directBlocked = 1 == relayed;
+                CP2PUser a( fixture[ 0 ] );
+                CP2PUser b( fixture[ 1 ] );
+                REQUIRE_TRUE( GUCEF_NULL != a.router && GUCEF_NULL != b.router );
+
+                DRN::CDRNNode listeningNode;
+                DRN::CDRNNode connectingNode;
+                CNodeChannelWatch listenerSide( listeningNode );
+                CNodeChannelWatch connectorSide( connectingNode );
+                DRN::CDRNChannelListenerFactory::TProductPtr listener = global->GetChannelListenerFactory().Create( "eos-p2p" );
+                REQUIRE_TRUE( !listener.IsNULL() );
+                listener->SetPulseGenerator( listeningNode.GetWorkPulseGenerator() );
+                listener->SetDrivingPulseGenerator( listeningNode.GetPulseGenerator() );
+                listenerSide.WatchListener( *listener );
+                REQUIRE_TRUE( listener->Listen( MakeEndpointOf( b.Id(), "route", b.Id(), "&acceptAny=1" ) ) );
+
+                TChannelPtr channel = global->GetChannelFactory().Create( "eos-p2p" );
+                channel->SetPulseGenerator( connectingNode.GetWorkPulseGenerator() );
+                channel->SetDrivingPulseGenerator( connectingNode.GetPulseGenerator() );
+                connectorSide.WatchChannel( *channel );
+                REQUIRE_TRUE( channel->Connect( MakeEndpointOf( b.Id(), "route", a.Id() ) ) );
+                ASSERT_FALSE( channel->IsRelayed() );
+                UInt32 routeBefore = channel->GetRouteNumber();
+
+                const char hello[] = "hello";
+                ASSERT_TRUE( channel->SendPacket( hello, sizeof( hello ) ) );
+                ASSERT_TRUE( PumpUntilCount( listenerSide.packets, 1, 5000 ) );
+                REQUIRE_TRUE( 1 == listenerSide.channels.size() );
+                ASSERT_TRUE( listenerSide.channels[ 0 ]->SendPacket( hello, sizeof( hello ) ) );
+                ASSERT_TRUE( PumpUntilCount( connectorSide.packets, 1, 5000 ) );
+
+                ASSERT_TRUE( ( 1 == relayed ) == channel->IsRelayed() );
+                ASSERT_TRUE( ( 1 == relayed ) == listenerSide.channels[ 0 ]->IsRelayed() );
+                ASSERT_TRUE( ( 1 == relayed ) == ( routeBefore != channel->GetRouteNumber() ) );
+
+                channel->Close();
+                listenerSide.channels.clear();
+                listener->StopListening();
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Relay only holds against the relay parameter of an endpoint, is told by the channel before it is connected, and ends when turned off" )
+        try
+        {
+            ASSERT_TRUE( LoadTestPlugin( "drnchannelpluginEOSP2P", "eosp2p" ) );
+            DRN::CDRNGlobal* global = DRN::CDRNGlobal::Instance();
+            CEosFixture fixture( 2, false );
+            CP2PUser a( fixture[ 0 ] );
+            CP2PUser b( fixture[ 1 ] );
+            REQUIRE_TRUE( GUCEF_NULL != a.router && GUCEF_NULL != b.router );
+
+            ASSERT_TRUE( a.router->SetRelayOnly( true ) );
+            ASSERT_TRUE( a.router->IsRelayOnly() );
+            ASSERT_TRUE( EOSRELAY_FORCE_RELAYS == fixture[ 0 ].peer.relayControl );
+            ASSERT_TRUE( a.router->SetRelayControl( EOSRELAY_ALLOW_RELAYS ) );
+            ASSERT_TRUE( EOSRELAY_FORCE_RELAYS == fixture[ 0 ].peer.relayControl && EOSRELAY_FORCE_RELAYS == a.router->GetRelayControl() );
+            ASSERT_FALSE( a.router->SetRelayControl( EOSRELAY_NO_RELAYS ) );
+            ASSERT_TRUE( EOSRELAY_FORCE_RELAYS == fixture[ 0 ].peer.relayControl );
+
+            TChannelPtr channel = global->GetChannelFactory().Create( "eos-p2p" );
+            REQUIRE_TRUE( channel->Connect( MakeEndpointOf( b.Id(), "forced", a.Id(), "&relay=none" ) ) );
+            ASSERT_TRUE( EOSRELAY_FORCE_RELAYS == fixture[ 0 ].peer.relayControl );
+            ASSERT_TRUE( channel->IsRelayed() );
+            channel->Close();
+
+            // off again: what was asked for last holds
+            ASSERT_TRUE( a.router->SetRelayOnly( false ) );
+            ASSERT_FALSE( a.router->IsRelayOnly() );
+            ASSERT_TRUE( EOSRELAY_NO_RELAYS == fixture[ 0 ].peer.relayControl );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Test: A DRN session over EOS P2P in relay only mode: the relay carries it, and nothing is direct" )
         try
         {

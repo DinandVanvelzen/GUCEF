@@ -77,6 +77,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLaunchMember
     CORE::CString::StringVector endpoints;      /**< URI strings such as tcp://host:port */
     CORE::CString publicKey;                    /**< the member's identity key in hex, empty when it proved none */
     CORE::CValueList integrity;                 /**< what the member's CIClientIntegrity reported: file -> hash; the game decides on it */
+    bool relayOnly;                             /**< reached through relays only, the description names no endpoint of it */
 
     CLaunchMember( void );
 
@@ -114,6 +115,10 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLaunchDescription : public CORE::CIDataNodeSer
     bool spectator;
     CORE::CString serverPublicKey;              /**< the lobby server's Ed25519 key in hex: the tokens are signed with it, no member can make one */
     DRN::CDRNSecurityPolicy securityPolicy;     /**< the policy of the game, which every node and the session use; the tokens carry its hash */
+    CORE::CString::StringVector relays;         /**< every relay the game can use, in the form of 'relay', which is the first of them */
+    bool allowRelayOnly;                        /**< members of the session may be relay-only */
+    DRN::CDRNLeaderElectionSettings leaderElection; /**< how the game goes on without its host */
+    UInt32 hostPeerId;                          /**< the peer id of the host in the game session: 1 until the leadership moved */
 
     CLaunchDescription( void );
 
@@ -143,6 +148,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLaunchDescription : public CORE::CIDataNodeSer
      */
     bool GetHostEndpoints( DRN::CDRNEndpointList& endpoints ) const;
 
+    /** Whether the local member is reached through relays only */
+    bool IsLocalMemberRelayOnly( void ) const;
+
     /** The DRN session of the game: its name, topology, size and security policy */
     void MakeSessionSettings( DRN::CDRNSessionSettings& settings ) const;
 
@@ -150,23 +158,33 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLaunchDescription : public CORE::CIDataNodeSer
      *  The DRN authentication of the local member for the game session: a "token" authenticator with the member's
      *  token, which checks the tokens of others with the server's public key (signed tokens only). The hosting member
      *  uses it as its node's authentication, a joining one passes it to CDRNSession::Join() (and as its node's in
-     *  PEER_TO_PEER).
+     *  PEER_TO_PEER, and with a leader election, in which every member can come to host).
      */
     void MakeAuthSettings( DRN::CDRNAuthSettings& settings ) const;
 
     /**
      *  Sets the security policy of the game on the settings of a node of the game, and the authentication of
-     *  MakeAuthSettings() for a node that others connect to (the host, every node in PEER_TO_PEER)
+     *  MakeAuthSettings() for a node that others connect to (the host; every node in PEER_TO_PEER and with a
+     *  leader election). For a relay-only local member the listeners and the relaying for others are taken out:
+     *  add none afterwards.
      */
     void ApplyToNodeSettings( DRN::CDRNNodeSettings& settings ) const;
 
     /**
      *  Where the host binds so that members who cannot reach it directly join through the relay: the relay service
-     *  of the lobby server, the session name as the realm and peer id 1
+     *  of the lobby server, the session name as the realm and the host's peer id
      *
      *  @return false when there is no relay
      */
     bool GetRelayBinding( DRN::CDRNEndpoint& relayService, CORE::CString& realm, UInt32& relayPeerId ) const;
+
+    /**
+     *  All the relays of the game, to bind at under the session name as the realm: a member that may come to host,
+     *  and a relay-only member, binds at every one of them
+     *
+     *  @return false when there is none
+     */
+    bool GetRelayBindings( DRN::CDRNEndpointList& relayServices, CORE::CString& realm ) const;
 
     /** The description as a JSON text, needs a "json" data store codec */
     bool ToJsonString( CORE::CString& json ) const;

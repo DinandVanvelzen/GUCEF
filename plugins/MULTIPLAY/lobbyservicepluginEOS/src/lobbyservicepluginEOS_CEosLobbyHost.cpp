@@ -215,6 +215,16 @@ CEosLobby::PrepareOwner( const MULTIPLAY::CLobbyCreateParams& params, const CORE
     if ( hostName.IsNULLOrEmpty() )
         hostName = "Player";
     m_rules.ApplyJoin( m_state, m_localUser, hostName, false );
+
+    // EOS has relays of its own, which whoever hides its address forces
+    m_state.relayAvailable = true;
+    m_state.allowRelayOnly = m_rules.allowRelayOnly && params.allowRelayOnly;
+    if ( m_service->IsRelayOnly() )
+    {
+        if ( !m_rules.CheckRelayOnly( m_state, m_localUser, true, reason ) )
+            return false;
+        SetMemberRelayOnly( m_localUser, true );
+    }
     m_lastGoodState = m_state;
     m_hasDefinition = true;
     m_visible = true;
@@ -316,6 +326,7 @@ CEosLobby::HostBuildAttributes( TEosAttributeVector& attributes, CORE::CString& 
     summary.passworded = !m_summary.passwordSalt.IsNULLOrEmpty();
     summary.passwordSalt = m_summary.passwordSalt;
     summary.allowSpectators = m_rules.allowSpectators;
+    summary.allowRelayOnly = m_state.allowRelayOnly;
     summary.maxPlayers = m_rules.maxPlayers;
     summary.spectatorSlots = m_rules.allowSpectators ? settings.spectatorSlots : 0;
     summary.phase = m_state.phase;
@@ -811,6 +822,43 @@ CEosLobby::HostHandle( const CORE::CString& memberId, const CORE::CString& verb,
             HostKickMember( arg1, "ban" == verb ? "You are banned from the lobby" : "You were kicked", "ban" == verb );
     }
     else
+    if ( "ronly" == verb )
+    {
+        bool relayOnly = "1" == arg1;
+        if ( !m_rules.CheckRelayOnly( m_state, memberId, relayOnly, reason ) )
+            HostRefuse( memberId, "relayOnly", reason, sequence );
+        else
+        {
+            SetMemberRelayOnly( memberId, relayOnly );
+            HostCommit( "members", memberId, "relayOnly" );
+        }
+    }
+    else
+    if ( "allowro" == verb )
+    {
+        bool allowed = "1" == arg1;
+        if ( m_state.bossId != memberId )
+            HostRefuse( memberId, "allowRelayOnly", "Only the boss changes this", sequence );
+        else
+        if ( MULTIPLAY::LOBBYPHASE_OPEN != m_state.phase )
+            HostRefuse( memberId, "allowRelayOnly", "The lobby is not open", sequence );
+        else
+        if ( allowed && !m_rules.allowRelayOnly )
+            HostRefuse( memberId, "allowRelayOnly", "Relay-only is not allowed by the rules of the lobby", sequence );
+        else
+        {
+            // Members that are relay-only stay, not ready until they stop being so or leave
+            m_state.allowRelayOnly = allowed;
+            for ( size_t i=0; !allowed && i<m_state.members.size(); ++i )
+            {
+                bool countdownCancelled = false;
+                if ( m_state.members[ i ].relayOnly )
+                    m_rules.ApplyReady( m_state, m_state.members[ i ].id, false, countdownCancelled );
+            }
+            HostCommit( "allowRelayOnly", memberId, "allowRelayOnly" );
+        }
+    }
+    else
     if ( "boss" == verb )
     {
         if ( !m_rules.CheckTransferBoss( m_state, memberId, arg1, reason ) )
@@ -1077,11 +1125,14 @@ CEosLobby::HostMakeLaunch( MULTIPLAY::CLaunchDescription& launch ) const
         launchMember.name = member.name;
         launchMember.role = member.role;
         launchMember.slot = member.slot;
+        launchMember.relayOnly = member.relayOnly;
         launchMember.endpoints.push_back( "eos-p2p://" + member.id + "/" + socketName );
         launch.members.push_back( launchMember );
     }
     launch.settings = m_state.settings;
     launch.slots = m_state.slots;
+    launch.allowRelayOnly = m_state.allowRelayOnly;
+    launch.leaderElection = m_params.leaderElection;
 
     // The tokens are checked by every node with the public key alone, so no member can make one; the policy they are for is the game's
     launch.securityPolicy = m_params.securityPolicy;
@@ -1182,6 +1233,17 @@ CEosLobby::HostLaunch( void )
     own.spectator = false;
     m_launchRaised = true;
     NotifyObservers( LaunchEvent, &own );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CEosLobby::SetMemberRelayOnly( const CORE::CString& userId, bool relayOnly )
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_state.members.size(); ++i )
+        if ( m_state.members[ i ].id == userId )
+            m_state.members[ i ].relayOnly = relayOnly;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1363,6 +1425,8 @@ CEosLobby::HostEvaluateJoin( const CORE::CString& userId, bool deadlinePassed )
     CORE::CString rawName;
     CORE::CString proof;
     Int64 spectatorFlag = 0;
+    Int64 relayOnlyFlag = 0;
+    CEosLobbyCodec::GetInt( member->attributes, CEosLobbyCodec::MemberKeyRelayOnly, relayOnlyFlag );
     bool haveName = CEosLobbyCodec::GetString( member->attributes, CEosLobbyCodec::MemberKeyName, rawName );
     bool haveProof = CEosLobbyCodec::GetString( member->attributes, CEosLobbyCodec::MemberKeyPasswordProof, proof );
     CEosLobbyCodec::GetInt( member->attributes, CEosLobbyCodec::MemberKeySpectator, spectatorFlag );
@@ -1396,6 +1460,8 @@ CEosLobby::HostEvaluateJoin( const CORE::CString& userId, bool deadlinePassed )
     }
     if ( accepted )
         accepted = m_rules.CheckJoin( m_state, 0 != spectatorFlag, reason );
+    if ( accepted && 0 != relayOnlyFlag )
+        accepted = m_rules.CheckRelayOnly( m_state, userId, true, reason );
 
     m_pendingJoins.erase( m_pendingJoins.begin() + pendingIndex );
     if ( !accepted )
@@ -1406,6 +1472,8 @@ CEosLobby::HostEvaluateJoin( const CORE::CString& userId, bool deadlinePassed )
     }
 
     m_rules.ApplyJoin( m_state, userId, name, 0 != spectatorFlag );
+    if ( 0 != relayOnlyFlag )
+        SetMemberRelayOnly( userId, true );
     if ( !HostCommit( "members", CORE::CString::Empty, CORE::CString::Empty ) )
     {
         HostKickMember( userId, "The lobby has no room for more data", false );

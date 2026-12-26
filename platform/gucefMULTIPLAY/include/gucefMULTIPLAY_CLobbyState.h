@@ -122,6 +122,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyMember
     Int32 slot;                 /**< the index of the slot, -1 for none */
     Int32 latencyMs;            /**< -1 when unknown */
     UInt32 joinOrder;           /**< lower joined earlier: the boss passes to the longest present player */
+    bool relayOnly;             /**< reached through relays only: no member is given an address of it */
     CORE::CString statusText;   /**< a few words about where the member stands, for a lobby whose members answer slowly ("Invited", "Accepted", "Watching: ..."); empty for none */
 
     CLobbyMember( void );
@@ -208,6 +209,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyState : public CORE::CIDataNodeSerializab
     CLobbyVote activeVote;
     CORE::CString chatBackend;
     CORE::CString chatChannel;
+    bool allowRelayOnly;                    /**< the lobby lets members be relay-only */
+    bool relayAvailable;                    /**< there is a relay no participant runs, which relay-only needs */
+    CORE::CString relayUnavailableReason;
 
     CLobbyState( void );
 

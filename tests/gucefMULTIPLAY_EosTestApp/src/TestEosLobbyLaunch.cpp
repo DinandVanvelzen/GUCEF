@@ -270,6 +270,39 @@ StartIt( CEosFixture& fixture, SThree& three )
     return PumpUntil( launches, 10000 );
 }
 
+/** Waits until the lobby shows the member as relay-only or not */
+class CRelayOnlyIs : public CCondition
+{
+    public:
+    MULTIPLAY::CILobbyPtr lobby;
+    CORE::CString member;
+    bool value;
+    CRelayOnlyIs( MULTIPLAY::CILobbyPtr l, const CORE::CString& m, bool v ) : lobby( l ), member( m ), value( v ) {}
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        const MULTIPLAY::CLobbyMember* found = lobby->GetState().FindMember( member );
+        return GUCEF_NULL != found && found->relayOnly == value;
+    }
+};
+
+class CTokenRecorder : public CORE::CObserver
+{
+    public:
+    UInt32 renewed;
+    CORE::CString token;
+    explicit CTokenRecorder( MULTIPLAY::CILobbyPtr lobby ) : CORE::CObserver(), renewed( 0 ), token() { SubscribeTo( lobby.GetPointerAlways() ); }
+    virtual ~CTokenRecorder() { SignalUpcomingObserverDestruction(); }
+    protected:
+    virtual void OnNotify( CORE::CNotifier* /* notifier */, const CORE::CEvent& eventId, CORE::CICloneable* eventData = GUCEF_NULL ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        if ( MULTIPLAY::CILobby::TokenRenewedEvent == eventId )
+        {
+            ++renewed;
+            token = static_cast< MULTIPLAY::CILobby::TTokenRenewedEventData* >( eventData )->GetData();
+        }
+    }
+};
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -541,6 +574,153 @@ PerformEosLobbyLaunchTests( void )
             CPhaseIs openAtGuest( pair.guest, MULTIPLAY::LOBBYPHASE_OPEN );
             ASSERT_TRUE( PumpUntil( open ) && PumpUntil( openAtGuest ) );
             ASSERT_TRUE( 0 == pair.hostEvents.launches && 0 == pair.guestEvents.launches );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: A relay-only member of EOS has the relays forced, is shown as such, and its launch keeps the endpoints of EOS and no other" )
+        try
+        {
+            CEosFixture fixture( 3 );
+            CORE::CString reason;
+            ASSERT_TRUE( fixture[ 1 ].service.SetRelayOnly( true, reason ) );
+            ASSERT_TRUE( fixture[ 1 ].service.IsRelayOnly() );
+            SThree three;
+            REQUIRE_TRUE( MakeThree( fixture, three, CEosFixture::MakeParams() ) );
+            CORE::CString guestId = fixture[ 1 ].peer.puid;
+            ASSERT_TRUE( EOSRELAY_FORCE_RELAYS == fixture[ 1 ].peer.relayControl && EOSRELAY_ALLOW_RELAYS == fixture[ 0 ].peer.relayControl );
+            CRelayOnlyIs atHost( three.pair.host, guestId, true );
+            CRelayOnlyIs atThird( three.third, guestId, true );
+            ASSERT_TRUE( PumpUntil( atHost ) && PumpUntil( atThird ) );
+            const MULTIPLAY::CLobbyRelayOnlyInfo info = three.pair.guest->GetRelayOnlyInfo();
+            ASSERT_TRUE( info.isAvailable && info.isAllowed && info.isOn && 100 == info.scoreDeduction && info.reason.IsNULLOrEmpty() );
+            ASSERT_FALSE( three.pair.host->GetRelayOnlyInfo().isOn );
+
+            REQUIRE_TRUE( StartIt( fixture, three ) );
+            const MULTIPLAY::CLaunchDescription& guestLaunch = three.pair.guestEvents.lastLaunch;
+            ASSERT_TRUE( guestLaunch.IsLocalMemberRelayOnly() && guestLaunch.allowRelayOnly && !three.pair.hostEvents.lastLaunch.IsLocalMemberRelayOnly() );
+            DRN::CDRNSessionSettings sessionSettings;
+            guestLaunch.MakeSessionSettings( sessionSettings );
+            ASSERT_TRUE( sessionSettings.relayOnly && sessionSettings.allowRelayOnlyMembers );
+            DRN::CDRNEndpointList hostEndpoints;
+            ASSERT_TRUE( guestLaunch.GetHostEndpoints( hostEndpoints ) && 1 == hostEndpoints.GetCount() && "eos-p2p" == hostEndpoints.Get( 0 ).GetChannelType() );
+
+            DRN::CDRNNodeSettings nodeSettings;
+            DRN::CDRNEndpoint direct;
+            direct.FromString( "udp://0.0.0.0:45000" );
+            nodeSettings.listenEndpoints.Add( direct );
+            nodeSettings.listenEndpoints.Add( LocalEndpoint( guestLaunch.FindMember( guestId )->endpoints[ 0 ], guestId ) );
+            guestLaunch.ApplyToNodeSettings( nodeSettings );
+            ASSERT_TRUE( 1 == nodeSettings.listenEndpoints.GetCount() && "eos-p2p" == nodeSettings.listenEndpoints.Get( 0 ).GetChannelType() );
+
+            // turned off again: told to everybody, and the relays are no longer forced
+            ASSERT_TRUE( fixture[ 1 ].service.SetRelayOnly( false, reason ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The rule of an EOS lobby on relay-only: refused at the join, at the change, and while forbidden nobody relay-only gets ready or is started with" )
+        try
+        {
+            CEosFixture fixture( 3 );
+            CORE::CString reason;
+            MULTIPLAY::CLobbyCreateParams strict = CEosFixture::MakeParams( "Strict lobby" );
+            strict.allowRelayOnly = false;
+            MULTIPLAY::CILobbyPtr closedToIt = fixture[ 0 ].Create( strict );
+            REQUIRE_TRUE( !closedToIt.IsNULL() );
+            ASSERT_FALSE( closedToIt->GetState().allowRelayOnly );
+            ASSERT_TRUE( fixture[ 1 ].service.SetRelayOnly( true, reason ) );
+            ASSERT_TRUE( fixture[ 1 ].Join( LobbyIdOf( closedToIt ) ).IsNULL() );
+            ASSERT_TRUE( fixture[ 1 ].reason.HasSubstr( "relay-only" ) >= 0 );
+            ASSERT_TRUE( fixture[ 0 ].service.SetRelayOnly( true, reason ) );
+            closedToIt->Leave();
+            PumpFor( 100 );
+            ASSERT_TRUE( fixture[ 0 ].Create( strict ).IsNULL() );
+            ASSERT_TRUE( fixture[ 0 ].service.SetRelayOnly( false, reason ) );
+            ASSERT_TRUE( fixture[ 1 ].service.SetRelayOnly( false, reason ) );
+
+            // the lobby allows it: a member turns it on in the lobby, then the boss forbids it
+            SThree three;
+            REQUIRE_TRUE( MakeThree( fixture, three, CEosFixture::MakeParams() ) );
+            CORE::CString guestId = fixture[ 1 ].peer.puid;
+            ASSERT_TRUE( three.pair.guest->SetRelayOnly( true ) );
+            ASSERT_TRUE( EOSRELAY_FORCE_RELAYS == fixture[ 1 ].peer.relayControl );
+            CRelayOnlyIs on( three.pair.host, guestId, true );
+            ASSERT_TRUE( PumpUntil( on ) );
+            ASSERT_TRUE( three.pair.guest->SetReady( true ) );
+            CMemberReady ready( three.pair.host, guestId, true );
+            ASSERT_TRUE( PumpUntil( ready ) );
+
+            // only the boss changes the rule
+            ASSERT_TRUE( three.third->SetRelayOnlyAllowed( false ) );
+            CUInt32AtLeast thirdRefused( three.thirdEvents.refusals, 1 );
+            ASSERT_TRUE( PumpUntil( thirdRefused ) && three.pair.host->GetState().allowRelayOnly );
+
+            ASSERT_TRUE( three.pair.host->SetRelayOnlyAllowed( false ) );
+            CMemberReady unready( three.pair.host, guestId, false );
+            ASSERT_TRUE( PumpUntil( unready ) );
+            ASSERT_FALSE( three.pair.host->GetState().allowRelayOnly );
+            PumpFor( 100 );
+            ASSERT_FALSE( three.pair.guest->GetState().allowRelayOnly );
+            ASSERT_TRUE( three.pair.guest->GetState().FindMember( guestId )->relayOnly );
+            UInt32 before = three.pair.hostEvents.refusals;
+            ASSERT_TRUE( three.pair.host->ForceStart() );
+            PumpFor( 200 );
+            ASSERT_TRUE( three.pair.hostEvents.refusals > before && 0 == three.pair.hostEvents.launches );
+
+            // off again: ready works
+            ASSERT_TRUE( three.pair.guest->SetRelayOnly( false ) );
+            CRelayOnlyIs off( three.pair.host, guestId, false );
+            ASSERT_TRUE( PumpUntil( off ) );
+            ASSERT_TRUE( EOSRELAY_ALLOW_RELAYS == fixture[ 1 ].peer.relayControl );
+            ASSERT_FALSE( three.pair.guest->SetRelayOnly( true ) );
+            ASSERT_TRUE( EOSRELAY_ALLOW_RELAYS == fixture[ 1 ].peer.relayControl );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: The token of a running EOS game is renewed, for a member by the owner and for the owner by itself" )
+        try
+        {
+            CEosFixture fixture( 3 );
+            SThree three;
+            REQUIRE_TRUE( MakeThree( fixture, three, CEosFixture::MakeParams() ) );
+            CTokenRecorder hostTokens( three.pair.host );
+            CTokenRecorder guestTokens( three.pair.guest );
+            ASSERT_FALSE( three.pair.guest->RenewToken() );
+            REQUIRE_TRUE( StartIt( fixture, three ) );
+
+            // the expiry counts in seconds: a token made a second later differs
+            PumpFor( 1100 );
+            const MULTIPLAY::CLaunchDescription& first = three.pair.guestEvents.lastLaunch;
+            ASSERT_TRUE( three.pair.guest->RenewToken() );
+            CUInt32AtLeast guestRenewed( guestTokens.renewed, 1 );
+            ASSERT_TRUE( PumpUntil( guestRenewed ) );
+            MULTIPLAY::CLaunchDescription renewed( first );
+            renewed.token = guestTokens.token;
+            CORE::CString session, user, role;
+            UInt64 expiry = 0, firstExpiry = 0;
+            CORE::CDynamicBuffer policy, firstPolicy;
+            ASSERT_TRUE( ReadToken( first, session, user, role, firstExpiry, firstPolicy ) );
+            ASSERT_TRUE( ReadToken( renewed, session, user, role, expiry, policy ) );
+            ASSERT_TRUE( user == fixture[ 1 ].peer.puid && role == "player" && session == first.sessionName && expiry > firstExpiry );
+
+            ASSERT_TRUE( three.pair.host->RenewToken() );
+            CUInt32AtLeast hostRenewed( hostTokens.renewed, 1 );
+            ASSERT_TRUE( PumpUntil( hostRenewed ) );
+            MULTIPLAY::CLaunchDescription hostRenewal( three.pair.hostEvents.lastLaunch );
+            hostRenewal.token = hostTokens.token;
+            ASSERT_TRUE( ReadToken( hostRenewal, session, user, role, expiry, policy ) && user == fixture[ 0 ].peer.puid && role == "host" );
+            ASSERT_TRUE( 1 == three.pair.guestEvents.launches );
         }
         catch ( ... )
         {

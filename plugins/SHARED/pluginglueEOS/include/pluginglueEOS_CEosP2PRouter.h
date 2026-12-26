@@ -71,10 +71,23 @@ class GUCEF_PLUGINGLUE_EOS_EXPORT_CPP CEosP2PRouter
 
     const CORE::CString& GetLocalUser( void ) const;
 
-    /** How packets may travel: through the relays of Epic when a direct connection is not possible (default), never, or only through them */
+    /**
+     *  How packets may travel: through the relays of Epic when a direct connection is not possible (default), never, or
+     *  only through them. While relay only is on they keep going only through the relays, and asking for no relays fails
+     */
     bool SetRelayControl( EEosRelayControl control );
 
+    /** What holds: only through the relays while relay only is on, else what was asked for last */
     EEosRelayControl GetRelayControl( void ) const;
+
+    /**
+     *  The choice of the player to hide its address: everything goes through the relays of Epic, whatever
+     *  SetRelayControl() asks. One setting for all sockets, made before connections. False when the SDK cannot force
+     *  its relays, which leaves it off
+     */
+    bool SetRelayOnly( bool relayOnly );
+
+    bool IsRelayOnly( void ) const;
 
     EEosNatType GetNatType( void ) const;
 
@@ -112,6 +125,7 @@ class GUCEF_PLUGINGLUE_EOS_EXPORT_CPP CEosP2PRouter
     SEosP2PShim m_shim;
     CORE::CString m_localUser;
     EEosRelayControl m_relayControl;
+    bool m_relayOnly;
     TSocketVector m_sockets;
     TSocketVector m_retired;
     CEosP2PPacketEventData m_packet;

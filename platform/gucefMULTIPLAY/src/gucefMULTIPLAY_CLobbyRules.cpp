@@ -55,6 +55,7 @@ CLobbyRules::CLobbyRules( void )
     , countdownInSecs( 5 )
     , voteDurationInSecs( 30 )
     , closeWhenHostLeaves( false )
+    , allowRelayOnly( true )
 {GUCEF_TRACE;
 
 }
@@ -72,6 +73,7 @@ CLobbyRules::CLobbyRules( const CLobbyRules& src )
     , countdownInSecs( src.countdownInSecs )
     , voteDurationInSecs( src.voteDurationInSecs )
     , closeWhenHostLeaves( src.closeWhenHostLeaves )
+    , allowRelayOnly( src.allowRelayOnly )
 {GUCEF_TRACE;
 
 }
@@ -100,6 +102,7 @@ CLobbyRules::operator=( const CLobbyRules& src )
         countdownInSecs = src.countdownInSecs;
         voteDurationInSecs = src.voteDurationInSecs;
         closeWhenHostLeaves = src.closeWhenHostLeaves;
+        allowRelayOnly = src.allowRelayOnly;
     }
     return *this;
 }
@@ -446,6 +449,32 @@ CLobbyRules::CheckSlotKind( const CLobbyState& state, const CORE::CString& membe
 /*-------------------------------------------------------------------------*/
 
 bool
+CLobbyRules::CheckRelayOnly( const CLobbyState& state, const CORE::CString& /* memberId */, bool relayOnly, CORE::CString& reason ) const
+{GUCEF_TRACE;
+
+    if ( LOBBYPHASE_OPEN != state.phase && LOBBYPHASE_COUNTDOWN != state.phase && !relayOnly )
+    {
+        reason = "Relay-only can only be turned off while the lobby is open";
+        return false;
+    }
+    if ( !relayOnly )
+        return true;
+    if ( !state.relayAvailable )
+    {
+        reason = state.relayUnavailableReason.IsNULLOrEmpty() ? CORE::CString( "The lobby has no relay" ) : state.relayUnavailableReason;
+        return false;
+    }
+    if ( !allowRelayOnly || !state.allowRelayOnly )
+    {
+        reason = "The lobby does not allow relay-only";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CLobbyRules::CheckReady( const CLobbyState& state, const CORE::CString& memberId, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
@@ -463,6 +492,11 @@ CLobbyRules::CheckReady( const CLobbyState& state, const CORE::CString& memberId
     if ( LOBBYPHASE_OPEN != state.phase && LOBBYPHASE_COUNTDOWN != state.phase )
     {
         reason = "The game is already under way";
+        return false;
+    }
+    if ( member->relayOnly && !state.allowRelayOnly )
+    {
+        reason = "The lobby does not allow relay-only";
         return false;
     }
     return true;
@@ -562,6 +596,17 @@ CLobbyRules::IsStartAllowed( const CLobbyState& state, CORE::CString& reason ) c
         reason = "Not enough players";
         return false;
     }
+    if ( !state.allowRelayOnly )
+    {
+        for ( size_t i=0; i<state.members.size(); ++i )
+        {
+            if ( state.members[ i ].relayOnly )
+            {
+                reason = state.members[ i ].name + " is relay-only, which the lobby does not allow";
+                return false;
+            }
+        }
+    }
     if ( requireAllReady )
     {
         for ( size_t i=0; i<state.members.size(); ++i )
@@ -603,6 +648,14 @@ CLobbyRules::CheckStart( const CLobbyState& state, const CORE::CString& memberId
         {
             reason = "The lobby is not open";
             return false;
+        }
+        for ( size_t i=0; !state.allowRelayOnly && i<state.members.size(); ++i )
+        {
+            if ( state.members[ i ].relayOnly )
+            {
+                reason = state.members[ i ].name + " is relay-only, which the lobby does not allow";
+                return false;
+            }
         }
         return true;
     }
@@ -889,6 +942,7 @@ CLobbyRules::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "countdownInSecs", countdownInSecs );
     config.SetAttribute( "voteDurationInSecs", voteDurationInSecs );
     config.SetAttribute( "closeWhenHostLeaves", closeWhenHostLeaves );
+    config.SetAttribute( "allowRelayOnly", allowRelayOnly );
     return true;
 }
 
@@ -907,6 +961,7 @@ CLobbyRules::LoadConfig( const CORE::CDataNode& config )
     countdownInSecs = config.GetAttributeValueOrChildValueByName( "countdownInSecs" ).AsUInt32( countdownInSecs, true );
     voteDurationInSecs = config.GetAttributeValueOrChildValueByName( "voteDurationInSecs" ).AsUInt32( voteDurationInSecs, true );
     closeWhenHostLeaves = config.GetAttributeValueOrChildValueByName( "closeWhenHostLeaves" ).AsBool( closeWhenHostLeaves, true );
+    allowRelayOnly = config.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( allowRelayOnly, true );
     return true;
 }
 

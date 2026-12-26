@@ -275,6 +275,16 @@ CEosP2PSocket::IsConnectedTo( const CORE::CString& remoteUser ) const
 
 /*-------------------------------------------------------------------------*/
 
+EEosNetworkType
+CEosP2PSocket::GetNetworkType( const CORE::CString& remoteUser ) const
+{GUCEF_TRACE;
+
+    Int32 index = IndexOfConnection( remoteUser.C_String() );
+    return index >= 0 ? m_connections[ index ].networkType : EOSNETWORK_NONE;
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
 CEosP2PSocket::IndexOfConnection( const char* remoteUser ) const
 {GUCEF_TRACE;
@@ -296,6 +306,7 @@ CEosP2PSocket::AddConnection( const char* remoteUser )
     SPeerId peer;
     strncpy( peer.text, remoteUser, sizeof( peer.text ) - 1 );
     peer.text[ sizeof( peer.text ) - 1 ] = 0;
+    peer.networkType = EOSNETWORK_NONE;
     m_connections.push_back( peer );
 }
 
@@ -410,6 +421,9 @@ CEosP2PSocket::OnConnectionEstablished( const SEosP2PEvent& event )
         }
         AddConnection( event.remoteUser );
     }
+    Int32 index = IndexOfConnection( event.remoteUser );
+    if ( index >= 0 )
+        m_connections[ index ].networkType = event.networkType;
 
     CEosP2PConnectionEventData data;
     strncpy( data.remoteUser, event.remoteUser, sizeof( data.remoteUser ) - 1 );

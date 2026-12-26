@@ -104,6 +104,7 @@ const CORE::CString CEosLobbyCodec::KeyTopology = "topo";
 const CORE::CString CEosLobbyCodec::KeyPassworded = "pw";
 const CORE::CString CEosLobbyCodec::KeyPasswordSalt = "pws";
 const CORE::CString CEosLobbyCodec::KeyAllowSpectators = "sp";
+const CORE::CString CEosLobbyCodec::KeyAllowRelayOnly = "aro";
 const CORE::CString CEosLobbyCodec::KeyMaxPlayers = "mx";
 const CORE::CString CEosLobbyCodec::KeySpectatorSlots = "sps";
 const CORE::CString CEosLobbyCodec::KeyPhase = "ph";
@@ -119,6 +120,7 @@ const CORE::CString CEosLobbyCodec::BlobLaunch = "la";
 const CORE::CString CEosLobbyCodec::MemberKeyName = "n";
 const CORE::CString CEosLobbyCodec::MemberKeyPasswordProof = "pwp";
 const CORE::CString CEosLobbyCodec::MemberKeySpectator = "sp";
+const CORE::CString CEosLobbyCodec::MemberKeyRelayOnly = "ro";
 const CORE::CString CEosLobbyCodec::MemberKeyReady = "rdy";
 const CORE::CString CEosLobbyCodec::MemberKeyRequest = "rq";
 
@@ -251,6 +253,7 @@ CEosLobbySummary::CEosLobbySummary( void )
     , passworded( false )
     , passwordSalt()
     , allowSpectators( true )
+    , allowRelayOnly( true )
     , maxPlayers( 0 )
     , spectatorSlots( 0 )
     , phase( MULTIPLAY::LOBBYPHASE_OPEN )
@@ -482,6 +485,7 @@ CEosLobbyCodec::EncodeSummary( const CEosLobbySummary& summary, TEosAttributeVec
     if ( summary.passworded )
         attributes.push_back( MakeString( KeyPasswordSalt, summary.passwordSalt ) );
     attributes.push_back( MakeInt( KeyAllowSpectators, summary.allowSpectators ? 1 : 0 ) );
+    attributes.push_back( MakeInt( KeyAllowRelayOnly, summary.allowRelayOnly ? 1 : 0 ) );
     attributes.push_back( MakeInt( KeyMaxPlayers, summary.maxPlayers ) );
     attributes.push_back( MakeInt( KeySpectatorSlots, summary.spectatorSlots ) );
     attributes.push_back( MakeInt( KeyPhase, (Int64) summary.phase ) );
@@ -575,6 +579,7 @@ CEosLobbyCodec::DecodeSummary( const TEosAttributeVector& attributes, const CORE
         }
     }
     decoded.allowSpectators = GetInt( attributes, KeyAllowSpectators, number ) && 0 != number;
+    decoded.allowRelayOnly = !GetInt( attributes, KeyAllowRelayOnly, number ) || 0 != number;
     decoded.isPublic = !GetInt( attributes, KeyPublic, number ) || 0 != number;
 
     if ( !GetInt( attributes, KeyMaxPlayers, number ) || number < 0 || number > 1024 )
@@ -846,6 +851,7 @@ CEosLobbyCodec::MakeListing( const SEosLobbyDetails& details, const CEosLobbyLim
     entry.extra.Set( "bucket", details.bucketId );
     entry.extra.Set( "revision", summary.revision );
     entry.extra.Set( "socket", MakeSocketName( "gg", details.lobbyId ) );
+    entry.extra.Set( "allowRelayOnly", CORE::ToString( summary.allowRelayOnly ) );
 
     // A summary of the settings, from the state when it holds up: the map and the mode are the ones the game names
     CORE::CDataNode stateTree;

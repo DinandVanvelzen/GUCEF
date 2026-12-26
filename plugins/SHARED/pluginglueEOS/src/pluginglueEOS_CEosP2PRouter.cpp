@@ -51,6 +51,7 @@ CEosP2PRouter::CEosP2PRouter( const SEosP2PShim& shim )
     : m_shim( shim )
     , m_localUser()
     , m_relayControl( EOSRELAY_ALLOW_RELAYS )
+    , m_relayOnly( false )
     , m_sockets()
     , m_packet()
     , m_event()
@@ -129,7 +130,33 @@ CEosP2PRouter::SetRelayControl( EEosRelayControl control )
     m_relayControl = control;
     if ( GUCEF_NULL == m_shim.setRelayControl )
         return false;
-    return EOSRESULT_SUCCESS == m_shim.setRelayControl( m_shim.context, control );
+    if ( EOSRESULT_SUCCESS != m_shim.setRelayControl( m_shim.context, GetRelayControl() ) )
+        return false;
+    return !m_relayOnly || EOSRELAY_NO_RELAYS != control;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosP2PRouter::SetRelayOnly( bool relayOnly )
+{GUCEF_TRACE;
+
+    if ( relayOnly == m_relayOnly )
+        return true;
+    if ( GUCEF_NULL == m_shim.setRelayControl ||
+         EOSRESULT_SUCCESS != m_shim.setRelayControl( m_shim.context, relayOnly ? EOSRELAY_FORCE_RELAYS : m_relayControl ) )
+        return false;
+    m_relayOnly = relayOnly;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosP2PRouter::IsRelayOnly( void ) const
+{GUCEF_TRACE;
+
+    return m_relayOnly;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -138,7 +165,7 @@ EEosRelayControl
 CEosP2PRouter::GetRelayControl( void ) const
 {GUCEF_TRACE;
 
-    return m_relayControl;
+    return m_relayOnly ? EOSRELAY_FORCE_RELAYS : m_relayControl;
 }
 
 /*-------------------------------------------------------------------------*/

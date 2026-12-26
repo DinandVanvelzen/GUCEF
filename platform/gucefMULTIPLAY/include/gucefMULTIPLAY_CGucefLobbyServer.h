@@ -75,6 +75,11 @@
 #define GUCEF_MULTIPLAY_CLOBBYCREATEPARAMS_H
 #endif /* GUCEF_MULTIPLAY_CLOBBYCREATEPARAMS_H ? */
 
+#ifndef GUCEF_MULTIPLAY_CLOBBYGAMERESULT_H
+#include "gucefMULTIPLAY_CLobbyGameResult.h"
+#define GUCEF_MULTIPLAY_CLOBBYGAMERESULT_H
+#endif /* GUCEF_MULTIPLAY_CLOBBYGAMERESULT_H ? */
+
 #ifndef GUCEF_MULTIPLAY_CGAMELISTINGENTRY_H
 #include "gucefMULTIPLAY_CGameListingEntry.h"
 #define GUCEF_MULTIPLAY_CGAMELISTINGENTRY_H
@@ -106,7 +111,7 @@ class CGameAdvertiser;
  *  listen (the endpoints to listen on, ';' separated, instead of those of the node), relayEnabled, relayListen,
  *  gameServiceName, keyFile, password, requireIdentityProof, requireLinkedProvider, banFile, reportFile, maxLobbies, maxMembersPerLobby,
  *  tokenLifetimeInSecs, secondInMs, latencyIntervalInMs, chatMessagesPerSecond, chatBurst, requestsPerSecond,
- *  requestsBurst, advertiseOnLan;
+ *  requestsBurst, advertiseOnLan, relays (';' separated), hostedByPlayer;
  *  a "Rules" child with the default CLobbyRules, an "Advertiser" child with the CGameAdvertiser config, a
  *  "MinimumSecurityPolicy" child (a DRN::CDRNSecurityPolicy) and an "ExpectedIntegrity" child (name -> value).
  */
@@ -137,6 +142,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServerSettings : public CORE::CIConf
     bool advertiseOnLan;                    /**< publish the lobbies on the LAN with a CGameAdvertiser */
     CORE::CDataNode advertiserConfig;
     CLobbyRules rules;                      /**< the rules of the lobbies */
+    DRN::CDRNEndpointList relays;           /**< further relays for the game sessions that no player runs, each in the form of GetRelayEndpoints() with its key and policy hash */
+    bool hostedByPlayer;                    /**< the server runs in the process of a player, such as a LAN game: it offers no relay-only and is no witness */
 
     CGucefLobbyServerSettings( void );
 
@@ -179,6 +186,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServer : public CORE::CObservingNoti
     static const CORE::CEvent LobbyClosedEvent;     /**< CORE::TCloneableString: the lobby id */
     static const CORE::CEvent LobbyLaunchedEvent;   /**< CORE::TCloneableString: the lobby id */
     static const CORE::CEvent PlayerReportedEvent;  /**< CPlayerReport */
+    static const CORE::CEvent GameResultEvent;      /**< CLobbyGameResultEventData: the reports of a match settled on an outcome */
 
     static void RegisterEvents( void );
 
@@ -205,6 +213,12 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServer : public CORE::CObservingNoti
      *  the relay's key ("key") and the hash of its policy ("policy"), so games of any policy link with it
      */
     DRN::CDRNEndpointList GetRelayEndpoints( void ) const;
+
+    /** The relays a game is given: the server's own and the configured ones, one per relay key */
+    void GetGameRelays( CORE::CString::StringVector& relays ) const;
+
+    /** What the members of a lobby's match report about its end; false when none did */
+    bool GetGameResult( const CORE::CString& lobbyId, CLobbyGameResult& result ) const;
 
     UInt32 GetLobbyCount( void ) const;
 

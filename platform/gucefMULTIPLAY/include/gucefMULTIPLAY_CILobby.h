@@ -65,6 +65,21 @@
 #define GUCEF_MULTIPLAY_CLAUNCHDESCRIPTION_H
 #endif /* GUCEF_MULTIPLAY_CLAUNCHDESCRIPTION_H ? */
 
+#ifndef GUCEF_MULTIPLAY_CLOBBYRELAYONLYINFO_H
+#include "gucefMULTIPLAY_CLobbyRelayOnlyInfo.h"
+#define GUCEF_MULTIPLAY_CLOBBYRELAYONLYINFO_H
+#endif /* GUCEF_MULTIPLAY_CLOBBYRELAYONLYINFO_H ? */
+
+#ifndef GUCEF_MULTIPLAY_CLOBBYHOSTREPORT_H
+#include "gucefMULTIPLAY_CLobbyHostReport.h"
+#define GUCEF_MULTIPLAY_CLOBBYHOSTREPORT_H
+#endif /* GUCEF_MULTIPLAY_CLOBBYHOSTREPORT_H ? */
+
+#ifndef GUCEF_MULTIPLAY_CLOBBYGAMERESULT_H
+#include "gucefMULTIPLAY_CLobbyGameResult.h"
+#define GUCEF_MULTIPLAY_CLOBBYGAMERESULT_H
+#endif /* GUCEF_MULTIPLAY_CLOBBYGAMERESULT_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -118,6 +133,26 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRefusalEventData : public CORE::CICloneab
 
 /*-------------------------------------------------------------------------*/
 
+/** The data of WitnessVoteEvent: the answer of the witness of a game's leader election */
+class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyWitnessVoteEventData : public CORE::CICloneable
+{
+    public:
+
+    UInt32 term;
+    CORE::CString digest;       /**< hex, as asked about */
+    bool isGiven;               /**< whether the witness gave its vote */
+
+    CLobbyWitnessVoteEventData( void );
+
+    CLobbyWitnessVoteEventData( UInt32 term, const CORE::CString& digest, bool isGiven );
+
+    virtual ~CLobbyWitnessVoteEventData();
+
+    virtual CORE::CICloneable* Clone( void ) const GUCEF_VIRTUAL_OVERRIDE;
+};
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  A lobby the local player is a member of, as a lobby service gives it.
  *
@@ -138,11 +173,17 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CILobby : public CORE::CObservingNotifier
     static const CORE::CEvent LaunchEvent;              /**< CLaunchDescription for the local member */
     static const CORE::CEvent LobbyClosedEvent;         /**< TLobbyClosedEventData: the reason */
     static const CORE::CEvent RequestRefusedEvent;      /**< CLobbyRefusalEventData */
+    static const CORE::CEvent TokenRenewedEvent;        /**< TTokenRenewedEventData: the new game token, see RenewToken() */
+    static const CORE::CEvent GameResultEvent;          /**< CLobbyGameResultEventData: what the members report, see ReportGameResult() */
+    static const CORE::CEvent GameHostChangedEvent;     /**< TMemberEventData: the member id of the host the lobby takes the game's host to be, see ReportHostChange() */
+    static const CORE::CEvent WitnessVoteEvent;         /**< CLobbyWitnessVoteEventData, see RequestWitnessVote() */
 
     typedef CORE::TCloneableStringVector    TLobbyStateChangedEventData;
     typedef CORE::TCloneableString          TMemberEventData;
     typedef CORE::TCloneableInt32           TCountdownEventData;
     typedef CORE::TCloneableString          TLobbyClosedEventData;
+    typedef CORE::TCloneableString          TTokenRenewedEventData;
+    typedef CLobbyWitnessVoteEventData      TWitnessVoteEventData;
 
     static void RegisterEvents( void );
 
@@ -221,6 +262,42 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CILobby : public CORE::CObservingNotifier
      *  live connection is offered, from the state of the lobby and the role of the local member; a lobby with other rules overrides it
      */
     virtual CLobbyPresentation GetPresentation( void ) const;
+
+    // The default implementations of everything below: the lobby does not offer it
+
+    /** Whether the local member can ask to be reached only through relays, and whether it does */
+    virtual CLobbyRelayOnlyInfo GetRelayOnlyInfo( void ) const;
+
+    /**
+     *  Asks that no other member learns an address of the local member, and that the local member learns none of
+     *  theirs: the game then connects through relays only. A member that joins with it on is never listed with an
+     *  address; see CILobbyService::SetRelayOnly().
+     */
+    virtual bool SetRelayOnly( bool relayOnly );
+
+    /** Boss only: whether members of the lobby may be relay-only */
+    virtual bool SetRelayOnlyAllowed( bool allowed );
+
+    /** Asks for a new game token for the game the local member is in, answered by TokenRenewedEvent */
+    virtual bool RenewToken( void );
+
+    /**
+     *  To be made by every member of a game with a leader election when the leader changes, so that the lobby names
+     *  the new host to those who join late. The lobby takes it once a quorum of the match reports the same host.
+     */
+    virtual bool ReportHostChange( const CLobbyHostReport& report );
+
+    /** To be made by every member when the game drops members: they stop counting towards the quorum */
+    virtual bool ReportMembersDropped( const CORE::CString::StringVector& memberIds );
+
+    /** To be made by every member when the game ends */
+    virtual bool ReportGameResult( const CLobbyGameResult& result );
+
+    /**
+     *  Asks the lobby for its vote on the winner of a round of the game's leader election, see CLobbyElectionWitness.
+     *  Answered by WitnessVoteEvent; a lobby gives one vote per term.
+     */
+    virtual bool RequestWitnessVote( UInt32 term, UInt32 winnerPeerId, const UInt8* digest );
 
     private:
 

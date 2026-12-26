@@ -75,14 +75,14 @@ namespace MULTIPLAY {
  *      streams "chat/<channel>" of the server: { kind ("msg", "joined", "left"), from, text, time (ms), id }
  *      app messages of the server: REPLY, DIRECT_MESSAGE
  *  Lobby session "gucef.lobby.<lobby id>" (CLIENT_SERVER, the server is the sequencer):
- *      grid "lobby" (HOST): name, phase, boss, countdown, settings/<key>, vote/..., chat/...
- *      grid "members" (HOST): <member id>/<field>; a member writes its own ready, slot, faction, colour, spectator
+ *      grid "lobby" (HOST): name, phase, boss, countdown, settings/<key>, vote/..., chat/..., allowRelayOnly, relay..., game/...
+ *      grid "members" (HOST): <member id>/<field>; a member writes its own ready, slot, faction, colour, spectator, relayOnly
  *      grid "slots" (HOST): <index>/<field>, count
  *      grid "schema" (HOST): schema -> the settings schema (a data tree)
  *      grid "proposals" (PROPOSAL_VOTE): settings/<key> and start, written by players to start a vote
  *      stream "chat" of the server: { from id, from name, text, time (ms), id }
  *      stream "commands" of every member: { verb, arguments }
- *      app messages of the server: REFUSED, LAUNCH, KICKED, CLOSED
+ *      app messages of the server: REFUSED, LAUNCH, KICKED, CLOSED, TOKEN, WITNESS
  *  Every write to a grid of the lobby is checked by the server's CLobbyRules (a DRN write validator).
  */
 class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyProtocol
@@ -116,7 +116,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyProtocol
         MESSAGE_REFUSED         = 3,    /**< { what, reason } */
         MESSAGE_LAUNCH          = 4,    /**< { launch description (a data tree) } */
         MESSAGE_KICKED          = 5,    /**< { reason } */
-        MESSAGE_CLOSED          = 6     /**< { reason } */
+        MESSAGE_CLOSED          = 6 ,   /**< { reason } */
+        MESSAGE_TOKEN           = 7 ,   /**< { session name, game token } */
+        MESSAGE_WITNESS         = 8     /**< { "<term>:<digest>", "1" when the vote is given, else "0" } */
     };
 
     /** Writes a data tree: name, type, value, the attributes and the children */

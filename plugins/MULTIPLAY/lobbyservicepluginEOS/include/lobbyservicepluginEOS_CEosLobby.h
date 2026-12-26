@@ -122,6 +122,17 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobby : public MULTIPLAY::CILobby
     virtual bool SetSlotKind( UInt32 slotIndex, MULTIPLAY::TLobbySlotKind kind, const CORE::CString& aiType ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool RequestStart( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool ForceStart( void ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /**
+     *  Relay-only means that the relays of EOS are forced for the whole P2P interface of this process. It protects
+     *  connections that are made from then on
+     */
+    virtual MULTIPLAY::CLobbyRelayOnlyInfo GetRelayOnlyInfo( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SetRelayOnly( bool relayOnly ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool SetRelayOnlyAllowed( bool allowed ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** The answer is TokenRenewedEvent; a member asks the owner for it */
+    virtual bool RenewToken( void ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool Leave( void ) GUCEF_VIRTUAL_OVERRIDE;
 
     const CORE::CString& GetLobbyId( void ) const;
@@ -286,6 +297,7 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobby : public MULTIPLAY::CILobby
     CORE::CString HostIssueToken( const CORE::CString& userId, const CORE::CString& role ) const;
     void HostMakeLaunch( MULTIPLAY::CLaunchDescription& launch ) const;
     void HostFixBoss( void );
+    void SetMemberRelayOnly( const CORE::CString& userId, bool relayOnly );
     bool HostCommit( const CORE::CString& path, const CORE::CString& requester, const CORE::CString& what );
     bool HostBuildAttributes( PLUGINGLUE::EOS::TEosAttributeVector& attributes, CORE::CString& reason, UInt32 revision );
     bool HostDefinitionAttributes( PLUGINGLUE::EOS::TEosAttributeVector& attributes, CORE::CString& reason );
@@ -380,6 +392,7 @@ class GUCEF_MULTIPLAYPLUGIN_EOS_EXPORT_CPP CEosLobby : public MULTIPLAY::CILobby
     CORE::CString m_lastVoteEndedSeen;
     bool m_launchRaised;
     bool m_launchWanted;
+    bool m_renewingToken;
     MULTIPLAY::CLaunchDescription m_launchTemplate;
     CORE::CString m_token;
     UInt64 m_nextTokenRequestInMs;

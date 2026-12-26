@@ -83,7 +83,7 @@ MembersEqual( const MULTIPLAY::CLobbyState::TMemberVector& a, const MULTIPLAY::C
     for ( size_t i=0; i<a.size(); ++i )
     {
         if ( a[ i ].id != b[ i ].id || a[ i ].name != b[ i ].name || a[ i ].role != b[ i ].role || a[ i ].ready != b[ i ].ready ||
-             a[ i ].slot != b[ i ].slot || a[ i ].joinOrder != b[ i ].joinOrder )
+             a[ i ].slot != b[ i ].slot || a[ i ].joinOrder != b[ i ].joinOrder || a[ i ].relayOnly != b[ i ].relayOnly )
             return false;
     }
     return true;
@@ -231,6 +231,7 @@ CEosLobby::CEosLobby( CEosLobbyService& service, const CORE::CString& lobbyId, c
     , m_lastVoteEndedSeen()
     , m_launchRaised( false )
     , m_launchWanted( false )
+    , m_renewingToken( false )
     , m_launchTemplate()
     , m_token()
     , m_nextTokenRequestInMs( 0 )
@@ -712,6 +713,89 @@ CEosLobby::ForceStart( void )
 
 /*-------------------------------------------------------------------------*/
 
+MULTIPLAY::CLobbyRelayOnlyInfo
+CEosLobby::GetRelayOnlyInfo( void ) const
+{GUCEF_TRACE;
+
+    MULTIPLAY::CLobbyRelayOnlyInfo info;
+    CEosP2PRouter* router = GUCEF_NULL == m_service ? GUCEF_NULL : m_service->GetRouter();
+    info.isAvailable = m_state.relayAvailable && GUCEF_NULL != router && GUCEF_NULL != router->GetShim().setRelayControl;
+    info.isAllowed = m_state.allowRelayOnly;
+    const MULTIPLAY::CLobbyMember* self = m_state.FindMember( m_localUser );
+    info.isOn = GUCEF_NULL != self && self->relayOnly;
+    info.scoreDeduction = m_params.leaderElection.ranking.relayOnlyDeduction;
+    if ( !info.isAvailable )
+        info.reason = "The EOS SDK cannot force its relays";
+    else
+    if ( !info.isAllowed )
+        info.reason = "The lobby does not allow relay-only";
+    return info;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosLobby::SetRelayOnly( bool relayOnly )
+{GUCEF_TRACE;
+
+    if ( !IsMember() )
+        return false;
+    CORE::CString reason;
+    if ( !m_rules.CheckRelayOnly( m_state, m_localUser, relayOnly, reason ) )
+    {
+        Refuse( "relayOnly", reason );
+        return false;
+    }
+
+    // The protection is here, in the process of the player: the relays are forced before anybody is told
+    CEosP2PRouter* router = m_service->GetRouter();
+    if ( GUCEF_NULL == router || !router->SetRelayOnly( relayOnly ) )
+    {
+        if ( relayOnly )
+        {
+            Refuse( "relayOnly", "The EOS SDK cannot force its relays" );
+            return false;
+        }
+    }
+    return SendRequest( "relayOnly", "ronly", relayOnly ? "1" : "0", CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosLobby::SetRelayOnlyAllowed( bool allowed )
+{GUCEF_TRACE;
+
+    return SendRequest( "allowRelayOnly", "allowro", allowed ? "1" : "0", CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CEosLobby::RenewToken( void )
+{GUCEF_TRACE;
+
+    if ( !IsMember() || !m_launchRaised )
+        return false;
+    if ( m_isOwner )
+    {
+        CORE::CString token = HostIssueToken( m_localUser, "host" );
+        if ( token.IsNULLOrEmpty() )
+            return false;
+        TTokenRenewedEventData eventData( token );
+        NotifyObservers( TokenRenewedEvent, &eventData );
+        return true;
+    }
+    if ( !OpenControlSocket() )
+        return false;
+    static const char request[] = { 'G', 'T', 'Q', '1' };
+    m_controlSocket->AllowRemote( m_ownerUserId );
+    m_renewingToken = m_controlSocket->SendPacket( m_ownerUserId, request, sizeof( request ), EOSRELIABILITY_RELIABLE_ORDERED );
+    return m_renewingToken;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CEosLobby::PumpRequests( UInt64 nowInMs )
 {GUCEF_TRACE;
@@ -970,6 +1054,8 @@ CEosLobby::AdoptState( const MULTIPLAY::CLobbyState& newState )
         StateChanged( "boss" );
     if ( !MembersEqual( old.members, newState.members ) )
         StateChanged( "members" );
+    if ( old.allowRelayOnly != newState.allowRelayOnly )
+        StateChanged( "allowRelayOnly" );
     if ( !SlotsEqual( old.slots, newState.slots ) )
         StateChanged( "slots" );
     CORE::CString::StringVector changed;
@@ -1373,6 +1459,11 @@ CEosLobby::StartAsMember( const SEosLobbyDetails& details, const CORE::CString& 
     CEosLobbySummary summary;
     if ( !CEosLobbyCodec::DecodeSummary( details.attributes, details.ownerPuid, summary, reason ) )
         return false;
+    if ( m_service->IsRelayOnly() && !summary.allowRelayOnly )
+    {
+        reason = "The lobby does not allow relay-only";
+        return false;
+    }
     if ( summary.passworded && password.IsNULLOrEmpty() )
     {
         reason = "The lobby needs a password";
@@ -1420,6 +1511,8 @@ CEosLobby::StartAsMember( const SEosLobbyDetails& details, const CORE::CString& 
         attributes.push_back( CEosLobbyCodec::MakeString( CEosLobbyCodec::MemberKeyPasswordProof, CEosLobbyCodec::MakePasswordProof( summary.passwordSalt, m_localUser, password ) ) );
     if ( asSpectator )
         attributes.push_back( CEosLobbyCodec::MakeInt( CEosLobbyCodec::MemberKeySpectator, 1 ) );
+    if ( m_service->IsRelayOnly() )
+        attributes.push_back( CEosLobbyCodec::MakeInt( CEosLobbyCodec::MemberKeyRelayOnly, 1 ) );
     if ( !WriteMemberAttributes( attributes ) )
     {
         reason = "The name of the player could not be sent";
@@ -1614,7 +1707,7 @@ CEosLobby::OnControlPacket( const CEosP2PPacketEventData& packet )
         return;
     if ( 'G' != packet.data[ 0 ] || 'T' != packet.data[ 1 ] || 'K' != packet.data[ 2 ] || '1' != packet.data[ 3 ] )
         return;
-    if ( packet.size < 8 || packet.size > 4 + 1000 || !m_token.IsNULLOrEmpty() )
+    if ( packet.size < 8 || packet.size > 4 + 1000 || ( !m_token.IsNULLOrEmpty() && !m_renewingToken ) )
         return;
 
     // A token is printable text
@@ -1629,6 +1722,14 @@ CEosLobby::OnControlPacket( const CEosP2PPacketEventData& packet )
     }
     text.push_back( '\0' );
     m_token = CORE::CString( &text[ 0 ] );
+    if ( m_renewingToken )
+    {
+        m_renewingToken = false;
+        m_launch.token = m_token;
+        TTokenRenewedEventData eventData( m_token );
+        NotifyObservers( TokenRenewedEvent, &eventData );
+        return;
+    }
     RaiseLaunch();
 }
 

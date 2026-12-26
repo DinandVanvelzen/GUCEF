@@ -79,6 +79,7 @@ CEosP2PChannel::CEosP2PChannel( void )
     , m_established( false )
     , m_deadlineInMs( 0 )
     , m_networkType( PLUGINGLUE::EOS::EOSNETWORK_NONE )
+    , m_routeNumber( 0 )
     , m_sent( 0 )
     , m_received( 0 )
     , m_events()
@@ -112,7 +113,8 @@ CEosP2PChannel::CEosP2PChannel( CEosP2PChannelListener* listener       ,
     , m_connected( true )
     , m_established( true )
     , m_deadlineInMs( 0 )
-    , m_networkType( PLUGINGLUE::EOS::EOSNETWORK_NONE )
+    , m_networkType( socket->GetNetworkType( remoteUser ) )
+    , m_routeNumber( 0 )
     , m_sent( 0 )
     , m_received( 0 )
     , m_events()
@@ -260,6 +262,7 @@ CEosP2PChannel::Connect( const DRN::CDRNEndpoint& remote )
     m_remoteUser = info.remoteUser;
     m_remote = remote;
     m_capabilities.maxPacketSize = info.maxPacketSize;
+    m_networkType = socket->GetNetworkType( info.remoteUser );
     Attach( platformLease.Keep(), socket );
 
     m_connected = true;
@@ -421,6 +424,28 @@ CEosP2PChannel::IsOurs( const char* remoteUser ) const
 /*-------------------------------------------------------------------------*/
 
 bool
+CEosP2PChannel::IsRelayed( void ) const
+{GUCEF_TRACE;
+
+    if ( PLUGINGLUE::EOS::EOSNETWORK_NONE != m_networkType )
+        return PLUGINGLUE::EOS::EOSNETWORK_RELAYED == m_networkType;
+
+    PLUGINGLUE::EOS::CEosP2PRouter* router = GUCEF_NULL == m_platform ? GUCEF_NULL : m_platform->GetP2PRouter();
+    return GUCEF_NULL != router && PLUGINGLUE::EOS::EOSRELAY_FORCE_RELAYS == router->GetRelayControl();
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CEosP2PChannel::GetRouteNumber( void ) const
+{GUCEF_TRACE;
+
+    return m_routeNumber;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CEosP2PChannel::OnPacket( const PLUGINGLUE::EOS::CEosP2PPacketEventData& packet )
 {GUCEF_TRACE;
 
@@ -439,8 +464,11 @@ void
 CEosP2PChannel::OnConnectionEstablished( const PLUGINGLUE::EOS::CEosP2PConnectionEventData& data )
 {GUCEF_TRACE;
 
+    const bool wasRelayed = IsRelayed();
     m_established = true;
     m_networkType = data.networkType;
+    if ( wasRelayed != IsRelayed() )
+        ++m_routeNumber;
     const CORE::CString route = PLUGINGLUE::EOS::EOSNETWORK_RELAYED == data.networkType ? "through the relay" : "directly";
     GUCEF_DEBUG_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "EosP2PChannel: The connection to the peer is established, " << route );
 }
