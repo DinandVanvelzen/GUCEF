@@ -139,7 +139,7 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
+links( { "codecspluginMONOCYPHER", "codecspluginSTBRUMMEHASH", "codecspluginZLIB", "dbpluginPOSTGRESQL", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginZIP" } )
 
 configuration( { "LINUX32" } )
 links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
@@ -149,7 +149,7 @@ configuration( { "LINUX32" } )
 defines( { "GUCEF_ASSETSTORE_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefASSETSTORE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
+links( { "codecspluginMONOCYPHER", "codecspluginSTBRUMMEHASH", "codecspluginZLIB", "dbpluginPOSTGRESQL", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginZIP" } )
 
 configuration( { "LINUX64" } )
 links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
@@ -159,7 +159,7 @@ configuration( { "LINUX64" } )
 defines( { "GUCEF_ASSETSTORE_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefASSETSTORE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
+links( { "codecspluginMONOCYPHER", "codecspluginSTBRUMMEHASH", "codecspluginZLIB", "dbpluginPOSTGRESQL", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginZIP" } )
 
 configuration( { "WIN32" } )
 links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
@@ -169,7 +169,7 @@ configuration( { "WIN32" } )
 defines( { "GUCEF_ASSETSTORE_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefASSETSTORE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
+links( { "codecspluginMONOCYPHER", "codecspluginSTBRUMMEHASH", "codecspluginZLIB", "dbpluginPOSTGRESQL", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginZIP" } )
 
 configuration( { "WIN64" } )
 links( { "dbpluginPOSTGRESQL", "gucefASSETSTORE", "gucefAUTH", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefDRN", "gucefDRNUTILS", "gucefIMAGE", "gucefMT", "gucefVFS", "gucefWEB", "vfspluginDRN" } )
@@ -326,6 +326,7 @@ configuration( { "LINUX32" } )
       "include/TestNormalisation.h",
       "include/TestPackIndex.h",
       "include/TestPackIndexDocument.h",
+      "include/TestPackProjectTools.h",
       "include/TestPackStorageLayout.h",
       "include/TestPrimaryStore.h",
       "include/TestRemoteAssetShares.h",
@@ -366,6 +367,7 @@ configuration( { "LINUX32" } )
       "src/TestNormalisation.cpp",
       "src/TestPackIndex.cpp",
       "src/TestPackIndexDocument.cpp",
+      "src/TestPackProjectTools.cpp",
       "src/TestPackStorageLayout.cpp",
       "src/TestPrimaryStore.cpp",
       "src/TestRemoteAssetShares.cpp",
@@ -413,6 +415,7 @@ configuration( { "LINUX64" } )
       "include/TestNormalisation.h",
       "include/TestPackIndex.h",
       "include/TestPackIndexDocument.h",
+      "include/TestPackProjectTools.h",
       "include/TestPackStorageLayout.h",
       "include/TestPrimaryStore.h",
       "include/TestRemoteAssetShares.h",
@@ -453,6 +456,7 @@ configuration( { "LINUX64" } )
       "src/TestNormalisation.cpp",
       "src/TestPackIndex.cpp",
       "src/TestPackIndexDocument.cpp",
+      "src/TestPackProjectTools.cpp",
       "src/TestPackStorageLayout.cpp",
       "src/TestPrimaryStore.cpp",
       "src/TestRemoteAssetShares.cpp",
@@ -590,6 +594,7 @@ configuration( { "WIN32" } )
       "include/TestNormalisation.h",
       "include/TestPackIndex.h",
       "include/TestPackIndexDocument.h",
+      "include/TestPackProjectTools.h",
       "include/TestPackStorageLayout.h",
       "include/TestPrimaryStore.h",
       "include/TestRemoteAssetShares.h",
@@ -630,6 +635,7 @@ configuration( { "WIN32" } )
       "src/TestNormalisation.cpp",
       "src/TestPackIndex.cpp",
       "src/TestPackIndexDocument.cpp",
+      "src/TestPackProjectTools.cpp",
       "src/TestPackStorageLayout.cpp",
       "src/TestPrimaryStore.cpp",
       "src/TestRemoteAssetShares.cpp",
@@ -677,6 +683,7 @@ configuration( { "WIN64" } )
       "include/TestNormalisation.h",
       "include/TestPackIndex.h",
       "include/TestPackIndexDocument.h",
+      "include/TestPackProjectTools.h",
       "include/TestPackStorageLayout.h",
       "include/TestPrimaryStore.h",
       "include/TestRemoteAssetShares.h",
@@ -717,6 +724,7 @@ configuration( { "WIN64" } )
       "src/TestNormalisation.cpp",
       "src/TestPackIndex.cpp",
       "src/TestPackIndexDocument.cpp",
+      "src/TestPackProjectTools.cpp",
       "src/TestPackStorageLayout.cpp",
       "src/TestPrimaryStore.cpp",
       "src/TestRemoteAssetShares.cpp",
@@ -743,7 +751,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/VFS/vfspluginDRN/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/stbrumme-hash-library", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../../plugins/COMCORE/dbpluginVFSTABLES/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginSTBRUMMEHASH/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/tablecodecpluginPARQUET/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginZIP/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/libpq/src/include", "../../dependencies/libpq/src/interfaces/libpq", "../../dependencies/libpq/src/port", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../plugins/COMCORE/dbpluginPOSTGRESQL/include", "include" } )

@@ -47,6 +47,7 @@ files( {
   "include/vfspluginGUPPACK_CGupPackArchiveWriter.h",
   "include/vfspluginGUPPACK_CGupPackDeltaArchive.h",
   "include/vfspluginGUPPACK_CGupPackLayeredArchive.h",
+  "include/vfspluginGUPPACK_CGupPackMountPolicy.h",
   "include/vfspluginGUPPACK_CGupPackTreeLister.h",
   "include/vfspluginGUPPACK_CGupPackVfsFileAccess.h",
   "include/vfspluginGUPPACK_config.h",
@@ -63,6 +64,7 @@ files( {
   "src/vfspluginGUPPACK_CGupPackArchiveWriter.cpp",
   "src/vfspluginGUPPACK_CGupPackDeltaArchive.cpp",
   "src/vfspluginGUPPACK_CGupPackLayeredArchive.cpp",
+  "src/vfspluginGUPPACK_CGupPackMountPolicy.cpp",
   "src/vfspluginGUPPACK_CGupPackTreeLister.cpp",
   "src/vfspluginGUPPACK_CGupPackVfsFileAccess.cpp"
  } )

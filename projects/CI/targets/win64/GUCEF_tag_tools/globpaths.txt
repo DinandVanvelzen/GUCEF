@@ -43,7 +43,6 @@ dependencies/assimp/contrib/*
 dependencies/assimp/include/*
 dependencies/astc-encoder/*
 dependencies/bc7enc_rdo/*
-dependencies/dr_libs/*
 dependencies/etcpak/*
 dependencies/glslang/*
 dependencies/imgui/*
@@ -55,6 +54,9 @@ dependencies/libpng/*
 dependencies/libpq/*
 dependencies/libsquish/*
 dependencies/libvorbis/*
+dependencies/libvpx/*
+dependencies/libwebm/*
+dependencies/meshoptimizer/include/*
 dependencies/ooz/*
 dependencies/openexr/*
 dependencies/opus/*
@@ -76,6 +78,7 @@ platform/gucefDRNUTILS/include/*
 platform/gucefDRN/include/*
 platform/gucefGEOMETRY/include/*
 platform/gucefGUI/include/*
+platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/include/*
 platform/gucefMATERIAL/include/*
@@ -92,7 +95,8 @@ plugins/ANIMATION/animpluginOGRE/*
 plugins/ANIMATION/animpluginOGRENEXT/*
 plugins/ASSETS/assetcookerOGRECOMMON/include/*
 plugins/ASSETS/assetcookerOGRENEXT/*
-plugins/AUDIO/audiocodecpluginFLAC/*
+plugins/ASSETS/assetcookerOGRE/include//*
+plugins/ASSETS/assetcookerOGRE/src//*
 plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverWASAPI/*
 plugins/AUDIO/audiovoicecodecOPUS/*
@@ -112,6 +116,7 @@ plugins/IMAGE/imgpluginDEVIL/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/INPUT/inputdriverMSWINMSG/*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
+plugins/OGRENEXT/OgreNextPlugin_GucefTerrain/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefParticleFX/*
@@ -120,6 +125,7 @@ plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/SHARED/pluginglueOGRE/include/*
 plugins/SHARED/pluginglueOGRE/src//*
+plugins/VIDEO/videocodecpluginWEBM/*
 tools/AssetConverter/*
 tools/AssetConverterLib/include/*
 tools/AssetStoreConverterHook/include/*

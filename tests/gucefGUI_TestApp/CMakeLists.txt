@@ -22,6 +22,10 @@ if (ANDROID32)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -110,6 +114,10 @@ if (ANDROID32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
@@ -124,6 +132,10 @@ elseif (ANDROID64)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -212,6 +224,10 @@ elseif (ANDROID64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
@@ -226,6 +242,10 @@ elseif (EMSCRIPTEN32)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -314,6 +334,10 @@ elseif (EMSCRIPTEN32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN32" )
@@ -328,6 +352,10 @@ elseif (EMSCRIPTEN64)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -416,6 +444,10 @@ elseif (EMSCRIPTEN64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "EMSCRIPTEN64" )
@@ -430,6 +462,10 @@ elseif (LINUX32)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -518,6 +554,10 @@ elseif (LINUX32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -532,6 +572,10 @@ elseif (LINUX64)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -620,6 +664,10 @@ elseif (LINUX64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -634,6 +682,10 @@ elseif (WIN32)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -722,6 +774,10 @@ elseif (WIN32)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -736,6 +792,10 @@ elseif (WIN64)
     include/gucefGUI_TestAllocationCounter.h
     include/gucefGUI_TestAssetFormSupport.h
     include/gucefGUI_TestCommon.h
+    include/gucefGUI_TestDiagramCanvas.h
+    include/gucefGUI_TestDiagramEditing.h
+    include/gucefGUI_TestDiagramForm.h
+    include/gucefGUI_TestDiagramState.h
     include/gucefGUI_TestFakeHardwareKeyboardDriver.h
     include/gucefGUI_TestFakeSoftKeyboardWindow.h
     include/gucefGUI_TestGridEditSupport.h
@@ -824,6 +884,10 @@ elseif (WIN64)
     src/TestGuiWindow.cpp
     src/TestGuiWorkspaces.cpp
     src/gucefGUI_TestApp.cpp
+    src/gucefGUI_TestDiagramCanvas.cpp
+    src/gucefGUI_TestDiagramEditing.cpp
+    src/gucefGUI_TestDiagramForm.cpp
+    src/gucefGUI_TestDiagramState.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -902,50 +966,50 @@ elseif( WIN64 )
 endif()
 
 if ( ANDROID32 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
-  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
-  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( ANDROID64 )
 
 if ( EMSCRIPTEN32 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
-  target_link_libraries( ${MODULE_NAME} PUBLIC RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
+  target_link_libraries( ${MODULE_NAME} PUBLIC RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( EMSCRIPTEN32 )
 
 if ( EMSCRIPTEN64 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
-  target_link_libraries( ${MODULE_NAME} PUBLIC RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
+  target_link_libraries( ${MODULE_NAME} PUBLIC RmlUI_Core fontpluginFREETYPE gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverEmscripten guidriverNull guidriverRmlUI guidriverRmlUIOpenGL inputdriverEMSCRIPTEN )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( EMSCRIPTEN64 )
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
-  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
-  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
-  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
-  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  add_dependencies( ${MODULE_NAME} RmlUI_Core gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
+  target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefVECTORGFX gucefVFS gucefVIDEO gucefWEB guidriverNull guidriverRmlUI )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_GUI_TESTAPP_BUILD_MODULE;MODULE_NAME=gucefGUI_TestApp" )
 endif( WIN64 )
 

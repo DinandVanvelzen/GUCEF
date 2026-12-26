@@ -21,11 +21,20 @@ LOCAL_MODULE := gucefVECTORGFX_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/TestBoardDrawing.cpp \
+  src/TestBoardEditing.cpp \
+  src/TestBoardLayouts.cpp \
+  src/TestBoardModel.cpp \
+  src/TestBoardRouting.cpp \
+  src/TestBoardState.cpp \
+  src/TestBoardTools.cpp \
   src/TestDrawing.cpp \
   src/TestFlattening.cpp \
   src/TestPaints.cpp \
   src/TestPathRenderer.cpp \
   src/TestRasterizer.cpp \
+  src/TestSceneDocument.cpp \
+  src/TestSceneIndex.cpp \
   src/TestShapePath.cpp \
   src/TestSphere.cpp \
   src/TestStroker.cpp \

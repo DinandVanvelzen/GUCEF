@@ -26,6 +26,11 @@ if (LINUX32)
     include/TestDRNLimits.h
     include/TestDRNLinks.h
     include/TestDRNLockOrder.h
+    include/TestDRNLockstep.h
+    include/TestDRNLockstepGroup.h
+    include/TestDRNLockstepModel.h
+    include/TestDRNLockstepPeer.h
+    include/TestDRNLockstepRawEnd.h
     include/TestDRNLossyChannel.h
     include/TestDRNMemoryChannel.h
     include/TestDRNNamespace.h
@@ -57,6 +62,14 @@ if (LINUX32)
     src/TestDRNLimits.cpp
     src/TestDRNLinks.cpp
     src/TestDRNLockOrder.cpp
+    src/TestDRNLockstep.cpp
+    src/TestDRNLockstepGroup.cpp
+    src/TestDRNLockstepModel.cpp
+    src/TestDRNLockstepNetwork.cpp
+    src/TestDRNLockstepPeer.cpp
+    src/TestDRNLockstepRawEnd.cpp
+    src/TestDRNLockstepSession.cpp
+    src/TestDRNLockstepSoak.cpp
     src/TestDRNLossyChannel.cpp
     src/TestDRNMemoryChannel.cpp
     src/TestDRNNamespace.cpp
@@ -89,6 +102,11 @@ elseif (LINUX64)
     include/TestDRNLimits.h
     include/TestDRNLinks.h
     include/TestDRNLockOrder.h
+    include/TestDRNLockstep.h
+    include/TestDRNLockstepGroup.h
+    include/TestDRNLockstepModel.h
+    include/TestDRNLockstepPeer.h
+    include/TestDRNLockstepRawEnd.h
     include/TestDRNLossyChannel.h
     include/TestDRNMemoryChannel.h
     include/TestDRNNamespace.h
@@ -120,6 +138,14 @@ elseif (LINUX64)
     src/TestDRNLimits.cpp
     src/TestDRNLinks.cpp
     src/TestDRNLockOrder.cpp
+    src/TestDRNLockstep.cpp
+    src/TestDRNLockstepGroup.cpp
+    src/TestDRNLockstepModel.cpp
+    src/TestDRNLockstepNetwork.cpp
+    src/TestDRNLockstepPeer.cpp
+    src/TestDRNLockstepRawEnd.cpp
+    src/TestDRNLockstepSession.cpp
+    src/TestDRNLockstepSoak.cpp
     src/TestDRNLossyChannel.cpp
     src/TestDRNMemoryChannel.cpp
     src/TestDRNNamespace.cpp
@@ -152,6 +178,11 @@ elseif (WIN32)
     include/TestDRNLimits.h
     include/TestDRNLinks.h
     include/TestDRNLockOrder.h
+    include/TestDRNLockstep.h
+    include/TestDRNLockstepGroup.h
+    include/TestDRNLockstepModel.h
+    include/TestDRNLockstepPeer.h
+    include/TestDRNLockstepRawEnd.h
     include/TestDRNLossyChannel.h
     include/TestDRNMemoryChannel.h
     include/TestDRNNamespace.h
@@ -183,6 +214,14 @@ elseif (WIN32)
     src/TestDRNLimits.cpp
     src/TestDRNLinks.cpp
     src/TestDRNLockOrder.cpp
+    src/TestDRNLockstep.cpp
+    src/TestDRNLockstepGroup.cpp
+    src/TestDRNLockstepModel.cpp
+    src/TestDRNLockstepNetwork.cpp
+    src/TestDRNLockstepPeer.cpp
+    src/TestDRNLockstepRawEnd.cpp
+    src/TestDRNLockstepSession.cpp
+    src/TestDRNLockstepSoak.cpp
     src/TestDRNLossyChannel.cpp
     src/TestDRNMemoryChannel.cpp
     src/TestDRNNamespace.cpp
@@ -215,6 +254,11 @@ elseif (WIN64)
     include/TestDRNLimits.h
     include/TestDRNLinks.h
     include/TestDRNLockOrder.h
+    include/TestDRNLockstep.h
+    include/TestDRNLockstepGroup.h
+    include/TestDRNLockstepModel.h
+    include/TestDRNLockstepPeer.h
+    include/TestDRNLockstepRawEnd.h
     include/TestDRNLossyChannel.h
     include/TestDRNMemoryChannel.h
     include/TestDRNNamespace.h
@@ -246,6 +290,14 @@ elseif (WIN64)
     src/TestDRNLimits.cpp
     src/TestDRNLinks.cpp
     src/TestDRNLockOrder.cpp
+    src/TestDRNLockstep.cpp
+    src/TestDRNLockstepGroup.cpp
+    src/TestDRNLockstepModel.cpp
+    src/TestDRNLockstepNetwork.cpp
+    src/TestDRNLockstepPeer.cpp
+    src/TestDRNLockstepRawEnd.cpp
+    src/TestDRNLockstepSession.cpp
+    src/TestDRNLockstepSoak.cpp
     src/TestDRNLossyChannel.cpp
     src/TestDRNMemoryChannel.cpp
     src/TestDRNNamespace.cpp

@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules gucefVIDEO_TestApp depends on
-set( MODULE_DEPENDENCIES gucefAUDIO gucefCORE gucefHeaders gucefIMAGE gucefMT gucefTestHeaders gucefVIDEO )
+set( MODULE_DEPENDENCIES gucefAUDIO gucefCORE gucefHeaders gucefIMAGE gucefMT gucefTestHeaders gucefVIDEO videocodecpluginSMK )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

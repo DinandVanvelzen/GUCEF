@@ -67,7 +67,7 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
+links( { "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "gucefCORE", "gucefIMAGE", "gucefMT", "imgcompresspluginSQUISH", "imgpluginITV" } )
 
 configuration( { "LINUX32" } )
 links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
@@ -77,7 +77,7 @@ configuration( { "LINUX32" } )
 defines( { "GUCEF_IMAGE_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefIMAGE_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
+links( { "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "gucefCORE", "gucefIMAGE", "gucefMT", "imgcompresspluginSQUISH", "imgpluginITV" } )
 
 configuration( { "LINUX64" } )
 links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
@@ -87,7 +87,7 @@ configuration( { "LINUX64" } )
 defines( { "GUCEF_IMAGE_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefIMAGE_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
+links( { "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "gucefCORE", "gucefIMAGE", "gucefMT", "imgcompresspluginSQUISH", "imgpluginITV" } )
 
 configuration( { "WIN32" } )
 links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
@@ -97,7 +97,7 @@ configuration( { "WIN32" } )
 defines( { "GUCEF_IMAGE_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefIMAGE_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
+links( { "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "gucefCORE", "gucefIMAGE", "gucefMT", "imgcompresspluginSQUISH", "imgpluginITV" } )
 
 configuration( { "WIN64" } )
 links( { "gucefCORE", "gucefIMAGE", "gucefMT" } )
@@ -331,16 +331,16 @@ configuration( { "WIN64" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/facebook/zstd/lib", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libparsifal/include", "../../dependencies/libparsifal/include/libparsifal", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefIMAGE/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/dstorepluginPARSIFALXML/include", "../../plugins/IMAGE/imgpluginITV/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../platform/gucefCORE/include/linux", "include" } )
+includedirs( { "../../platform/gucefCORE/include/linux", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../platform/gucefCORE/include/linux", "include" } )
+includedirs( { "../../platform/gucefCORE/include/linux", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include" } )
+includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include" } )
+includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )

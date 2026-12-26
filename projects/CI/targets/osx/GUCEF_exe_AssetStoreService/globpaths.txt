@@ -18,7 +18,12 @@ dependencies/OgreNext/include/*
 dependencies/astc-encoder/*
 dependencies/bc7enc_rdo/*
 dependencies/etcpak/*
+dependencies/libogg/*
 dependencies/libsquish/*
+dependencies/libvorbis/*
+dependencies/meshoptimizer/include/*
+dependencies/opus/*
+dependencies/opusfile/*
 dependencies/rapidjson/include/*
 dependencies/zlib/*
 platform/gucefANIMATION/include/*
@@ -27,6 +32,7 @@ platform/gucefBEHAVETREE/include/*
 platform/gucefCORE/include/*
 platform/gucefCORE/src/osx/*
 platform/gucefGEOMETRY/include/*
+platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/include/*
 platform/gucefMATERIAL/include/*
@@ -34,9 +40,15 @@ platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefSFX/include/*
+platform/gucefVECTORGFX/include/*
+platform/gucefVECTORGFX/src/*
 platform/gucefVFS/include/*
+platform/gucefVIDEO/include/*
+plugins/ASSETS/assetcookerOGRE/include//*
+plugins/ASSETS/assetcookerOGRE/src//*
 plugins/ASSETS/assetcookerOGRECOMMON/include/*
 plugins/ASSETS/assetcookerOGRENEXT/*
+plugins/AUDIO/audiocodecpluginOGG/*
 plugins/IMAGE/imgcompresspluginASTCENC/*
 plugins/IMAGE/imgcompresspluginBC7ENC/*
 plugins/IMAGE/imgcompresspluginETCPAK/*

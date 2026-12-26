@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestDrnUtilsAgreement.h
     include/TestDrnUtilsDrn.h
     include/TestDrnUtilsDrnGroup.h
     include/TestDrnUtilsFakeSchedulerSource.h
@@ -38,6 +39,7 @@ if (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDrnUtilsAgreement.cpp
     src/TestDrnUtilsDrn.cpp
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp
@@ -58,6 +60,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestDrnUtilsAgreement.h
     include/TestDrnUtilsDrn.h
     include/TestDrnUtilsDrnGroup.h
     include/TestDrnUtilsFakeSchedulerSource.h
@@ -81,6 +84,7 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDrnUtilsAgreement.cpp
     src/TestDrnUtilsDrn.cpp
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp
@@ -101,6 +105,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestDrnUtilsAgreement.h
     include/TestDrnUtilsDrn.h
     include/TestDrnUtilsDrnGroup.h
     include/TestDrnUtilsFakeSchedulerSource.h
@@ -124,6 +129,7 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDrnUtilsAgreement.cpp
     src/TestDrnUtilsDrn.cpp
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp
@@ -144,6 +150,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestDrnUtilsAgreement.h
     include/TestDrnUtilsDrn.h
     include/TestDrnUtilsDrnGroup.h
     include/TestDrnUtilsFakeSchedulerSource.h
@@ -167,6 +174,7 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    src/TestDrnUtilsAgreement.cpp
     src/TestDrnUtilsDrn.cpp
     src/TestDrnUtilsFakeSources.cpp
     src/TestDrnUtilsLanDiscovery.cpp

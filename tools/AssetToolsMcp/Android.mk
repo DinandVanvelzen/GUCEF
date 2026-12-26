@@ -25,6 +25,7 @@ LOCAL_SRC_FILES := \
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../platform/gucefASSETSTORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
@@ -39,12 +40,17 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
   $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
   $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
   $(MY_MODULE_PATH)/../AssetConverterLib/include \
   $(MY_MODULE_PATH)/../AssetStoreConverterHook/include

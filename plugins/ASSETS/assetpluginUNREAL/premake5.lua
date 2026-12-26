@@ -154,6 +154,8 @@ files( {
   "include/assetpluginUNREAL_CUnrealMaterialInstanceReader.h",
   "include/assetpluginUNREAL_CUnrealMaterialLowering.h",
   "include/assetpluginUNREAL_CUnrealMaterialMapper.h",
+  "include/assetpluginUNREAL_CUnrealMaterialSlot.h",
+  "include/assetpluginUNREAL_CUnrealMaterialSlotProbe.h",
   "include/assetpluginUNREAL_CUnrealMeshDescription.h",
   "include/assetpluginUNREAL_CUnrealMetaHumanCharacter.h",
   "include/assetpluginUNREAL_CUnrealMetaHumanTextures.h",
@@ -347,6 +349,8 @@ files( {
   "src/assetpluginUNREAL_CUnrealMaterialLowering.cpp",
   "src/assetpluginUNREAL_CUnrealMaterialLoweringLandscape.cpp",
   "src/assetpluginUNREAL_CUnrealMaterialMapper.cpp",
+  "src/assetpluginUNREAL_CUnrealMaterialSlot.cpp",
+  "src/assetpluginUNREAL_CUnrealMaterialSlotProbe.cpp",
   "src/assetpluginUNREAL_CUnrealMeshDescription.cpp",
   "src/assetpluginUNREAL_CUnrealMetaHumanCharacter.cpp",
   "src/assetpluginUNREAL_CUnrealMetaHumanTextures.cpp",
@@ -440,7 +444,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefBEHAVETREE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/meshoptimizer/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefBEHAVETREE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUPPACK/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../tools/AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

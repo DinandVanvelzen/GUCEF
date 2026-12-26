@@ -90,6 +90,7 @@ files( {
   "include/assetcookerOGRECOMMON_CSceneLookCook.h",
   "include/assetcookerOGRECOMMON_CSceneNodeFinder.h",
   "include/assetcookerOGRECOMMON_CSequenceCook.h",
+  "include/assetcookerOGRECOMMON_CSimplifiedLevels.h",
   "include/assetcookerOGRECOMMON_CSkeletonPlan.h",
   "include/assetcookerOGRECOMMON_CSkeletonPlanBone.h",
   "include/assetcookerOGRECOMMON_CSkeletonPlanClip.h",
@@ -148,6 +149,7 @@ files( {
   "src/assetcookerOGRECOMMON_CSceneLookCook.cpp",
   "src/assetcookerOGRECOMMON_CSceneNodeFinder.cpp",
   "src/assetcookerOGRECOMMON_CSequenceCook.cpp",
+  "src/assetcookerOGRECOMMON_CSimplifiedLevels.cpp",
   "src/assetcookerOGRECOMMON_CSkeletonPlan.cpp",
   "src/assetcookerOGRECOMMON_CSkeletonPlanBone.cpp",
   "src/assetcookerOGRECOMMON_CSkeletonPlanClip.cpp",
@@ -157,7 +159,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../../common/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefBEHAVETREE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefSFX/include", "../../../platform/gucefVFS/include", "../../../tools/AssetConverterLib/include", "include" } )
+includedirs( { "../../../common/include", "../../../dependencies/meshoptimizer/include", "../../../platform/gucefANIMATION/include", "../../../platform/gucefAUDIO/include", "../../../platform/gucefAUDIO/include/c_api", "../../../platform/gucefBEHAVETREE/include", "../../../platform/gucefCORE/include", "../../../platform/gucefCORE/include/c_api", "../../../platform/gucefGEOMETRY/include", "../../../platform/gucefGUPPACK/include", "../../../platform/gucefIMAGE/include", "../../../platform/gucefINPUT/include", "../../../platform/gucefMATERIAL/include", "../../../platform/gucefMATH/include", "../../../platform/gucefMATH/src", "../../../platform/gucefMT/include", "../../../platform/gucefSFX/include", "../../../platform/gucefVECTORGFX/include", "../../../platform/gucefVECTORGFX/src", "../../../platform/gucefVFS/include", "../../../platform/gucefVIDEO/include", "../../../platform/gucefVIDEO/include/c_api", "../../../tools/AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../../platform/gucefCORE/include/android" } )

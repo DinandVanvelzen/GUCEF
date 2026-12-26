@@ -22,6 +22,7 @@ LOCAL_MODULE := gucefGEOMETRY_TestApp
 
 LOCAL_SRC_FILES := \
   src/TestAudioOcclusion.cpp \
+  src/TestCellDistanceField.cpp \
   src/TestClosestPoints.cpp \
   src/TestContainment.cpp \
   src/TestConvexDecomposition.cpp \
@@ -67,6 +68,7 @@ LOCAL_SRC_FILES := \
   src/TestShapes3D.cpp \
   src/TestSimplification.cpp \
   src/TestSpatialStructures.cpp \
+  src/TestSteppedSurface.cpp \
   src/TestSweeps.cpp \
   src/TestTimeOfImpact.cpp \
   src/TestTransformGizmo.cpp \

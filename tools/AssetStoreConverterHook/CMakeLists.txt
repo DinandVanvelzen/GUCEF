@@ -23,10 +23,11 @@ set( HEADER_FILES
   include/AssetStoreConverterHook_CConverterHookSettings.h
   include/AssetStoreConverterHook_CConverterLicenceDecision.h
   include/AssetStoreConverterHook_CConverterPack.h
-  include/AssetStoreConverterHook_CCookPhaseLock.h
   include/AssetStoreConverterHook_CLicenceRecordBuilder.h
   include/AssetStoreConverterHook_CModule.h
   include/AssetStoreConverterHook_CPackIndexOperations.h
+  include/AssetStoreConverterHook_CPackProjectHookHost.h
+  include/AssetStoreConverterHook_CPackProjectHookOperations.h
   include/AssetStoreConverterHook_CPendingChange.h
   include/AssetStoreConverterHook_CPendingChangeStore.h
   include/AssetStoreConverterHook_CPipelineAnalysisOperations.h
@@ -40,6 +41,8 @@ set( HEADER_FILES
   include/AssetStoreConverterHook_CPipelinePlanStore.h
   include/AssetStoreConverterHook_CPipelineResourceOperations.h
   include/AssetStoreConverterHook_CPipelineRunOperations.h
+  include/AssetStoreConverterHook_CStorePackConnection.h
+  include/AssetStoreConverterHook_CStorePackSourceResolver.h
   include/AssetStoreConverterHook_CTextLineDiff.h
   include/AssetStoreConverterHook_CWorkbenchProcessRenderHook.h
   include/AssetStoreConverterHook_config.h
@@ -58,10 +61,11 @@ set( SOURCE_FILES
   src/AssetStoreConverterHook_CConverterHookSettings.cpp
   src/AssetStoreConverterHook_CConverterLicenceDecision.cpp
   src/AssetStoreConverterHook_CConverterPack.cpp
-  src/AssetStoreConverterHook_CCookPhaseLock.cpp
   src/AssetStoreConverterHook_CLicenceRecordBuilder.cpp
   src/AssetStoreConverterHook_CModule.cpp
   src/AssetStoreConverterHook_CPackIndexOperations.cpp
+  src/AssetStoreConverterHook_CPackProjectHookHost.cpp
+  src/AssetStoreConverterHook_CPackProjectHookOperations.cpp
   src/AssetStoreConverterHook_CPendingChange.cpp
   src/AssetStoreConverterHook_CPendingChangeStore.cpp
   src/AssetStoreConverterHook_CPipelineAnalysisOperations.cpp
@@ -75,6 +79,8 @@ set( SOURCE_FILES
   src/AssetStoreConverterHook_CPipelinePlanStore.cpp
   src/AssetStoreConverterHook_CPipelineResourceOperations.cpp
   src/AssetStoreConverterHook_CPipelineRunOperations.cpp
+  src/AssetStoreConverterHook_CStorePackConnection.cpp
+  src/AssetStoreConverterHook_CStorePackSourceResolver.cpp
   src/AssetStoreConverterHook_CTextLineDiff.cpp
   src/AssetStoreConverterHook_CWorkbenchProcessRenderHook.cpp
 )
@@ -97,6 +103,7 @@ set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -107,11 +114,14 @@ GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include
 GUCEF_dependency_include_directories( gucefDRN ../../platform/gucefDRN/include )
 GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
 GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
 GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
 GUCEF_dependency_include_directories( AssetConverterLib ../AssetConverterLib/include )
 include_directories( include )

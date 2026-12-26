@@ -35,7 +35,7 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefGUPPACK", "gucefMT" } )
+links( { "codecspluginMONOCYPHER", "codecspluginZLIB", "gucefCORE", "gucefGUPPACK", "gucefMT" } )
 
 configuration( {} )
 links( { "gucefCORE", "gucefGUPPACK", "gucefMT" } )
@@ -49,6 +49,7 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/TestGupPackDelta.h",
+  "include/TestGupPackKeyProviders.h",
   "include/TestGupPackLayers.h",
   "include/TestGupPackLib.h",
   "include/TestGupPackLibApi.h",
@@ -65,6 +66,7 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/TestGupPackDelta.cpp",
+  "src/TestGupPackKeyProviders.cpp",
   "src/TestGupPackLayers.cpp",
   "src/TestGupPackLib.cpp",
   "src/TestGupPackLibApi.cpp",
@@ -77,7 +79,7 @@ files( {
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGUPPACK/include", "../../platform/gucefMT/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/monocypher/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGUPPACK/include", "../../platform/gucefMT/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

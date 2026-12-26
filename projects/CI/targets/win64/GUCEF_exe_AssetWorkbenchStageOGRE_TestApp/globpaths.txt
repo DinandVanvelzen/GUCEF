@@ -17,6 +17,7 @@ dependencies/Vulkan-Headers/include/*
 dependencies/assimp/*
 dependencies/astc-encoder/*
 dependencies/bc7enc_rdo/*
+dependencies/cgltf/*
 dependencies/etcpak/*
 dependencies/freetype/*
 dependencies/glslang/*
@@ -25,6 +26,7 @@ dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
 dependencies/libsquish/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/pugixml/*
@@ -42,6 +44,7 @@ platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*
@@ -53,6 +56,7 @@ platform/gucefVFS/*
 platform/gucefVIDEO/*
 platform/gucefWEB/*
 plugins/ANIMATION/animpluginOGRE/*
+plugins/ASSETS/assetpluginGLTF/*
 plugins/COMCORE/dbpluginVFSTABLES/*
 plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginZLIB/*

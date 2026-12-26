@@ -21,6 +21,7 @@ workspace( "GUCEF_exe_vfspluginGUPPACK_TestApp" )
   --
 
 filter "ALL"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -28,10 +29,12 @@ filter "ALL"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "ANDROID"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -39,10 +42,12 @@ filter "ANDROID"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "ANDROID32"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -50,10 +55,12 @@ filter "ANDROID32"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "ANDROID64"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -61,10 +68,12 @@ filter "ANDROID64"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "ARDUINO"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -72,10 +81,12 @@ filter "ARDUINO"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "EMSCRIPTEN"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -83,10 +94,12 @@ filter "EMSCRIPTEN"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "EMSCRIPTEN32"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
@@ -95,10 +108,12 @@ filter "EMSCRIPTEN32"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "EMSCRIPTEN64"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
@@ -107,10 +122,12 @@ filter "EMSCRIPTEN64"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "IOS"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -118,10 +135,12 @@ filter "IOS"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "IPHONE"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -129,10 +148,12 @@ filter "IPHONE"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "IPHONEOS"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -140,10 +161,12 @@ filter "IPHONEOS"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "LINUX"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -151,10 +174,12 @@ filter "LINUX"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "LINUX32"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
@@ -163,10 +188,12 @@ filter "LINUX32"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "LINUX64"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
@@ -175,10 +202,12 @@ filter "LINUX64"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "MAC"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -186,10 +215,12 @@ filter "MAC"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "MACOS"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -197,10 +228,12 @@ filter "MACOS"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "MACOSX"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -208,10 +241,12 @@ filter "MACOSX"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "MSWIN"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -219,10 +254,12 @@ filter "MSWIN"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "OSX"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
@@ -231,10 +268,12 @@ filter "OSX"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "WIN32"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
@@ -243,10 +282,12 @@ filter "WIN32"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "WIN64"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "dependencies/zlib" )
   include( "platform/gucefCORE" )
@@ -255,10 +296,12 @@ filter "WIN64"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )
 
 filter "WINDOWS"
+  include( "dependencies/facebook/zstd" )
   include( "dependencies/monocypher" )
   include( "platform/gucefCORE" )
   include( "platform/gucefGUPPACK" )
@@ -266,5 +309,6 @@ filter "WINDOWS"
   include( "platform/gucefVFS" )
   include( "plugins/CORE/codecspluginMONOCYPHER" )
   include( "plugins/CORE/codecspluginZLIB" )
+  include( "plugins/CORE/codecspluginZSTD" )
   include( "plugins/VFS/vfspluginGUPPACK" )
   include( "tests/vfspluginGUPPACK_TestApp" )

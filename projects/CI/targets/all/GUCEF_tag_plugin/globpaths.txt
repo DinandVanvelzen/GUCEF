@@ -34,6 +34,7 @@ dependencies/libparsifal/*
 dependencies/librdkafka/*
 dependencies/libyaml/*
 dependencies/lz4/lz4/*
+dependencies/meshoptimizer/*
 dependencies/miniupnpc/*
 dependencies/minizip/*
 dependencies/monocypher/*

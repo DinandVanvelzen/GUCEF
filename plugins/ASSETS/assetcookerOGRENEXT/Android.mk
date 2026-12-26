@@ -22,6 +22,7 @@ LOCAL_MODULE_FILENAME := libassetcookerOGRENEXT
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp \
   src/assetcookerOGRENEXT.cpp \
   src/assetcookerOGRENEXT_CAssetCook.cpp \
   src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp \
@@ -32,6 +33,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp \
   src/assetcookerOGRENEXT_CImpostorCook.cpp \
   src/assetcookerOGRENEXT_CInMemoryBuilder.cpp \
+  src/assetcookerOGRENEXT_CLayerArrayCook.cpp \
   src/assetcookerOGRENEXT_CLinearLightmapCook.cpp \
   src/assetcookerOGRENEXT_CLodCooker.cpp \
   src/assetcookerOGRENEXT_CLodStrategyScope.cpp \
@@ -52,6 +54,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRENEXT_CVertexPacker.cpp
 
 LOCAL_C_INCLUDES := \
+  $(MY_MODULE_PATH)/../assetcookerOGRE/include/ \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/Components/Hlms/Common/include/ \
@@ -93,6 +96,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/RenderSystems/NULL/include \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao \
   $(MY_MODULE_PATH)/../../../dependencies/OgreNext/include \
+  $(MY_MODULE_PATH)/../../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
@@ -101,6 +105,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
@@ -108,7 +113,11 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefSFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
   $(MY_MODULE_PATH)/../../../tools/AssetConverterLib/include \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRE/include/ \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRECOMMON \

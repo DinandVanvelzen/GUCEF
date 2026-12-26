@@ -44,10 +44,14 @@ LOCAL_SRC_FILES := \
   ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp \
   ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp \
   ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp \
+  ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp \
   src/pluginglueOGRENEXT_CDatablockFactors.cpp \
   src/pluginglueOGRENEXT_CEffectLine.cpp \
   src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp \
   src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp \
+  src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp \
+  src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp \
+  src/pluginglueOGRENEXT_CIOgreNextUpload.cpp \
   src/pluginglueOGRENEXT_CLevelSequenceLine.cpp \
   src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp \
   src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp \
@@ -59,7 +63,10 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp \
   src/pluginglueOGRENEXT_COgreNextDecals.cpp \
   src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp \
+  src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp \
+  src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp \
   src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp \
+  src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp \
   src/pluginglueOGRENEXT_COgreNextGasVolume.cpp \
   src/pluginglueOGRENEXT_COgreNextGlobal.cpp \
   src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp \
@@ -75,6 +82,7 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp \
   src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp \
   src/pluginglueOGRENEXT_COgreNextInstanceField.cpp \
+  src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp \
   src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp \
   src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp \
   src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp \
@@ -84,11 +92,13 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp \
   src/pluginglueOGRENEXT_COgreNextObjectData.cpp \
   src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp \
+  src/pluginglueOGRENEXT_COgreNextOutline.cpp \
   src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp \
   src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp \
   src/pluginglueOGRENEXT_COgreNextPluginManager.cpp \
   src/pluginglueOGRENEXT_COgreNextQuadPass.cpp \
   src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp \
+  src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp \
   src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp \
   src/pluginglueOGRENEXT_COgreNextRootSetup.cpp \
   src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp \
@@ -97,18 +107,23 @@ LOCAL_SRC_FILES := \
   src/pluginglueOGRENEXT_COgreNextSceneLook.cpp \
   src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp \
   src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp \
+  src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp \
   src/pluginglueOGRENEXT_COgreNextShaderCache.cpp \
   src/pluginglueOGRENEXT_COgreNextSky.cpp \
   src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp \
   src/pluginglueOGRENEXT_COgreNextSkyLight.cpp \
   src/pluginglueOGRENEXT_COgreNextSubsurface.cpp \
   src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp \
+  src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp \
+  src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp \
   src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp \
   src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp \
   src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp \
+  src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp \
   src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp \
   src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp \
   src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp \
+  src/pluginglueOGRENEXT_moduleEntry.cpp \
   src/pluginglueOGRENEXT_pluginAPI.cpp
 
 LOCAL_C_INCLUDES := \

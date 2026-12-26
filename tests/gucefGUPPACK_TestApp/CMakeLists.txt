@@ -13,6 +13,7 @@
 
 set( HEADER_FILES 
   include/TestGupPackDelta.h
+  include/TestGupPackKeyProviders.h
   include/TestGupPackLayers.h
   include/TestGupPackLib.h
   include/TestGupPackLibApi.h
@@ -25,6 +26,7 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/TestGupPackDelta.cpp
+  src/TestGupPackKeyProviders.cpp
   src/TestGupPackLayers.cpp
   src/TestGupPackLib.cpp
   src/TestGupPackLibApi.cpp
@@ -50,15 +52,18 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefCORE gucefGUPPACK gucefMT )
+add_dependencies( ${MODULE_NAME} codecspluginMONOCYPHER codecspluginZLIB gucefCORE gucefGUPPACK gucefMT )
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefGUPPACK gucefMT )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEFGUPPACK_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefGUPPACK_TestApp;MODULE_NAME=gucefGUPPACK_TestApp" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+GUCEF_dependency_include_directories( monocypher ../../dependencies/monocypher/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( codecspluginMONOCYPHER ../../plugins/CORE/codecspluginMONOCYPHER/include )
+GUCEF_dependency_include_directories( codecspluginZLIB ../../plugins/CORE/codecspluginZLIB/include )
 include_directories( include )
 
 if ( ANDROID32 )
@@ -92,7 +97,7 @@ if ( WIN64 )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders INCLUDE_ONLY_MODULES codecspluginMONOCYPHER codecspluginZLIB )
 
 
 

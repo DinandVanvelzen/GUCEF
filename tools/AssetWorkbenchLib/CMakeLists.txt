@@ -57,6 +57,8 @@ if (LINUX32)
     include/AssetWorkbenchLib_CEffectLayerForm.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIPackPageHost.h
+    include/AssetWorkbenchLib_CIPackValueEditor.h
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
@@ -87,6 +89,8 @@ if (LINUX32)
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CMeshReductionForm.h
+    include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
@@ -96,13 +100,32 @@ if (LINUX32)
     include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
+    include/AssetWorkbenchLib_CPackBuildPanelForm.h
+    include/AssetWorkbenchLib_CPackConfigurationForm.h
+    include/AssetWorkbenchLib_CPackCredentialKeySource.h
+    include/AssetWorkbenchLib_CPackFlowDiagram.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
     include/AssetWorkbenchLib_CPackIndexJob.h
+    include/AssetWorkbenchLib_CPackItemInspectorForm.h
+    include/AssetWorkbenchLib_CPackItemPickerForm.h
+    include/AssetWorkbenchLib_CPackItemTableModel.h
+    include/AssetWorkbenchLib_CPackLinkBar.h
+    include/AssetWorkbenchLib_CPackPageForm.h
     include/AssetWorkbenchLib_CPackPresentation.h
     include/AssetWorkbenchLib_CPackPresentationJob.h
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
+    include/AssetWorkbenchLib_CPackProjectEdit.h
+    include/AssetWorkbenchLib_CPackProjectForm.h
+    include/AssetWorkbenchLib_CPackProjectSession.h
+    include/AssetWorkbenchLib_CPackSavedTrayForm.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CPackTargetsForm.h
+    include/AssetWorkbenchLib_CPackTreeEntry.h
+    include/AssetWorkbenchLib_CPackTreeModel.h
+    include/AssetWorkbenchLib_CPackTreePreview.h
+    include/AssetWorkbenchLib_CPackValueTableModel.h
+    include/AssetWorkbenchLib_CPackWorkspace.h
     include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
@@ -239,6 +262,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchPrompt.h
     include/AssetWorkbenchLib_CWorkbenchPublishTool.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
+    include/AssetWorkbenchLib_CWorkbenchReduction.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
     include/AssetWorkbenchLib_CWorkbenchReprocessActions.h
     include/AssetWorkbenchLib_CWorkbenchRigTool.h
@@ -272,6 +296,7 @@ if (LINUX32)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWidgets.h
     include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
@@ -336,6 +361,8 @@ if (LINUX32)
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIPackPageHost.cpp
+    src/AssetWorkbenchLib_CIPackValueEditor.cpp
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
@@ -365,6 +392,8 @@ if (LINUX32)
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CMeshReductionForm.cpp
+    src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
@@ -374,13 +403,32 @@ if (LINUX32)
     src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
+    src/AssetWorkbenchLib_CPackBuildPanelForm.cpp
+    src/AssetWorkbenchLib_CPackConfigurationForm.cpp
+    src/AssetWorkbenchLib_CPackCredentialKeySource.cpp
+    src/AssetWorkbenchLib_CPackFlowDiagram.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
     src/AssetWorkbenchLib_CPackIndexJob.cpp
+    src/AssetWorkbenchLib_CPackItemInspectorForm.cpp
+    src/AssetWorkbenchLib_CPackItemPickerForm.cpp
+    src/AssetWorkbenchLib_CPackItemTableModel.cpp
+    src/AssetWorkbenchLib_CPackLinkBar.cpp
+    src/AssetWorkbenchLib_CPackPageForm.cpp
     src/AssetWorkbenchLib_CPackPresentation.cpp
     src/AssetWorkbenchLib_CPackPresentationJob.cpp
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
+    src/AssetWorkbenchLib_CPackProjectEdit.cpp
+    src/AssetWorkbenchLib_CPackProjectForm.cpp
+    src/AssetWorkbenchLib_CPackProjectSession.cpp
+    src/AssetWorkbenchLib_CPackSavedTrayForm.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CPackTargetsForm.cpp
+    src/AssetWorkbenchLib_CPackTreeEntry.cpp
+    src/AssetWorkbenchLib_CPackTreeModel.cpp
+    src/AssetWorkbenchLib_CPackTreePreview.cpp
+    src/AssetWorkbenchLib_CPackValueTableModel.cpp
+    src/AssetWorkbenchLib_CPackWorkspace.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
@@ -517,6 +565,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchPrompt.cpp
     src/AssetWorkbenchLib_CWorkbenchPublishTool.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
+    src/AssetWorkbenchLib_CWorkbenchReduction.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp
     src/AssetWorkbenchLib_CWorkbenchReprocessActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRigTool.cpp
@@ -550,6 +599,7 @@ if (LINUX32)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWidgets.cpp
     src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
@@ -606,6 +656,8 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CEffectLayerForm.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIPackPageHost.h
+    include/AssetWorkbenchLib_CIPackValueEditor.h
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
@@ -636,6 +688,8 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CMeshReductionForm.h
+    include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
@@ -645,13 +699,32 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
+    include/AssetWorkbenchLib_CPackBuildPanelForm.h
+    include/AssetWorkbenchLib_CPackConfigurationForm.h
+    include/AssetWorkbenchLib_CPackCredentialKeySource.h
+    include/AssetWorkbenchLib_CPackFlowDiagram.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
     include/AssetWorkbenchLib_CPackIndexJob.h
+    include/AssetWorkbenchLib_CPackItemInspectorForm.h
+    include/AssetWorkbenchLib_CPackItemPickerForm.h
+    include/AssetWorkbenchLib_CPackItemTableModel.h
+    include/AssetWorkbenchLib_CPackLinkBar.h
+    include/AssetWorkbenchLib_CPackPageForm.h
     include/AssetWorkbenchLib_CPackPresentation.h
     include/AssetWorkbenchLib_CPackPresentationJob.h
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
+    include/AssetWorkbenchLib_CPackProjectEdit.h
+    include/AssetWorkbenchLib_CPackProjectForm.h
+    include/AssetWorkbenchLib_CPackProjectSession.h
+    include/AssetWorkbenchLib_CPackSavedTrayForm.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CPackTargetsForm.h
+    include/AssetWorkbenchLib_CPackTreeEntry.h
+    include/AssetWorkbenchLib_CPackTreeModel.h
+    include/AssetWorkbenchLib_CPackTreePreview.h
+    include/AssetWorkbenchLib_CPackValueTableModel.h
+    include/AssetWorkbenchLib_CPackWorkspace.h
     include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
@@ -788,6 +861,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchPrompt.h
     include/AssetWorkbenchLib_CWorkbenchPublishTool.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
+    include/AssetWorkbenchLib_CWorkbenchReduction.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
     include/AssetWorkbenchLib_CWorkbenchReprocessActions.h
     include/AssetWorkbenchLib_CWorkbenchRigTool.h
@@ -821,6 +895,7 @@ elseif (LINUX64)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWidgets.h
     include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
@@ -885,6 +960,8 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIPackPageHost.cpp
+    src/AssetWorkbenchLib_CIPackValueEditor.cpp
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
@@ -914,6 +991,8 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CMeshReductionForm.cpp
+    src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
@@ -923,13 +1002,32 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
+    src/AssetWorkbenchLib_CPackBuildPanelForm.cpp
+    src/AssetWorkbenchLib_CPackConfigurationForm.cpp
+    src/AssetWorkbenchLib_CPackCredentialKeySource.cpp
+    src/AssetWorkbenchLib_CPackFlowDiagram.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
     src/AssetWorkbenchLib_CPackIndexJob.cpp
+    src/AssetWorkbenchLib_CPackItemInspectorForm.cpp
+    src/AssetWorkbenchLib_CPackItemPickerForm.cpp
+    src/AssetWorkbenchLib_CPackItemTableModel.cpp
+    src/AssetWorkbenchLib_CPackLinkBar.cpp
+    src/AssetWorkbenchLib_CPackPageForm.cpp
     src/AssetWorkbenchLib_CPackPresentation.cpp
     src/AssetWorkbenchLib_CPackPresentationJob.cpp
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
+    src/AssetWorkbenchLib_CPackProjectEdit.cpp
+    src/AssetWorkbenchLib_CPackProjectForm.cpp
+    src/AssetWorkbenchLib_CPackProjectSession.cpp
+    src/AssetWorkbenchLib_CPackSavedTrayForm.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CPackTargetsForm.cpp
+    src/AssetWorkbenchLib_CPackTreeEntry.cpp
+    src/AssetWorkbenchLib_CPackTreeModel.cpp
+    src/AssetWorkbenchLib_CPackTreePreview.cpp
+    src/AssetWorkbenchLib_CPackValueTableModel.cpp
+    src/AssetWorkbenchLib_CPackWorkspace.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
@@ -1066,6 +1164,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchPrompt.cpp
     src/AssetWorkbenchLib_CWorkbenchPublishTool.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
+    src/AssetWorkbenchLib_CWorkbenchReduction.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp
     src/AssetWorkbenchLib_CWorkbenchReprocessActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRigTool.cpp
@@ -1099,6 +1198,7 @@ elseif (LINUX64)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWidgets.cpp
     src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
@@ -1155,6 +1255,8 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CEffectLayerForm.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIPackPageHost.h
+    include/AssetWorkbenchLib_CIPackValueEditor.h
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
@@ -1185,6 +1287,8 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CMeshReductionForm.h
+    include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
@@ -1194,13 +1298,32 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
+    include/AssetWorkbenchLib_CPackBuildPanelForm.h
+    include/AssetWorkbenchLib_CPackConfigurationForm.h
+    include/AssetWorkbenchLib_CPackCredentialKeySource.h
+    include/AssetWorkbenchLib_CPackFlowDiagram.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
     include/AssetWorkbenchLib_CPackIndexJob.h
+    include/AssetWorkbenchLib_CPackItemInspectorForm.h
+    include/AssetWorkbenchLib_CPackItemPickerForm.h
+    include/AssetWorkbenchLib_CPackItemTableModel.h
+    include/AssetWorkbenchLib_CPackLinkBar.h
+    include/AssetWorkbenchLib_CPackPageForm.h
     include/AssetWorkbenchLib_CPackPresentation.h
     include/AssetWorkbenchLib_CPackPresentationJob.h
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
+    include/AssetWorkbenchLib_CPackProjectEdit.h
+    include/AssetWorkbenchLib_CPackProjectForm.h
+    include/AssetWorkbenchLib_CPackProjectSession.h
+    include/AssetWorkbenchLib_CPackSavedTrayForm.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CPackTargetsForm.h
+    include/AssetWorkbenchLib_CPackTreeEntry.h
+    include/AssetWorkbenchLib_CPackTreeModel.h
+    include/AssetWorkbenchLib_CPackTreePreview.h
+    include/AssetWorkbenchLib_CPackValueTableModel.h
+    include/AssetWorkbenchLib_CPackWorkspace.h
     include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
@@ -1337,6 +1460,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchPrompt.h
     include/AssetWorkbenchLib_CWorkbenchPublishTool.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
+    include/AssetWorkbenchLib_CWorkbenchReduction.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
     include/AssetWorkbenchLib_CWorkbenchReprocessActions.h
     include/AssetWorkbenchLib_CWorkbenchRigTool.h
@@ -1370,6 +1494,7 @@ elseif (WIN32)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWidgets.h
     include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
@@ -1434,6 +1559,8 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIPackPageHost.cpp
+    src/AssetWorkbenchLib_CIPackValueEditor.cpp
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
@@ -1463,6 +1590,8 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CMeshReductionForm.cpp
+    src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
@@ -1472,13 +1601,32 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
+    src/AssetWorkbenchLib_CPackBuildPanelForm.cpp
+    src/AssetWorkbenchLib_CPackConfigurationForm.cpp
+    src/AssetWorkbenchLib_CPackCredentialKeySource.cpp
+    src/AssetWorkbenchLib_CPackFlowDiagram.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
     src/AssetWorkbenchLib_CPackIndexJob.cpp
+    src/AssetWorkbenchLib_CPackItemInspectorForm.cpp
+    src/AssetWorkbenchLib_CPackItemPickerForm.cpp
+    src/AssetWorkbenchLib_CPackItemTableModel.cpp
+    src/AssetWorkbenchLib_CPackLinkBar.cpp
+    src/AssetWorkbenchLib_CPackPageForm.cpp
     src/AssetWorkbenchLib_CPackPresentation.cpp
     src/AssetWorkbenchLib_CPackPresentationJob.cpp
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
+    src/AssetWorkbenchLib_CPackProjectEdit.cpp
+    src/AssetWorkbenchLib_CPackProjectForm.cpp
+    src/AssetWorkbenchLib_CPackProjectSession.cpp
+    src/AssetWorkbenchLib_CPackSavedTrayForm.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CPackTargetsForm.cpp
+    src/AssetWorkbenchLib_CPackTreeEntry.cpp
+    src/AssetWorkbenchLib_CPackTreeModel.cpp
+    src/AssetWorkbenchLib_CPackTreePreview.cpp
+    src/AssetWorkbenchLib_CPackValueTableModel.cpp
+    src/AssetWorkbenchLib_CPackWorkspace.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
@@ -1615,6 +1763,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchPrompt.cpp
     src/AssetWorkbenchLib_CWorkbenchPublishTool.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
+    src/AssetWorkbenchLib_CWorkbenchReduction.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp
     src/AssetWorkbenchLib_CWorkbenchReprocessActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRigTool.cpp
@@ -1648,6 +1797,7 @@ elseif (WIN32)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWidgets.cpp
     src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
@@ -1704,6 +1854,8 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CEffectLayerForm.h
     include/AssetWorkbenchLib_CEffectsWorkspace.h
     include/AssetWorkbenchLib_CIAssetLoadJob.h
+    include/AssetWorkbenchLib_CIPackPageHost.h
+    include/AssetWorkbenchLib_CIPackValueEditor.h
     include/AssetWorkbenchLib_CIStageCaptureEffects.h
     include/AssetWorkbenchLib_CIStageCaptureTarget.h
     include/AssetWorkbenchLib_CIStageDebugOverlay.h
@@ -1734,6 +1886,8 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CLocalPackIndexSource.h
     include/AssetWorkbenchLib_CMaterialView.h
     include/AssetWorkbenchLib_CMeshInspector.h
+    include/AssetWorkbenchLib_CMeshReductionForm.h
+    include/AssetWorkbenchLib_CMeshReductionJob.h
     include/AssetWorkbenchLib_CModelAnimator.h
     include/AssetWorkbenchLib_CModelRigFeatures.h
     include/AssetWorkbenchLib_CModelView.h
@@ -1743,13 +1897,32 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CNullStageResourceLocations.h
     include/AssetWorkbenchLib_COrbitController.h
     include/AssetWorkbenchLib_CPackAssetConverter.h
+    include/AssetWorkbenchLib_CPackBuildPanelForm.h
+    include/AssetWorkbenchLib_CPackConfigurationForm.h
+    include/AssetWorkbenchLib_CPackCredentialKeySource.h
+    include/AssetWorkbenchLib_CPackFlowDiagram.h
     include/AssetWorkbenchLib_CPackIndexClientCache.h
     include/AssetWorkbenchLib_CPackIndexJob.h
+    include/AssetWorkbenchLib_CPackItemInspectorForm.h
+    include/AssetWorkbenchLib_CPackItemPickerForm.h
+    include/AssetWorkbenchLib_CPackItemTableModel.h
+    include/AssetWorkbenchLib_CPackLinkBar.h
+    include/AssetWorkbenchLib_CPackPageForm.h
     include/AssetWorkbenchLib_CPackPresentation.h
     include/AssetWorkbenchLib_CPackPresentationJob.h
     include/AssetWorkbenchLib_CPackPresentationResolver.h
     include/AssetWorkbenchLib_CPackPreviewPostProcessor.h
+    include/AssetWorkbenchLib_CPackProjectEdit.h
+    include/AssetWorkbenchLib_CPackProjectForm.h
+    include/AssetWorkbenchLib_CPackProjectSession.h
+    include/AssetWorkbenchLib_CPackSavedTrayForm.h
     include/AssetWorkbenchLib_CPackShowcaseLayout.h
+    include/AssetWorkbenchLib_CPackTargetsForm.h
+    include/AssetWorkbenchLib_CPackTreeEntry.h
+    include/AssetWorkbenchLib_CPackTreeModel.h
+    include/AssetWorkbenchLib_CPackTreePreview.h
+    include/AssetWorkbenchLib_CPackValueTableModel.h
+    include/AssetWorkbenchLib_CPackWorkspace.h
     include/AssetWorkbenchLib_CParticleFraming.h
     include/AssetWorkbenchLib_CPhotoAnimationWriter.h
     include/AssetWorkbenchLib_CPhotoBackgroundCompositor.h
@@ -1886,6 +2059,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchPrompt.h
     include/AssetWorkbenchLib_CWorkbenchPublishTool.h
     include/AssetWorkbenchLib_CWorkbenchRedoActions.h
+    include/AssetWorkbenchLib_CWorkbenchReduction.h
     include/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.h
     include/AssetWorkbenchLib_CWorkbenchReprocessActions.h
     include/AssetWorkbenchLib_CWorkbenchRigTool.h
@@ -1919,6 +2093,7 @@ elseif (WIN64)
     include/AssetWorkbenchLib_CWorkbenchTooltips.h
     include/AssetWorkbenchLib_CWorkbenchViewLayout.h
     include/AssetWorkbenchLib_CWorkbenchWeightPaint.h
+    include/AssetWorkbenchLib_CWorkbenchWidgets.h
     include/AssetWorkbenchLib_CWorkbenchWindowInput.h
     include/AssetWorkbenchLib_EStageBlockFormat.h
     include/AssetWorkbenchLib_EStageDisplayMode.h
@@ -1983,6 +2158,8 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CDifferenceMatte.cpp
     src/AssetWorkbenchLib_CEffectLayerForm.cpp
     src/AssetWorkbenchLib_CEffectsWorkspace.cpp
+    src/AssetWorkbenchLib_CIPackPageHost.cpp
+    src/AssetWorkbenchLib_CIPackValueEditor.cpp
     src/AssetWorkbenchLib_CIStageCaptureEffects.cpp
     src/AssetWorkbenchLib_CIStageCaptureTarget.cpp
     src/AssetWorkbenchLib_CIStageDebugOverlay.cpp
@@ -2012,6 +2189,8 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CLocalPackIndexSource.cpp
     src/AssetWorkbenchLib_CMaterialView.cpp
     src/AssetWorkbenchLib_CMeshInspector.cpp
+    src/AssetWorkbenchLib_CMeshReductionForm.cpp
+    src/AssetWorkbenchLib_CMeshReductionJob.cpp
     src/AssetWorkbenchLib_CModelAnimator.cpp
     src/AssetWorkbenchLib_CModelRigFeatures.cpp
     src/AssetWorkbenchLib_CModelView.cpp
@@ -2021,13 +2200,32 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CNullStageResourceLocations.cpp
     src/AssetWorkbenchLib_COrbitController.cpp
     src/AssetWorkbenchLib_CPackAssetConverter.cpp
+    src/AssetWorkbenchLib_CPackBuildPanelForm.cpp
+    src/AssetWorkbenchLib_CPackConfigurationForm.cpp
+    src/AssetWorkbenchLib_CPackCredentialKeySource.cpp
+    src/AssetWorkbenchLib_CPackFlowDiagram.cpp
     src/AssetWorkbenchLib_CPackIndexClientCache.cpp
     src/AssetWorkbenchLib_CPackIndexJob.cpp
+    src/AssetWorkbenchLib_CPackItemInspectorForm.cpp
+    src/AssetWorkbenchLib_CPackItemPickerForm.cpp
+    src/AssetWorkbenchLib_CPackItemTableModel.cpp
+    src/AssetWorkbenchLib_CPackLinkBar.cpp
+    src/AssetWorkbenchLib_CPackPageForm.cpp
     src/AssetWorkbenchLib_CPackPresentation.cpp
     src/AssetWorkbenchLib_CPackPresentationJob.cpp
     src/AssetWorkbenchLib_CPackPresentationResolver.cpp
     src/AssetWorkbenchLib_CPackPreviewPostProcessor.cpp
+    src/AssetWorkbenchLib_CPackProjectEdit.cpp
+    src/AssetWorkbenchLib_CPackProjectForm.cpp
+    src/AssetWorkbenchLib_CPackProjectSession.cpp
+    src/AssetWorkbenchLib_CPackSavedTrayForm.cpp
     src/AssetWorkbenchLib_CPackShowcaseLayout.cpp
+    src/AssetWorkbenchLib_CPackTargetsForm.cpp
+    src/AssetWorkbenchLib_CPackTreeEntry.cpp
+    src/AssetWorkbenchLib_CPackTreeModel.cpp
+    src/AssetWorkbenchLib_CPackTreePreview.cpp
+    src/AssetWorkbenchLib_CPackValueTableModel.cpp
+    src/AssetWorkbenchLib_CPackWorkspace.cpp
     src/AssetWorkbenchLib_CParticleFraming.cpp
     src/AssetWorkbenchLib_CPhotoAnimationWriter.cpp
     src/AssetWorkbenchLib_CPhotoBackgroundCompositor.cpp
@@ -2164,6 +2362,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchPrompt.cpp
     src/AssetWorkbenchLib_CWorkbenchPublishTool.cpp
     src/AssetWorkbenchLib_CWorkbenchRedoActions.cpp
+    src/AssetWorkbenchLib_CWorkbenchReduction.cpp
     src/AssetWorkbenchLib_CWorkbenchRemoteStoreForm.cpp
     src/AssetWorkbenchLib_CWorkbenchReprocessActions.cpp
     src/AssetWorkbenchLib_CWorkbenchRigTool.cpp
@@ -2197,6 +2396,7 @@ elseif (WIN64)
     src/AssetWorkbenchLib_CWorkbenchTooltips.cpp
     src/AssetWorkbenchLib_CWorkbenchViewLayout.cpp
     src/AssetWorkbenchLib_CWorkbenchWeightPaint.cpp
+    src/AssetWorkbenchLib_CWorkbenchWidgets.cpp
     src/AssetWorkbenchLib_CWorkbenchWindowInput.cpp
     src/AssetWorkbenchLib_IPackIndexSource.cpp
     src/AssetWorkbenchLib_SChainOptions.cpp
@@ -2254,35 +2454,36 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook gucefANIMATION gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUI gucefIMAGE gucefINPUT gucefMATH gucefMT gucefSFX gucefVECTORGFX gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETWORKBENCHLIB_BUILD_MODULE;MODULE_NAME=AssetWorkbenchLib;MODULE_SEMVER=0_1_0_0" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
 
 if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2295,6 +2496,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
@@ -2312,6 +2514,7 @@ endif( LINUX32 )
 
 if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2324,6 +2527,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
@@ -2341,6 +2545,7 @@ endif( LINUX64 )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2353,6 +2558,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
@@ -2370,6 +2576,7 @@ endif( WIN32 )
 
 if ( WIN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -2382,6 +2589,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )

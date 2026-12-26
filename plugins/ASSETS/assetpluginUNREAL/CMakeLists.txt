@@ -106,6 +106,8 @@ set( HEADER_FILES
   include/assetpluginUNREAL_CUnrealMaterialInstanceReader.h
   include/assetpluginUNREAL_CUnrealMaterialLowering.h
   include/assetpluginUNREAL_CUnrealMaterialMapper.h
+  include/assetpluginUNREAL_CUnrealMaterialSlot.h
+  include/assetpluginUNREAL_CUnrealMaterialSlotProbe.h
   include/assetpluginUNREAL_CUnrealMeshDescription.h
   include/assetpluginUNREAL_CUnrealMetaHumanCharacter.h
   include/assetpluginUNREAL_CUnrealMetaHumanTextures.h
@@ -295,6 +297,8 @@ set( SOURCE_FILES
   src/assetpluginUNREAL_CUnrealMaterialLowering.cpp
   src/assetpluginUNREAL_CUnrealMaterialLoweringLandscape.cpp
   src/assetpluginUNREAL_CUnrealMaterialMapper.cpp
+  src/assetpluginUNREAL_CUnrealMaterialSlot.cpp
+  src/assetpluginUNREAL_CUnrealMaterialSlotProbe.cpp
   src/assetpluginUNREAL_CUnrealMeshDescription.cpp
   src/assetpluginUNREAL_CUnrealMetaHumanCharacter.cpp
   src/assetpluginUNREAL_CUnrealMetaHumanTextures.cpp
@@ -418,17 +422,21 @@ if ( EMSCRIPTEN64 )
 endif( EMSCRIPTEN64 )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
 GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
 GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
 GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
 GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
 include_directories( include )
 

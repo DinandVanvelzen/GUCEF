@@ -47,6 +47,7 @@ set( HEADER_FILES
   include/gucefGUPPACK_CGupPackIndex.h
   include/gucefGUPPACK_CGupPackJobData.h
   include/gucefGUPPACK_CGupPackJobTaskConsumer.h
+  include/gucefGUPPACK_CGupPackKeyProviderRegistry.h
   include/gucefGUPPACK_CGupPackLayerBlockSource.h
   include/gucefGUPPACK_CGupPackLayerChain.h
   include/gucefGUPPACK_CGupPackLayerEntry.h
@@ -147,6 +148,7 @@ set( SOURCE_FILES
   src/gucefGUPPACK_CGupPackIndex.cpp
   src/gucefGUPPACK_CGupPackJobData.cpp
   src/gucefGUPPACK_CGupPackJobTaskConsumer.cpp
+  src/gucefGUPPACK_CGupPackKeyProviderRegistry.cpp
   src/gucefGUPPACK_CGupPackLayerBlockSource.cpp
   src/gucefGUPPACK_CGupPackLayerChain.cpp
   src/gucefGUPPACK_CGupPackLayerEntry.cpp

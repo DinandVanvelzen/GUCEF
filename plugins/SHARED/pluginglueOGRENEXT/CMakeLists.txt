@@ -29,10 +29,14 @@ if (ANDROID32)
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
     include/pluginglueOGRENEXT_CDatablockFactors.h
     include/pluginglueOGRENEXT_CGraphMaterialBinding.h
     include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrain.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrainFactory.h
+    include/pluginglueOGRENEXT_CIOgreNextUpload.h
     include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
     include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
     include/pluginglueOGRENEXT_COgreNextBakedLighting.h
@@ -43,7 +47,10 @@ if (ANDROID32)
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextDecals.h
     include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMesh.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMeshData.h
     include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextFlowSurface.h
     include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
@@ -59,6 +66,7 @@ if (ANDROID32)
     include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -68,11 +76,13 @@ if (ANDROID32)
     include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
     include/pluginglueOGRENEXT_COgreNextObjectData.h
     include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
+    include/pluginglueOGRENEXT_COgreNextOutline.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextQuadPass.h
     include/pluginglueOGRENEXT_COgreNextQuadTargets.h
+    include/pluginglueOGRENEXT_COgreNextRegionTexture.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
     include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
@@ -81,15 +91,19 @@ if (ANDROID32)
     include/pluginglueOGRENEXT_COgreNextSceneLook.h
     include/pluginglueOGRENEXT_COgreNextSceneWarmUp.h
     include/pluginglueOGRENEXT_COgreNextScreenSpace.h
+    include/pluginglueOGRENEXT_COgreNextScreenWarp.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
     include/pluginglueOGRENEXT_COgreNextSky.h
     include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
     include/pluginglueOGRENEXT_COgreNextSkyLight.h
     include/pluginglueOGRENEXT_COgreNextSubsurface.h
     include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
+    include/pluginglueOGRENEXT_COgreNextSurfaceMaterial.h
+    include/pluginglueOGRENEXT_COgreNextTerrainFactories.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
     include/pluginglueOGRENEXT_COgreNextUnlitPassData.h
+    include/pluginglueOGRENEXT_COgreNextUploadQueue.h
     include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
     include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
     include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
@@ -124,10 +138,14 @@ if (ANDROID32)
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp
     src/pluginglueOGRENEXT_CDatablockFactors.cpp
     src/pluginglueOGRENEXT_CEffectLine.cpp
     src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
     src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp
+    src/pluginglueOGRENEXT_CIOgreNextUpload.cpp
     src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
     src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
     src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
@@ -139,7 +157,10 @@ if (ANDROID32)
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextDecals.cpp
     src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp
     src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp
     src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
@@ -155,6 +176,7 @@ if (ANDROID32)
     src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -164,11 +186,13 @@ if (ANDROID32)
     src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
     src/pluginglueOGRENEXT_COgreNextObjectData.cpp
     src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextOutline.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
     src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
+    src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
     src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
@@ -177,18 +201,23 @@ if (ANDROID32)
     src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
     src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp
     src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
     src/pluginglueOGRENEXT_COgreNextSky.cpp
     src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
     src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
+    src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
     src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp
     src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
+    src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -211,10 +240,14 @@ elseif (ANDROID64)
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
     include/pluginglueOGRENEXT_CDatablockFactors.h
     include/pluginglueOGRENEXT_CGraphMaterialBinding.h
     include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrain.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrainFactory.h
+    include/pluginglueOGRENEXT_CIOgreNextUpload.h
     include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
     include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
     include/pluginglueOGRENEXT_COgreNextBakedLighting.h
@@ -225,7 +258,10 @@ elseif (ANDROID64)
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextDecals.h
     include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMesh.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMeshData.h
     include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextFlowSurface.h
     include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
@@ -241,6 +277,7 @@ elseif (ANDROID64)
     include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -250,11 +287,13 @@ elseif (ANDROID64)
     include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
     include/pluginglueOGRENEXT_COgreNextObjectData.h
     include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
+    include/pluginglueOGRENEXT_COgreNextOutline.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextQuadPass.h
     include/pluginglueOGRENEXT_COgreNextQuadTargets.h
+    include/pluginglueOGRENEXT_COgreNextRegionTexture.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
     include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
@@ -263,15 +302,19 @@ elseif (ANDROID64)
     include/pluginglueOGRENEXT_COgreNextSceneLook.h
     include/pluginglueOGRENEXT_COgreNextSceneWarmUp.h
     include/pluginglueOGRENEXT_COgreNextScreenSpace.h
+    include/pluginglueOGRENEXT_COgreNextScreenWarp.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
     include/pluginglueOGRENEXT_COgreNextSky.h
     include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
     include/pluginglueOGRENEXT_COgreNextSkyLight.h
     include/pluginglueOGRENEXT_COgreNextSubsurface.h
     include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
+    include/pluginglueOGRENEXT_COgreNextSurfaceMaterial.h
+    include/pluginglueOGRENEXT_COgreNextTerrainFactories.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
     include/pluginglueOGRENEXT_COgreNextUnlitPassData.h
+    include/pluginglueOGRENEXT_COgreNextUploadQueue.h
     include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
     include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
     include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
@@ -306,10 +349,14 @@ elseif (ANDROID64)
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp
     src/pluginglueOGRENEXT_CDatablockFactors.cpp
     src/pluginglueOGRENEXT_CEffectLine.cpp
     src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
     src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp
+    src/pluginglueOGRENEXT_CIOgreNextUpload.cpp
     src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
     src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
     src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
@@ -321,7 +368,10 @@ elseif (ANDROID64)
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextDecals.cpp
     src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp
     src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp
     src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
@@ -337,6 +387,7 @@ elseif (ANDROID64)
     src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -346,11 +397,13 @@ elseif (ANDROID64)
     src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
     src/pluginglueOGRENEXT_COgreNextObjectData.cpp
     src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextOutline.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
     src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
+    src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
     src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
@@ -359,18 +412,23 @@ elseif (ANDROID64)
     src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
     src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp
     src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
     src/pluginglueOGRENEXT_COgreNextSky.cpp
     src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
     src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
+    src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
     src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp
     src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
+    src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -393,10 +451,14 @@ elseif (LINUX32)
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
     include/pluginglueOGRENEXT_CDatablockFactors.h
     include/pluginglueOGRENEXT_CGraphMaterialBinding.h
     include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrain.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrainFactory.h
+    include/pluginglueOGRENEXT_CIOgreNextUpload.h
     include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
     include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
     include/pluginglueOGRENEXT_COgreNextBakedLighting.h
@@ -407,7 +469,10 @@ elseif (LINUX32)
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextDecals.h
     include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMesh.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMeshData.h
     include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextFlowSurface.h
     include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
@@ -423,6 +488,7 @@ elseif (LINUX32)
     include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -432,11 +498,13 @@ elseif (LINUX32)
     include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
     include/pluginglueOGRENEXT_COgreNextObjectData.h
     include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
+    include/pluginglueOGRENEXT_COgreNextOutline.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextQuadPass.h
     include/pluginglueOGRENEXT_COgreNextQuadTargets.h
+    include/pluginglueOGRENEXT_COgreNextRegionTexture.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
     include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
@@ -445,15 +513,19 @@ elseif (LINUX32)
     include/pluginglueOGRENEXT_COgreNextSceneLook.h
     include/pluginglueOGRENEXT_COgreNextSceneWarmUp.h
     include/pluginglueOGRENEXT_COgreNextScreenSpace.h
+    include/pluginglueOGRENEXT_COgreNextScreenWarp.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
     include/pluginglueOGRENEXT_COgreNextSky.h
     include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
     include/pluginglueOGRENEXT_COgreNextSkyLight.h
     include/pluginglueOGRENEXT_COgreNextSubsurface.h
     include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
+    include/pluginglueOGRENEXT_COgreNextSurfaceMaterial.h
+    include/pluginglueOGRENEXT_COgreNextTerrainFactories.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
     include/pluginglueOGRENEXT_COgreNextUnlitPassData.h
+    include/pluginglueOGRENEXT_COgreNextUploadQueue.h
     include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
     include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
     include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
@@ -488,10 +560,14 @@ elseif (LINUX32)
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp
     src/pluginglueOGRENEXT_CDatablockFactors.cpp
     src/pluginglueOGRENEXT_CEffectLine.cpp
     src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
     src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp
+    src/pluginglueOGRENEXT_CIOgreNextUpload.cpp
     src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
     src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
     src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
@@ -503,7 +579,10 @@ elseif (LINUX32)
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextDecals.cpp
     src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp
     src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp
     src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
@@ -519,6 +598,7 @@ elseif (LINUX32)
     src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -528,11 +608,13 @@ elseif (LINUX32)
     src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
     src/pluginglueOGRENEXT_COgreNextObjectData.cpp
     src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextOutline.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
     src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
+    src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
     src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
@@ -541,18 +623,23 @@ elseif (LINUX32)
     src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
     src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp
     src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
     src/pluginglueOGRENEXT_COgreNextSky.cpp
     src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
     src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
+    src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
     src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp
     src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
+    src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -575,10 +662,14 @@ elseif (LINUX64)
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
     include/pluginglueOGRENEXT_CDatablockFactors.h
     include/pluginglueOGRENEXT_CGraphMaterialBinding.h
     include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrain.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrainFactory.h
+    include/pluginglueOGRENEXT_CIOgreNextUpload.h
     include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
     include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
     include/pluginglueOGRENEXT_COgreNextBakedLighting.h
@@ -589,7 +680,10 @@ elseif (LINUX64)
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextDecals.h
     include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMesh.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMeshData.h
     include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextFlowSurface.h
     include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
@@ -605,6 +699,7 @@ elseif (LINUX64)
     include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -614,11 +709,13 @@ elseif (LINUX64)
     include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
     include/pluginglueOGRENEXT_COgreNextObjectData.h
     include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
+    include/pluginglueOGRENEXT_COgreNextOutline.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextQuadPass.h
     include/pluginglueOGRENEXT_COgreNextQuadTargets.h
+    include/pluginglueOGRENEXT_COgreNextRegionTexture.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
     include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
@@ -627,15 +724,19 @@ elseif (LINUX64)
     include/pluginglueOGRENEXT_COgreNextSceneLook.h
     include/pluginglueOGRENEXT_COgreNextSceneWarmUp.h
     include/pluginglueOGRENEXT_COgreNextScreenSpace.h
+    include/pluginglueOGRENEXT_COgreNextScreenWarp.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
     include/pluginglueOGRENEXT_COgreNextSky.h
     include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
     include/pluginglueOGRENEXT_COgreNextSkyLight.h
     include/pluginglueOGRENEXT_COgreNextSubsurface.h
     include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
+    include/pluginglueOGRENEXT_COgreNextSurfaceMaterial.h
+    include/pluginglueOGRENEXT_COgreNextTerrainFactories.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
     include/pluginglueOGRENEXT_COgreNextUnlitPassData.h
+    include/pluginglueOGRENEXT_COgreNextUploadQueue.h
     include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
     include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
     include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
@@ -670,10 +771,14 @@ elseif (LINUX64)
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp
     src/pluginglueOGRENEXT_CDatablockFactors.cpp
     src/pluginglueOGRENEXT_CEffectLine.cpp
     src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
     src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp
+    src/pluginglueOGRENEXT_CIOgreNextUpload.cpp
     src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
     src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
     src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
@@ -685,7 +790,10 @@ elseif (LINUX64)
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextDecals.cpp
     src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp
     src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp
     src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
@@ -701,6 +809,7 @@ elseif (LINUX64)
     src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -710,11 +819,13 @@ elseif (LINUX64)
     src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
     src/pluginglueOGRENEXT_COgreNextObjectData.cpp
     src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextOutline.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
     src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
+    src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
     src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
@@ -723,18 +834,23 @@ elseif (LINUX64)
     src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
     src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp
     src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
     src/pluginglueOGRENEXT_COgreNextSky.cpp
     src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
     src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
+    src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
     src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp
     src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
+    src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -757,10 +873,14 @@ elseif (OSX)
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
     include/pluginglueOGRENEXT_CDatablockFactors.h
     include/pluginglueOGRENEXT_CGraphMaterialBinding.h
     include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrain.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrainFactory.h
+    include/pluginglueOGRENEXT_CIOgreNextUpload.h
     include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
     include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
     include/pluginglueOGRENEXT_COgreNextBakedLighting.h
@@ -771,7 +891,10 @@ elseif (OSX)
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextDecals.h
     include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMesh.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMeshData.h
     include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextFlowSurface.h
     include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
@@ -787,6 +910,7 @@ elseif (OSX)
     include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -796,11 +920,13 @@ elseif (OSX)
     include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
     include/pluginglueOGRENEXT_COgreNextObjectData.h
     include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
+    include/pluginglueOGRENEXT_COgreNextOutline.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextQuadPass.h
     include/pluginglueOGRENEXT_COgreNextQuadTargets.h
+    include/pluginglueOGRENEXT_COgreNextRegionTexture.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
     include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
@@ -809,15 +935,19 @@ elseif (OSX)
     include/pluginglueOGRENEXT_COgreNextSceneLook.h
     include/pluginglueOGRENEXT_COgreNextSceneWarmUp.h
     include/pluginglueOGRENEXT_COgreNextScreenSpace.h
+    include/pluginglueOGRENEXT_COgreNextScreenWarp.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
     include/pluginglueOGRENEXT_COgreNextSky.h
     include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
     include/pluginglueOGRENEXT_COgreNextSkyLight.h
     include/pluginglueOGRENEXT_COgreNextSubsurface.h
     include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
+    include/pluginglueOGRENEXT_COgreNextSurfaceMaterial.h
+    include/pluginglueOGRENEXT_COgreNextTerrainFactories.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
     include/pluginglueOGRENEXT_COgreNextUnlitPassData.h
+    include/pluginglueOGRENEXT_COgreNextUploadQueue.h
     include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
     include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
     include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
@@ -852,10 +982,14 @@ elseif (OSX)
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp
     src/pluginglueOGRENEXT_CDatablockFactors.cpp
     src/pluginglueOGRENEXT_CEffectLine.cpp
     src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
     src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp
+    src/pluginglueOGRENEXT_CIOgreNextUpload.cpp
     src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
     src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
     src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
@@ -867,7 +1001,10 @@ elseif (OSX)
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextDecals.cpp
     src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp
     src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp
     src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
@@ -883,6 +1020,7 @@ elseif (OSX)
     src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -892,11 +1030,13 @@ elseif (OSX)
     src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
     src/pluginglueOGRENEXT_COgreNextObjectData.cpp
     src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextOutline.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
     src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
+    src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
     src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
@@ -905,18 +1045,23 @@ elseif (OSX)
     src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
     src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp
     src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
     src/pluginglueOGRENEXT_COgreNextSky.cpp
     src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
     src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
+    src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
     src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp
     src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
+    src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -939,10 +1084,14 @@ elseif (WIN32)
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
     include/pluginglueOGRENEXT_CDatablockFactors.h
     include/pluginglueOGRENEXT_CGraphMaterialBinding.h
     include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrain.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrainFactory.h
+    include/pluginglueOGRENEXT_CIOgreNextUpload.h
     include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
     include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
     include/pluginglueOGRENEXT_COgreNextBakedLighting.h
@@ -953,7 +1102,10 @@ elseif (WIN32)
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextDecals.h
     include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMesh.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMeshData.h
     include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextFlowSurface.h
     include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
@@ -969,6 +1121,7 @@ elseif (WIN32)
     include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -978,11 +1131,13 @@ elseif (WIN32)
     include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
     include/pluginglueOGRENEXT_COgreNextObjectData.h
     include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
+    include/pluginglueOGRENEXT_COgreNextOutline.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextQuadPass.h
     include/pluginglueOGRENEXT_COgreNextQuadTargets.h
+    include/pluginglueOGRENEXT_COgreNextRegionTexture.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
     include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
@@ -991,15 +1146,19 @@ elseif (WIN32)
     include/pluginglueOGRENEXT_COgreNextSceneLook.h
     include/pluginglueOGRENEXT_COgreNextSceneWarmUp.h
     include/pluginglueOGRENEXT_COgreNextScreenSpace.h
+    include/pluginglueOGRENEXT_COgreNextScreenWarp.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
     include/pluginglueOGRENEXT_COgreNextSky.h
     include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
     include/pluginglueOGRENEXT_COgreNextSkyLight.h
     include/pluginglueOGRENEXT_COgreNextSubsurface.h
     include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
+    include/pluginglueOGRENEXT_COgreNextSurfaceMaterial.h
+    include/pluginglueOGRENEXT_COgreNextTerrainFactories.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
     include/pluginglueOGRENEXT_COgreNextUnlitPassData.h
+    include/pluginglueOGRENEXT_COgreNextUploadQueue.h
     include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
     include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
     include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
@@ -1034,10 +1193,14 @@ elseif (WIN32)
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp
     src/pluginglueOGRENEXT_CDatablockFactors.cpp
     src/pluginglueOGRENEXT_CEffectLine.cpp
     src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
     src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp
+    src/pluginglueOGRENEXT_CIOgreNextUpload.cpp
     src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
     src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
     src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
@@ -1049,7 +1212,10 @@ elseif (WIN32)
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextDecals.cpp
     src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp
     src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp
     src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
@@ -1065,6 +1231,7 @@ elseif (WIN32)
     src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -1074,11 +1241,13 @@ elseif (WIN32)
     src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
     src/pluginglueOGRENEXT_COgreNextObjectData.cpp
     src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextOutline.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
     src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
+    src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
     src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
@@ -1087,18 +1256,23 @@ elseif (WIN32)
     src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
     src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp
     src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
     src/pluginglueOGRENEXT_COgreNextSky.cpp
     src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
     src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
+    src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
     src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp
     src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
+    src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 
@@ -1121,10 +1295,14 @@ elseif (WIN64)
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequenceLine.h
     ../pluginglueOGRE/include/pluginglueOGRE_CLevelSequencePlayer.h
     ../pluginglueOGRE/include/pluginglueOGRE_CSpecialEffectPlayer.h
+    ../pluginglueOGRE/include/pluginglueOGRE_CTerrainDefinition.h
     ../pluginglueOGRE/include/pluginglueOGRE_ogreline.h
     include/pluginglueOGRENEXT_CDatablockFactors.h
     include/pluginglueOGRENEXT_CGraphMaterialBinding.h
     include/pluginglueOGRENEXT_CIOgreNextSceneImporter.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrain.h
+    include/pluginglueOGRENEXT_CIOgreNextTerrainFactory.h
+    include/pluginglueOGRENEXT_CIOgreNextUpload.h
     include/pluginglueOGRENEXT_CMaterialGraphPieceWriter.h
     include/pluginglueOGRENEXT_COgreNextAerialPerspective.h
     include/pluginglueOGRENEXT_COgreNextBakedLighting.h
@@ -1135,7 +1313,10 @@ elseif (WIN64)
     include/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.h
     include/pluginglueOGRENEXT_COgreNextDecals.h
     include/pluginglueOGRENEXT_COgreNextDistanceFade.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMesh.h
+    include/pluginglueOGRENEXT_COgreNextDynamicMeshData.h
     include/pluginglueOGRENEXT_COgreNextExposureMeter.h
+    include/pluginglueOGRENEXT_COgreNextFlowSurface.h
     include/pluginglueOGRENEXT_COgreNextGasVolume.h
     include/pluginglueOGRENEXT_COgreNextGlobal.h
     include/pluginglueOGRENEXT_COgreNextGraphMaterials.h
@@ -1151,6 +1332,7 @@ elseif (WIN64)
     include/pluginglueOGRENEXT_COgreNextInstanceBuilder.h
     include/pluginglueOGRENEXT_COgreNextInstanceCell.h
     include/pluginglueOGRENEXT_COgreNextInstanceField.h
+    include/pluginglueOGRENEXT_COgreNextLayeredSurface.h
     include/pluginglueOGRENEXT_COgreNextLevelMeshes.h
     include/pluginglueOGRENEXT_COgreNextLightProfiles.h
     include/pluginglueOGRENEXT_COgreNextLineLockScope.h
@@ -1160,11 +1342,13 @@ elseif (WIN64)
     include/pluginglueOGRENEXT_COgreNextMorphPlayer.h
     include/pluginglueOGRENEXT_COgreNextObjectData.h
     include/pluginglueOGRENEXT_COgreNextObjectDataBuffer.h
+    include/pluginglueOGRENEXT_COgreNextOutline.h
     include/pluginglueOGRENEXT_COgreNextParticleStepping.h
     include/pluginglueOGRENEXT_COgreNextPluginAdapter.h
     include/pluginglueOGRENEXT_COgreNextPluginManager.h
     include/pluginglueOGRENEXT_COgreNextQuadPass.h
     include/pluginglueOGRENEXT_COgreNextQuadTargets.h
+    include/pluginglueOGRENEXT_COgreNextRegionTexture.h
     include/pluginglueOGRENEXT_COgreNextRenderContextScope.h
     include/pluginglueOGRENEXT_COgreNextRootSetup.h
     include/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.h
@@ -1173,15 +1357,19 @@ elseif (WIN64)
     include/pluginglueOGRENEXT_COgreNextSceneLook.h
     include/pluginglueOGRENEXT_COgreNextSceneWarmUp.h
     include/pluginglueOGRENEXT_COgreNextScreenSpace.h
+    include/pluginglueOGRENEXT_COgreNextScreenWarp.h
     include/pluginglueOGRENEXT_COgreNextShaderCache.h
     include/pluginglueOGRENEXT_COgreNextSky.h
     include/pluginglueOGRENEXT_COgreNextSkyAtmosphere.h
     include/pluginglueOGRENEXT_COgreNextSkyLight.h
     include/pluginglueOGRENEXT_COgreNextSubsurface.h
     include/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.h
+    include/pluginglueOGRENEXT_COgreNextSurfaceMaterial.h
+    include/pluginglueOGRENEXT_COgreNextTerrainFactories.h
     include/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.h
     include/pluginglueOGRENEXT_COgreNextThreadRegistrar.h
     include/pluginglueOGRENEXT_COgreNextUnlitPassData.h
+    include/pluginglueOGRENEXT_COgreNextUploadQueue.h
     include/pluginglueOGRENEXT_COgreNextVectorBuffer.h
     include/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.h
     include/pluginglueOGRENEXT_COgreNextVolumetricFog.h
@@ -1216,10 +1404,14 @@ elseif (WIN64)
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequenceFadeEventData.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CLevelSequencePlayer.cpp
     ../pluginglueOGRE/src/pluginglueOGRE_CSpecialEffectPlayer.cpp
+    ../pluginglueOGRE/src/pluginglueOGRE_CTerrainDefinition.cpp
     src/pluginglueOGRENEXT_CDatablockFactors.cpp
     src/pluginglueOGRENEXT_CEffectLine.cpp
     src/pluginglueOGRENEXT_CGraphMaterialBinding.cpp
     src/pluginglueOGRENEXT_CIOgreNextSceneImporter.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrain.cpp
+    src/pluginglueOGRENEXT_CIOgreNextTerrainFactory.cpp
+    src/pluginglueOGRENEXT_CIOgreNextUpload.cpp
     src/pluginglueOGRENEXT_CLevelSequenceLine.cpp
     src/pluginglueOGRENEXT_CMaterialGraphPieceWriter.cpp
     src/pluginglueOGRENEXT_COgreNextAerialPerspective.cpp
@@ -1231,7 +1423,10 @@ elseif (WIN64)
     src/pluginglueOGRENEXT_COgreNextDebugDrawRenderer.cpp
     src/pluginglueOGRENEXT_COgreNextDecals.cpp
     src/pluginglueOGRENEXT_COgreNextDistanceFade.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMesh.cpp
+    src/pluginglueOGRENEXT_COgreNextDynamicMeshData.cpp
     src/pluginglueOGRENEXT_COgreNextExposureMeter.cpp
+    src/pluginglueOGRENEXT_COgreNextFlowSurface.cpp
     src/pluginglueOGRENEXT_COgreNextGasVolume.cpp
     src/pluginglueOGRENEXT_COgreNextGlobal.cpp
     src/pluginglueOGRENEXT_COgreNextGraphMaterials.cpp
@@ -1247,6 +1442,7 @@ elseif (WIN64)
     src/pluginglueOGRENEXT_COgreNextInstanceBuilder.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceCell.cpp
     src/pluginglueOGRENEXT_COgreNextInstanceField.cpp
+    src/pluginglueOGRENEXT_COgreNextLayeredSurface.cpp
     src/pluginglueOGRENEXT_COgreNextLevelMeshes.cpp
     src/pluginglueOGRENEXT_COgreNextLightProfiles.cpp
     src/pluginglueOGRENEXT_COgreNextLineLockScope.cpp
@@ -1256,11 +1452,13 @@ elseif (WIN64)
     src/pluginglueOGRENEXT_COgreNextMorphPlayer.cpp
     src/pluginglueOGRENEXT_COgreNextObjectData.cpp
     src/pluginglueOGRENEXT_COgreNextObjectDataBuffer.cpp
+    src/pluginglueOGRENEXT_COgreNextOutline.cpp
     src/pluginglueOGRENEXT_COgreNextParticleStepping.cpp
     src/pluginglueOGRENEXT_COgreNextPluginAdapter.cpp
     src/pluginglueOGRENEXT_COgreNextPluginManager.cpp
     src/pluginglueOGRENEXT_COgreNextQuadPass.cpp
     src/pluginglueOGRENEXT_COgreNextQuadTargets.cpp
+    src/pluginglueOGRENEXT_COgreNextRegionTexture.cpp
     src/pluginglueOGRENEXT_COgreNextRenderContextScope.cpp
     src/pluginglueOGRENEXT_COgreNextRootSetup.cpp
     src/pluginglueOGRENEXT_COgreNextRuntimeVirtualTexture.cpp
@@ -1269,18 +1467,23 @@ elseif (WIN64)
     src/pluginglueOGRENEXT_COgreNextSceneLook.cpp
     src/pluginglueOGRENEXT_COgreNextSceneWarmUp.cpp
     src/pluginglueOGRENEXT_COgreNextScreenSpace.cpp
+    src/pluginglueOGRENEXT_COgreNextScreenWarp.cpp
     src/pluginglueOGRENEXT_COgreNextShaderCache.cpp
     src/pluginglueOGRENEXT_COgreNextSky.cpp
     src/pluginglueOGRENEXT_COgreNextSkyAtmosphere.cpp
     src/pluginglueOGRENEXT_COgreNextSkyLight.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurface.cpp
     src/pluginglueOGRENEXT_COgreNextSubsurfaceKernels.cpp
+    src/pluginglueOGRENEXT_COgreNextSurfaceMaterial.cpp
+    src/pluginglueOGRENEXT_COgreNextTerrainFactories.cpp
     src/pluginglueOGRENEXT_COgreNextThreadCurrentContextOwner.cpp
     src/pluginglueOGRENEXT_COgreNextThreadRegistrar.cpp
     src/pluginglueOGRENEXT_COgreNextUnlitPassData.cpp
+    src/pluginglueOGRENEXT_COgreNextUploadQueue.cpp
     src/pluginglueOGRENEXT_COgreNextVectorBuffer.cpp
     src/pluginglueOGRENEXT_COgreNextVirtualTextureVolume.cpp
     src/pluginglueOGRENEXT_COgreNextVolumetricFog.cpp
+    src/pluginglueOGRENEXT_moduleEntry.cpp
     src/pluginglueOGRENEXT_pluginAPI.cpp
   )
 

@@ -12,12 +12,21 @@
 # Configuration for module: gucefVECTORGFX_TestApp
 
 set( HEADER_FILES 
+  include/TestBoardDrawing.h
+  include/TestBoardEditing.h
+  include/TestBoardLayouts.h
+  include/TestBoardModel.h
+  include/TestBoardRouting.h
+  include/TestBoardState.h
+  include/TestBoardTools.h
   include/TestDrawing.h
   include/TestFlattening.h
   include/TestPaints.h
   include/TestPathRenderer.h
   include/TestPixelHelpers.h
   include/TestRasterizer.h
+  include/TestSceneDocument.h
+  include/TestSceneIndex.h
   include/TestShapePath.h
   include/TestSphere.h
   include/TestStroker.h
@@ -28,11 +37,20 @@ set( HEADER_FILES
 )
 
 set( SOURCE_FILES 
+  src/TestBoardDrawing.cpp
+  src/TestBoardEditing.cpp
+  src/TestBoardLayouts.cpp
+  src/TestBoardModel.cpp
+  src/TestBoardRouting.cpp
+  src/TestBoardState.cpp
+  src/TestBoardTools.cpp
   src/TestDrawing.cpp
   src/TestFlattening.cpp
   src/TestPaints.cpp
   src/TestPathRenderer.cpp
   src/TestRasterizer.cpp
+  src/TestSceneDocument.cpp
+  src/TestSceneIndex.cpp
   src/TestShapePath.cpp
   src/TestSphere.cpp
   src/TestStroker.cpp

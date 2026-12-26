@@ -1,10 +1,12 @@
 common/include/*
 common/test/include/*
 dependencies/Ogre/include/*
+dependencies/facebook/zstd/*
 dependencies/freetype/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/zlib/*
@@ -21,6 +23,7 @@ platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*
@@ -34,11 +37,13 @@ platform/gucefWEB/*
 plugins/COMCORE/dbpluginVFSTABLES/*
 plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginZLIB/*
+plugins/CORE/codecspluginZSTD/*
 plugins/CORE/dstorepluginJSONPARSER/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginDRN/*
+plugins/VFS/vfspluginGUPPACK/*
 plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*

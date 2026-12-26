@@ -29,18 +29,24 @@ LOCAL_SRC_FILES := \
   src/TestGupPackConformance.cpp \
   src/TestGupPackDeltaMount.cpp \
   src/TestGupPackLayeredMount.cpp \
+  src/TestGupPackMountPolicy.cpp \
   src/vfspluginGUPPACK_TestApp.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
   $(MY_MODULE_PATH)/../../common/test/include \
+  $(MY_MODULE_PATH)/../../dependencies/facebook/zstd/lib \
+  $(MY_MODULE_PATH)/../../dependencies/monocypher/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../plugins/CORE/codecspluginMONOCYPHER/include \
+  $(MY_MODULE_PATH)/../../plugins/CORE/codecspluginZLIB/include \
+  $(MY_MODULE_PATH)/../../plugins/CORE/codecspluginZSTD/include \
   $(MY_MODULE_PATH)/../../plugins/VFS/vfspluginGUPPACK/include
 
 LOCAL_CFLAGS := -DGUCEF_VFSPLUGIN_GUPPACK_TESTAPP_BUILD_MODULE -DMODULE_CONSENSUS_NAME=vfspluginGUPPACK_TestApp -DMODULE_NAME=vfspluginGUPPACK_TestApp

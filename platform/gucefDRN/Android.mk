@@ -27,11 +27,13 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNApplicationNotifier.cpp \
   src/gucefDRN_CDRNBanList.cpp \
   src/gucefDRN_CDRNBulkTransfer.cpp \
+  src/gucefDRN_CDRNByteTokens.cpp \
   src/gucefDRN_CDRNClock.cpp \
   src/gucefDRN_CDRNConnector.cpp \
   src/gucefDRN_CDRNCrypto.cpp \
   src/gucefDRN_CDRNDataGrid.cpp \
   src/gucefDRN_CDRNDataGridPendingWrite.cpp \
+  src/gucefDRN_CDRNDataGridRow.cpp \
   src/gucefDRN_CDRNDataGridSettings.cpp \
   src/gucefDRN_CDRNDataGridTable.cpp \
   src/gucefDRN_CDRNDataGridTableSettings.cpp \
@@ -50,6 +52,20 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CDRNLatencyMeter.cpp \
   src/gucefDRN_CDRNLinkMonitor.cpp \
   src/gucefDRN_CDRNLinkReliability.cpp \
+  src/gucefDRN_CDRNLockstep.cpp \
+  src/gucefDRN_CDRNLockstepDesyncInfo.cpp \
+  src/gucefDRN_CDRNLockstepInboxItem.cpp \
+  src/gucefDRN_CDRNLockstepLog.cpp \
+  src/gucefDRN_CDRNLockstepMemberInfo.cpp \
+  src/gucefDRN_CDRNLockstepProtocol.cpp \
+  src/gucefDRN_CDRNLockstepRosterChange.cpp \
+  src/gucefDRN_CDRNLockstepRunInfo.cpp \
+  src/gucefDRN_CDRNLockstepSequencer.cpp \
+  src/gucefDRN_CDRNLockstepSequencerMember.cpp \
+  src/gucefDRN_CDRNLockstepSettings.cpp \
+  src/gucefDRN_CDRNLockstepStallInfo.cpp \
+  src/gucefDRN_CDRNLockstepTurn.cpp \
+  src/gucefDRN_CDRNLockstepTurnQueue.cpp \
   src/gucefDRN_CDRNMemoryResourceSink.cpp \
   src/gucefDRN_CDRNNamespaceClient.cpp \
   src/gucefDRN_CDRNNamespaceCodec.cpp \
@@ -131,6 +147,7 @@ LOCAL_SRC_FILES := \
   src/gucefDRN_CIDRNChannel.cpp \
   src/gucefDRN_CIDRNChannelListener.cpp \
   src/gucefDRN_CIDRNLatencyMeter.cpp \
+  src/gucefDRN_CIDRNLockstepClient.cpp \
   src/gucefDRN_CIDRNNamespaceEnumerator.cpp \
   src/gucefDRN_CIDRNPeerLimitPolicy.cpp \
   src/gucefDRN_CIDRNResourceIoJob.cpp \

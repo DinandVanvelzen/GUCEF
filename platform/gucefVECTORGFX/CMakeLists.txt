@@ -14,6 +14,60 @@
 set( HEADER_FILES 
   include/gucefVECTORGFX.h
   include/gucefVECTORGFX_CBevelEffect.h
+  include/gucefVECTORGFX_CBoardAcyclicRule.h
+  include/gucefVECTORGFX_CBoardBuiltInConnectionRule.h
+  include/gucefVECTORGFX_CBoardChangeAnswer.h
+  include/gucefVECTORGFX_CBoardChangeOutcome.h
+  include/gucefVECTORGFX_CBoardCommands.h
+  include/gucefVECTORGFX_CBoardConnectTool.h
+  include/gucefVECTORGFX_CBoardConnectionAnswer.h
+  include/gucefVECTORGFX_CBoardConnectionOrder.h
+  include/gucefVECTORGFX_CBoardConnectionRequest.h
+  include/gucefVECTORGFX_CBoardConnector.h
+  include/gucefVECTORGFX_CBoardConnectorEnd.h
+  include/gucefVECTORGFX_CBoardConnectorRoute.h
+  include/gucefVECTORGFX_CBoardConnectorRouter.h
+  include/gucefVECTORGFX_CBoardContext.h
+  include/gucefVECTORGFX_CBoardController.h
+  include/gucefVECTORGFX_CBoardDrawingBuilder.h
+  include/gucefVECTORGFX_CBoardDrawingOptions.h
+  include/gucefVECTORGFX_CBoardElementState.h
+  include/gucefVECTORGFX_CBoardElementType.h
+  include/gucefVECTORGFX_CBoardElementTypeRegistry.h
+  include/gucefVECTORGFX_CBoardFolding.h
+  include/gucefVECTORGFX_CBoardGraphExporter.h
+  include/gucefVECTORGFX_CBoardGraphQuery.h
+  include/gucefVECTORGFX_CBoardInputEvent.h
+  include/gucefVECTORGFX_CBoardLayeredLayout.h
+  include/gucefVECTORGFX_CBoardLayoutPosition.h
+  include/gucefVECTORGFX_CBoardLayoutRequest.h
+  include/gucefVECTORGFX_CBoardMark.h
+  include/gucefVECTORGFX_CBoardMarkType.h
+  include/gucefVECTORGFX_CBoardMeasure.h
+  include/gucefVECTORGFX_CBoardMeasuredElement.h
+  include/gucefVECTORGFX_CBoardMeasuredPart.h
+  include/gucefVECTORGFX_CBoardOrderTool.h
+  include/gucefVECTORGFX_CBoardOverlayState.h
+  include/gucefVECTORGFX_CBoardPanTool.h
+  include/gucefVECTORGFX_CBoardPictureRenderer.h
+  include/gucefVECTORGFX_CBoardPlace.h
+  include/gucefVECTORGFX_CBoardPort.h
+  include/gucefVECTORGFX_CBoardPortType.h
+  include/gucefVECTORGFX_CBoardPortTypeTable.h
+  include/gucefVECTORGFX_CBoardProblem.h
+  include/gucefVECTORGFX_CBoardRights.h
+  include/gucefVECTORGFX_CBoardRouteCache.h
+  include/gucefVECTORGFX_CBoardSelectTool.h
+  include/gucefVECTORGFX_CBoardSelection.h
+  include/gucefVECTORGFX_CBoardShapeTool.h
+  include/gucefVECTORGFX_CBoardSizeRule.h
+  include/gucefVECTORGFX_CBoardStateType.h
+  include/gucefVECTORGFX_CBoardStateTypeTable.h
+  include/gucefVECTORGFX_CBoardTextTool.h
+  include/gucefVECTORGFX_CBoardTreeLayout.h
+  include/gucefVECTORGFX_CBoardTreeRule.h
+  include/gucefVECTORGFX_CBoardViewState.h
+  include/gucefVECTORGFX_CBoardZone.h
   include/gucefVECTORGFX_CCoverageMask.h
   include/gucefVECTORGFX_CCoverageRasterizer.h
   include/gucefVECTORGFX_CDrawing.h
@@ -43,12 +97,38 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CGlyphOutlineFont.h
   include/gucefVECTORGFX_CGlyphOutlineRegistry.h
   include/gucefVECTORGFX_CGradient.h
+  include/gucefVECTORGFX_CIBoardChangeRule.h
+  include/gucefVECTORGFX_CIBoardClipboard.h
+  include/gucefVECTORGFX_CIBoardConnectionRule.h
+  include/gucefVECTORGFX_CIBoardDropHandler.h
+  include/gucefVECTORGFX_CIBoardElementRights.h
+  include/gucefVECTORGFX_CIBoardProblemSource.h
+  include/gucefVECTORGFX_CIBoardStateSource.h
+  include/gucefVECTORGFX_CIBoardTool.h
+  include/gucefVECTORGFX_CIBoardUndoSource.h
+  include/gucefVECTORGFX_CISceneDocumentListener.h
   include/gucefVECTORGFX_CMeshTessellator.h
   include/gucefVECTORGFX_CModule.h
   include/gucefVECTORGFX_CPaint.h
   include/gucefVECTORGFX_CPathFlattener.h
   include/gucefVECTORGFX_CPathRenderer.h
   include/gucefVECTORGFX_CPathStroker.h
+  include/gucefVECTORGFX_CSceneDocument.h
+  include/gucefVECTORGFX_CSceneElement.h
+  include/gucefVECTORGFX_CSceneHitTester.h
+  include/gucefVECTORGFX_CSceneId.h
+  include/gucefVECTORGFX_CSceneIndex.h
+  include/gucefVECTORGFX_CSceneLayer.h
+  include/gucefVECTORGFX_CSceneOperation.h
+  include/gucefVECTORGFX_CSceneOrderKey.h
+  include/gucefVECTORGFX_CSceneProperties.h
+  include/gucefVECTORGFX_CScenePropertyDescriptor.h
+  include/gucefVECTORGFX_CScenePropertySchema.h
+  include/gucefVECTORGFX_CSceneRect.h
+  include/gucefVECTORGFX_CSceneStorage.h
+  include/gucefVECTORGFX_CSceneUndoStack.h
+  include/gucefVECTORGFX_CSceneValue.h
+  include/gucefVECTORGFX_CSceneViewport.h
   include/gucefVECTORGFX_CShapePath.h
   include/gucefVECTORGFX_CSphereFrame.h
   include/gucefVECTORGFX_CSphereGpuMaps.h
@@ -67,6 +147,7 @@ set( HEADER_FILES
   include/gucefVECTORGFX_CTextLayout.h
   include/gucefVECTORGFX_CTextLayoutCache.h
   include/gucefVECTORGFX_DrawingIo.h
+  include/gucefVECTORGFX_ESceneTypes.h
   include/gucefVECTORGFX_ETypes.h
   include/gucefVECTORGFX_PathBuilders.h
   include/gucefVECTORGFX_SDrawingParameterRule.h
@@ -104,6 +185,60 @@ set( HEADER_FILES
 set( SOURCE_FILES 
   src/gucefVECTORGFX.cpp
   src/gucefVECTORGFX_CBevelEffect.cpp
+  src/gucefVECTORGFX_CBoardAcyclicRule.cpp
+  src/gucefVECTORGFX_CBoardBuiltInConnectionRule.cpp
+  src/gucefVECTORGFX_CBoardChangeAnswer.cpp
+  src/gucefVECTORGFX_CBoardChangeOutcome.cpp
+  src/gucefVECTORGFX_CBoardCommands.cpp
+  src/gucefVECTORGFX_CBoardConnectTool.cpp
+  src/gucefVECTORGFX_CBoardConnectionAnswer.cpp
+  src/gucefVECTORGFX_CBoardConnectionOrder.cpp
+  src/gucefVECTORGFX_CBoardConnectionRequest.cpp
+  src/gucefVECTORGFX_CBoardConnector.cpp
+  src/gucefVECTORGFX_CBoardConnectorEnd.cpp
+  src/gucefVECTORGFX_CBoardConnectorRoute.cpp
+  src/gucefVECTORGFX_CBoardConnectorRouter.cpp
+  src/gucefVECTORGFX_CBoardContext.cpp
+  src/gucefVECTORGFX_CBoardController.cpp
+  src/gucefVECTORGFX_CBoardDrawingBuilder.cpp
+  src/gucefVECTORGFX_CBoardDrawingOptions.cpp
+  src/gucefVECTORGFX_CBoardElementState.cpp
+  src/gucefVECTORGFX_CBoardElementType.cpp
+  src/gucefVECTORGFX_CBoardElementTypeRegistry.cpp
+  src/gucefVECTORGFX_CBoardFolding.cpp
+  src/gucefVECTORGFX_CBoardGraphExporter.cpp
+  src/gucefVECTORGFX_CBoardGraphQuery.cpp
+  src/gucefVECTORGFX_CBoardInputEvent.cpp
+  src/gucefVECTORGFX_CBoardLayeredLayout.cpp
+  src/gucefVECTORGFX_CBoardLayoutPosition.cpp
+  src/gucefVECTORGFX_CBoardLayoutRequest.cpp
+  src/gucefVECTORGFX_CBoardMark.cpp
+  src/gucefVECTORGFX_CBoardMarkType.cpp
+  src/gucefVECTORGFX_CBoardMeasure.cpp
+  src/gucefVECTORGFX_CBoardMeasuredElement.cpp
+  src/gucefVECTORGFX_CBoardMeasuredPart.cpp
+  src/gucefVECTORGFX_CBoardOrderTool.cpp
+  src/gucefVECTORGFX_CBoardOverlayState.cpp
+  src/gucefVECTORGFX_CBoardPanTool.cpp
+  src/gucefVECTORGFX_CBoardPictureRenderer.cpp
+  src/gucefVECTORGFX_CBoardPlace.cpp
+  src/gucefVECTORGFX_CBoardPort.cpp
+  src/gucefVECTORGFX_CBoardPortType.cpp
+  src/gucefVECTORGFX_CBoardPortTypeTable.cpp
+  src/gucefVECTORGFX_CBoardProblem.cpp
+  src/gucefVECTORGFX_CBoardRights.cpp
+  src/gucefVECTORGFX_CBoardRouteCache.cpp
+  src/gucefVECTORGFX_CBoardSelectTool.cpp
+  src/gucefVECTORGFX_CBoardSelection.cpp
+  src/gucefVECTORGFX_CBoardShapeTool.cpp
+  src/gucefVECTORGFX_CBoardSizeRule.cpp
+  src/gucefVECTORGFX_CBoardStateType.cpp
+  src/gucefVECTORGFX_CBoardStateTypeTable.cpp
+  src/gucefVECTORGFX_CBoardTextTool.cpp
+  src/gucefVECTORGFX_CBoardTreeLayout.cpp
+  src/gucefVECTORGFX_CBoardTreeRule.cpp
+  src/gucefVECTORGFX_CBoardViewState.cpp
+  src/gucefVECTORGFX_CBoardZone.cpp
   src/gucefVECTORGFX_CCoverageMask.cpp
   src/gucefVECTORGFX_CCoverageRasterizer.cpp
   src/gucefVECTORGFX_CDrawing.cpp
@@ -143,12 +278,38 @@ set( SOURCE_FILES
   src/gucefVECTORGFX_CGlyphOutlineFont.cpp
   src/gucefVECTORGFX_CGlyphOutlineRegistry.cpp
   src/gucefVECTORGFX_CGradient.cpp
+  src/gucefVECTORGFX_CIBoardChangeRule.cpp
+  src/gucefVECTORGFX_CIBoardClipboard.cpp
+  src/gucefVECTORGFX_CIBoardConnectionRule.cpp
+  src/gucefVECTORGFX_CIBoardDropHandler.cpp
+  src/gucefVECTORGFX_CIBoardElementRights.cpp
+  src/gucefVECTORGFX_CIBoardProblemSource.cpp
+  src/gucefVECTORGFX_CIBoardStateSource.cpp
+  src/gucefVECTORGFX_CIBoardTool.cpp
+  src/gucefVECTORGFX_CIBoardUndoSource.cpp
+  src/gucefVECTORGFX_CISceneDocumentListener.cpp
   src/gucefVECTORGFX_CMeshTessellator.cpp
   src/gucefVECTORGFX_CModule.cpp
   src/gucefVECTORGFX_CPaint.cpp
   src/gucefVECTORGFX_CPathFlattener.cpp
   src/gucefVECTORGFX_CPathRenderer.cpp
   src/gucefVECTORGFX_CPathStroker.cpp
+  src/gucefVECTORGFX_CSceneDocument.cpp
+  src/gucefVECTORGFX_CSceneElement.cpp
+  src/gucefVECTORGFX_CSceneHitTester.cpp
+  src/gucefVECTORGFX_CSceneId.cpp
+  src/gucefVECTORGFX_CSceneIndex.cpp
+  src/gucefVECTORGFX_CSceneLayer.cpp
+  src/gucefVECTORGFX_CSceneOperation.cpp
+  src/gucefVECTORGFX_CSceneOrderKey.cpp
+  src/gucefVECTORGFX_CSceneProperties.cpp
+  src/gucefVECTORGFX_CScenePropertyDescriptor.cpp
+  src/gucefVECTORGFX_CScenePropertySchema.cpp
+  src/gucefVECTORGFX_CSceneRect.cpp
+  src/gucefVECTORGFX_CSceneStorage.cpp
+  src/gucefVECTORGFX_CSceneUndoStack.cpp
+  src/gucefVECTORGFX_CSceneValue.cpp
+  src/gucefVECTORGFX_CSceneViewport.cpp
   src/gucefVECTORGFX_CShapePath.cpp
   src/gucefVECTORGFX_CSphereChannelSource.cpp
   src/gucefVECTORGFX_CSphereColourRamp.cpp
@@ -174,6 +335,7 @@ set( SOURCE_FILES
   src/gucefVECTORGFX_CTextDrawingBuilder.cpp
   src/gucefVECTORGFX_CTextLayout.cpp
   src/gucefVECTORGFX_CTextLayoutCache.cpp
+  src/gucefVECTORGFX_ESceneTypes.cpp
   src/gucefVECTORGFX_PathBuilders.cpp
   src/gucefVECTORGFX_SDrawingStyleSettings.cpp
   src/gucefVECTORGFX_SDrawingTextSpec.cpp

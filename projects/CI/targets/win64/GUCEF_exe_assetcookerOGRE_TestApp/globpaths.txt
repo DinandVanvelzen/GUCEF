@@ -21,6 +21,7 @@ dependencies/json-parser/*
 dependencies/libogg/*
 dependencies/libsquish/*
 dependencies/libvorbis/*
+dependencies/meshoptimizer/*
 dependencies/opus/*
 dependencies/opusfile/*
 dependencies/pugixml/*
@@ -33,6 +34,7 @@ platform/gucefCOMCORE/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*

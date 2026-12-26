@@ -23,6 +23,11 @@ if (LINUX32)
     include/TestOgreNextAnimRigFixture.h
     include/TestOgreNextAnimSceneEnvironment.h
     include/TestOgreNextAnimSupport.h
+    include/TestOgreNextCrowd.h
+    include/TestOgreNextCrowdArticle.h
+    include/TestOgreNextCrowdMeasure.h
+    include/TestOgreNextCrowdPictures.h
+    include/TestOgreNextCrowdStage.h
     include/TestOgreNextPoseWeights.h
     include/TestOgreNextSocketEffects.h
   )
@@ -39,6 +44,11 @@ if (LINUX32)
     src/TestOgreNextAnimRigFixture.cpp
     src/TestOgreNextAnimSceneEnvironment.cpp
     src/TestOgreNextAnimSupport.cpp
+    src/TestOgreNextCrowd.cpp
+    src/TestOgreNextCrowdArticle.cpp
+    src/TestOgreNextCrowdMeasure.cpp
+    src/TestOgreNextCrowdPictures.cpp
+    src/TestOgreNextCrowdStage.cpp
     src/TestOgreNextPoseWeights.cpp
     src/TestOgreNextSocketEffects.cpp
     src/animpluginOGRENEXT_TestApp.cpp
@@ -57,6 +67,11 @@ elseif (LINUX64)
     include/TestOgreNextAnimRigFixture.h
     include/TestOgreNextAnimSceneEnvironment.h
     include/TestOgreNextAnimSupport.h
+    include/TestOgreNextCrowd.h
+    include/TestOgreNextCrowdArticle.h
+    include/TestOgreNextCrowdMeasure.h
+    include/TestOgreNextCrowdPictures.h
+    include/TestOgreNextCrowdStage.h
     include/TestOgreNextPoseWeights.h
     include/TestOgreNextSocketEffects.h
   )
@@ -73,6 +88,11 @@ elseif (LINUX64)
     src/TestOgreNextAnimRigFixture.cpp
     src/TestOgreNextAnimSceneEnvironment.cpp
     src/TestOgreNextAnimSupport.cpp
+    src/TestOgreNextCrowd.cpp
+    src/TestOgreNextCrowdArticle.cpp
+    src/TestOgreNextCrowdMeasure.cpp
+    src/TestOgreNextCrowdPictures.cpp
+    src/TestOgreNextCrowdStage.cpp
     src/TestOgreNextPoseWeights.cpp
     src/TestOgreNextSocketEffects.cpp
     src/animpluginOGRENEXT_TestApp.cpp
@@ -91,6 +111,11 @@ elseif (WIN32)
     include/TestOgreNextAnimRigFixture.h
     include/TestOgreNextAnimSceneEnvironment.h
     include/TestOgreNextAnimSupport.h
+    include/TestOgreNextCrowd.h
+    include/TestOgreNextCrowdArticle.h
+    include/TestOgreNextCrowdMeasure.h
+    include/TestOgreNextCrowdPictures.h
+    include/TestOgreNextCrowdStage.h
     include/TestOgreNextPoseWeights.h
     include/TestOgreNextSocketEffects.h
   )
@@ -107,6 +132,11 @@ elseif (WIN32)
     src/TestOgreNextAnimRigFixture.cpp
     src/TestOgreNextAnimSceneEnvironment.cpp
     src/TestOgreNextAnimSupport.cpp
+    src/TestOgreNextCrowd.cpp
+    src/TestOgreNextCrowdArticle.cpp
+    src/TestOgreNextCrowdMeasure.cpp
+    src/TestOgreNextCrowdPictures.cpp
+    src/TestOgreNextCrowdStage.cpp
     src/TestOgreNextPoseWeights.cpp
     src/TestOgreNextSocketEffects.cpp
     src/animpluginOGRENEXT_TestApp.cpp
@@ -125,6 +155,11 @@ elseif (WIN64)
     include/TestOgreNextAnimRigFixture.h
     include/TestOgreNextAnimSceneEnvironment.h
     include/TestOgreNextAnimSupport.h
+    include/TestOgreNextCrowd.h
+    include/TestOgreNextCrowdArticle.h
+    include/TestOgreNextCrowdMeasure.h
+    include/TestOgreNextCrowdPictures.h
+    include/TestOgreNextCrowdStage.h
     include/TestOgreNextPoseWeights.h
     include/TestOgreNextSocketEffects.h
   )
@@ -141,6 +176,11 @@ elseif (WIN64)
     src/TestOgreNextAnimRigFixture.cpp
     src/TestOgreNextAnimSceneEnvironment.cpp
     src/TestOgreNextAnimSupport.cpp
+    src/TestOgreNextCrowd.cpp
+    src/TestOgreNextCrowdArticle.cpp
+    src/TestOgreNextCrowdMeasure.cpp
+    src/TestOgreNextCrowdPictures.cpp
+    src/TestOgreNextCrowdStage.cpp
     src/TestOgreNextPoseWeights.cpp
     src/TestOgreNextSocketEffects.cpp
     src/animpluginOGRENEXT_TestApp.cpp
@@ -194,29 +234,29 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefIMAGE gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextHlmsUnlit OgreNextMain OgreNextRenderSystem_NULL animpluginOGRENEXT gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_TESTAPP_BUILD_MODULE;MODULE_NAME=animpluginOGRENEXT_TestApp;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
@@ -235,6 +275,8 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
@@ -261,6 +303,8 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
@@ -287,6 +331,8 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
@@ -313,6 +359,8 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefSFX ../../platform/gucefSFX/include )
@@ -327,16 +375,16 @@ endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 if ( LINUX32 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON INCLUDE_ONLY_MODULES gucefIMAGE gucefMATERIAL )
 endif( LINUX32 )
 if ( LINUX64 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON INCLUDE_ONLY_MODULES gucefIMAGE gucefMATERIAL )
 endif( LINUX64 )
 if ( WIN32 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON INCLUDE_ONLY_MODULES gucefIMAGE gucefMATERIAL )
 endif( WIN32 )
 if ( WIN64 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES OgreNext.CommonInclude gucefHeaders gucefTestHeaders pluginglueOGRECOMMON INCLUDE_ONLY_MODULES gucefIMAGE gucefMATERIAL )
 endif( WIN64 )
 
 

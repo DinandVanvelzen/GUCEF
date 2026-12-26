@@ -25,9 +25,17 @@ LOCAL_SRC_FILES := \
   src/gucefGEOMETRY.cpp \
   src/gucefGEOMETRY_AudioGeometryInstantiations.cpp \
   src/gucefGEOMETRY_BatchKernels.cpp \
+  src/gucefGEOMETRY_CCellDistanceField.cpp \
   src/gucefGEOMETRY_CDebugDrawList.cpp \
   src/gucefGEOMETRY_CGeometryGlobal.cpp \
   src/gucefGEOMETRY_CModule.cpp \
+  src/gucefGEOMETRY_CSteppedSurfaceMesh.cpp \
+  src/gucefGEOMETRY_CSteppedSurfaceMeshPart.cpp \
+  src/gucefGEOMETRY_CSteppedSurfaceMesher.cpp \
+  src/gucefGEOMETRY_CSteppedSurfaceQuery.cpp \
+  src/gucefGEOMETRY_CSteppedSurfaceSettings.cpp \
+  src/gucefGEOMETRY_CSteppedSurfaceShape.cpp \
+  src/gucefGEOMETRY_CSteppedSurfaceView.cpp \
   src/gucefGEOMETRY_CTConstrainedDelaunay2D.cpp \
   src/gucefGEOMETRY_CTMeshBvh.cpp \
   src/gucefGEOMETRY_CTPolygonClipper.cpp \

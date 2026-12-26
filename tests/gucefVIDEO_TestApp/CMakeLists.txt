@@ -41,7 +41,7 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefAUDIO gucefCORE gucefIMAGE gucefMT gucefVIDEO )
+add_dependencies( ${MODULE_NAME} gucefAUDIO gucefCORE gucefIMAGE gucefMT gucefVIDEO videocodecpluginSMK )
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefAUDIO gucefCORE gucefIMAGE gucefMT gucefVIDEO )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_VIDEO_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=gucefVIDEO_TestApp;MODULE_NAME=gucefVIDEO_TestApp" )
 
@@ -53,6 +53,7 @@ GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/inclu
 GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
+GUCEF_dependency_include_directories( videocodecpluginSMK ../../plugins/VIDEO/videocodecpluginSMK/include )
 include_directories( include )
 
 if ( ANDROID32 )
@@ -86,7 +87,7 @@ if ( WIN64 )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders INCLUDE_ONLY_MODULES videocodecpluginSMK )
 
 
 

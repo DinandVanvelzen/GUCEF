@@ -64,6 +64,7 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
+  $(MY_MODULE_PATH)/../../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
@@ -71,12 +72,17 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
   $(MY_MODULE_PATH)/../../../tools/AssetConverterLib/include
 
 LOCAL_CFLAGS := -DGUCEF_ASSETPLUGIN_USD_BUILD_MODULE -DMODULE_CONSENSUS_NAME=assetpluginUSD -DMODULE_IS_PLUGIN=1 -DMODULE_NAME=assetpluginUSD -DMODULE_SEMVER=0_1_0_0

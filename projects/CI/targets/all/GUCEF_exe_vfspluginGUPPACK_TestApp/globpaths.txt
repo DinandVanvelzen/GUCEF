@@ -1,5 +1,6 @@
 common/include/*
 common/test/include/*
+dependencies/facebook/zstd/*
 dependencies/monocypher/*
 platform/gucefCORE/*
 platform/gucefGUPPACK/*
@@ -7,6 +8,7 @@ platform/gucefMT/*
 platform/gucefVFS/*
 plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginZLIB/*
+plugins/CORE/codecspluginZSTD/*
 plugins/VFS/vfspluginGUPPACK/*
 tests/gucefVFS_TestApp/src//*
 tests/vfspluginGUPPACK_TestApp/*

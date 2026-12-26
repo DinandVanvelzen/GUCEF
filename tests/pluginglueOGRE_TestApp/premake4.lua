@@ -165,6 +165,7 @@ configuration( { "LINUX32" } )
       "include/common/TestIOAccessArchive.h",
       "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
+      "include/common/TestTerrainReference.h",
       "include/common/TestVfsArchive.h"
     } )
 
@@ -225,6 +226,7 @@ configuration( { "LINUX32" } )
       "src/common/TestIOAccessArchive.cpp",
       "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
+      "src/common/TestTerrainReference.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
 
@@ -288,6 +290,7 @@ configuration( { "LINUX64" } )
       "include/common/TestIOAccessArchive.h",
       "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
+      "include/common/TestTerrainReference.h",
       "include/common/TestVfsArchive.h"
     } )
 
@@ -348,6 +351,7 @@ configuration( { "LINUX64" } )
       "src/common/TestIOAccessArchive.cpp",
       "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
+      "src/common/TestTerrainReference.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
 
@@ -411,6 +415,7 @@ configuration( { "WIN32" } )
       "include/common/TestIOAccessArchive.h",
       "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
+      "include/common/TestTerrainReference.h",
       "include/common/TestVfsArchive.h"
     } )
 
@@ -471,6 +476,7 @@ configuration( { "WIN32" } )
       "src/common/TestIOAccessArchive.cpp",
       "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
+      "src/common/TestTerrainReference.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
 
@@ -534,6 +540,7 @@ configuration( { "WIN64" } )
       "include/common/TestIOAccessArchive.h",
       "include/common/TestSfxConversion.h",
       "include/common/TestStreamAdapters.h",
+      "include/common/TestTerrainReference.h",
       "include/common/TestVfsArchive.h"
     } )
 
@@ -594,6 +601,7 @@ configuration( { "WIN64" } )
       "src/common/TestIOAccessArchive.cpp",
       "src/common/TestSfxConversion.cpp",
       "src/common/TestStreamAdapters.cpp",
+      "src/common/TestTerrainReference.cpp",
       "src/common/TestVfsArchive.cpp"
     } )
 

@@ -103,6 +103,9 @@ set( HEADER_FILES
   include/gucefANIMATION_CModifierNode.h
   include/gucefANIMATION_CModule.h
   include/gucefANIMATION_CMoveKeysCommand.h
+  include/gucefANIMATION_CMuscleBodyModel.h
+  include/gucefANIMATION_CMuscleBodyPart.h
+  include/gucefANIMATION_CMuscleReferenceRole.h
   include/gucefANIMATION_CMuscleSpaceDecoder.h
   include/gucefANIMATION_CMuscleTable.h
   include/gucefANIMATION_CPastePoseCommand.h
@@ -294,6 +297,9 @@ set( SOURCE_FILES
   src/gucefANIMATION_CModifierNode.cpp
   src/gucefANIMATION_CModule.cpp
   src/gucefANIMATION_CMoveKeysCommand.cpp
+  src/gucefANIMATION_CMuscleBodyModel.cpp
+  src/gucefANIMATION_CMuscleBodyPart.cpp
+  src/gucefANIMATION_CMuscleReferenceRole.cpp
   src/gucefANIMATION_CMuscleSpaceDecoder.cpp
   src/gucefANIMATION_CMuscleTable.cpp
   src/gucefANIMATION_CPastePoseCommand.cpp

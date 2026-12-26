@@ -20,6 +20,7 @@ set( HEADER_FILES
   include/TestGupPackConformance.h
   include/TestGupPackDeltaMount.h
   include/TestGupPackLayeredMount.h
+  include/TestGupPackMountPolicy.h
 )
 
 set( SOURCE_FILES 
@@ -31,6 +32,7 @@ set( SOURCE_FILES
   src/TestGupPackConformance.cpp
   src/TestGupPackDeltaMount.cpp
   src/TestGupPackLayeredMount.cpp
+  src/TestGupPackMountPolicy.cpp
   src/vfspluginGUPPACK_TestApp.cpp
 )
 
@@ -358,16 +360,21 @@ if ( WIN32 )
 else()
   add_executable( ${MODULE_NAME} ${ALL_FILES} )
 endif()
-add_dependencies( ${MODULE_NAME} gucefCORE gucefGUPPACK gucefMT gucefVFS vfspluginGUPPACK )
+add_dependencies( ${MODULE_NAME} codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD gucefCORE gucefGUPPACK gucefMT gucefVFS vfspluginGUPPACK )
 target_link_libraries( ${MODULE_NAME} PUBLIC gucefCORE gucefGUPPACK gucefMT gucefVFS vfspluginGUPPACK )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_VFSPLUGIN_GUPPACK_TESTAPP_BUILD_MODULE;MODULE_CONSENSUS_NAME=vfspluginGUPPACK_TestApp;MODULE_NAME=vfspluginGUPPACK_TestApp" )
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
 GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
+GUCEF_dependency_include_directories( monocypher ../../dependencies/monocypher/include )
 GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( codecspluginMONOCYPHER ../../plugins/CORE/codecspluginMONOCYPHER/include )
+GUCEF_dependency_include_directories( codecspluginZLIB ../../plugins/CORE/codecspluginZLIB/include )
+GUCEF_dependency_include_directories( codecspluginZSTD ../../plugins/CORE/codecspluginZSTD/include )
 GUCEF_dependency_include_directories( vfspluginGUPPACK ../../plugins/VFS/vfspluginGUPPACK/include )
 include_directories( include )
 
@@ -402,7 +409,7 @@ if ( WIN64 )
 endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
-GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders )
+GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefTestHeaders INCLUDE_ONLY_MODULES codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD )
 
 
 

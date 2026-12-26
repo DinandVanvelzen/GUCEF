@@ -53,6 +53,13 @@ LOCAL_SRC_FILES := \
   src/gucefGUI_CContextMenuItem.cpp \
   src/gucefGUI_CDataTableViewModel.cpp \
   src/gucefGUI_CDeveloperConsoleForm.cpp \
+  src/gucefGUI_CDiagramCanvas.cpp \
+  src/gucefGUI_CDiagramCanvasLimits.cpp \
+  src/gucefGUI_CDiagramCanvasPainter.cpp \
+  src/gucefGUI_CDiagramDrawingCache.cpp \
+  src/gucefGUI_CDiagramForm.cpp \
+  src/gucefGUI_CDiagramFormOptions.cpp \
+  src/gucefGUI_CDiagramNodeSearchForm.cpp \
   src/gucefGUI_CDirectoryOpenDialogForm.cpp \
   src/gucefGUI_CDirectorySaveDialogForm.cpp \
   src/gucefGUI_CDrawSurface.cpp \

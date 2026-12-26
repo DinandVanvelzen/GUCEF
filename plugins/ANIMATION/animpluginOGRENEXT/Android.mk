@@ -28,11 +28,18 @@ LOCAL_SRC_FILES := \
   ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp \
   ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp \
   src/animpluginOGRENEXT.cpp \
+  src/animpluginOGRENEXT_CCrowdClip.cpp \
+  src/animpluginOGRENEXT_CCrowdClipBaker.cpp \
   src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp \
+  src/animpluginOGRENEXT_COgreNextCrowd.cpp \
+  src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp \
+  src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp \
+  src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp \
   src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp \
   src/animpluginOGRENEXT_COgreNextPoseApplier.cpp \
   src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp \
-  src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+  src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp \
+  src/animpluginOGRENEXT_moduleEntry.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../animpluginOGRE/include/ \
@@ -95,6 +102,7 @@ LOCAL_CFLAGS := -DGUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE -DMODULE_IS_PLUGIN=1 -D
 
 
 LOCAL_SHARED_LIBRARIES := \
+  OgreNextHlmsPbs \
   OgreNextMain \
   gucefANIMATION \
   gucefAUDIO \

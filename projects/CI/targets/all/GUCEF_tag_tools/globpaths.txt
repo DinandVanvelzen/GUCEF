@@ -11,6 +11,7 @@ dependencies/aws-cpp-sdk-s3/*
 dependencies/aws-crt-cpp/*
 dependencies/cgltf/*
 dependencies/curl/*
+dependencies/dr_libs/*
 dependencies/facebook/zstd/*
 dependencies/flic/*
 dependencies/freetype/*
@@ -20,6 +21,7 @@ dependencies/libarchive/*
 dependencies/libparsifal/*
 dependencies/libyaml/*
 dependencies/lz4/lz4/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/protobuf/src/*
@@ -72,6 +74,8 @@ plugins/ASSETS/assetpluginMAYA/*
 plugins/ASSETS/assetpluginUNITY/*
 plugins/ASSETS/assetpluginUNREAL/*
 plugins/ASSETS/assetpluginUSD/*
+plugins/AUDIO/audiocodecpluginFLAC/*
+plugins/AUDIO/audiocodecpluginMP3/*
 plugins/COMCORE/dbpluginVFSTABLES/*
 plugins/CORE/codecspluginLZ4/*
 plugins/CORE/codecspluginMONOCYPHER/*

@@ -23,6 +23,7 @@ if (LINUX32)
     include/TestCookImpostorBaker.h
     include/TestCookImpostorCook.h
     include/TestCookLevel.h
+    include/TestCookLevelTextures.h
     include/TestCookLightProfile.h
     include/TestCookLodAuto.h
     include/TestCookLook.h
@@ -43,6 +44,7 @@ if (LINUX32)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestLevelSurface.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -57,6 +59,7 @@ if (LINUX32)
     src/TestCookImpostorBaker.cpp
     src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
+    src/TestCookLevelTextures.cpp
     src/TestCookLightProfile.cpp
     src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
@@ -78,6 +81,7 @@ if (LINUX32)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestLevelSurface.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -93,6 +97,7 @@ elseif (LINUX64)
     include/TestCookImpostorBaker.h
     include/TestCookImpostorCook.h
     include/TestCookLevel.h
+    include/TestCookLevelTextures.h
     include/TestCookLightProfile.h
     include/TestCookLodAuto.h
     include/TestCookLook.h
@@ -113,6 +118,7 @@ elseif (LINUX64)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestLevelSurface.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -127,6 +133,7 @@ elseif (LINUX64)
     src/TestCookImpostorBaker.cpp
     src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
+    src/TestCookLevelTextures.cpp
     src/TestCookLightProfile.cpp
     src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
@@ -148,6 +155,7 @@ elseif (LINUX64)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestLevelSurface.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -163,6 +171,7 @@ elseif (WIN32)
     include/TestCookImpostorBaker.h
     include/TestCookImpostorCook.h
     include/TestCookLevel.h
+    include/TestCookLevelTextures.h
     include/TestCookLightProfile.h
     include/TestCookLodAuto.h
     include/TestCookLook.h
@@ -183,6 +192,7 @@ elseif (WIN32)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestLevelSurface.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -197,6 +207,7 @@ elseif (WIN32)
     src/TestCookImpostorBaker.cpp
     src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
+    src/TestCookLevelTextures.cpp
     src/TestCookLightProfile.cpp
     src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
@@ -218,6 +229,7 @@ elseif (WIN32)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestLevelSurface.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -233,6 +245,7 @@ elseif (WIN64)
     include/TestCookImpostorBaker.h
     include/TestCookImpostorCook.h
     include/TestCookLevel.h
+    include/TestCookLevelTextures.h
     include/TestCookLightProfile.h
     include/TestCookLodAuto.h
     include/TestCookLook.h
@@ -253,6 +266,7 @@ elseif (WIN64)
     include/TestCookerTerrain.h
     include/TestCookerVertices.h
     include/common/TestCookerScenes.h
+    include/common/TestLevelSurface.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -267,6 +281,7 @@ elseif (WIN64)
     src/TestCookImpostorBaker.cpp
     src/TestCookImpostorCook.cpp
     src/TestCookLevel.cpp
+    src/TestCookLevelTextures.cpp
     src/TestCookLightProfile.cpp
     src/TestCookLodAuto.cpp
     src/TestCookLook.cpp
@@ -288,6 +303,7 @@ elseif (WIN64)
     src/TestCookerVertices.cpp
     src/assetcookerOGRE_TestApp.cpp
     src/common/TestCookerScenes.cpp
+    src/common/TestLevelSurface.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -372,6 +388,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
@@ -380,6 +397,7 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
@@ -407,6 +425,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
@@ -415,6 +434,7 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
@@ -442,6 +462,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
@@ -450,6 +471,7 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
@@ -477,6 +499,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( OgreRTShaderSystem ../../dependencies/Ogre/Components/RTShaderSystem/include ../../dependencies/Ogre/Components/RTShaderSystem/src )
   GUCEF_dependency_include_directories( Ogre ../../dependencies/Ogre/OgreMain/include ../../dependencies/Ogre/OgreMain/include/Threading ../../dependencies/Ogre/OgreMain/src ../../dependencies/Ogre/OgreMain/src/zip )
   GUCEF_dependency_include_directories( Ogre.CommonInclude ../../dependencies/Ogre/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../platform/gucefBEHAVETREE/include )
@@ -485,6 +508,7 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefCORE ../../platform/gucefCORE/include ../../platform/gucefCORE/include/c_api ../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
   GUCEF_dependency_include_directories( gucefGUI ../../platform/gucefGUI/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )

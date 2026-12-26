@@ -54,6 +54,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/Android \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/OgreMain/src/zip \
   $(MY_MODULE_PATH)/../../../dependencies/Ogre/include \
+  $(MY_MODULE_PATH)/../../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
@@ -62,6 +63,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
@@ -69,7 +71,11 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefSFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
   $(MY_MODULE_PATH)/../../../tools/AssetConverterLib/include \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRE/include \
   $(MY_MODULE_PATH)/../../SHARED/pluginglueOGRECOMMON \

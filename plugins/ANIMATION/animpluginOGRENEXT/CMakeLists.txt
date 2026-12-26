@@ -24,7 +24,13 @@ if (ANDROID32)
     ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
     ../animpluginOGRE/include/animpluginOGRE_ogreline.h
     include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_CCrowdClip.h
+    include/animpluginOGRENEXT_CCrowdClipBaker.h
     include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextCrowd.h
+    include/animpluginOGRENEXT_COgreNextCrowdMaterial.h
+    include/animpluginOGRENEXT_COgreNextCrowdMesh.h
+    include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h
     include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
     include/animpluginOGRENEXT_COgreNextPoseApplier.h
     include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
@@ -43,11 +49,18 @@ if (ANDROID32)
     ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
     ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
     src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_CCrowdClip.cpp
+    src/animpluginOGRENEXT_CCrowdClipBaker.cpp
     src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextCrowd.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp
     src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
     src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
     src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
     src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+    src/animpluginOGRENEXT_moduleEntry.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID32" )
@@ -64,7 +77,13 @@ elseif (ANDROID64)
     ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
     ../animpluginOGRE/include/animpluginOGRE_ogreline.h
     include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_CCrowdClip.h
+    include/animpluginOGRENEXT_CCrowdClipBaker.h
     include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextCrowd.h
+    include/animpluginOGRENEXT_COgreNextCrowdMaterial.h
+    include/animpluginOGRENEXT_COgreNextCrowdMesh.h
+    include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h
     include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
     include/animpluginOGRENEXT_COgreNextPoseApplier.h
     include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
@@ -83,11 +102,18 @@ elseif (ANDROID64)
     ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
     ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
     src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_CCrowdClip.cpp
+    src/animpluginOGRENEXT_CCrowdClipBaker.cpp
     src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextCrowd.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp
     src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
     src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
     src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
     src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+    src/animpluginOGRENEXT_moduleEntry.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "ANDROID64" )
@@ -104,7 +130,13 @@ elseif (LINUX32)
     ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
     ../animpluginOGRE/include/animpluginOGRE_ogreline.h
     include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_CCrowdClip.h
+    include/animpluginOGRENEXT_CCrowdClipBaker.h
     include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextCrowd.h
+    include/animpluginOGRENEXT_COgreNextCrowdMaterial.h
+    include/animpluginOGRENEXT_COgreNextCrowdMesh.h
+    include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h
     include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
     include/animpluginOGRENEXT_COgreNextPoseApplier.h
     include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
@@ -123,11 +155,18 @@ elseif (LINUX32)
     ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
     ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
     src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_CCrowdClip.cpp
+    src/animpluginOGRENEXT_CCrowdClipBaker.cpp
     src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextCrowd.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp
     src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
     src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
     src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
     src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+    src/animpluginOGRENEXT_moduleEntry.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -144,7 +183,13 @@ elseif (LINUX64)
     ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
     ../animpluginOGRE/include/animpluginOGRE_ogreline.h
     include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_CCrowdClip.h
+    include/animpluginOGRENEXT_CCrowdClipBaker.h
     include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextCrowd.h
+    include/animpluginOGRENEXT_COgreNextCrowdMaterial.h
+    include/animpluginOGRENEXT_COgreNextCrowdMesh.h
+    include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h
     include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
     include/animpluginOGRENEXT_COgreNextPoseApplier.h
     include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
@@ -163,11 +208,18 @@ elseif (LINUX64)
     ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
     ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
     src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_CCrowdClip.cpp
+    src/animpluginOGRENEXT_CCrowdClipBaker.cpp
     src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextCrowd.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp
     src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
     src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
     src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
     src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+    src/animpluginOGRENEXT_moduleEntry.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -184,7 +236,13 @@ elseif (OSX)
     ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
     ../animpluginOGRE/include/animpluginOGRE_ogreline.h
     include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_CCrowdClip.h
+    include/animpluginOGRENEXT_CCrowdClipBaker.h
     include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextCrowd.h
+    include/animpluginOGRENEXT_COgreNextCrowdMaterial.h
+    include/animpluginOGRENEXT_COgreNextCrowdMesh.h
+    include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h
     include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
     include/animpluginOGRENEXT_COgreNextPoseApplier.h
     include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
@@ -203,11 +261,18 @@ elseif (OSX)
     ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
     ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
     src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_CCrowdClip.cpp
+    src/animpluginOGRENEXT_CCrowdClipBaker.cpp
     src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextCrowd.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp
     src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
     src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
     src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
     src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+    src/animpluginOGRENEXT_moduleEntry.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "OSX" )
@@ -224,7 +289,13 @@ elseif (WIN32)
     ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
     ../animpluginOGRE/include/animpluginOGRE_ogreline.h
     include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_CCrowdClip.h
+    include/animpluginOGRENEXT_CCrowdClipBaker.h
     include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextCrowd.h
+    include/animpluginOGRENEXT_COgreNextCrowdMaterial.h
+    include/animpluginOGRENEXT_COgreNextCrowdMesh.h
+    include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h
     include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
     include/animpluginOGRENEXT_COgreNextPoseApplier.h
     include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
@@ -243,11 +314,18 @@ elseif (WIN32)
     ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
     ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
     src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_CCrowdClip.cpp
+    src/animpluginOGRENEXT_CCrowdClipBaker.cpp
     src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextCrowd.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp
     src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
     src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
     src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
     src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+    src/animpluginOGRENEXT_moduleEntry.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -264,7 +342,13 @@ elseif (WIN64)
     ../animpluginOGRE/include/animpluginOGRE_ogreV1.h
     ../animpluginOGRE/include/animpluginOGRE_ogreline.h
     include/animpluginOGRENEXT.h
+    include/animpluginOGRENEXT_CCrowdClip.h
+    include/animpluginOGRENEXT_CCrowdClipBaker.h
     include/animpluginOGRENEXT_COgreNextAnimatedItem.h
+    include/animpluginOGRENEXT_COgreNextCrowd.h
+    include/animpluginOGRENEXT_COgreNextCrowdMaterial.h
+    include/animpluginOGRENEXT_COgreNextCrowdMesh.h
+    include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h
     include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h
     include/animpluginOGRENEXT_COgreNextPoseApplier.h
     include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h
@@ -283,11 +367,18 @@ elseif (WIN64)
     ../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp
     ../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp
     src/animpluginOGRENEXT.cpp
+    src/animpluginOGRENEXT_CCrowdClip.cpp
+    src/animpluginOGRENEXT_CCrowdClipBaker.cpp
     src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp
+    src/animpluginOGRENEXT_COgreNextCrowd.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp
+    src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp
     src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp
     src/animpluginOGRENEXT_COgreNextPoseApplier.cpp
     src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp
     src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp
+    src/animpluginOGRENEXT_moduleEntry.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -359,50 +450,50 @@ elseif( WIN64 )
 endif()
 
 if ( ANDROID32 )
-  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( ANDROID32 )
 
 if ( ANDROID64 )
-  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( ANDROID64 )
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( LINUX64 )
 
 if ( OSX )
-  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( OSX )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
-  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  add_dependencies( ${MODULE_NAME} OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
+  target_link_libraries( ${MODULE_NAME} PUBLIC OgreNextHlmsPbs OgreNextMain gucefANIMATION gucefAUDIO gucefCORE gucefGEOMETRY gucefMATH gucefMT gucefSFX gucefVFS pluginglueOGRENEXT )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE;MODULE_IS_PLUGIN=1;MODULE_NAME=animpluginOGRENEXT;MODULE_SEMVER=0_1_0_0;Ogre=OgreNext" )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )

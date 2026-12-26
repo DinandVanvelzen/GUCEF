@@ -53,10 +53,11 @@ files( {
   "include/AssetStoreConverterHook_CConverterHookSettings.h",
   "include/AssetStoreConverterHook_CConverterLicenceDecision.h",
   "include/AssetStoreConverterHook_CConverterPack.h",
-  "include/AssetStoreConverterHook_CCookPhaseLock.h",
   "include/AssetStoreConverterHook_CLicenceRecordBuilder.h",
   "include/AssetStoreConverterHook_CModule.h",
   "include/AssetStoreConverterHook_CPackIndexOperations.h",
+  "include/AssetStoreConverterHook_CPackProjectHookHost.h",
+  "include/AssetStoreConverterHook_CPackProjectHookOperations.h",
   "include/AssetStoreConverterHook_CPendingChange.h",
   "include/AssetStoreConverterHook_CPendingChangeStore.h",
   "include/AssetStoreConverterHook_CPipelineAnalysisOperations.h",
@@ -70,6 +71,8 @@ files( {
   "include/AssetStoreConverterHook_CPipelinePlanStore.h",
   "include/AssetStoreConverterHook_CPipelineResourceOperations.h",
   "include/AssetStoreConverterHook_CPipelineRunOperations.h",
+  "include/AssetStoreConverterHook_CStorePackConnection.h",
+  "include/AssetStoreConverterHook_CStorePackSourceResolver.h",
   "include/AssetStoreConverterHook_CTextLineDiff.h",
   "include/AssetStoreConverterHook_CWorkbenchProcessRenderHook.h",
   "include/AssetStoreConverterHook_config.h",
@@ -92,10 +95,11 @@ files( {
   "src/AssetStoreConverterHook_CConverterHookSettings.cpp",
   "src/AssetStoreConverterHook_CConverterLicenceDecision.cpp",
   "src/AssetStoreConverterHook_CConverterPack.cpp",
-  "src/AssetStoreConverterHook_CCookPhaseLock.cpp",
   "src/AssetStoreConverterHook_CLicenceRecordBuilder.cpp",
   "src/AssetStoreConverterHook_CModule.cpp",
   "src/AssetStoreConverterHook_CPackIndexOperations.cpp",
+  "src/AssetStoreConverterHook_CPackProjectHookHost.cpp",
+  "src/AssetStoreConverterHook_CPackProjectHookOperations.cpp",
   "src/AssetStoreConverterHook_CPendingChange.cpp",
   "src/AssetStoreConverterHook_CPendingChangeStore.cpp",
   "src/AssetStoreConverterHook_CPipelineAnalysisOperations.cpp",
@@ -109,13 +113,15 @@ files( {
   "src/AssetStoreConverterHook_CPipelinePlanStore.cpp",
   "src/AssetStoreConverterHook_CPipelineResourceOperations.cpp",
   "src/AssetStoreConverterHook_CPipelineRunOperations.cpp",
+  "src/AssetStoreConverterHook_CStorePackConnection.cpp",
+  "src/AssetStoreConverterHook_CStorePackSourceResolver.cpp",
   "src/AssetStoreConverterHook_CTextLineDiff.cpp",
   "src/AssetStoreConverterHook_CWorkbenchProcessRenderHook.cpp"
  } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../platform/gucefWEB/include", "../AssetConverterLib/include", "include" } )
+includedirs( { "../../common/include", "../../dependencies/meshoptimizer/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../AssetConverterLib/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/android", "../../platform/gucefCORE/include/android" } )

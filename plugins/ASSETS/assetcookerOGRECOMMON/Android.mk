@@ -67,6 +67,7 @@ LOCAL_SRC_FILES := \
   src/assetcookerOGRECOMMON_CSceneLookCook.cpp \
   src/assetcookerOGRECOMMON_CSceneNodeFinder.cpp \
   src/assetcookerOGRECOMMON_CSequenceCook.cpp \
+  src/assetcookerOGRECOMMON_CSimplifiedLevels.cpp \
   src/assetcookerOGRECOMMON_CSkeletonPlan.cpp \
   src/assetcookerOGRECOMMON_CSkeletonPlanBone.cpp \
   src/assetcookerOGRECOMMON_CSkeletonPlanClip.cpp \
@@ -76,6 +77,7 @@ LOCAL_SRC_FILES := \
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../../common/include \
+  $(MY_MODULE_PATH)/../../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../../platform/gucefAUDIO/include/c_api \
@@ -84,6 +86,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefINPUT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATERIAL/include \
@@ -91,7 +94,11 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../../platform/gucefSFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefVIDEO/include/c_api \
   $(MY_MODULE_PATH)/../../../tools/AssetConverterLib/include
 
 LOCAL_CFLAGS := -DMODULE_CONSENSUS_NAME=assetcookerOGRECOMMON -DMODULE_NAME=assetcookerOGRECOMMON -DMODULE_SEMVER=0_1_0_0

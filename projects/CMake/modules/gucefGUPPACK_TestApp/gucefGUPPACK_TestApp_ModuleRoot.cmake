@@ -10,7 +10,7 @@
 #
 
 # Packages of the modules gucefGUPPACK_TestApp depends on
-set( MODULE_DEPENDENCIES gucefCORE gucefGUPPACK gucefHeaders gucefMT gucefTestHeaders )
+set( MODULE_DEPENDENCIES codecspluginMONOCYPHER codecspluginZLIB gucefCORE gucefGUPPACK gucefHeaders gucefMT gucefTestHeaders )
 list( REMOVE_DUPLICATES MODULE_DEPENDENCIES )
 foreach( MODULE_DEPENDENCY ${MODULE_DEPENDENCIES} )
   find_package( ${MODULE_DEPENDENCY} CONFIG REQUIRED )

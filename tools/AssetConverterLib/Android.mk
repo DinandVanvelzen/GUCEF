@@ -135,6 +135,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CConversionReportFile.cpp \
   src/AssetConverterLib_CConversionReportItem.cpp \
   src/AssetConverterLib_CConversionSidecar.cpp \
+  src/AssetConverterLib_CCookPhaseLock.cpp \
   src/AssetConverterLib_CCookProfile.cpp \
   src/AssetConverterLib_CCookSettings.cpp \
   src/AssetConverterLib_CCookedFileNames.cpp \
@@ -142,6 +143,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CDdsImageWriter.cpp \
   src/AssetConverterLib_CEncodedTextureLedger.cpp \
   src/AssetConverterLib_CEnvelopeVisibilitySkinWeightMethod.cpp \
+  src/AssetConverterLib_CFoliageCardReducer.cpp \
   src/AssetConverterLib_CGenerateTangentsPostProcessor.cpp \
   src/AssetConverterLib_CGeodesicSkinWeightMethod.cpp \
   src/AssetConverterLib_CHairConverter.cpp \
@@ -152,7 +154,15 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CIAssetPipelineObserver.cpp \
   src/AssetConverterLib_CIAssetPostProcessor.cpp \
   src/AssetConverterLib_CIAssetValidator.cpp \
+  src/AssetConverterLib_CIPackBuildKeySource.cpp \
+  src/AssetConverterLib_CIPackBuildObserver.cpp \
+  src/AssetConverterLib_CIPackBuildOutput.cpp \
+  src/AssetConverterLib_CIPackBuildReferenceCodec.cpp \
+  src/AssetConverterLib_CIPackBuildSourceResolver.cpp \
+  src/AssetConverterLib_CIPackBuildStepExecutor.cpp \
+  src/AssetConverterLib_CIPackBuildStoreSource.cpp \
   src/AssetConverterLib_CIPackIndexObserver.cpp \
+  src/AssetConverterLib_CIPackProjectHost.cpp \
   src/AssetConverterLib_CISkinWeightMethod.cpp \
   src/AssetConverterLib_CIesProfileReader.cpp \
   src/AssetConverterLib_CImportActivityEntry.cpp \
@@ -162,16 +172,82 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CInfluenceReduction.cpp \
   src/AssetConverterLib_CIntermediateLock.cpp \
   src/AssetConverterLib_CLayerPenetrationValidator.cpp \
+  src/AssetConverterLib_CLevelTextureFitter.cpp \
   src/AssetConverterLib_CLicenceRecord.cpp \
   src/AssetConverterLib_CMaterialGraphExporter.cpp \
   src/AssetConverterLib_CMaterialGraphTemplateBuilder.cpp \
   src/AssetConverterLib_CMergeIdenticalMaterialsPostProcessor.cpp \
   src/AssetConverterLib_CMeshPreparation.cpp \
+  src/AssetConverterLib_CMeshSimplifier.cpp \
+  src/AssetConverterLib_CMeshSimplifyLevel.cpp \
+  src/AssetConverterLib_CMeshSimplifySettings.cpp \
   src/AssetConverterLib_CMissingTexturesValidator.cpp \
   src/AssetConverterLib_CModule.cpp \
   src/AssetConverterLib_CNameHintsPostProcessor.cpp \
   src/AssetConverterLib_CNamingValidator.cpp \
   src/AssetConverterLib_CNodeAnimationSampler.cpp \
+  src/AssetConverterLib_CPackBuildAudioStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildCache.cpp \
+  src/AssetConverterLib_CPackBuildCacheEntry.cpp \
+  src/AssetConverterLib_CPackBuildCompressionRule.cpp \
+  src/AssetConverterLib_CPackBuildConfiguration.cpp \
+  src/AssetConverterLib_CPackBuildConfigurationResolver.cpp \
+  src/AssetConverterLib_CPackBuildConvertStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildCookStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildCopyStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildCsvReferenceCodec.cpp \
+  src/AssetConverterLib_CPackBuildDrawingReferenceCodec.cpp \
+  src/AssetConverterLib_CPackBuildFetchStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildFileKeySource.cpp \
+  src/AssetConverterLib_CPackBuildFlowPicture.cpp \
+  src/AssetConverterLib_CPackBuildFolderOutput.cpp \
+  src/AssetConverterLib_CPackBuildFolderSourceResolver.cpp \
+  src/AssetConverterLib_CPackBuildGupPackOutput.cpp \
+  src/AssetConverterLib_CPackBuildImageStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildJsonReferenceCodec.cpp \
+  src/AssetConverterLib_CPackBuildKeyChain.cpp \
+  src/AssetConverterLib_CPackBuildKeyRequest.cpp \
+  src/AssetConverterLib_CPackBuildLinesReferenceCodec.cpp \
+  src/AssetConverterLib_CPackBuildMountDescription.cpp \
+  src/AssetConverterLib_CPackBuildOutputRequest.cpp \
+  src/AssetConverterLib_CPackBuildOutputResult.cpp \
+  src/AssetConverterLib_CPackBuildPathMap.cpp \
+  src/AssetConverterLib_CPackBuildPathMapEntry.cpp \
+  src/AssetConverterLib_CPackBuildPlan.cpp \
+  src/AssetConverterLib_CPackBuildPlanEntry.cpp \
+  src/AssetConverterLib_CPackBuildPlanOutput.cpp \
+  src/AssetConverterLib_CPackBuildPlanRequest.cpp \
+  src/AssetConverterLib_CPackBuildPlanView.cpp \
+  src/AssetConverterLib_CPackBuildPlanner.cpp \
+  src/AssetConverterLib_CPackBuildRecord.cpp \
+  src/AssetConverterLib_CPackBuildReference.cpp \
+  src/AssetConverterLib_CPackBuildReferenceCodecRegistry.cpp \
+  src/AssetConverterLib_CPackBuildReferenceEdit.cpp \
+  src/AssetConverterLib_CPackBuildReferenceForm.cpp \
+  src/AssetConverterLib_CPackBuildReferenceIndex.cpp \
+  src/AssetConverterLib_CPackBuildReferenceRewriter.cpp \
+  src/AssetConverterLib_CPackBuildReferenceSelector.cpp \
+  src/AssetConverterLib_CPackBuildReferenceUse.cpp \
+  src/AssetConverterLib_CPackBuildRewriteStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildRun.cpp \
+  src/AssetConverterLib_CPackBuildRunOptions.cpp \
+  src/AssetConverterLib_CPackBuildRunRequest.cpp \
+  src/AssetConverterLib_CPackBuildSecurityConfiguration.cpp \
+  src/AssetConverterLib_CPackBuildSource.cpp \
+  src/AssetConverterLib_CPackBuildSourceCandidate.cpp \
+  src/AssetConverterLib_CPackBuildSourceResolverChain.cpp \
+  src/AssetConverterLib_CPackBuildStagedContent.cpp \
+  src/AssetConverterLib_CPackBuildStagedFile.cpp \
+  src/AssetConverterLib_CPackBuildStep.cpp \
+  src/AssetConverterLib_CPackBuildStepContext.cpp \
+  src/AssetConverterLib_CPackBuildStepKey.cpp \
+  src/AssetConverterLib_CPackBuildStepRegistry.cpp \
+  src/AssetConverterLib_CPackBuildStepResult.cpp \
+  src/AssetConverterLib_CPackBuildStepTaskConsumer.cpp \
+  src/AssetConverterLib_CPackBuildStepTaskData.cpp \
+  src/AssetConverterLib_CPackBuildTextureStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildVideoStepExecutor.cpp \
+  src/AssetConverterLib_CPackBuildXmlReferenceCodec.cpp \
   src/AssetConverterLib_CPackGateDecision.cpp \
   src/AssetConverterLib_CPackGroupRule.cpp \
   src/AssetConverterLib_CPackGroupRules.cpp \
@@ -205,8 +281,44 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CPackIndexUpdater.cpp \
   src/AssetConverterLib_CPackIndexWriter.cpp \
   src/AssetConverterLib_CPackNamingConventions.cpp \
+  src/AssetConverterLib_CPackProject.cpp \
+  src/AssetConverterLib_CPackProjectCommandLine.cpp \
+  src/AssetConverterLib_CPackProjectCommandTask.cpp \
+  src/AssetConverterLib_CPackProjectEditor.cpp \
+  src/AssetConverterLib_CPackProjectFolderHost.cpp \
+  src/AssetConverterLib_CPackProjectIndex.cpp \
+  src/AssetConverterLib_CPackProjectIndexReference.cpp \
+  src/AssetConverterLib_CPackProjectIndexRoot.cpp \
+  src/AssetConverterLib_CPackProjectItem.cpp \
+  src/AssetConverterLib_CPackProjectLink.cpp \
+  src/AssetConverterLib_CPackProjectMount.cpp \
+  src/AssetConverterLib_CPackProjectOperationRequest.cpp \
+  src/AssetConverterLib_CPackProjectOperationResult.cpp \
+  src/AssetConverterLib_CPackProjectOperationSchemas.cpp \
+  src/AssetConverterLib_CPackProjectOperations.cpp \
+  src/AssetConverterLib_CPackProjectOutput.cpp \
+  src/AssetConverterLib_CPackProjectPack.cpp \
+  src/AssetConverterLib_CPackProjectPathRules.cpp \
+  src/AssetConverterLib_CPackProjectPlacement.cpp \
+  src/AssetConverterLib_CPackProjectProblem.cpp \
+  src/AssetConverterLib_CPackProjectSavedLink.cpp \
+  src/AssetConverterLib_CPackProjectSchema.cpp \
+  src/AssetConverterLib_CPackProjectScript.cpp \
+  src/AssetConverterLib_CPackProjectStorage.cpp \
+  src/AssetConverterLib_CPackProjectTable.cpp \
+  src/AssetConverterLib_CPackProjectTableImport.cpp \
+  src/AssetConverterLib_CPackProjectTarget.cpp \
+  src/AssetConverterLib_CPackProjectVariant.cpp \
+  src/AssetConverterLib_CPackProjectVariantSelector.cpp \
+  src/AssetConverterLib_CPackProjectWorkflow.cpp \
+  src/AssetConverterLib_CPackProjectWorkflowBranch.cpp \
+  src/AssetConverterLib_CPackProjectWorkflowStep.cpp \
   src/AssetConverterLib_CPackRedoRequest.cpp \
   src/AssetConverterLib_CPackWorkGate.cpp \
+  src/AssetConverterLib_CPlatformProfile.cpp \
+  src/AssetConverterLib_CPlatformProfileRegistry.cpp \
+  src/AssetConverterLib_CPlatformProfileResolver.cpp \
+  src/AssetConverterLib_CPlatformProfileValue.cpp \
   src/AssetConverterLib_CPluginStackEntry.cpp \
   src/AssetConverterLib_CPolygonMeshBuilder.cpp \
   src/AssetConverterLib_CPruneEmptyNodesPostProcessor.cpp \
@@ -221,6 +333,7 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CRigMirrorPlane.cpp \
   src/AssetConverterLib_CRigQualityAnalyzer.cpp \
   src/AssetConverterLib_CSceneMath.cpp \
+  src/AssetConverterLib_CSimplifyMeshesPostProcessor.cpp \
   src/AssetConverterLib_CSizeReport.cpp \
   src/AssetConverterLib_CSkinInfluence.cpp \
   src/AssetConverterLib_CSkinWeightMirror.cpp \
@@ -241,12 +354,14 @@ LOCAL_SRC_FILES := \
   src/AssetConverterLib_CTriangleBudgetValidator.cpp \
   src/AssetConverterLib_CVfsPaths.cpp \
   src/AssetConverterLib_CWeightChannelSampler.cpp \
+  src/AssetConverterLib_EPackTypes.cpp \
   src/AssetConverterLib_SSkinWeightProblem.cpp \
   src/AssetConverterLib_SSkinWeightResult.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include/c_api \
@@ -254,12 +369,17 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/android \
   $(MY_MODULE_PATH)/../../platform/gucefCORE/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
-  $(MY_MODULE_PATH)/../../platform/gucefVFS/include
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/src \
+  $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include/c_api
 
 LOCAL_CFLAGS := -DASSETCONVERTERLIB_BUILD_MODULE -DMODULE_CONSENSUS_NAME=AssetConverterLib -DMODULE_NAME=AssetConverterLib -DMODULE_SEMVER=0_1_0_0
 
@@ -269,11 +389,18 @@ LOCAL_SHARED_LIBRARIES := \
   gucefAUDIO \
   gucefCORE \
   gucefGEOMETRY \
+  gucefGUPPACK \
   gucefIMAGE \
   gucefMATERIAL \
   gucefMATH \
   gucefMT \
-  gucefVFS
+  gucefVECTORGFX \
+  gucefVFS \
+  gucefVIDEO
+
+
+LOCAL_STATIC_LIBRARIES := \
+  meshoptimizer
 
 include $(BUILD_SHARED_LIBRARY)
 

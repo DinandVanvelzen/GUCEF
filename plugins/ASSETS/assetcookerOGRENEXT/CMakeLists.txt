@@ -15,6 +15,8 @@
 
 if (ANDROID32)
   set( PLATFORM_HEADER_FILES 
+    ../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h
+    ../assetcookerOGRE/include/assetcookerOGRE_ogreline.h
     include/assetcookerOGRENEXT.h
     include/assetcookerOGRENEXT_CAssetCook.h
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
@@ -25,6 +27,7 @@ if (ANDROID32)
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
     include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLayerArrayCook.h
     include/assetcookerOGRENEXT_CLinearLightmapCook.h
     include/assetcookerOGRENEXT_CLodCooker.h
     include/assetcookerOGRENEXT_CLodStrategyScope.h
@@ -51,6 +54,7 @@ if (ANDROID32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp
     src/assetcookerOGRENEXT.cpp
     src/assetcookerOGRENEXT_CAssetCook.cpp
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
@@ -61,6 +65,7 @@ if (ANDROID32)
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
     src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLayerArrayCook.cpp
     src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
     src/assetcookerOGRENEXT_CLodCooker.cpp
     src/assetcookerOGRENEXT_CLodStrategyScope.cpp
@@ -86,6 +91,8 @@ if (ANDROID32)
 
 elseif (ANDROID64)
   set( PLATFORM_HEADER_FILES 
+    ../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h
+    ../assetcookerOGRE/include/assetcookerOGRE_ogreline.h
     include/assetcookerOGRENEXT.h
     include/assetcookerOGRENEXT_CAssetCook.h
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
@@ -96,6 +103,7 @@ elseif (ANDROID64)
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
     include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLayerArrayCook.h
     include/assetcookerOGRENEXT_CLinearLightmapCook.h
     include/assetcookerOGRENEXT_CLodCooker.h
     include/assetcookerOGRENEXT_CLodStrategyScope.h
@@ -122,6 +130,7 @@ elseif (ANDROID64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp
     src/assetcookerOGRENEXT.cpp
     src/assetcookerOGRENEXT_CAssetCook.cpp
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
@@ -132,6 +141,7 @@ elseif (ANDROID64)
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
     src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLayerArrayCook.cpp
     src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
     src/assetcookerOGRENEXT_CLodCooker.cpp
     src/assetcookerOGRENEXT_CLodStrategyScope.cpp
@@ -157,6 +167,8 @@ elseif (ANDROID64)
 
 elseif (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    ../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h
+    ../assetcookerOGRE/include/assetcookerOGRE_ogreline.h
     include/assetcookerOGRENEXT.h
     include/assetcookerOGRENEXT_CAssetCook.h
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
@@ -167,6 +179,7 @@ elseif (LINUX32)
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
     include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLayerArrayCook.h
     include/assetcookerOGRENEXT_CLinearLightmapCook.h
     include/assetcookerOGRENEXT_CLodCooker.h
     include/assetcookerOGRENEXT_CLodStrategyScope.h
@@ -193,6 +206,7 @@ elseif (LINUX32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp
     src/assetcookerOGRENEXT.cpp
     src/assetcookerOGRENEXT_CAssetCook.cpp
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
@@ -203,6 +217,7 @@ elseif (LINUX32)
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
     src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLayerArrayCook.cpp
     src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
     src/assetcookerOGRENEXT_CLodCooker.cpp
     src/assetcookerOGRENEXT_CLodStrategyScope.cpp
@@ -228,6 +243,8 @@ elseif (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    ../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h
+    ../assetcookerOGRE/include/assetcookerOGRE_ogreline.h
     include/assetcookerOGRENEXT.h
     include/assetcookerOGRENEXT_CAssetCook.h
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
@@ -238,6 +255,7 @@ elseif (LINUX64)
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
     include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLayerArrayCook.h
     include/assetcookerOGRENEXT_CLinearLightmapCook.h
     include/assetcookerOGRENEXT_CLodCooker.h
     include/assetcookerOGRENEXT_CLodStrategyScope.h
@@ -264,6 +282,7 @@ elseif (LINUX64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp
     src/assetcookerOGRENEXT.cpp
     src/assetcookerOGRENEXT_CAssetCook.cpp
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
@@ -274,6 +293,7 @@ elseif (LINUX64)
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
     src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLayerArrayCook.cpp
     src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
     src/assetcookerOGRENEXT_CLodCooker.cpp
     src/assetcookerOGRENEXT_CLodStrategyScope.cpp
@@ -299,6 +319,8 @@ elseif (LINUX64)
 
 elseif (OSX)
   set( PLATFORM_HEADER_FILES 
+    ../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h
+    ../assetcookerOGRE/include/assetcookerOGRE_ogreline.h
     include/assetcookerOGRENEXT.h
     include/assetcookerOGRENEXT_CAssetCook.h
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
@@ -309,6 +331,7 @@ elseif (OSX)
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
     include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLayerArrayCook.h
     include/assetcookerOGRENEXT_CLinearLightmapCook.h
     include/assetcookerOGRENEXT_CLodCooker.h
     include/assetcookerOGRENEXT_CLodStrategyScope.h
@@ -335,6 +358,7 @@ elseif (OSX)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp
     src/assetcookerOGRENEXT.cpp
     src/assetcookerOGRENEXT_CAssetCook.cpp
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
@@ -345,6 +369,7 @@ elseif (OSX)
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
     src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLayerArrayCook.cpp
     src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
     src/assetcookerOGRENEXT_CLodCooker.cpp
     src/assetcookerOGRENEXT_CLodStrategyScope.cpp
@@ -370,6 +395,8 @@ elseif (OSX)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    ../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h
+    ../assetcookerOGRE/include/assetcookerOGRE_ogreline.h
     include/assetcookerOGRENEXT.h
     include/assetcookerOGRENEXT_CAssetCook.h
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
@@ -380,6 +407,7 @@ elseif (WIN32)
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
     include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLayerArrayCook.h
     include/assetcookerOGRENEXT_CLinearLightmapCook.h
     include/assetcookerOGRENEXT_CLodCooker.h
     include/assetcookerOGRENEXT_CLodStrategyScope.h
@@ -406,6 +434,7 @@ elseif (WIN32)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp
     src/assetcookerOGRENEXT.cpp
     src/assetcookerOGRENEXT_CAssetCook.cpp
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
@@ -416,6 +445,7 @@ elseif (WIN32)
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
     src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLayerArrayCook.cpp
     src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
     src/assetcookerOGRENEXT_CLodCooker.cpp
     src/assetcookerOGRENEXT_CLodStrategyScope.cpp
@@ -441,6 +471,8 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    ../assetcookerOGRE/include/assetcookerOGRE_CTerrainCooker.h
+    ../assetcookerOGRE/include/assetcookerOGRE_ogreline.h
     include/assetcookerOGRENEXT.h
     include/assetcookerOGRENEXT_CAssetCook.h
     include/assetcookerOGRENEXT_CAuthoredLodMesh.h
@@ -451,6 +483,7 @@ elseif (WIN64)
     include/assetcookerOGRENEXT_CHlmsMaterialWriter.h
     include/assetcookerOGRENEXT_CImpostorCook.h
     include/assetcookerOGRENEXT_CInMemoryBuilder.h
+    include/assetcookerOGRENEXT_CLayerArrayCook.h
     include/assetcookerOGRENEXT_CLinearLightmapCook.h
     include/assetcookerOGRENEXT_CLodCooker.h
     include/assetcookerOGRENEXT_CLodStrategyScope.h
@@ -477,6 +510,7 @@ elseif (WIN64)
   source_group( "Platform Header Files" FILES ${PLATFORM_HEADER_FILES} )
 
   set( PLATFORM_SOURCE_FILES 
+    ../assetcookerOGRE/src/assetcookerOGRE_CTerrainCooker.cpp
     src/assetcookerOGRENEXT.cpp
     src/assetcookerOGRENEXT_CAssetCook.cpp
     src/assetcookerOGRENEXT_CAuthoredLodMesh.cpp
@@ -487,6 +521,7 @@ elseif (WIN64)
     src/assetcookerOGRENEXT_CHlmsMaterialWriter.cpp
     src/assetcookerOGRENEXT_CImpostorCook.cpp
     src/assetcookerOGRENEXT_CInMemoryBuilder.cpp
+    src/assetcookerOGRENEXT_CLayerArrayCook.cpp
     src/assetcookerOGRENEXT_CLinearLightmapCook.cpp
     src/assetcookerOGRENEXT_CLodCooker.cpp
     src/assetcookerOGRENEXT_CLodStrategyScope.cpp
@@ -624,6 +659,30 @@ if ( WIN64 )
 target_compile_features( ${MODULE_NAME} PUBLIC cxx_std_14 )
 endif( WIN64 )
 
+if ( ANDROID )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( ANDROID )
+
 if ( ANDROID32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
   GUCEF_dependency_include_directories( dependencies.root ../../../dependencies/OgreNext/Components/Hlms/Common/include/ )
@@ -634,22 +693,27 @@ if ( ANDROID32 )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/Android ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( ANDROID32 )
@@ -664,25 +728,270 @@ if ( ANDROID64 )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/Android ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/android ../../../platform/gucefCORE/include/c_api )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( ANDROID64 )
+
+if ( ARDUINO )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( ARDUINO )
+
+if ( EMSCRIPTEN )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( EMSCRIPTEN )
+
+if ( EMSCRIPTEN32 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( EMSCRIPTEN32 )
+
+if ( EMSCRIPTEN64 )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( EMSCRIPTEN64 )
+
+if ( GLX )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( GLX )
+
+if ( GTK )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( GTK )
+
+if ( IOS )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( IOS )
+
+if ( IPHONE )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( IPHONE )
+
+if ( IPHONEOS )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( IPHONEOS )
+
+if ( LINUX )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( LINUX )
 
 if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
@@ -694,22 +1003,27 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/GLX ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/GLX )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( LINUX32 )
@@ -724,25 +1038,150 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/GLX ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/GLX )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/linux )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( LINUX64 )
+
+if ( MAC )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( MAC )
+
+if ( MACOS )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( MACOS )
+
+if ( MACOSX )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( MACOSX )
+
+if ( MSWIN )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( MSWIN )
+
+if ( NACL )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( NACL )
 
 if ( OSX )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
@@ -754,25 +1193,126 @@ if ( OSX )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/OSX ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/src/osx )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( OSX )
+
+if ( POSIX )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( POSIX )
+
+if ( SDL )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( SDL )
+
+if ( SYMBIAN )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( SYMBIAN )
+
+if ( UNIX )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( UNIX )
 
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
@@ -784,22 +1324,27 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/WIN32 ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/WIN32 )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( WIN32 )
@@ -814,25 +1359,54 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( OgreNextMain ../../../dependencies/OgreNext/OgreMain/include ../../../dependencies/OgreNext/OgreMain/include/CommandBuffer ../../../dependencies/OgreNext/OgreMain/include/Compositor ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassClear ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassCompute ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassDepthCopy ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassIblSpecular ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassMipmap ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassQuad ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassScene ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassShadows ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassStencil ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassTargetBarrier ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassUav ../../../dependencies/OgreNext/OgreMain/include/Compositor/Pass/PassWarmUp ../../../dependencies/OgreNext/OgreMain/include/Compute ../../../dependencies/OgreNext/OgreMain/include/Hash ../../../dependencies/OgreNext/OgreMain/include/Math/Array ../../../dependencies/OgreNext/OgreMain/include/Math/Simple ../../../dependencies/OgreNext/OgreMain/include/Threading ../../../dependencies/OgreNext/OgreMain/include/Vao ../../../dependencies/OgreNext/OgreMain/include/WIN32 ../../../dependencies/OgreNext/OgreMain/include/debugbreak ../../../dependencies/OgreNext/OgreMain/include/ogrestd ../../../dependencies/OgreNext/OgreMain/src ../../../dependencies/OgreNext/OgreMain/src/WIN32 )
   GUCEF_dependency_include_directories( OgreNextRenderSystem_NULL ../../../dependencies/OgreNext/RenderSystems/NULL/include ../../../dependencies/OgreNext/RenderSystems/NULL/include/Vao )
   GUCEF_dependency_include_directories( OgreNext.CommonInclude ../../../dependencies/OgreNext/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
   GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
   GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
   GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api ../../../platform/gucefCORE/include/mswin )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include ../../../platform/gucefMT/include/mswin )
   GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
   GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
   GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
   include_directories( include )
 endif( WIN64 )
+
+if ( WINDOWS )
+  GUCEF_dependency_include_directories( gucefHeaders ../../../common/include )
+  GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
+  GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
+  GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
+  GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
+  GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
+  GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
+  GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
+  GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
+  GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
+  GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
+  GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
+  GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
+  GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
+  GUCEF_dependency_include_directories( assetcookerOGRE ../assetcookerOGRE/include/ )
+  GUCEF_dependency_include_directories( assetcookerOGRECOMMON ../assetcookerOGRECOMMON/include )
+endif( WINDOWS )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 if ( ANDROID32 )

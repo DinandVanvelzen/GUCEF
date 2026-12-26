@@ -84,6 +84,9 @@ set( HEADER_FILES
   include/gucefDRNUTILS_CSchedulerTablePublisher.h
   include/gucefDRNUTILS_CSchedulerTableSet.h
   include/gucefDRNUTILS_CSchedulerWatchStream.h
+  include/gucefDRNUTILS_CSessionAgreement.h
+  include/gucefDRNUTILS_CSessionAgreementDifference.h
+  include/gucefDRNUTILS_CSessionAgreementMember.h
   include/gucefDRNUTILS_CTaskManagerClient.h
   include/gucefDRNUTILS_CTaskManagerContracts.h
   include/gucefDRNUTILS_CTaskManagerControlCommand.h
@@ -179,6 +182,9 @@ set( SOURCE_FILES
   src/gucefDRNUTILS_CSchedulerTablePublisher.cpp
   src/gucefDRNUTILS_CSchedulerTableSet.cpp
   src/gucefDRNUTILS_CSchedulerWatchStream.cpp
+  src/gucefDRNUTILS_CSessionAgreement.cpp
+  src/gucefDRNUTILS_CSessionAgreementDifference.cpp
+  src/gucefDRNUTILS_CSessionAgreementMember.cpp
   src/gucefDRNUTILS_CTaskManagerClient.cpp
   src/gucefDRNUTILS_CTaskManagerContracts.cpp
   src/gucefDRNUTILS_CTaskManagerControlCommand.cpp

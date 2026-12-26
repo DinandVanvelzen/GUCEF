@@ -118,6 +118,7 @@ configuration( { "LINUX32" } )
       "include/TestCookImpostorBaker.h",
       "include/TestCookImpostorCook.h",
       "include/TestCookLevel.h",
+      "include/TestCookLevelTextures.h",
       "include/TestCookLightProfile.h",
       "include/TestCookLodAuto.h",
       "include/TestCookLook.h",
@@ -137,7 +138,8 @@ configuration( { "LINUX32" } )
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
-      "include/common/TestCookerScenes.h"
+      "include/common/TestCookerScenes.h",
+      "include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -150,6 +152,7 @@ configuration( { "LINUX32" } )
       "src/TestCookImpostorBaker.cpp",
       "src/TestCookImpostorCook.cpp",
       "src/TestCookLevel.cpp",
+      "src/TestCookLevelTextures.cpp",
       "src/TestCookLightProfile.cpp",
       "src/TestCookLodAuto.cpp",
       "src/TestCookLook.cpp",
@@ -170,7 +173,8 @@ configuration( { "LINUX32" } )
       "src/TestCookerTerrain.cpp",
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
-      "src/common/TestCookerScenes.cpp"
+      "src/common/TestCookerScenes.cpp",
+      "src/common/TestLevelSurface.cpp"
     } )
 
 
@@ -186,6 +190,7 @@ configuration( { "LINUX64" } )
       "include/TestCookImpostorBaker.h",
       "include/TestCookImpostorCook.h",
       "include/TestCookLevel.h",
+      "include/TestCookLevelTextures.h",
       "include/TestCookLightProfile.h",
       "include/TestCookLodAuto.h",
       "include/TestCookLook.h",
@@ -205,7 +210,8 @@ configuration( { "LINUX64" } )
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
-      "include/common/TestCookerScenes.h"
+      "include/common/TestCookerScenes.h",
+      "include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -218,6 +224,7 @@ configuration( { "LINUX64" } )
       "src/TestCookImpostorBaker.cpp",
       "src/TestCookImpostorCook.cpp",
       "src/TestCookLevel.cpp",
+      "src/TestCookLevelTextures.cpp",
       "src/TestCookLightProfile.cpp",
       "src/TestCookLodAuto.cpp",
       "src/TestCookLook.cpp",
@@ -238,7 +245,8 @@ configuration( { "LINUX64" } )
       "src/TestCookerTerrain.cpp",
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
-      "src/common/TestCookerScenes.cpp"
+      "src/common/TestCookerScenes.cpp",
+      "src/common/TestLevelSurface.cpp"
     } )
 
 
@@ -254,6 +262,7 @@ configuration( { "WIN32" } )
       "include/TestCookImpostorBaker.h",
       "include/TestCookImpostorCook.h",
       "include/TestCookLevel.h",
+      "include/TestCookLevelTextures.h",
       "include/TestCookLightProfile.h",
       "include/TestCookLodAuto.h",
       "include/TestCookLook.h",
@@ -273,7 +282,8 @@ configuration( { "WIN32" } )
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
-      "include/common/TestCookerScenes.h"
+      "include/common/TestCookerScenes.h",
+      "include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -286,6 +296,7 @@ configuration( { "WIN32" } )
       "src/TestCookImpostorBaker.cpp",
       "src/TestCookImpostorCook.cpp",
       "src/TestCookLevel.cpp",
+      "src/TestCookLevelTextures.cpp",
       "src/TestCookLightProfile.cpp",
       "src/TestCookLodAuto.cpp",
       "src/TestCookLook.cpp",
@@ -306,7 +317,8 @@ configuration( { "WIN32" } )
       "src/TestCookerTerrain.cpp",
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
-      "src/common/TestCookerScenes.cpp"
+      "src/common/TestCookerScenes.cpp",
+      "src/common/TestLevelSurface.cpp"
     } )
 
 
@@ -322,6 +334,7 @@ configuration( { "WIN64" } )
       "include/TestCookImpostorBaker.h",
       "include/TestCookImpostorCook.h",
       "include/TestCookLevel.h",
+      "include/TestCookLevelTextures.h",
       "include/TestCookLightProfile.h",
       "include/TestCookLodAuto.h",
       "include/TestCookLook.h",
@@ -341,7 +354,8 @@ configuration( { "WIN64" } )
       "include/TestCookerSupport.h",
       "include/TestCookerTerrain.h",
       "include/TestCookerVertices.h",
-      "include/common/TestCookerScenes.h"
+      "include/common/TestCookerScenes.h",
+      "include/common/TestLevelSurface.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -354,6 +368,7 @@ configuration( { "WIN64" } )
       "src/TestCookImpostorBaker.cpp",
       "src/TestCookImpostorCook.cpp",
       "src/TestCookLevel.cpp",
+      "src/TestCookLevelTextures.cpp",
       "src/TestCookLightProfile.cpp",
       "src/TestCookLodAuto.cpp",
       "src/TestCookLook.cpp",
@@ -374,12 +389,13 @@ configuration( { "WIN64" } )
       "src/TestCookerTerrain.cpp",
       "src/TestCookerVertices.cpp",
       "src/assetcookerOGRE_TestApp.cpp",
-      "src/common/TestCookerScenes.cpp"
+      "src/common/TestCookerScenes.cpp",
+      "src/common/TestLevelSurface.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/MeshLodGenerator/include", "../../dependencies/Ogre/Components/MeshLodGenerator/src", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefBEHAVETREE/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetcookerOGRE/include", "../../plugins/ASSETS/assetcookerOGRECOMMON/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/MeshLodGenerator/include", "../../dependencies/Ogre/Components/MeshLodGenerator/src", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/include", "../../dependencies/meshoptimizer/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefBEHAVETREE/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetcookerOGRE/include", "../../plugins/ASSETS/assetcookerOGRECOMMON/include", "../../plugins/ASSETS/assetpluginUNITY/include", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../platform/gucefCORE/include/linux", "include", "include/common" } )

@@ -1,6 +1,7 @@
 common/include/*
 common/test/include/*
 dependencies/lz4/lz4/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/zlib/*
 dependencies/zziplib/*
@@ -8,11 +9,14 @@ platform/gucefANIMATION/*
 platform/gucefAUDIO/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefVECTORGFX/*
 platform/gucefVFS/*
+platform/gucefVIDEO/*
 plugins/ASSETS/assetpluginUSD/*
 plugins/CORE/codecspluginLZ4/*
 plugins/VFS/vfspluginZIP/*

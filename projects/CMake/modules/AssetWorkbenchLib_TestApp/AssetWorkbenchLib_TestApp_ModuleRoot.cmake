@@ -12,16 +12,16 @@
 # Packages of the modules AssetWorkbenchLib_TestApp depends on
 set( MODULE_DEPENDENCIES gucefHeaders )
 if ( LINUX32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER fontpluginFREETYPE gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVECTORGFX gucefVFS gucefWEB pluginglueOGRECOMMON tablecodecpluginPARQUET vfspluginDRN vfspluginGUPPACK vfspluginISO9660 vfspluginLIBARCHIVE vfspluginUNITYPACKAGE vfspluginZIP )
 endif( LINUX32 )
 if ( LINUX64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER fontpluginFREETYPE gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVECTORGFX gucefVFS gucefWEB pluginglueOGRECOMMON tablecodecpluginPARQUET vfspluginDRN vfspluginGUPPACK vfspluginISO9660 vfspluginLIBARCHIVE vfspluginUNITYPACKAGE vfspluginZIP )
 endif( LINUX64 )
 if ( WIN32 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER fontpluginFREETYPE gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVECTORGFX gucefVFS gucefWEB pluginglueOGRECOMMON tablecodecpluginPARQUET vfspluginDRN vfspluginGUPPACK vfspluginISO9660 vfspluginLIBARCHIVE vfspluginUNITYPACKAGE vfspluginZIP )
 endif( WIN32 )
 if ( WIN64 )
-  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVFS gucefWEB pluginglueOGRECOMMON )
+  list( APPEND MODULE_DEPENDENCIES AssetConverterLib AssetStoreConverterHook AssetWorkbenchLib Ogre.CommonInclude codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER fontpluginFREETYPE gucefASSETSTORE gucefAUDIO gucefAUTH gucefAUTHGUI gucefCOM gucefCOMCORE gucefCORE gucefGUI gucefIMAGE gucefINPUT gucefMT gucefSFX gucefTestHeaders gucefVECTORGFX gucefVFS gucefWEB pluginglueOGRECOMMON tablecodecpluginPARQUET vfspluginDRN vfspluginGUPPACK vfspluginISO9660 vfspluginLIBARCHIVE vfspluginUNITYPACKAGE vfspluginZIP )
 endif( WIN64 )
 
 # The minimum C++ standard of AssetWorkbenchLib_TestApp and the modules it depends on

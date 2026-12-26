@@ -24,6 +24,60 @@ LOCAL_MODULE_FILENAME := libgucefVECTORGFX
 LOCAL_SRC_FILES := \
   src/gucefVECTORGFX.cpp \
   src/gucefVECTORGFX_CBevelEffect.cpp \
+  src/gucefVECTORGFX_CBoardAcyclicRule.cpp \
+  src/gucefVECTORGFX_CBoardBuiltInConnectionRule.cpp \
+  src/gucefVECTORGFX_CBoardChangeAnswer.cpp \
+  src/gucefVECTORGFX_CBoardChangeOutcome.cpp \
+  src/gucefVECTORGFX_CBoardCommands.cpp \
+  src/gucefVECTORGFX_CBoardConnectTool.cpp \
+  src/gucefVECTORGFX_CBoardConnectionAnswer.cpp \
+  src/gucefVECTORGFX_CBoardConnectionOrder.cpp \
+  src/gucefVECTORGFX_CBoardConnectionRequest.cpp \
+  src/gucefVECTORGFX_CBoardConnector.cpp \
+  src/gucefVECTORGFX_CBoardConnectorEnd.cpp \
+  src/gucefVECTORGFX_CBoardConnectorRoute.cpp \
+  src/gucefVECTORGFX_CBoardConnectorRouter.cpp \
+  src/gucefVECTORGFX_CBoardContext.cpp \
+  src/gucefVECTORGFX_CBoardController.cpp \
+  src/gucefVECTORGFX_CBoardDrawingBuilder.cpp \
+  src/gucefVECTORGFX_CBoardDrawingOptions.cpp \
+  src/gucefVECTORGFX_CBoardElementState.cpp \
+  src/gucefVECTORGFX_CBoardElementType.cpp \
+  src/gucefVECTORGFX_CBoardElementTypeRegistry.cpp \
+  src/gucefVECTORGFX_CBoardFolding.cpp \
+  src/gucefVECTORGFX_CBoardGraphExporter.cpp \
+  src/gucefVECTORGFX_CBoardGraphQuery.cpp \
+  src/gucefVECTORGFX_CBoardInputEvent.cpp \
+  src/gucefVECTORGFX_CBoardLayeredLayout.cpp \
+  src/gucefVECTORGFX_CBoardLayoutPosition.cpp \
+  src/gucefVECTORGFX_CBoardLayoutRequest.cpp \
+  src/gucefVECTORGFX_CBoardMark.cpp \
+  src/gucefVECTORGFX_CBoardMarkType.cpp \
+  src/gucefVECTORGFX_CBoardMeasure.cpp \
+  src/gucefVECTORGFX_CBoardMeasuredElement.cpp \
+  src/gucefVECTORGFX_CBoardMeasuredPart.cpp \
+  src/gucefVECTORGFX_CBoardOrderTool.cpp \
+  src/gucefVECTORGFX_CBoardOverlayState.cpp \
+  src/gucefVECTORGFX_CBoardPanTool.cpp \
+  src/gucefVECTORGFX_CBoardPictureRenderer.cpp \
+  src/gucefVECTORGFX_CBoardPlace.cpp \
+  src/gucefVECTORGFX_CBoardPort.cpp \
+  src/gucefVECTORGFX_CBoardPortType.cpp \
+  src/gucefVECTORGFX_CBoardPortTypeTable.cpp \
+  src/gucefVECTORGFX_CBoardProblem.cpp \
+  src/gucefVECTORGFX_CBoardRights.cpp \
+  src/gucefVECTORGFX_CBoardRouteCache.cpp \
+  src/gucefVECTORGFX_CBoardSelectTool.cpp \
+  src/gucefVECTORGFX_CBoardSelection.cpp \
+  src/gucefVECTORGFX_CBoardShapeTool.cpp \
+  src/gucefVECTORGFX_CBoardSizeRule.cpp \
+  src/gucefVECTORGFX_CBoardStateType.cpp \
+  src/gucefVECTORGFX_CBoardStateTypeTable.cpp \
+  src/gucefVECTORGFX_CBoardTextTool.cpp \
+  src/gucefVECTORGFX_CBoardTreeLayout.cpp \
+  src/gucefVECTORGFX_CBoardTreeRule.cpp \
+  src/gucefVECTORGFX_CBoardViewState.cpp \
+  src/gucefVECTORGFX_CBoardZone.cpp \
   src/gucefVECTORGFX_CCoverageMask.cpp \
   src/gucefVECTORGFX_CCoverageRasterizer.cpp \
   src/gucefVECTORGFX_CDrawing.cpp \
@@ -63,12 +117,38 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CGlyphOutlineFont.cpp \
   src/gucefVECTORGFX_CGlyphOutlineRegistry.cpp \
   src/gucefVECTORGFX_CGradient.cpp \
+  src/gucefVECTORGFX_CIBoardChangeRule.cpp \
+  src/gucefVECTORGFX_CIBoardClipboard.cpp \
+  src/gucefVECTORGFX_CIBoardConnectionRule.cpp \
+  src/gucefVECTORGFX_CIBoardDropHandler.cpp \
+  src/gucefVECTORGFX_CIBoardElementRights.cpp \
+  src/gucefVECTORGFX_CIBoardProblemSource.cpp \
+  src/gucefVECTORGFX_CIBoardStateSource.cpp \
+  src/gucefVECTORGFX_CIBoardTool.cpp \
+  src/gucefVECTORGFX_CIBoardUndoSource.cpp \
+  src/gucefVECTORGFX_CISceneDocumentListener.cpp \
   src/gucefVECTORGFX_CMeshTessellator.cpp \
   src/gucefVECTORGFX_CModule.cpp \
   src/gucefVECTORGFX_CPaint.cpp \
   src/gucefVECTORGFX_CPathFlattener.cpp \
   src/gucefVECTORGFX_CPathRenderer.cpp \
   src/gucefVECTORGFX_CPathStroker.cpp \
+  src/gucefVECTORGFX_CSceneDocument.cpp \
+  src/gucefVECTORGFX_CSceneElement.cpp \
+  src/gucefVECTORGFX_CSceneHitTester.cpp \
+  src/gucefVECTORGFX_CSceneId.cpp \
+  src/gucefVECTORGFX_CSceneIndex.cpp \
+  src/gucefVECTORGFX_CSceneLayer.cpp \
+  src/gucefVECTORGFX_CSceneOperation.cpp \
+  src/gucefVECTORGFX_CSceneOrderKey.cpp \
+  src/gucefVECTORGFX_CSceneProperties.cpp \
+  src/gucefVECTORGFX_CScenePropertyDescriptor.cpp \
+  src/gucefVECTORGFX_CScenePropertySchema.cpp \
+  src/gucefVECTORGFX_CSceneRect.cpp \
+  src/gucefVECTORGFX_CSceneStorage.cpp \
+  src/gucefVECTORGFX_CSceneUndoStack.cpp \
+  src/gucefVECTORGFX_CSceneValue.cpp \
+  src/gucefVECTORGFX_CSceneViewport.cpp \
   src/gucefVECTORGFX_CShapePath.cpp \
   src/gucefVECTORGFX_CSphereChannelSource.cpp \
   src/gucefVECTORGFX_CSphereColourRamp.cpp \
@@ -94,6 +174,7 @@ LOCAL_SRC_FILES := \
   src/gucefVECTORGFX_CTextDrawingBuilder.cpp \
   src/gucefVECTORGFX_CTextLayout.cpp \
   src/gucefVECTORGFX_CTextLayoutCache.cpp \
+  src/gucefVECTORGFX_ESceneTypes.cpp \
   src/gucefVECTORGFX_PathBuilders.cpp \
   src/gucefVECTORGFX_SDrawingStyleSettings.cpp \
   src/gucefVECTORGFX_SDrawingTextSpec.cpp \

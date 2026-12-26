@@ -25,6 +25,7 @@ dependencies/imgui/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libsquish/*
+dependencies/meshoptimizer/*
 dependencies/rapidjson/include/*
 dependencies/zlib/*
 platform/gucefANIMATION/*
@@ -40,6 +41,7 @@ platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*
@@ -55,6 +57,8 @@ plugins/ANIMATION/animpluginOGRE/include//*
 plugins/ANIMATION/animpluginOGRE/src//*
 plugins/ASSETS/assetcookerOGRECOMMON/*
 plugins/ASSETS/assetcookerOGRENEXT/*
+plugins/ASSETS/assetcookerOGRE/include//*
+plugins/ASSETS/assetcookerOGRE/src//*
 plugins/ASSETS/assetpluginGLTF/*
 plugins/CORE/codecspluginZLIB/*
 plugins/CORE/dstorepluginJSONPARSER/*
@@ -68,6 +72,7 @@ plugins/IMAGE/imgcompresspluginETCPAK/*
 plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
+plugins/OGRENEXT/OgreNextPlugin_GucefTerrain/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*

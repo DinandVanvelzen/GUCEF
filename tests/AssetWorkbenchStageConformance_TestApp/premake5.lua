@@ -139,7 +139,7 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "AssetWorkbenchStageOGRE", "OgreCodec_GucefIMAGE", "OgrePlugin_GucefParticleFX", "OgrePlugin_GucefVFS", "OgrePlugin_ParticleFX", "OgreRenderSystem_GL3Plus", "OgreRenderSystem_Vulkan", "assetcookerOGRE", "assetpluginGLTF", "codecspluginMONOCYPHER", "codecspluginZLIB", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "guidriverXWinGL", "imgcompresspluginASTCENC", "imgcompresspluginBC7ENC", "imgcompresspluginETCPAK", "imgcompresspluginSQUISH", "imgpluginFreeImage", "inputdriverXWINMSG", "pluginglueOGRE", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "LINUX32" } )
 links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
@@ -149,7 +149,7 @@ configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCHSTAGECONFORMANCE_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchStageConformance_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "AssetWorkbenchStageOGRE", "OgreCodec_GucefIMAGE", "OgrePlugin_GucefParticleFX", "OgrePlugin_GucefVFS", "OgrePlugin_ParticleFX", "OgreRenderSystem_GL3Plus", "OgreRenderSystem_Vulkan", "assetcookerOGRE", "assetpluginGLTF", "codecspluginMONOCYPHER", "codecspluginZLIB", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "guidriverXWinGL", "imgcompresspluginASTCENC", "imgcompresspluginBC7ENC", "imgcompresspluginETCPAK", "imgcompresspluginSQUISH", "imgpluginFreeImage", "inputdriverXWINMSG", "pluginglueOGRE", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "LINUX64" } )
 links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
@@ -159,7 +159,7 @@ configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCHSTAGECONFORMANCE_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchStageConformance_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "AssetWorkbenchStageOGRE", "OgreCodec_GucefIMAGE", "OgrePlugin_GucefParticleFX", "OgrePlugin_GucefVFS", "OgrePlugin_ParticleFX", "OgreRenderSystem_GL3Plus", "OgreRenderSystem_Vulkan", "assetcookerOGRE", "assetpluginGLTF", "codecspluginMONOCYPHER", "codecspluginZLIB", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "guidriverWin32", "imgcompresspluginASTCENC", "imgcompresspluginBC7ENC", "imgcompresspluginETCPAK", "imgcompresspluginSQUISH", "imgpluginFreeImage", "inputdriverMSWINMSG", "pluginglueOGRE", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "WIN32" } )
 links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
@@ -169,7 +169,7 @@ configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCHSTAGECONFORMANCE_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchStageConformance_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "AssetWorkbenchStageOGRE", "OgreCodec_GucefIMAGE", "OgrePlugin_GucefParticleFX", "OgrePlugin_GucefVFS", "OgrePlugin_ParticleFX", "OgreRenderSystem_GL3Plus", "OgreRenderSystem_Vulkan", "assetcookerOGRE", "assetpluginGLTF", "codecspluginMONOCYPHER", "codecspluginZLIB", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB", "guidriverImGuiOgre", "guidriverOgre", "guidriverWin32", "imgcompresspluginASTCENC", "imgcompresspluginBC7ENC", "imgcompresspluginETCPAK", "imgcompresspluginSQUISH", "imgpluginFreeImage", "inputdriverMSWINMSG", "pluginglueOGRE", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "WIN64" } )
 links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefWEB" } )
@@ -375,6 +375,8 @@ configuration( { "LINUX32" } )
       "include/TestAssetWorkbenchLoading.h",
       "include/TestAssetWorkbenchModes.h",
       "include/TestAssetWorkbenchOpen.h",
+      "include/TestAssetWorkbenchPackDesigner.h",
+      "include/TestAssetWorkbenchReduction.h",
       "include/TestAssetWorkbenchRenderComparison.h",
       "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchSettings.h",
@@ -414,6 +416,8 @@ configuration( { "LINUX32" } )
       "src/TestAssetWorkbenchLoading.cpp",
       "src/TestAssetWorkbenchModes.cpp",
       "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchPackDesigner.cpp",
+      "src/TestAssetWorkbenchReduction.cpp",
       "src/TestAssetWorkbenchRenderComparison.cpp",
       "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchSettings.cpp",
@@ -438,6 +442,8 @@ configuration( { "LINUX64" } )
       "include/TestAssetWorkbenchLoading.h",
       "include/TestAssetWorkbenchModes.h",
       "include/TestAssetWorkbenchOpen.h",
+      "include/TestAssetWorkbenchPackDesigner.h",
+      "include/TestAssetWorkbenchReduction.h",
       "include/TestAssetWorkbenchRenderComparison.h",
       "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchSettings.h",
@@ -477,6 +483,8 @@ configuration( { "LINUX64" } )
       "src/TestAssetWorkbenchLoading.cpp",
       "src/TestAssetWorkbenchModes.cpp",
       "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchPackDesigner.cpp",
+      "src/TestAssetWorkbenchReduction.cpp",
       "src/TestAssetWorkbenchRenderComparison.cpp",
       "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchSettings.cpp",
@@ -641,6 +649,8 @@ configuration( { "WIN32" } )
       "include/TestAssetWorkbenchLoading.h",
       "include/TestAssetWorkbenchModes.h",
       "include/TestAssetWorkbenchOpen.h",
+      "include/TestAssetWorkbenchPackDesigner.h",
+      "include/TestAssetWorkbenchReduction.h",
       "include/TestAssetWorkbenchRenderComparison.h",
       "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchSettings.h",
@@ -680,6 +690,8 @@ configuration( { "WIN32" } )
       "src/TestAssetWorkbenchLoading.cpp",
       "src/TestAssetWorkbenchModes.cpp",
       "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchPackDesigner.cpp",
+      "src/TestAssetWorkbenchReduction.cpp",
       "src/TestAssetWorkbenchRenderComparison.cpp",
       "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchSettings.cpp",
@@ -704,6 +716,8 @@ configuration( { "WIN64" } )
       "include/TestAssetWorkbenchLoading.h",
       "include/TestAssetWorkbenchModes.h",
       "include/TestAssetWorkbenchOpen.h",
+      "include/TestAssetWorkbenchPackDesigner.h",
+      "include/TestAssetWorkbenchReduction.h",
       "include/TestAssetWorkbenchRenderComparison.h",
       "include/TestAssetWorkbenchServerSettings.h",
       "include/TestAssetWorkbenchSettings.h",
@@ -743,6 +757,8 @@ configuration( { "WIN64" } )
       "src/TestAssetWorkbenchLoading.cpp",
       "src/TestAssetWorkbenchModes.cpp",
       "src/TestAssetWorkbenchOpen.cpp",
+      "src/TestAssetWorkbenchPackDesigner.cpp",
+      "src/TestAssetWorkbenchReduction.cpp",
       "src/TestAssetWorkbenchRenderComparison.cpp",
       "src/TestAssetWorkbenchServerSettings.cpp",
       "src/TestAssetWorkbenchSettings.cpp",
@@ -767,16 +783,16 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/Components/MeshLodGenerator/include", "../../dependencies/Ogre/Components/MeshLodGenerator/src", "../../dependencies/Ogre/Components/RTShaderSystem/include", "../../dependencies/Ogre/Components/RTShaderSystem/src", "../../dependencies/Ogre/OgreMain/include", "../../dependencies/Ogre/OgreMain/include/Threading", "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/OgreMain/src/zip", "../../dependencies/Ogre/PlugIns/ParticleFX/include", "../../dependencies/Ogre/PlugIns/ParticleFX/src", "../../dependencies/Ogre/include", "../../dependencies/cgltf/include", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/imgui", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libarchive/libarchive", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefBEHAVETREE/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetcookerOGRE/include", "../../plugins/ASSETS/assetcookerOGRECOMMON/include", "../../plugins/ASSETS/assetpluginGLTF/include", "../../plugins/COMCORE/dbpluginVFSTABLES/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/tablecodecpluginPARQUET/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/GUI/guidriverImGui/include", "../../plugins/GUI/guidriverImGuiOgre/include", "../../plugins/GUI/guidriverOgre/include", "../../plugins/OGRE/OgreCodec_GucefIMAGE/include", "../../plugins/OGRE/OgrePlugin_GucefParticleFX/include", "../../plugins/OGRE/OgrePlugin_GucefVFS/include", "../../plugins/SHARED/pluginglueOGRE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginISO9660/include", "../../plugins/VFS/vfspluginLIBARCHIVE/include", "../../plugins/VFS/vfspluginUNITYPACKAGE/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/RenderSystems/GL3Plus/include", "../../dependencies/Ogre/RenderSystems/GL3Plus/include/GL", "../../dependencies/Ogre/RenderSystems/GL3Plus/src/GLSL/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include/EGL", "../../dependencies/Ogre/RenderSystems/GLSupport/include/EGL/X11/", "../../dependencies/Ogre/RenderSystems/GLSupport/include/GLSL", "../../dependencies/Ogre/RenderSystems/GLSupport/src/X11", "../../dependencies/Ogre/RenderSystems/Vulkan/include", "../../dependencies/Ogre/RenderSystems/Vulkan/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../plugins/IMAGE/imgcompresspluginASTCENC/include", "../../plugins/IMAGE/imgcompresspluginBC7ENC/include", "../../plugins/IMAGE/imgcompresspluginETCPAK/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../../tools/AssetWorkbenchLib/include", "../../tools/AssetWorkbenchStageOGRE/include", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/OgreMain/src", "../../dependencies/Ogre/RenderSystems/GL3Plus/include", "../../dependencies/Ogre/RenderSystems/GL3Plus/include/GL", "../../dependencies/Ogre/RenderSystems/GL3Plus/src/GLSL/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include/EGL", "../../dependencies/Ogre/RenderSystems/GLSupport/include/EGL/X11/", "../../dependencies/Ogre/RenderSystems/GLSupport/include/GLSL", "../../dependencies/Ogre/RenderSystems/GLSupport/src/X11", "../../dependencies/Ogre/RenderSystems/Vulkan/include", "../../dependencies/Ogre/RenderSystems/Vulkan/src", "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../plugins/IMAGE/imgcompresspluginASTCENC/include", "../../plugins/IMAGE/imgcompresspluginBC7ENC/include", "../../plugins/IMAGE/imgcompresspluginETCPAK/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../../tools/AssetWorkbenchLib/include", "../../tools/AssetWorkbenchStageOGRE/include", "include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/RenderSystems/GL3Plus/include", "../../dependencies/Ogre/RenderSystems/GL3Plus/include/GL", "../../dependencies/Ogre/RenderSystems/GL3Plus/src/GLSL/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include/GLSL", "../../dependencies/Ogre/RenderSystems/GLSupport/include/win32", "../../dependencies/Ogre/RenderSystems/GLSupport/include/win32/GL", "../../dependencies/Ogre/RenderSystems/Vulkan/include", "../../dependencies/Ogre/RenderSystems/Vulkan/src", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../plugins/IMAGE/imgcompresspluginASTCENC/include", "../../plugins/IMAGE/imgcompresspluginBC7ENC/include", "../../plugins/IMAGE/imgcompresspluginETCPAK/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../../tools/AssetWorkbenchLib/include", "../../tools/AssetWorkbenchStageOGRE/include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../tools/AssetWorkbenchLib/include", "include" } )
+includedirs( { "../../dependencies/Ogre/RenderSystems/GL3Plus/include", "../../dependencies/Ogre/RenderSystems/GL3Plus/include/GL", "../../dependencies/Ogre/RenderSystems/GL3Plus/src/GLSL/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include", "../../dependencies/Ogre/RenderSystems/GLSupport/include/GLSL", "../../dependencies/Ogre/RenderSystems/Vulkan/include", "../../dependencies/Ogre/RenderSystems/Vulkan/src", "../../platform/gucefCOMCORE/include/mswin", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../platform/gucefWEB/include/mswin", "../../plugins/IMAGE/imgcompresspluginASTCENC/include", "../../plugins/IMAGE/imgcompresspluginBC7ENC/include", "../../plugins/IMAGE/imgcompresspluginETCPAK/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "../../tools/AssetWorkbenchLib/include", "../../tools/AssetWorkbenchStageOGRE/include", "include" } )

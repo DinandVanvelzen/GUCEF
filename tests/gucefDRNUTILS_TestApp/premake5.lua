@@ -110,6 +110,7 @@ defines( { "GUCEF_DRNUTILS_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefDRNUTILS_Tes
 configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDrnUtilsAgreement.h",
       "include/TestDrnUtilsDrn.h",
       "include/TestDrnUtilsDrnGroup.h",
       "include/TestDrnUtilsFakeSchedulerSource.h",
@@ -131,6 +132,7 @@ configuration( { "LINUX32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDrnUtilsAgreement.cpp",
       "src/TestDrnUtilsDrn.cpp",
       "src/TestDrnUtilsFakeSources.cpp",
       "src/TestDrnUtilsLanDiscovery.cpp",
@@ -151,6 +153,7 @@ configuration( { "LINUX32" } )
 configuration( { "LINUX64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDrnUtilsAgreement.h",
       "include/TestDrnUtilsDrn.h",
       "include/TestDrnUtilsDrnGroup.h",
       "include/TestDrnUtilsFakeSchedulerSource.h",
@@ -172,6 +175,7 @@ configuration( { "LINUX64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDrnUtilsAgreement.cpp",
       "src/TestDrnUtilsDrn.cpp",
       "src/TestDrnUtilsFakeSources.cpp",
       "src/TestDrnUtilsLanDiscovery.cpp",
@@ -192,6 +196,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDrnUtilsAgreement.h",
       "include/TestDrnUtilsDrn.h",
       "include/TestDrnUtilsDrnGroup.h",
       "include/TestDrnUtilsFakeSchedulerSource.h",
@@ -213,6 +218,7 @@ configuration( { "WIN32" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDrnUtilsAgreement.cpp",
       "src/TestDrnUtilsDrn.cpp",
       "src/TestDrnUtilsFakeSources.cpp",
       "src/TestDrnUtilsLanDiscovery.cpp",
@@ -233,6 +239,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
+      "include/TestDrnUtilsAgreement.h",
       "include/TestDrnUtilsDrn.h",
       "include/TestDrnUtilsDrnGroup.h",
       "include/TestDrnUtilsFakeSchedulerSource.h",
@@ -254,6 +261,7 @@ configuration( { "WIN64" } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
+      "src/TestDrnUtilsAgreement.cpp",
       "src/TestDrnUtilsDrn.cpp",
       "src/TestDrnUtilsFakeSources.cpp",
       "src/TestDrnUtilsLanDiscovery.cpp",

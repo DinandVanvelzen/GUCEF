@@ -15,6 +15,7 @@
 
 if (LINUX32)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookPhaseLock.h
     include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
@@ -22,10 +23,14 @@ if (LINUX32)
     include/TestHookRevisions.h
     include/TestHookSupport.h
     include/TestHookTargets.h
+    include/TestPackProjectHook.h
+    include/TestPackProjectSchemas.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
     include/TestRenderHook.h
+    include/TestStorePackBuild.h
+    include/TestStorePackSourceResolver.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX32" )
@@ -33,6 +38,7 @@ if (LINUX32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestCookPhaseLock.cpp
     src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
@@ -40,10 +46,14 @@ if (LINUX32)
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
     src/TestHookTargets.cpp
+    src/TestPackProjectHook.cpp
+    src/TestPackProjectSchemas.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
     src/TestRenderHook.cpp
+    src/TestStorePackBuild.cpp
+    src/TestStorePackSourceResolver.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX32" )
@@ -51,6 +61,7 @@ if (LINUX32)
 
 elseif (LINUX64)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookPhaseLock.h
     include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
@@ -58,10 +69,14 @@ elseif (LINUX64)
     include/TestHookRevisions.h
     include/TestHookSupport.h
     include/TestHookTargets.h
+    include/TestPackProjectHook.h
+    include/TestPackProjectSchemas.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
     include/TestRenderHook.h
+    include/TestStorePackBuild.h
+    include/TestStorePackSourceResolver.h
   )
 
   set( PLATFORM_HEADER_INSTALL "LINUX64" )
@@ -69,6 +84,7 @@ elseif (LINUX64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestCookPhaseLock.cpp
     src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
@@ -76,10 +92,14 @@ elseif (LINUX64)
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
     src/TestHookTargets.cpp
+    src/TestPackProjectHook.cpp
+    src/TestPackProjectSchemas.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
     src/TestRenderHook.cpp
+    src/TestStorePackBuild.cpp
+    src/TestStorePackSourceResolver.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "LINUX64" )
@@ -87,6 +107,7 @@ elseif (LINUX64)
 
 elseif (WIN32)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookPhaseLock.h
     include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
@@ -94,10 +115,14 @@ elseif (WIN32)
     include/TestHookRevisions.h
     include/TestHookSupport.h
     include/TestHookTargets.h
+    include/TestPackProjectHook.h
+    include/TestPackProjectSchemas.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
     include/TestRenderHook.h
+    include/TestStorePackBuild.h
+    include/TestStorePackSourceResolver.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN32" )
@@ -105,6 +130,7 @@ elseif (WIN32)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestCookPhaseLock.cpp
     src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
@@ -112,10 +138,14 @@ elseif (WIN32)
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
     src/TestHookTargets.cpp
+    src/TestPackProjectHook.cpp
+    src/TestPackProjectSchemas.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
     src/TestRenderHook.cpp
+    src/TestStorePackBuild.cpp
+    src/TestStorePackSourceResolver.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN32" )
@@ -123,6 +153,7 @@ elseif (WIN32)
 
 elseif (WIN64)
   set( PLATFORM_HEADER_FILES 
+    include/TestCookPhaseLock.h
     include/TestHookClipHarvest.h
     include/TestHookConversion.h
     include/TestHookMembers.h
@@ -130,10 +161,14 @@ elseif (WIN64)
     include/TestHookRevisions.h
     include/TestHookSupport.h
     include/TestHookTargets.h
+    include/TestPackProjectHook.h
+    include/TestPackProjectSchemas.h
     include/TestPipelineCooker.h
     include/TestPipelineOperations.h
     include/TestPipelineSlowValidator.h
     include/TestRenderHook.h
+    include/TestStorePackBuild.h
+    include/TestStorePackSourceResolver.h
   )
 
   set( PLATFORM_HEADER_INSTALL "WIN64" )
@@ -141,6 +176,7 @@ elseif (WIN64)
 
   set( PLATFORM_SOURCE_FILES 
     src/AssetStoreConverterHook_TestApp_main.cpp
+    src/TestCookPhaseLock.cpp
     src/TestHookClipHarvest.cpp
     src/TestHookConversion.cpp
     src/TestHookMembers.cpp
@@ -148,10 +184,14 @@ elseif (WIN64)
     src/TestHookRevisions.cpp
     src/TestHookSupport.cpp
     src/TestHookTargets.cpp
+    src/TestPackProjectHook.cpp
+    src/TestPackProjectSchemas.cpp
     src/TestPipelineCooker.cpp
     src/TestPipelineOperations.cpp
     src/TestPipelineSlowValidator.cpp
     src/TestRenderHook.cpp
+    src/TestStorePackBuild.cpp
+    src/TestStorePackSourceResolver.cpp
   )
 
   set( PLATFORM_SOURCE_INSTALL "WIN64" )
@@ -183,33 +223,46 @@ elseif( WIN64 )
 endif()
 
 if ( LINUX32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginPOSTGRESQL dbpluginVFSTABLES dstorepluginJSONPARSER gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETSTORECONVERTERHOOK_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetStoreConverterHook_TestApp" )
 endif( LINUX32 )
 
 if ( LINUX64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginPOSTGRESQL dbpluginVFSTABLES dstorepluginJSONPARSER gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETSTORECONVERTERHOOK_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetStoreConverterHook_TestApp" )
 endif( LINUX64 )
 
 if ( WIN32 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginPOSTGRESQL dbpluginVFSTABLES dstorepluginJSONPARSER gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETSTORECONVERTERHOOK_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetStoreConverterHook_TestApp" )
 endif( WIN32 )
 
 if ( WIN64 )
-  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
-  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
+  add_dependencies( ${MODULE_NAME} AssetConverterLib AssetStoreConverterHook assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginPOSTGRESQL dbpluginVFSTABLES dstorepluginJSONPARSER gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
+  target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib AssetStoreConverterHook dbpluginPOSTGRESQL gucefASSETSTORE gucefAUTH gucefCOM gucefCOMCORE gucefCORE gucefGEOMETRY gucefGUPPACK gucefIMAGE gucefMATH gucefMT gucefVFS gucefWEB )
   set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "ASSETSTORECONVERTERHOOK_TESTAPP_BUILD_MODULE;GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT;MODULE_NAME=AssetStoreConverterHook_TestApp" )
 endif( WIN64 )
 
 if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
+  GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
+  GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
+  GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
+  GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
+  GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
   GUCEF_dependency_include_directories( libpq ../../dependencies/libpq/src/include ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port )
+  GUCEF_dependency_include_directories( libvorbis ../../dependencies/libvorbis/include ../../dependencies/libvorbis/include/vorbis ../../dependencies/libvorbis/lib ../../dependencies/libvorbis/lib/books/coupled ../../dependencies/libvorbis/lib/books/floor ../../dependencies/libvorbis/lib/books/uncoupled ../../dependencies/libvorbis/lib/modes )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( minizip ../../dependencies/minizip )
+  GUCEF_dependency_include_directories( monocypher ../../dependencies/monocypher/include )
+  GUCEF_dependency_include_directories( opus ../../dependencies/opus/. ../../dependencies/opus/celt ../../dependencies/opus/celt/arm ../../dependencies/opus/celt/mips ../../dependencies/opus/celt/x86 ../../dependencies/opus/include ../../dependencies/opus/silk ../../dependencies/opus/silk/arm ../../dependencies/opus/silk/fixed ../../dependencies/opus/silk/fixed/arm ../../dependencies/opus/silk/fixed/mips ../../dependencies/opus/silk/float ../../dependencies/opus/silk/mips ../../dependencies/opus/silk/x86 ../../dependencies/opus/src )
+  GUCEF_dependency_include_directories( opusfile ../../dependencies/opusfile/include ../../dependencies/opusfile/src )
+  GUCEF_dependency_include_directories( zziplib ../../dependencies/zziplib ../../dependencies/zziplib/zzip )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -220,13 +273,28 @@ if ( LINUX32 )
   GUCEF_dependency_include_directories( gucefDRN ../../platform/gucefDRN/include )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( assetpluginGLTF ../../plugins/ASSETS/assetpluginGLTF/include )
+  GUCEF_dependency_include_directories( audiocodecpluginFLAC ../../plugins/AUDIO/audiocodecpluginFLAC/include )
+  GUCEF_dependency_include_directories( audiocodecpluginOGG ../../plugins/AUDIO/audiocodecpluginOGG/include )
   GUCEF_dependency_include_directories( dbpluginPOSTGRESQL ../../plugins/COMCORE/dbpluginPOSTGRESQL/include )
+  GUCEF_dependency_include_directories( dbpluginVFSTABLES ../../plugins/COMCORE/dbpluginVFSTABLES/include )
+  GUCEF_dependency_include_directories( codecspluginMONOCYPHER ../../plugins/CORE/codecspluginMONOCYPHER/include )
+  GUCEF_dependency_include_directories( codecspluginZLIB ../../plugins/CORE/codecspluginZLIB/include )
+  GUCEF_dependency_include_directories( codecspluginZSTD ../../plugins/CORE/codecspluginZSTD/include )
+  GUCEF_dependency_include_directories( dstorepluginJSONPARSER ../../plugins/CORE/dstorepluginJSONPARSER/include )
+  GUCEF_dependency_include_directories( tablecodecpluginPARQUET ../../plugins/CORE/tablecodecpluginPARQUET/include )
+  GUCEF_dependency_include_directories( imgcompresspluginSQUISH ../../plugins/IMAGE/imgcompresspluginSQUISH/include )
+  GUCEF_dependency_include_directories( vfspluginGUPPACK ../../plugins/VFS/vfspluginGUPPACK/include )
+  GUCEF_dependency_include_directories( vfspluginZIP ../../plugins/VFS/vfspluginZIP/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   include_directories( include )
@@ -235,7 +303,20 @@ endif( LINUX32 )
 if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
+  GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
+  GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
+  GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
+  GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
+  GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
   GUCEF_dependency_include_directories( libpq ../../dependencies/libpq/src/include ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port )
+  GUCEF_dependency_include_directories( libvorbis ../../dependencies/libvorbis/include ../../dependencies/libvorbis/include/vorbis ../../dependencies/libvorbis/lib ../../dependencies/libvorbis/lib/books/coupled ../../dependencies/libvorbis/lib/books/floor ../../dependencies/libvorbis/lib/books/uncoupled ../../dependencies/libvorbis/lib/modes )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( minizip ../../dependencies/minizip )
+  GUCEF_dependency_include_directories( monocypher ../../dependencies/monocypher/include )
+  GUCEF_dependency_include_directories( opus ../../dependencies/opus/. ../../dependencies/opus/celt ../../dependencies/opus/celt/arm ../../dependencies/opus/celt/mips ../../dependencies/opus/celt/x86 ../../dependencies/opus/include ../../dependencies/opus/silk ../../dependencies/opus/silk/arm ../../dependencies/opus/silk/fixed ../../dependencies/opus/silk/fixed/arm ../../dependencies/opus/silk/fixed/mips ../../dependencies/opus/silk/float ../../dependencies/opus/silk/mips ../../dependencies/opus/silk/x86 ../../dependencies/opus/src )
+  GUCEF_dependency_include_directories( opusfile ../../dependencies/opusfile/include ../../dependencies/opusfile/src )
+  GUCEF_dependency_include_directories( zziplib ../../dependencies/zziplib ../../dependencies/zziplib/zzip )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -246,13 +327,28 @@ if ( LINUX64 )
   GUCEF_dependency_include_directories( gucefDRN ../../platform/gucefDRN/include )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
+  GUCEF_dependency_include_directories( assetpluginGLTF ../../plugins/ASSETS/assetpluginGLTF/include )
+  GUCEF_dependency_include_directories( audiocodecpluginFLAC ../../plugins/AUDIO/audiocodecpluginFLAC/include )
+  GUCEF_dependency_include_directories( audiocodecpluginOGG ../../plugins/AUDIO/audiocodecpluginOGG/include )
   GUCEF_dependency_include_directories( dbpluginPOSTGRESQL ../../plugins/COMCORE/dbpluginPOSTGRESQL/include )
+  GUCEF_dependency_include_directories( dbpluginVFSTABLES ../../plugins/COMCORE/dbpluginVFSTABLES/include )
+  GUCEF_dependency_include_directories( codecspluginMONOCYPHER ../../plugins/CORE/codecspluginMONOCYPHER/include )
+  GUCEF_dependency_include_directories( codecspluginZLIB ../../plugins/CORE/codecspluginZLIB/include )
+  GUCEF_dependency_include_directories( codecspluginZSTD ../../plugins/CORE/codecspluginZSTD/include )
+  GUCEF_dependency_include_directories( dstorepluginJSONPARSER ../../plugins/CORE/dstorepluginJSONPARSER/include )
+  GUCEF_dependency_include_directories( tablecodecpluginPARQUET ../../plugins/CORE/tablecodecpluginPARQUET/include )
+  GUCEF_dependency_include_directories( imgcompresspluginSQUISH ../../plugins/IMAGE/imgcompresspluginSQUISH/include )
+  GUCEF_dependency_include_directories( vfspluginGUPPACK ../../plugins/VFS/vfspluginGUPPACK/include )
+  GUCEF_dependency_include_directories( vfspluginZIP ../../plugins/VFS/vfspluginZIP/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   include_directories( include )
@@ -261,7 +357,20 @@ endif( LINUX64 )
 if ( WIN32 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
+  GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
+  GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
+  GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
+  GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
+  GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
   GUCEF_dependency_include_directories( libpq ../../dependencies/libpq/src/include ../../dependencies/libpq/src/include/port/win32 ../../dependencies/libpq/src/include/port/win32_msvc ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port )
+  GUCEF_dependency_include_directories( libvorbis ../../dependencies/libvorbis/include ../../dependencies/libvorbis/include/vorbis ../../dependencies/libvorbis/lib ../../dependencies/libvorbis/lib/books/coupled ../../dependencies/libvorbis/lib/books/floor ../../dependencies/libvorbis/lib/books/uncoupled ../../dependencies/libvorbis/lib/modes )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( minizip ../../dependencies/minizip )
+  GUCEF_dependency_include_directories( monocypher ../../dependencies/monocypher/include )
+  GUCEF_dependency_include_directories( opus ../../dependencies/opus/. ../../dependencies/opus/celt ../../dependencies/opus/celt/arm ../../dependencies/opus/celt/mips ../../dependencies/opus/celt/x86 ../../dependencies/opus/include ../../dependencies/opus/silk ../../dependencies/opus/silk/arm ../../dependencies/opus/silk/fixed ../../dependencies/opus/silk/fixed/arm ../../dependencies/opus/silk/fixed/mips ../../dependencies/opus/silk/float ../../dependencies/opus/silk/mips ../../dependencies/opus/silk/x86 ../../dependencies/opus/src )
+  GUCEF_dependency_include_directories( opusfile ../../dependencies/opusfile/include ../../dependencies/opusfile/src )
+  GUCEF_dependency_include_directories( zziplib ../../dependencies/zziplib ../../dependencies/zziplib/zzip )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -272,13 +381,28 @@ if ( WIN32 )
   GUCEF_dependency_include_directories( gucefDRN ../../platform/gucefDRN/include )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
+  GUCEF_dependency_include_directories( assetpluginGLTF ../../plugins/ASSETS/assetpluginGLTF/include )
+  GUCEF_dependency_include_directories( audiocodecpluginFLAC ../../plugins/AUDIO/audiocodecpluginFLAC/include )
+  GUCEF_dependency_include_directories( audiocodecpluginOGG ../../plugins/AUDIO/audiocodecpluginOGG/include )
   GUCEF_dependency_include_directories( dbpluginPOSTGRESQL ../../plugins/COMCORE/dbpluginPOSTGRESQL/include )
+  GUCEF_dependency_include_directories( dbpluginVFSTABLES ../../plugins/COMCORE/dbpluginVFSTABLES/include )
+  GUCEF_dependency_include_directories( codecspluginMONOCYPHER ../../plugins/CORE/codecspluginMONOCYPHER/include )
+  GUCEF_dependency_include_directories( codecspluginZLIB ../../plugins/CORE/codecspluginZLIB/include )
+  GUCEF_dependency_include_directories( codecspluginZSTD ../../plugins/CORE/codecspluginZSTD/include )
+  GUCEF_dependency_include_directories( dstorepluginJSONPARSER ../../plugins/CORE/dstorepluginJSONPARSER/include )
+  GUCEF_dependency_include_directories( tablecodecpluginPARQUET ../../plugins/CORE/tablecodecpluginPARQUET/include )
+  GUCEF_dependency_include_directories( imgcompresspluginSQUISH ../../plugins/IMAGE/imgcompresspluginSQUISH/include )
+  GUCEF_dependency_include_directories( vfspluginGUPPACK ../../plugins/VFS/vfspluginGUPPACK/include )
+  GUCEF_dependency_include_directories( vfspluginZIP ../../plugins/VFS/vfspluginZIP/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   include_directories( include )
@@ -287,7 +411,20 @@ endif( WIN32 )
 if ( WIN64 )
   GUCEF_dependency_include_directories( gucefHeaders ../../common/include )
   GUCEF_dependency_include_directories( gucefTestHeaders ../../common/test/include )
+  GUCEF_dependency_include_directories( cgltf ../../dependencies/cgltf/include )
+  GUCEF_dependency_include_directories( dr_libs ../../dependencies/dr_libs )
+  GUCEF_dependency_include_directories( zstd ../../dependencies/facebook/zstd/lib )
+  GUCEF_dependency_include_directories( jsonbuilder ../../dependencies/json-builder )
+  GUCEF_dependency_include_directories( jsonparser ../../dependencies/json-parser )
+  GUCEF_dependency_include_directories( libogg ../../dependencies/libogg/include ../../dependencies/libogg/include/ogg ../../dependencies/libogg/src )
   GUCEF_dependency_include_directories( libpq ../../dependencies/libpq/src/include ../../dependencies/libpq/src/include/port/win32 ../../dependencies/libpq/src/include/port/win32_msvc ../../dependencies/libpq/src/interfaces/libpq ../../dependencies/libpq/src/port )
+  GUCEF_dependency_include_directories( libvorbis ../../dependencies/libvorbis/include ../../dependencies/libvorbis/include/vorbis ../../dependencies/libvorbis/lib ../../dependencies/libvorbis/lib/books/coupled ../../dependencies/libvorbis/lib/books/floor ../../dependencies/libvorbis/lib/books/uncoupled ../../dependencies/libvorbis/lib/modes )
+  GUCEF_dependency_include_directories( meshoptimizer ../../dependencies/meshoptimizer/include )
+  GUCEF_dependency_include_directories( minizip ../../dependencies/minizip )
+  GUCEF_dependency_include_directories( monocypher ../../dependencies/monocypher/include )
+  GUCEF_dependency_include_directories( opus ../../dependencies/opus/. ../../dependencies/opus/celt ../../dependencies/opus/celt/arm ../../dependencies/opus/celt/mips ../../dependencies/opus/celt/x86 ../../dependencies/opus/include ../../dependencies/opus/silk ../../dependencies/opus/silk/arm ../../dependencies/opus/silk/fixed ../../dependencies/opus/silk/fixed/arm ../../dependencies/opus/silk/fixed/mips ../../dependencies/opus/silk/float ../../dependencies/opus/silk/mips ../../dependencies/opus/silk/x86 ../../dependencies/opus/src )
+  GUCEF_dependency_include_directories( opusfile ../../dependencies/opusfile/include ../../dependencies/opusfile/src )
+  GUCEF_dependency_include_directories( zziplib ../../dependencies/zziplib ../../dependencies/zziplib/zzip )
   GUCEF_dependency_include_directories( gucefANIMATION ../../platform/gucefANIMATION/include )
   GUCEF_dependency_include_directories( gucefASSETSTORE ../../platform/gucefASSETSTORE/include )
   GUCEF_dependency_include_directories( gucefAUDIO ../../platform/gucefAUDIO/include ../../platform/gucefAUDIO/include/c_api )
@@ -298,13 +435,28 @@ if ( WIN64 )
   GUCEF_dependency_include_directories( gucefDRN ../../platform/gucefDRN/include )
   GUCEF_dependency_include_directories( gucefDRNUTILS ../../platform/gucefDRNUTILS/include )
   GUCEF_dependency_include_directories( gucefGEOMETRY ../../platform/gucefGEOMETRY/include )
+  GUCEF_dependency_include_directories( gucefGUPPACK ../../platform/gucefGUPPACK/include )
   GUCEF_dependency_include_directories( gucefIMAGE ../../platform/gucefIMAGE/include )
   GUCEF_dependency_include_directories( gucefMATERIAL ../../platform/gucefMATERIAL/include )
   GUCEF_dependency_include_directories( gucefMATH ../../platform/gucefMATH/include ../../platform/gucefMATH/src )
   GUCEF_dependency_include_directories( gucefMT ../../platform/gucefMT/include ../../platform/gucefMT/include/mswin )
+  GUCEF_dependency_include_directories( gucefVECTORGFX ../../platform/gucefVECTORGFX/include ../../platform/gucefVECTORGFX/src )
   GUCEF_dependency_include_directories( gucefVFS ../../platform/gucefVFS/include )
+  GUCEF_dependency_include_directories( gucefVIDEO ../../platform/gucefVIDEO/include ../../platform/gucefVIDEO/include/c_api )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include ../../platform/gucefWEB/include/mswin )
+  GUCEF_dependency_include_directories( assetpluginGLTF ../../plugins/ASSETS/assetpluginGLTF/include )
+  GUCEF_dependency_include_directories( audiocodecpluginFLAC ../../plugins/AUDIO/audiocodecpluginFLAC/include )
+  GUCEF_dependency_include_directories( audiocodecpluginOGG ../../plugins/AUDIO/audiocodecpluginOGG/include )
   GUCEF_dependency_include_directories( dbpluginPOSTGRESQL ../../plugins/COMCORE/dbpluginPOSTGRESQL/include )
+  GUCEF_dependency_include_directories( dbpluginVFSTABLES ../../plugins/COMCORE/dbpluginVFSTABLES/include )
+  GUCEF_dependency_include_directories( codecspluginMONOCYPHER ../../plugins/CORE/codecspluginMONOCYPHER/include )
+  GUCEF_dependency_include_directories( codecspluginZLIB ../../plugins/CORE/codecspluginZLIB/include )
+  GUCEF_dependency_include_directories( codecspluginZSTD ../../plugins/CORE/codecspluginZSTD/include )
+  GUCEF_dependency_include_directories( dstorepluginJSONPARSER ../../plugins/CORE/dstorepluginJSONPARSER/include )
+  GUCEF_dependency_include_directories( tablecodecpluginPARQUET ../../plugins/CORE/tablecodecpluginPARQUET/include )
+  GUCEF_dependency_include_directories( imgcompresspluginSQUISH ../../plugins/IMAGE/imgcompresspluginSQUISH/include )
+  GUCEF_dependency_include_directories( vfspluginGUPPACK ../../plugins/VFS/vfspluginGUPPACK/include )
+  GUCEF_dependency_include_directories( vfspluginZIP ../../plugins/VFS/vfspluginZIP/include )
   GUCEF_dependency_include_directories( AssetConverterLib ../../tools/AssetConverterLib/include )
   GUCEF_dependency_include_directories( AssetStoreConverterHook ../../tools/AssetStoreConverterHook/include )
   include_directories( include )
@@ -312,16 +464,16 @@ endif( WIN64 )
 
 # Usage requirements: what dependents need from this module, from the source tree or from an installed build
 if ( LINUX32 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders INCLUDE_ONLY_MODULES assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
 endif( LINUX32 )
 if ( LINUX64 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders INCLUDE_ONLY_MODULES assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
 endif( LINUX64 )
 if ( WIN32 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders INCLUDE_ONLY_MODULES assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
 endif( WIN32 )
 if ( WIN64 )
-  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders )
+  GUCEF_module_uses( ${MODULE_NAME} HEADER_MODULES gucefHeaders gucefTestHeaders INCLUDE_ONLY_MODULES assetpluginGLTF audiocodecpluginFLAC audiocodecpluginOGG codecspluginMONOCYPHER codecspluginZLIB codecspluginZSTD dbpluginVFSTABLES dstorepluginJSONPARSER imgcompresspluginSQUISH tablecodecpluginPARQUET vfspluginGUPPACK vfspluginZIP )
 endif( WIN64 )
 
 

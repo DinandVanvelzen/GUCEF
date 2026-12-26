@@ -48,12 +48,21 @@ defines( { "GUCEF_VECTORGFX_TESTAPP_BUILD_MODULE", "MODULE_CONSENSUS_NAME=gucefV
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/TestBoardDrawing.h",
+  "include/TestBoardEditing.h",
+  "include/TestBoardLayouts.h",
+  "include/TestBoardModel.h",
+  "include/TestBoardRouting.h",
+  "include/TestBoardState.h",
+  "include/TestBoardTools.h",
   "include/TestDrawing.h",
   "include/TestFlattening.h",
   "include/TestPaints.h",
   "include/TestPathRenderer.h",
   "include/TestPixelHelpers.h",
   "include/TestRasterizer.h",
+  "include/TestSceneDocument.h",
+  "include/TestSceneIndex.h",
   "include/TestShapePath.h",
   "include/TestSphere.h",
   "include/TestStroker.h",
@@ -68,11 +77,20 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestBoardDrawing.cpp",
+  "src/TestBoardEditing.cpp",
+  "src/TestBoardLayouts.cpp",
+  "src/TestBoardModel.cpp",
+  "src/TestBoardRouting.cpp",
+  "src/TestBoardState.cpp",
+  "src/TestBoardTools.cpp",
   "src/TestDrawing.cpp",
   "src/TestFlattening.cpp",
   "src/TestPaints.cpp",
   "src/TestPathRenderer.cpp",
   "src/TestRasterizer.cpp",
+  "src/TestSceneDocument.cpp",
+  "src/TestSceneIndex.cpp",
   "src/TestShapePath.cpp",
   "src/TestSphere.cpp",
   "src/TestStroker.cpp",

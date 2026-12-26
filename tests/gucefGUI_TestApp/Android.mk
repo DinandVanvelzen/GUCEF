@@ -94,7 +94,11 @@ LOCAL_SRC_FILES := \
   src/TestGuiWidgets.cpp \
   src/TestGuiWindow.cpp \
   src/TestGuiWorkspaces.cpp \
-  src/gucefGUI_TestApp.cpp
+  src/gucefGUI_TestApp.cpp \
+  src/gucefGUI_TestDiagramCanvas.cpp \
+  src/gucefGUI_TestDiagramEditing.cpp \
+  src/gucefGUI_TestDiagramForm.cpp \
+  src/gucefGUI_TestDiagramState.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
@@ -153,10 +157,13 @@ LOCAL_CFLAGS := -DGUCEF_GUI_TESTAPP_BUILD_MODULE -DMODULE_NAME=gucefGUI_TestApp
 LOCAL_SHARED_LIBRARIES := \
   gucefAUDIO \
   gucefCORE \
+  gucefGEOMETRY \
   gucefGUI \
   gucefIMAGE \
   gucefINPUT \
+  gucefMATH \
   gucefMT \
+  gucefVECTORGFX \
   gucefVFS \
   gucefVIDEO \
   gucefWEB \

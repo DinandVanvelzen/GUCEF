@@ -65,6 +65,7 @@ dependencies/libsquish/*
 dependencies/libvorbis/*
 dependencies/libvpx/*
 dependencies/libwebm/*
+dependencies/meshoptimizer/include/*
 dependencies/msdfgen/*
 dependencies/ncnn/*
 dependencies/openexr/*
@@ -88,6 +89,7 @@ platform/gucefDRNUTILS/include/*
 platform/gucefDRN/include/*
 platform/gucefGEOMETRY/include/*
 platform/gucefGUI/include/*
+platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/include/*
 platform/gucefMATERIAL/include/*
@@ -106,6 +108,8 @@ plugins/ANIMATION/animpluginOGRE/include/*
 plugins/ANIMATION/animpluginOGRE/src//*
 plugins/ASSETS/assetcookerOGRECOMMON/include/*
 plugins/ASSETS/assetcookerOGRENEXT/*
+plugins/ASSETS/assetcookerOGRE/include//*
+plugins/ASSETS/assetcookerOGRE/src//*
 plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverWASAPI/*
 plugins/AUDIO/audiovoicecodecOPUS/*
@@ -137,6 +141,7 @@ plugins/INPUT/inputdriverMSWINMSG/*
 plugins/INPUT/inputdriverOIS/*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
 plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/*
+plugins/OGRENEXT/OgreNextPlugin_GucefTerrain/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/OGRE/OgrePlugin_GucefParticleFX/include//*
 plugins/OGRE/OgrePlugin_GucefParticleFX/src//*

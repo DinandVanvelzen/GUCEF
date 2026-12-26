@@ -19,9 +19,16 @@ dependencies/OgreNext/include/*
 dependencies/astc-encoder/*
 dependencies/bc7enc_rdo/*
 dependencies/etcpak/*
+dependencies/libogg/*
 dependencies/libpq/*
 dependencies/libsquish/*
+dependencies/libvorbis/*
+dependencies/libvpx/*
+dependencies/libwebm/*
+dependencies/meshoptimizer/include/*
 dependencies/ooz/*
+dependencies/opus/*
+dependencies/opusfile/*
 dependencies/rapidjson/include/*
 dependencies/zlib/*
 platform/gucefANIMATION/include/*
@@ -30,6 +37,7 @@ platform/gucefBEHAVETREE/include/*
 platform/gucefCOMCORE/include/*
 platform/gucefCORE/include/*
 platform/gucefGEOMETRY/include/*
+platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/include/*
 platform/gucefMATERIAL/include/*
@@ -37,9 +45,15 @@ platform/gucefMATH/include/*
 platform/gucefMATH/src/*
 platform/gucefMT/include/*
 platform/gucefSFX/include/*
+platform/gucefVECTORGFX/include/*
+platform/gucefVECTORGFX/src/*
 platform/gucefVFS/include/*
+platform/gucefVIDEO/include/*
+plugins/ASSETS/assetcookerOGRE/include//*
+plugins/ASSETS/assetcookerOGRE/src//*
 plugins/ASSETS/assetcookerOGRECOMMON/include/*
 plugins/ASSETS/assetcookerOGRENEXT/*
+plugins/AUDIO/audiocodecpluginOGG/*
 plugins/COMCORE/dbpluginPOSTGRESQL/*
 plugins/IMAGE/imgcompresspluginASTCENC/*
 plugins/IMAGE/imgcompresspluginBC7ENC/*
@@ -50,4 +64,5 @@ plugins/SHARED/pluginglueOGRE/include//*
 plugins/SHARED/pluginglueOGRE/src//*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
+plugins/VIDEO/videocodecpluginWEBM/*
 tools/AssetConverterLib/include/*

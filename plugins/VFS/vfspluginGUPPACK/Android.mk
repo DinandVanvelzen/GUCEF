@@ -27,6 +27,7 @@ LOCAL_SRC_FILES := \
   src/vfspluginGUPPACK_CGupPackArchiveWriter.cpp \
   src/vfspluginGUPPACK_CGupPackDeltaArchive.cpp \
   src/vfspluginGUPPACK_CGupPackLayeredArchive.cpp \
+  src/vfspluginGUPPACK_CGupPackMountPolicy.cpp \
   src/vfspluginGUPPACK_CGupPackTreeLister.cpp \
   src/vfspluginGUPPACK_CGupPackVfsFileAccess.cpp
 

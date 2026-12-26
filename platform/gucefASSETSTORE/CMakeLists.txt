@@ -90,6 +90,10 @@ set( HEADER_FILES
   include/gucefASSETSTORE_CAssetPackIndexOutcome.h
   include/gucefASSETSTORE_CAssetPackIndexReport.h
   include/gucefASSETSTORE_CAssetPackIndexRequest.h
+  include/gucefASSETSTORE_CAssetPackProjectOperations.h
+  include/gucefASSETSTORE_CAssetPackProjectPrompt.h
+  include/gucefASSETSTORE_CAssetPackProjectTool.h
+  include/gucefASSETSTORE_CAssetPackProjectToolSchemas.h
   include/gucefASSETSTORE_CAssetPackRecord.h
   include/gucefASSETSTORE_CAssetPackRegeneration.h
   include/gucefASSETSTORE_CAssetPackReprocessJob.h
@@ -365,6 +369,10 @@ set( SOURCE_FILES
   src/gucefASSETSTORE_CAssetPackIndexOutcome.cpp
   src/gucefASSETSTORE_CAssetPackIndexReport.cpp
   src/gucefASSETSTORE_CAssetPackIndexRequest.cpp
+  src/gucefASSETSTORE_CAssetPackProjectOperations.cpp
+  src/gucefASSETSTORE_CAssetPackProjectPrompt.cpp
+  src/gucefASSETSTORE_CAssetPackProjectTool.cpp
+  src/gucefASSETSTORE_CAssetPackProjectToolSchemas.cpp
   src/gucefASSETSTORE_CAssetPackRecord.cpp
   src/gucefASSETSTORE_CAssetPackRegeneration.cpp
   src/gucefASSETSTORE_CAssetPackReprocessJob.cpp

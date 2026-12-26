@@ -171,80 +171,80 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "ANDROID32" } )
-links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 configuration( { "ANDROID32" } )
-links( { "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 
 configuration( { "ANDROID32" } )
 defines( { "GUCEF_GUI_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefGUI_TestApp" } )
 
 configuration( { "ANDROID64" } )
-links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 configuration( { "ANDROID64" } )
-links( { "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 
 configuration( { "ANDROID64" } )
 defines( { "GUCEF_GUI_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefGUI_TestApp" } )
 
 configuration( { "EMSCRIPTEN32" } )
-links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
+links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
 
 configuration( { "EMSCRIPTEN32" } )
-links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
+links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
 
 
 configuration( { "EMSCRIPTEN32" } )
 defines( { "GUCEF_GUI_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefGUI_TestApp" } )
 
 configuration( { "EMSCRIPTEN64" } )
-links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
+links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
 
 configuration( { "EMSCRIPTEN64" } )
-links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
+links( { "RmlUI_Core", "fontpluginFREETYPE", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverEmscripten", "guidriverNull", "guidriverRmlUI", "guidriverRmlUIOpenGL", "inputdriverEMSCRIPTEN" } )
 
 
 configuration( { "EMSCRIPTEN64" } )
 defines( { "GUCEF_GUI_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefGUI_TestApp" } )
 
 configuration( { "LINUX32" } )
-links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 configuration( { "LINUX32" } )
-links( { "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_GUI_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefGUI_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 configuration( { "LINUX64" } )
-links( { "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_GUI_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefGUI_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 configuration( { "WIN32" } )
-links( { "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_GUI_TESTAPP_BUILD_MODULE", "MODULE_NAME=gucefGUI_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "RmlUI_Core", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 configuration( { "WIN64" } )
-links( { "gucefAUDIO", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
+links( { "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMATH", "gucefMT", "gucefVECTORGFX", "gucefVFS", "gucefVIDEO", "gucefWEB", "guidriverNull", "guidriverRmlUI" } )
 
 
 configuration( { "WIN64" } )
@@ -271,6 +271,10 @@ configuration( { "ANDROID32" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -356,7 +360,11 @@ configuration( { "ANDROID32" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 
@@ -371,6 +379,10 @@ configuration( { "ANDROID64" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -456,7 +468,11 @@ configuration( { "ANDROID64" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 
@@ -491,6 +507,10 @@ configuration( { "EMSCRIPTEN32" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -576,7 +596,11 @@ configuration( { "EMSCRIPTEN32" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 
@@ -591,6 +615,10 @@ configuration( { "EMSCRIPTEN64" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -676,7 +704,11 @@ configuration( { "EMSCRIPTEN64" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 
@@ -751,6 +783,10 @@ configuration( { "LINUX32" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -836,7 +872,11 @@ configuration( { "LINUX32" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 
@@ -851,6 +891,10 @@ configuration( { "LINUX64" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -936,7 +980,11 @@ configuration( { "LINUX64" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 
@@ -1051,6 +1099,10 @@ configuration( { "WIN32" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -1136,7 +1188,11 @@ configuration( { "WIN32" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 
@@ -1151,6 +1207,10 @@ configuration( { "WIN64" } )
       "include/gucefGUI_TestAllocationCounter.h",
       "include/gucefGUI_TestAssetFormSupport.h",
       "include/gucefGUI_TestCommon.h",
+      "include/gucefGUI_TestDiagramCanvas.h",
+      "include/gucefGUI_TestDiagramEditing.h",
+      "include/gucefGUI_TestDiagramForm.h",
+      "include/gucefGUI_TestDiagramState.h",
       "include/gucefGUI_TestFakeHardwareKeyboardDriver.h",
       "include/gucefGUI_TestFakeSoftKeyboardWindow.h",
       "include/gucefGUI_TestGridEditSupport.h",
@@ -1236,7 +1296,11 @@ configuration( { "WIN64" } )
       "src/TestGuiWidgets.cpp",
       "src/TestGuiWindow.cpp",
       "src/TestGuiWorkspaces.cpp",
-      "src/gucefGUI_TestApp.cpp"
+      "src/gucefGUI_TestApp.cpp",
+      "src/gucefGUI_TestDiagramCanvas.cpp",
+      "src/gucefGUI_TestDiagramEditing.cpp",
+      "src/gucefGUI_TestDiagramForm.cpp",
+      "src/gucefGUI_TestDiagramState.cpp"
     } )
 
 

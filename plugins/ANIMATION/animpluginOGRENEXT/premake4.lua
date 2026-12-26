@@ -163,70 +163,70 @@ configuration( { "WIN64" } )
 kind( "SharedLib" )
 
 configuration( { "ANDROID32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "ANDROID32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "ANDROID32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "ANDROID64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "ANDROID64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "ANDROID64" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "LINUX64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "OSX" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "OSX" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "OSX" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN32" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN32" } )
 defines( { "GUCEF_ANIMPLUGIN_OGRENEXT_BUILD_MODULE", "MODULE_IS_PLUGIN=1", "MODULE_NAME=animpluginOGRENEXT", "MODULE_SEMVER=0_1_0_0", "Ogre=OgreNext" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 configuration( { "WIN64" } )
-links( { "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
+links( { "OgreNextHlmsPbs", "OgreNextMain", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefMATH", "gucefMT", "gucefSFX", "gucefVFS", "pluginglueOGRENEXT" } )
 
 
 configuration( { "WIN64" } )
@@ -254,11 +254,18 @@ configuration( { "ANDROID" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -275,7 +282,13 @@ configuration( { "ANDROID32" } )
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
       "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_CCrowdClip.h",
+      "include/animpluginOGRENEXT_CCrowdClipBaker.h",
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextCrowd.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMaterial.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMesh.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
       "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
@@ -292,11 +305,18 @@ configuration( { "ANDROID32" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -313,7 +333,13 @@ configuration( { "ANDROID64" } )
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
       "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_CCrowdClip.h",
+      "include/animpluginOGRENEXT_CCrowdClipBaker.h",
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextCrowd.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMaterial.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMesh.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
       "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
@@ -330,11 +356,18 @@ configuration( { "ANDROID64" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -360,11 +393,18 @@ configuration( { "ARDUINO" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -390,11 +430,18 @@ configuration( { "EMSCRIPTEN" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -420,11 +467,18 @@ configuration( { "EMSCRIPTEN32" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -450,11 +504,18 @@ configuration( { "EMSCRIPTEN64" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -480,11 +541,18 @@ configuration( { "GLX" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -510,11 +578,18 @@ configuration( { "GTK" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -540,11 +615,18 @@ configuration( { "IOS" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -570,11 +652,18 @@ configuration( { "IPHONE" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -600,11 +689,18 @@ configuration( { "IPHONEOS" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -630,11 +726,18 @@ configuration( { "LINUX" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -651,7 +754,13 @@ configuration( { "LINUX32" } )
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
       "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_CCrowdClip.h",
+      "include/animpluginOGRENEXT_CCrowdClipBaker.h",
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextCrowd.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMaterial.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMesh.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
       "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
@@ -668,11 +777,18 @@ configuration( { "LINUX32" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -689,7 +805,13 @@ configuration( { "LINUX64" } )
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
       "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_CCrowdClip.h",
+      "include/animpluginOGRENEXT_CCrowdClipBaker.h",
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextCrowd.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMaterial.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMesh.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
       "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
@@ -706,11 +828,18 @@ configuration( { "LINUX64" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -736,11 +865,18 @@ configuration( { "MAC" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -766,11 +902,18 @@ configuration( { "MACOS" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -796,11 +939,18 @@ configuration( { "MACOSX" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -826,11 +976,18 @@ configuration( { "MSWIN" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -856,11 +1013,18 @@ configuration( { "NACL" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -877,7 +1041,13 @@ configuration( { "OSX" } )
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
       "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_CCrowdClip.h",
+      "include/animpluginOGRENEXT_CCrowdClipBaker.h",
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextCrowd.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMaterial.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMesh.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
       "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
@@ -894,11 +1064,18 @@ configuration( { "OSX" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -924,11 +1101,18 @@ configuration( { "POSIX" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -954,11 +1138,18 @@ configuration( { "SDL" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -984,11 +1175,18 @@ configuration( { "SYMBIAN" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -1014,11 +1212,18 @@ configuration( { "UNIX" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -1035,7 +1240,13 @@ configuration( { "WIN32" } )
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
       "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_CCrowdClip.h",
+      "include/animpluginOGRENEXT_CCrowdClipBaker.h",
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextCrowd.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMaterial.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMesh.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
       "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
@@ -1052,11 +1263,18 @@ configuration( { "WIN32" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -1073,7 +1291,13 @@ configuration( { "WIN64" } )
       "../animpluginOGRE/include/animpluginOGRE_ogreV1.h",
       "../animpluginOGRE/include/animpluginOGRE_ogreline.h",
       "include/animpluginOGRENEXT.h",
+      "include/animpluginOGRENEXT_CCrowdClip.h",
+      "include/animpluginOGRENEXT_CCrowdClipBaker.h",
       "include/animpluginOGRENEXT_COgreNextAnimatedItem.h",
+      "include/animpluginOGRENEXT_COgreNextCrowd.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMaterial.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdMesh.h",
+      "include/animpluginOGRENEXT_COgreNextCrowdSocketSource.h",
       "include/animpluginOGRENEXT_COgreNextDebugSkeletonData.h",
       "include/animpluginOGRENEXT_COgreNextPoseApplier.h",
       "include/animpluginOGRENEXT_COgreNextPoseWeightPlayer.h",
@@ -1090,11 +1314,18 @@ configuration( { "WIN64" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 
@@ -1120,11 +1351,18 @@ configuration( { "WINDOWS" } )
       "../animpluginOGRE/src/animpluginOGRE_COgreSkeletonImporter.cpp",
       "../animpluginOGRE/src/animpluginOGRE_CPluginGlobal.cpp",
       "src/animpluginOGRENEXT.cpp",
+      "src/animpluginOGRENEXT_CCrowdClip.cpp",
+      "src/animpluginOGRENEXT_CCrowdClipBaker.cpp",
       "src/animpluginOGRENEXT_COgreNextAnimatedItem.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowd.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMaterial.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdMesh.cpp",
+      "src/animpluginOGRENEXT_COgreNextCrowdSocketSource.cpp",
       "src/animpluginOGRENEXT_COgreNextDebugSkeletonData.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseApplier.cpp",
       "src/animpluginOGRENEXT_COgreNextPoseWeightPlayer.cpp",
-      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp"
+      "src/animpluginOGRENEXT_COgreNextSocketAttacher.cpp",
+      "src/animpluginOGRENEXT_moduleEntry.cpp"
     } )
 
 

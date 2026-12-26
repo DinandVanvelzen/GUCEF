@@ -35,7 +35,7 @@ configuration( {} )
 kind( "ConsoleApp" )
 
 configuration( {} )
-links( { "gucefCORE", "gucefGUPPACK", "gucefMT", "gucefVFS", "vfspluginGUPPACK" } )
+links( { "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "gucefCORE", "gucefGUPPACK", "gucefMT", "gucefVFS", "vfspluginGUPPACK" } )
 
 configuration( {} )
 links( { "gucefCORE", "gucefGUPPACK", "gucefMT", "gucefVFS", "vfspluginGUPPACK" } )
@@ -55,7 +55,8 @@ files( {
   "include/TestGupPack.h",
   "include/TestGupPackConformance.h",
   "include/TestGupPackDeltaMount.h",
-  "include/TestGupPackLayeredMount.h"
+  "include/TestGupPackLayeredMount.h",
+  "include/TestGupPackMountPolicy.h"
  } )
 
 
@@ -71,6 +72,7 @@ files( {
   "src/TestGupPackConformance.cpp",
   "src/TestGupPackDeltaMount.cpp",
   "src/TestGupPackLayeredMount.cpp",
+  "src/TestGupPackMountPolicy.cpp",
   "src/vfspluginGUPPACK_TestApp.cpp"
  } )
 
@@ -384,7 +386,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGUPPACK/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/VFS/vfspluginGUPPACK/include", "include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/facebook/zstd/lib", "../../dependencies/monocypher/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGUPPACK/include", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/VFS/vfspluginGUPPACK/include", "include" } )
 
 configuration( { "ANDROID32" } )
 includedirs( { "../../platform/gucefCORE/include/android" } )

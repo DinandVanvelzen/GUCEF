@@ -5,12 +5,15 @@ dependencies/Ogre/OgreMain/*
 dependencies/Ogre/include/*
 dependencies/assimp/*
 dependencies/cgltf/*
+dependencies/dr_libs/*
 dependencies/facebook/zstd/*
 dependencies/freetype/*
 dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
+dependencies/libparsifal/*
 dependencies/lz4/lz4/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/pugixml/*
@@ -29,6 +32,7 @@ platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*
@@ -52,6 +56,8 @@ plugins/ASSETS/assetpluginMAYA/*
 plugins/ASSETS/assetpluginUNITY/*
 plugins/ASSETS/assetpluginUNREAL/*
 plugins/ASSETS/assetpluginUSD/*
+plugins/AUDIO/audiocodecpluginFLAC/*
+plugins/AUDIO/audiocodecpluginMP3/*
 plugins/COMCORE/dbpluginVFSTABLES/*
 plugins/CORE/codecspluginLZ4/*
 plugins/CORE/codecspluginMONOCYPHER/*
@@ -59,11 +65,13 @@ plugins/CORE/codecspluginSTBRUMMEHASH/*
 plugins/CORE/codecspluginZLIB/*
 plugins/CORE/codecspluginZSTD/*
 plugins/CORE/dstorepluginJSONPARSER/*
+plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/SHARED/pluginglueOGRE/*
 plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/VFS/vfspluginCFB/*
+plugins/VFS/vfspluginGUPPACK/*
 plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*

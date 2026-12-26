@@ -34,6 +34,7 @@ dependencies/imgui/*
 dependencies/libogg/*
 dependencies/libsquish/*
 dependencies/libvorbis/*
+dependencies/meshoptimizer/include/*
 dependencies/msdfgen/*
 dependencies/opus/*
 dependencies/opusfile/*
@@ -50,6 +51,7 @@ platform/gucefCORE/include/*
 platform/gucefCORE/src/osx/*
 platform/gucefGEOMETRY/include/*
 platform/gucefGUI/include/*
+platform/gucefGUPPACK/include/*
 platform/gucefIMAGE/include/*
 platform/gucefINPUT/include/*
 platform/gucefMATERIAL/include/*
@@ -65,6 +67,8 @@ platform/gucefWEB/include/*
 plugins/ANIMATION/animpluginOGRE/include//*
 plugins/ANIMATION/animpluginOGRE/src//*
 plugins/ANIMATION/animpluginOGRENEXT/*
+plugins/ASSETS/assetcookerOGRE/include//*
+plugins/ASSETS/assetcookerOGRE/src//*
 plugins/ASSETS/assetcookerOGRECOMMON/include/*
 plugins/ASSETS/assetcookerOGRENEXT/*
 plugins/AUDIO/audiocodecpluginOGG/*
@@ -81,6 +85,7 @@ plugins/OGRE/OgrePlugin_GucefParticleFX/include//*
 plugins/OGRE/OgrePlugin_GucefParticleFX/src//*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
 plugins/OGRENEXT/OgreNextPlugin_GucefParticleFX/*
+plugins/OGRENEXT/OgreNextPlugin_GucefTerrain/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/SHARED/pluginglueOGRE/include//*
 plugins/SHARED/pluginglueOGRE/src//*

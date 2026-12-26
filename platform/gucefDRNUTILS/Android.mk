@@ -92,6 +92,9 @@ LOCAL_SRC_FILES := \
   src/gucefDRNUTILS_CSchedulerTablePublisher.cpp \
   src/gucefDRNUTILS_CSchedulerTableSet.cpp \
   src/gucefDRNUTILS_CSchedulerWatchStream.cpp \
+  src/gucefDRNUTILS_CSessionAgreement.cpp \
+  src/gucefDRNUTILS_CSessionAgreementDifference.cpp \
+  src/gucefDRNUTILS_CSessionAgreementMember.cpp \
   src/gucefDRNUTILS_CTaskManagerClient.cpp \
   src/gucefDRNUTILS_CTaskManagerContracts.cpp \
   src/gucefDRNUTILS_CTaskManagerControlCommand.cpp \

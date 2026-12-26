@@ -139,40 +139,40 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginGUPPACK", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "LINUX32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginGUPPACK", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "LINUX64" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginGUPPACK", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "WIN32" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "WIN32" } )
 defines( { "ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE", "MODULE_NAME=AssetWorkbenchLib_TestApp" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dbpluginVFSTABLES", "dstorepluginJSONPARSER", "fontpluginFREETYPE", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB", "tablecodecpluginPARQUET", "vfspluginDRN", "vfspluginGUPPACK", "vfspluginISO9660", "vfspluginLIBARCHIVE", "vfspluginUNITYPACKAGE", "vfspluginZIP" } )
 
 configuration( { "WIN64" } )
-links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVFS", "gucefWEB" } )
+links( { "AssetConverterLib", "AssetStoreConverterHook", "AssetWorkbenchLib", "gucefASSETSTORE", "gucefAUDIO", "gucefAUTH", "gucefAUTHGUI", "gucefCOM", "gucefCOMCORE", "gucefCORE", "gucefGUI", "gucefIMAGE", "gucefINPUT", "gucefMT", "gucefSFX", "gucefVECTORGFX", "gucefVFS", "gucefWEB" } )
 
 
 configuration( { "WIN64" } )
@@ -328,6 +328,9 @@ configuration( { "LINUX32" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectSession.h",
+      "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
@@ -353,7 +356,10 @@ configuration( { "LINUX32" } )
       "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
-      "src/TestFakeSourceStore.cpp"
+      "src/TestFakeSourceStore.cpp",
+      "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectSession.cpp",
+      "src/TestPackWorkspace.cpp"
     } )
 
 
@@ -377,6 +383,9 @@ configuration( { "LINUX64" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectSession.h",
+      "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
@@ -402,7 +411,10 @@ configuration( { "LINUX64" } )
       "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
-      "src/TestFakeSourceStore.cpp"
+      "src/TestFakeSourceStore.cpp",
+      "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectSession.cpp",
+      "src/TestPackWorkspace.cpp"
     } )
 
 
@@ -526,6 +538,9 @@ configuration( { "WIN32" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectSession.h",
+      "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
@@ -551,7 +566,10 @@ configuration( { "WIN32" } )
       "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
-      "src/TestFakeSourceStore.cpp"
+      "src/TestFakeSourceStore.cpp",
+      "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectSession.cpp",
+      "src/TestPackWorkspace.cpp"
     } )
 
 
@@ -575,6 +593,9 @@ configuration( { "WIN64" } )
       "include/TestFakeLoginSite.h",
       "include/TestFakeSignInBrowser.h",
       "include/TestFakeSourceStore.h",
+      "include/TestPackFlowDiagram.h",
+      "include/TestPackProjectSession.h",
+      "include/TestPackWorkspace.h",
       "include/TestStageBackend.h",
       "include/TestWorkbenchLayoutProbe.h",
       "include/TestWorkbenchLogWatch.h",
@@ -600,7 +621,10 @@ configuration( { "WIN64" } )
       "src/TestAssetWorkbenchTargets.cpp",
       "src/TestAssetWorkbenchWeightPaint.cpp",
       "src/TestFakeConverterHook.cpp",
-      "src/TestFakeSourceStore.cpp"
+      "src/TestFakeSourceStore.cpp",
+      "src/TestPackFlowDiagram.cpp",
+      "src/TestPackProjectSession.cpp",
+      "src/TestPackWorkspace.cpp"
     } )
 
 
@@ -615,7 +639,7 @@ configuration( { "WINDOWS" } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/include", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/Ogre/include", "../../dependencies/facebook/zstd/lib", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libarchive/libarchive", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefASSETSTORE/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefAUTH/include", "../../platform/gucefAUTHGUI/include", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefDRN/include", "../../platform/gucefDRNUTILS/include", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefSFX/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/COMCORE/dbpluginVFSTABLES/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/tablecodecpluginPARQUET/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/SHARED/pluginglueOGRECOMMON", "../../plugins/SHARED/pluginglueOGRECOMMON/include", "../../plugins/VFS/vfspluginDRN/include", "../../plugins/VFS/vfspluginGUPPACK/include", "../../plugins/VFS/vfspluginISO9660/include", "../../plugins/VFS/vfspluginLIBARCHIVE/include", "../../plugins/VFS/vfspluginUNITYPACKAGE/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include", "../../tools/AssetStoreConverterHook/include" } )
 
 configuration( { "LINUX32" } )
 includedirs( { "../../platform/gucefCOMCORE/include/linux", "../../platform/gucefCORE/include/linux", "../../tools/AssetWorkbenchLib/include", "include" } )

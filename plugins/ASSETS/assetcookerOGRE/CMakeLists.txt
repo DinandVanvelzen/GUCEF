@@ -32,6 +32,7 @@ set( HEADER_FILES
   include/assetcookerOGRE_CVertexPacker.h
   include/assetcookerOGRE_config.h
   include/assetcookerOGRE_macros.h
+  include/assetcookerOGRE_ogreline.h
 )
 
 set( SOURCE_FILES 
@@ -100,18 +101,22 @@ GUCEF_dependency_include_directories( OgreMeshLodGenerator ../../../dependencies
 GUCEF_dependency_include_directories( OgreRTShaderSystem ../../../dependencies/Ogre/Components/RTShaderSystem/include ../../../dependencies/Ogre/Components/RTShaderSystem/src )
 GUCEF_dependency_include_directories( Ogre ../../../dependencies/Ogre/OgreMain/include ../../../dependencies/Ogre/OgreMain/include/Threading ../../../dependencies/Ogre/OgreMain/src ../../../dependencies/Ogre/OgreMain/src/zip )
 GUCEF_dependency_include_directories( Ogre.CommonInclude ../../../dependencies/Ogre/include )
+GUCEF_dependency_include_directories( meshoptimizer ../../../dependencies/meshoptimizer/include )
 GUCEF_dependency_include_directories( gucefANIMATION ../../../platform/gucefANIMATION/include )
 GUCEF_dependency_include_directories( gucefAUDIO ../../../platform/gucefAUDIO/include ../../../platform/gucefAUDIO/include/c_api )
 GUCEF_dependency_include_directories( gucefBEHAVETREE ../../../platform/gucefBEHAVETREE/include )
 GUCEF_dependency_include_directories( gucefCORE ../../../platform/gucefCORE/include ../../../platform/gucefCORE/include/c_api )
 GUCEF_dependency_include_directories( gucefGEOMETRY ../../../platform/gucefGEOMETRY/include )
+GUCEF_dependency_include_directories( gucefGUPPACK ../../../platform/gucefGUPPACK/include )
 GUCEF_dependency_include_directories( gucefIMAGE ../../../platform/gucefIMAGE/include )
 GUCEF_dependency_include_directories( gucefINPUT ../../../platform/gucefINPUT/include )
 GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
 GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
+GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
+GUCEF_dependency_include_directories( gucefVIDEO ../../../platform/gucefVIDEO/include ../../../platform/gucefVIDEO/include/c_api )
 GUCEF_dependency_include_directories( AssetConverterLib ../../../tools/AssetConverterLib/include )
 GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include )
 GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )

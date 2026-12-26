@@ -67,47 +67,47 @@ configuration( { "WIN64" } )
 kind( "WindowedApp" )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
+links( { "AssetConverterLib", "assetpluginGLTF", "audiocodecpluginFLAC", "audiocodecpluginMP3", "audiocodecpluginOGG", "codecspluginLZ4", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "fontpluginFREETYPE", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO", "imgcompresspluginSQUISH", "vfspluginGUPPACK", "vfspluginZIP" } )
 
 configuration( { "LINUX32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "LINUX32" } )
-defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
-
-configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
-
-configuration( { "LINUX64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "LINUX64" } )
-defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
-
-configuration( { "WIN32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
-
-configuration( { "WIN32" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "WIN32" } )
-defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
-
-configuration( { "WIN64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
-
-configuration( { "WIN64" } )
-links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS" } )
-
-
-configuration( { "WIN64" } )
-defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO" } )
 
 
 configuration( { "LINUX32" } )
+defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
+
+configuration( { "LINUX64" } )
+links( { "AssetConverterLib", "assetpluginGLTF", "audiocodecpluginFLAC", "audiocodecpluginMP3", "audiocodecpluginOGG", "codecspluginLZ4", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "fontpluginFREETYPE", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO", "imgcompresspluginSQUISH", "vfspluginGUPPACK", "vfspluginZIP" } )
+
+configuration( { "LINUX64" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO" } )
+
+
+configuration( { "LINUX64" } )
+defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
+
+configuration( { "WIN32" } )
+links( { "AssetConverterLib", "assetpluginGLTF", "audiocodecpluginFLAC", "audiocodecpluginMP3", "audiocodecpluginOGG", "codecspluginLZ4", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "fontpluginFREETYPE", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO", "imgcompresspluginSQUISH", "vfspluginGUPPACK", "vfspluginZIP" } )
+
+configuration( { "WIN32" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO" } )
+
+
+configuration( { "WIN32" } )
+defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
+
+configuration( { "WIN64" } )
+links( { "AssetConverterLib", "assetpluginGLTF", "audiocodecpluginFLAC", "audiocodecpluginMP3", "audiocodecpluginOGG", "codecspluginLZ4", "codecspluginMONOCYPHER", "codecspluginZLIB", "codecspluginZSTD", "dstorepluginJSONPARSER", "dstorepluginPARSIFALXML", "fontpluginFREETYPE", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO", "imgcompresspluginSQUISH", "vfspluginGUPPACK", "vfspluginZIP" } )
+
+configuration( { "WIN64" } )
+links( { "AssetConverterLib", "gucefANIMATION", "gucefAUDIO", "gucefCORE", "gucefGEOMETRY", "gucefGUPPACK", "gucefIMAGE", "gucefMATERIAL", "gucefMATH", "gucefMT", "gucefVFS", "gucefVIDEO" } )
+
+
+configuration( { "WIN64" } )
+defines( { "ASSETCONVERTERLIB_TESTAPP_BUILD_MODULE", "GUCEF_MATH_NO_COORDINATESYSTEM_VALIDITY_ASSERT", "MODULE_NAME=AssetConverterLib_TestApp" } )
+
+
+configuration( { "LINUX32" } )
     vpaths { ["Platform Headers"] = { "**.h", "**.hpp", "**.hxx" } }
     files( {
       "include/TestAssetCameraScene.h",
@@ -146,7 +146,21 @@ configuration( { "LINUX32" } )
       "include/TestAssetSceneClone.h",
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
-      "include/TestBakedLighting.h"
+      "include/TestBakedLighting.h",
+      "include/TestMeshSimplifier.h",
+      "include/TestPackBuildCache.h",
+      "include/TestPackBuildKeys.h",
+      "include/TestPackBuildOutputs.h",
+      "include/TestPackBuildPlanner.h",
+      "include/TestPackBuildReferences.h",
+      "include/TestPackBuildRun.h",
+      "include/TestPackBuildSteps.h",
+      "include/TestPackProjectContract.h",
+      "include/TestPackProjectModel.h",
+      "include/TestPackProjectOperations.h",
+      "include/TestPackProjectScript.h",
+      "include/TestPackProjectTable.h",
+      "include/TestPlatformProfiles.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -188,7 +202,21 @@ configuration( { "LINUX32" } )
       "src/TestAssetSceneClone.cpp",
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
-      "src/TestBakedLighting.cpp"
+      "src/TestBakedLighting.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp"
     } )
 
 
@@ -232,7 +260,21 @@ configuration( { "LINUX64" } )
       "include/TestAssetSceneClone.h",
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
-      "include/TestBakedLighting.h"
+      "include/TestBakedLighting.h",
+      "include/TestMeshSimplifier.h",
+      "include/TestPackBuildCache.h",
+      "include/TestPackBuildKeys.h",
+      "include/TestPackBuildOutputs.h",
+      "include/TestPackBuildPlanner.h",
+      "include/TestPackBuildReferences.h",
+      "include/TestPackBuildRun.h",
+      "include/TestPackBuildSteps.h",
+      "include/TestPackProjectContract.h",
+      "include/TestPackProjectModel.h",
+      "include/TestPackProjectOperations.h",
+      "include/TestPackProjectScript.h",
+      "include/TestPackProjectTable.h",
+      "include/TestPlatformProfiles.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -274,7 +316,21 @@ configuration( { "LINUX64" } )
       "src/TestAssetSceneClone.cpp",
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
-      "src/TestBakedLighting.cpp"
+      "src/TestBakedLighting.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp"
     } )
 
 
@@ -318,7 +374,21 @@ configuration( { "WIN32" } )
       "include/TestAssetSceneClone.h",
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
-      "include/TestBakedLighting.h"
+      "include/TestBakedLighting.h",
+      "include/TestMeshSimplifier.h",
+      "include/TestPackBuildCache.h",
+      "include/TestPackBuildKeys.h",
+      "include/TestPackBuildOutputs.h",
+      "include/TestPackBuildPlanner.h",
+      "include/TestPackBuildReferences.h",
+      "include/TestPackBuildRun.h",
+      "include/TestPackBuildSteps.h",
+      "include/TestPackProjectContract.h",
+      "include/TestPackProjectModel.h",
+      "include/TestPackProjectOperations.h",
+      "include/TestPackProjectScript.h",
+      "include/TestPackProjectTable.h",
+      "include/TestPlatformProfiles.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -360,7 +430,21 @@ configuration( { "WIN32" } )
       "src/TestAssetSceneClone.cpp",
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
-      "src/TestBakedLighting.cpp"
+      "src/TestBakedLighting.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp"
     } )
 
 
@@ -404,7 +488,21 @@ configuration( { "WIN64" } )
       "include/TestAssetSceneClone.h",
       "include/TestAssetSceneMath.h",
       "include/TestAssetTextureEncoder.h",
-      "include/TestBakedLighting.h"
+      "include/TestBakedLighting.h",
+      "include/TestMeshSimplifier.h",
+      "include/TestPackBuildCache.h",
+      "include/TestPackBuildKeys.h",
+      "include/TestPackBuildOutputs.h",
+      "include/TestPackBuildPlanner.h",
+      "include/TestPackBuildReferences.h",
+      "include/TestPackBuildRun.h",
+      "include/TestPackBuildSteps.h",
+      "include/TestPackProjectContract.h",
+      "include/TestPackProjectModel.h",
+      "include/TestPackProjectOperations.h",
+      "include/TestPackProjectScript.h",
+      "include/TestPackProjectTable.h",
+      "include/TestPlatformProfiles.h"
     } )
 
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
@@ -446,21 +544,35 @@ configuration( { "WIN64" } )
       "src/TestAssetSceneClone.cpp",
       "src/TestAssetSceneMath.cpp",
       "src/TestAssetTextureEncoder.cpp",
-      "src/TestBakedLighting.cpp"
+      "src/TestBakedLighting.cpp",
+      "src/TestMeshSimplifier.cpp",
+      "src/TestPackBuildCache.cpp",
+      "src/TestPackBuildKeys.cpp",
+      "src/TestPackBuildOutputs.cpp",
+      "src/TestPackBuildPlanner.cpp",
+      "src/TestPackBuildReferences.cpp",
+      "src/TestPackBuildRun.cpp",
+      "src/TestPackBuildSteps.cpp",
+      "src/TestPackProjectContract.cpp",
+      "src/TestPackProjectModel.cpp",
+      "src/TestPackProjectOperations.cpp",
+      "src/TestPackProjectScript.cpp",
+      "src/TestPackProjectTable.cpp",
+      "src/TestPlatformProfiles.cpp"
     } )
 
 
 configuration( {} )
-includedirs( { "../../common/include", "../../common/test/include", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefIMAGE/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVFS/include", "../../tools/AssetConverterLib/include" } )
+includedirs( { "../../common/include", "../../common/test/include", "../../dependencies/cgltf/include", "../../dependencies/dr_libs", "../../dependencies/facebook/zstd/lib", "../../dependencies/freetype/include", "../../dependencies/freetype/include/freetype", "../../dependencies/freetype/include/freetype/config", "../../dependencies/freetype/include/freetype/internal", "../../dependencies/freetype/include/freetype/internal/services", "../../dependencies/freetype/src", "../../dependencies/freetype/src/winfonts", "../../dependencies/json-builder", "../../dependencies/json-parser", "../../dependencies/libparsifal/include", "../../dependencies/libparsifal/include/libparsifal", "../../dependencies/lz4/lz4/lib", "../../dependencies/meshoptimizer/include", "../../dependencies/minizip", "../../dependencies/monocypher/include", "../../dependencies/zziplib", "../../dependencies/zziplib/zzip", "../../platform/gucefANIMATION/include", "../../platform/gucefAUDIO/include", "../../platform/gucefAUDIO/include/c_api", "../../platform/gucefCOM/include", "../../platform/gucefCOMCORE/include", "../../platform/gucefCORE/include", "../../platform/gucefCORE/include/c_api", "../../platform/gucefGEOMETRY/include", "../../platform/gucefGUI/include", "../../platform/gucefGUPPACK/include", "../../platform/gucefIMAGE/include", "../../platform/gucefINPUT/include", "../../platform/gucefMATERIAL/include", "../../platform/gucefMATH/include", "../../platform/gucefMATH/src", "../../platform/gucefMT/include", "../../platform/gucefVECTORGFX/include", "../../platform/gucefVECTORGFX/src", "../../platform/gucefVFS/include", "../../platform/gucefVIDEO/include", "../../platform/gucefVIDEO/include/c_api", "../../platform/gucefWEB/include", "../../plugins/ASSETS/assetpluginGLTF/include", "../../plugins/AUDIO/audiocodecpluginFLAC/include", "../../plugins/AUDIO/audiocodecpluginMP3/include", "../../plugins/CORE/codecspluginLZ4/include", "../../plugins/CORE/codecspluginMONOCYPHER/include", "../../plugins/CORE/codecspluginZLIB/include", "../../plugins/CORE/codecspluginZSTD/include", "../../plugins/CORE/dstorepluginJSONPARSER/include", "../../plugins/CORE/dstorepluginPARSIFALXML/include", "../../plugins/GUI/fontpluginFREETYPE/include", "../../plugins/VFS/vfspluginGUPPACK/include", "../../plugins/VFS/vfspluginZIP/include", "../../tools/AssetConverterLib/include" } )
 
 configuration( { "LINUX32" } )
-includedirs( { "../../platform/gucefCORE/include/linux", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/linux", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
 
 configuration( { "LINUX64" } )
-includedirs( { "../../platform/gucefCORE/include/linux", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/linux", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "include" } )
+includedirs( { "../../dependencies/libogg/include", "../../dependencies/libogg/include/ogg", "../../dependencies/libogg/src", "../../dependencies/libvorbis/include", "../../dependencies/libvorbis/include/vorbis", "../../dependencies/libvorbis/lib", "../../dependencies/libvorbis/lib/books/coupled", "../../dependencies/libvorbis/lib/books/floor", "../../dependencies/libvorbis/lib/books/uncoupled", "../../dependencies/libvorbis/lib/modes", "../../dependencies/opus/.", "../../dependencies/opus/celt", "../../dependencies/opus/celt/arm", "../../dependencies/opus/celt/mips", "../../dependencies/opus/celt/x86", "../../dependencies/opus/include", "../../dependencies/opus/silk", "../../dependencies/opus/silk/arm", "../../dependencies/opus/silk/fixed", "../../dependencies/opus/silk/fixed/arm", "../../dependencies/opus/silk/fixed/mips", "../../dependencies/opus/silk/float", "../../dependencies/opus/silk/mips", "../../dependencies/opus/silk/x86", "../../dependencies/opus/src", "../../dependencies/opusfile/include", "../../dependencies/opusfile/src", "../../platform/gucefCORE/include/mswin", "../../platform/gucefMT/include/mswin", "../../plugins/AUDIO/audiocodecpluginOGG/include", "../../plugins/IMAGE/imgcompresspluginSQUISH/include", "include" } )

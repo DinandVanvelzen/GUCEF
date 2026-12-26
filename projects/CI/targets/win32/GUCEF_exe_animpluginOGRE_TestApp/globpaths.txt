@@ -14,6 +14,7 @@ dependencies/Ogre/include/*
 dependencies/cgltf/*
 dependencies/json-builder/*
 dependencies/json-parser/*
+dependencies/meshoptimizer/*
 dependencies/pugixml/*
 dependencies/zlib/*
 platform/gucefANIMATION/*
@@ -21,13 +22,16 @@ platform/gucefAUDIO/*
 platform/gucefBEHAVETREE/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
 platform/gucefSFX/*
+platform/gucefVECTORGFX/*
 platform/gucefVFS/*
+platform/gucefVIDEO/*
 plugins/ANIMATION/animpluginOGRE/*
 plugins/ASSETS/assetcookerOGRE/*
 plugins/ASSETS/assetcookerOGRECOMMON/*

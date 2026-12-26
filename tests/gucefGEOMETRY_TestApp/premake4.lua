@@ -49,6 +49,7 @@ configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
   "include/TestAudioOcclusion.h",
+  "include/TestCellDistanceField.h",
   "include/TestClosestPoints.h",
   "include/TestContainment.h",
   "include/TestConvexDecomposition.h",
@@ -101,6 +102,7 @@ files( {
   "include/TestSimplification.h",
   "include/TestSpatialReference.h",
   "include/TestSpatialStructures.h",
+  "include/TestSteppedSurface.h",
   "include/TestSweeps.h",
   "include/TestTimeOfImpact.h",
   "include/TestTransformGizmo.h",
@@ -117,6 +119,7 @@ configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
   "src/TestAudioOcclusion.cpp",
+  "src/TestCellDistanceField.cpp",
   "src/TestClosestPoints.cpp",
   "src/TestContainment.cpp",
   "src/TestConvexDecomposition.cpp",
@@ -162,6 +165,7 @@ files( {
   "src/TestShapes3D.cpp",
   "src/TestSimplification.cpp",
   "src/TestSpatialStructures.cpp",
+  "src/TestSteppedSurface.cpp",
   "src/TestSweeps.cpp",
   "src/TestTimeOfImpact.cpp",
   "src/TestTransformGizmo.cpp",

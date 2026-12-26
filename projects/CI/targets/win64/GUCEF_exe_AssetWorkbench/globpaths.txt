@@ -41,9 +41,13 @@ dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
 dependencies/libogg/*
+dependencies/libparsifal/*
 dependencies/libsquish/*
 dependencies/libvorbis/*
+dependencies/libvpx/*
+dependencies/libwebm/*
 dependencies/lz4/lz4/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/ooz/*
@@ -67,6 +71,7 @@ platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*
@@ -94,6 +99,7 @@ plugins/ASSETS/assetpluginUNITY/*
 plugins/ASSETS/assetpluginUNREAL/*
 plugins/ASSETS/assetpluginUSD/*
 plugins/AUDIO/audiocodecpluginFLAC/*
+plugins/AUDIO/audiocodecpluginMP3/*
 plugins/AUDIO/audiocodecpluginOGG/*
 plugins/AUDIO/audiodriverWASAPI/*
 plugins/COMCORE/dbpluginVFSTABLES/*
@@ -102,6 +108,7 @@ plugins/CORE/codecspluginMONOCYPHER/*
 plugins/CORE/codecspluginZLIB/*
 plugins/CORE/codecspluginZSTD/*
 plugins/CORE/dstorepluginJSONPARSER/*
+plugins/CORE/dstorepluginPARSIFALXML/*
 plugins/CORE/tablecodecpluginPARQUET/*
 plugins/GUI/fontpluginFREETYPE/*
 plugins/GUI/guidriverImGui/*
@@ -117,6 +124,7 @@ plugins/IMAGE/imgcompresspluginSQUISH/*
 plugins/IMAGE/imgpluginFreeImage/*
 plugins/INPUT/inputdriverMSWINMSG/*
 plugins/OGRENEXT/OgreNextCodec_GucefIMAGE/*
+plugins/OGRENEXT/OgreNextPlugin_GucefTerrain/*
 plugins/OGRENEXT/OgreNextPlugin_GucefVFS/*
 plugins/OGRE/OgreCodec_GucefIMAGE/*
 plugins/OGRE/OgrePlugin_GucefParticleFX/*
@@ -126,10 +134,12 @@ plugins/SHARED/pluginglueOGRECOMMON/*
 plugins/SHARED/pluginglueOGRENEXT/*
 plugins/VFS/vfspluginCFB/*
 plugins/VFS/vfspluginDRN/*
+plugins/VFS/vfspluginGUPPACK/*
 plugins/VFS/vfspluginISO9660/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginUNITYPACKAGE/*
 plugins/VFS/vfspluginZIP/*
+plugins/VIDEO/videocodecpluginWEBM/*
 tools/AssetConverterLib/*
 tools/AssetStoreConverterHook/*
 tools/AssetWorkbench/*

@@ -40,6 +40,7 @@ dependencies/json-builder/*
 dependencies/json-parser/*
 dependencies/libarchive/*
 dependencies/libsquish/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/monocypher/*
 dependencies/pugixml/*
@@ -59,6 +60,7 @@ platform/gucefDRN/*
 platform/gucefDRNUTILS/*
 platform/gucefGEOMETRY/*
 platform/gucefGUI/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*

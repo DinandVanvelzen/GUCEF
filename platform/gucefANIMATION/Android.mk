@@ -113,6 +113,9 @@ LOCAL_SRC_FILES := \
   src/gucefANIMATION_CModifierNode.cpp \
   src/gucefANIMATION_CModule.cpp \
   src/gucefANIMATION_CMoveKeysCommand.cpp \
+  src/gucefANIMATION_CMuscleBodyModel.cpp \
+  src/gucefANIMATION_CMuscleBodyPart.cpp \
+  src/gucefANIMATION_CMuscleReferenceRole.cpp \
   src/gucefANIMATION_CMuscleSpaceDecoder.cpp \
   src/gucefANIMATION_CMuscleTable.cpp \
   src/gucefANIMATION_CPastePoseCommand.cpp \

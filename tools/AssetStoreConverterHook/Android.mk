@@ -33,10 +33,11 @@ LOCAL_SRC_FILES := \
   src/AssetStoreConverterHook_CConverterHookSettings.cpp \
   src/AssetStoreConverterHook_CConverterLicenceDecision.cpp \
   src/AssetStoreConverterHook_CConverterPack.cpp \
-  src/AssetStoreConverterHook_CCookPhaseLock.cpp \
   src/AssetStoreConverterHook_CLicenceRecordBuilder.cpp \
   src/AssetStoreConverterHook_CModule.cpp \
   src/AssetStoreConverterHook_CPackIndexOperations.cpp \
+  src/AssetStoreConverterHook_CPackProjectHookHost.cpp \
+  src/AssetStoreConverterHook_CPackProjectHookOperations.cpp \
   src/AssetStoreConverterHook_CPendingChange.cpp \
   src/AssetStoreConverterHook_CPendingChangeStore.cpp \
   src/AssetStoreConverterHook_CPipelineAnalysisOperations.cpp \
@@ -50,12 +51,15 @@ LOCAL_SRC_FILES := \
   src/AssetStoreConverterHook_CPipelinePlanStore.cpp \
   src/AssetStoreConverterHook_CPipelineResourceOperations.cpp \
   src/AssetStoreConverterHook_CPipelineRunOperations.cpp \
+  src/AssetStoreConverterHook_CStorePackConnection.cpp \
+  src/AssetStoreConverterHook_CStorePackSourceResolver.cpp \
   src/AssetStoreConverterHook_CTextLineDiff.cpp \
   src/AssetStoreConverterHook_CWorkbenchProcessRenderHook.cpp
 
 LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/include \
   $(MY_MODULE_PATH)/../../common/include \
+  $(MY_MODULE_PATH)/../../dependencies/meshoptimizer/include \
   $(MY_MODULE_PATH)/../../platform/gucefANIMATION/include \
   $(MY_MODULE_PATH)/../../platform/gucefASSETSTORE/include \
   $(MY_MODULE_PATH)/../../platform/gucefAUDIO/include \
@@ -70,12 +74,17 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefDRN/include \
   $(MY_MODULE_PATH)/../../platform/gucefDRNUTILS/include \
   $(MY_MODULE_PATH)/../../platform/gucefGEOMETRY/include \
+  $(MY_MODULE_PATH)/../../platform/gucefGUPPACK/include \
   $(MY_MODULE_PATH)/../../platform/gucefIMAGE/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATERIAL/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVECTORGFX/src \
   $(MY_MODULE_PATH)/../../platform/gucefVFS/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include \
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include/c_api \
   $(MY_MODULE_PATH)/../../platform/gucefWEB/include \
   $(MY_MODULE_PATH)/../AssetConverterLib/include
 

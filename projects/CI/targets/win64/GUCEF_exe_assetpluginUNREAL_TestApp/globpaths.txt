@@ -1,6 +1,8 @@
 common/include/*
 common/test/include/*
+dependencies/FreeImage/*
 dependencies/libarchive/*
+dependencies/meshoptimizer/*
 dependencies/minizip/*
 dependencies/ooz/*
 dependencies/zlib/*
@@ -10,14 +12,18 @@ platform/gucefAUDIO/*
 platform/gucefBEHAVETREE/*
 platform/gucefCORE/*
 platform/gucefGEOMETRY/*
+platform/gucefGUPPACK/*
 platform/gucefIMAGE/*
 platform/gucefINPUT/*
 platform/gucefMATERIAL/*
 platform/gucefMATH/*
 platform/gucefMT/*
+platform/gucefVECTORGFX/*
 platform/gucefVFS/*
+platform/gucefVIDEO/*
 plugins/ASSETS/assetpluginUNREAL/*
 plugins/CORE/codecspluginZLIB/*
+plugins/IMAGE/imgpluginFreeImage/*
 plugins/VFS/vfspluginLIBARCHIVE/*
 plugins/VFS/vfspluginZIP/*
 tests/assetpluginUNREAL_TestApp/*

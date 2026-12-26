@@ -13,6 +13,7 @@
 
 set( HEADER_FILES 
   include/TestAudioOcclusion.h
+  include/TestCellDistanceField.h
   include/TestClosestPoints.h
   include/TestContainment.h
   include/TestConvexDecomposition.h
@@ -65,6 +66,7 @@ set( HEADER_FILES
   include/TestSimplification.h
   include/TestSpatialReference.h
   include/TestSpatialStructures.h
+  include/TestSteppedSurface.h
   include/TestSweeps.h
   include/TestTimeOfImpact.h
   include/TestTransformGizmo.h
@@ -77,6 +79,7 @@ set( HEADER_FILES
 
 set( SOURCE_FILES 
   src/TestAudioOcclusion.cpp
+  src/TestCellDistanceField.cpp
   src/TestClosestPoints.cpp
   src/TestContainment.cpp
   src/TestConvexDecomposition.cpp
@@ -122,6 +125,7 @@ set( SOURCE_FILES
   src/TestShapes3D.cpp
   src/TestSimplification.cpp
   src/TestSpatialStructures.cpp
+  src/TestSteppedSurface.cpp
   src/TestSweeps.cpp
   src/TestTimeOfImpact.cpp
   src/TestTransformGizmo.cpp

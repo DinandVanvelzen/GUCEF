@@ -99,6 +99,10 @@ LOCAL_SRC_FILES := \
   src/gucefASSETSTORE_CAssetPackIndexOutcome.cpp \
   src/gucefASSETSTORE_CAssetPackIndexReport.cpp \
   src/gucefASSETSTORE_CAssetPackIndexRequest.cpp \
+  src/gucefASSETSTORE_CAssetPackProjectOperations.cpp \
+  src/gucefASSETSTORE_CAssetPackProjectPrompt.cpp \
+  src/gucefASSETSTORE_CAssetPackProjectTool.cpp \
+  src/gucefASSETSTORE_CAssetPackProjectToolSchemas.cpp \
   src/gucefASSETSTORE_CAssetPackRecord.cpp \
   src/gucefASSETSTORE_CAssetPackRegeneration.cpp \
   src/gucefASSETSTORE_CAssetPackReprocessJob.cpp \

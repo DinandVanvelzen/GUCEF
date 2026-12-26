@@ -41,7 +41,8 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../platform/gucefMT/include \
   $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include \
-  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include/c_api
+  $(MY_MODULE_PATH)/../../platform/gucefVIDEO/include/c_api \
+  $(MY_MODULE_PATH)/../../plugins/VIDEO/videocodecpluginSMK/include
 
 LOCAL_CFLAGS := -DGUCEF_VIDEO_TESTAPP_BUILD_MODULE -DMODULE_CONSENSUS_NAME=gucefVIDEO_TestApp -DMODULE_NAME=gucefVIDEO_TestApp
 

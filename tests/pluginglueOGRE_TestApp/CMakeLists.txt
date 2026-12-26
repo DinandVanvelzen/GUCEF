@@ -70,6 +70,7 @@ if (LINUX32)
     include/common/TestIOAccessArchive.h
     include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
+    include/common/TestTerrainReference.h
     include/common/TestVfsArchive.h
   )
 
@@ -132,6 +133,7 @@ if (LINUX32)
     src/common/TestIOAccessArchive.cpp
     src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
+    src/common/TestTerrainReference.cpp
     src/common/TestVfsArchive.cpp
   )
 
@@ -195,6 +197,7 @@ elseif (LINUX64)
     include/common/TestIOAccessArchive.h
     include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
+    include/common/TestTerrainReference.h
     include/common/TestVfsArchive.h
   )
 
@@ -257,6 +260,7 @@ elseif (LINUX64)
     src/common/TestIOAccessArchive.cpp
     src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
+    src/common/TestTerrainReference.cpp
     src/common/TestVfsArchive.cpp
   )
 
@@ -320,6 +324,7 @@ elseif (WIN32)
     include/common/TestIOAccessArchive.h
     include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
+    include/common/TestTerrainReference.h
     include/common/TestVfsArchive.h
   )
 
@@ -382,6 +387,7 @@ elseif (WIN32)
     src/common/TestIOAccessArchive.cpp
     src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
+    src/common/TestTerrainReference.cpp
     src/common/TestVfsArchive.cpp
   )
 
@@ -445,6 +451,7 @@ elseif (WIN64)
     include/common/TestIOAccessArchive.h
     include/common/TestSfxConversion.h
     include/common/TestStreamAdapters.h
+    include/common/TestTerrainReference.h
     include/common/TestVfsArchive.h
   )
 
@@ -507,6 +514,7 @@ elseif (WIN64)
     src/common/TestIOAccessArchive.cpp
     src/common/TestSfxConversion.cpp
     src/common/TestStreamAdapters.cpp
+    src/common/TestTerrainReference.cpp
     src/common/TestVfsArchive.cpp
   )
 
