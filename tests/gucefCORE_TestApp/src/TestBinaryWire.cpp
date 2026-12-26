@@ -22,6 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
 #include <string.h>
 
 #ifndef GUCEF_CORE_CBINARYWIREWRITER_H
@@ -68,6 +69,11 @@
 #include "gucefCORE_CUtf8String.h"
 #define GUCEF_CORE_CUTF8STRING_H
 #endif /* GUCEF_CORE_CUTF8STRING_H ? */
+
+#ifndef GUCEF_MT_DVMTOSWRAP_H
+#include "gucefMT_dvmtoswrap.h"
+#define GUCEF_MT_DVMTOSWRAP_H
+#endif /* GUCEF_MT_DVMTOSWRAP_H ? */
 
 #include "TestBinaryWire.h"
 
@@ -426,6 +432,19 @@ PerformBinaryWireTests( void )
         ASSERT_TRUE( VariantRoundTrips( CVariant( (Float32) 1.5f ) ) );
         ASSERT_TRUE( VariantRoundTrips( CVariant( (Float64) -3.25 ) ) );
         ASSERT_TRUE( VariantRoundTrips( CVariant( CUtf8String( "hello" ) ) ) );
+        ASSERT_TRUE( VariantRoundTrips( CVariant( CUtf8String::Empty ) ) );
+        {
+            const Int64 beTicks = SwapEndianInt64( -123456789LL );
+            CVariant beTs;
+            beTs.Set( &beTicks, sizeof( beTicks ), GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH, false );
+            CDynamicBuffer beBuf;
+            CBinaryWireWriter beWriter( beBuf );
+            ASSERT_TRUE( beWriter.WriteVariant( beTs ) );
+            CBinaryWireReader beReader( beBuf );
+            CVariant backTs;
+            ASSERT_TRUE( beReader.ReadVariant( backTs ) && beReader.IsAtEnd() );
+            ASSERT_TRUE( backTs.AsInt64() == -123456789LL );
+        }
         ASSERT_TRUE( VariantRoundTrips( CVariant( CDecimal::Parse( "1.50" ) ) ) );
         ASSERT_TRUE( VariantRoundTrips( CDataTableValues::Date( -400 ) ) );
         ASSERT_TRUE( VariantRoundTrips( CDataTableValues::Timestamp( -123456789LL, DATATABLE_TIMEUNIT_MICROSECONDS ) ) );
@@ -565,6 +584,133 @@ PerformBinaryWireTests( void )
         exactWriter.WriteBytes( data, 36 );
         ASSERT_FALSE( exactWriter.HasFailed() );
         ASSERT_TRUE( 100 == exact.GetDataSize() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_BENCHMARK_TESTCASE( "Benchmark: CBinaryWireWriter and CBinaryWireReader Fixed64, String, and Variant hot paths" )
+    try
+    {
+        const UInt32 rounds = 5;
+        const UInt32 fixedCount = 200000;
+        const UInt32 stringCount = 50000;
+        const UInt32 variantCount = 30000;
+
+        // 1. WriteFixed64 + ReadFixed64
+        CDynamicBuffer fixedBuf( fixedCount * 8, true );
+        Float64 fixedTimesMs[ 5 ] = { 0.0 };
+        UInt64 fixedChecksum = 0;
+        for ( UInt32 r = 0; r <= rounds; ++r )
+        {
+            const UInt64 start = MT::PrecisionTickCount();
+            CBinaryWireWriter writer( fixedBuf );
+            for ( UInt32 i = 0; i < fixedCount; ++i )
+                writer.WriteFixed64( 0x0123456789ABCDEFULL ^ (UInt64) i );
+            ASSERT_FALSE( writer.HasFailed() );
+
+            CBinaryWireReader reader( fixedBuf );
+            UInt64 v = 0;
+            UInt64 sum = 0;
+            for ( UInt32 i = 0; i < fixedCount; ++i )
+            {
+                ASSERT_TRUE( reader.ReadFixed64( v ) );
+                sum ^= v;
+            }
+            const Float64 elapsedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+            fixedChecksum ^= sum;
+            if ( r > 0 )
+                fixedTimesMs[ r - 1 ] = elapsedMs;
+        }
+        std::sort( fixedTimesMs, fixedTimesMs + rounds );
+        const Float64 fixedMedianMs = fixedTimesMs[ rounds / 2 ];
+
+        // 2. WriteString + ReadString (32-byte UTF-8)
+        const CString sampleStr( "0123456789abcdef0123456789abcdef" );
+        CDynamicBuffer strBuf( stringCount * 40, true );
+        Float64 strTimesMs[ 5 ] = { 0.0 };
+        UInt64 strChecksum = 0;
+        for ( UInt32 r = 0; r <= rounds; ++r )
+        {
+            const UInt64 start = MT::PrecisionTickCount();
+            CBinaryWireWriter writer( strBuf );
+            for ( UInt32 i = 0; i < stringCount; ++i )
+                writer.WriteString( sampleStr );
+            ASSERT_FALSE( writer.HasFailed() );
+
+            CBinaryWireReader reader( strBuf );
+            CString out;
+            UInt64 sum = 0;
+            for ( UInt32 i = 0; i < stringCount; ++i )
+            {
+                ASSERT_TRUE( reader.ReadString( out ) );
+                sum += out.ByteSize();
+            }
+            const Float64 elapsedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+            strChecksum += sum;
+            if ( r > 0 )
+                strTimesMs[ r - 1 ] = elapsedMs;
+        }
+        std::sort( strTimesMs, strTimesMs + rounds );
+        const Float64 strMedianMs = strTimesMs[ rounds / 2 ];
+
+        // 3. WriteVariant + ReadVariant (UTF-8 string + LE timestamp + BE timestamp + UInt64)
+        const CVariant vStr( CUtf8String( "binary-wire-variant-bench-value" ) );
+        const Int64 tsTicks = 1700000000123456LL;
+        CVariant vTsLe;
+        vTsLe.Set( &tsTicks, sizeof( tsTicks ), GUCEF_DATATYPE_LE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH, false );
+        const Int64 tsTicksBe = SwapEndianInt64( tsTicks );
+        CVariant vTsBe;
+        vTsBe.Set( &tsTicksBe, sizeof( tsTicksBe ), GUCEF_DATATYPE_BE_TIMESTAMP_IN_MICROS_SINCE_UNIX_EPOCH, false );
+        const CVariant vU64( (UInt64) 0xDEADBEEFCAFEBABEULL );
+
+        CDynamicBuffer varBuf( variantCount * 64, true );
+        Float64 varTimesMs[ 5 ] = { 0.0 };
+        UInt64 varChecksum = 0;
+        for ( UInt32 r = 0; r <= rounds; ++r )
+        {
+            const UInt64 start = MT::PrecisionTickCount();
+            CBinaryWireWriter writer( varBuf );
+            for ( UInt32 i = 0; i < variantCount; ++i )
+            {
+                writer.WriteVariant( vStr );
+                writer.WriteVariant( vTsLe );
+                writer.WriteVariant( vTsBe );
+                writer.WriteVariant( vU64 );
+            }
+            ASSERT_FALSE( writer.HasFailed() );
+
+            CBinaryWireReader reader( varBuf );
+            CVariant out;
+            UInt64 sum = 0;
+            for ( UInt32 i = 0; i < variantCount; ++i )
+            {
+                ASSERT_TRUE( reader.ReadVariant( out ) );
+                sum += out.ByteSize( false );
+                ASSERT_TRUE( reader.ReadVariant( out ) );
+                sum += (UInt64) out.AsInt64();
+                ASSERT_TRUE( reader.ReadVariant( out ) );
+                sum += (UInt64) out.AsInt64();
+                ASSERT_TRUE( reader.ReadVariant( out ) );
+                sum += out.AsUInt64();
+            }
+            const Float64 elapsedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+            varChecksum += sum;
+            if ( r > 0 )
+                varTimesMs[ r - 1 ] = elapsedMs;
+        }
+        std::sort( varTimesMs, varTimesMs + rounds );
+        const Float64 varMedianMs = varTimesMs[ rounds / 2 ];
+
+        ASSERT_TRUE( strChecksum > 0 && varChecksum > 0 && ( fixedChecksum != 0 || fixedCount > 0 ) );
+        GUCEF_LOG( LOGLEVEL_IMPORTANT, "BinaryWireBenchmark: fixed64 count=" << fixedCount
+            << " medianMs=" << fixedMedianMs << " nsPerItem=" << ( fixedMedianMs * 1000000.0 / fixedCount ) );
+        GUCEF_LOG( LOGLEVEL_IMPORTANT, "BinaryWireBenchmark: string32 count=" << stringCount
+            << " medianMs=" << strMedianMs << " nsPerItem=" << ( strMedianMs * 1000000.0 / stringCount ) );
+        GUCEF_LOG( LOGLEVEL_IMPORTANT, "BinaryWireBenchmark: variantMix sets=" << variantCount
+            << " medianMs=" << varMedianMs << " nsPerSet=" << ( varMedianMs * 1000000.0 / variantCount ) );
     }
     catch ( ... )
     {

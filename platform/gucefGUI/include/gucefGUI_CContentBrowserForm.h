@@ -173,8 +173,10 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     };
 
     /** An item of the folder that is open */
-    struct GUCEF_GUI_PUBLIC_CPP SItem
+    class GUCEF_GUI_PUBLIC_CPP SItem
     {
+        public:
+
         CString name;
         CString path;               /**< a path of the file system of its root */
         bool isDirectory;
@@ -198,7 +200,7 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
         bool operator==( const SItem& other ) const;
         bool operator!=( const SItem& other ) const;
     };
-    typedef struct SItem TItem;
+    typedef class SItem TItem;
     typedef GUCEF::vector< TItem > TItemVector;
     typedef GUCEF::vector< Int32 > TInt32Vector;
 
@@ -415,13 +417,23 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
 
     private:
 
-    struct SRoot
+    class SRoot
     {
+        public:
+
         CString name;
         CORE::TFileSystemAccessPtr access;
         CString initialDirectory;
         CString topDirectory;
         CIContentItemOrder* order;   /**< not owned, NULL for none */
+
+        SRoot( void )
+            : name()
+            , access()
+            , initialDirectory()
+            , topDirectory()
+            , order( GUCEF_NULL )
+        {}
     };
     typedef GUCEF::vector< SRoot > TRootVector;
 
@@ -433,8 +445,10 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
     typedef GUCEF::vector< SLocation > TLocationVector;
 
     /** A folder in the tree */
-    struct STreeNode
+    class STreeNode
     {
+        public:
+
         CString treePath;           /**< the path of the item in the tree widget */
         CString label;
         Int32 parent;               /**< index in m_tree, -1 for the node of a root */
@@ -442,6 +456,16 @@ class GUCEF_GUI_PUBLIC_CPP CContentBrowserForm : public CFormEx ,
         bool loaded;
         bool removed;               /**< a placeholder that was replaced by the folders that were read */
         SLocation location;
+
+        STreeNode( void )
+            : treePath()
+            , label()
+            , parent( 0 )
+            , isPlaceholder( false )
+            , loaded( false )
+            , removed( false )
+            , location()
+        {}
     };
     typedef GUCEF::vector< STreeNode > TTreeNodeVector;
 

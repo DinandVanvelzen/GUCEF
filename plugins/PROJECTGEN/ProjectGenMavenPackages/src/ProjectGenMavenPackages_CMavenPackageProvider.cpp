@@ -74,11 +74,11 @@ const char* AbiLibDirPrefix = "android.";
 
 /*-------------------------------------------------------------------------*/
 
-std::vector< CORE::CString >
+CORE::CString::StringVector
 ListEntries( const CORE::CString& dir, bool dirs )
 {GUCEF_TRACE;
 
-    std::vector< CORE::CString > result;
+    CORE::CString::StringVector result;
     CORE::SDI_Data* data = CORE::DI_First_Dir_Entry( dir.C_String() );
     if ( GUCEF_NULL != data )
     {
@@ -249,7 +249,7 @@ CMavenPackageProvider::ParseChecksumFile( const CORE::CString& text )
 
 /*-------------------------------------------------------------------------*/
 
-std::vector< CORE::CString >
+CORE::CString::StringVector
 CMavenPackageProvider::GetAbis( const CPackageFeed& feed )
 {GUCEF_TRACE;
 
@@ -258,7 +258,7 @@ CMavenPackageProvider::GetAbis( const CPackageFeed& feed )
         abis = "arm64-v8a,x86_64";
     abis = abis.ReplaceChar( ';', ',' );
 
-    std::vector< CORE::CString > result;
+    CORE::CString::StringVector result;
     CORE::CString::StringVector parts = abis.ParseElements( ',', false );
     for ( size_t i=0; i<parts.size(); ++i )
     {
@@ -372,14 +372,14 @@ CMavenPackageProvider::Unpack( const CPackageFeed& feed      ,
     }
 
     // the ABIs of the build are all that is kept
-    std::vector< CORE::CString > abis = GetAbis( feed );
+    CORE::CString::StringVector abis = GetAbis( feed );
     CORE::CString modulesDir = CORE::CombinePath( CORE::CombinePath( destDir, PrefabDirName ), "modules" );
-    std::vector< CORE::CString > modules = ListEntries( modulesDir, true );
+    CORE::CString::StringVector modules = ListEntries( modulesDir, true );
     size_t kept = 0;
     for ( size_t m=0; m<modules.size(); ++m )
     {
         CORE::CString libsDir = CORE::CombinePath( CORE::CombinePath( modulesDir, modules[ m ] ), "libs" );
-        std::vector< CORE::CString > abiDirs = ListEntries( libsDir, true );
+        CORE::CString::StringVector abiDirs = ListEntries( libsDir, true );
         for ( size_t a=0; a<abiDirs.size(); ++a )
         {
             CORE::CString abi = abiDirs[ a ];
@@ -410,9 +410,9 @@ CMavenPackageProvider::DescribePackage( const CPackageFeed& feed                
 {GUCEF_TRACE;
 
     CORE::CString modulesDir = CORE::CombinePath( CORE::CombinePath( packageDir, PrefabDirName ), "modules" );
-    std::vector< CORE::CString > available = ListEntries( modulesDir, true );
+    CORE::CString::StringVector available = ListEntries( modulesDir, true );
 
-    std::vector< CORE::CString > wanted;
+    CORE::CString::StringVector wanted;
     CORE::CString prefab = GetOption( definition, "Prefab", CORE::CString::Empty );
     if ( prefab.IsNULLOrEmpty() )
     {
@@ -438,7 +438,7 @@ CMavenPackageProvider::DescribePackage( const CPackageFeed& feed                
         return false;
     }
 
-    std::vector< CORE::CString > abis = GetAbis( feed );
+    CORE::CString::StringVector abis = GetAbis( feed );
     CORE::CString includes;
     CORE::CString libPaths;
     CORE::CString dependencies;
@@ -459,7 +459,7 @@ CMavenPackageProvider::DescribePackage( const CPackageFeed& feed                
             CORE::CString pathWithToken = moduleRel + "/libs/" + AbiLibDirPrefix + "#$#TARGETABI#$#";
             libPaths += ( libPaths.IsNULLOrEmpty() ? "" : ";" ) + pathWithToken;
 
-            std::vector< CORE::CString > files = ListEntries( abiDir, false );
+            CORE::CString::StringVector files = ListEntries( abiDir, false );
             for ( size_t f=0; f<files.size(); ++f )
             {
                 const CORE::CString& file = files[ f ];

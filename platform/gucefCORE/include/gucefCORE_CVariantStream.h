@@ -311,6 +311,11 @@ class GUCEF_CORE_PUBLIC_CPP CVariantStream
     private:
 
     /**
+     *  Returns the underlying buffer, allocating it on demand (e.g. after a move).
+     */
+    CDynamicBuffer& EnsureBuffer( void );
+
+    /**
      *  Reads the value at the read position. False at the end of the data (the normal end of reading, not logged)
      *  and for a value that cannot be read (logged by the serializer once: the same value is not read again until
      *  data is added, the stream is reset or ResetValidState() is called). Either makes the stream invalid.

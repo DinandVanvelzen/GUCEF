@@ -133,12 +133,48 @@ CIMGCodec::Encode( CORE::CIOAccess& source ,
 /*-------------------------------------------------------------------------*/
 
 bool
+CIMGCodec::Encode( CORE::CIOAccess& source        ,
+                   CORE::CIOAccess& dest          ,
+                   const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    return m_codecPtr->Encode( source ,
+                               dest   ,
+                               params );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CIMGCodec::Decode( CORE::CIOAccess& source ,
                    CORE::CIOAccess& dest   )
 {GUCEF_TRACE;
 
     return m_codecPtr->Decode( source ,
                                dest   );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CIMGCodec::GetSerializedImageSize( const CImage& image )
+{GUCEF_TRACE;
+
+    if ( !image.HasFrames() )
+        return 0;
+
+    UInt32 totalSize = sizeof( TImageInfo );
+    const UInt32 frameCount = image.GetFrameCount();
+    for ( UInt32 frameNr=0; frameNr<frameCount; ++frameNr )
+    {
+        totalSize += sizeof( TImageFrameInfo );
+        const CImage::TMipMapList& mipMapList = image.GetFrame( frameNr );
+        const UInt32 mipCount = static_cast< UInt32 >( mipMapList.size() );
+        totalSize += mipCount * sizeof( TImageMipMapLevelInfo );
+        for ( UInt32 mipLvl=0; mipLvl<mipCount; ++mipLvl )
+            totalSize += mipMapList[ mipLvl ]->GetTotalSizeInBytes();
+    }
+    return totalSize;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -207,7 +243,11 @@ CIMGCodec::Encode( const CImage& inputImage       ,
                    CORE::CIOAccess& encodedOutput )
 {GUCEF_TRACE;
 
-    CORE::CDynamicBuffer inputBuffer( 102400, true );
+    const UInt32 serializedSize = GetSerializedImageSize( inputImage );
+    if ( 0 == serializedSize )
+        return false;
+
+    CORE::CDynamicBuffer inputBuffer( serializedSize, true );
     CORE::CDynamicBufferAccess bufferAccess( &inputBuffer, false );
     if ( !SerializeImage( inputImage, bufferAccess ) )
         return false;
@@ -217,6 +257,29 @@ CIMGCodec::Encode( const CImage& inputImage       ,
     bufferAccess.Setpos( 0 );
     return Encode( bufferAccess  ,
                    encodedOutput );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CIMGCodec::Encode( const CImage& inputImage       ,
+                   CORE::CIOAccess& encodedOutput ,
+                   const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    const UInt32 serializedSize = GetSerializedImageSize( inputImage );
+    if ( 0 == serializedSize )
+        return false;
+
+    CORE::CDynamicBuffer inputBuffer( serializedSize, true );
+    CORE::CDynamicBufferAccess bufferAccess( &inputBuffer, false );
+    if ( !SerializeImage( inputImage, bufferAccess ) )
+        return false;
+
+    bufferAccess.Setpos( 0 );
+    return Encode( bufferAccess  ,
+                   encodedOutput ,
+                   params        );
 }
 
 /*-------------------------------------------------------------------------*/

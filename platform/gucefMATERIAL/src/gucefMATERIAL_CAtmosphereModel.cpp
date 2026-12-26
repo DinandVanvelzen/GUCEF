@@ -39,6 +39,11 @@
 #define GUCEF_MATH_VECTORS_H
 #endif /* GUCEF_MATH_VECTORS_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -59,18 +64,12 @@ namespace {
 const Float64 Pi = MATH::CTMathConstants< Float64 >::Pi();
 const UInt32 IntegrationSteps = 2048;
 
-inline bool
-IsFiniteValue( Float64 v )
-{
-    return v == v && v - v == 0.0;
-}
-
 /** Checks the parameters of the atmosphere that the integration divides by or takes the root of */
 bool
 ValidateSky( const CAtmosphereModel::TSky& sky, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( !( sky.groundSphereRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !IsFiniteValue( sky.groundSphereRadius ) || !IsFiniteValue( sky.atmosphereHeight ) )
+    if ( !( sky.groundSphereRadius > 0.0f ) || !( sky.atmosphereHeight > 0.0f ) || !MATH::IsFinite( sky.groundSphereRadius ) || !MATH::IsFinite( sky.atmosphereHeight ) )
     {
         problem = "the ground sphere radius and the atmosphere height must be positive finite numbers";
         return false;
@@ -87,8 +86,8 @@ ValidateSky( const CAtmosphereModel::TSky& sky, CORE::CString& problem )
     }
     for ( UInt32 i=0; i<3; ++i )
     {
-        if ( !IsFiniteValue( sky.rayleighScattering[ i ] ) || !IsFiniteValue( sky.mieScattering[ i ] ) ||
-             !IsFiniteValue( sky.mieAbsorption[ i ] ) || !IsFiniteValue( sky.ozoneAbsorption[ i ] ) )
+        if ( !MATH::IsFinite( sky.rayleighScattering[ i ] ) || !MATH::IsFinite( sky.mieScattering[ i ] ) ||
+             !MATH::IsFinite( sky.mieAbsorption[ i ] ) || !MATH::IsFinite( sky.ozoneAbsorption[ i ] ) )
         {
             problem = "a scattering or absorption coefficient is not a finite number";
             return false;
@@ -96,7 +95,6 @@ ValidateSky( const CAtmosphereModel::TSky& sky, CORE::CString& problem )
     }
     return true;
 }
-
 
 /*-------------------------------------------------------------------------*/
 
@@ -267,7 +265,7 @@ CAtmosphereModel::Transmittance( const TSky& sky, Float32 altitude, Float32 elev
 
     if ( !ValidateSky( sky, problem ) )
         return false;
-    if ( !IsFiniteValue( altitude ) || !IsFiniteValue( elevation ) )
+    if ( !MATH::IsFinite( altitude ) || !MATH::IsFinite( elevation ) )
     {
         problem = "the altitude and the elevation must be finite numbers";
         return false;
@@ -353,7 +351,7 @@ bool
 CAtmosphereModel::SolarPosition( Float32 localSolarHours, Float32 latitudeDegrees, UInt32 dayOfYear, Float32& elevation, Float32& azimuth, CORE::CString& problem )
 {GUCEF_TRACE;
 
-    if ( !IsFiniteValue( localSolarHours ) || !IsFiniteValue( latitudeDegrees ) )
+    if ( !MATH::IsFinite( localSolarHours ) || !MATH::IsFinite( latitudeDegrees ) )
     {
         problem = "the time and the latitude must be finite numbers";
         return false;
@@ -396,7 +394,7 @@ CAtmosphereModel::MultipleScattering( const TSky& sky, Float32 altitude, Float32
 
     if ( !ValidateSky( sky, problem ) )
         return false;
-    if ( !IsFiniteValue( altitude ) || !IsFiniteValue( cosSunZenith ) )
+    if ( !MATH::IsFinite( altitude ) || !MATH::IsFinite( cosSunZenith ) )
     {
         problem = "the altitude and the sun angle must be finite numbers";
         return false;
@@ -459,7 +457,7 @@ CAtmosphereModel::SkyLuminance( const TSky& sky, Float32 altitude, const Float32
     MATH::TFloat64Vector3D viewDirection;
     MATH::TFloat64Vector3D sunDirection;
     if ( !MATH::TFloat64Vector3D( view[ 0 ], view[ 1 ], view[ 2 ] ).TryNormalize( viewDirection, 0.0 ) ||
-         !MATH::TFloat64Vector3D( sun[ 0 ], sun[ 1 ], sun[ 2 ] ).TryNormalize( sunDirection, 0.0 ) || !IsFiniteValue( altitude ) )
+         !MATH::TFloat64Vector3D( sun[ 0 ], sun[ 1 ], sun[ 2 ] ).TryNormalize( sunDirection, 0.0 ) || !MATH::IsFinite( altitude ) )
     {
         problem = "the view and sun directions must be finite vectors that are not zero, the altitude a finite number";
         return false;

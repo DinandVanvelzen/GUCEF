@@ -65,6 +65,16 @@
 #define GUCEF_GEOMETRY_SHAPES_H
 #endif /* GUCEF_GEOMETRY_SHAPES_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
+#ifndef GUCEF_MATERIAL_CLOOKSETTINGS_H
+#include "gucefMATERIAL_CLookSettings.h"
+#define GUCEF_MATERIAL_CLOOKSETTINGS_H
+#endif /* GUCEF_MATERIAL_CLOOKSETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -305,22 +315,6 @@ const char* const VolumeShapeNames[] = { "box", "sphere" };
 const char* const VolumeFalloffNames[] = { "linear", "quadratic", "quadraticHalvedDistance" };
 const char* const SkyKinds[] = { "", "atmosphere", "cubemap", "sphere", "gradient", "equirect", "unityProcedural", "mesh" };
 
-inline bool
-IsFinite( Float32 value )
-{
-    return value == value && value - value == 0.0f;
-}
-
-bool
-AreFinite( const Float32* values, UInt32 count )
-{GUCEF_TRACE;
-
-    for ( UInt32 i=0; i<count; ++i )
-        if ( !IsFinite( values[ i ] ) )
-            return false;
-    return true;
-}
-
 bool
 IsKnownSkyKind( const CORE::CString& kind )
 {GUCEF_TRACE;
@@ -333,52 +327,7 @@ IsKnownSkyKind( const CORE::CString& kind )
     return false;
 }
 
-bool
-WriteFloats( CORE::CDataNode& node, const char* name, const Float32* values, UInt32 count )
-{GUCEF_TRACE;
-
-    CORE::CDataNode* array = node.AddChild( name, GUCEF_DATATYPE_ARRAY );
-    if ( GUCEF_NULL == array )
-        return false;
-    for ( UInt32 i=0; i<count; ++i )
-        if ( GUCEF_NULL == array->AddValueAsChild( CORE::CVariant( values[ i ] ) ) )
-            return false;
-    return true;
-}
-
 /** Reads 'count' values from the children of an array node or from a text with blanks, commas or semicolons between the values; values that are not there keep what 'values' holds */
-void
-ReadFloats( const CORE::CDataNode& node, const char* name, Float32* values, UInt32 count )
-{GUCEF_TRACE;
-
-    const CORE::CDataNode* array = node.FindChild( name );
-    if ( GUCEF_NULL != array && array->HasChildren() )
-    {
-        UInt32 index = 0;
-        for ( const CORE::CDataNode* child = array->GetFirstChild(); GUCEF_NULL != child && index < count; child = child->GetNext(), ++index )
-            values[ index ] = child->GetValue().AsFloat32( values[ index ] );
-        return;
-    }
-
-    const CORE::CString text = node.GetAttributeValueOrChildValueByName( name ).AsString();
-    const char* cursor = text.C_String();
-    if ( GUCEF_NULL == cursor )
-        return;
-    UInt32 index = 0;
-    while ( '\0' != *cursor && index < count )
-    {
-        while ( ' ' == *cursor || ',' == *cursor || ';' == *cursor || '\t' == *cursor )
-            ++cursor;
-        if ( '\0' == *cursor )
-            break;
-        char* end = GUCEF_NULL;
-        const double parsed = ::strtod( cursor, &end );
-        if ( end == cursor )
-            break;
-        values[ index++ ] = (Float32) parsed;
-        cursor = end;
-    }
-}
 
 UInt32
 ReadEnum( const CORE::CDataNode& node, const char* name, const char* const* names, UInt32 count, UInt32 defaultValue )
@@ -487,7 +436,7 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
     }
     const Float32 fogScalars[] = { fog.density, fog.start, fog.end, fog.height, fog.heightFalloff, fog.maxOpacity, fog.directionalExponent,
                                    fog.directionalStart, fog.secondDensity, fog.secondHeightFalloff, fog.secondHeightOffset, fog.cutoffDistance };
-    if ( !AreFinite( fogScalars, (UInt32) ( sizeof( fogScalars ) / sizeof( fogScalars[ 0 ] ) ) ) || !AreFinite( fog.colour, 3 ) || !AreFinite( fog.directionalInscattering, 3 ) )
+    if ( !MATH::AreFinite( fogScalars, (UInt32) ( sizeof( fogScalars ) / sizeof( fogScalars[ 0 ] ) ) ) || !MATH::AreFinite( fog.colour, 3 ) || !MATH::AreFinite( fog.directionalInscattering, 3 ) )
     {
         problem = "a fog value is not a finite number";
         return false;
@@ -519,12 +468,12 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
                                    sky.heightFogContribution, sky.sunDiscAngle, sky.sunDiscLuminanceScale, sky.horizonFalloff, sky.starsBrightness,
                                    sky.textureRotation, sky.textureIntensity, sky.sunElevation, sky.sunAzimuth, sky.skyLightCubemapAngle,
                                    sky.skyLightIntensity, sky.skyLightRecaptureAngle, sky.skyLightRecaptureInterval };
-    if ( !AreFinite( skyScalars, (UInt32) ( sizeof( skyScalars ) / sizeof( skyScalars[ 0 ] ) ) ) ||
-         !AreFinite( sky.rayleighScattering, 3 ) || !AreFinite( sky.mieScattering, 3 ) || !AreFinite( sky.mieAbsorption, 3 ) ||
-         !AreFinite( sky.ozoneAbsorption, 3 ) || !AreFinite( sky.groundAlbedo, 3 ) || !AreFinite( sky.skyLuminanceFactor, 3 ) ||
-         !AreFinite( sky.zenithColour, 3 ) || !AreFinite( sky.horizonColour, 3 ) || !AreFinite( sky.groundColour, 3 ) ||
-         !AreFinite( sky.unityProcedural, 6 ) || !AreFinite( sky.unitySkyTint, 3 ) || !AreFinite( sky.unityGroundColour, 3 ) ||
-         !AreFinite( sky.lowerHemisphereColour, 3 ) )
+    if ( !MATH::AreFinite( skyScalars, (UInt32) ( sizeof( skyScalars ) / sizeof( skyScalars[ 0 ] ) ) ) ||
+         !MATH::AreFinite( sky.rayleighScattering, 3 ) || !MATH::AreFinite( sky.mieScattering, 3 ) || !MATH::AreFinite( sky.mieAbsorption, 3 ) ||
+         !MATH::AreFinite( sky.ozoneAbsorption, 3 ) || !MATH::AreFinite( sky.groundAlbedo, 3 ) || !MATH::AreFinite( sky.skyLuminanceFactor, 3 ) ||
+         !MATH::AreFinite( sky.zenithColour, 3 ) || !MATH::AreFinite( sky.horizonColour, 3 ) || !MATH::AreFinite( sky.groundColour, 3 ) ||
+         !MATH::AreFinite( sky.unityProcedural, 6 ) || !MATH::AreFinite( sky.unitySkyTint, 3 ) || !MATH::AreFinite( sky.unityGroundColour, 3 ) ||
+         !MATH::AreFinite( sky.lowerHemisphereColour, 3 ) )
     {
         problem = "a sky value is not a finite number";
         return false;
@@ -547,7 +496,7 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
     }
     const Float32 cloudScalars[] = { clouds.bottomAltitude, clouds.thickness, clouds.coverage, clouds.density, clouds.shapeScale, clouds.erosion,
                                      clouds.windSpeed, clouds.opacity, clouds.windDirection[ 0 ], clouds.windDirection[ 1 ] };
-    if ( !AreFinite( cloudScalars, (UInt32) ( sizeof( cloudScalars ) / sizeof( cloudScalars[ 0 ] ) ) ) || !AreFinite( clouds.albedo, 3 ) )
+    if ( !MATH::AreFinite( cloudScalars, (UInt32) ( sizeof( cloudScalars ) / sizeof( cloudScalars[ 0 ] ) ) ) || !MATH::AreFinite( clouds.albedo, 3 ) )
     {
         problem = "a cloud value is not a finite number";
         return false;
@@ -559,7 +508,7 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
     }
 
     // ambient
-    if ( !AreFinite( ambient.colour, 3 ) )
+    if ( !MATH::AreFinite( ambient.colour, 3 ) )
     {
         problem = "the ambient colour is not a finite number";
         return false;
@@ -595,8 +544,8 @@ CSceneLookDefinition::Validate( CORE::CString& problem ) const
             problem = where + " has an unknown falloff";
             return false;
         }
-        if ( !AreFinite( volume.extents, 3 ) || !AreFinite( volume.position, 3 ) || !AreFinite( volume.orientation, 4 ) ||
-             !IsFinite( volume.blendDistance ) || !IsFinite( volume.priority ) || !IsFinite( volume.weight ) )
+        if ( !MATH::AreFinite( volume.extents, 3 ) || !MATH::AreFinite( volume.position, 3 ) || !MATH::AreFinite( volume.orientation, 4 ) ||
+             !MATH::IsFinite( volume.blendDistance ) || !MATH::IsFinite( volume.priority ) || !MATH::IsFinite( volume.weight ) )
         {
             problem = where + " has a value that is not a finite number";
             return false;
@@ -656,7 +605,7 @@ bool
 CSceneLookDefinition::Blend( const Float32 cameraPosition[ 3 ], CLookSettings& out, CORE::CString& problem ) const
 {GUCEF_TRACE;
 
-    if ( !AreFinite( cameraPosition, 3 ) )
+    if ( !MATH::AreFinite( cameraPosition, 3 ) )
     {
         problem = "the camera position is not a finite number";
         return false;
@@ -726,10 +675,10 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
         if ( GUCEF_NULL != node )
         {
             ok = ok && SetString( *node, "mode", FogModeNames[ fog.mode ] );
-            ok = ok && WriteFloats( *node, "colour", fog.colour, 3 );
+            ok = ok && CLookSettings::WriteFloatArray( *node, "colour", fog.colour, 3 );
             ok = ok && node->SetAttribute( "density", fog.density ) && node->SetAttribute( "start", fog.start ) && node->SetAttribute( "end", fog.end );
             ok = ok && node->SetAttribute( "height", fog.height ) && node->SetAttribute( "heightFalloff", fog.heightFalloff ) && node->SetAttribute( "maxOpacity", fog.maxOpacity );
-            ok = ok && WriteFloats( *node, "directionalInscattering", fog.directionalInscattering, 3 );
+            ok = ok && CLookSettings::WriteFloatArray( *node, "directionalInscattering", fog.directionalInscattering, 3 );
             ok = ok && node->SetAttribute( "directionalExponent", fog.directionalExponent ) && node->SetAttribute( "directionalStart", fog.directionalStart );
             ok = ok && node->SetAttribute( "secondDensity", fog.secondDensity ) && node->SetAttribute( "secondHeightFalloff", fog.secondHeightFalloff );
             ok = ok && node->SetAttribute( "secondHeightOffset", fog.secondHeightOffset );
@@ -777,7 +726,7 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
                 ok = ok && SetString( *node, "skyLightCubemap", sky.skyLightCubemap );
             ok = ok && node->SetAttribute( "groundSphereTopAtOrigin", sky.groundSphereTopAtOrigin ) && node->SetAttribute( "coloursFromSun", sky.coloursFromSun );
             ok = ok && node->SetAttribute( "ambientFromSky", sky.ambientFromSky ) && node->SetAttribute( "lowerHemisphereBlack", sky.lowerHemisphereBlack );
-            #define GUCEF_SKY_WRITE_ARRAY( member, count ) ok = ok && WriteFloats( *node, #member, sky.member, count );
+            #define GUCEF_SKY_WRITE_ARRAY( member, count ) ok = ok && CLookSettings::WriteFloatArray( *node, #member, sky.member, count );
             GUCEF_SKY_WRITE_ARRAY( rayleighScattering, 3 )
             GUCEF_SKY_WRITE_ARRAY( mieScattering, 3 )
             GUCEF_SKY_WRITE_ARRAY( mieAbsorption, 3 )
@@ -804,8 +753,8 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
                     ok = ok && cloudNode->SetAttribute( "bottomAltitude", clouds.bottomAltitude ) && cloudNode->SetAttribute( "thickness", clouds.thickness );
                     ok = ok && cloudNode->SetAttribute( "coverage", clouds.coverage ) && cloudNode->SetAttribute( "density", clouds.density );
                     ok = ok && cloudNode->SetAttribute( "shapeScale", clouds.shapeScale ) && cloudNode->SetAttribute( "erosion", clouds.erosion );
-                    ok = ok && WriteFloats( *cloudNode, "windDirection", clouds.windDirection, 2 ) && cloudNode->SetAttribute( "windSpeed", clouds.windSpeed );
-                    ok = ok && WriteFloats( *cloudNode, "albedo", clouds.albedo, 3 ) && cloudNode->SetAttribute( "opacity", clouds.opacity );
+                    ok = ok && CLookSettings::WriteFloatArray( *cloudNode, "windDirection", clouds.windDirection, 2 ) && cloudNode->SetAttribute( "windSpeed", clouds.windSpeed );
+                    ok = ok && CLookSettings::WriteFloatArray( *cloudNode, "albedo", clouds.albedo, 3 ) && cloudNode->SetAttribute( "opacity", clouds.opacity );
                     ok = ok && cloudNode->SetAttribute( "castsShadows", clouds.castsShadows );
                 }
             }
@@ -819,7 +768,7 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
         if ( GUCEF_NULL != node )
         {
             if ( ambient.hasAmbient )
-                ok = ok && WriteFloats( *node, "colour", ambient.colour, 3 );
+                ok = ok && CLookSettings::WriteFloatArray( *node, "colour", ambient.colour, 3 );
             ok = ok && node->SetAttribute( "fromSky", ambient.fromSky );
         }
     }
@@ -847,7 +796,7 @@ CSceneLookDefinition::Serialize( CORE::CDataNode& domRootNode                   
             if ( GUCEF_NULL == node )
                 break;
             ok = ok && SetString( *node, "node", volume.node ) && SetString( *node, "shape", VolumeShapeNames[ volume.shape ] );
-            ok = ok && WriteFloats( *node, "extents", volume.extents, 3 );
+            ok = ok && CLookSettings::WriteFloatArray( *node, "extents", volume.extents, 3 );
             ok = ok && node->SetAttribute( "blend", volume.blendDistance ) && SetString( *node, "falloff", VolumeFalloffNames[ volume.falloff ] ) && node->SetAttribute( "priority", volume.priority ) && node->SetAttribute( "weight", volume.weight );
             CORE::CDataNode* volumeLook = node->AddChild( "look", GUCEF_DATATYPE_OBJECT );
             ok = ok && GUCEF_NULL != volumeLook && volume.look.Serialize( *volumeLook );
@@ -893,14 +842,14 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
     {
         SFog& fog = parsed.fog;
         fog.mode = (EFogMode) ReadEnum( *fogNode, "mode", FogModeNames, 4, (UInt32) FOGMODE_EXP );
-        ReadFloats( *fogNode, "colour", fog.colour, 3 );
+        CLookSettings::ReadFloatArray( *fogNode, "colour", fog.colour, 3 );
         fog.density = fogNode->GetAttributeValueOrChildValueByName( "density" ).AsFloat32( fog.density );
         fog.start = fogNode->GetAttributeValueOrChildValueByName( "start" ).AsFloat32( fog.start );
         fog.end = fogNode->GetAttributeValueOrChildValueByName( "end" ).AsFloat32( fog.end );
         fog.height = fogNode->GetAttributeValueOrChildValueByName( "height" ).AsFloat32( fog.height );
         fog.heightFalloff = fogNode->GetAttributeValueOrChildValueByName( "heightFalloff" ).AsFloat32( fog.heightFalloff );
         fog.maxOpacity = fogNode->GetAttributeValueOrChildValueByName( "maxOpacity" ).AsFloat32( fog.maxOpacity );
-        ReadFloats( *fogNode, "directionalInscattering", fog.directionalInscattering, 3 );
+        CLookSettings::ReadFloatArray( *fogNode, "directionalInscattering", fog.directionalInscattering, 3 );
         fog.directionalExponent = fogNode->GetAttributeValueOrChildValueByName( "directionalExponent" ).AsFloat32( fog.directionalExponent );
         fog.directionalStart = fogNode->GetAttributeValueOrChildValueByName( "directionalStart" ).AsFloat32( fog.directionalStart );
         fog.secondDensity = fogNode->GetAttributeValueOrChildValueByName( "secondDensity" ).AsFloat32( fog.secondDensity );
@@ -946,7 +895,7 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
         sky.coloursFromSun = skyNode->GetAttributeValueOrChildValueByName( "coloursFromSun" ).AsBool( sky.coloursFromSun );
         sky.ambientFromSky = skyNode->GetAttributeValueOrChildValueByName( "ambientFromSky" ).AsBool( sky.ambientFromSky );
         sky.lowerHemisphereBlack = skyNode->GetAttributeValueOrChildValueByName( "lowerHemisphereBlack" ).AsBool( sky.lowerHemisphereBlack );
-        #define GUCEF_SKY_READ_ARRAY( member, count ) ReadFloats( *skyNode, #member, sky.member, count );
+        #define GUCEF_SKY_READ_ARRAY( member, count ) CLookSettings::ReadFloatArray( *skyNode, #member, sky.member, count );
         GUCEF_SKY_READ_ARRAY( rayleighScattering, 3 )
         GUCEF_SKY_READ_ARRAY( mieScattering, 3 )
         GUCEF_SKY_READ_ARRAY( mieAbsorption, 3 )
@@ -973,9 +922,9 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
             clouds.density = cloudNode->GetAttributeValueOrChildValueByName( "density" ).AsFloat32( clouds.density );
             clouds.shapeScale = cloudNode->GetAttributeValueOrChildValueByName( "shapeScale" ).AsFloat32( clouds.shapeScale );
             clouds.erosion = cloudNode->GetAttributeValueOrChildValueByName( "erosion" ).AsFloat32( clouds.erosion );
-            ReadFloats( *cloudNode, "windDirection", clouds.windDirection, 2 );
+            CLookSettings::ReadFloatArray( *cloudNode, "windDirection", clouds.windDirection, 2 );
             clouds.windSpeed = cloudNode->GetAttributeValueOrChildValueByName( "windSpeed" ).AsFloat32( clouds.windSpeed );
-            ReadFloats( *cloudNode, "albedo", clouds.albedo, 3 );
+            CLookSettings::ReadFloatArray( *cloudNode, "albedo", clouds.albedo, 3 );
             clouds.opacity = cloudNode->GetAttributeValueOrChildValueByName( "opacity" ).AsFloat32( clouds.opacity );
             clouds.castsShadows = cloudNode->GetAttributeValueOrChildValueByName( "castsShadows" ).AsBool( clouds.castsShadows );
         }
@@ -985,7 +934,7 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
     if ( GUCEF_NULL != ambientNode )
     {
         parsed.ambient.hasAmbient = GUCEF_NULL != ambientNode->FindChild( "colour" ) || !ambientNode->GetAttributeValueOrChildValueByName( "colour" ).AsString().IsNULLOrEmpty();
-        ReadFloats( *ambientNode, "colour", parsed.ambient.colour, 3 );
+        CLookSettings::ReadFloatArray( *ambientNode, "colour", parsed.ambient.colour, 3 );
         parsed.ambient.fromSky = ambientNode->GetAttributeValueOrChildValueByName( "fromSky" ).AsBool( false );
     }
 
@@ -1010,7 +959,7 @@ CSceneLookDefinition::Deserialize( const CORE::CDataNode& domRootNode           
             SVolume volume;
             volume.node = node->GetAttributeValueOrChildValueByName( "node" ).AsString();
             volume.shape = (SVolume::EShape) ReadEnum( *node, "shape", VolumeShapeNames, 2, (UInt32) SVolume::SHAPE_BOX );
-            ReadFloats( *node, "extents", volume.extents, 3 );
+            CLookSettings::ReadFloatArray( *node, "extents", volume.extents, 3 );
             const CORE::CVariant& blend = node->GetAttributeValueOrChildValueByName( "blend" );
             volume.blendDistance = blend.AsFloat32( node->GetAttributeValueOrChildValueByName( "blendDistance" ).AsFloat32( volume.blendDistance ) );
             volume.falloff = (SVolume::EFalloff) ReadEnum( *node, "falloff", VolumeFalloffNames, 3, (UInt32) SVolume::FALLOFF_LINEAR );

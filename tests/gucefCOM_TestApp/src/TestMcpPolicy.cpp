@@ -707,12 +707,12 @@ PerformMcpPolicyTests( void )
             CAuditRecorder audit( *rig.server );
 
             // the defaults of the rate limit
-            ASSERT_TRUE( 10 == rig.server->GetSettings().toolCallsPerSecond && 20 == rig.server->GetSettings().toolCallBurst );
-            ASSERT_TRUE( 4194304 == rig.server->GetSettings().maxMessageBytes && rig.server->GetSettings().stopOnStdinClosed && rig.server->GetSettings().validateStructuredOutput );
+            ASSERT_TRUE( 10 == rig.server->GetSettings().m_toolCallsPerSecond && 20 == rig.server->GetSettings().m_toolCallBurst );
+            ASSERT_TRUE( 4194304 == rig.server->GetSettings().m_maxMessageBytes && rig.server->GetSettings().m_stopOnStdinClosed && rig.server->GetSettings().m_validateStructuredOutput );
 
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.toolCallsPerSecond = 1;
-            settings.toolCallBurst = 2;
+            settings.m_toolCallsPerSecond = 1;
+            settings.m_toolCallBurst = 2;
             rig.SetSettings( settings );
 
             CORE::CDataNode response;

@@ -100,7 +100,7 @@ struct SServerFixture
     void OnlyRevision( const char* off )
     {
         COM::CMcpServerSettings settings = rig.server->GetSettings();
-        settings.protocolRevisions[ off ] = false;
+        settings.m_protocolRevisions[ off ] = false;
         rig.SetSettings( settings );
     }
 

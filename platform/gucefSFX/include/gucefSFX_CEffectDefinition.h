@@ -142,11 +142,11 @@ typedef MATH::CTPiecewiseLinearCurve< Float32, 8 > TEffectCurve;
 /**
  *  One layer of an effect. The common members apply to every kind; the kind members only to their kind and are kept
  *  (and serialized) only when they differ from their defaults.
- *  A struct, not a class: a plain record of data with public members and no invariants, which editors change field by
- *  field and the definition serializes as a whole.
  */
-struct GUCEF_SFX_PUBLIC_CPP SEffectLayer
+class GUCEF_SFX_PUBLIC_CPP SEffectLayer
 {
+    public:
+
     CORE::CString name;                         /**< unique within the effect, for editors and logs */
     TEffectLayerKind kind;
     TEffectAttach attach;
@@ -240,16 +240,16 @@ class GUCEF_SFX_PUBLIC_CPP CEffectDefinition : public CORE::CIDataNodeSerializab
     static const UInt32 FormatVersion = 2;   /**< what is written; versions 1 up to this one are read */
     static const char* const FileExtension;     /**< "gupvfx" */
 
-    CORE::CString id;
-    Float32 duration;                           /**< seconds; <= 0: plays until stopped */
-    bool looping;                               /**< restarts after duration */
-    Float32 fadeOutTime;                        /**< seconds a non-immediate stop takes: emitters off, alpha to 0 */
-    Int32 priority;                             /**< higher wins when the budget is exceeded */
-    bool neverEvict;                            /**< the budget never stops it (area markers the application relies on); it still counts */
-    CORE::CString category;                     /**< budget category, such as "status", "area", "impact" */
-    Float32 lodDistance;                        /**< beyond this camera distance only ICON and TINT layers play; <= 0: no LOD */
-    Float32 cullDistance;                       /**< beyond this camera distance nothing plays; <= 0: never */
-    TLayerVector layers;
+    CORE::CString m_id;
+    Float32 m_duration;                           /**< seconds; <= 0: plays until stopped */
+    bool m_looping;                               /**< restarts after duration */
+    Float32 m_fadeOutTime;                        /**< seconds a non-immediate stop takes: emitters off, alpha to 0 */
+    Int32 m_priority;                             /**< higher wins when the budget is exceeded */
+    bool m_neverEvict;                            /**< the budget never stops it (area markers the application relies on); it still counts */
+    CORE::CString m_category;                     /**< budget category, such as "status", "area", "impact" */
+    Float32 m_lodDistance;                        /**< beyond this camera distance only ICON and TINT layers play; <= 0: no LOD */
+    Float32 m_cullDistance;                       /**< beyond this camera distance nothing plays; <= 0: never */
+    TLayerVector m_layers;
 
     CEffectDefinition( void );
     CEffectDefinition( const CEffectDefinition& src );

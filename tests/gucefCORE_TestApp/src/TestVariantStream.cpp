@@ -23,6 +23,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
+
 #ifndef GUCEF_CORE_CVARIANTSTREAM_H
 #include "gucefCORE_CVariantStream.h"
 #define GUCEF_CORE_CVARIANTSTREAM_H
@@ -1002,6 +1004,198 @@ PerformVariantStreamTests( void )
             CORE::CVariant address;
             foreign >> address;
             ASSERT_FALSE( foreign.IsValid() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test 44: Moved-from stream is safe to inspect/reuse and unaligned linked reads succeed" )
+        try
+        {
+            #ifdef GUCEF_MOVE_SEMANTICS_SUPPORTED
+            CORE::CVariantStream src;
+            src << (UInt32) 7 << CORE::CUtf8String( "hello world" ) << CORE::CUtf16String( "utf16" ) << CORE::CUtf32String( "utf32" );
+            CORE::CVariantStream dst( GUCEF_MOVE( src ) );
+            ASSERT_TRUE( src.GetDataSize() == 0 );
+            ASSERT_FALSE( src.HasUnreadData() );
+            ASSERT_TRUE( src.GetUnreadDataSize() == 0 );
+            ASSERT_TRUE( src.ToString().IsNULLOrEmpty() );
+            ASSERT_TRUE( src.GetBuffer().GetDataSize() == 0 );
+            ASSERT_FALSE( src.HasNextSegment() );
+            src.Clear();
+
+            // Write new data into moved-from stream
+            src << (UInt32) 99;
+            UInt32 v = 0;
+            src >> v;
+            ASSERT_TRUE( src.IsValid() && v == 99 );
+
+            // Move-assign into and from moved-from stream
+            CORE::CVariantStream target;
+            target = GUCEF_MOVE( dst );
+            ASSERT_TRUE( dst.GetDataSize() == 0 );
+            UInt32 rnum = 0;
+            CORE::CUtf8String r8;
+            CORE::CUtf16String r16;
+            CORE::CUtf32String r32;
+            target >> rnum >> r8 >> r16 >> r32;
+            ASSERT_TRUE( target.IsValid() );
+            ASSERT_TRUE( rnum == 7 );
+            ASSERT_TRUE( r8 == "hello world" );
+            ASSERT_TRUE( r16 == CORE::CUtf16String( "utf16" ) );
+            ASSERT_TRUE( r32 == CORE::CUtf32String( "utf32" ) );
+
+            // Move-assign from empty moved-from stream
+            CORE::CVariantStream emptyMoved( GUCEF_MOVE( dst ) );
+            target = GUCEF_MOVE( emptyMoved );
+            ASSERT_TRUE( target.GetDataSize() == 0 );
+            ASSERT_FALSE( target.HasUnreadData() );
+            #endif
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_BENCHMARK_TESTCASE( "Benchmark: CVariantStream string read, segment scan, ToString, WriteAsStringTo, and move" )
+        try
+        {
+            const UInt32 rounds = 5;
+            const UInt32 pairCount = 20000;
+            const UInt32 segmentCount = 2000;
+            const UInt32 moveCount = 50000;
+            const CORE::CUtf8String sampleStr( "variant-stream-benchmark-payload-0123456789" );
+
+            // 1. Stream read (operator>>) of CUtf8String + UInt32 pairs
+            CORE::CVariantStream pairStream( pairCount * 64 );
+            for ( UInt32 i = 0; i < pairCount; ++i )
+                pairStream << sampleStr << i;
+            ASSERT_TRUE( pairStream.IsValid() );
+
+            Float64 readTimesMs[ 5 ] = { 0.0 };
+            UInt64 readChecksum = 0;
+            for ( UInt32 r = 0; r <= rounds; ++r )
+            {
+                pairStream.ResetReadPosition();
+                pairStream.ResetValidState();
+                CORE::CUtf8String s;
+                UInt32 n = 0;
+                const UInt64 start = MT::PrecisionTickCount();
+                for ( UInt32 i = 0; i < pairCount; ++i )
+                {
+                    pairStream >> s >> n;
+                    readChecksum += s.ByteSize() + n;
+                }
+                const Float64 elapsedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+                if ( r > 0 )
+                    readTimesMs[ r - 1 ] = elapsedMs;
+            }
+            std::sort( readTimesMs, readTimesMs + rounds );
+            const Float64 readMedianMs = readTimesMs[ rounds / 2 ];
+
+            // 2. ToString(), WriteAsStringTo(), HasNextSegment(), ReadNextSegmentAsString()
+            CORE::CVariantStream segStream( segmentCount * 128 );
+            for ( UInt32 i = 0; i < segmentCount; ++i )
+            {
+                segStream << sampleStr << i;
+                segStream.WriteSegmentEnd();
+            }
+            ASSERT_TRUE( segStream.IsValid() );
+
+            Float64 toStrTimesMs[ 5 ] = { 0.0 };
+            Float64 writeAsStrTimesMs[ 5 ] = { 0.0 };
+            Float64 segScanTimesMs[ 5 ] = { 0.0 };
+            CORE::CDynamicBuffer outBuf( segmentCount * 128, true );
+            CORE::CString segText;
+            UInt64 segChecksum = 0;
+            for ( UInt32 r = 0; r <= rounds; ++r )
+            {
+                segStream.ResetReadPosition();
+                segStream.ResetValidState();
+                UInt64 start = MT::PrecisionTickCount();
+                CORE::CString allText = segStream.ToString();
+                Float64 toStrMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+                segChecksum += allText.ByteSize();
+
+                segStream.ResetReadPosition();
+                segStream.ResetValidState();
+                outBuf.Clear( true );
+                start = MT::PrecisionTickCount();
+                UInt32 written = segStream.WriteAsStringTo( outBuf );
+                Float64 writeAsStrMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+                segChecksum += written;
+
+                segStream.ResetReadPosition();
+                segStream.ResetValidState();
+                start = MT::PrecisionTickCount();
+                UInt32 seen = 0;
+                while ( segStream.HasNextSegment() )
+                {
+                    if ( segStream.ReadNextSegmentAsString( segText ) )
+                    {
+                        ++seen;
+                        segChecksum += segText.ByteSize();
+                    }
+                }
+                Float64 segScanMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+                ASSERT_TRUE( seen == segmentCount );
+
+                if ( r > 0 )
+                {
+                    toStrTimesMs[ r - 1 ] = toStrMs;
+                    writeAsStrTimesMs[ r - 1 ] = writeAsStrMs;
+                    segScanTimesMs[ r - 1 ] = segScanMs;
+                }
+            }
+            std::sort( toStrTimesMs, toStrTimesMs + rounds );
+            std::sort( writeAsStrTimesMs, writeAsStrTimesMs + rounds );
+            std::sort( segScanTimesMs, segScanTimesMs + rounds );
+            const Float64 toStrMedianMs = toStrTimesMs[ rounds / 2 ];
+            const Float64 writeAsStrMedianMs = writeAsStrTimesMs[ rounds / 2 ];
+            const Float64 segScanMedianMs = segScanTimesMs[ rounds / 2 ];
+
+            // 3. Move construction + move assignment with a 256-byte payload
+            Float64 moveTimesMs[ 5 ] = { 0.0 };
+            UInt64 moveChecksum = 0;
+            CORE::CUtf8String payload256( std::string( 256, 'x' ) );
+            for ( UInt32 r = 0; r <= rounds; ++r )
+            {
+                CORE::CVariantStream a;
+                a << payload256;
+                const UInt64 start = MT::PrecisionTickCount();
+                for ( UInt32 i = 0; i < moveCount; ++i )
+                {
+                    #ifdef GUCEF_MOVE_SEMANTICS_SUPPORTED
+                    CORE::CVariantStream b( GUCEF_MOVE( a ) );
+                    a = GUCEF_MOVE( b );
+                    #else
+                    CORE::CVariantStream b;
+                    b.Swap( a );
+                    a.Swap( b );
+                    #endif
+                }
+                const Float64 elapsedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start );
+                moveChecksum += a.GetDataSize();
+                if ( r > 0 )
+                    moveTimesMs[ r - 1 ] = elapsedMs;
+            }
+            std::sort( moveTimesMs, moveTimesMs + rounds );
+            const Float64 moveMedianMs = moveTimesMs[ rounds / 2 ];
+
+            ASSERT_TRUE( readChecksum > 0 && segChecksum > 0 && moveChecksum > 0 );
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "VariantStreamBenchmark: readPairs=" << pairCount
+                << " medianMs=" << readMedianMs << " nsPerPair=" << ( readMedianMs * 1000000.0 / pairCount ) );
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "VariantStreamBenchmark: toString segments=" << segmentCount
+                << " medianMs=" << toStrMedianMs << " nsPerSeg=" << ( toStrMedianMs * 1000000.0 / segmentCount ) );
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "VariantStreamBenchmark: writeAsStringTo segments=" << segmentCount
+                << " medianMs=" << writeAsStrMedianMs << " nsPerSeg=" << ( writeAsStrMedianMs * 1000000.0 / segmentCount ) );
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "VariantStreamBenchmark: segScanAndRead segments=" << segmentCount
+                << " medianMs=" << segScanMedianMs << " nsPerSeg=" << ( segScanMedianMs * 1000000.0 / segmentCount ) );
+            GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "VariantStreamBenchmark: moveCtorAndAssign ops=" << moveCount
+                << " medianMs=" << moveMedianMs << " nsPerOp=" << ( moveMedianMs * 1000000.0 / moveCount ) );
         }
         catch ( ... )
         {

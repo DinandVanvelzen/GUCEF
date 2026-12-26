@@ -735,30 +735,30 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
         try
         {
             CAssetSearchQuery all;
-            all.pageSize = 100;
+            all.m_pageSize = 100;
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( all, page ) && page.hits.size() >= 5 && page.revision >= 2 );
-            for ( size_t i=0; i<page.hits.size(); ++i )
-                if ( "SM_Wep_Sword_01" == page.hits[ i ].name )
-                    swordId = page.hits[ i ].assetId;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( all, page ) && page.m_hits.size() >= 5 && page.m_revision >= 2 );
+            for ( size_t i=0; i<page.m_hits.size(); ++i )
+                if ( "SM_Wep_Sword_01" == page.m_hits[ i ].m_name )
+                    swordId = page.m_hits[ i ].m_assetId;
             ASSERT_FALSE( swordId.IsNULLOrEmpty() );
-            ASSERT_TRUE( !page.facets.empty() );
+            ASSERT_TRUE( !page.m_facets.empty() );
             CFutureResult future = service.SearchAsync( all );
             ASSERT_TRUE( ServiceSuiteWaitForFuture( target, future ) );
             CAssetSearchResultPage asyncPage;
-            ASSERT_TRUE( CIAssetStoreService::TryGetFutureResult( future, asyncPage ) && asyncPage.total == page.total && asyncPage.hits.size() == page.hits.size() );
+            ASSERT_TRUE( CIAssetStoreService::TryGetFutureResult( future, asyncPage ) && asyncPage.m_total == page.m_total && asyncPage.m_hits.size() == page.m_hits.size() );
 
             CAssetSearchQuery text;
-            text.text = "sword";
-            text.pageSize = 100;
+            text.m_text = "sword";
+            text.m_pageSize = 100;
             CAssetSearchResultPage swords;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( text, swords ) && swords.HasHit( swordId ) );
             CAssetSearchQuery models;
-            models.kinds.insert( "static-model" );
-            models.minTriangles = 1000;
-            models.pageSize = 100;
+            models.m_kinds.insert( "static-model" );
+            models.m_minTriangles = 1000;
+            models.m_pageSize = 100;
             CAssetSearchResultPage big;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( models, big ) && big.HasHit( swordId ) && big.hits.size() < page.hits.size() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( models, big ) && big.HasHit( swordId ) && big.m_hits.size() < page.m_hits.size() );
 
             CAssetServiceStringList suggestions;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Suggest( "swo", 10, suggestions ) );
@@ -800,25 +800,25 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
             ASSERT_TRUE( seen == first.total && first.total >= 25 );
 
             CAssetSavedSearch search;
-            search.searchId = "user-svc-swords";
-            search.name = "Swords";
-            search.query.text = "sword";
-            search.sortOrder = 10000;
+            search.m_searchId = "user-svc-swords";
+            search.m_name = "Swords";
+            search.m_query.m_text = "sword";
+            search.m_sortOrder = 10000;
             CAssetServiceResult saved;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.SaveSearch( "save-1", search, saved ) && !saved.replayed && "user-svc-swords" == saved.id );
             CAssetServiceResult again;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.SaveSearch( "save-1", search, again ) && again.replayed );
             CAssetServiceResult reused;
-            ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service.DeleteSavedSearch( "save-1", search.searchId, reused ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service.DeleteSavedSearch( "save-1", search.m_searchId, reused ) );
             CAssetSearchResultPage results;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.RunSavedSearch( search.searchId, 0, results ) && results.HasHit( swordId ) );
-            CFutureResult future = service.DeleteSavedSearchAsync( "delete-1", search.searchId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.RunSavedSearch( search.m_searchId, 0, results ) && results.HasHit( swordId ) );
+            CFutureResult future = service.DeleteSavedSearchAsync( "delete-1", search.m_searchId );
             ASSERT_TRUE( ServiceSuiteWaitForFuture( target, future ) && ASSETSTORE_STATUS_OK == CIAssetStoreService::GetStatusOfFuture( future ) );
             CAssetSavedSearch invalid;
             CAssetServiceResult refused;
             ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service.SaveSearch( CString::Empty, invalid, refused ) && !refused.message.IsNULLOrEmpty() );
             target.Pump( 50 );
-            ASSERT_TRUE( events.HasChange( ASSETCHANGE_SAVED_SEARCHES, search.searchId ) );
+            ASSERT_TRUE( events.HasChange( ASSETCHANGE_SAVED_SEARCHES, search.m_searchId ) );
         }
         catch ( ... )
         {
@@ -830,13 +830,13 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
         try
         {
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetPack( packAId, pack ) && "Medieval Weapons" == pack.title );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetPack( packAId, pack ) && "Medieval Weapons" == pack.m_title );
             CAssetRecordPage firstPage;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetAssets( packAId, CString::Empty, 2, firstPage ) && 2 == firstPage.entries.size() && firstPage.total >= 3 );
             CAssetRecordPage secondPage;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetAssets( packAId, firstPage.nextPageToken, 2, secondPage ) && firstPage.total == firstPage.entries.size() + secondPage.entries.size() );
             CAssetRecord sword;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetAsset( swordId, sword ) && "SM_Wep_Sword_01" == sword.name && sword.packId == packAId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetAsset( swordId, sword ) && "SM_Wep_Sword_01" == sword.m_name && sword.m_packId == packAId );
             CAssetRelationPage relations;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetRelations( swordId, CString::Empty, 0, relations ) );
             CAssetFileSet files;
@@ -845,13 +845,13 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
             CAssetLicence licence;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetLicence( packAId, licence ) && licence.HasRestriction( CAssetLicence::NoMachineLearning ) );
             CAssetLicence byId;
-            ASSERT_TRUE( licence.licenceId.IsNULLOrEmpty() || ( ASSETSTORE_STATUS_OK == service.GetLicence( licence.licenceId, byId ) && byId.licenceClass == licence.licenceClass ) );
+            ASSERT_TRUE( licence.m_licenceId.IsNULLOrEmpty() || ( ASSETSTORE_STATUS_OK == service.GetLicence( licence.m_licenceId, byId ) && byId.m_licenceClass == licence.m_licenceClass ) );
             CAssetIngestHistoryPage history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetIngestHistory( packAId, CString::Empty, 0, history ) && !history.entries.empty() );
             CFutureResult future = service.GetPackAsync( packBId );
             ASSERT_TRUE( ServiceSuiteWaitForFuture( target, future ) );
             CAssetPackRecord asyncPack;
-            ASSERT_TRUE( CIAssetStoreService::TryGetFutureResult( future, asyncPack ) && asyncPack.packId == packBId );
+            ASSERT_TRUE( CIAssetStoreService::TryGetFutureResult( future, asyncPack ) && asyncPack.m_packId == packBId );
 
             CAssetPackRecord missing;
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == service.GetPack( "no-such-pack", missing ) );
@@ -1045,9 +1045,9 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
             for ( UInt32 waited=0; waited<60000 && !ingested; waited+=20 )
             {
                 CAssetSearchQuery crates;
-                crates.text = "crate";
+                crates.m_text = "crate";
                 CAssetSearchResultPage page;
-                ingested = ASSETSTORE_STATUS_OK == service.Search( crates, page ) && !page.hits.empty();
+                ingested = ASSETSTORE_STATUS_OK == service.Search( crates, page ) && !page.m_hits.empty();
                 if ( !ingested )
                     target.Pump( 20 );
             }
@@ -1202,17 +1202,17 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
 
             // the group filter of the search
             CAssetSearchQuery query;
-            query.pageSize = 100;
-            query.groups.insert( "static-models" );
-            query.packIds.insert( packAId );
+            query.m_pageSize = 100;
+            query.m_groups.insert( "static-models" );
+            query.m_packIds.insert( packAId );
             CAssetSearchResultPage hits;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( query, hits ) && 2 == hits.hits.size() );
-            query.groups.clear();
-            query.groups.insert( "textures" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( query, hits ) && 1 == hits.hits.size() );
-            query.groups.clear();
-            query.subGroups.insert( "meshes" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( query, hits ) && 2 == hits.hits.size() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( query, hits ) && 2 == hits.m_hits.size() );
+            query.m_groups.clear();
+            query.m_groups.insert( "textures" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( query, hits ) && 1 == hits.m_hits.size() );
+            query.m_groups.clear();
+            query.m_subGroups.insert( "meshes" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( query, hits ) && 2 == hits.m_hits.size() );
 
             // the licence gate: a pack with noMachineLearning is not there for a machine learning consumer, one without is, and what it gets has no thumbnails
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == service.GetPackIndex( packAId, true, none ) );
@@ -1244,17 +1244,17 @@ RunAssetStoreServiceSuite( CAssetStoreServiceSuiteTarget& target )
                 ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner.GetResources( packAId, CString::Empty, CString::Empty, CString::Empty, 0, false, seenResources ) );
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner.GetPackIndex( packBId, false, seen ) && 2 == seen.resourceCount );
                 CAssetSearchQuery everything;
-                everything.pageSize = 100;
+                everything.m_pageSize = 100;
                 CAssetSearchResultPage ownerHits;
                 CAssetSearchResultPage learnerHits;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.Search( everything, ownerHits ) && ASSETSTORE_STATUS_OK == learner.Search( everything, learnerHits ) );
                 bool ownerSeesA = false;
                 bool learnerSeesA = false;
-                for ( size_t h=0; h<ownerHits.hits.size(); ++h )
-                    ownerSeesA = ownerSeesA || packAId == ownerHits.hits[ h ].packId;
-                for ( size_t h=0; h<learnerHits.hits.size(); ++h )
-                    learnerSeesA = learnerSeesA || packAId == learnerHits.hits[ h ].packId;
-                ASSERT_TRUE( ownerSeesA && !learnerSeesA && !learnerHits.hits.empty() );
+                for ( size_t h=0; h<ownerHits.m_hits.size(); ++h )
+                    ownerSeesA = ownerSeesA || packAId == ownerHits.m_hits[ h ].m_packId;
+                for ( size_t h=0; h<learnerHits.m_hits.size(); ++h )
+                    learnerSeesA = learnerSeesA || packAId == learnerHits.m_hits[ h ].m_packId;
+                ASSERT_TRUE( ownerSeesA && !learnerSeesA && !learnerHits.m_hits.empty() );
                 learner.Close();
             }
             CAssetPackResourcePage learning;
@@ -1739,9 +1739,9 @@ RunAssetStoreServiceRestartSuite( CAssetStoreServiceSuiteTarget& target )
             for ( UInt32 waited=0; waited<60000 && !ingested; waited+=20 )
             {
                 CAssetSearchQuery crates;
-                crates.text = "restart crate";
+                crates.m_text = "restart crate";
                 CAssetSearchResultPage page;
-                ingested = ASSETSTORE_STATUS_OK == after->Search( crates, page ) && !page.hits.empty();
+                ingested = ASSETSTORE_STATUS_OK == after->Search( crates, page ) && !page.m_hits.empty();
                 if ( !ingested )
                     target.Pump( 20 );
             }
@@ -1821,9 +1821,9 @@ RunAssetStoreServiceRestartSuite( CAssetStoreServiceSuiteTarget& target )
             }
             ASSERT_TRUE( done );
             CAssetSearchQuery query;
-            query.text = "resume";
+            query.m_text = "resume";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == resumed->Search( query, page ) && !page.hits.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == resumed->Search( query, page ) && !page.m_hits.empty() );
             resumed->Close();
             resumed.Unlink();
         }

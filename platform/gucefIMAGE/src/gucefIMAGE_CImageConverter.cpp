@@ -26,6 +26,21 @@
 #define GUCEF_CORE_CDYNAMICBUFFERACCESS_H
 #endif /* GUCEF_CORE_CDYNAMICBUFFERACCESS_H ? */
 
+#ifndef GUCEF_CORE_CCOREGLOBAL_H
+#include "gucefCORE_CCoreGlobal.h"
+#define GUCEF_CORE_CCOREGLOBAL_H
+#endif /* GUCEF_CORE_CCOREGLOBAL_H ? */
+
+#ifndef GUCEF_CORE_CCODECREGISTRY_H
+#include "CCodecRegistry.h"
+#define GUCEF_CORE_CCODECREGISTRY_H
+#endif /* GUCEF_CORE_CCODECREGISTRY_H ? */
+
+#ifndef GUCEF_IMAGE_CIMGCODEC_H
+#include "gucefIMAGE_CIMGCodec.h"
+#define GUCEF_IMAGE_CIMGCODEC_H
+#endif /* GUCEF_IMAGE_CIMGCODEC_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -282,6 +297,75 @@ IsLossyConversion( const CImage& source, TPixelStorageFormat format, TBuildinDat
 
 /*-------------------------------------------------------------------------*/
 
+/** Strips redundant all-opaque alpha channels from 8-bit RGBA/BGRA frames (lossless) */
+void
+StripOpaqueAlpha( CImage& image, CImageConversionResult& result )
+{GUCEF_TRACE;
+
+    bool hasStrippableAlpha = false;
+    for ( UInt32 f=0; f<image.GetFrameCount(); ++f )
+    {
+        const CImage::TMipMapList& levels = image.GetFrame( f );
+        for ( size_t l=0; l<levels.size(); ++l )
+        {
+            const TPixelMapPtr& pixels = levels[ l ];
+            if ( pixels.IsNULL() || !pixels->GetHasAlpha() )
+                continue;
+            const TPixelStorageFormat format = pixels->GetPixelStorageFormat();
+            const TBuildinDataType dataType = pixels->GetPixelComponentDataType();
+            if ( ( PSF_RGBA != format && PSF_BGRA != format ) || DATATYPE_UINT8 != dataType )
+                return;
+            const UInt32 count = pixels->GetPixelCount();
+            const UInt8* data = static_cast< const UInt8* >( pixels->GetDataPtr() );
+            if ( GUCEF_NULL == data )
+                return;
+            for ( UInt32 i=0; i<count; ++i )
+            {
+                if ( 255 != data[ (size_t) i * 4 + 3 ] )
+                    return;
+            }
+            hasStrippableAlpha = true;
+        }
+    }
+
+    if ( !hasStrippableAlpha )
+        return;
+
+    bool strippedAny = false;
+    for ( UInt32 f=0; f<image.GetFrameCount(); ++f )
+    {
+        const CImage::TMipMapList& levels = image.GetFrame( f );
+        CImage::TMipMapList updated;
+        updated.reserve( levels.size() );
+        bool frameChanged = false;
+        for ( size_t l=0; l<levels.size(); ++l )
+        {
+            TPixelMapPtr pixels = levels[ l ];
+            if ( !pixels.IsNULL() && DATATYPE_UINT8 == pixels->GetPixelComponentDataType() &&
+                 ( PSF_RGBA == pixels->GetPixelStorageFormat() || PSF_BGRA == pixels->GetPixelStorageFormat() ) )
+            {
+                const TPixelStorageFormat targetFormat = PSF_RGBA == pixels->GetPixelStorageFormat() ? PSF_RGB : PSF_BGR;
+                TPixelMapPtr converted;
+                if ( pixels->ConvertFormatTo( targetFormat, DATATYPE_UINT8, converted ) && !converted.IsNULL() )
+                {
+                    pixels = converted;
+                    frameChanged = true;
+                }
+            }
+            updated.push_back( pixels );
+        }
+        if ( frameChanged )
+        {
+            image.SetFrame( updated, f );
+            strippedAny = true;
+        }
+    }
+    if ( strippedAny )
+        result.AddNote( "stripped redundant opaque alpha channel", false );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** Writes the image with the writer of the format: the image codec registry first, the codec registry second, as CImage::Save() does */
 bool
 EncodeWithCodec( CImage& image, const CORE::CString& toType, const CORE::CValueList& params, CORE::CDynamicBuffer& encoded )
@@ -292,9 +376,24 @@ EncodeWithCodec( CImage& image, const CORE::CString& toType, const CORE::CValueL
     bool success = false;
     CImageCodecRegistry::TImageCodecPtr imageCodec;
     if ( CImageGlobal::Instance()->GetImageCodecRegistry().TryLookup( toType, imageCodec, false ) && !imageCodec.IsNULL() )
+    {
         success = imageCodec->Encode( image, access, params );
+    }
     else
-        success = image.Save( access, toType );
+    {
+        CORE::CCodecRegistry::TCodecFamilyRegistryPtr codecRegistry;
+        CORE::CCodecRegistry::TICodecPtr codec;
+        if ( CORE::CCoreGlobal::Instance()->GetCodecRegistry().TryLookup( "ImageCodec", codecRegistry, true ) &&
+             codecRegistry->TryLookup( toType, codec, false ) && !codec.IsNULL() )
+        {
+            CIMGCodec codecUtil( codec );
+            success = codecUtil.Encode( image, access, params );
+        }
+        else
+        {
+            success = image.Save( access, toType );
+        }
+    }
     return success && encoded.GetDataSize() > 0;
 }
 
@@ -355,16 +454,11 @@ EncodeNegotiated( CImage& image                              ,
 
 /*-------------------------------------------------------------------------*/
 
-/** Everything both conversions share until the image is encoded: the target, the source, the frames */
+/** Validates that the target format can be written */
 bool
-Prepare( CORE::CIOAccess& input                    ,
-         const CORE::CString& fromType             ,
-         const CORE::CString& toType               ,
-         const CImageConversionSettings& settings  ,
-         CImageConversionResult& result            ,
-         CImageCodecCapabilities::SImageCodecInfo& target ,
-         CImage& source                            ,
-         TFrameIndexVector& indices                )
+PrepareTarget( const CORE::CString& toType                       ,
+               CImageConversionResult& result                    ,
+               CImageCodecCapabilities::SImageCodecInfo& target  )
 {GUCEF_TRACE;
 
     result.Clear();
@@ -378,7 +472,64 @@ Prepare( CORE::CIOAccess& input                    ,
         result.SetFailed( "the format \"" + toType + "\" can be read but not written" );
         return false;
     }
-    return LoadSource( input, fromType, source, result ) && SelectFrames( source, settings, indices, result );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Everything both conversions share until the image is encoded: the target, the source, the frames */
+bool
+Prepare( CORE::CIOAccess& input                    ,
+         const CORE::CString& fromType             ,
+         const CORE::CString& toType               ,
+         const CImageConversionSettings& settings  ,
+         CImageConversionResult& result            ,
+         CImageCodecCapabilities::SImageCodecInfo& target ,
+         CImage& source                            ,
+         TFrameIndexVector& indices                )
+{GUCEF_TRACE;
+
+    return PrepareTarget( toType, result, target ) && LoadSource( input, fromType, source, result ) && SelectFrames( source, settings, indices, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Encodes the selected frames of a loaded image into a single output file */
+bool
+EncodeSingleOutput( const CImage& source                                    ,
+                    const TFrameIndexVector& indices                        ,
+                    const CImageCodecCapabilities::SImageCodecInfo& target  ,
+                    CORE::CIOAccess& output                                 ,
+                    const CORE::CString& toType                             ,
+                    const CImageConversionSettings& settings                ,
+                    CImageConversionResult& result                          )
+{GUCEF_TRACE;
+
+    if ( indices.size() > 1 && !target.multipleFrames )
+    {
+        result.SetFailed( "the format \"" + toType + "\" holds one picture and the image has " + CORE::UInt32ToString( (UInt32) indices.size() ) +
+                          " frames: choose a frame or ask for the frames as separate files" );
+        return false;
+    }
+
+    CImage selected;
+    BuildImage( source, indices, 0, indices.size(), !target.mipLevels, selected );
+    CORE::CDynamicBuffer encoded;
+    if ( !FitImage( selected, settings, result ) )
+        return false;
+    if ( settings.GetStripOpaqueAlpha() )
+        StripOpaqueAlpha( selected, result );
+    if ( !EncodeNegotiated( selected, toType, settings, encoded, result ) )
+        return false;
+
+    if ( 1 != output.Write( encoded.GetConstBufferPtr(), encoded.GetDataSize(), 1 ) )
+    {
+        result.SetFailed( "the converted image could not be written to the output" );
+        return false;
+    }
+    result.SetWrittenFrameCount( (UInt32) indices.size() );
+    result.SetSuccess();
+    return true;
 }
 
 }
@@ -434,27 +585,35 @@ CImageConverter::Convert( CORE::CIOAccess& input                     ,
     if ( !Prepare( input, fromType, toType, settings, result, target, source, indices ) )
         return false;
 
-    if ( indices.size() > 1 && !target.multipleFrames )
+    return EncodeSingleOutput( source, indices, target, output, toType, settings, result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImageConverter::ConvertImage( const CImage& source                     ,
+                               CORE::CIOAccess& output                  ,
+                               const CORE::CString& toType              ,
+                               const CImageConversionSettings& settings ,
+                               CImageConversionResult& result           ) const
+{GUCEF_TRACE;
+
+    CImageCodecCapabilities::SImageCodecInfo target;
+    if ( !PrepareTarget( toType, result, target ) )
+        return false;
+
+    if ( !source.HasFrames() )
     {
-        result.SetFailed( "the format \"" + toType + "\" holds one picture and the image has " + CORE::UInt32ToString( (UInt32) indices.size() ) +
-                          " frames: choose a frame or ask for the frames as separate files" );
+        result.SetFailed( "the image has no frames" );
         return false;
     }
+    result.SetSourceFrameCount( source.GetFrameCount() );
 
-    CImage selected;
-    BuildImage( source, indices, 0, indices.size(), !target.mipLevels, selected );
-    CORE::CDynamicBuffer encoded;
-    if ( !FitImage( selected, settings, result ) || !EncodeNegotiated( selected, toType, settings, encoded, result ) )
+    TFrameIndexVector indices;
+    if ( !SelectFrames( source, settings, indices, result ) )
         return false;
 
-    if ( 1 != output.Write( encoded.GetConstBufferPtr(), encoded.GetDataSize(), 1 ) )
-    {
-        result.SetFailed( "the converted image could not be written to the output" );
-        return false;
-    }
-    result.SetWrittenFrameCount( (UInt32) indices.size() );
-    result.SetSuccess();
-    return true;
+    return EncodeSingleOutput( source, indices, target, output, toType, settings, result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -482,7 +641,11 @@ CImageConverter::ConvertToFrames( CORE::CIOAccess& input                     ,
         BuildImage( source, indices, i, 1, !target.mipLevels, single );
         SEncodedFrame frame;
         frame.frameIndex = indices[ i ];
-        if ( !FitImage( single, settings, result ) || !EncodeNegotiated( single, toType, settings, frame.data, result ) )
+        if ( !FitImage( single, settings, result ) )
+            return false;
+        if ( settings.GetStripOpaqueAlpha() )
+            StripOpaqueAlpha( single, result );
+        if ( !EncodeNegotiated( single, toType, settings, frame.data, result ) )
             return false;
         encodedFrames.push_back( frame );
     }

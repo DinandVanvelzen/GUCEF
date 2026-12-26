@@ -77,6 +77,48 @@ Clamp01( const T& value ) GUCEF_MATH_REALTIME_CONTEXT
 
 /*-------------------------------------------------------------------------*/
 
+/** True when value is neither NaN nor infinite */
+template < typename T >
+GUCEF_MATH_FORCE_INLINE bool
+IsFinite( const T& value ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    return CTNumericTraits< T >::IsFinite( value );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** True when every element of values[ 0 .. count - 1 ] is finite */
+template < typename T >
+GUCEF_MATH_FORCE_INLINE bool
+AreFinite( const T* values, UInt32 count ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    if ( 0 == count )
+        return true;
+    if ( GUCEF_NULL == values )
+        return false;
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        if ( !CTNumericTraits< T >::IsFinite( values[ i ] ) )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Float32 in [ 0, 1 ] quantized to UInt8 in [ 0, 255 ] (NaN and <= 0 map to 0, >= 1 maps to 255) */
+GUCEF_MATH_FORCE_INLINE UInt8
+NormalizedToByte( Float32 value ) GUCEF_MATH_REALTIME_CONTEXT
+{
+    if ( !( value > 0.0f ) )
+        return 0;
+    if ( value >= 1.0f )
+        return 255;
+    return (UInt8) ( value * 255.0f + 0.5f );
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** a + ( b - a ) * t, not clamped: t outside [0, 1] extrapolates */
 template < typename T >
 GUCEF_MATH_PRECISE_INLINE T

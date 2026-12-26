@@ -90,8 +90,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSettings : public CORE::CIConfigurable
     static const Float32 SilenceInDecibels;         /**< -144: this volume or a lower one is a gain of 0 */
 
     /** What is kept for a bus */
-    struct SBusSettings
+    class SBusSettings
     {
+        public:
+
         Float32 volumeInDecibels;
         bool muted;
 

@@ -248,7 +248,7 @@ CLibArchiveArchive::IndexArchive( struct archive* reader       ,
             }
             else if ( entryInfo.size > 0 && entryInfo.size <= 4096 )
             {
-                std::vector< char > targetBytes( (size_t) entryInfo.size );
+                char targetBytes[ 4096 ];
                 la_ssize_t totalRead = 0;
                 while ( (UInt64) totalRead < entryInfo.size )
                 {
@@ -258,7 +258,7 @@ CLibArchiveArchive::IndexArchive( struct archive* reader       ,
                     totalRead += got;
                 }
                 if ( totalRead > 0 )
-                    entryInfo.symlinkTarget.Set( &targetBytes[ 0 ], (UInt32) totalRead );
+                    entryInfo.symlinkTarget.Set( targetBytes, (UInt32) totalRead );
                 entryDataConsumed = true;
             }
         }

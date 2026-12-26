@@ -363,6 +363,8 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_cursorShapeOverride( CURSORSHAPE_ARROW )
     , m_cursorShapeOverridden( false )
     , m_keyboardPassThrough( false )
+    , m_pointerPassThrough( false )
+    , m_adapterPointerEnabled( true )
     , m_previewConsumedButtons( 0 )
     , m_pointerX( 0 )
     , m_pointerY( 0 )
@@ -4750,7 +4752,7 @@ bool
 CGUIContext::IsTakingPointerInput( void ) const
 {GUCEF_TRACE;
 
-    return HasVisibleRoots();
+    return !m_pointerPassThrough && HasVisibleRoots();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4778,6 +4780,68 @@ CGUIContext::IsKeyboardInputPassThrough( void ) const
 {GUCEF_TRACE;
 
     return m_keyboardPassThrough;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetPointerInputPassThrough( bool passThrough )
+{GUCEF_TRACE;
+
+    m_pointerPassThrough = passThrough;
+    if ( !m_windowContext.IsNULL() )
+        m_windowContext->UpdateSystemCursor();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::IsPointerInputPassThrough( void ) const
+{GUCEF_TRACE;
+
+    return m_pointerPassThrough;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::SetPointerInputFromAdapterEnabled( bool enabled )
+{GUCEF_TRACE;
+
+    m_adapterPointerEnabled = enabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::IsPointerInputFromAdapterEnabled( void ) const
+{GUCEF_TRACE;
+
+    return m_adapterPointerEnabled;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CGUIContext::HasHigherLayerHandlingPointerAtCursor( void ) const
+{GUCEF_TRACE;
+
+    if ( m_windowContext.IsNULL() )
+        return false;
+    const CWindowContext::TGuiContextLayers& layers = m_windowContext->GetGuiLayers();
+    bool above = false;
+    for ( CWindowContext::TGuiContextLayers::const_iterator i=layers.begin(); i!=layers.end(); ++i )
+    {
+        if ( (*i) == this )
+            above = true;
+        else
+        if ( above && (*i)->IsPointerInputPassThrough() )
+        {
+            if ( GUCEF_NULL != (*i)->GetHovered() || GUCEF_NULL != (*i)->GetPopup() || GUCEF_NULL != (*i)->m_pressed )
+                return true;
+        }
+    }
+    return false;
 }
 
 /*-------------------------------------------------------------------------*/

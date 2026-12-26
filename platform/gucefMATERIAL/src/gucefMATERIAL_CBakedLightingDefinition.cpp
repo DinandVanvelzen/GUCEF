@@ -55,6 +55,16 @@
 #define GUCEF_VFS_CVFS_H
 #endif /* GUCEF_VFS_CVFS_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
+#ifndef GUCEF_MATERIAL_CLOOKSETTINGS_H
+#include "gucefMATERIAL_CLookSettings.h"
+#define GUCEF_MATERIAL_CLOOKSETTINGS_H
+#endif /* GUCEF_MATERIAL_CLOOKSETTINGS_H ? */
+
 #include "gucefMATERIAL_CBakedLightingDefinition.h"
 
 /*-------------------------------------------------------------------------//
@@ -92,23 +102,7 @@ const char* const g_kindNames[ CBakedLightingDefinition::PROBEFIELDKIND_COUNT ] 
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-bool
-IsFinite( Float32 value )
-{
-    return value == value && value - value == 0.0f;
-}
-
 /*-------------------------------------------------------------------------*/
-
-bool
-AreFinite( const Float32* values, UInt32 count )
-{GUCEF_TRACE;
-
-    for ( UInt32 i=0; i<count; ++i )
-        if ( !IsFinite( values[ i ] ) )
-            return false;
-    return true;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -135,19 +129,6 @@ ReadString( const CORE::CDataNode& node, const char* name )
 }
 
 /*-------------------------------------------------------------------------*/
-
-bool
-WriteFloats( CORE::CDataNode& node, const char* name, const Float32* values, UInt32 count )
-{GUCEF_TRACE;
-
-    CORE::CDataNode* array = node.AddChild( name, GUCEF_DATATYPE_ARRAY );
-    if ( GUCEF_NULL == array )
-        return false;
-    for ( UInt32 i=0; i<count; ++i )
-        if ( GUCEF_NULL == array->AddValueAsChild( CORE::CVariant( values[ i ] ) ) )
-            return false;
-    return true;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -448,17 +429,17 @@ bool
 CBakedLightingDefinition::Validate( CORE::CString& problem ) const
 {GUCEF_TRACE;
 
-    if ( !AreFinite( sourceBasis, 9 ) || !IsOrthonormal( sourceBasis ) )
+    if ( !MATH::AreFinite( sourceBasis, 9 ) || !IsOrthonormal( sourceBasis ) )
     {
         problem = "the source basis is not orthonormal";
         return false;
     }
-    if ( !IsFinite( reflectionIntensity ) || reflectionIntensity < 0.0f )
+    if ( !MATH::IsFinite( reflectionIntensity ) || reflectionIntensity < 0.0f )
     {
         problem = "the reflection intensity is negative or not finite";
         return false;
     }
-    if ( !IsFinite( directionalSpecular ) || directionalSpecular < 0.0f )
+    if ( !MATH::IsFinite( directionalSpecular ) || directionalSpecular < 0.0f )
     {
         problem = "the factor of the directional specular light is negative or not finite";
         return false;
@@ -471,7 +452,7 @@ CBakedLightingDefinition::Validate( CORE::CString& problem ) const
             problem = "page " + CORE::ToString( (UInt32) p ) + " has no texture or no size";
             return false;
         }
-        if ( !IsFinite( page.directionScale ) || page.directionScale < 0.0f )
+        if ( !MATH::IsFinite( page.directionScale ) || page.directionScale < 0.0f )
         {
             problem = "page " + CORE::ToString( (UInt32) p ) + " has a direction scale that is negative or not finite";
             return false;
@@ -491,8 +472,8 @@ CBakedLightingDefinition::Validate( CORE::CString& problem ) const
             problem = name + " has a page index outside the pages";
             return false;
         }
-        if ( !AreFinite( binding.scaleBias, 4 ) || !AreFinite( binding.shadowScaleBias, 4 ) || !AreFinite( binding.invPenumbra, 4 ) ||
-             !AreFinite( &binding.coefficientScale[ 0 ][ 0 ], 16 ) || !AreFinite( &binding.coefficientAdd[ 0 ][ 0 ], 16 ) )
+        if ( !MATH::AreFinite( binding.scaleBias, 4 ) || !MATH::AreFinite( binding.shadowScaleBias, 4 ) || !MATH::AreFinite( binding.invPenumbra, 4 ) ||
+             !MATH::AreFinite( &binding.coefficientScale[ 0 ][ 0 ], 16 ) || !MATH::AreFinite( &binding.coefficientAdd[ 0 ][ 0 ], 16 ) )
         {
             problem = name + " holds a number that is not finite";
             return false;
@@ -512,8 +493,8 @@ CBakedLightingDefinition::Validate( CORE::CString& problem ) const
             problem = name + " has no node or no cube";
             return false;
         }
-        if ( !IsFinite( probe.radius ) || !AreFinite( probe.box, 3 ) || !AreFinite( probe.offset, 3 ) || !IsFinite( probe.blend ) ||
-             !AreFinite( probe.captureOffset, 3 ) || !IsFinite( probe.intensity ) || !IsFinite( probe.averageBrightness ) )
+        if ( !MATH::IsFinite( probe.radius ) || !MATH::AreFinite( probe.box, 3 ) || !MATH::AreFinite( probe.offset, 3 ) || !MATH::IsFinite( probe.blend ) ||
+             !MATH::AreFinite( probe.captureOffset, 3 ) || !MATH::IsFinite( probe.intensity ) || !MATH::IsFinite( probe.averageBrightness ) )
         {
             problem = name + " holds a number that is not finite";
             return false;
@@ -558,7 +539,7 @@ CBakedLightingDefinition::Serialize( CORE::CDataNode& domRootNode               
               domRootNode.SetAttribute( "version", FormatVersion ) &&
               domRootNode.SetAttribute( "source", source ) &&
               domRootNode.SetAttribute( "sourceAxes", sourceAxes ) &&
-              WriteFloats( domRootNode, "sourceBasis", sourceBasis, 9 ) &&
+              CLookSettings::WriteFloatArray( domRootNode, "sourceBasis", sourceBasis, 9 ) &&
               domRootNode.SetAttribute( "probesFile", probesFile ) &&
               domRootNode.SetAttribute( "reflectionIntensity", reflectionIntensity ) &&
               ( 1.0f == directionalSpecular || domRootNode.SetAttribute( "directionalSpecular", directionalSpecular ) );
@@ -590,7 +571,7 @@ CBakedLightingDefinition::Serialize( CORE::CDataNode& domRootNode               
         ok = ok && ( binding.node.IsNULLOrEmpty() || node->SetAttribute( "node", binding.node ) );
         ok = ok && ( binding.batch.IsNULLOrEmpty() || node->SetAttribute( "batch", binding.batch ) );
         ok = ok && node->SetAttribute( "lod", binding.lod ) && node->SetAttribute( "uvSet", binding.uvSet ) &&
-             node->SetAttribute( "page", binding.page ) && WriteFloats( *node, "scaleBias", binding.scaleBias, 4 );
+             node->SetAttribute( "page", binding.page ) && CLookSettings::WriteFloatArray( *node, "scaleBias", binding.scaleBias, 4 );
         if ( ok && !binding.HasIdentityCoefficients() )
         {
             Float32 coefficients[ 32 ];
@@ -599,13 +580,13 @@ CBakedLightingDefinition::Serialize( CORE::CDataNode& domRootNode               
                 coefficients[ i ] = binding.coefficientScale[ i / 4 ][ i % 4 ];
                 coefficients[ 16 + i ] = binding.coefficientAdd[ i / 4 ][ i % 4 ];
             }
-            ok = WriteFloats( *node, "coefficients", coefficients, 32 );
+            ok = CLookSettings::WriteFloatArray( *node, "coefficients", coefficients, 32 );
         }
         ok = ok && node->SetAttribute( "shadowPage", binding.shadowPage );
         if ( ok && binding.shadowPage >= 0 )
-            ok = WriteFloats( *node, "shadowScaleBias", binding.shadowScaleBias, 4 ) &&
+            ok = CLookSettings::WriteFloatArray( *node, "shadowScaleBias", binding.shadowScaleBias, 4 ) &&
                  WriteStrings( *node, "channelLights", binding.channelLights, 4 ) &&
-                 WriteFloats( *node, "invPenumbra", binding.invPenumbra, 4 );
+                 CLookSettings::WriteFloatArray( *node, "invPenumbra", binding.invPenumbra, 4 );
         if ( ok && 0 != binding.instanceBiasesLength )
             ok = node->SetAttribute( "instanceBiasesOffset", binding.instanceBiasesOffset ) &&
                  node->SetAttribute( "instanceBiasesLength", binding.instanceBiasesLength );
@@ -622,11 +603,11 @@ CBakedLightingDefinition::Serialize( CORE::CDataNode& domRootNode               
              node->SetAttribute( "node", probe.node ) &&
              node->SetAttribute( "shape", CORE::CString( g_shapeNames[ probe.shape ] ) ) &&
              node->SetAttribute( "radius", probe.radius ) &&
-             WriteFloats( *node, "box", probe.box, 3 ) &&
-             WriteFloats( *node, "offset", probe.offset, 3 ) &&
+             CLookSettings::WriteFloatArray( *node, "box", probe.box, 3 ) &&
+             CLookSettings::WriteFloatArray( *node, "offset", probe.offset, 3 ) &&
              node->SetAttribute( "blend", probe.blend ) &&
              node->SetAttribute( "boxProjection", probe.boxProjection ) &&
-             WriteFloats( *node, "captureOffset", probe.captureOffset, 3 ) &&
+             CLookSettings::WriteFloatArray( *node, "captureOffset", probe.captureOffset, 3 ) &&
              node->SetAttribute( "intensity", probe.intensity ) &&
              node->SetAttribute( "averageBrightness", probe.averageBrightness ) &&
              node->SetAttribute( "priority", probe.priority ) &&

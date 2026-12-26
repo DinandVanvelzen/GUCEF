@@ -109,8 +109,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioCapturePath
     public:
 
     /** A change of the structure, for the capture thread. Plain pointers only: copying a command never locks or allocates */
-    struct SCommand
+    class SCommand
     {
+        public:
+
         enum EType { COMMAND_NONE = 0, COMMAND_INSERT_EFFECT, COMMAND_REMOVE_EFFECT, COMMAND_ADD_CONSUMER, COMMAND_REMOVE_CONSUMER, COMMAND_SET_HALF_DUPLEX, COMMAND_SET_ECHO_CANCELLER };
         EType type;
         TAudioCaptureStage stage;
@@ -124,8 +126,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioCapturePath
     };
 
     /** What the capture thread reports back: one event per command */
-    struct SEvent
+    class SEvent
     {
+        public:
+
         enum EType
         {
             EVENT_NONE = 0          ,

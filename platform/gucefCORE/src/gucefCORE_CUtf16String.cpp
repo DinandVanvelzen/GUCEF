@@ -325,31 +325,52 @@ Utf8DecodeOne( const char*& ptr, UInt32 limit = 0xFFFFFFFFu )
 
 /*-------------------------------------------------------------------------*/
 
-static void
-Utf32CpToUtf8( UInt32 cp, std::string& out )
+static UInt32
+Utf32CpUtf8Len( UInt32 cp )
+{
+    if ( cp < 0x80u )    return 1u;
+    if ( cp < 0x800u )   return 2u;
+    if ( cp < 0x10000u ) return 3u;
+    return 4u;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static UInt32
+Utf32CpWriteUtf8( UInt32 cp, char* out )
 {
     if ( cp < 0x80u )
     {
-        out += static_cast<char>( cp );
+        out[ 0 ] = static_cast<char>( cp );
+        return 1u;
     }
-    else if ( cp < 0x800u )
+    if ( cp < 0x800u )
     {
-        out += static_cast<char>( 0xC0u | ( cp >> 6 ) );
-        out += static_cast<char>( 0x80u | ( cp & 0x3Fu ) );
+        out[ 0 ] = static_cast<char>( 0xC0u | ( cp >> 6 ) );
+        out[ 1 ] = static_cast<char>( 0x80u | ( cp & 0x3Fu ) );
+        return 2u;
     }
-    else if ( cp < 0x10000u )
+    if ( cp < 0x10000u )
     {
-        out += static_cast<char>( 0xE0u | ( cp >> 12 ) );
-        out += static_cast<char>( 0x80u | ( ( cp >> 6 ) & 0x3Fu ) );
-        out += static_cast<char>( 0x80u | ( cp & 0x3Fu ) );
+        out[ 0 ] = static_cast<char>( 0xE0u | ( cp >> 12 ) );
+        out[ 1 ] = static_cast<char>( 0x80u | ( ( cp >> 6 ) & 0x3Fu ) );
+        out[ 2 ] = static_cast<char>( 0x80u | ( cp & 0x3Fu ) );
+        return 3u;
     }
-    else
-    {
-        out += static_cast<char>( 0xF0u | ( cp >> 18 ) );
-        out += static_cast<char>( 0x80u | ( ( cp >> 12 ) & 0x3Fu ) );
-        out += static_cast<char>( 0x80u | ( ( cp >> 6 ) & 0x3Fu ) );
-        out += static_cast<char>( 0x80u | ( cp & 0x3Fu ) );
-    }
+    out[ 0 ] = static_cast<char>( 0xF0u | ( cp >> 18 ) );
+    out[ 1 ] = static_cast<char>( 0x80u | ( ( cp >> 12 ) & 0x3Fu ) );
+    out[ 2 ] = static_cast<char>( 0x80u | ( ( cp >> 6 ) & 0x3Fu ) );
+    out[ 3 ] = static_cast<char>( 0x80u | ( cp & 0x3Fu ) );
+    return 4u;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+Utf32CpToUtf8( UInt32 cp, std::string& out )
+{
+    char buf[ 4 ];
+    out.append( buf, Utf32CpWriteUtf8( cp, buf ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1133,6 +1154,39 @@ CUtf16String::IsNULLOrEmpty( void ) const
 CUtf16String::operator std::string() const
 {GUCEF_TRACE;
     return STL_String();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CUtf8String
+CUtf16String::ToUtf8String( void ) const
+{GUCEF_TRACE;
+    CUtf8String result;
+    if ( GUCEF_NULL == m_string || 0u == m_byteSize )
+        return result;
+    const UInt32 cuCount = ( m_byteSize / sizeof( UInt16 ) ) - 1u;
+    if ( 0u == cuCount )
+        return result;
+    const UInt16* end = m_string + cuCount;
+    UInt32 utf8Bytes = 0u;
+    UInt32 cpCount = 0u;
+    const UInt16* p = m_string;
+    while ( p < end && 0u != *p )
+    {
+        utf8Bytes += Utf32CpUtf8Len( Utf16DecodeOne( p ) );
+        ++cpCount;
+    }
+    if ( 0u == utf8Bytes )
+        return result;
+    char* dest = result.Reserve( utf8Bytes + 1u, static_cast<Int32>( cpCount ) );
+    if ( GUCEF_NULL == dest )
+        return result;
+    p = m_string;
+    while ( p < end && 0u != *p )
+        dest += Utf32CpWriteUtf8( Utf16DecodeOne( p ), dest );
+    *dest = '\0';
+    result.DetermineLength();
+    return result;
 }
 
 /*-------------------------------------------------------------------------*/

@@ -19,6 +19,11 @@
 #ifndef GUCEF_DSTOREPLUGIN_PROTOBUF_CRESOURCEWRITINGINFO_H
 #define GUCEF_DSTOREPLUGIN_PROTOBUF_CRESOURCEWRITINGINFO_H
 
+#ifndef GUCEF_STL_H
+#include "gucef_stl.h"
+#define GUCEF_STL_H
+#endif /* GUCEF_STL_H ? */
+
 /*-------------------------------------------------------------------------*/
 
 class GUCEF_HIDDEN CResourceWritingInfo
@@ -43,8 +48,8 @@ class GUCEF_HIDDEN CResourceWritingInfo
     TIOAccess* m_access;
     CDataDrivenCodecInfo* m_codecInfo;
     google::protobuf::Message* m_rootMessage;
-    std::vector< SMessageContext > m_contextStack;
-    std::map< const google::protobuf::Message*, std::set< int > > m_trackedFields;
+    GUCEF::vector< SMessageContext > m_contextStack;
+    GUCEF::map< const google::protobuf::Message*, GUCEF::set< int > > m_trackedFields;
     bool m_hasError;
     std::string m_errorMessage;
 
@@ -124,11 +129,11 @@ class GUCEF_HIDDEN CResourceWritingInfo
     }
 
     /**
-     *  The characters of a value of a text type, up to their terminator. False for a value of another type.
+     *  Zero-copy pointer and length of a text value up to its terminator. False for a value of another type.
      *  Numbers of the other byte order, decimals, fractions, dates, timestamps and UTF16/UTF32 text reach a plugin
      *  as native numbers and UTF8 text, see TDSTOREPLUGFPTR_Store_Node_Att
      */
-    static bool TextOfVariant( const TVariantData& v, std::string& text )
+    static bool GetVariantTextSpan( const TVariantData& v, const char*& data, size_t& len )
     {GUCEF_TRACE;
 
         switch ( v.containedType )
@@ -140,12 +145,15 @@ class GUCEF_HIDDEN CResourceWritingInfo
             case GUCEF_DATATYPE_DATETIME_ISO8601_ASCII_STRING:
             case GUCEF_DATATYPE_DATETIME_ISO8601_UTF8_STRING:
             {
-                text.clear();
-                const char* data = v.union_data.heap_data.union_data.char_heap_data;
+                data = v.union_data.heap_data.union_data.char_heap_data;
                 if ( GUCEF_NULL != data )
                 {
                     const void* terminator = memchr( data, '\0', v.union_data.heap_data.heap_data_size );
-                    text.assign( data, GUCEF_NULL != terminator ? static_cast< size_t >( static_cast< const char* >( terminator ) - data ) : static_cast< size_t >( v.union_data.heap_data.heap_data_size ) );
+                    len = GUCEF_NULL != terminator ? static_cast< size_t >( static_cast< const char* >( terminator ) - data ) : static_cast< size_t >( v.union_data.heap_data.heap_data_size );
+                }
+                else
+                {
+                    len = 0;
                 }
                 return true;
             }
@@ -154,19 +162,50 @@ class GUCEF_HIDDEN CResourceWritingInfo
         }
     }
 
+    /**
+     *  The characters of a value of a text type, up to their terminator. False for a value of another type.
+     *  Numbers of the other byte order, decimals, fractions, dates, timestamps and UTF16/UTF32 text reach a plugin
+     *  as native numbers and UTF8 text, see TDSTOREPLUGFPTR_Store_Node_Att
+     */
+    static bool TextOfVariant( const TVariantData& v, std::string& text )
+    {GUCEF_TRACE;
+
+        const char* data = GUCEF_NULL;
+        size_t len = 0;
+        if ( !GetVariantTextSpan( v, data, len ) )
+            return false;
+        text.clear();
+        if ( GUCEF_NULL != data && len > 0 )
+            text.assign( data, len );
+        return true;
+    }
+
+    /** Case-insensitive comparison of a character span against a lower-case ASCII literal */
+    static bool SpanEqualsIgnoreCase( const char* data, size_t len, const char* lowerLiteral )
+    {
+        size_t i = 0;
+        while ( i < len && '\0' != lowerLiteral[ i ] )
+        {
+            if ( static_cast< char >( tolower( static_cast< unsigned char >( data[ i ] ) ) ) != lowerLiteral[ i ] )
+                return false;
+            ++i;
+        }
+        return i == len && '\0' == lowerLiteral[ i ];
+    }
+
     /** The sign and magnitude of a decimal integer in text: an optional sign followed by digits only */
-    static bool ParseInteger( const std::string& text, bool& isNegative, UInt64& magnitude )
+    static bool ParseInteger( const char* text, size_t len, bool& isNegative, UInt64& magnitude )
     {GUCEF_TRACE;
 
         size_t i = 0;
         isNegative = false;
-        if ( i < text.size() && ( '-' == text[ i ] || '+' == text[ i ] ) )
+        if ( i < len && ( '-' == text[ i ] || '+' == text[ i ] ) )
             isNegative = '-' == text[ i++ ];
-        if ( i == text.size() )
+        if ( i == len )
             return false;
 
         magnitude = 0;
-        for ( ; i<text.size(); ++i )
+        for ( ; i<len; ++i )
         {
             if ( text[ i ] < '0' || text[ i ] > '9' )
                 return false;
@@ -207,8 +246,9 @@ class GUCEF_HIDDEN CResourceWritingInfo
             }
             default:
             {
-                std::string text;
-                return TextOfVariant( v, text ) && ParseInteger( text, isNegative, magnitude );
+                const char* data = GUCEF_NULL;
+                size_t len = 0;
+                return GetVariantTextSpan( v, data, len ) && ParseInteger( data, len, isNegative, magnitude );
             }
         }
 
@@ -258,11 +298,22 @@ class GUCEF_HIDDEN CResourceWritingInfo
             default: break;
         }
 
-        std::string text;
-        if ( TextOfVariant( v, text ) )
+        const char* data = GUCEF_NULL;
+        size_t len = 0;
+        if ( GetVariantTextSpan( v, data, len ) )
         {
-            if ( text.empty() || isspace( static_cast< unsigned char >( text[ 0 ] ) ) )
+            if ( 0 == len || GUCEF_NULL == data || isspace( static_cast< unsigned char >( data[ 0 ] ) ) )
                 return false;
+            char stackBuf[ 128 ];
+            if ( len < sizeof( stackBuf ) )
+            {
+                memcpy( stackBuf, data, len );
+                stackBuf[ len ] = '\0';
+                char* parsedUpTo = GUCEF_NULL;
+                value = strtod( stackBuf, &parsedUpTo );
+                return parsedUpTo == stackBuf + len;
+            }
+            std::string text( data, len );
             char* parsedUpTo = GUCEF_NULL;
             value = strtod( text.c_str(), &parsedUpTo );
             return parsedUpTo == text.c_str() + text.size();
@@ -280,13 +331,14 @@ class GUCEF_HIDDEN CResourceWritingInfo
     static bool VariantAsBool( const TVariantData& v, bool& value )
     {GUCEF_TRACE;
 
-        std::string text;
-        if ( TextOfVariant( v, text ) )
+        const char* data = GUCEF_NULL;
+        size_t len = 0;
+        if ( GetVariantTextSpan( v, data, len ) )
         {
-            for ( size_t i=0; i<text.size(); ++i )
-                text[ i ] = static_cast< char >( tolower( static_cast< unsigned char >( text[ i ] ) ) );
-            value = "true" == text || "1" == text;
-            return value || "false" == text || "0" == text;
+            if ( GUCEF_NULL == data )
+                return false;
+            value = SpanEqualsIgnoreCase( data, len, "true" ) || ( 1 == len && '1' == data[ 0 ] );
+            return value || SpanEqualsIgnoreCase( data, len, "false" ) || ( 1 == len && '0' == data[ 0 ] );
         }
 
         double number = 0;
@@ -308,22 +360,26 @@ class GUCEF_HIDDEN CResourceWritingInfo
             return true;
         }
 
-        std::ostringstream stream;
+        char buf[ 64 ];
         if ( GUCEF_DATATYPE_FLOAT32 == v.containedType || GUCEF_DATATYPE_FLOAT64 == v.containedType )
         {
             const bool isFloat32 = GUCEF_DATATYPE_FLOAT32 == v.containedType;
             const double number = isFloat32 ? v.union_data.float32_data : v.union_data.float64_data;
             // the shortest text that reads back as the same number
             const int maxPrecision = isFloat32 ? 9 : 17;
+            int written = 0;
             for ( int precision = isFloat32 ? 6 : 15; precision<=maxPrecision; ++precision )
             {
-                stream.str( std::string() );
-                stream.precision( precision );
-                stream << number;
-                const double readBack = strtod( stream.str().c_str(), GUCEF_NULL );
+                written = snprintf( buf, sizeof( buf ), "%.*g", precision, number );
+                const double readBack = strtod( buf, GUCEF_NULL );
                 if ( isFloat32 ? static_cast< float >( readBack ) == static_cast< float >( number ) : readBack == number )
                     break;
             }
+            if ( written > 0 )
+                text.assign( buf, static_cast< size_t >( written < static_cast< int >( sizeof( buf ) ) ? written : static_cast< int >( sizeof( buf ) - 1 ) ) );
+            else
+                text.clear();
+            return true;
         }
         else
         {
@@ -331,12 +387,13 @@ class GUCEF_HIDDEN CResourceWritingInfo
             UInt64 magnitude = 0;
             if ( !VariantAsInteger( v, isNegative, magnitude ) )
                 return false;
-            if ( isNegative )
-                stream << '-';
-            stream << static_cast< unsigned long long >( magnitude );
+            const int written = snprintf( buf, sizeof( buf ), isNegative ? "-%llu" : "%llu", static_cast< unsigned long long >( magnitude ) );
+            if ( written > 0 )
+                text.assign( buf, static_cast< size_t >( written < static_cast< int >( sizeof( buf ) ) ? written : static_cast< int >( sizeof( buf ) - 1 ) ) );
+            else
+                text.clear();
+            return true;
         }
-        text = stream.str();
-        return true;
     }
 
     /** The value as the bytes of a bytes field: binary data, or the characters of a text */
@@ -531,9 +588,9 @@ class GUCEF_HIDDEN CResourceWritingInfo
             }
             default:
             {
-                std::ostringstream errStr;
-                errStr << "CResourceWritingInfo:SetFieldFromVariant: Unsupported field type: " << static_cast< int >( field->type() );
-                SetError( errStr.str() );
+                char errBuf[ 128 ];
+                snprintf( errBuf, sizeof( errBuf ), "CResourceWritingInfo:SetFieldFromVariant: Unsupported field type: %d", static_cast< int >( field->type() ) );
+                SetError( errBuf );
                 return false;
             }
         }
@@ -544,11 +601,12 @@ class GUCEF_HIDDEN CResourceWritingInfo
         }
         else
         {
-            std::ostringstream warning;
-            warning << "CResourceWritingInfo:SetFieldFromVariant: a value of variant type " << static_cast< int >( attvalue->containedType )
-                    << " cannot be converted to the type of field \"" << field->full_name() << "\", the value is left out";
-            const std::string warningText = warning.str();
-            GUCEF_C_WARNING_LOG( g_libApi, GUCEF_LOGLEVEL_NORMAL, warningText.c_str() );
+            char warningBuf[ 512 ];
+            snprintf( warningBuf, sizeof( warningBuf ),
+                      "CResourceWritingInfo:SetFieldFromVariant: a value of variant type %d cannot be converted to the type of field \"%s\", the value is left out",
+                      static_cast< int >( attvalue->containedType ),
+                      field->full_name().c_str() );
+            GUCEF_C_WARNING_LOG( g_libApi, GUCEF_LOGLEVEL_NORMAL, warningBuf );
         }
         return isSet;
     }
@@ -611,7 +669,7 @@ class GUCEF_HIDDEN CResourceWritingInfo
             return false;
 
         // Look up which fields were explicitly set for this message
-        std::map< const google::protobuf::Message*, std::set< int > >::const_iterator trackIt = m_trackedFields.find( msg );
+        GUCEF::map< const google::protobuf::Message*, GUCEF::set< int > >::const_iterator trackIt = m_trackedFields.find( msg );
         
         for ( int i = 0; i < desc->field_count(); ++i )
         {

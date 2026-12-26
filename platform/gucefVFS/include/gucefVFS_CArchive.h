@@ -131,7 +131,7 @@ class GUCEF_VFS_PUBLIC_CPP CArchive : public CORE::CObservingNotifier           
         bool isSymlink;
         bool isRegularFile;
     };
-    typedef std::vector< SArchiveEntryInfo >                    TArchiveEntryInfoVector;
+    typedef GUCEF::vector< SArchiveEntryInfo >                  TArchiveEntryInfoVector;
     
     CArchive( void );
     

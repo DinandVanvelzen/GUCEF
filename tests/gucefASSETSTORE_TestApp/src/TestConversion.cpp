@@ -264,7 +264,7 @@ const CAssetRecord*
 FindAsset( const TAssetRecordVector& assets, const CString& name )
 {
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].name == name )
+        if ( assets[ a ].m_name == name )
             return &assets[ a ];
     return GUCEF_NULL;
 }
@@ -281,10 +281,10 @@ bool
 PackHasHit( CPrimaryAssetStore& store, const CString& packId )
 {
     CAssetSearchQuery query;
-    query.pageSize = 100;
-    query.packIds.insert( packId );
+    query.m_pageSize = 100;
+    query.m_packIds.insert( packId );
     CAssetSearchResultPage page;
-    return ASSETSTORE_STATUS_OK == store.Search( query, page ) && !page.hits.empty();
+    return ASSETSTORE_STATUS_OK == store.Search( query, page ) && !page.m_hits.empty();
 }
 
 /** Ingests a pack of the source folder with the keep policy; the request is the one of a pack on disk */
@@ -373,11 +373,11 @@ RunConversionSuite( SConversionFixture& fixture )
 
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( bothId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && pack.stateReason.IsNULLOrEmpty() );
-            ASSERT_TRUE( pack.formatsConverted.end() != pack.formatsConverted.find( "gltf" ) && 1 == pack.formatsConverted.size() );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && "test" == pack.conversion.profile );
-            ASSERT_TRUE( pack.conversion.converters.end() != pack.conversion.converters.find( "importer:test/1" ) );
-            ASSERT_TRUE( 2 == pack.conversion.convertedCount && pack.conversion.reportPath == "intermediate/report.json" && pack.conversion.convertedAtMs > 0 );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && pack.m_stateReason.IsNULLOrEmpty() );
+            ASSERT_TRUE( pack.m_formatsConverted.end() != pack.m_formatsConverted.find( "gltf" ) && 1 == pack.m_formatsConverted.size() );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome && "test" == pack.m_conversion.profile );
+            ASSERT_TRUE( pack.m_conversion.converters.end() != pack.m_conversion.converters.find( "importer:test/1" ) );
+            ASSERT_TRUE( 2 == pack.m_conversion.convertedCount && pack.m_conversion.reportPath == "intermediate/report.json" && pack.m_conversion.convertedAtMs > 0 );
             ASSERT_TRUE( 1 == CountRows( store, "pack_conversions" ) );
 
             TAssetRecordVector assets;
@@ -387,13 +387,13 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( GUCEF_NULL != sword && GUCEF_NULL != texture );
             if ( GUCEF_NULL != sword && GUCEF_NULL != texture )
             {
-                ASSERT_TRUE( "intermediate/SM_Wep_Sword_01.gltf" == sword->convertedPath && "gltf" == sword->convertedFormat && "fbx" == sword->sourceFormat );
-                ASSERT_TRUE( texture->convertedPath.IsNULLOrEmpty() && texture->convertedFormat.IsNULLOrEmpty() );
-                ASSERT_TRUE( 1 == sword->files.size() );
+                ASSERT_TRUE( "intermediate/SM_Wep_Sword_01.gltf" == sword->m_convertedPath && "gltf" == sword->m_convertedFormat && "fbx" == sword->m_sourceFormat );
+                ASSERT_TRUE( texture->m_convertedPath.IsNULLOrEmpty() && texture->m_convertedFormat.IsNULLOrEmpty() );
+                ASSERT_TRUE( 1 == sword->m_files.size() );
             }
 
             // the placed layout: originals and converted files side by side
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Meshes/SM_Wep_Sword_01.fbx" ) ) );
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "intermediate/SM_Wep_Sword_01.gltf" ) ) && vfs.FileExists( layout.Resolve( root, "intermediate/report.json" ) ) );
@@ -405,23 +405,23 @@ RunConversionSuite( SConversionFixture& fixture )
             if ( GUCEF_NULL != sword )
             {
                 CString vfsPath, message;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( sword->assetId, vfsPath, message ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( sword->m_assetId, vfsPath, message ) );
                 ASSERT_TRUE( vfsPath == layout.Resolve( root, "intermediate/SM_Wep_Sword_01.gltf" ) && vfs.FileExists( vfsPath ) );
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( sword->assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( sword->m_assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
             }
             if ( GUCEF_NULL != texture )
             {
                 CString vfsPath, message;
-                ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.GetAssetConvertedVfsPath( texture->assetId, vfsPath, message ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.GetAssetConvertedVfsPath( texture->m_assetId, vfsPath, message ) );
             }
 
             // the format is searchable
             CAssetSearchQuery query;
-            query.pageSize = 100;
-            query.formats.insert( "gltf" );
-            query.packIds.insert( bothId );
+            query.m_pageSize = 100;
+            query.m_formats.insert( "gltf" );
+            query.m_packIds.insert( bothId );
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && !page.hits.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && !page.m_hits.empty() );
 
             GUCEF::vector< CAssetIngestHistoryEntry > history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, bothId ) );
@@ -444,8 +444,8 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETPACK_STATE_INGESTED == result.state );
             onlyId = result.packId;
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( onlyId, pack ) && ASSETKEEP_CONVERTED == pack.keep );
-            const CPackStorageLayout layout( pack.rootPath );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( onlyId, pack ) && ASSETKEEP_CONVERTED == pack.m_keep );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( onlyId, assets ) );
@@ -454,14 +454,14 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( GUCEF_NULL != sword && GUCEF_NULL != texture );
             if ( GUCEF_NULL != sword && GUCEF_NULL != texture )
             {
-                ASSERT_TRUE( !sword->convertedPath.IsNULLOrEmpty() && sword->files.empty() );
-                ASSERT_TRUE( texture->convertedPath.IsNULLOrEmpty() && 1 == texture->files.size() );
+                ASSERT_TRUE( !sword->m_convertedPath.IsNULLOrEmpty() && sword->m_files.empty() );
+                ASSERT_TRUE( texture->m_convertedPath.IsNULLOrEmpty() && 1 == texture->m_files.size() );
                 ASSERT_FALSE( vfs.FileExists( layout.Resolve( root, "original/Meshes/SM_Wep_Sword_01.fbx" ) ) );
                 ASSERT_FALSE( vfs.FileExists( layout.Resolve( root, "original/Meshes/SM_Wep_Axe_01.fbx" ) ) );
                 ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Textures/T_Sword_D.png" ) ) );
                 ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "intermediate/SM_Wep_Sword_01.gltf" ) ) );
                 CString vfsPath, message;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( sword->assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetConvertedVfsPath( sword->m_assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
             }
             CAssetVerificationReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.VerifyLocation( "main", report ) && report.IsIntact() );
@@ -486,7 +486,7 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETPACK_STATE_INGESTED == result.state && calls == hook.GetCallCount() );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( pack.formatsConverted.empty() && !pack.conversion.IsSet() && !vfs.DirExists( CPackStorageLayout( pack.rootPath ).GetIntermediateFolder( base + "/main", "test" ) ) && !vfs.DirExists( CPackStorageLayout( pack.rootPath ).GetCookedFolder( base + "/main", "test" ) ) );
+            ASSERT_TRUE( pack.m_formatsConverted.empty() && !pack.m_conversion.IsSet() && !vfs.DirExists( CPackStorageLayout( pack.m_rootPath ).GetIntermediateFolder( base + "/main", "test" ) ) && !vfs.DirExists( CPackStorageLayout( pack.m_rootPath ).GetCookedFolder( base + "/main", "test" ) ) );
         }
         catch ( ... )
         {
@@ -507,16 +507,16 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( noted );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.state && pack.stateReason == "conversion refused: the licence record does not allow it" );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeRefused == pack.conversion.outcome && pack.formatsConverted.empty() );
-            const CPackStorageLayout layout( pack.rootPath );
+            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_REFUSED == pack.m_state && pack.m_stateReason == "conversion refused: the licence record does not allow it" );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeRefused == pack.m_conversion.outcome && pack.m_formatsConverted.empty() );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Meshes/SM_Wep_Sword_01.fbx" ) ) );
             ASSERT_FALSE( vfs.FileExists( layout.Resolve( root, "intermediate/SM_Wep_Sword_01.gltf" ) ) );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
             for ( size_t a=0; a<assets.size(); ++a )
-                ASSERT_TRUE( assets[ a ].convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( assets[ a ].m_convertedPath.IsNULLOrEmpty() );
             ASSERT_TRUE( PackHasHit( store, result.packId ) );
             GUCEF::vector< CAssetIngestHistoryEntry > history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, result.packId ) && 1 == history.size() );
@@ -528,8 +528,8 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.ConvertPack( result.packId, outcome ) );
             ASSERT_TRUE( ASSETPACK_STATE_INGESTED == outcome.state && 2 == outcome.record.convertedCount );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && pack.stateReason.IsNULLOrEmpty() && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome );
-            ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "intermediate/SM_Wep_Sword_01.gltf" ) ) && !pack.formatsConverted.empty() );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && pack.m_stateReason.IsNULLOrEmpty() && CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome );
+            ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "intermediate/SM_Wep_Sword_01.gltf" ) ) && !pack.m_formatsConverted.empty() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, result.packId ) && 2 == history.size() && "converted" == history[ 1 ].outcome );
         }
         catch ( ... )
@@ -547,19 +547,19 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == result.state );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == pack.state && pack.stateReason.HasSubstr( "conversion failed: 1 error(s)" ) == 0 );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeFailed == pack.conversion.outcome && pack.formatsConverted.empty() );
+            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state && pack.m_stateReason.HasSubstr( "conversion failed: 1 error(s)" ) == 0 );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeFailed == pack.m_conversion.outcome && pack.m_formatsConverted.empty() );
             bool kept = false;
             for ( size_t p=0; p<result.problems.size(); ++p )
                 kept = kept || result.problems[ p ].HasSubstr( "kept as original" ) >= 0;
             ASSERT_TRUE( kept );
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             const CString root = base + "/main";
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "original/Meshes/SM_Wep_Sword_01.fbx" ) ) && vfs.FileExists( layout.Resolve( root, "original/Textures/T_Sword_D.png" ) ) );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
             for ( size_t a=0; a<assets.size(); ++a )
-                ASSERT_TRUE( assets[ a ].convertedPath.IsNULLOrEmpty() );
+                ASSERT_TRUE( assets[ a ].m_convertedPath.IsNULLOrEmpty() );
 
             // the same failure again, later: the pack stays as it is, the history has it
             CAssetConversionOutcome outcome;
@@ -576,7 +576,7 @@ RunConversionSuite( SConversionFixture& fixture )
             CAssetConversionOutcome batch;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.ConvertPendingPacks( batch ) );
             ASSERT_TRUE( 1 == batch.packsConverted && 0 == batch.packsFailed && 0 == batch.packsRefused );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_formatsConverted.empty() );
             ASSERT_TRUE( vfs.FileExists( layout.Resolve( root, "intermediate/SM_Wep_Axe_01.gltf" ) ) );
             store.GetPacksPendingConversion( pendingPacks );
             ASSERT_TRUE( pendingPacks.empty() );
@@ -618,8 +618,8 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( 1 == pending.size() && ASSETSTORE_STATUS_OK == store.ResumeIngest( pending[ 0 ], resumed ) );
             ASSERT_TRUE( ASSETPACK_STATE_INGESTED == resumed.state );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( resumed.packId, pack ) && !pack.formatsConverted.empty() );
-            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.rootPath ).Resolve( base + "/main", "intermediate/SM_Wep_Sword_01.gltf" ) ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( resumed.packId, pack ) && !pack.m_formatsConverted.empty() );
+            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.m_rootPath ).Resolve( base + "/main", "intermediate/SM_Wep_Sword_01.gltf" ) ) );
             store.GetPendingIngests( pending );
             ASSERT_TRUE( pending.empty() );
         }
@@ -648,7 +648,7 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( 1 == pending.size() && ASSETSTORE_STATUS_OK == store.ResumeIngest( pending[ 0 ], resumed ) );
             ASSERT_TRUE( ASSETPACK_STATE_INGESTED == resumed.state && result.packId == resumed.packId );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && !pack.formatsConverted.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && !pack.m_formatsConverted.empty() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, result.packId ) && 2 == history.size() && "ingested" == history[ 1 ].outcome );
         }
         catch ( ... )
@@ -666,7 +666,7 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == result.state );
             laterId = result.packId;
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) && pack.stateReason.IsNULLOrEmpty() && !pack.conversion.IsSet() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) && pack.m_stateReason.IsNULLOrEmpty() && !pack.m_conversion.IsSet() );
             CAssetConversionOutcome outcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == store.ConvertPack( laterId, outcome ) );
 
@@ -678,12 +678,12 @@ RunConversionSuite( SConversionFixture& fixture )
             PumpFor( 50 );
             ASSERT_TRUE( events.finished > finishedBefore && "ok" == events.lastFinishedStatus );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.formatsConverted.empty() && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_formatsConverted.empty() && CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( laterId, assets ) );
             const CAssetRecord* sword = FindAsset( assets, "SM_Wep_Sword_01" );
-            ASSERT_TRUE( GUCEF_NULL != sword && sword->convertedPath == "intermediate/SM_Wep_Sword_01.gltf" );
-            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.rootPath ).Resolve( base + "/main", "intermediate/SM_Wep_Sword_01.gltf" ) ) );
+            ASSERT_TRUE( GUCEF_NULL != sword && sword->m_convertedPath == "intermediate/SM_Wep_Sword_01.gltf" );
+            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.m_rootPath ).Resolve( base + "/main", "intermediate/SM_Wep_Sword_01.gltf" ) ) );
             GUCEF::vector< CAssetIngestHistoryEntry > history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, laterId ) && 2 == history.size() );
             ASSERT_TRUE( 2 == history.size() && "ingested" == history[ 0 ].outcome && "converted" == history[ 1 ].outcome && "conversion" == history[ 1 ].origin );
@@ -706,8 +706,8 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_FAILED == store.ConvertPack( laterId, outcome ) );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome && !pack.formatsConverted.empty() );
-            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.rootPath ).Resolve( base + "/main", "intermediate/SM_Wep_Sword_01.gltf" ) ) );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome && !pack.m_formatsConverted.empty() );
+            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.m_rootPath ).Resolve( base + "/main", "intermediate/SM_Wep_Sword_01.gltf" ) ) );
             GUCEF::vector< CAssetIngestHistoryEntry > history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, laterId ) && 4 == history.size() );
             ASSERT_TRUE( 4 == history.size() && "conversionRefused" == history[ 2 ].outcome && "conversionFailed" == history[ 3 ].outcome );
@@ -757,7 +757,7 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.ConvertPack( laterId, outcome ) );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) );
-            ASSERT_TRUE( pack.conversion.converters.end() != pack.conversion.converters.find( "importer:test/2" ) && 1 == pack.conversion.converters.size() );
+            ASSERT_TRUE( pack.m_conversion.converters.end() != pack.m_conversion.converters.find( "importer:test/2" ) && 1 == pack.m_conversion.converters.size() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.IsConversionStale( laterId, stale, reason ) && !stale );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetStaleConversions( stalePacks ) && stalePacks.size() >= 2 );
             hook.SetVersion( 1 );
@@ -781,7 +781,7 @@ RunConversionSuite( SConversionFixture& fixture )
             ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == result.state );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( pack.stateReason.HasSubstr( "referenced in place" ) >= 0 );
+            ASSERT_TRUE( pack.m_stateReason.HasSubstr( "referenced in place" ) >= 0 );
             CAssetConversionOutcome outcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == store.ConvertPack( result.packId, outcome ) );
             ASSERT_TRUE( outcome.message.HasSubstr( "referenced in place" ) >= 0 );
@@ -809,7 +809,7 @@ RunConversionSuite( SConversionFixture& fixture )
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( laterId, pack ) && CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome );
         }
         catch ( ... )
         {
@@ -828,10 +828,10 @@ RunConversionSuite( SConversionFixture& fixture )
             hook.SetMode( CTestConverterHook::MODE_CONVERT );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && pack.formatsConverted.empty() );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeNothingConverted == pack.conversion.outcome && "nothing-converted" == pack.conversion.outcome );
-            ASSERT_TRUE( 0 == pack.conversion.convertedCount && 1 == pack.conversion.skippedCount && pack.conversion.reason.HasSubstr( "no asset of the pack was converted", true ) >= 0 );
-            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.rootPath ).Resolve( base + "/main", "original/SM_Thing_01.fbx" ) ) );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && pack.m_formatsConverted.empty() );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeNothingConverted == pack.m_conversion.outcome && "nothing-converted" == pack.m_conversion.outcome );
+            ASSERT_TRUE( 0 == pack.m_conversion.convertedCount && 1 == pack.m_conversion.skippedCount && pack.m_conversion.reason.HasSubstr( "no asset of the pack was converted", true ) >= 0 );
+            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.m_rootPath ).Resolve( base + "/main", "original/SM_Thing_01.fbx" ) ) );
         }
         catch ( ... )
         {

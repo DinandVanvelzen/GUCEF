@@ -66,8 +66,10 @@ namespace MATH {
 //-------------------------------------------------------------------------*/
 
 /** The parameters of a CTDomainWarp */
-struct SDomainWarpSettings
+class SDomainWarpSettings
 {
+    public:
+
     Float64 amplitude;          /**< largest displacement of the first pass, in position units, default 1 */
     Float64 frequency;          /**< the scale of the warp noise of the first pass, default 1 */
     UInt32 octaves;             /**< 1: one displacement ( single warp ); more: progressive warp, default 1 */

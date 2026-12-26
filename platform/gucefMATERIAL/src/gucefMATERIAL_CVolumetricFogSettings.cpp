@@ -34,6 +34,16 @@
 #define GUCEF_MATERIAL_CVOLUMETRICFOGSETTINGS_H
 #endif /* GUCEF_MATERIAL_CVOLUMETRICFOGSETTINGS_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
+#ifndef GUCEF_MATERIAL_CLOOKSETTINGS_H
+#include "gucefMATERIAL_CLookSettings.h"
+#define GUCEF_MATERIAL_CLOOKSETTINGS_H
+#endif /* GUCEF_MATERIAL_CLOOKSETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -50,25 +60,6 @@ namespace MATERIAL {
 //-------------------------------------------------------------------------*/
 
 namespace {
-
-bool
-IsFinite( Float32 value )
-{
-    return value == value && value - value == 0.0f;
-}
-
-bool
-WriteFloats( CORE::CDataNode& node, const char* name, const Float32* values, UInt32 count )
-{GUCEF_TRACE;
-
-    CORE::CDataNode* array = node.AddChild( name, GUCEF_DATATYPE_ARRAY );
-    if ( GUCEF_NULL == array )
-        return false;
-    for ( UInt32 i=0; i<count; ++i )
-        if ( GUCEF_NULL == array->AddValueAsChild( CORE::CVariant( values[ i ] ) ) )
-            return false;
-    return true;
-}
 
 void
 ReadFloats( const CORE::CDataNode& node, const char* name, Float32* values, UInt32 count )
@@ -149,7 +140,7 @@ CVolumetricFogSettings::Validate( CORE::CString& problem ) const
     const Float32 scalars[] = { anisotropy, height, heightFalloff, start, range };
     for ( UInt32 i=0; i<(UInt32) ( sizeof( scalars ) / sizeof( scalars[ 0 ] ) ); ++i )
     {
-        if ( !IsFinite( scalars[ i ] ) )
+        if ( !MATH::IsFinite( scalars[ i ] ) )
         {
             problem = "a volumetric fog value is not a finite number";
             return false;
@@ -157,7 +148,7 @@ CVolumetricFogSettings::Validate( CORE::CString& problem ) const
     }
     for ( UInt32 c=0; c<3; ++c )
     {
-        if ( !IsFinite( scattering[ c ] ) || !IsFinite( absorption[ c ] ) || !IsFinite( ambient[ c ] ) ||
+        if ( !MATH::IsFinite( scattering[ c ] ) || !MATH::IsFinite( absorption[ c ] ) || !MATH::IsFinite( ambient[ c ] ) ||
              scattering[ c ] < 0.0f || absorption[ c ] < 0.0f || ambient[ c ] < 0.0f )
         {
             problem = "a volumetric fog coefficient or the ambient radiance is negative or not a finite number";
@@ -202,9 +193,9 @@ CVolumetricFogSettings::Serialize( CORE::CDataNode& node ) const
         return false;
     }
     const CVolumetricFogSettings defaults;
-    bool ok = WriteFloats( node, "scattering", scattering, 3 ) && WriteFloats( node, "absorption", absorption, 3 );
+    bool ok = CLookSettings::WriteFloatArray( node, "scattering", scattering, 3 ) && CLookSettings::WriteFloatArray( node, "absorption", absorption, 3 );
     if ( ambient[ 0 ] != 0.0f || ambient[ 1 ] != 0.0f || ambient[ 2 ] != 0.0f )
-        ok = ok && WriteFloats( node, "ambient", ambient, 3 );
+        ok = ok && CLookSettings::WriteFloatArray( node, "ambient", ambient, 3 );
     #define GUCEF_VFS_WRITE( member ) if ( member != defaults.member ) ok = ok && node.SetAttribute( #member, member );
     GUCEF_VFS_WRITE( anisotropy ) GUCEF_VFS_WRITE( height ) GUCEF_VFS_WRITE( heightFalloff ) GUCEF_VFS_WRITE( start ) GUCEF_VFS_WRITE( range )
     GUCEF_VFS_WRITE( gridWidth ) GUCEF_VFS_WRITE( gridHeight ) GUCEF_VFS_WRITE( gridDepth ) GUCEF_VFS_WRITE( maxLights )

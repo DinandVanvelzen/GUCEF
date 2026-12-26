@@ -271,26 +271,26 @@ CLevelSequenceDefinition::SSubSequence::SSubSequence( void )
 
 CLevelSequenceDefinition::CLevelSequenceDefinition( void )
     : CORE::CIDataNodeSerializable()
-    , name()
-    , start( 0.0f )
-    , end( 0.0f )
-    , frameRate( 30.0f )
-    , autoPlay( false )
-    , loopCount( 0 )
-    , playRate( 1.0f )
-    , startTime( 0.0f )
-    , randomStartTime( false )
-    , restoreState( false )
-    , disableCameraCuts( false )
-    , pauseAtEnd( false )
-    , animations()
-    , cameraCuts()
-    , properties()
-    , materials()
-    , events()
-    , audio()
-    , clips()
-    , subSequences()
+    , m_name()
+    , m_start( 0.0f )
+    , m_end( 0.0f )
+    , m_frameRate( 30.0f )
+    , m_autoPlay( false )
+    , m_loopCount( 0 )
+    , m_playRate( 1.0f )
+    , m_startTime( 0.0f )
+    , m_randomStartTime( false )
+    , m_restoreState( false )
+    , m_disableCameraCuts( false )
+    , m_pauseAtEnd( false )
+    , m_animations()
+    , m_cameraCuts()
+    , m_properties()
+    , m_materials()
+    , m_events()
+    , m_audio()
+    , m_clips()
+    , m_subSequences()
 {GUCEF_TRACE;
 
 }
@@ -301,7 +301,7 @@ bool
 CLevelSequenceDefinition::IsEmpty( void ) const
 {GUCEF_TRACE;
 
-    return animations.empty() && cameraCuts.empty() && properties.empty() && materials.empty() && events.empty() && audio.empty() && clips.empty() && subSequences.empty();
+    return m_animations.empty() && m_cameraCuts.empty() && m_properties.empty() && m_materials.empty() && m_events.empty() && m_audio.empty() && m_clips.empty() && m_subSequences.empty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -312,41 +312,41 @@ CLevelSequenceDefinition::Serialize( CORE::CDataNode& domRootNode               
 {GUCEF_TRACE;
 
     bool ok = domRootNode.SetAttribute( "format", FormatName ) && domRootNode.SetAttribute( "version", FormatVersion );
-    ok = ok && domRootNode.SetAttribute( "name", name );
-    ok = ok && domRootNode.SetAttribute( "start", start ) && domRootNode.SetAttribute( "end", end ) && domRootNode.SetAttribute( "frameRate", frameRate );
-    ok = ok && domRootNode.SetAttribute( "autoPlay", autoPlay ) && domRootNode.SetAttribute( "loopCount", loopCount );
-    ok = ok && domRootNode.SetAttribute( "playRate", playRate ) && domRootNode.SetAttribute( "startTime", startTime );
-    ok = ok && domRootNode.SetAttribute( "randomStartTime", randomStartTime ) && domRootNode.SetAttribute( "restoreState", restoreState );
-    ok = ok && domRootNode.SetAttribute( "disableCameraCuts", disableCameraCuts ) && domRootNode.SetAttribute( "pauseAtEnd", pauseAtEnd );
+    ok = ok && domRootNode.SetAttribute( "name", m_name );
+    ok = ok && domRootNode.SetAttribute( "start", m_start ) && domRootNode.SetAttribute( "end", m_end ) && domRootNode.SetAttribute( "frameRate", m_frameRate );
+    ok = ok && domRootNode.SetAttribute( "autoPlay", m_autoPlay ) && domRootNode.SetAttribute( "loopCount", m_loopCount );
+    ok = ok && domRootNode.SetAttribute( "playRate", m_playRate ) && domRootNode.SetAttribute( "startTime", m_startTime );
+    ok = ok && domRootNode.SetAttribute( "randomStartTime", m_randomStartTime ) && domRootNode.SetAttribute( "restoreState", m_restoreState );
+    ok = ok && domRootNode.SetAttribute( "disableCameraCuts", m_disableCameraCuts ) && domRootNode.SetAttribute( "pauseAtEnd", m_pauseAtEnd );
     if ( !ok )
         return false;
 
     CORE::CDataNode* list = domRootNode.AddChild( "animations", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<animations.size(); ++i )
-        if ( GUCEF_NULL == list->AddValueAsChild( animations[ i ] ) )
+    for ( size_t i=0; i<m_animations.size(); ++i )
+        if ( GUCEF_NULL == list->AddValueAsChild( m_animations[ i ] ) )
             return false;
 
     list = domRootNode.AddChild( "cameraCuts", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<cameraCuts.size(); ++i )
+    for ( size_t i=0; i<m_cameraCuts.size(); ++i )
     {
         CORE::CDataNode* entry = AddObject( *list );
-        if ( GUCEF_NULL == entry || !entry->SetAttribute( "time", cameraCuts[ i ].time ) || !entry->SetAttribute( "camera", cameraCuts[ i ].camera ) )
+        if ( GUCEF_NULL == entry || !entry->SetAttribute( "time", m_cameraCuts[ i ].time ) || !entry->SetAttribute( "camera", m_cameraCuts[ i ].camera ) )
             return false;
     }
 
     list = domRootNode.AddChild( "properties", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<properties.size(); ++i )
+    for ( size_t i=0; i<m_properties.size(); ++i )
     {
-        const SPropertyTrack& track = properties[ i ];
+        const SPropertyTrack& track = m_properties[ i ];
         CORE::CDataNode* entry = AddObject( *list );
         if ( GUCEF_NULL == entry || !entry->SetAttribute( "node", track.node ) || !entry->SetAttribute( "property", track.property ) || !WriteKeys( *entry, "keys", track.keys ) )
             return false;
     }
 
     list = domRootNode.AddChild( "materials", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<materials.size(); ++i )
+    for ( size_t i=0; i<m_materials.size(); ++i )
     {
-        const SMaterialTrack& track = materials[ i ];
+        const SMaterialTrack& track = m_materials[ i ];
         CORE::CDataNode* entry = AddObject( *list );
         if ( GUCEF_NULL == entry || !entry->SetAttribute( "material", track.material ) || !entry->SetAttribute( "collection", track.collection ) ||
              !entry->SetAttribute( "parameter", track.parameter ) || !entry->SetAttribute( "component", track.component ) || !WriteKeys( *entry, "keys", track.keys ) )
@@ -354,9 +354,9 @@ CLevelSequenceDefinition::Serialize( CORE::CDataNode& domRootNode               
     }
 
     list = domRootNode.AddChild( "events", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<events.size(); ++i )
+    for ( size_t i=0; i<m_events.size(); ++i )
     {
-        const SEvent& event = events[ i ];
+        const SEvent& event = m_events[ i ];
         CORE::CDataNode* entry = AddObject( *list );
         if ( GUCEF_NULL == entry || !entry->SetAttribute( "time", event.time ) || !entry->SetAttribute( "endTime", event.endTime ) ||
              !entry->SetAttribute( "name", event.name ) || !entry->SetAttribute( "node", event.node ) ||
@@ -369,9 +369,9 @@ CLevelSequenceDefinition::Serialize( CORE::CDataNode& domRootNode               
     }
 
     list = domRootNode.AddChild( "audio", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<audio.size(); ++i )
+    for ( size_t i=0; i<m_audio.size(); ++i )
     {
-        const SAudio& section = audio[ i ];
+        const SAudio& section = m_audio[ i ];
         CORE::CDataNode* entry = AddObject( *list );
         if ( GUCEF_NULL == entry || !entry->SetAttribute( "start", section.start ) || !entry->SetAttribute( "end", section.end ) ||
              !entry->SetAttribute( "offset", section.offset ) || !entry->SetAttribute( "node", section.node ) || !entry->SetAttribute( "effect", section.effect ) ||
@@ -380,9 +380,9 @@ CLevelSequenceDefinition::Serialize( CORE::CDataNode& domRootNode               
     }
 
     list = domRootNode.AddChild( "clips", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<clips.size(); ++i )
+    for ( size_t i=0; i<m_clips.size(); ++i )
     {
-        const SClip& clip = clips[ i ];
+        const SClip& clip = m_clips[ i ];
         CORE::CDataNode* entry = AddObject( *list );
         if ( GUCEF_NULL == entry || !entry->SetAttribute( "start", clip.start ) || !entry->SetAttribute( "end", clip.end ) ||
              !entry->SetAttribute( "offset", clip.offset ) || !entry->SetAttribute( "playRate", clip.playRate ) || !entry->SetAttribute( "reverse", clip.reverse ) ||
@@ -391,9 +391,9 @@ CLevelSequenceDefinition::Serialize( CORE::CDataNode& domRootNode               
     }
 
     list = domRootNode.AddChild( "subSequences", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<subSequences.size(); ++i )
+    for ( size_t i=0; i<m_subSequences.size(); ++i )
     {
-        const SSubSequence& sub = subSequences[ i ];
+        const SSubSequence& sub = m_subSequences[ i ];
         CORE::CDataNode* entry = AddObject( *list );
         if ( GUCEF_NULL == entry || !entry->SetAttribute( "start", sub.start ) || !entry->SetAttribute( "end", sub.end ) ||
              !entry->SetAttribute( "offset", sub.offset ) || !entry->SetAttribute( "timeScale", sub.timeScale ) || !entry->SetAttribute( "file", sub.file ) )
@@ -423,28 +423,28 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
     }
 
     CLevelSequenceDefinition parsed;
-    parsed.name = GetValue( domRootNode, "name" ).AsString();
-    parsed.start = GetValue( domRootNode, "start" ).AsFloat32( parsed.start );
-    parsed.end = GetValue( domRootNode, "end" ).AsFloat32( parsed.end );
-    parsed.frameRate = GetValue( domRootNode, "frameRate" ).AsFloat32( parsed.frameRate );
-    parsed.autoPlay = GetValue( domRootNode, "autoPlay" ).AsBool( parsed.autoPlay );
-    parsed.loopCount = GetValue( domRootNode, "loopCount" ).AsInt32( parsed.loopCount );
-    parsed.playRate = GetValue( domRootNode, "playRate" ).AsFloat32( parsed.playRate );
-    parsed.startTime = GetValue( domRootNode, "startTime" ).AsFloat32( parsed.startTime );
-    parsed.randomStartTime = GetValue( domRootNode, "randomStartTime" ).AsBool( parsed.randomStartTime );
-    parsed.restoreState = GetValue( domRootNode, "restoreState" ).AsBool( parsed.restoreState );
-    parsed.disableCameraCuts = GetValue( domRootNode, "disableCameraCuts" ).AsBool( parsed.disableCameraCuts );
-    parsed.pauseAtEnd = GetValue( domRootNode, "pauseAtEnd" ).AsBool( parsed.pauseAtEnd );
-    if ( parsed.end < parsed.start )
+    parsed.m_name = GetValue( domRootNode, "name" ).AsString();
+    parsed.m_start = GetValue( domRootNode, "start" ).AsFloat32( parsed.m_start );
+    parsed.m_end = GetValue( domRootNode, "end" ).AsFloat32( parsed.m_end );
+    parsed.m_frameRate = GetValue( domRootNode, "frameRate" ).AsFloat32( parsed.m_frameRate );
+    parsed.m_autoPlay = GetValue( domRootNode, "autoPlay" ).AsBool( parsed.m_autoPlay );
+    parsed.m_loopCount = GetValue( domRootNode, "loopCount" ).AsInt32( parsed.m_loopCount );
+    parsed.m_playRate = GetValue( domRootNode, "playRate" ).AsFloat32( parsed.m_playRate );
+    parsed.m_startTime = GetValue( domRootNode, "startTime" ).AsFloat32( parsed.m_startTime );
+    parsed.m_randomStartTime = GetValue( domRootNode, "randomStartTime" ).AsBool( parsed.m_randomStartTime );
+    parsed.m_restoreState = GetValue( domRootNode, "restoreState" ).AsBool( parsed.m_restoreState );
+    parsed.m_disableCameraCuts = GetValue( domRootNode, "disableCameraCuts" ).AsBool( parsed.m_disableCameraCuts );
+    parsed.m_pauseAtEnd = GetValue( domRootNode, "pauseAtEnd" ).AsBool( parsed.m_pauseAtEnd );
+    if ( parsed.m_end < parsed.m_start )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: the end " << parsed.end << " is before the start " << parsed.start );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: the end " << parsed.m_end << " is before the start " << parsed.m_start );
         return false;
     }
 
     const CORE::CDataNode* list = domRootNode.FindChild( "animations" );
     if ( GUCEF_NULL != list )
         for ( const CORE::CDataNode* entry = list->GetFirstChild(); GUCEF_NULL != entry; entry = entry->GetNext() )
-            parsed.animations.push_back( entry->GetValue().AsString() );
+            parsed.m_animations.push_back( entry->GetValue().AsString() );
 
     list = domRootNode.FindChild( "cameraCuts" );
     if ( GUCEF_NULL != list )
@@ -454,7 +454,7 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             SCameraCut cut;
             cut.time = GetValue( *entry, "time" ).AsFloat32( cut.time );
             cut.camera = GetValue( *entry, "camera" ).AsString();
-            parsed.cameraCuts.push_back( cut );
+            parsed.m_cameraCuts.push_back( cut );
         }
     }
 
@@ -468,10 +468,10 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             track.property = GetValue( *entry, "property" ).AsString();
             if ( track.property.IsNULLOrEmpty() || !ReadKeys( *entry, "keys", track.keys ) )
             {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: property track " << parsed.properties.size() << " has no property or keys that cannot be read" );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: property track " << parsed.m_properties.size() << " has no property or keys that cannot be read" );
                 return false;
             }
-            parsed.properties.push_back( track );
+            parsed.m_properties.push_back( track );
         }
     }
 
@@ -487,10 +487,10 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             track.component = GetValue( *entry, "component" ).AsUInt32( 0 );
             if ( track.parameter.IsNULLOrEmpty() || track.material.IsNULLOrEmpty() == track.collection.IsNULLOrEmpty() || track.component > 3 || !ReadKeys( *entry, "keys", track.keys ) )
             {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: material track " << parsed.materials.size() << " needs a parameter, a component below 4, keys, and either a material or a collection" );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: material track " << parsed.m_materials.size() << " needs a parameter, a component below 4, keys, and either a material or a collection" );
                 return false;
             }
-            parsed.materials.push_back( track );
+            parsed.m_materials.push_back( track );
         }
     }
 
@@ -511,7 +511,7 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
                 event.payload = *payload;
             if ( event.endTime < event.time )
                 event.endTime = event.time;
-            parsed.events.push_back( event );
+            parsed.m_events.push_back( event );
         }
     }
 
@@ -528,10 +528,10 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             section.effect = GetValue( *entry, "effect" ).AsString();
             if ( !ReadKeys( *entry, "volume", section.volume ) || !ReadKeys( *entry, "pitch", section.pitch ) )
             {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: audio section " << parsed.audio.size() << " has keys that cannot be read" );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: audio section " << parsed.m_audio.size() << " has keys that cannot be read" );
                 return false;
             }
-            parsed.audio.push_back( section );
+            parsed.m_audio.push_back( section );
         }
     }
 
@@ -548,7 +548,7 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             clip.reverse = GetValue( *entry, "reverse" ).AsBool( clip.reverse );
             clip.node = GetValue( *entry, "node" ).AsString();
             clip.clip = GetValue( *entry, "clip" ).AsString();
-            parsed.clips.push_back( clip );
+            parsed.m_clips.push_back( clip );
         }
     }
 
@@ -565,10 +565,10 @@ CLevelSequenceDefinition::Deserialize( const CORE::CDataNode& domRootNode       
             sub.file = GetValue( *entry, "file" ).AsString();
             if ( sub.file.IsNULLOrEmpty() || 0.0f == sub.timeScale )
             {
-                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: sub sequence " << parsed.subSequences.size() << " has no file or a time scale of 0" );
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "CLevelSequenceDefinition:Deserialize: sub sequence " << parsed.m_subSequences.size() << " has no file or a time scale of 0" );
                 return false;
             }
-            parsed.subSequences.push_back( sub );
+            parsed.m_subSequences.push_back( sub );
         }
     }
 

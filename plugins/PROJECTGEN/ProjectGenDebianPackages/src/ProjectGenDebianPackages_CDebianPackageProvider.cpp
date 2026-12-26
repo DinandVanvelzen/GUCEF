@@ -91,11 +91,11 @@ JoinUrl( const CORE::CString& base, const CORE::CString& path )
 
 /*-------------------------------------------------------------------------*/
 
-static std::vector< CORE::CString >
+static CORE::CString::StringVector
 ListSubDirs( const CORE::CString& dir )
 {GUCEF_TRACE;
 
-    std::vector< CORE::CString > result;
+    CORE::CString::StringVector result;
     CORE::SDI_Data* data = CORE::DI_First_Dir_Entry( dir.C_String() );
     if ( GUCEF_NULL != data )
     {
@@ -221,7 +221,7 @@ CDebianPackageProvider::ResolveFromAptIndex( const CPackageFeed& feed     ,
     if ( !FetchUrl( feed, url, indexPath ) || !CORE::LoadTextFileAsString( indexPath, index, true, "\n" ) )
         return false;
 
-    typedef std::map< CORE::CString, CPackageRecord > TStringToPackageMap;
+    typedef GUCEF::map< CORE::CString, CPackageRecord > TStringToPackageMap;
     TStringToPackageMap newest;
 
     CPackageRecord package;
@@ -328,7 +328,7 @@ CDebianPackageProvider::Unpack( const CPackageFeed& feed      ,
                                 const CORE::CString& destDir  )
 {GUCEF_TRACE;
 
-    std::vector< CORE::CString > args;
+    CORE::CString::StringVector args;
     args.push_back( "-x" );
     args.push_back( filePath );
     args.push_back( destDir );
@@ -344,8 +344,8 @@ CDebianPackageProvider::Describe( const CPackageFeed& feed      ,
 {GUCEF_TRACE;
 
     // packages which install below /opt/<name>
-    std::vector< CORE::CString > roots = ListSubDirs( CORE::CombinePath( destDir, "opt" ) );
-    std::vector< CORE::CString >::const_iterator r = roots.begin();
+    CORE::CString::StringVector roots = ListSubDirs( CORE::CombinePath( destDir, "opt" ) );
+    CORE::CString::StringVector::const_iterator r = roots.begin();
     while ( r != roots.end() )
     {
         content.cmakePrefixDirs.insert( *r );
@@ -357,15 +357,15 @@ CDebianPackageProvider::Describe( const CPackageFeed& feed      ,
         if ( CORE::DirExists( pluginDir ) )
             content.runtimeLibraryDirs.insert( pluginDir );
 
-        std::vector< CORE::CString > shareDirs = ListSubDirs( CORE::CombinePath( *r, "share" ) );
-        std::vector< CORE::CString >::const_iterator s = shareDirs.begin();
+        CORE::CString::StringVector shareDirs = ListSubDirs( CORE::CombinePath( *r, "share" ) );
+        CORE::CString::StringVector::const_iterator s = shareDirs.begin();
         while ( s != shareDirs.end() )
         {
             if ( CORE::DirExists( CORE::CombinePath( CORE::CombinePath( *s, "projects" ), "CMake" ) ) )
                 content.buildFilesDir = (*s);
 
-            std::vector< CORE::CString > moduleDirs = ListSubDirs( CORE::CombinePath( *s, "modules" ) );
-            std::vector< CORE::CString >::const_iterator m = moduleDirs.begin();
+            CORE::CString::StringVector moduleDirs = ListSubDirs( CORE::CombinePath( *s, "modules" ) );
+            CORE::CString::StringVector::const_iterator m = moduleDirs.begin();
             while ( m != moduleDirs.end() )
             {
                 CORE::CString definitionFile = CORE::CombinePath( *m, "ModuleInfo.xml" );

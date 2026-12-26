@@ -420,7 +420,7 @@ class CShareFixture
         CAssetRecordPage assets;
         if ( ASSETSTORE_STATUS_OK != owner->GetAssets( packId, CString::Empty, 0, assets ) || assets.entries.empty() )
             return false;
-        assetId = assets.entries[ 0 ].assetId;
+        assetId = assets.entries[ 0 ].m_assetId;
         CAssetFileSet files;
         if ( ASSETSTORE_STATUS_OK != owner->GetAssetFileSet( assetId, files ) )
             return false;
@@ -691,9 +691,9 @@ PerformAssetStoreShareTests( void )
             CAssetRecord asset;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == f.owner->GetAsset( f.plainAsset, asset ) );
             CString catalogueDigest;
-            for ( UInt32 i=0; i<asset.files.size(); ++i )
-                if ( "main" == asset.files[ i ].role )
-                    catalogueDigest = asset.files[ i ].digest;
+            for ( UInt32 i=0; i<asset.m_files.size(); ++i )
+                if ( "main" == asset.m_files[ i ].role )
+                    catalogueDigest = asset.m_files[ i ].digest;
             ASSERT_TRUE( 64 == catalogueDigest.Length() );
             CDynamicBuffer plainBytes;
             ASSERT_TRUE( s.ReadAfterStat( f.Rel( f.plainPath ), plainBytes ) );
@@ -749,7 +749,7 @@ PerformAssetStoreShareTests( void )
             ASSERT_TRUE( CIAssetStoreService::GetMessageOfFuture( machineAsync ).HasSubstr( "withheld from the machine role" ) >= 0 );
             CAssetSearchQuery machineQuery;
             CAssetSearchResultPage machineResults;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.client->Search( machineQuery, machineResults ) && machineResults.hits.size() >= 3 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.client->Search( machineQuery, machineResults ) && machineResults.m_hits.size() >= 3 );
         }
         catch ( ... )
         {
@@ -932,7 +932,7 @@ PerformAssetStoreShareTests( void )
                 CAssetRecordPage assets;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetAssets( packIds[ i ], CString::Empty, 0, assets ) && !assets.entries.empty() );
                 if ( !assets.entries.empty() )
-                    assetIds[ i ] = assets.entries[ 0 ].assetId;
+                    assetIds[ i ] = assets.entries[ 0 ].m_assetId;
                 CAssetFileSet files;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->GetAssetFileSet( assetIds[ i ], files ) && !files.mainVfsPath.IsNULLOrEmpty() );
                 paths[ i ] = files.mainVfsPath;
@@ -1529,9 +1529,9 @@ PerformAssetStoreShareTests( void )
             CAssetRecord record;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == g.owner->GetAsset( asset, record ) );
             CString catalogueDigest;
-            for ( UInt32 i=0; i<record.files.size(); ++i )
-                if ( "main" == record.files[ i ].role )
-                    catalogueDigest = record.files[ i ].digest;
+            for ( UInt32 i=0; i<record.m_files.size(); ++i )
+                if ( "main" == record.m_files[ i ].role )
+                    catalogueDigest = record.m_files[ i ].digest;
             ASSERT_TRUE( 64 == catalogueDigest.Length() );
             {
                 CShareSession s( g );

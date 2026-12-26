@@ -94,13 +94,6 @@ typedef PATCHER::CProductUpdaterEvents TE;
 
 namespace {
 
-UInt64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
@@ -286,7 +279,7 @@ CUpdateCoordinatorFleetHandler::SetOrderState( SOrder& order, TFleetNodeState st
     order.record.detail = detail;
     if ( changed )
     {
-        order.record.updatedUtcMs = NowUtcMs();
+        order.record.updatedUtcMs = CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
         m_dirtyTargets.insert( order.record.targetId );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "FleetNodeHandler: The order " << order.record.orderId << " of \"" << order.record.targetId << "\" is " <<
             FleetNodeStateToString( state ) << ( detail.IsNULLOrEmpty() ? CORE::CString::Empty : ": " + detail ) );
@@ -414,7 +407,7 @@ CUpdateCoordinatorFleetHandler::OnPrepare( const CFleetCommand& command, CORE::C
                 reason = "the installed sequence " + CORE::ToString( status.installedSequence ) + " is at or above the sequence of the order";
                 order.record.state = FLEETNODESTATE_SKIPPED;
                 order.record.detail = reason;
-                order.record.updatedUtcMs = NowUtcMs();
+                order.record.updatedUtcMs = CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
                 m_dirtyTargets.insert( settings.id );
                 Prune( settings.id );
                 return FLEETDECISION_ALREADY_DONE;

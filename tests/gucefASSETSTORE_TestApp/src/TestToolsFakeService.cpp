@@ -189,7 +189,7 @@ void
 CToolsFakeService::SetAsset( const CAssetRecord& asset )
 {
     MT::CScopeMutex lock( m_toolsLock );
-    m_assets[ asset.assetId ] = asset;
+    m_assets[ asset.m_assetId ] = asset;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -198,7 +198,7 @@ void
 CToolsFakeService::SetPack( const CAssetPackRecord& pack )
 {
     MT::CScopeMutex lock( m_toolsLock );
-    m_packs[ pack.packId ] = pack;
+    m_packs[ pack.m_packId ] = pack;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -678,14 +678,14 @@ CToolsFakeService::PublishRevision( const CORE::CString& commandId, const CAsset
         {
             m_stagedFound = 0;
             VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-            for ( size_t a=0; a<request.assets.size(); ++a )
-                for ( size_t e=0; e<request.assets[ a ].entries.size(); ++e )
-                    if ( !request.assets[ a ].entries[ e ].removes && !request.sourceVfsFolder.IsNULLOrEmpty() &&
-                         vfs.FileExists( request.sourceVfsFolder + "/" + request.assets[ a ].entries[ e ].sha256 ) )
+            for ( size_t a=0; a<request.m_assets.size(); ++a )
+                for ( size_t e=0; e<request.m_assets[ a ].entries.size(); ++e )
+                    if ( !request.m_assets[ a ].entries[ e ].removes && !request.m_sourceVfsFolder.IsNULLOrEmpty() &&
+                         vfs.FileExists( request.m_sourceVfsFolder + "/" + request.m_assets[ a ].entries[ e ].sha256 ) )
                         ++m_stagedFound;
         }
     }
-    return AnswerRevision( CAssetServiceOperations::PublishRevision, request.mode, result );
+    return AnswerRevision( CAssetServiceOperations::PublishRevision, request.m_mode, result );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -697,7 +697,7 @@ CToolsFakeService::SetCurrentRevision( const CORE::CString& commandId, const CAs
         MT::CScopeMutex lock( m_toolsLock );
         m_lastRevisionRequests[ CAssetServiceOperations::SetCurrentRevision ] = request;
     }
-    return AnswerRevision( CAssetServiceOperations::SetCurrentRevision, request.mode, result );
+    return AnswerRevision( CAssetServiceOperations::SetCurrentRevision, request.m_mode, result );
 }
 
 /*-------------------------------------------------------------------------*/

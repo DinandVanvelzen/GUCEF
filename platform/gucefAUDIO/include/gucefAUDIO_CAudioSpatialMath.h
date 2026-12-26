@@ -75,8 +75,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSpatialMath
     static const Float32 NoCutoffInHz;
 
     /** Where a sound is heard from, relative to the listener */
-    struct SFix
+    class SFix
     {
+        public:
+
         Float32 distance;       /**< distance in world units (2D mode: in the XY plane) */
         Float32 azimuth;        /**< radians, 0 straight ahead, positive to the right, -pi .. pi (2D mode: pan times a quarter turn) */
         Float32 elevation;      /**< radians, positive up, -pi/2 .. pi/2 (2D mode: 0) */
@@ -106,8 +108,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioSpatialMath
                           bool sourceRelativeToListener, SFix& fix ) GUCEF_AUDIO_REALTIME_CONTEXT;
 
     /** The result of the cone: the gain and the cutoff of the low pass that goes with it */
-    struct SConeResult
+    class SConeResult
     {
+        public:
+
         Float32 gain;           /**< 1 inside the inner cone, the outer gain outside the outer cone, linear in the angle between */
         Float32 cutoff;         /**< in Hz, interpolated logarithmically in the same way, NoCutoffInHz when the outer cutoff is off */
 

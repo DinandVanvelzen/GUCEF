@@ -269,7 +269,11 @@ CImageCodecPlugin::Encode( const CImage& inputImage       ,
     if ( codec.IsNULL() )
         return Encode( inputImage, encodedOutput, typeName );
 
-    CORE::CDynamicBuffer inputBuffer( 102400, true );
+    const UInt32 serializedSize = CIMGCodec::GetSerializedImageSize( inputImage );
+    if ( 0 == serializedSize )
+        return false;
+
+    CORE::CDynamicBuffer inputBuffer( serializedSize, true );
     CORE::CDynamicBufferAccess bufferAccess( &inputBuffer, false );
     if ( !CIMGCodec::SerializeImage( inputImage, bufferAccess ) )
         return false;

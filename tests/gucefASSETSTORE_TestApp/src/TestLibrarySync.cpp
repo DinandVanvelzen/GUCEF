@@ -333,7 +333,7 @@ class CRuleLicenceNormalizer : public CAssetStoreItemNormalizer
     virtual void MapLicence( const CAssetStoreItem& item, const CAssetVocabulary& vocabulary, CAssetPackRecord& pack ) GUCEF_VIRTUAL_OVERRIDE
     {
         if ( item.licenceName.Lowercase().HasSubstr( "professional" ) >= 0 )
-            pack.licence.licenceClass = "royalty-free";
+            pack.m_licence.m_licenceClass = "royalty-free";
         CAssetStoreItemNormalizer::MapLicence( item, vocabulary, pack );
     }
 };
@@ -539,11 +539,11 @@ PerformLibrarySyncUnitTests( void )
         {
             CAssetLibrarySyncSpec spec;
             ASSERT_TRUE( CAssetLibrarySyncSpec::ModeRun == spec.mode && !spec.retryFailed && 0 == spec.maxItems );
-            ASSERT_TRUE( !spec.profile.enabled && CAssetLibrarySyncProfile::OnStaleKeep == spec.profile.onStale && CAssetLibrarySyncProfile::OrderNewest == spec.profile.order );
-            ASSERT_TRUE( 2.0 == spec.profile.diskFactor );
+            ASSERT_TRUE( !spec.profile.m_enabled && CAssetLibrarySyncProfile::OnStaleKeep == spec.profile.m_onStale && CAssetLibrarySyncProfile::OrderNewest == spec.profile.m_order );
+            ASSERT_TRUE( 2.0 == spec.profile.m_diskFactor );
             // no limit unless the user sets one
-            ASSERT_TRUE( 0 == spec.profile.maxItemBytes && 0 == spec.profile.reservePercent && 0 == spec.profile.reserveBytes && 0 == spec.profile.maxSyncAttempts );
-            ASSERT_TRUE( 0 == spec.profile.maxStagedBytes && 0 == spec.profile.maxItemsPerHour && 0 == spec.profile.maxItemsPerDay && 0 == spec.profile.maxBytesPerDay );
+            ASSERT_TRUE( 0 == spec.profile.m_maxItemBytes && 0 == spec.profile.m_reservePercent && 0 == spec.profile.m_reserveBytes && 0 == spec.profile.m_maxSyncAttempts );
+            ASSERT_TRUE( 0 == spec.profile.m_maxStagedBytes && 0 == spec.profile.m_maxItemsPerHour && 0 == spec.profile.m_maxItemsPerDay && 0 == spec.profile.m_maxBytesPerDay );
             CString reason;
             ASSERT_FALSE( spec.IsValid( reason ) );
             ASSERT_FALSE( reason.IsNULLOrEmpty() );
@@ -551,9 +551,9 @@ PerformLibrarySyncUnitTests( void )
             spec.mode = CAssetLibrarySyncSpec::ModePlan;
             spec.retryFailed = true;
             spec.itemIds.push_back( "a" );
-            spec.profile.reserveBytes = 7;
-            spec.profile.order = CAssetLibrarySyncProfile::OrderSmallest;
-            spec.profile.formats.onlyPreferred = true;
+            spec.profile.m_reserveBytes = 7;
+            spec.profile.m_order = CAssetLibrarySyncProfile::OrderSmallest;
+            spec.profile.m_formats.onlyPreferred = true;
             ASSERT_TRUE( spec.IsValid( reason ) );
             CAssetPipelineRequest request;
             spec.ToRequest( request );
@@ -566,14 +566,14 @@ PerformLibrarySyncUnitTests( void )
             CAssetPipelineRequest received;
             ASSERT_TRUE( received.Deserialize( node, settings ) );
             CAssetLibrarySyncSpec back = CAssetLibrarySyncSpec::FromRequest( received );
-            ASSERT_TRUE( "somestore" == back.storeId && back.IsPlanOnly() && back.retryFailed && 1 == back.itemIds.size() && 7 == back.profile.reserveBytes );
-            ASSERT_TRUE( CAssetLibrarySyncProfile::OrderSmallest == back.profile.order && back.profile.formats.onlyPreferred );
+            ASSERT_TRUE( "somestore" == back.storeId && back.IsPlanOnly() && back.retryFailed && 1 == back.itemIds.size() && 7 == back.profile.m_reserveBytes );
+            ASSERT_TRUE( CAssetLibrarySyncProfile::OrderSmallest == back.profile.m_order && back.profile.m_formats.onlyPreferred );
             // the store id of the request when the arguments have none
             CAssetPipelineRequest bare;
             bare.operation = CAssetPipelineOperations::SyncLibrary;
             bare.storeId = "OtherStore";
             ASSERT_TRUE( "otherstore" == CAssetLibrarySyncSpec::FromRequest( bare ).storeId && CAssetLibrarySyncSpec::ModeRun == CAssetLibrarySyncSpec::FromRequest( bare ).mode );
-            back.profile.onStale = "replace";
+            back.profile.m_onStale = "replace";
             ASSERT_FALSE( back.IsValid( reason ) );
             ASSERT_TRUE( reason.HasSubstr( "replace" ) >= 0 );
         }
@@ -639,12 +639,12 @@ PerformLibrarySyncUnitTests( void )
         try
         {
             CAssetLibrarySyncProfile profile;
-            profile.reservePercent = 0;
-            profile.reserveBytes = 0;
-            profile.maxInFlightPerStore = 0;
-            profile.maxPendingIngests = 2;
-            profile.maxStagedBytes = 1000;
-            profile.maxItemsPerHour = 3;
+            profile.m_reservePercent = 0;
+            profile.m_reserveBytes = 0;
+            profile.m_maxInFlightPerStore = 0;
+            profile.m_maxPendingIngests = 2;
+            profile.m_maxStagedBytes = 1000;
+            profile.m_maxItemsPerHour = 3;
             CAssetLibrarySyncAdmission admission;
             admission.Configure( profile, 2 );
             ASSERT_TRUE( 4 == admission.GetWindow() && 4 == admission.GetConfiguredWindow() );
@@ -690,8 +690,8 @@ PerformLibrarySyncUnitTests( void )
             // the disk rule: free - ( inFlight + item ) x factor >= reserve
             ASSERT_TRUE( CAssetLibrarySyncAdmission::FitsOnDisk( 1000, 100, 100, 2.0, 600 ) );
             ASSERT_FALSE( CAssetLibrarySyncAdmission::FitsOnDisk( 1000, 100, 101, 2.0, 600 ) );
-            profile.reservePercent = 5;
-            profile.reserveBytes = 10;
+            profile.m_reservePercent = 5;
+            profile.m_reserveBytes = 10;
             admission.Configure( profile, 2 );
             ASSERT_TRUE( 50 == admission.GetReserveBytes( 1000 ) && 10 == admission.GetReserveBytes( 100 ) );
 
@@ -706,16 +706,16 @@ PerformLibrarySyncUnitTests( void )
             ASSERT_TRUE( GetFileSystemStorageVolumeInformationByDirPath( info, folder ) && info.hasFreeBytesAvailableToCaller && info.freeBytesAvailableToCaller > 0 );
             ASSERT_FALSE( CAssetLibrarySyncAdmission::ReadVolume( CString::Empty, freeBytes, totalBytes ) );
             // a reserve above the free space refuses with the reason, as a waiting state
-            profile.reservePercent = 0;
-            profile.reserveBytes = info.freeBytesAvailableToCaller + 1024ULL * 1024 * 1024;
-            profile.maxItemsPerHour = 0;
+            profile.m_reservePercent = 0;
+            profile.m_reserveBytes = info.freeBytesAvailableToCaller + 1024ULL * 1024 * 1024;
+            profile.m_maxItemsPerHour = 0;
             admission.Configure( profile, 2 );
             admission.SetVolumePath( folder );
             CAssetLibrarySyncAdmission::SLoad idle;
             ASSERT_FALSE( admission.Admit( 1, idle, now, reason, waiting ) );
             ASSERT_TRUE( waiting && reason.HasSubstr( "disk space" ) >= 0 );
             // an item larger than the free space, with no reserve
-            profile.reserveBytes = 0;
+            profile.m_reserveBytes = 0;
             admission.Configure( profile, 2 );
             admission.SetVolumePath( folder );
             ASSERT_FALSE( admission.Admit( info.freeBytesAvailableToCaller, idle, now, reason, waiting ) );
@@ -733,7 +733,7 @@ PerformLibrarySyncUnitTests( void )
             CAssetLibrarySyncSpec spec;
             spec.storeId = "sizes";
             spec.mode = CAssetLibrarySyncSpec::ModePlan;
-            spec.profile.order = CAssetLibrarySyncProfile::OrderSmallest;
+            spec.profile.m_order = CAssetLibrarySyncProfile::OrderSmallest;
             CString::StringVector fbx( 1, "fbx" );
             CString::StringVector both;
             both.push_back( "fbx" );
@@ -886,7 +886,7 @@ PerformLibrarySyncUnitTests( void )
             ASSERT_TRUE( "royalty-free" == classes[ "pro" ] && "noncommercial" == classes[ "personal" ] && "attribution" == classes[ "ccby" ] && "unknown" == classes[ "mystery" ] );
             ASSERT_TRUE( 1 == plan.GetCount( "needs-licence-review" ) );
             // the class filter of the profile sees the class of the rules
-            spec.profile.licenceClasses.insert( "royalty-free" );
+            spec.profile.m_licenceClasses.insert( "royalty-free" );
             planner.Reset( spec );
             planner.SetVocabulary( &vocabulary );
             planner.SetLicenceClassifier( &normalizer );
@@ -976,20 +976,20 @@ PerformLibrarySyncUnitTests( void )
             ASSERT_FALSE( CAssetLibrarySyncPlanner::IsStoredPlanUsable( read, replan, listedAt + 1000, ageMs, reason ) );
             ASSERT_TRUE( reason.HasSubstr( "--replan" ) >= 0 );
             CAssetLibrarySyncSpec never = run;
-            never.profile.planMaxAgeMinutes = 0;
+            never.profile.m_planMaxAgeMinutes = 0;
             ASSERT_FALSE( CAssetLibrarySyncPlanner::IsStoredPlanUsable( read, never, listedAt + 1000, ageMs, reason ) );
             CAssetLibrarySyncSpec filtered = run;
-            filtered.profile.listingTypes.insert( "material" );
+            filtered.profile.m_listingTypes.insert( "material" );
             ASSERT_FALSE( CAssetLibrarySyncPlanner::IsStoredPlanUsable( read, filtered, listedAt + 1000, ageMs, reason ) );
             ASSERT_TRUE( reason.HasSubstr( "profile" ) >= 0 );
             CAssetLibrarySyncSpec formats = run;
-            formats.profile.formats.onlyPreferred = !formats.profile.formats.onlyPreferred;
+            formats.profile.m_formats.onlyPreferred = !formats.profile.m_formats.onlyPreferred;
             ASSERT_FALSE( CAssetLibrarySyncPlanner::IsStoredPlanUsable( read, formats, listedAt + 1000, ageMs, reason ) );
             // the caps, the window and the order are not plan members
             CAssetLibrarySyncSpec capped = run;
-            capped.profile.maxItemsPerDay = 3;
-            capped.profile.maxInFlightPerStore = 9;
-            capped.profile.order = CAssetLibrarySyncProfile::OrderOldest;
+            capped.profile.m_maxItemsPerDay = 3;
+            capped.profile.m_maxInFlightPerStore = 9;
+            capped.profile.m_order = CAssetLibrarySyncProfile::OrderOldest;
             capped.maxItems = 2;
             ASSERT_TRUE( CAssetLibrarySyncPlanner::IsStoredPlanUsable( read, capped, listedAt + 1000, ageMs, reason ) );
             CAssetLibrarySyncSpec otherStore = run;
@@ -1592,10 +1592,10 @@ MakeSyncSpec( bool plan )
     spec.mode = plan ? CAssetLibrarySyncSpec::ModePlan : CAssetLibrarySyncSpec::ModeRun;
     spec.pageSize = 3;
     // the folder of the tests is small: no reserve, the window of three items
-    spec.profile.reservePercent = 0;
-    spec.profile.reserveBytes = 0;
-    spec.profile.maxInFlightPerStore = 3;
-    spec.profile.indexAfter = false;
+    spec.profile.m_reservePercent = 0;
+    spec.profile.m_reserveBytes = 0;
+    spec.profile.m_maxInFlightPerStore = 3;
+    spec.profile.m_indexAfter = false;
     return spec;
 }
 
@@ -1799,7 +1799,7 @@ RunLibrarySyncServiceSuite( SSyncFixture& fixture )
             {
                 CIAssetStoreService& service = *local;
                 CAssetLibrarySyncSpec spec = MakeSyncSpec( false );
-                spec.profile.indexAfter = true;
+                spec.profile.m_indexAfter = true;
                 CAssetJobEntry job;
                 CAssetServiceDocument result;
                 ASSERT_TRUE( RunSync( service, spec, job, result ) );
@@ -1954,7 +1954,7 @@ RunLibrarySyncServiceSuite( SSyncFixture& fixture )
                 broken.fail503 = 100000;
                 server.SetFileBehaviour( "lib-11-fbx", broken );
                 CAssetLibrarySyncSpec spec = MakeSyncSpec( false );
-                spec.profile.maxSyncAttempts = 1;
+                spec.profile.m_maxSyncAttempts = 1;
                 CString::StringVector stagingBefore;
                 store->GetDownloadStagingFolders( stagingBefore );
                 CAssetJobEntry job;
@@ -2066,7 +2066,7 @@ RunLibrarySyncServiceSuite( SSyncFixture& fixture )
                 UInt64 totalBytes = 0;
                 ASSERT_TRUE( CAssetLibrarySyncAdmission::ReadVolume( mainFolder, freeBytes, totalBytes ) && freeBytes > 0 );
                 CAssetLibrarySyncSpec spec = MakeSyncSpec( false );
-                spec.profile.reserveBytes = freeBytes + 1024ULL * 1024 * 1024 * 1024;
+                spec.profile.m_reserveBytes = freeBytes + 1024ULL * 1024 * 1024 * 1024;
                 CAssetServiceResult started;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == StartSync( *local, spec, started ) );
                 CAssetJobEntry job;
@@ -2101,16 +2101,16 @@ RunLibrarySyncServiceSuite( SSyncFixture& fixture )
             {
                 CAssetJobEntry job;
                 CAssetLibrarySyncSpec kinds = MakeSyncSpec( true );
-                kinds.profile.listingTypes.insert( "material" );
+                kinds.profile.m_listingTypes.insert( "material" );
                 CAssetServiceDocument filtered;
                 ASSERT_TRUE( RunSync( *local, kinds, job, filtered ) );
                 ASSERT_TRUE( PlanValue( filtered, "listed" ) == SyncCount( filtered, "counts", "filtered" ) && PlanValue( filtered, "listed" ) == SyncCount( filtered, "skipped", "filter:kind" ) );
                 CAssetLibrarySyncSpec licences = MakeSyncSpec( true );
-                licences.profile.licenceClasses.insert( "public-domain" );
+                licences.profile.m_licenceClasses.insert( "public-domain" );
                 CAssetServiceDocument byLicence;
                 ASSERT_TRUE( RunSync( *local, licences, job, byLicence ) && SyncCount( byLicence, "skipped", "filter:licence" ) > 0 );
                 CAssetLibrarySyncSpec sizes = MakeSyncSpec( true );
-                sizes.profile.maxItemBytes = 1;
+                sizes.profile.m_maxItemBytes = 1;
                 CAssetServiceDocument bySize;
                 ASSERT_TRUE( RunSync( *local, sizes, job, bySize ) && SyncCount( bySize, "skipped", "filter:size" ) > 0 && 0 == PlanValue( bySize, "queuedDownloads" ) );
 
@@ -2330,12 +2330,12 @@ CAssetLibrarySyncProfile
 MakeSyncTestProfile( void )
 {
     CAssetLibrarySyncProfile profile;
-    profile.enabled = true;
-    profile.reservePercent = 0;
-    profile.reserveBytes = 0;
-    profile.maxInFlightPerStore = 3;
-    profile.indexAfter = false;
-    profile.order = CAssetLibrarySyncProfile::OrderStore;
+    profile.m_enabled = true;
+    profile.m_reservePercent = 0;
+    profile.m_reserveBytes = 0;
+    profile.m_maxInFlightPerStore = 3;
+    profile.m_indexAfter = false;
+    profile.m_order = CAssetLibrarySyncProfile::OrderStore;
     return profile;
 }
 
@@ -2478,16 +2478,16 @@ RunLibrarySyncRemoteSuite( SSyncFixture& fixture )
                     // the profile: the defaults, then the one set, the same on both sides
                     CAssetLibrarySyncProfile remoteProfile;
                     CAssetLibrarySyncProfile localProfile;
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetSyncProfile( SyncStoreId, remoteProfile ) && !remoteProfile.enabled );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetSyncProfile( SyncStoreId, remoteProfile ) && !remoteProfile.m_enabled );
                     ASSERT_TRUE( ProfileText( CAssetLibrarySyncProfile() ) == ProfileText( remoteProfile ) );
                     CAssetServiceResult set;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->SetSyncProfile( "sync-profile-1", SyncStoreId, MakeSyncTestProfile(), set ) && !set.replayed );
                     CAssetServiceResult again;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->SetSyncProfile( "sync-profile-1", SyncStoreId, MakeSyncTestProfile(), again ) && again.replayed );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetSyncProfile( SyncStoreId, remoteProfile ) && remoteProfile.enabled && 3 == remoteProfile.maxInFlightPerStore );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetSyncProfile( SyncStoreId, remoteProfile ) && remoteProfile.m_enabled && 3 == remoteProfile.m_maxInFlightPerStore );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == local->GetSyncProfile( SyncStoreId, localProfile ) && ProfileText( localProfile ) == ProfileText( remoteProfile ) );
                     CAssetLibrarySyncProfile broken = MakeSyncTestProfile();
-                    broken.order = "sideways";
+                    broken.m_order = "sideways";
                     ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == owner->SetSyncProfile( CString::Empty, SyncStoreId, broken, set ) );
                     ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == owner->SetSyncProfile( CString::Empty, "no-such-store", MakeSyncTestProfile(), set ) );
 
@@ -2537,7 +2537,7 @@ RunLibrarySyncRemoteSuite( SSyncFixture& fixture )
                 {
                     ASSERT_TRUE( MarksText( *owner ) == MarksText( *viewer ) );
                     CAssetLibrarySyncProfile seen;
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == viewer->GetSyncProfile( SyncStoreId, seen ) && seen.enabled );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == viewer->GetSyncProfile( SyncStoreId, seen ) && seen.m_enabled );
                     CAssetServiceResult refused;
                     ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == viewer->SetSyncProfile( CString::Empty, SyncStoreId, MakeSyncTestProfile(), refused ) );
                     CAssetSyncMarkPage marks;
@@ -3286,7 +3286,7 @@ RunLibrarySyncDiskSuite( SSyncFixture& fixture )
                     TAssetPackSourceRecordVector facts;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.store->GetSyncStore().GetPackSourcesOfStore( SyncStoreId, facts ) && 12 == facts.size() );
                     CAssetPackRecord pack;
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.store->GetPack( facts[ 0 ].packId, pack ) && "main" == pack.locationId );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.store->GetPack( facts[ 0 ].packId, pack ) && "main" == pack.m_locationId );
                 }
             }
             catch ( ... )
@@ -3535,10 +3535,10 @@ RunLibrarySyncScheduleSuite( SSyncFixture& fixture )
                 ASSERT_TRUE( started && profiled );
                 if ( started && profiled )
                 {
-                    ASSERT_TRUE( CAssetLibrarySyncProfile().schedule.IsNULLOrEmpty() && !CAssetLibrarySyncProfile().enabled );
+                    ASSERT_TRUE( CAssetLibrarySyncProfile().m_schedule.IsNULLOrEmpty() && !CAssetLibrarySyncProfile().m_enabled );
                     ASSERT_TRUE( process.local->GetSyncScheduler().IsNULL() );
                     CAssetLibrarySyncProfile broken = MakeSyncTestProfile();
-                    broken.schedule = "every night";
+                    broken.m_schedule = "every night";
                     CAssetServiceResult refused;
                     ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == process.local->SetSyncProfile( CString::Empty, SyncStoreId, broken, refused ) );
                     ASSERT_TRUE( process.local->GetSyncScheduler().IsNULL() );
@@ -3559,7 +3559,7 @@ RunLibrarySyncScheduleSuite( SSyncFixture& fixture )
                 {
                     CSyncNoticeRecorder recorder( *process.local, SyncStoreId );
                     CAssetLibrarySyncProfile scheduled = MakeSyncTestProfile();
-                    scheduled.schedule = "0 3 * * *";
+                    scheduled.m_schedule = "0 3 * * *";
                     CAssetServiceResult setScheduled;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, scheduled, setScheduled ) );
                     ASSERT_TRUE( HasScheduleJob( *process.local, SyncStoreId ) );
@@ -3599,13 +3599,13 @@ RunLibrarySyncScheduleSuite( SSyncFixture& fixture )
                     ASSERT_TRUE( process.Start( config ) );
                     ASSERT_TRUE( HasScheduleJob( *process.local, SyncStoreId ) );
                     CAssetLibrarySyncProfile disabled = MakeSyncTestProfile();
-                    disabled.schedule = "0 3 * * *";
-                    disabled.enabled = false;
+                    disabled.m_schedule = "0 3 * * *";
+                    disabled.m_enabled = false;
                     CAssetServiceResult setDisabled;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, disabled, setDisabled ) );
                     ASSERT_TRUE( !HasScheduleJob( *process.local, SyncStoreId ) );
                     CAssetLibrarySyncProfile again = MakeSyncTestProfile();
-                    again.schedule = "30 2 * * 1";
+                    again.m_schedule = "30 2 * * 1";
                     CAssetServiceResult setAgain;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, again, setAgain ) );
                     ASSERT_TRUE( HasScheduleJob( *process.local, SyncStoreId ) );
@@ -3848,7 +3848,7 @@ RunLibrarySyncPlanReuseSuite( SSyncFixture& fixture )
 
                     // detailsMaxAgeDays 0: no cache
                     CAssetLibrarySyncProfile noCache = MakeSyncTestProfile();
-                    noCache.detailsMaxAgeDays = 0;
+                    noCache.m_detailsMaxAgeDays = 0;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, noCache, set ) );
                     library.server.ResetStats();
                     ASSERT_TRUE( StartAndWait( *process.local, MakeStoreProfileSpec( true ), message, job, result ) && 8 == library.server.GetStats().itemRequests );
@@ -3888,20 +3888,20 @@ RunLibrarySyncPlanReuseSuite( SSyncFixture& fixture )
                     ASSERT_TRUE( message.HasSubstr( "planning first (a fresh plan was asked (--replan))" ) >= 0 && 3 == library.server.GetStats().libraryRequests && "listing" == PlanText( result, "source" ) );
 
                     CAssetLibrarySyncProfile changed = MakeSyncTestProfile();
-                    changed.listingTypes.insert( "3d-model" );
+                    changed.m_listingTypes.insert( "3d-model" );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, changed, set ) );
                     ASSERT_TRUE( StartAndWait( *process.local, one, message, job, result ) && message.HasSubstr( "the profile (formats or filters) changed" ) >= 0 );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, MakeSyncTestProfile(), set ) );
                     // the window, the caps and the order are no plan members
                     CAssetLibrarySyncProfile windowed = MakeSyncTestProfile();
-                    windowed.maxInFlightPerStore = 1;
-                    windowed.order = CAssetLibrarySyncProfile::OrderOldest;
+                    windowed.m_maxInFlightPerStore = 1;
+                    windowed.m_order = CAssetLibrarySyncProfile::OrderOldest;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, windowed, set ) );
                     library.server.ResetStats();
                     ASSERT_TRUE( StartAndWait( *process.local, one, message, job, result ) && message.HasSubstr( "using the plan of" ) >= 0 && 0 == library.server.GetStats().libraryRequests );
 
                     CAssetLibrarySyncProfile never = MakeSyncTestProfile();
-                    never.planMaxAgeMinutes = 0;
+                    never.m_planMaxAgeMinutes = 0;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, never, set ) );
                     ASSERT_TRUE( StartAndWait( *process.local, one, message, job, result ) && message.HasSubstr( "planMaxAgeMinutes 0" ) >= 0 );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, MakeSyncTestProfile(), set ) );
@@ -4043,7 +4043,7 @@ RunLibrarySyncPlanReuseSuite( SSyncFixture& fixture )
                     // (no allowLarge, no retryFailed, no items named) downloads it
                     AddSyncItem( library.server, 21, 1, 1700000021000LL, 0, true );
                     CAssetLibrarySyncProfile oneAttempt = MakeSyncTestProfile();
-                    oneAttempt.maxSyncAttempts = 1;
+                    oneAttempt.m_maxSyncAttempts = 1;
                     CAssetServiceResult setProfile;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == process.local->SetSyncProfile( CString::Empty, SyncStoreId, oneAttempt, setProfile ) );
                     ASSERT_TRUE( StartAndWait( *process.local, MakeStoreProfileSpec( true ), message, job, result ) );

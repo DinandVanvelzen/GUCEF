@@ -85,8 +85,10 @@ typedef enum EAudioSpatialMode TAudioSpatialMode;
  *  MT::CTSlotDataExchange. All properties of an emitter; the angles are in degrees, gains linear, cutoffs in Hz,
  *  distances and velocities in world units.
  */
-struct GUCEF_AUDIO_PUBLIC_CPP SEmitterState
+class GUCEF_AUDIO_PUBLIC_CPP SEmitterState
 {
+    public:
+
     TAudioSpatialMode mode;                         /**< default 3D */
     CAudioSpatialMath::TPoint3 position;
     CAudioSpatialMath::TVector3 velocity;

@@ -87,47 +87,40 @@ IsDigit( char c )
 /*-------------------------------------------------------------------------*/
 
 static bool
-IsNumeric( const std::string& text )
+IsNumeric( const CORE::CString& text )
 {GUCEF_TRACE;
 
-    if ( text.empty() )
+    if ( text.IsNULLOrEmpty() )
         return false;
-    for ( size_t i=0; i<text.size(); ++i )
-        if ( !IsDigit( text[ i ] ) )
+    const char* s = text.C_String();
+    const CORE::UInt32 len = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    for ( CORE::UInt32 i=0; i<len; ++i )
+        if ( !IsDigit( s[ i ] ) )
             return false;
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
-static std::string
-LowerCase( const std::string& text )
+static CORE::CString::StringVector
+Split( const CORE::CString& text, char separator )
 {GUCEF_TRACE;
 
-    std::string result = text;
-    for ( size_t i=0; i<result.size(); ++i )
-        if ( result[ i ] >= 'A' && result[ i ] <= 'Z' )
-            result[ i ] = (char) ( result[ i ] - 'A' + 'a' );
-    return result;
-}
-
-/*-------------------------------------------------------------------------*/
-
-static std::vector< std::string >
-Split( const std::string& text, char separator )
-{GUCEF_TRACE;
-
-    std::vector< std::string > parts;
-    size_t start = 0;
+    CORE::CString::StringVector parts;
+    const char* s = text.C_String();
+    const CORE::UInt32 len = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    CORE::UInt32 start = 0;
     while ( true )
     {
-        const size_t end = text.find( separator, start );
-        if ( std::string::npos == end )
-        {
-            parts.push_back( text.substr( start ) );
+        CORE::UInt32 end = start;
+        while ( end < len && s[ end ] != separator )
+            ++end;
+        CORE::CString part;
+        if ( end > start )
+            part.Set( s + start, end - start );
+        parts.push_back( part );
+        if ( end >= len )
             return parts;
-        }
-        parts.push_back( text.substr( start, end - start ) );
         start = end + 1;
     }
 }
@@ -136,22 +129,22 @@ Split( const std::string& text, char separator )
 
 /** Splits a version into the numeric core and the pre-release label, dropping the build metadata */
 static void
-SplitVersion( const std::string& version, std::string& core, std::string& label )
+SplitVersion( const CORE::CString& version, CORE::CString& core, CORE::CString& label )
 {GUCEF_TRACE;
 
-    std::string text = version;
-    const size_t plus = text.find( '+' );
-    if ( std::string::npos != plus )
-        text = text.substr( 0, plus );
-    const size_t dash = text.find( '-' );
-    if ( std::string::npos != dash )
+    CORE::CString text = version;
+    CORE::Int32 plus = text.HasChar( '+', true );
+    if ( plus >= 0 )
+        text = text.SubstrToIndex( static_cast< CORE::UInt32 >( plus ), true );
+    CORE::Int32 dash = text.HasChar( '-', true );
+    if ( dash >= 0 )
     {
-        label = text.substr( dash + 1 );
-        core = text.substr( 0, dash );
+        label = text.SubstrToIndex( static_cast< CORE::UInt32 >( dash + 1 ), false );
+        core = text.SubstrToIndex( static_cast< CORE::UInt32 >( dash ), true );
     }
     else
     {
-        label.clear();
+        label.Clear();
         core = text;
     }
 }
@@ -160,29 +153,38 @@ SplitVersion( const std::string& version, std::string& core, std::string& label 
 
 /** Compares two strings of digits as numbers of any length */
 static int
-CompareNumbers( const std::string& a, const std::string& b )
+CompareNumbers( const CORE::CString& a, const CORE::CString& b )
 {GUCEF_TRACE;
 
-    size_t ia = 0, ib = 0;
-    while ( ia + 1 < a.size() && a[ ia ] == '0' ) ++ia;
-    while ( ib + 1 < b.size() && b[ ib ] == '0' ) ++ib;
-    const size_t la = a.size() - ia, lb = b.size() - ib;
+    const char* sa = a.C_String();
+    const char* sb = b.C_String();
+    const CORE::UInt32 lenA = a.ByteSize() > 0 ? a.ByteSize() - 1 : 0;
+    const CORE::UInt32 lenB = b.ByteSize() > 0 ? b.ByteSize() - 1 : 0;
+    CORE::UInt32 ia = 0, ib = 0;
+    while ( ia + 1 < lenA && sa[ ia ] == '0' ) ++ia;
+    while ( ib + 1 < lenB && sb[ ib ] == '0' ) ++ib;
+    const CORE::UInt32 la = lenA - ia, lb = lenB - ib;
     if ( la != lb )
         return la < lb ? -1 : 1;
-    const int c = a.compare( ia, la, b, ib, lb );
+    const int c = la > 0 ? memcmp( sa + ia, sb + ib, la ) : 0;
     return c < 0 ? -1 : ( c > 0 ? 1 : 0 );
 }
 
 /*-------------------------------------------------------------------------*/
 
-static std::string
-StripLeadingZeros( const std::string& number )
+static CORE::CString
+StripLeadingZeros( const CORE::CString& number )
 {GUCEF_TRACE;
 
-    size_t i = 0;
-    while ( i + 1 < number.size() && number[ i ] == '0' )
+    const char* s = number.C_String();
+    const CORE::UInt32 len = number.ByteSize() > 0 ? number.ByteSize() - 1 : 0;
+    CORE::UInt32 i = 0;
+    while ( i + 1 < len && s[ i ] == '0' )
         ++i;
-    return number.substr( i );
+    CORE::CString result;
+    if ( len > i )
+        result.Set( s + i, len - i );
+    return result;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -193,13 +195,13 @@ StripLeadingZeros( const std::string& number )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-std::string
-CNuGetUtils::NormalizeVersion( const std::string& version )
+CORE::CString
+CNuGetUtils::NormalizeVersion( const CORE::CString& version )
 {GUCEF_TRACE;
 
-    std::string core, label;
-    SplitVersion( LowerCase( version ), core, label );
-    std::vector< std::string > parts = Split( core, '.' );
+    CORE::CString core, label;
+    SplitVersion( version.Lowercase(), core, label );
+    CORE::CString::StringVector parts = Split( core, '.' );
     for ( size_t i=0; i<parts.size(); ++i )
         parts[ i ] = StripLeadingZeros( parts[ i ] );
     while ( parts.size() > 3 && parts.back() == "0" )
@@ -207,40 +209,47 @@ CNuGetUtils::NormalizeVersion( const std::string& version )
     while ( parts.size() < 3 )
         parts.push_back( "0" );
 
-    std::string result;
+    CORE::CString result;
     for ( size_t i=0; i<parts.size(); ++i )
-        result += ( i > 0 ? "." : "" ) + parts[ i ];
-    if ( !label.empty() )
-        result += "-" + label;
+    {
+        if ( i > 0 )
+            result += '.';
+        result += parts[ i ];
+    }
+    if ( !label.IsNULLOrEmpty() )
+    {
+        result += '-';
+        result += label;
+    }
     return result;
 }
 
 /*-------------------------------------------------------------------------*/
 
 int
-CNuGetUtils::CompareVersions( const std::string& a, const std::string& b )
+CNuGetUtils::CompareVersions( const CORE::CString& a, const CORE::CString& b )
 {GUCEF_TRACE;
 
-    std::string coreA, labelA, coreB, labelB;
+    CORE::CString coreA, labelA, coreB, labelB;
     SplitVersion( a, coreA, labelA );
     SplitVersion( b, coreB, labelB );
 
-    std::vector< std::string > partsA = Split( coreA, '.' );
-    std::vector< std::string > partsB = Split( coreB, '.' );
+    CORE::CString::StringVector partsA = Split( coreA, '.' );
+    CORE::CString::StringVector partsB = Split( coreB, '.' );
     const size_t count = std::max( partsA.size(), partsB.size() );
     for ( size_t i=0; i<count; ++i )
     {
-        const int c = CompareNumbers( i < partsA.size() ? partsA[ i ] : "0", i < partsB.size() ? partsB[ i ] : "0" );
+        const int c = CompareNumbers( i < partsA.size() ? partsA[ i ] : CORE::CString( "0" ), i < partsB.size() ? partsB[ i ] : CORE::CString( "0" ) );
         if ( 0 != c )
             return c;
     }
 
     // a version with a label comes before the same version without
-    if ( labelA.empty() || labelB.empty() )
-        return labelA.empty() == labelB.empty() ? 0 : ( labelA.empty() ? 1 : -1 );
+    if ( labelA.IsNULLOrEmpty() || labelB.IsNULLOrEmpty() )
+        return labelA.IsNULLOrEmpty() == labelB.IsNULLOrEmpty() ? 0 : ( labelA.IsNULLOrEmpty() ? 1 : -1 );
 
-    std::vector< std::string > idsA = Split( LowerCase( labelA ), '.' );
-    std::vector< std::string > idsB = Split( LowerCase( labelB ), '.' );
+    CORE::CString::StringVector idsA = Split( labelA.Lowercase(), '.' );
+    CORE::CString::StringVector idsB = Split( labelB.Lowercase(), '.' );
     for ( size_t i=0; i<idsA.size() && i<idsB.size(); ++i )
     {
         const bool numericA = IsNumeric( idsA[ i ] );
@@ -252,7 +261,10 @@ CNuGetUtils::CompareVersions( const std::string& a, const std::string& b )
         if ( numericA != numericB )
             c = numericA ? -1 : 1;
         else
-            c = idsA[ i ].compare( idsB[ i ] ) < 0 ? -1 : ( idsA[ i ].compare( idsB[ i ] ) > 0 ? 1 : 0 );
+        {
+            const int cmp = strcmp( idsA[ i ].C_String(), idsB[ i ].C_String() );
+            c = cmp < 0 ? -1 : ( cmp > 0 ? 1 : 0 );
+        }
         if ( 0 != c )
             return c;
     }
@@ -264,12 +276,12 @@ CNuGetUtils::CompareVersions( const std::string& a, const std::string& b )
 /*-------------------------------------------------------------------------*/
 
 bool
-CNuGetUtils::IsPrerelease( const std::string& version )
+CNuGetUtils::IsPrerelease( const CORE::CString& version )
 {GUCEF_TRACE;
 
-    std::string core, label;
+    CORE::CString core, label;
     SplitVersion( version, core, label );
-    return !label.empty();
+    return !label.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -295,14 +307,17 @@ CNuGetUtils::IsPlainName( const CORE::CString& name )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CNuGetUtils::Base64ToHex( const std::string& base64 )
+CNuGetUtils::Base64ToHex( const CORE::CString& base64 )
 {GUCEF_TRACE;
 
-    if ( base64.empty() )
+    if ( base64.IsNULLOrEmpty() )
         return CORE::CString();
-    std::vector< CORE::UInt8 > bytes( base64.size() );
+    const CORE::UInt32 b64Len = base64.ByteSize() > 0 ? base64.ByteSize() - 1 : 0;
+    if ( 0 == b64Len )
+        return CORE::CString();
+    GUCEF::vector< CORE::UInt8 > bytes( b64Len );
     CORE::UInt32 used = 0;
-    if ( !CORE::Base64Decode( CORE::CString( base64 ), &bytes[ 0 ], (CORE::UInt32) bytes.size(), used ) || 0 == used )
+    if ( !CORE::Base64Decode( base64, &bytes[ 0 ], static_cast< CORE::UInt32 >( bytes.size() ), used ) || 0 == used )
         return CORE::CString();
     return CORE::Base16Encode( &bytes[ 0 ], used ).Lowercase();
 }

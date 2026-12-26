@@ -108,8 +108,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CHairStrandsDefinition
     static const UInt32 FormatVersion = 1;
 
     /** One level of detail that draws strands */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SLod
+    class GUCEF_ANIMATION_PUBLIC_CPP SLod
     {
+        public:
+
         Float32 screenSize;
         Float32 curveDecimation;                        /**< the fraction of the drawn strands of a group that stays */
         Float32 vertexDecimation;                       /**< the fraction of the points of a strand that stays */
@@ -122,8 +124,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CHairStrandsDefinition
     };
 
     /** The strands of one set of hair settings */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SGroup
+    class GUCEF_ANIMATION_PUBLIC_CPP SGroup
     {
+        public:
+
         CORE::CString name;
         CORE::CString material;                         /**< the name of the material of the group; empty: none */
         Float32 width;                                  /**< strand width in scene units; the width of every point when 'widthOverride' */
@@ -153,8 +157,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CHairStrandsDefinition
     };
 
     /** Everything the definition holds; the layout of the document */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SContent
+    class GUCEF_ANIMATION_PUBLIC_CPP SContent
     {
+        public:
+
         CORE::CString name;
         CORE::CString nodeName;                         /**< the node the groom sits on (a head joint or the character root); empty: none */
         CORE::CString bindMesh;                         /**< the mesh whose triangles the binding refers to; empty: not bound */

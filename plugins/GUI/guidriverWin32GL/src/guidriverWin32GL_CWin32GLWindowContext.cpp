@@ -207,8 +207,8 @@ CWin32GLWindowContext::Shutdown( void )
 
     if ( GUCEF_NULL != m_window.GetHwnd() )
     {
-        CORE::CMsWin32Window::UnregisterWindowClass( m_window.GetText() );
         m_window.WindowDestroy();
+        CORE::CMsWin32Window::UnregisterWindowClass( GetClassTypeName() );
     }
 }
 

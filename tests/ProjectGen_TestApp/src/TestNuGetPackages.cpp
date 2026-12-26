@@ -107,22 +107,18 @@ EnsureXmlCodecIsAvailable( void )
 
 /*-------------------------------------------------------------------------*/
 
-static std::string
+static CORE::CString
 Slashes( const CORE::CString& path )
 {GUCEF_TRACE;
 
-    std::string result = path.C_String();
-    for ( size_t i=0; i<result.size(); ++i )
-        if ( result[ i ] == '\\' )
-            result[ i ] = '/';
-    return result;
+    return path.ReplaceChar( '\\', '/' );
 }
 
 static bool
-WriteText( const CORE::CString& path, const std::string& text )
+WriteText( const CORE::CString& path, const CORE::CString& text )
 {GUCEF_TRACE;
 
-    return CORE::CreateDirs( CORE::StripFilename( path ) ) && CORE::WriteStringAsTextFile( path, text.c_str() );
+    return CORE::CreateDirs( CORE::StripFilename( path ) ) && CORE::WriteStringAsTextFile( path, text );
 }
 
 /** The dir tree of a feed which serves the files of a dir as the NuGet v3 resources of the feed */
@@ -130,20 +126,20 @@ struct SFeedFixture
 {
     CORE::CString root;
 
-    std::string Url( void ) const { return "file://" + Slashes( CORE::CombinePath( root, "index.json" ) ); }
-    std::string Dir( const std::string& relative ) const { return "file://" + Slashes( root ) + "/" + relative; }
-    CORE::CString NupkgPath( const std::string& id, const std::string& version ) const
+    CORE::CString Url( void ) const { return "file://" + Slashes( CORE::CombinePath( root, "index.json" ) ); }
+    CORE::CString Dir( const CORE::CString& relative ) const { return "file://" + Slashes( root ) + "/" + relative; }
+    CORE::CString NupkgPath( const CORE::CString& id, const CORE::CString& version ) const
     {
-        return CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( root, "flat" ), id.c_str() ), version.c_str() ), ( id + "." + version + ".nupkg" ).c_str() );
+        return CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( root, "flat" ), id ), version ), id + "." + version + ".nupkg" );
     }
 };
 
-static std::string
-RegistrationFor( const std::string& id, const std::string& version, const std::string& dependencies, const std::string& hash )
+static CORE::CString
+RegistrationFor( const CORE::CString& id, const CORE::CString& version, const CORE::CString& dependencies, const CORE::CString& hash )
 {GUCEF_TRACE;
 
-    std::string entry = "{\"catalogEntry\":{\"id\":\"" + id + "\",\"version\":\"" + version + "\",\"listed\":true,";
-    if ( !hash.empty() )
+    CORE::CString entry = "{\"catalogEntry\":{\"id\":\"" + id + "\",\"version\":\"" + version + "\",\"listed\":true,";
+    if ( !hash.IsNULLOrEmpty() )
         entry += "\"packageHash\":\"" + hash + "\",\"packageHashAlgorithm\":\"SHA512\",";
     entry += "\"dependencyGroups\":[{\"dependencies\":[" + dependencies + "]}]}}";
     return "{\"count\":1,\"items\":[{\"count\":1,\"items\":[" + entry + "]}]}";
@@ -152,16 +148,16 @@ RegistrationFor( const std::string& id, const std::string& version, const std::s
 /*-------------------------------------------------------------------------*/
 
 static PROJECTGEN::CPackageFeed
-MakeFeed( const SFeedFixture& fixture, const std::string& extra )
+MakeFeed( const SFeedFixture& fixture, const CORE::CString& extra )
 {GUCEF_TRACE;
 
     PROJECTGEN::CPackageFeed feed;
     feed.name = "nugettest";
     feed.type = "nuget";
-    feed.attributes[ "Url" ] = fixture.Url().c_str();
+    feed.attributes[ "Url" ] = fixture.Url();
     feed.attributes[ "RuntimeId" ] = "linux-x64";
-    if ( !extra.empty() )
-        feed.attributes[ "Prerelease" ] = extra.c_str();
+    if ( !extra.IsNULLOrEmpty() )
+        feed.attributes[ "Prerelease" ] = extra;
     return feed;
 }
 
@@ -215,7 +211,11 @@ PerformNuGetPackagesTests( void )
         ASSERT_FALSE( CJsonValue::Parse( "[1,2", broken ) );
         ASSERT_FALSE( CJsonValue::Parse( "\"\\ud800\"", broken ) );
         ASSERT_FALSE( CJsonValue::Parse( "", broken ) );
-        ASSERT_FALSE( CJsonValue::Parse( std::string( 100, '[' ) + std::string( 100, ']' ), broken ) );
+        char deep[ 201 ];
+        memset( deep, '[', 100 );
+        memset( deep + 100, ']', 100 );
+        deep[ 200 ] = '\0';
+        ASSERT_FALSE( CJsonValue::Parse( deep, broken ) );
     }
     catch( ... )
     {
@@ -264,10 +264,10 @@ PerformNuGetPackagesTests( void )
             "{\"@id\":\"http://h/reg-gz/\",\"@type\":\"RegistrationsBaseUrl/3.4.0\"},"
             "{\"@id\":\"http://h/flat/\",\"@type\":\"PackageBaseAddress/3.0.0\"},"
             "{\"@id\":\"http://h/reg/\",\"@type\":[\"Other\",\"RegistrationsBaseUrl/3.6.0\"]}]}", index ) );
-        std::vector< std::string > types;
+        CORE::CString::StringVector types;
         types.push_back( "RegistrationsBaseUrl/3.6.0" );
         types.push_back( "RegistrationsBaseUrl" );
-        std::string url;
+        CORE::CString url;
         ASSERT_TRUE( CNuGetPackageProvider::FindResource( index, types, url ) );
         ASSERT_TRUE( url == "http://h/reg/" );
         types.clear();
@@ -282,7 +282,7 @@ PerformNuGetPackagesTests( void )
             "{\"catalogEntry\":{\"id\":\"P\",\"version\":\"1.0.0\",\"dependencyGroups\":[{\"dependencies\":[{\"id\":\"Q\",\"range\":\"[1,)\"}]},{\"dependencies\":[{\"id\":\"Q\"},{\"id\":\"R\"}]}]}},"
             "{\"catalogEntry\":{\"id\":\"P\",\"version\":\"2.0.0-beta\",\"packageHash\":\"aGk=\",\"packageHashAlgorithm\":\"SHA512\"}}]}]}", registration ) );
         TRegistrationEntryVector entries;
-        std::vector< std::string > pages;
+        CORE::CString::StringVector pages;
         CNuGetPackageProvider::CollectRegistrationEntries( registration, entries, pages );
         ASSERT_TRUE( entries.size() == 2 );
         ASSERT_TRUE( pages.size() == 1 && pages[ 0 ] == "http://h/reg/p/page1.json" );
@@ -407,18 +407,18 @@ PerformNuGetPackagesTests( void )
         CORE::UInt8 digest[ 64 ];
         CORE::UInt32 used = 0;
         ASSERT_TRUE( CORE::Base16Decode( runtimeSha512, false, digest, 64, used ) && 64 == used );
-        const std::string runtimeHash = CORE::Base64Encode( digest, 64 ).C_String();
+        const CORE::CString runtimeHash = CORE::Base64Encode( digest, 64 );
         ASSERT_TRUE( CNuGetUtils::Base64ToHex( runtimeHash ) == runtimeSha512 );
 
-        const std::string flat = fixture.Dir( "flat/" );
+        const CORE::CString flat = fixture.Dir( "flat/" );
         ASSERT_TRUE( WriteText( CORE::CombinePath( fixture.root, "index.json" ),
             "{\"version\":\"3.0.0\",\"resources\":["
             "{\"@id\":\"" + flat + "\",\"@type\":\"PackageBaseAddress/3.0.0\"},"
             "{\"@id\":\"" + fixture.Dir( "registration/" ) + "\",\"@type\":\"RegistrationsBaseUrl/3.6.0\"}]}" ) );
 
         // the registration of gucefCORE has one page by reference, one inline; the first entry has a sha512 hash
-        const std::string gucefcorePage2 = "{\"count\":2,\"items\":[" +
-            std::string( "{\"catalogEntry\":{\"id\":\"gucefCORE\",\"version\":\"0.1.200\",\"packageHash\":\"" ) + runtimeHash + "\",\"packageHashAlgorithm\":\"SHA512\"}}," +
+        const CORE::CString gucefcorePage2 = CORE::CString( "{\"count\":2,\"items\":[" ) +
+            "{\"catalogEntry\":{\"id\":\"gucefCORE\",\"version\":\"0.1.200\",\"packageHash\":\"" + runtimeHash + "\",\"packageHashAlgorithm\":\"SHA512\"}}," +
             "{\"catalogEntry\":{\"id\":\"gucefCORE\",\"version\":\"0.0.0-scratch9.gabc\"}}]}";
         ASSERT_TRUE( WriteText( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( fixture.root, "registration" ), "gucefcore" ), "page2.json" ), gucefcorePage2 ) );
         ASSERT_TRUE( WriteText( CORE::CombinePath( CORE::CombinePath( CORE::CombinePath( fixture.root, "registration" ), "gucefcore" ), "index.json" ),
@@ -572,7 +572,7 @@ PerformNuGetPackagesTests( void )
         PROJECTGEN::CPackageFeed feed;
         feed.name = "nugettest";
         feed.type = "nuget";
-        feed.attributes[ "SetUrl" ] = ( "file://" + Slashes( dir ) + "/set-{set}.xml" ).c_str();
+        feed.attributes[ "SetUrl" ] = "file://" + Slashes( dir ) + "/set-{set}.xml";
         CNuGetPackageProvider provider;
         PROJECTGEN::CPackageSnapshot snapshot;
         ASSERT_TRUE( provider.Resolve( feed, "nuget", dir, snapshot ) );

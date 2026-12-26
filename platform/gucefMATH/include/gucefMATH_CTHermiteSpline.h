@@ -131,8 +131,10 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTHermiteSpline
     typedef typename TTraits::TScalar TScalar;
     typedef typename TTraits::TVector TVector;
 
-    struct SKey
+    class SKey
     {
+        public:
+
         TPoint position;
         TVector inTangent;
         TVector outTangent;

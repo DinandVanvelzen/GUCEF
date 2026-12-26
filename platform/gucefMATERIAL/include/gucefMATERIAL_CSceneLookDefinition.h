@@ -126,8 +126,10 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
     };
 
     /** The fog of the scene: exponential height fog with a second layer and an inscattering towards the sun, or the fog modes of a fixed function pipeline */
-    struct GUCEF_MATERIAL_PUBLIC_CPP SFog
+    class GUCEF_MATERIAL_PUBLIC_CPP SFog
     {
+        public:
+
         EFogMode mode;
         Float32 colour[ 3 ];                    /**< linear; in a physical scene the inscattering luminance in nits */
         Float32 density;                        /**< per metre, natural exponent */
@@ -146,8 +148,10 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
         SFog( void );
     };
 
-    struct GUCEF_MATERIAL_PUBLIC_CPP SCloudLayer
+    class GUCEF_MATERIAL_PUBLIC_CPP SCloudLayer
     {
+        public:
+
         ECloudKind kind;
         Float32 bottomAltitude;                 /**< metres above the surface of the ground sphere */
         Float32 thickness;                      /**< metres */
@@ -164,8 +168,10 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
     };
 
     /** The sky: the atmosphere of a ground sphere, the colours of a gradient or sphere sky, the texture of a cube or equirectangular sky, the Unity procedural sky, the sun disc and the clouds */
-    struct GUCEF_MATERIAL_PUBLIC_CPP SSky
+    class GUCEF_MATERIAL_PUBLIC_CPP SSky
     {
+        public:
+
         CORE::CString kind;                     /**< "", "atmosphere", "cubemap", "sphere", "gradient", "equirect", "unityProcedural" or "mesh" */
         CORE::CString texture;                  /**< resource name of the cube (the base name of the six faces) or equirectangular texture; empty: none */
         Float32 intensity;
@@ -214,8 +220,10 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
         SSky( void );
     };
 
-    struct GUCEF_MATERIAL_PUBLIC_CPP SAmbient
+    class GUCEF_MATERIAL_PUBLIC_CPP SAmbient
     {
+        public:
+
         bool hasAmbient;
         Float32 colour[ 3 ];                    /**< linear, the intensity applied */
         bool fromSky;                           /**< the ambient light comes from the sky as drawn */
@@ -223,8 +231,10 @@ class GUCEF_MATERIAL_PUBLIC_CPP CSceneLookDefinition : public CORE::CIDataNodeSe
     };
 
     /** A volume that overrides the look inside its bounds; the node is a node of the cooked scene */
-    struct GUCEF_MATERIAL_PUBLIC_CPP SVolume
+    class GUCEF_MATERIAL_PUBLIC_CPP SVolume
     {
+        public:
+
         enum EShape { SHAPE_BOX = 0, SHAPE_SPHERE };
 
         /**

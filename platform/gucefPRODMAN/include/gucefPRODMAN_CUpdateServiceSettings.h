@@ -101,8 +101,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
     static const CORE::CString DefaultHubCredentialsSlot;       /**< "hub" */
     static const CORE::CString DefaultHubDiscoveryServiceType;  /**< "_gucef-patch._tcp" */
 
-    struct GUCEF_PRODMAN_PUBLIC_CPP SPools
+    class GUCEF_PRODMAN_PUBLIC_CPP SPools
     {
+        public:
+
         UInt32 maxParallelPrepares;
         CORE::CString cpuPool;
         UInt32 cpuThreads;
@@ -113,8 +115,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
         SPools( void );
     };
 
-    struct GUCEF_PRODMAN_PUBLIC_CPP SServiceControl
+    class GUCEF_PRODMAN_PUBLIC_CPP SServiceControl
     {
+        public:
+
         CORE::CString command;          /**< empty: "systemctl" */
         CORE::CString scope;            /**< "system" or "user" */
 
@@ -125,8 +129,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
     };
 
     /** How the helper of a self update is started (CSelfUpdateHelper) */
-    struct GUCEF_PRODMAN_PUBLIC_CPP SSelfUpdate
+    class GUCEF_PRODMAN_PUBLIC_CPP SSelfUpdate
     {
+        public:
+
         CORE::CString launchCommand;            /**< empty: "systemd-run" on Linux, none elsewhere; "none": start the helper directly, detached */
         CORE::CString::StringVector launchOptions;  /**< options of the launch command before the unit name */
         bool copyToHelperDirectory;             /**< the helper runs from a copy of the tree of the running executable (default true) */
@@ -135,8 +141,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
         SSelfUpdate( void );
     };
 
-    struct GUCEF_PRODMAN_PUBLIC_CPP SHealth
+    class GUCEF_PRODMAN_PUBLIC_CPP SHealth
     {
+        public:
+
         bool httpEnabled;
         CORE::CString bindAddress;
         UInt16 port;
@@ -154,8 +162,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
      *  (the default) there is no link; the targets follow their own policies, as they also do while the hub is away.
      *  Whether the node is paired is not a setting: the credentials in the credential store say so.
      */
-    struct GUCEF_PRODMAN_PUBLIC_CPP SHub
+    class GUCEF_PRODMAN_PUBLIC_CPP SHub
     {
+        public:
+
         bool enabled;                   /**< default false */
         CORE::CString discovery;        /**< "mdns": the paired hub is also looked for on the local network (its announcement with the pinned key and the service id); "explicit": only the addresses and those of the pairing. Default "mdns" */
         CORE::CString::StringVector addresses;  /**< "host:port" of the hub's session listener, tried before the endpoints of the pairing; "explicit" needs one */
@@ -180,8 +190,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CUpdateServiceSettings : public CORE::CIDataNodeS
         bool IsValid( CORE::CString& reason ) const;
     };
 
-    struct GUCEF_PRODMAN_PUBLIC_CPP SLogging
+    class GUCEF_PRODMAN_PUBLIC_CPP SLogging
     {
+        public:
+
         CORE::CString logFile;
         Int32 minimalLogLevel;
         UInt32 maxRolloverFiles;

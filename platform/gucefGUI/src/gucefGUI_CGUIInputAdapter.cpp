@@ -191,7 +191,8 @@ CGUIInputAdapter::IsForUs( Int32 inputContextId, bool pointerInput ) const
     // input of our window, unless a GUI layer above ours in the window takes that kind of input
     if ( AnyInputContext != m_inputContextId && inputContextId != m_inputContextId )
         return false;
-    return pointerInput ? !m_guiContext->HasHigherLayerTakingPointerInput() : !m_guiContext->HasHigherLayerTakingKeyboardInput();
+    return pointerInput ? ( m_guiContext->IsPointerInputFromAdapterEnabled() && !m_guiContext->HasHigherLayerTakingPointerInput() )
+                        : !m_guiContext->HasHigherLayerTakingKeyboardInput();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -216,7 +217,7 @@ CGUIInputAdapter::OnNotify( CORE::CNotifier* notifier    ,
     {
         const INPUT::CMouseButtonEventData* data = static_cast< INPUT::CMouseButtonEventData* >( eventData );
         TMouseButton button = MapMouseButton( data->GetButtonIndex() );
-        if ( IsForUs( data->GetContextId(), true ) && MOUSEBUTTON_NONE != button )
+        if ( IsForUs( data->GetContextId(), true ) && !m_guiContext->HasHigherLayerHandlingPointerAtCursor() && MOUSEBUTTON_NONE != button )
             m_guiContext->InjectMouseButton( button, data->GetPressedState() );
     }
     else
@@ -225,7 +226,7 @@ CGUIInputAdapter::OnNotify( CORE::CNotifier* notifier    ,
         const INPUT::CMouseVariableChangedEventData* data = static_cast< INPUT::CMouseVariableChangedEventData* >( eventData );
         if ( INPUT::CMouse::MOUSEVARIABLE_WHEEL == data->GetVariableIndex() && 0 != data->GetValueDelta() )
         {
-            if ( IsForUs( data->GetContextId(), true ) )
+            if ( IsForUs( data->GetContextId(), true ) && !m_guiContext->HasHigherLayerHandlingPointerAtCursor() )
                 m_guiContext->InjectMouseWheel( data->GetValueDelta() );
             else
             {

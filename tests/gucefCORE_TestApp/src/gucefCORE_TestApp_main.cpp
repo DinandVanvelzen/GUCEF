@@ -767,6 +767,12 @@
 /** runs only the suites of the variant types */
 #define GUCEF_CORE_TESTAPP_VARIANT_SUITES_ARG    "--variant-suites"
 
+/** runs only the suites containing benchmark test cases */
+#define GUCEF_CORE_TESTAPP_BENCHMARK_SUITES_ARG    "--benchmark-suites"
+
+/** runs only the test framework self-test suites */
+#define GUCEF_CORE_TESTAPP_FRAMEWORK_SUITES_ARG    "--framework-suites"
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -989,6 +995,29 @@ GUCEF_OSMAIN_BEGIN
             PerformDecimalVariantTests();
             PerformDataTableVariantTests();
             PerformFileAccessTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_BENCHMARK_SUITES_ARG ) )
+        {
+            PerformVariantStreamTests();
+            PerformBinaryWireTests();
+            PerformTaskPoolHotPathTests();
+
+            GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
+            GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );
+            GUCEF_TESTFW_WRITE_RESULTS( subsetXmlPath.C_String() );
+            return GUCEF_TESTFW_EXITCODE;
+        }
+
+        if ( argc > 1 && 0 == strcmp( argv[ 1 ], GUCEF_CORE_TESTAPP_FRAMEWORK_SUITES_ARG ) )
+        {
+            PerformTestFrameworkSkipTests();
+            PerformTestFrameworkSuitesTests();
 
             GUCEF::CORE::CString subsetXmlPath = GUCEF::CORE::RelativePath( "$CURWORKDIR$" );
             GUCEF::CORE::AppendToPath( subsetXmlPath, "gucefCORE_TestApp_Results.xml" );

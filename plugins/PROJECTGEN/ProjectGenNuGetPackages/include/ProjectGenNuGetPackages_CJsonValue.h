@@ -27,9 +27,15 @@
 
 #include "ProjectGenNuGetPackages_macros.h"
 
-#include <string>
-#include <vector>
-#include <map>
+#ifndef GUCEF_CORE_CSTRING_H
+#include "gucefCORE_CString.h"
+#define GUCEF_CORE_CSTRING_H
+#endif /* GUCEF_CORE_CSTRING_H ? */
+
+#ifndef GUCEF_CORE_GUCEF_ESSENTIALS_H
+#include "gucef_essentials.h"
+#define GUCEF_CORE_GUCEF_ESSENTIALS_H
+#endif /* GUCEF_CORE_GUCEF_ESSENTIALS_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -65,29 +71,29 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CJsonValue
         TYPE_OBJECT
     };
 
-    typedef std::vector< CJsonValue > TArray;
-    typedef std::map< std::string, CJsonValue > TObject;
+    typedef GUCEF::vector< CJsonValue > TArray;
+    typedef GUCEF::map< CORE::CString, CJsonValue > TObject;
 
     CJsonValue( void );
 
     /** Parses UTF-8 JSON text. False when the text is not valid JSON, or nests deeper than 64 levels */
-    static bool Parse( const std::string& text, CJsonValue& result );
+    static bool Parse( const CORE::CString& text, CJsonValue& result );
 
     EType GetType( void ) const;
     bool IsNull( void ) const;
 
     /** The text of a string, the text of a number, "true" or "false" for a bool, empty for anything else */
-    const std::string& AsString( void ) const;
+    const CORE::CString& AsString( void ) const;
     bool AsBool( void ) const;
 
     const TArray& Items( void ) const;
     const TObject& Members( void ) const;
 
     /** The member of an object, a null value when it is not there. Names are compared as they are written */
-    const CJsonValue& Get( const std::string& name ) const;
+    const CJsonValue& Get( const CORE::CString& name ) const;
 
     /** The member of an object whose name equals the given one when ignoring case, a null value when it is not there */
-    const CJsonValue& GetIgnoreCase( const std::string& name ) const;
+    const CJsonValue& GetIgnoreCase( const CORE::CString& name ) const;
 
     private:
 
@@ -95,7 +101,7 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CJsonValue
 
     EType m_type;
     bool m_bool;
-    std::string m_text;
+    CORE::CString m_text;
     TArray m_items;
     TObject m_members;
 };

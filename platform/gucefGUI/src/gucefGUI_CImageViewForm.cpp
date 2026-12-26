@@ -76,6 +76,11 @@
 #define GUCEF_GUI_CCHECKBOX_H
 #endif /* GUCEF_GUI_CCHECKBOX_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "gucefGUI_CImageViewForm.h"
 
 /*-------------------------------------------------------------------------//
@@ -161,16 +166,6 @@ RawValueText( const void* valuePtr, IMAGE::TBuildinDataType dataType )
         default:
             return FormatFloat( IMAGE::CPixelMapChannelAccess::ReadValue( valuePtr, dataType ) );
     }
-}
-
-UInt8
-ToByte( Float32 value )
-{
-    if ( !( value > 0.0f ) )
-        return 0;
-    if ( value >= 1.0f )
-        return 255;
-    return (UInt8) ( value * 255.0f + 0.5f );
 }
 
 IMAGE::TPixelMapPtr
@@ -938,9 +933,9 @@ CImageViewForm::MakeShown( SSlot& slot )
                 b = b * a + back * ( 1.0f - a );
             }
             UInt8* pixel = out + ( (size_t) y * width + x ) * 4;
-            pixel[ 0 ] = ToByte( r );
-            pixel[ 1 ] = ToByte( g );
-            pixel[ 2 ] = ToByte( b );
+            pixel[ 0 ] = MATH::NormalizedToByte( r );
+            pixel[ 1 ] = MATH::NormalizedToByte( g );
+            pixel[ 2 ] = MATH::NormalizedToByte( b );
             pixel[ 3 ] = 255;
         }
     }

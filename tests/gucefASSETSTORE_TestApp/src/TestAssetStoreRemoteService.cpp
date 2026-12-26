@@ -228,7 +228,7 @@ FindPackFile( CIAssetStoreService& service, const CString& packId, const CString
     for ( size_t a=0; a<assets.entries.size(); ++a )
     {
         CAssetFileSet fileSet;
-        if ( ASSETSTORE_STATUS_OK != service.GetAssetFileSet( assets.entries[ a ].assetId, fileSet ) )
+        if ( ASSETSTORE_STATUS_OK != service.GetAssetFileSet( assets.entries[ a ].m_assetId, fileSet ) )
             continue;
         for ( size_t f=0; f<fileSet.files.size(); ++f )
             if ( fileSet.files[ f ].digest == digest )
@@ -450,15 +450,15 @@ PerformAssetStoreRemoteUnitTests( void )
             if ( !control.IsNULL() )
             {
                 CAssetPackRecord pack;
-                pack.packId = "pk-1";
-                pack.title = "Remote Pack";
+                pack.m_packId = "pk-1";
+                pack.m_title = "Remote Pack";
                 COMCORE::CRpcMessage answer( control, control->FindType( "CallAnswer" ) );
                 CAssetStoreRemoteCodec::FillAnswer( answer, ASSETSTORE_STATUS_OK, CString::Empty, &pack, 17, false );
                 CIDataNodeSerializable* record = GUCEF_NULL;
                 CString message;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetStoreRemoteCodec::ReadAnswer( CAssetServiceOperations::GetPack, answer, record, message ) );
                 const CAssetPackRecord* back = CICloneable::CloneableAs< CAssetPackRecord >( record );
-                ASSERT_TRUE( GUCEF_NULL != back && "Remote Pack" == back->title && 17 == answer.GetUInt64( CAssetStoreRemoteContracts::AnswerEventSeqField ) );
+                ASSERT_TRUE( GUCEF_NULL != back && "Remote Pack" == back->m_title && 17 == answer.GetUInt64( CAssetStoreRemoteContracts::AnswerEventSeqField ) );
                 GUCEF_DELETE record;
 
                 COMCORE::CRpcMessage refused( control, control->FindType( "CallAnswer" ) );
@@ -505,20 +505,20 @@ PerformAssetStoreRemoteUnitTests( void )
             ASSERT_FALSE( refused.LoadConfig( config ) );
             // the machinery of the links: nothing named by default, the sections reach the settings of the connection, a bad one is refused
             CRemoteAssetStoreServiceSettings planned;
-            ASSERT_TRUE( planned.plan.machinery.IsNULLOrEmpty() && planned.bulkPlan.machinery.IsNULLOrEmpty() );
-            planned.plan.machinery = "latency";
-            planned.bulkPlan.machinery = "balanced";
+            ASSERT_TRUE( planned.m_plan.m_machinery.IsNULLOrEmpty() && planned.m_bulkPlan.m_machinery.IsNULLOrEmpty() );
+            planned.m_plan.m_machinery = "latency";
+            planned.m_bulkPlan.m_machinery = "balanced";
             CDataNode plannedConfig( "service", GUCEF_DATATYPE_OBJECT );
             ASSERT_TRUE( planned.SaveConfig( plannedConfig ) );
             CRemoteAssetStoreServiceSettings plannedBack;
-            ASSERT_TRUE( plannedBack.LoadConfig( plannedConfig ) && "latency" == plannedBack.plan.machinery && "balanced" == plannedBack.bulkPlan.machinery );
+            ASSERT_TRUE( plannedBack.LoadConfig( plannedConfig ) && "latency" == plannedBack.m_plan.m_machinery && "balanced" == plannedBack.m_bulkPlan.m_machinery );
             DRNUTILS::CRemoteServiceConnectionSettings connectionSettings;
             plannedBack.GetConnectionSettings( connectionSettings );
-            ASSERT_TRUE( "latency" == connectionSettings.plan.machinery && "balanced" == connectionSettings.bulkPlan.machinery );
+            ASSERT_TRUE( "latency" == connectionSettings.plan.m_machinery && "balanced" == connectionSettings.bulkPlan.m_machinery );
             CDataNode badPlan( "service", GUCEF_DATATYPE_OBJECT );
             badPlan.SetAttribute( "bulkPlan", "throughput" );
             ASSERT_FALSE( plannedBack.LoadConfig( badPlan ) );
-            ASSERT_TRUE( "balanced" == plannedBack.bulkPlan.machinery );
+            ASSERT_TRUE( "balanced" == plannedBack.m_bulkPlan.m_machinery );
             CAssetStoreServiceHostSettings hostSettings;
             CDataNode hostConfig( "host", GUCEF_DATATYPE_OBJECT );
             hostConfig.SetAttribute( "roles", "owner,curator" );
@@ -847,9 +847,9 @@ PerformAssetStoreRemoteFaultTests( void )
                 const UInt32 before = events.catalogueChanges;
                 CAssetServiceResult saved;
                 CAssetSavedSearch search;
-                search.searchId = "user-fault-crates";
-                search.name = "Crates";
-                search.query.text = "crate";
+                search.m_searchId = "user-fault-crates";
+                search.m_name = "Crates";
+                search.m_query.m_text = "crate";
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == client.SaveSearch( "fault-save-1", search, saved ) );
                 PumpFor( 50 );
                 ASSERT_TRUE( events.catalogueChanges > before && events.HasChange( ASSETCHANGE_SAVED_SEARCHES, "user-fault-crates" ) );
@@ -956,7 +956,7 @@ PerformAssetStoreRemoteFaultTests( void )
             // the pack is named as the upload, not by the folder that holds the staged files
             CAssetPackRecord uploadedPack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == client.GetPack( committed.relatedId, uploadedPack ) );
-            ASSERT_TRUE( "Uploaded Textures" == uploadedPack.title && uploadedPack.rootPath.HasSubstr( "Uploaded" ) >= 0 && uploadedPack.rootPath.HasSubstr( "files" ) < 0 );
+            ASSERT_TRUE( "Uploaded Textures" == uploadedPack.m_title && uploadedPack.m_rootPath.HasSubstr( "Uploaded" ) >= 0 && uploadedPack.m_rootPath.HasSubstr( "files" ) < 0 );
             CAssetFileRecord placed;
             ASSERT_TRUE( FindPackFile( client, committed.relatedId, bigFile.digest, placed ) );
             CDynamicBuffer readBack;
@@ -1003,9 +1003,9 @@ PerformAssetStoreRemoteFaultTests( void )
                 CServiceEventRecorder secondEvents( *second );
                 CServiceEventRecorder thirdEvents( *third );
                 CAssetSavedSearch search;
-                search.searchId = "user-three";
-                search.name = "Three";
-                search.query.text = "barrel";
+                search.m_searchId = "user-three";
+                search.m_name = "Three";
+                search.m_query.m_text = "barrel";
                 CAssetServiceResult saved;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == second->SaveSearch( "three-1", search, saved ) );
                 for ( UInt32 waited=0; waited<5000 && !( events.HasChange( ASSETCHANGE_SAVED_SEARCHES, "user-three" ) && thirdEvents.HasChange( ASSETCHANGE_SAVED_SEARCHES, "user-three" ) ); waited+=10 )
@@ -1013,9 +1013,9 @@ PerformAssetStoreRemoteFaultTests( void )
                 ASSERT_TRUE( events.HasChange( ASSETCHANGE_SAVED_SEARCHES, "user-three" ) && secondEvents.HasChange( ASSETCHANGE_SAVED_SEARCHES, "user-three" ) &&
                              thirdEvents.HasChange( ASSETCHANGE_SAVED_SEARCHES, "user-three" ) );
                 CAssetSearchQuery all;
-                all.pageSize = 100;
+                all.m_pageSize = 100;
                 CAssetSearchResultPage baseline;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == client.Search( all, baseline ) && baseline.total > 0 );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == client.Search( all, baseline ) && baseline.m_total > 0 );
                 GUCEF::vector< CFutureResult > searches;
                 for ( UInt32 i=0; i<10; ++i )
                 {
@@ -1027,7 +1027,7 @@ PerformAssetStoreRemoteFaultTests( void )
                 for ( size_t i=0; i<searches.size(); ++i )
                 {
                     CAssetSearchResultPage page;
-                    if ( WaitForFuture( searches[ i ], 30000 ) && CIAssetStoreService::TryGetFutureResult( searches[ i ], page ) && page.total == baseline.total )
+                    if ( WaitForFuture( searches[ i ], 30000 ) && CIAssetStoreService::TryGetFutureResult( searches[ i ], page ) && page.m_total == baseline.m_total )
                         ++same;
                 }
                 ASSERT_TRUE( 30 == same );
@@ -1049,8 +1049,8 @@ PerformAssetStoreRemoteFaultTests( void )
                 PumpFor( 10 );
             ASSERT_TRUE( notices.HasNotice( "SERVICE_STOPPING" ) );
             CAssetSavedSearch search;
-            search.searchId = "user-drain";
-            search.name = "Drain";
+            search.m_searchId = "user-drain";
+            search.m_name = "Drain";
             CAssetServiceResult refused;
             ASSERT_TRUE( ASSETSTORE_STATUS_UNAVAILABLE == client.SaveSearch( "drain-1", search, refused ) );
             // refused by the service, or cut when it closes the session: unavailable either way, never cancelled
@@ -1320,7 +1320,7 @@ PerformAssetStoreRemoteLiveSmokeTests( void )
 
     // the pairing listener: the setting, else the session host with the default pairing port
     CRemoteAssetStoreServiceSettings parsed;
-    parsed.endpoint = endpoint;
+    parsed.m_endpoint = endpoint;
     CString hostAndPort = parsed.GetHostAndPort();
     const Int32 colon = hostAndPort.HasChar( ':', false );
     const CString hostName = colon > 0 ? hostAndPort.SubstrToIndex( (UInt32) colon, true ) : hostAndPort;
@@ -1377,10 +1377,10 @@ PerformAssetStoreRemoteLiveSmokeTests( void )
         try
         {
             CAssetSearchQuery all;
-            all.pageSize = 50;
+            all.m_pageSize = 50;
             CAssetSearchResultPage page;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service->Search( all, page ) );
-            GUCEF_LOG( LOGLEVEL_NORMAL, "AssetStoreRemoteLiveSmoke: the catalogue has " << page.total << " results" );
+            GUCEF_LOG( LOGLEVEL_NORMAL, "AssetStoreRemoteLiveSmoke: the catalogue has " << page.m_total << " results" );
 
             // content of this run only, so the pack is never a duplicate of an earlier run
             const UInt32 seed = (UInt32) ( DRNUTILS::CRemoteServiceHost::NowUtcMs() % 1000000 );

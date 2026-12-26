@@ -1756,9 +1756,9 @@ PerformRigLogicTests( void )
         ASSERT_TRUE( Near( weights[ 0 ], 0.88079708f ) && Near( weights[ 1 ], 0.11920292f ) );
 
         // a sum of 0 under always normalise gives weights of 0
-        const Float32 far[ 1 ] = { 100.0f };
+        const Float32 farInput[ 1 ] = { 100.0f };
         solver.functionType = CRigLogicDefinition::RBFFUNCTION_LINEAR;
-        ASSERT_TRUE( SolveOne( solver, far, weights ) );
+        ASSERT_TRUE( SolveOne( solver, farInput, weights ) );
         ASSERT_TRUE( 0.0f == weights[ 0 ] && 0.0f == weights[ 1 ] );
 
         // two inputs: the target ( 3, 4 ) lies at distance 5 from the input ( 0, 0 ); radius 10 gives 1 and 0.5, divided by their sum 1.5

@@ -256,7 +256,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIPackageProvider
 
     /** Runs a program and waits for it. True when it exited with code 0 */
     static bool RunProgram( const CORE::CString& program               ,
-                            const std::vector< CORE::CString >& args );
+                            const CORE::CString::StringVector& args    );
 
     /**
      *  Runs a program with environment variables set for it only, on top of the environment of this process, and waits
@@ -264,7 +264,7 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIPackageProvider
      *  programs it starts do not see them.
      */
     static bool RunProgram( const CORE::CString& program               ,
-                            const std::vector< CORE::CString >& args   ,
+                            const CORE::CString::StringVector& args    ,
                             const CORE::CStringMap& envOverrides       );
 
     /**
@@ -272,16 +272,16 @@ class GUCEF_PROJECTGEN_PUBLIC_CPP CIPackageProvider
      *  it exited with code 0
      */
     static bool RunProgramForOutput( const CORE::CString& program               ,
-                                     const std::vector< CORE::CString >& args   ,
+                                     const CORE::CString::StringVector& args    ,
                                      const CORE::CStringMap& envOverrides       ,
-                                     std::string& output                        );
+                                     CORE::CString& output                      );
 
     /**
      *  Checks the member names of an archive (as "tar -t" lists them, a dir ending with '/') before anything is unpacked:
      *  no absolute paths, drive letters or backslashes, no ".." parts, and no member below a member that is not a dir
      *  (which would be written through a link). False with the problem otherwise
      */
-    static bool ValidateArchiveMemberNames( const std::vector< CORE::CString >& names, CORE::CString& problem );
+    static bool ValidateArchiveMemberNames( const CORE::CString::StringVector& names, CORE::CString& problem );
 
     /**
      *  "scheme://host:port" of a http or https URL, scheme and host in lower case and the port filled in when the URL has

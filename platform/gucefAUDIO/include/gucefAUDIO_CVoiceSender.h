@@ -198,8 +198,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoiceSender : public IAudioCaptureConsumer
     private:
 
     /** An encoder with what the capture thread needs of it. Two of them, so a codec change can be handed over */
-    struct SCodecSlot
+    class SCodecSlot
     {
+        public:
+
         TVoiceEncoderPtr encoderRef;            /**< owner side: keeps the encoder alive */
         CVoiceEncoder* encoder;                 /**< what the capture thread uses */
         CVoiceCodecConfig config;               /**< owner side */

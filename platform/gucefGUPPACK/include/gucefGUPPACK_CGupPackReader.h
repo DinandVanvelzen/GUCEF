@@ -159,8 +159,10 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackReader
     CGupPackReader& operator=( const CGupPackReader& src );
 
     /** a place in the cache of decoded blocks; the places are made once, an unused one has no buffer */
-    struct SCacheSlot
+    class SCacheSlot
     {
+        public:
+
         UInt32 block;
         UInt64 stamp;
         TBufferPtr buffer;
@@ -171,8 +173,10 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackReader
     typedef CORE::CTRefCountedPool< CGupPackDecoder >       TDecoderPool;
 
     /** what a thread waits on while another thread makes a block; it is back at zero when all waiters are through, so it can be used again */
-    struct SWaitSemaphore
+    class SWaitSemaphore
     {
+        public:
+
         MT::CSemaphore semaphore;
         SWaitSemaphore( void ) : semaphore( 0 ) {}
     };
@@ -188,8 +192,10 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackReader
     int FindInflight( UInt32 blockIndex ) const;
 
     /** a volume that is open and checked, or NULL; volumes are opened when they are first needed */
-    struct SVolume
+    class SVolume
     {
+        public:
+
         CORE::IOAccessPtr access;
         UInt64 size;
         MT::CMutex lock;
@@ -213,8 +219,10 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackReader
     bool BlockNeedsWork( UInt32 blockIndex ) const;
 
     /** a block that is being made, or is queued to be made */
-    struct SInflight
+    class SInflight
     {
+        public:
+
         enum EState { STATE_PENDING = 0, STATE_RUNNING = 1 };
         UInt32 block;
         EState state;

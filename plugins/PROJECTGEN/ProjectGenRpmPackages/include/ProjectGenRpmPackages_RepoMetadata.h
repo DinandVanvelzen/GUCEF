@@ -25,7 +25,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <vector>
+#ifndef GUCEF_CORE_GUCEF_ESSENTIALS_H
+#include "gucef_essentials.h"
+#define GUCEF_CORE_GUCEF_ESSENTIALS_H
+#endif /* GUCEF_CORE_GUCEF_ESSENTIALS_H ? */
 
 #ifndef PROJECTGENRPMPACKAGES_MACROS_H
 #include "ProjectGenRpmPackages_macros.h"
@@ -72,6 +75,8 @@ ReadRepomd( const CORE::CString& repomdPath  ,
             const CORE::CString& dataType    ,
             SRepoDataFile& dataFile          );
 
+typedef GUCEF::vector< CPackageRecord > TPackageRecordVector;
+
 /**
  *  Reads the packages of a primary.xml (uncompressed) of the architecture asked for, or of an architecture that
  *  runs on every machine (noarch). Source packages are left out. A package version is [epoch:]version-release.
@@ -81,7 +86,7 @@ ReadRepomd( const CORE::CString& repomdPath  ,
 PROJECTGENRPMPACKAGES_EXPORT_CPP bool
 ReadPrimary( const CORE::CString& primaryPath             ,
              const CORE::CString& architecture            ,
-             std::vector< CPackageRecord >& packages      );
+             TPackageRecordVector& packages               );
 
 /**
  *  Compares two RPM versions of the form [epoch:]version-release the way rpm does. Returns a negative number when
@@ -93,8 +98,8 @@ CompareVersions( const CORE::CString& a, const CORE::CString& b );
 /**
  *  Reduces the list to the newest version of every package name. The order of first appearance is kept
  */
-PROJECTGENRPMPACKAGES_EXPORT_CPP std::vector< CPackageRecord >
-SelectNewest( const std::vector< CPackageRecord >& packages );
+PROJECTGENRPMPACKAGES_EXPORT_CPP TPackageRecordVector
+SelectNewest( const TPackageRecordVector& packages );
 
 /**
  *  Checks the payload of an rpm as a cpio archive (newc format, what rpm2cpio writes) before it is unpacked: only files,

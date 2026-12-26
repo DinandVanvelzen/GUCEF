@@ -436,26 +436,16 @@ class GUCEF_CORE_PUBLIC_CPP CTaskManager : public CTSGNotifier
 
     void ReleaseGlobalTaskId( CTask::TTaskId& taskId );
 
-    private:
-    friend class CTaskDelegator;
-
     /**
-     *  Lets go of a reference to a pool from a place where the pool cannot be destroyed: the last reference goes to
-     *  DeferThreadPoolRelease(). Such places are a thread of the pool, which the destruction of the pool would join, and
-     *  a task of the pool, which lives in the free list of the pool. threadPool is NULL afterwards
+     *  Takes over deletion of a pool whose last reference was dropped on a thread of that pool or while a task
+     *  of that pool was unwinding in CTask::ClearUseState(). Destroyed later by ReleaseDeferredThreadPools()
      */
-    void ReleaseThreadPoolReference( ThreadPoolPtr& threadPool );
+    void DeferThreadPoolDeletion( CThreadPool* threadPool );
 
     /**
-     *  Takes over the last reference to a pool that a thread or a task of that pool lets go of: destroyed there, the pool
-     *  would join that very thread or destroy that very task. threadPool is NULL afterwards. The pool is destroyed by
-     *  ReleaseDeferredThreadPools()
-     */
-    void DeferThreadPoolRelease( ThreadPoolPtr& threadPool );
-
-    /**
-     *  Lets go of the pools DeferThreadPoolRelease() took over, except those of which the calling thread is a thread.
-     *  Called from UnregisterThreadPool() and UnregisterAllThreadPools(), without the locks of the pools
+     *  Deletes the pools DeferThreadPoolDeletion() took over, except those of which the calling thread is a thread
+     *  or that still have an active task clear. Called from UnregisterThreadPool() and UnregisterAllThreadPools(),
+     *  without the locks of the pools
      */
     void ReleaseDeferredThreadPools( void );
 
@@ -525,8 +515,9 @@ class GUCEF_CORE_PUBLIC_CPP CTaskManager : public CTSGNotifier
     TExternalThreadMap m_externalThreads;
     UInt32 m_desiredGlobalNrOfThreads;
     Int32 m_activeGlobalNrOfThreads;
-    MT::CMutex m_deferredPoolReleaseLock;           /**< leaf lock of m_deferredPoolReleases */
-    ThreadPoolVector m_deferredPoolReleases;        /**< see DeferThreadPoolRelease() */
+    typedef GUCEF::vector< CThreadPool* > TThreadPoolRawPtrVector;
+    MT::CMutex m_deferredPoolReleaseLock;           /**< leaf lock of m_deferredPoolDeletions */
+    TThreadPoolRawPtrVector m_deferredPoolDeletions; /**< see DeferThreadPoolDeletion() */
 };
 
 /*-------------------------------------------------------------------------//

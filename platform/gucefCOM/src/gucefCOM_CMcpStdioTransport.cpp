@@ -235,7 +235,7 @@ CMcpStdioTransport::Start( CMcpServer& server )
 
     m_server = &server;
     m_peerGone = false;
-    const UInt32 maxLineBytes = server.GetSettings().maxMessageBytes;
+    const UInt32 maxLineBytes = server.GetSettings().m_maxMessageBytes;
 
     m_writer = m_hasCustomStreams ? GUCEF_NEW CORE::CStandardOutputWriter( m_maxQueuedOutputBytes, m_outputStream )
                                   : GUCEF_NEW CORE::CStandardOutputWriter( m_maxQueuedOutputBytes );
@@ -430,7 +430,7 @@ CMcpStdioTransport::OnPeerGone( const CORE::CString& reason )
     // nothing is read or sent from here on, and the requests in flight are cancelled
     CMcpServer* server = m_server;
     server->CloseChannel( m_channelPtr );
-    if ( server->GetSettings().stopOnStdinClosed )
+    if ( server->GetSettings().m_stopOnStdinClosed )
         server->RequestShutdown( "stdio: " + reason );
 }
 

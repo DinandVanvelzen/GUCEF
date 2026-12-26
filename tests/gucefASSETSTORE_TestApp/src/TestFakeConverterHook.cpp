@@ -282,7 +282,7 @@ CTestConverterHook::GetProfileName( void ) const
 bool
 CTestConverterHook::CanConvert( const CAssetRecord& asset ) const
 {
-    return asset.kind == "static-model" || asset.kind == "skeletal-model";
+    return asset.m_kind == "static-model" || asset.m_kind == "skeletal-model";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -304,8 +304,8 @@ CTestConverterHook::ConvertPack( const CAssetConversionRequest& request, TAssetR
             m_threadPoolNames.insert( request.threadPoolName );
         m_lastRequest.maxThreads = request.maxThreads;
         m_lastRequest.threadPoolName = request.threadPoolName;
-        m_startOrder.push_back( request.pack.packId );
-        m_activeAtStart[ request.pack.packId ] = m_active;
+        m_startOrder.push_back( request.pack.m_packId );
+        m_activeAtStart[ request.pack.m_packId ] = m_active;
     }
     bool held = true;
     while ( held )
@@ -497,8 +497,8 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
     CORE::CString reportAssets;
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        assets[ a ].convertedPath.Clear();
-        assets[ a ].convertedFormat.Clear();
+        assets[ a ].m_convertedPath.Clear();
+        assets[ a ].m_convertedFormat.Clear();
         if ( !CanConvert( assets[ a ] ) )
             continue;
         const CORE::CString relative = request.GetSourceRelativePath( assets[ a ] );
@@ -516,10 +516,10 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
             outcome.message = "the test converter stopped half way: the storage refused a write";
             return outcome.status;
         }
-        const CORE::CString file = keepPaths ? StripExtension( relative ) + ".gltf" : assets[ a ].name + ".gltf";
-        const CORE::CString cookedFile = keepPaths ? StripExtension( relative ) + ".mesh" : assets[ a ].name + ".mesh";
+        const CORE::CString file = keepPaths ? StripExtension( relative ) + ".gltf" : assets[ a ].m_name + ".gltf";
+        const CORE::CString cookedFile = keepPaths ? StripExtension( relative ) + ".mesh" : assets[ a ].m_name + ".mesh";
         CORE::CString status = request.cookOnly ? CORE::CString( "cached" ) : CORE::CString( "converted" );
-        if ( failing.end() != failing.find( assets[ a ].name ) )
+        if ( failing.end() != failing.find( assets[ a ].m_name ) )
         {
             status = "failed";
             ++failed;
@@ -535,13 +535,13 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
                 const CORE::CString digest = ReadVfsFile( request.sourceVfsPath + "/" + relative, sourceBytes ) ? Sha256Of( sourceBytes ) : CORE::CString::Empty;
                 WriteVfsFile( request.convertedVfsFolder + "/.cache/" + relative + ".cache.json", "{ \"assetPath\": \"" + relative + "\", \"sourceHash\": \"" + digest + "\" }" );
             }
-            if ( !request.cookOnly && !WriteVfsFile( request.convertedVfsFolder + "/" + file, "converted " + assets[ a ].name + " v" + CORE::ToString( version ) ) )
+            if ( !request.cookOnly && !WriteVfsFile( request.convertedVfsFolder + "/" + file, "converted " + assets[ a ].m_name + " v" + CORE::ToString( version ) ) )
             {
                 outcome.status = ASSETSTORE_STATUS_IO_ERROR;
                 outcome.message = "the file " + file + " cannot be written";
                 return outcome.status;
             }
-            if ( "failed" != status && cook && !WriteVfsFile( request.cookedVfsFolder + "/" + cookedFile, "cooked " + primaryLabel + assets[ a ].name + " v" + CORE::ToString( version ) ) )
+            if ( "failed" != status && cook && !WriteVfsFile( request.cookedVfsFolder + "/" + cookedFile, "cooked " + primaryLabel + assets[ a ].m_name + " v" + CORE::ToString( version ) ) )
             {
                 outcome.status = ASSETSTORE_STATUS_IO_ERROR;
                 outcome.message = "the cooked file of " + file + " cannot be written";
@@ -549,7 +549,7 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
             }
             for ( size_t o=0; "failed" != status && o<otherTargets.size(); ++o )
             {
-                if ( !WriteVfsFile( otherTargets[ o ].cookedVfsFolder + "/" + cookedFile, "cooked " + ( CAssetTargetTable::DefaultTargetId == otherTargets[ o ].targetId ? CORE::CString::Empty : otherTargets[ o ].targetId + " " ) + assets[ a ].name + " v" + CORE::ToString( version ) ) )
+                if ( !WriteVfsFile( otherTargets[ o ].cookedVfsFolder + "/" + cookedFile, "cooked " + ( CAssetTargetTable::DefaultTargetId == otherTargets[ o ].targetId ? CORE::CString::Empty : otherTargets[ o ].targetId + " " ) + assets[ a ].m_name + " v" + CORE::ToString( version ) ) )
                 {
                     outcome.status = ASSETSTORE_STATUS_IO_ERROR;
                     outcome.message = "the cooked file of " + file + " for the target " + otherTargets[ o ].targetId + " cannot be written";
@@ -560,15 +560,15 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
                 ++failed;
             else
             {
-                assets[ a ].convertedPath = request.convertedPathPrefix + "/" + file;
-                assets[ a ].convertedFormat = "gltf";
+                assets[ a ].m_convertedPath = request.convertedPathPrefix + "/" + file;
+                assets[ a ].m_convertedFormat = "gltf";
                 ++done;
                 ++written;
             }
         }
         reportAssets += CORE::CString( reportAssets.IsNULLOrEmpty() ? "" : ", " ) + "{ \"asset\": \"" + relative + "\", \"status\": \"" + status + "\" }";
         if ( GUCEF_NULL != request.observer )
-            request.observer->OnConversionProgress( done, total, assets[ a ].originalPath );
+            request.observer->OnConversionProgress( done, total, assets[ a ].m_originalPath );
     }
     if ( keepPaths && !request.cookOnly )
     {
@@ -623,8 +623,8 @@ CTestConverterHook::ConvertPackNow( const CAssetConversionRequest& request, TAss
         {
             for ( size_t a=0; a<assets.size(); ++a )
             {
-                assets[ a ].convertedPath.Clear();
-                assets[ a ].convertedFormat.Clear();
+                assets[ a ].m_convertedPath.Clear();
+                assets[ a ].m_convertedFormat.Clear();
             }
         }
         return outcome.status;
@@ -755,7 +755,7 @@ CTestConverterHook::BuildPackIndex( const CAssetPackIndexRequest& request, CAsse
     if ( INDEX_UNSUPPORTED == mode )
         return CIAssetConverterHook::BuildPackIndex( request, outcome );
     outcome = CAssetPackIndexOutcome();
-    outcome.packId = request.pack.packId;
+    outcome.packId = request.pack.m_packId;
     if ( INDEX_FAIL == mode )
     {
         outcome.status = ASSETSTORE_STATUS_FAILED;
@@ -788,26 +788,26 @@ CTestConverterHook::MakeIndexDocument( const CAssetPackIndexRequest& request, CA
     }
 
     CTestPackIndexDocument document;
-    document.packName = request.pack.packId;
-    document.packKey = "key-" + request.pack.packId;
+    document.packName = request.pack.m_packId;
+    document.packKey = "key-" + request.pack.m_packId;
     document.indexKey = document.packKey + "-v" + CORE::ToString( version ) + ( request.derive ? "-derived" : "" );
-    document.fileCount = (UInt64) request.pack.fileCount;
-    document.totalBytes = (UInt64) request.pack.sizeBytes;
+    document.fileCount = (UInt64) request.pack.m_fileCount;
+    document.totalBytes = (UInt64) request.pack.m_sizeBytes;
     document.derived = request.derive;
-    for ( CORE::CString::StringSet::const_iterator r=request.pack.licence.restrictions.begin(); r!=request.pack.licence.restrictions.end(); ++r )
+    for ( CORE::CString::StringSet::const_iterator r=request.pack.m_licence.m_restrictions.begin(); r!=request.pack.m_licence.m_restrictions.end(); ++r )
         document.restrictions.push_back( (*r) );
     if ( request.derive )
     {
         for ( size_t a=0; a<request.assets.size(); ++a )
         {
             const CAssetRecord& asset = request.assets[ a ];
-            CORE::CString path = asset.originalPath;
+            CORE::CString path = asset.m_originalPath;
             if ( !request.sourcePrefix.IsNULLOrEmpty() && 0 == path.HasSubstr( request.sourcePrefix, true ) )
                 path = path.CutChars( request.sourcePrefix.Length(), true );
-            CTestPackIndexResource resource( path, RegistryKindOfStoreKind( asset.kind ), CORE::CString::Empty, (UInt64) asset.sizeBytes );
-            if ( asset.model.isSet )
-                resource.Stat( "triangles", (UInt64) asset.model.triangles ).Stat( "vertices", (UInt64) asset.model.vertices );
-            resource.state = asset.analysed ? "analysed" : "indexed";
+            CTestPackIndexResource resource( path, RegistryKindOfStoreKind( asset.m_kind ), CORE::CString::Empty, (UInt64) asset.m_sizeBytes );
+            if ( asset.m_model.isSet )
+                resource.Stat( "triangles", (UInt64) asset.m_model.triangles ).Stat( "vertices", (UInt64) asset.m_model.vertices );
+            resource.state = asset.m_analysed ? "analysed" : "indexed";
             document.resources.push_back( resource );
         }
     }

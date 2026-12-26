@@ -120,13 +120,6 @@ typedef PATCHER::CProductUpdaterEvents TE;
 
 namespace {
 
-UInt64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
@@ -444,7 +437,7 @@ CUpdateTarget::StartJob( TJob job, const CORE::CString& tag, CORE::CString* reas
     if ( TARGETJOB_APPLY == job || TARGETJOB_RECOVER == job )
     {
         CORE::CString error;
-        if ( !BuildHealthProbe( NowUtcMs(), error ) )
+        if ( !BuildHealthProbe( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), error ) )
         {
             if ( GUCEF_NULL != reason )
                 *reason = "the target \"" + m_settings.id + "\" has no health probe: " + error;
@@ -754,7 +747,7 @@ CUpdateTarget::Recover( CORE::CString* reason )
         }
     }
     CORE::CString error;
-    if ( !BuildHealthProbe( NowUtcMs(), error ) )
+    if ( !BuildHealthProbe( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs(), error ) )
     {
         if ( GUCEF_NULL != reason )
             *reason = "the target \"" + m_settings.id + "\" has no health probe: " + error;

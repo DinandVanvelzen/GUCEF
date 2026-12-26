@@ -60,8 +60,10 @@ namespace AUDIO {
  *  MT::CTSlotDataExchange. Position, orientation and velocity in one snapshot are always from the same update.
  *  Right handed, +Y up, -Z forward, in world units.
  */
-struct GUCEF_AUDIO_PUBLIC_CPP SListenerState
+class GUCEF_AUDIO_PUBLIC_CPP SListenerState
 {
+    public:
+
     CAudioSpatialMath::TPoint3 position;
     CAudioSpatialMath::TVector3 forward;        /**< unit vector, default -Z */
     CAudioSpatialMath::TVector3 up;             /**< unit vector, default +Y */

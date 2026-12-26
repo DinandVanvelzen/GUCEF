@@ -565,16 +565,20 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
     typedef CORE::CTSharedPtr< CORE::CFutureResultSource, MT::CMutex > TSourcePtr;
 
     /** A processing order of the buses for the mixer, made on the owner side and released there after use */
-    struct SOrderTable
+    class SOrderTable
     {
+        public:
+
         GUCEF::vector< CAudioBus* > buses;
         UInt32 count;
         SOrderTable( void ) : buses(), count( 0 ) {}
     };
 
     /** What the audio thread is asked to do. Plain pointers only: copying a command never locks or allocates */
-    struct SCommand
+    class SCommand
     {
+        public:
+
         enum EType { COMMAND_NONE = 0, COMMAND_START_VOICE, COMMAND_ATTACH_BUS, COMMAND_INSERT_EFFECT, COMMAND_REMOVE_EFFECT, COMMAND_SET_SEND, COMMAND_SET_ECHO_REFERENCE };
         EType type;
         CAudioVoice* voice;
@@ -589,8 +593,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
         SCommand( void ) : type( COMMAND_NONE ), voice( GUCEF_NULL ), bus( GUCEF_NULL ), target( GUCEF_NULL ), effect( GUCEF_NULL ), order( GUCEF_NULL ), echoCanceller( GUCEF_NULL ), index( 0 ), token( 0 ), preFader( false ) {}
     };
 
-    struct SEvent
+    class SEvent
     {
+        public:
+
         enum EType { EVENT_NONE = 0, EVENT_VOICE_STARTED, EVENT_VOICE_START_FAILED, EVENT_VOICE_ENDED, EVENT_COMMAND_DONE, EVENT_COMMAND_FAILED, EVENT_EFFECT_RELEASED, EVENT_ROUTING_APPLIED };
         EType type;
         CAudioVoice* voice;
@@ -601,8 +607,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
         SEvent( void ) : type( EVENT_NONE ), voice( GUCEF_NULL ), effect( GUCEF_NULL ), order( GUCEF_NULL ), echoCanceller( GUCEF_NULL ), token( 0 ) {}
     };
 
-    struct SVoiceEntry
+    class SVoiceEntry
     {
+        public:
+
         TAudioVoicePtr voice;
         TSourcePtr startSource;
         TSourcePtr stopSource;
@@ -613,8 +621,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
     };
 
     /** An effect the audio thread may use: the engine's reference keeps it alive until the audio thread let go of it */
-    struct SEffectEntry
+    class SEffectEntry
     {
+        public:
+
         TAudioEffectPtr effect;
         CAudioBus* bus;
         UInt32 slot;
@@ -623,8 +633,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
     };
 
     /** Owner side picture of what is in the slots of a bus, as it will be once the audio thread has caught up */
-    struct SBusEntry
+    class SBusEntry
     {
+        public:
+
         GUCEF::vector< CAudioEffect* > effects;
         GUCEF::vector< CAudioBus* > sends;
         GUCEF::vector< UInt8 > sendPreFader;    /**< per send slot: 1 when the send is taken before the fader */
@@ -632,8 +644,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
     };
 
     /** A bus layout whose commands are on their way: the future that ApplyBusLayout() gave is completed when all parts are done */
-    struct SLayoutApply
+    class SLayoutApply
     {
+        public:
+
         TSourcePtr source;
         CORE::CFutureResult::TFutureResultVector parts;
         SLayoutApply( void ) : source(), parts() {}
@@ -642,8 +656,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEngine : public CORE::CTSGNotifier ,
     struct SLayoutPlan;
 
     /** An effect in a slot of the capture path, kept alive here while the capture thread may use it */
-    struct SCaptureEffectEntry
+    class SCaptureEffectEntry
     {
+        public:
+
         TAudioEffectPtr effect;
         TAudioCaptureStage stage;
         UInt32 slot;

@@ -55,8 +55,10 @@ namespace AUDIO {
  *  MT::CTSlotDataExchange (latest only) by the engine. Made by CAudioSpatialParams::GetWorldState(); every value is
  *  already in the unit the audio thread needs (world units, linear gains).
  */
-struct GUCEF_AUDIO_PUBLIC_CPP SSpatialWorldState
+class GUCEF_AUDIO_PUBLIC_CPP SSpatialWorldState
 {
+    public:
+
     Float32 speedOfSoundInUnits;        /**< speed of sound in world units per second: metres per second times the units per metre */
     Float32 dopplerFactor;              /**< 0 switches the Doppler effect off */
     Float32 dopplerMinRatio;

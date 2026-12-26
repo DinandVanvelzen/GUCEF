@@ -61,7 +61,7 @@ CToolsFixture::CToolsFixture( const TAssetStoreServicePtr& servicePtr, const CAs
 {
     // the rate limit of tool calls is the server's own (tested with gucefCOM): off, so that polling under load cannot trip it
     COM::CMcpServerSettings serverSettings = rig.GetServer().GetSettings();
-    serverSettings.toolCallsPerSecond = 0;
+    serverSettings.m_toolCallsPerSecond = 0;
     rig.GetServer().SetSettings( serverSettings );
     toolSet = GUCEF_NEW CAssetToolSet( servicePtr, settings );
     ok = toolSet->RegisterInto( rig.GetServer(), error );
@@ -91,17 +91,17 @@ void
 CToolsFixture::EnableAll( void )
 {
     CAssetToolsExposure exposure;
-    exposure.convertEnabled = true;
-    exposure.authorEnabled = true;
-    exposure.storeEnabled = true;
-    exposure.sessionEnabled = true;
-    exposure.rigEnabled = true;
-    exposure.animEnabled = true;
-    exposure.catalogEnabled = true;
-    exposure.publishEnabled = true;
+    exposure.m_convertEnabled = true;
+    exposure.m_authorEnabled = true;
+    exposure.m_storeEnabled = true;
+    exposure.m_sessionEnabled = true;
+    exposure.m_rigEnabled = true;
+    exposure.m_animEnabled = true;
+    exposure.m_catalogEnabled = true;
+    exposure.m_publishEnabled = true;
     // moving a storage location also takes the name of the tool
-    exposure.allowedWriteTools.push_back( "location_relocate" );
-    exposure.origin = "test";
+    exposure.m_allowedWriteTools.push_back( "location_relocate" );
+    exposure.m_origin = "test";
     SetExposure( exposure );
 }
 

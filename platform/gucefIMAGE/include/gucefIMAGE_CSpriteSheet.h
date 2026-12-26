@@ -95,8 +95,10 @@ class GUCEF_IMAGE_EXPORT_CPP CSpriteSheet
         MAX_SIDE        = 16384     /**< of a page and of a whole frame, in pixels */
     };
 
-    struct SPage
+    class SPage
     {
+        public:
+
         CORE::CString path;         /**< with the folder of the sidecar */
         UInt32 width;
         UInt32 height;
@@ -106,8 +108,10 @@ class GUCEF_IMAGE_EXPORT_CPP CSpriteSheet
     typedef GUCEF::vector< SPage > TPageVector;
 
     /** Where a frame is on its page, and where that rectangle was in the whole frame */
-    struct SFrame
+    class SFrame
     {
+        public:
+
         UInt32 page;
         UInt32 x;
         UInt32 y;

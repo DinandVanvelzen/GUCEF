@@ -159,14 +159,20 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphEvaluator
     CMaterialGraphEvaluator( const CMaterialGraphEvaluator& );
     CMaterialGraphEvaluator& operator=( const CMaterialGraphEvaluator& );
 
-    struct SValue
+    class SValue
     {
+        public:
+
         Float32 v[ 4 ];
         UInt32 w;
+
+        SValue( void ) : w( 0 ) { v[ 0 ] = v[ 1 ] = v[ 2 ] = v[ 3 ] = 0.0f; }
     };
 
-    struct SCompiled
+    class SCompiled
     {
+        public:
+
         Int32 op;
         GUCEF::vector< Int32 > in;
         UInt32 width;
@@ -176,6 +182,12 @@ class GUCEF_MATERIAL_PUBLIC_CPP CMaterialGraphEvaluator
         Int32 mask[ 4 ];
         UInt32 maskCount;
         bool flag;
+
+        SCompiled( void ) : op( 0 ), in(), width( 0 ), text(), maskCount( 0 ), flag( false )
+        {
+            for ( UInt32 n=0; n<8; ++n ) f[ n ] = 0.0f;
+            for ( UInt32 n=0; n<4; ++n ) { i[ n ] = 0; mask[ n ] = 0; }
+        }
     };
 
     typedef GUCEF::vector< Float32 > TFloatVector;

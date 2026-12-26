@@ -101,6 +101,14 @@ class GUCEF_IMAGE_EXPORT_CPP CImageConversionSettings
 
     TColourSpace GetColourSpace( void ) const;
 
+    /**
+     *  Whether the converter may strip a completely opaque alpha channel (all pixels alpha == 255) from 8-bit RGBA/BGRA
+     *  frames to RGB/BGR before encoding. This is lossless and shrinks raw and compressed outputs. The default is false
+     */
+    void SetStripOpaqueAlpha( bool stripOpaqueAlpha );
+
+    bool GetStripOpaqueAlpha( void ) const;
+
     /** Parameters for the writer of the target format, such as the compression of the native format. Writers ignore what they do not know */
     CORE::CValueList& GetEncoderParams( void );
 
@@ -113,6 +121,7 @@ class GUCEF_IMAGE_EXPORT_CPP CImageConversionSettings
     bool m_allowLossyConversion;
     UInt32 m_maxSize;
     TColourSpace m_colourSpace;
+    bool m_stripOpaqueAlpha;
     CORE::CValueList m_encoderParams;
 };
 

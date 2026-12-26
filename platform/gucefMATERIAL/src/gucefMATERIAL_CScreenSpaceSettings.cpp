@@ -34,6 +34,11 @@
 #define GUCEF_MATERIAL_CSCREENSPACESETTINGS_H
 #endif /* GUCEF_MATERIAL_CSCREENSPACESETTINGS_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -50,36 +55,36 @@ namespace MATERIAL {
 //-------------------------------------------------------------------------*/
 
 CScreenSpaceSettings::CScreenSpaceSettings( void )
-    : aoIntensity( 0.0f )
-    , aoRadius( 0.0f )
-    , aoFalloffRange( 0.615f )
-    , aoSliceCount( 3 )
-    , aoStepCount( 3 )
-    , aoFinalPower( 1.0f )
-    , ssrIntensity( 0.0f )
-    , ssrReflectance( 0.04f )
-    , ssrMaxDistance( 0.0f )
-    , ssrThickness( 0.0f )
-    , ssrStepCount( 0 )
-    , dofFocalLength( 0.0f )
-    , dofFStop( 0.0f )
-    , dofFocusDistance( 0.0f )
-    , dofSensorWidth( 0.0f )
-    , dofMaxBlurRadius( 0.0f )
-    , dofTapCount( 0 )
-    , motionBlurShutter( 0.0f )
-    , motionBlurSampleCount( 0 )
-    , motionBlurMaxPixels( 0.0f )
+    : m_aoIntensity( 0.0f )
+    , m_aoRadius( 0.0f )
+    , m_aoFalloffRange( 0.615f )
+    , m_aoSliceCount( 3 )
+    , m_aoStepCount( 3 )
+    , m_aoFinalPower( 1.0f )
+    , m_ssrIntensity( 0.0f )
+    , m_ssrReflectance( 0.04f )
+    , m_ssrMaxDistance( 0.0f )
+    , m_ssrThickness( 0.0f )
+    , m_ssrStepCount( 0 )
+    , m_dofFocalLength( 0.0f )
+    , m_dofFStop( 0.0f )
+    , m_dofFocusDistance( 0.0f )
+    , m_dofSensorWidth( 0.0f )
+    , m_dofMaxBlurRadius( 0.0f )
+    , m_dofTapCount( 0 )
+    , m_motionBlurShutter( 0.0f )
+    , m_motionBlurSampleCount( 0 )
+    , m_motionBlurMaxPixels( 0.0f )
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-bool CScreenSpaceSettings::IsAmbientOcclusionOn( void ) const { return aoIntensity > 0.0f; }
-bool CScreenSpaceSettings::IsReflectionOn( void ) const { return ssrIntensity > 0.0f; }
-bool CScreenSpaceSettings::IsDepthOfFieldOn( void ) const { return dofFocalLength > 0.0f; }
-bool CScreenSpaceSettings::IsMotionBlurOn( void ) const { return motionBlurShutter > 0.0f; }
+bool CScreenSpaceSettings::IsAmbientOcclusionOn( void ) const { return m_aoIntensity > 0.0f; }
+bool CScreenSpaceSettings::IsReflectionOn( void ) const { return m_ssrIntensity > 0.0f; }
+bool CScreenSpaceSettings::IsDepthOfFieldOn( void ) const { return m_dofFocalLength > 0.0f; }
+bool CScreenSpaceSettings::IsMotionBlurOn( void ) const { return m_motionBlurShutter > 0.0f; }
 
 /*-------------------------------------------------------------------------*/
 
@@ -87,13 +92,13 @@ bool
 CScreenSpaceSettings::HasSameValues( const CScreenSpaceSettings& other ) const
 {GUCEF_TRACE;
 
-    return aoIntensity == other.aoIntensity && aoRadius == other.aoRadius && aoFalloffRange == other.aoFalloffRange &&
-           aoSliceCount == other.aoSliceCount && aoStepCount == other.aoStepCount && aoFinalPower == other.aoFinalPower &&
-           ssrIntensity == other.ssrIntensity && ssrReflectance == other.ssrReflectance && ssrMaxDistance == other.ssrMaxDistance &&
-           ssrThickness == other.ssrThickness && ssrStepCount == other.ssrStepCount && dofFocalLength == other.dofFocalLength &&
-           dofFStop == other.dofFStop && dofFocusDistance == other.dofFocusDistance && dofSensorWidth == other.dofSensorWidth &&
-           dofMaxBlurRadius == other.dofMaxBlurRadius && dofTapCount == other.dofTapCount && motionBlurShutter == other.motionBlurShutter &&
-           motionBlurSampleCount == other.motionBlurSampleCount && motionBlurMaxPixels == other.motionBlurMaxPixels;
+    return m_aoIntensity == other.m_aoIntensity && m_aoRadius == other.m_aoRadius && m_aoFalloffRange == other.m_aoFalloffRange &&
+           m_aoSliceCount == other.m_aoSliceCount && m_aoStepCount == other.m_aoStepCount && m_aoFinalPower == other.m_aoFinalPower &&
+           m_ssrIntensity == other.m_ssrIntensity && m_ssrReflectance == other.m_ssrReflectance && m_ssrMaxDistance == other.m_ssrMaxDistance &&
+           m_ssrThickness == other.m_ssrThickness && m_ssrStepCount == other.m_ssrStepCount && m_dofFocalLength == other.m_dofFocalLength &&
+           m_dofFStop == other.m_dofFStop && m_dofFocusDistance == other.m_dofFocusDistance && m_dofSensorWidth == other.m_dofSensorWidth &&
+           m_dofMaxBlurRadius == other.m_dofMaxBlurRadius && m_dofTapCount == other.m_dofTapCount && m_motionBlurShutter == other.m_motionBlurShutter &&
+           m_motionBlurSampleCount == other.m_motionBlurSampleCount && m_motionBlurMaxPixels == other.m_motionBlurMaxPixels;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -107,40 +112,30 @@ CScreenSpaceSettings::IsEmpty( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-namespace {
-
-bool
-IsFinite( Float32 value )
-{
-    return value == value && value - value == 0.0f;
-}
-
-}
-
 /*-------------------------------------------------------------------------*/
 
 bool
 CScreenSpaceSettings::Validate( CORE::CString& problem ) const
 {GUCEF_TRACE;
 
-    const Float32 scalars[] = { aoIntensity, aoRadius, aoFalloffRange, aoFinalPower, ssrIntensity, ssrReflectance, ssrMaxDistance, ssrThickness,
-                                dofFocalLength, dofFStop, dofFocusDistance, dofSensorWidth, dofMaxBlurRadius, motionBlurShutter, motionBlurMaxPixels };
+    const Float32 scalars[] = { m_aoIntensity, m_aoRadius, m_aoFalloffRange, m_aoFinalPower, m_ssrIntensity, m_ssrReflectance, m_ssrMaxDistance, m_ssrThickness,
+                                m_dofFocalLength, m_dofFStop, m_dofFocusDistance, m_dofSensorWidth, m_dofMaxBlurRadius, m_motionBlurShutter, m_motionBlurMaxPixels };
     for ( UInt32 i=0; i<(UInt32) ( sizeof( scalars ) / sizeof( scalars[ 0 ] ) ); ++i )
     {
-        if ( !IsFinite( scalars[ i ] ) || scalars[ i ] < 0.0f )
+        if ( !MATH::IsFinite( scalars[ i ] ) || scalars[ i ] < 0.0f )
         {
             problem = "a screen space effect value is negative or not a finite number";
             return false;
         }
     }
-    if ( aoIntensity > 1.0f || ssrIntensity > 1.0f || ssrReflectance > 1.0f || aoFalloffRange > 1.0f || motionBlurShutter > 1.0f )
+    if ( m_aoIntensity > 1.0f || m_ssrIntensity > 1.0f || m_ssrReflectance > 1.0f || m_aoFalloffRange > 1.0f || m_motionBlurShutter > 1.0f )
     {
         problem = "a screen space effect intensity, share or reflectance is above 1";
         return false;
     }
     if ( IsAmbientOcclusionOn() )
     {
-        if ( !( aoRadius > 0.0f ) || 0 == aoSliceCount || 0 == aoStepCount || !( aoFinalPower > 0.0f ) || aoSliceCount > 16 || aoStepCount > 16 )
+        if ( !( m_aoRadius > 0.0f ) || 0 == m_aoSliceCount || 0 == m_aoStepCount || !( m_aoFinalPower > 0.0f ) || m_aoSliceCount > 16 || m_aoStepCount > 16 )
         {
             problem = "ambient occlusion needs a radius above 0, 1 to 16 slices and 1 to 16 steps and a power above 0";
             return false;
@@ -148,7 +143,7 @@ CScreenSpaceSettings::Validate( CORE::CString& problem ) const
     }
     if ( IsReflectionOn() )
     {
-        if ( !( ssrMaxDistance > 0.0f ) || !( ssrThickness > 0.0f ) || 0 == ssrStepCount || ssrStepCount > 512 )
+        if ( !( m_ssrMaxDistance > 0.0f ) || !( m_ssrThickness > 0.0f ) || 0 == m_ssrStepCount || m_ssrStepCount > 512 )
         {
             problem = "screen space reflections need a maximum distance and a thickness above 0 and 1 to 512 steps";
             return false;
@@ -156,13 +151,13 @@ CScreenSpaceSettings::Validate( CORE::CString& problem ) const
     }
     if ( IsDepthOfFieldOn() )
     {
-        if ( !( dofFStop > 0.0f ) || !( dofFocusDistance * 1000.0f > dofFocalLength ) || !( dofMaxBlurRadius > 0.0f ) || 0 == dofTapCount || dofTapCount > 128 )
+        if ( !( m_dofFStop > 0.0f ) || !( m_dofFocusDistance * 1000.0f > m_dofFocalLength ) || !( m_dofMaxBlurRadius > 0.0f ) || 0 == m_dofTapCount || m_dofTapCount > 128 )
         {
             problem = "depth of field needs an f number above 0, a focus distance beyond the focal length, a largest blur radius above 0 and 1 to 128 taps";
             return false;
         }
     }
-    if ( IsMotionBlurOn() && ( 0 == motionBlurSampleCount || motionBlurSampleCount > 128 ) )
+    if ( IsMotionBlurOn() && ( 0 == m_motionBlurSampleCount || m_motionBlurSampleCount > 128 ) )
     {
         problem = "motion blur needs 1 to 128 samples";
         return false;
@@ -185,11 +180,11 @@ CScreenSpaceSettings::Serialize( CORE::CDataNode& node ) const
     const CScreenSpaceSettings defaults;
     bool ok = true;
     #define GUCEF_SSS_WRITE( member ) if ( member != defaults.member ) ok = ok && node.SetAttribute( #member, member );
-    GUCEF_SSS_WRITE( aoIntensity ) GUCEF_SSS_WRITE( aoRadius ) GUCEF_SSS_WRITE( aoFalloffRange ) GUCEF_SSS_WRITE( aoSliceCount )
-    GUCEF_SSS_WRITE( aoStepCount ) GUCEF_SSS_WRITE( aoFinalPower ) GUCEF_SSS_WRITE( ssrIntensity ) GUCEF_SSS_WRITE( ssrReflectance )
-    GUCEF_SSS_WRITE( ssrMaxDistance ) GUCEF_SSS_WRITE( ssrThickness ) GUCEF_SSS_WRITE( ssrStepCount ) GUCEF_SSS_WRITE( dofFocalLength )
-    GUCEF_SSS_WRITE( dofFStop ) GUCEF_SSS_WRITE( dofFocusDistance ) GUCEF_SSS_WRITE( dofSensorWidth ) GUCEF_SSS_WRITE( dofMaxBlurRadius )
-    GUCEF_SSS_WRITE( dofTapCount ) GUCEF_SSS_WRITE( motionBlurShutter ) GUCEF_SSS_WRITE( motionBlurSampleCount ) GUCEF_SSS_WRITE( motionBlurMaxPixels )
+    GUCEF_SSS_WRITE( m_aoIntensity ) GUCEF_SSS_WRITE( m_aoRadius ) GUCEF_SSS_WRITE( m_aoFalloffRange ) GUCEF_SSS_WRITE( m_aoSliceCount )
+    GUCEF_SSS_WRITE( m_aoStepCount ) GUCEF_SSS_WRITE( m_aoFinalPower ) GUCEF_SSS_WRITE( m_ssrIntensity ) GUCEF_SSS_WRITE( m_ssrReflectance )
+    GUCEF_SSS_WRITE( m_ssrMaxDistance ) GUCEF_SSS_WRITE( m_ssrThickness ) GUCEF_SSS_WRITE( m_ssrStepCount ) GUCEF_SSS_WRITE( m_dofFocalLength )
+    GUCEF_SSS_WRITE( m_dofFStop ) GUCEF_SSS_WRITE( m_dofFocusDistance ) GUCEF_SSS_WRITE( m_dofSensorWidth ) GUCEF_SSS_WRITE( m_dofMaxBlurRadius )
+    GUCEF_SSS_WRITE( m_dofTapCount ) GUCEF_SSS_WRITE( m_motionBlurShutter ) GUCEF_SSS_WRITE( m_motionBlurSampleCount ) GUCEF_SSS_WRITE( m_motionBlurMaxPixels )
     #undef GUCEF_SSS_WRITE
     return ok;
 }
@@ -203,11 +198,11 @@ CScreenSpaceSettings::Deserialize( const CORE::CDataNode& node, CORE::CString& p
     CScreenSpaceSettings parsed;
     #define GUCEF_SSS_READ_F( member ) parsed.member = node.GetAttributeValueOrChildValueByName( #member ).AsFloat32( parsed.member );
     #define GUCEF_SSS_READ_U( member ) parsed.member = node.GetAttributeValueOrChildValueByName( #member ).AsUInt32( parsed.member );
-    GUCEF_SSS_READ_F( aoIntensity ) GUCEF_SSS_READ_F( aoRadius ) GUCEF_SSS_READ_F( aoFalloffRange ) GUCEF_SSS_READ_U( aoSliceCount )
-    GUCEF_SSS_READ_U( aoStepCount ) GUCEF_SSS_READ_F( aoFinalPower ) GUCEF_SSS_READ_F( ssrIntensity ) GUCEF_SSS_READ_F( ssrReflectance )
-    GUCEF_SSS_READ_F( ssrMaxDistance ) GUCEF_SSS_READ_F( ssrThickness ) GUCEF_SSS_READ_U( ssrStepCount ) GUCEF_SSS_READ_F( dofFocalLength )
-    GUCEF_SSS_READ_F( dofFStop ) GUCEF_SSS_READ_F( dofFocusDistance ) GUCEF_SSS_READ_F( dofSensorWidth ) GUCEF_SSS_READ_F( dofMaxBlurRadius )
-    GUCEF_SSS_READ_U( dofTapCount ) GUCEF_SSS_READ_F( motionBlurShutter ) GUCEF_SSS_READ_U( motionBlurSampleCount ) GUCEF_SSS_READ_F( motionBlurMaxPixels )
+    GUCEF_SSS_READ_F( m_aoIntensity ) GUCEF_SSS_READ_F( m_aoRadius ) GUCEF_SSS_READ_F( m_aoFalloffRange ) GUCEF_SSS_READ_U( m_aoSliceCount )
+    GUCEF_SSS_READ_U( m_aoStepCount ) GUCEF_SSS_READ_F( m_aoFinalPower ) GUCEF_SSS_READ_F( m_ssrIntensity ) GUCEF_SSS_READ_F( m_ssrReflectance )
+    GUCEF_SSS_READ_F( m_ssrMaxDistance ) GUCEF_SSS_READ_F( m_ssrThickness ) GUCEF_SSS_READ_U( m_ssrStepCount ) GUCEF_SSS_READ_F( m_dofFocalLength )
+    GUCEF_SSS_READ_F( m_dofFStop ) GUCEF_SSS_READ_F( m_dofFocusDistance ) GUCEF_SSS_READ_F( m_dofSensorWidth ) GUCEF_SSS_READ_F( m_dofMaxBlurRadius )
+    GUCEF_SSS_READ_U( m_dofTapCount ) GUCEF_SSS_READ_F( m_motionBlurShutter ) GUCEF_SSS_READ_U( m_motionBlurSampleCount ) GUCEF_SSS_READ_F( m_motionBlurMaxPixels )
     #undef GUCEF_SSS_READ_F
     #undef GUCEF_SSS_READ_U
     if ( !parsed.Validate( problem ) )

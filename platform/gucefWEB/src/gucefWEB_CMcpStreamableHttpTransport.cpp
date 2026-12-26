@@ -419,8 +419,8 @@ CMcpStreamableHttpTransport::Start( COM::CMcpServer& server )
     m_server = &server;
     m_pulseGenerator = server.GetPulseGenerator();
     const COM::CMcpServerSettings& serverSettings = server.GetSettings();
-    const UInt32 bodyLimit = m_settings.maxBodyBytes > 0 ? m_settings.maxBodyBytes : serverSettings.maxMessageBytes;
-    m_keepAliveMs = m_settings.sseKeepAliveMs > 0 ? m_settings.sseKeepAliveMs : serverSettings.sseKeepAliveMs;
+    const UInt32 bodyLimit = m_settings.maxBodyBytes > 0 ? m_settings.maxBodyBytes : serverSettings.m_maxMessageBytes;
+    m_keepAliveMs = m_settings.sseKeepAliveMs > 0 ? m_settings.sseKeepAliveMs : serverSettings.m_sseKeepAliveMs;
 
     CHttpServerSettings httpSettings;
     httpSettings.bindAddress = m_settings.bindAddress;

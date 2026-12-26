@@ -116,8 +116,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoicePlayoutController
     public:
 
     /** The tuning of the playout control. The defaults are the wireless profile */
-    struct GUCEF_AUDIO_PUBLIC_CPP SSettings
+    class GUCEF_AUDIO_PUBLIC_CPP SSettings
     {
+        public:
+
         Float64 initialMarginInMs;          /**< margin M at the start: 20 (wireless), 4 (wired) */
         Float64 minMarginInMs;              /**< M never decays below: 6, 2 */
         Float64 maxMarginInMs;              /**< M never grows above: 200, 60 */
@@ -150,8 +152,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoicePlayoutController
     };
 
     /** What one Produce() made */
-    struct GUCEF_AUDIO_PUBLIC_CPP SProduceInfo
+    class GUCEF_AUDIO_PUBLIC_CPP SProduceInfo
     {
+        public:
+
         EProduced kind;
         UInt64 extendedTimestamp;           /**< of the frame made (0 for silence) */
         UInt64 extendedSequenceNumber;      /**< of a decoded frame */
@@ -162,8 +166,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoicePlayoutController
     };
 
     /** Counters since Prepare() or Reset(), and the current control values */
-    struct GUCEF_AUDIO_PUBLIC_CPP SStatistics
+    class GUCEF_AUDIO_PUBLIC_CPP SStatistics
     {
+        public:
+
         TVoicePlayoutState state;
         UInt64 framesDecoded;               /**< frames decoded and played */
         UInt64 framesConcealed;             /**< frames made by concealment */

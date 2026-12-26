@@ -82,8 +82,10 @@ enum EFractalType
 typedef enum EFractalType TFractalType;
 
 /** The parameters of a CTFractalNoise */
-struct SFractalNoiseSettings
+class SFractalNoiseSettings
 {
+    public:
+
     TFractalType type;              /**< default FRACTALTYPE_FBM */
     UInt32 octaves;                 /**< number of noise layers, default 4, at least 1 */
     Float64 frequency;              /**< the scale of the first octave: the noise is sampled at position times frequency, default 1 */

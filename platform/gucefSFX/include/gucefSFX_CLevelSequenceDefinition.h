@@ -81,8 +81,10 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
     static const char* const MetallicFactor;    /**< "metallicFactor": component 0 */
     static const char* const RoughnessFactor;   /**< "roughnessFactor": component 0 */
 
-    struct GUCEF_SFX_PUBLIC_CPP SKey
+    class GUCEF_SFX_PUBLIC_CPP SKey
     {
+        public:
+
         Float32 time;
         Float32 value;
         Float32 inTangent;
@@ -93,8 +95,10 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
     };
     typedef GUCEF::vector< SKey > TKeyVector;
 
-    struct GUCEF_SFX_PUBLIC_CPP SPropertyTrack
+    class GUCEF_SFX_PUBLIC_CPP SPropertyTrack
     {
+        public:
+
         CORE::CString node;                     /**< the name of the node in the cooked scene */
         CORE::CString property;                 /**< see CAssetSequence */
         TKeyVector keys;
@@ -103,8 +107,10 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
     };
 
     /** One number of a parameter of a material, or of a parameter collection that materials read */
-    struct GUCEF_SFX_PUBLIC_CPP SMaterialTrack
+    class GUCEF_SFX_PUBLIC_CPP SMaterialTrack
     {
+        public:
+
         CORE::CString material;                 /**< the resource name of the cooked material, empty for a collection */
         CORE::CString collection;               /**< the name of the collection, empty for a material */
         CORE::CString parameter;                /**< a parameter of the graph of the material or of the collection, or one of the factors above */
@@ -114,16 +120,20 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
         SMaterialTrack( void );
     };
 
-    struct GUCEF_SFX_PUBLIC_CPP SCameraCut
+    class GUCEF_SFX_PUBLIC_CPP SCameraCut
     {
+        public:
+
         Float32 time;
         CORE::CString camera;                   /**< the name of the node that holds the camera, empty: no camera */
 
         SCameraCut( void );
     };
 
-    struct GUCEF_SFX_PUBLIC_CPP SEvent
+    class GUCEF_SFX_PUBLIC_CPP SEvent
     {
+        public:
+
         Float32 time;
         Float32 endTime;                        /**< a repeater fires on each frame until endTime, else equal to time */
         CORE::CString name;
@@ -135,8 +145,10 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
         SEvent( void );
     };
 
-    struct GUCEF_SFX_PUBLIC_CPP SAudio
+    class GUCEF_SFX_PUBLIC_CPP SAudio
     {
+        public:
+
         Float32 start;
         Float32 end;
         Float32 offset;
@@ -148,8 +160,10 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
         SAudio( void );
     };
 
-    struct GUCEF_SFX_PUBLIC_CPP SClip
+    class GUCEF_SFX_PUBLIC_CPP SClip
     {
+        public:
+
         Float32 start;
         Float32 end;
         Float32 offset;
@@ -161,8 +175,10 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
         SClip( void );
     };
 
-    struct GUCEF_SFX_PUBLIC_CPP SSubSequence
+    class GUCEF_SFX_PUBLIC_CPP SSubSequence
     {
+        public:
+
         Float32 start;
         Float32 end;
         Float32 offset;
@@ -172,26 +188,26 @@ class GUCEF_SFX_PUBLIC_CPP CLevelSequenceDefinition : public CORE::CIDataNodeSer
         SSubSequence( void );
     };
 
-    CORE::CString name;
-    Float32 start;
-    Float32 end;
-    Float32 frameRate;
-    bool autoPlay;
-    Int32 loopCount;                            /**< -1: forever */
-    Float32 playRate;
-    Float32 startTime;
-    bool randomStartTime;
-    bool restoreState;
-    bool disableCameraCuts;
-    bool pauseAtEnd;
-    CORE::CString::StringVector animations;     /**< the names of the animation states of the transform channels */
-    GUCEF::vector< SCameraCut > cameraCuts;
-    GUCEF::vector< SPropertyTrack > properties;
-    GUCEF::vector< SMaterialTrack > materials;
-    GUCEF::vector< SEvent > events;
-    GUCEF::vector< SAudio > audio;
-    GUCEF::vector< SClip > clips;
-    GUCEF::vector< SSubSequence > subSequences;
+    CORE::CString m_name;
+    Float32 m_start;
+    Float32 m_end;
+    Float32 m_frameRate;
+    bool m_autoPlay;
+    Int32 m_loopCount;                            /**< -1: forever */
+    Float32 m_playRate;
+    Float32 m_startTime;
+    bool m_randomStartTime;
+    bool m_restoreState;
+    bool m_disableCameraCuts;
+    bool m_pauseAtEnd;
+    CORE::CString::StringVector m_animations;     /**< the names of the animation states of the transform channels */
+    GUCEF::vector< SCameraCut > m_cameraCuts;
+    GUCEF::vector< SPropertyTrack > m_properties;
+    GUCEF::vector< SMaterialTrack > m_materials;
+    GUCEF::vector< SEvent > m_events;
+    GUCEF::vector< SAudio > m_audio;
+    GUCEF::vector< SClip > m_clips;
+    GUCEF::vector< SSubSequence > m_subSequences;
 
     CLevelSequenceDefinition( void );
 

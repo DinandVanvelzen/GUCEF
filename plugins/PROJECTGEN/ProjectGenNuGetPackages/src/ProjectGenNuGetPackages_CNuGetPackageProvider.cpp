@@ -22,7 +22,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <set>
 #include <algorithm>
 
 #ifndef GUCEF_PLATFORM_H
@@ -90,24 +89,6 @@ JoinUrl( const CORE::CString& base, const CORE::CString& path )
 
 /*-------------------------------------------------------------------------*/
 
-static std::string
-ToStdString( const CORE::CString& text )
-{GUCEF_TRACE;
-
-    return text.IsNULLOrEmpty() ? std::string() : std::string( text.C_String() );
-}
-
-/*-------------------------------------------------------------------------*/
-
-static std::string
-LowerCase( const std::string& text )
-{GUCEF_TRACE;
-
-    return ToStdString( CORE::CString( text ).Lowercase() );
-}
-
-/*-------------------------------------------------------------------------*/
-
 /** The NuGet package id a module is published as by projects/CI/scripts/ci_nuget.sh: preserves casing and '_', with gucef- before names that do not start with gucef or gup */
 static CORE::CString
 GetPackageIdOfModule( const CORE::CString& moduleName )
@@ -121,11 +102,11 @@ GetPackageIdOfModule( const CORE::CString& moduleName )
 
 /*-------------------------------------------------------------------------*/
 
-static std::vector< CORE::CString >
+static CORE::CString::StringVector
 ListEntries( const CORE::CString& dir, bool dirs )
 {GUCEF_TRACE;
 
-    std::vector< CORE::CString > result;
+    CORE::CString::StringVector result;
     CORE::SDI_Data* data = CORE::DI_First_Dir_Entry( dir.C_String() );
     if ( GUCEF_NULL != data )
     {
@@ -172,7 +153,7 @@ SelectVersion( const TRegistrationEntryVector& entries, const CORE::CString& ver
     TRegistrationEntryVector::const_iterator i = entries.begin();
     while ( i != entries.end() )
     {
-        if ( 0 == CNuGetUtils::CompareVersions( (*i).version, ToStdString( version ) ) )
+        if ( 0 == CNuGetUtils::CompareVersions( (*i).version, version ) )
         {
             selected = (*i);
             return true;
@@ -189,7 +170,7 @@ SelectVersion( const TRegistrationEntryVector& entries, const CORE::CString& ver
  *  with a name in 'skip' are left out, and so are dirs named like a runtime identifier when skipRuntimeIds is set.
  */
 static bool
-MergeTree( const CORE::CString& sourceDir, const CORE::CString& destDir, const std::set< CORE::CString >& skip, bool skipRuntimeIds )
+MergeTree( const CORE::CString& sourceDir, const CORE::CString& destDir, const CORE::CStringSet& skip, bool skipRuntimeIds )
 {GUCEF_TRACE;
 
     if ( !CORE::DirExists( sourceDir ) )
@@ -198,11 +179,11 @@ MergeTree( const CORE::CString& sourceDir, const CORE::CString& destDir, const s
         return false;
 
     bool success = true;
-    std::vector< CORE::CString > entries = ListEntries( sourceDir, false );
-    std::vector< CORE::CString > dirs = ListEntries( sourceDir, true );
+    CORE::CString::StringVector entries = ListEntries( sourceDir, false );
+    CORE::CString::StringVector dirs = ListEntries( sourceDir, true );
     entries.insert( entries.end(), dirs.begin(), dirs.end() );
-    std::set< CORE::CString > noSkip;
-    std::vector< CORE::CString >::const_iterator i = entries.begin();
+    CORE::CStringSet noSkip;
+    CORE::CString::StringVector::const_iterator i = entries.begin();
     while ( i != entries.end() )
     {
         CORE::CString source = CORE::CombinePath( sourceDir, (*i) );
@@ -237,7 +218,7 @@ static bool
 MergeTree( const CORE::CString& sourceDir, const CORE::CString& destDir )
 {GUCEF_TRACE;
 
-    return MergeTree( sourceDir, destDir, std::set< CORE::CString >(), false );
+    return MergeTree( sourceDir, destDir, CORE::CStringSet(), false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -316,20 +297,20 @@ CNuGetPackageProvider::GetPackagesDirName( void )
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
-CNuGetPackageProvider::GetPackageLocation( const std::string& id, const std::string& version )
+CNuGetPackageProvider::GetPackageLocation( const CORE::CString& id, const CORE::CString& version )
 {GUCEF_TRACE;
 
-    const std::string lowerId = LowerCase( id );
-    const std::string lowerVersion = LowerCase( CNuGetUtils::NormalizeVersion( version ) );
-    return CORE::CString( lowerId + "/" + lowerVersion + "/" + lowerId + "." + lowerVersion + ".nupkg" );
+    const CORE::CString lowerId = id.Lowercase();
+    const CORE::CString lowerVersion = CNuGetUtils::NormalizeVersion( version ).Lowercase();
+    return lowerId + "/" + lowerVersion + "/" + lowerId + "." + lowerVersion + ".nupkg";
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CNuGetPackageProvider::FindResource( const CJsonValue& serviceIndex          ,
-                                     const std::vector< std::string >& types ,
-                                     std::string& url                        )
+CNuGetPackageProvider::FindResource( const CJsonValue& serviceIndex           ,
+                                     const CORE::CString::StringVector& types ,
+                                     CORE::CString& url                       )
 {GUCEF_TRACE;
 
     const CJsonValue::TArray& resources = serviceIndex.Get( "resources" ).Items();
@@ -347,7 +328,7 @@ CNuGetPackageProvider::FindResource( const CJsonValue& serviceIndex          ,
                 matches = (*o).AsString() == types[ t ];
                 ++o;
             }
-            if ( matches && !(*r).Get( "@id" ).AsString().empty() )
+            if ( matches && !(*r).Get( "@id" ).AsString().IsNULLOrEmpty() )
             {
                 url = (*r).Get( "@id" ).AsString();
                 return true;
@@ -361,9 +342,9 @@ CNuGetPackageProvider::FindResource( const CJsonValue& serviceIndex          ,
 /*-------------------------------------------------------------------------*/
 
 void
-CNuGetPackageProvider::CollectRegistrationEntries( const CJsonValue& node               ,
-                                                   TRegistrationEntryVector& entries    ,
-                                                   std::vector< std::string >& pageUrls )
+CNuGetPackageProvider::CollectRegistrationEntries( const CJsonValue& node                 ,
+                                                   TRegistrationEntryVector& entries      ,
+                                                   CORE::CString::StringVector& pageUrls  )
 {GUCEF_TRACE;
 
     const CJsonValue::TArray& items = node.Get( "items" ).Items();
@@ -390,21 +371,21 @@ CNuGetPackageProvider::CollectRegistrationEntries( const CJsonValue& node       
                 CJsonValue::TArray::const_iterator d = dependencies.begin();
                 while ( d != dependencies.end() )
                 {
-                    const std::string& dependencyId = (*d).Get( "id" ).AsString();
-                    if ( !dependencyId.empty() && std::find( entry.dependencies.begin(), entry.dependencies.end(), dependencyId ) == entry.dependencies.end() )
+                    const CORE::CString& dependencyId = (*d).Get( "id" ).AsString();
+                    if ( !dependencyId.IsNULLOrEmpty() && std::find( entry.dependencies.begin(), entry.dependencies.end(), dependencyId ) == entry.dependencies.end() )
                         entry.dependencies.push_back( dependencyId );
                     ++d;
                 }
                 ++g;
             }
-            if ( !entry.id.empty() && !entry.version.empty() )
+            if ( !entry.id.IsNULLOrEmpty() && !entry.version.IsNULLOrEmpty() )
                 entries.push_back( entry );
         }
         else
         if ( item.Get( "items" ).GetType() == CJsonValue::TYPE_ARRAY )
             CollectRegistrationEntries( item, entries, pageUrls );
         else
-        if ( !item.Get( "@id" ).AsString().empty() )
+        if ( !item.Get( "@id" ).AsString().IsNULLOrEmpty() )
             pageUrls.push_back( item.Get( "@id" ).AsString() );
         ++i;
     }
@@ -448,7 +429,7 @@ CNuGetPackageProvider::FetchJson( const CPackageFeed& feed        ,
     if ( !FetchUrl( feed, url, filePath ) || !CORE::LoadTextFileAsString( filePath, text, false, GUCEF_NULL ) )
         return false;
     CORE::DeleteFile( filePath );
-    if ( !CJsonValue::Parse( ToStdString( text ), json ) )
+    if ( !CJsonValue::Parse( text, json ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: What " + url + " returns is not JSON (a feed that only serves gzip compressed resources is not supported)" );
         return false;
@@ -469,14 +450,14 @@ CNuGetPackageProvider::ReadRegistration( const CPackageFeed& feed             ,
     if ( !FetchJson( feed, registrationUrl, CORE::CombinePath( workDir, "nuget-registration.json" ), root ) )
         return false;
 
-    std::vector< std::string > pageUrls;
+    CORE::CString::StringVector pageUrls;
     CollectRegistrationEntries( root, entries, pageUrls );
     for ( size_t p=0; p<pageUrls.size() && p<1000; ++p )
     {
         CJsonValue page;
-        if ( !FetchJson( feed, CORE::CString( pageUrls[ p ] ), CORE::CombinePath( workDir, "nuget-registration-page.json" ), page ) )
+        if ( !FetchJson( feed, pageUrls[ p ], CORE::CombinePath( workDir, "nuget-registration-page.json" ), page ) )
             return false;
-        std::vector< std::string > nested;
+        CORE::CString::StringVector nested;
         CollectRegistrationEntries( page, entries, nested );
     }
     return true;
@@ -540,17 +521,17 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
     if ( !FetchJson( feed, url, CORE::CombinePath( workDir, "nuget-index.json" ), serviceIndex ) )
         return false;
 
-    std::vector< std::string > types;
+    CORE::CString::StringVector types;
     types.push_back( "RegistrationsBaseUrl/3.6.0" );
     types.push_back( "RegistrationsBaseUrl/Versioned" );
     types.push_back( "RegistrationsBaseUrl" );
-    std::string registrationBase;
+    CORE::CString registrationBase;
     if ( !FindResource( serviceIndex, types, registrationBase ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: The service index " + url + " has no RegistrationsBaseUrl resource" );
         return false;
     }
-    std::string flatContainer;
+    CORE::CString flatContainer;
     types.clear();
     types.push_back( "PackageBaseAddress/3.0.0" );
     if ( !FindResource( serviceIndex, types, flatContainer ) )
@@ -562,26 +543,26 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
     const bool includePrerelease = feed.GetAttribute( "Prerelease" ).Lowercase() == "true";
 
     // the work: ids in lower case, the modules they are asked for, and whether the feed must have them
-    typedef std::map< std::string, SRegistrationEntry > TEntryMap;
+    typedef GUCEF::map< CORE::CString, SRegistrationEntry > TEntryMap;
     TEntryMap resolved;
-    std::map< std::string, CORE::CStringSet > modulesOf;
-    std::set< std::string > attempted;
-    std::vector< std::string > pending;
+    GUCEF::map< CORE::CString, CORE::CStringSet > modulesOf;
+    CORE::CStringSet attempted;
+    CORE::CString::StringVector pending;
 
     CPackageFeed::TRequirementVector::const_iterator r = feed.requirements.begin();
     while ( r != feed.requirements.end() )
     {
-        std::vector< std::string > ids;
+        CORE::CString::StringVector ids;
         const bool byModule = (*r).packageName.IsNULLOrEmpty();
         const bool byDefinition = !byModule && !(*r).definitionModule.IsNULLOrEmpty();
         if ( byModule )
         {
-            CORE::CString name = GetPackageIdOfModule( (*r).moduleName );
-            ids.push_back( LowerCase( ToStdString( name ) ) );
-            ids.push_back( LowerCase( ToStdString( name ) ) + ".dev" );
+            CORE::CString name = GetPackageIdOfModule( (*r).moduleName ).Lowercase();
+            ids.push_back( name );
+            ids.push_back( name + ".dev" );
         }
         else
-            ids.push_back( LowerCase( ToStdString( (*r).packageName ) ) );
+            ids.push_back( (*r).packageName.Lowercase() );
 
         size_t found = 0;
         for ( size_t i=0; i<ids.size(); ++i )
@@ -598,13 +579,13 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
             }
             TRegistrationEntryVector entries;
             SRegistrationEntry selected;
-            if ( ReadRegistration( feed, JoinUrl( CORE::CString( registrationBase ), CORE::CString( ids[ i ] + "/index.json" ) ), workDir, entries ) &&
+            if ( ReadRegistration( feed, JoinUrl( registrationBase, ids[ i ] + "/index.json" ), workDir, entries ) &&
                  ( byDefinition ? SelectVersion( entries, (*r).version, selected ) : SelectNewest( entries, includePrerelease, selected ) ) )
             {
                 resolved[ ids[ i ] ] = selected;
                 ++found;
                 for ( size_t d=0; d<selected.dependencies.size(); ++d )
-                    pending.push_back( LowerCase( selected.dependencies[ d ] ) );
+                    pending.push_back( selected.dependencies[ d ].Lowercase() );
             }
         }
         if ( 0 == found )
@@ -621,21 +602,21 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
     // what the packages depend on. A dependency the feed does not have is left out: it comes from somewhere else
     while ( !pending.empty() )
     {
-        const std::string id = pending.back();
+        const CORE::CString id = pending.back();
         pending.pop_back();
         if ( !attempted.insert( id ).second )
             continue;
         TRegistrationEntryVector entries;
         SRegistrationEntry selected;
-        if ( ReadRegistration( feed, JoinUrl( CORE::CString( registrationBase ), CORE::CString( id + "/index.json" ) ), workDir, entries ) &&
+        if ( ReadRegistration( feed, JoinUrl( registrationBase, id + "/index.json" ), workDir, entries ) &&
              SelectNewest( entries, includePrerelease, selected ) )
         {
             resolved[ id ] = selected;
             for ( size_t d=0; d<selected.dependencies.size(); ++d )
-                pending.push_back( LowerCase( selected.dependencies[ d ] ) );
+                pending.push_back( selected.dependencies[ d ].Lowercase() );
         }
         else
-            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "NuGetPackageProvider: Feed \"" + feed.name + "\" does not have \"" + CORE::CString( id ) + "\", which a package depends on. It is left out" );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "NuGetPackageProvider: Feed \"" + feed.name + "\" does not have \"" + id + "\", which a package depends on. It is left out" );
     }
 
     TEntryMap::const_iterator e = resolved.begin();
@@ -646,18 +627,18 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
         package.name = entry.id;
         package.version = entry.version;
         package.location = GetPackageLocation( entry.id, entry.version );
-        std::map< std::string, CORE::CStringSet >::const_iterator m = modulesOf.find( (*e).first );
+        GUCEF::map< CORE::CString, CORE::CStringSet >::const_iterator m = modulesOf.find( (*e).first );
         if ( m != modulesOf.end() )
             package.modules = (*m).second;
         for ( size_t d=0; d<entry.dependencies.size(); ++d )
         {
             // a name the way the feed spells it
-            TEntryMap::const_iterator dependency = resolved.find( LowerCase( entry.dependencies[ d ] ) );
+            TEntryMap::const_iterator dependency = resolved.find( entry.dependencies[ d ].Lowercase() );
             if ( dependency != resolved.end() )
-                package.dependencies.insert( CORE::CString( (*dependency).second.id ) );
+                package.dependencies.insert( (*dependency).second.id );
         }
 
-        if ( CORE::CString( entry.hashAlgorithm ).Lowercase() == "sha512" && !entry.hash.empty() )
+        if ( entry.hashAlgorithm.Lowercase() == "sha512" && !entry.hash.IsNULLOrEmpty() )
         {
             package.checksum = "sha512:" + CNuGetUtils::Base64ToHex( entry.hash );
             if ( package.checksum == "sha512:" )
@@ -667,7 +648,7 @@ CNuGetPackageProvider::ResolveFromRegistrations( const CPackageFeed& feed     ,
         {
             // the feed does not say what the file should be: the lock records what it is now
             CORE::CString filePath = CORE::CombinePath( workDir, "nuget-package.nupkg" );
-            if ( !FetchUrl( feed, JoinUrl( CORE::CString( flatContainer ), package.location ), filePath ) )
+            if ( !FetchUrl( feed, JoinUrl( flatContainer, package.location ), filePath ) )
                 return false;
             CORE::CString sha = Sha256OfFile( filePath );
             CORE::DeleteFile( filePath );
@@ -690,7 +671,7 @@ CNuGetPackageProvider::GetPackageBaseAddress( const CPackageFeed& feed      ,
 {GUCEF_TRACE;
 
     CORE::CString url = feed.GetAttribute( "Url" );
-    std::map< CORE::CString, CORE::CString >::const_iterator known = m_baseAddresses.find( url );
+    CORE::CStringMap::const_iterator known = m_baseAddresses.find( url );
     if ( known != m_baseAddresses.end() )
     {
         baseAddress = (*known).second;
@@ -698,9 +679,9 @@ CNuGetPackageProvider::GetPackageBaseAddress( const CPackageFeed& feed      ,
     }
 
     CJsonValue serviceIndex;
-    std::vector< std::string > types;
+    CORE::CString::StringVector types;
     types.push_back( "PackageBaseAddress/3.0.0" );
-    std::string address;
+    CORE::CString address;
     if ( !FetchJson( feed, url, workFile, serviceIndex ) || !FindResource( serviceIndex, types, address ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "NuGetPackageProvider: Unable to find the PackageBaseAddress in the service index " + url );
@@ -835,7 +816,7 @@ CNuGetPackageProvider::DescribePackage( const CPackageFeed& feed                
         for ( size_t c=0; c<5; ++c )
         {
             CORE::CString libDir = CORE::CombinePath( root, libCandidates[ c ] );
-            std::vector< CORE::CString > files = ListEntries( libDir, false );
+            CORE::CString::StringVector files = ListEntries( libDir, false );
             CORE::CString dependencies;
             for ( size_t f=0; f<files.size(); ++f )
             {
@@ -884,14 +865,14 @@ CNuGetPackageProvider::Describe( const CPackageFeed& feed      ,
     CORE::CString pluginDir = CORE::CombinePath( prefix, "plugins" );
     CORE::CString shareDir = CORE::CombinePath( prefix, "share" );
     CORE::CString debugDir = CORE::CombinePath( prefix, "debug" );
-    std::set< CORE::CString > skipPlugins;
+    CORE::CStringSet skipPlugins;
     skipPlugins.insert( "plugins" );
 
     bool success = true;
-    std::vector< CORE::CString > ids = ListEntries( packagesDir, true );
+    CORE::CString::StringVector ids = ListEntries( packagesDir, true );
     for ( size_t i=0; i<ids.size(); ++i )
     {
-        std::vector< CORE::CString > versions = ListEntries( CORE::CombinePath( packagesDir, ids[ i ] ), true );
+        CORE::CString::StringVector versions = ListEntries( CORE::CombinePath( packagesDir, ids[ i ] ), true );
         for ( size_t v=0; v<versions.size(); ++v )
         {
             CORE::CString root = CORE::CombinePath( CORE::CombinePath( packagesDir, ids[ i ] ), versions[ v ] );
@@ -905,10 +886,10 @@ CNuGetPackageProvider::Describe( const CPackageFeed& feed      ,
             // the files of the runtime identifier of the feed, or those that do not name one
             CORE::CString nativeLibRid = CORE::CombinePath( nativeLib, runtimeId );
             success = MergeTree( nativeLibRid, libDir ) && success;
-            success = MergeTree( nativeLib, libDir, std::set< CORE::CString >(), true ) && success;
+            success = MergeTree( nativeLib, libDir, CORE::CStringSet(), true ) && success;
             CORE::CString nativeBuildLib = CORE::CombinePath( nativeBuild, "lib" );
             success = MergeTree( CORE::CombinePath( nativeBuildLib, runtimeId ), libDir ) && success;
-            success = MergeTree( nativeBuildLib, libDir, std::set< CORE::CString >(), true ) && success;
+            success = MergeTree( nativeBuildLib, libDir, CORE::CStringSet(), true ) && success;
 
             success = MergeTree( nativeRuntime, libDir, skipPlugins, false ) && success;
             success = MergeTree( CORE::CombinePath( nativeRuntime, "plugins" ), pluginDir ) && success;
@@ -932,8 +913,8 @@ CNuGetPackageProvider::Describe( const CPackageFeed& feed      ,
     if ( CORE::DirExists( CORE::CombinePath( CORE::CombinePath( gucefShareDir, "projects" ), "CMake" ) ) )
         content.buildFilesDir = gucefShareDir;
     CORE::CString modulesDir = CORE::CombinePath( gucefShareDir, "modules" );
-    std::vector< CORE::CString > moduleDirs = ListEntries( modulesDir, true );
-    std::vector< CORE::CString >::const_iterator m = moduleDirs.begin();
+    CORE::CString::StringVector moduleDirs = ListEntries( modulesDir, true );
+    CORE::CString::StringVector::const_iterator m = moduleDirs.begin();
     while ( m != moduleDirs.end() )
     {
         CORE::CString definitionFile = CORE::CombinePath( CORE::CombinePath( modulesDir, (*m) ), "ModuleInfo.xml" );

@@ -102,15 +102,21 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     typedef enum EColliderShape TColliderShape;
 
     /** A weight map. The layout of a map in the document */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SWeightMap
+    class GUCEF_ANIMATION_PUBLIC_CPP SWeightMap
     {
+        public:
+
         CORE::CString name;
         TFloat32Vector values;
+
+        SWeightMap( void );
     };
 
     /** A parameter. The layout of a parameter in the document */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SParameter
+    class GUCEF_ANIMATION_PUBLIC_CPP SParameter
     {
+        public:
+
         CORE::CString name;
         Float32 low;
         Float32 high;
@@ -121,8 +127,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     };
 
     /** A collision shape in the frame of a bone. The layout of a collider in the document */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SCollider
+    class GUCEF_ANIMATION_PUBLIC_CPP SCollider
     {
+        public:
+
         CORE::CString boneName;
         TColliderShape shape;
         Float32 position[ 3 ];                          /**< the centre in the frame of the bone */
@@ -135,8 +143,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CClothDefinition
     };
 
     /** Everything the definition holds; the layout of the document */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SContent
+    class GUCEF_ANIMATION_PUBLIC_CPP SContent
     {
+        public:
+
         CORE::CString name;
         CORE::CString renderMesh;                       /**< the mesh whose vertices the render mapping covers; empty: not stated */
         TUInt32Vector renderSubMeshes;                  /**< the submeshes of 'renderMesh' the mapping covers, the render vertices are those of the submeshes in this order; empty: the whole mesh */

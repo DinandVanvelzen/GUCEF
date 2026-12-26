@@ -168,7 +168,7 @@ WriteFakeConan( const CORE::CString& scriptPath, const CORE::CString& logPath )
         "exit 1\n";
     if ( !CORE::WriteStringAsTextFile( scriptPath, script ) )
         return false;
-    std::vector< CORE::CString > args;
+    CORE::CString::StringVector args;
     args.push_back( "+x" );
     args.push_back( scriptPath );
     return CIPackageProvider::RunProgram( "chmod", args );
@@ -179,7 +179,7 @@ static bool
 RunShell( const char* command, const CORE::CString& a1, const CORE::CString& a2, const CORE::CString& a3 )
 {GUCEF_TRACE;
 
-    std::vector< CORE::CString > args;
+    CORE::CString::StringVector args;
     args.push_back( "-c" );
     args.push_back( command );
     args.push_back( "shell" );

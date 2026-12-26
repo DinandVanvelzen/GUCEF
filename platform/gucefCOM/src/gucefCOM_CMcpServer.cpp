@@ -377,7 +377,7 @@ class CMcpServer::CRevisionCall : public CIMcpRevisionCall
         MT::CScopeMutex lock( m_server.m_configLock );
         CORE::CDataNode* serverInfo = parent.AddChild( m_server.m_serverInfoNode );
         serverInfo->SetName( name );
-        instructions = m_server.m_settings.instructions;
+        instructions = m_server.m_settings.m_instructions;
     }
 
     virtual bool IsResourceVisible( const CORE::CString& uri ) const GUCEF_VIRTUAL_OVERRIDE
@@ -644,19 +644,19 @@ CMcpServer::ApplySettings( const CMcpServerSettings& settings )
 {GUCEF_TRACE;
 
     bool sealerSettingsChanged = !m_sealer.IsInitialized() ||
-                                 settings.requestStateProtection != m_settings.requestStateProtection ||
-                                 settings.requestStateKeyFile != m_settings.requestStateKeyFile ||
-                                 settings.requestStateAeadCodecs != m_settings.requestStateAeadCodecs;
+                                 settings.m_requestStateProtection != m_settings.m_requestStateProtection ||
+                                 settings.m_requestStateKeyFile != m_settings.m_requestStateKeyFile ||
+                                 settings.m_requestStateAeadCodecs != m_settings.m_requestStateAeadCodecs;
 
     MT::CScopeMutex lock( m_configLock );
     if ( &settings != &m_settings )
         m_settings = settings;
-    if ( !m_settings.serverName.IsNULLOrEmpty() )
-        m_serverInfo.name = m_settings.serverName;
-    if ( !m_settings.serverTitle.IsNULLOrEmpty() )
-        m_serverInfo.title = m_settings.serverTitle;
-    if ( !m_settings.serverVersion.IsNULLOrEmpty() )
-        m_serverInfo.version = m_settings.serverVersion;
+    if ( !m_settings.m_serverName.IsNULLOrEmpty() )
+        m_serverInfo.name = m_settings.m_serverName;
+    if ( !m_settings.m_serverTitle.IsNULLOrEmpty() )
+        m_serverInfo.title = m_settings.m_serverTitle;
+    if ( !m_settings.m_serverVersion.IsNULLOrEmpty() )
+        m_serverInfo.version = m_settings.m_serverVersion;
     m_serverInfo.ToDataNode( m_serverInfoNode );
     RefreshRevisions();
 
@@ -664,24 +664,24 @@ CMcpServer::ApplySettings( const CMcpServerSettings& settings )
         return true;
 
     CMcpRequestStateSealer::EProtection protection = CMcpRequestStateSealer::PROTECTION_AUTO;
-    if ( !CMcpRequestStateSealer::ParseProtection( m_settings.requestStateProtection, protection ) )
+    if ( !CMcpRequestStateSealer::ParseProtection( m_settings.m_requestStateProtection, protection ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpServer: Unknown requestStateProtection \"" << m_settings.requestStateProtection << "\", using \"auto\"" );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpServer: Unknown requestStateProtection \"" << m_settings.m_requestStateProtection << "\", using \"auto\"" );
         protection = CMcpRequestStateSealer::PROTECTION_AUTO;
     }
     CORE::CString error;
     CORE::CDynamicBuffer key;
     bool haveKey = false;
-    if ( !m_settings.requestStateKeyFile.IsNULLOrEmpty() )
+    if ( !m_settings.m_requestStateKeyFile.IsNULLOrEmpty() )
     {
-        if ( !CMcpRequestStateSealer::LoadKeyFile( m_settings.requestStateKeyFile, key, error ) )
+        if ( !CMcpRequestStateSealer::LoadKeyFile( m_settings.m_requestStateKeyFile, key, error ) )
         {
-            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpServer: " << error << ": " << m_settings.requestStateKeyFile );
+            GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpServer: " << error << ": " << m_settings.m_requestStateKeyFile );
             return false;
         }
         haveKey = true;
     }
-    if ( !m_sealer.Initialize( protection, m_settings.requestStateAeadCodecs, haveKey ? &key : GUCEF_NULL, error ) )
+    if ( !m_sealer.Initialize( protection, m_settings.m_requestStateAeadCodecs, haveKey ? &key : GUCEF_NULL, error ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpServer: The requestState sealer could not be prepared: " << error );
         return false;
@@ -755,7 +755,7 @@ CMcpServer::CreateConfiguredTransports( void )
 {GUCEF_TRACE;
 
     // The configured transports are made through the factory. Those made earlier are replaced
-    const CORE::CDataNode configured( m_settings.transports );
+    const CORE::CDataNode configured( m_settings.m_transports );
     if ( !configured.HasChildren() )
         return true;
 
@@ -808,9 +808,9 @@ CMcpServer::SetServerInfo( const CMcpImplementationInfo& info )
 
     MT::CScopeMutex lock( m_configLock );
     m_serverInfo = info;
-    m_settings.serverName = info.name;
-    m_settings.serverTitle = info.title;
-    m_settings.serverVersion = info.version;
+    m_settings.m_serverName = info.name;
+    m_settings.m_serverTitle = info.title;
+    m_settings.m_serverVersion = info.version;
     m_serverInfo.ToDataNode( m_serverInfoNode );
 }
 
@@ -830,7 +830,7 @@ CMcpServer::SetInstructions( const CORE::CString& instructions )
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_configLock );
-    m_settings.instructions = instructions;
+    m_settings.m_instructions = instructions;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1077,7 +1077,7 @@ CMcpServer::Stop( bool graceful )
     }
     if ( graceful )
     {
-        UInt64 deadline = NowMonotonicMs() + m_settings.cancelGraceMs;
+        UInt64 deadline = NowMonotonicMs() + m_settings.m_cancelGraceMs;
         for ( size_t i=0; i<futures.size(); ++i )
         {
             UInt64 now = NowMonotonicMs();
@@ -1140,7 +1140,7 @@ CMcpServer::OpenChannel( const CMcpChannelPtr& channelToOpen )
     SChannelState* state = GUCEF_NEW SChannelState();
     state->channel = channel;
     m_channels[ channelId ] = state;
-    channel->AttachToServer( this, channelId, m_settings.maxMessageBytes, m_settings.maxJsonDepth );
+    channel->AttachToServer( this, channelId, m_settings.m_maxMessageBytes, m_settings.m_maxJsonDepth );
 
     SMcpChannelEventInfo info;
     info.channelId = channelId;
@@ -1398,7 +1398,7 @@ CMcpServer::AddResultMeta( const SDispatch& dispatch, CORE::CDataNode& result ) 
 {GUCEF_TRACE;
 
     if ( !dispatch.revision.IsNULL() )
-        dispatch.revision->FinishResult( result, m_settings.includeServerInfo ? &m_serverInfoNode : GUCEF_NULL );
+        dispatch.revision->FinishResult( result, m_settings.m_includeServerInfo ? &m_serverInfoNode : GUCEF_NULL );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1600,10 +1600,10 @@ CMcpServer::RefreshRevisions( void )
     for ( size_t i=0; i<all.size(); ++i )
     {
         bool enabled = all[ i ]->IsEnabledByDefault();
-        CMcpServerSettings::TRevisionSwitchMap::const_iterator configured = m_settings.protocolRevisions.find( all[ i ]->GetVersion() );
-        if ( configured != m_settings.protocolRevisions.end() )
+        CMcpServerSettings::TRevisionSwitchMap::const_iterator configured = m_settings.m_protocolRevisions.find( all[ i ]->GetVersion() );
+        if ( configured != m_settings.m_protocolRevisions.end() )
             enabled = (*configured).second;
-        if ( !m_settings.supportLegacy && MCP_ERA_LEGACY == all[ i ]->GetEra() )
+        if ( !m_settings.m_supportLegacy && MCP_ERA_LEGACY == all[ i ]->GetEra() )
             enabled = false;
         if ( enabled )
             m_revisions.push_back( all[ i ] );
@@ -1697,28 +1697,28 @@ CMcpServer::Dispatch( SDispatch& dispatch, const CORE::CDataNode* params )
     if ( method == CMcpMethods::ServerDiscover )
         HandleDiscover( dispatch );
     else
-    if ( method == CMcpMethods::ToolsList && m_settings.enableTools )
+    if ( method == CMcpMethods::ToolsList && m_settings.m_enableTools )
         HandleList( dispatch, params );
     else
-    if ( method == CMcpMethods::ToolsCall && m_settings.enableTools )
+    if ( method == CMcpMethods::ToolsCall && m_settings.m_enableTools )
         HandleToolCall( dispatch, params );
     else
-    if ( ( method == CMcpMethods::ResourcesList || method == CMcpMethods::ResourcesTemplatesList ) && m_settings.enableResources )
+    if ( ( method == CMcpMethods::ResourcesList || method == CMcpMethods::ResourcesTemplatesList ) && m_settings.m_enableResources )
         HandleList( dispatch, params );
     else
-    if ( method == CMcpMethods::ResourcesRead && m_settings.enableResources )
+    if ( method == CMcpMethods::ResourcesRead && m_settings.m_enableResources )
         HandleResourceRead( dispatch, params );
     else
-    if ( method == CMcpMethods::PromptsList && m_settings.enablePrompts )
+    if ( method == CMcpMethods::PromptsList && m_settings.m_enablePrompts )
         HandleList( dispatch, params );
     else
-    if ( method == CMcpMethods::PromptsGet && m_settings.enablePrompts )
+    if ( method == CMcpMethods::PromptsGet && m_settings.m_enablePrompts )
         HandlePromptGet( dispatch, params );
     else
-    if ( method == CMcpMethods::SubscriptionsListen && ( m_settings.enableTools || m_settings.enableResources || m_settings.enablePrompts ) )
+    if ( method == CMcpMethods::SubscriptionsListen && ( m_settings.m_enableTools || m_settings.m_enableResources || m_settings.m_enablePrompts ) )
         HandleListen( dispatch, params );
     else
-    if ( GUCEF_NULL != m_taskBridge && m_settings.enableTools &&
+    if ( GUCEF_NULL != m_taskBridge && m_settings.m_enableTools &&
          ( method == CMcpMethods::TasksGet || method == CMcpMethods::TasksUpdate || method == CMcpMethods::TasksCancel ) )
         HandleTask( dispatch, params );
     else
@@ -1740,25 +1740,25 @@ CMcpServer::HandleDiscover( SDispatch& dispatch )
         versions->AddValueAsChild( CORE::CVariant( modern[ i ] ) );
 
     CORE::CDataNode* capabilities = result.AddChild( "capabilities", GUCEF_DATATYPE_OBJECT );
-    if ( m_settings.enableTools )
+    if ( m_settings.m_enableTools )
         capabilities->AddChild( "tools", GUCEF_DATATYPE_OBJECT )->SetAttribute( "listChanged", true );
-    if ( m_settings.enableResources )
+    if ( m_settings.m_enableResources )
     {
         CORE::CDataNode* resources = capabilities->AddChild( "resources", GUCEF_DATATYPE_OBJECT );
         resources->SetAttribute( "subscribe", true );
         resources->SetAttribute( "listChanged", true );
     }
-    if ( m_settings.enablePrompts )
+    if ( m_settings.m_enablePrompts )
         capabilities->AddChild( "prompts", GUCEF_DATATYPE_OBJECT )->SetAttribute( "listChanged", true );
-    if ( GUCEF_NULL != m_taskBridge && m_settings.enableTools )
+    if ( GUCEF_NULL != m_taskBridge && m_settings.m_enableTools )
         capabilities->AddChild( "extensions", GUCEF_DATATYPE_OBJECT )->AddChild( CMcpExtensions::Tasks, GUCEF_DATATYPE_OBJECT );
 
     {
         MT::CScopeMutex lock( m_configLock );
-        if ( !m_settings.instructions.IsNULLOrEmpty() )
-            result.SetAttribute( "instructions", CORE::CVariant( m_settings.instructions ) );
+        if ( !m_settings.m_instructions.IsNULLOrEmpty() )
+            result.SetAttribute( "instructions", CORE::CVariant( m_settings.m_instructions ) );
     }
-    AddCacheHints( dispatch, result, m_settings.discoverTtlMs, MCP_CACHESCOPE_PUBLIC );
+    AddCacheHints( dispatch, result, m_settings.m_discoverTtlMs, MCP_CACHESCOPE_PUBLIC );
     AddResultMeta( dispatch, result );
     SendResult( dispatch, result, MCP_OUTCOME_COMPLETE );
 }
@@ -1877,7 +1877,7 @@ CMcpServer::HandleList( SDispatch& dispatch, const CORE::CDataNode* params )
     CIMcpAccessPolicyPtr holder;
     const CIMcpAccessPolicy& policy = GetPolicy( holder );
     const EMcpCacheScope scope = policy.IsVisibilityPrincipalDependent() ? MCP_CACHESCOPE_PRIVATE : MCP_CACHESCOPE_PUBLIC;
-    const UInt32 pageSize = m_settings.pageSize > 0 ? m_settings.pageSize : 1;
+    const UInt32 pageSize = m_settings.m_pageSize > 0 ? m_settings.m_pageSize : 1;
 
     CORE::CDataNode result( GUCEF_DATATYPE_OBJECT );
     CORE::CString lastKey;
@@ -1987,7 +1987,7 @@ CMcpServer::HandleList( SDispatch& dispatch, const CORE::CDataNode* params )
         CORE::Base64UrlEncode( lastKey.C_String(), lastKey.ByteSize() > 0 ? lastKey.ByteSize() - 1 : 0, nextCursor );
         result.SetAttribute( "nextCursor", CORE::CVariant( nextCursor ) );
     }
-    AddCacheHints( dispatch, result, m_settings.listTtlMs, scope );
+    AddCacheHints( dispatch, result, m_settings.m_listTtlMs, scope );
     AddResultMeta( dispatch, result );
     SendResult( dispatch, result, MCP_OUTCOME_COMPLETE );
 }
@@ -1998,10 +1998,10 @@ bool
 CMcpServer::IsInFlightLimitReached( UInt64 channelId ) const
 {GUCEF_TRACE;
 
-    if ( m_inFlightTotal >= m_settings.maxInFlightTotal )
+    if ( m_inFlightTotal >= m_settings.m_maxInFlightTotal )
         return true;
     TChannelStateMap::const_iterator i = m_channels.find( channelId );
-    return i != m_channels.end() && (*i).second->inFlight.size() >= m_settings.maxInFlightPerChannel;
+    return i != m_channels.end() && (*i).second->inFlight.size() >= m_settings.m_maxInFlightPerChannel;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2010,10 +2010,10 @@ bool
 CMcpServer::TakeToolCallToken( const CMcpPrincipal& principal )
 {GUCEF_TRACE;
 
-    if ( 0 == m_settings.toolCallsPerSecond )
+    if ( 0 == m_settings.m_toolCallsPerSecond )
         return true;
 
-    const Float64 burst = (Float64) ( m_settings.toolCallBurst > 0 ? m_settings.toolCallBurst : 1 );
+    const Float64 burst = (Float64) ( m_settings.m_toolCallBurst > 0 ? m_settings.m_toolCallBurst : 1 );
     const UInt64 now = NowMonotonicMs();
     MT::CScopeMutex lock( m_rateLock );
     TTokenBucketMap::iterator i = m_tokenBuckets.find( principal.subject );
@@ -2027,7 +2027,7 @@ CMcpServer::TakeToolCallToken( const CMcpPrincipal& principal )
     STokenBucket& bucket = (*i).second;
     if ( now > bucket.lastRefillInMs )
     {
-        bucket.tokens += ( now - bucket.lastRefillInMs ) * (Float64) m_settings.toolCallsPerSecond / 1000.0;
+        bucket.tokens += ( now - bucket.lastRefillInMs ) * (Float64) m_settings.m_toolCallsPerSecond / 1000.0;
         if ( bucket.tokens > burst )
             bucket.tokens = burst;
         bucket.lastRefillInMs = now;
@@ -2357,8 +2357,8 @@ CMcpServer::GetThreadPool( void )
         return m_threadPool;
     CORE::CTaskManager& taskManager = CORE::CCoreGlobal::Instance()->GetTaskManager();
     CORE::ThreadPoolPtr pool;
-    if ( !m_settings.threadPoolName.IsNULLOrEmpty() )
-        pool = taskManager.GetOrCreateThreadPool( m_settings.threadPoolName, true );
+    if ( !m_settings.m_threadPoolName.IsNULLOrEmpty() )
+        pool = taskManager.GetOrCreateThreadPool( m_settings.m_threadPoolName, true );
     if ( pool.IsNULL() )
         pool = taskManager.GetThreadPool();
     return pool;
@@ -2424,7 +2424,7 @@ CMcpServer::RegisterInFlight( SDispatch& dispatch, UInt32 maxDurationMs )
 
     SInFlight* inFlight = GUCEF_NEW SInFlight();
     inFlight->dispatch = dispatch;
-    const UInt32 duration = maxDurationMs > 0 ? maxDurationMs : m_settings.maxRequestDurationMs;
+    const UInt32 duration = maxDurationMs > 0 ? maxDurationMs : m_settings.m_maxRequestDurationMs;
     inFlight->deadlineInMs = dispatch.startInMs + duration;
     state->inFlight[ dispatch.idKey ] = inFlight;
     m_inFlightByContext[ dispatch.context.GetPointerAlways() ] = inFlight;
@@ -2515,7 +2515,7 @@ CMcpServer::BuildToolResultNode( SDispatch& dispatch, const CMcpToolResult& resu
         error = "the tool \"" + dispatch.target + "\" answered with a task to a client that takes none";
         return false;
     }
-    if ( !result.isTask && !result.isError && m_settings.validateStructuredOutput && tool.descriptor.validateOutput && tool.hasOutputSchema )
+    if ( !result.isTask && !result.isError && m_settings.m_validateStructuredOutput && tool.descriptor.validateOutput && tool.hasOutputSchema )
     {
         if ( !result.hasStructuredContent )
         {
@@ -2590,7 +2590,7 @@ CMcpServer::BuildInputRequiredNode( SDispatch& dispatch, const CMcpInputRequired
         ::memcpy( binding.argumentsDigest, dispatch.argumentsDigest, sizeof( binding.argumentsDigest ) );
         CORE::CString sealed;
         CORE::CString error;
-        if ( !m_sealer.Seal( binding, inputRequired.GetState(), inputRequired.GetWantsStateNonce(), NowUnixMs() + m_settings.requestStateTtlMs, sealed, error ) )
+        if ( !m_sealer.Seal( binding, inputRequired.GetState(), inputRequired.GetWantsStateNonce(), NowUnixMs() + m_settings.m_requestStateTtlMs, sealed, error ) )
         {
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "McpServer: The state of " << dispatch.method << " \"" << dispatch.target << "\" could not be sealed: " << error );
             return false;
@@ -2772,7 +2772,7 @@ CMcpServer::HandleListen( SDispatch& dispatch, const CORE::CDataNode* params )
     SChannelState* state = GetChannelState( dispatch.channelId );
     if ( GUCEF_NULL == state )
         return;
-    if ( state->subscriptions.size() >= m_settings.maxSubscriptionsPerChannel || m_subscriptionsTotal >= m_settings.maxSubscriptionsTotal )
+    if ( state->subscriptions.size() >= m_settings.m_maxSubscriptionsPerChannel || m_subscriptionsTotal >= m_settings.m_maxSubscriptionsTotal )
     {
         SendError( dispatch, MCP_ERROR_GUCEF_BUSY, "Busy: too many subscriptions" );
         return;
@@ -2797,15 +2797,15 @@ CMcpServer::HandleListen( SDispatch& dispatch, const CORE::CDataNode* params )
     subscription.idKey = dispatch.idKey;
     subscription.channelId = dispatch.channelId;
     subscription.principal = dispatch.principal;
-    subscription.toolsListChanged = toolsListChanged && m_settings.enableTools;
-    subscription.promptsListChanged = promptsListChanged && m_settings.enablePrompts;
-    subscription.resourcesListChanged = resourcesListChanged && m_settings.enableResources;
-    if ( GUCEF_NULL != uris && m_settings.enableResources )
+    subscription.toolsListChanged = toolsListChanged && m_settings.m_enableTools;
+    subscription.promptsListChanged = promptsListChanged && m_settings.m_enablePrompts;
+    subscription.resourcesListChanged = resourcesListChanged && m_settings.m_enableResources;
+    if ( GUCEF_NULL != uris && m_settings.m_enableResources )
     {
         subscription.hadResourceSubscriptions = true;
         for ( CORE::CDataNode::const_iterator i = uris->ConstBegin(); i != uris->ConstEnd(); ++i )
         {
-            if ( subscription.resourceSubscriptions.size() >= m_settings.maxResourceSubscriptionsPerListen )
+            if ( subscription.resourceSubscriptions.size() >= m_settings.m_maxResourceSubscriptionsPerListen )
                 break;
             CORE::CString uri;
             CORE::CString uriProblem;
@@ -2845,7 +2845,7 @@ CMcpServer::EndSubscription( SChannelState& state, CMcpSubscription& subscriptio
         result.SetAttribute( "resultType", CORE::CVariant( CMcpResultType::Complete ) );
         CORE::CDataNode* meta = result.AddChild( "_meta", GUCEF_DATATYPE_OBJECT );
         meta->SetAttribute( CMcpMetaKeys::SubscriptionId, subscription.id );
-        if ( m_settings.includeServerInfo )
+        if ( m_settings.m_includeServerInfo )
         {
             CORE::CDataNode* serverInfo = meta->AddChild( m_serverInfoNode );
             serverInfo->SetName( CMcpMetaKeys::ServerInfo );
@@ -2913,7 +2913,7 @@ void
 CMcpServer::OnToolsListChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    if ( m_settings.enableTools )
+    if ( m_settings.m_enableTools )
         SendListChanged( CMcpMethods::NotificationToolsListChanged, 0 );
 }
 
@@ -2923,7 +2923,7 @@ void
 CMcpServer::OnResourcesListChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    if ( m_settings.enableResources )
+    if ( m_settings.m_enableResources )
         SendListChanged( CMcpMethods::NotificationResourcesListChanged, 1 );
 }
 
@@ -2933,7 +2933,7 @@ void
 CMcpServer::OnPromptsListChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    if ( m_settings.enablePrompts )
+    if ( m_settings.m_enablePrompts )
         SendListChanged( CMcpMethods::NotificationPromptsListChanged, 2 );
 }
 
@@ -3141,7 +3141,7 @@ CMcpServer::ProcessContextNews( void )
         CMcpRequestContext::SProgress progress;
         if ( context.TakePendingProgress( progress ) )
         {
-            if ( !inFlight->hasSentProgress || now >= inFlight->lastProgressInMs + m_settings.progressMinIntervalMs )
+            if ( !inFlight->hasSentProgress || now >= inFlight->lastProgressInMs + m_settings.m_progressMinIntervalMs )
             {
                 inFlight->hasHeldProgress = false;
                 m_heldProgress.erase( inFlight );
@@ -3169,7 +3169,7 @@ CMcpServer::ProcessHeldProgress( UInt64 now )
         return;
     GUCEF::vector< SInFlight* > due;
     for ( GUCEF::set< SInFlight* >::iterator i = m_heldProgress.begin(); i != m_heldProgress.end(); ++i )
-        if ( now >= (*i)->lastProgressInMs + m_settings.progressMinIntervalMs )
+        if ( now >= (*i)->lastProgressInMs + m_settings.m_progressMinIntervalMs )
             due.push_back( (*i) );
     for ( size_t i=0; i<due.size(); ++i )
     {
@@ -3332,7 +3332,7 @@ CMcpServer::RunInProcess( SDispatch& dispatch, CMcpOperationTaskData& call, UInt
     dispatch.context->SetPulseGenerator( localPulseGenerator );
 
     call.RunHandler();
-    const UInt64 deadline = dispatch.startInMs + ( maxDurationMs > 0 ? maxDurationMs : m_settings.maxRequestDurationMs );
+    const UInt64 deadline = dispatch.startInMs + ( maxDurationMs > 0 ? maxDurationMs : m_settings.m_maxRequestDurationMs );
     while ( !dispatch.context->IsCompleted() )
     {
         if ( NowMonotonicMs() >= deadline )
@@ -3368,7 +3368,7 @@ CMcpServer::CallTool( const CORE::CString& name             ,
 
     CIMcpAccessPolicyPtr holder;
     const CIMcpAccessPolicy& policy = GetPolicy( holder );
-    if ( !m_settings.enableTools )
+    if ( !m_settings.m_enableTools )
     {
         error = "Method not found: tools are not enabled";
         RaiseRequestFinished( dispatch, MCP_OUTCOME_PROTOCOL_ERROR, MCP_ERROR_METHOD_NOT_FOUND );
@@ -3487,7 +3487,7 @@ CMcpServer::ReadResource( const CORE::CString& requestedUri, const CMcpPrincipal
     const CIMcpAccessPolicy& policy = GetPolicy( holder );
     CMcpOperationTaskData call;
     CMcpResourceRegistry::EResolveResult resolved = CMcpResourceRegistry::RESOLVE_NONE;
-    if ( m_settings.enableResources )
+    if ( m_settings.m_enableResources )
         resolved = m_resourceRegistry.Resolve( uri, dispatch.resource, dispatch.resourceTemplate, call.variables );
     if ( CMcpResourceRegistry::RESOLVE_NONE == resolved || !policy.IsResourceVisible( principal, uri ) )
     {
@@ -3545,7 +3545,7 @@ CMcpServer::GetPrompt( const CORE::CString& name, const CORE::CValueList& argume
 
     CIMcpAccessPolicyPtr holder;
     const CIMcpAccessPolicy& policy = GetPolicy( holder );
-    const bool promptFound = m_settings.enablePrompts && m_promptRegistry.TryGet( name, dispatch.prompt );
+    const bool promptFound = m_settings.m_enablePrompts && m_promptRegistry.TryGet( name, dispatch.prompt );
     if ( !promptFound || !policy.IsPromptVisible( principal, *dispatch.prompt ) )
     {
         NoteNotVisible( dispatch, promptFound );

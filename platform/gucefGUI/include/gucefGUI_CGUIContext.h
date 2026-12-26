@@ -844,6 +844,24 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
 
     bool IsKeyboardInputPassThrough( void ) const;
 
+    /**
+     *  A layer that passes the pointer on lets lower layers keep taking pointer input and drawing their cursor, while
+     *  its own widgets remain interactive where they sit. False by default
+     */
+    void SetPointerInputPassThrough( bool passThrough );
+
+    bool IsPointerInputPassThrough( void ) const;
+
+    /**
+     *  Whether pointer events coming from the platform input adapter are forwarded into this context. True by default
+     */
+    void SetPointerInputFromAdapterEnabled( bool enabled );
+
+    bool IsPointerInputFromAdapterEnabled( void ) const;
+
+    /** Whether a higher layer with pointer pass-through is currently hovering, pressing, or showing a popup at the pointer */
+    bool HasHigherLayerHandlingPointerAtCursor( void ) const;
+
     /** Whether a higher layer of the window takes the pointer */
     bool HasHigherLayerTakingPointerInput( void ) const;
 
@@ -1116,6 +1134,8 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     TCursorShape m_cursorShapeOverride;
     bool m_cursorShapeOverridden;
     bool m_keyboardPassThrough;
+    bool m_pointerPassThrough;
+    bool m_adapterPointerEnabled;
     UInt32 m_previewConsumedButtons;    /**< the buttons whose press a preview consumed: their release is not for the widgets either */
     Int32 m_pointerX;
     Int32 m_pointerY;

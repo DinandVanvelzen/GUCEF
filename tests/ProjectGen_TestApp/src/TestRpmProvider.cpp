@@ -177,8 +177,9 @@ SixPackagePrimary( void )
 
 /*-------------------------------------------------------------------------*/
 
+template < typename TPackageVec >
 static bool
-HasPackage( const std::vector< CPackageRecord >& packages, const CORE::CString& name, CPackageRecord& found )
+HasPackage( const TPackageVec& packages, const CORE::CString& name, CPackageRecord& found )
 {GUCEF_TRACE;
 
     for ( size_t i=0; i<packages.size(); ++i )
@@ -305,7 +306,7 @@ PerformRpmProviderTests( void )
         CORE::CString path = CORE::CombinePath( dir, "primary.xml" );
         ASSERT_TRUE( CORE::WriteStringAsTextFile( path, SixPackagePrimary() ) );
 
-        std::vector< CPackageRecord > packages;
+        RPMPACKAGES::TPackageRecordVector packages;
         ASSERT_TRUE( RPMPACKAGES::ReadPrimary( path, "x86_64", packages ) );
         // source and other architectures are left out, noarch is in
         ASSERT_TRUE( 4 == packages.size() );
@@ -328,7 +329,7 @@ PerformRpmProviderTests( void )
         ASSERT_TRUE( found.provides.count( "gucef-module(gucefMT)" ) == 0 );
 
         // requirements: no rpm internals and no file paths
-        std::vector< CPackageRecord >::const_iterator i = packages.begin();
+        RPMPACKAGES::TPackageRecordVector::const_iterator i = packages.begin();
         bool sawRequires = false;
         while ( i != packages.end() )
         {
@@ -344,14 +345,14 @@ PerformRpmProviderTests( void )
         ASSERT_TRUE( sawRequires );
 
         // of the two versions of a package the newest is taken
-        std::vector< CPackageRecord > newest = RPMPACKAGES::SelectNewest( packages );
+        RPMPACKAGES::TPackageRecordVector newest = RPMPACKAGES::SelectNewest( packages );
         ASSERT_TRUE( 3 == newest.size() );
         ASSERT_TRUE( HasPackage( newest, "gucefcore", found ) );
         ASSERT_TRUE( found.version == "0.1.0+200.gbbbb-1" );
         ASSERT_TRUE( found.location == "Packages/gucefcore-new.rpm" );
 
         // a repository for another architecture
-        std::vector< CPackageRecord > arm;
+        RPMPACKAGES::TPackageRecordVector arm;
         ASSERT_TRUE( RPMPACKAGES::ReadPrimary( path, "aarch64", arm ) );
         ASSERT_TRUE( 2 == arm.size() );
         ASSERT_TRUE( HasPackage( arm, "gucefother", found ) );

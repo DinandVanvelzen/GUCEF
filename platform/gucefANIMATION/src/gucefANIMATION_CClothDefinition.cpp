@@ -94,6 +94,14 @@ AllBelow( const CClothDefinition::TUInt32Vector& values, size_t limit )
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+CClothDefinition::SWeightMap::SWeightMap( void )
+    : name()
+    , values()
+{GUCEF_TRACE;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CClothDefinition::SParameter::SParameter( void )
     : name()
     , low( 0.0f )

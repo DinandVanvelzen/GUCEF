@@ -221,6 +221,9 @@ class GUCEF_CORE_PUBLIC_CPP CUtf32String
      */
     UInt32* Reserve( const UInt32 bufferSizeInCodePoints, Int32 newLength = -1 );
 
+    /** Returns a UTF-8 encoded CUtf8String */
+    CUtf8String ToUtf8String( void ) const;
+
     /** Returns a UTF-8 encoded std::string */
     std::string STL_String( void ) const;
 

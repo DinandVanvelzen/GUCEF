@@ -25,10 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <string>
-#include <vector>
-#include <map>
-
 #ifndef GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
 #include "gucefProjectGen_CIPackageProvider.h"
 #define GUCEF_PROJECTGEN_CIPACKAGEPROVIDER_H
@@ -58,14 +54,14 @@ struct PROJECTGENNUGETPACKAGES_EXPORT_CPP SRegistrationEntry
 {
     SRegistrationEntry( void );
 
-    std::string id;
-    std::string version;
-    std::string hash;                           /**< base64 hash of the .nupkg when the feed has it */
-    std::string hashAlgorithm;                  /**< SHA512 for nuget.org */
-    std::vector< std::string > dependencies;    /**< the ids of the packages it depends on, of all target frameworks */
+    CORE::CString id;
+    CORE::CString version;
+    CORE::CString hash;                         /**< base64 hash of the .nupkg when the feed has it */
+    CORE::CString hashAlgorithm;                /**< SHA512 for nuget.org */
+    CORE::CString::StringVector dependencies;   /**< the ids of the packages it depends on, of all target frameworks */
     bool listed;
 };
-typedef std::vector< SRegistrationEntry > TRegistrationEntryVector;
+typedef GUCEF::vector< SRegistrationEntry > TRegistrationEntryVector;
 
 /*-------------------------------------------------------------------------*/
 
@@ -150,17 +146,17 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CNuGetPackageProvider : public CIPackag
                            CPackageContent& content      ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** The URL of the first resource of the types, in the order of the types, in a service index. False when it has none */
-    static bool FindResource( const CJsonValue& serviceIndex                ,
-                              const std::vector< std::string >& types       ,
-                              std::string& url                              );
+    static bool FindResource( const CJsonValue& serviceIndex                 ,
+                              const CORE::CString::StringVector& types       ,
+                              CORE::CString& url                             );
 
     /**
      *  Collects the versions a registration index or page lists. Pages that do not carry their items are added to
      *  pageUrls, to be downloaded and collected in turn
      */
-    static void CollectRegistrationEntries( const CJsonValue& node                  ,
-                                            TRegistrationEntryVector& entries       ,
-                                            std::vector< std::string >& pageUrls    );
+    static void CollectRegistrationEntries( const CJsonValue& node                   ,
+                                            TRegistrationEntryVector& entries        ,
+                                            CORE::CString::StringVector& pageUrls    );
 
     /** The highest listed version. A version with a pre-release label counts only when includePrerelease is set */
     static bool SelectNewest( const TRegistrationEntryVector& entries ,
@@ -168,7 +164,7 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CNuGetPackageProvider : public CIPackag
                               SRegistrationEntry& selected            );
 
     /** The location of a package file below the PackageBaseAddress of the feed: <id>/<version>/<id>.<version>.nupkg, in lower case */
-    static CORE::CString GetPackageLocation( const std::string& id, const std::string& version );
+    static CORE::CString GetPackageLocation( const CORE::CString& id, const CORE::CString& version );
 
     /** The dir below the dir of the feed in which Describe() puts the mapped files of all packages */
     static const CORE::CString& GetPrefixDirName( void );
@@ -205,7 +201,7 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CNuGetPackageProvider : public CIPackag
     private:
 
     CORE::CString m_feedType;
-    std::map< CORE::CString, CORE::CString > m_baseAddresses;
+    CORE::CStringMap m_baseAddresses;
 };
 
 /*-------------------------------------------------------------------------//

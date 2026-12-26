@@ -61,8 +61,10 @@ class GUCEF_AUDIO_PUBLIC_CPP IAudioCaptureConsumer
     public:
 
     /** What comes with a block of captured audio */
-    struct SCaptureBlockInfo
+    class SCaptureBlockInfo
     {
+        public:
+
         /**
          *  Absolute position of the first frame of the block at the processing rate. Continuous from block to block; after
          *  an overrun it jumps forward by the frames that were lost (an estimate from the monotonic clock: devices do not

@@ -780,7 +780,7 @@ PerformMcpHttpConversationTests( void )
         {
             GUCEF_TESTFW_SKIP_IF( !McpTestJsonAvailable(), "the json codec plugin is not available" );
             COM::CMcpServerSettings serverSettings;
-            serverSettings.progressMinIntervalMs = 0;
+            serverSettings.m_progressMinIntervalMs = 0;
             CMcpHttpTestRig rig;
             ASSERT_TRUE( rig.Start( GUCEF_NULL, false, &serverSettings ) );
             rig.count->steps = 5;
@@ -822,7 +822,7 @@ PerformMcpHttpConversationTests( void )
         {
             GUCEF_TESTFW_SKIP_IF( !McpTestJsonAvailable(), "the json codec plugin is not available" );
             COM::CMcpServerSettings serverSettings;
-            serverSettings.progressMinIntervalMs = 0;
+            serverSettings.m_progressMinIntervalMs = 0;
             CMcpHttpTestRig rig;
             ASSERT_TRUE( rig.Start( GUCEF_NULL, false, &serverSettings ) );
             rig.count->stepMs = 20;

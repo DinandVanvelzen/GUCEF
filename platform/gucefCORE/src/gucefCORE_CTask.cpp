@@ -668,10 +668,15 @@ CTask::ClearUseState( void )
     taskConsumer.Unlink();
 
     // A task of a pool lives in the free list of that pool, and it is reset or destroyed by that free list
-    // (CThreadPool::m_allTaskObjs): the last reference to the pool, let go of here, would destroy the free list and this
-    // task with it while both are still at work. The task manager takes such a last reference over
+    // (CThreadPool::m_allTaskObjs): guard against deleting the pool while this task is unwinding its reference
+    // (CThreadPool::DestroyObject() defers deletion to the task manager when HasActiveTaskClear() is true)
     if ( !threadPool.IsNULL() )
-        CCoreGlobal::Instance()->GetTaskManager().ReleaseThreadPoolReference( threadPool );
+    {
+        CThreadPool* rawPool = threadPool.GetPointerAlways();
+        rawPool->BeginTaskClear();
+        threadPool.Unlink();
+        rawPool->EndTaskClear();
+    }
 }
 
 /*-------------------------------------------------------------------------*/

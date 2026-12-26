@@ -94,8 +94,10 @@ class GUCEF_SFX_PUBLIC_CPP CGasDefinition : public CORE::CIDataNodeSerializable
     public:
 
     /** A turbulence band: curl noise whose strength follows the density and the temperature */
-    struct GUCEF_SFX_PUBLIC_CPP STurbulence
+    class GUCEF_SFX_PUBLIC_CPP STurbulence
     {
+        public:
+
         bool enabled;
         Float32 frequency;                  /**< noise cells per metre */
         Float32 speed;                      /**< noise cells per second */
@@ -111,8 +113,10 @@ class GUCEF_SFX_PUBLIC_CPP CGasDefinition : public CORE::CIDataNodeSerializable
      *  Adds gas to the grid: a sphere, or the particles of a PARTICLE layer of the same effect (a source particle puts
      *  its amounts into the cells around it).
      */
-    struct GUCEF_SFX_PUBLIC_CPP SSource
+    class GUCEF_SFX_PUBLIC_CPP SSource
     {
+        public:
+
         CORE::CString particleLayer;        /**< name of a PARTICLE layer of the effect; empty: the sphere */
         Float32 position[ 3 ];              /**< centre of the sphere, in the frame of the grid */
         Float32 radius;                     /**< of the sphere, metres */
@@ -133,8 +137,10 @@ class GUCEF_SFX_PUBLIC_CPP CGasDefinition : public CORE::CIDataNodeSerializable
         SSource( void );
     };
 
-    struct GUCEF_SFX_PUBLIC_CPP SLight
+    class GUCEF_SFX_PUBLIC_CPP SLight
     {
+        public:
+
         bool enabled;
         bool fromScene;                     /**< the direction and colour come from the scene's directional light */
         Float32 direction[ 3 ];             /**< from the volume towards the light */
@@ -146,8 +152,10 @@ class GUCEF_SFX_PUBLIC_CPP CGasDefinition : public CORE::CIDataNodeSerializable
     };
 
     /** A key of the temperature ramp: the colour of the emission at the normalised temperature t */
-    struct GUCEF_SFX_PUBLIC_CPP SRampKey
+    class GUCEF_SFX_PUBLIC_CPP SRampKey
     {
+        public:
+
         Float32 t;
         Float32 colour[ 3 ];
         SRampKey( void );
@@ -162,38 +170,38 @@ class GUCEF_SFX_PUBLIC_CPP CGasDefinition : public CORE::CIDataNodeSerializable
     static const UInt32 LightCount = 2;
     static const UInt32 TurbulenceCount = 2;
 
-    Float32 extents[ 3 ];                   /**< metres: the size of the grid */
-    Float32 pivot[ 3 ];                     /**< metres: the centre of the grid in the frame of the layer */
-    UInt32 resolutionMaxAxis;               /**< cells along the longest axis */
-    Float32 lightingResMult;                /**< resolution of the light transmittance grid relative to the grid */
-    Float32 deltaTimeScale;
-    bool overrideDeltaTime;                 /**< the time step is staticDeltaTime instead of the time of the frame */
-    Float32 staticDeltaTime;
-    Float32 densityBuoyancy;                /**< see the model: a positive value pulls density down */
-    Float32 temperatureBuoyancy;
-    Float32 gravity[ 3 ];                   /**< metres per second per second, added to the velocity */
-    Float32 vorticityConfinement;
-    Float32 velocityDissipation;
-    Float32 densityDissipation;
-    Float32 temperatureDissipation;
-    TGasDissipationModel dissipationModel;
-    UInt32 pressureIterations;
-    Float32 pressureRelaxation;
-    bool openBoundary[ 6 ];                 /**< -x +x -y +y -z +z: open faces let gas leave (pressure 0); closed ones stop it */
-    STurbulence turbulence[ 2 ];
-    TSourceVector sources;
+    Float32 m_extents[ 3 ];                   /**< metres: the size of the grid */
+    Float32 m_pivot[ 3 ];                     /**< metres: the centre of the grid in the frame of the layer */
+    UInt32 m_resolutionMaxAxis;               /**< cells along the longest axis */
+    Float32 m_lightingResMult;                /**< resolution of the light transmittance grid relative to the grid */
+    Float32 m_deltaTimeScale;
+    bool m_overrideDeltaTime;                 /**< the time step is staticDeltaTime instead of the time of the frame */
+    Float32 m_staticDeltaTime;
+    Float32 m_densityBuoyancy;                /**< see the model: a positive value pulls density down */
+    Float32 m_temperatureBuoyancy;
+    Float32 m_gravity[ 3 ];                   /**< metres per second per second, added to the velocity */
+    Float32 m_vorticityConfinement;
+    Float32 m_velocityDissipation;
+    Float32 m_densityDissipation;
+    Float32 m_temperatureDissipation;
+    TGasDissipationModel m_dissipationModel;
+    UInt32 m_pressureIterations;
+    Float32 m_pressureRelaxation;
+    bool m_openBoundary[ 6 ];                 /**< -x +x -y +y -z +z: open faces let gas leave (pressure 0); closed ones stop it */
+    STurbulence m_turbulence[ 2 ];
+    TSourceVector m_sources;
 
     // drawing
-    Float32 densityRange[ 2 ];              /**< density that is clear and density that is fully opaque scale, for the display */
-    Float32 temperatureRange[ 2 ];          /**< temperature mapped to ramp 0 and ramp 1 */
-    Float32 densityGain;                    /**< extinction per unit density per metre */
-    Float32 densityAlbedo;                  /**< scattering albedo of the lit smoke */
-    Float32 temperatureColourGain;          /**< factor of the emission colour */
-    Float32 temperatureOpacityGain;         /**< extinction per unit of the normalised temperature per metre, added */
-    Float32 stepSizeMult;                   /**< of the march step, in cells */
-    TRampKeyVector temperatureRamp;
-    Float32 colourTint[ 4 ];
-    SLight lights[ 2 ];
+    Float32 m_densityRange[ 2 ];              /**< density that is clear and density that is fully opaque scale, for the display */
+    Float32 m_temperatureRange[ 2 ];          /**< temperature mapped to ramp 0 and ramp 1 */
+    Float32 m_densityGain;                    /**< extinction per unit density per metre */
+    Float32 m_densityAlbedo;                  /**< scattering albedo of the lit smoke */
+    Float32 m_temperatureColourGain;          /**< factor of the emission colour */
+    Float32 m_temperatureOpacityGain;         /**< extinction per unit of the normalised temperature per metre, added */
+    Float32 m_stepSizeMult;                   /**< of the march step, in cells */
+    TRampKeyVector m_temperatureRamp;
+    Float32 m_colourTint[ 4 ];
+    SLight m_lights[ 2 ];
 
     CGasDefinition( void );
     CGasDefinition( const CGasDefinition& src );

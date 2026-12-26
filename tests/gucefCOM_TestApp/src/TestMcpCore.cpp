@@ -226,8 +226,8 @@ PerformMcpCoreTests( void )
 
             // a disabled registry is left out, and so is serverInfo when asked
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.enablePrompts = false;
-            settings.includeServerInfo = false;
+            settings.m_enablePrompts = false;
+            settings.m_includeServerInfo = false;
             rig.SetSettings( settings );
             ASSERT_TRUE( rig.Call( "2", McpTestRequest( "2", "server/discover" ), response ) );
             result = ResultOf( response );
@@ -324,7 +324,7 @@ PerformMcpCoreTests( void )
 
             // pages of 2
             COM::CMcpServerSettings settings = first.server->GetSettings();
-            settings.pageSize = 2;
+            settings.m_pageSize = 2;
             first.SetSettings( settings );
             CORE::CString collected;
             CORE::CString cursor;
@@ -475,7 +475,7 @@ PerformMcpCoreTests( void )
 
             // without validation the server sends what the tool gave
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.validateStructuredOutput = false;
+            settings.m_validateStructuredOutput = false;
             rig.SetSettings( settings );
             ASSERT_TRUE( rig.Call( "3", McpTestRequest( "3", "tools/call", "\"name\":\"sum_wrong\",\"arguments\":{\"a\":2,\"b\":40}" ), response ) && ResultType( response ) == "complete" );
         }
@@ -652,7 +652,7 @@ PerformMcpCoreTests( void )
         {
             CMcpTestRig rig;
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.requestStateTtlMs = 150;
+            settings.m_requestStateTtlMs = 150;
             rig.SetSettings( settings );
             ASSERT_TRUE( RegisterTestTool( rig, GUCEF_NEW CMcpTestTool( "ask", CMcpTestTool::ASK_NAME ) ) );
             CORE::CDataNode response;
@@ -821,7 +821,7 @@ PerformMcpCoreTests( void )
         {
             CMcpTestRig rig;
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.progressMinIntervalMs = 40;
+            settings.m_progressMinIntervalMs = 40;
             rig.SetSettings( settings );
             CMcpTestTool* count = GUCEF_NEW CMcpTestTool( "count", CMcpTestTool::COUNT, COM::MCP_EXECUTION_THREAD_POOL );
             count->steps = 60;
@@ -950,7 +950,7 @@ PerformMcpCoreTests( void )
         {
             CMcpTestRig rig;
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.maxSubscriptionsPerChannel = 1;
+            settings.m_maxSubscriptionsPerChannel = 1;
             rig.SetSettings( settings );
             CORE::CDataNode response;
             ASSERT_TRUE( rig.Call( "1", McpTestRequest( "1", "subscriptions/listen" ), response ) && -32602 == McpTestErrorCode( response ) );
@@ -1112,11 +1112,11 @@ PerformMcpCoreTests( void )
         {
             CMcpTestRig rig;
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.maxInFlightPerChannel = 1;
-            settings.toolCallsPerSecond = 1;
-            settings.toolCallBurst = 2;
-            settings.maxMessageBytes = 2048;
-            settings.maxJsonDepth = 16;
+            settings.m_maxInFlightPerChannel = 1;
+            settings.m_toolCallsPerSecond = 1;
+            settings.m_toolCallBurst = 2;
+            settings.m_maxMessageBytes = 2048;
+            settings.m_maxJsonDepth = 16;
             rig.SetSettings( settings );
             CMcpTestTool* deferred = GUCEF_NEW CMcpTestTool( "later", CMcpTestTool::DEFERRED );
             ASSERT_TRUE( RegisterTestTool( rig, deferred ) );
@@ -1324,8 +1324,8 @@ PerformMcpCoreTests( void )
             CORE::CString error;
             ASSERT_TRUE( rig.server->GetResourceRegistry().RegisterResource( COM::CIMcpResourcePtr( GUCEF_NEW CMcpTestResource( "test://readme", "readme" ) ), error ) );
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.toolCallsPerSecond = 0;
-            settings.progressMinIntervalMs = 1;
+            settings.m_toolCallsPerSecond = 0;
+            settings.m_progressMinIntervalMs = 1;
             rig.SetSettings( settings );
             rig.Send( McpTestRequest( "\"s\"", "subscriptions/listen", "\"notifications\":{\"toolsListChanged\":true,\"resourceSubscriptions\":[\"test://readme\"]}" ) );
 

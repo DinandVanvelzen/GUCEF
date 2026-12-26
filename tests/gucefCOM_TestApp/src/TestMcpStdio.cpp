@@ -147,9 +147,9 @@ class CStdioFixture
         serverToClient = GUCEF_NEW CORE::CProcessPipe( read2, CORE::CProcessPipe::PIPE_READ_FROM_CHILD );
 
         COM::CMcpServerSettings settings = rig.server->GetSettings();
-        settings.stopOnStdinClosed = stopOnClose;
+        settings.m_stopOnStdinClosed = stopOnClose;
         if ( 0 != maxMessageBytes )
-            settings.maxMessageBytes = maxMessageBytes;
+            settings.m_maxMessageBytes = maxMessageBytes;
         rig.server->SetSettings( settings );
 
         CORE::CString error;
@@ -576,8 +576,8 @@ PerformMcpStdioTests( void )
             CORE::CDataNode config;
             ASSERT_TRUE( McpTestParse( "{\"McpServer\":{\"serverName\":\"configured\",\"stopOnStdinClosed\":false,\"Transports\":[{\"type\":\"stdio\",\"ignoreSigPipe\":false,\"scopes\":\"read,write\"},{\"type\":\"tcp\",\"port\":0,\"requireToken\":false}]}}", config ) );
             ASSERT_TRUE( rig.server->LoadConfig( config ) );
-            ASSERT_FALSE( rig.server->GetSettings().stopOnStdinClosed );
-            ASSERT_TRUE( rig.server->GetSettings().serverName == "configured" );
+            ASSERT_FALSE( rig.server->GetSettings().m_stopOnStdinClosed );
+            ASSERT_TRUE( rig.server->GetSettings().m_serverName == "configured" );
 
             // an unknown type is reported and the others are made
             ASSERT_TRUE( McpTestParse( "{\"McpServer\":{\"Transports\":[{\"type\":\"carrier-pigeon\"},{\"type\":\"tcp\",\"port\":0,\"requireToken\":false}]}}", config ) );

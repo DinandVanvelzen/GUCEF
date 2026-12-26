@@ -99,8 +99,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     static const char* const FileExtension;             /**< the kind extension of the file form: "<name>.guprig.<codec>" */
 
     /** An entry per row: control 'inputs[ i ]' in [ from, to ] adds slope * value + cut to 'outputs[ i ]'. The layout of the table in the file */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SConditionalTable
+    class GUCEF_ANIMATION_PUBLIC_CPP SConditionalTable
     {
+        public:
+
         TUInt16Vector inputs;
         TUInt16Vector outputs;
         TFloat32Vector from;
@@ -114,8 +116,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A block of the joint matrix. The layout of a group in the file */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SJointGroup
+    class GUCEF_ANIMATION_PUBLIC_CPP SJointGroup
     {
+        public:
+
         typedef GUCEF::vector< SJointGroup > TVector;
 
         TUInt16Vector lods;                             /**< per LOD the number of rows in use */
@@ -147,8 +151,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  'poseIndices' (see CRigLogicRbfSolver). 'targetValues' holds per pose of the solver (in the order of 'poseIndices') the values the
      *  inputs have at that pose, poseIndices.size() rows of rawControlIndices.size() values. The radius is in radians.
      */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SRbfSolver
+    class GUCEF_ANIMATION_PUBLIC_CPP SRbfSolver
     {
+        public:
+
         typedef GUCEF::vector< SRbfSolver > TVector;
 
         CORE::CString name;
@@ -171,8 +177,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  A pose of the RBF solvers: its weight (from the solver, times 'scale', times the product of the controls
      *  'inputControlIndices') is added, times 'outputControlWeights[ i ]', to the input 'outputControlIndices[ i ]'.
      */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SRbfPose
+    class GUCEF_ANIMATION_PUBLIC_CPP SRbfPose
     {
+        public:
+
         typedef GUCEF::vector< SRbfPose > TVector;
 
         Float32 scale;
@@ -192,8 +200,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  swing) blended towards the identity by its entry of 'blendWeights', see CRigLogicTwistSwing. The output joints have the
      *  quaternion rotation representation.
      */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SRotationSetup
+    class GUCEF_ANIMATION_PUBLIC_CPP SRotationSetup
     {
+        public:
+
         typedef GUCEF::vector< SRotationSetup > TVector;
 
         UInt16 twistAxis;
@@ -231,8 +241,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  A layer of a neural network: out[ r ] = activation( sum over c of weights[ r * cols + c ] * in[ c ] + biases[ r ] ) with
      *  biases.size() rows and cols = weights.size() / biases.size(). The leaky ReLU multiplies negative sums by activationParameters[ 0 ].
      */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SMlLayer
+    class GUCEF_ANIMATION_PUBLIC_CPP SMlLayer
     {
+        public:
+
         typedef GUCEF::vector< SMlLayer > TVector;
 
         TFloat32Vector weights;                         /**< rows x cols, row-major */
@@ -244,8 +256,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A neural network; maskIndex is the index into SMlBehavior::regionNames of the region whose mask weighs its outputs, InvalidIndex for none */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SMlNetwork
+    class GUCEF_ANIMATION_PUBLIC_CPP SMlNetwork
     {
+        public:
+
         typedef GUCEF::vector< SMlNetwork > TVector;
 
         SMlLayer::TVector layers;
@@ -261,8 +275,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  dependency the weight (the bits of a Float32). The dependencies are pairs (dependencySets[ i ], dependencyOperations[ i ]) of
      *  operations of the same type in earlier sets. See CRigLogicMlEvaluator.
      */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SMlOperation
+    class GUCEF_ANIMATION_PUBLIC_CPP SMlOperation
     {
+        public:
+
         typedef GUCEF::vector< SMlOperation > TVector;
 
         UInt16 type;                                    /**< EMlOperationType */
@@ -274,8 +290,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A set of operations; lodOperations holds per LOD the indices of the operations in use (a LOD beyond the list uses the last) */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SMlOperationSet
+    class GUCEF_ANIMATION_PUBLIC_CPP SMlOperationSet
     {
+        public:
+
         typedef GUCEF::vector< SMlOperationSet > TVector;
 
         SMlOperation::TVector operations;
@@ -285,8 +303,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** A machine learned behaviour type: its operation sets are evaluated in order */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SMlType
+    class GUCEF_ANIMATION_PUBLIC_CPP SMlType
     {
+        public:
+
         typedef GUCEF::vector< SMlType > TVector;
 
         SMlOperationSet::TVector sets;
@@ -299,8 +319,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
      *  the RBF solvers (see CRigLogicMlEvaluator); the operations read and write the input vector. The ML joints add the inputs they read
      *  to joint outputs after the joint groups, twists and swings (see CRigLogicMlJoints).
      */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SMlBehavior
+    class GUCEF_ANIMATION_PUBLIC_CPP SMlBehavior
     {
+        public:
+
         CORE::CString::StringVector regionNames;        /**< the mesh regions of every mesh in order, the regions of a mesh in order: one mask per region */
         SMlNetwork::TVector networks;
         SMlType::TVector types;
@@ -332,8 +354,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigLogicDefinition
     };
 
     /** Everything the definition holds; the layout of the file */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SContent
+    class GUCEF_ANIMATION_PUBLIC_CPP SContent
     {
+        public:
+
         CORE::CString name;
         UInt32 lodCount;
         bool clampRawControls;                          /**< raw control values are limited to [ 0, 1 ] after the mapping from the GUI controls */

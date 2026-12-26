@@ -178,10 +178,14 @@ CBinaryWireReader::ReadFixed64( UInt64& value )
     if ( m_failed || m_size - m_pos < 8 )
         return Fail();
     const UInt8* src = m_data + m_pos;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( &value, src, 8 );
+    #else
     UInt64 result = 0;
     for ( Int32 i=7; i>=0; --i )
         result = ( result << 8 ) | src[ i ];
     value = result;
+    #endif
     m_pos += 8;
     return true;
 }
@@ -392,8 +396,12 @@ CBinaryWireReader::ReadString( CString& str )
         str.Clear();
         return true;
     }
+    #if ( GUCEF_DEFAULT_STRING_FORMAT == GUCEF_DATATYPE_UTF8_STRING )
+    str.Set( utf8, size );
+    #else
     CUtf8String text( utf8, size );
     str = ToString( text );
+    #endif
     return true;
 }
 
@@ -575,7 +583,16 @@ CBinaryWireReader::ReadVariant( CVariant& value, bool linkBinary )
             UInt32 size = 0;
             if ( !ReadUtf8( utf8, size ) )
                 return false;
-            value = CUtf8String( utf8, size );
+            if ( 0 == size )
+            {
+                value.Set( GUCEF_NULL, 0, GUCEF_DATATYPE_UTF8_STRING, false );
+                return true;
+            }
+            void* dst = value.PreAllocateDynamicMemory( size + 1u, GUCEF_DATATYPE_UTF8_STRING );
+            if ( GUCEF_NULL == dst )
+                return Fail();
+            memcpy( dst, utf8, size );
+            static_cast< char* >( dst )[ size ] = '\0';
             return true;
         }
         case GUCEF_DATATYPE_BINARY_BLOB:
@@ -660,10 +677,17 @@ CBinaryWireReader::ReadVariant( CVariant& value, bool linkBinary )
             UInt32 size = 0;
             if ( !ReadUtf8( utf8, size ) )
                 return false;
+            #if ( GUCEF_DEFAULT_STRING_FORMAT == GUCEF_DATATYPE_UTF8_STRING )
+            CString text;
+            if ( size > 0 )
+                text.Set( utf8, size );
+            CVariant parsed( typeId, text );
+            #else
             CVariant parsed( typeId, ToString( CUtf8String( utf8, size ) ) );
+            #endif
             if ( typeId != parsed.GetTypeId() )
                 return Fail();
-            value = parsed;
+            parsed.TransferOwnershipTo( value );
             return true;
         }
     }

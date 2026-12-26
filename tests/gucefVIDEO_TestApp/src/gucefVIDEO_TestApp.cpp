@@ -59,6 +59,7 @@
 #include "TestVideoPlayback.h"
 #include "TestVideoSmacker.h"
 #include "TestVideoWebm.h"
+#include "TestVideoConverter.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -97,6 +98,7 @@ GUCEF_OSMAIN_BEGIN
         PerformVideoPlaybackTests();
         PerformVideoSmackerTests();
         PerformVideoWebmTests();
+        PerformVideoConverterTests();
 
         GUCEF_TESTFW_WRITE_RESULTS( xmlPath.C_String() );
         return GUCEF_TESTFW_EXITCODE;

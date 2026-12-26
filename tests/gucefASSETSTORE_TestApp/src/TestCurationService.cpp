@@ -163,8 +163,8 @@ AssetIdOf( CIAssetStoreService& service, const CString& packId, const CString& n
     if ( ASSETSTORE_STATUS_OK != service.GetAssets( packId, CString::Empty, 0, assets ) )
         return CString::Empty;
     for ( size_t a=0; a<assets.entries.size(); ++a )
-        if ( assets.entries[ a ].name == name )
-            return assets.entries[ a ].assetId;
+        if ( assets.entries[ a ].m_name == name )
+            return assets.entries[ a ].m_assetId;
     return CString::Empty;
 }
 
@@ -172,12 +172,12 @@ UInt32
 CountHits( CIAssetStoreService& service, const CString& text, const CString& resultKind )
 {
     CAssetSearchQuery query;
-    query.text = text;
-    query.resultKind = resultKind;
+    query.m_text = text;
+    query.m_resultKind = resultKind;
     CAssetSearchResultPage page;
     if ( ASSETSTORE_STATUS_OK != service.Search( query, page ) )
         return 0;
-    return (UInt32) page.hits.size();
+    return (UInt32) page.m_hits.size();
 }
 
 bool
@@ -199,18 +199,18 @@ SignatureOf( CIAssetStoreService& service, const CString& packId )
     CAssetPackRecord pack;
     if ( ASSETSTORE_STATUS_OK != service.GetPack( packId, pack ) )
         return CString::Empty;
-    CString text = pack.title + "|" + CAssetCatalogue::JoinLines( pack.sourceTags ) + "|" + CAssetCatalogue::JoinSet( pack.categories ) + "|" +
-                   CAssetCatalogue::JoinSet( pack.themes ) + "|";
+    CString text = pack.m_title + "|" + CAssetCatalogue::JoinLines( pack.m_sourceTags ) + "|" + CAssetCatalogue::JoinSet( pack.m_categories ) + "|" +
+                   CAssetCatalogue::JoinSet( pack.m_themes ) + "|";
     const char* const names[] = { "SM_Tree_01", "SM_Rock_01" };
     for ( UInt32 n=0; n<2; ++n )
     {
         CAssetRecord asset;
         if ( ASSETSTORE_STATUS_OK != service.GetAsset( AssetIdOf( service, packId, names[ n ] ), asset ) )
             return CString::Empty;
-        text += asset.name + "=" + asset.categoryId + ":";
-        for ( size_t k=0; k<asset.keywords.size(); ++k )
-            if ( "tag" == asset.keywords[ k ].field )
-                text += asset.keywords[ k ].original + ",";
+        text += asset.m_name + "=" + asset.m_categoryId + ":";
+        for ( size_t k=0; k<asset.m_keywords.size(); ++k )
+            if ( "tag" == asset.m_keywords[ k ].field )
+                text += asset.m_keywords[ k ].original + ",";
         text += ";";
     }
     return text;
@@ -254,14 +254,14 @@ RunCuration( CIAssetStoreService& service, const CString& packId, const CString&
     CAssetPackRecord pack;
     if ( ASSETSTORE_STATUS_OK != service.GetPack( packId, pack ) )
         return "GetPack";
-    pack.title = "Ancient Grove";
-    pack.sourceTags.clear();
-    pack.sourceTags.push_back( "woodland" );
+    pack.m_title = "Ancient Grove";
+    pack.m_sourceTags.clear();
+    pack.m_sourceTags.push_back( "woodland" );
     CAssetServiceResult outcome;
     if ( ASSETSTORE_STATUS_REFUSED != service.UpdatePackMetadata( CString::Empty, pack, page.revision + 1000, outcome ) || 0 != outcome.message.HasSubstr( "conflict" ) )
         return "a stale revision was not a conflict: " + outcome.message;
     CAssetPackRecord licensed( pack );
-    licensed.licence.licenceClass = "owned";
+    licensed.m_licence.m_licenceClass = "owned";
     if ( ASSETSTORE_STATUS_REFUSED != service.UpdatePackMetadata( CString::Empty, licensed, 0, outcome ) )
         return "a change of the licence class was not refused";
     if ( ASSETSTORE_STATUS_OK != service.UpdatePackMetadata( label + "-meta", pack, page.revision, outcome ) || 0 == outcome.revision )

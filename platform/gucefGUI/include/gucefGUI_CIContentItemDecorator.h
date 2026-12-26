@@ -93,8 +93,10 @@ class GUCEF_GUI_PUBLIC_CPP CIContentItemDecorator : public CORE::CObservingNotif
      *  An item in view as the form asks for it. Path, name, directory and type are what the form knows; the rest is what the
      *  form shows now and what the decorator changes (it starts as the last answer)
      */
-    struct GUCEF_GUI_PUBLIC_CPP SDecoratedItem
+    class GUCEF_GUI_PUBLIC_CPP SDecoratedItem
     {
+        public:
+
         CString path;               /**< a path of the file system of the root the form browses */
         CString name;
         bool isDirectory;
@@ -107,7 +109,7 @@ class GUCEF_GUI_PUBLIC_CPP CIContentItemDecorator : public CORE::CObservingNotif
 
         SDecoratedItem( void );
     };
-    typedef struct SDecoratedItem TDecoratedItem;
+    typedef class SDecoratedItem TDecoratedItem;
     typedef GUCEF::vector< TDecoratedItem > TDecoratedItemVector;
 
     CIContentItemDecorator( void );

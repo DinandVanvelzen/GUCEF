@@ -24,6 +24,7 @@
 
 #include <ctype.h>
 #include <limits.h>
+#include <stddef.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -365,13 +366,13 @@ ReadAllInput( CORE::TIOAccess* input, UInt8** outData, size_t* outSize )
             UInt8* newBuffer = GUCEF_NULL;
             if ( newCapacity < capacity || newCapacity < totalSize + ReadChunkSize )
             {
-                free( buffer );
+                GUCEF_FREE( buffer );
                 return false;
             }
-            newBuffer = (UInt8*) realloc( buffer, newCapacity );
+            newBuffer = (UInt8*) GUCEF_REALLOC( buffer, newCapacity );
             if ( GUCEF_NULL == newBuffer )
             {
-                free( buffer );
+                GUCEF_FREE( buffer );
                 return false;
             }
             buffer = newBuffer;
@@ -386,7 +387,7 @@ ReadAllInput( CORE::TIOAccess* input, UInt8** outData, size_t* outSize )
 
     if ( 0 == totalSize )
     {
-        free( buffer );
+        GUCEF_FREE( buffer );
         return false;
     }
 
@@ -550,14 +551,14 @@ AllocateSingleLevelFrame( TImageFrame* frame,
     if ( 0 == bufferSize || bufferSize > GUCEF_UINT32MAX )
         return false;
 
-    mipLevel = (TImageMipMapLevel*) calloc( 1, sizeof( TImageMipMapLevel ) );
+    mipLevel = (TImageMipMapLevel*) GUCEF_CALLOC( 1, sizeof( TImageMipMapLevel ) );
     if ( GUCEF_NULL == mipLevel )
         return false;
 
-    mipLevel->pixelData = malloc( (size_t) bufferSize );
+    mipLevel->pixelData = GUCEF_MALLOC( (size_t) bufferSize );
     if ( GUCEF_NULL == mipLevel->pixelData )
     {
-        free( mipLevel );
+        GUCEF_FREE( mipLevel );
         return false;
     }
 
@@ -594,7 +595,7 @@ DecodeSingleFrameWebP( const UInt8* data, size_t dataSize, const WebPBitstreamFe
     if ( 0 == width || 0 == height || width > MaxWebPDimension || height > MaxWebPDimension )
         return GUCEF_NULL;
 
-    image = (TImage*) calloc( 1, sizeof( TImage ) );
+    image = (TImage*) GUCEF_CALLOC( 1, sizeof( TImage ) );
     if ( GUCEF_NULL == image )
         return GUCEF_NULL;
 
@@ -603,17 +604,17 @@ DecodeSingleFrameWebP( const UInt8* data, size_t dataSize, const WebPBitstreamFe
     image->imageInfo.nrOfFramesInImage = 1;
     image->imageInfo.loopCount = 0;
 
-    image->frames = (TImageFrame*) calloc( 1, sizeof( TImageFrame ) );
+    image->frames = (TImageFrame*) GUCEF_CALLOC( 1, sizeof( TImageFrame ) );
     if ( GUCEF_NULL == image->frames )
     {
-        free( image );
+        GUCEF_FREE( image );
         return GUCEF_NULL;
     }
 
     if ( !AllocateSingleLevelFrame( &image->frames[ 0 ], width, height, storageFormat, 0 ) )
     {
-        free( image->frames );
-        free( image );
+        GUCEF_FREE( image->frames );
+        GUCEF_FREE( image );
         return GUCEF_NULL;
     }
 
@@ -691,11 +692,11 @@ DecodeAnimatedWebP( const UInt8* data, size_t dataSize )
     if ( 0 == canvasSizeBytes || canvasSizeBytes > GUCEF_UINT32MAX )
         goto Cleanup;
 
-    canvas = (UInt8*) calloc( 1, (size_t) canvasSizeBytes );
+    canvas = (UInt8*) GUCEF_CALLOC( 1, (size_t) canvasSizeBytes );
     if ( GUCEF_NULL == canvas )
         goto Cleanup;
 
-    image = (TImage*) calloc( 1, sizeof( TImage ) );
+    image = (TImage*) GUCEF_CALLOC( 1, sizeof( TImage ) );
     if ( GUCEF_NULL == image )
         goto Cleanup;
 
@@ -704,10 +705,10 @@ DecodeAnimatedWebP( const UInt8* data, size_t dataSize )
     image->imageInfo.nrOfFramesInImage = frameCount;
     image->imageInfo.loopCount = loopCount;
 
-    image->frames = (TImageFrame*) calloc( frameCount, sizeof( TImageFrame ) );
+    image->frames = (TImageFrame*) GUCEF_CALLOC( frameCount, sizeof( TImageFrame ) );
     if ( GUCEF_NULL == image->frames )
     {
-        free( image );
+        GUCEF_FREE( image );
         image = GUCEF_NULL;
         goto Cleanup;
     }
@@ -781,7 +782,7 @@ Cleanup:
         WebPDemuxReleaseIterator( &iter );
     if ( GUCEF_NULL != demux )
         WebPDemuxDelete( demux );
-    free( canvas );
+    GUCEF_FREE( canvas );
 
     if ( !ok && GUCEF_NULL != image )
     {
@@ -1122,7 +1123,7 @@ ImageStreamEncode( void* pluginData                  ,
 
     image.version = GUCEF_IMAGE_TIMAGE_VERSION;
     image.imageInfo = imageInfo;
-    image.frames = (TImageFrame*) calloc( imageInfo.nrOfFramesInImage, sizeof( TImageFrame ) );
+    image.frames = (TImageFrame*) GUCEF_CALLOC( imageInfo.nrOfFramesInImage, sizeof( TImageFrame ) );
     if ( GUCEF_NULL == image.frames )
         return 0;
 
@@ -1137,7 +1138,7 @@ ImageStreamEncode( void* pluginData                  ,
             goto Cleanup;
         }
 
-        frame->mipmapLevel = (TImageMipMapLevel*) calloc( frame->frameInfo.nrOfMipmapLevels, sizeof( TImageMipMapLevel ) );
+        frame->mipmapLevel = (TImageMipMapLevel*) GUCEF_CALLOC( frame->frameInfo.nrOfMipmapLevels, sizeof( TImageMipMapLevel ) );
         if ( GUCEF_NULL == frame->mipmapLevel )
             goto Cleanup;
 
@@ -1168,7 +1169,7 @@ ImageStreamEncode( void* pluginData                  ,
                 goto Cleanup;
 
             mipLevel->pixelDataSizeInBytes = (UInt32) pixelDataSize;
-            mipLevel->pixelData = malloc( (size_t) pixelDataSize );
+            mipLevel->pixelData = GUCEF_MALLOC( (size_t) pixelDataSize );
             if ( GUCEF_NULL == mipLevel->pixelData )
                 goto Cleanup;
 
@@ -1186,11 +1187,11 @@ Cleanup:
         if ( GUCEF_NULL != frame->mipmapLevel )
         {
             for ( n = 0; n < frame->frameInfo.nrOfMipmapLevels; ++n )
-                free( frame->mipmapLevel[ n ].pixelData );
-            free( frame->mipmapLevel );
+                GUCEF_FREE( frame->mipmapLevel[ n ].pixelData );
+            GUCEF_FREE( frame->mipmapLevel );
         }
     }
-    free( image.frames );
+    GUCEF_FREE( image.frames );
     return ok ? 1 : 0;
 }
 
@@ -1280,8 +1281,8 @@ BuildCodecLinks( void )
 {
     UInt32 i = 0;
 
-    free( codecLinks );
-    codecLinks = (CORE::TCodecPluginLink*) calloc( codecCount > 0 ? codecCount : 1, sizeof( CORE::TCodecPluginLink ) );
+    GUCEF_FREE( codecLinks );
+    codecLinks = (CORE::TCodecPluginLink*) GUCEF_CALLOC( codecCount > 0 ? codecCount : 1, sizeof( CORE::TCodecPluginLink ) );
     if ( GUCEF_NULL == codecLinks )
         return CORE::GUCEF_CODEC_STATUS_FAILED;
 
@@ -1306,7 +1307,7 @@ BuildCodecLinks( void )
 static void
 FreeCodecLinks( void )
 {
-    free( codecLinks );
+    GUCEF_FREE( codecLinks );
     codecLinks = GUCEF_NULL;
 }
 
@@ -1426,7 +1427,7 @@ CODECPLUGIN_GetCodecLink( void* plugdata                       ,
 
 UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 IMGCODECPLUGIN_FreeImageStorage( TImage* image   ,
-                                 void* imageData )
+                                 void* imageData ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
     (void) imageData;
@@ -1444,13 +1445,13 @@ IMGCODECPLUGIN_FreeImageStorage( TImage* image   ,
                 {
                     UInt32 n = 0;
                     for ( n = 0; n < frame->frameInfo.nrOfMipmapLevels; ++n )
-                        free( frame->mipmapLevel[ n ].pixelData );
-                    free( frame->mipmapLevel );
+                        GUCEF_FREE( frame->mipmapLevel[ n ].pixelData );
+                    GUCEF_FREE( frame->mipmapLevel );
                 }
             }
-            free( image->frames );
+            GUCEF_FREE( image->frames );
         }
-        free( image );
+        GUCEF_FREE( image );
         return 1;
     }
     return 0;
@@ -1464,7 +1465,7 @@ IMGCODECPLUGIN_DecodeImage( void* pluginData       ,
                             const char* codecType  ,
                             CORE::TIOAccess* input ,
                             TImage** imageOutput   ,
-                            void** imageData       )
+                            void** imageData       ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
     UInt8* fileBytes = GUCEF_NULL;
@@ -1489,7 +1490,7 @@ IMGCODECPLUGIN_DecodeImage( void* pluginData       ,
     memset( &features, 0, sizeof( features ) );
     if ( VP8_STATUS_OK != WebPGetFeatures( fileBytes, fileSize, &features ) )
     {
-        free( fileBytes );
+        GUCEF_FREE( fileBytes );
         return 0;
     }
 
@@ -1498,7 +1499,7 @@ IMGCODECPLUGIN_DecodeImage( void* pluginData       ,
     else
         image = DecodeSingleFrameWebP( fileBytes, fileSize, &features );
 
-    free( fileBytes );
+    GUCEF_FREE( fileBytes );
 
     if ( GUCEF_NULL == image )
         return 0;
@@ -1515,7 +1516,7 @@ IMGCODECPLUGIN_DecodeImageMetaData( void* pluginData                            
                                     void* codecData                              ,
                                     const char* codecType                        ,
                                     CORE::TIOAccess* input                       ,
-                                    CORE::TValueMapParserCallbacks* mapCallbacks )
+                                    CORE::TValueMapParserCallbacks* mapCallbacks ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
     (void) pluginData;
@@ -1541,7 +1542,7 @@ IMGCODECPLUGIN_EncodeImage( void* pluginData        ,
                             void* codecData         ,
                             const char* codecType   ,
                             TImage* inputImage      ,
-                            CORE::TIOAccess* output )
+                            CORE::TIOAccess* output ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {GUCEF_TRACE;
 
     (void) pluginData;

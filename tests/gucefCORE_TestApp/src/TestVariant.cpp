@@ -2085,41 +2085,146 @@ PerformVariantTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Linking to data at an address that is not aligned for the code units or numbers of the type makes an aligned copy" )
+    GUCEF_TESTFW_TESTCASE( "Linking to data at an address that is not aligned for the code units or numbers of the type stays linked zero-copy" )
         try
         {
-            // a serialized buffer has its values at any byte offset, the variant reads UTF-16 and UTF-32 code units and
-            // the 64 bit fraction parts as such: linked at an offset that is not aligned for them it reads them misaligned
+            // a serialized buffer has its values at any byte offset, the variant links without copying and reads
+            // UTF-16/UTF-32 code units and 64 bit fraction parts safely at any alignment in either byte order
             const UInt32 utf32Text[ 6 ] = { 'h', 'e', 'l', 'l', 'o', 0 };
             const UInt16 utf16Text[ 6 ] = { 'h', 'e', 'l', 'l', 'o', 0 };
             const Int64 fraction[ 2 ] = { 3, 4 };
+            const UInt64 ufraction[ 2 ] = { 3, 4 };
+
+            UInt8 utf32BeBytes[ sizeof( utf32Text ) ];
+            UInt8 utf16BeBytes[ sizeof( utf16Text ) ];
+            UInt8 fractionBeBytes[ sizeof( fraction ) ];
+            UInt8 ufractionBeBytes[ sizeof( ufraction ) ];
+            for ( UInt32 i=0; i<6; ++i )
+            {
+                const UInt32 cp = utf32Text[ i ];
+                utf32BeBytes[ i * 4 + 0 ] = static_cast< UInt8 >( cp >> 24 );
+                utf32BeBytes[ i * 4 + 1 ] = static_cast< UInt8 >( cp >> 16 );
+                utf32BeBytes[ i * 4 + 2 ] = static_cast< UInt8 >( cp >> 8 );
+                utf32BeBytes[ i * 4 + 3 ] = static_cast< UInt8 >( cp );
+                const UInt16 cu = utf16Text[ i ];
+                utf16BeBytes[ i * 2 + 0 ] = static_cast< UInt8 >( cu >> 8 );
+                utf16BeBytes[ i * 2 + 1 ] = static_cast< UInt8 >( cu );
+            }
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                const UInt64 v = static_cast< UInt64 >( fraction[ i ] );
+                for ( UInt32 b=0; b<8; ++b )
+                {
+                    const UInt8 byteVal = static_cast< UInt8 >( v >> ( ( 7 - b ) * 8 ) );
+                    fractionBeBytes[ i * 8 + b ] = byteVal;
+                    ufractionBeBytes[ i * 8 + b ] = byteVal;
+                }
+            }
+
+            const CORE::CUtf16String expectedUtf16( "hello" );
+            const CORE::CUtf32String expectedUtf32( "hello" );
+            CORE::CDecimal expectedDecimal;
+            ASSERT_TRUE( !CORE::DecimalStatusIsError( CORE::CDecimal::FromUnscaled( 75, 2, expectedDecimal ) ) );
 
             for ( UInt32 offset=0; offset<8; ++offset )
             {
                 CORE::CDynamicBuffer buffer;
                 buffer.CopyFrom( offset, sizeof( utf32Text ), utf32Text );
                 CORE::CVariant utf32;
-                utf32.LinkTo( buffer, offset, GUCEF_DATATYPE_UTF32_STRING, sizeof( utf32Text ) );
-                ASSERT_TRUE( 0 == ( (size_t) utf32.AsVoidPtr() ) % sizeof( UInt32 ) );
+                utf32.LinkTo( buffer, offset, GUCEF_DATATYPE_UTF32_LE_STRING, sizeof( utf32Text ) );
+                ASSERT_TRUE( utf32.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( utf32.AsVoidPtr() == buffer.GetConstBufferPtr( offset ) );
                 ASSERT_TRUE( "hello" == utf32.AsString() );
-                ASSERT_TRUE( ( 0 == offset % sizeof( UInt32 ) ) == utf32.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( expectedUtf32 == utf32.AsUtf32String() );
+                ASSERT_FALSE( utf32.IsNULLOrEmpty() );
+
+                buffer.Clear();
+                buffer.CopyFrom( offset, sizeof( utf32BeBytes ), utf32BeBytes );
+                CORE::CVariant utf32Be;
+                utf32Be.LinkTo( buffer, offset, GUCEF_DATATYPE_UTF32_BE_STRING, sizeof( utf32BeBytes ) );
+                ASSERT_TRUE( utf32Be.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( utf32Be.IsBigEndian() );
+                ASSERT_TRUE( utf32Be.AsVoidPtr() == buffer.GetConstBufferPtr( offset ) );
+                ASSERT_TRUE( "hello" == utf32Be.AsString() );
+                ASSERT_TRUE( expectedUtf32 == utf32Be.AsUtf32String() );
+                ASSERT_FALSE( utf32Be.IsNULLOrEmpty() );
 
                 buffer.Clear();
                 buffer.CopyFrom( offset, sizeof( utf16Text ), utf16Text );
                 CORE::CVariant utf16;
                 utf16.LinkTo( buffer, offset, GUCEF_DATATYPE_UTF16_LE_STRING, sizeof( utf16Text ) );
-                ASSERT_TRUE( 0 == ( (size_t) utf16.AsVoidPtr() ) % sizeof( UInt16 ) );
+                ASSERT_TRUE( utf16.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( utf16.AsVoidPtr() == buffer.GetConstBufferPtr( offset ) );
                 ASSERT_TRUE( "hello" == utf16.AsString() );
-                ASSERT_TRUE( ( 0 == offset % sizeof( UInt16 ) ) == utf16.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( expectedUtf16 == utf16.AsUtf16String() );
+                ASSERT_FALSE( utf16.IsNULLOrEmpty() );
+
+                buffer.Clear();
+                buffer.CopyFrom( offset, sizeof( utf16BeBytes ), utf16BeBytes );
+                CORE::CVariant utf16Be;
+                utf16Be.LinkTo( buffer, offset, GUCEF_DATATYPE_UTF16_BE_STRING, sizeof( utf16BeBytes ) );
+                ASSERT_TRUE( utf16Be.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( utf16Be.IsBigEndian() );
+                ASSERT_TRUE( utf16Be.AsVoidPtr() == buffer.GetConstBufferPtr( offset ) );
+                ASSERT_TRUE( "hello" == utf16Be.AsString() );
+                ASSERT_TRUE( expectedUtf16 == utf16Be.AsUtf16String() );
+                ASSERT_FALSE( utf16Be.IsNULLOrEmpty() );
 
                 buffer.Clear();
                 buffer.CopyFrom( offset, sizeof( fraction ), fraction );
                 CORE::CVariant ratio;
-                ratio.LinkTo( buffer, offset, GUCEF_DATATYPE_INT64T2_FRACTION, sizeof( fraction ) );
-                ASSERT_TRUE( 0 == ( (size_t) ratio.AsVoidPtr() ) % sizeof( Int64 ) );
+                ratio.LinkTo( buffer, offset, GUCEF_DATATYPE_INT64T2_LE_FRACTION, sizeof( fraction ) );
+                ASSERT_TRUE( ratio.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( ratio.AsVoidPtr() == buffer.GetConstBufferPtr( offset ) );
                 ASSERT_TRUE( 0.75 == ratio.AsFloat64() );
-                ASSERT_TRUE( ( 0 == offset % sizeof( Int64 ) ) == ratio.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( CORE::TInt64Fraction( 3, 4 ) == ratio.AsInt64Fraction() );
+                ASSERT_TRUE( "3/4" == ratio.AsString() );
+                ASSERT_TRUE( ratio.AsDecimal() == expectedDecimal );
+
+                buffer.Clear();
+                buffer.CopyFrom( offset, sizeof( fractionBeBytes ), fractionBeBytes );
+                CORE::CVariant ratioBe;
+                ratioBe.LinkTo( buffer, offset, GUCEF_DATATYPE_INT64T2_BE_FRACTION, sizeof( fractionBeBytes ) );
+                ASSERT_TRUE( ratioBe.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( ratioBe.IsBigEndian() );
+                ASSERT_TRUE( ratioBe.AsVoidPtr() == buffer.GetConstBufferPtr( offset ) );
+                ASSERT_TRUE( 0.75 == ratioBe.AsFloat64() );
+                ASSERT_TRUE( CORE::TInt64Fraction( 3, 4 ) == ratioBe.AsInt64Fraction() );
+                ASSERT_TRUE( "3/4" == ratioBe.AsString() );
+                ASSERT_TRUE( ratioBe.AsDecimal() == expectedDecimal );
+
+                buffer.Clear();
+                buffer.CopyFrom( offset, sizeof( ufractionBeBytes ), ufractionBeBytes );
+                CORE::CVariant uratioBe;
+                uratioBe.LinkTo( buffer, offset, GUCEF_DATATYPE_UINT64T2_BE_FRACTION, sizeof( ufractionBeBytes ) );
+                ASSERT_TRUE( uratioBe.IsDynamicMemoryLinked() );
+                ASSERT_TRUE( uratioBe.IsBigEndian() );
+                ASSERT_TRUE( uratioBe.AsVoidPtr() == buffer.GetConstBufferPtr( offset ) );
+                ASSERT_TRUE( 0.75 == uratioBe.AsFloat64() );
+                ASSERT_TRUE( CORE::TUInt64Fraction( 3, 4 ) == uratioBe.AsUInt64Fraction() );
+                ASSERT_TRUE( "3/4" == uratioBe.AsString() );
+                ASSERT_TRUE( uratioBe.AsDecimal() == expectedDecimal );
             }
+
+            // verify the helper APIs moved onto CVariant
+            ASSERT_TRUE( CORE::CVariant::IsMemoryAddress( GUCEF_DATATYPE_CONST_DATA_MEMORY_ADDRESS ) );
+            ASSERT_TRUE( CORE::CVariant::IsMemoryAddress( GUCEF_DATATYPE_DATA_MEMORY_ADDRESS ) );
+            ASSERT_TRUE( CORE::CVariant::IsMemoryAddress( GUCEF_DATATYPE_FUNCTION_MEMORY_ADDRESS ) );
+            ASSERT_FALSE( CORE::CVariant::IsMemoryAddress( GUCEF_DATATYPE_INT32 ) );
+            ASSERT_TRUE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_INT64T2_LE_FRACTION, sizeof( CORE::TInt64T2Fraction ) ) );
+            ASSERT_FALSE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_INT64T2_LE_FRACTION, sizeof( CORE::TInt64T2Fraction ) - 1 ) );
+            ASSERT_TRUE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_UINT64T2_BE_FRACTION, sizeof( CORE::TUInt64T2Fraction ) ) );
+            ASSERT_FALSE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_UINT64T2_BE_FRACTION, 0 ) );
+            ASSERT_TRUE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_BINARY_BSOB, GUCEF_VARIANT_BSOB_SIZE ) );
+            ASSERT_FALSE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_BINARY_BSOB, GUCEF_VARIANT_BSOB_SIZE + 1 ) );
+            ASSERT_TRUE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_LE_INT32, sizeof( Int32 ) ) );
+            ASSERT_FALSE( CORE::CVariant::IsValidPayloadSizeForType( GUCEF_DATATYPE_LE_INT32, sizeof( Int16 ) ) );
+
+            Int32 pointee = 42;
+            CORE::CVariant addrVar( static_cast< void* >( &pointee ) );
+            ASSERT_TRUE( addrVar.IsMemoryAddress() );
+            ASSERT_TRUE( addrVar.AsVoidPtr() == &pointee );
+            ASSERT_TRUE( addrVar.GetPayloadPtr() == addrVar.CStyleAccess()->union_data.bsob_data );
         }
         catch( ... )
         {
@@ -2211,7 +2316,7 @@ PerformVariantTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Linking to variant data whose heap data is not aligned for its type makes an aligned copy" )
+    GUCEF_TESTFW_TESTCASE( "Linking to variant data whose heap data is not aligned for its type stays linked zero-copy" )
         try
         {
             const UInt32 utf32Text[ 6 ] = { 'h', 'e', 'l', 'l', 'o', 0 };
@@ -2221,7 +2326,6 @@ PerformVariantTests( void )
             const UInt8 types[ 3 ] = { GUCEF_DATATYPE_UTF32_STRING, GUCEF_DATATYPE_UTF16_LE_STRING, GUCEF_DATATYPE_INT64T2_FRACTION };
             const void* values[ 3 ] = { utf32Text, utf16Text, fraction };
             const UInt32 sizes[ 3 ] = { sizeof( utf32Text ), sizeof( utf16Text ), sizeof( fraction ) };
-            const UInt32 alignments[ 3 ] = { sizeof( UInt32 ), sizeof( UInt16 ), sizeof( Int64 ) };
 
             UInt64 storage[ 5 ];
             for ( UInt32 offset=0; offset<8; ++offset )
@@ -2241,8 +2345,8 @@ PerformVariantTests( void )
                     CORE::CVariant linked( raw, true );
                     ASSERT_TRUE( types[ t ] == linked.GetTypeId() );
                     ASSERT_TRUE( sizes[ t ] == linked.ByteSize() );
-                    ASSERT_TRUE( 0 == ( (size_t) linked.AsVoidPtr() ) % alignments[ t ] );
-                    ASSERT_TRUE( ( 0 == ( (size_t) data ) % alignments[ t ] ) == linked.IsDynamicMemoryLinked() );
+                    ASSERT_TRUE( linked.IsDynamicMemoryLinked() );
+                    ASSERT_TRUE( linked.AsVoidPtr() == data );
                     if ( GUCEF_DATATYPE_INT64T2_FRACTION == types[ t ] )
                         ASSERT_TRUE( 0.75 == linked.AsFloat64() );
                     else

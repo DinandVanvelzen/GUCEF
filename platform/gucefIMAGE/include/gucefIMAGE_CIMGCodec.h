@@ -104,17 +104,35 @@ class GUCEF_IMAGE_EXPORT_CPP CIMGCodec
      *  from the current position of 'dest'. For codecs whose decoder has an image to hand back.
      *  False for an image without frames or when the output refuses bytes
      */
+    /**
+     *  Returns the exact byte size produced by SerializeImage() for 'image', or 0 when it has no frames.
+     */
+    static UInt32 GetSerializedImageSize( const CImage& image );
+
     static bool SerializeImage( const CImage& image   ,
                                 CORE::CIOAccess& dest );
 
     bool Encode( const CImage& inputImage       ,
                  CORE::CIOAccess& encodedOutput );
+
+    /**
+     *  Encodes the image with writer parameters (e.g. quality, lossless, filter).
+     *  Parameters the underlying codec does not know are ignored.
+     */
+    bool Encode( const CImage& inputImage       ,
+                 CORE::CIOAccess& encodedOutput ,
+                 const CORE::CValueList& params );
                      
     bool Decode( CORE::CIOAccess& encodedInput ,
                  CImage& outputImage           );
                  
     bool Encode( CORE::CIOAccess& source ,
                  CORE::CIOAccess& dest   );
+
+    /** Encodes a serialized image stream with writer parameters */
+    bool Encode( CORE::CIOAccess& source        ,
+                 CORE::CIOAccess& dest          ,
+                 const CORE::CValueList& params );
 
     bool Decode( CORE::CIOAccess& source ,
                  CORE::CIOAccess& dest   );

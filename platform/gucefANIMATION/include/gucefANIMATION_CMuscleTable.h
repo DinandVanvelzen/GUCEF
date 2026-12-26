@@ -111,8 +111,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CMuscleTable : public CORE::CIDataNodeSerializa
     };
     typedef enum EAxis TAxis;
 
-    struct GUCEF_ANIMATION_PUBLIC_CPP SMuscle
+    class GUCEF_ANIMATION_PUBLIC_CPP SMuscle
     {
+        public:
+
         CORE::CString name;
         CORE::CString curveName;        /**< the name of the curve in a clip, empty when it is the name */
         CORE::CString role;

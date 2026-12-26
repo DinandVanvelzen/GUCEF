@@ -314,9 +314,9 @@ HasHit( const CAssetSearchResultPage& page, const CString& assetOrPackId )
 const CAssetSearchHit*
 FindHit( const CAssetSearchResultPage& page, const CString& assetId )
 {
-    for ( size_t h=0; h<page.hits.size(); ++h )
-        if ( page.hits[ h ].assetId == assetId )
-            return &page.hits[ h ];
+    for ( size_t h=0; h<page.m_hits.size(); ++h )
+        if ( page.m_hits[ h ].m_assetId == assetId )
+            return &page.m_hits[ h ];
     return GUCEF_NULL;
 }
 
@@ -376,10 +376,10 @@ RunRevisionSuite( SRevisionFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && 3 == assets.size() );
             for ( size_t a=0; a<assets.size(); ++a )
             {
-                const CString assetPath = assets[ a ].originalPath.CutChars( 9, true );
-                if ( "SM_Sword" == assets[ a ].name ) { swordId = assets[ a ].assetId; swordPath = assetPath; }
-                if ( "SM_Shield" == assets[ a ].name ) { shieldId = assets[ a ].assetId; shieldPath = assetPath; }
-                if ( "SM_Bow" == assets[ a ].name ) { bowId = assets[ a ].assetId; bowPath = assetPath; }
+                const CString assetPath = assets[ a ].m_originalPath.CutChars( 9, true );
+                if ( "SM_Sword" == assets[ a ].m_name ) { swordId = assets[ a ].m_assetId; swordPath = assetPath; }
+                if ( "SM_Shield" == assets[ a ].m_name ) { shieldId = assets[ a ].m_assetId; shieldPath = assetPath; }
+                if ( "SM_Bow" == assets[ a ].m_name ) { bowId = assets[ a ].m_assetId; bowPath = assetPath; }
             }
             ASSERT_TRUE( !swordId.IsNULLOrEmpty() && "Meshes/SM_Sword.fbx" == swordPath && !shieldId.IsNULLOrEmpty() && !bowId.IsNULLOrEmpty() );
             CString::StringVector tables;
@@ -391,7 +391,7 @@ RunRevisionSuite( SRevisionFixture& fixture )
             }
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) );
-            layout = CPackStorageLayout( pack.rootPath );
+            layout = CPackStorageLayout( pack.m_rootPath );
             root = store.GetLocationRoot( "main" );
             ASSERT_TRUE( layout.IsAreaLayout() && !root.IsNULLOrEmpty() );
             CString note;
@@ -587,23 +587,23 @@ RunRevisionSuite( SRevisionFixture& fixture )
         try
         {
             CAssetSearchQuery query;
-            query.pageSize = 100;
-            query.packIds.insert( packId );
+            query.m_pageSize = 100;
+            query.m_packIds.insert( packId );
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.m_total );
             ASSERT_TRUE( 2 == page.GetFacetCount( "adjusted", "yes" ) && 1 == page.GetFacetCount( "adjusted", "no" ) );
             const CAssetSearchHit* sword = FindHit( page, swordId );
-            ASSERT_TRUE( GUCEF_NULL != sword && 2 == sword->currentRevision && !sword->needsReview );
+            ASSERT_TRUE( GUCEF_NULL != sword && 2 == sword->m_currentRevision && !sword->m_needsReview );
             const CAssetSearchHit* bow = FindHit( page, bowId );
-            ASSERT_TRUE( GUCEF_NULL != bow && 0 == bow->currentRevision );
+            ASSERT_TRUE( GUCEF_NULL != bow && 0 == bow->m_currentRevision );
 
-            query.adjusted = 1;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.total && HasHit( page, swordId ) && HasHit( page, shieldId ) );
-            query.adjusted = 0;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && HasHit( page, bowId ) );
-            query.adjusted = -1;
-            query.needsReview = true;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.total );
+            query.m_adjusted = 1;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.m_total && HasHit( page, swordId ) && HasHit( page, shieldId ) );
+            query.m_adjusted = 0;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && HasHit( page, bowId ) );
+            query.m_adjusted = -1;
+            query.m_needsReview = true;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.m_total );
 
             // the cook withheld the overlay of the shield: its current revision needs review
             CAssetRevisionWriter writer( layout, root, kinds, targets );
@@ -616,25 +616,25 @@ RunRevisionSuite( SRevisionFixture& fixture )
                 MT::CScopeMutex lock( store.GetIndexLock() );
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetRevisionWriter::RewriteCatalogue( store.GetCatalogue(), writer.GetStore(), packId, problem ) );
             }
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && HasHit( page, shieldId ) );
-            ASSERT_TRUE( !page.hits.empty() && page.hits[ 0 ].needsReview && 1 == page.hits[ 0 ].currentRevision );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && HasHit( page, shieldId ) );
+            ASSERT_TRUE( !page.m_hits.empty() && page.m_hits[ 0 ].m_needsReview && 1 == page.m_hits[ 0 ].m_currentRevision );
 
             // packs: those with adjusted assets
             CAssetSearchQuery packQuery;
-            packQuery.resultKind = "packs";
-            packQuery.adjusted = 1;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packQuery, page ) && 1 == page.total && HasHit( page, packId ) && page.hits[ 0 ].needsReview );
-            packQuery.adjusted = 0;
+            packQuery.m_resultKind = "packs";
+            packQuery.m_adjusted = 1;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packQuery, page ) && 1 == page.m_total && HasHit( page, packId ) && page.m_hits[ 0 ].m_needsReview );
+            packQuery.m_adjusted = 0;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packQuery, page ) && !HasHit( page, packId ) );
 
             // the filter survives the form of a saved search
             CAssetSearchQuery saved;
-            saved.adjusted = 1;
-            saved.needsReview = true;
+            saved.m_adjusted = 1;
+            saved.m_needsReview = true;
             CDataNode node;
             ASSERT_TRUE( saved.Serialize( node, CDataNodeSerializableSettings() ) );
             CAssetSearchQuery loaded;
-            ASSERT_TRUE( loaded.Deserialize( node, CDataNodeSerializableSettings() ) && 1 == loaded.adjusted && loaded.needsReview );
+            ASSERT_TRUE( loaded.Deserialize( node, CDataNodeSerializableSettings() ) && 1 == loaded.m_adjusted && loaded.m_needsReview );
             CDataNode plain;
             ASSERT_TRUE( CAssetSearchQuery().Serialize( plain, CDataNodeSerializableSettings() ) && GUCEF_NULL == plain.GetAttribute( "adjusted" ) );
         }
@@ -664,10 +664,10 @@ RunRevisionSuite( SRevisionFixture& fixture )
             const CAssetCatalogue::TRow swordState = AssetState( store, swordId );
             ASSERT_TRUE( 3 == CAssetCatalogue::GetInt( swordState, "current_revision" ) && !CAssetCatalogue::GetBool( swordState, "adjusted" ) && 3 == CAssetCatalogue::GetInt( swordState, "revision_count" ) );
             CAssetSearchQuery query;
-            query.packIds.insert( packId );
-            query.adjusted = 1;
+            query.m_packIds.insert( packId );
+            query.m_adjusted = 1;
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && HasHit( page, shieldId ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && HasHit( page, shieldId ) );
         }
         catch ( ... )
         {

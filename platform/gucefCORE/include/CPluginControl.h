@@ -336,14 +336,25 @@ class GUCEF_CORE_PUBLIC_CPP CPluginControl : public CTSGNotifier          ,
     typedef GUCEF::set< CPluginManager* > TPluginManagerSet;    
 
     /** A module whose plugin was unregistered but is still in use: the module stays loaded until it is not */
-    struct SDeferredModuleUnload
+    class SDeferredModuleUnload
     {
+        public:
+
         TPluginPtr plugin;
         void* modulePtr;
         CString loaderLogicTypeName;
         CString groupName;
         CString moduleFilename;
         TVersion version;
+
+        SDeferredModuleUnload( void )
+            : plugin()
+            , modulePtr( GUCEF_NULL )
+            , loaderLogicTypeName()
+            , groupName()
+            , moduleFilename()
+            , version()
+        {}
     };
     typedef GUCEF::vector< SDeferredModuleUnload > TDeferredModuleUnloadVector;
 

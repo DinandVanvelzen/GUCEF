@@ -192,7 +192,7 @@ const CAssetRecord*
 FindAsset( const TAssetRecordVector& assets, const CString& name )
 {
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].name == name )
+        if ( assets[ a ].m_name == name )
             return &assets[ a ];
     return GUCEF_NULL;
 }
@@ -200,8 +200,8 @@ FindAsset( const TAssetRecordVector& assets, const CString& name )
 bool
 HasHitNamed( const CAssetSearchResultPage& page, const CString& name )
 {
-    for ( size_t h=0; h<page.hits.size(); ++h )
-        if ( page.hits[ h ].name == name )
+    for ( size_t h=0; h<page.m_hits.size(); ++h )
+        if ( page.m_hits[ h ].m_name == name )
             return true;
     return false;
 }
@@ -210,7 +210,7 @@ CAssetSearchQuery
 AllQuery( void )
 {
     CAssetSearchQuery query;
-    query.pageSize = 1000;
+    query.m_pageSize = 1000;
     return query;
 }
 
@@ -312,18 +312,18 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
 
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packAId, pack ) );
-            ASSERT_TRUE( "Medieval Weapons" == pack.title && "Forge Works" == pack.seller && "disk" == pack.sourceId && "main" == pack.locationId );
-            ASSERT_TRUE( pack.rootPath == "layout2:disk/Medieval_Weapons" );
-            ASSERT_TRUE( CPackStorageLayout::LayoutAreas == CPackStorageLayout( pack.rootPath ).GetVersion() && "disk/Medieval_Weapons" == CPackStorageLayout( pack.rootPath ).GetPackFolder() );
+            ASSERT_TRUE( "Medieval Weapons" == pack.m_title && "Forge Works" == pack.m_seller && "disk" == pack.m_sourceId && "main" == pack.m_locationId );
+            ASSERT_TRUE( pack.m_rootPath == "layout2:disk/Medieval_Weapons" );
+            ASSERT_TRUE( CPackStorageLayout::LayoutAreas == CPackStorageLayout( pack.m_rootPath ).GetVersion() && "disk/Medieval_Weapons" == CPackStorageLayout( pack.m_rootPath ).GetPackFolder() );
             ASSERT_TRUE( vfs.DirExists( base + "/main/original/disk/Medieval_Weapons/Meshes" ) && !vfs.DirExists( base + "/main/packs" ) );
-            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == pack.state && ASSETKEEP_BOTH == pack.keep );
-            ASSERT_TRUE( pack.categories.end() != pack.categories.find( "weapons/melee" ) );
-            ASSERT_TRUE( pack.themes.end() != pack.themes.find( "medieval" ) );
-            ASSERT_TRUE( "attribution" == pack.licence.licenceClass && "CC BY 4.0" == pack.licence.name );
-            ASSERT_TRUE( pack.licence.HasRestriction( CAssetLicence::NoMachineLearning ) && pack.licence.HasRestriction( CAssetLicence::AttributionRequired ) );
-            ASSERT_TRUE( pack.formatsOriginal.end() != pack.formatsOriginal.find( "fbx" ) && pack.pbrRoles.end() != pack.pbrRoles.find( "normal" ) );
-            ASSERT_TRUE( 7 == pack.fileCount && 7 == pack.assetCount && pack.ingestedAtMs > 0 );
-            ASSERT_TRUE( pack.analyzers.end() != pack.analyzers.find( "texture/1" ) && pack.analyzers.end() != pack.analyzers.find( "testmodel/1" ) );
+            ASSERT_TRUE( ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state && ASSETKEEP_BOTH == pack.m_keep );
+            ASSERT_TRUE( pack.m_categories.end() != pack.m_categories.find( "weapons/melee" ) );
+            ASSERT_TRUE( pack.m_themes.end() != pack.m_themes.find( "medieval" ) );
+            ASSERT_TRUE( "attribution" == pack.m_licence.m_licenceClass && "CC BY 4.0" == pack.m_licence.m_name );
+            ASSERT_TRUE( pack.m_licence.HasRestriction( CAssetLicence::NoMachineLearning ) && pack.m_licence.HasRestriction( CAssetLicence::AttributionRequired ) );
+            ASSERT_TRUE( pack.m_formatsOriginal.end() != pack.m_formatsOriginal.find( "fbx" ) && pack.m_pbrRoles.end() != pack.m_pbrRoles.find( "normal" ) );
+            ASSERT_TRUE( 7 == pack.m_fileCount && 7 == pack.m_assetCount && pack.m_ingestedAtMs > 0 );
+            ASSERT_TRUE( pack.m_analyzers.end() != pack.m_analyzers.find( "texture/1" ) && pack.m_analyzers.end() != pack.m_analyzers.find( "testmodel/1" ) );
 
             // the placed layout
             const CString root = base + "/main/original/disk/Medieval_Weapons";
@@ -344,15 +344,15 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_TRUE( GUCEF_NULL != sword && GUCEF_NULL != axe && GUCEF_NULL != albedo && GUCEF_NULL != normal && GUCEF_NULL != hit );
             if ( GUCEF_NULL != sword && GUCEF_NULL != axe && GUCEF_NULL != albedo && GUCEF_NULL != normal && GUCEF_NULL != hit )
             {
-                ASSERT_TRUE( "static-model" == sword->kind && "fbx" == sword->sourceFormat && "weapons/melee" == sword->categoryId );
-                ASSERT_TRUE( sword->model.isSet && 1200 == sword->model.triangles && 900 == sword->model.vertices && !sword->model.rigged );
-                ASSERT_TRUE( "original/Meshes/SM_Wep_Sword_01.fbx" == sword->originalPath && 64 == sword->digest.Length() );
-                ASSERT_TRUE( 1 == sword->files.size() && sword->files[ 0 ].digest == sword->digest );
-                ASSERT_TRUE( axe->model.hasCollision && 2 == axe->model.lods );
-                ASSERT_TRUE( albedo->texture.isSet && 64 == albedo->texture.width && 32 == albedo->texture.height && 3 == albedo->texture.channels );
-                ASSERT_TRUE( "albedo" == albedo->texture.role && "srgb" == albedo->texture.colourSpace && "png" == albedo->texture.compression );
-                ASSERT_TRUE( normal->texture.isSet && 128 == normal->texture.width && "normal" == normal->texture.role && "linear" == normal->texture.colourSpace );
-                ASSERT_TRUE( "sound-effect" == hit->kind && 4096 == hit->sizeBytes );
+                ASSERT_TRUE( "static-model" == sword->m_kind && "fbx" == sword->m_sourceFormat && "weapons/melee" == sword->m_categoryId );
+                ASSERT_TRUE( sword->m_model.isSet && 1200 == sword->m_model.triangles && 900 == sword->m_model.vertices && !sword->m_model.rigged );
+                ASSERT_TRUE( "original/Meshes/SM_Wep_Sword_01.fbx" == sword->m_originalPath && 64 == sword->m_digest.Length() );
+                ASSERT_TRUE( 1 == sword->m_files.size() && sword->m_files[ 0 ].digest == sword->m_digest );
+                ASSERT_TRUE( axe->m_model.hasCollision && 2 == axe->m_model.lods );
+                ASSERT_TRUE( albedo->m_texture.isSet && 64 == albedo->m_texture.width && 32 == albedo->m_texture.height && 3 == albedo->m_texture.channels );
+                ASSERT_TRUE( "albedo" == albedo->m_texture.role && "srgb" == albedo->m_texture.colourSpace && "png" == albedo->m_texture.compression );
+                ASSERT_TRUE( normal->m_texture.isSet && 128 == normal->m_texture.width && "normal" == normal->m_texture.role && "linear" == normal->m_texture.colourSpace );
+                ASSERT_TRUE( "sound-effect" == hit->m_kind && 4096 == hit->m_sizeBytes );
             }
             ASSERT_TRUE( analyzer->GetAnalysedCount() >= 4 );
 
@@ -385,10 +385,10 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             CAssetIngestResult kept;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( request, kept ) && packAId == kept.duplicateOfPackId );
             CAssetPackRecord copy;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( kept.packId, copy ) && copy.packId != packAId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( kept.packId, copy ) && copy.m_packId != packAId );
             // the name is taken: the folder of the copy has the short id of its pack
-            ASSERT_TRUE( copy.rootPath == "layout2:disk/Medieval_Weapons [" + CPackStorageLayout::MakeShortId( copy.packId ) + "]" );
-            const CString copyRoot = CPackStorageLayout( copy.rootPath ).GetOriginalFolder( base + "/main" );
+            ASSERT_TRUE( copy.m_rootPath == "layout2:disk/Medieval_Weapons [" + CPackStorageLayout::MakeShortId( copy.m_packId ) + "]" );
+            const CString copyRoot = CPackStorageLayout( copy.m_rootPath ).GetOriginalFolder( base + "/main" );
             ASSERT_TRUE( vfs.DirExists( copyRoot ) && vfs.DirExists( base + "/main/original/disk/Medieval_Weapons" ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( kept.packId, true ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.GetPack( kept.packId, copy ) );
@@ -428,16 +428,16 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_FALSE( vfs.DirExists( staging ) );
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packBId, pack ) );
-            ASSERT_TRUE( "fab" == pack.sourceId && "fab-knight" == pack.sourceItemId && "1.0" == pack.sourceVersion && "storeItem/1" == pack.normalizer );
-            ASSERT_TRUE( pack.categories.end() != pack.categories.find( "characters" ) );
-            ASSERT_TRUE( 1 == pack.unmappedCategories.size() && pack.unmappedCategories.end() != pack.unmappedCategories.find( "3D/Unheard Of" ) );
-            ASSERT_TRUE( pack.artStyles.end() != pack.artStyles.find( "low-poly" ) && pack.artStyles.end() != pack.artStyles.find( "stylised" ) );
-            ASSERT_TRUE( "royalty-free" == pack.licence.licenceClass && pack.licence.AllowsMachineLearning() );
-            ASSERT_TRUE( "layout2:fab/Knight Character" == pack.rootPath );
+            ASSERT_TRUE( "fab" == pack.m_sourceId && "fab-knight" == pack.m_sourceItemId && "1.0" == pack.m_sourceVersion && "storeItem/1" == pack.m_normalizer );
+            ASSERT_TRUE( pack.m_categories.end() != pack.m_categories.find( "characters" ) );
+            ASSERT_TRUE( 1 == pack.m_unmappedCategories.size() && pack.m_unmappedCategories.end() != pack.m_unmappedCategories.find( "3D/Unheard Of" ) );
+            ASSERT_TRUE( pack.m_artStyles.end() != pack.m_artStyles.find( "low-poly" ) && pack.m_artStyles.end() != pack.m_artStyles.find( "stylised" ) );
+            ASSERT_TRUE( "royalty-free" == pack.m_licence.m_licenceClass && pack.m_licence.AllowsMachineLearning() );
+            ASSERT_TRUE( "layout2:fab/Knight Character" == pack.m_rootPath );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packBId, assets ) );
             const CAssetRecord* knight = FindAsset( assets, "SK_Knight" );
-            ASSERT_TRUE( GUCEF_NULL != knight && "skeletal-model" == knight->kind && knight->model.rigged && knight->model.animated && 8000 == knight->model.triangles );
+            ASSERT_TRUE( GUCEF_NULL != knight && "skeletal-model" == knight->m_kind && knight->m_model.rigged && knight->m_model.animated && 8000 == knight->m_model.triangles );
             GUCEF::vector< CAssetIngestHistoryEntry > history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, packBId ) && 1 == history.size() && "download dl-test" == history[ 0 ].origin );
 
@@ -459,35 +459,35 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
         try
         {
             CAssetSearchQuery query = AllQuery();
-            query.text = "sword";
+            query.m_text = "sword";
             CAssetSearchResultPage page;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) );
-            ASSERT_TRUE( 7 == page.total && !page.hits.empty() && "SM_Wep_Sword_01" == page.hits[ 0 ].name );
-            ASSERT_TRUE( page.hits[ 0 ].score > page.hits[ page.hits.size()-1 ].score && page.hits[ 0 ].available );
-            ASSERT_TRUE( page.hits[ 0 ].vfsPath == base + "/main/original/disk/Medieval_Weapons/Meshes/SM_Wep_Sword_01.fbx" );
+            ASSERT_TRUE( 7 == page.m_total && !page.m_hits.empty() && "SM_Wep_Sword_01" == page.m_hits[ 0 ].m_name );
+            ASSERT_TRUE( page.m_hits[ 0 ].m_score > page.m_hits[ page.m_hits.size()-1 ].m_score && page.m_hits[ 0 ].m_available );
+            ASSERT_TRUE( page.m_hits[ 0 ].m_vfsPath == base + "/main/original/disk/Medieval_Weapons/Meshes/SM_Wep_Sword_01.fbx" );
 
-            query.text = "swo";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.total );
-            query.prefixLastWord = true;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.total );
-            query.text = "kni";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.total );
+            query.m_text = "swo";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.m_total );
+            query.m_prefixLastWord = true;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.m_total );
+            query.m_text = "kni";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.m_total );
 
-            query.prefixLastWord = false;
-            query.text = "Medieval SWORDS";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.total && "SM_Wep_Sword_01" == page.hits[ 0 ].name );
-            query.text = "knight sword";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.total );
-            query.text = "knight normal";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && "T_Knight_Normal" == page.hits[ 0 ].name );
+            query.m_prefixLastWord = false;
+            query.m_text = "Medieval SWORDS";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.m_total && "SM_Wep_Sword_01" == page.m_hits[ 0 ].m_name );
+            query.m_text = "knight sword";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.m_total );
+            query.m_text = "knight normal";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && "T_Knight_Normal" == page.m_hits[ 0 ].m_name );
 
             CString::StringVector suggestions;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Suggest( "Kn", 5, suggestions ) && !suggestions.empty() && "knight" == suggestions[ 0 ] );
 
             CAssetSearchQuery asyncQuery = AllQuery();
-            asyncQuery.text = "axe";
+            asyncQuery.m_text = "axe";
             CAssetSearchResultPage asyncPage;
-            ASSERT_TRUE( GetFutureResult( store.SearchAsync( asyncQuery ), asyncPage ) && asyncPage.total >= 1 && HasHitNamed( asyncPage, "SM_Wep_Axe_01" ) );
+            ASSERT_TRUE( GetFutureResult( store.SearchAsync( asyncQuery ), asyncPage ) && asyncPage.m_total >= 1 && HasHitNamed( asyncPage, "SM_Wep_Axe_01" ) );
         }
         catch ( ... )
         {
@@ -500,80 +500,80 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
         {
             CAssetSearchResultPage page;
             CAssetSearchQuery all = AllQuery();
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( all, page ) && 10 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( all, page ) && 10 == page.m_total );
             ASSERT_TRUE( 4 == page.GetFacetCount( "kind", "texture" ) && 1 == page.GetFacetCount( "kind", "skeletal-model" ) );
             ASSERT_TRUE( 7 == page.GetFacetCount( "source", "disk" ) && 3 == page.GetFacetCount( "source", "fab" ) );
             ASSERT_TRUE( 7 == page.GetFacetCount( "licenceClass", "attribution" ) && 3 == page.GetFacetCount( "category", "characters" ) );
 
             CAssetSearchQuery paged = AllQuery();
-            paged.pageSize = 3;
-            paged.pageIndex = 3;
-            paged.sort = "name";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( paged, page ) && 10 == page.total && 1 == page.hits.size() );
+            paged.m_pageSize = 3;
+            paged.m_pageIndex = 3;
+            paged.m_sort = "name";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( paged, page ) && 10 == page.m_total && 1 == page.m_hits.size() );
 
             CAssetSearchQuery query = AllQuery();
-            query.kinds.insert( "texture" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 4 == page.total );
+            query.m_kinds.insert( "texture" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 4 == page.m_total );
             query = AllQuery();
-            query.categories.insert( "weapons" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && page.total >= 2 && HasHitNamed( page, "SM_Wep_Sword_01" ) );
+            query.m_categories.insert( "weapons" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && page.m_total >= 2 && HasHitNamed( page, "SM_Wep_Sword_01" ) );
             query = AllQuery();
-            query.maxTriangles = 1500;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.total && HasHitNamed( page, "SM_Wep_Sword_01" ) && HasHitNamed( page, "UCX_SM_Wep_Axe_01" ) );
+            query.m_maxTriangles = 1500;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.m_total && HasHitNamed( page, "SM_Wep_Sword_01" ) && HasHitNamed( page, "UCX_SM_Wep_Axe_01" ) );
             query = AllQuery();
-            query.minTriangles = 50000;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && "SM_Wep_Axe_01" == page.hits[ 0 ].name );
+            query.m_minTriangles = 50000;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && "SM_Wep_Axe_01" == page.m_hits[ 0 ].m_name );
             query = AllQuery();
-            query.minTextureResolution = 300;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && "T_Knight_Normal" == page.hits[ 0 ].name );
+            query.m_minTextureResolution = 300;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && "T_Knight_Normal" == page.m_hits[ 0 ].m_name );
             query = AllQuery();
-            query.maxTriangles = 2000;
-            query.maxTextureResolution = 100;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.total && HasHitNamed( page, "T_Sword_D" ) );
+            query.m_maxTriangles = 2000;
+            query.m_maxTextureResolution = 100;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.m_total && HasHitNamed( page, "T_Sword_D" ) );
             query = AllQuery();
-            query.rigged = 1;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && "SK_Knight" == page.hits[ 0 ].name );
+            query.m_rigged = 1;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && "SK_Knight" == page.m_hits[ 0 ].m_name );
             query = AllQuery();
-            query.hasCollision = 1;
-            query.hasLods = 1;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && "SM_Wep_Axe_01" == page.hits[ 0 ].name );
+            query.m_hasCollision = 1;
+            query.m_hasLods = 1;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && "SM_Wep_Axe_01" == page.m_hits[ 0 ].m_name );
             query = AllQuery();
-            query.minAssetBytes = 4000;
-            query.maxAssetBytes = 5000;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.total && "sword_hit" == page.hits[ 0 ].name );
+            query.m_minAssetBytes = 4000;
+            query.m_maxAssetBytes = 5000;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_total && "sword_hit" == page.m_hits[ 0 ].m_name );
             query = AllQuery();
-            query.sources.insert( "FAB" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.total );
+            query.m_sources.insert( "FAB" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.m_total );
             query = AllQuery();
-            query.sellers.insert( "Forge Works" );
-            query.kinds.insert( "static-model" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 4 == page.total );
+            query.m_sellers.insert( "Forge Works" );
+            query.m_kinds.insert( "static-model" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 4 == page.m_total );
             query = AllQuery();
-            query.themes.insert( "medieval" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.total );
+            query.m_themes.insert( "medieval" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 7 == page.m_total );
             query = AllQuery();
-            query.artStyles.insert( "stylised" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.total );
+            query.m_artStyles.insert( "stylised" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.m_total );
 
             CAssetSearchQuery packs = AllQuery();
-            packs.resultKind = "packs";
-            packs.formats.insert( "fbx" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.total && page.hits[ 0 ].assetId.IsNULLOrEmpty() );
-            packs.formats.clear();
-            packs.formats.insert( "gltf" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 0 == page.total );
-            packs.formats.clear();
-            packs.pbrRoles.insert( "normal" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.total );
-            packs.pbrRoles.clear();
-            packs.packFormatsOnly.insert( "fbx" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.total );
-            packs.packFormatsOnly.clear();
-            packs.packStates.insert( "failed" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 0 == page.total );
-            packs.packStates.clear();
-            packs.sort = "newest";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.total && packBId == page.hits[ 0 ].packId );
+            packs.m_resultKind = "packs";
+            packs.m_formats.insert( "fbx" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.m_total && page.m_hits[ 0 ].m_assetId.IsNULLOrEmpty() );
+            packs.m_formats.clear();
+            packs.m_formats.insert( "gltf" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 0 == page.m_total );
+            packs.m_formats.clear();
+            packs.m_pbrRoles.insert( "normal" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.m_total );
+            packs.m_pbrRoles.clear();
+            packs.m_packFormatsOnly.insert( "fbx" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.m_total );
+            packs.m_packFormatsOnly.clear();
+            packs.m_packStates.insert( "failed" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 0 == page.m_total );
+            packs.m_packStates.clear();
+            packs.m_sort = "newest";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.m_total && packBId == page.m_hits[ 0 ].m_packId );
             ASSERT_TRUE( 1 == page.GetFacetCount( "source", "fab" ) && 1 == page.GetFacetCount( "kind", "skeletal-model" ) );
         }
         catch ( ... )
@@ -592,16 +592,16 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_TRUE( !licences.empty() && CAssetCatalogue::SplitSet( CAssetCatalogue::GetText( licences[ 0 ], "restrictions" ) ).count( "noMachineLearning" ) == 1 );
 
             CAssetSearchQuery required = AllQuery();
-            required.resultKind = "packs";
-            required.requireLicenceRestrictions.insert( CAssetLicence::NoMachineLearning );
+            required.m_resultKind = "packs";
+            required.m_requireLicenceRestrictions.insert( CAssetLicence::NoMachineLearning );
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( required, page ) && 1 == page.total && packAId == page.hits[ 0 ].packId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( required, page ) && 1 == page.m_total && packAId == page.m_hits[ 0 ].m_packId );
 
             CAssetSearchQuery excluded = AllQuery();
             CPrimaryAssetStore::ExcludeRestricted( excluded, CAssetLicence::NoMachineLearning );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( excluded, page ) && 3 == page.total );
-            for ( size_t h=0; h<page.hits.size(); ++h )
-                ASSERT_TRUE( packBId == page.hits[ h ].packId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( excluded, page ) && 3 == page.m_total );
+            for ( size_t h=0; h<page.m_hits.size(); ++h )
+                ASSERT_TRUE( packBId == page.m_hits[ h ].m_packId );
 
             CString::StringSet allowed;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPacksAllowingUse( CAssetLicence::NoMachineLearning, allowed ) );
@@ -627,25 +627,25 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
         {
             TAssetSavedSearchVector searches;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetSavedSearches( searches ) && 25 == searches.size() );
-            ASSERT_TRUE( !searches.empty() && "characters-rigged" == searches[ 0 ].searchId && searches[ 0 ].precanned );
+            ASSERT_TRUE( !searches.empty() && "characters-rigged" == searches[ 0 ].m_searchId && searches[ 0 ].m_precanned );
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "hero-assets", 0, page ) && 1 == page.total && "SM_Wep_Axe_01" == page.hits[ 0 ].name );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "characters-rigged", 0, page ) && 1 == page.total && "SK_Knight" == page.hits[ 0 ].name );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "licence-no-machine-learning", 0, page ) && 1 == page.total && packAId == page.hits[ 0 ].packId );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "conversion-pending", 0, page ) && 2 == page.total );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "gltf-or-fbx", 0, page ) && 2 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "hero-assets", 0, page ) && 1 == page.m_total && "SM_Wep_Axe_01" == page.m_hits[ 0 ].m_name );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "characters-rigged", 0, page ) && 1 == page.m_total && "SK_Knight" == page.m_hits[ 0 ].m_name );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "licence-no-machine-learning", 0, page ) && 1 == page.m_total && packAId == page.m_hits[ 0 ].m_packId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "conversion-pending", 0, page ) && 2 == page.m_total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "gltf-or-fbx", 0, page ) && 2 == page.m_total );
             ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == store.RunSavedSearch( "nope", 0, page ) );
 
             CAssetSavedSearch mine;
-            mine.searchId = "my-swords";
-            mine.name = "My swords";
-            mine.query.text = "sword";
-            mine.query.kinds.insert( "static-model" );
-            mine.sortOrder = 100;
+            mine.m_searchId = "my-swords";
+            mine.m_name = "My swords";
+            mine.m_query.m_text = "sword";
+            mine.m_query.m_kinds.insert( "static-model" );
+            mine.m_sortOrder = 100;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.SaveSearch( mine ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetSavedSearches( searches ) && 26 == searches.size() );
-            ASSERT_TRUE( "my-swords" == searches.back().searchId && "sword" == searches.back().query.text && 1 == searches.back().query.kinds.size() && !searches.back().precanned );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "my-swords", 0, page ) && 4 == page.total );
+            ASSERT_TRUE( "my-swords" == searches.back().m_searchId && "sword" == searches.back().m_query.m_text && 1 == searches.back().m_query.m_kinds.size() && !searches.back().m_precanned );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RunSavedSearch( "my-swords", 0, page ) && 4 == page.m_total );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.DeleteSavedSearch( "my-swords" ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetSavedSearches( searches ) && 25 == searches.size() );
         }
@@ -665,14 +665,14 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             CAssetIngestResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( request, result ) );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && "mirror" == pack.locationId && "Rocks" == pack.rootPath );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && "mirror" == pack.m_locationId && "Rocks" == pack.m_rootPath );
             ASSERT_TRUE( vfs.FileExists( base + "/mirror/Rocks/SM_Rock_01.fbx" ) );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( result.packId, assets ) );
             const CAssetRecord* rock = FindAsset( assets, "SM_Rock_01" );
-            ASSERT_TRUE( GUCEF_NULL != rock && "SM_Rock_01.fbx" == rock->originalPath );
+            ASSERT_TRUE( GUCEF_NULL != rock && "SM_Rock_01.fbx" == rock->m_originalPath );
             if ( GUCEF_NULL != rock )
-                rockAssetId = rock->assetId;
+                rockAssetId = rock->m_assetId;
             CString path;
             CString message;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( rockAssetId, path, message ) && path == base + "/mirror/Rocks/SM_Rock_01.fbx" );
@@ -683,11 +683,11 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_FALSE( store.IsLocationOnline( "mirror" ) );
             ASSERT_TRUE( store.IsLocationOnline( "main" ) );
             CAssetSearchQuery query = AllQuery();
-            query.text = "rock";
+            query.m_text = "rock";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.total );
-            for ( size_t h=0; h<page.hits.size(); ++h )
-                ASSERT_TRUE( !page.hits[ h ].available && "mirror" == page.hits[ h ].locationId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.m_total );
+            for ( size_t h=0; h<page.m_hits.size(); ++h )
+                ASSERT_TRUE( !page.m_hits[ h ].m_available && "mirror" == page.m_hits[ h ].m_locationId );
             ASSERT_TRUE( ASSETSTORE_STATUS_UNAVAILABLE == store.GetAssetVfsPath( rockAssetId, path, message ) && message.HasSubstr( "mirror" ) >= 0 );
             CAssetIngestRequest offline;
             offline.sourceId = "disk";
@@ -701,7 +701,7 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_TRUE( store.IsLocationOnline( "mirror" ) && store.GetLocationRoot( "mirror" ) == base + "/mirror2" );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( rockAssetId, path, message ) && path == base + "/mirror2/Rocks/SM_Rock_01.fbx" );
             ASSERT_TRUE( vfs.FileExists( path ) );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.total && page.hits[ 0 ].available );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.m_total && page.m_hits[ 0 ].m_available );
             CAssetCatalogue::TRowVector rows;
             CDataTableQuery locationQuery;
             locationQuery.WhereEquals( "location_id", CVariant( "mirror" ) );
@@ -749,23 +749,23 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_IO_ERROR == store.Ingest( request, result ) );
             ASSERT_TRUE( ASSETINGEST_STEP_ANALYSE == result.failedStep && ASSETPACK_STATE_FAILED == result.state );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETPACK_STATE_FAILED == pack.state );
-            ASSERT_TRUE( pack.stateReason.HasSubstr( "analyse" ) >= 0 && pack.stateReason.HasSubstr( "testmodel" ) >= 0 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETPACK_STATE_FAILED == pack.m_state );
+            ASSERT_TRUE( pack.m_stateReason.HasSubstr( "analyse" ) >= 0 && pack.m_stateReason.HasSubstr( "testmodel" ) >= 0 );
             CString::StringVector pending;
             store.GetPendingIngests( pending );
             ASSERT_TRUE( 1 == pending.size() && result.ingestId == pending[ 0 ] );
             CAssetSearchQuery query = AllQuery();
-            query.text = "barrel";
+            query.m_text = "barrel";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.m_total );
 
             CAssetIngestResult resumed;
             ASSERT_TRUE( GetFutureResult( store.ResumeIngestAsync( result.ingestId ), resumed ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == resumed.status && result.packId == resumed.packId && 2 == resumed.assetCount );
             store.GetPendingIngests( pending );
             ASSERT_TRUE( pending.empty() );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETPACK_STATE_CONVERSION_PENDING == pack.state && pack.stateReason.IsNULLOrEmpty() );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state && pack.m_stateReason.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.m_total );
             GUCEF::vector< CAssetIngestHistoryEntry > history;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetIngestHistory( history, result.packId ) && 2 == history.size() );
             ASSERT_TRUE( 2 == history.size() && "failed" == history[ 0 ].outcome && "analyse" == history[ 0 ].step && "ingested" == history[ 1 ].outcome );
@@ -800,19 +800,19 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Open() );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( "pk-interrupted", pack ) && ASSETPACK_STATE_FAILED == pack.state );
-            ASSERT_TRUE( pack.stateReason.HasSubstr( "interrupted" ) >= 0 );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( "pk-interrupted", pack ) && ASSETPACK_STATE_FAILED == pack.m_state );
+            ASSERT_TRUE( pack.m_stateReason.HasSubstr( "interrupted" ) >= 0 );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( "pk-interrupted", assets ) && assets.empty() );
             CAssetSearchQuery query = AllQuery();
-            query.text = "orphan";
+            query.m_text = "orphan";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.m_total );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( "pk-interrupted", false ) );
 
             // the rest of the catalogue came through the reopening
             CAssetSearchQuery all = AllQuery();
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( all, page ) && 14 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( all, page ) && 14 == page.m_total );
             ASSERT_TRUE( store.IsLocationOnline( "mirror" ) );
         }
         catch ( ... )
@@ -873,9 +873,9 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             CAssetPackRecord packFirst;
             CAssetPackRecord packSecond;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( first.packId, packFirst ) && ASSETSTORE_STATUS_OK == store.GetPack( second.packId, packSecond ) );
-            ASSERT_TRUE( "layout2:disk/Foreign_Pack [" + CPackStorageLayout::MakeShortId( first.packId ) + "]" == packFirst.rootPath );
-            ASSERT_TRUE( "layout2:disk/Other_Foreign [" + CPackStorageLayout::MakeShortId( second.packId ) + "]" == packSecond.rootPath );
-            const CPackStorageLayout layoutFirst( packFirst.rootPath );
+            ASSERT_TRUE( "layout2:disk/Foreign_Pack [" + CPackStorageLayout::MakeShortId( first.packId ) + "]" == packFirst.m_rootPath );
+            ASSERT_TRUE( "layout2:disk/Other_Foreign [" + CPackStorageLayout::MakeShortId( second.packId ) + "]" == packSecond.m_rootPath );
+            const CPackStorageLayout layoutFirst( packFirst.m_rootPath );
             ASSERT_TRUE( vfs.FileExists( layoutFirst.Resolve( mainRoot, "original/Meshes/SM_Foreign.fbx" ) ) );
             ASSERT_FALSE( vfs.FileExists( mainRoot + "/original/disk/Foreign_Pack/Meshes/SM_Foreign.fbx" ) );
 
@@ -909,11 +909,11 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             CAssetPackRecord packFirst;
             CAssetPackRecord packSecond;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( first.packId, packFirst ) && ASSETSTORE_STATUS_OK == store.GetPack( second.packId, packSecond ) );
-            ASSERT_TRUE( "layout2:disk/Case_Pack" == packFirst.rootPath );
-            ASSERT_TRUE( "layout2:disk/case_pack [" + CPackStorageLayout::MakeShortId( second.packId ) + "]" == packSecond.rootPath );
+            ASSERT_TRUE( "layout2:disk/Case_Pack" == packFirst.m_rootPath );
+            ASSERT_TRUE( "layout2:disk/case_pack [" + CPackStorageLayout::MakeShortId( second.packId ) + "]" == packSecond.m_rootPath );
             const CString mainRoot = base + "/main";
-            const CPackStorageLayout layoutFirst( packFirst.rootPath );
-            const CPackStorageLayout layoutSecond( packSecond.rootPath );
+            const CPackStorageLayout layoutFirst( packFirst.m_rootPath );
+            const CPackStorageLayout layoutSecond( packSecond.m_rootPath );
             ASSERT_TRUE( vfs.FileExists( layoutFirst.Resolve( mainRoot, "original/Meshes/SM_Case_A.fbx" ) ) );
             ASSERT_TRUE( vfs.FileExists( layoutSecond.Resolve( mainRoot, "original/Meshes/SM_Case_B.fbx" ) ) );
             ASSERT_FALSE( vfs.DirExists( mainRoot + "/staging/" + first.ingestId ) );
@@ -922,7 +922,7 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( first.packId, assets ) && 1 == assets.size() );
             CString vfsPath, message;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( ( assets.empty() ? CString::Empty : assets[ 0 ].assetId ), vfsPath, message ) && vfsPath == layoutFirst.Resolve( mainRoot, "original/Meshes/SM_Case_A.fbx" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( ( assets.empty() ? CString::Empty : assets[ 0 ].m_assetId ), vfsPath, message ) && vfsPath == layoutFirst.Resolve( mainRoot, "original/Meshes/SM_Case_A.fbx" ) );
 
             // what the conversion and the cooking leave goes with the pack, the other pack stays
             ASSERT_TRUE( WriteText( layoutSecond.GetIntermediateFolder( mainRoot, "test" ) + "/report.json", "{}" ) );
@@ -966,11 +966,11 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
 
             // still readable: the paths follow the layout of the pack
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && oldRoot == pack.rootPath && !CPackStorageLayout( pack.rootPath ).IsAreaLayout() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && oldRoot == pack.m_rootPath && !CPackStorageLayout( pack.m_rootPath ).IsAreaLayout() );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && 1 == assets.size() );
             CString vfsPath, message;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( ( assets.empty() ? CString::Empty : assets[ 0 ].assetId ), vfsPath, message ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( ( assets.empty() ? CString::Empty : assets[ 0 ].m_assetId ), vfsPath, message ) );
             ASSERT_TRUE( vfsPath == mainRoot + "/" + oldRoot + "/original/Meshes/SM_Old_01.fbx" && vfs.FileExists( vfsPath ) );
             CAssetVerificationReport verified;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.VerifyLocation( "main", verified ) );
@@ -984,14 +984,14 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             ASSERT_TRUE( report.actions[ 0 ] == packId + ": " + oldRoot + " -> layout2:disk/Layout Old [" + packId + "]" );
             CAssetLayoutMigrationReport jobReport;
             ASSERT_TRUE( GetFutureResult( store.MigrateStorageLayoutAsync( "main", true ), jobReport ) && 1 == jobReport.packsMigrated && jobReport.dryRun );
-            ASSERT_TRUE( vfs.FileExists( vfsPath ) && ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && oldRoot == pack.rootPath );
+            ASSERT_TRUE( vfs.FileExists( vfsPath ) && ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && oldRoot == pack.m_rootPath );
 
             // a target folder that exists refuses the pack, nothing moves
             const CString folder = "disk/Layout Old [" + packId + "]";
             ASSERT_TRUE( vfs.CreateDir( mainRoot + "/original/" + folder ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.MigrateStorageLayout( "main", false, report ) );
             ASSERT_TRUE( 1 == report.packsInOldLayout && 0 == report.packsMigrated && 1 == report.packsRefused && 1 == report.problems.size() );
-            ASSERT_TRUE( vfs.FileExists( vfsPath ) && ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && oldRoot == pack.rootPath );
+            ASSERT_TRUE( vfs.FileExists( vfsPath ) && ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && oldRoot == pack.m_rootPath );
             ASSERT_TRUE( vfs.DeleteDir( mainRoot + "/original/" + folder, true ) );
 
             // another location is not touched
@@ -1001,8 +1001,8 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             // applied: the folders move, the row changes, the paths resolve in the new places
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.MigrateStorageLayout( "main", false, report ) );
             ASSERT_TRUE( !report.dryRun && 1 == report.packsInOldLayout && 1 == report.packsMigrated && 0 == report.packsRefused && report.problems.empty() );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && "layout2:" + folder == pack.rootPath );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( ( assets.empty() ? CString::Empty : assets[ 0 ].assetId ), vfsPath, message ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && "layout2:" + folder == pack.m_rootPath );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssetVfsPath( ( assets.empty() ? CString::Empty : assets[ 0 ].m_assetId ), vfsPath, message ) );
             ASSERT_TRUE( vfsPath == mainRoot + "/original/" + folder + "/Meshes/SM_Old_01.fbx" && vfs.FileExists( vfsPath ) );
             ASSERT_TRUE( vfs.FileExists( mainRoot + "/intermediate/" + folder + "/converted/test/SM_Old_01.gltf" ) );
             ASSERT_FALSE( vfs.DirExists( mainRoot + "/" + oldRoot ) );
@@ -1010,7 +1010,7 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             // again: nothing left to move; the cooked and intermediate files of the converted paths are found
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.MigrateStorageLayout( "", false, report ) );
             ASSERT_TRUE( 0 == report.packsInOldLayout && 0 == report.packsMigrated && 0 == report.packsRefused && report.actions.empty() );
-            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.rootPath ).Resolve( mainRoot, "converted/test/SM_Old_01.gltf" ) ) );
+            ASSERT_TRUE( vfs.FileExists( CPackStorageLayout( pack.m_rootPath ).Resolve( mainRoot, "converted/test/SM_Old_01.gltf" ) ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.RemovePack( packId, true ) );
             ASSERT_FALSE( vfs.DirExists( mainRoot + "/original/" + folder ) || vfs.DirExists( mainRoot + "/intermediate/" + folder ) );
         }
@@ -1041,31 +1041,31 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             const CString bundleId = result.packId;
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( bundleId, pack ) );
-            ASSERT_TRUE( "This bundle includes the following packs:\n\nRealistic Pine Pack (https://www.example.com/listings/1)" == pack.description );
+            ASSERT_TRUE( "This bundle includes the following packs:\n\nRealistic Pine Pack (https://www.example.com/listings/1)" == pack.m_description );
 
             // the words of the text are searched, the markup is not
             CAssetSearchQuery words;
-            words.text = "pine";
-            words.resultKind = "packs";
+            words.m_text = "pine";
+            words.m_resultKind = "packs";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( words, page ) && 1 == page.total && bundleId == page.hits[ 0 ].packId );
-            words.text = "noopener";
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( words, page ) && 0 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( words, page ) && 1 == page.m_total && bundleId == page.m_hits[ 0 ].m_packId );
+            words.m_text = "noopener";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( words, page ) && 0 == page.m_total );
 
             // the packs that an item of a store became, by the id of the item
             CAssetSearchQuery ofItem;
-            ofItem.resultKind = "packs";
-            ofItem.sources.insert( "example-store" );
-            ofItem.sourceItemIds.insert( "example-bundle" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( ofItem, page ) && 1 == page.total && bundleId == page.hits[ 0 ].packId );
-            ofItem.sourceItemIds.clear();
-            ofItem.sourceItemIds.insert( "not-an-item" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( ofItem, page ) && 0 == page.total );
+            ofItem.m_resultKind = "packs";
+            ofItem.m_sources.insert( "example-store" );
+            ofItem.m_sourceItemIds.insert( "example-bundle" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( ofItem, page ) && 1 == page.m_total && bundleId == page.m_hits[ 0 ].m_packId );
+            ofItem.m_sourceItemIds.clear();
+            ofItem.m_sourceItemIds.insert( "not-an-item" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( ofItem, page ) && 0 == page.m_total );
             CDataNode queryNode;
             CDataNodeSerializableSettings serializerSettings;
             ASSERT_TRUE( ofItem.Serialize( queryNode, serializerSettings ) );
             CAssetSearchQuery queryBack;
-            ASSERT_TRUE( queryBack.Deserialize( queryNode, serializerSettings ) && 1 == queryBack.sourceItemIds.size() && "not-an-item" == *queryBack.sourceItemIds.begin() );
+            ASSERT_TRUE( queryBack.Deserialize( queryNode, serializerSettings ) && 1 == queryBack.m_sourceItemIds.size() && "not-an-item" == *queryBack.m_sourceItemIds.begin() );
 
             // a catalogue that kept the HTML of a store (written before the conversion existed): read as its text
             CDataTableQuery query;
@@ -1076,7 +1076,7 @@ RunPrimaryStoreSuite( SStoreFixture& fixture )
             {
                 rows[ 0 ][ "description" ] = CVariant( CString( "<p>Old &amp; <b>stored</b></p><p>row</p>" ) );
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().Write( "packs", rows ) );
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( bundleId, pack ) && "Old & stored\n\nrow" == pack.description );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( bundleId, pack ) && "Old & stored\n\nrow" == pack.m_description );
             }
 
             // the pack goes again: the store is left with the packs the other cases count

@@ -810,25 +810,25 @@ PerformDownloadTests( void )
             ASSERT_TRUE( PumpUntilJobSettled( manager, automaticJob, 30000 ) && PumpUntilJobSettled( manager, manualJob, 30000 ) );
 
             CAssetSearchQuery packs;
-            packs.resultKind = "packs";
+            packs.m_resultKind = "packs";
             CAssetSearchResultPage page;
-            for ( UInt32 waited=0; waited<30000 && ( ASSETSTORE_STATUS_OK != store.Search( packs, page ) || page.total < 1 ); waited+=20 )
+            for ( UInt32 waited=0; waited<30000 && ( ASSETSTORE_STATUS_OK != store.Search( packs, page ) || page.m_total < 1 ); waited+=20 )
                 PumpFor( 20 );
             PumpFor( 200 );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 1 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 1 == page.m_total );
             CAssetPackRecord pack;
-            ASSERT_TRUE( !page.hits.empty() && ASSETSTORE_STATUS_OK == store.GetPack( page.hits[ 0 ].packId, pack ) );
-            ASSERT_TRUE( "fakestore" == pack.sourceId && "item-2" == pack.sourceItemId && "Sci-fi Crate" == pack.title && ASSETKEEP_ORIGINAL == pack.keep );
-            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.state && !pack.categories.empty() );
-            ASSERT_TRUE( 1 == pack.unmappedCategories.count( "3D/Weapons & Combat/Melee" ) );
-            ASSERT_TRUE( "layout2:fakestore/Sci-fi Crate" == pack.rootPath );
+            ASSERT_TRUE( !page.m_hits.empty() && ASSETSTORE_STATUS_OK == store.GetPack( page.m_hits[ 0 ].m_packId, pack ) );
+            ASSERT_TRUE( "fakestore" == pack.m_sourceId && "item-2" == pack.m_sourceItemId && "Sci-fi Crate" == pack.m_title && ASSETKEEP_ORIGINAL == pack.m_keep );
+            ASSERT_TRUE( ASSETPACK_STATE_INGESTED == pack.m_state && !pack.m_categories.empty() );
+            ASSERT_TRUE( 1 == pack.m_unmappedCategories.count( "3D/Weapons & Combat/Melee" ) );
+            ASSERT_TRUE( "layout2:fakestore/Sci-fi Crate" == pack.m_rootPath );
 
             // the manual download waits in the staging area to be added
             ASSERT_TRUE( manager.GetJob( manualJob, job ) && vfs.DirExists( job.destination ) );
             CAssetIngestResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Ingest( CPrimaryAssetStore::MakeIngestRequest( job ), result ) );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && "fakestore2" == pack.sourceId && "Medieval Sword Pack" == pack.title );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( result.packId, pack ) && "fakestore2" == pack.m_sourceId && "Medieval Sword Pack" == pack.m_title );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( packs, page ) && 2 == page.m_total );
             store.AttachDownloadManager( GUCEF_NULL );
             manager.Stop();
             store.Close();

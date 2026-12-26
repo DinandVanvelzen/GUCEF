@@ -87,8 +87,10 @@ class GUCEF_MATH_PUBLIC_CPP CMathBatchDispatcher
     static const UInt32 MaxKernelIdLength = 63;
 
     /** Position in the provider list of one call, for Execute and SelectNextProvider; start with Reset() */
-    struct SSelection
+    class SSelection
     {
+        public:
+
         const void* list;
         UInt32 next;
 

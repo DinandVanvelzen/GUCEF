@@ -80,6 +80,7 @@ class GUCEF_IMAGE_EXPORT_CPP CPngImageCodec : public CIImageCodec
     static const CString CodecFamilyName;           /**< "ImageCodec" */
     static const CString CodecTypeName;             /**< "png" */
     static const CString CompressionCodecTypeName;  /**< "zlib": the codec of family CORE::CoreCodecTypes::CompressionCodec that is used */
+    static const CString FilterParamName;           /**< "filter": "none" (default) or "adaptive" */
 
     CPngImageCodec( void );
 
@@ -96,6 +97,12 @@ class GUCEF_IMAGE_EXPORT_CPP CPngImageCodec : public CIImageCodec
     static bool EncodePixelMap( const CPixelMap& pixels     ,
                                 CORE::CDynamicBuffer& png   ,
                                 CString& problem            );
+
+    /** Same as EncodePixelMap(), optionally using adaptive PNG scanline filtering (Sub/Up/Average/Paeth) */
+    static bool EncodePixelMap( const CPixelMap& pixels     ,
+                                CORE::CDynamicBuffer& png   ,
+                                CString& problem            ,
+                                bool adaptiveFilter         );
 
     /** The same as EncodePixelMap(), written to a file, replacing it */
     static bool WritePixelMapToFile( const CPixelMap& pixels   ,
@@ -114,6 +121,11 @@ class GUCEF_IMAGE_EXPORT_CPP CPngImageCodec : public CIImageCodec
     /** Writes the first mipmap level of the first frame of the image */
     virtual bool Encode( const CImage& inputImage       ,
                          CORE::CIOAccess& encodedOutput ) GUCEF_VIRTUAL_OVERRIDE;
+
+    /** Writes the first mipmap level of the first frame of the image with optional parameters ("filter": "none" | "adaptive") */
+    virtual bool Encode( const CImage& inputImage       ,
+                         CORE::CIOAccess& encodedOutput ,
+                         const CORE::CValueList& params ) GUCEF_VIRTUAL_OVERRIDE;
 
     /** Not supported: false */
     virtual bool Decode( CORE::CIOAccess& encodedInput ,
@@ -160,7 +172,8 @@ class GUCEF_IMAGE_EXPORT_CPP CPngImageCodec : public CIImageCodec
     /** Encodes the serialized image of CIMGCodec, false with the reason in 'problem' */
     static bool EncodeSerializedImage( CORE::CIOAccess& source ,
                                        CORE::CIOAccess& dest   ,
-                                       CString& problem        );
+                                       CString& problem        ,
+                                       bool adaptiveFilter     );
 };
 
 /*-------------------------------------------------------------------------//

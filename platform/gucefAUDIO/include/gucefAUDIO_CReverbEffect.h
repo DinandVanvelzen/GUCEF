@@ -191,8 +191,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CReverbEffect : public CAudioEffect
     };
 
     /** A gain that moves linearly over one sub-block */
-    struct SRamp
+    class SRamp
     {
+        public:
+
         Float32 value;
         Float32 step;
         Float32 end;

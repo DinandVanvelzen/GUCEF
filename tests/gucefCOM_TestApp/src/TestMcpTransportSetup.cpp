@@ -105,7 +105,7 @@ TestTransportsOfAServer( void )
             CMcpTestRig rig;
             ASSERT_TRUE( setup.Apply( *rig.server, problem ) );
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            ASSERT_TRUE( settings.serverName == "from-file" && !settings.protocolRevisions[ "2025-11-25" ] );
+            ASSERT_TRUE( settings.m_serverName == "from-file" && !settings.m_protocolRevisions[ "2025-11-25" ] );
             ASSERT_TRUE( rig.server->Start() );
             rig.Pulse( 5 );
             CORE::CString::StringVector endpoints;

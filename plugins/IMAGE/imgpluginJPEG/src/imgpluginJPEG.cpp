@@ -382,6 +382,50 @@ GetIntParam( const CORE::TVariantMapApi* params, const char* name, Int64* result
 
 /*---------------------------------------------------------------------------*/
 
+static int
+GetBoolParam( const CORE::TVariantMapApi* params, const char* name, int* result, int* isPresent )
+{
+    CORE::TVariantData value;
+    *isPresent = GetParam( params, name, &value );
+    if ( 0 == *isPresent )
+        return 0;
+
+    switch ( value.containedType )
+    {
+        case GUCEF_DATATYPE_BOOLEAN_INT32: *result = ( 0 != value.union_data.int32_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_INT8:   *result = ( 0 != value.union_data.int8_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_UINT8:  *result = ( 0 != value.union_data.uint8_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_INT16:  *result = ( 0 != value.union_data.int16_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_UINT16: *result = ( 0 != value.union_data.uint16_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_INT32:  *result = ( 0 != value.union_data.int32_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_UINT32: *result = ( 0 != value.union_data.uint32_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_INT64:  *result = ( 0 != value.union_data.int64_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_UINT64: *result = ( 0 != value.union_data.uint64_data ) ? 1 : 0; return 1;
+        case GUCEF_DATATYPE_ASCII_STRING:
+        case GUCEF_DATATYPE_UTF8_STRING:
+        {
+            const char* text = value.union_data.heap_data.union_data.const_char_heap_data;
+            if ( GUCEF_NULL == text )
+                return 0;
+            if ( 0 == strcmp( text, "1" ) || AsciiStrEqualIgnoreCase( text, "true" ) || AsciiStrEqualIgnoreCase( text, "yes" ) || AsciiStrEqualIgnoreCase( text, "on" ) )
+            {
+                *result = 1;
+                return 1;
+            }
+            if ( 0 == strcmp( text, "0" ) || AsciiStrEqualIgnoreCase( text, "false" ) || AsciiStrEqualIgnoreCase( text, "no" ) || AsciiStrEqualIgnoreCase( text, "off" ) )
+            {
+                *result = 0;
+                return 1;
+            }
+            return 0;
+        }
+        default:
+            return 0;
+    }
+}
+
+/*---------------------------------------------------------------------------*/
+
 static CORE::TCodecStatus
 GetQualityParam( const CORE::TVariantMapApi* params, int* outQuality, CORE::TCodecErrorInfo* error )
 {
@@ -397,6 +441,22 @@ GetQualityParam( const CORE::TVariantMapApi* params, int* outQuality, CORE::TCod
     }
 
     *outQuality = ClampQuality( rawValue );
+    return CORE::GUCEF_CODEC_STATUS_OK;
+}
+
+/*---------------------------------------------------------------------------*/
+
+static CORE::TCodecStatus
+GetOptionalBoolParam( const CORE::TVariantMapApi* params, const char* name, int* outValue, CORE::TCodecErrorInfo* error )
+{
+    int isPresent = 0;
+    *outValue = 0;
+    if ( 0 == GetBoolParam( params, name, outValue, &isPresent ) )
+    {
+        if ( 0 != isPresent )
+            return SetErrorInfo( error, CORE::GUCEF_CODEC_STATUS_INVALID_PARAMETER, "Boolean parameter must be true/false or 1/0" );
+        return CORE::GUCEF_CODEC_STATUS_OK;
+    }
     return CORE::GUCEF_CODEC_STATUS_OK;
 }
 
@@ -681,8 +741,8 @@ DecodeJpegImage( CORE::TIOAccess* input, TImage** imageOutput, void** imageData 
 
     if ( setjmp( jerr.setjmpBuffer ) )
     {
-        free( cmykRowBuffer );
-        free( pixelBuffer );
+        GUCEF_FREE( cmykRowBuffer );
+        GUCEF_FREE( pixelBuffer );
         if ( GUCEF_NULL != image )
         {
             IMGCODECPLUGIN_FreeImageStorage( image, GUCEF_NULL );
@@ -771,7 +831,7 @@ DecodeJpegImage( CORE::TIOAccess* input, TImage** imageOutput, void** imageData 
     pixelDataSize = (UInt32)totalBytes64;
     rowBytes = width * outChannels;
 
-    pixelBuffer = (UInt8*)malloc( (size_t)pixelDataSize );
+    pixelBuffer = (UInt8*)GUCEF_MALLOC( (size_t)pixelDataSize );
     if ( GUCEF_NULL == pixelBuffer )
     {
         jpeg_destroy_decompress( &cinfo );
@@ -783,14 +843,14 @@ DecodeJpegImage( CORE::TIOAccess* input, TImage** imageOutput, void** imageData 
         UInt64 cmykRowBytes64 = (UInt64)width * 4;
         if ( 0 == cmykRowBytes64 || cmykRowBytes64 > (UInt64)GUCEF_UINT32MAX )
         {
-            free( pixelBuffer );
+            GUCEF_FREE( pixelBuffer );
             jpeg_destroy_decompress( &cinfo );
             return 0;
         }
-        cmykRowBuffer = (UInt8*)malloc( (size_t)cmykRowBytes64 );
+        cmykRowBuffer = (UInt8*)GUCEF_MALLOC( (size_t)cmykRowBytes64 );
         if ( GUCEF_NULL == cmykRowBuffer )
         {
-            free( pixelBuffer );
+            GUCEF_FREE( pixelBuffer );
             jpeg_destroy_decompress( &cinfo );
             return 0;
         }
@@ -806,8 +866,8 @@ DecodeJpegImage( CORE::TIOAccess* input, TImage** imageOutput, void** imageData 
             rowPtr[ 0 ] = (JSAMPROW)cmykRowBuffer;
             if ( 1 != jpeg_read_scanlines( &cinfo, rowPtr, 1 ) )
             {
-                free( cmykRowBuffer );
-                free( pixelBuffer );
+                GUCEF_FREE( cmykRowBuffer );
+                GUCEF_FREE( pixelBuffer );
                 jpeg_destroy_decompress( &cinfo );
                 return 0;
             }
@@ -818,19 +878,19 @@ DecodeJpegImage( CORE::TIOAccess* input, TImage** imageOutput, void** imageData 
             rowPtr[ 0 ] = (JSAMPROW)destRow;
             if ( 1 != jpeg_read_scanlines( &cinfo, rowPtr, 1 ) )
             {
-                free( pixelBuffer );
+                GUCEF_FREE( pixelBuffer );
                 jpeg_destroy_decompress( &cinfo );
                 return 0;
             }
         }
     }
 
-    free( cmykRowBuffer );
+    GUCEF_FREE( cmykRowBuffer );
     cmykRowBuffer = GUCEF_NULL;
 
     if ( !jpeg_finish_decompress( &cinfo ) || 0 != srcMgr.hitEof )
     {
-        free( pixelBuffer );
+        GUCEF_FREE( pixelBuffer );
         jpeg_destroy_decompress( &cinfo );
         return 0;
     }
@@ -838,29 +898,29 @@ DecodeJpegImage( CORE::TIOAccess* input, TImage** imageOutput, void** imageData 
     jpeg_destroy_decompress( &cinfo );
 
     /* Build GUCEF TImage hierarchy */
-    image = (TImage*)malloc( sizeof( TImage ) );
+    image = (TImage*)GUCEF_MALLOC( sizeof( TImage ) );
     if ( GUCEF_NULL == image )
     {
-        free( pixelBuffer );
+        GUCEF_FREE( pixelBuffer );
         return 0;
     }
     memset( image, 0, sizeof( TImage ) );
 
-    frame = (TImageFrame*)malloc( sizeof( TImageFrame ) );
+    frame = (TImageFrame*)GUCEF_MALLOC( sizeof( TImageFrame ) );
     if ( GUCEF_NULL == frame )
     {
-        free( image );
-        free( pixelBuffer );
+        GUCEF_FREE( image );
+        GUCEF_FREE( pixelBuffer );
         return 0;
     }
     memset( frame, 0, sizeof( TImageFrame ) );
 
-    mipLevel = (TImageMipMapLevel*)malloc( sizeof( TImageMipMapLevel ) );
+    mipLevel = (TImageMipMapLevel*)GUCEF_MALLOC( sizeof( TImageMipMapLevel ) );
     if ( GUCEF_NULL == mipLevel )
     {
-        free( frame );
-        free( image );
-        free( pixelBuffer );
+        GUCEF_FREE( frame );
+        GUCEF_FREE( image );
+        GUCEF_FREE( pixelBuffer );
         return 0;
     }
     memset( mipLevel, 0, sizeof( TImageMipMapLevel ) );
@@ -894,7 +954,7 @@ DecodeJpegImage( CORE::TIOAccess* input, TImage** imageOutput, void** imageData 
 /*---------------------------------------------------------------------------*/
 
 static UInt32
-EncodeJpegImage( TImage* inputImage, CORE::TIOAccess* output, int quality )
+EncodeJpegImage( TImage* inputImage, CORE::TIOAccess* output, int quality, int optimizeCoding, int progressive )
 {
     struct jpeg_compress_struct cinfo;
     SJpegErrorMgr jerr;
@@ -970,7 +1030,7 @@ EncodeJpegImage( TImage* inputImage, CORE::TIOAccess* output, int quality )
         UInt64 rgbRowBytes64 = (UInt64)width * 3;
         if ( 0 == rgbRowBytes64 || rgbRowBytes64 > (UInt64)GUCEF_UINT32MAX )
             return 0;
-        rgbRowBuffer = (UInt8*)malloc( (size_t)rgbRowBytes64 );
+        rgbRowBuffer = (UInt8*)GUCEF_MALLOC( (size_t)rgbRowBytes64 );
         if ( GUCEF_NULL == rgbRowBuffer )
             return 0;
     }
@@ -981,7 +1041,7 @@ EncodeJpegImage( TImage* inputImage, CORE::TIOAccess* output, int quality )
 
     if ( setjmp( jerr.setjmpBuffer ) )
     {
-        free( rgbRowBuffer );
+        GUCEF_FREE( rgbRowBuffer );
         jpeg_destroy_compress( &cinfo );
         return 0;
     }
@@ -996,6 +1056,10 @@ EncodeJpegImage( TImage* inputImage, CORE::TIOAccess* output, int quality )
 
     jpeg_set_defaults( &cinfo );
     jpeg_set_quality( &cinfo, quality, TRUE );
+    if ( 0 != optimizeCoding )
+        cinfo.optimize_coding = TRUE;
+    if ( 0 != progressive )
+        jpeg_simple_progression( &cinfo );
     jpeg_start_compress( &cinfo, TRUE );
 
     while ( cinfo.next_scanline < cinfo.image_height )
@@ -1013,7 +1077,7 @@ EncodeJpegImage( TImage* inputImage, CORE::TIOAccess* output, int quality )
         }
         if ( 1 != jpeg_write_scanlines( &cinfo, rowPtr, 1 ) )
         {
-            free( rgbRowBuffer );
+            GUCEF_FREE( rgbRowBuffer );
             jpeg_destroy_compress( &cinfo );
             return 0;
         }
@@ -1021,7 +1085,7 @@ EncodeJpegImage( TImage* inputImage, CORE::TIOAccess* output, int quality )
 
     jpeg_finish_compress( &cinfo );
     jpeg_destroy_compress( &cinfo );
-    free( rgbRowBuffer );
+    GUCEF_FREE( rgbRowBuffer );
 
     return ( 0 == destMgr.writeFailed ) ? 1 : 0;
 }
@@ -1116,7 +1180,7 @@ ImageStreamDecode( CORE::TIOAccess* input, CORE::TIOAccess* output, const char* 
 /*---------------------------------------------------------------------------*/
 
 static UInt32
-ImageStreamEncode( CORE::TIOAccess* input, CORE::TIOAccess* output, int quality )
+ImageStreamEncode( CORE::TIOAccess* input, CORE::TIOAccess* output, int quality, int optimizeCoding, int progressive )
 {
     TImageInfo imageInfo;
     TImageFrameInfo frameInfo;
@@ -1168,13 +1232,13 @@ ImageStreamEncode( CORE::TIOAccess* input, CORE::TIOAccess* output, int quality 
     if ( 0 == pixelDataSize || pixelDataSize > (UInt64)GUCEF_UINT32MAX )
         return 0;
 
-    pixelData = malloc( (size_t)pixelDataSize );
+    pixelData = GUCEF_MALLOC( (size_t)pixelDataSize );
     if ( GUCEF_NULL == pixelData )
         return 0;
 
     if ( !ReadAllFromIOAccess( input, pixelData, (size_t)pixelDataSize ) )
     {
-        free( pixelData );
+        GUCEF_FREE( pixelData );
         return 0;
     }
 
@@ -1196,8 +1260,8 @@ ImageStreamEncode( CORE::TIOAccess* input, CORE::TIOAccess* output, int quality 
     image.imageInfo.nrOfFramesInImage = 1;
     image.frames = &frame;
 
-    result = EncodeJpegImage( &image, output, quality );
-    free( pixelData );
+    result = EncodeJpegImage( &image, output, quality, optimizeCoding, progressive );
+    GUCEF_FREE( pixelData );
     return result;
 }
 
@@ -1212,6 +1276,8 @@ ImageCodecLinkEncode( void* pluginData                  ,
                       CORE::TCodecErrorInfo* error      ) GUCEF_PLUGIN_CALLSPEC_SUFFIX
 {
     int quality = JPEG_DEFAULT_QUALITY;
+    int optimizeCoding = 0;
+    int progressive = 0;
     CORE::TCodecStatus paramStatus = GetQualityParam( params, &quality, error );
     (void)pluginData;
     (void)codecData;
@@ -1219,7 +1285,15 @@ ImageCodecLinkEncode( void* pluginData                  ,
     if ( CORE::GUCEF_CODEC_STATUS_OK != paramStatus )
         return paramStatus;
 
-    if ( 0 != ImageStreamEncode( input, output, quality ) )
+    paramStatus = GetOptionalBoolParam( params, "optimizeCoding", &optimizeCoding, error );
+    if ( CORE::GUCEF_CODEC_STATUS_OK != paramStatus )
+        return paramStatus;
+
+    paramStatus = GetOptionalBoolParam( params, "progressive", &progressive, error );
+    if ( CORE::GUCEF_CODEC_STATUS_OK != paramStatus )
+        return paramStatus;
+
+    if ( 0 != ImageStreamEncode( input, output, quality, optimizeCoding, progressive ) )
         return CORE::GUCEF_CODEC_STATUS_OK;
 
     return SetErrorInfo( error, CORE::GUCEF_CODEC_STATUS_FAILED, "Unable to encode JPEG image" );
@@ -1255,14 +1329,38 @@ ImageCodecLinkGetParameterInfo( void* pluginData                ,
     (void)pluginData;
     (void)codecData;
 
-    if ( GUCEF_NULL == info || 0 != index )
+    if ( GUCEF_NULL == info )
         return CORE::GUCEF_CODEC_STATUS_UNSUPPORTED;
 
-    info->name = "quality";
-    info->typeId = GUCEF_DATATYPE_INT32;
-    info->required = 0;
-    info->defaultValue = "85";
-    info->description = "JPEG encoding quality from 1 (lowest) to 100 (highest). Out-of-range values are clamped. Decoding ignores it.";
+    if ( 0 == index )
+    {
+        info->name = "quality";
+        info->typeId = GUCEF_DATATYPE_INT32;
+        info->required = 0;
+        info->defaultValue = "85";
+        info->description = "JPEG encoding quality from 1 (lowest) to 100 (highest). Out-of-range values are clamped. Decoding ignores it.";
+    }
+    else if ( 1 == index )
+    {
+        info->name = "optimizeCoding";
+        info->typeId = GUCEF_DATATYPE_BOOLEAN_INT32;
+        info->required = 0;
+        info->defaultValue = "false";
+        info->description = "Enable lossless Huffman table optimization for smaller JPEGs. Decoding ignores it.";
+    }
+    else if ( 2 == index )
+    {
+        info->name = "progressive";
+        info->typeId = GUCEF_DATATYPE_BOOLEAN_INT32;
+        info->required = 0;
+        info->defaultValue = "false";
+        info->description = "Write a progressive JPEG scan sequence. Decoding ignores it.";
+    }
+    else
+    {
+        return CORE::GUCEF_CODEC_STATUS_UNSUPPORTED;
+    }
+
     if ( info->structSize >= sizeof( CORE::TCodecParameterInfo ) )
     {
         info->minSize = 0;
@@ -1415,13 +1513,13 @@ IMGCODECPLUGIN_FreeImageStorage( TImage* image   ,
             {
                 UInt32 n = 0;
                 for ( n = 0; n < frame->frameInfo.nrOfMipmapLevels; ++n )
-                    free( frame->mipmapLevel[ n ].pixelData );
-                free( frame->mipmapLevel );
+                    GUCEF_FREE( frame->mipmapLevel[ n ].pixelData );
+                GUCEF_FREE( frame->mipmapLevel );
             }
         }
-        free( image->frames );
+        GUCEF_FREE( image->frames );
     }
-    free( image );
+    GUCEF_FREE( image );
     return 1;
 }
 
@@ -1528,7 +1626,7 @@ IMGCODECPLUGIN_EncodeImage( void* pluginData        ,
     if ( !IsSupportedCodecType( codecType ) )
         return 0;
 
-    return EncodeJpegImage( inputImage, output, JPEG_DEFAULT_QUALITY );
+    return EncodeJpegImage( inputImage, output, JPEG_DEFAULT_QUALITY, 0, 0 );
 }
 
 /*-------------------------------------------------------------------------//

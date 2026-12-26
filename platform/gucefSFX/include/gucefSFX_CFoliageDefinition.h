@@ -95,8 +95,10 @@ class GUCEF_SFX_PUBLIC_CPP CFoliageDefinition : public CORE::CIDataNodeSerializa
     static const char* const DefaultCodec;      /**< "json": the codec of a file name that ends in the format extension */
 
     /** One placement rule for one mesh: a foliage type, or one variety of a grass type */
-    struct GUCEF_SFX_PUBLIC_CPP SType
+    class GUCEF_SFX_PUBLIC_CPP SType
     {
+        public:
+
         CORE::CString name;
         CORE::CString mesh;                         /**< resource name of the cooked scene of the mesh; empty: none */
         CORE::CString source;                       /**< VFS path of the source asset of the mesh */
@@ -133,8 +135,10 @@ class GUCEF_SFX_PUBLIC_CPP CFoliageDefinition : public CORE::CIDataNodeSerializa
     typedef GUCEF::vector< SType > TTypeVector;
 
     /** A named list of varieties that a terrain scatters over its layers */
-    struct GUCEF_SFX_PUBLIC_CPP SGrassType
+    class GUCEF_SFX_PUBLIC_CPP SGrassType
     {
+        public:
+
         CORE::CString name;
         TTypeVector varieties;
         CORE::CDataNode extras;

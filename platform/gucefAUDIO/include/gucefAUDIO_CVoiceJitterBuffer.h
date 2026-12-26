@@ -114,8 +114,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoiceJitterBuffer
     };
 
     /** A stored frame and what the buffer knows about it */
-    struct GUCEF_AUDIO_PUBLIC_CPP SFrameInfo
+    class GUCEF_AUDIO_PUBLIC_CPP SFrameInfo
     {
+        public:
+
         const CVoiceFrame* frame;           /**< valid until the next call of a non-const member */
         UInt64 extendedSequenceNumber;
         UInt64 extendedTimestamp;
@@ -126,8 +128,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoiceJitterBuffer
     };
 
     /** What Pull() handed out */
-    struct GUCEF_AUDIO_PUBLIC_CPP SPullInfo
+    class GUCEF_AUDIO_PUBLIC_CPP SPullInfo
     {
+        public:
+
         SFrameInfo frame;                   /**< PULL_FRAME: the frame; PULL_MISSING: the frame right after the missing one when it is there (for forward error correction), else no frame */
         UInt64 latenessInTimestampUnits;    /**< PULL_FRAME: how far the playout timestamp is past the frame's own timestamp (0 when on time) */
         UInt64 skippedFrames;               /**< PULL_FRAME: sequence numbers between the last frame handed out and this one (lost or late) */
@@ -138,8 +142,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoiceJitterBuffer
     };
 
     /** What Insert() did with a frame */
-    struct GUCEF_AUDIO_PUBLIC_CPP SInsertInfo
+    class GUCEF_AUDIO_PUBLIC_CPP SInsertInfo
     {
+        public:
+
         UInt64 extendedSequenceNumber;      /**< of the frame, when it got one (not for INSERT_PROBATION or INSERT_NOT_PREPARED) */
         UInt64 extendedTimestamp;
         bool redundantStored;               /**< the frame's redundant block filled an empty slot */
@@ -148,8 +154,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoiceJitterBuffer
     };
 
     /** Counters since Prepare() or Reset(); they continue over a stream restart */
-    struct GUCEF_AUDIO_PUBLIC_CPP SStatistics
+    class GUCEF_AUDIO_PUBLIC_CPP SStatistics
     {
+        public:
+
         UInt64 framesReceived;              /**< frames that came in, not counting duplicates and frames held on probation (RFC 3550 "received") */
         UInt64 framesExpected;              /**< RFC 3550 A.3: highest extended sequence number minus the first plus one, summed over stream restarts */
         Int64 cumulativeLost;               /**< RFC 3550 A.3: expected minus received (may be negative with duplicates the receiver could not tell) */
@@ -244,8 +252,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoiceJitterBuffer
 
     private:
 
-    struct SSlot
+    class SSlot
     {
+        public:
+
         CVoiceFrame frame;
         UInt64 extendedSequenceNumber;
         UInt64 extendedTimestamp;

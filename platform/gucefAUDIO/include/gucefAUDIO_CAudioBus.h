@@ -144,8 +144,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioBus
     CAudioBus( const CAudioBus& src );              /**< not implemented */
     CAudioBus& operator=( const CAudioBus& src );   /**< not implemented */
 
-    struct SSend
+    class SSend
     {
+        public:
+
         CAudioBus* target;          /**< null for a free slot. Set by the thread that mixes */
         bool preFader;
         CAtomicFloat level;

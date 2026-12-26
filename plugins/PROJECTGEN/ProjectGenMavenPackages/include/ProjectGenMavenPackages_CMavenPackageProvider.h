@@ -135,7 +135,7 @@ class PROJECTGENMAVENPACKAGES_EXPORT_CPP CMavenPackageProvider : public CIPackag
     static CORE::CString ParseChecksumFile( const CORE::CString& text );
 
     /** The ABIs of the feed, in the order it names them */
-    static std::vector< CORE::CString > GetAbis( const CPackageFeed& feed );
+    static CORE::CString::StringVector GetAbis( const CPackageFeed& feed );
 
     private:
 

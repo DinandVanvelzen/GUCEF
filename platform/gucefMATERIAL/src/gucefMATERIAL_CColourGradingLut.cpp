@@ -181,7 +181,6 @@ PrimariesToXyz( const Float64 red[ 2 ], const Float64 green[ 2 ], const Float64 
 }
 
 inline Float64 Max0( Float64 v ) { return v > 0.0 ? v : 0.0; }
-inline bool IsFiniteValue( Float64 v ) { return v == v && v - v == 0.0; }
 
 inline Float64
 SmoothStep( Float64 lo, Float64 hi, Float64 v )
@@ -458,11 +457,11 @@ struct SUnrealFilm
 
     void Set( const CLookSettings& settings )
     {
-        slope = settings.filmSlope > 1.0e-4f ? settings.filmSlope : 1.0e-4;
-        toe = settings.filmToe;
-        shoulder = settings.filmShoulder;
-        blackClip = settings.filmBlackClip;
-        whiteClip = settings.filmWhiteClip;
+        slope = settings.m_filmSlope > 1.0e-4f ? settings.m_filmSlope : 1.0e-4;
+        toe = settings.m_filmToe;
+        shoulder = settings.m_filmShoulder;
+        blackClip = settings.m_filmBlackClip;
+        whiteClip = settings.m_filmWhiteClip;
         toeScale = 1.0 + blackClip - toe;
         shoulderScale = 1.0 + whiteClip - shoulder;
         if ( toeScale < 1.0e-6 ) toeScale = 1.0e-6;
@@ -880,19 +879,19 @@ struct SChain
 
     void Prepare( const CLookSettings& s, const CColourGradingLut::TFloatVector& lut, UInt32 lutSize )
     {
-        if ( CLookSettings::WHITEBALANCE_UNITY == s.whiteBalanceModel )
-            BuildUnityWhiteBalance( s.whiteTemperature, s.whiteTint, whiteBalance );
+        if ( CLookSettings::WHITEBALANCE_UNITY == s.m_whiteBalanceModel )
+            BuildUnityWhiteBalance( s.m_whiteTemperature, s.m_whiteTint, whiteBalance );
         else
-            BuildUnrealWhiteBalance( s.whiteTemperature, s.whiteTint, whiteBalance );
+            BuildUnrealWhiteBalance( s.m_whiteTemperature, s.m_whiteTint, whiteBalance );
 
-        hasColourFilter = s.colourFilter[ 0 ] != 1.0f || s.colourFilter[ 1 ] != 1.0f || s.colourFilter[ 2 ] != 1.0f;
+        hasColourFilter = s.m_colourFilter[ 0 ] != 1.0f || s.m_colourFilter[ 1 ] != 1.0f || s.m_colourFilter[ 2 ] != 1.0f;
         for ( UInt32 i=0; i<3; ++i )
-            colourFilter[ i ] = s.colourFilter[ i ];
+            colourFilter[ i ] = s.m_colourFilter[ i ];
 
-        hasHueShift = 0.0f != s.hueShift;
+        hasHueShift = 0.0f != s.m_hueShift;
         if ( hasHueShift )
         {
-            const Float64 angle = (Float64) s.hueShift * Pi / 180.0;
+            const Float64 angle = (Float64) s.m_hueShift * Pi / 180.0;
             const Float64 c = ::cos( angle ), sn = ::sin( angle ), k = 1.0 / 3.0, r3 = 1.0 / ::sqrt( 3.0 );
             // rotation about the grey axis ( 1, 1, 1 ): Rodrigues' formula
             const Float64 d = ( 1.0 - c ) * k;
@@ -902,25 +901,25 @@ struct SChain
         }
 
         SGradeValues globalGrade, shadowsOnly, midtonesOnly, highlightsOnly;
-        globalGrade.Set( s.saturation, s.contrast, s.gamma, s.gain, s.offset );
-        shadowsOnly.Set( s.shadows[ CLookSettings::RANGEVALUE_SATURATION ], s.shadows[ CLookSettings::RANGEVALUE_CONTRAST ], s.shadows[ CLookSettings::RANGEVALUE_GAMMA ], s.shadows[ CLookSettings::RANGEVALUE_GAIN ], s.shadows[ CLookSettings::RANGEVALUE_OFFSET ] );
-        midtonesOnly.Set( s.midtones[ CLookSettings::RANGEVALUE_SATURATION ], s.midtones[ CLookSettings::RANGEVALUE_CONTRAST ], s.midtones[ CLookSettings::RANGEVALUE_GAMMA ], s.midtones[ CLookSettings::RANGEVALUE_GAIN ], s.midtones[ CLookSettings::RANGEVALUE_OFFSET ] );
-        highlightsOnly.Set( s.highlights[ CLookSettings::RANGEVALUE_SATURATION ], s.highlights[ CLookSettings::RANGEVALUE_CONTRAST ], s.highlights[ CLookSettings::RANGEVALUE_GAMMA ], s.highlights[ CLookSettings::RANGEVALUE_GAIN ], s.highlights[ CLookSettings::RANGEVALUE_OFFSET ] );
+        globalGrade.Set( s.m_saturation, s.m_contrast, s.m_gamma, s.m_gain, s.m_offset );
+        shadowsOnly.Set( s.m_shadows[ CLookSettings::RANGEVALUE_SATURATION ], s.m_shadows[ CLookSettings::RANGEVALUE_CONTRAST ], s.m_shadows[ CLookSettings::RANGEVALUE_GAMMA ], s.m_shadows[ CLookSettings::RANGEVALUE_GAIN ], s.m_shadows[ CLookSettings::RANGEVALUE_OFFSET ] );
+        midtonesOnly.Set( s.m_midtones[ CLookSettings::RANGEVALUE_SATURATION ], s.m_midtones[ CLookSettings::RANGEVALUE_CONTRAST ], s.m_midtones[ CLookSettings::RANGEVALUE_GAMMA ], s.m_midtones[ CLookSettings::RANGEVALUE_GAIN ], s.m_midtones[ CLookSettings::RANGEVALUE_OFFSET ] );
+        highlightsOnly.Set( s.m_highlights[ CLookSettings::RANGEVALUE_SATURATION ], s.m_highlights[ CLookSettings::RANGEVALUE_CONTRAST ], s.m_highlights[ CLookSettings::RANGEVALUE_GAMMA ], s.m_highlights[ CLookSettings::RANGEVALUE_GAIN ], s.m_highlights[ CLookSettings::RANGEVALUE_OFFSET ] );
         shadows.Combine( globalGrade, shadowsOnly );
         midtones.Combine( globalGrade, midtonesOnly );
         highlights.Combine( globalGrade, highlightsOnly );
         hasGrade = !shadows.isNeutral || !midtones.isNeutral || !highlights.isNeutral;
-        shadowsMax = s.shadowsMax;
-        highlightsMin = s.highlightsMin;
-        highlightsMax = s.highlightsMax;
+        shadowsMax = s.m_shadowsMax;
+        highlightsMin = s.m_highlightsMin;
+        highlightsMax = s.m_highlightsMax;
 
-        tonemapper = s.tonemapper;
+        tonemapper = s.m_tonemapper;
         filmic.Set( s );
-        hable.Set( s.filmToe, s.filmSlope, s.filmShoulder, s.filmBlackClip, s.filmWhiteClip, s.customCurveGamma );
+        hable.Set( s.m_filmToe, s.m_filmSlope, s.m_filmShoulder, s.m_filmBlackClip, s.m_filmWhiteClip, s.m_customCurveGamma );
 
         // Unreal: bright saturated colours are pushed out to a gamut between P3 and AP1 by reading the sRGB values as the
         // primaries of a wide gamut ( x y: red 0.6965 0.3065, green 0.245 0.718, blue 0.1302 0.0456, white 0.3127 0.3290 )
-        expandGamut = Max0( s.expandGamut );
+        expandGamut = Max0( s.m_expandGamut );
         {
             const Float64 red[ 2 ] = { 0.6965, 0.3065 }, green[ 2 ] = { 0.245, 0.718 }, blue[ 2 ] = { 0.1302, 0.0456 }, white[ 2 ] = { 0.3127, 0.3290 };
             TMat3 wideToXyz, wideToAp1;
@@ -928,17 +927,17 @@ struct SChain
             MulMatMat( XyzToAp1, wideToXyz, wideToAp1 );
             MulMatMat( wideToAp1, Ap1ToRec709, expandMatrix );
         }
-        blueCorrection = MATH::Clamp01< Float64 >( s.blueCorrection );
+        blueCorrection = MATH::Clamp01< Float64 >( s.m_blueCorrection );
         InvertMat( BlueCorrect, blueInverse );
 
         sourceLut = GUCEF_NULL;
         sourceLutSize = 0;
         sourceLutIntensity = 0.0;
-        if ( !s.gradingLutTexture.IsNULLOrEmpty() && lutSize >= 2 && lut.size() == (size_t) lutSize * lutSize * lutSize * 3 && s.gradingLutIntensity > 0.0f )
+        if ( !s.m_gradingLutTexture.IsNULLOrEmpty() && lutSize >= 2 && lut.size() == (size_t) lutSize * lutSize * lutSize * 3 && s.m_gradingLutIntensity > 0.0f )
         {
             sourceLut = &lut;
             sourceLutSize = lutSize;
-            sourceLutIntensity = MATH::Clamp01< Float64 >( s.gradingLutIntensity );
+            sourceLutIntensity = MATH::Clamp01< Float64 >( s.m_gradingLutIntensity );
         }
     }
 
@@ -1187,7 +1186,7 @@ CColourGradingLut::Evaluate( const CLookSettings& settings, const Float32 rgbIn[
 
     if ( !settings.Validate( problem ) )
         return false;
-    if ( !IsFiniteValue( rgbIn[ 0 ] ) || !IsFiniteValue( rgbIn[ 1 ] ) || !IsFiniteValue( rgbIn[ 2 ] ) )
+    if ( !MATH::IsFinite( rgbIn[ 0 ] ) || !MATH::IsFinite( rgbIn[ 1 ] ) || !MATH::IsFinite( rgbIn[ 2 ] ) )
     {
         problem = "CColourGradingLut::Evaluate: the input colour is not a finite number";
         return false;

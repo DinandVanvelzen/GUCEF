@@ -194,13 +194,13 @@ CAssetToolsExposure
 EverythingUnattended( void )
 {
     CAssetToolsExposure exposure;
-    exposure.convertEnabled = true;
-    exposure.authorEnabled = true;
-    exposure.storeEnabled = true;
-    exposure.catalogEnabled = true;
-    exposure.publishEnabled = true;
-    exposure.unattendedPublish = true;
-    exposure.origin = "test";
+    exposure.m_convertEnabled = true;
+    exposure.m_authorEnabled = true;
+    exposure.m_storeEnabled = true;
+    exposure.m_catalogEnabled = true;
+    exposure.m_publishEnabled = true;
+    exposure.m_unattendedPublish = true;
+    exposure.m_origin = "test";
     return exposure;
 }
 
@@ -433,10 +433,10 @@ RunSideBySide( SToolsRemoteFixture& fixture )
             add.insert( "kept" );
             CString::StringSet remove;
             CAssetSearchQuery query;
-            query.text = "barrel";
+            query.m_text = "barrel";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && !page.hits.empty() );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == keptPtr->SetAssetTags( CString::Empty, page.hits[ 0 ].assetId, add, remove, tagged ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == world.serverService->Search( query, page ) && !page.m_hits.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == keptPtr->SetAssetTags( CString::Empty, page.m_hits[ 0 ].m_assetId, add, remove, tagged ) );
             ASSERT_TRUE( kept.Call( "store_search", "{\"text\":\"barrel\"}", response, 60000 ) && !CToolsFixture::IsToolError( response ) && 1 <= CToolsFixture::CountItems( response ) );
             const UInt32 attemptsBefore = keeper.GetAttemptCount();
 

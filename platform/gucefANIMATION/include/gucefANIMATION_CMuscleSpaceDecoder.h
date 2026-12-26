@@ -106,8 +106,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CMuscleSpaceDecoder
     typedef GUCEF::vector< UInt8 > TUInt8Vector;
 
     /** A Hermite curve with slopes per second, as muscle-space clips store their curves */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SCurve
+    class GUCEF_ANIMATION_PUBLIC_CPP SCurve
     {
+        public:
+
         CORE::CString name;
         TFloat32Vector times;           /**< seconds, ascending */
         TFloat32Vector values;
@@ -211,8 +213,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CMuscleSpaceDecoder
 
     private:
 
-    struct SRoleSlot
+    class SRoleSlot
     {
+        public:
+
         Int32 muscles[ CMuscleTable::AXIS_COUNT ];  /**< per axis the muscle, -1 for none */
         MATH::TFloat32Vector3D axes[ CMuscleTable::AXIS_COUNT ];
 

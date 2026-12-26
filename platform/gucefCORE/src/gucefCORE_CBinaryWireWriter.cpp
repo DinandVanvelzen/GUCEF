@@ -39,6 +39,11 @@
 #define GUCEF_CORE_CDATETIME_H
 #endif /* GUCEF_CORE_CDATETIME_H ? */
 
+#ifndef GUCEF_ENDIAN_H
+#include "gucef_endian.h"
+#define GUCEF_ENDIAN_H
+#endif /* GUCEF_ENDIAN_H ? */
+
 #ifndef GUCEF_CORE_CVARIANT_H
 #include "gucefCORE_CVariant.h"
 #define GUCEF_CORE_CVARIANT_H
@@ -194,11 +199,15 @@ CBinaryWireWriter::WriteFixed64( UInt64 value )
     UInt8* dest = MakeRoom( 8 );
     if ( GUCEF_NULL == dest )
         return;
+    #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+    memcpy( dest, &value, 8 );
+    #else
     for ( UInt32 i=0; i<8; ++i )
     {
         dest[ i ] = (UInt8) value;
         value >>= 8;
     }
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -370,10 +379,16 @@ void
 CBinaryWireWriter::WriteString( const CString& str )
 {GUCEF_TRACE;
 
+    #if ( GUCEF_DEFAULT_STRING_FORMAT == GUCEF_DATATYPE_UTF8_STRING )
+    UInt32 byteSize = str.ByteSize();
+    UInt32 size = byteSize > 0 ? byteSize - 1 : 0;
+    WriteSizedBytes( str.C_String(), size );
+    #else
     CUtf8String utf8 = ToUtf8String( str );
     UInt32 byteSize = utf8.ByteSize();
     UInt32 size = byteSize > 0 ? byteSize - 1 : 0;
     WriteSizedBytes( utf8.C_String(), size );
+    #endif
 }
 
 /*-------------------------------------------------------------------------*/
@@ -510,8 +525,13 @@ CBinaryWireWriter::WriteVariant( const CVariant& value )
             WriteFloat64( value.AsFloat64() );
             return !m_failed;
         }
-        case GUCEF_DATATYPE_ASCII_STRING:
         case GUCEF_DATATYPE_UTF8_STRING:
+        {
+            WriteUInt8( GUCEF_DATATYPE_UTF8_STRING );
+            WriteSizedBytes( value.AsVoidPtr(), value.ByteSize( false ) );
+            return !m_failed;
+        }
+        case GUCEF_DATATYPE_ASCII_STRING:
         case GUCEF_DATATYPE_UTF16_LE_STRING:
         case GUCEF_DATATYPE_UTF16_BE_STRING:
         case GUCEF_DATATYPE_UTF32_LE_STRING:
@@ -563,10 +583,16 @@ CBinaryWireWriter::WriteVariant( const CVariant& value )
             else if ( GUCEF_DATATYPE_BE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH == typeId ) leTypeId = GUCEF_DATATYPE_LE_TIMESTAMP_IN_NANOS_SINCE_UNIX_EPOCH;
             else if ( GUCEF_DATATYPE_BE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH == typeId ) leTypeId = GUCEF_DATATYPE_LE_TIMESTAMP_IN_SECS_SINCE_UNIX_EPOCH;
 
-            CVariant native( value );
-            native.ToNativeEndian();
+            Int64 ticks = value.CStyleAccess()->union_data.int64_data;
+            #if ( GUCEF_BYTEORDER_ENDIAN_COMPILE_TIME == GUCEF_BYTEORDER_LITTLE_ENDIAN )
+            if ( leTypeId != typeId )
+                ticks = SwapEndianInt64( ticks );
+            #else
+            if ( leTypeId == typeId )
+                ticks = SwapEndianInt64( ticks );
+            #endif
             WriteUInt8( leTypeId );
-            WriteVarInt64( native.CStyleAccess()->union_data.int64_data );
+            WriteVarInt64( ticks );
             return !m_failed;
         }
         case GUCEF_DATATYPE_NIL:
@@ -586,7 +612,11 @@ CBinaryWireWriter::WriteVariant( const CVariant& value )
         default:
         {
             // Every other id travels in its string form, which the reader turns back into the same type
+            #if ( GUCEF_DEFAULT_STRING_FORMAT == GUCEF_DATATYPE_UTF8_STRING )
+            CString utf8 = value.AsString();
+            #else
             CUtf8String utf8 = ToUtf8String( value.AsString() );
+            #endif
             WriteUInt8( typeId );
             UInt32 byteSize = utf8.ByteSize();
             WriteSizedBytes( utf8.C_String(), byteSize > 0 ? byteSize - 1 : 0 );

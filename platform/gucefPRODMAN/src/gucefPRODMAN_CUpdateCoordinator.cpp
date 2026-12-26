@@ -228,13 +228,6 @@ MonotonicNowMs( void )
 
 /*-------------------------------------------------------------------------*/
 
-UInt64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -1430,7 +1423,7 @@ CUpdateCoordinator::Shutdown( UInt32 applyWaitMs )
                 m_targets[ i ]->AwaitJob( 20 );
             }
         }
-        PollTargets( NowUtcMs() );
+        PollTargets( CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs() );
         if ( !anyBusy )
             break;
         if ( !appliesCancelled && MonotonicNowMs() - start >= applyWaitMs )

@@ -107,7 +107,7 @@ CTestModelAnalyzer::GetVersion( void ) const
 bool
 CTestModelAnalyzer::CanAnalyze( const ASSETSTORE::CAssetRecord& asset ) const
 {
-    return ASSETSTORE::CAssetNameHints::IsModelKind( asset.kind ) || asset.kind == "animation";
+    return ASSETSTORE::CAssetNameHints::IsModelKind( asset.m_kind ) || asset.m_kind == "animation";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -135,23 +135,23 @@ CTestModelAnalyzer::Analyze( const CORE::CString& vfsPath, ASSETSTORE::CAssetRec
     if ( values.empty() )
         return ASSETSTORE::ASSETSTORE_STATUS_UNSUPPORTED;
 
-    if ( asset.kind == "animation" )
+    if ( asset.m_kind == "animation" )
     {
-        asset.animation.isSet = true;
-        asset.animation.lengthSeconds = CORE::StringToDouble( values[ "length" ] );
-        asset.animation.frameRate = CORE::StringToDouble( values[ "fps" ] );
+        asset.m_animation.isSet = true;
+        asset.m_animation.lengthSeconds = CORE::StringToDouble( values[ "length" ] );
+        asset.m_animation.frameRate = CORE::StringToDouble( values[ "fps" ] );
     }
     else
     {
-        asset.model.isSet = true;
-        asset.model.triangles = CORE::StringToInt64( values[ "triangles" ] );
-        asset.model.vertices = CORE::StringToInt64( values[ "vertices" ] );
-        asset.model.bones = CORE::StringToInt64( values[ "bones" ] );
-        asset.model.animations = CORE::StringToInt64( values[ "animations" ] );
-        asset.model.rigged = values[ "rigged" ] == "1";
-        asset.model.animated = values[ "animated" ] == "1";
-        if ( asset.model.rigged )
-            asset.kind = "skeletal-model";
+        asset.m_model.isSet = true;
+        asset.m_model.triangles = CORE::StringToInt64( values[ "triangles" ] );
+        asset.m_model.vertices = CORE::StringToInt64( values[ "vertices" ] );
+        asset.m_model.bones = CORE::StringToInt64( values[ "bones" ] );
+        asset.m_model.animations = CORE::StringToInt64( values[ "animations" ] );
+        asset.m_model.rigged = values[ "rigged" ] == "1";
+        asset.m_model.animated = values[ "animated" ] == "1";
+        if ( asset.m_model.rigged )
+            asset.m_kind = "skeletal-model";
     }
     MT::CScopeMutex lock( m_lock );
     ++m_analysed;

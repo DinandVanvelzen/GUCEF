@@ -279,7 +279,7 @@ CAnimationEffectBridge::PlayFromPayload( const CORE::CString& payload, Int32 sou
         if ( definition.IsNULL() )
             return 0;
         // GetLength() excludes the particle tail: allow the longest particle lifetime the stepping supports past it
-        if ( !definition->looping && definition->duration > 0.0f &&
+        if ( !definition->m_looping && definition->m_duration > 0.0f &&
              params.startAge >= definition->GetLength() + PLUGINGLUE::GUCEF_PLUGINGLUE_OGRECOMMON_LINE_NAMESPACE::TEffectParticleStepping::MaxLengthInSeconds )
             return 0;
     }

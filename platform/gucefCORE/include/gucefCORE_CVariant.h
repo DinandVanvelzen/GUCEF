@@ -216,6 +216,7 @@ class GUCEF_CORE_PUBLIC_CPP CVariant
     bool IsBinary( void ) const;
     bool IsBlob( void ) const;
     bool IsBsob( void ) const;
+    static bool IsMemoryAddress( UInt8 typeId );
     bool IsMemoryAddress( void ) const;
     bool IsVoid( void ) const;
     bool IsNIL( void ) const;
@@ -299,6 +300,11 @@ class GUCEF_CORE_PUBLIC_CPP CVariant
     CUtf16String    AsUtf16String( const CUtf16String& defaultIfNeeded = CUtf16String::Empty, bool resolveVarsIfApplicable = false ) const;
     CUtf32String    AsUtf32String( const CUtf32String& defaultIfNeeded = CUtf32String::Empty, bool resolveVarsIfApplicable = false ) const;
     const void*     AsVoidPtr( const void* defaultIfNeeded = GUCEF_NULL ) const;
+    /**
+     *  Returns a pointer to the raw payload bytes stored in the variant.
+     *  For memory address types this points to the stored address value itself rather than the pointee.
+     */
+    const void*     GetPayloadPtr( void ) const;
     const char*     AsCharPtr( const char* defaultIfNeeded = GUCEF_NULL ) const;    
     CDynamicBuffer  AsBuffer( void ) const;
     CDateTime       AsDateTime( const CDateTime& defaultIfNeeded = CDateTime::Empty, bool resolveVarsIfApplicable = false ) const;
@@ -360,6 +366,7 @@ class GUCEF_CORE_PUBLIC_CPP CVariant
      */
     UInt32 ByteSize( bool includeNullTerm = true ) const;
     static UInt32 ByteSizeOfFixedSizeType( UInt8 varType );
+    static bool IsValidPayloadSizeForType( UInt8 typeId, UInt32 payloadSize );
 
     bool operator==( const CVariant& other ) const;
     bool operator!=( const CVariant& other ) const;
@@ -446,6 +453,12 @@ class GUCEF_CORE_PUBLIC_CPP CVariant
     protected:
 
     void* HeapReserve( UInt32 byteSize, bool allowReduction = false );
+    bool CopyNativeInlineValue( CVariant& native ) const;
+    bool ReadInt64T2Fraction( TInt64T2Fraction& out ) const;
+    bool ReadUInt64T2Fraction( TUInt64T2Fraction& out ) const;
+    bool ReadUtf16String( CUtf16String& out ) const;
+    bool ReadUtf32String( CUtf32String& out ) const;
+    bool FormatFractionAsText( CString& text ) const;
 
     TVariantData m_variantData;
 };

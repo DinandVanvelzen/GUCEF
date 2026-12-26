@@ -425,7 +425,7 @@ PerformMcpClientHttpTests( void )
             CHttpClientRig rig;
             ASSERT_TRUE( rig.Start() );
             COM::CMcpServerSettings serverSettings = rig.server->GetSettings();
-            serverSettings.protocolRevisions[ "2026-07-28" ] = false;
+            serverSettings.m_protocolRevisions[ "2026-07-28" ] = false;
             ASSERT_TRUE( rig.server->SetSettings( serverSettings ) );
 
             COM::CMcpClientPtr client = COM::CMcpClient::Create();

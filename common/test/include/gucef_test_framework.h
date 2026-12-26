@@ -45,18 +45,20 @@
  *
  *  Classification and selection:
  *
- *    A case is functional or performance (GUCEF_TESTFW_PERFORMANCE), and brief or long running
- *    (GUCEF_TESTFW_LONG_RUNNING). GUCEF_TESTFW_LONG_TESTCASE, GUCEF_TESTFW_PERF_TESTCASE and
- *    GUCEF_TESTFW_LONG_PERF_TESTCASE declare such cases, GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE a suite whose cases all
- *    have the given traits. The environment variable GUCEF_TEST_SELECT chooses what runs, a comma separated list of:
+ *    A case is functional, performance (GUCEF_TESTFW_PERFORMANCE), or benchmark (GUCEF_TESTFW_BENCHMARK), and brief
+ *    or long running (GUCEF_TESTFW_LONG_RUNNING). GUCEF_TESTFW_LONG_TESTCASE, GUCEF_TESTFW_PERF_TESTCASE,
+ *    GUCEF_TESTFW_LONG_PERF_TESTCASE, GUCEF_TESTFW_BENCHMARK_TESTCASE and GUCEF_TESTFW_LONG_BENCHMARK_TESTCASE declare
+ *    such cases, GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE a suite whose cases all have the given traits. The environment
+ *    variable GUCEF_TEST_SELECT chooses what runs, a comma separated list of:
  *
- *      functional, performance     the kind; both when neither is named
- *      short, long                 the duration; both when neither is named
- *      all                         everything
+ *      functional, performance, benchmark   the kind; all three when none is named
+ *      short, long                          the duration; both when neither is named
+ *      all                                  everything
  *
- *    Unset or empty selects "functional". For example "functional,short" for the quick run and "performance" for the
- *    benchmarks. A case that is not selected is reported as skipped and its body does not run. Code outside the cases
- *    that only serves unselected cases can ask GUCEF_TESTFW_IS_SELECTED( traits ).
+ *    Unset or empty selects "functional". For example "functional,short" for the quick run, "performance" for
+ *    performance checks, and "benchmark" for regression benchmarks. A case that is not selected is reported as skipped
+ *    and its body does not run. Code outside the cases that only serves unselected cases can ask
+ *    GUCEF_TESTFW_IS_SELECTED( traits ).
  *
  *  Optional: Hook logging via callback:
  *
@@ -108,6 +110,7 @@
 #define GUCEF_TESTFW_FUNCTIONAL     0x00    /**< checks behaviour */
 #define GUCEF_TESTFW_PERFORMANCE    0x01    /**< measures speed, throughput or resource use */
 #define GUCEF_TESTFW_LONG_RUNNING   0x02    /**< takes 2 seconds or more in a debug build */
+#define GUCEF_TESTFW_BENCHMARK      0x04    /**< microbenchmark / regression benchmark, distinctly selectable from functional and performance */
 
 /** The environment variable that selects the tests to run, see CTestContext::SetSelection() */
 #define GUCEF_TESTFW_SELECT_ENV     "GUCEF_TEST_SELECT"
@@ -515,6 +518,12 @@ private:
 #define GUCEF_TESTFW_LONG_PERF_TESTCASE( name ) \
     GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, GUCEF_TESTFW_PERFORMANCE | GUCEF_TESTFW_LONG_RUNNING )
 
+#define GUCEF_TESTFW_BENCHMARK_TESTCASE( name ) \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, GUCEF_TESTFW_BENCHMARK )
+
+#define GUCEF_TESTFW_LONG_BENCHMARK_TESTCASE( name ) \
+    GUCEF_TESTFW_CLASSIFIED_TESTCASE( name, GUCEF_TESTFW_BENCHMARK | GUCEF_TESTFW_LONG_RUNNING )
+
 #define GUCEF_TESTFW_TESTCASE_END \
     } catch ( const ::GUCEF::TESTFW::STestSkipRequest& gucef_skip_ ) { \
         ::GUCEF::TESTFW::CTestContext::Instance().RecordSkip( \
@@ -774,6 +783,7 @@ bool CTestContext::SetSelection( const char* selection )
     const std::string words( selection != GUCEF_NULL ? selection : "" );
     bool functional = false;
     bool performance = false;
+    bool benchmark = false;
     bool brief = false;
     bool longRunning = false;
     bool any = false;
@@ -798,9 +808,10 @@ bool CTestContext::SetSelection( const char* selection )
         any = true;
         if ( word == "functional" )         functional = true;
         else if ( word == "performance" )   performance = true;
+        else if ( word == "benchmark" )     benchmark = true;
         else if ( word == "short" )         brief = true;
         else if ( word == "long" )          longRunning = true;
-        else if ( word == "all" )           functional = performance = brief = longRunning = true;
+        else if ( word == "all" )           functional = performance = benchmark = brief = longRunning = true;
         else                                known = false;
     }
 
@@ -809,14 +820,16 @@ bool CTestContext::SetSelection( const char* selection )
         return false;
     if ( !any )
         functional = true;
-    if ( !functional && !performance )
-        functional = performance = true;
+    if ( !functional && !performance && !benchmark )
+        functional = performance = benchmark = true;
     if ( !brief && !longRunning )
         brief = longRunning = true;
 
-    for ( UInt32 traits = 0; traits < 4; ++traits )
+    for ( UInt32 traits = 0; traits < 8; ++traits )
     {
-        const bool kindSelected = ( traits & GUCEF_TESTFW_PERFORMANCE ) != 0 ? performance : functional;
+        const bool isBenchmark = ( traits & GUCEF_TESTFW_BENCHMARK ) != 0;
+        const bool isPerformance = !isBenchmark && ( traits & GUCEF_TESTFW_PERFORMANCE ) != 0;
+        const bool kindSelected = isBenchmark ? benchmark : ( isPerformance ? performance : functional );
         const bool durationSelected = ( traits & GUCEF_TESTFW_LONG_RUNNING ) != 0 ? longRunning : brief;
         if ( kindSelected && durationSelected )
             m_selectedBuckets |= 1u << traits;
@@ -830,7 +843,7 @@ bool CTestContext::IsSelected( UInt32 traits ) const
 {
     if ( !m_openSuites.empty() )
         traits |= m_openSuites.back().traits;
-    return ( m_selectedBuckets & ( 1u << ( traits & 3u ) ) ) != 0;
+    return ( m_selectedBuckets & ( 1u << ( traits & 7u ) ) ) != 0;
 }
 
 /*-------------------------------------------------------------------------*/

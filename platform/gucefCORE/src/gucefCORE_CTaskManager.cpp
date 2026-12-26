@@ -487,24 +487,14 @@ CTaskManager::UnregisterAllThreadPools( void )
 /*-------------------------------------------------------------------------*/
 
 void
-CTaskManager::ReleaseThreadPoolReference( ThreadPoolPtr& threadPool )
+CTaskManager::DeferThreadPoolDeletion( CThreadPool* threadPool )
 {GUCEF_TRACE;
 
-    if ( !threadPool.UnlinkUnlessLast() )
-        DeferThreadPoolRelease( threadPool );
-}
+    if ( GUCEF_NULL == threadPool )
+        return;
 
-/*-------------------------------------------------------------------------*/
-
-void
-CTaskManager::DeferThreadPoolRelease( ThreadPoolPtr& threadPool )
-{GUCEF_TRACE;
-
-    // copied and let go of under the lock: ReleaseDeferredThreadPools() cannot let go of the copy in between, so the
-    // reference let go of here is never the last
     MT::CScopeMutex lock( m_deferredPoolReleaseLock );
-    m_deferredPoolReleases.push_back( threadPool );
-    threadPool.Unlink();
+    m_deferredPoolDeletions.push_back( threadPool );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -513,20 +503,26 @@ void
 CTaskManager::ReleaseDeferredThreadPools( void )
 {GUCEF_TRACE;
 
-    ThreadPoolVector pools;
+    TThreadPoolRawPtrVector pools;
     {
         MT::CScopeMutex lock( m_deferredPoolReleaseLock );
-        if ( m_deferredPoolReleases.empty() )
+        if ( m_deferredPoolDeletions.empty() )
             return;
-        pools.swap( m_deferredPoolReleases );
+        pools.swap( m_deferredPoolDeletions );
     }
 
-    // a pool of which the calling thread is a thread goes back, the others are destroyed here, without the leaf lock
-    ThreadPoolVector::iterator i = pools.begin();
+    // a pool of which the calling thread is a thread or that still has a task clearing goes back; the others are deleted here, without the leaf lock
+    TThreadPoolRawPtrVector::iterator i = pools.begin();
     while ( i != pools.end() )
     {
-        if ( (*i)->IsCallingThreadOfThisPool() )
-            DeferThreadPoolRelease( (*i) );
+        CThreadPool* pool = *i;
+        if ( GUCEF_NULL != pool )
+        {
+            if ( pool->IsCallingThreadOfThisPool() || pool->HasActiveTaskClear() )
+                DeferThreadPoolDeletion( pool );
+            else
+                GUCEF_DELETE pool;
+        }
         ++i;
     }
     pools.clear();

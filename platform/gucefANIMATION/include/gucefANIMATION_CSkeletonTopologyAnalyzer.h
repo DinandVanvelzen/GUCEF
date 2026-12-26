@@ -89,8 +89,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonTopologyAnalyzer
     typedef GUCEF::vector< TUInt32Vector > TUInt32VectorVector;
     typedef GUCEF::vector< TRoleSide > TSideVector;
 
-    struct GUCEF_ANIMATION_PUBLIC_CPP SSettings
+    class GUCEF_ANIMATION_PUBLIC_CPP SSettings
     {
+        public:
+
         MATH::TFloat32Vector3D up;          /**< the up axis of the scene convention, default +Y */
         MATH::TFloat32Vector3D forward;     /**< the forward axis of the scene convention, default +Z */
         bool checkAxes;                     /**< check the convention against the symmetry of the bones, default true */
@@ -102,8 +104,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonTopologyAnalyzer
     };
 
     /** A maximal run of bones in which every bone but the last has exactly one child */
-    struct GUCEF_ANIMATION_PUBLIC_CPP SChain
+    class GUCEF_ANIMATION_PUBLIC_CPP SChain
     {
+        public:
+
         TUInt32Vector bones;                /**< parent to child */
         Int32 parent;                       /**< the bone the chain hangs on, -1 when it starts at a root */
         Float32 length;                     /**< along the joints, from the joint of 'parent' (the first bone of a root chain) to the last */
@@ -113,8 +117,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonTopologyAnalyzer
     };
     typedef GUCEF::vector< SChain > TChainVector;
 
-    struct GUCEF_ANIMATION_PUBLIC_CPP SAnalysis
+    class GUCEF_ANIMATION_PUBLIC_CPP SAnalysis
     {
+        public:
+
         TVector3DVector positions;          /**< per bone the joint position in model space at bind */
         TInt32Vector parents;               /**< per bone the parent, -1 for a root */
         TUInt32VectorVector children;       /**< per bone its children, in order */

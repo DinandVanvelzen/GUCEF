@@ -283,9 +283,9 @@ CAssetSearchQuery
 FileQuery( void )
 {
     CAssetSearchQuery query;
-    query.resultKind = "files";
-    query.sort = "name";
-    query.pageSize = 1000;
+    query.m_resultKind = "files";
+    query.m_sort = "name";
+    query.m_pageSize = 1000;
     return query;
 }
 
@@ -298,8 +298,8 @@ Names( const CPrimaryAssetStore& store, const CAssetSearchQuery& query )
     if ( ASSETSTORE_STATUS_OK != status )
         return "!" + ToString( (Int32) status );
     CString names;
-    for ( size_t f=0; f<page.files.size(); ++f )
-        names += ( 0 == f ? CString::Empty : CString( "," ) ) + page.files[ f ].name;
+    for ( size_t f=0; f<page.m_files.size(); ++f )
+        names += ( 0 == f ? CString::Empty : CString( "," ) ) + page.m_files[ f ].m_name;
     return names;
 }
 
@@ -343,9 +343,9 @@ const char* const AllByName = "Axe.fbx,Hit.WAV,Sword.fbx,Sword_D.png,Sword_N.tga
 const CAssetSearchFileHit*
 FindFile( const CAssetSearchResultPage& page, const CString& name )
 {
-    for ( size_t f=0; f<page.files.size(); ++f )
-        if ( page.files[ f ].name == name )
-            return &page.files[ f ];
+    for ( size_t f=0; f<page.m_files.size(); ++f )
+        if ( page.m_files[ f ].m_name == name )
+            return &page.m_files[ f ];
     return GUCEF_NULL;
 }
 
@@ -381,50 +381,50 @@ RunQueryAndCollectorTests( void )
         {
             CAssetSearchQuery query;
             ASSERT_TRUE( "accepted" == Refusal( query ) );
-            query.resultKind = "PACKS";
+            query.m_resultKind = "PACKS";
             ASSERT_TRUE( "accepted" == Refusal( query ) );
-            query.resultKind = "folders";
+            query.m_resultKind = "folders";
             ASSERT_TRUE( Refusal( query ).HasSubstr( "there is no result kind \"folders\"" ) >= 0 );
 
             query = CAssetSearchQuery();
-            query.filePatterns.insert( "x" );
+            query.m_filePatterns.insert( "x" );
             ASSERT_TRUE( Refusal( query ).HasSubstr( "file filters" ) >= 0 );
             query = CAssetSearchQuery();
-            query.fileExtensions.insert( "png" );
+            query.m_fileExtensions.insert( "png" );
             ASSERT_TRUE( Refusal( query ).HasSubstr( "file filters" ) >= 0 );
             query = CAssetSearchQuery();
-            query.minFileBytes = 0;
+            query.m_minFileBytes = 0;
             ASSERT_TRUE( Refusal( query ).HasSubstr( "file filters" ) >= 0 );
 
             query = FileQuery();
-            query.sort = "newest";
+            query.m_sort = "newest";
             ASSERT_TRUE( Refusal( query ).HasSubstr( "files are sorted by" ) >= 0 );
 
             query = FileQuery();
             for ( UInt32 i=0; i<=CAssetFileFilter::MaxPatterns; ++i )
-                query.filePatterns.insert( "p" + ToString( i ) );
+                query.m_filePatterns.insert( "p" + ToString( i ) );
             ASSERT_TRUE( Refusal( query ).HasSubstr( "too many file name patterns" ) >= 0 );
             query = FileQuery();
             CString longPattern( "a" );
             while ( longPattern.Length() <= CAssetFileFilter::MaxPatternBytes )
                 longPattern += "*a";
-            query.filePatterns.insert( longPattern );
+            query.m_filePatterns.insert( longPattern );
             ASSERT_TRUE( Refusal( query ).HasSubstr( "too long" ) >= 0 );
             query = FileQuery();
             for ( UInt32 i=0; i<=CAssetFileFilter::MaxValues; ++i )
-                query.fileDigests.insert( "d" + ToString( i ) );
+                query.m_fileDigests.insert( "d" + ToString( i ) );
             ASSERT_TRUE( Refusal( query ).HasSubstr( "too many file digests" ) >= 0 );
 
             query = FileQuery();
-            query.pageSize = 1000;
-            query.pageIndex = 99;
+            query.m_pageSize = 1000;
+            query.m_pageIndex = 99;
             ASSERT_TRUE( "accepted" == Refusal( query ) );
-            query.pageIndex = 100;
+            query.m_pageIndex = 100;
             ASSERT_TRUE( Refusal( query ).HasSubstr( "narrow the search" ) >= 0 );
-            query.pageIndex = GUCEF_INT64MAX;
+            query.m_pageIndex = GUCEF_INT64MAX;
             ASSERT_TRUE( Refusal( query ).HasSubstr( "narrow the search" ) >= 0 );
-            query.pageSize = GUCEF_INT64MAX;    // taken as the largest page
-            query.pageIndex = 99;
+            query.m_pageSize = GUCEF_INT64MAX;    // taken as the largest page
+            query.m_pageIndex = 99;
             ASSERT_TRUE( "accepted" == Refusal( query ) );
         }
         catch ( ... )
@@ -445,48 +445,48 @@ RunQueryAndCollectorTests( void )
                 ASSERT_TRUE( GUCEF_NULL == plain.FindChild( added[ i ] ) && GUCEF_NULL == plain.GetAttribute( added[ i ] ) );
 
             query = FileQuery();
-            query.filePatterns.insert( "*.png" );
-            query.filePatternsOnPath = true;
-            query.fileExtensions.insert( "png" );
-            query.minFileBytes = 3;
-            query.maxFileBytes = 9;
-            query.fileRoles.insert( "main" );
-            query.fileDigests.insert( DigestSword );
+            query.m_filePatterns.insert( "*.png" );
+            query.m_filePatternsOnPath = true;
+            query.m_fileExtensions.insert( "png" );
+            query.m_minFileBytes = 3;
+            query.m_maxFileBytes = 9;
+            query.m_fileRoles.insert( "main" );
+            query.m_fileDigests.insert( DigestSword );
             CDataNode full( "query", GUCEF_DATATYPE_OBJECT );
             ASSERT_TRUE( query.Serialize( full, settings ) );
             CAssetSearchQuery read;
             ASSERT_TRUE( read.Deserialize( full, settings ) );
-            ASSERT_TRUE( read.filePatterns == query.filePatterns && read.filePatternsOnPath && read.fileExtensions == query.fileExtensions &&
-                         3 == read.minFileBytes && 9 == read.maxFileBytes && read.fileRoles == query.fileRoles && read.fileDigests == query.fileDigests && read.IsFileSearch() );
+            ASSERT_TRUE( read.m_filePatterns == query.m_filePatterns && read.m_filePatternsOnPath && read.m_fileExtensions == query.m_fileExtensions &&
+                         3 == read.m_minFileBytes && 9 == read.m_maxFileBytes && read.m_fileRoles == query.m_fileRoles && read.m_fileDigests == query.m_fileDigests && read.IsFileSearch() );
 
             CAssetSearchResultPage page;
-            page.resultKind = "files";
-            page.total = 7;
-            page.totalIsLowerBound = true;
+            page.m_resultKind = "files";
+            page.m_total = 7;
+            page.m_totalIsLowerBound = true;
             CAssetSearchFileHit hit;
-            hit.assetId = "as1";
-            hit.packId = "pk";
-            hit.path = "a/b.png";
-            hit.name = "b.png";
-            hit.digest = DigestSword;
-            hit.role = "main";
-            hit.vfsPath = "root/a/b.png";
-            hit.sizeBytes = 12;
-            hit.available = true;
-            page.files.push_back( hit );
+            hit.m_assetId = "as1";
+            hit.m_packId = "pk";
+            hit.m_path = "a/b.png";
+            hit.m_name = "b.png";
+            hit.m_digest = DigestSword;
+            hit.m_role = "main";
+            hit.m_vfsPath = "root/a/b.png";
+            hit.m_sizeBytes = 12;
+            hit.m_available = true;
+            page.m_files.push_back( hit );
             CDataNode node( "page", GUCEF_DATATYPE_OBJECT );
             ASSERT_TRUE( page.Serialize( node, settings ) );
             CAssetSearchResultPage back;
             ASSERT_TRUE( back.Deserialize( node, settings ) );
-            ASSERT_TRUE( "files" == back.resultKind && 7 == back.total && back.totalIsLowerBound && back.hits.empty() && 1 == back.files.size() );
-            if ( 1 == back.files.size() )
-                ASSERT_TRUE( "a/b.png" == back.files[ 0 ].path && "b.png" == back.files[ 0 ].name && DigestSword == back.files[ 0 ].digest && "main" == back.files[ 0 ].role &&
-                             "root/a/b.png" == back.files[ 0 ].vfsPath && 12 == back.files[ 0 ].sizeBytes && back.files[ 0 ].available && "as1" == back.files[ 0 ].assetId );
+            ASSERT_TRUE( "files" == back.m_resultKind && 7 == back.m_total && back.m_totalIsLowerBound && back.m_hits.empty() && 1 == back.m_files.size() );
+            if ( 1 == back.m_files.size() )
+                ASSERT_TRUE( "a/b.png" == back.m_files[ 0 ].m_path && "b.png" == back.m_files[ 0 ].m_name && DigestSword == back.m_files[ 0 ].m_digest && "main" == back.m_files[ 0 ].m_role &&
+                             "root/a/b.png" == back.m_files[ 0 ].m_vfsPath && 12 == back.m_files[ 0 ].m_sizeBytes && back.m_files[ 0 ].m_available && "as1" == back.m_files[ 0 ].m_assetId );
 
             CDataNode older( "page", GUCEF_DATATYPE_OBJECT );
             older.SetAttribute( "total", (UInt64) 2 );
             ASSERT_TRUE( back.Deserialize( older, settings ) );
-            ASSERT_TRUE( 2 == back.total && back.files.empty() && back.resultKind.IsNULLOrEmpty() && !back.totalIsLowerBound );
+            ASSERT_TRUE( 2 == back.m_total && back.m_files.empty() && back.m_resultKind.IsNULLOrEmpty() && !back.m_totalIsLowerBound );
         }
         catch ( ... )
         {
@@ -545,19 +545,19 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
             ASSERT_TRUE( ready );
             CAssetSearchResultPage page;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( FileQuery(), page ) );
-            ASSERT_TRUE( "files" == page.resultKind && 6 == page.total && !page.totalIsLowerBound && page.hits.empty() && 6 == page.files.size() );
+            ASSERT_TRUE( "files" == page.m_resultKind && 6 == page.m_total && !page.m_totalIsLowerBound && page.m_hits.empty() && 6 == page.m_files.size() );
             ASSERT_TRUE( AllByName == Names( store, FileQuery() ) );
             const CAssetSearchFileHit* shared = FindFile( page, "Sword_D.png" );
             ASSERT_TRUE( GUCEF_NULL != shared );
             if ( GUCEF_NULL != shared )
             {
-                ASSERT_TRUE( "as1aaa" == shared->assetId && "Sword" == shared->assetName && "model" == shared->kind && "weapons/swords" == shared->categoryId );
-                ASSERT_TRUE( "pk-open" == shared->packId && "Open Armoury" == shared->packTitle && "Forge" == shared->seller && "cc0" == shared->licenceClass && "disk" == shared->sourceId );
-                ASSERT_TRUE( "Textures/Sword_D.png" == shared->path && 50 == shared->sizeBytes && DigestTexture == shared->digest && "texture" == shared->role );
-                ASSERT_TRUE( "main" == shared->locationId && "astest/fsearch/main/packs/pk-open/Textures/Sword_D.png" == shared->vfsPath && shared->available );
+                ASSERT_TRUE( "as1aaa" == shared->m_assetId && "Sword" == shared->m_assetName && "model" == shared->m_kind && "weapons/swords" == shared->m_categoryId );
+                ASSERT_TRUE( "pk-open" == shared->m_packId && "Open Armoury" == shared->m_packTitle && "Forge" == shared->m_seller && "cc0" == shared->m_licenceClass && "disk" == shared->m_sourceId );
+                ASSERT_TRUE( "Textures/Sword_D.png" == shared->m_path && 50 == shared->m_sizeBytes && DigestTexture == shared->m_digest && "texture" == shared->m_role );
+                ASSERT_TRUE( "main" == shared->m_locationId && "astest/fsearch/main/packs/pk-open/Textures/Sword_D.png" == shared->m_vfsPath && shared->m_available );
             }
             const CAssetSearchFileHit* lost = FindFile( page, "lost.wav" );
-            ASSERT_TRUE( GUCEF_NULL != lost && !lost->available );
+            ASSERT_TRUE( GUCEF_NULL != lost && !lost->m_available );
         }
         catch ( ... )
         {
@@ -569,31 +569,31 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
         try
         {
             CAssetSearchQuery query = FileQuery();
-            query.filePatterns.insert( "Sword" );
+            query.m_filePatterns.insert( "Sword" );
             ASSERT_TRUE( "Sword.fbx,Sword_D.png,Sword_N.tga" == Names( store, query ) );
-            query.filePatterns.clear();
-            query.filePatterns.insert( "*.png" );
-            query.filePatterns.insert( "*.tga" );
+            query.m_filePatterns.clear();
+            query.m_filePatterns.insert( "*.png" );
+            query.m_filePatterns.insert( "*.tga" );
             ASSERT_TRUE( "Sword_D.png,Sword_N.tga" == Names( store, query ) );
-            query.filePatterns.clear();
-            query.filePatterns.insert( "word*_N" );          // the parts in order, anchored nowhere
+            query.m_filePatterns.clear();
+            query.m_filePatterns.insert( "word*_N" );          // the parts in order, anchored nowhere
             ASSERT_TRUE( "Sword_N.tga" == Names( store, query ) );
-            query.filePatterns.clear();
-            query.filePatterns.insert( "_N*word" );
+            query.m_filePatterns.clear();
+            query.m_filePatterns.insert( "_N*word" );
             ASSERT_TRUE( Names( store, query ).IsNULLOrEmpty() );
-            query.filePatterns.clear();
-            query.filePatterns.insert( "sword" );            // case counts
+            query.m_filePatterns.clear();
+            query.m_filePatterns.insert( "sword" );            // case counts
             ASSERT_TRUE( Names( store, query ).IsNULLOrEmpty() );
-            query.filePatterns.clear();
-            query.filePatterns.insert( "Textures" );
+            query.m_filePatterns.clear();
+            query.m_filePatterns.insert( "Textures" );
             ASSERT_TRUE( Names( store, query ).IsNULLOrEmpty() );
-            query.filePatternsOnPath = true;
+            query.m_filePatternsOnPath = true;
             ASSERT_TRUE( "Sword_D.png,Sword_N.tga" == Names( store, query ) );
-            query.filePatterns.clear();
-            query.filePatterns.insert( "*" );
+            query.m_filePatterns.clear();
+            query.m_filePatterns.insert( "*" );
             ASSERT_TRUE( AllByName == Names( store, query ) );
-            query.filePatterns.clear();
-            query.filePatterns.insert( CString( "\xc3\x28\x80" ) );     // no text: matches nothing, harms nothing
+            query.m_filePatterns.clear();
+            query.m_filePatterns.insert( CString( "\xc3\x28\x80" ) );     // no text: matches nothing, harms nothing
             ASSERT_TRUE( Names( store, query ).IsNULLOrEmpty() );
         }
         catch ( ... )
@@ -606,35 +606,35 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
         try
         {
             CAssetSearchQuery query = FileQuery();
-            query.fileExtensions.insert( "wav" );
+            query.m_fileExtensions.insert( "wav" );
             ASSERT_TRUE( "Hit.WAV,lost.wav" == Names( store, query ) );
-            query.fileExtensions.clear();
-            query.fileExtensions.insert( ".PNG" );
+            query.m_fileExtensions.clear();
+            query.m_fileExtensions.insert( ".PNG" );
             ASSERT_TRUE( "Sword_D.png" == Names( store, query ) );
 
             query = FileQuery();
-            query.minFileBytes = 60;
+            query.m_minFileBytes = 60;
             ASSERT_TRUE( "Axe.fbx,Sword.fbx,Sword_N.tga" == Names( store, query ) );
             query = FileQuery();
-            query.maxFileBytes = 50;
+            query.m_maxFileBytes = 50;
             ASSERT_TRUE( "Hit.WAV,Sword_D.png,lost.wav" == Names( store, query ) );
-            query.minFileBytes = 10;
+            query.m_minFileBytes = 10;
             ASSERT_TRUE( "Hit.WAV,Sword_D.png" == Names( store, query ) );
-            query.minFileBytes = 51;                         // least above most: nothing
+            query.m_minFileBytes = 51;                         // least above most: nothing
             ASSERT_TRUE( Names( store, query ).IsNULLOrEmpty() );
 
             query = FileQuery();
-            query.fileRoles.insert( "main" );
+            query.m_fileRoles.insert( "main" );
             ASSERT_TRUE( "Axe.fbx,Hit.WAV,Sword.fbx,Sword_D.png" == Names( store, query ) );
-            query.fileRoles.clear();
-            query.fileRoles.insert( "sidecar" );
-            query.fileRoles.insert( "missing" );
+            query.m_fileRoles.clear();
+            query.m_fileRoles.insert( "sidecar" );
+            query.m_fileRoles.insert( "missing" );
             ASSERT_TRUE( "Sword_N.tga,lost.wav" == Names( store, query ) );
 
             query = FileQuery();
-            query.fileDigests.insert( CString( DigestTexture ).Uppercase() );
+            query.m_fileDigests.insert( CString( DigestTexture ).Uppercase() );
             ASSERT_TRUE( "Sword_D.png" == Names( store, query ) );
-            query.fileDigests.insert( DigestSword );
+            query.m_fileDigests.insert( DigestSword );
             ASSERT_TRUE( "Sword.fbx,Sword_D.png" == Names( store, query ) );
         }
         catch ( ... )
@@ -647,52 +647,52 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
         try
         {
             CAssetSearchQuery query = FileQuery();
-            query.kinds.insert( "model" );
+            query.m_kinds.insert( "model" );
             ASSERT_TRUE( "Axe.fbx,Sword.fbx,Sword_D.png" == Names( store, query ) );
-            query.fileExtensions.insert( "fbx" );
+            query.m_fileExtensions.insert( "fbx" );
             ASSERT_TRUE( "Axe.fbx,Sword.fbx" == Names( store, query ) );
 
             query = FileQuery();
-            query.kinds.insert( "texture" );
+            query.m_kinds.insert( "texture" );
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 2 == page.m_total );
             const CAssetSearchFileHit* shared = FindFile( page, "Sword_D.png" );
-            ASSERT_TRUE( GUCEF_NULL != shared && "as2bbb" == shared->assetId && "main" == shared->role );
+            ASSERT_TRUE( GUCEF_NULL != shared && "as2bbb" == shared->m_assetId && "main" == shared->m_role );
 
             query = FileQuery();
-            query.categories.insert( "weapons" );
+            query.m_categories.insert( "weapons" );
             ASSERT_TRUE( "Axe.fbx,Sword.fbx,Sword_D.png" == Names( store, query ) );
             query = FileQuery();
-            query.minAssetBytes = 200;
+            query.m_minAssetBytes = 200;
             ASSERT_TRUE( "Axe.fbx,Sword.fbx,Sword_D.png" == Names( store, query ) );
             query = FileQuery();
-            query.sellers.insert( "Anvil" );
+            query.m_sellers.insert( "Anvil" );
             ASSERT_TRUE( "Axe.fbx" == Names( store, query ) );
             query = FileQuery();
-            query.licenceClasses.insert( "cc-by" );
+            query.m_licenceClasses.insert( "cc-by" );
             ASSERT_TRUE( "Axe.fbx" == Names( store, query ) );
             query = FileQuery();
-            query.packIds.insert( "pk-restricted" );
+            query.m_packIds.insert( "pk-restricted" );
             ASSERT_TRUE( "Axe.fbx" == Names( store, query ) );
-            query.packIds.clear();
-            query.packIds.insert( "pk-none" );
+            query.m_packIds.clear();
+            query.m_packIds.insert( "pk-none" );
             ASSERT_TRUE( Names( store, query ).IsNULLOrEmpty() );
             query = FileQuery();
-            query.unclassified = true;
+            query.m_unclassified = true;
             ASSERT_TRUE( "Hit.WAV,lost.wav" == Names( store, query ) );
             query = FileQuery();
-            query.packStates.insert( "staged" );
+            query.m_packStates.insert( "staged" );
             ASSERT_TRUE( "Staged.fbx" == Names( store, query ) );
 
             query = FileQuery();
-            query.text = "sword";
-            query.sort = "relevance";
+            query.m_text = "sword";
+            query.m_sort = "relevance";
             ASSERT_TRUE( "Sword_D.png,Sword_N.tga,Sword.fbx" == Names( store, query ) );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 3 == page.m_total );
             shared = FindFile( page, "Sword_D.png" );
-            ASSERT_TRUE( GUCEF_NULL != shared && "as2bbb" == shared->assetId && 3 == shared->score );
-            query.pageSize = 1;                              // the same asset when the page holds that file only
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.files.size() && "as2bbb" == page.files[ 0 ].assetId );
+            ASSERT_TRUE( GUCEF_NULL != shared && "as2bbb" == shared->m_assetId && 3 == shared->m_score );
+            query.m_pageSize = 1;                              // the same asset when the page holds that file only
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1 == page.m_files.size() && "as2bbb" == page.m_files[ 0 ].m_assetId );
         }
         catch ( ... )
         {
@@ -710,18 +710,18 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
             ASSERT_TRUE( 6 == page.GetFacetCount( "source", "disk" ) && 5 == page.GetFacetCount( "licenceClass", "cc0" ) && 1 == page.GetFacetCount( "licenceClass", "cc-by" ) );
             ASSERT_TRUE( 3 == page.GetFacetCount( "category", "weapons" ) );
 
-            query.excludeLicenceRestrictions.insert( "noMachineLearning" );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 5 == page.total );
+            query.m_excludeLicenceRestrictions.insert( "noMachineLearning" );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 5 == page.m_total );
             ASSERT_TRUE( GUCEF_NULL == FindFile( page, "Axe.fbx" ) && 2 == page.GetFacetCount( "kind", "model" ) && 0 == page.GetFacetCount( "licenceClass", "cc-by" ) );
-            query.packIds.insert( "pk-restricted" );         // naming the pack changes nothing
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.total && page.files.empty() && page.facets.empty() );
+            query.m_packIds.insert( "pk-restricted" );         // naming the pack changes nothing
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 0 == page.m_total && page.m_files.empty() && page.m_facets.empty() );
 
             query = FileQuery();
-            query.requireLicenceRestrictions.insert( "noMachineLearning" );
+            query.m_requireLicenceRestrictions.insert( "noMachineLearning" );
             ASSERT_TRUE( "Axe.fbx" == Names( store, query ) );
             query = FileQuery();
-            query.withFacets = false;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 6 == page.total && page.facets.empty() );
+            query.m_withFacets = false;
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 6 == page.m_total && page.m_facets.empty() );
         }
         catch ( ... )
         {
@@ -740,27 +740,27 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
             for ( UInt32 s=0; s<4; ++s )
             {
                 CAssetSearchQuery query = FileQuery();
-                query.sort = sorts[ s ];
+                query.m_sort = sorts[ s ];
                 ASSERT_TRUE( expected[ s ] == Names( store, query ) );
-                query.pageSize = 4;
+                query.m_pageSize = 4;
                 CString pages = Names( store, query );
-                query.pageIndex = 1;
+                query.m_pageIndex = 1;
                 pages += "," + Names( store, query );
                 ASSERT_TRUE( expected[ s ] == pages );
-                query.pageIndex = 2;
+                query.m_pageIndex = 2;
                 ASSERT_TRUE( Names( store, query ).IsNULLOrEmpty() );
-                query.pageSize = 1;
+                query.m_pageSize = 1;
                 pages.Clear();
-                for ( query.pageIndex=0; query.pageIndex<6; ++query.pageIndex )
-                    pages += ( 0 == query.pageIndex ? CString::Empty : CString( "," ) ) + Names( store, query );
+                for ( query.m_pageIndex=0; query.m_pageIndex<6; ++query.m_pageIndex )
+                    pages += ( 0 == query.m_pageIndex ? CString::Empty : CString( "," ) ) + Names( store, query );
                 ASSERT_TRUE( expected[ s ] == pages );
             }
             CAssetSearchQuery query = FileQuery();
-            query.pageSize = 100000;
-            query.pageIndex = -5;
+            query.m_pageSize = 100000;
+            query.m_pageIndex = -5;
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1000 == page.pageSize && 0 == page.pageIndex && 6 == page.files.size() );
-            query.resultKind = "folders";
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && 1000 == page.m_pageSize && 0 == page.m_pageIndex && 6 == page.m_files.size() );
+            query.m_resultKind = "folders";
             ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == store.Search( query, page ) && store.GetLastErrorMessage().HasSubstr( "there is no result kind" ) >= 0 );
         }
         catch ( ... )
@@ -773,22 +773,22 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
         try
         {
             CAssetFileFilter filter;
-            filter.packIds.insert( "pk-open" );
-            filter.limitToPacks = true;
-            filter.directory = "/Textures/";
+            filter.m_packIds.insert( "pk-open" );
+            filter.m_limitToPacks = true;
+            filter.m_directory = "/Textures/";
             {
                 CRowRecorder recorder;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetFileScan::Run( store.GetCatalogue(), filter, recorder ) );
                 ASSERT_TRUE( 3 == recorder.rows.size() );
             }
-            filter.namePatterns.insert( "_N" );
+            filter.m_namePatterns.insert( "_N" );
             {
                 CRowRecorder recorder;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetFileScan::Run( store.GetCatalogue(), filter, recorder ) );
                 ASSERT_TRUE( 1 == recorder.rows.size() && "as2bbb:Textures/Sword_N.tga" == recorder.rows[ 0 ] );
             }
-            filter.namePatterns.clear();
-            filter.directory = "Textur";                     // a directory, not the start of a name
+            filter.m_namePatterns.clear();
+            filter.m_directory = "Textur";                     // a directory, not the start of a name
             {
                 CRowRecorder recorder;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetFileScan::Run( store.GetCatalogue(), filter, recorder ) );
@@ -796,17 +796,17 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
             }
             {
                 CAssetFileFilter paths;
-                paths.directory = "Textures/";
+                paths.m_directory = "Textures/";
                 ASSERT_TRUE( paths.MatchesPath( "Textures/Sword.png" ) && !paths.MatchesPath( "TexturesOld/Sword.png" ) && !paths.MatchesPath( "Sword.png" ) );
             }
-            filter.directory = "Audio";
-            filter.packIds.clear();
+            filter.m_directory = "Audio";
+            filter.m_packIds.clear();
             {
                 CRowRecorder recorder;                       // limited to no pack: nothing
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetFileScan::Run( store.GetCatalogue(), filter, recorder ) );
                 ASSERT_TRUE( recorder.rows.empty() );
             }
-            filter.limitToPacks = false;
+            filter.m_limitToPacks = false;
             {
                 CRowRecorder recorder;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == CAssetFileScan::Run( store.GetCatalogue(), filter, recorder ) );
@@ -840,15 +840,15 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetCatalogue().Write( "asset_files", files ) );
 
             CAssetSearchQuery query = FileQuery();
-            query.kinds.insert( "prop" );
-            query.sort = "path";
-            query.pageSize = 5;
+            query.m_kinds.insert( "prop" );
+            query.m_sort = "path";
+            query.m_pageSize = 5;
             CAssetSearchResultPage page;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) );
-            ASSERT_TRUE( ids.size() == page.total && ids.size() == page.GetFacetCount( "kind", "prop" ) );
-            ASSERT_TRUE( 5 == page.files.size() && "Props/0.bin" == page.files[ 0 ].path );
+            ASSERT_TRUE( ids.size() == page.m_total && ids.size() == page.GetFacetCount( "kind", "prop" ) );
+            ASSERT_TRUE( 5 == page.m_files.size() && "Props/0.bin" == page.m_files[ 0 ].m_path );
             query = FileQuery();
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && ids.size() + 6 == page.total );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.Search( query, page ) && ids.size() + 6 == page.m_total );
         }
         catch ( ... )
         {
@@ -886,11 +886,11 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
             CFakeAssetStoreService* fake = new CFakeAssetStoreService();
             TAssetStoreServicePtr service( ( CTSharedPtr< CIAssetStoreService, MT::CMutex >( fake ) ) );
             CAssetSearchResultPage answer;
-            answer.resultKind = "files";
-            answer.total = 200000;
-            answer.pageSize = 50;
-            answer.files.resize( 1 );
-            answer.files[ 0 ].path = "Meshes/Sword.fbx";
+            answer.m_resultKind = "files";
+            answer.m_total = 200000;
+            answer.m_pageSize = 50;
+            answer.m_files.resize( 1 );
+            answer.m_files[ 0 ].m_path = "Meshes/Sword.fbx";
             fake->SetAnswer( CAssetServiceOperations::Search, ASSETSTORE_STATUS_OK, &answer );
             fake->SetOpen( true );
 
@@ -921,9 +921,9 @@ RunStoreTests( const CAssetStoreServiceConfig& config )
             {
                 CAssetServiceResult saved;
                 CAssetSavedSearch search;
-                search.searchId = "bad";
-                search.name = "Bad";
-                search.query.resultKind = "folders";
+                search.m_searchId = "bad";
+                search.m_name = "Bad";
+                search.m_query.m_resultKind = "folders";
                 ASSERT_TRUE( ASSETSTORE_STATUS_INVALID_ARGUMENT == service->SaveSearch( "save-bad", search, saved ) && saved.message.HasSubstr( "there is no result kind" ) >= 0 );
 
                 CAssetToolSetSettings settings;
@@ -1075,40 +1075,40 @@ PerformFileSearchRemoteTests( void )
                 if ( connected )
                 {
                     CAssetSearchResultPage page;
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->Search( FileQuery(), page ) && 6 == page.total && 6 == page.files.size() );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == machine->Search( FileQuery(), page ) && 6 == page.total );   // as the search for assets
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->Search( FileQuery(), page ) && 5 == page.total && 5 == page.files.size() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->Search( FileQuery(), page ) && 6 == page.m_total && 6 == page.m_files.size() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == machine->Search( FileQuery(), page ) && 6 == page.m_total );   // as the search for assets
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->Search( FileQuery(), page ) && 5 == page.m_total && 5 == page.m_files.size() );
                     ASSERT_TRUE( GUCEF_NULL == FindFile( page, "Axe.fbx" ) && 0 == page.GetFacetCount( "licenceClass", "cc-by" ) );
 
                     CAssetServiceResult saved;
                     CAssetSavedSearch search;
-                    search.searchId = "fbx-files";
-                    search.name = "FBX files";
-                    search.query = FileQuery();
-                    search.query.fileExtensions.insert( "fbx" );
+                    search.m_searchId = "fbx-files";
+                    search.m_name = "FBX files";
+                    search.m_query = FileQuery();
+                    search.m_query.m_fileExtensions.insert( "fbx" );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->SaveSearch( "fs-save-1", search, saved ) );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->RunSavedSearch( "fbx-files", 0, page ) && 2 == page.total && 2 == page.files.size() );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->RunSavedSearch( "fbx-files", 0, page ) && 1 == page.total && GUCEF_NULL != FindFile( page, "Sword.fbx" ) );
-                    search.searchId = "all-assets";
-                    search.name = "All assets";
-                    search.query = CAssetSearchQuery();
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->RunSavedSearch( "fbx-files", 0, page ) && 2 == page.m_total && 2 == page.m_files.size() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->RunSavedSearch( "fbx-files", 0, page ) && 1 == page.m_total && GUCEF_NULL != FindFile( page, "Sword.fbx" ) );
+                    search.m_searchId = "all-assets";
+                    search.m_name = "All assets";
+                    search.m_query = CAssetSearchQuery();
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->SaveSearch( "fs-save-2", search, saved ) );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->RunSavedSearch( "all-assets", 0, page ) && 4 == page.total );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->RunSavedSearch( "all-assets", 0, page ) && 3 == page.total );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->RunSavedSearch( "all-assets", 0, page ) && 4 == page.m_total );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->RunSavedSearch( "all-assets", 0, page ) && 3 == page.m_total );
                     ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->RunSavedSearch( "no-such-search", 0, page ) );
 
                     // every read that names a pack or an asset of the restricted pack, and every list that could hold one
                     CAssetPackRecord pack;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetPack( "pk-restricted", pack ) && ASSETSTORE_STATUS_OK == learner->GetPack( "pk-open", pack ) );
                     pack = CAssetPackRecord();
-                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->GetPack( "pk-restricted", pack ) && pack.title.IsNULLOrEmpty() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->GetPack( "pk-restricted", pack ) && pack.m_title.IsNULLOrEmpty() );
                     CAssetRecordPage records;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetAssets( "pk-restricted", CString::Empty, 0, records ) && 1 == records.entries.size() );
                     ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->GetAssets( "pk-restricted", CString::Empty, 0, records ) && records.entries.empty() );
                     CAssetRecord asset;
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->GetAsset( "as1aaa", asset ) && "Sword" == asset.name );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->GetAsset( "as1aaa", asset ) && "Sword" == asset.m_name );
                     asset = CAssetRecord();
-                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->GetAsset( "asabbb", asset ) && asset.name.IsNULLOrEmpty() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->GetAsset( "asabbb", asset ) && asset.m_name.IsNULLOrEmpty() );
                     CAssetRelationPage relations;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetRelations( "as1aaa", CString::Empty, 0, relations ) && 1 == relations.entries.size() );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->GetRelations( "as1aaa", CString::Empty, 0, relations ) && relations.entries.empty() && 0 == relations.total );
@@ -1121,9 +1121,9 @@ PerformFileSearchRemoteTests( void )
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->GetLicence( "pk-restricted", licence ) );
                     ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->GetLicence( "pk-restricted", licence ) );
                     const CString axePath = "astest/fsearchremote/main/original/forge/restricted/Meshes/Axe.fbx";
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->FindPackOfPath( axePath, pack ) && "pk-restricted" == pack.packId );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->FindPackOfPath( axePath, pack ) && "pk-restricted" == pack.m_packId );
                     pack = CAssetPackRecord();
-                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->FindPackOfPath( axePath, pack ) && pack.title.IsNULLOrEmpty() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->FindPackOfPath( axePath, pack ) && pack.m_title.IsNULLOrEmpty() );
                     CAssetServiceStringList words;
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->Suggest( "a", 10, words ) && 1 == words.values.size() );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->Suggest( "a", 10, words ) && words.values.empty() );
@@ -1138,12 +1138,12 @@ PerformFileSearchRemoteTests( void )
                     ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->GetRevisionSet( "set-mixed", document ) && GUCEF_NULL == document.document.FindChild( "revisions" ) );
                     ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->GetRevisionSet( "set-open", document ) && GUCEF_NULL != document.document.FindChild( "revisions" ) );
                     CAssetSearchQuery packs;
-                    packs.resultKind = "packs";
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->Search( packs, page ) && 1 == page.total && 1 == page.hits.size() && "pk-open" == page.hits[ 0 ].packId );
+                    packs.m_resultKind = "packs";
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == learner->Search( packs, page ) && 1 == page.m_total && 1 == page.m_hits.size() && "pk-open" == page.m_hits[ 0 ].m_packId );
                     ASSERT_TRUE( 0 == page.GetFacetCount( "licenceClass", "cc-by" ) );
 
                     CAssetSearchQuery unknown;
-                    unknown.resultKind = "folders";
+                    unknown.m_resultKind = "folders";
                     CFutureResult future = owner->SearchAsync( unknown );
                     ASSERT_TRUE( WaitForFuture( future, 10000 ) && ASSETSTORE_STATUS_INVALID_ARGUMENT == CIAssetStoreService::GetStatusOfFuture( future ) );
                     CTaskPtr task = future.GetResult( 0 );
@@ -1168,10 +1168,10 @@ PerformFileSearchRemoteTests( void )
                     world.StopHost();
                     CFakeAssetStoreService* fake = GUCEF_NEW CFakeAssetStoreService();
                     CAssetSearchResultPage assetsOnly;
-                    assetsOnly.total = 1;
+                    assetsOnly.m_total = 1;
                     CAssetSearchHit hit;
-                    hit.assetId = "as1aaa";
-                    assetsOnly.hits.push_back( hit );
+                    hit.m_assetId = "as1aaa";
+                    assetsOnly.m_hits.push_back( hit );
                     fake->SetAnswer( CAssetServiceOperations::Search, ASSETSTORE_STATUS_OK, &assetsOnly );
                     world.serverService = TAssetStoreServicePtr( CTSharedPtr< CIAssetStoreService, MT::CMutex >( fake ) );
                     CString restartError;
@@ -1184,9 +1184,9 @@ PerformFileSearchRemoteTests( void )
                         PumpFor( 100 );
                         status = owner->Search( CAssetSearchQuery(), page );
                     }
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == status && 1 == page.total );     // assets are asked and given as ever
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == status && 1 == page.m_total );     // assets are asked and given as ever
                     ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == owner->Search( FileQuery(), page ) );
-                    ASSERT_TRUE( 0 == page.total && page.hits.empty() && page.files.empty() );
+                    ASSERT_TRUE( 0 == page.m_total && page.m_hits.empty() && page.m_files.empty() );
                 }
             }
             catch ( ... )
@@ -1204,30 +1204,30 @@ PerformFileSearchRemoteTests( void )
                     CFakeAssetStoreService* fake = GUCEF_NEW CFakeAssetStoreService();
                     CAssetSavedSearchPage searches;
                     searches.entries.resize( 2 );
-                    searches.entries[ 0 ].searchId = "files";
-                    searches.entries[ 0 ].query.resultKind = "files";
-                    searches.entries[ 1 ].searchId = "assets";
+                    searches.entries[ 0 ].m_searchId = "files";
+                    searches.entries[ 0 ].m_query.m_resultKind = "files";
+                    searches.entries[ 1 ].m_searchId = "assets";
                     fake->SetAnswer( CAssetServiceOperations::GetSavedSearches, ASSETSTORE_STATUS_OK, &searches );
                     CAssetSearchResultPage run;
-                    run.total = 1;
+                    run.m_total = 1;
                     fake->SetAnswer( CAssetServiceOperations::RunSavedSearch, ASSETSTORE_STATUS_OK, &run );
                     ASSERT_TRUE( ServeFake( world, fake, owner, false ) );
 
                     CAssetSavedSearch search;
-                    search.searchId = "files";
-                    search.name = "Files";
-                    search.query = FileQuery();
+                    search.m_searchId = "files";
+                    search.m_name = "Files";
+                    search.m_query = FileQuery();
                     CAssetServiceResult saved;
                     ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == owner->SaveSearch( "fs-old-1", search, saved ) );
                     ASSERT_TRUE( 0 == fake->CountCalls( CAssetServiceOperations::SaveSearch ) );
-                    search.query = CAssetSearchQuery();
+                    search.m_query = CAssetSearchQuery();
                     owner->SaveSearch( "fs-old-2", search, saved );
                     ASSERT_TRUE( 1 == fake->CountCalls( CAssetServiceOperations::SaveSearch ) );
 
                     CAssetSearchResultPage page;
-                    ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == owner->RunSavedSearch( "files", 0, page ) && 0 == page.total );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_UNSUPPORTED == owner->RunSavedSearch( "files", 0, page ) && 0 == page.m_total );
                     ASSERT_TRUE( 0 == fake->CountCalls( CAssetServiceOperations::RunSavedSearch ) );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->RunSavedSearch( "assets", 0, page ) && 1 == page.total );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_OK == owner->RunSavedSearch( "assets", 0, page ) && 1 == page.m_total );
                     ASSERT_TRUE( 1 == fake->CountCalls( CAssetServiceOperations::RunSavedSearch ) );
 
                     // a lookup that fails ends the call, and so does a list that does not end
@@ -1254,26 +1254,26 @@ PerformFileSearchRemoteTests( void )
                 {
                     CFakeAssetStoreService* fake = GUCEF_NEW CFakeAssetStoreService();
                     CAssetSearchResultPage everything;
-                    everything.total = 1;
-                    everything.hits.resize( 1 );
-                    everything.hits[ 0 ].assetId = "asabbb";
+                    everything.m_total = 1;
+                    everything.m_hits.resize( 1 );
+                    everything.m_hits[ 0 ].m_assetId = "asabbb";
                     fake->SetAnswer( CAssetServiceOperations::RunSavedSearch, ASSETSTORE_STATUS_OK, &everything );
                     fake->SetAnswer( CAssetServiceOperations::Search, ASSETSTORE_STATUS_OK, &everything );
                     fake->SetAnswer( CAssetServiceOperations::GetSavedSearches, ASSETSTORE_STATUS_DATABASE_ERROR );
                     ASSERT_TRUE( ServeFake( world, fake, learner, true ) );
 
                     CAssetSearchResultPage page;
-                    ASSERT_TRUE( ASSETSTORE_STATUS_DATABASE_ERROR == learner->RunSavedSearch( "later", 0, page ) && page.hits.empty() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_DATABASE_ERROR == learner->RunSavedSearch( "later", 0, page ) && page.m_hits.empty() );
 
                     // not there when it is looked up, there when it would be run
                     CAssetSavedSearchPage none;
                     fake->SetAnswer( CAssetServiceOperations::GetSavedSearches, ASSETSTORE_STATUS_OK, &none );
-                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->RunSavedSearch( "later", 0, page ) && page.hits.empty() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_NOT_FOUND == learner->RunSavedSearch( "later", 0, page ) && page.m_hits.empty() );
 
                     none.nextPageToken = "again";
                     fake->SetAnswer( CAssetServiceOperations::GetSavedSearches, ASSETSTORE_STATUS_OK, &none );
                     fake->ClearCalls();
-                    ASSERT_TRUE( ASSETSTORE_STATUS_FAILED == learner->RunSavedSearch( "later", 0, page ) && page.hits.empty() );
+                    ASSERT_TRUE( ASSETSTORE_STATUS_FAILED == learner->RunSavedSearch( "later", 0, page ) && page.m_hits.empty() );
                     ASSERT_TRUE( 2 == fake->CountCalls( CAssetServiceOperations::GetSavedSearches ) );
                     ASSERT_TRUE( 0 == fake->CountCalls( CAssetServiceOperations::RunSavedSearch ) && 0 == fake->CountCalls( CAssetServiceOperations::Search ) );
                 }

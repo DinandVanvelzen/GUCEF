@@ -682,11 +682,13 @@ GetLoadedModule( const char* moduleName )
         // library that is loaded as libX.0.1.0.0.dylib (a file of its own, libX.dylib, is a link to it) is found in the list of the
         // loaded images, by the file name, where the version in it may be left out
         const char* slash = ::strrchr( moduleName, '/' );
-        const std::string leaf = GUCEF_NULL != slash ? slash + 1 : moduleName;
-        const std::string extension = ".dylib";
-        if ( leaf.size() > extension.size() && 0 == leaf.compare( leaf.size() - extension.size(), extension.size(), extension ) )
+        const char* leaf = GUCEF_NULL != slash ? slash + 1 : moduleName;
+        const size_t leafLen = ::strlen( leaf );
+        static const char extension[] = ".dylib";
+        static const size_t extensionLen = sizeof( extension ) - 1;
+        if ( leafLen > extensionLen && 0 == ::memcmp( leaf + leafLen - extensionLen, extension, extensionLen ) )
         {
-            const std::string stem = leaf.substr( 0, leaf.size() - extension.size() );
+            const size_t stemLen = leafLen - extensionLen;
             const uint32_t imageCount = _dyld_image_count();
             for ( uint32_t i=0; i<imageCount && GUCEF_NULL == modulePtr; ++i )
             {
@@ -694,14 +696,16 @@ GetLoadedModule( const char* moduleName )
                 if ( GUCEF_NULL == imageName )
                     continue;
                 const char* imageSlash = ::strrchr( imageName, '/' );
-                const std::string imageLeaf = GUCEF_NULL != imageSlash ? imageSlash + 1 : imageName;
-                bool matches = imageLeaf == leaf;
-                if ( !matches && imageLeaf.size() > stem.size() + 1 + extension.size() && 0 == imageLeaf.compare( 0, stem.size() + 1, stem + "." ) &&
-                     0 == imageLeaf.compare( imageLeaf.size() - extension.size(), extension.size(), extension ) )
+                const char* imageLeaf = GUCEF_NULL != imageSlash ? imageSlash + 1 : imageName;
+                const size_t imageLeafLen = ::strlen( imageLeaf );
+                bool matches = ( imageLeafLen == leafLen ) && ( 0 == ::memcmp( imageLeaf, leaf, leafLen ) );
+                if ( !matches && imageLeafLen > stemLen + 1 + extensionLen &&
+                     0 == ::memcmp( imageLeaf, leaf, stemLen ) && '.' == imageLeaf[ stemLen ] &&
+                     0 == ::memcmp( imageLeaf + imageLeafLen - extensionLen, extension, extensionLen ) )
                 {
                     // the part between the name and the extension is a version: digits and dots
                     matches = true;
-                    for ( size_t c = stem.size() + 1; c < imageLeaf.size() - extension.size(); ++c )
+                    for ( size_t c = stemLen + 1; c < imageLeafLen - extensionLen; ++c )
                         matches = matches && ( ( imageLeaf[ c ] >= '0' && imageLeaf[ c ] <= '9' ) || '.' == imageLeaf[ c ] );
                 }
                 if ( matches )

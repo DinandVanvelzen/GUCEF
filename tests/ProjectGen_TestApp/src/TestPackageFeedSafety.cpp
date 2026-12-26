@@ -174,7 +174,7 @@ bool
 RunShell( const char* command, const CORE::CString& a1, const CORE::CString& a2 )
 {GUCEF_TRACE;
 
-    std::vector< CORE::CString > args;
+    CORE::CString::StringVector args;
     args.push_back( "-c" );
     args.push_back( command );
     args.push_back( "shell" );
@@ -210,7 +210,7 @@ WriteFakeCurl( const CORE::CString& dir, const CORE::CString& logPath )
     CORE::CString scriptPath = CORE::CombinePath( dir, "curl" );
     if ( !CORE::CreateDirs( dir ) || !CORE::WriteStringAsTextFile( scriptPath, script ) )
         return false;
-    std::vector< CORE::CString > args;
+    CORE::CString::StringVector args;
     args.push_back( "+x" );
     args.push_back( scriptPath );
     return CIPackageProvider::RunProgram( "chmod", args );
@@ -422,7 +422,7 @@ PerformPackageFeedSafetyTests( void )
     GUCEF_TESTFW_TESTCASE( "Package feeds: archive member names that leave the dir or go through a link are refused" )
     try
     {
-        std::vector< CORE::CString > names;
+        CORE::CString::StringVector names;
         CORE::CString problem;
         names.push_back( "pkglist.json" );
         names.push_back( "p/" );
@@ -431,7 +431,7 @@ PerformPackageFeedSafetyTests( void )
         names.push_back( "./p/h1/p/conanmanifest.txt" );
         ASSERT_TRUE( CIPackageProvider::ValidateArchiveMemberNames( names, problem ) );
 
-        std::vector< CORE::CString > bad = names;
+        CORE::CString::StringVector bad = names;
         bad.push_back( "/etc/passwd" );
         ASSERT_FALSE( CIPackageProvider::ValidateArchiveMemberNames( bad, problem ) );
         bad = names;
@@ -449,7 +449,7 @@ PerformPackageFeedSafetyTests( void )
         bad.push_back( "p/h1/link/x" );
         ASSERT_FALSE( CIPackageProvider::ValidateArchiveMemberNames( bad, problem ) );
         // a name with ".." in it that is not a part of its own is fine
-        std::vector< CORE::CString > dots = names;
+        CORE::CString::StringVector dots = names;
         dots.push_back( "p/a..b/c" );
         ASSERT_TRUE( CIPackageProvider::ValidateArchiveMemberNames( dots, problem ) );
     }
@@ -529,7 +529,7 @@ PerformPackageFeedSafetyTests( void )
     GUCEF_TESTFW_TESTCASE( "RPM provider: unpacks an rpm, and refuses one with a link out of the dir" )
     try
     {
-        std::vector< CORE::CString > probe;
+        CORE::CString::StringVector probe;
         probe.push_back( "-c" );
         probe.push_back( "command -v rpmbuild && command -v rpm2cpio && command -v cpio" );
         if ( CIPackageProvider::RunProgram( "sh", probe ) )
@@ -613,7 +613,7 @@ PerformPackageFeedSafetyTests( void )
             "</metadata>\n";
         CORE::CString primaryPath = CORE::CombinePath( repodata, "ab-primary.xml" );
         ASSERT_TRUE( CORE::WriteStringAsTextFile( primaryPath, primary ) );
-        std::vector< CORE::CString > args;
+        CORE::CString::StringVector args;
         args.push_back( "-f" );
         args.push_back( primaryPath );
         if ( !CIPackageProvider::RunProgram( "bzip2", args ) )
@@ -683,15 +683,15 @@ PerformPackageFeedSafetyTests( void )
         CORE::CString large = CORE::CombinePath( dir, "large.bin" );
         if ( RunShell( "truncate -s 4294967296 \"$1\" && printf 'the end of a large file' >> \"$1\"", large, CORE::CString::Empty ) )
         {
-            std::vector< CORE::CString > args;
+            CORE::CString::StringVector args;
             args.push_back( large );
-            std::string output;
+            CORE::CString output;
             if ( CIPackageProvider::RunProgramForOutput( "sha256sum", args, CORE::CStringMap(), output ) )
             {
-                ASSERT_TRUE( output.size() >= 64 );
-                if ( output.size() >= 64 )
+                ASSERT_TRUE( output.Length() >= 64 );
+                if ( output.Length() >= 64 )
                 {
-                    ASSERT_TRUE( CIPackageProvider::Sha256OfFile( large ) == CORE::CString( output.substr( 0, 64 ) ) );
+                    ASSERT_TRUE( CIPackageProvider::Sha256OfFile( large ) == output.SubstrFromRange( 0, 64 ) );
                 }
             }
             else

@@ -142,13 +142,13 @@ TestRevisionRegistry( void )
         try
         {
             COM::CMcpServerSettings settings;
-            settings.protocolRevisions[ "2025-11-25" ] = false;
-            settings.protocolRevisions[ NextVersion ] = true;
+            settings.m_protocolRevisions[ "2025-11-25" ] = false;
+            settings.m_protocolRevisions[ NextVersion ] = true;
             CORE::CDataNode config( "McpServer", GUCEF_DATATYPE_OBJECT );
             ASSERT_TRUE( settings.SaveConfig( config ) );
             COM::CMcpServerSettings loaded;
             ASSERT_TRUE( loaded.LoadConfig( config ) );
-            ASSERT_TRUE( 2 == loaded.protocolRevisions.size() && !loaded.protocolRevisions[ "2025-11-25" ] && loaded.protocolRevisions[ NextVersion ] );
+            ASSERT_TRUE( 2 == loaded.m_protocolRevisions.size() && !loaded.m_protocolRevisions[ "2025-11-25" ] && loaded.m_protocolRevisions[ NextVersion ] );
         }
         catch( ... )
         {
@@ -166,7 +166,7 @@ TestRevisionSwitches( void )
             CMcpTestRig rig;
             CORE::CDataNode response;
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.protocolRevisions[ "2025-11-25" ] = false;
+            settings.m_protocolRevisions[ "2025-11-25" ] = false;
             rig.SetSettings( settings );
             ASSERT_TRUE( rig.Call( "1", McpTestLegacyRequest( "1", "initialize", Initialize2025 ), response ) && -32022 == McpTestErrorCode( response ) );
             ASSERT_TRUE( 1 == SupportedCount( response ) );
@@ -185,7 +185,7 @@ TestRevisionSwitches( void )
             CMcpTestRig rig;
             CORE::CDataNode response;
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.protocolRevisions[ "2026-07-28" ] = false;
+            settings.m_protocolRevisions[ "2026-07-28" ] = false;
             rig.SetSettings( settings );
             ASSERT_TRUE( rig.Call( "1", McpTestRequest( "1", "server/discover" ), response ) && -32022 == McpTestErrorCode( response ) );
             ASSERT_TRUE( 1 == SupportedCount( response ) );
@@ -233,7 +233,7 @@ TestRegisteredRevision( void )
             ASSERT_TRUE( rig.Call( "1", RequestOfVersion( "1", "test/hello", NextVersion ), response ) && -32022 == McpTestErrorCode( response ) );
 
             COM::CMcpServerSettings settings = rig.server->GetSettings();
-            settings.protocolRevisions[ NextVersion ] = true;
+            settings.m_protocolRevisions[ NextVersion ] = true;
             rig.SetSettings( settings );
             ASSERT_TRUE( rig.Call( "2", RequestOfVersion( "2", "test/hello", NextVersion ), response ) && McpTestResultAttr( response, "hello" ) == NextVersion );
         }

@@ -72,8 +72,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CToneSequenceSource : public IAudioSource
     /** All channels */
     static const UInt32 AllChannels = 0xFFFFFFFFU;
 
-    struct GUCEF_AUDIO_PUBLIC_CPP SSegment
+    class GUCEF_AUDIO_PUBLIC_CPP SSegment
     {
+        public:
+
         TWaveform waveform;
         Float64 frequency;          /**< Hz */
         Float64 endFrequency;       /**< Hz, for WAVEFORM_SWEEP */

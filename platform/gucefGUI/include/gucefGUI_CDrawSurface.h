@@ -112,8 +112,10 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
         TEXTFLAG_NUMERIC        = 8
     };
 
-    struct GUCEF_GUI_PUBLIC_CPP SCommand
+    class GUCEF_GUI_PUBLIC_CPP SCommand
     {
+        public:
+
         ECommandType type;
         CRect rect;             /**< fill, stroke, the target of an image, the clip */
         CRect source;           /**< the part of the image, empty for all of it */
@@ -133,7 +135,7 @@ class GUCEF_GUI_PUBLIC_CPP CDrawSurface : public CWidget
 
         SCommand( void );
     };
-    typedef struct SCommand TCommand;
+    typedef SCommand TCommand;
     typedef GUCEF::vector< TCommand > TCommandVector;
 
     CDrawSurface( void );

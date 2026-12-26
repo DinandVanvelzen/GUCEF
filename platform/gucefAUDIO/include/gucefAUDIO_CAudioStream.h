@@ -149,8 +149,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioStream : public IAudioSource
     /** Ends the read ahead task, at shutdown of the module */
     static void StopReadAheadTask( void );
 
-    struct SBlock
+    class SBlock
     {
+        public:
+
         UInt32 generation;          /**< the seek it belongs to, blocks of earlier seeks are dropped */
         UInt32 frameCount;
         bool isLast;                /**< the source ended in this block */

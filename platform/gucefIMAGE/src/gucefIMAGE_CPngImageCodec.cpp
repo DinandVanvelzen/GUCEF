@@ -79,6 +79,7 @@ namespace IMAGE {
 const CString CPngImageCodec::CodecFamilyName = "ImageCodec";
 const CString CPngImageCodec::CodecTypeName = "png";
 const CString CPngImageCodec::CompressionCodecTypeName = "zlib";
+const CString CPngImageCodec::FilterParamName = "filter";
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -306,6 +307,62 @@ GetPngLayout( TPixelStorageFormat format       ,
 
 /*-------------------------------------------------------------------------*/
 
+UInt8
+PaethPredictor( UInt8 a, UInt8 b, UInt8 c )
+{
+    const Int32 p = (Int32) a + (Int32) b - (Int32) c;
+    const Int32 pa = p >= (Int32) a ? p - (Int32) a : (Int32) a - p;
+    const Int32 pb = p >= (Int32) b ? p - (Int32) b : (Int32) b - p;
+    const Int32 pc = p >= (Int32) c ? p - (Int32) c : (Int32) c - p;
+    if ( pa <= pb && pa <= pc )
+        return a;
+    if ( pb <= pc )
+        return b;
+    return c;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+ScoreFilteredRow( const UInt8* row, UInt32 lineBytes )
+{
+    UInt64 score = 0;
+    for ( UInt32 i=0; i<lineBytes; ++i )
+    {
+        const Int32 s = (Int32) (Int8) row[ i ];
+        score += (UInt64) ( s < 0 ? -s : s );
+    }
+    return score;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+ParseFilterParam( const CORE::CValueList& params, bool& adaptiveFilter, CString& problem )
+{GUCEF_TRACE;
+
+    adaptiveFilter = false;
+    CORE::CVariant value;
+    if ( !params.TryGetValue( CPngImageCodec::FilterParamName, value ) )
+        return true;
+
+    const CString filter = value.AsString().Lowercase();
+    if ( filter.IsNULLOrEmpty() || "none" == filter )
+    {
+        adaptiveFilter = false;
+        return true;
+    }
+    if ( "adaptive" == filter )
+    {
+        adaptiveFilter = true;
+        return true;
+    }
+    problem = "unknown PNG filter \"" + filter + "\" (expected \"none\" or \"adaptive\")";
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
 /** The PNG of pixel data laid out as 'format' with 8 bit channels, the lines one after the other from the top */
 bool
 EncodePixels( const UInt8* pixels               ,
@@ -314,6 +371,7 @@ EncodePixels( const UInt8* pixels               ,
               UInt32 height                     ,
               TPixelStorageFormat format        ,
               TBuildinDataType channelType      ,
+              bool adaptiveFilter               ,
               CORE::CDynamicBuffer& png         ,
               CString& problem                  )
 {GUCEF_TRACE;
@@ -348,32 +406,130 @@ EncodePixels( const UInt8* pixels               ,
         return false;
     }
 
-    // the lines, each after its filter byte (0: none)
+    // the lines, each after its filter byte (0: none, or adaptive Sub/Up/Average/Paeth)
     CORE::CDynamicBuffer raw;
     raw.SetDataSize( (UInt32) filteredSize );
     UInt8* target = static_cast< UInt8* >( raw.GetBufferPtr() );
-    for ( UInt32 y=0; y<height; ++y )
+    if ( !adaptiveFilter )
     {
-        const UInt8* line = pixels + (size_t) y * (size_t) lineBytes;
-        *target = 0;
-        ++target;
-        if ( swapRedAndBlue )
+        for ( UInt32 y=0; y<height; ++y )
         {
-            for ( UInt32 x=0; x<width; ++x )
+            const UInt8* line = pixels + (size_t) y * (size_t) lineBytes;
+            *target = 0;
+            ++target;
+            if ( swapRedAndBlue )
             {
-                target[ 0 ] = line[ 2 ];
-                target[ 1 ] = line[ 1 ];
-                target[ 2 ] = line[ 0 ];
-                if ( 4 == channels )
-                    target[ 3 ] = line[ 3 ];
-                target += channels;
-                line += channels;
+                for ( UInt32 x=0; x<width; ++x )
+                {
+                    target[ 0 ] = line[ 2 ];
+                    target[ 1 ] = line[ 1 ];
+                    target[ 2 ] = line[ 0 ];
+                    if ( 4 == channels )
+                        target[ 3 ] = line[ 3 ];
+                    target += channels;
+                    line += channels;
+                }
+            }
+            else
+            {
+                memcpy( target, line, (size_t) lineBytes );
+                target += lineBytes;
             }
         }
-        else
+    }
+    else
+    {
+        const UInt32 rowLen = (UInt32) lineBytes;
+        GUCEF::vector< UInt8 > curRow( rowLen, 0 );
+        GUCEF::vector< UInt8 > prevRow( rowLen, 0 );
+        GUCEF::vector< UInt8 > candidate( rowLen, 0 );
+        GUCEF::vector< UInt8 > bestRow( rowLen, 0 );
+
+        for ( UInt32 y=0; y<height; ++y )
         {
-            memcpy( target, line, (size_t) lineBytes );
-            target += lineBytes;
+            const UInt8* line = pixels + (size_t) y * (size_t) rowLen;
+            if ( swapRedAndBlue )
+            {
+                for ( UInt32 x=0; x<width; ++x )
+                {
+                    curRow[ (size_t) x * channels + 0 ] = line[ (size_t) x * channels + 2 ];
+                    curRow[ (size_t) x * channels + 1 ] = line[ (size_t) x * channels + 1 ];
+                    curRow[ (size_t) x * channels + 2 ] = line[ (size_t) x * channels + 0 ];
+                    if ( 4 == channels )
+                        curRow[ (size_t) x * channels + 3 ] = line[ (size_t) x * channels + 3 ];
+                }
+            }
+            else
+            {
+                memcpy( &curRow[ 0 ], line, (size_t) rowLen );
+            }
+
+            // candidate 0: None
+            memcpy( &bestRow[ 0 ], &curRow[ 0 ], (size_t) rowLen );
+            UInt8 bestFilter = 0;
+            UInt64 bestScore = ScoreFilteredRow( &curRow[ 0 ], rowLen );
+
+            // candidate 1: Sub
+            for ( UInt32 i=0; i<rowLen; ++i )
+            {
+                const UInt8 left = i >= channels ? curRow[ i - channels ] : 0;
+                candidate[ i ] = (UInt8) ( curRow[ i ] - left );
+            }
+            UInt64 score = ScoreFilteredRow( &candidate[ 0 ], rowLen );
+            if ( score < bestScore )
+            {
+                bestScore = score;
+                bestFilter = 1;
+                bestRow.swap( candidate );
+            }
+
+            // candidate 2: Up
+            for ( UInt32 i=0; i<rowLen; ++i )
+                candidate[ i ] = (UInt8) ( curRow[ i ] - prevRow[ i ] );
+            score = ScoreFilteredRow( &candidate[ 0 ], rowLen );
+            if ( score < bestScore )
+            {
+                bestScore = score;
+                bestFilter = 2;
+                bestRow.swap( candidate );
+            }
+
+            // candidate 3: Average
+            for ( UInt32 i=0; i<rowLen; ++i )
+            {
+                const UInt8 left = i >= channels ? curRow[ i - channels ] : 0;
+                const UInt8 up = prevRow[ i ];
+                candidate[ i ] = (UInt8) ( curRow[ i ] - (UInt8) ( ( (UInt32) left + (UInt32) up ) >> 1 ) );
+            }
+            score = ScoreFilteredRow( &candidate[ 0 ], rowLen );
+            if ( score < bestScore )
+            {
+                bestScore = score;
+                bestFilter = 3;
+                bestRow.swap( candidate );
+            }
+
+            // candidate 4: Paeth
+            for ( UInt32 i=0; i<rowLen; ++i )
+            {
+                const UInt8 left = i >= channels ? curRow[ i - channels ] : 0;
+                const UInt8 up = prevRow[ i ];
+                const UInt8 upLeft = i >= channels ? prevRow[ i - channels ] : 0;
+                candidate[ i ] = (UInt8) ( curRow[ i ] - PaethPredictor( left, up, upLeft ) );
+            }
+            score = ScoreFilteredRow( &candidate[ 0 ], rowLen );
+            if ( score < bestScore )
+            {
+                bestScore = score;
+                bestFilter = 4;
+                bestRow.swap( candidate );
+            }
+
+            *target = bestFilter;
+            ++target;
+            memcpy( target, &bestRow[ 0 ], (size_t) rowLen );
+            target += rowLen;
+            prevRow.swap( curRow );
         }
     }
 
@@ -487,12 +643,25 @@ CPngImageCodec::EncodePixelMap( const CPixelMap& pixels     ,
                                 CString& problem            )
 {GUCEF_TRACE;
 
+    return EncodePixelMap( pixels, png, problem, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPngImageCodec::EncodePixelMap( const CPixelMap& pixels     ,
+                                CORE::CDynamicBuffer& png   ,
+                                CString& problem            ,
+                                bool adaptiveFilter         )
+{GUCEF_TRACE;
+
     return EncodePixels( static_cast< const UInt8* >( pixels.GetDataPtr() ) ,
                          pixels.GetTotalSizeInBytes()                       ,
                          pixels.GetWidthInPixels()                          ,
                          pixels.GetHeightInPixels()                         ,
                          pixels.GetPixelStorageFormat()                     ,
                          pixels.GetPixelComponentDataType()                 ,
+                         adaptiveFilter                                     ,
                          png                                                ,
                          problem                                            );
 }
@@ -523,6 +692,26 @@ CPngImageCodec::Encode( const CImage& inputImage       ,
                         CORE::CIOAccess& encodedOutput )
 {GUCEF_TRACE;
 
+    return Encode( inputImage, encodedOutput, CORE::CValueList() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CPngImageCodec::Encode( const CImage& inputImage       ,
+                        CORE::CIOAccess& encodedOutput ,
+                        const CORE::CValueList& params )
+{GUCEF_TRACE;
+
+    bool adaptiveFilter = false;
+    CString problem;
+    if ( !ParseFilterParam( params, adaptiveFilter, problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PngImageCodec: Invalid parameter: " << problem );
+        SetLastStatus( CORE::GUCEF_CODEC_STATUS_INVALID_PARAMETER, problem.C_String() );
+        return false;
+    }
+
     TPixelMapPtr pixels;
     if ( !inputImage.TryGetPixelMap( 0, 0, pixels ) || pixels.IsNULL() )
     {
@@ -531,12 +720,12 @@ CPngImageCodec::Encode( const CImage& inputImage       ,
     }
 
     CORE::CDynamicBuffer png;
-    CString problem;
-    if ( !EncodePixelMap( *pixels, png, problem ) )
+    if ( !EncodePixelMap( *pixels, png, problem, adaptiveFilter ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PngImageCodec: The image cannot be encoded: " << problem );
         return false;
     }
+    SetLastStatus( CORE::GUCEF_CODEC_STATUS_OK );
     return 1 == encodedOutput.Write( png.GetConstBufferPtr(), png.GetDataSize(), 1 );
 }
 
@@ -567,7 +756,8 @@ CPngImageCodec::DecodeMetaData( CORE::CIOAccess& encodedInput ,
 bool
 CPngImageCodec::EncodeSerializedImage( CORE::CIOAccess& source ,
                                        CORE::CIOAccess& dest   ,
-                                       CString& problem        )
+                                       CString& problem        ,
+                                       bool adaptiveFilter     )
 {GUCEF_TRACE;
 
     TImageInfo imageInfo;
@@ -635,7 +825,7 @@ CPngImageCodec::EncodeSerializedImage( CORE::CIOAccess& source ,
 
     CORE::CDynamicBuffer png;
     if ( !EncodePixels( static_cast< const UInt8* >( pixels.GetConstBufferPtr() ), pixels.GetDataSize(), firstLevel.frameWidth,
-                        firstLevel.frameHeight, format, channelType, png, problem ) )
+                        firstLevel.frameHeight, format, channelType, adaptiveFilter, png, problem ) )
         return false;
 
     if ( 1 != dest.Write( png.GetConstBufferPtr(), png.GetDataSize(), 1 ) )
@@ -654,7 +844,7 @@ CPngImageCodec::Encode( CORE::CIOAccess& source ,
 {GUCEF_TRACE;
 
     CString problem;
-    if ( EncodeSerializedImage( source, dest, problem ) )
+    if ( EncodeSerializedImage( source, dest, problem, false ) )
         return true;
 
     GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PngImageCodec: The image cannot be encoded: " << problem );
@@ -680,8 +870,16 @@ CPngImageCodec::Encode( CORE::CIOAccess& source          ,
                         const CORE::CValueList& params   )
 {GUCEF_TRACE;
 
+    bool adaptiveFilter = false;
     CString problem;
-    if ( EncodeSerializedImage( source, dest, problem ) )
+    if ( !ParseFilterParam( params, adaptiveFilter, problem ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "PngImageCodec: Invalid parameter: " << problem );
+        SetLastStatus( CORE::GUCEF_CODEC_STATUS_INVALID_PARAMETER, problem.C_String() );
+        return false;
+    }
+
+    if ( EncodeSerializedImage( source, dest, problem, adaptiveFilter ) )
     {
         SetLastStatus( CORE::GUCEF_CODEC_STATUS_OK );
         return true;

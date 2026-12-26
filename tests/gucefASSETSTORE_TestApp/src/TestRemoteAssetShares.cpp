@@ -646,7 +646,7 @@ IngestTexturePack( CSharesWorld& w, CIAssetStoreService& service, const CString&
     CAssetRecordPage assets;
     if ( ASSETSTORE_STATUS_OK != service.GetAssets( packId, CString::Empty, 0, assets ) || assets.entries.empty() )
         return false;
-    assetId = assets.entries[ 0 ].assetId;
+    assetId = assets.entries[ 0 ].m_assetId;
     CAssetFileSet files;
     if ( ASSETSTORE_STATUS_OK != service.GetAssetFileSet( assetId, files ) )
         return false;

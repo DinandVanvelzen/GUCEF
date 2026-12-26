@@ -162,7 +162,7 @@ IMGCODECPLUGIN_DecodeImage( void* pluginData      ,
                             const char* codecType ,
                             NSIOAccess* input     ,
                             TImage** imageOutput  ,
-                            void** imageData      );
+                            void** imageData      ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 /*---------------------------------------------------------------------------*/
 
@@ -171,7 +171,7 @@ IMGCODECPLUGIN_DecodeImageMetaData( void* pluginData                        ,
                                     void* codecData                         ,
                                     const char* codecType                   ,
                                     NSIOAccess* input                       ,
-                                    NSValueMapParserCallbacks* mapCallbacks );
+                                    NSValueMapParserCallbacks* mapCallbacks ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 /*---------------------------------------------------------------------------*/
 
@@ -180,13 +180,13 @@ IMGCODECPLUGIN_EncodeImage( void* pluginData      ,
                             void* codecData       ,
                             const char* codecType ,
                             TImage* inputImage    ,
-                            NSIOAccess* output    );
+                            NSIOAccess* output    ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 /*---------------------------------------------------------------------------*/
 
 GUCEF_CODEC_EXPORT_C UInt32 GUCEF_PLUGIN_CALLSPEC_PREFIX
 IMGCODECPLUGIN_FreeImageStorage( TImage* image   ,
-                                 void* imageData );
+                                 void* imageData ) GUCEF_PLUGIN_CALLSPEC_SUFFIX;
 
 /*---------------------------------------------------------------------------*/
 

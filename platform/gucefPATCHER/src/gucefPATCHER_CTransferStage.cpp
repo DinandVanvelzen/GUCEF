@@ -157,13 +157,6 @@ const UInt32 WaitSliceInMs = 10;
 
 /*-------------------------------------------------------------------------*/
 
-UInt64
-NowMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 UInt32
@@ -565,7 +558,7 @@ CTransferStage::GetProgress( void ) const
     progress.paused = m_paused;
     if ( progress.running )
     {
-        progress.elapsedMs = NowMs() - m_startMs;
+        progress.elapsedMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() - m_startMs;
         if ( progress.elapsedMs > 0 )
             progress.bytesPerSecond = (Float64) ( progress.bytesFromSources + progress.bytesCopiedLocally ) * 1000.0 / (Float64) progress.elapsedMs;
     }
@@ -731,7 +724,7 @@ CTransferStage::Tick( bool force, const TItemVector& running )
     DeliverEvents();
     if ( GUCEF_NULL == m_listener )
         return;
-    const UInt64 now = NowMs();
+    const UInt64 now = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
     if ( !force && now - m_lastTickMs < TickIntervalInMs )
         return;
     m_lastTickMs = now;
@@ -749,7 +742,7 @@ CTransferStage::SourceOrder( const GUCEF::set< UInt32 >& mismatchedHere, GUCEF::
     // healthy sources in order of preference, then demoted ones, then those that served this file bad bytes
     order.clear();
     MT::CScopeMutex lock( m_lock );
-    const UInt64 now = NowMs();
+    const UInt64 now = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
     for ( UInt32 pass=0; pass<3; ++pass )
     {
         for ( UInt32 i=0; i<(UInt32) m_sources.size(); ++i )
@@ -777,7 +770,7 @@ CTransferStage::NoteSourceOutcome( UInt32 sourceIndex, TAttempt attempt, UInt64 
             return;
         SSourceHealth& health = m_sources[ sourceIndex ];
         prefix = health.prefix;
-        const UInt64 now = NowMs();
+        const UInt64 now = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
         switch ( attempt )
         {
             case ATTEMPT_OK:
@@ -865,12 +858,12 @@ CTransferStage::WaitBackoff( UInt32 round )
     // the doubling backoff with jitter of the retry policy, the one formula of the job scheduler
     const UInt64 backoffMs = m_settings.retryPolicy.GetBackoffMs( round );
 
-    const UInt64 until = NowMs() + backoffMs;
+    const UInt64 until = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() + backoffMs;
     for ( ;; )
     {
         if ( IsCancellationRequested() )
             return false;
-        const UInt64 now = NowMs();
+        const UInt64 now = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
         if ( now >= until )
             return true;
         const UInt64 left = until - now;
@@ -1448,7 +1441,7 @@ CTransferStage::Run( const CReleasePlanner::SPlan& plan    ,
         m_progress = SProgress();
         m_progress.running = true;
         m_pendingEvents.clear();
-        m_startMs = NowMs();
+        m_startMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
         m_lastTickMs = m_startMs;
     }
     GUCEF_DELETE m_rateLimiter;
@@ -1636,7 +1629,7 @@ CTransferStage::Run( const CReleasePlanner::SPlan& plan    ,
         m_progress.running = false;
         m_progress.cancelled = cancelled;
         m_progress.filesInFlight = 0;
-        m_progress.elapsedMs = NowMs() - m_startMs;
+        m_progress.elapsedMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() - m_startMs;
         if ( m_progress.elapsedMs > 0 )
             m_progress.bytesPerSecond = (Float64) ( m_progress.bytesFromSources + m_progress.bytesCopiedLocally ) * 1000.0 / (Float64) m_progress.elapsedMs;
     }

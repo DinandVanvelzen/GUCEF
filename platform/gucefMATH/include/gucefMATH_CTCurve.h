@@ -99,8 +99,10 @@ class GUCEF_MATH_TEMPLATE_PUBLIC CTCurve
 
     typedef T TScalar;
 
-    struct SKey
+    class SKey
     {
+        public:
+
         T time;
         T value;
         T inTangent;

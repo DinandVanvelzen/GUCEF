@@ -164,7 +164,7 @@ VfsResourceProvider::loadRawDataContainer( const CEGUI::String& filename      ,
         CEGUI_THROW( CEGUI::FileIOException( "VfsResourceProvider: Unable to read resource from path: " + filePath.STL_String() ) );
     }
 
-    DataContainerInfoPtr info = DataContainerInfoPtr( new TDataContainerInfo );
+    DataContainerInfoPtr info = DataContainerInfoPtr( GUCEF_NEW TDataContainerInfo );
     info->fileHandle = file;
     info->requestFilename = fileName;
     info->requestresourceGroup = resourceGroup;

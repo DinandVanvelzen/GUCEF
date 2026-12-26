@@ -155,7 +155,8 @@ class CSingleTaskDelegator;
  *  task manager is allowed to make thread pools
  */
 class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
-                                          public CTSharedPtrCreator< CThreadPool, MT::CMutex >
+                                          public CTSharedPtrCreator< CThreadPool, MT::CMutex > ,
+                                          private CTDynamicDestructorBase< CThreadPool >
 {
     public:
 
@@ -641,6 +642,16 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
                                  const CString& poolName                  );
 
     /**
+     *  Destroys this pool when the last shared pointer goes, deferring deletion to CTaskManager if called from a
+     *  thread of this pool or while CTask::ClearUseState() is releasing its pool reference.
+     */
+    virtual void DestroyObject( CThreadPool* objectToBeDestroyed ) const GUCEF_VIRTUAL_OVERRIDE;
+
+    void BeginTaskClear( void );
+    void EndTaskClear( void );
+    bool HasActiveTaskClear( void ) const;
+
+    /**
      *  Ends the threads of a pool that is no longer registered and releases their delegators, so the threads are
      *  joined while the caller waits instead of when the last reference to the pool goes, on whatever thread that is.
      *  No new work is accepted from then on and all threads are asked to stop: a running task is asked to stop as
@@ -837,6 +848,7 @@ class GUCEF_CORE_PUBLIC_CPP CThreadPool : public CTSGNotifier ,
     MT::CTAtomic< UInt32 > m_runningTasks;
     MT::CTAtomic< UInt32 > m_threadSequence;
     MT::CTAtomic< UInt32 > m_consumersBeingLinked;  /**< threads in GetQueuedTask() between obtaining a consumer and linking it to its task */
+    MT::CTAtomic< UInt32 > m_activeTaskClearCount;  /**< tasks currently unwinding their pool reference in CTask::ClearUseState() */
     CTWeakPtr< CThreadPool, MT::CMutex > m_self;    /**< this pool, set by Create(): CreateBasicSharedPtr() promotes it */
 };
 

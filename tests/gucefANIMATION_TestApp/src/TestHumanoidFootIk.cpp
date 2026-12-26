@@ -407,7 +407,7 @@ PerformHumanoidFootIkTests( void )
         ASSERT_TRUE( Distance( after.GetTranslation( (UInt32) leftFoot ), expected ) < 2.0e-3f );
 
         // a goal a few metres away: the leg stretches towards it
-        CHumanoidFootIk far;
+        CHumanoidFootIk farIk;
         CClipBinding* farBinding = GUCEF_NEW CClipBinding();
         TClipBindingPtr farPtr = Share( farBinding );
         CAnimationClip farClip( *fixture.clipWithoutGoals );
@@ -415,13 +415,13 @@ PerformHumanoidFootIkTests( void )
         ASSERT_TRUE( AddGoalTracks( farClip, true, ToRoleOffset( fixture, farTarget ), ToRoleOffset( fixture, farTarget ) ) );
         ASSERT_TRUE( AddGoalTracks( farClip, false, ToRoleOffset( fixture, fixture.rightGoal ), ToRoleOffset( fixture, fixture.rightGoal ) ) );
         ASSERT_TRUE( farBinding->Bind( Share( GUCEF_NEW CAnimationClip( farClip ) ), fixture.skeleton, fixture.retarget ) );
-        ASSERT_TRUE( far.Bind( farPtr, problem ) );
+        ASSERT_TRUE( farIk.Bind( farPtr, problem ) );
         CAnimationPlayer farPlayer;
         ASSERT_TRUE( farPlayer.Bind( farPtr ) );
         CPose farPose( skeleton.GetBoneCount() );
         SRootMotionSample farApplied;
-        ASSERT_TRUE( farPlayer.Evaluate( farPose, far.GetScalarValues(), &farApplied ) );
-        far.Apply( farPose, farPlayer, farApplied, 1.0f );
+        ASSERT_TRUE( farPlayer.Evaluate( farPose, farIk.GetScalarValues(), &farApplied ) );
+        farIk.Apply( farPose, farPlayer, farApplied, 1.0f );
         ASSERT_TRUE( CTransformHierarchySolver::LocalToModel( skeleton, farPose, after ) );
         const TVector hip = after.GetTranslation( (UInt32) leftUpper );
         const TVector knee = after.GetTranslation( (UInt32) leftLower );

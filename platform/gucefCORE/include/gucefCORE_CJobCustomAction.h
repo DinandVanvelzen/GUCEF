@@ -49,8 +49,10 @@ namespace CORE {
  *  A named control action that the generic model does not know, declared by a work source or the service
  *  (JOBCONTROLACTION_CUSTOM): for example "add-item". Arguments are name = text pairs.
  */
-struct GUCEF_CORE_PUBLIC_CPP SJobCustomAction
+class GUCEF_CORE_PUBLIC_CPP SJobCustomAction
 {
+    public:
+
     CString name;
     CString title;
     TJobControlTargetKind targetKind;

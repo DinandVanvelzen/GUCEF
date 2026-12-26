@@ -60,7 +60,7 @@ namespace AUDIO {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-struct SAudioFxLimiter;
+class SAudioFxLimiter;
 
 /**
  *  Peak limiter with a one pole peak detector per channel, as the limiter node of a node graph audio engine has it.

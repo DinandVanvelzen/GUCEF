@@ -71,8 +71,10 @@ class GUCEF_IMAGE_EXPORT_CPP CSpriteAnimation
     };
 
     /** Something that happens when a frame starts to show */
-    struct SEvent
+    class SEvent
     {
+        public:
+
         CORE::CString name;
         UInt32 frame;
 

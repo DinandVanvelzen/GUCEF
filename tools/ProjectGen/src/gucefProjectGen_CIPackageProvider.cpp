@@ -471,7 +471,7 @@ CIPackageProvider::Sha256OfFile( const CORE::CString& filePath )
 
 bool
 CIPackageProvider::RunProgram( const CORE::CString& program               ,
-                               const std::vector< CORE::CString >& args )
+                               const CORE::CString::StringVector& args    )
 {GUCEF_TRACE;
 
     return RunProgram( program, args, CORE::CStringMap() );
@@ -481,7 +481,7 @@ CIPackageProvider::RunProgram( const CORE::CString& program               ,
 
 bool
 CIPackageProvider::RunProgram( const CORE::CString& program               ,
-                               const std::vector< CORE::CString >& args   ,
+                               const CORE::CString::StringVector& args    ,
                                const CORE::CStringMap& envOverrides       )
 {GUCEF_TRACE;
 
@@ -513,15 +513,15 @@ CIPackageProvider::RunProgram( const CORE::CString& program               ,
 
 bool
 CIPackageProvider::RunProgramForOutput( const CORE::CString& program               ,
-                                        const std::vector< CORE::CString >& args   ,
+                                        const CORE::CString::StringVector& args    ,
                                         const CORE::CStringMap& envOverrides       ,
-                                        std::string& output                        )
+                                        CORE::CString& output                      )
 {GUCEF_TRACE;
 
     static const size_t maxOutputBytes = 64 * 1024 * 1024;
     static const CORE::UInt32 timeoutInMs = 30 * 60 * 1000;
 
-    output.clear();
+    output.Clear();
     CORE::CProcess process;
     CORE::CProcess::TStringVector processArgs( args.begin(), args.end() );
     CORE::CProcess::TStringMap processEnv( envOverrides.begin(), envOverrides.end() );
@@ -536,6 +536,7 @@ CIPackageProvider::RunProgramForOutput( const CORE::CString& program            
     bool tooMuch = false;
     bool timedOut = false;
     char buffer[ 16384 ];
+    size_t totalBytes = 0;
     while ( GUCEF_NULL != out )
     {
         if ( MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - start ) > (CORE::Float64) timeoutInMs )
@@ -548,12 +549,13 @@ CIPackageProvider::RunProgramForOutput( const CORE::CString& program            
         const CORE::UInt32 got = out->ReadSome( buffer, sizeof( buffer ) );
         if ( 0 == got )
             break;
-        if ( output.size() + got > maxOutputBytes )
+        if ( totalBytes + got > maxOutputBytes )
         {
             tooMuch = true;
             break;
         }
-        output.append( buffer, got );
+        output.Append( buffer, got );
+        totalBytes += got;
     }
 
     CORE::Int32 exitCode = -1;
@@ -575,18 +577,20 @@ CIPackageProvider::RunProgramForOutput( const CORE::CString& program            
 /*-------------------------------------------------------------------------*/
 
 bool
-CIPackageProvider::ValidateArchiveMemberNames( const std::vector< CORE::CString >& names, CORE::CString& problem )
+CIPackageProvider::ValidateArchiveMemberNames( const CORE::CString::StringVector& names, CORE::CString& problem )
 {GUCEF_TRACE;
 
     // names as an archive lists them: a dir ends with '/'
-    std::set< std::string > nonDirs;
-    std::vector< std::string > paths;
+    GUCEF::set< GUCEF::string > nonDirs;
+    GUCEF::vector< GUCEF::string > paths;
     for ( size_t i=0; i<names.size(); ++i )
     {
-        std::string name = names[ i ].STL_String();
+        const char* rawPtr = names[ i ].C_String();
+        const size_t rawLen = names[ i ].ByteSize() > 0 ? names[ i ].ByteSize() - 1 : 0;
+        GUCEF::string name( rawPtr, rawLen );
         if ( name.empty() )
             continue;
-        if ( '/' == name[ 0 ] || '\\' == name[ 0 ] || name.find( '\\' ) != std::string::npos ||
+        if ( '/' == name[ 0 ] || '\\' == name[ 0 ] || name.find( '\\' ) != GUCEF::string::npos ||
              ( name.size() >= 2 && ':' == name[ 1 ] ) )
         {
             problem = "the archive has an absolute path or a path with a backslash: \"" + names[ i ] + "\"";
@@ -596,20 +600,20 @@ CIPackageProvider::ValidateArchiveMemberNames( const std::vector< CORE::CString 
         while ( !name.empty() && '/' == name[ name.size()-1 ] )
             name.erase( name.size()-1 );
         // ".." as a whole part of the path
-        const std::string padded = "/" + name + "/";
-        if ( padded.find( "/../" ) != std::string::npos )
+        const GUCEF::string padded = "/" + name + "/";
+        if ( padded.find( "/../" ) != GUCEF::string::npos )
         {
             problem = "the archive has a path that goes up: \"" + names[ i ] + "\"";
             return false;
         }
-        std::string normalized;
+        GUCEF::string normalized;
         size_t from = 0;
         while ( from <= name.size() )
         {
             size_t slash = name.find( '/', from );
-            if ( slash == std::string::npos )
+            if ( slash == GUCEF::string::npos )
                 slash = name.size();
-            const std::string part = name.substr( from, slash - from );
+            const GUCEF::string part = name.substr( from, slash - from );
             if ( !part.empty() && part != "." )
                 normalized += ( normalized.empty() ? "" : "/" ) + part;
             from = slash + 1;
@@ -625,11 +629,11 @@ CIPackageProvider::ValidateArchiveMemberNames( const std::vector< CORE::CString 
     for ( size_t i=0; i<paths.size(); ++i )
     {
         size_t slash = paths[ i ].find( '/' );
-        while ( slash != std::string::npos )
+        while ( slash != GUCEF::string::npos )
         {
             if ( nonDirs.end() != nonDirs.find( paths[ i ].substr( 0, slash ) ) )
             {
-                problem = "the archive has \"" + CORE::CString( paths[ i ] ) + "\" below \"" + CORE::CString( paths[ i ].substr( 0, slash ) ) +
+                problem = "the archive has \"" + CORE::CString( paths[ i ].c_str() ) + "\" below \"" + CORE::CString( paths[ i ].substr( 0, slash ).c_str() ) +
                           "\", which is not a dir";
                 return false;
             }
@@ -775,7 +779,7 @@ CIPackageProvider::FetchUrl( const CPackageFeed& feed          ,
         return true;
     }
 
-    std::vector< CORE::CString > args;
+    CORE::CString::StringVector args;
     args.push_back( "--fail" );
     args.push_back( "--silent" );
     args.push_back( "--show-error" );
@@ -947,7 +951,7 @@ CIPackageProvider::DecompressFileWithCodec( const CORE::CString& codecName  ,
 namespace {
 
 bool
-ArchiveHasControlChar( const std::string& text )
+ArchiveHasControlChar( const GUCEF::string& text )
 {
     for ( size_t i=0; i<text.size(); ++i )
     {
@@ -959,7 +963,7 @@ ArchiveHasControlChar( const std::string& text )
 }
 
 bool
-ArchiveIsDrivePath( const std::string& text )
+ArchiveIsDrivePath( const GUCEF::string& text )
 {
     return text.size() >= 2 &&
            ( ( text[ 0 ] >= 'A' && text[ 0 ] <= 'Z' ) || ( text[ 0 ] >= 'a' && text[ 0 ] <= 'z' ) ) &&
@@ -967,11 +971,11 @@ ArchiveIsDrivePath( const std::string& text )
 }
 
 bool
-ArchiveIsSharedLibraryName( const std::string& name )
+ArchiveIsSharedLibraryName( const GUCEF::string& name )
 {
     if ( name.size() > 3 && 0 == name.compare( name.size() - 3, 3, ".so" ) )
         return true;
-    if ( name.find( ".so." ) != std::string::npos )
+    if ( name.find( ".so." ) != GUCEF::string::npos )
         return true;
     if ( name.size() > 6 && 0 == name.compare( name.size() - 6, 6, ".dylib" ) )
         return true;
@@ -980,8 +984,8 @@ ArchiveIsSharedLibraryName( const std::string& name )
     return false;
 }
 
-std::string
-ArchiveNormalizeSlashes( std::string text )
+GUCEF::string
+ArchiveNormalizeSlashes( GUCEF::string text )
 {
     for ( size_t i=0; i<text.size(); ++i )
         if ( '\\' == text[ i ] )
@@ -989,8 +993,8 @@ ArchiveNormalizeSlashes( std::string text )
     return text;
 }
 
-std::string
-ArchiveStripRelativeDecorators( std::string path )
+GUCEF::string
+ArchiveStripRelativeDecorators( GUCEF::string path )
 {
     while ( path.size() >= 2 && '.' == path[ 0 ] && '/' == path[ 1 ] )
         path = path.substr( 2 );
@@ -1002,15 +1006,15 @@ ArchiveStripRelativeDecorators( std::string path )
 }
 
 bool
-ArchiveResolveParts( const std::string& path, std::vector< std::string >& parts )
+ArchiveResolveParts( const GUCEF::string& path, GUCEF::vector< GUCEF::string >& parts )
 {
     size_t start = 0;
     while ( start <= path.size() )
     {
         size_t end = path.find( '/', start );
-        if ( std::string::npos == end )
+        if ( GUCEF::string::npos == end )
             end = path.size();
-        const std::string part = path.substr( start, end - start );
+        const GUCEF::string part = path.substr( start, end - start );
         if ( ".." == part )
         {
             if ( parts.empty() )
@@ -1027,13 +1031,13 @@ ArchiveResolveParts( const std::string& path, std::vector< std::string >& parts 
 }
 
 bool
-ArchivePathHasParentSegment( const std::string& normalized )
+ArchivePathHasParentSegment( const GUCEF::string& normalized )
 {
     size_t start = 0;
     while ( start <= normalized.size() )
     {
         size_t end = normalized.find( '/', start );
-        if ( std::string::npos == end )
+        if ( GUCEF::string::npos == end )
             end = normalized.size();
         if ( 2 == end - start && 0 == normalized.compare( start, 2, ".." ) )
             return true;
@@ -1043,16 +1047,16 @@ ArchivePathHasParentSegment( const std::string& normalized )
 }
 
 CORE::CString
-ArchiveJoinDestPath( const CORE::CString& destDir, const std::string& relPath )
+ArchiveJoinDestPath( const CORE::CString& destDir, const GUCEF::string& relPath )
 {
     CORE::CString result = destDir;
     size_t start = 0;
     while ( start <= relPath.size() )
     {
         size_t end = relPath.find( '/', start );
-        if ( std::string::npos == end )
+        if ( GUCEF::string::npos == end )
             end = relPath.size();
-        const std::string part = relPath.substr( start, end - start );
+        const GUCEF::string part = relPath.substr( start, end - start );
         if ( !part.empty() && "." != part )
             result = CORE::CombinePath( result, CORE::CString( part.c_str() ) );
         start = end + 1;
@@ -1150,8 +1154,8 @@ CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInf
 {GUCEF_TRACE;
 
     problem.Clear();
-    std::set< std::string > symlinkPaths;
-    std::vector< std::string > cleanedPaths;
+    GUCEF::set< GUCEF::string > symlinkPaths;
+    GUCEF::vector< GUCEF::string > cleanedPaths;
     cleanedPaths.reserve( entries.size() );
 
     for ( size_t i=0; i<entries.size(); ++i )
@@ -1163,7 +1167,7 @@ CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInf
             return false;
         }
 
-        const std::string raw = entry.rawPath.STL_String();
+        const GUCEF::string raw( entry.rawPath.C_String(), entry.rawPath.ByteSize() > 0 ? entry.rawPath.ByteSize() - 1 : 0 );
         if ( ArchiveHasControlChar( raw ) )
         {
             problem = "archive entry name contains control characters";
@@ -1180,14 +1184,14 @@ CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInf
             return false;
         }
 
-        const std::string slashed = ArchiveNormalizeSlashes( raw );
+        const GUCEF::string slashed = ArchiveNormalizeSlashes( raw );
         if ( ArchivePathHasParentSegment( slashed ) )
         {
             problem = "archive entry name escapes the destination directory: \"" + entry.rawPath + "\"";
             return false;
         }
 
-        const std::string clean = ArchiveStripRelativeDecorators( slashed );
+        const GUCEF::string clean = ArchiveStripRelativeDecorators( slashed );
         if ( clean.empty() && !entry.isDirectory )
         {
             problem = "archive contains an invalid entry name: \"" + entry.rawPath + "\"";
@@ -1197,7 +1201,7 @@ CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInf
 
         if ( entry.isSymlink )
         {
-            const std::string target = entry.symlinkTarget.STL_String();
+            const GUCEF::string target( entry.symlinkTarget.C_String(), entry.symlinkTarget.ByteSize() > 0 ? entry.symlinkTarget.ByteSize() - 1 : 0 );
             if ( SYMLINK_POLICY_FORBID == symlinkPolicy )
             {
                 problem = "archive contains a symbolic link: \"" + entry.rawPath + "\"";
@@ -1211,13 +1215,13 @@ CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInf
             if ( SYMLINK_POLICY_SHARED_LIB_ONLY == symlinkPolicy )
             {
                 const size_t lastSlash = clean.rfind( '/' );
-                const std::string baseName = ( std::string::npos == lastSlash ) ? clean : clean.substr( lastSlash + 1 );
+                const GUCEF::string baseName = ( GUCEF::string::npos == lastSlash ) ? clean : clean.substr( lastSlash + 1 );
                 if ( !ArchiveIsSharedLibraryName( baseName ) )
                 {
                     problem = "symbolic link is not a shared library: \"" + entry.rawPath + "\"";
                     return false;
                 }
-                if ( target.find( '/' ) != std::string::npos || target.find( '\\' ) != std::string::npos ||
+                if ( target.find( '/' ) != GUCEF::string::npos || target.find( '\\' ) != GUCEF::string::npos ||
                      "." == target || ".." == target || ArchiveIsDrivePath( target ) )
                 {
                     problem = "symbolic link target is not a plain filename: \"" + entry.rawPath + "\" -> \"" + entry.symlinkTarget + "\"";
@@ -1226,14 +1230,14 @@ CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInf
             }
             else if ( SYMLINK_POLICY_RELATIVE_IN_TREE == symlinkPolicy )
             {
-                if ( '/' == target[ 0 ] || '\\' == target[ 0 ] || target.find( '\\' ) != std::string::npos || ArchiveIsDrivePath( target ) )
+                if ( '/' == target[ 0 ] || '\\' == target[ 0 ] || target.find( '\\' ) != GUCEF::string::npos || ArchiveIsDrivePath( target ) )
                 {
                     problem = "symbolic link points outside the package: \"" + entry.rawPath + "\" -> \"" + entry.symlinkTarget + "\"";
                     return false;
                 }
-                std::vector< std::string > parts;
+                GUCEF::vector< GUCEF::string > parts;
                 const size_t lastSlash = clean.rfind( '/' );
-                const std::string parentDir = ( std::string::npos == lastSlash ) ? std::string() : clean.substr( 0, lastSlash );
+                const GUCEF::string parentDir = ( GUCEF::string::npos == lastSlash ) ? GUCEF::string() : clean.substr( 0, lastSlash );
                 if ( !ArchiveResolveParts( parentDir, parts ) || !ArchiveResolveParts( target, parts ) )
                 {
                     problem = "symbolic link points outside the package: \"" + entry.rawPath + "\" -> \"" + entry.symlinkTarget + "\"";
@@ -1248,9 +1252,9 @@ CIPackageProvider::ValidateArchiveEntries( const VFS::CArchive::TArchiveEntryInf
     {
         for ( size_t i=0; i<cleanedPaths.size(); ++i )
         {
-            const std::string& p = cleanedPaths[ i ];
+            const GUCEF::string& p = cleanedPaths[ i ];
             size_t slash = p.find( '/' );
-            while ( std::string::npos != slash )
+            while ( GUCEF::string::npos != slash )
             {
                 if ( symlinkPaths.find( p.substr( 0, slash ) ) != symlinkPaths.end() )
                 {
@@ -1312,17 +1316,17 @@ CIPackageProvider::ExtractArchive( const CORE::CString& archivePath  ,
         return false;
     }
 
-    const std::string filterDir = ArchiveStripRelativeDecorators( ArchiveNormalizeSlashes( onlyBelow.STL_String() ) );
-    const std::string filterPrefix = filterDir.empty() ? std::string() : ( filterDir + "/" );
+    const GUCEF::string filterDir = ArchiveStripRelativeDecorators( ArchiveNormalizeSlashes( GUCEF::string( onlyBelow.C_String(), onlyBelow.ByteSize() > 0 ? onlyBelow.ByteSize() - 1 : 0 ) ) );
+    const GUCEF::string filterPrefix = filterDir.empty() ? GUCEF::string() : ( filterDir + "/" );
     size_t matched = 0;
     bool ok = true;
     static const CORE::UInt32 chunkSize = 64 * 1024;
-    std::vector< unsigned char > buffer( chunkSize );
+    CORE::CDynamicBuffer buffer( chunkSize, true );
 
     for ( size_t i=0; i<entries.size() && ok; ++i )
     {
         const VFS::CArchive::SArchiveEntryInfo& entry = entries[ i ];
-        std::string relPath = ArchiveStripRelativeDecorators( ArchiveNormalizeSlashes( entry.rawPath.STL_String() ) );
+        GUCEF::string relPath = ArchiveStripRelativeDecorators( ArchiveNormalizeSlashes( GUCEF::string( entry.rawPath.C_String(), entry.rawPath.ByteSize() > 0 ? entry.rawPath.ByteSize() - 1 : 0 ) ) );
         if ( relPath.empty() )
             continue;
 
@@ -1339,7 +1343,7 @@ CIPackageProvider::ExtractArchive( const CORE::CString& archivePath  ,
             while ( remaining > 0 )
             {
                 const size_t slash = relPath.find( '/', pos );
-                if ( std::string::npos == slash )
+                if ( GUCEF::string::npos == slash )
                 {
                     relPath.clear();
                     break;
@@ -1373,8 +1377,8 @@ CIPackageProvider::ExtractArchive( const CORE::CString& archivePath  ,
             CORE::DeleteFile( targetPath );
             ok = ( 0 == symlink( entry.symlinkTarget.C_String(), targetPath.C_String() ) );
             #else
-            const std::string linkTarget = entry.symlinkTarget.STL_String();
-            ok = CORE::WriteFileAtomically( targetPath, linkTarget.data(), (CORE::UInt32) linkTarget.size(), true );
+            const CORE::UInt32 targetBytes = entry.symlinkTarget.ByteSize() > 0 ? entry.symlinkTarget.ByteSize() - 1 : 0;
+            ok = CORE::WriteFileAtomically( targetPath, entry.symlinkTarget.C_String(), targetBytes, true );
             #endif
         }
         else if ( entry.isRegularFile )
@@ -1407,10 +1411,10 @@ CIPackageProvider::ExtractArchive( const CORE::CString& archivePath  ,
             CORE::UInt64 totalWritten = 0;
             while ( ok )
             {
-                const CORE::UInt32 got = access->Read( &buffer[ 0 ], 1, chunkSize );
+                const CORE::UInt32 got = access->Read( buffer.GetBufferPtr(), 1, chunkSize );
                 if ( 0 == got )
                     break;
-                if ( got != out.Write( &buffer[ 0 ], 1, got ) )
+                if ( got != out.Write( buffer.GetBufferPtr(), 1, got ) )
                 {
                     ok = false;
                     break;

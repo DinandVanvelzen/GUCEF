@@ -25,9 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#include <string>
-#include <vector>
-
 #include "ProjectGenNuGetPackages_macros.h"
 
 #ifndef GUCEF_CORE_CSTRING_H
@@ -65,19 +62,19 @@ class PROJECTGENNUGETPACKAGES_EXPORT_CPP CNuGetUtils
 
     /** The version as NuGet names it in URLs: lower case, without build metadata, numeric parts without leading zeros and
      *  a fourth part of zero dropped. 1.0.0.0, 01.0.0 and 1.0.0+abc all give 1.0.0 */
-    static std::string NormalizeVersion( const std::string& version );
+    static CORE::CString NormalizeVersion( const CORE::CString& version );
 
     /** Orders versions as SemVer 2 does: numeric parts, then a version with a pre-release label sorts before the same
      *  version without, labels are compared per dot separated identifier, build metadata is ignored. -1, 0 or 1 */
-    static int CompareVersions( const std::string& a, const std::string& b );
+    static int CompareVersions( const CORE::CString& a, const CORE::CString& b );
 
-    static bool IsPrerelease( const std::string& version );
+    static bool IsPrerelease( const CORE::CString& version );
 
     /** True for names that can be a single dir name below the packages dir: letters, digits, '.', '-', '_' and '+', not starting with '.' */
     static bool IsPlainName( const CORE::CString& name );
 
     /** The hex form, lower case, of a base64 string. Empty when it is not base64 */
-    static CORE::CString Base64ToHex( const std::string& base64 );
+    static CORE::CString Base64ToHex( const CORE::CString& base64 );
 
     /** The SHA-512 of a file in lower case hex, empty when the file cannot be read */
     static CORE::CString Sha512OfFile( const CORE::CString& filePath );

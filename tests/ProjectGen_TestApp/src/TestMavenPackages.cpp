@@ -238,7 +238,7 @@ PerformMavenPackagesTests( void )
         ASSERT_TRUE( CMavenPackageProvider::ParseChecksumFile( "zz23456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef" ).IsNULLOrEmpty() );
 
         PROJECTGEN::CPackageFeed feed;
-        std::vector< CORE::CString > abis = CMavenPackageProvider::GetAbis( feed );
+        CORE::CString::StringVector abis = CMavenPackageProvider::GetAbis( feed );
         ASSERT_TRUE( abis.size() == 2 );
         if ( abis.size() >= 2 )
         {

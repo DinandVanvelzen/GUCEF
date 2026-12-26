@@ -1238,7 +1238,7 @@ TestBc6hEncoder( void )
                 }
 
                 // values the format does not have become the nearest one it has
-                const Float32 zero = 0.0f;
+                volatile Float32 zero = 0.0f;
                 for ( i=0; i<16; ++i )
                 {
                     texels[ i * 4 ] = -5.0f;

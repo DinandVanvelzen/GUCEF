@@ -112,8 +112,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioEffectChain
     CAudioEffectChain( const CAudioEffectChain& src );              /**< not implemented */
     CAudioEffectChain& operator=( const CAudioEffectChain& src );   /**< not implemented */
 
-    struct SSlot
+    class SSlot
     {
+        public:
+
         CAudioEffect* effect;
         MT::CTAtomic< bool > enabled;
         CAtomicFloat wet;

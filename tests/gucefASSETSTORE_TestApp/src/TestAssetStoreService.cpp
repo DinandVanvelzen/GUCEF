@@ -175,9 +175,9 @@ PerformAssetStoreServiceUnitTests( void )
             ids.push_back( "b" );
             call.SetTexts( "assetIds", ids );
             CAssetSearchQuery query;
-            query.text = "barrel";
-            query.kinds.insert( "model" );
-            query.minTriangles = 10;
+            query.m_text = "barrel";
+            query.m_kinds.insert( "model" );
+            query.m_minTriangles = 10;
             call.SetRecord( "query", query );
             CDataNode node;
             CDataNodeSerializableSettings settings;
@@ -188,7 +188,7 @@ PerformAssetStoreServiceUnitTests( void )
             ASSERT_TRUE( 25 == back.GetUInt32( "maxEntries" ) && 1234567890123ULL == back.GetUInt64( "sinceRevision" ) && back.GetBool( "deleteFiles" ) );
             ASSERT_TRUE( ids == back.GetTexts( "assetIds" ) );
             CAssetSearchQuery queryBack;
-            ASSERT_TRUE( back.GetRecord( "query", queryBack ) && "barrel" == queryBack.text && 1 == queryBack.kinds.count( "model" ) && 10 == queryBack.minTriangles );
+            ASSERT_TRUE( back.GetRecord( "query", queryBack ) && "barrel" == queryBack.m_text && 1 == queryBack.m_kinds.count( "model" ) && 10 == queryBack.m_minTriangles );
             ASSERT_FALSE( back.GetRecord( "missing", queryBack ) );
 
             CAssetJobPage page;
@@ -264,11 +264,11 @@ PerformAssetStoreServiceUnitTests( void )
         {
             CFakeAssetStoreService fake;
             CAssetPackRecord pack;
-            pack.packId = "pk1";
-            pack.title = "Fake Pack";
+            pack.m_packId = "pk1";
+            pack.m_title = "Fake Pack";
             fake.SetAnswer( CAssetServiceOperations::GetPack, ASSETSTORE_STATUS_OK, &pack );
             CAssetPackRecord answered;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == fake.GetPack( "pk1", answered ) && "Fake Pack" == answered.title );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == fake.GetPack( "pk1", answered ) && "Fake Pack" == answered.m_title );
             CAssetServiceCall call;
             ASSERT_TRUE( 1 == fake.CountCalls( CAssetServiceOperations::GetPack ) && fake.GetLastCall( CAssetServiceOperations::GetPack, call ) && "pk1" == call.GetText( "packId" ) );
             CAssetRecord asset;
@@ -279,7 +279,7 @@ PerformAssetStoreServiceUnitTests( void )
             ASSERT_TRUE( !future.IsReady() && 1 == fake.GetPendingCallCount() );
             ASSERT_TRUE( 1 == fake.CompletePendingCalls() && future.IsReady() );
             CAssetPackRecord deferred;
-            ASSERT_TRUE( CIAssetStoreService::TryGetFutureResult( future, deferred ) && "pk1" == deferred.packId && 2 == fake.CountCalls( CAssetServiceOperations::GetPack ) );
+            ASSERT_TRUE( CIAssetStoreService::TryGetFutureResult( future, deferred ) && "pk1" == deferred.m_packId && 2 == fake.CountCalls( CAssetServiceOperations::GetPack ) );
 
             CAssetServiceResult refused;
             refused.message = "no";

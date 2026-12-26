@@ -605,6 +605,215 @@ TestRefusals( void )
 
 /*-------------------------------------------------------------------------*/
 
+static void
+TestConvertImage( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "image converter: ConvertImage encodes an in-memory multi-frame image and single-frame PNG with maxSize" )
+        try
+        {
+            IMAGE::CImageConverter converter;
+            IMAGE::CImageConversionResult result;
+
+            // empty image is refused
+            IMAGE::CImage empty;
+            CORE::CDynamicBuffer emptyOut;
+            CORE::CDynamicBufferAccess emptyAccess( &emptyOut, false );
+            ASSERT_FALSE( converter.ConvertImage( empty, emptyAccess, "gupimg", IMAGE::CImageConversionSettings(), result ) );
+            ASSERT_TRUE( !result.IsSuccess() && !result.GetProblem().IsNULLOrEmpty() && 0 == emptyOut.GetDataSize() );
+
+            // multi-frame gupimg keeps frames, durations, loop count, and respects SetMaxSize
+            IMAGE::CImage animation( MakePixels( 6, 4, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8, 1 ) );
+            IMAGE::TPixelMapPtr second = MakePixels( 6, 4, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8, 2 );
+            IMAGE::TPixelMapPtr third = MakePixels( 6, 4, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8, 3 );
+            animation.AddFrame( second, 70 );
+            animation.AddFrame( third, 90 );
+            animation.SetFrameDurationInMs( 0, 50 );
+            animation.SetLoopCount( 4 );
+
+            IMAGE::CImageConversionSettings gupSettings;
+            gupSettings.SetMaxSize( 3 );
+            CORE::CDynamicBuffer gupOut;
+            CORE::CDynamicBufferAccess gupAccess( &gupOut, false );
+            ASSERT_TRUE( converter.ConvertImage( animation, gupAccess, "gupimg", gupSettings, result ) );
+            ASSERT_TRUE( result.IsSuccess() && 3 == result.GetSourceFrameCount() && 3 == result.GetWrittenFrameCount() );
+            ASSERT_TRUE( Contains( result.GetNotes(), "scaled from 6x4 to 3x2" ) );
+
+            IMAGE::CImage loadedGup;
+            ASSERT_TRUE( LoadAs( gupOut, "gupimg", loadedGup ) && 3 == loadedGup.GetFrameCount() && 4 == loadedGup.GetLoopCount() );
+            ASSERT_TRUE( 50 == loadedGup.GetFrameDurationInMs( 0 ) && 70 == loadedGup.GetFrameDurationInMs( 1 ) && 90 == loadedGup.GetFrameDurationInMs( 2 ) );
+            for ( UInt32 f=0; f<3; ++f )
+                ASSERT_TRUE( 3 == loadedGup.GetPixelMap( f, 0 )->GetWidthInPixels() && 2 == loadedGup.GetPixelMap( f, 0 )->GetHeightInPixels() );
+
+            // single-frame PNG with SetMaxSize
+            IMAGE::CImage single( MakePixels( 8, 4, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8, 5 ) );
+            IMAGE::CImageConversionSettings pngSettings;
+            pngSettings.SetMaxSize( 4 );
+            CORE::CDynamicBuffer pngOut;
+            CORE::CDynamicBufferAccess pngAccess( &pngOut, false );
+            ASSERT_TRUE( converter.ConvertImage( single, pngAccess, "png", pngSettings, result ) );
+            ASSERT_TRUE( result.IsSuccess() && 1 == result.GetSourceFrameCount() && 1 == result.GetWrittenFrameCount() && pngOut.GetDataSize() > 0 );
+            ASSERT_TRUE( Contains( result.GetNotes(), "scaled from 8x4 to 4x2" ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestOptimizationOptions( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "image converter: SetStripOpaqueAlpha strips all-255 RGBA8 losslessly and preserves translucent RGBA8" )
+        try
+        {
+            CTestFormats formats;
+            IMAGE::CImageConverter converter;
+            IMAGE::CImageConversionResult result;
+
+            // all-opaque RGBA8
+            IMAGE::TPixelMapPtr opaquePixels( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 8, 8, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+            UInt8* opData = static_cast< UInt8* >( opaquePixels->GetDataPtr() );
+            for ( UInt32 i=0; i<64; ++i )
+            {
+                opData[ i * 4 + 0 ] = (UInt8) ( i * 3 );
+                opData[ i * 4 + 1 ] = (UInt8) ( i * 2 );
+                opData[ i * 4 + 2 ] = 100;
+                opData[ i * 4 + 3 ] = 255;
+            }
+            IMAGE::CImage opaqueImage( opaquePixels );
+
+            // default is false: alpha is NOT stripped before encoding to tstrgb (so tstrgb reports loss)
+            IMAGE::CImageConversionSettings defaultSettings;
+            ASSERT_FALSE( defaultSettings.GetStripOpaqueAlpha() );
+            CORE::CDynamicBuffer defaultOut;
+            CORE::CDynamicBufferAccess defaultAccess( &defaultOut, false );
+            ASSERT_TRUE( converter.ConvertImage( opaqueImage, defaultAccess, "tstrgb", defaultSettings, result ) );
+            ASSERT_TRUE( result.HasLoss() && Contains( result.GetNotes(), "alpha" ) );
+
+            // with SetStripOpaqueAlpha( true ): stripped losslessly before encoding to gupimg
+            IMAGE::CImageConversionSettings stripSettings;
+            stripSettings.SetStripOpaqueAlpha( true );
+            CORE::CDynamicBuffer strippedOut;
+            CORE::CDynamicBufferAccess strippedAccess( &strippedOut, false );
+            ASSERT_TRUE( converter.ConvertImage( opaqueImage, strippedAccess, "gupimg", stripSettings, result ) );
+            ASSERT_TRUE( result.IsSuccess() && !result.HasLoss() && Contains( result.GetNotes(), "stripped redundant opaque alpha" ) );
+            IMAGE::CImage loaded;
+            ASSERT_TRUE( LoadAs( strippedOut, "gupimg", loaded ) && IMAGE::PSF_RGB == loaded.GetPixelMap( 0, 0 )->GetPixelStorageFormat() );
+
+            // translucent RGBA8 must NOT be stripped
+            IMAGE::TPixelMapPtr transPixels( GUCEF_NEW IMAGE::CPixelMap( *opaquePixels ) );
+            static_cast< UInt8* >( transPixels->GetDataPtr() )[ 3 ] = 128;
+            IMAGE::CImage transImage( transPixels );
+            CORE::CDynamicBuffer transOut;
+            CORE::CDynamicBufferAccess transAccess( &transOut, false );
+            ASSERT_TRUE( converter.ConvertImage( transImage, transAccess, "gupimg", stripSettings, result ) );
+            ASSERT_TRUE( result.IsSuccess() && !Contains( result.GetNotes(), "stripped" ) );
+            IMAGE::CImage transLoaded;
+            ASSERT_TRUE( LoadAs( transOut, "gupimg", transLoaded ) && IMAGE::PSF_RGBA == transLoaded.GetPixelMap( 0, 0 )->GetPixelStorageFormat() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "image converter: encoder params forward to built-in PNG and optional WebP/JPEG plugins" )
+        try
+        {
+            IMAGE::TPixelMapPtr grad( GUCEF_NEW IMAGE::CPixelMap( GUCEF_NULL, 64, 64, IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8 ) );
+            UInt8* px = static_cast< UInt8* >( grad->GetDataPtr() );
+            for ( UInt32 y=0; y<64; ++y )
+            {
+                for ( UInt32 x=0; x<64; ++x )
+                {
+                    UInt8* p = px + (size_t) ( y * 64 + x ) * 4;
+                    p[ 0 ] = (UInt8) ( x * 4 );
+                    p[ 1 ] = (UInt8) ( y * 4 );
+                    p[ 2 ] = (UInt8) ( ( x + y ) * 2 );
+                    p[ 3 ] = 255;
+                }
+            }
+            IMAGE::CImage image( grad );
+            IMAGE::CImageConverter converter;
+            IMAGE::CImageConversionResult result;
+
+            // PNG filter param forwarding
+            IMAGE::CImageConversionSettings pngNoneSettings;
+            IMAGE::CImageConversionSettings pngAdaptiveSettings;
+            pngAdaptiveSettings.GetEncoderParams().Set( "filter", CORE::CString( "adaptive" ) );
+            CORE::CDynamicBuffer pngNone;
+            CORE::CDynamicBuffer pngAdaptive;
+            CORE::CDynamicBufferAccess pngNoneOut( &pngNone, false );
+            CORE::CDynamicBufferAccess pngAdaptiveOut( &pngAdaptive, false );
+            ASSERT_TRUE( converter.ConvertImage( image, pngNoneOut, "png", pngNoneSettings, result ) );
+            ASSERT_TRUE( converter.ConvertImage( image, pngAdaptiveOut, "png", pngAdaptiveSettings, result ) );
+            ASSERT_TRUE( pngAdaptive.GetDataSize() > 0 && pngNone.GetDataSize() > 0 );
+            if ( !CORE::CCoreGlobal::Instance()->GetCodecRegistry().TryGetCodec( "CompressionCodec", "zlib" ).IsNULL() )
+                ASSERT_TRUE( pngAdaptive.GetDataSize() < pngNone.GetDataSize() );
+
+            // Optional WebP param forwarding (when plugin is loaded or loadable)
+            CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+            #ifdef GUCEF_DEBUG_MODE
+            const CORE::CString webpName = "$MODULEDIR$/imgpluginWEBP_d";
+            const CORE::CString jpegName = "$MODULEDIR$/imgpluginJPEG_d";
+            #else
+            const CORE::CString webpName = "$MODULEDIR$/imgpluginWEBP";
+            const CORE::CString jpegName = "$MODULEDIR$/imgpluginJPEG";
+            #endif
+
+            IMAGE::CImageCodecCapabilities::SImageCodecInfo info;
+            bool loadedWebpHere = false;
+            if ( !IMAGE::CImageCodecCapabilities::TryGetCodec( "webp", info ) )
+                loadedWebpHere = pluginControl.AddPluginFromDir( webpName, "imgconv_opt_webp", true );
+            if ( IMAGE::CImageCodecCapabilities::TryGetCodec( "webp", info ) && info.canEncode )
+            {
+                IMAGE::CImageConversionSettings lowQ;
+                lowQ.GetEncoderParams().Set( "quality", CORE::CString( "15" ) );
+                IMAGE::CImageConversionSettings highQ;
+                highQ.GetEncoderParams().Set( "quality", CORE::CString( "95" ) );
+                CORE::CDynamicBuffer webpLow, webpHigh;
+                CORE::CDynamicBufferAccess lowOut( &webpLow, false ), highOut( &webpHigh, false );
+                ASSERT_TRUE( converter.ConvertImage( image, lowOut, "webp", lowQ, result ) );
+                ASSERT_TRUE( converter.ConvertImage( image, highOut, "webp", highQ, result ) );
+                ASSERT_TRUE( webpLow.GetDataSize() > 0 && webpLow.GetDataSize() < webpHigh.GetDataSize() );
+            }
+            if ( loadedWebpHere )
+                pluginControl.UnloadPluginGroup( "imgconv_opt_webp" );
+
+            // Optional JPEG param forwarding (quality + optimizeCoding)
+            bool loadedJpegHere = false;
+            if ( !IMAGE::CImageCodecCapabilities::TryGetCodec( "jpg", info ) )
+                loadedJpegHere = pluginControl.AddPluginFromDir( jpegName, "imgconv_opt_jpeg", true );
+            if ( IMAGE::CImageCodecCapabilities::TryGetCodec( "jpg", info ) && info.canEncode )
+            {
+                IMAGE::CImageConversionSettings plainJpg;
+                plainJpg.GetEncoderParams().Set( "quality", CORE::CString( "85" ) );
+                IMAGE::CImageConversionSettings optJpg;
+                optJpg.GetEncoderParams().Set( "quality", CORE::CString( "85" ) );
+                optJpg.GetEncoderParams().Set( "optimizeCoding", CORE::CString( "true" ) );
+                CORE::CDynamicBuffer jpgPlain, jpgOpt;
+                CORE::CDynamicBufferAccess plainOut( &jpgPlain, false ), optOut( &jpgOpt, false );
+                ASSERT_TRUE( converter.ConvertImage( image, plainOut, "jpg", plainJpg, result ) );
+                ASSERT_TRUE( converter.ConvertImage( image, optOut, "jpg", optJpg, result ) );
+                ASSERT_TRUE( jpgOpt.GetDataSize() > 0 && jpgOpt.GetDataSize() <= jpgPlain.GetDataSize() );
+            }
+            if ( loadedJpegHere )
+                pluginControl.UnloadPluginGroup( "imgconv_opt_jpeg" );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformImageConverterTests( void )
 {GUCEF_TRACE;
@@ -617,6 +826,8 @@ PerformImageConverterTests( void )
     TestFrames();
     TestMaxSize();
     TestRefusals();
+    TestConvertImage();
+    TestOptimizationOptions();
 }
 
 /*-------------------------------------------------------------------------*/

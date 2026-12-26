@@ -132,13 +132,6 @@ const UInt32 MinChunkSize = 4096;
 
 /*-------------------------------------------------------------------------*/
 
-UInt64
-NowMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
-}
-
 /*-------------------------------------------------------------------------*/
 
 /** Reads until the buffer is full or the content ends */
@@ -393,7 +386,7 @@ CInstallScanner::GetProgress( void ) const
     MT::CScopeMutex lock( m_lock );
     SProgress progress = m_progress;
     if ( progress.running )
-        progress.elapsedMs = NowMs() - m_startMs;
+        progress.elapsedMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() - m_startMs;
     return progress;
 }
 
@@ -463,7 +456,7 @@ CInstallScanner::Tick( bool force )
 
     if ( GUCEF_NULL == m_listener )
         return;
-    const UInt64 now = NowMs();
+    const UInt64 now = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
     if ( !force && now - m_lastTickMs < TickIntervalInMs )
         return;
     m_lastTickMs = now;
@@ -611,7 +604,7 @@ CInstallScanner::Scan( const CORE::CString& contentRoot             ,
         MT::CScopeMutex lock( m_lock );
         m_progress = SProgress();
         m_progress.running = true;
-        m_startMs = NowMs();
+        m_startMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
         m_lastTickMs = m_startMs;
     }
     const CORE::CString root = CReleaseRepository::NormaliseVfsPath( contentRoot );
@@ -785,7 +778,7 @@ CInstallScanner::Scan( const CORE::CString& contentRoot             ,
         MT::CScopeMutex lock( m_lock );
         m_progress.running = false;
         m_progress.cancelled = cancelled;
-        m_progress.elapsedMs = NowMs() - m_startMs;
+        m_progress.elapsedMs = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() - m_startMs;
     }
     Tick( true );
 

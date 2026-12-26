@@ -265,7 +265,7 @@ CORE::CString
 LayerWhere( const CEffectDefinition& definition, size_t index )
 {GUCEF_TRACE;
 
-    return CORE::CString( "effect \"" ) + definition.id + "\" layer " + CORE::UInt32ToString( (UInt32) index );
+    return CORE::CString( "effect \"" ) + definition.m_id + "\" layer " + CORE::UInt32ToString( (UInt32) index );
 }
 
 }
@@ -347,16 +347,16 @@ SEffectLayer::GetAlphaAt( Float32 normalizedTime ) const
 
 CEffectDefinition::CEffectDefinition( void )
     : CORE::CIDataNodeSerializable()
-    , id()
-    , duration( 0.0f )
-    , looping( false )
-    , fadeOutTime( 0.25f )
-    , priority( 0 )
-    , neverEvict( false )
-    , category( "default" )
-    , lodDistance( 0.0f )
-    , cullDistance( 0.0f )
-    , layers()
+    , m_id()
+    , m_duration( 0.0f )
+    , m_looping( false )
+    , m_fadeOutTime( 0.25f )
+    , m_priority( 0 )
+    , m_neverEvict( false )
+    , m_category( "default" )
+    , m_lodDistance( 0.0f )
+    , m_cullDistance( 0.0f )
+    , m_layers()
 {GUCEF_TRACE;
 
 }
@@ -365,16 +365,16 @@ CEffectDefinition::CEffectDefinition( void )
 
 CEffectDefinition::CEffectDefinition( const CEffectDefinition& src )
     : CORE::CIDataNodeSerializable( src )
-    , id( src.id )
-    , duration( src.duration )
-    , looping( src.looping )
-    , fadeOutTime( src.fadeOutTime )
-    , priority( src.priority )
-    , neverEvict( src.neverEvict )
-    , category( src.category )
-    , lodDistance( src.lodDistance )
-    , cullDistance( src.cullDistance )
-    , layers( src.layers )
+    , m_id( src.m_id )
+    , m_duration( src.m_duration )
+    , m_looping( src.m_looping )
+    , m_fadeOutTime( src.m_fadeOutTime )
+    , m_priority( src.m_priority )
+    , m_neverEvict( src.m_neverEvict )
+    , m_category( src.m_category )
+    , m_lodDistance( src.m_lodDistance )
+    , m_cullDistance( src.m_cullDistance )
+    , m_layers( src.m_layers )
 {GUCEF_TRACE;
 
 }
@@ -395,16 +395,16 @@ CEffectDefinition::operator=( const CEffectDefinition& src )
     if ( &src != this )
     {
         CORE::CIDataNodeSerializable::operator=( src );
-        id = src.id;
-        duration = src.duration;
-        looping = src.looping;
-        fadeOutTime = src.fadeOutTime;
-        priority = src.priority;
-        neverEvict = src.neverEvict;
-        category = src.category;
-        lodDistance = src.lodDistance;
-        cullDistance = src.cullDistance;
-        layers = src.layers;
+        m_id = src.m_id;
+        m_duration = src.m_duration;
+        m_looping = src.m_looping;
+        m_fadeOutTime = src.m_fadeOutTime;
+        m_priority = src.m_priority;
+        m_neverEvict = src.m_neverEvict;
+        m_category = src.m_category;
+        m_lodDistance = src.m_lodDistance;
+        m_cullDistance = src.m_cullDistance;
+        m_layers = src.m_layers;
     }
     return *this;
 }
@@ -415,9 +415,9 @@ const SEffectLayer*
 CEffectDefinition::FindLayer( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<layers.size(); ++i )
-        if ( layers[ i ].name == name )
-            return &layers[ i ];
+    for ( size_t i=0; i<m_layers.size(); ++i )
+        if ( m_layers[ i ].name == name )
+            return &m_layers[ i ];
     return GUCEF_NULL;
 }
 
@@ -427,20 +427,20 @@ bool
 CEffectDefinition::Validate( CORE::CString& problem ) const
 {GUCEF_TRACE;
 
-    if ( id.IsNULLOrEmpty() )
+    if ( m_id.IsNULLOrEmpty() )
     {
         problem = "an effect without an id";
         return false;
     }
-    if ( !IsFiniteNumber( duration ) || !IsFiniteNumber( fadeOutTime ) || !IsFiniteNumber( lodDistance ) || !IsFiniteNumber( cullDistance ) )
+    if ( !IsFiniteNumber( m_duration ) || !IsFiniteNumber( m_fadeOutTime ) || !IsFiniteNumber( m_lodDistance ) || !IsFiniteNumber( m_cullDistance ) )
     {
-        problem = CORE::CString( "effect \"" ) + id + "\": a time or distance is not a finite number";
+        problem = CORE::CString( "effect \"" ) + m_id + "\": a time or distance is not a finite number";
         return false;
     }
 
-    for ( size_t i=0; i<layers.size(); ++i )
+    for ( size_t i=0; i<m_layers.size(); ++i )
     {
-        const SEffectLayer& layer = layers[ i ];
+        const SEffectLayer& layer = m_layers[ i ];
         const CORE::CString where = LayerWhere( *this, i );
 
         if ( (UInt32) layer.kind >= (UInt32) EFFECTLAYERKIND_COUNT )
@@ -461,9 +461,9 @@ CEffectDefinition::Validate( CORE::CString& problem ) const
         if ( !layer.name.IsNULLOrEmpty() )
         {
             for ( size_t n=0; n<i; ++n )
-                if ( layers[ n ].name == layer.name )
+                if ( m_layers[ n ].name == layer.name )
                 {
-                    problem = CORE::CString( "effect \"" ) + id + "\": the layer name \"" + layer.name + "\" is used twice";
+                    problem = CORE::CString( "effect \"" ) + m_id + "\": the layer name \"" + layer.name + "\" is used twice";
                     return false;
                 }
         }
@@ -540,9 +540,9 @@ CEffectDefinition::Validate( CORE::CString& problem ) const
                     problem = where + ": " + gasProblem;
                     return false;
                 }
-                for ( size_t s=0; s<layer.gas.sources.size(); ++s )
+                for ( size_t s=0; s<layer.gas.m_sources.size(); ++s )
                 {
-                    const CORE::CString& source = layer.gas.sources[ s ].particleLayer;
+                    const CORE::CString& source = layer.gas.m_sources[ s ].particleLayer;
                     if ( source.IsNULLOrEmpty() )
                         continue;
                     const SEffectLayer* sourceLayer = FindLayer( source );
@@ -569,16 +569,16 @@ Float32
 CEffectDefinition::GetLength( void ) const
 {GUCEF_TRACE;
 
-    if ( looping )
-        return duration > 0.0f ? duration : 0.0f;
+    if ( m_looping )
+        return m_duration > 0.0f ? m_duration : 0.0f;
 
-    Float32 length = duration;
+    Float32 length = m_duration;
     if ( length <= 0.0f )
     {
         length = 0.0f;
-        for ( size_t i=0; i<layers.size(); ++i )
+        for ( size_t i=0; i<m_layers.size(); ++i )
         {
-            const SEffectLayer& layer = layers[ i ];
+            const SEffectLayer& layer = m_layers[ i ];
             if ( layer.duration > 0.0f )
             {
                 const Float32 end = ( layer.startTime > 0.0f ? layer.startTime : 0.0f ) + layer.duration;
@@ -586,7 +586,7 @@ CEffectDefinition::GetLength( void ) const
             }
         }
     }
-    return length + ( fadeOutTime > 0.0f ? fadeOutTime : 0.0f );
+    return length + ( m_fadeOutTime > 0.0f ? m_fadeOutTime : 0.0f );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -605,16 +605,16 @@ CEffectDefinition::Serialize( CORE::CDataNode& domRootNode                      
 
     if ( !domRootNode.SetAttribute( "format", CORE::CString( FormatName ) ) ||
          !domRootNode.SetAttribute( "version", FormatVersion )              ||
-         !domRootNode.SetAttribute( "id", id )                              ||
-         !domRootNode.SetAttribute( "duration", duration )                  ||
-         !domRootNode.SetAttribute( "looping", looping )                    ||
-         !domRootNode.SetAttribute( "fadeOutTime", fadeOutTime )            ||
-         !domRootNode.SetAttribute( "priority", priority )                  ||
-         !domRootNode.SetAttribute( "category", category )                  ||
-         !domRootNode.SetAttribute( "lodDistance", lodDistance )            ||
-         !domRootNode.SetAttribute( "cullDistance", cullDistance )          )
+         !domRootNode.SetAttribute( "id", m_id )                              ||
+         !domRootNode.SetAttribute( "duration", m_duration )                  ||
+         !domRootNode.SetAttribute( "looping", m_looping )                    ||
+         !domRootNode.SetAttribute( "fadeOutTime", m_fadeOutTime )            ||
+         !domRootNode.SetAttribute( "priority", m_priority )                  ||
+         !domRootNode.SetAttribute( "category", m_category )                  ||
+         !domRootNode.SetAttribute( "lodDistance", m_lodDistance )            ||
+         !domRootNode.SetAttribute( "cullDistance", m_cullDistance )          )
         return false;
-    if ( neverEvict && !domRootNode.SetAttribute( "neverEvict", true ) )
+    if ( m_neverEvict && !domRootNode.SetAttribute( "neverEvict", true ) )
         return false;
 
     CORE::CDataNode* layersNode = domRootNode.AddChild( "layers", GUCEF_DATATYPE_ARRAY );
@@ -622,9 +622,9 @@ CEffectDefinition::Serialize( CORE::CDataNode& domRootNode                      
         return false;
 
     const SEffectLayer defaults;
-    for ( size_t i=0; i<layers.size(); ++i )
+    for ( size_t i=0; i<m_layers.size(); ++i )
     {
-        const SEffectLayer& layer = layers[ i ];
+        const SEffectLayer& layer = m_layers[ i ];
         CORE::CDataNode* node = layersNode->AddChild( "layer", GUCEF_DATATYPE_OBJECT );
         if ( GUCEF_NULL == node )
             return false;
@@ -748,17 +748,17 @@ CEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode              
         return false;
 
     CEffectDefinition parsed;
-    parsed.id = ReadString( domRootNode, "id" );
-    parsed.duration = ReadFloat( domRootNode, "duration", parsed.duration );
-    parsed.looping = ReadBool( domRootNode, "looping", parsed.looping );
-    parsed.fadeOutTime = ReadFloat( domRootNode, "fadeOutTime", parsed.fadeOutTime );
-    parsed.priority = ReadInt32( domRootNode, "priority", parsed.priority );
-    parsed.neverEvict = ReadBool( domRootNode, "neverEvict", parsed.neverEvict );
+    parsed.m_id = ReadString( domRootNode, "id" );
+    parsed.m_duration = ReadFloat( domRootNode, "duration", parsed.m_duration );
+    parsed.m_looping = ReadBool( domRootNode, "looping", parsed.m_looping );
+    parsed.m_fadeOutTime = ReadFloat( domRootNode, "fadeOutTime", parsed.m_fadeOutTime );
+    parsed.m_priority = ReadInt32( domRootNode, "priority", parsed.m_priority );
+    parsed.m_neverEvict = ReadBool( domRootNode, "neverEvict", parsed.m_neverEvict );
     const CORE::CString category = ReadString( domRootNode, "category" );
     if ( !category.IsNULLOrEmpty() )
-        parsed.category = category;
-    parsed.lodDistance = ReadFloat( domRootNode, "lodDistance", parsed.lodDistance );
-    parsed.cullDistance = ReadFloat( domRootNode, "cullDistance", parsed.cullDistance );
+        parsed.m_category = category;
+    parsed.m_lodDistance = ReadFloat( domRootNode, "lodDistance", parsed.m_lodDistance );
+    parsed.m_cullDistance = ReadFloat( domRootNode, "cullDistance", parsed.m_cullDistance );
 
     const CORE::CDataNode* layersNode = domRootNode.FindChild( "layers" );
     if ( GUCEF_NULL != layersNode )
@@ -767,7 +767,7 @@ CEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode              
         while ( i != layersNode->ConstEnd() )
         {
             const CORE::CDataNode& node = *(*i);
-            const CORE::CString where = LayerWhere( parsed, parsed.layers.size() );
+            const CORE::CString where = LayerWhere( parsed, parsed.m_layers.size() );
             SEffectLayer layer;
 
             layer.name = ReadString( node, "name" );
@@ -891,7 +891,7 @@ CEffectDefinition::Deserialize( const CORE::CDataNode& domRootNode              
                 return false;
             }
 
-            parsed.layers.push_back( layer );
+            parsed.m_layers.push_back( layer );
             ++i;
         }
     }

@@ -219,12 +219,14 @@ class CSelectionRestore
 
 /** Whether exactly the given combinations of traits are selected */
 bool
-Selects( bool functionalShort, bool functionalLong, bool performanceShort, bool performanceLong )
+Selects( bool functionalShort, bool functionalLong, bool performanceShort, bool performanceLong, bool benchmarkShort, bool benchmarkLong )
 {
     return functionalShort == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) &&
            functionalLong == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_LONG_RUNNING ) &&
            performanceShort == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_PERFORMANCE ) &&
-           performanceLong == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_PERFORMANCE | GUCEF_TESTFW_LONG_RUNNING );
+           performanceLong == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_PERFORMANCE | GUCEF_TESTFW_LONG_RUNNING ) &&
+           benchmarkShort == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_BENCHMARK ) &&
+           benchmarkLong == GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_BENCHMARK | GUCEF_TESTFW_LONG_RUNNING );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -239,23 +241,31 @@ RunSelectionSuite( void )
         {
             CSelectionRestore restore;
             ASSERT_TRUE( Context().SetSelection( "" ) );
-            ASSERT_TRUE( Selects( true, true, false, false ) );
+            ASSERT_TRUE( Selects( true, true, false, false, false, false ) );
             ASSERT_TRUE( Context().SetSelection( GUCEF_NULL ) );
-            ASSERT_TRUE( Selects( true, true, false, false ) );
+            ASSERT_TRUE( Selects( true, true, false, false, false, false ) );
             ASSERT_TRUE( Context().SetSelection( "functional,short" ) );
-            ASSERT_TRUE( Selects( true, false, false, false ) );
+            ASSERT_TRUE( Selects( true, false, false, false, false, false ) );
             ASSERT_TRUE( Context().SetSelection( "performance" ) );
-            ASSERT_TRUE( Selects( false, false, true, true ) );
+            ASSERT_TRUE( Selects( false, false, true, true, false, false ) );
+            ASSERT_TRUE( Context().SetSelection( "benchmark" ) );
+            ASSERT_TRUE( Selects( false, false, false, false, true, true ) );
+            ASSERT_TRUE( Context().SetSelection( "benchmark,short" ) );
+            ASSERT_TRUE( Selects( false, false, false, false, true, false ) );
+            ASSERT_TRUE( Context().SetSelection( "benchmark,long" ) );
+            ASSERT_TRUE( Selects( false, false, false, false, false, true ) );
+            ASSERT_TRUE( Context().SetSelection( "functional,benchmark" ) );
+            ASSERT_TRUE( Selects( true, true, false, false, true, true ) );
             ASSERT_TRUE( Context().SetSelection( "long" ) );
-            ASSERT_TRUE( Selects( false, true, false, true ) );
+            ASSERT_TRUE( Selects( false, true, false, true, false, true ) );
             ASSERT_TRUE( Context().SetSelection( "short" ) );
-            ASSERT_TRUE( Selects( true, false, true, false ) );
+            ASSERT_TRUE( Selects( true, false, true, false, true, false ) );
             ASSERT_TRUE( Context().SetSelection( " performance , long " ) );
-            ASSERT_TRUE( Selects( false, false, false, true ) );
+            ASSERT_TRUE( Selects( false, false, false, true, false, false ) );
             ASSERT_TRUE( Context().SetSelection( "all" ) );
-            ASSERT_TRUE( Selects( true, true, true, true ) );
+            ASSERT_TRUE( Selects( true, true, true, true, true, true ) );
             ASSERT_FALSE( Context().SetSelection( "functional,quick" ) );
-            ASSERT_TRUE( Selects( false, false, false, false ) );
+            ASSERT_TRUE( Selects( false, false, false, false, false, false ) );
         }
         catch ( ... )
         {
@@ -276,6 +286,16 @@ RunSelectionSuite( void )
                     ASSERT_FALSE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
                 }
             }
+            {
+                GUCEF_TESTFW_CLASSIFIED_SUITE_SCOPE( "TestFrameworkSelection.Benchmark", GUCEF_TESTFW_BENCHMARK );
+                ASSERT_FALSE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
+                ASSERT_FALSE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_PERFORMANCE ) );
+                ASSERT_TRUE( Context().SetSelection( "benchmark" ) );
+                ASSERT_TRUE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
+                ASSERT_TRUE( Context().SetSelection( "performance" ) );
+                ASSERT_FALSE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
+            }
+            ASSERT_TRUE( Context().SetSelection( "functional,short" ) );
             ASSERT_TRUE( GUCEF_TESTFW_IS_SELECTED( GUCEF_TESTFW_FUNCTIONAL ) );
         }
         catch ( ... )
@@ -299,6 +319,23 @@ RunSelectionSuite( void )
 
             ASSERT_FALSE( ran );
             ASSERT_TRUE( skippedBefore + 1 == Context().GetSkippedCount() );
+
+            bool benchRan = false;
+            GUCEF_TESTFW_BENCHMARK_TESTCASE( "Test: benchmark not selected under functional" )
+                benchRan = true;
+            GUCEF_TESTFW_TESTCASE_END
+
+            ASSERT_FALSE( benchRan );
+            ASSERT_TRUE( skippedBefore + 2 == Context().GetSkippedCount() );
+
+            ASSERT_TRUE( Context().SetSelection( "performance" ) );
+            bool benchRanUnderPerf = false;
+            GUCEF_TESTFW_BENCHMARK_TESTCASE( "Test: benchmark not selected under performance" )
+                benchRanUnderPerf = true;
+            GUCEF_TESTFW_TESTCASE_END
+
+            ASSERT_FALSE( benchRanUnderPerf );
+            ASSERT_TRUE( skippedBefore + 3 == Context().GetSkippedCount() );
         }
         catch ( ... )
         {

@@ -55,13 +55,23 @@ namespace AUDIO {
  *
  *      y[n] = b0*x[n] + b1*x[n-1] + b2*x[n-2] - a1*y[n-1] - a2*y[n-2]
  */
-struct SBiquadCoefficients
+class SBiquadCoefficients
 {
+    public:
+
     Float64 b0;
     Float64 b1;
     Float64 b2;
     Float64 a1;
     Float64 a2;
+
+    SBiquadCoefficients( void )
+        : b0( 0.0 )
+        , b1( 0.0 )
+        , b2( 0.0 )
+        , a1( 0.0 )
+        , a2( 0.0 )
+    {}
 };
 
 /*-------------------------------------------------------------------------*/

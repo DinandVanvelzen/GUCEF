@@ -357,33 +357,33 @@ PerformNormalisationTests( void )
         try
         {
             CAssetLicence ccBy;
-            ccBy.name = "CC BY 4.0";
+            ccBy.m_name = "CC BY 4.0";
             vocabulary.ClassifyLicence( ccBy );
-            ASSERT_TRUE( "attribution" == ccBy.licenceClass && ccBy.HasRestriction( CAssetLicence::AttributionRequired ) && ccBy.AllowsMachineLearning() );
-            ASSERT_TRUE( 0 == ccBy.licenceId.HasSubstr( "lic-" ) && 20 == ccBy.licenceId.Length() );
+            ASSERT_TRUE( "attribution" == ccBy.m_licenceClass && ccBy.HasRestriction( CAssetLicence::AttributionRequired ) && ccBy.AllowsMachineLearning() );
+            ASSERT_TRUE( 0 == ccBy.m_licenceId.HasSubstr( "lic-" ) && 20 == ccBy.m_licenceId.Length() );
             CAssetLicence cc0;
-            cc0.name = "CC0 1.0";
+            cc0.m_name = "CC0 1.0";
             vocabulary.ClassifyLicence( cc0 );
-            ASSERT_TRUE( "public-domain" == cc0.licenceClass && cc0.restrictions.empty() );
+            ASSERT_TRUE( "public-domain" == cc0.m_licenceClass && cc0.m_restrictions.empty() );
             CAssetLicence nonCommercial;
-            nonCommercial.name = "CC BY-NC 4.0";
+            nonCommercial.m_name = "CC BY-NC 4.0";
             vocabulary.ClassifyLicence( nonCommercial );
-            ASSERT_TRUE( "noncommercial" == nonCommercial.licenceClass && nonCommercial.HasRestriction( CAssetLicence::NoCommercialUse ) );
+            ASSERT_TRUE( "noncommercial" == nonCommercial.m_licenceClass && nonCommercial.HasRestriction( CAssetLicence::NoCommercialUse ) );
             CAssetLicence noTraining;
-            noTraining.name = "Standard License";
-            noTraining.text = "The assets may not be used for machine learning or to train any model.";
+            noTraining.m_name = "Standard License";
+            noTraining.m_text = "The assets may not be used for machine learning or to train any model.";
             vocabulary.ClassifyLicence( noTraining );
-            ASSERT_TRUE( "royalty-free" == noTraining.licenceClass && !noTraining.AllowsMachineLearning() && noTraining.HasRestriction( CAssetLicence::NoRedistribution ) );
+            ASSERT_TRUE( "royalty-free" == noTraining.m_licenceClass && !noTraining.AllowsMachineLearning() && noTraining.HasRestriction( CAssetLicence::NoRedistribution ) );
             CAssetLicence stated;
-            stated.name = "Own Licence";
-            stated.restrictions.insert( CAssetLicence::NoMachineLearning );
+            stated.m_name = "Own Licence";
+            stated.m_restrictions.insert( CAssetLicence::NoMachineLearning );
             vocabulary.ClassifyLicence( stated );
-            ASSERT_TRUE( "unknown" == stated.licenceClass && !stated.AllowsMachineLearning() );
+            ASSERT_TRUE( "unknown" == stated.m_licenceClass && !stated.AllowsMachineLearning() );
             CAssetLicence keptClass;
-            keptClass.licenceClass = "editorial";
-            keptClass.name = "CC0";
+            keptClass.m_licenceClass = "editorial";
+            keptClass.m_name = "CC0";
             vocabulary.ClassifyLicence( keptClass );
-            ASSERT_TRUE( "editorial" == keptClass.licenceClass && keptClass.HasRestriction( CAssetLicence::EditorialOnly ) );
+            ASSERT_TRUE( "editorial" == keptClass.m_licenceClass && keptClass.HasRestriction( CAssetLicence::EditorialOnly ) );
         }
         catch ( ... )
         {
@@ -409,17 +409,17 @@ PerformNormalisationTests( void )
             CAssetStoreItemNormalizer itemNormalizer;
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == itemNormalizer.Normalize( input, vocabulary, pack ) );
-            ASSERT_TRUE( pack.title == "Medieval Weapons Pack" && pack.sourceItemId == "fab-123" && pack.normalizer == "storeItem/1" );
-            ASSERT_TRUE( pack.categories.end() != pack.categories.find( "weapons" ) );
-            ASSERT_TRUE( 1 == pack.unmappedCategories.size() && "3D/Strange Things" == *pack.unmappedCategories.begin() );
-            ASSERT_TRUE( pack.themes.end() != pack.themes.find( "medieval" ) );
-            ASSERT_TRUE( pack.artStyles.end() != pack.artStyles.find( "low-poly" ) && pack.artStyles.end() != pack.artStyles.find( "stylised" ) );
-            ASSERT_TRUE( "royalty-free" == pack.licence.licenceClass && !pack.licence.AllowsMachineLearning() );
+            ASSERT_TRUE( pack.m_title == "Medieval Weapons Pack" && pack.m_sourceItemId == "fab-123" && pack.m_normalizer == "storeItem/1" );
+            ASSERT_TRUE( pack.m_categories.end() != pack.m_categories.find( "weapons" ) );
+            ASSERT_TRUE( 1 == pack.m_unmappedCategories.size() && "3D/Strange Things" == *pack.m_unmappedCategories.begin() );
+            ASSERT_TRUE( pack.m_themes.end() != pack.m_themes.find( "medieval" ) );
+            ASSERT_TRUE( pack.m_artStyles.end() != pack.m_artStyles.find( "low-poly" ) && pack.m_artStyles.end() != pack.m_artStyles.find( "stylised" ) );
+            ASSERT_TRUE( "royalty-free" == pack.m_licence.m_licenceClass && !pack.m_licence.AllowsMachineLearning() );
             bool titleWeight = false;
-            for ( size_t k=0; k<pack.keywords.size(); ++k )
-                if ( "weapon" == pack.keywords[ k ].keyword && "title" == pack.keywords[ k ].field && 10 == pack.keywords[ k ].weight )
+            for ( size_t k=0; k<pack.m_keywords.size(); ++k )
+                if ( "weapon" == pack.m_keywords[ k ].keyword && "title" == pack.m_keywords[ k ].field && 10 == pack.m_keywords[ k ].weight )
                     titleWeight = true;
-            ASSERT_TRUE( titleWeight && HasKeyword( pack.keywords, "sword" ) && HasKeyword( pack.keywords, "shield" ) );
+            ASSERT_TRUE( titleWeight && HasKeyword( pack.m_keywords, "sword" ) && HasKeyword( pack.m_keywords, "shield" ) );
 
             CAssetNormalizationInput disk;
             disk.sourceId = "disk";
@@ -428,19 +428,19 @@ PerformNormalisationTests( void )
             CAssetDiskPackNormalizer diskNormalizer;
             CAssetPackRecord diskPack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == diskNormalizer.Normalize( disk, vocabulary, diskPack ) );
-            ASSERT_TRUE( "Fantasy Village Pack" == diskPack.title && "diskPack/1" == diskPack.normalizer );
-            ASSERT_TRUE( diskPack.themes.end() != diskPack.themes.find( "fantasy" ) && diskPack.categories.end() != diskPack.categories.find( "buildings" ) );
-            ASSERT_TRUE( "unknown" == diskPack.licence.licenceClass );
+            ASSERT_TRUE( "Fantasy Village Pack" == diskPack.m_title && "diskPack/1" == diskPack.m_normalizer );
+            ASSERT_TRUE( diskPack.m_themes.end() != diskPack.m_themes.find( "fantasy" ) && diskPack.m_categories.end() != diskPack.m_categories.find( "buildings" ) );
+            ASSERT_TRUE( "unknown" == diskPack.m_licence.m_licenceClass );
 
             disk.hasPackJson = true;
             ASSERT_TRUE( CAssetStoreJson::FromText( "{ \"title\": \"Haunted Crates\", \"author\": \"Somebody\", \"tags\": [ \"crate\", \"horror\" ], "
                                                     "\"licence\": { \"name\": \"CC BY 4.0\", \"restrictions\": [ \"noMachineLearning\" ] } }", disk.packJson ) );
             CAssetPackRecord jsonPack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == diskNormalizer.Normalize( disk, vocabulary, jsonPack ) );
-            ASSERT_TRUE( "Haunted Crates" == jsonPack.title && "Somebody" == jsonPack.seller );
-            ASSERT_TRUE( jsonPack.categories.end() != jsonPack.categories.find( "furniture-containers/containers" ) );
-            ASSERT_TRUE( jsonPack.themes.end() != jsonPack.themes.find( "horror" ) );
-            ASSERT_TRUE( "attribution" == jsonPack.licence.licenceClass && !jsonPack.licence.AllowsMachineLearning() );
+            ASSERT_TRUE( "Haunted Crates" == jsonPack.m_title && "Somebody" == jsonPack.m_seller );
+            ASSERT_TRUE( jsonPack.m_categories.end() != jsonPack.m_categories.find( "furniture-containers/containers" ) );
+            ASSERT_TRUE( jsonPack.m_themes.end() != jsonPack.m_themes.find( "horror" ) );
+            ASSERT_TRUE( "attribution" == jsonPack.m_licence.m_licenceClass && !jsonPack.m_licence.AllowsMachineLearning() );
         }
         catch ( ... )
         {
@@ -582,17 +582,17 @@ PerformNormalisationTests( void )
             ASSERT_TRUE( 1 == back.licenceRestrictions.size() && 1 == back.categories.size() && 5 == back.storeAttributes.GetAttributeValue( "rating" ).AsUInt32() );
 
             CAssetSearchQuery query;
-            query.text = "red barrel";
-            query.kinds.insert( "static-model" );
-            query.maxTriangles = 5000;
-            query.minAnimationSeconds = 1.5;
-            query.rigged = 1;
+            query.m_text = "red barrel";
+            query.m_kinds.insert( "static-model" );
+            query.m_maxTriangles = 5000;
+            query.m_minAnimationSeconds = 1.5;
+            query.m_rigged = 1;
             CDataNode queryNode;
             ASSERT_TRUE( query.Serialize( queryNode, serializerSettings ) );
             CAssetSearchQuery queryBack;
             ASSERT_TRUE( queryBack.Deserialize( queryNode, serializerSettings ) );
-            ASSERT_TRUE( "red barrel" == queryBack.text && 1 == queryBack.kinds.size() && 5000 == queryBack.maxTriangles && -1 == queryBack.minTriangles );
-            ASSERT_TRUE( 1 == queryBack.rigged && -1 == queryBack.animated && queryBack.minAnimationSeconds > 1.4 && "assets" == queryBack.resultKind );
+            ASSERT_TRUE( "red barrel" == queryBack.m_text && 1 == queryBack.m_kinds.size() && 5000 == queryBack.m_maxTriangles && -1 == queryBack.m_minTriangles );
+            ASSERT_TRUE( 1 == queryBack.m_rigged && -1 == queryBack.m_animated && queryBack.m_minAnimationSeconds > 1.4 && "assets" == queryBack.m_resultKind );
         }
         catch ( ... )
         {

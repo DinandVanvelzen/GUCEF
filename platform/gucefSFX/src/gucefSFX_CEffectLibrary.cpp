@@ -150,7 +150,7 @@ CEffectLibrary::Add( const CEffectDefinition& definition )
     }
     // the shared pointer of a const type is made from one of the plain type
     CORE::CTSharedPtr< CEffectDefinition, MT::CMutex > copy( GUCEF_NEW CEffectDefinition( definition ) );
-    m_definitions[ definition.id ] = TEffectDefinitionPtr( copy );
+    m_definitions[ definition.m_id ] = TEffectDefinitionPtr( copy );
     return true;
 }
 
@@ -168,7 +168,7 @@ CEffectLibrary::Add( const TEffectDefinitionPtr& definition )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: Not added, invalid " << problem );
         return false;
     }
-    m_definitions[ definition->id ] = definition;
+    m_definitions[ definition->m_id ] = definition;
     return true;
 }
 
@@ -260,13 +260,13 @@ CEffectLibrary::LoadFile( const CORE::CString& vfsPath, bool* replaced )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The file " << vfsPath << " is no valid effect definition" );
         return false;
     }
-    const bool existed = Contains( definition.id );
+    const bool existed = Contains( definition.m_id );
     if ( !Add( definition ) )
         return false;
     if ( GUCEF_NULL != replaced )
         *replaced = existed;
     if ( existed )
-        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "EffectLibrary: The file " << vfsPath << " replaced the effect \"" << definition.id << "\"" );
+        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "EffectLibrary: The file " << vfsPath << " replaced the effect \"" << definition.m_id << "\"" );
     return true;
 }
 
@@ -307,7 +307,7 @@ CEffectLibrary::SaveFile( const CEffectDefinition& definition, const CORE::CStri
         return false;
     if ( !VFS::CVfsGlobal::Instance()->GetVfs().StoreAsFile( vfsPath, document, DataStoreCodecType, true ) )
     {
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The effect \"" << definition.id << "\" cannot be written to " << vfsPath );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "EffectLibrary: The effect \"" << definition.m_id << "\" cannot be written to " << vfsPath );
         return false;
     }
     return true;

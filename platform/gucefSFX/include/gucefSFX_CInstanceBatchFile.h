@@ -81,8 +81,10 @@ class GUCEF_SFX_PUBLIC_CPP CInstanceBatchFile
 
     typedef GUCEF::vector< Float32 > TFloatVector;
 
-    struct GUCEF_SFX_PUBLIC_CPP SBatch
+    class GUCEF_SFX_PUBLIC_CPP SBatch
     {
+        public:
+
         CORE::CString name;
         CORE::CString mesh;                         /**< resource name of the cooked scene whose meshes every instance shows */
         CORE::CString source;                       /**< VFS path of the source asset of the mesh */

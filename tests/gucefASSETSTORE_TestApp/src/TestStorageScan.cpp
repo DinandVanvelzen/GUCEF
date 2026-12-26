@@ -223,7 +223,7 @@ class CScanProbeAnalyzer : public CIAssetContentAnalyzer
 
     virtual bool CanAnalyze( const CAssetRecord& asset ) const GUCEF_VIRTUAL_OVERRIDE
     {
-        return 0 == asset.name.Lowercase().HasSubstr( "probe", true );
+        return 0 == asset.m_name.Lowercase().HasSubstr( "probe", true );
     }
 
     virtual TAssetStoreStatus Analyze( const CString& vfsPath, CAssetRecord& asset ) GUCEF_VIRTUAL_OVERRIDE
@@ -470,7 +470,7 @@ const CAssetRecord*
 FindAssetByPath( const TAssetRecordVector& assets, const CString& path )
 {
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].originalPath == path )
+        if ( assets[ a ].m_originalPath == path )
             return &assets[ a ];
     return GUCEF_NULL;
 }
@@ -582,18 +582,18 @@ RunAreaTests( SScanFixture& fixture )
             MakeCratePack( s.root + "/original" );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted );
-            const CString packId = PackOfFolder( s.store, "VendorA/PackOne" ).packId;
+            const CString packId = PackOfFolder( s.store, "VendorA/PackOne" ).m_packId;
             ASSERT_TRUE( !packId.IsNULLOrEmpty() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.RelocateLocation( "main", s.root + "/nowhere", CString::Empty ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) );
             CAssetPackRecord pack;
             ASSERT_TRUE( 1 == report.offline && 0 == report.locations && 0 == report.missing && 0 == report.packs );
             ASSERT_TRUE( !vfs.DirExists( s.root + "/nowhere" ) );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_CONVERSION_PENDING == pack.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.RelocateLocation( "main", s.root, CString::Empty ) );
             vfs.DeleteDir( s.root + "/original", true );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.missing && 0 == report.failed );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_MISSING == pack.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_MISSING == pack.m_state );
             ASSERT_TRUE( vfs.DirExists( s.root + "/original" ) );
         }
         catch ( ... )
@@ -633,11 +633,11 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( GUCEF_NULL != report.Find( "VendorA/loose.fbx", CAssetStorageScanEntry::ActionNotAPack ) );
             ASSERT_TRUE( before == Snapshot( original ) );
             const CAssetPackRecord pack = PackOfFolder( s.store, "VendorA/PackOne" );
-            packId = pack.packId;
-            ASSERT_TRUE( !packId.IsNULLOrEmpty() && "layout2:VendorA/PackOne" == pack.rootPath && "main" == pack.locationId );
-            ASSERT_TRUE( "disk" == pack.sourceId && "PackOne" == pack.title && "VendorA" == pack.seller );
-            ASSERT_TRUE( ASSETKEEP_BOTH == pack.keep && ASSETPACK_STATE_CONVERSION_PENDING == pack.state );
-            ASSERT_TRUE( "owned" == pack.licence.licenceClass && pack.licence.restrictions.empty() );
+            packId = pack.m_packId;
+            ASSERT_TRUE( !packId.IsNULLOrEmpty() && "layout2:VendorA/PackOne" == pack.m_rootPath && "main" == pack.m_locationId );
+            ASSERT_TRUE( "disk" == pack.m_sourceId && "PackOne" == pack.m_title && "VendorA" == pack.m_seller );
+            ASSERT_TRUE( ASSETKEEP_BOTH == pack.m_keep && ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state );
+            ASSERT_TRUE( "owned" == pack.m_licence.m_licenceClass && pack.m_licence.m_restrictions.empty() );
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( packId, assets ) && 7 == assets.size() );
             const CAssetRecord* crate = FindAssetByPath( assets, "original/Meshes/probe_Crate_01.fbx" );
@@ -646,20 +646,20 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             if ( GUCEF_NULL != crate )
             {
                 CDynamicBuffer content;
-                ASSERT_TRUE( ReadVfsFile( s.Original( "VendorA/PackOne/Meshes/probe_Crate_01.fbx" ), content ) && Sha256Of( content ) == crate->digest && 1 == crate->files.size() );
+                ASSERT_TRUE( ReadVfsFile( s.Original( "VendorA/PackOne/Meshes/probe_Crate_01.fbx" ), content ) && Sha256Of( content ) == crate->m_digest && 1 == crate->m_files.size() );
                 CString vfsPath;
                 CString message;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssetVfsPath( crate->assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssetVfsPath( crate->m_assetId, vfsPath, message ) && vfs.FileExists( vfsPath ) );
             }
             CAssetPackRecord found;
             CString assetPath;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.FindPackOfVfsPath( s.Original( "VendorA/PackOne/readme.txt" ), found, assetPath ) && found.packId == packId && "readme.txt" == assetPath );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.FindPackOfVfsPath( s.Original( "VendorA/PackOne/readme.txt" ), found, assetPath ) && found.m_packId == packId && "readme.txt" == assetPath );
             CAssetPackIndexInfo info;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPackIndexInfo( packId, false, info ) && !info.documentPath.IsNULLOrEmpty() );
             CAssetSearchQuery query;
-            query.text = "crate";
+            query.m_text = "crate";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Search( query, page ) && !page.hits.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Search( query, page ) && !page.m_hits.empty() );
             CString::StringVector pending;
             s.store.GetPendingIngests( pending );
             ASSERT_TRUE( pending.empty() );
@@ -695,7 +695,7 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( packId, assets ) );
             const CAssetRecord* crate = FindAssetByPath( assets, "original/Meshes/probe_Crate_01.fbx" );
             ASSERT_TRUE( GUCEF_NULL != crate );
-            const CString crateId = GUCEF_NULL != crate ? crate->assetId : CString::Empty;
+            const CString crateId = GUCEF_NULL != crate ? crate->m_assetId : CString::Empty;
             const CString readme = ReadText( s.Original( "VendorA/PackOne/readme.txt" ) );
             WriteText( s.Original( "VendorA/PackOne/Meshes/SM_Ladder_01.fbx" ), "triangles=90;vertices=60" );
             WriteText( s.Original( "VendorA/PackOne/Meshes/probe_Crate_01.fbx" ), "triangles=5000;vertices=4000;rigged=0" );
@@ -713,17 +713,17 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             if ( GUCEF_NULL != crate && GUCEF_NULL != ladder && GUCEF_NULL != note )
             {
                 CDynamicBuffer content;
-                ASSERT_TRUE( crate->assetId == crateId && ReadVfsFile( s.Original( "VendorA/PackOne/Meshes/probe_Crate_01.fbx" ), content ) && Sha256Of( content ) == crate->digest );
-                ASSERT_TRUE( 1 == crate->files.size() && Sha256Of( content ) == crate->files[ 0 ].digest );
-                ASSERT_TRUE( 1 == note->files.size() && "missing" == note->files[ 0 ].role );
-                ASSERT_TRUE( 1 == ladder->files.size() && "main" == ladder->files[ 0 ].role );
+                ASSERT_TRUE( crate->m_assetId == crateId && ReadVfsFile( s.Original( "VendorA/PackOne/Meshes/probe_Crate_01.fbx" ), content ) && Sha256Of( content ) == crate->m_digest );
+                ASSERT_TRUE( 1 == crate->m_files.size() && Sha256Of( content ) == crate->m_files[ 0 ].digest );
+                ASSERT_TRUE( 1 == note->m_files.size() && "missing" == note->m_files[ 0 ].role );
+                ASSERT_TRUE( 1 == ladder->m_files.size() && "main" == ladder->m_files[ 0 ].role );
             }
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && pack.stateReason.HasSubstr( "missing" ) >= 0 && 8 == pack.assetCount );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && pack.m_stateReason.HasSubstr( "missing" ) >= 0 && 8 == pack.m_assetCount );
             CAssetSearchQuery query;
-            query.text = "ladder";
+            query.m_text = "ladder";
             CAssetSearchResultPage page;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Search( query, page ) && !page.hits.empty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Search( query, page ) && !page.m_hits.empty() );
 
             // the file returns, and a file is written again with the same content: read, nothing changes
             MT::ThreadDelay( 1100 );
@@ -733,8 +733,8 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( 1 == report.updated && 1 == report.filesReturned && 0 == report.filesChanged && 0 == report.filesAdded && 2 == report.filesHashed );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( packId, assets ) );
             note = FindAssetByPath( assets, "original/readme.txt" );
-            ASSERT_TRUE( GUCEF_NULL != note && "main" == note->files[ 0 ].role );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && pack.stateReason.IsNULLOrEmpty() );
+            ASSERT_TRUE( GUCEF_NULL != note && "main" == note->m_files[ 0 ].role );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && pack.m_stateReason.IsNULLOrEmpty() );
 
             // another zip in its place: the member that is new is taken in, the one that is gone is missing
             MakeZip( s.directory + "/original/VendorA/PackOne/Species/Creatures.zip", "SM_Alien_01.fbx", "SM_Newcomer_01.fbx" );
@@ -746,7 +746,7 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             const CAssetRecord* newcomer = FindAssetByPath( assets, "original/Species/Creatures.zip/SM_Newcomer_01.fbx" );
             const CAssetRecord* beast = FindAssetByPath( assets, "original/Species/Creatures.zip/SM_Beast_01.fbx" );
             const CAssetRecord* alien = FindAssetByPath( assets, "original/Species/Creatures.zip/SM_Alien_01.fbx" );
-            ASSERT_TRUE( GUCEF_NULL != newcomer && GUCEF_NULL != beast && "missing" == beast->files[ 0 ].role && GUCEF_NULL != alien && "main" == alien->files[ 0 ].role );
+            ASSERT_TRUE( GUCEF_NULL != newcomer && GUCEF_NULL != beast && "missing" == beast->m_files[ 0 ].role && GUCEF_NULL != alien && "main" == alien->m_files[ 0 ].role );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.filesHashed && 1 == report.unchanged );
         }
         catch ( ... )
@@ -766,12 +766,12 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.missing && 0 == report.adopted );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_MISSING == pack.state && !pack.stateReason.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_MISSING == pack.m_state && !pack.m_stateReason.IsNULLOrEmpty() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( packId, assets ) && assetCount == assets.size() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.missing && 1 == report.unchanged );
             ASSERT_TRUE( vfs.MoveDir( s.root + "/away/PackOne", s.Original( "VendorA/PackOne" ) ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.recovered && 0 == report.adopted && 0 == report.filesAdded );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_CONVERSION_PENDING == pack.state && pack.stateReason.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, pack ) && ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state && pack.m_stateReason.IsNULLOrEmpty() );
         }
         catch ( ... )
         {
@@ -791,7 +791,7 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             const CAssetStorageScanEntry* entry = report.Find( "VendorB/Copy", CAssetStorageScanEntry::ActionAdopted );
             ASSERT_TRUE( GUCEF_NULL != entry && entry->duplicateOfPackId == packId );
             const CAssetPackRecord copy = PackOfFolder( s.store, "VendorB/Copy" );
-            ASSERT_TRUE( !copy.packId.IsNULLOrEmpty() && copy.packId != packId && ASSETPACK_STATE_CONVERSION_PENDING == copy.state );
+            ASSERT_TRUE( !copy.m_packId.IsNULLOrEmpty() && copy.m_packId != packId && ASSETPACK_STATE_CONVERSION_PENDING == copy.m_state );
             CAssetPackRecord first;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( packId, first ) );
             ASSERT_TRUE( all == Snapshot( original ) );
@@ -829,21 +829,21 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( all == Snapshot( original ) );
 
             // a change of a known pack that fails is taken up again by the next run
-            const CString failingId = PackOfFolder( s.store, "VendorC/Failing" ).packId;
+            const CString failingId = PackOfFolder( s.store, "VendorC/Failing" ).m_packId;
             TAssetRecordVector assets;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( failingId, assets ) );
             const CAssetRecord* thing = FindAssetByPath( assets, "original/probe_Thing.fbx" );
-            const CString oldDigest = GUCEF_NULL != thing ? thing->digest : CString::Empty;
+            const CString oldDigest = GUCEF_NULL != thing ? thing->m_digest : CString::Empty;
             WriteText( s.Original( "VendorC/Failing/probe_Thing.fbx" ), "triangles=70;vertices=60;rigged=1" );
             probe.FailNext( 1 );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.failed && 0 == report.updated );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( failingId, assets ) );
             thing = FindAssetByPath( assets, "original/probe_Thing.fbx" );
-            ASSERT_TRUE( GUCEF_NULL != thing && thing->digest == oldDigest );
+            ASSERT_TRUE( GUCEF_NULL != thing && thing->m_digest == oldDigest );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.updated && 1 == report.filesChanged );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( failingId, assets ) );
             thing = FindAssetByPath( assets, "original/probe_Thing.fbx" );
-            ASSERT_TRUE( GUCEF_NULL != thing && thing->digest != oldDigest );
+            ASSERT_TRUE( GUCEF_NULL != thing && thing->m_digest != oldDigest );
         }
         catch ( ... )
         {
@@ -867,10 +867,10 @@ RunAdoptionTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetCatalogue().Write( "pack_scans", scans ) );
             s.store.Close();
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Open() );
-            ASSERT_TRUE( ASSETPACK_STATE_FAILED == PackOfFolder( s.store, "VendorA/PackOne" ).state );
+            ASSERT_TRUE( ASSETPACK_STATE_FAILED == PackOfFolder( s.store, "VendorA/PackOne" ).m_state );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted );
-            ASSERT_TRUE( PackOfFolder( s.store, "VendorA/PackOne" ).packId == packId && ASSETPACK_STATE_CONVERSION_PENDING == PackOfFolder( s.store, "VendorA/PackOne" ).state );
+            ASSERT_TRUE( PackOfFolder( s.store, "VendorA/PackOne" ).m_packId == packId && ASSETPACK_STATE_CONVERSION_PENDING == PackOfFolder( s.store, "VendorA/PackOne" ).m_state );
         }
         catch ( ... )
         {
@@ -939,10 +939,10 @@ RunDocumentTests( SScanFixture& fixture )
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted );
             const CAssetPackRecord pack = PackOfFolder( s.store, "somestore.example/Old Pack" );
-            ASSERT_TRUE( "pkearlier0001" == pack.packId && "somestore" == pack.sourceId && "The Old Pack" == pack.title );
-            ASSERT_TRUE( "royalty-free" == pack.licence.licenceClass && "Standard License" == pack.licence.name );
-            ASSERT_TRUE( pack.licence.HasRestriction( "ueOnly" ) && pack.licence.HasRestriction( "noMachineLearning" ) && pack.licence.HasRestriction( "noRedistribution" ) );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges && "royalty-free" == PackOfFolder( s.store, "somestore.example/Old Pack" ).licence.licenceClass );
+            ASSERT_TRUE( "pkearlier0001" == pack.m_packId && "somestore" == pack.m_sourceId && "The Old Pack" == pack.m_title );
+            ASSERT_TRUE( "royalty-free" == pack.m_licence.m_licenceClass && "Standard License" == pack.m_licence.m_name );
+            ASSERT_TRUE( pack.m_licence.HasRestriction( "ueOnly" ) && pack.m_licence.HasRestriction( "noMachineLearning" ) && pack.m_licence.HasRestriction( "noRedistribution" ) );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges && "royalty-free" == PackOfFolder( s.store, "somestore.example/Old Pack" ).m_licence.m_licenceClass );
         }
         catch ( ... )
         {
@@ -983,16 +983,16 @@ RunAcquisitionTests( SScanFixture& fixture )
             ASSERT_TRUE( WriteText( s.Original( "V/ByHand/licence.json" ), "{ \"name\": \"CC BY-NC 4.0\" }" ) );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 3 == report.adopted );
-            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Stale" ).licence.licenceClass );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Stale" ).m_licence.m_licenceClass );
 
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges );
             const CAssetPackRecord stale = PackOfFolder( s.store, "somestore.example/Stale" );
-            ASSERT_TRUE( "royalty-free" == stale.licence.licenceClass && "Standard License" == stale.licence.name );
-            ASSERT_TRUE( !stale.licence.HasRestriction( "noCommercialUse" ) && stale.licence.HasRestriction( "noMachineLearning" ) && stale.licence.HasRestriction( "noRedistribution" ) );
+            ASSERT_TRUE( "royalty-free" == stale.m_licence.m_licenceClass && "Standard License" == stale.m_licence.m_name );
+            ASSERT_TRUE( !stale.m_licence.HasRestriction( "noCommercialUse" ) && stale.m_licence.HasRestriction( "noMachineLearning" ) && stale.m_licence.HasRestriction( "noRedistribution" ) );
             CString::StringSet allowed;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPacksAllowingUse( "noCommercialUse", allowed ) && allowed.end() != allowed.find( stale.packId ) );
-            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Free" ).licence.licenceClass );
-            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "V/ByHand" ).licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPacksAllowingUse( "noCommercialUse", allowed ) && allowed.end() != allowed.find( stale.m_packId ) );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Free" ).m_licence.m_licenceClass );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "V/ByHand" ).m_licence.m_licenceClass );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
 
             // what the store ingested under a rule that has since been corrected, and the scan has kept the facts of
@@ -1011,7 +1011,7 @@ RunAcquisitionTests( SScanFixture& fixture )
             CAssetIngestResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( request, result ) );
             CAssetPackRecord tiered;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, tiered ) && "noncommercial" == tiered.licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, tiered ) && "noncommercial" == tiered.m_licence.m_licenceClass );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == rules.AddLicenceRule( s.store.GetCatalogue(), "tier", "name", "*weekend tier*", "royalty-free", none, 0 ) );
@@ -1019,7 +1019,7 @@ RunAcquisitionTests( SScanFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Open() );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, tiered ) );
-            ASSERT_TRUE( "royalty-free" == tiered.licence.licenceClass && "Weekend Tier" == tiered.licence.name );
+            ASSERT_TRUE( "royalty-free" == tiered.m_licence.m_licenceClass && "Weekend Tier" == tiered.m_licence.m_name );
         }
         catch ( ... )
         {
@@ -1043,7 +1043,7 @@ RunAcquisitionTests( SScanFixture& fixture )
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 4 == report.adopted );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
-            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Tier" ).licence.licenceClass );
+            ASSERT_TRUE( "noncommercial" == PackOfFolder( s.store, "somestore.example/Tier" ).m_licence.m_licenceClass );
 
             CAssetLicenceSettings licences;
             licences.commercialAcquisitions = true;
@@ -1053,22 +1053,22 @@ RunAcquisitionTests( SScanFixture& fixture )
             for ( UInt32 f=0; f<4; ++f )
             {
                 const CAssetPackRecord pack = PackOfFolder( s.store, folders[ f ] );
-                ASSERT_TRUE( "royalty-free" == pack.licence.licenceClass && !pack.licence.HasRestriction( "noCommercialUse" ) && !pack.licence.HasRestriction( "editorialOnly" ) );
+                ASSERT_TRUE( "royalty-free" == pack.m_licence.m_licenceClass && !pack.m_licence.HasRestriction( "noCommercialUse" ) && !pack.m_licence.HasRestriction( "editorialOnly" ) );
             }
-            ASSERT_TRUE( PackOfFolder( s.store, "somestore.example/Tier" ).licence.HasRestriction( "noMachineLearning" ) );
-            ASSERT_TRUE( "Personal" == PackOfFolder( s.store, "somestore.example/Tier" ).licence.name );
+            ASSERT_TRUE( PackOfFolder( s.store, "somestore.example/Tier" ).m_licence.HasRestriction( "noMachineLearning" ) );
+            ASSERT_TRUE( "Personal" == PackOfFolder( s.store, "somestore.example/Tier" ).m_licence.m_name );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
 
             // a licence file that is written again says what it said: the terms of the acquisition still hold
             ASSERT_TRUE( WriteText( s.Original( "V/ByHand/licence.json" ), "{ \"name\": \"CC BY-NC 4.0\", \"note\": \"written again\" }" ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges );
-            ASSERT_TRUE( "royalty-free" == PackOfFolder( s.store, "V/ByHand" ).licence.licenceClass );
+            ASSERT_TRUE( "royalty-free" == PackOfFolder( s.store, "V/ByHand" ).m_licence.m_licenceClass );
 
             // what comes later: placed by hand, and ingested with a class the caller states
             ASSERT_TRUE( WriteText( s.Original( "V/Later/SM_Later_01.fbx" ), "triangles=1;vertices=5" ) );
             ASSERT_TRUE( WriteText( s.Original( "V/Later/licence.json" ), "{ \"name\": \"CC BY-NC 4.0\" }" ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted );
-            ASSERT_TRUE( "royalty-free" == PackOfFolder( s.store, "V/Later" ).licence.licenceClass );
+            ASSERT_TRUE( "royalty-free" == PackOfFolder( s.store, "V/Later" ).m_licence.m_licenceClass );
             const CString staged = s.store.MakeDownloadStagingPath( "main" );
             ASSERT_TRUE( WriteText( staged + "/SM_Stated_01.fbx", "triangles=1;vertices=6" ) );
             CAssetIngestRequest request;
@@ -1080,7 +1080,7 @@ RunAcquisitionTests( SScanFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( request, result ) );
             CAssetPackRecord ingested;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, ingested ) );
-            ASSERT_TRUE( "royalty-free" == ingested.licence.licenceClass && !ingested.licence.HasRestriction( "noCommercialUse" ) );
+            ASSERT_TRUE( "royalty-free" == ingested.m_licence.m_licenceClass && !ingested.m_licence.HasRestriction( "noCommercialUse" ) );
         }
         catch ( ... )
         {
@@ -1102,8 +1102,8 @@ RunAcquisitionTests( SScanFixture& fixture )
             CAssetIngestResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( request, result ) );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, pack ) && "Police / Sheriff" == pack.title );
-            const CString folder = CPackStorageLayout( pack.rootPath ).GetPackName();
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( result.packId, pack ) && "Police / Sheriff" == pack.m_title );
+            const CString folder = CPackStorageLayout( pack.m_rootPath ).GetPackName();
             GUCEF_LOG( LOGLEVEL_NORMAL, "folder of \"Police / Sheriff\": " << folder );
             ASSERT_TRUE( folder.HasSubstr( "Police" ) >= 0 && folder.HasSubstr( "Sheriff" ) >= 0 && folder.HasChar( '/', true ) < 0 );
         }
@@ -1119,13 +1119,13 @@ RunAcquisitionTests( SScanFixture& fixture )
             CScanStore s( fixture, "licencerules" );
             ASSERT_TRUE( s.opened );
             CAssetLicence tier;
-            tier.name = "Personal";
+            tier.m_name = "Personal";
             s.store.GetVocabulary().ClassifyLicence( tier );
-            ASSERT_TRUE( "unknown" == tier.licenceClass && !tier.HasRestriction( "noCommercialUse" ) );
+            ASSERT_TRUE( "unknown" == tier.m_licenceClass && !tier.HasRestriction( "noCommercialUse" ) );
             CAssetLicence use;
-            use.name = "Personal Use Only";
+            use.m_name = "Personal Use Only";
             s.store.GetVocabulary().ClassifyLicence( use );
-            ASSERT_TRUE( "noncommercial" == use.licenceClass );
+            ASSERT_TRUE( "noncommercial" == use.m_licenceClass );
 
             CAssetVocabulary earlier;
             const CString::StringSet none;
@@ -1137,9 +1137,9 @@ RunAcquisitionTests( SScanFixture& fixture )
                 s.store.Close();
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Open() );
                 CAssetLicence licence;
-                licence.name = 0 == round ? "Personal" : "Personal Plan";
+                licence.m_name = 0 == round ? "Personal" : "Personal Plan";
                 s.store.GetVocabulary().ClassifyLicence( licence );
-                ASSERT_TRUE( expected[ round ] == licence.licenceClass );
+                ASSERT_TRUE( expected[ round ] == licence.m_licenceClass );
             }
         }
         catch ( ... )
@@ -1179,47 +1179,47 @@ RunLicenceTests( SScanFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 9 == report.adopted );
 
             CAssetPackRecord pack = PackOfFolder( s.store, "V/ByPackJson" );
-            ASSERT_TRUE( "attribution" == pack.licence.licenceClass && "Mine, credit me" == pack.licence.name && pack.licence.HasRestriction( "attributionRequired" ) );
+            ASSERT_TRUE( "attribution" == pack.m_licence.m_licenceClass && "Mine, credit me" == pack.m_licence.m_name && pack.m_licence.HasRestriction( "attributionRequired" ) );
             pack = PackOfFolder( s.store, "V/ByLicenceJson" );
-            ASSERT_TRUE( "noncommercial" == pack.licence.licenceClass && pack.licence.HasRestriction( "noCommercialUse" ) );
+            ASSERT_TRUE( "noncommercial" == pack.m_licence.m_licenceClass && pack.m_licence.HasRestriction( "noCommercialUse" ) );
             pack = PackOfFolder( s.store, "V/ByText" );
-            ASSERT_TRUE( "public-domain" == pack.licence.licenceClass && pack.licence.text.HasSubstr( "machine learning" ) >= 0 && pack.licence.HasRestriction( "noMachineLearning" ) );
+            ASSERT_TRUE( "public-domain" == pack.m_licence.m_licenceClass && pack.m_licence.m_text.HasSubstr( "machine learning" ) >= 0 && pack.m_licence.HasRestriction( "noMachineLearning" ) );
             pack = PackOfFolder( s.store, "V/Custom" );
-            ASSERT_TRUE( "unknown" == pack.licence.licenceClass && pack.licence.text.HasSubstr( "Ask Bob" ) >= 0 );
+            ASSERT_TRUE( "unknown" == pack.m_licence.m_licenceClass && pack.m_licence.m_text.HasSubstr( "Ask Bob" ) >= 0 );
             pack = PackOfFolder( s.store, "V/Nothing" );
-            ASSERT_TRUE( "owned" == pack.licence.licenceClass && pack.licence.restrictions.empty() );
-            ASSERT_TRUE( "owned" == PackOfFolder( s.store, "V/PackJsonNoSection" ).licence.licenceClass );
+            ASSERT_TRUE( "owned" == pack.m_licence.m_licenceClass && pack.m_licence.m_restrictions.empty() );
+            ASSERT_TRUE( "owned" == PackOfFolder( s.store, "V/PackJsonNoSection" ).m_licence.m_licenceClass );
             pack = PackOfFolder( s.store, "VendorEd/Nothing" );
-            ASSERT_TRUE( "editorial" == pack.licence.licenceClass && pack.licence.HasRestriction( "editorialOnly" ) );
-            ASSERT_TRUE( "public-domain" == PackOfFolder( s.store, "VendorEd/ByText" ).licence.licenceClass );
+            ASSERT_TRUE( "editorial" == pack.m_licence.m_licenceClass && pack.m_licence.HasRestriction( "editorialOnly" ) );
+            ASSERT_TRUE( "public-domain" == PackOfFolder( s.store, "VendorEd/ByText" ).m_licence.m_licenceClass );
             pack = PackOfFolder( s.store, "VendorNc/Nothing" );
-            ASSERT_TRUE( "royalty-free" == pack.licence.licenceClass && pack.licence.HasRestriction( "noMachineLearning" ) && pack.licence.HasRestriction( "noRedistribution" ) );
+            ASSERT_TRUE( "royalty-free" == pack.m_licence.m_licenceClass && pack.m_licence.HasRestriction( "noMachineLearning" ) && pack.m_licence.HasRestriction( "noRedistribution" ) );
             CString::StringSet allowed;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPacksAllowingUse( "noMachineLearning", allowed ) );
-            ASSERT_TRUE( allowed.end() == allowed.find( pack.packId ) && allowed.end() != allowed.find( PackOfFolder( s.store, "V/Nothing" ).packId ) );
+            ASSERT_TRUE( allowed.end() == allowed.find( pack.m_packId ) && allowed.end() != allowed.find( PackOfFolder( s.store, "V/Nothing" ).m_packId ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.licenceChanges && 9 == report.unchanged );
 
             // a change of the files or of the settings is taken up by the next scan
-            CString nothingId = PackOfFolder( s.store, "V/Nothing" ).packId;
+            CString nothingId = PackOfFolder( s.store, "V/Nothing" ).m_packId;
             WriteText( s.Original( "V/Nothing/LICENSE" ), "Editorial use only\n" );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges );
             pack = PackOfFolder( s.store, "V/Nothing" );
-            ASSERT_TRUE( pack.packId == nothingId && "editorial" == pack.licence.licenceClass && pack.licence.HasRestriction( "editorialOnly" ) );
+            ASSERT_TRUE( pack.m_packId == nothingId && "editorial" == pack.m_licence.m_licenceClass && pack.m_licence.HasRestriction( "editorialOnly" ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPacksAllowingUse( "editorialOnly", allowed ) && allowed.end() == allowed.find( nothingId ) );
             vfs.DeleteFile( s.Original( "V/Nothing/LICENSE" ), true );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges && "owned" == PackOfFolder( s.store, "V/Nothing" ).licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges && "owned" == PackOfFolder( s.store, "V/Nothing" ).m_licence.m_licenceClass );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPacksAllowingUse( "editorialOnly", allowed ) && allowed.end() != allowed.find( nothingId ) );
 
             settings.vendorLicences = "VendorEd=owned";
             s.store.SetStorageScanSettings( settings );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 2 == report.licenceChanges );
-            ASSERT_TRUE( "owned" == PackOfFolder( s.store, "VendorEd/Nothing" ).licence.licenceClass && "owned" == PackOfFolder( s.store, "VendorNc/Nothing" ).licence.licenceClass );
-            ASSERT_TRUE( "public-domain" == PackOfFolder( s.store, "VendorEd/ByText" ).licence.licenceClass );
+            ASSERT_TRUE( "owned" == PackOfFolder( s.store, "VendorEd/Nothing" ).m_licence.m_licenceClass && "owned" == PackOfFolder( s.store, "VendorNc/Nothing" ).m_licence.m_licenceClass );
+            ASSERT_TRUE( "public-domain" == PackOfFolder( s.store, "VendorEd/ByText" ).m_licence.m_licenceClass );
             CAssetLicenceSettings licence;
             licence.manualDefaultClass = "attribution";
             s.store.SetLicenceSettings( licence );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) );
-            ASSERT_TRUE( "attribution" == PackOfFolder( s.store, "V/Nothing" ).licence.licenceClass && "unknown" == PackOfFolder( s.store, "V/Custom" ).licence.licenceClass );
+            ASSERT_TRUE( "attribution" == PackOfFolder( s.store, "V/Nothing" ).m_licence.m_licenceClass && "unknown" == PackOfFolder( s.store, "V/Custom" ).m_licence.m_licenceClass );
         }
         catch ( ... )
         {
@@ -1237,8 +1237,8 @@ RunLicenceTests( SScanFixture& fixture )
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 2 == report.adopted );
             const CString bought = "pkbought0001";
-            const CString own = PackOfFolder( s.store, "Mine/Own Pack" ).packId;
-            ASSERT_TRUE( "somestore" == PackOfFolder( s.store, "somestore.example/Bought Pack" ).sourceId && !own.IsNULLOrEmpty() );
+            const CString own = PackOfFolder( s.store, "Mine/Own Pack" ).m_packId;
+            ASSERT_TRUE( "somestore" == PackOfFolder( s.store, "somestore.example/Bought Pack" ).m_sourceId && !own.IsNULLOrEmpty() );
 
             CAssetConversionOutcome outcome;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.ConvertPack( bought, outcome ) );
@@ -1259,7 +1259,7 @@ RunLicenceTests( SScanFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.ConvertPack( own, outcome ) );
             ASSERT_FALSE( s.hook.GetLastRequest().bypassLicence );
             const CAssetPackRecord pack = PackOfFolder( s.store, "somestore.example/Bought Pack" );
-            ASSERT_TRUE( pack.licence.HasRestriction( "ueOnly" ) && "royalty-free" == pack.licence.licenceClass );
+            ASSERT_TRUE( pack.m_licence.HasRestriction( "ueOnly" ) && "royalty-free" == pack.m_licence.m_licenceClass );
         }
         catch ( ... )
         {
@@ -1287,14 +1287,14 @@ RunLicenceTests( SScanFixture& fixture )
             CAssetIngestResult filed;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( request, filed ) );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( plain.packId, pack ) && "owned" == pack.licence.licenceClass );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( filed.packId, pack ) && "attribution" == pack.licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( plain.packId, pack ) && "owned" == pack.m_licence.m_licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( filed.packId, pack ) && "attribution" == pack.m_licence.m_licenceClass );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 0 == report.adopted && 0 == report.updated && 0 == report.filesHashed && 0 == report.licenceChanges );
-            const CPackStorageLayout layout( pack.rootPath );
+            const CPackStorageLayout layout( pack.m_rootPath );
             WriteText( layout.GetOriginalFolder( s.root ) + "/licence.json", "{ \"name\": \"Editorial licence\" }" );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( filed.packId, pack ) && "editorial" == pack.licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( filed.packId, pack ) && "editorial" == pack.m_licence.m_licenceClass );
         }
         catch ( ... )
         {
@@ -1357,7 +1357,7 @@ RunOwnershipTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) );
             ASSERT_TRUE( 0 == report.adopted && 0 == report.missing && 0 == report.updated && 0 == report.failed );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( converted.packId, pack ) && ASSETPACK_STATE_INGESTED == pack.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetPack( converted.packId, pack ) && ASSETPACK_STATE_INGESTED == pack.m_state );
         }
         catch ( ... )
         {
@@ -1385,7 +1385,7 @@ RunOwnershipTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             CAssetIngestJob job;
             CDataNodeSerializableSettings serializer;
             ASSERT_TRUE( vfs.LoadFile( node, manifestPath, "json" ) && job.Deserialize( node, serializer ) );
-            job.pack.rootPath = "layout2:disk/Mine";
+            job.pack.m_rootPath = "layout2:disk/Mine";
             CDataNode written( "ingest", GUCEF_DATATYPE_OBJECT );
             ASSERT_TRUE( job.Serialize( written, serializer ) && vfs.StoreAsFile( manifestPath, written, "json", true ) );
             WriteText( s.Original( "disk/Mine/precious.txt" ), "placed here by hand" );
@@ -1670,7 +1670,7 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             WriteText( incoming + "/Drifted/SM_Grown_01.fbx", "triangles=12;vertices=8" );
             CAssetIngestResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( DiskRequest( incoming + "/Drifted", "original" ), result ) );
-            const CString folder = CPackStorageLayout( PackOfId( s.store, result.packId ).rootPath ).GetPackFolder();
+            const CString folder = CPackStorageLayout( PackOfId( s.store, result.packId ).m_rootPath ).GetPackFolder();
             ForgetScanRows( s.store );
             ASSERT_TRUE( vfs.DeleteFile( s.Original( folder + "/SM_Lost_01.fbx" ), true ) );
             WriteText( s.Original( folder + "/SM_Extra_01.fbx" ), "triangles=13;vertices=8" );
@@ -1695,10 +1695,10 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( GUCEF_NULL != FindAssetByPath( assets, "original/SM_Later_01.fbx" ) && GUCEF_NULL == FindAssetByPath( assets, "original/SM_Extra_01.fbx" ) );
             const CAssetRecord* lost = FindAssetByPath( assets, "original/SM_Lost_01.fbx" );
             const CAssetRecord* grown = FindAssetByPath( assets, "original/SM_Grown_01.fbx" );
-            ASSERT_TRUE( GUCEF_NULL != lost && !lost->files.empty() && "main" == lost->files[ 0 ].role );
-            ASSERT_TRUE( GUCEF_NULL != grown && 23 == grown->sizeBytes );
+            ASSERT_TRUE( GUCEF_NULL != lost && !lost->m_files.empty() && "main" == lost->m_files[ 0 ].role );
+            ASSERT_TRUE( GUCEF_NULL != grown && 23 == grown->m_sizeBytes );
             CAssetPackRecord pack = PackOfId( s.store, result.packId );
-            ASSERT_TRUE( 4 == pack.fileCount && 4 * 23 == pack.sizeBytes && pack.stateReason.IsNULLOrEmpty() );
+            ASSERT_TRUE( 4 == pack.m_fileCount && 4 * 23 == pack.m_sizeBytes && pack.m_stateReason.IsNULLOrEmpty() );
 
             // a file that goes after the record is missing; the one that was not found at the first scan is not judged
             ASSERT_TRUE( vfs.DeleteFile( s.Original( folder + "/SM_Kept_01.fbx" ), true ) );
@@ -1706,8 +1706,8 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( 1 == report.filesMissing && 0 == report.filesAdded && 0 == report.filesHashed );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( result.packId, assets ) && 4 == assets.size() );
             lost = FindAssetByPath( assets, "original/SM_Lost_01.fbx" );
-            ASSERT_TRUE( GUCEF_NULL != lost && !lost->files.empty() && "main" == lost->files[ 0 ].role );
-            ASSERT_TRUE( 3 == PackOfId( s.store, result.packId ).fileCount );
+            ASSERT_TRUE( GUCEF_NULL != lost && !lost->m_files.empty() && "main" == lost->m_files[ 0 ].role );
+            ASSERT_TRUE( 3 == PackOfId( s.store, result.packId ).m_fileCount );
         }
         catch ( ... )
         {
@@ -1728,7 +1728,7 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
                 WriteText( incoming + "/" + names[ p ] + "/SM_" + names[ p ] + "_01.fbx", "triangles=" + ToString( 10 + p ) + ";vertices=8" );
                 CAssetIngestResult result;
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( DiskRequest( incoming + "/" + names[ p ], "original" ), result ) );
-                folders[ p ] = CPackStorageLayout( PackOfId( s.store, result.packId ).rootPath ).GetPackFolder();
+                folders[ p ] = CPackStorageLayout( PackOfId( s.store, result.packId ).m_rootPath ).GetPackFolder();
             }
             ForgetScanRows( s.store );
             ASSERT_TRUE( vfs.DeleteFile( s.Original( folders[ 0 ] + "/SM_Emptied_01.fbx" ), true ) );
@@ -1783,7 +1783,7 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             s.store.SetLicenceSettings( settings );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.licenceChanges );
             const CAssetPackRecord pack = PackOfId( s.store, result.packId );
-            ASSERT_TRUE( "public-domain" == pack.licence.licenceClass && ASSETPACK_STATE_CONVERSION_PENDING == pack.state );
+            ASSERT_TRUE( "public-domain" == pack.m_licence.m_licenceClass && ASSETPACK_STATE_CONVERSION_PENDING == pack.m_state );
         }
         catch ( ... )
         {
@@ -1801,7 +1801,7 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             WriteText( incoming + "/Fresh/SM_Goes_01.fbx", "triangles=11;vertices=8" );
             CAssetIngestResult result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( DiskRequest( incoming + "/Fresh", "original" ), result ) );
-            const CString folder = CPackStorageLayout( PackOfId( s.store, result.packId ).rootPath ).GetPackFolder();
+            const CString folder = CPackStorageLayout( PackOfId( s.store, result.packId ).m_rootPath ).GetPackFolder();
             ASSERT_TRUE( vfs.DeleteFile( s.Original( folder + "/SM_Goes_01.fbx" ), true ) );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) );
@@ -1822,8 +1822,8 @@ RunUpgradeTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             WriteText( s.Original( "V/Removed/SM_Removed_01.fbx" ), "triangles=11;vertices=8" );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 2 == report.adopted );
-            const CString realId = PackOfFolder( s.store, "V/Real" ).packId;
-            const CString removedId = PackOfFolder( s.store, "V/Removed" ).packId;
+            const CString realId = PackOfFolder( s.store, "V/Real" ).m_packId;
+            const CString removedId = PackOfFolder( s.store, "V/Removed" ).m_packId;
             vfs.CreateDir( s.root + "/intermediate/V/Removed" );
             WriteText( s.root + "/intermediate/V/Removed/pack.assetpack.json", "{ \"id\": \"" + removedId + "\", \"title\": \"Removed\" }" );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.RemovePack( removedId, false ) );
@@ -1919,9 +1919,9 @@ ForgetNestedMembers( CPrimaryAssetStore& store, const CString& packId, UInt32& f
     CAssetCatalogue::GetPackChildTables( tables );
     for ( size_t a=0; a<assets.size(); ++a )
     {
-        if ( assets[ a ].originalPath.HasSubstr( "inner.zip/", true ) < 0 )
+        if ( assets[ a ].m_originalPath.HasSubstr( "inner.zip/", true ) < 0 )
             continue;
-        const CVariant assetId( assets[ a ].assetId );
+        const CVariant assetId( assets[ a ].m_assetId );
         if ( ASSETSTORE_STATUS_OK != store.GetCatalogue().DeleteWhereEquals( "asset_files", "asset_id", assetId ) ||
              ASSETSTORE_STATUS_OK != store.GetCatalogue().DeleteWhereEquals( "assets", "asset_id", assetId ) )
             return false;
@@ -1968,13 +1968,13 @@ RunNestedArchiveTests( SScanFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted && 0 == report.failed );
             const CAssetPackRecord adopted = PackOfFolder( s.store, "VendorN/Adopted" );
             TAssetRecordVector assets;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( adopted.packId, assets ) && 5 == assets.size() );
-            ASSERT_TRUE( 1 == adopted.fileCount );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( adopted.m_packId, assets ) && 5 == assets.size() );
+            ASSERT_TRUE( 1 == adopted.m_fileCount );
             const CAssetRecord* deep = FindAssetByPath( assets, "original/Outer.zip/Nested/inner.zip/SM_Deep_01.fbx" );
             ASSERT_TRUE( GUCEF_NULL != deep && GUCEF_NULL != FindAssetByPath( assets, "original/Outer.zip/Nested/inner.zip/SM_Deeper_01.fbx" ) );
             CDynamicBuffer content;
             content.Append( "content of SM_Deep_01.fbx", 25 );
-            ASSERT_TRUE( GUCEF_NULL != deep && Sha256Of( content ) == deep->digest && 25 == deep->sizeBytes );
+            ASSERT_TRUE( GUCEF_NULL != deep && Sha256Of( content ) == deep->m_digest && 25 == deep->m_sizeBytes );
 
             // an ingest of a download with the same archive: placed, the same paths
             vfs.CreateDir( s.root + "/staging/dl" );
@@ -1990,7 +1990,7 @@ RunNestedArchiveTests( SScanFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.Ingest( download, ingested ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.store.GetAssets( ingested.packId, assets ) && 5 == assets.size() );
             deep = FindAssetByPath( assets, "original/Bundle.zip/Nested/inner.zip/SM_Deep_01.fbx" );
-            ASSERT_TRUE( GUCEF_NULL != deep && Sha256Of( content ) == deep->digest );
+            ASSERT_TRUE( GUCEF_NULL != deep && Sha256Of( content ) == deep->m_digest );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && IsUntouched( report ) );
         }
         catch ( ... )
@@ -2011,7 +2011,7 @@ RunNestedArchiveTests( SScanFixture& fixture )
             WriteText( s.Original( "VendorN/Older/readme.txt" ), "notes" );
             CAssetStorageScanReport report;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && 1 == report.adopted );
-            const CString packId = PackOfFolder( s.store, "VendorN/Older" ).packId;
+            const CString packId = PackOfFolder( s.store, "VendorN/Older" ).m_packId;
             UInt32 forgotten = 0;
             ASSERT_TRUE( ForgetNestedMembers( s.store, packId, forgotten ) && 2 == forgotten );
             ForgetScanRows( s.store );
@@ -2041,8 +2041,8 @@ RunNestedArchiveTests( SScanFixture& fixture )
             const CAssetRecord* newest = FindAssetByPath( assets, "original/Outer.zip/Nested/inner.zip/SM_Newest_01.fbx" );
             const CAssetRecord* gone = FindAssetByPath( assets, "original/Outer.zip/SM_Outer_01.fbx" );
             ASSERT_TRUE( GUCEF_NULL != newest && GUCEF_NULL != FindAssetByPath( assets, "original/Outer.zip/Nested/inner.zip/SM_Deep_01.fbx" ) );
-            ASSERT_TRUE( GUCEF_NULL != gone && !gone->files.empty() && "missing" == gone->files[ 0 ].role );
-            ASSERT_TRUE( 2 == PackOfId( s.store, packId ).fileCount );
+            ASSERT_TRUE( GUCEF_NULL != gone && !gone->m_files.empty() && "missing" == gone->m_files[ 0 ].role );
+            ASSERT_TRUE( 2 == PackOfId( s.store, packId ).m_fileCount );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == s.Scan( report ) && IsUntouched( report ) );
         }
         catch ( ... )
@@ -2076,7 +2076,7 @@ RunNestedArchiveTests( SScanFixture& fixture )
             const CAssetRecord* deepest = FindAssetByPath( assets, path.CutChars( CString( "/level9.zip" ).Length(), false ) + "/SM_Level8_01.fbx" );
             CDynamicBuffer content;
             content.Append( "the model of level 8", 20 );
-            ASSERT_TRUE( GUCEF_NULL != deepest && Sha256Of( content ) == deepest->digest );
+            ASSERT_TRUE( GUCEF_NULL != deepest && Sha256Of( content ) == deepest->m_digest );
             bool told = false;
             for ( size_t p=0; p<problems.size(); ++p )
                 told = told || problems[ p ].HasSubstr( "level9.zip is not opened: archives are opened to a depth of 8", true ) >= 0;
@@ -2129,7 +2129,7 @@ RunServiceTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             CAssetServiceDocument result;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetJobResult( started.id, CString::Empty, CString::Empty, 0, result ) );
             ASSERT_TRUE( 1 == ResultCount( result, "adopted" ) && 0 == ResultCount( result, "failed" ) && GUCEF_NULL != result.document.FindChild( "items" ) );
-            packId = PackOfFolder( store, "V/First" ).packId;
+            packId = PackOfFolder( store, "V/First" ).m_packId;
             ASSERT_TRUE( !packId.IsNULLOrEmpty() );
             CAssetCatalogueChangePage changes;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetCatalogueChanges( revision, 100, changes ) );
@@ -2162,12 +2162,12 @@ RunServiceTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             probe.SetHold( false );
             CAssetJobEntry job;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == cancel && WaitForJob( service, started.id, job ) && ASSETJOB_STATE_CANCELLED == job.state );
-            ASSERT_TRUE( PackOfFolder( store, "V/Second" ).packId.IsNULLOrEmpty() && PackOfFolder( store, "V/Third" ).packId.IsNULLOrEmpty() );
+            ASSERT_TRUE( PackOfFolder( store, "V/Second" ).m_packId.IsNULLOrEmpty() && PackOfFolder( store, "V/Third" ).m_packId.IsNULLOrEmpty() );
             ASSERT_TRUE( before == Snapshot( root + "/original" ) );
             ASSERT_TRUE( job.IsActionAvailable( ASSETJOB_ACTION_RESUME ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.ControlJob( CString::Empty, started.id, ASSETJOB_ACTION_RESUME, control ) );
             ASSERT_TRUE( WaitForJob( service, control.id, job ) && ASSETJOB_STATE_DONE == job.state );
-            ASSERT_TRUE( !PackOfFolder( store, "V/Second" ).packId.IsNULLOrEmpty() && !PackOfFolder( store, "V/Third" ).packId.IsNULLOrEmpty() );
+            ASSERT_TRUE( !PackOfFolder( store, "V/Second" ).m_packId.IsNULLOrEmpty() && !PackOfFolder( store, "V/Third" ).m_packId.IsNULLOrEmpty() );
         }
         catch ( ... )
         {
@@ -2252,7 +2252,7 @@ RunServiceTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
                 const UInt32 ended = CountScanJobs( service, true );
                 scheduler->RunNowAsync( CLocalAssetStoreService::ScanScheduleJobId, "test" );
                 ASSERT_TRUE( WaitForScanJobs( service, ended + 1, 30000 ) );
-                ASSERT_TRUE( !PackOfFolder( store, "V/Scheduled" ).packId.IsNULLOrEmpty() );
+                ASSERT_TRUE( !PackOfFolder( store, "V/Scheduled" ).m_packId.IsNULLOrEmpty() );
             }
             request.values.clear();
             request.values[ "scan.schedule" ] = CString::Empty;
@@ -2306,7 +2306,7 @@ RunServiceTests( SScanFixture& fixture, CScanProbeAnalyzer& probe )
             ASSERT_TRUE( 0 == half && adopted < 6 );
             ASSERT_TRUE( WaitForScanJobs( *second, 1, CLocalAssetStoreService::ScanAtStartDelayMs + 30000 ) );
             for ( UInt32 p=0; p<6; ++p )
-                ASSERT_TRUE( AssetPackStateIsIngested( PackOfFolder( after, "Restart/Pack" + ToString( p ) ).state ) && !PackOfFolder( after, "Restart/Pack" + ToString( p ) ).packId.IsNULLOrEmpty() );
+                ASSERT_TRUE( AssetPackStateIsIngested( PackOfFolder( after, "Restart/Pack" + ToString( p ) ).m_state ) && !PackOfFolder( after, "Restart/Pack" + ToString( p ) ).m_packId.IsNULLOrEmpty() );
             ASSERT_TRUE( before == Snapshot( root + "/original" ) );
             second->Close();
         }
@@ -2650,7 +2650,7 @@ RunLockStallTests( SScanFixture& fixture )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == servicePtr->StartPipelineJob( CString::Empty, ScanRequest(), started ) );
                 CAssetJobEntry job;
                 ASSERT_TRUE( WaitForJob( *servicePtr, started.id, job ) && ASSETJOB_STATE_DONE == job.state );
-                packId = PackOfFolder( *static_cast< CLocalAssetStoreService& >( *servicePtr ).GetPrimaryStore(), "V/Held" ).packId;
+                packId = PackOfFolder( *static_cast< CLocalAssetStoreService& >( *servicePtr ).GetPrimaryStore(), "V/Held" ).m_packId;
                 ASSERT_TRUE( !packId.IsNULLOrEmpty() );
             }
         }
@@ -2777,7 +2777,7 @@ RunLockStallTests( SScanFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.StartPipelineJob( CString::Empty, ScanRequest(), started ) );
             CAssetJobEntry job;
             ASSERT_TRUE( WaitForJob( service, started.id, job ) && ASSETJOB_STATE_DONE == job.state );
-            const CString zipped = PackOfFolder( store, "V/Zipped" ).packId;
+            const CString zipped = PackOfFolder( store, "V/Zipped" ).m_packId;
             TAssetRecordVector assets;
             ASSERT_TRUE( !zipped.IsNULLOrEmpty() && ASSETSTORE_STATUS_OK == store.GetAssets( zipped, assets ) );
             const size_t all = assets.size();
@@ -2819,8 +2819,8 @@ RunLockStallTests( SScanFixture& fixture )
         try
         {
             VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
-            const CPackStorageLayout layout( PackOfId( store, packId ).rootPath );
-            const CString locationRoot = store.GetLocationRoot( PackOfId( store, packId ).locationId );
+            const CPackStorageLayout layout( PackOfId( store, packId ).m_rootPath );
+            const CString locationRoot = store.GetLocationRoot( PackOfId( store, packId ).m_locationId );
             const CString intermediate = layout.GetIntermediateFolder( locationRoot, CString::Empty );
             const CString generations = layout.GetGenerationsFolder( locationRoot );
             const CAssetPipelineRequest regenerate = ReprocessJobRequest( CAssetPipelineOperations::PackRegenerateIntermediate, packId );

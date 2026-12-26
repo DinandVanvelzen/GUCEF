@@ -315,6 +315,47 @@ PerformTaskPoolHotPathTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END;
 
+    GUCEF_TESTFW_BENCHMARK_TESTCASE( "Benchmark: CThreadPool calling-thread and worker-thread empty task dispatch" )
+    try
+    {
+        CORE::ThreadPoolPtr callerPool = taskManager.GetOrCreateThreadPool( "test.benchmark.caller" );
+        ASSERT_TRUE( !callerPool.IsNULL() );
+        callerPool->SetDesiredMaxTotalNrOfThreads( 0 );
+
+        MeasureCarriedOutOnCallingThread( callerPool, 1000 );
+        GUCEF::vector< Float64 > callerNs;
+        for ( UInt32 round = 0; round < 5; ++round )
+            callerNs.push_back( MeasureCarriedOutOnCallingThread( callerPool, 10000 ) );
+        Float64 callerMedianNs = Median( callerNs );
+        ASSERT_TRUE( callerMedianNs > 0.0 );
+
+        CORE::ThreadPoolPtr workerPool = taskManager.GetOrCreateThreadPool( "test.benchmark.workers" );
+        ASSERT_TRUE( !workerPool.IsNULL() );
+        workerPool->SetDesiredMaxTotalNrOfThreads( 2 );
+        workerPool->SetDesiredMinNrOfWorkerThreads( 2 );
+
+        MeasureWorkerThroughput( workerPool, 100 );
+        GUCEF::vector< Float64 > workerRates;
+        for ( UInt32 round = 0; round < 3; ++round )
+            workerRates.push_back( MeasureWorkerThroughput( workerPool, 1000 ) );
+        Float64 workerMedianRate = Median( workerRates );
+        ASSERT_TRUE( workerMedianRate > 0.0 );
+
+        GUCEF_LOG( CORE::LOGLEVEL_IMPORTANT, "TaskPoolBenchmark: callingThreadNsPerTask=" << callerMedianNs
+            << " workerTasksPerSecond=" << workerMedianRate );
+
+        workerPool->SetDesiredMinNrOfWorkerThreads( 0 );
+        workerPool->SetDesiredMaxTotalNrOfThreads( 0 );
+        workerPool->RequestAllThreadsToStop( true, false, 5000 );
+        taskManager.UnregisterThreadPool( workerPool );
+        taskManager.UnregisterThreadPool( callerPool );
+    }
+    catch ( ... )
+    {
+        GUCEF_TESTFW_ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END;
+
     taskManager.UnregisterTaskConsumerFactory( CHotPathEmptyTask::TaskType );
 }
 

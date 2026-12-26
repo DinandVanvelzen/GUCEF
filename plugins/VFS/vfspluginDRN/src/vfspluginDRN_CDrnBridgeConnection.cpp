@@ -309,11 +309,11 @@ CDrnBridgeConnection::ResolvePeerIdOfSession( DRN::CDRNSession& session, UInt32&
     const bool wantsSequencer = m_member.Equals( SequencerMemberName, false );
     for ( DRN::TDRNSessionMemberInfoVector::const_iterator i = members.begin(); i != members.end(); ++i )
     {
-        if ( (*i).isLocal )
+        if ( (*i).m_isLocal )
             continue;
-        if ( wantsSequencer ? (*i).isSequencer : (*i).nodeId == m_member )
+        if ( wantsSequencer ? (*i).m_isSequencer : (*i).m_nodeId == m_member )
         {
-            peerId = (*i).peerId;
+            peerId = (*i).m_peerId;
             return true;
         }
     }
@@ -363,7 +363,7 @@ CDrnBridgeConnection::GetMachinery( CORE::CString& machinery ) const
         return false;
 
     MT::CScopeMutex nodeLock( session->GetNode().GetLock() );
-    machinery = session->GetNode().GetLinkSettings().plan.machinery;
+    machinery = session->GetNode().GetLinkSettings().m_plan.m_machinery;
     return !machinery.IsNULLOrEmpty();
 }
 

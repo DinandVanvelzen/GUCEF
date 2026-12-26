@@ -44,6 +44,7 @@ CImageConversionSettings::CImageConversionSettings( void )
       m_allowLossyConversion( true )  ,
       m_maxSize( 0 )                  ,
       m_colourSpace( COLOURSPACE_SRGB ) ,
+      m_stripOpaqueAlpha( false )       ,
       m_encoderParams()
 {GUCEF_TRACE;
 
@@ -57,6 +58,7 @@ CImageConversionSettings::CImageConversionSettings( const CImageConversionSettin
       m_allowLossyConversion( src.m_allowLossyConversion )  ,
       m_maxSize( src.m_maxSize )                            ,
       m_colourSpace( src.m_colourSpace )                    ,
+      m_stripOpaqueAlpha( src.m_stripOpaqueAlpha )          ,
       m_encoderParams( src.m_encoderParams )
 {GUCEF_TRACE;
 
@@ -82,6 +84,7 @@ CImageConversionSettings::operator=( const CImageConversionSettings& src )
         m_allowLossyConversion = src.m_allowLossyConversion;
         m_maxSize = src.m_maxSize;
         m_colourSpace = src.m_colourSpace;
+        m_stripOpaqueAlpha = src.m_stripOpaqueAlpha;
         m_encoderParams = src.m_encoderParams;
     }
     return *this;
@@ -177,6 +180,24 @@ CImageConversionSettings::GetColourSpace( void ) const
 {GUCEF_TRACE;
 
     return m_colourSpace;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImageConversionSettings::SetStripOpaqueAlpha( bool stripOpaqueAlpha )
+{GUCEF_TRACE;
+
+    m_stripOpaqueAlpha = stripOpaqueAlpha;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CImageConversionSettings::GetStripOpaqueAlpha( void ) const
+{GUCEF_TRACE;
+
+    return m_stripOpaqueAlpha;
 }
 
 /*-------------------------------------------------------------------------*/

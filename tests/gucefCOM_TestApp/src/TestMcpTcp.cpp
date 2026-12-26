@@ -163,7 +163,7 @@ class CTcpFixture
     {
         COM::CMcpServerSettings settings = rig.server->GetSettings();
         if ( 0 != maxMessageBytes )
-            settings.maxMessageBytes = maxMessageBytes;
+            settings.m_maxMessageBytes = maxMessageBytes;
         rig.server->SetSettings( settings );
 
         CORE::CString error;

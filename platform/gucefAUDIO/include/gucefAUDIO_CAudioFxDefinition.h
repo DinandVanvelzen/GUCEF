@@ -166,8 +166,10 @@ typedef MATH::CTCurve< Float32 > TAudioFxCurve;
 //-------------------------------------------------------------------------*/
 
 /** One sound of the flat form */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxVariation
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxVariation
 {
+    public:
+
     CString clip;                               /**< the audio file, relative to the folder of the definition file
                                                      (a ".gupafx" next to its ".ogg" files names them by file name) */
     Float32 weight;                             /**< the relative chance in AUDIOFXPLAYMODE_RANDOM; > 0 */
@@ -203,8 +205,10 @@ class GUCEF_AUDIO_PUBLIC_CPP SAudioFxConcurrencyGroup
 };
 
 /** A game parameter an effect reads: set per play or for all plays on the player, else its default */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxParameter
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxParameter
 {
+    public:
+
     CString name;
     TAudioFxParameterType type;
     bool hasDefault;                            /**< false: the parameter is "not set" until the game sets it */
@@ -214,8 +218,10 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxParameter
 };
 
 /** A parameter mapped onto a volume or pitch factor */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxParamMap
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxParamMap
 {
+    public:
+
     CString parameter;                          /**< empty: the factor is that of defaultValue (1 with the default mapping) */
     Float32 defaultValue;                       /**< the value while the parameter is not set (or there is none) */
     Float32 inputMin;
@@ -235,8 +241,10 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxParamMap
 };
 
 /** How loud a child of a crossfade node is over the parameter (or distance): 0 below fadeInStart, rising to its volume at fadeInEnd, falling from fadeOutStart to 0 at fadeOutEnd */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxCrossFade
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxCrossFade
 {
+    public:
+
     Float32 fadeInStart;
     Float32 fadeInEnd;
     Float32 fadeOutStart;
@@ -255,8 +263,10 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxCrossFade
  *  soft knee, input gain before detection and output gain after. The gain from the detector applies to the audio
  *  delayed by the lookahead. Each channel is limited on its own.
  */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxLimiter
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxLimiter
 {
+    public:
+
     Float32 inputGainDb;                        /**< dB, before detection; default 0 */
     Float32 thresholdDb;                        /**< dBFS; default 0 */
     Float32 attackTime;                         /**< seconds, >= 0; default 0 */
@@ -272,8 +282,10 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxLimiter
 };
 
 /** Volume and pitch over the time since the node started, with a loop of the curve time */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxEnvelope
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxEnvelope
 {
+    public:
+
     TAudioFxCurve volume;                       /**< no keys: factor 1 */
     TAudioFxCurve pitch;                        /**< no keys: factor 1 */
     bool loop;                                  /**< the curve time runs from loopStart to loopEnd again ... */
@@ -294,8 +306,10 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxEnvelope
 };
 
 /** A sine on volume and/or pitch: center + amplitude * sin( offset + 2 pi frequency t ), each picked per play in its range */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxOscillator
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxOscillator
 {
+    public:
+
     bool modulateVolume;
     bool modulatePitch;
     Float32 amplitudeMin, amplitudeMax;
@@ -310,8 +324,10 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxOscillator
  *  How a spatial play is heard over distance and direction. Distances are in world units: metres for the converted
  *  assets. The axes of the shapes are those of the play: right, up and forward.
  */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxAttenuation
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxAttenuation
 {
+    public:
+
     typedef CAudioSpatialMath::TVector3 TVector3;
 
     bool attenuate;                             /**< false: no loss over distance */
@@ -374,8 +390,10 @@ struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxAttenuation
 };
 
 /** A node of the graph form; the members a kind does not use keep their defaults */
-struct GUCEF_AUDIO_PUBLIC_CPP SAudioFxNode
+class GUCEF_AUDIO_PUBLIC_CPP SAudioFxNode
 {
+    public:
+
     typedef GUCEF::vector< UInt32 > TIndexVector;
     typedef GUCEF::vector< Float32 > TFloatVector;
     typedef GUCEF::vector< SAudioFxCrossFade > TCrossFadeVector;

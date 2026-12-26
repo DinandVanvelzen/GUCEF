@@ -430,10 +430,10 @@ PerformClothSolverTests( void )
         TVector in( 0.9f, 0.0f, 0.0f );
         ASSERT_TRUE( boxes.PushOut( in, 0.0f, normal ) && ( in - TVector( 1.0f, 0.0f, 0.0f ) ).GetLength() < 1.0e-5f );
         // near a face but outside, within the thickness
-        TVector near( 1.05f, 0.5f, 0.0f );
-        ASSERT_TRUE( boxes.PushOut( near, 0.1f, normal ) && ( near - TVector( 1.1f, 0.5f, 0.0f ) ).GetLength() < 1.0e-5f );
-        TVector far( 1.3f, 0.5f, 0.0f );
-        ASSERT_FALSE( boxes.PushOut( far, 0.1f, normal ) );
+        TVector nearPoint( 1.05f, 0.5f, 0.0f );
+        ASSERT_TRUE( boxes.PushOut( nearPoint, 0.1f, normal ) && ( nearPoint - TVector( 1.1f, 0.5f, 0.0f ) ).GetLength() < 1.0e-5f );
+        TVector farPoint( 1.3f, 0.5f, 0.0f );
+        ASSERT_FALSE( boxes.PushOut( farPoint, 0.1f, normal ) );
     }
     catch ( ... )
     {

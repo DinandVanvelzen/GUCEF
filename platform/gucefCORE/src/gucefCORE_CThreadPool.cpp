@@ -184,6 +184,7 @@ CThreadPool::CThreadPool( PulseGeneratorPtr threadPoolPulseContext ,
                           const CString& poolName                  )
     : CTSGNotifier( threadPoolPulseContext, true, false )
     , CTSharedPtrCreator< CThreadPool, MT::CMutex >( this )
+    , CTDynamicDestructorBase< CThreadPool >()
     , m_poolName( poolName )
     , m_consumerFactory()
     , m_desiredMaxTotalNrOfThreads( -1 )
@@ -208,6 +209,7 @@ CThreadPool::CThreadPool( PulseGeneratorPtr threadPoolPulseContext ,
     , m_runningTasks( 0 )
     , m_threadSequence( 0 )
     , m_consumersBeingLinked( 0 )
+    , m_activeTaskClearCount( 0 )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -228,7 +230,7 @@ CThreadPool::~CThreadPool( void )
 
     // The delegators refer to this pool weakly, their threads can still run: they are stopped, joined and released
     // without our lock held (an ending thread and a delegator's destruction notify this pool). A thread of this pool
-    // never gets here: the last reference such a thread lets go of goes to the task manager (see CTaskDelegator)
+    // never gets here: DestroyObject() defers deletion to the task manager if called from a pool thread or task clear
     TTaskDelegatorSet delegators;
     {
         MT::CObjectScopeLock lock( this );
@@ -258,9 +260,54 @@ CThreadPool::Create( PulseGeneratorPtr threadPoolPulseContext ,
 {GUCEF_TRACE;
 
     CThreadPool* threadPool = GUCEF_NEW CThreadPool( threadPoolPulseContext, poolName );
-    ThreadPoolPtr ptr( threadPool, &threadPool->m_objectDestructor, threadPool );
+    ThreadPoolPtr ptr( threadPool, static_cast< CTDynamicDestructorBase< CThreadPool >* >( threadPool ), threadPool );
     threadPool->m_self = ptr;
     return ptr;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CThreadPool::DestroyObject( CThreadPool* objectToBeDestroyed ) const
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == objectToBeDestroyed )
+        return;
+
+    if ( objectToBeDestroyed->IsCallingThreadOfThisPool() || objectToBeDestroyed->HasActiveTaskClear() )
+    {
+        CCoreGlobal::Instance()->GetTaskManager().DeferThreadPoolDeletion( objectToBeDestroyed );
+        return;
+    }
+
+    GUCEF_DELETE objectToBeDestroyed;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CThreadPool::BeginTaskClear( void )
+{GUCEF_TRACE;
+
+    ++m_activeTaskClearCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CThreadPool::EndTaskClear( void )
+{GUCEF_TRACE;
+
+    --m_activeTaskClearCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CThreadPool::HasActiveTaskClear( void ) const
+{GUCEF_TRACE;
+
+    return 0 != m_activeTaskClearCount.Load( MT::MEMORDER_ACQUIRE );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3196,8 +3243,8 @@ CThreadPool::IsCallingThreadOfThisPool( void ) const
 
     MT::CObjectScopeReadOnlyLock lock( this );
 
-    const TTaskDelegatorSet* delegatorSets[ 2 ] = { &m_taskDedicatedDelegators, &m_taskGenericDelegators };
-    for ( UInt32 s=0; s<2; ++s )
+    const TTaskDelegatorSet* delegatorSets[ 3 ] = { &m_taskDedicatedDelegators, &m_taskGenericDelegators, &m_retiredDelegators };
+    for ( UInt32 s=0; s<3; ++s )
     {
         TTaskDelegatorSet::const_iterator i = delegatorSets[ s ]->begin();
         while ( i != delegatorSets[ s ]->end() )

@@ -232,13 +232,13 @@ CAssetRevisionRequest
 MakePublish( const CString& packId, const CString& assetId, Int64 base, const CString& notes )
 {
     CAssetRevisionRequest request;
-    request.packId = packId;
-    request.notes = notes;
-    request.caller = "test";
+    request.m_packId = packId;
+    request.m_notes = notes;
+    request.m_caller = "test";
     CAssetRevision item;
     item.assetId = assetId;
     item.parentRevision = base;
-    request.assets.push_back( item );
+    request.m_assets.push_back( item );
     return request;
 }
 
@@ -246,7 +246,7 @@ CAssetRevisionRequest
 MakeCurrent( const CString& packId, const CString& assetId, Int64 base, Int64 revision, const CString& notes )
 {
     CAssetRevisionRequest request = MakePublish( packId, assetId, base, notes );
-    request.assets[ 0 ].revertsTo = revision;
+    request.m_assets[ 0 ].revertsTo = revision;
     return request;
 }
 
@@ -267,15 +267,15 @@ CString
 PreviewAndApply( CIAssetStoreService& service, CAssetRevisionRequest request, bool makeCurrent, CAssetServiceDocument& applied, CString* setId = GUCEF_NULL )
 {
     CAssetServiceDocument preview;
-    request.mode = CAssetRevisionRequest::ModePreview;
+    request.m_mode = CAssetRevisionRequest::ModePreview;
     const TAssetStoreStatus previewed = makeCurrent ? service.SetCurrentRevision( CString::Empty, request, preview ) : service.PublishRevision( CString::Empty, request, preview );
     if ( ASSETSTORE_STATUS_OK != previewed )
     {
         applied = preview;
         return "preview:" + preview.message;
     }
-    request.mode = CAssetRevisionRequest::ModeApply;
-    request.previewDigest = Text( preview.document, "previewDigest" );
+    request.m_mode = CAssetRevisionRequest::ModeApply;
+    request.m_previewDigest = Text( preview.document, "previewDigest" );
     const TAssetStoreStatus status = makeCurrent ? service.SetCurrentRevision( CString::Empty, request, applied ) : service.PublishRevision( CString::Empty, request, applied );
     if ( ASSETSTORE_STATUS_OK != status )
         return "apply:" + applied.message;
@@ -364,8 +364,8 @@ AssetIdOf( CPrimaryAssetStore& store, const CString& packId, const CString& name
     TAssetRecordVector assets;
     store.GetAssets( packId, assets );
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].name == name )
-            return assets[ a ].assetId;
+        if ( assets[ a ].m_name == name )
+            return assets[ a ].m_assetId;
     return CString::Empty;
 }
 
@@ -421,11 +421,11 @@ CString
 ApplyNoWait( CIAssetStoreService& service, CAssetRevisionRequest request, CString* setId = GUCEF_NULL )
 {
     CAssetServiceDocument preview;
-    request.mode = CAssetRevisionRequest::ModePreview;
+    request.m_mode = CAssetRevisionRequest::ModePreview;
     if ( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, request, preview ) )
         return CString::Empty;
-    request.mode = CAssetRevisionRequest::ModeApply;
-    request.previewDigest = Text( preview.document, "previewDigest" );
+    request.m_mode = CAssetRevisionRequest::ModeApply;
+    request.m_previewDigest = Text( preview.document, "previewDigest" );
     CAssetServiceDocument applied;
     if ( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, request, applied ) )
         return CString::Empty;
@@ -492,8 +492,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
     CPrimaryAssetStore& store = *local.GetPrimaryStore();
     CAssetPackRecord pack;
     store.GetPack( packId, pack );
-    const CPackStorageLayout layout( pack.rootPath );
-    const CString root = store.GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CString root = store.GetLocationRoot( pack.m_locationId );
     const CString intermediate = layout.GetIntermediateFolder( root, CString::Empty );
     const CString cooked = layout.GetCookedFolder( root, CString::Empty );
     const CString treeId = AssetIdOf( store, packId, "SM_Tree_01" );
@@ -526,7 +526,7 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
         try
         {
             CAssetRevisionRequest request = MakePublish( packId, treeId, 0, "tail chain mapping" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
             CAssetServiceDocument preview;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.PublishRevision( CString::Empty, request, preview ) );
             const CDataNode& plan = preview.document;
@@ -544,10 +544,10 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             ASSERT_TRUE( !vfs.FileExists( rigMapPath ) && !vfs.DirExists( layout.GetRevisionsFolder( root ) + "/sets" ) );
             // notes are required, a path into the originals is refused
             CAssetRevisionRequest noNotes( request );
-            noNotes.notes = "\x01\x02";
+            noNotes.m_notes = "\x01\x02";
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, noNotes, again ) && "INVALID_NOTES" == Text( again.document, "problemCode" ) );
             CAssetRevisionRequest escape( request );
-            escape.assets[ 0 ].entries[ 0 ].relativePath = "../../original/SM_Tree_01.rigmap.json";
+            escape.m_assets[ 0 ].entries[ 0 ].relativePath = "../../original/SM_Tree_01.rigmap.json";
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, escape, again ) );
             ASSERT_TRUE( "UNSAFE_PATH" == Text( again.document, "problemCode" ) || "PATH_PATTERN" == Text( again.document, "problemCode" ) );
         }
@@ -561,8 +561,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
         try
         {
             CAssetRevisionRequest request = MakePublish( packId, treeId, 0, "tail chain mapping" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             CString setId;
             ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false, applied, &setId ) );
@@ -586,7 +586,7 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetRevisionFile( treeId, 1, entryKey, 10, 5, file ) && 5 == Number( file.document, "length" ) );
             // the revision belongs to its pack: the licence of the pack is what it was, never the owned class of an upload
             CAssetPackRecord after;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, after ) && "attribution" == after.licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, after ) && "attribution" == after.m_licence.m_licenceClass );
             g_localSignature = SignatureOf( service, treeId, store );
             ASSERT_TRUE( !g_localSignature.IsNULLOrEmpty() );
         }
@@ -601,33 +601,33 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
         {
             // the fast check
             CAssetRevisionRequest stale = MakePublish( packId, treeId, 0, "based on the original" );
-            stale.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapB ) );
+            stale.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapB ) );
             CAssetServiceDocument refused;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, stale, refused ) && "REVISION_CONFLICT" == Text( refused.document, "problemCode" ) );
             // the digest of the preview
             CAssetRevisionRequest request = MakePublish( packId, treeId, 1, "mapping B" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapB ) );
-            request.sourceVfsFolder = work;
-            request.mode = CAssetRevisionRequest::ModeApply;
-            request.previewDigest = "0000";
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapB ) );
+            request.m_sourceVfsFolder = work;
+            request.m_mode = CAssetRevisionRequest::ModeApply;
+            request.m_previewDigest = "0000";
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, request, refused ) && "PREVIEW_STALE" == Text( refused.document, "problemCode" ) );
 
             // two publications on the same base: the second waits for the pack and fails at the check under the slot
             hook.SetHold( true );
             CAssetServiceDocument preview;
-            request.mode = CAssetRevisionRequest::ModePreview;
+            request.m_mode = CAssetRevisionRequest::ModePreview;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.PublishRevision( CString::Empty, request, preview ) );
-            request.mode = CAssetRevisionRequest::ModeApply;
-            request.previewDigest = Text( preview.document, "previewDigest" );
+            request.m_mode = CAssetRevisionRequest::ModeApply;
+            request.m_previewDigest = Text( preview.document, "previewDigest" );
             CAssetServiceDocument first;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.PublishRevision( CString::Empty, request, first ) );
             CAssetRevisionRequest other = MakePublish( packId, treeId, 1, "mapping C" );
-            other.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
-            other.sourceVfsFolder = work;
-            other.mode = CAssetRevisionRequest::ModePreview;
+            other.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
+            other.m_sourceVfsFolder = work;
+            other.m_mode = CAssetRevisionRequest::ModePreview;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.PublishRevision( CString::Empty, other, preview ) );
-            other.mode = CAssetRevisionRequest::ModeApply;
-            other.previewDigest = Text( preview.document, "previewDigest" );
+            other.m_mode = CAssetRevisionRequest::ModeApply;
+            other.m_previewDigest = Text( preview.document, "previewDigest" );
             CAssetServiceDocument second;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.PublishRevision( CString::Empty, other, second ) );
             hook.SetHold( false );
@@ -657,8 +657,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             failing.insert( "SM_Tree_01" );
             hook.SetFailingAssets( failing );
             CAssetRevisionRequest request = MakePublish( packId, treeId, 2, "mapping C" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             CString setId;
             ASSERT_TRUE( "failed" == PreviewAndApply( service, request, false, applied, &setId ) );
@@ -732,9 +732,9 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             const Int64 now = Number( revisions.document, "currentRevision" );
             const CString script = "material SM_Tree_01_m\n{\n}\n";
             CAssetRevisionRequest request = MakePublish( packId, treeId, now, "material tweak" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "ogre-material", "SM_Tree_01_m.material", script, Sha256Of( BytesOf( "another base" ) ) ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "ogre-material", "SM_Tree_01_m.material", script, Sha256Of( BytesOf( "another base" ) ) ) );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false, applied ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetAssetRevisions( treeId, 0, 0, revisions ) && "true" == Text( revisions.document, "needsReview" ) );
@@ -743,8 +743,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             ASSERT_TRUE( "needs-review" == Text( *newest, "state" ) );
 
             CAssetRevisionRequest overlay = MakePublish( packId, rockId, 0, "rock material" );
-            overlay.assets[ 0 ].entries.push_back( MakeEntry( work, "ogre-material", "SM_Rock_01_m.material", "material SM_Rock_01_m\n{\n}\n", Sha256Of( BytesOf( "no such base" ) ) ) );
-            overlay.sourceVfsFolder = work;
+            overlay.m_assets[ 0 ].entries.push_back( MakeEntry( work, "ogre-material", "SM_Rock_01_m.material", "material SM_Rock_01_m\n{\n}\n", Sha256Of( BytesOf( "no such base" ) ) ) );
+            overlay.m_sourceVfsFolder = work;
             CString setId;
             ASSERT_TRUE( "failed" == PreviewAndApply( service, overlay, false, applied, &setId ) );
             CAssetServiceDocument set;
@@ -761,16 +761,16 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
         {
             const CString closedTree = AssetIdOf( store, restrictedId, "SM_Tree_01" );
             CAssetRevisionRequest request = MakePublish( restrictedId, closedTree, 0, "agent mapping" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
-            request.machine = true;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
+            request.m_machine = true;
             CAssetServiceDocument refused;
             ASSERT_TRUE( ASSETSTORE_STATUS_REFUSED == service.PublishRevision( CString::Empty, request, refused ) && "LICENCE_RESTRICTED" == Text( refused.document, "problemCode" ) );
-            request.machine = false;
-            request.sourceVfsFolder = work;
+            request.m_machine = false;
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false, applied ) );
             CAssetPackRecord closed;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( restrictedId, closed ) && closed.licence.HasRestriction( CAssetLicence::NoMachineLearning ) && "owned" != closed.licence.licenceClass );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( restrictedId, closed ) && closed.m_licence.HasRestriction( CAssetLicence::NoMachineLearning ) && "owned" != closed.m_licence.m_licenceClass );
         }
         catch ( ... )
         {
@@ -821,8 +821,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             CAssetServiceDocument tree;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.GetAssetRevisions( treeId, 0, 0, tree ) );
             CAssetRevisionRequest request = MakePublish( packId, treeId, Number( tree.document, "currentRevision" ), "after the crash" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapB ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapB ) );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false, applied ) );
             CString::StringVector journal;
@@ -852,8 +852,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             const CString reprocess = StartReprocess( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId );
             ASSERT_TRUE( !reprocess.IsNULLOrEmpty() && WaitForActive( hook, 1 ) );
             CAssetRevisionRequest request = MakePublish( packId, rockId, CurrentOf( service, rockId ), "rock mapping behind a reprocessing job" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapA ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapA ) );
+            request.m_sourceVfsFolder = work;
             CString setId;
             const CString publish = ApplyNoWait( service, request, &setId );
             ASSERT_TRUE( !publish.IsNULLOrEmpty() && "waiting for pack" == StateTextOf( service, publish ) );
@@ -865,8 +865,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             const Int64 rockNow = CurrentOf( service, rockId );
             hook.SetHold( true );
             CAssetRevisionRequest next = MakePublish( packId, rockId, rockNow, "rock mapping before a reprocessing job" );
-            next.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapB ) );
-            next.sourceVfsFolder = work;
+            next.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapB ) );
+            next.m_sourceVfsFolder = work;
             const CString first = ApplyNoWait( service, next, &setId );
             ASSERT_TRUE( !first.IsNULLOrEmpty() && WaitForActive( hook, 1 ) );
             const CString behind = StartReprocess( service, CAssetPipelineOperations::PackRegenerateIntermediate, packId );
@@ -890,11 +890,11 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             const CString rockMap = intermediate + "/SM_Rock_01.rigmap.json";
             const UInt32 calls = hook.GetCallCount();
             CAssetRevisionRequest request = MakePublish( packId, rockId, CurrentOf( service, rockId ), "a hand made level of detail" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapB ) );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "ogre-lod", "SM_Rock_01_lod1.mesh", "a level of detail of the rock" ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapB ) );
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "ogre-lod", "SM_Rock_01_lod1.mesh", "a level of detail of the rock" ) );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument preview;
-            request.mode = CAssetRevisionRequest::ModePreview;
+            request.m_mode = CAssetRevisionRequest::ModePreview;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.PublishRevision( CString::Empty, request, preview ) );
             ASSERT_TRUE( GUCEF_NULL != preview.document.FindChild( "plan" ) && "overlay" == Text( *preview.document.FindChild( "plan" ), "job" ) );
             CAssetServiceDocument applied;
@@ -960,8 +960,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             entry.targetId = "ogrenext";
             entry.cookerId = "assetcookerOGRENEXT";
             CAssetRevisionRequest request = MakePublish( packId, rockId, CurrentOf( service, rockId ), "a datablock of the second target" );
-            request.assets[ 0 ].entries.push_back( entry );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( entry );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             CString setId;
             ASSERT_TRUE( "failed" == PreviewAndApply( service, request, false, applied, &setId ) );
@@ -971,8 +971,8 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             // the base is in the area of the target: the entry is applied there, the other area keeps its file
             ASSERT_TRUE( WriteVfsFile( nextCooked + "/SM_Rock_01/" + hlmsName, baseText ) );
             request = MakePublish( packId, rockId, CurrentOf( service, rockId ), "a datablock of the second target" );
-            request.assets[ 0 ].entries.push_back( entry );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( entry );
+            request.m_sourceVfsFolder = work;
             ASSERT_TRUE( "applied" == PreviewAndApply( service, request, false, applied ) );
             ASSERT_TRUE( "{ \"datablock\": \"adjusted\" }" == ReadText( nextCooked + "/SM_Rock_01/" + hlmsName ) && baseText == ReadText( cooked + "/SM_Rock_01/" + hlmsName ) );
             SetOgreNextTargetEnabled( false );
@@ -1005,14 +1005,14 @@ RunLocalSuite( SRevisionServiceFixture& fixture )
             ASSERT_TRUE( treeSignature == SignatureOf( first, treeId, *static_cast< CLocalAssetStoreService& >( first ).GetPrimaryStore() ) );
             hook.SetHold( true );
             CAssetRevisionRequest tree = MakePublish( packId, treeId, CurrentOf( first, treeId ), "the tree before the restart" );
-            tree.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
-            tree.sourceVfsFolder = work;
+            tree.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapC ) );
+            tree.m_sourceVfsFolder = work;
             CString treeSet;
             const CString running = ApplyNoWait( first, tree, &treeSet );
             ASSERT_TRUE( !running.IsNULLOrEmpty() && WaitForActive( hook, 1 ) );
             CAssetRevisionRequest rock = MakePublish( packId, rockId, CurrentOf( first, rockId ), "the rock behind it" );
-            rock.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapC ) );
-            rock.sourceVfsFolder = work;
+            rock.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapC ) );
+            rock.m_sourceVfsFolder = work;
             CString rockSet;
             const CString waiting = ApplyNoWait( first, rock, &rockSet );
             ASSERT_TRUE( !waiting.IsNULLOrEmpty() && "waiting for pack" == StateTextOf( first, waiting ) );
@@ -1167,10 +1167,10 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
         try
         {
             CAssetRevisionRequest request = MakePublish( packId, treeId, 0, "tail chain mapping" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
-            request.sourceVfsFolder = work;
-            request.authorDevice = "forged-device";
-            request.authorClient = "the-reported-client";
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
+            request.m_sourceVfsFolder = work;
+            request.m_authorDevice = "forged-device";
+            request.m_authorClient = "the-reported-client";
             CAssetServiceDocument applied;
             CString setId;
             ASSERT_TRUE( "applied" == PreviewAndApply( *ownerPtr, request, false, applied, &setId ) );
@@ -1208,9 +1208,9 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
             big.SetDataSize( size );
             const CString content( static_cast< const char* >( big.GetConstBufferPtr() ), size );
             CAssetRevisionRequest request = MakePublish( packId, treeId, 1, "a large texture" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "texture-replacement", "SM_Tree_01.replace/bark.png", content ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Tree_01.rigmap.json", RigMapA ) );
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "texture-replacement", "SM_Tree_01.replace/bark.png", content ) );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             ASSERT_TRUE( "applied" == PreviewAndApply( *ownerPtr, request, false, applied ) );
             const CString entryKey = "intermediate/SM_Tree_01.replace/bark.png";
@@ -1243,8 +1243,8 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
         try
         {
             CAssetRevisionRequest request = MakePublish( packId, rockId, 0, "agent mapping" );
-            request.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapB ) );
-            request.sourceVfsFolder = work;
+            request.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapB ) );
+            request.m_sourceVfsFolder = work;
             CAssetServiceDocument applied;
             CString setId;
             ASSERT_TRUE( "applied" == PreviewAndApply( *mcpPtr, request, false, applied, &setId ) );
@@ -1259,9 +1259,9 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
 
             // the second machine publication of the pack within the hour is refused, and its preview says so before anybody is asked
             CAssetRevisionRequest again = MakePublish( packId, rockId, 1, "agent mapping C" );
-            again.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapC ) );
-            again.sourceVfsFolder = work;
-            again.mode = CAssetRevisionRequest::ModePreview;
+            again.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapC ) );
+            again.m_sourceVfsFolder = work;
+            again.m_mode = CAssetRevisionRequest::ModePreview;
             CAssetServiceDocument preview;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == mcpPtr->PublishRevision( CString::Empty, again, preview ) );
             ASSERT_TRUE( Text( preview.document, "applyRefused" ).HasSubstr( "maxPublishesPerPackPerHour" ) >= 0 );
@@ -1278,7 +1278,7 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == viewerPtr->GetAssetRevisions( rockId, 0, 0, history ) && 1 == Number( history.document, "currentRevision" ) );
             CAssetServiceDocument refused;
             CAssetRevisionRequest viewer = MakePublish( packId, rockId, 1, "viewer mapping" );
-            viewer.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapA ) );
+            viewer.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapA ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != viewerPtr->PublishRevision( CString::Empty, viewer, refused ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK != viewerPtr->SetCurrentRevision( CString::Empty, MakeCurrent( packId, rockId, 1, 0, "viewer" ), refused ) );
         }
@@ -1325,8 +1325,8 @@ RunRemoteSuite( SRevisionServiceFixture& fixture )
             for ( UInt32 p=0; p<2; ++p )
             {
                 CAssetRevisionRequest publish = MakePublish( packs[ p ], assets[ p ], 0, "a mapping" );
-                publish.assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapA ) );
-                publish.sourceVfsFolder = work;
+                publish.m_assets[ 0 ].entries.push_back( MakeEntry( work, "rig-mapping", "SM_Rock_01.rigmap.json", RigMapA ) );
+                publish.m_sourceVfsFolder = work;
                 CAssetServiceDocument applied;
                 ASSERT_TRUE( "applied" == PreviewAndApply( server, publish, false, applied ) );
             }
@@ -1509,20 +1509,20 @@ PerformRevisionServiceUnitTests( void )
                 ASSERT_TRUE( CAssetServiceOperations::IsKnown( (*k) ) );
             // a request reads back what it wrote
             CAssetRevisionRequest request;
-            request.mode = CAssetRevisionRequest::ModeApply;
-            request.packId = "pk1";
-            request.notes = "notes";
-            request.uploadId = "up1";
+            request.m_mode = CAssetRevisionRequest::ModeApply;
+            request.m_packId = "pk1";
+            request.m_notes = "notes";
+            request.m_uploadId = "up1";
             CAssetRevision item;
             item.assetId = "as1";
             item.parentRevision = 3;
             item.revertsTo = 2;
-            request.assets.push_back( item );
+            request.m_assets.push_back( item );
             CDataNode node( "request", GUCEF_DATATYPE_OBJECT );
             ASSERT_TRUE( request.Serialize( node, CDataNodeSerializableSettings() ) );
             CAssetRevisionRequest back;
-            ASSERT_TRUE( back.Deserialize( node, CDataNodeSerializableSettings() ) && back.IsApply() && 1 == back.assets.size() );
-            ASSERT_TRUE( 3 == back.assets[ 0 ].parentRevision && 2 == back.assets[ 0 ].revertsTo && "up1" == back.uploadId );
+            ASSERT_TRUE( back.Deserialize( node, CDataNodeSerializableSettings() ) && back.IsApply() && 1 == back.m_assets.size() );
+            ASSERT_TRUE( 3 == back.m_assets[ 0 ].parentRevision && 2 == back.m_assets[ 0 ].revertsTo && "up1" == back.m_uploadId );
         }
         catch ( ... )
         {

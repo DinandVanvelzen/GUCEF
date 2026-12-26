@@ -76,6 +76,11 @@
 #define GUCEF_VECTORGFX_CSPHEREROWWORK_H
 #endif /* GUCEF_VECTORGFX_CSPHEREROWWORK_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 #include "gucefVECTORGFX_DrawingIo.h"
 #include "gucefVECTORGFX_CSphereShader.h"
 
@@ -971,8 +976,6 @@ MixBytes( const UInt8* a, const UInt8* b, UInt32 x0, UInt32 x1, Float32 wx, Floa
     return ( 1.0f - wy ) * ( ( 1.0f - wx ) * a[ x0 ] + wx * a[ x1 ] ) + wy * ( ( 1.0f - wx ) * b[ x0 ] + wx * b[ x1 ] );
 }
 
-inline Float32 Clamp01( Float32 v ) { return v < 0.0f ? 0.0f : ( v > 1.0f ? 1.0f : v ); }
-
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1233,7 +1236,7 @@ CSphereShader::RenderFineRowFast( const CSphereSurface& surface, const CSphereFr
                 for ( UInt32 k=0; k<3; ++k )
                 {
                     const Float32 tinted = v[ k ] * colourScale * limb * ( hot[ k ] + ( 1.0f - hot[ k ] ) * limb );
-                    p[ k ] = Clamp01( ( 1.0f - (Float32) exp( (Float64) ( -exposure * tinted ) ) ) * exposureScale );
+                    p[ k ] = MATH::Clamp01( ( 1.0f - (Float32) exp( (Float64) ( -exposure * tinted ) ) ) * exposureScale );
                 }
                 p[ 3 ] = 1.0f;
             }
@@ -1273,7 +1276,7 @@ CSphereShader::RenderFineRowFast( const CSphereSurface& surface, const CSphereFr
                 const Float32 ax = v[ 3 ] * slopeInv, ay = v[ 4 ] * slopeInv;
                 const Float32 invn = 1.0f / (Float32) sqrt( (Float64) ( 1.0f + ax * ax + ay * ay ) );
                 const Float32 dotn = ( g.GetLightFacing() - ax * f.GetLightAlong() - ay * f.GetLightAcross() ) * invn;
-                const Float32 diff = Clamp01( ( dotn + wrap ) * invWrap ) * g.GetDaylight();
+                const Float32 diff = MATH::Clamp01( ( dotn + wrap ) * invWrap ) * g.GetDaylight();
                 Float32 rgb[ 3 ];
                 for ( UInt32 k=0; k<3; ++k )
                     rgb[ k ] = albedo[ k ] * ( ambient + diff * lightColour[ k ] + g.GetTerminatorGlow() * terminator[ k ] );
@@ -1298,7 +1301,7 @@ CSphereShader::RenderFineRowFast( const CSphereSurface& surface, const CSphereFr
                 }
                 if ( withEmissive && v[ 6 ] > 0.0f )
                 {
-                    const Float32 ev = Clamp01( v[ 6 ] * ( 1.0f / 255.0f ) );
+                    const Float32 ev = MATH::Clamp01( v[ 6 ] * ( 1.0f / 255.0f ) );
                     const Float32 e = ev * g.GetEmissiveVisibility() * emissiveStrength;
                     if ( lut )
                     {
@@ -1364,7 +1367,6 @@ CSphereShader::RenderRowsFast( const CSphereSurface& surface, const CSphereFrame
 //-------------------------------------------------------------------------*/
 
 namespace {
-
 
 /*-------------------------------------------------------------------------*/
 

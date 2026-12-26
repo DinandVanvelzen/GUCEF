@@ -94,11 +94,11 @@ FeedAttributeOr( const CPackageFeed& feed, const CORE::CString& name, const CORE
 
 /*-------------------------------------------------------------------------*/
 
-static std::vector< CORE::CString >
+static CORE::CString::StringVector
 ListEntries( const CORE::CString& dir, bool dirs )
 {GUCEF_TRACE;
 
-    std::vector< CORE::CString > result;
+    CORE::CString::StringVector result;
     CORE::SDI_Data* data = CORE::DI_First_Dir_Entry( dir.C_String() );
     if ( GUCEF_NULL != data )
     {
@@ -127,10 +127,10 @@ CopyTree( const CORE::CString& sourceDir, const CORE::CString& destDir )
         return false;
 
     bool success = true;
-    std::vector< CORE::CString > entries = ListEntries( sourceDir, false );
-    std::vector< CORE::CString > dirs = ListEntries( sourceDir, true );
+    CORE::CString::StringVector entries = ListEntries( sourceDir, false );
+    CORE::CString::StringVector dirs = ListEntries( sourceDir, true );
     entries.insert( entries.end(), dirs.begin(), dirs.end() );
-    std::vector< CORE::CString >::const_iterator i = entries.begin();
+    CORE::CString::StringVector::const_iterator i = entries.begin();
     while ( i != entries.end() )
     {
         CORE::CString source = CORE::CombinePath( sourceDir, (*i) );
@@ -184,7 +184,7 @@ class CConanEnvironment
         if ( CORE::CreateDirs( home ) )
         {
             // a home that has been used before has had the default remote removed already
-            std::vector< CORE::CString > args;
+            CORE::CString::StringVector args;
             if ( !CORE::FileExists( CORE::CombinePath( home, "remotes.json" ) ) )
             {
                 args.push_back( "remote" ); args.push_back( "remove" ); args.push_back( "conancenter" );
@@ -202,7 +202,7 @@ class CConanEnvironment
 
     const CORE::CString& GetHome( void ) const { return m_home; }
 
-    bool Run( const std::vector< CORE::CString >& args ) const
+    bool Run( const CORE::CString::StringVector& args ) const
     {GUCEF_TRACE;
 
         return CIPackageProvider::RunProgram( m_program, args, m_environment );
@@ -228,7 +228,7 @@ class CConanEnvironment
             return false;
         }
 
-        std::vector< CORE::CString > args;
+        CORE::CString::StringVector args;
         args.push_back( "cache" ); args.push_back( "restore" ); args.push_back( archivePath );
         return Run( args );
     }
@@ -257,8 +257,8 @@ FindPackageFolder( const CORE::CString& home )
 
     CORE::CString found;
     CORE::CString packagesDir = CORE::CombinePath( home, "p" );
-    std::vector< CORE::CString > folders = ListEntries( packagesDir, true );
-    std::vector< CORE::CString >::const_iterator i = folders.begin();
+    CORE::CString::StringVector folders = ListEntries( packagesDir, true );
+    CORE::CString::StringVector::const_iterator i = folders.begin();
     while ( i != folders.end() )
     {
         CORE::CString candidate = CORE::CombinePath( CORE::CombinePath( packagesDir, (*i) ), "p" );
@@ -366,7 +366,7 @@ CConanPackageProvider::Fetch( const CPackageFeed& feed          ,
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_CRITICAL, "ConanPackageProvider: Unable to run conan, is Conan 2 installed? (feed attribute Conan)" );
         return false;
     }
-    std::vector< CORE::CString > args;
+    CORE::CString::StringVector args;
     args.push_back( "download" ); args.push_back( package.location ); args.push_back( "-r" ); args.push_back( conan.GetRemote() );
     if ( !conan.Run( args ) )
     {
@@ -411,7 +411,7 @@ CConanPackageProvider::Verify( const CPackageFeed& feed      ,
         CConanEnvironment conan( feed, home );
         if ( conan.Restore( filePath ) )
         {
-            std::vector< CORE::CString > args;
+            CORE::CString::StringVector args;
             args.push_back( "cache" ); args.push_back( "path" ); args.push_back( package.location );
             found = conan.Run( args );
             if ( found )
@@ -453,29 +453,38 @@ CConanPackageProvider::GetManifestRevision( const CORE::CString& manifestPath, C
 
     // Conan: the package revision is the md5 of the "<path>: <md5>" lines of the manifest, each ended by a line end,
     // without the first line, which is the time the manifest was made
-    const std::string content = text.STL_String();
-    std::string summary;
-    size_t from = content.find( '\n' );
-    if ( from == std::string::npos )
+    CORE::Int32 from = text.HasChar( '\n', true );
+    if ( from < 0 )
         return false;
-    ++from;
-    while ( from < content.size() )
+    CORE::CString summary;
+    const char* raw = text.C_String();
+    const CORE::UInt32 totalBytes = text.ByteSize() > 0 ? text.ByteSize() - 1 : 0;
+    CORE::UInt32 pos = static_cast< CORE::UInt32 >( from ) + 1;
+    while ( pos < totalBytes )
     {
-        size_t end = content.find( '\n', from );
-        if ( end == std::string::npos )
-            end = content.size();
-        std::string line = content.substr( from, end - from );
-        if ( !line.empty() && '\r' == line[ line.size()-1 ] )
-            line.erase( line.size()-1 );
-        if ( !line.empty() )
-            summary += line + "\n";
-        from = end + 1;
+        CORE::UInt32 end = pos;
+        while ( end < totalBytes && '\n' != raw[ end ] )
+            ++end;
+        CORE::UInt32 lineLen = end - pos;
+        if ( lineLen > 0 && '\r' == raw[ pos + lineLen - 1 ] )
+            --lineLen;
+        if ( lineLen > 0 )
+        {
+            CORE::CString line;
+            line.Set( raw + pos, lineLen );
+            summary += line;
+            summary += '\n';
+        }
+        pos = end + 1;
     }
-    if ( summary.find( '\0' ) != std::string::npos )
-        return false;
+    const char* sumRaw = summary.C_String();
+    const CORE::UInt32 sumLen = summary.ByteSize() > 0 ? summary.ByteSize() - 1 : 0;
+    for ( CORE::UInt32 i = 0; i < sumLen; ++i )
+        if ( '\0' == sumRaw[ i ] )
+            return false;
 
     CORE::UInt8 digest[ 16 ];
-    CORE::md5fromstring( summary.c_str(), digest );
+    CORE::md5fromstring( summary.C_String(), digest );
     revision = CORE::Base16Encode( digest, 16 ).Lowercase();
     return true;
 }
@@ -535,8 +544,8 @@ CConanPackageProvider::Describe( const CPackageFeed& feed      ,
     if ( CORE::DirExists( CORE::CombinePath( CORE::CombinePath( shareDir, "projects" ), "CMake" ) ) )
         content.buildFilesDir = shareDir;
     CORE::CString modulesDir = CORE::CombinePath( shareDir, "modules" );
-    std::vector< CORE::CString > moduleDirs = ListEntries( modulesDir, true );
-    std::vector< CORE::CString >::const_iterator m = moduleDirs.begin();
+    CORE::CString::StringVector moduleDirs = ListEntries( modulesDir, true );
+    CORE::CString::StringVector::const_iterator m = moduleDirs.begin();
     while ( m != moduleDirs.end() )
     {
         CORE::CString definitionFile = CORE::CombinePath( CORE::CombinePath( modulesDir, (*m) ), "ModuleInfo.xml" );

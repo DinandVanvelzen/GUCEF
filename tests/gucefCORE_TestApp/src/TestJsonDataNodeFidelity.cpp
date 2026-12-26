@@ -1296,7 +1296,7 @@ PerformVariantTypeTests( void )
     GUCEF_TESTFW_TESTCASE( "JSON writer: floating point values that are not finite are written as text, the document stays valid" )
         try
         {
-            const Float64 zero = 0.0;
+            volatile Float64 zero = 0.0;
             const Float64 infinity = 1.0 / zero;
             const Float64 notANumber = zero / zero;
 

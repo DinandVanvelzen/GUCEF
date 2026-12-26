@@ -336,7 +336,7 @@ PerformMcpLegacyTests( void )
             // without legacy support initialize gets -32022 naming the modern versions
             CMcpTestRig modernOnly;
             COM::CMcpServerSettings settings = modernOnly.server->GetSettings();
-            settings.supportLegacy = false;
+            settings.m_supportLegacy = false;
             modernOnly.SetSettings( settings );
             ASSERT_TRUE( modernOnly.Call( "1", McpTestLegacyRequest( "1", "initialize", InitializeParams ), response ) && -32022 == McpTestErrorCode( response ) );
             const CORE::CDataNode* data = McpTestErrorData( response );

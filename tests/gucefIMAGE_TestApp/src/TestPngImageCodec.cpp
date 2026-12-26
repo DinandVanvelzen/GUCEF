@@ -921,6 +921,132 @@ TestImagePluginTakesPrecedence( void )
 
 /*-------------------------------------------------------------------------*/
 
+static UInt8
+TestPaethPredictor( UInt8 a, UInt8 b, UInt8 c )
+{
+    const Int32 p = (Int32) a + (Int32) b - (Int32) c;
+    const Int32 pa = p >= (Int32) a ? p - (Int32) a : (Int32) a - p;
+    const Int32 pb = p >= (Int32) b ? p - (Int32) b : (Int32) b - p;
+    const Int32 pc = p >= (Int32) c ? p - (Int32) c : (Int32) c - p;
+    if ( pa <= pb && pa <= pc )
+        return a;
+    if ( pb <= pc )
+        return b;
+    return c;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static bool
+UnfilterPngRows( const CORE::CDynamicBuffer& raw, UInt32 width, UInt32 height, UInt32 channels, CORE::CDynamicBuffer& pixelsOut )
+{
+    const UInt32 rowBytes = width * channels;
+    if ( raw.GetDataSize() != ( rowBytes + 1 ) * height )
+        return false;
+
+    pixelsOut.Clear();
+    pixelsOut.SetDataSize( rowBytes * height );
+    const UInt8* src = static_cast< const UInt8* >( raw.GetConstBufferPtr() );
+    UInt8* dst = static_cast< UInt8* >( pixelsOut.GetBufferPtr() );
+    for ( UInt32 y=0; y<height; ++y )
+    {
+        const UInt8 filter = src[ (size_t) y * ( rowBytes + 1 ) ];
+        const UInt8* inRow = src + (size_t) y * ( rowBytes + 1 ) + 1;
+        UInt8* outRow = dst + (size_t) y * rowBytes;
+        const UInt8* prevRow = y > 0 ? dst + (size_t) ( y - 1 ) * rowBytes : GUCEF_NULL;
+        for ( UInt32 i=0; i<rowBytes; ++i )
+        {
+            const UInt8 a = i >= channels ? outRow[ i - channels ] : 0;
+            const UInt8 b = GUCEF_NULL != prevRow ? prevRow[ i ] : 0;
+            const UInt8 c = ( GUCEF_NULL != prevRow && i >= channels ) ? prevRow[ i - channels ] : 0;
+            switch ( filter )
+            {
+                case 0: outRow[ i ] = inRow[ i ]; break;
+                case 1: outRow[ i ] = (UInt8) ( inRow[ i ] + a ); break;
+                case 2: outRow[ i ] = (UInt8) ( inRow[ i ] + b ); break;
+                case 3: outRow[ i ] = (UInt8) ( inRow[ i ] + (UInt8) ( ( (UInt32) a + (UInt32) b ) >> 1 ) ); break;
+                case 4: outRow[ i ] = (UInt8) ( inRow[ i ] + TestPaethPredictor( a, b, c ) ); break;
+                default: return false;
+            }
+        }
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestAdaptiveFiltering( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "PNG codec: adaptive filtering round-trips byte-exact, rejects invalid filter, and shrinks gradients" )
+        try
+        {
+            IMAGE::CPixelMap gradient( GUCEF_NULL, 64, 64, IMAGE::PSF_RGBA, DATATYPE_UINT8 );
+            UInt8* pixels = static_cast< UInt8* >( gradient.GetDataPtr() );
+            for ( UInt32 y=0; y<64; ++y )
+            {
+                for ( UInt32 x=0; x<64; ++x )
+                {
+                    UInt8* px = pixels + (size_t) ( y * 64 + x ) * 4;
+                    px[ 0 ] = (UInt8) ( x * 4 );
+                    px[ 1 ] = (UInt8) ( y * 4 );
+                    px[ 2 ] = (UInt8) ( ( x * 2 + y * 2 ) & 255 );
+                    px[ 3 ] = 255;
+                }
+            }
+
+            CORE::CDynamicBuffer nonePng;
+            CORE::CDynamicBuffer adaptivePng;
+            CORE::CString problem;
+            ASSERT_TRUE( IMAGE::CPngImageCodec::EncodePixelMap( gradient, nonePng, problem, false ) );
+            ASSERT_TRUE( IMAGE::CPngImageCodec::EncodePixelMap( gradient, adaptivePng, problem, true ) );
+
+            SPngWalk walk;
+            ASSERT_TRUE( WalkPng( adaptivePng, walk ) && 64 == walk.width && 64 == walk.height && 6 == walk.colourType );
+
+            // Verify byte-exact unfiltering via zlib codec if available, or stored blocks
+            CORE::CDynamicBuffer raw;
+            bool inflated = InflateWithRegistryCodec( walk.zlibStream, raw );
+            if ( !inflated && StartsWithStoredBlock( walk.zlibStream ) )
+                inflated = InflateStoredBlocks( walk.zlibStream, raw );
+            if ( inflated )
+            {
+                CORE::CDynamicBuffer restored;
+                ASSERT_TRUE( UnfilterPngRows( raw, 64, 64, 4, restored ) );
+                ASSERT_TRUE( restored.GetDataSize() == gradient.GetTotalSizeInBytes() );
+                ASSERT_TRUE( 0 == memcmp( restored.GetConstBufferPtr(), gradient.GetDataPtr(), gradient.GetTotalSizeInBytes() ) );
+                if ( !StartsWithStoredBlock( walk.zlibStream ) )
+                    ASSERT_TRUE( adaptivePng.GetDataSize() < nonePng.GetDataSize() );
+            }
+
+            // Encode( source, dest, params ) accepts "adaptive" and rejects unknown filter values
+            IMAGE::CPngImageCodec codec;
+            IMAGE::CImage image( IMAGE::TPixelMapPtr( GUCEF_NEW IMAGE::CPixelMap( gradient ) ) );
+            CORE::CDynamicBuffer paramPng;
+            CORE::CDynamicBufferAccess paramOut( &paramPng, false );
+            CORE::CValueList params;
+            params.Set( "filter", CORE::CString( "adaptive" ) );
+            ASSERT_TRUE( codec.Encode( image, paramOut, params ) );
+            ASSERT_TRUE( paramPng.GetDataSize() == adaptivePng.GetDataSize() );
+            ASSERT_TRUE( 0 == memcmp( paramPng.GetConstBufferPtr(), adaptivePng.GetConstBufferPtr(), adaptivePng.GetDataSize() ) );
+
+            CORE::CDynamicBuffer badPng;
+            CORE::CDynamicBufferAccess badOut( &badPng, false );
+            params.SetAllowMultipleValues( false );
+            params.Set( "filter", CORE::CString( "bogus" ) );
+            ASSERT_FALSE( codec.Encode( image, badOut, params ) );
+            ASSERT_TRUE( 0 == badPng.GetDataSize() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 PerformPngImageCodecTests( void )
 {GUCEF_TRACE;
@@ -936,6 +1062,7 @@ PerformPngImageCodecTests( void )
     TestBuiltInCodecInTheRegistry();
     TestCompressedEncoding();
     TestImagePluginTakesPrecedence();
+    TestAdaptiveFiltering();
 }
 
 /*-------------------------------------------------------------------------*/

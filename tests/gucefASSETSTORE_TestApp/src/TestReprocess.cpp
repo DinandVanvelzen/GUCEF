@@ -446,7 +446,7 @@ const CAssetRecord*
 FindAsset( const TAssetRecordVector& assets, const CString& name )
 {
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].name == name )
+        if ( assets[ a ].m_name == name )
             return &assets[ a ];
     return GUCEF_NULL;
 }
@@ -505,21 +505,21 @@ PublishRigMapping( CIAssetStoreService& service, const CString& packId, const CS
     if ( ASSETSTORE_STATUS_OK != service.GetAssetRevisions( assetId, 0, 0, revisions ) )
         return "no-revisions";
     CAssetRevisionRequest request;
-    request.packId = packId;
-    request.notes = "a rig mapping";
-    request.caller = "test-owner";
-    request.sourceVfsFolder = work;
+    request.m_packId = packId;
+    request.m_notes = "a rig mapping";
+    request.m_caller = "test-owner";
+    request.m_sourceVfsFolder = work;
     CAssetRevision item;
     item.assetId = assetId;
     item.parentRevision = revisions.document.GetAttributeValueOrChildValueByName( "currentRevision" ).AsInt64( 0, true );
     item.entries.push_back( entry );
-    request.assets.push_back( item );
+    request.m_assets.push_back( item );
     CAssetServiceDocument preview;
-    request.mode = CAssetRevisionRequest::ModePreview;
+    request.m_mode = CAssetRevisionRequest::ModePreview;
     if ( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, request, preview ) )
         return "preview:" + preview.message;
-    request.mode = CAssetRevisionRequest::ModeApply;
-    request.previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CString::Empty, true );
+    request.m_mode = CAssetRevisionRequest::ModeApply;
+    request.m_previewDigest = preview.document.GetAttributeValueOrChildValueByName( "previewDigest" ).AsString( CString::Empty, true );
     CAssetServiceDocument applied;
     if ( ASSETSTORE_STATUS_OK != service.PublishRevision( CString::Empty, request, applied ) )
         return "apply:" + applied.message;
@@ -550,8 +550,8 @@ AssetIdByName( CPrimaryAssetStore& store, const CString& packId, const CString& 
     TAssetRecordVector assets;
     store.GetAssets( packId, assets );
     for ( size_t a=0; a<assets.size(); ++a )
-        if ( assets[ a ].name == name )
-            return assets[ a ].assetId;
+        if ( assets[ a ].m_name == name )
+            return assets[ a ].m_assetId;
     return CString::Empty;
 }
 
@@ -587,9 +587,9 @@ RunReprocessSuite( SReprocessFixture& fixture )
         try
         {
             CAssetLibrarySyncProfile profile;
-            profile.reservePercent = 0;
-            profile.reserveBytes = 0;
-            profile.indexAfter = false;
+            profile.m_reservePercent = 0;
+            profile.m_reserveBytes = 0;
+            profile.m_indexAfter = false;
             CAssetServiceResult set;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == service.SetSyncProfile( CString::Empty, ReproStoreId, profile, set ) );
             CAssetLibrarySyncSpec spec;
@@ -605,9 +605,9 @@ RunReprocessSuite( SReprocessFixture& fixture )
             packId = CurrentPackOfItem( store );
             ASSERT_TRUE( !packId.IsNULLOrEmpty() );
             CAssetPackRecord pack;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && CAssetConversionRecord::OutcomeConverted == pack.conversion.outcome );
-            const CPackStorageLayout layout( pack.rootPath );
-            const CString root = store.GetLocationRoot( pack.locationId );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && CAssetConversionRecord::OutcomeConverted == pack.m_conversion.outcome );
+            const CPackStorageLayout layout( pack.m_rootPath );
+            const CString root = store.GetLocationRoot( pack.m_locationId );
             intermediate = layout.GetIntermediateFolder( root, CString::Empty );
             cooked = layout.GetCookedFolder( root, CString::Empty );
             generations = layout.GetGenerationsFolder( root );
@@ -697,7 +697,7 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( "converted SM_Rock_01 v1" == ReadText( intermediate + "/SM_Rock_01.gltf" ) && "cooked SM_Rock_01 v1" == ReadText( cooked + "/SM_Rock_01.mesh" ) );
             ASSERT_TRUE( "converted SM_Rock_01 v2" == ReadText( generations + "/previous/intermediate/SM_Rock_01.gltf" ) );
             TAssetRecordVector assets;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && GUCEF_NULL != FindAsset( assets, "SM_Rock_01" ) && !FindAsset( assets, "SM_Rock_01" )->convertedPath.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && GUCEF_NULL != FindAsset( assets, "SM_Rock_01" ) && !FindAsset( assets, "SM_Rock_01" )->m_convertedPath.IsNULLOrEmpty() );
             ASSERT_TRUE( 1 == CountHistory( service, packId, "reprocess:rollback" ) );
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == RunJob( service, MakeReprocess( CAssetPipelineOperations::ReprocessRollback, packId ), job, result ) );
             ASSERT_TRUE( "converted SM_Rock_01 v2" == ReadText( intermediate + "/SM_Rock_01.gltf" ) && "converted SM_Rock_01 v1" == ReadText( generations + "/previous/intermediate/SM_Rock_01.gltf" ) );
@@ -722,7 +722,7 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( ASSETJOB_STATE_FAILED == job.state );
             ASSERT_TRUE( "converted SM_Rock_01 v2" == ReadText( intermediate + "/SM_Rock_01.gltf" ) && "converted SM_Rock_01 v1" == ReadText( generations + "/previous/intermediate/SM_Rock_01.gltf" ) );
             CAssetPackRecord after;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, after ) && after.conversion.outcome == before.conversion.outcome && after.state == before.state );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, after ) && after.m_conversion.outcome == before.m_conversion.outcome && after.m_state == before.m_state );
             ASSERT_TRUE( "false" == Text( result.document, "intermediate/replaced" ) );
         }
         catch ( ... )
@@ -780,7 +780,7 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state && "converted SM_Rock_01 v4" == ReadText( intermediate + "/SM_Rock_01.gltf" ) );
             ASSERT_TRUE( 1 == Number( result.document, "after/failed" ) && 1 == Number( result.document, "changes/regressedCount" ) );
             TAssetRecordVector assets;
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && FindAsset( assets, "SM_Tree_01" )->convertedPath.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && FindAsset( assets, "SM_Tree_01" )->m_convertedPath.IsNULLOrEmpty() );
 
             // the importer "improved": only the failed asset runs, and it improves
             hook.SetFailingAssets( CString::StringSet() );
@@ -793,7 +793,7 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( ASSETJOB_STATE_DONE == job.state && 1 == hook.GetLastRequest().assetGlobs.size() && "SM_Tree_01.fbx" == hook.GetLastRequest().assetGlobs[ 0 ] );
             ASSERT_TRUE( 1 == Number( result.document, "changes/improvedCount" ) && 0 == Number( result.document, "after/failed" ) && 2 == Number( result.document, "after/converted" ) );
             ASSERT_TRUE( "converted SM_Tree_01 v5" == ReadText( intermediate + "/SM_Tree_01.gltf" ) && "converted SM_Rock_01 v4" == ReadText( intermediate + "/SM_Rock_01.gltf" ) );
-            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && !FindAsset( assets, "SM_Tree_01" )->convertedPath.IsNULLOrEmpty() );
+            ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) && !FindAsset( assets, "SM_Tree_01" )->m_convertedPath.IsNULLOrEmpty() );
         }
         catch ( ... )
         {
@@ -809,9 +809,9 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, pack ) && ASSETSTORE_STATUS_OK == store.GetAssets( packId, assets ) );
             const CAssetRecord* tree = FindAsset( assets, "SM_Tree_01" );
             ASSERT_TRUE( GUCEF_NULL != tree );
-            const CString treeId = GUCEF_NULL != tree ? tree->assetId : CString::Empty;
-            const CPackStorageLayout layout( pack.rootPath );
-            const CString root = store.GetLocationRoot( pack.locationId );
+            const CString treeId = GUCEF_NULL != tree ? tree->m_assetId : CString::Empty;
+            const CPackStorageLayout layout( pack.m_rootPath );
+            const CString root = store.GetLocationRoot( pack.m_locationId );
             const CString uploads = root + "/staging/revision-uploads";
             CAssetRevisionWriter writer( layout, root, CAssetStoreGlobal::Instance()->GetAdjustmentKindTable(), CAssetStoreGlobal::Instance()->GetTargetTable() );
             CString code, problem;
@@ -1033,7 +1033,7 @@ RunReprocessSuite( SReprocessFixture& fixture )
             CAssetPackRecord oldPack;
             CAssetPackRecord newPack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( packId, oldPack ) && ASSETSTORE_STATUS_OK == store.GetPack( newPackId, newPack ) );
-            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == newPack.conversion.outcome );
+            ASSERT_TRUE( CAssetConversionRecord::OutcomeConverted == newPack.m_conversion.outcome );
             ASSERT_TRUE( vfs.FileExists( originalRock ) );
             // the superseded pack is not downloaded again
             CAssetServiceDocument again;
@@ -1058,8 +1058,8 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( 0 == CurrentRevisionOf( service, newRock ) );
             CAssetPackRecord newPack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( newPackId, newPack ) );
-            const CPackStorageLayout newLayout( newPack.rootPath );
-            const CString newIntermediate = newLayout.GetIntermediateFolder( store.GetLocationRoot( newPack.locationId ), CString::Empty );
+            const CPackStorageLayout newLayout( newPack.m_rootPath );
+            const CString newIntermediate = newLayout.GetIntermediateFolder( store.GetLocationRoot( newPack.m_locationId ), CString::Empty );
             ASSERT_TRUE( !vfs.FileExists( newIntermediate + "/SM_Rock_01.rigmap.json" ) );
             const CString newMapping = "{ \"format\": \"gucef.rigmap\", \"bones\": \"new rock\" }";
             ASSERT_TRUE( "applied" == PublishRigMapping( service, newPackId, newRock, "SM_Rock_01.rigmap.json", newMapping, revisionWork ) );
@@ -1179,8 +1179,8 @@ RunReprocessSuite( SReprocessFixture& fixture )
             memberPackId = ingested.packId;
             CAssetPackRecord pack;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( memberPackId, pack ) );
-            const CPackStorageLayout layout( pack.rootPath );
-            const CString root = store.GetLocationRoot( pack.locationId );
+            const CPackStorageLayout layout( pack.m_rootPath );
+            const CString root = store.GetLocationRoot( pack.m_locationId );
             memberOriginal = layout.GetOriginalFolder( root );
             memberIntermediate = layout.GetIntermediateFolder( root, CString::Empty );
             memberCooked = layout.GetCookedFolder( root, CString::Empty );
@@ -1445,8 +1445,8 @@ RunReprocessSuite( SReprocessFixture& fixture )
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( memberPackId, before ) );
             CString innerId;
             for ( size_t a=0; a<before.size(); ++a )
-                if ( before[ a ].originalPath.EndsWith( innerMember ) )
-                    innerId = before[ a ].assetId;
+                if ( before[ a ].m_originalPath.EndsWith( innerMember ) )
+                    innerId = before[ a ].m_assetId;
             ASSERT_TRUE( !innerId.IsNULLOrEmpty() );
             CAssetPackRecord packBefore;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( memberPackId, packBefore ) );
@@ -1480,11 +1480,11 @@ RunReprocessSuite( SReprocessFixture& fixture )
                 ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetAssets( memberPackId, after ) && after.size() == before.size() );
                 innerId.Clear();
                 for ( size_t a=0; a<after.size(); ++a )
-                    if ( after[ a ].originalPath.EndsWith( innerMember ) && after[ a ].sizeBytes == (Int64) innerBytes.GetDataSize() )
-                        innerId = after[ a ].assetId;
+                    if ( after[ a ].m_originalPath.EndsWith( innerMember ) && after[ a ].m_sizeBytes == (Int64) innerBytes.GetDataSize() )
+                        innerId = after[ a ].m_assetId;
                 ASSERT_TRUE( !innerId.IsNULLOrEmpty() );
                 CAssetPackRecord packAfter;
-                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( memberPackId, packAfter ) && packAfter.state == packBefore.state && packAfter.stateReason == packBefore.stateReason );
+                ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( memberPackId, packAfter ) && packAfter.m_state == packBefore.m_state && packAfter.m_stateReason == packBefore.m_stateReason );
             }
         }
         catch ( ... )
@@ -1539,9 +1539,9 @@ RunReprocessRemoteSuite( SReprocessFixture& fixture )
         try
         {
             CAssetLibrarySyncProfile profile;
-            profile.reservePercent = 0;
-            profile.reserveBytes = 0;
-            profile.indexAfter = false;
+            profile.m_reservePercent = 0;
+            profile.m_reserveBytes = 0;
+            profile.m_indexAfter = false;
             CAssetServiceResult set;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == ownerPtr->SetSyncProfile( CString::Empty, ReproStoreId, profile, set ) );
             CAssetLibrarySyncSpec spec;
@@ -2228,8 +2228,8 @@ RunReprocessSecondTargetSuite( SReprocessFixture& fixture )
     VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
     CAssetPackRecord pack;
     store.GetPack( packId, pack );
-    const CPackStorageLayout layout( pack.rootPath );
-    const CString root = store.GetLocationRoot( pack.locationId );
+    const CPackStorageLayout layout( pack.m_rootPath );
+    const CString root = store.GetLocationRoot( pack.m_locationId );
     const CString cooked = layout.GetCookedFolder( root, CString::Empty, "ogre" );
     const CString nextCooked = layout.GetCookedFolder( root, CString::Empty, "ogrenext" );
     const CString generations = layout.GetGenerationsFolder( root );
@@ -2330,7 +2330,7 @@ RunReprocessSecondTargetSuite( SReprocessFixture& fixture )
             hook.SetIndexMode( CTestConverterHook::INDEX_BUILD );
             CAssetPackRecord other;
             ASSERT_TRUE( ASSETSTORE_STATUS_OK == store.GetPack( otherId, other ) );
-            const CPackStorageLayout otherLayout( other.rootPath );
+            const CPackStorageLayout otherLayout( other.m_rootPath );
             ASSERT_TRUE( WriteVfsFile( cooked + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_one\", \"source\": \"a\" } ] }" ) );
             ASSERT_TRUE( WriteVfsFile( nextCooked + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_two\", \"source\": \"a\" } ] }" ) );
             ASSERT_TRUE( WriteVfsFile( otherLayout.GetCookedFolder( root, CString::Empty, "ogre" ) + "/material-names.json", "{ \"names\": [ { \"name\": \"shared_two\", \"source\": \"b\" } ] }" ) );

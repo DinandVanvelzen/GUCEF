@@ -29,6 +29,11 @@
 #define GUCEF_MATERIAL_CCLOUDNOISE_H
 #endif /* GUCEF_MATERIAL_CCLOUDNOISE_H ? */
 
+#ifndef GUCEF_MATH_SCALARFUNCTIONS_H
+#include "gucefMATH_ScalarFunctions.h"
+#define GUCEF_MATH_SCALARFUNCTIONS_H
+#endif /* GUCEF_MATH_SCALARFUNCTIONS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -196,12 +201,6 @@ class CWorleyGrid
     GUCEF::vector< Float32 > m_points;
 };
 
-inline UInt8
-ToByte( Float32 v )
-{
-    return (UInt8) ( Saturate( v ) * 255.0f + 0.5f );
-}
-
 /** A weighted sum of three Worley octaves ( 0.625, 0.25, 0.125 ) */
 inline Float32
 WorleyFbm( Float32 a, Float32 b, Float32 c )
@@ -268,10 +267,10 @@ CCloudNoise::GenerateShapeVolume( UInt32 seed, UInt32 size, TByteVector& texels,
                 const Float32 perlinUnit = Saturate( 0.5f + 0.5f * perlin / 0.875f );
 
                 const Float32 low = WorleyFbm( w4, w8, w16 );
-                result[ index++ ] = ToByte( 0.5f * ( perlinUnit + low ) );
-                result[ index++ ] = ToByte( low );
-                result[ index++ ] = ToByte( WorleyFbm( w8, w16, w32 ) );
-                result[ index++ ] = ToByte( WorleyFbm( w16, w32, w64 ) );
+                result[ index++ ] = MATH::NormalizedToByte( 0.5f * ( perlinUnit + low ) );
+                result[ index++ ] = MATH::NormalizedToByte( low );
+                result[ index++ ] = MATH::NormalizedToByte( WorleyFbm( w8, w16, w32 ) );
+                result[ index++ ] = MATH::NormalizedToByte( WorleyFbm( w16, w32, w64 ) );
             }
         }
     }
@@ -314,7 +313,7 @@ CCloudNoise::GenerateDetailVolume( UInt32 seed, UInt32 size, TByteVector& texels
                     const CWorleyGrid& b = grids[ channel * 3 + 1 ];
                     const CWorleyGrid& c = grids[ channel * 3 + 2 ];
                     const Float32 fa = (Float32) a.GetCells(), fb = (Float32) b.GetCells(), fc = (Float32) c.GetCells();
-                    result[ index++ ] = ToByte( WorleyFbm( a.Billow( px * fa, py * fa, pz * fa ),
+                    result[ index++ ] = MATH::NormalizedToByte( WorleyFbm( a.Billow( px * fa, py * fa, pz * fa ),
                                                            b.Billow( px * fb, py * fb, pz * fb ),
                                                            c.Billow( px * fc, py * fc, pz * fc ) ) );
                 }

@@ -186,8 +186,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CVoicePlayoutSource : public IAudioSource
     private:
 
     /** A frame on its way from the network thread to the audio thread */
-    struct SInboundFrame
+    class SInboundFrame
     {
+        public:
+
         CVoiceFrame frame;
         UInt64 arrivalTimeInUs;
         UInt32 generation;          /**< the reset generation it was pushed in */

@@ -46,7 +46,7 @@ namespace NUGETPACKAGES {
 //-------------------------------------------------------------------------*/
 
 static const CJsonValue g_nullValue;
-static const std::string g_emptyString;
+static const CORE::CString g_emptyString;
 static const CJsonValue::TArray g_emptyArray;
 static const CJsonValue::TObject g_emptyObject;
 
@@ -57,8 +57,9 @@ class CJsonParser
 {
     public:
 
-    CJsonParser( const std::string& text )
-        : m_text( text )
+    CJsonParser( const CORE::CString& text )
+        : m_text( text.C_String() )
+        , m_len( text.ByteSize() > 0 ? text.ByteSize() - 1 : 0 )
         , m_pos( 0 )
     {GUCEF_TRACE;
     }
@@ -67,12 +68,12 @@ class CJsonParser
     {GUCEF_TRACE;
 
         // a UTF-8 byte order mark is not part of the JSON text
-        if ( m_text.size() >= 3 && (unsigned char) m_text[ 0 ] == 0xEF && (unsigned char) m_text[ 1 ] == 0xBB && (unsigned char) m_text[ 2 ] == 0xBF )
+        if ( m_len >= 3 && (unsigned char) m_text[ 0 ] == 0xEF && (unsigned char) m_text[ 1 ] == 0xBB && (unsigned char) m_text[ 2 ] == 0xBF )
             m_pos = 3;
         if ( !ParseValue( result, 0 ) )
             return false;
         SkipWhitespace();
-        return m_pos == m_text.size();
+        return m_pos == m_len;
     }
 
     private:
@@ -80,7 +81,7 @@ class CJsonParser
     void SkipWhitespace( void )
     {GUCEF_TRACE;
 
-        while ( m_pos < m_text.size() )
+        while ( m_pos < m_len )
         {
             const char c = m_text[ m_pos ];
             if ( c != ' ' && c != '\t' && c != '\n' && c != '\r' )
@@ -95,7 +96,7 @@ class CJsonParser
         size_t i = 0;
         while ( literal[ i ] != '\0' )
         {
-            if ( m_pos + i >= m_text.size() || m_text[ m_pos + i ] != literal[ i ] )
+            if ( m_pos + i >= m_len || m_text[ m_pos + i ] != literal[ i ] )
                 return false;
             ++i;
         }
@@ -103,37 +104,42 @@ class CJsonParser
         return true;
     }
 
-    static void AppendUtf8( std::string& out, unsigned long codePoint )
+    static void AppendUtf8( CORE::CString& out, unsigned long codePoint )
     {GUCEF_TRACE;
 
+        char buf[ 4 ];
+        UInt32 count = 0;
         if ( codePoint < 0x80 )
-            out += (char) codePoint;
+        {
+            buf[ count++ ] = (char) codePoint;
+        }
         else
         if ( codePoint < 0x800 )
         {
-            out += (char) ( 0xC0 | ( codePoint >> 6 ) );
-            out += (char) ( 0x80 | ( codePoint & 0x3F ) );
+            buf[ count++ ] = (char) ( 0xC0 | ( codePoint >> 6 ) );
+            buf[ count++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
         }
         else
         if ( codePoint < 0x10000 )
         {
-            out += (char) ( 0xE0 | ( codePoint >> 12 ) );
-            out += (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-            out += (char) ( 0x80 | ( codePoint & 0x3F ) );
+            buf[ count++ ] = (char) ( 0xE0 | ( codePoint >> 12 ) );
+            buf[ count++ ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
+            buf[ count++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
         }
         else
         {
-            out += (char) ( 0xF0 | ( codePoint >> 18 ) );
-            out += (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) );
-            out += (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
-            out += (char) ( 0x80 | ( codePoint & 0x3F ) );
+            buf[ count++ ] = (char) ( 0xF0 | ( codePoint >> 18 ) );
+            buf[ count++ ] = (char) ( 0x80 | ( ( codePoint >> 12 ) & 0x3F ) );
+            buf[ count++ ] = (char) ( 0x80 | ( ( codePoint >> 6 ) & 0x3F ) );
+            buf[ count++ ] = (char) ( 0x80 | ( codePoint & 0x3F ) );
         }
+        out.Append( buf, count );
     }
 
     bool ParseHex4( unsigned long& value )
     {GUCEF_TRACE;
 
-        if ( m_pos + 4 > m_text.size() )
+        if ( m_pos + 4 > m_len )
             return false;
         value = 0;
         for ( size_t i=0; i<4; ++i )
@@ -155,14 +161,14 @@ class CJsonParser
         return true;
     }
 
-    bool ParseString( std::string& result )
+    bool ParseString( CORE::CString& result )
     {GUCEF_TRACE;
 
-        if ( m_pos >= m_text.size() || m_text[ m_pos ] != '"' )
+        if ( m_pos >= m_len || m_text[ m_pos ] != '"' )
             return false;
         ++m_pos;
-        result.clear();
-        while ( m_pos < m_text.size() )
+        result.Clear();
+        while ( m_pos < m_len )
         {
             const char c = m_text[ m_pos++ ];
             if ( c == '"' )
@@ -174,7 +180,7 @@ class CJsonParser
                 result += c;
                 continue;
             }
-            if ( m_pos >= m_text.size() )
+            if ( m_pos >= m_len )
                 return false;
             const char escaped = m_text[ m_pos++ ];
             switch ( escaped )
@@ -211,35 +217,35 @@ class CJsonParser
         return false;
     }
 
-    bool ParseNumber( std::string& result )
+    bool ParseNumber( CORE::CString& result )
     {GUCEF_TRACE;
 
         const size_t start = m_pos;
-        if ( m_pos < m_text.size() && m_text[ m_pos ] == '-' )
+        if ( m_pos < m_len && m_text[ m_pos ] == '-' )
             ++m_pos;
         size_t digits = 0;
-        while ( m_pos < m_text.size() && m_text[ m_pos ] >= '0' && m_text[ m_pos ] <= '9' ) { ++m_pos; ++digits; }
+        while ( m_pos < m_len && m_text[ m_pos ] >= '0' && m_text[ m_pos ] <= '9' ) { ++m_pos; ++digits; }
         if ( 0 == digits )
             return false;
-        if ( m_pos < m_text.size() && m_text[ m_pos ] == '.' )
+        if ( m_pos < m_len && m_text[ m_pos ] == '.' )
         {
             ++m_pos;
             digits = 0;
-            while ( m_pos < m_text.size() && m_text[ m_pos ] >= '0' && m_text[ m_pos ] <= '9' ) { ++m_pos; ++digits; }
+            while ( m_pos < m_len && m_text[ m_pos ] >= '0' && m_text[ m_pos ] <= '9' ) { ++m_pos; ++digits; }
             if ( 0 == digits )
                 return false;
         }
-        if ( m_pos < m_text.size() && ( m_text[ m_pos ] == 'e' || m_text[ m_pos ] == 'E' ) )
+        if ( m_pos < m_len && ( m_text[ m_pos ] == 'e' || m_text[ m_pos ] == 'E' ) )
         {
             ++m_pos;
-            if ( m_pos < m_text.size() && ( m_text[ m_pos ] == '+' || m_text[ m_pos ] == '-' ) )
+            if ( m_pos < m_len && ( m_text[ m_pos ] == '+' || m_text[ m_pos ] == '-' ) )
                 ++m_pos;
             digits = 0;
-            while ( m_pos < m_text.size() && m_text[ m_pos ] >= '0' && m_text[ m_pos ] <= '9' ) { ++m_pos; ++digits; }
+            while ( m_pos < m_len && m_text[ m_pos ] >= '0' && m_text[ m_pos ] <= '9' ) { ++m_pos; ++digits; }
             if ( 0 == digits )
                 return false;
         }
-        result = m_text.substr( start, m_pos - start );
+        result.Set( m_text + start, static_cast< UInt32 >( m_pos - start ) );
         return true;
     }
 
@@ -249,7 +255,7 @@ class CJsonParser
         if ( depth > 64 )
             return false;
         SkipWhitespace();
-        if ( m_pos >= m_text.size() )
+        if ( m_pos >= m_len )
             return false;
 
         const char c = m_text[ m_pos ];
@@ -258,7 +264,7 @@ class CJsonParser
             ++m_pos;
             result.m_type = CJsonValue::TYPE_OBJECT;
             SkipWhitespace();
-            if ( m_pos < m_text.size() && m_text[ m_pos ] == '}' )
+            if ( m_pos < m_len && m_text[ m_pos ] == '}' )
             {
                 ++m_pos;
                 return true;
@@ -266,18 +272,18 @@ class CJsonParser
             while ( true )
             {
                 SkipWhitespace();
-                std::string name;
+                CORE::CString name;
                 if ( !ParseString( name ) )
                     return false;
                 SkipWhitespace();
-                if ( m_pos >= m_text.size() || m_text[ m_pos++ ] != ':' )
+                if ( m_pos >= m_len || m_text[ m_pos++ ] != ':' )
                     return false;
                 CJsonValue member;
                 if ( !ParseValue( member, depth+1 ) )
                     return false;
                 result.m_members[ name ] = member;
                 SkipWhitespace();
-                if ( m_pos >= m_text.size() )
+                if ( m_pos >= m_len )
                     return false;
                 const char separator = m_text[ m_pos++ ];
                 if ( separator == '}' )
@@ -291,7 +297,7 @@ class CJsonParser
             ++m_pos;
             result.m_type = CJsonValue::TYPE_ARRAY;
             SkipWhitespace();
-            if ( m_pos < m_text.size() && m_text[ m_pos ] == ']' )
+            if ( m_pos < m_len && m_text[ m_pos ] == ']' )
             {
                 ++m_pos;
                 return true;
@@ -303,7 +309,7 @@ class CJsonParser
                     return false;
                 result.m_items.push_back( item );
                 SkipWhitespace();
-                if ( m_pos >= m_text.size() )
+                if ( m_pos >= m_len )
                     return false;
                 const char separator = m_text[ m_pos++ ];
                 if ( separator == ']' )
@@ -340,7 +346,8 @@ class CJsonParser
         return ParseNumber( result.m_text );
     }
 
-    const std::string& m_text;
+    const char* m_text;
+    size_t m_len;
     size_t m_pos;
 };
 
@@ -363,7 +370,7 @@ CJsonValue::CJsonValue( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CJsonValue::Parse( const std::string& text, CJsonValue& result )
+CJsonValue::Parse( const CORE::CString& text, CJsonValue& result )
 {GUCEF_TRACE;
 
     CJsonValue parsed;
@@ -394,7 +401,7 @@ CJsonValue::IsNull( void ) const
 
 /*-------------------------------------------------------------------------*/
 
-const std::string&
+const CORE::CString&
 CJsonValue::AsString( void ) const
 {GUCEF_TRACE;
 
@@ -433,7 +440,7 @@ CJsonValue::Members( void ) const
 /*-------------------------------------------------------------------------*/
 
 const CJsonValue&
-CJsonValue::Get( const std::string& name ) const
+CJsonValue::Get( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
     if ( TYPE_OBJECT == m_type )
@@ -448,7 +455,7 @@ CJsonValue::Get( const std::string& name ) const
 /*-------------------------------------------------------------------------*/
 
 const CJsonValue&
-CJsonValue::GetIgnoreCase( const std::string& name ) const
+CJsonValue::GetIgnoreCase( const CORE::CString& name ) const
 {GUCEF_TRACE;
 
     if ( TYPE_OBJECT == m_type )
@@ -456,20 +463,8 @@ CJsonValue::GetIgnoreCase( const std::string& name ) const
         TObject::const_iterator i = m_members.begin();
         while ( i != m_members.end() )
         {
-            const std::string& candidate = (*i).first;
-            if ( candidate.size() == name.size() )
-            {
-                bool equal = true;
-                for ( size_t c=0; c<candidate.size() && equal; ++c )
-                {
-                    char a = candidate[ c ], b = name[ c ];
-                    if ( a >= 'A' && a <= 'Z' ) a = (char) ( a - 'A' + 'a' );
-                    if ( b >= 'A' && b <= 'Z' ) b = (char) ( b - 'A' + 'a' );
-                    equal = a == b;
-                }
-                if ( equal )
-                    return (*i).second;
-            }
+            if ( (*i).first.Equals( name, false ) )
+                return (*i).second;
             ++i;
         }
     }

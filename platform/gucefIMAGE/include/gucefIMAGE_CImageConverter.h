@@ -64,6 +64,8 @@ namespace IMAGE {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+class CImage;
+
 /**
  *  Converts an image from any image format that can be read to any image format that can be written, through the
  *  codecs that are loaded (CImageCodecCapabilities says which). The work is on streams, so files, the VFS and memory
@@ -85,8 +87,10 @@ class GUCEF_IMAGE_EXPORT_CPP CImageConverter
     public:
 
     /** One frame of an image as a file of the target format */
-    struct SEncodedFrame
+    class SEncodedFrame
     {
+        public:
+
         UInt32 frameIndex;              /**< the frame in the image that was read */
         CORE::CDynamicBuffer data;      /**< the frame as a file of the target format */
 
@@ -112,6 +116,16 @@ class GUCEF_IMAGE_EXPORT_CPP CImageConverter
                   const CORE::CString& toType                ,
                   const CImageConversionSettings& settings   ,
                   CImageConversionResult& result             ) const;
+
+    /**
+     *  Converts an already-loaded image and writes it as a single file of the target format to the output.
+     *  Nothing is written to the output unless it all worked: see the result for the reason when not.
+     */
+    bool ConvertImage( const CImage& source                     ,
+                       CORE::CIOAccess& output                  ,
+                       const CORE::CString& toType              ,
+                       const CImageConversionSettings& settings ,
+                       CImageConversionResult& result           ) const;
 
     /**
      *  As Convert(), with one file of the target format per frame in 'frames', for the formats that hold one picture

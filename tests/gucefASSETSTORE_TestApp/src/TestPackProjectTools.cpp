@@ -385,7 +385,7 @@ PerformPackProjectToolTests( void )
             {
                 fixture.EnableAll();
                 CAssetToolsExposure exposure = fixture.toolSet->GetContext().GetExposure();
-                exposure.profile = profiles[ p ];
+                exposure.m_profile = profiles[ p ];
                 fixture.SetExposure( exposure );
                 ASSERT_TRUE( fixture.Request( "tools/list", CString::Empty, response ) );
                 ASSETPROMPTTEST::TSchemaMap tools;
@@ -411,8 +411,8 @@ PerformPackProjectToolTests( void )
                         ASSERT_TRUE( ASSETPROMPTTEST::MatchesSchema( tools, calls[ c ].tool, ASSETPROMPTTEST::Fill( calls[ c ].arguments, samples ), problem ) );
             }
             CAssetToolsExposure exposure = fixture.toolSet->GetContext().GetExposure();
-            exposure.convertEnabled = false;
-            exposure.deniedTools.push_back( "render_sheet" );
+            exposure.m_convertEnabled = false;
+            exposure.m_deniedTools.push_back( "render_sheet" );
             fixture.SetExposure( exposure );
             ASSERT_TRUE( fixture.Request( "prompts/get", get, response ) && ASSETPROMPTTEST::ReadPrompt( response, recipe, data ) );
             ASSERT_TRUE( 0 > recipe.HasSubstr( Op::Build ) && 0 > recipe.HasSubstr( "render_sheet" ) );

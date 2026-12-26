@@ -729,7 +729,7 @@ CMcpTcpTransport::OnClientData( CORE::CNotifier* notifier, const CORE::CEvent& e
     {
         // kept until the connection has a place; no more than one message may wait
         SConnectionRecord& record = (*found).second;
-        const UInt32 limit = ( GUCEF_NULL != m_server ? m_server->GetSettings().maxMessageBytes : 4194304 ) + 65536;
+        const UInt32 limit = ( GUCEF_NULL != m_server ? m_server->GetSettings().m_maxMessageBytes : 4194304 ) + 65536;
         if ( record.heldBytes.GetDataSize() + received.GetDataSize() > limit )
         {
             CloseConnection( connection );

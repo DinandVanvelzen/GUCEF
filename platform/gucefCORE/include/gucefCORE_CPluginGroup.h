@@ -134,8 +134,10 @@ class GUCEF_CORE_PRIVATE_CPP CPluginGroup : public CTSharedObjCreator< CPluginGr
     private:
 
     /** A plugin of the group, registered (plugin) or not (metaData), with its place in the load order */
-    struct SEntry
+    class SEntry
     {
+        public:
+
         TPluginPtr plugin;
         TPluginMetaDataStoragePtr metaData;
         UInt32 priorityInGroup;

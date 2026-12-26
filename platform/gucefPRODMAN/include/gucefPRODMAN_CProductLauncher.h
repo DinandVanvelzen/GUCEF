@@ -93,8 +93,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CProductLauncher
     static const UInt32 WaitSliceMs = 5;                        /**< pause between two looks at the process while waiting for its end */
 
     /** What is started: the plan with the paths made native */
-    struct GUCEF_PRODMAN_PUBLIC_CPP SResolved
+    class GUCEF_PRODMAN_PUBLIC_CPP SResolved
     {
+        public:
+
         CORE::CString contentRoot;                  /**< the VFS path of the content root of the install */
         CORE::CString executable;                   /**< native path */
         CORE::CString::StringVector arguments;
@@ -108,8 +110,10 @@ class GUCEF_PRODMAN_PUBLIC_CPP CProductLauncher
     };
 
     /** How a launch went */
-    struct GUCEF_PRODMAN_PUBLIC_CPP SResult
+    class GUCEF_PRODMAN_PUBLIC_CPP SResult
     {
+        public:
+
         bool started;                               /**< the process was started */
         UInt32 processId;                           /**< 0 when it was not */
         bool exited;                                /**< waitForExit: the process ended */

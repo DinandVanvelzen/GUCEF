@@ -296,8 +296,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioVoice
     CAudioVoice& operator=( const CAudioVoice& src );   /**< not implemented */
 
     /** A send of the voice to an aux bus */
-    struct SSend
+    class SSend
     {
+        public:
+
         CAudioBus* bus;             /**< null for a free slot. Set before the voice starts */
         CAtomicFloat level;
         Float32 lastLevel;          /**< audio thread: level at the end of the previous block */

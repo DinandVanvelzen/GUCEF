@@ -74,6 +74,15 @@ bool
 WriteString( CORE::CBinaryWireWriter& writer, const CORE::CString& str )
 {GUCEF_TRACE;
 
+    #if ( GUCEF_DEFAULT_STRING_FORMAT == GUCEF_DATATYPE_UTF8_STRING )
+    UInt32 byteSize = str.ByteSize();
+    UInt32 length = byteSize > 0 ? byteSize - 1 : 0;
+    if ( length > 0xFFFF )
+        return false;
+    writer.WriteFixed16( (UInt16) length );
+    if ( length > 0 )
+        writer.WriteBytes( str.C_String(), length );
+    #else
     CORE::CUtf8String utf8 = CORE::ToUtf8String( str );
     UInt32 byteSize = utf8.ByteSize();
     UInt32 length = byteSize > 0 ? byteSize - 1 : 0;
@@ -82,6 +91,7 @@ WriteString( CORE::CBinaryWireWriter& writer, const CORE::CString& str )
     writer.WriteFixed16( (UInt16) length );
     if ( length > 0 )
         writer.WriteBytes( utf8.C_String(), length );
+    #endif
     return true;
 }
 

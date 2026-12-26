@@ -107,7 +107,7 @@ CVariantStream::CVariantStream( UInt32 initialBufferSize )
 /*-------------------------------------------------------------------------*/
 
 CVariantStream::CVariantStream( const CVariantStream& src )
-    : m_buffer( GUCEF_NEW CDynamicBuffer( *src.m_buffer ) )
+    : m_buffer( GUCEF_NULL != src.m_buffer ? GUCEF_NEW CDynamicBuffer( *src.m_buffer ) : GUCEF_NULL )
     , m_writePosition( src.m_writePosition )
     , m_readPosition( src.m_readPosition )
     , m_allowMemoryAddresses( src.m_allowMemoryAddresses )
@@ -116,7 +116,8 @@ CVariantStream::CVariantStream( const CVariantStream& src )
     , m_failedReadDataSize( src.m_failedReadDataSize )
 {GUCEF_TRACE;
 
-    m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
+    if ( GUCEF_NULL != m_buffer )
+        m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -124,7 +125,7 @@ CVariantStream::CVariantStream( const CVariantStream& src )
 #ifdef GUCEF_MOVE_SEMANTICS_SUPPORTED
 
 CVariantStream::CVariantStream( CVariantStream&& src ) GUCEF_NOEXCEPT
-    : m_buffer( GUCEF_NEW CDynamicBuffer( GUCEF_MOVE( *src.m_buffer ) ) )
+    : m_buffer( src.m_buffer )
     , m_writePosition( src.m_writePosition )
     , m_readPosition( src.m_readPosition )
     , m_allowMemoryAddresses( src.m_allowMemoryAddresses )
@@ -133,8 +134,7 @@ CVariantStream::CVariantStream( CVariantStream&& src ) GUCEF_NOEXCEPT
     , m_failedReadDataSize( src.m_failedReadDataSize )
 {GUCEF_TRACE;
 
-    m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
-    src.m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );    // the move took the strategy along
+    src.m_buffer = GUCEF_NULL;
     src.m_writePosition = 0;
     src.m_readPosition = 0;
     src.m_isValid = true;
@@ -161,7 +161,15 @@ CVariantStream::operator=( const CVariantStream& src )
 
     if ( this != &src )
     {
-        *m_buffer = *src.m_buffer;
+        if ( GUCEF_NULL != src.m_buffer )
+        {
+            EnsureBuffer() = *src.m_buffer;
+            m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
+        }
+        else if ( GUCEF_NULL != m_buffer )
+        {
+            m_buffer->Clear();
+        }
         m_writePosition = src.m_writePosition;
         m_readPosition = src.m_readPosition;
         m_allowMemoryAddresses = m_allowMemoryAddresses && src.m_allowMemoryAddresses;
@@ -182,17 +190,17 @@ CVariantStream::operator=( CVariantStream&& src ) GUCEF_NOEXCEPT
 
     if ( this != &src )
     {
-        *m_buffer = GUCEF_MOVE( *src.m_buffer );
-        m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
-        src.m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );    // the move took the strategy along
-        
+        GUCEF_DELETE m_buffer;
+        m_buffer = src.m_buffer;
+        src.m_buffer = GUCEF_NULL;
+
         m_writePosition = src.m_writePosition;
         m_readPosition = src.m_readPosition;
         m_allowMemoryAddresses = m_allowMemoryAddresses && src.m_allowMemoryAddresses;
         m_isValid = src.m_isValid;
         m_failedReadPosition = src.m_failedReadPosition;
         m_failedReadDataSize = src.m_failedReadDataSize;
-        
+
         src.m_writePosition = 0;
         src.m_readPosition = 0;
         src.m_isValid = true;
@@ -206,13 +214,27 @@ CVariantStream::operator=( CVariantStream&& src ) GUCEF_NOEXCEPT
 
 /*-------------------------------------------------------------------------*/
 
+CDynamicBuffer&
+CVariantStream::EnsureBuffer( void )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_buffer )
+    {
+        m_buffer = GUCEF_NEW CDynamicBuffer();
+        m_buffer->SetGrowthStrategy( CDynamicBuffer::GROWTHSTRATEGY_GEOMETRIC );
+    }
+    return *m_buffer;
+}
+
+/*-------------------------------------------------------------------------*/
+
 CVariantStream&
 CVariantStream::operator<<( bool data )
 {GUCEF_TRACE;
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -231,7 +253,7 @@ CVariantStream::operator<<( Int8 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -250,7 +272,7 @@ CVariantStream::operator<<( UInt8 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -269,7 +291,7 @@ CVariantStream::operator<<( Int16 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -288,7 +310,7 @@ CVariantStream::operator<<( UInt16 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -307,7 +329,7 @@ CVariantStream::operator<<( Int32 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -326,7 +348,7 @@ CVariantStream::operator<<( UInt32 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -345,7 +367,7 @@ CVariantStream::operator<<( Int64 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -364,7 +386,7 @@ CVariantStream::operator<<( UInt64 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -383,7 +405,7 @@ CVariantStream::operator<<( Float32 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -402,7 +424,7 @@ CVariantStream::operator<<( Float64 data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -422,7 +444,7 @@ CVariantStream::operator<<( const char* data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -442,7 +464,7 @@ CVariantStream::operator<<( const CAsciiString& data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -462,7 +484,7 @@ CVariantStream::operator<<( const CUtf8String& data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -482,7 +504,7 @@ CVariantStream::operator<<( const CUtf16String& data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -502,7 +524,7 @@ CVariantStream::operator<<( const CUtf32String& data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -522,7 +544,7 @@ CVariantStream::operator<<( const std::string& data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -542,7 +564,7 @@ CVariantStream::operator<<( const std::wstring& data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -563,7 +585,7 @@ CVariantStream::operator<<( const std::stringstream& data )
     CVariant var;
     var.LinkTo( str );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -582,7 +604,7 @@ CVariantStream::operator<<( const CDateTime& data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -601,7 +623,7 @@ CVariantStream::operator<<( const CTimestamp& data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -619,9 +641,11 @@ CVariantStream::operator<<( const CGeoLocation& data )
 {GUCEF_TRACE;
 
     // Serialize as ISO 6709 string representation
-    CVariant var( data.ToISO6709String() );
+    CString isoStr = data.ToISO6709String();
+    CVariant var;
+    var.LinkTo( isoStr );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -639,7 +663,7 @@ CVariantStream::operator<<( const CVariant& data )
 {GUCEF_TRACE;
 
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( data, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( data, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -659,7 +683,7 @@ CVariantStream::operator<<( const CDynamicBuffer& data )
     CVariant var;
     var.LinkTo( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -678,7 +702,7 @@ CVariantStream::operator<<( void* data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -698,7 +722,7 @@ CVariantStream::operator<<( TDefaultFuncPtr data )
 
     CVariant var( data );
     UInt32 bytesWritten = 0;
-    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, *m_buffer, bytesWritten ) )
+    if ( CVariantBinarySerializer::Serialize( var, m_writePosition, EnsureBuffer(), bytesWritten ) )
     {
         m_writePosition += bytesWritten;
     }
@@ -716,7 +740,7 @@ CVariantStream::operator>>( bool& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsBool();
     }
@@ -734,7 +758,7 @@ CVariantStream::operator>>( Int8& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsInt8();
     }
@@ -752,7 +776,7 @@ CVariantStream::operator>>( UInt8& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsUInt8();
     }
@@ -770,7 +794,7 @@ CVariantStream::operator>>( Int16& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsInt16();
     }
@@ -788,7 +812,7 @@ CVariantStream::operator>>( UInt16& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsUInt16();
     }
@@ -806,7 +830,7 @@ CVariantStream::operator>>( Int32& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsInt32();
     }
@@ -824,7 +848,7 @@ CVariantStream::operator>>( UInt32& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsUInt32();
     }
@@ -842,7 +866,7 @@ CVariantStream::operator>>( Int64& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsInt64();
     }
@@ -860,7 +884,7 @@ CVariantStream::operator>>( UInt64& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsUInt64();
     }
@@ -878,7 +902,7 @@ CVariantStream::operator>>( Float32& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsFloat32();
     }
@@ -896,7 +920,7 @@ CVariantStream::operator>>( Float64& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsFloat64();
     }
@@ -914,7 +938,7 @@ CVariantStream::operator>>( CAsciiString& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsAsciiString();
     }
@@ -932,7 +956,7 @@ CVariantStream::operator>>( CUtf8String& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsUtf8String();
     }
@@ -950,7 +974,7 @@ CVariantStream::operator>>( CUtf16String& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsUtf16String();
     }
@@ -968,7 +992,7 @@ CVariantStream::operator>>( CUtf32String& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsUtf32String();
     }
@@ -986,7 +1010,7 @@ CVariantStream::operator>>( std::string& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsString().STL_String();
     }
@@ -1022,7 +1046,7 @@ CVariantStream::operator>>( CDateTime& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsDateTime();
     }
@@ -1040,7 +1064,7 @@ CVariantStream::operator>>( CTimestamp& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsTimestamp();
     }
@@ -1058,7 +1082,7 @@ CVariantStream::operator>>( CGeoLocation& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data.FromISO6709String( var.AsString().STL_String() );
     }
@@ -1092,7 +1116,7 @@ CVariantStream::operator>>( CDynamicBuffer& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data = var.AsBuffer();
     }
@@ -1110,7 +1134,7 @@ CVariantStream::operator>>( std::stringstream& data )
 {GUCEF_TRACE;
 
     CVariant var;
-    if ( ReadVariant( var, false ) )
+    if ( ReadVariant( var, true ) )
     {
         data.str( var.AsString().STL_String() );
     }
@@ -1127,7 +1151,8 @@ void
 CVariantStream::Clear( void )
 {GUCEF_TRACE;
 
-    m_buffer->Clear();
+    if ( GUCEF_NULL != m_buffer )
+        m_buffer->Clear();
     m_writePosition = 0;
     m_readPosition = 0;
     m_isValid = true;
@@ -1140,6 +1165,12 @@ CVariantStream::Clear( void )
 bool
 CVariantStream::ReadVariant( CVariant& var, bool linkWherePossible )
 {GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_buffer )
+    {
+        m_isValid = false;
+        return false;
+    }
 
     // The end of the data is the normal end of reading: nothing to deserialize and nothing to report
     const UInt32 dataSize = m_buffer->GetDataSize();
@@ -1175,7 +1206,7 @@ UInt32
 CVariantStream::GetDataSize( void ) const
 {GUCEF_TRACE;
 
-    return m_buffer->GetDataSize();
+    return GUCEF_NULL != m_buffer ? m_buffer->GetDataSize() : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1220,7 +1251,7 @@ bool
 CVariantStream::HasUnreadData( void ) const
 {GUCEF_TRACE;
 
-    return m_readPosition < m_buffer->GetDataSize();
+    return GUCEF_NULL != m_buffer && m_readPosition < m_buffer->GetDataSize();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1229,6 +1260,8 @@ UInt32
 CVariantStream::GetUnreadDataSize( void ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL == m_buffer )
+        return 0;
     UInt32 dataSize = m_buffer->GetDataSize();
     if ( m_readPosition < dataSize )
         return dataSize - m_readPosition;
@@ -1241,7 +1274,10 @@ const CDynamicBuffer&
 CVariantStream::GetBuffer( void ) const
 {GUCEF_TRACE;
 
-    return *m_buffer;
+    if ( GUCEF_NULL != m_buffer )
+        return *m_buffer;
+    static const CDynamicBuffer emptyBuffer;
+    return emptyBuffer;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1251,7 +1287,7 @@ CVariantStream::GetBuffer( void )
 {GUCEF_TRACE;
 
     m_allowMemoryAddresses = false;
-    return *m_buffer;
+    return EnsureBuffer();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1281,6 +1317,9 @@ CVariantStream::ToString( void ) const
 {GUCEF_TRACE;
 
     CString result;
+    if ( GUCEF_NULL == m_buffer )
+        return result;
+
     UInt32 readPos = m_readPosition;
     UInt32 dataSize = m_buffer->GetDataSize();
     
@@ -1288,7 +1327,7 @@ CVariantStream::ToString( void ) const
     {
         CVariant var;
         UInt32 bytesRead = 0;
-        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, false, bytesRead, m_allowMemoryAddresses ) )
+        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, true, bytesRead, m_allowMemoryAddresses ) )
         {
             readPos += bytesRead;
             result += var.AsString();
@@ -1308,6 +1347,9 @@ UInt32
 CVariantStream::WriteAsStringTo( CDynamicBuffer& destBuffer ) const
 {GUCEF_TRACE;
 
+    if ( GUCEF_NULL == m_buffer )
+        return 0;
+
     UInt32 initialSize = destBuffer.GetDataSize();
     UInt32 readPos = m_readPosition;
     UInt32 dataSize = m_buffer->GetDataSize();
@@ -1316,7 +1358,7 @@ CVariantStream::WriteAsStringTo( CDynamicBuffer& destBuffer ) const
     {
         CVariant var;
         UInt32 bytesRead = 0;
-        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, false, bytesRead, m_allowMemoryAddresses ) )
+        if ( CVariantBinarySerializer::Deserialize( var, readPos, *m_buffer, true, bytesRead, m_allowMemoryAddresses ) )
         {
             readPos += bytesRead;
             CString varStr = var.AsString();
@@ -1404,7 +1446,7 @@ CVariantStream::ReadNextSegmentAsString( CString& outString )
     while ( m_readPosition < dataSize )
     {
         CVariant var;
-        if ( ReadVariant( var, false ) )
+        if ( ReadVariant( var, true ) )
         {
             // Check if this is the segment end marker
             if ( var.IsVoid() )
@@ -1446,7 +1488,7 @@ CVariantStream::HasNextSegment( void ) const
         CVariant var;
         UInt32 bytesRead = 0;
         
-        if ( CVariantBinarySerializer::Deserialize( var, tempReadPos, *m_buffer, false, bytesRead, m_allowMemoryAddresses ) )
+        if ( CVariantBinarySerializer::Deserialize( var, tempReadPos, *m_buffer, true, bytesRead, m_allowMemoryAddresses ) )
         {
             // Found non-VOID data, there is a segment
             if ( !var.IsVoid() )

@@ -117,21 +117,7 @@ const CORE::CString CProductUpdater::InstalledManifestFileName = "installed-mani
 
 namespace {
 
-UInt64
-NowMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
-}
-
 /*-------------------------------------------------------------------------*/
-
-UInt64
-NowUtcMs( void )
-{GUCEF_TRACE;
-
-    return CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -1688,7 +1674,7 @@ CProductUpdater::BuildCommittedState( const SJob& job ) const
     state.manifestSha256 = job.manifestSha256;
     state.externalOrigin.Clear();
     state.externalFingerprint.Clear();
-    const UInt64 now = NowUtcMs();
+    const UInt64 now = CORE::CDateTime::NowUTCDateTime().ToUnixEpochBasedTicksInMillisecs();
     for ( size_t c=0; c<job.manifest.components.size(); ++c )
     {
         const CReleaseComponent& component = job.manifest.components[ c ];
@@ -2081,7 +2067,7 @@ CProductUpdater::UpdateProgress( bool force )
         if ( m_progress.bytesPerSecond > 0.0 && m_progress.bytesTotal >= m_progress.bytesDone )
             m_progress.etaMs = (Int64) ( (Float64) ( m_progress.bytesTotal - m_progress.bytesDone ) * 1000.0 / m_progress.bytesPerSecond );
 
-        const UInt64 now = NowMs();
+        const UInt64 now = CORE::CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
         const UInt32 interval = m_settings.progressIntervalMs;
         if ( !force && now - m_lastProgressEventMs < interval )
             return;

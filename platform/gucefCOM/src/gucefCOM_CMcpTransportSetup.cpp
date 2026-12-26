@@ -202,11 +202,11 @@ CMcpTransportSetup::ApplyToSettings( CMcpServerSettings& settings, CORE::CString
         CORE::CDataNode entry( GUCEF_DATATYPE_OBJECT );
         if ( !ParseTransport( m_transports[ i ], entry, problem ) )
             return false;
-        settings.transports.AddChild( entry );
+        settings.m_transports.AddChild( entry );
     }
 
     // a type nothing registered would only show once the server makes its transports, and then without the choices
-    for ( CORE::CDataNode::const_iterator i = settings.transports.ConstBegin(); i != settings.transports.ConstEnd(); ++i )
+    for ( CORE::CDataNode::const_iterator i = settings.m_transports.ConstBegin(); i != settings.m_transports.ConstEnd(); ++i )
     {
         const CORE::CString type = (*i)->GetAttributeValueOrChildValueByName( "type" ).AsString( CORE::CString::Empty, true );
         CMcpTransportFactory::TKeySet types;

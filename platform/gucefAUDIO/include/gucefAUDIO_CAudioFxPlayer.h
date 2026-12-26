@@ -137,8 +137,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxPlayer
     typedef CAudioEmitter::TVector3 TVector3;
     typedef GUCEF::map< CString, Float32 > TParameterMap;
 
-    struct GUCEF_AUDIO_PUBLIC_CPP SPlayParams
+    class GUCEF_AUDIO_PUBLIC_CPP SPlayParams
     {
+        public:
+
         Float32 startAge;                       /**< seconds the play is already into; >= 0 */
         UInt32 seed;                            /**< picks the variations, volumes, pitches and delays; the same seed, the same picks */
         Float32 volume;                         /**< multiplies the volume of the effect */
@@ -154,8 +156,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioFxPlayer
         SPlayParams( void );
     };
 
-    struct GUCEF_AUDIO_PUBLIC_CPP SStats
+    class GUCEF_AUDIO_PUBLIC_CPP SStats
     {
+        public:
+
         UInt32 plays;                           /**< plays that are delayed or sounding */
         UInt32 voices;                          /**< engine voices of those plays */
         UInt32 refused;                         /**< plays refused at an instance limit or within the retrigger time, since the start */

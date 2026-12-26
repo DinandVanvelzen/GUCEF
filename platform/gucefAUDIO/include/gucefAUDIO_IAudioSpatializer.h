@@ -65,8 +65,10 @@ class CAudioSpatializerFactory;
  *  The values of the previous block are not part of the frame: a spatializer keeps what it needs to interpolate from one
  *  block to the next itself (the panning spatializer its speaker gains), in its own domain, and forgets it in Reset().
  */
-struct GUCEF_AUDIO_PUBLIC_CPP SSpatialFrame
+class GUCEF_AUDIO_PUBLIC_CPP SSpatialFrame
 {
+    public:
+
     Float32 azimuth;            /**< radians, 0 straight ahead, positive to the right, -pi .. pi */
     Float32 elevation;          /**< radians, positive up (spatializers that render height; the panning spatializer does not) */
     Float32 distance;           /**< world units from the listener */

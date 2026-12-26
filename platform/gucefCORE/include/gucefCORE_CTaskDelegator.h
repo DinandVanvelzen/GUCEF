@@ -339,15 +339,6 @@ class GUCEF_CORE_PRIVATE_CPP CTaskDelegator : public MT::CActiveObject      ,
 
     private:
 
-    /** A reference to the pool for the duration of a scope, let go of through ReleaseThreadPoolReference() */
-    class CThreadPoolRef;
-
-    /**
-     *  Lets go of a reference to the pool. The last one goes to the task manager (CTaskManager::ReleaseThreadPoolReference()):
-     *  this can be a thread of the pool, which the destruction of the pool would join
-     */
-    static void ReleaseThreadPoolReference( ThreadPoolPtr& threadPool );
-
     ThreadPoolWeakPtr m_threadPool;             /**< weak: the pool owns its delegators */
     MT::CTAtomic< bool > m_consumerBusy;        /**< written by the delegator thread, read by the thread that ends it */
     MT::CTAtomic< bool > m_sendRegularPulses;               /**< pulse requests come from any thread, the delegator thread reads them */

@@ -89,29 +89,29 @@ class GUCEF_MATERIAL_PUBLIC_CPP CScreenSpaceSettings
 {
     public:
 
-    Float32 aoIntensity;                /**< 0: off */
-    Float32 aoRadius;                   /**< metres, world space radius of the effect; required when on */
-    Float32 aoFalloffRange;             /**< share of the radius over which a horizon sample fades out: 0.615 (XeGTAO) */
-    UInt32 aoSliceCount;                /**< 3 (XeGTAO, quality High) */
-    UInt32 aoStepCount;                 /**< steps per side of a slice: 3 (XeGTAO, quality High) */
-    Float32 aoFinalPower;               /**< exponent on the visibility: 1 (the paper) */
+    Float32 m_aoIntensity;                /**< 0: off */
+    Float32 m_aoRadius;                   /**< metres, world space radius of the effect; required when on */
+    Float32 m_aoFalloffRange;             /**< share of the radius over which a horizon sample fades out: 0.615 (XeGTAO) */
+    UInt32 m_aoSliceCount;                /**< 3 (XeGTAO, quality High) */
+    UInt32 m_aoStepCount;                 /**< steps per side of a slice: 3 (XeGTAO, quality High) */
+    Float32 m_aoFinalPower;               /**< exponent on the visibility: 1 (the paper) */
 
-    Float32 ssrIntensity;               /**< 0: off; scales the share F that the reflection replaces */
-    Float32 ssrReflectance;             /**< F0 of the surface: 0.04, the dielectric of Karis 2013 */
-    Float32 ssrMaxDistance;             /**< metres of view space; required when on */
-    Float32 ssrThickness;               /**< metres; required when on */
-    UInt32 ssrStepCount;                /**< steps of the linear march; required when on */
+    Float32 m_ssrIntensity;               /**< 0: off; scales the share F that the reflection replaces */
+    Float32 m_ssrReflectance;             /**< F0 of the surface: 0.04, the dielectric of Karis 2013 */
+    Float32 m_ssrMaxDistance;             /**< metres of view space; required when on */
+    Float32 m_ssrThickness;               /**< metres; required when on */
+    UInt32 m_ssrStepCount;                /**< steps of the linear march; required when on */
 
-    Float32 dofFocalLength;             /**< millimetres; 0: off */
-    Float32 dofFStop;                   /**< the f number N; required when on */
-    Float32 dofFocusDistance;           /**< metres, S1; required when on */
-    Float32 dofSensorWidth;             /**< millimetres; 0: the width the field of view of the camera gives for the focal length */
-    Float32 dofMaxBlurRadius;           /**< pixels, the largest circle radius that is gathered; required when on */
-    UInt32 dofTapCount;                 /**< taps of the disk; required when on */
+    Float32 m_dofFocalLength;             /**< millimetres; 0: off */
+    Float32 m_dofFStop;                   /**< the f number N; required when on */
+    Float32 m_dofFocusDistance;           /**< metres, S1; required when on */
+    Float32 m_dofSensorWidth;             /**< millimetres; 0: the width the field of view of the camera gives for the focal length */
+    Float32 m_dofMaxBlurRadius;           /**< pixels, the largest circle radius that is gathered; required when on */
+    UInt32 m_dofTapCount;                 /**< taps of the disk; required when on */
 
-    Float32 motionBlurShutter;          /**< the share of the frame time the shutter is open (0.5 is a 180 degree shutter); 0: off */
-    UInt32 motionBlurSampleCount;       /**< samples along the velocity; required when on */
-    Float32 motionBlurMaxPixels;        /**< the longest blur in pixels; 0: no limit */
+    Float32 m_motionBlurShutter;          /**< the share of the frame time the shutter is open (0.5 is a 180 degree shutter); 0: off */
+    UInt32 m_motionBlurSampleCount;       /**< samples along the velocity; required when on */
+    Float32 m_motionBlurMaxPixels;        /**< the longest blur in pixels; 0: no limit */
 
     CScreenSpaceSettings( void );
 

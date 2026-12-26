@@ -125,8 +125,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationClip : public CORE::CIDataNodeSeriali
 {
     public:
 
-    struct STrackEntry
+    class STrackEntry
     {
+        public:
+
         CORE::CString target;           /**< bone, role or curve name */
         UInt32 targetId;                /**< of the target in the module's name table */
         Int32 chainSample;              /**< the sample of a chain role, -1 for none */
@@ -139,15 +141,21 @@ class GUCEF_ANIMATION_PUBLIC_CPP CAnimationClip : public CORE::CIDataNodeSeriali
     typedef GUCEF::vector< Float32 > TFloat32Vector;
 
     /** The sampling of a chain role in a role space clip */
-    struct SChain
+    class SChain
     {
+        public:
+
         CORE::CString role;
         TFloat32Vector arcFractions;    /**< per chain sample the fraction of the chain length at which it lies */
+
+        SChain( void ) : role(), arcFractions() {}
     };
 
     /** A chunk of a binary file that this version does not know, kept so that rewriting the clip does not lose it */
-    struct SOpaqueChunk
+    class SOpaqueChunk
     {
+        public:
+
         UInt32 fourCC;
         UInt32 flags;
         CORE::CDynamicBuffer data;

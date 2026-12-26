@@ -132,14 +132,14 @@ MakeFlash( const char* id )
 {GUCEF_TRACE;
 
     TVisualDefinition def;
-    def.id = id;
-    def.duration = 3.0f;
-    def.fadeOutTime = 0.0f;
+    def.m_id = id;
+    def.m_duration = 3.0f;
+    def.m_fadeOutTime = 0.0f;
     SFX::SEffectLayer layer;
     layer.name = "light";
     layer.kind = SFX::EFFECTLAYERKIND_LIGHT;
     layer.attach = SFX::EFFECTATTACH_SOCKET;
-    def.layers.push_back( layer );
+    def.m_layers.push_back( layer );
     return def;
 }
 

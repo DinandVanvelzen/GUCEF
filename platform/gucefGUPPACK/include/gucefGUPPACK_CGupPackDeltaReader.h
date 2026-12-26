@@ -241,8 +241,10 @@ class GUCEF_GUPPACK_EXPORT_CPP CGupPackDeltaReader
     typedef GUCEF::vector< SGupPackDeltaNewBlock >      TNewBlockVector;
     typedef GUCEF::vector< SGupPackSectionEntry >       TSectionVector;
 
-    struct SCodec
+    class SCodec
     {
+        public:
+
         CORE::CString family;
         CORE::CString type;
         CORE::CString::StringMap params;

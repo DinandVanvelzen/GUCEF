@@ -129,7 +129,7 @@ CMcpProtocolRevision_2025_11_25::HandleMethod( CIMcpRevisionCall& call, const CO
         call.SendResult( result );
         return true;
     }
-    if ( ( method == CMcpMethods::ResourcesSubscribe || method == CMcpMethods::ResourcesUnsubscribe ) && call.GetServer().GetSettings().enableResources &&
+    if ( ( method == CMcpMethods::ResourcesSubscribe || method == CMcpMethods::ResourcesUnsubscribe ) && call.GetServer().GetSettings().m_enableResources &&
          CMcpChannel::CHANNEL_STREAM == call.GetChannel().GetKind() && GUCEF_NULL != call.GetChannel().GetLegacySession() )
     {
         HandleSubscribe( call, params, method == CMcpMethods::ResourcesSubscribe );
@@ -218,15 +218,15 @@ CMcpProtocolRevision_2025_11_25::HandleInitialize( CIMcpRevisionCall& call, cons
     CORE::CDataNode result( GUCEF_DATATYPE_OBJECT );
     result.SetAttribute( "protocolVersion", CORE::CVariant( negotiated ) );
     CORE::CDataNode* serverCapabilities = result.AddChild( "capabilities", GUCEF_DATATYPE_OBJECT );
-    if ( settings.enableTools )
+    if ( settings.m_enableTools )
         serverCapabilities->AddChild( "tools", GUCEF_DATATYPE_OBJECT )->SetAttribute( "listChanged", isStream );
-    if ( settings.enableResources )
+    if ( settings.m_enableResources )
     {
         CORE::CDataNode* resources = serverCapabilities->AddChild( "resources", GUCEF_DATATYPE_OBJECT );
         resources->SetAttribute( "subscribe", isStream );
         resources->SetAttribute( "listChanged", isStream );
     }
-    if ( settings.enablePrompts )
+    if ( settings.m_enablePrompts )
         serverCapabilities->AddChild( "prompts", GUCEF_DATATYPE_OBJECT )->SetAttribute( "listChanged", isStream );
     CORE::CString instructions;
     call.AddServerInfo( result, "serverInfo", instructions );

@@ -374,9 +374,9 @@ GUCEF_OSMAIN_BEGIN
         {
             COM::CMcpServerSettings settings = server.GetSettings();
             if ( options.hasRateLimit )
-                settings.toolCallsPerSecond = options.rateLimit;
+                settings.m_toolCallsPerSecond = options.rateLimit;
             if ( options.hasRateBurst )
-                settings.toolCallBurst = options.rateBurst;
+                settings.m_toolCallBurst = options.rateBurst;
             server.SetSettings( settings );
         }
 

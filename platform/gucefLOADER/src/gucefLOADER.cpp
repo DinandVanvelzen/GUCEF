@@ -135,7 +135,7 @@ struct SModuleInfo
 };
 typedef struct SModuleInfo TModuleInfo;
 
-typedef std::vector< TModuleInfo > TModuleInfoVector;
+typedef GUCEF::vector< TModuleInfo > TModuleInfoVector;
 
 struct SModuleGroup
 {
@@ -143,7 +143,7 @@ struct SModuleGroup
     CORE::CString name;
 };
 typedef struct SModuleGroup TModuleGroup;
-typedef std::vector< TModuleGroup > TModuleGroupVector;
+typedef GUCEF::vector< TModuleGroup > TModuleGroupVector;
 
 /*-------------------------------------------------------------------------*/
 
@@ -1442,10 +1442,10 @@ RunNextApp( Int32 resultOfEndedApp )
     TAppLaunchInfo* next = g_nextAppLaunchInfo;
     g_nextAppLaunchInfo = GUCEF_NULL;
 
-    std::vector< char* > platformArgv;
+    GUCEF::vector< char* > platformArgv;
     for ( size_t i=0; i<next->platformArgs.size(); ++i )
         platformArgv.push_back( next->platformArgs[ i ].C_String() );
-    std::vector< char* > appArgv;
+    GUCEF::vector< char* > appArgv;
     for ( size_t i=0; i<next->appArgs.size(); ++i )
         appArgv.push_back( next->appArgs[ i ].C_String() );
 
@@ -1461,7 +1461,7 @@ RunNextApp( Int32 resultOfEndedApp )
                                                  next->minorVersion                                                     ,
                                                  next->patchVersion                                                     ,
                                                  next->releaseVersion                                                   );
-    delete next;
+    GUCEF_DELETE next;
     return result;
 }
 
@@ -1514,7 +1514,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
         libRootDir = resRootDir;
     }
 
-    g_currentAppLaunchInfo = new TAppLaunchInfo();
+    g_currentAppLaunchInfo = GUCEF_NEW TAppLaunchInfo();
     g_currentAppLaunchInfo->appName = appName;
     g_currentAppLaunchInfo->rootDir = rootDir;
     g_currentAppLaunchInfo->resRootDir = resRootDir;
@@ -1532,7 +1532,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
                                           rootDir    ) )
     {
         // Abort: failed to run first time init
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -2;
     }
@@ -1549,7 +1549,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
     // Sanity check on the path
     if ( appDir.IsNULLOrEmpty() )
     {
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -3;
     }
@@ -1584,7 +1584,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
     {
         // Failed to load a loader config for this app
         // Now we dont know what to do which is a fatal error
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL; 
         return -5;
     }
@@ -1594,7 +1594,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
     if ( !LoadMultipleModuleGroups( libRootDir, loaderAppData, GUCEF_NULL ) )
     {
         // Failed to load prereq modules for this app
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -6;
     }
@@ -1604,7 +1604,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
     {
         // Since this is a GUCEF App loader we don't support apps not using GUCEF
         UnloadModules( loaderAppData );
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -7;
     }
@@ -1616,7 +1616,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
                                    cInterface       ) )
     {
         UnloadModules( loaderAppData );
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -8;
     }
@@ -1641,7 +1641,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
     {
         // There was an error loading the application module
         UnloadModules( loaderAppData );
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -9;
     }
@@ -1659,7 +1659,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
     {
         // Failed to load application config
         UnloadModules( loaderAppData );
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return -10;
     }
@@ -1678,7 +1678,7 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
         // we fetch from the app's loader config. This way we offer multiple ways
         // of passing application argument information
         int paramCount = (int) loaderAppData.gucefMainConfig.params.size();
-        char** paramArray = new char*[ paramCount + platformArgc ];
+        GUCEF::vector< char* > paramArray( paramCount + platformArgc );
         int i=0;
         for ( ; i<platformArgc; ++i )
         {
@@ -1694,18 +1694,15 @@ LoadAndRunGucefPlatformAppEx( const char* appName    ,
         LOGD( "calling cInterface.gucefMain" );
 
         int mainReturnValue = cInterface.gucefMain( n                                                ,
-                                                    paramArray                                       ,
+                                                    paramArray.empty() ? GUCEF_NULL : &paramArray[ 0 ] ,
                                                     loaderAppData.gucefMainConfig.runAppBool ? 1 : 0 );
 
-        delete []paramArray;
-        paramArray = GUCEF_NULL;
-
-        delete g_currentAppLaunchInfo;
+        GUCEF_DELETE g_currentAppLaunchInfo;
         g_currentAppLaunchInfo = GUCEF_NULL;
         return RunNextApp( mainReturnValue );
     }
 
-    delete g_currentAppLaunchInfo;
+    GUCEF_DELETE g_currentAppLaunchInfo;
     g_currentAppLaunchInfo = GUCEF_NULL;
     return RunNextApp( 0 );
 }
@@ -1820,11 +1817,11 @@ SetNextGucefPlatformAppToLoadAndRunEx( const char* appName    ,
                                        Int32 releaseVersion   )
 {
     // Delete whatever was already set as the next app
-    delete g_nextAppLaunchInfo;
+    GUCEF_DELETE g_nextAppLaunchInfo;
     g_nextAppLaunchInfo = 0;
 
     // Set the new next app launch info
-    g_nextAppLaunchInfo = new TAppLaunchInfo();
+    g_nextAppLaunchInfo = GUCEF_NEW TAppLaunchInfo();
     g_nextAppLaunchInfo->appName = appName;
     g_nextAppLaunchInfo->rootDir = rootDir;
     g_nextAppLaunchInfo->resRootDir = resRootDir;

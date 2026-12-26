@@ -145,8 +145,10 @@ class GUCEF_IMAGE_EXPORT_CPP CSpriteSheetCache
     CSpriteSheetCache( const CSpriteSheetCache& src );
     CSpriteSheetCache& operator=( const CSpriteSheetCache& src );
 
-    struct SPageEntry
+    class SPageEntry
     {
+        public:
+
         TPixelMapPtr pixels;        /**< NULL for a file that cannot be used */
         CORE::CString problem;      /**< why it cannot be used */
         UInt64 bytes;
@@ -157,8 +159,10 @@ class GUCEF_IMAGE_EXPORT_CPP CSpriteSheetCache
     };
     typedef GUCEF::map< CORE::CString, SPageEntry > TPageMap;
 
-    struct SHeldSheet
+    class SHeldSheet
     {
+        public:
+
         UInt64 bytes;
         UInt32 holds;
 

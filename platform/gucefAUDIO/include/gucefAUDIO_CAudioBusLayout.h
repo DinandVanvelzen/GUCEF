@@ -89,8 +89,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioBusLayout : public CORE::CIDataNodeSerializab
     static const CString MasterBusName;             /**< "master", the name of the top of the tree */
 
     /** A send from the bus that holds it to the bus 'target' */
-    struct GUCEF_AUDIO_PUBLIC_CPP SSend
+    class GUCEF_AUDIO_PUBLIC_CPP SSend
     {
+        public:
+
         CString target;
         Float32 levelInDecibels;
         bool preFader;                              /**< taken before the fader of the bus (true) or after it (false, the default) */
@@ -101,8 +103,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioBusLayout : public CORE::CIDataNodeSerializab
     typedef GUCEF::vector< SSend > TSendVector;
 
     /** An effect in an insert slot of the bus that holds it */
-    struct GUCEF_AUDIO_PUBLIC_CPP SEffect
+    class GUCEF_AUDIO_PUBLIC_CPP SEffect
     {
+        public:
+
         UInt32 slot;
         CString typeName;                           /**< the name the effect is registered under in CAudioEffectRegistry, "reverb", "compressor", ... */
         bool enabled;
@@ -123,8 +127,10 @@ class GUCEF_AUDIO_PUBLIC_CPP CAudioBusLayout : public CORE::CIDataNodeSerializab
     };
     typedef GUCEF::vector< SEffect > TEffectVector;
 
-    struct GUCEF_AUDIO_PUBLIC_CPP SBus
+    class GUCEF_AUDIO_PUBLIC_CPP SBus
     {
+        public:
+
         CString name;
         CString parent;                             /**< empty for a child of the master bus, and for the master bus itself */
         Float32 volumeInDecibels;

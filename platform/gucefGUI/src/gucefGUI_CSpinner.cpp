@@ -63,18 +63,6 @@ namespace GUI {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-namespace {
-
-/** The characters of a text, none for an empty one */
-std::string
-AsStdString( const CString& text )
-{
-    const char* chars = text.C_String();
-    return GUCEF_NULL != chars ? std::string( chars ) : std::string();
-}
-
-}; /* anonymous namespace */
-
 /*-------------------------------------------------------------------------*/
 
 CSpinner::CSpinner( void )
@@ -272,31 +260,50 @@ CSpinner::TypeText( const CString& text )
 
     // digits, a minus sign in front when the value can be below 0, one point when the value has decimals; the first key replaces the number
     static const size_t MaxTypedLength = 15;
-    std::string typed;
+    char typed[ MaxTypedLength + 1 ];
+    size_t typedLen = 0;
+    bool hasDecimal = false;
     if ( IsTyping() )
-        typed = AsStdString( GetPropertyRef( EWidgetProperty_Text ) );
+    {
+        const char* existing = GetPropertyRef( EWidgetProperty_Text ).C_String();
+        if ( GUCEF_NULL != existing )
+        {
+            while ( '\0' != existing[ typedLen ] && typedLen < MaxTypedLength )
+            {
+                if ( '.' == existing[ typedLen ] )
+                    hasDecimal = true;
+                typed[ typedLen ] = existing[ typedLen ];
+                ++typedLen;
+            }
+        }
+    }
+    typed[ typedLen ] = '\0';
     const bool negative = GetFloatProperty( EWidgetProperty_Min ) < 0.0f;
     const bool fraction = GetIntProperty( EWidgetProperty_Decimals ) > 0;
     bool accepted = false;
     const char* chars = text.C_String();
-    for ( UInt32 i=0; GUCEF_NULL != chars && '\0' != chars[ i ] && typed.size() < MaxTypedLength; ++i )
+    for ( UInt32 i=0; GUCEF_NULL != chars && '\0' != chars[ i ] && typedLen < MaxTypedLength; ++i )
     {
         const char c = chars[ i ];
         if ( c >= '0' && c <= '9' )
-            typed += c;
+            typed[ typedLen++ ] = c;
         else
-        if ( '-' == c && negative && typed.empty() )
-            typed += c;
+        if ( '-' == c && negative && 0 == typedLen )
+            typed[ typedLen++ ] = c;
         else
-        if ( ( '.' == c || ',' == c ) && fraction && std::string::npos == typed.find( '.' ) )
-            typed += '.';
+        if ( ( '.' == c || ',' == c ) && fraction && !hasDecimal )
+        {
+            typed[ typedLen++ ] = '.';
+            hasDecimal = true;
+        }
         else
             continue;
         accepted = true;
     }
     if ( !accepted )
         return false;
-    SetProperty( EWidgetProperty_Text, typed.c_str() );
+    typed[ typedLen ] = '\0';
+    SetProperty( EWidgetProperty_Text, typed );
     SetBoolProperty( EWidgetProperty_CaretVisible, true );
     return true;
 }
@@ -309,10 +316,10 @@ CSpinner::RemoveLastTyped( void )
 
     if ( GetBoolProperty( EWidgetProperty_ReadOnly ) )
         return false;
-    std::string typed = AsStdString( GetDisplayText() );
-    if ( !typed.empty() )
-        typed.erase( typed.size() - 1 );
-    SetProperty( EWidgetProperty_Text, typed.c_str() );
+    CString typed = GetDisplayText();
+    if ( typed.Length() > 0 )
+        typed = typed.CutChars( 1, false, 0 );
+    SetProperty( EWidgetProperty_Text, typed );
     SetBoolProperty( EWidgetProperty_CaretVisible, true );
     return true;
 }

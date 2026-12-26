@@ -317,17 +317,17 @@ CompareVersions( const CORE::CString& a, const CORE::CString& b )
 
 /*-------------------------------------------------------------------------*/
 
-std::vector< CPackageRecord >
-SelectNewest( const std::vector< CPackageRecord >& packages )
+TPackageRecordVector
+SelectNewest( const TPackageRecordVector& packages )
 {GUCEF_TRACE;
 
-    std::vector< CPackageRecord > result;
-    std::map< CORE::CString, size_t > indexOfName;
+    TPackageRecordVector result;
+    GUCEF::map< CORE::CString, size_t > indexOfName;
 
-    std::vector< CPackageRecord >::const_iterator i = packages.begin();
+    TPackageRecordVector::const_iterator i = packages.begin();
     while ( i != packages.end() )
     {
-        std::map< CORE::CString, size_t >::iterator existing = indexOfName.find( (*i).name );
+        GUCEF::map< CORE::CString, size_t >::iterator existing = indexOfName.find( (*i).name );
         if ( existing == indexOfName.end() )
         {
             indexOfName[ (*i).name ] = result.size();
@@ -392,7 +392,7 @@ ReadRepomd( const CORE::CString& repomdPath ,
 bool
 ReadPrimary( const CORE::CString& primaryPath        ,
              const CORE::CString& architecture       ,
-             std::vector< CPackageRecord >& packages )
+             TPackageRecordVector& packages          )
 {GUCEF_TRACE;
 
     CORE::CDataNode document;

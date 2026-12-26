@@ -170,8 +170,10 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
 
     typedef CORE::CTEventHandlerFunctor< CStatusStripForm > TEventCallback;
 
-    struct SCell
+    class SCell
     {
+        public:
+
         CString name;
         CString text;
         CString badge;
@@ -180,8 +182,19 @@ class GUCEF_GUI_PUBLIC_CPP CStatusStripForm : public CFormEx
         CString actionTooltip;
         UInt32 minWidth;
         bool visible;
+
+        SCell( void )
+            : name()
+            , text()
+            , badge()
+            , tooltip()
+            , action()
+            , actionTooltip()
+            , minWidth( 0 )
+            , visible( false )
+        {}
     };
-    typedef struct SCell TCell;
+    typedef class SCell TCell;
     typedef GUCEF::vector< TCell > TCellVector;
 
     Int32 FindCell( const CString& name ) const;

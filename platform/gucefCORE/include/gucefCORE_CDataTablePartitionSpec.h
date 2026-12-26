@@ -76,8 +76,10 @@ class GUCEF_CORE_PUBLIC_CPP CDataTablePartitionSpec : public CIDataNodeSerializa
 {
     public:
 
-    struct GUCEF_CORE_PUBLIC_CPP SField
+    class GUCEF_CORE_PUBLIC_CPP SField
     {
+        public:
+
         CString name;                               /**< token name in the template */
         CString sourceColumn;
         TDataTablePartitionTransform transform;     /**< IDENTITY, YEAR, MONTH, DAY */
@@ -165,10 +167,17 @@ class GUCEF_CORE_PUBLIC_CPP CDataTablePartitionSpec : public CIDataNodeSerializa
 
     private:
 
-    struct SSegmentPart
+    class SSegmentPart
     {
+        public:
+
         CString literal;        /**< literal text before the token */
         CString token;          /**< field name of the token after the literal, empty for the literal at the end of a segment */
+
+        SSegmentPart( void )
+            : literal()
+            , token()
+        {}
     };
     typedef GUCEF::vector< SSegmentPart > TSegmentPartVector;
     typedef GUCEF::vector< TSegmentPartVector > TSegmentVector;

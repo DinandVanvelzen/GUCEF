@@ -101,8 +101,10 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigAutoMapper
 {
     public:
 
-    struct SCompositeRule
+    class SCompositeRule
     {
+        public:
+
         CORE::CString primaryProfile;
         CORE::CString secondaryProfile;
         CORE::CString secondaryChain;   /**< the chain role of the secondary profile */
@@ -140,11 +142,15 @@ class GUCEF_ANIMATION_PUBLIC_CPP CRigAutoMapper
 
     private:
 
-    struct SPart
+    class SPart
     {
+        public:
+
         TRigProfilePtr profile;
         CRigNameMatcher::SResult result;
         CORE::CString attach;
+
+        SPart( void ) : profile(), result(), attach() {}
     };
     typedef GUCEF::vector< SPart > TPartVector;
 
