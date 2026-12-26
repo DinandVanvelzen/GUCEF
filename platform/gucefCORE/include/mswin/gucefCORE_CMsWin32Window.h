@@ -129,6 +129,13 @@ class GUCEF_CORE_PUBLIC_CPP CMsWin32Window : public COSWindow
     void SetFullscreenStatus( bool fullscreen );
 
     bool GetFullscreenStatus( void ) const;
+
+    /**
+     *  Windowed borderless: a WS_POPUP window covering the monitor it is on without an exclusive display mode change.
+     */
+    void SetBorderlessStatus( bool borderless );
+
+    bool GetBorderlessStatus( void ) const;
     
     bool GetWindowAreaPosition( int& x, int& y ) const;
     
@@ -203,8 +210,9 @@ class GUCEF_CORE_PUBLIC_CPP CMsWin32Window : public COSWindow
     HWND m_hwnd;
     WNDPROC m_orgWinProc;
     bool m_isFullscreen;
-    LONG_PTR m_windowedStyle;   /**< the style before going full screen */
-    RECT m_windowedRect;        /**< the window area before going full screen */
+    bool m_isBorderless;
+    LONG_PTR m_windowedStyle;   /**< the style before going full screen or borderless */
+    RECT m_windowedRect;        /**< the window area before going full screen or borderless */
     bool m_cursorVisible;
     HCURSOR m_cursor;
 };

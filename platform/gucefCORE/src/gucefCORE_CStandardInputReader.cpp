@@ -141,6 +141,12 @@ class CStandardInputReader::CReaderThread : public MT::CActiveObject
     CReaderThread( const CReaderThread& src );
     CReaderThread& operator=( const CReaderThread& src );
 
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+    public:
+    static bool HasReadyConsoleInput( HANDLE consoleHandle, DWORD consoleMode );
+    private:
+    #endif
+
     CStandardInputReader& m_reader;
 };
 
@@ -159,6 +165,47 @@ CancelBlockingIoOfThread( void* threadHandle )
         (TCancelSynchronousIo) ::GetProcAddress( ::GetModuleHandleA( "kernel32.dll" ), "CancelSynchronousIo" );
     if ( GUCEF_NULL != cancelSynchronousIo && GUCEF_NULL != threadHandle )
         cancelSynchronousIo( (HANDLE) threadHandle );
+}
+
+/**
+ *  Checks without blocking whether a Windows console input handle has input that will satisfy ReadFile() immediately
+ *  (a key-down return/EOF in line-input mode, or a key-down character in raw mode). Non-key events are left alone so
+ *  normal OS line editing and paste keep working, while Stop() can wake without waiting for an extra Enter keypress.
+ */
+bool
+CStandardInputReader::CReaderThread::HasReadyConsoleInput( HANDLE consoleHandle, DWORD consoleMode )
+{GUCEF_TRACE;
+
+    DWORD eventCount = 0;
+    if ( !::GetNumberOfConsoleInputEvents( consoleHandle, &eventCount ) || 0 == eventCount )
+        return false;
+
+    const DWORD maxPeek = 65536;
+    const DWORD peekCount = eventCount < maxPeek ? eventCount : maxPeek;
+    GUCEF::vector< INPUT_RECORD > records( (size_t) peekCount );
+    DWORD eventsRead = 0;
+    if ( !::PeekConsoleInputA( consoleHandle, &records[ 0 ], peekCount, &eventsRead ) )
+        return false;
+
+    const bool lineInput = 0 != ( consoleMode & ENABLE_LINE_INPUT );
+    for ( DWORD i=0; i<eventsRead; ++i )
+    {
+        if ( KEY_EVENT != records[ i ].EventType || !records[ i ].Event.KeyEvent.bKeyDown )
+            continue;
+        const WORD vk = records[ i ].Event.KeyEvent.wVirtualKeyCode;
+        const char ch = records[ i ].Event.KeyEvent.uChar.AsciiChar;
+        if ( lineInput )
+        {
+            if ( VK_RETURN == vk || '\r' == ch || '\n' == ch || 26 == ch )
+                return true;
+        }
+        else
+        {
+            if ( 0 != ch )
+                return true;
+        }
+    }
+    return false;
 }
 
 #endif
@@ -207,6 +254,7 @@ CStandardInputReader::CStandardInputReader( UInt32 maxLineBytes )
     , m_skippedBytes( 0 )
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     , m_threadHandle( GUCEF_NULL )
+    , m_stopEvent( GUCEF_NULL )
     #else
     , m_wakeRead( -1 )
     , m_wakeWrite( -1 )
@@ -234,6 +282,7 @@ CStandardInputReader::CStandardInputReader( UInt32 maxLineBytes, TStreamHandle s
     , m_skippedBytes( 0 )
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     , m_threadHandle( GUCEF_NULL )
+    , m_stopEvent( GUCEF_NULL )
     #else
     , m_wakeRead( -1 )
     , m_wakeWrite( -1 )
@@ -328,6 +377,12 @@ CStandardInputReader::Start( void )
         GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "CStandardInputReader: there is no input stream to read" );
         return false;
     }
+    m_stopEvent = (void*) ::CreateEventA( GUCEF_NULL, TRUE, FALSE, GUCEF_NULL );
+    if ( GUCEF_NULL == m_stopEvent )
+    {
+        GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "CStandardInputReader: cannot create the stop event" );
+        return false;
+    }
 
     #else
 
@@ -349,7 +404,10 @@ CStandardInputReader::Start( void )
     if ( !m_thread->Activate( GUCEF_NULL, 0, 0 ) )
     {
         GUCEF_ERROR_LOG( LOGLEVEL_NORMAL, "CStandardInputReader: cannot start the reader thread" );
-        #if ( GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN )
+        #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+        ::CloseHandle( (HANDLE) m_stopEvent );
+        m_stopEvent = GUCEF_NULL;
+        #else
         close( m_wakeRead );
         close( m_wakeWrite );
         m_wakeRead = m_wakeWrite = -1;
@@ -373,7 +431,10 @@ CStandardInputReader::Stop( void )
 
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
 
-    // A blocking ReadFile() is woken by cancelling it. The thread may not be in it yet, so this repeats until it ended
+    if ( GUCEF_NULL != m_stopEvent )
+        ::SetEvent( (HANDLE) m_stopEvent );
+
+    // Wakes pipe and console polls immediately via m_stopEvent; CancelBlockingIoOfThread covers any other blocking ReadFile()
     UInt32 waitedMs = 0;
     while ( !m_thread->HasThreadEnded() && waitedMs < 5000 )
     {
@@ -385,6 +446,11 @@ CStandardInputReader::Stop( void )
         waitedMs += 10;
     }
     m_thread->Deactivate( false, true );
+    if ( GUCEF_NULL != m_stopEvent )
+    {
+        ::CloseHandle( (HANDLE) m_stopEvent );
+        m_stopEvent = GUCEF_NULL;
+    }
 
     #else
 
@@ -517,10 +583,57 @@ CStandardInputReader::ReadLoop( void )
         m_threadHandle = threadHandle;
     }
 
+    HANDLE streamHandle = (HANDLE) m_stream;
+    DWORD consoleMode = 0;
+    const bool isConsole = FALSE != ::GetConsoleMode( streamHandle, &consoleMode );
+    const DWORD fileType = isConsole ? FILE_TYPE_CHAR : ::GetFileType( streamHandle );
+    const bool isPipe = !isConsole && ( FILE_TYPE_PIPE == fileType );
+
     while ( !m_stopRequested )
     {
+        DWORD maxRead = (DWORD) buffer.size();
+        if ( isConsole )
+        {
+            ::GetConsoleMode( streamHandle, &consoleMode );
+            if ( !CStandardInputReader::CReaderThread::HasReadyConsoleInput( streamHandle, consoleMode ) )
+            {
+                if ( GUCEF_NULL != m_stopEvent )
+                    ::WaitForSingleObject( (HANDLE) m_stopEvent, 25 );
+                else
+                    MT::ThreadDelay( 25 );
+                continue;
+            }
+        }
+        else
+        if ( isPipe )
+        {
+            DWORD bytesAvailable = 0;
+            if ( !::PeekNamedPipe( streamHandle, GUCEF_NULL, 0, GUCEF_NULL, &bytesAvailable, GUCEF_NULL ) )
+            {
+                DWORD errorCode = ::GetLastError();
+                if ( ERROR_BROKEN_PIPE == errorCode || ERROR_HANDLE_EOF == errorCode )
+                {
+                    ProcessEndOfInput();
+                    break;
+                }
+                TReadErrorEventData eventData( "PeekNamedPipe() failed with error code " + UInt32ToString( (UInt32) errorCode ) );
+                NotifyObservers( ReadErrorEvent, &eventData );
+                break;
+            }
+            if ( 0 == bytesAvailable )
+            {
+                if ( GUCEF_NULL != m_stopEvent )
+                    ::WaitForSingleObject( (HANDLE) m_stopEvent, 20 );
+                else
+                    MT::ThreadDelay( 20 );
+                continue;
+            }
+            if ( bytesAvailable < maxRead )
+                maxRead = bytesAvailable;
+        }
+
         DWORD bytesRead = 0;
-        BOOL success = ::ReadFile( (HANDLE) m_stream, &buffer[ 0 ], (DWORD) buffer.size(), &bytesRead, GUCEF_NULL );
+        BOOL success = ::ReadFile( streamHandle, &buffer[ 0 ], maxRead, &bytesRead, GUCEF_NULL );
         if ( !success )
         {
             DWORD errorCode = ::GetLastError();

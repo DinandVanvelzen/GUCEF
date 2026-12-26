@@ -102,6 +102,8 @@
   #include <poll.h>
   #include <signal.h>
   #include <errno.h>
+#else
+  #include <windows.h>
 #endif
 
 #include "TestStandardStreams.h"
@@ -1028,6 +1030,77 @@ PerformConsoleLoggerRuleTests( void )
     #endif /* GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ? */
 }
 
+#else /* GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN */
+
+namespace {
+
+/** Collects what a CStandardInputReader reports on Windows pipes; events arrive on the reader thread */
+class CWinPipeListener : public CObservingNotifier
+{
+    public:
+
+    GUCEF::vector< CString > lines;
+    UInt32 endCount;
+    UInt32 errCount;
+    mutable MT::CMutex lock;
+
+    explicit CWinPipeListener( CStandardInputReader& r )
+        : CObservingNotifier()
+        , lines()
+        , endCount( 0 )
+        , errCount( 0 )
+        , lock()
+    {
+        typedef CTEventHandlerFunctor< CWinPipeListener > TCallback;
+        TCallback onLine( this, &CWinPipeListener::OnLine );
+        TCallback onEnd( this, &CWinPipeListener::OnEnd );
+        TCallback onErr( this, &CWinPipeListener::OnErr );
+        SubscribeTo( &r, CStandardInputReader::LineReceivedEvent, onLine );
+        SubscribeTo( &r, CStandardInputReader::EndOfInputEvent, onEnd );
+        SubscribeTo( &r, CStandardInputReader::ReadErrorEvent, onErr );
+    }
+
+    virtual ~CWinPipeListener() GUCEF_VIRTUAL_OVERRIDE
+    {
+        UnsubscribeAllFromObserver();
+    }
+
+    void OnLine( CNotifier*, const CEvent&, CICloneable* data )
+    {
+        MT::CScopeMutex scope( lock );
+        lines.push_back( static_cast< CStandardInputReader::TLineReceivedEventData* >( data )->GetData() );
+    }
+
+    void OnEnd( CNotifier*, const CEvent&, CICloneable* )
+    {
+        MT::CScopeMutex scope( lock );
+        ++endCount;
+    }
+
+    void OnErr( CNotifier*, const CEvent&, CICloneable* )
+    {
+        MT::CScopeMutex scope( lock );
+        ++errCount;
+    }
+
+    bool WaitForEnd( UInt32 timeoutMs ) const
+    {
+        const UInt64 deadline = CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() + timeoutMs;
+        while ( CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() < deadline )
+        {
+            {
+                MT::CScopeMutex scope( lock );
+                if ( endCount > 0 || errCount > 0 )
+                    return true;
+            }
+            MT::ThreadDelay( 5 );
+        }
+        return false;
+    }
+};
+
+}; /* anonymous namespace */
+
 #endif /* GUCEF_PLATFORM != GUCEF_PLATFORM_MSWIN ? */
 
 /*-------------------------------------------------------------------------*/
@@ -1047,8 +1120,77 @@ PerformStandardStreamsTests( void )
 
     #else
 
-    GUCEF_TESTFW_TESTCASE( "Standard streams: the tests use POSIX pipes" )
-        GUCEF_TESTFW_SKIP( "the standard stream tests are written for POSIX pipes" );
+    GUCEF_TESTFW_TESTCASE( "CStandardInputReader: Stop() while idle on a Windows pipe returns promptly" )
+        try
+        {
+            HANDLE readEnd = GUCEF_NULL;
+            HANDLE writeEnd = GUCEF_NULL;
+            ASSERT_TRUE( FALSE != ::CreatePipe( &readEnd, &writeEnd, GUCEF_NULL, 0 ) );
+
+            CStandardInputReader reader( 64, (CStandardInputReader::TStreamHandle) readEnd );
+            ASSERT_TRUE( reader.Start() );
+            ASSERT_FALSE( reader.Start() );
+            MT::ThreadDelay( 40 );
+
+            const UInt64 stopStart = CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
+            reader.Stop();
+            const UInt64 stopDuration = CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() - stopStart;
+            ASSERT_TRUE( stopDuration < 1000 );
+            ASSERT_FALSE( reader.IsStarted() );
+
+            // Destructor while idle must also return promptly
+            CStandardInputReader* other = GUCEF_NEW CStandardInputReader( 64, (CStandardInputReader::TStreamHandle) readEnd );
+            ASSERT_TRUE( other->Start() );
+            MT::ThreadDelay( 40 );
+            const UInt64 dtorStart = CSystemMonotonicClock::Instance().GetMonotonicTimeInMs();
+            GUCEF_DELETE other;
+            ASSERT_TRUE( CSystemMonotonicClock::Instance().GetMonotonicTimeInMs() - dtorStart < 1000 );
+
+            ::CloseHandle( writeEnd );
+            ::CloseHandle( readEnd );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END;
+
+    GUCEF_TESTFW_TESTCASE( "CStandardInputReader: lines, CRLF and EOF on a Windows pipe" )
+        try
+        {
+            HANDLE readEnd = GUCEF_NULL;
+            HANDLE writeEnd = GUCEF_NULL;
+            ASSERT_TRUE( FALSE != ::CreatePipe( &readEnd, &writeEnd, GUCEF_NULL, 0 ) );
+
+            CStandardInputReader reader( 64, (CStandardInputReader::TStreamHandle) readEnd );
+            CWinPipeListener listener( reader );
+            ASSERT_TRUE( reader.Start() );
+
+            const char* payload = "one\ntwo\r\nlast";
+            DWORD written = 0;
+            ASSERT_TRUE( FALSE != ::WriteFile( writeEnd, payload, (DWORD) strlen( payload ), &written, GUCEF_NULL ) );
+            ::CloseHandle( writeEnd );
+
+            ASSERT_TRUE( listener.WaitForEnd( 5000 ) );
+            {
+                MT::CScopeMutex scope( listener.lock );
+                ASSERT_TRUE( 1 == listener.endCount );
+                ASSERT_TRUE( 0 == listener.errCount );
+                ASSERT_TRUE( 3 == listener.lines.size() );
+                if ( 3 == listener.lines.size() )
+                {
+                    ASSERT_TRUE( "one" == listener.lines[ 0 ] );
+                    ASSERT_TRUE( "two" == listener.lines[ 1 ] );
+                    ASSERT_TRUE( "last" == listener.lines[ 2 ] );
+                }
+            }
+            reader.Stop();
+            ::CloseHandle( readEnd );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
     GUCEF_TESTFW_TESTCASE_END;
 
     #endif

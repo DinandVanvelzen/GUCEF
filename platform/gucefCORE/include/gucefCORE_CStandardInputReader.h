@@ -170,6 +170,7 @@ class GUCEF_CORE_PUBLIC_CPP CStandardInputReader : public CNotifier
     UInt64 m_skippedBytes;
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
     void* m_threadHandle;                   /**< the reader thread, for cancelling its blocking read */
+    void* m_stopEvent;                      /**< manual-reset event signalled by Stop() to wake non-blocking waits */
     #else
     int m_wakeRead;                         /**< a byte written to the wake pipe ends the wait for input */
     int m_wakeWrite;

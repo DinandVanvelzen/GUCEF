@@ -67,6 +67,7 @@ CMsWin32Window::CMsWin32Window( void )
       m_hwnd( 0 ) ,
       m_orgWinProc( 0 ) ,
       m_isFullscreen( false ) ,
+      m_isBorderless( false ) ,
       m_windowedStyle( 0 ) ,
       m_windowedRect() ,
       m_cursorVisible( true ) ,
@@ -237,8 +238,12 @@ CMsWin32Window::SetFullscreenStatus( bool fullscreen )
         if ( FALSE == ::GetMonitorInfo( ::MonitorFromWindow( m_hwnd, MONITOR_DEFAULTTONEAREST ), &monitorInfo ) )
             return;
 
-        m_windowedStyle = ::GetWindowLongPtr( m_hwnd, GWL_STYLE );
-        ::GetWindowRect( m_hwnd, &m_windowedRect );
+        if ( !m_isBorderless )
+        {
+            m_windowedStyle = ::GetWindowLongPtr( m_hwnd, GWL_STYLE );
+            ::GetWindowRect( m_hwnd, &m_windowedRect );
+        }
+        m_isBorderless = false;
         ::SetWindowLongPtr( m_hwnd, GWL_STYLE, ( m_windowedStyle & ~(LONG_PTR) WS_OVERLAPPEDWINDOW ) | WS_POPUP );
         const RECT& area = monitorInfo.rcMonitor;
         ::SetWindowPos( m_hwnd, HWND_TOP, area.left, area.top, area.right - area.left, area.bottom - area.top,
@@ -261,6 +266,53 @@ CMsWin32Window::GetFullscreenStatus( void ) const
 {GUCEF_TRACE;
 
     return m_isFullscreen;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMsWin32Window::SetBorderlessStatus( bool borderless )
+{GUCEF_TRACE;
+
+    if ( 0 == m_hwnd || borderless == m_isBorderless )
+        return;
+
+    if ( borderless )
+    {
+        MONITORINFO monitorInfo;
+        memset( &monitorInfo, 0, sizeof( monitorInfo ) );
+        monitorInfo.cbSize = sizeof( monitorInfo );
+        if ( FALSE == ::GetMonitorInfo( ::MonitorFromWindow( m_hwnd, MONITOR_DEFAULTTONEAREST ), &monitorInfo ) )
+            return;
+
+        if ( !m_isFullscreen )
+        {
+            m_windowedStyle = ::GetWindowLongPtr( m_hwnd, GWL_STYLE );
+            ::GetWindowRect( m_hwnd, &m_windowedRect );
+        }
+        m_isFullscreen = false;
+        ::SetWindowLongPtr( m_hwnd, GWL_STYLE, ( m_windowedStyle & ~(LONG_PTR) WS_OVERLAPPEDWINDOW ) | WS_POPUP );
+        const RECT& area = monitorInfo.rcMonitor;
+        ::SetWindowPos( m_hwnd, HWND_TOP, area.left, area.top, area.right - area.left, area.bottom - area.top,
+                        SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW );
+    }
+    else
+    {
+        ::SetWindowLongPtr( m_hwnd, GWL_STYLE, m_windowedStyle );
+        ::SetWindowPos( m_hwnd, GUCEF_NULL, m_windowedRect.left, m_windowedRect.top,
+                        m_windowedRect.right - m_windowedRect.left, m_windowedRect.bottom - m_windowedRect.top,
+                        SWP_NOZORDER | SWP_NOOWNERZORDER | SWP_FRAMECHANGED | SWP_SHOWWINDOW );
+    }
+    m_isBorderless = borderless;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CMsWin32Window::GetBorderlessStatus( void ) const
+{GUCEF_TRACE;
+
+    return m_isBorderless;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -867,12 +919,15 @@ CMsWin32Window::RegisterWindowClass( const CString& windowClassName )
         wc.cbClsExtra    = 0;
         wc.cbWndExtra    = 0;
         wc.hInstance     = GetCurrentModuleHandle();
-        wc.hIcon         = LoadIcon(GUCEF_NULL, IDI_APPLICATION);
+        HICON appIcon = ::LoadIcon( ::GetModuleHandle( GUCEF_NULL ), MAKEINTRESOURCE( 101 ) );
+        if ( GUCEF_NULL == appIcon )
+            appIcon = ::LoadIcon( GUCEF_NULL, IDI_APPLICATION );
+        wc.hIcon         = appIcon;
         wc.hCursor       = LoadCursor(GUCEF_NULL, IDC_ARROW);
         wc.hbrBackground = (HBRUSH)(COLOR_WINDOW+1);
         wc.lpszMenuName  = GUCEF_NULL;
         wc.lpszClassName = windowClassName.C_String();
-        wc.hIconSm       = LoadIcon(GUCEF_NULL, IDI_APPLICATION);
+        wc.hIconSm       = appIcon;
 
         if ( 0 == RegisterClassEx( &wc ) )
         {
