@@ -62,8 +62,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifyLevel
     UInt32 targetTriangles;         /**< what was asked for; 0: only the deviation ended the reduction */
     UInt32 triangles;               /**< the triangles of the level */
     Float32 deviation;              /**< the largest distance from a vertex of the full detail to the level, in the units of the mesh, without the submeshes of foliage; negative: not measured */
-    UInt32 sourceCards;             /**< the cards of foliage of the full detail, 0: it has none */
-    UInt32 cards;                   /**< those of the level */
+    UInt32 cards;                   /**< the cards of foliage, which every level has all of; 0: the mesh has none */
     UInt32 addedVertices;           /**< the vertices that the level needed behind those of the submeshes */
     bool crossedSeams;              /**< hard edges or seams of the texture went */
     UInt32 movedVertices;           /**< the vertices that are not at the place of one of the full detail */

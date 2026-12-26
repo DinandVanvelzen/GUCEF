@@ -156,6 +156,28 @@ PerformAssetSceneCloneTests( void )
             ASSERT_TRUE( 2.5f == groups[ 0 ].generated[ 1 ].maxDeviation && "triangles" == groups[ 0 ].generated[ 1 ].criterion && 0.25f == groups[ 0 ].generated[ 1 ].percentTriangles );
             ASSERT_TRUE( 2 == groups[ 1 ].levels.size() && high == groups[ 1 ].levels[ 0 ].node && low == groups[ 1 ].levels[ 1 ].node && !groups[ 1 ].HasGeneration() );
         }
+
+        // the root of a mesh asset has the name of the node that shows the mesh: the level is the node with the mesh, with and without the index
+        CAssetScene twins;
+        const UInt32 holder = twins.AddNode( "Prop" );
+        const UInt32 shown = twins.AddNode( "Prop", (Int32) holder );
+        twins.meshes.push_back( CAssetMesh() );
+        twins.nodes[ shown ].mesh = 0;
+        CAssetLodGroup ofTwins( generated );
+        ofTwins.levels.clear();
+        ofTwins.AddLevel( shown, -1.0f );
+        twins.lodGroups.push_back( ofTwins );
+        CORE::CDataNode twinSidecar;
+        CConversionSidecar::Build( twins, entry, CORE::CString::StringVector(), "licence", context, "intermediate", twinSidecar );
+        CORE::CString text = CCanonicalJson::ToJson( twinSidecar );
+        ASSERT_TRUE( text.HasSubstr( "\"nodeIndex\"" ) > 0 );
+        for ( UInt32 pass=0; pass<2; ++pass )
+        {
+            CORE::CDataNode twinsParsed;
+            ASSERT_TRUE( CCanonicalJson::Parse( text, twinsParsed ) && CConversionSidecar::ReadLodGroups( twinsParsed, twins, groups ) );
+            ASSERT_TRUE( 1 == groups.size() && 1 == groups[ 0 ].levels.size() && shown == groups[ 0 ].levels[ 0 ].node && 2 == groups[ 0 ].generated.size() );
+            text = text.ReplaceSubstr( "\"nodeIndex\"", "\"otherIndex\"" );
+        }
         ASSERT_TRUE( "auto" == CCookSettings().lodPolicy && "auto" == CAssetPackManifest().GetLodPolicy() );
     }
     catch ( ... )

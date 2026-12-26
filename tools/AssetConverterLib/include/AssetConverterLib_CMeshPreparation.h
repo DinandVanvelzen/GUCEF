@@ -72,6 +72,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshPreparation
 
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
     typedef GUCEF::vector< CSkinInfluence > TSkinInfluenceVector;
+    typedef GUCEF::vector< bool > TBoolVector;
 
     /** What became of the rest weights of the morph targets of a mesh */
     enum ERestWeights
@@ -120,6 +121,16 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshPreparation
      *  is that of 32 bit floats in a fixed order, so the same mesh gives the same bytes.
      */
     static bool GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool canSplit = true, UInt32* addedVertices = GUCEF_NULL );
+
+    /**
+     *  Gives the vertices the normals of the shape of their triangles: at every corner the mean of the triangles around it, weighted by the angle
+     *  that each has there, up to the edges whose sides are more than 'creaseAngle' degrees apart. The shape is that of all submeshes together,
+     *  so a border between two materials is no edge. Two triangles on the same edge that have it the other way around, the two sides of a
+     *  sheet, are never one surface. A vertex with several normals is split: the added vertices come after the others. A vertex of triangles
+     *  without an area keeps what it has. Tangents are dropped, as they belong to other normals.
+     *  @param keepsNormals per submesh whether its normals and tangents stay; empty for none
+     */
+    static void GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const TBoolVector& keepsNormals );
 
     /** The first weights channel with keys of a clip that targets one of the nodes; null when none */
     static const CAssetAnimationChannel* FindWeightsChannel( const CAssetAnimation& clip, const TUInt32Vector& nodes );

@@ -103,7 +103,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
 
     /**
      *  Makes a level of 'targetTriangles' triangles, 0 when only the deviation of the settings ends it. The mesh gets the vertices that the
-     *  level needs beyond its own behind those that it has: its triangles do not change.
+     *  level needs beyond its own behind those that it has, for its texture coordinates and for its normals: its triangles do not change.
      *  @return false when the level has no fewer triangles than the mesh; it has those of the mesh then
      */
     bool MakeLevel( UInt32 targetTriangles, CMeshSimplifyLevel& level );
@@ -123,6 +123,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     /** Gives per vertex the first vertex at its place */
     static void FindPlaces( const TFloatVector& positions, TUInt32Vector& places );
 
+    /** Gives per vertex the first one at its place with the same streams but for rounding; 'places' is that of FindPlaces() */
+    static void FindVertices( const CAssetSubMesh& subMesh, const TUInt32Vector& places, TUInt32Vector& vertices );
+
     private:
 
     typedef GUCEF::vector< CFoliageCardReducer* > TReducerVector;
@@ -133,10 +136,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     CMeshSimplifier( const CMeshSimplifier& src );              /**< not implemented */
     CMeshSimplifier& operator=( const CMeshSimplifier& src );   /**< not implemented */
 
-    /** One vertex for those that are equal but for rounding */
-    void FindVertices( const CAssetSubMesh& subMesh, const TUInt32Vector& places, TUInt32Vector& vertices ) const;
-
-    bool HasSameStreams( const CAssetSubMesh& subMesh, UInt32 a, UInt32 b ) const;
+    static bool HasSameStreams( const CAssetSubMesh& subMesh, UInt32 a, UInt32 b );
 
     void AddAttributes( const CAssetSubMesh& subMesh, const TUInt32Vector& indices );
 
@@ -149,11 +149,12 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     /** Adds the important vertices of the guide to the flags of the seams */
     void AddImportance( const CMeshSimplifyGuide& guide );
 
-    /** One reduction of triangles that are not empty; 'error' receives the deviation as a part of the largest side of the mesh */
-    void Collapse( const TUInt32Vector& source, UInt32 targetIndices, Float32 maxError, UInt32 options, const TFlagVector* flags, TUInt32Vector& indices, Float32& error ) const;
+    /** One reduction of triangles that are not empty; 'error' receives the deviation as a part of the largest side of the mesh.
+        'appearance' is the part of their weight that the normals, texture coordinates and colours get */
+    void Collapse( const TUInt32Vector& source, UInt32 targetIndices, Float32 maxError, UInt32 options, const TFlagVector* flags, Float32 appearance, TUInt32Vector& indices, Float32& error ) const;
 
     /** Reduces the triangles that are no cards; false when the result cannot be used */
-    bool ReduceSurface( UInt32 targetIndices, Float32 maxError, UInt32 options, const TFlagVector* flags, TUInt32Vector& indices, Float32& error ) const;
+    bool ReduceSurface( UInt32 targetIndices, Float32 maxError, UInt32 options, const TFlagVector* flags, Float32 appearance, TUInt32Vector& indices, Float32& error ) const;
 
     /** Collapse() with vertices that move: the positions and attributes are read and written */
     void CollapseMoving( const TUInt32Vector& source, UInt32 targetIndices, UInt32 options, TFloatVector& positions, TFloatVector& attributes, TUInt32Vector& indices, Float32& error ) const;
@@ -168,10 +169,19 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifier
     void MeasureDeviation( const CAssetMesh& full, CMeshSimplifyLevel& level ) const;
 
     /** The best of the reductions that keep the seams and that do not */
-    void ChooseSurface( UInt32 targetIndices, Float32 maxError, TUInt32Vector& surface, bool& crossedSeams ) const;
+    void ChooseSurface( UInt32 targetIndices, Float32 maxError, Float32 appearance, TUInt32Vector& surface, bool& crossedSeams ) const;
+
+    /** Gives the corners of a level that have the normal of a face that is gone vertices with that of the faces there, behind those of the submesh */
+    static void FitNormals( CAssetSubMesh& subMesh, TUInt32Vector& indices );
+
+    /** Replaces a surface with a dent by one that has less of the look and more of the shape, when less of it is missing then */
+    void KeepShape( UInt32 targetIndices, TUInt32Vector& surface, bool& crossedSeams ) const;
 
     /** The largest distance from a vertex of the surface to its reduction; negative when that has no triangles */
     Float32 MeasureSurface( const TUInt32Vector& surface ) const;
+
+    /** The part of the area of the surface that is farther than 'distance' from its reduction; negative when that has no triangles */
+    Float32 MeasureMissingPart( const TUInt32Vector& surface, Float32 distance ) const;
 
     /** Gives the corners of every triangle vertices of the submesh of its first corner; false when one has none there */
     bool KeepSubMeshes( TUInt32Vector& indices ) const;

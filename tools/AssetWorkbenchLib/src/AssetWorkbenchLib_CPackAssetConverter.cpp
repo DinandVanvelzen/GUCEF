@@ -109,6 +109,11 @@
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#include "AssetConverterLib_CSurfaceImportance.h"
+#define ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
 #include "AssetConverterLib_CTransferSurfacePostProcessor.h"
 #define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
@@ -507,6 +512,11 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         manifest.rules.SetNodeType( GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* simplify = manifest.rules.AddChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
         ASSETCONVERTER::CImportSettingsBuilder::Merge( *simplify, request.simplify );
+        if ( request.importance.HasChildren() )
+        {
+            manifest.rules.DelChild( ASSETCONVERTER::CSurfaceImportance::SettingsName );
+            ASSETCONVERTER::CImportSettingsBuilder::Merge( *manifest.rules.AddChild( ASSETCONVERTER::CSurfaceImportance::SettingsName, GUCEF_DATATYPE_OBJECT ), request.importance );
+        }
         if ( request.transfer.AttributeBegin() != request.transfer.AttributeEnd() )
         {
             CORE::CDataNode* transfer = manifest.rules.FindChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName );

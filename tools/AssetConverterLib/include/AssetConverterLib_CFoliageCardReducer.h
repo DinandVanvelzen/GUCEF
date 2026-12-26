@@ -25,11 +25,6 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_GEOMETRY_CTKDTREE_H
-#include "gucefGEOMETRY_CTKdTree.h"
-#define GUCEF_GEOMETRY_CTKDTREE_H
-#endif /* GUCEF_GEOMETRY_CTKDTREE_H ? */
-
 #ifndef ASSETCONVERTERLIB_CASSETSUBMESH_H
 #include "AssetConverterLib_CAssetSubMesh.h"
 #define ASSETCONVERTERLIB_CASSETSUBMESH_H
@@ -62,14 +57,14 @@ namespace ASSETCONVERTER {
 
 /**
  *  Reduces the loose cards of a submesh: leaves, needles and blades of grass, each a few triangles that no other touches. The collapse of
- *  edges is no use for them: a quad has no edge to spare, so whole leaves go and the crown gets thin.
+ *  edges over a whole mesh is no use for them: a quad has no edge to spare, so whole leaves go and the crown gets thin.
  *
- *  Here two leaves that are close to each other become one (leaf collapse): the larger one stays, at the mean place of both by their
- *  area, and grows until it covers what both did, CMeshSimplifySettings::maxCardScale at most. The pairs that change the least go first:
- *  small leaves, near each other, that face the same way. Cards of more triangles than a flat one needs are flattened before that.
+ *  Here every card stays at its place and with its size, and only gets fewer triangles of its own. Layers that lie on each other with the same
+ *  texture are one layer to the eye, so the copies go first and at no cost. Then a curved or cut out card is reduced within its outline, its
+ *  front and its back the same way, and the steps that change the least for the triangles they save go first.
  *
- *  A leaf that did not change keeps its vertices. One that did gets vertices of its own behind those of the submesh: copies with every stream,
- *  influence and morph target, at their new places. The pairs do not depend on the target, so a coarser level goes on from a finer one.
+ *  When every card has its fewest triangles the reduction ends, also above the target. Fewer triangles need a level of another kind:
+ *  CFoliageClusterBuilder. The vertices of the submesh stay as they are.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CFoliageCardReducer
 {
@@ -77,16 +72,25 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CFoliageCardReducer
 
     typedef CAssetSubMesh::TUInt32Vector TUInt32Vector;
 
-    static const UInt32 MaxCardTriangles = 32;  /**< a loose part of more triangles is no card */
+    /** What is known of the material of the submesh */
+    enum EMaterial
+    {
+        MATERIAL_SOLID ,    /**< opaque: no foliage unless the settings say so */
+        MATERIAL_CUT_OUT ,  /**< masked or double sided */
+        MATERIAL_BLENDED ,  /**< every layer adds to the picture */
+        MATERIAL_UNKNOWN    /**< the scene does not have it: the shape decides */
+    };
+
+    static const UInt32 MaxCardTriangles = 256; /**< a loose part of more triangles is no card */
+    static const UInt32 MaxOpenTriangles = 32;  /**< a part of more triangles has to be a sheet, to have an open edge is not enough: a twig has one too */
     static const UInt32 MinCards = 32;          /**< fewer cards are not taken for foliage without being told */
 
     /**
      *  @param subMesh the vertices; they are read here only
      *  @param indices the triangles, with one vertex for those that are equal
      *  @param places per vertex the first vertex at its place (CMeshSimplifier::FindPlaces())
-     *  @param isLeafMaterial whether the material is masked, blended or double sided
      */
-    CFoliageCardReducer( const CAssetSubMesh& subMesh, const TUInt32Vector& indices, const TUInt32Vector& places, const CMeshSimplifySettings& settings, bool isLeafMaterial );
+    CFoliageCardReducer( const CAssetSubMesh& subMesh, const TUInt32Vector& indices, const TUInt32Vector& places, const CMeshSimplifySettings& settings, EMaterial material );
 
     ~CFoliageCardReducer();
 
@@ -98,22 +102,43 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CFoliageCardReducer
     /** The triangles of the cards */
     UInt32 GetTriangleCount( void ) const;
 
+    /** The triangles of the cards without the copies that lie on another one */
+    UInt32 GetDistinctTriangleCount( void ) const;
+
     /** The triangles that belong to no card: stems and twigs */
     const TUInt32Vector& GetOtherIndices( void ) const;
 
     /**
-     *  Reduces the cards from the full detail to 'targetTriangles' triangles; one card stays at least.
-     *  @param maxDistance the largest distance of two cards that become one, 0 for no limit
-     *  @param target the submesh, which gets the vertices of the cards that changed
+     *  Reduces the cards from the full detail to 'targetTriangles' triangles, or as near to it as the cards allow.
+     *  @param maxDistance the largest distance of a card to its full detail, 0 for no limit
      *  @param indices gets the triangles behind those it has
-     *  @return the number of cards that stay
+     *  @return the number of triangles added
      */
-    UInt32 Reduce( UInt32 targetTriangles, Float64 maxDistance, CAssetSubMesh& target, TUInt32Vector& indices ) const;
+    UInt32 Reduce( UInt32 targetTriangles, Float64 maxDistance, TUInt32Vector& indices ) const;
+
+    /** The triangles of a card with its full detail */
+    const TUInt32Vector& GetCardIndices( UInt32 card ) const;
+
+    /** The mean place of a card by its area: 3 values */
+    const Float64* GetCardCentre( UInt32 card ) const;
+
+    /** The unit normal of a card, the mean of its triangles as one side */
+    const Float64* GetCardNormal( UInt32 card ) const;
+
+    /** The area of all layers of a card that can be told apart */
+    Float64 GetCardArea( UInt32 card ) const;
 
     private:
 
-    typedef GEOMETRY::TFloat64KdTree3D TTree;
-    typedef TTree::TPoint TPoint;
+    /** A card with fewer triangles */
+    class CStep
+    {
+        public:
+
+        Float64 error;                  /**< the distance to the full card */
+        TUInt32Vector indices;
+    };
+    typedef GUCEF::vector< CStep > TStepVector;
 
     class CCard
     {
@@ -121,35 +146,37 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CFoliageCardReducer
 
         Float64 centre[ 3 ];
         Float64 normal[ 3 ];
-        Float64 area;
+        Float64 area;                   /**< of all layers that can be told apart */
         TUInt32Vector indices;          /**< its triangles */
-        TUInt32Vector flatIndices;      /**< fewer triangles for the same card */
+        TStepVector steps;              /**< from all layers that can be told apart to the fewest triangles */
     };
     typedef GUCEF::vector< CCard > TCardVector;
 
-    class CPair
+    /** The step of a card that follows another */
+    class CStepChoice
     {
         public:
 
-        Float64 cost;
-        UInt32 first;
-        UInt32 second;
+        Float64 cost;                   /**< the change per triangle that it saves */
+        UInt32 card;
+        UInt32 step;
 
-        bool operator<( const CPair& other ) const;
+        bool operator<( const CStepChoice& other ) const;
     };
-    typedef GUCEF::vector< CPair > TPairVector;
+    typedef GUCEF::vector< CStepChoice > TStepChoiceVector;
 
     CFoliageCardReducer( const CFoliageCardReducer& src );              /**< not implemented */
     CFoliageCardReducer& operator=( const CFoliageCardReducer& src );   /**< not implemented */
 
-    void FindCards( const CAssetSubMesh& subMesh, const TUInt32Vector& indices, const TUInt32Vector& places );
+    void FindCards( const CAssetSubMesh& subMesh, const TUInt32Vector& indices, const TUInt32Vector& places, bool onlySheets );
     void MeasureCard( const CAssetSubMesh& subMesh, CCard& card ) const;
-    void FlattenCards( const CAssetSubMesh& subMesh );
+    void MakeSteps( const CAssetSubMesh& subMesh, const TUInt32Vector& places, bool hasCopies );
 
     TCardVector m_cards;
+    TStepChoiceVector m_choices;        /**< the steps of all cards, the best first */
     TUInt32Vector m_otherIndices;
     UInt32 m_cardTriangles;
-    Float32 m_maxCardScale;
+    UInt32 m_distinctTriangles;
     bool m_isFoliage;
 };
 

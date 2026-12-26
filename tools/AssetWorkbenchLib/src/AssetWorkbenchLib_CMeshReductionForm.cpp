@@ -182,7 +182,7 @@ CMeshReductionForm::Build( GUI::CWidget* placeholder )
     CORE::CDataNode* target = AddRow( *root, "Editbox", "Target", "Triangles to keep", "A percentage (25%), a part (0.25) or a number of triangles for the whole model (4000); empty when only the deviation counts", 38 );
     Set( target, GUI::EWidgetProperty_Text, "50%" );
     AddRow( *root, "Editbox", "Deviation", "Largest deviation", "How far the surface may move at most, as a part of the largest side of a mesh (0.01); empty for no limit", 74 );
-    CORE::CDataNode* foliage = AddRow( *root, "Combobox", "Foliage", "Leaf cards", "Auto merges the loose cards of leaves into larger ones so that a crown stays dense; Off reduces them like any other surface (fences, signs)", 110 );
+    CORE::CDataNode* foliage = AddRow( *root, "Combobox", "Foliage", "Leaf cards", "Auto keeps the loose cards of leaves and gives each fewer triangles; Off reduces them like any other surface (fences, signs)", 110 );
     Set( foliage, GUI::EWidgetProperty_Items, "Auto\nOn\nOff" );
     Set( foliage, GUI::EWidgetProperty_SelectedIndex, "0" );
 

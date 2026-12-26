@@ -84,6 +84,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
         bool staticPreview;             /**< drop the rig and the levels of detail (CPackPreviewPostProcessor): the portrait of a character */
         CORE::CDataNode simplify;       /**< the settings of the "SimplifyMeshes" post-processor (ASSETCONVERTER::CMeshSimplifySettings); without attributes the triangles stay */
         CORE::CDataNode transfer;       /**< the settings of the "TransferSurface" post-processor (ASSETCONVERTER::CSurfaceTransferSettings) for a simplify; without attributes those of the pack count */
+        CORE::CDataNode importance;     /**< the rule "SurfaceImportance" with the parts of the model for a simplify (CModelPartImportance::MakeRule()); without children the names of the joints count */
         SRequest( void );
     };
 

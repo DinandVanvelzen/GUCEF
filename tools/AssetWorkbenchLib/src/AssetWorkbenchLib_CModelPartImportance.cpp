@@ -282,6 +282,17 @@ CModelPartImportance::AddChange( const ASSETCONVERTER::CPackProjectItem& item, c
 /*-------------------------------------------------------------------------*/
 
 void
+CModelPartImportance::MakeRule( const TPartVector& parts, CORE::CDataNode& rule )
+{GUCEF_TRACE;
+
+    rule = CORE::CDataNode( ASSETCONVERTER::CSurfaceImportance::SettingsName, GUCEF_DATATYPE_OBJECT );
+    if ( !parts.empty() )
+        CPart::Serialize( parts, *rule.AddChild( ASSETCONVERTER::CSurfaceImportance::SettingParts, GUCEF_DATATYPE_ARRAY ) );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CModelPartImportance::GetPartsOfModel( const CAssetScene& scene, const TPartVector& parts, TPartVector& found )
 {GUCEF_TRACE;
 

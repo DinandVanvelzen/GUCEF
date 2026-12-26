@@ -32,6 +32,11 @@
 #define GUCEF_CORE_H
 #endif /* GUCEF_CORE_H ? */
 
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
+
 #ifndef ASSETCONVERTERLIB_H
 #include "AssetConverterLib.h"
 #define ASSETCONVERTERLIB_H
@@ -94,6 +99,7 @@ namespace {
 
 typedef CAssetSubMesh::TFloatVector TFloatVector;
 typedef CAssetSubMesh::TUInt32Vector TUInt32Vector;
+typedef MATH::CTVector3D< Float32 > TVector3;
 
 static const Float32 Pi = 3.14159265f;
 
@@ -159,6 +165,88 @@ MakeBall( CAssetSubMesh& subMesh, UInt32 columns, UInt32 rows, UInt32 fromRow, U
             kept.insert( kept.end(), subMesh.indices.begin() + i, subMesh.indices.begin() + i + 3 );
     }
     subMesh.indices.swap( kept );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  A closed container of 2 x 1 x 1 with round corners, grooves around it and a sunk panel in its lid. Every band of every side and corner has hard edges and a
+ *  piece of the texture of its own, some with much more texture than others
+ */
+void
+MakeContainer( CAssetSubMesh& subMesh )
+{GUCEF_TRACE;
+
+    // from the middle of the bottom to the middle of the lid: the height and the distance from the side, both as parts of 1
+    static const Float32 profile[][ 2 ] = { { 0.0f, 1.0f }, { 0.0f, 0.04f }, { 0.04f, 0.0f }, { 0.12f, 0.0f }, { 0.12f, 0.03f }, { 0.16f, 0.03f }, { 0.16f, 0.0f }, { 0.4f, 0.0f }, { 0.64f, 0.0f },
+                                            { 0.64f, 0.03f }, { 0.68f, 0.03f }, { 0.68f, 0.0f }, { 0.94f, 0.0f }, { 1.0f, 0.06f }, { 1.0f, 0.25f }, { 0.94f, 0.25f }, { 0.94f, 0.3f }, { 1.0f, 0.3f }, { 1.0f, 1.0f } };
+    const UInt32 bands = sizeof( profile ) / sizeof( profile[ 0 ] ) - 1, columns = 6;
+    const Float32 radius = 0.15f;
+    for ( UInt32 side=0; side<8; ++side )
+    {
+        // the corners are the odd ones
+        const bool isCorner = 1 == side % 2;
+        const Float32 turn = (Float32) ( side / 2 ) * 0.5f * Pi, halfX = 0 == side / 2 % 2 ? 1.0f : 0.5f, halfZ = 1.5f - halfX;
+        for ( UInt32 band=0; band<bands; ++band )
+        {
+            const Float32* const low = profile[ band ];
+            const Float32* const high = profile[ band+1 ];
+            const Float32 slope = atan2f( high[ 1 ] - low[ 1 ], high[ 0 ] - low[ 0 ] ), texture = 0 == ( side + band ) % 3 ? 4.0f : 0.5f;
+            const UInt32 first = subMesh.GetVertexCount();
+            for ( UInt32 v=0; v<2; ++v )
+            {
+                for ( UInt32 c=0; c<=columns; ++c )
+                {
+                    const Float32 part = (Float32) c / (Float32) columns, angle = isCorner ? part * 0.5f * Pi : 0.0f, inwards = 1.0f - profile[ band+v ][ 1 ];
+                    const Float32 along = isCorner ? halfX - radius + radius * sinf( angle ) : ( halfX - radius ) * ( 2.0f * part - 1.0f );
+                    const Float32 out = halfZ - radius + radius * cosf( angle ), side1 = along * inwards, side2 = out * inwards;
+                    const Float32 nx = sinf( angle ) * cosf( slope ), nz = cosf( angle ) * cosf( slope );
+                    // whole turns of a quarter, so the ends of the sides are at one place
+                    const Float32 toX = roundf( cosf( turn ) ), toZ = roundf( sinf( turn ) );
+                    const Float32 grid = 16384.0f;
+                    AddVertex( subMesh, roundf( ( side1 * toX + side2 * toZ ) * grid ) / grid, profile[ band+v ][ 0 ], roundf( ( side2 * toX - side1 * toZ ) * grid ) / grid,
+                               nx * toX + nz * toZ, sinf( slope ), nz * toX - nx * toZ, part * texture, ( (Float32) v + (Float32) ( side * bands + band ) ) * texture );
+                }
+            }
+            for ( UInt32 c=0; c<columns; ++c )
+            {
+                const UInt32 a = first + c, b = a + 1, d = a + columns + 1, e = d + 1;
+                const UInt32 corners[ 6 ] = { a, b, e, a, e, d };
+                // a triangle with two corners in the middle of the bottom or the lid is none
+                if ( 0 != band )
+                    subMesh.indices.insert( subMesh.indices.end(), corners, corners + 3 );
+                if ( bands - 1 != band )
+                    subMesh.indices.insert( subMesh.indices.end(), corners + 3, corners + 6 );
+            }
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The part of the surface whose triangles have a corner with a normal that is more than 60 degrees off the triangle */
+Float32
+GetPartWithWrongNormals( const CAssetSubMesh& subMesh, const TUInt32Vector& indices )
+{GUCEF_TRACE;
+
+    Float32 all = 0.0f, wrong = 0.0f;
+    for ( size_t i=0; i+2<indices.size(); i+=3 )
+    {
+        TVector3 corners[ 3 ];
+        for ( UInt32 c=0; c<3; ++c )
+            corners[ c ] = TVector3( subMesh.positions[ indices[ i+c ]*3 ], subMesh.positions[ indices[ i+c ]*3+1 ], subMesh.positions[ indices[ i+c ]*3+2 ] );
+        const TVector3 across = ( corners[ 1 ] - corners[ 0 ] ).Cross( corners[ 2 ] - corners[ 0 ] );
+        const Float32 area = sqrtf( across.Dot( across ) );
+        bool isWrong = false;
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const TVector3 normal( subMesh.normals[ indices[ i+c ]*3 ], subMesh.normals[ indices[ i+c ]*3+1 ], subMesh.normals[ indices[ i+c ]*3+2 ] );
+            isWrong = isWrong || across.Dot( normal ) < 0.499f * area * sqrtf( normal.Dot( normal ) );
+        }
+        all += area;
+        wrong += isWrong ? area : 0.0f;
+    }
+    return all > 0.0f ? wrong / all : 1.0f;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -279,6 +367,137 @@ MakeCrown( CAssetSubMesh& subMesh, UInt32 leaves )
         const UInt32 corners[ 6 ] = { first, first+1, first+2, first+2, first+1, first+3 };
         subMesh.indices.insert( subMesh.indices.end(), corners, corners + 6 );
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Bent cards at mixed places in a ball: 16 triangles for the front, as many for the back, and both 'copies' times */
+void
+MakeCardCloud( CAssetSubMesh& subMesh, UInt32 cards, UInt32 copies )
+{GUCEF_TRACE;
+
+    UInt32 seed = 12345;
+    Float32 mixed[ 6 ];
+    for ( UInt32 card=0; card<cards; )
+    {
+        for ( UInt32 m=0; m<6; ++m )
+        {
+            seed = seed * 1664525u + 1013904223u;
+            mixed[ m ] = (Float32) ( ( seed >> 8 ) & 0xFFFF ) / 32767.5f - 1.0f;
+        }
+        if ( mixed[ 0 ]*mixed[ 0 ] + mixed[ 1 ]*mixed[ 1 ] + mixed[ 2 ]*mixed[ 2 ] > 1.0f )
+            continue;
+        ++card;
+        const Float32 turn = Pi * mixed[ 3 ], z = mixed[ 4 ], ring = sqrtf( 1.0f - z*z ), size = 0.09f + 0.02f * mixed[ 5 ];
+        const Float32 n[ 3 ] = { ring * cosf( turn ), ring * sinf( turn ), z };
+        const Float32 a[ 3 ] = { -sinf( turn ), cosf( turn ), 0.0f };
+        const Float32 b[ 3 ] = { n[ 1 ]*a[ 2 ] - n[ 2 ]*a[ 1 ], n[ 2 ]*a[ 0 ] - n[ 0 ]*a[ 2 ], n[ 0 ]*a[ 1 ] - n[ 1 ]*a[ 0 ] };
+        for ( UInt32 layer=0; layer<2*copies; ++layer )
+        {
+            const Float32 side = 0 == layer % 2 ? 1.0f : -1.0f;
+            const UInt32 first = subMesh.GetVertexCount();
+            for ( UInt32 r=0; r<3; ++r )
+                for ( UInt32 c=0; c<5; ++c )
+                {
+                    const Float32 u = (Float32) c / 4.0f, v = (Float32) r / 2.0f, s = size * ( 2.0f*u - 1.0f ), t = size * ( 2.0f*v - 1.0f ), lift = -1.5f * s * s;
+                    AddVertex( subMesh, mixed[ 0 ] + a[ 0 ]*s + b[ 0 ]*t + n[ 0 ]*lift, mixed[ 1 ] + a[ 1 ]*s + b[ 1 ]*t + n[ 1 ]*lift, mixed[ 2 ] + a[ 2 ]*s + b[ 2 ]*t + n[ 2 ]*lift,
+                               n[ 0 ]*side, n[ 1 ]*side, n[ 2 ]*side, u, v );
+                }
+            for ( UInt32 r=0; r<2; ++r )
+                for ( UInt32 c=0; c<4; ++c )
+                {
+                    const UInt32 q = first + r*5 + c;
+                    const UInt32 corners[ 6 ] = { q, q+1, q+5, q+5, q+1, q+6 };
+                    for ( UInt32 i=0; i<6; ++i )
+                        subMesh.indices.push_back( corners[ side > 0.0f ? i : 5-i ] );
+                }
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The places of a picture along an axis that the triangles cover */
+void
+GetCover( const CAssetSubMesh& subMesh, const TUInt32Vector& indices, UInt32 axis, GUCEF::vector< bool >& cover )
+{GUCEF_TRACE;
+
+    const UInt32 side = 200, across = ( axis+1 ) % 3, up = ( axis+2 ) % 3;
+    cover.assign( side*side, false );
+    for ( size_t i=0; i+2<indices.size(); i+=3 )
+    {
+        Float32 x[ 3 ], y[ 3 ];
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            x[ c ] = ( subMesh.positions[ indices[ i+c ]*3+across ] / 1.5f + 1.0f ) * 0.5f * (Float32) side - 0.5f;
+            y[ c ] = ( subMesh.positions[ indices[ i+c ]*3+up ] / 1.5f + 1.0f ) * 0.5f * (Float32) side - 0.5f;
+        }
+        const Float32 area = ( x[ 1 ]-x[ 0 ] )*( y[ 2 ]-y[ 0 ] ) - ( x[ 2 ]-x[ 0 ] )*( y[ 1 ]-y[ 0 ] );
+        if ( 0.0f == area )
+            continue;
+        const Float32 most = (Float32) side - 1.0f;
+        const Float32 lowX = std::max( 0.0f, ceilf( std::min( x[ 0 ], std::min( x[ 1 ], x[ 2 ] ) ) ) ), highX = std::min( most, std::max( x[ 0 ], std::max( x[ 1 ], x[ 2 ] ) ) );
+        const Float32 lowY = std::max( 0.0f, ceilf( std::min( y[ 0 ], std::min( y[ 1 ], y[ 2 ] ) ) ) ), highY = std::min( most, std::max( y[ 0 ], std::max( y[ 1 ], y[ 2 ] ) ) );
+        for ( Float32 py=lowY; py<=highY; py+=1.0f )
+            for ( Float32 px=lowX; px<=highX; px+=1.0f )
+            {
+                bool isInside = true;
+                for ( UInt32 c=0; c<3 && isInside; ++c )
+                {
+                    const UInt32 d = ( c+1 ) % 3;
+                    isInside = ( ( x[ d ]-x[ c ] )*( py-y[ c ] ) - ( px-x[ c ] )*( y[ d ]-y[ c ] ) ) * area >= 0.0f;
+                }
+                if ( isInside )
+                    cover[ (size_t) py * side + (size_t) px ] = true;
+            }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Gives every triangle corners of its own with the normal of the triangle */
+void
+MakeFlatShaded( CAssetSubMesh& subMesh )
+{GUCEF_TRACE;
+
+    CAssetSubMesh flat;
+    flat.materialIndex = subMesh.materialIndex;
+    for ( size_t i=0; i+2<subMesh.indices.size(); i+=3 )
+    {
+        TVector3 p[ 3 ];
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const Float32* const at = &subMesh.positions[ subMesh.indices[ i+c ]*3 ];
+            p[ c ] = TVector3( at[ 0 ], at[ 1 ], at[ 2 ] );
+        }
+        TVector3 n = ( p[ 1 ] - p[ 0 ] ).Cross( p[ 2 ] - p[ 0 ] );
+        if ( !n.TryNormalize( n, 1.0e-12f ) )
+            continue;
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            flat.indices.push_back( flat.GetVertexCount() );
+            AddVertex( flat, p[ c ].x, p[ c ].y, p[ c ].z, n.x, n.y, n.z, 0.0f, 0.0f );
+        }
+    }
+    flat.uvSets[ 0 ].clear();
+    subMesh = flat;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The smallest cosine between the line of the normal of a vertex and its direction from the origin, for the vertices that triangles use */
+Float32
+GetLeastOutward( const CAssetSubMesh& subMesh )
+{GUCEF_TRACE;
+
+    Float32 least = 1.0f;
+    for ( size_t i=0; i<subMesh.indices.size(); ++i )
+    {
+        const Float32* const p = &subMesh.positions[ subMesh.indices[ i ]*3 ];
+        const Float32* const n = &subMesh.normals[ subMesh.indices[ i ]*3 ];
+        least = std::min( least, fabsf( p[ 0 ]*n[ 0 ] + p[ 1 ]*n[ 1 ] + p[ 2 ]*n[ 2 ] ) / sqrtf( p[ 0 ]*p[ 0 ] + p[ 1 ]*p[ 1 ] + p[ 2 ]*p[ 2 ] ) );
+    }
+    return least;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -558,6 +777,59 @@ PerformMeshSimplifierTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Simplifier: a container with many hard edges and pieces of texture keeps its sides and has the normals of its faces down to its lowest level" )
+    try
+    {
+        CAssetScene scene;
+        CAssetMesh container, reduced;
+        container.subMeshes.resize( 1 );
+        MakeContainer( container.subMeshes[ 0 ] );
+        ASSERT_TRUE( 0 == CountOpenEdges( container, GetIndices( container ) ) );
+        ASSERT_TRUE( 0.0f == GetPartWithWrongNormals( container.subMeshes[ 0 ], container.subMeshes[ 0 ].indices ) );
+        const CMeshSimplifySettings settings;
+        CMeshSimplifyLevel level;
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, container, settings, 500, reduced, level ) );
+        // the largest distance between the surfaces: a side that falls in moves farther
+        static const UInt32 targets[ 3 ] = { 500, 200, 80 };
+        static const Float32 limits[ 3 ] = { 0.03f, 0.05f, 0.1f };
+        const GUCEF::vector< TUInt32Vector > first = GetIndices( reduced );
+        CMeshSimplifier simplifier( scene, reduced, settings );
+        for ( UInt32 l=0; l<3; ++l )
+        {
+            CMeshSimplifyLevel lower;
+            if ( l > 0 )
+                ASSERT_TRUE( simplifier.MakeLevel( targets[ l ], lower ) );
+            const TUInt32Vector& indices = 0 == l ? first[ 0 ] : lower.indices[ 0 ];
+            const Float32 moved = GetDeviation( container.subMeshes[ 0 ].positions, container.subMeshes[ 0 ].indices, reduced.subMeshes[ 0 ].positions, indices );
+            ASSERT_TRUE( indices.size() / 3 <= targets[ l ] && moved < limits[ l ] && 0 == CountOpenEdges( reduced, 0 == l ? first : lower.indices ) );
+            ASSERT_TRUE( GetPartWithWrongNormals( reduced.subMeshes[ 0 ], indices ) < 0.01f && ( 0 == l || lower.addedVertices > 0 ) );
+        }
+
+        // a surface that is turned around has the normals that its maker gave it
+        CAssetMesh turned( container );
+        CAssetSubMesh& inside = turned.subMeshes[ 0 ];
+        for ( size_t i=0; i<inside.indices.size(); i+=3 )
+            std::swap( inside.indices[ i+1 ], inside.indices[ i+2 ] );
+        CMeshSimplifier ofTurned( scene, turned, settings );
+        const size_t sourceNormals = inside.normals.size();
+        CMeshSimplifyLevel turnedLevel;
+        ASSERT_TRUE( ofTurned.MakeLevel( 200, turnedLevel ) );
+        const TUInt32Vector& turnedIndices = turnedLevel.indices[ 0 ];
+        for ( size_t i=0; i<turnedIndices.size(); ++i )
+        {
+            bool isOfSource = false;
+            const Float32* const n = &inside.normals[ turnedIndices[ i ]*3 ];
+            for ( size_t v=0; v<sourceNormals && !isOfSource; v+=3 )
+                isOfSource = n[ 0 ] == inside.normals[ v ] && n[ 1 ] == inside.normals[ v+1 ] && n[ 2 ] == inside.normals[ v+2 ];
+            ASSERT_TRUE( isOfSource );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Simplifier: a reduced skinned tube bends like the source, with the influences of its vertices" )
     try
     {
@@ -642,7 +914,7 @@ PerformMeshSimplifierTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
-    GUCEF_TESTFW_TESTCASE( "Simplifier: foliage keeps whole leaves and its area; a coarser level goes on from a finer one" )
+    GUCEF_TESTFW_TESTCASE( "Simplifier: foliage keeps every leaf at its place and with its size, also when the target is missed" )
     try
     {
         CAssetScene scene;
@@ -655,41 +927,122 @@ PerformMeshSimplifierTests( void )
         MakeBall( mesh.subMeshes[ 1 ], 32, 16, 0, 16 );
         mesh.subMeshes[ 1 ].materialIndex = 1;
         const CAssetMesh source( mesh );
-        const Float64 area = GetSurfaceArea( mesh.subMeshes[ 0 ], mesh.subMeshes[ 0 ].indices );
         CMeshSimplifySettings settings;
         CMeshSimplifier simplifier( scene, mesh, settings );
-        UInt32 before = 1000;
         for ( UInt32 part=2; part<=8; part*=2 )
         {
             CMeshSimplifyLevel level;
-            const UInt32 target = source.GetTriangleCount() / part;
-            ASSERT_TRUE( simplifier.MakeLevel( target, level ) && level.triangles <= target + target / 20 + 2 );
-            const TUInt32Vector& leaves = level.indices[ 0 ];
-            ASSERT_TRUE( 1000 == level.sourceCards && level.cards * 6 == leaves.size() && level.cards < before && level.cards > 700 / part );
-            before = level.cards;
-            // every leaf is a quad with the four corners of the texture
-            for ( size_t i=0; i+5<leaves.size(); i+=6 )
-                ASSERT_TRUE( leaves[ i+1 ] == leaves[ i+4 ] && leaves[ i+2 ] == leaves[ i+3 ] && 1.0f == mesh.subMeshes[ 0 ].uvSets[ 0 ][ leaves[ i+5 ]*2 ] && 0.0f == mesh.subMeshes[ 0 ].uvSets[ 0 ][ leaves[ i ]*2 ] );
-            const Float64 left = GetSurfaceArea( mesh.subMeshes[ 0 ], leaves );
-            ASSERT_TRUE( left > 0.9 * area && left < 1.01 * area );
-            // the crown stays where it is
-            for ( size_t i=0; i<leaves.size(); ++i )
-            {
-                const Float32* p = &mesh.subMeshes[ 0 ].positions[ leaves[ i ]*3 ];
-                const Float32 distance = sqrtf( p[ 0 ]*p[ 0 ] + p[ 1 ]*p[ 1 ] + p[ 2 ]*p[ 2 ] );
-                ASSERT_TRUE( distance > 0.8f && distance < 1.2f );
-            }
-            ASSERT_TRUE( level.addedVertices > 0 && mesh.subMeshes[ 0 ].normals.size() == mesh.subMeshes[ 0 ].positions.size() );
+            ASSERT_TRUE( simplifier.MakeLevel( source.GetTriangleCount() / part, level ) && 1000 == level.cards );
+            // a leaf is a quad and has no triangle to spare: they are all there, with their vertices
+            TUInt32Vector leaves( level.indices[ 0 ] ), all( source.subMeshes[ 0 ].indices );
+            std::sort( leaves.begin(), leaves.end() );
+            std::sort( all.begin(), all.end() );
+            ASSERT_TRUE( leaves == all && mesh.subMeshes[ 0 ].positions == source.subMeshes[ 0 ].positions );
         }
+
+        // the scale of older settings is read and does nothing
+        CORE::CDataNode old;
+        old.SetAttribute( "ratio", 0.5f );
+        old.SetAttribute( "maxCardScale", 3.0f );
+        CORE::CString problem;
+        ASSERT_TRUE( settings.Deserialize( old, problem ) && 0.5f == settings.ratio );
+        CORE::CDataNode option;
+        ASSERT_TRUE( CSimplifyMeshesPostProcessor::ReadOption( "simplify-set", "maxCardScale=2", option, problem ) );
 
         // an opaque material is not foliage unless the settings say so
         scene.materials[ 0 ].alphaMode = ALPHAMODE_OPAQUE;
         CAssetMesh opaque( source ), reduced;
         CMeshSimplifyLevel level;
         CMeshSimplifier::Simplify( scene, opaque, settings, source.GetTriangleCount() / 2, reduced, level );
-        ASSERT_TRUE( 0 == level.sourceCards );
+        ASSERT_TRUE( 0 == level.cards );
         settings.foliage = CMeshSimplifySettings::FOLIAGE_ON;
-        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, opaque, settings, source.GetTriangleCount() / 2, reduced, level ) && 1000 == level.sourceCards );
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, opaque, settings, source.GetTriangleCount() / 2, reduced, level ) && 1000 == level.cards );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Simplifier: a cloud of bent cards with a back keeps its cards while their own triangles are enough, and what it covers at every level" )
+    try
+    {
+        // the material is one that the scene has, or one that it does not know
+        for ( UInt32 known=0; known<2; ++known )
+        {
+            CAssetScene scene;
+            scene.materials.resize( 1 );
+            scene.materials[ 0 ].alphaMode = ALPHAMODE_MASK;
+            CAssetMesh mesh;
+            mesh.subMeshes.resize( 1 );
+            CAssetSubMesh& cloud = mesh.subMeshes[ 0 ];
+            MakeCardCloud( cloud, 400, 2 );
+            cloud.materialIndex = 1 == known ? 0 : 7;
+            ASSERT_TRUE( 400 * 64 == cloud.GetTriangleCount() );
+            const TUInt32Vector full( cloud.indices );
+            CMeshSimplifySettings settings;
+            CMeshSimplifier simplifier( scene, mesh, settings );
+
+            const UInt32 targets[ 5 ] = { 400 * 32, 400 * 16, 400 * 8, 400 * 3, 400 };
+            for ( UInt32 t=0; t<5; ++t )
+            {
+                CMeshSimplifyLevel level;
+                ASSERT_TRUE( simplifier.MakeLevel( targets[ t ], level ) && 400 == level.cards );
+                // a card has two triangles a side at least: behind the third target there is nothing left to take
+                ASSERT_TRUE( t > 2 ? level.triangles >= 400 * 4 && level.triangles <= targets[ 2 ] : level.triangles <= targets[ t ] && level.triangles > targets[ t ] / 2 );
+                Float64 before = 0.0, after = 0.0, both = 0.0;
+                for ( UInt32 axis=0; axis<3; ++axis )
+                {
+                    GUCEF::vector< bool > source, reduced;
+                    GetCover( cloud, full, axis, source );
+                    GetCover( cloud, level.indices[ 0 ], axis, reduced );
+                    for ( size_t p=0; p<source.size(); ++p )
+                    {
+                        before += source[ p ] ? 1.0 : 0.0;
+                        after += reduced[ p ] ? 1.0 : 0.0;
+                        both += source[ p ] && reduced[ p ] ? 1.0 : 0.0;
+                    }
+                }
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MeshSimplifierTests: card cloud: " << level.triangles << " triangles, " << level.cards << " cards, cover " << after / before << ", at the same places " << both / before );
+                ASSERT_TRUE( after > 0.9 * before && after < 1.1 * before );
+                // the copies are not to be seen: without them nothing changes
+                ASSERT_TRUE( t > 0 || ( after == before && both == before ) );
+                ASSERT_TRUE( both > 0.93 * before );
+                // each front has its back
+                Float64 facing[ 3 ] = { 0.0, 0.0, 0.0 };
+                const TUInt32Vector& indices = level.indices[ 0 ];
+                for ( size_t i=0; i<indices.size(); i+=3 )
+                    for ( UInt32 a=0; a<3; ++a )
+                    {
+                        const Float32* p[ 3 ] = { &cloud.positions[ indices[ i ]*3 ], &cloud.positions[ indices[ i+1 ]*3 ], &cloud.positions[ indices[ i+2 ]*3 ] };
+                        const UInt32 b = ( a+1 ) % 3, c = ( a+2 ) % 3;
+                        facing[ a ] += ( p[ 1 ][ b ]-p[ 0 ][ b ] )*( p[ 2 ][ c ]-p[ 0 ][ c ] ) - ( p[ 1 ][ c ]-p[ 0 ][ c ] )*( p[ 2 ][ b ]-p[ 0 ][ b ] );
+                    }
+                ASSERT_TRUE( fabs( facing[ 0 ] ) + fabs( facing[ 1 ] ) + fabs( facing[ 2 ] ) < 0.001 );
+            }
+        }
+
+        // open twigs of a material that is not known are no cards
+        CAssetScene scene;
+        CAssetMesh twigs, reduced;
+        twigs.subMeshes.resize( 1 );
+        CAssetSubMesh& subMesh = twigs.subMeshes[ 0 ];
+        subMesh.materialIndex = 0;
+        for ( UInt32 t=0; t<64; ++t )
+        {
+            const UInt32 first = subMesh.GetVertexCount();
+            for ( UInt32 r=0; r<=2; ++r )
+                for ( UInt32 c=0; c<=6; ++c )
+                {
+                    const Float32 around = 6 == c ? 0.0f : (Float32) c / 3.0f * Pi;
+                    AddVertex( subMesh, (Float32) t + 0.1f * cosf( around ), 0.1f * sinf( around ), 0.3f * (Float32) r, cosf( around ), sinf( around ), 0.0f, (Float32) c / 6.0f, (Float32) r );
+                }
+            AddGridTriangles( subMesh, first, 6, 2, 0, 2 );
+        }
+        CMeshSimplifySettings settings;
+        CMeshSimplifyLevel level;
+        CMeshSimplifier::Simplify( scene, twigs, settings, subMesh.GetTriangleCount() / 2, reduced, level );
+        ASSERT_TRUE( 0 == level.cards );
     }
     catch ( ... )
     {
@@ -717,6 +1070,175 @@ PerformMeshSimplifierTests( void )
         mesh.subMeshes[ 0 ].positions.assign( mesh.subMeshes[ 0 ].positions.size(), 2.0f );
         CMeshSimplifier::Simplify( scene, mesh, settings, 4, reduced, level );
         ASSERT_TRUE( level.triangles <= 32 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Normals of a shape: smooth below the crease angle, over the borders of submeshes too, split above it; opposite sides stay apart" )
+    try
+    {
+        // a ball of flat triangles in two submeshes
+        CAssetMesh ball;
+        ball.subMeshes.resize( 2 );
+        MakeBall( ball.subMeshes[ 0 ], 32, 16, 0, 8 );
+        MakeBall( ball.subMeshes[ 1 ], 32, 16, 8, 16 );
+        MakeFlatShaded( ball.subMeshes[ 0 ] );
+        MakeFlatShaded( ball.subMeshes[ 1 ] );
+        CMeshPreparation::GenerateNormals( ball, 75.0f, CMeshPreparation::TBoolVector() );
+        ASSERT_TRUE( GetLeastOutward( ball.subMeshes[ 0 ] ) > 0.99f && GetLeastOutward( ball.subMeshes[ 1 ] ) > 0.99f );
+        // one that keeps its normals has those of its triangles
+        MakeFlatShaded( ball.subMeshes[ 0 ] );
+        const CAssetSubMesh::TFloatVector before( ball.subMeshes[ 0 ].normals );
+        CMeshPreparation::GenerateNormals( ball, 75.0f, CMeshPreparation::TBoolVector( 1, true ) );
+        ASSERT_TRUE( before == ball.subMeshes[ 0 ].normals && GetLeastOutward( ball.subMeshes[ 1 ] ) > 0.99f );
+
+        // a box of 8 points without normals gets three normals per point, and keeps one below an angle that is larger than its own
+        for ( UInt32 way=0; way<2; ++way )
+        {
+            CAssetMesh box;
+            box.subMeshes.resize( 1 );
+            CAssetSubMesh& shape = box.subMeshes[ 0 ];
+            for ( UInt32 p=0; p<8; ++p )
+                for ( UInt32 a=0; a<3; ++a )
+                    shape.positions.push_back( 0 == ( p & ( 1u << a ) ) ? -1.0f : 1.0f );
+            const UInt32 sides[ 6 ][ 4 ] = { { 0, 4, 6, 2 }, { 1, 3, 7, 5 }, { 0, 1, 5, 4 }, { 2, 6, 7, 3 }, { 0, 2, 3, 1 }, { 4, 5, 7, 6 } };
+            for ( UInt32 q=0; q<6; ++q )
+            {
+                const UInt32 corners[ 6 ] = { sides[ q ][ 0 ], sides[ q ][ 1 ], sides[ q ][ 2 ], sides[ q ][ 0 ], sides[ q ][ 2 ], sides[ q ][ 3 ] };
+                shape.indices.insert( shape.indices.end(), corners, corners + 6 );
+            }
+            CMeshPreparation::GenerateNormals( box, 0 == way ? 75.0f : 120.0f, CMeshPreparation::TBoolVector() );
+            ASSERT_TRUE( ( 0 == way ? 24u : 8u ) == shape.GetVertexCount() && shape.normals.size() == shape.positions.size() );
+            const Float32 least = GetLeastOutward( shape );
+            ASSERT_TRUE( 0 == way ? Near( least, 0.57735f, 0.001f ) : least > 0.9f );
+        }
+
+        // a sheet with a back: neither side takes from the other
+        CAssetMesh sheet;
+        sheet.subMeshes.resize( 1 );
+        MakeSquare( sheet.subMeshes[ 0 ], 4 );
+        const size_t front = sheet.subMeshes[ 0 ].indices.size();
+        for ( size_t i=0; i<front; i+=3 )
+            for ( UInt32 c=0; c<3; ++c )
+                sheet.subMeshes[ 0 ].indices.push_back( sheet.subMeshes[ 0 ].indices[ i + 2 - c ] );
+        sheet.subMeshes[ 0 ].normals.clear();
+        CMeshPreparation::GenerateNormals( sheet, 180.0f, CMeshPreparation::TBoolVector() );
+        for ( size_t i=0; i<2*front; ++i )
+            ASSERT_TRUE( Near( fabsf( sheet.subMeshes[ 0 ].normals[ sheet.subMeshes[ 0 ].indices[ i ]*3+2 ] ), 1.0f, 0.0001f ) );
+        ASSERT_TRUE( sheet.subMeshes[ 0 ].normals[ sheet.subMeshes[ 0 ].indices[ 0 ]*3+2 ] * sheet.subMeshes[ 0 ].normals[ sheet.subMeshes[ 0 ].indices[ front ]*3+2 ] < 0.0f );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Simplifier: flat triangles of a round shape do not make hard edges of a mesh that is laid out again" )
+    try
+    {
+        CAssetScene scene;
+        CAssetMesh ball, reduced;
+        ball.subMeshes.resize( 1 );
+        MakeBall( ball.subMeshes[ 0 ], 64, 32, 0, 32 );
+        MakeFlatShaded( ball.subMeshes[ 0 ] );
+        CMeshSimplifySettings settings;
+        CMeshSimplifyGuide guide;
+        guide.isLaidOutAgain = true;
+        CMeshSimplifyLevel level;
+        ASSERT_TRUE( CMeshSimplifier::Simplify( scene, ball, settings, 600, reduced, level, &guide ) );
+        const CAssetSubMesh& out = reduced.subMeshes[ 0 ];
+        // a closed smooth shape has half as many vertices as triangles, one of flat triangles three times as many
+        ASSERT_TRUE( reduced.GetTriangleCount() <= 630 && out.GetVertexCount() < reduced.GetTriangleCount() * 6 / 10 );
+        ASSERT_TRUE( GetLeastOutward( out ) > 0.95f );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Post-processor: the triangles of the settings are those of the first level of an asset; its other levels follow, a collider keeps its shape" )
+    try
+    {
+        CAssetScene scene;
+        scene.meshes.resize( 4 );
+        const UInt32 columns[ 4 ] = { 128, 64, 32, 12 };
+        CAssetLodGroup group;
+        for ( UInt32 m=0; m<4; ++m )
+        {
+            scene.meshes[ m ].name = "mesh" + CORE::UInt32ToString( m );
+            scene.meshes[ m ].subMeshes.resize( 1 );
+            MakeBall( scene.meshes[ m ].subMeshes[ 0 ], columns[ m ], columns[ m ] / 2, 0, columns[ m ] / 2 );
+            if ( 3 == m )
+                continue;
+            const UInt32 node = scene.AddNode( scene.meshes[ m ].name );
+            scene.nodes[ node ].mesh = (Int32) m;
+            group.AddLevel( node, 0.5f / (Float32) ( m+1 ) );
+        }
+        scene.lodGroups.push_back( group );
+        CAssetCollider collider;
+        collider.meshIndex = 3;
+        scene.nodes[ 0 ].colliders.push_back( collider );
+        UInt32 before[ 4 ];
+        for ( UInt32 m=0; m<4; ++m )
+            before[ m ] = scene.meshes[ m ].GetTriangleCount();
+        CSimplifyMeshesPostProcessor::TMeshShareVector shares;
+        ASSERT_TRUE( before[ 0 ] == CSimplifyMeshesPostProcessor::GetAssetTriangles( scene, shares ) && 4 == shares.size() );
+        ASSERT_TRUE( CSimplifyMeshesPostProcessor::MESHSHARE_COUNTED == shares[ 0 ] && CSimplifyMeshesPostProcessor::MESHSHARE_LOWERLEVEL == shares[ 1 ] );
+        ASSERT_TRUE( CSimplifyMeshesPostProcessor::MESHSHARE_LOWERLEVEL == shares[ 2 ] && CSimplifyMeshesPostProcessor::MESHSHARE_COLLISION == shares[ 3 ] );
+
+        CORE::CDataNode settings;
+        CConversionReport report;
+        CSimplifyMeshesPostProcessor postProcessor;
+        settings.SetAttribute( "triangles", before[ 0 ] / 4 );
+        ASSERT_TRUE( postProcessor.Process( scene, settings, report ) );
+        for ( UInt32 m=0; m<3; ++m )
+            ASSERT_TRUE( Near( (Float32) scene.meshes[ m ].GetTriangleCount(), (Float32) before[ m ] / 4.0f, (Float32) before[ m ] / 40.0f + 4.0f ) );
+        ASSERT_TRUE( before[ 3 ] == scene.meshes[ 3 ].GetTriangleCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Post-processor: the levels of the settings are the triangles of the levels that an asset has itself" )
+    try
+    {
+        CAssetScene asset;
+        asset.meshes.resize( 4 );
+        const UInt32 columns[ 4 ] = { 128, 96, 64, 32 };
+        CAssetLodGroup group;
+        for ( UInt32 m=0; m<4; ++m )
+        {
+            asset.meshes[ m ].name = "mesh" + CORE::UInt32ToString( m );
+            asset.meshes[ m ].subMeshes.resize( 1 );
+            MakeBall( asset.meshes[ m ].subMeshes[ 0 ], columns[ m ], columns[ m ] / 2, 0, columns[ m ] / 2 );
+            const UInt32 node = asset.AddNode( asset.meshes[ m ].name );
+            asset.nodes[ node ].mesh = (Int32) m;
+            group.AddLevel( node, 0.5f / (Float32) ( m+1 ) );
+        }
+        asset.lodGroups.push_back( group );
+        const Float32 first = (Float32) asset.meshes[ 0 ].GetTriangleCount(), last = (Float32) asset.meshes[ 3 ].GetTriangleCount();
+
+        // a level without a number follows the first one
+        static const char* const rules[ 3 ] = { "{\"triangles\":4000,\"levels\":[1000,250]}", "{\"levels\":[1000,250]}", "{\"levels\":[1000,250,100,50]}" };
+        const Float32 wanted[ 3 ][ 4 ] = { { 4000.0f, 1000.0f, 250.0f, last * 4000.0f / first }, { first, 1000.0f, 250.0f, last }, { first, 1000.0f, 250.0f, 100.0f } };
+        for ( UInt32 r=0; r<3; ++r )
+        {
+            CAssetScene scene( asset );
+            CORE::CDataNode settings;
+            CConversionReport report;
+            CSimplifyMeshesPostProcessor postProcessor;
+            ASSERT_TRUE( CCanonicalJson::Parse( rules[ r ], settings ) );
+            ASSERT_TRUE( postProcessor.IsActiveFor( scene, settings ) && postProcessor.Process( scene, settings, report ) );
+            ASSERT_TRUE( 1 == scene.lodGroups.size() && 4 == scene.lodGroups[ 0 ].levels.size() && scene.lodGroups[ 0 ].generated.empty() );
+            for ( UInt32 m=0; m<4; ++m )
+                ASSERT_TRUE( Near( (Float32) scene.meshes[ m ].GetTriangleCount(), wanted[ r ][ m ], wanted[ r ][ m ] * 0.05f + 2.0f ) );
+        }
     }
     catch ( ... )
     {

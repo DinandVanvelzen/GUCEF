@@ -95,7 +95,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSurfaceComparison
         Float32 verticalFieldOfView;        /**< degrees, default 40 */
         UInt32 screenHeight;                /**< in pixels, default 1080 */
         UInt32 maxPictureSide;              /**< in pixels, default 1024: a mesh that is larger on the screen gets larger pixels, 16 at least */
-        UInt32 samplesPerSide;              /**< the rays of a pixel along each side, 1 to 8, default 2 */
+        UInt32 samplesPerSide;              /**< the least rays of a pixel along each side, 1 to MaxSamplesPerSide, default 2 */
+        UInt32 samplesPerPictureSide;       /**< the rays along each side of a small picture, default 512: with few rays per pixel its difference is that of the rays, not of the meshes. 0 for the least only */
         MATH::TFloat32Vector3D towardsLight;    /**< from the mesh to the light, of any length; default ( 0.4, 0.8, 0.45 ) */
         Float32 lightStrength;              /**< what a white surface that faces the light sends back, default 0.8 */
         Float32 ambientStrength;            /**< the same for the light from all sides, default 0.2 */
@@ -112,6 +113,9 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSurfaceComparison
 
         /** The side of a pixel in metres on a surface that faces the camera */
         Float32 GetPixelSize( Float32 distance ) const;
+
+        /** The rays of a pixel along each side for a picture with a side of that many pixels */
+        UInt32 GetSamplesPerSide( UInt32 pictureSide ) const;
     };
 
     /**
@@ -127,8 +131,8 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSurfaceComparison
         Float32 distance;                   /**< metres */
         Float32 pixelSize;                  /**< metres */
         UInt32 side;                        /**< of the square pictures, in pixels */
-        Float32 difference;                 /**< the average over the pixels that one of the meshes covers */
-        Float32 outlineDifference;          /**< the part of the covered area that only one of the meshes covers */
+        Float32 difference;                 /**< the average over the pixels that one of the meshes covers, over 16 pixels at least: a mesh that covers less hardly shows */
+        Float32 outlineDifference;          /**< the part of the covered area, 16 pixels at least, that only one of the meshes covers */
         Float32 localDifference;            /**< the average in the square, an eighth of the picture and at least 4 pixels wide, that differs most: a missing part that is small against the mesh shows here */
         Float32 sourceFlicker;              /**< the difference between the source and the source half a pixel aside, with one ray per pixel: what glitters when the camera moves */
         Float32 resultFlicker;              /**< the same for the result */
@@ -163,6 +167,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSurfaceComparison
 
     static const UInt32 SheetGap = 4;           /**< pixels between the pictures of a contact sheet */
     static const UInt32 MaxSheetSide = 16384;
+    static const UInt32 MaxSamplesPerSide = 8;
 
     /**
      *  Compares the surfaces of two samplers that have their mesh.

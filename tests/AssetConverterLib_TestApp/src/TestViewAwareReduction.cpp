@@ -356,7 +356,7 @@ PerformViewAwareReductionTests( void )
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ViewAwareReductionTests: " << plainLevel.ToString() << "; moved: " << movedLevel.ToString() );
         const CAssetSubMesh& subMesh = moved.subMeshes[ 0 ];
         ASSERT_TRUE( movedLevel.movedVertices > subMesh.GetVertexCount() / 4 && moved.GetTriangleCount() <= 220 );
-        ASSERT_TRUE( movedLevel.deviation < 0.9f * plainLevel.deviation );
+        ASSERT_TRUE( movedLevel.deviation < 0.8f * plainLevel.deviation && movedLevel.deviation < 0.08f );
         ASSERT_TRUE( 0 == subMesh.GetUvSetCount() && subMesh.HasNormals() && subMesh.weights.size() == (size_t) subMesh.GetVertexCount() * subMesh.influencesPerVertex );
         for ( UInt32 v=0; v<subMesh.GetVertexCount(); ++v )
         {

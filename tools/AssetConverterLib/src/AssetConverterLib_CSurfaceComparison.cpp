@@ -22,6 +22,7 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#include <algorithm>
 #include <math.h>
 #include <string.h>
 
@@ -103,6 +104,9 @@ const char* const ReportSource = "SurfaceComparison";
 const UInt32 LocalPart = 8;
 const UInt32 MinLocalSide = 4;
 
+/** The averages are over this many covered pixels at least: what covers less of the screen cannot differ as much for the eye */
+const UInt32 MinCoveredPixels = MinLocalSide * MinLocalSide;
+
 /** Pixels around the meshes, for the shifted pictures */
 const Float32 Margin = 1.0f;
 
@@ -165,8 +169,9 @@ AverageDifference( const TTexelVector& a, const TTexelVector& b, Float32& outlin
 
     UInt64 difference = 0, outline = 0, covered = 0;
     SumDifferences( a, b, difference, outline, covered );
-    outlineDifference = 0 == covered ? 0.0f : (Float32) ( (Float64) outline / (Float64) covered );
-    return 0 == covered ? 0.0f : (Float32) ( (Float64) difference / (Float64) covered );
+    covered = std::max( covered, (UInt64) MinCoveredPixels * 255 );
+    outlineDifference = (Float32) ( (Float64) outline / (Float64) covered );
+    return (Float32) ( (Float64) difference / (Float64) covered );
 }
 
 /** The largest average difference of a square; the squares overlap by half */
@@ -250,8 +255,9 @@ class CViewWork : public CIPieceProcessor
         camera.side = view.side;
 
         TTexelVector source, result;
-        m_source.Draw( camera, m_settings.samplesPerSide, 0.0f, source );
-        m_result.Draw( camera, m_settings.samplesPerSide, 0.0f, result );
+        const UInt32 samplesPerSide = m_settings.GetSamplesPerSide( view.side );
+        m_source.Draw( camera, samplesPerSide, 0.0f, source );
+        m_result.Draw( camera, samplesPerSide, 0.0f, result );
         view.difference = AverageDifference( source, result, view.outlineDifference );
         view.localDifference = LargestLocalDifference( source, result, view.side );
         if ( m_settings.keepsPictures )
@@ -259,22 +265,28 @@ class CViewWork : public CIPieceProcessor
             view.source = MakeRgba( &source[ 0 ], view.side, view.side );
             view.result = MakeRgba( &result[ 0 ], view.side, view.side );
         }
-        view.sourceFlicker = MeasureFlicker( m_source, camera, source, result );
-        view.resultFlicker = MeasureFlicker( m_result, camera, source, result );
+        view.sourceFlicker = MeasureFlicker( m_source, camera, samplesPerSide, source, result );
+        view.resultFlicker = MeasureFlicker( m_result, camera, samplesPerSide, source, result );
         view.isAboveLimit = view.difference > m_settings.maxDifference || view.localDifference > m_settings.maxLocalDifference || view.GetAddedFlicker() > m_settings.maxAddedFlicker;
         return true;
     }
 
     private:
 
-    /** The two vectors are the memory for the pictures */
-    static Float32 MeasureFlicker( const CSurfacePicturePainter& painter, const CSurfacePicturePainter::CCamera& camera, TTexelVector& still, TTexelVector& moved )
+    /** The mean over 'placeCount' places of the picture within half a pixel: one place is chance when few pixels show the mesh. The two vectors are the memory for the pictures */
+    static Float32 MeasureFlicker( const CSurfacePicturePainter& painter, const CSurfacePicturePainter::CCamera& camera, UInt32 placeCount, TTexelVector& still, TTexelVector& moved )
     {GUCEF_TRACE;
 
-        painter.Draw( camera, 1, 0.0f, still );
-        painter.Draw( camera, 1, 0.5f, moved );
-        Float32 outline = 0.0f;
-        return AverageDifference( still, moved, outline );
+        Float32 sum = 0.0f;
+        for ( UInt32 p=0; p<placeCount; ++p )
+        {
+            const Float32 shift = 0.5f * (Float32) p / (Float32) placeCount;
+            painter.Draw( camera, 1, shift, still );
+            painter.Draw( camera, 1, shift + 0.5f, moved );
+            Float32 outline = 0.0f;
+            sum += AverageDifference( still, moved, outline );
+        }
+        return sum / (Float32) placeCount;
     }
 
     CViewWork( const CViewWork& src );              /**< not implemented */
@@ -370,6 +382,7 @@ GetExcess( const CSurfaceComparison::CView& view, const CSurfaceComparison::CSet
 
 const UInt32 CSurfaceComparison::SheetGap;
 const UInt32 CSurfaceComparison::MaxSheetSide;
+const UInt32 CSurfaceComparison::MaxSamplesPerSide;
 /*-------------------------------------------------------------------------*/
 CSurfaceComparison::CSettings::CSettings( void )
     : elevations()
@@ -379,6 +392,7 @@ CSurfaceComparison::CSettings::CSettings( void )
     , screenHeight( 1080 )
     , maxPictureSide( 1024 )
     , samplesPerSide( 2 )
+    , samplesPerPictureSide( 512 )
     , towardsLight( 0.4f, 0.8f, 0.45f )
     , lightStrength( 0.8f )
     , ambientStrength( 0.2f )
@@ -408,8 +422,8 @@ CSurfaceComparison::CSettings::IsValid( CORE::CString& problem ) const
         problem = "the field of view has to be between 0 and 180 degrees and the screen needs a height";
     else if ( maxPictureSide < 16 || maxPictureSide > MaxSheetSide )
         problem = "the largest side of a picture has to be 16 to " + CORE::UInt32ToString( MaxSheetSide ) + " pixels";
-    else if ( samplesPerSide < 1 || samplesPerSide > 8 )
-        problem = "a pixel has 1 to 8 rays along each side";
+    else if ( samplesPerSide < 1 || samplesPerSide > MaxSamplesPerSide )
+        problem = "a pixel has 1 to " + CORE::UInt32ToString( MaxSamplesPerSide ) + " rays along each side";
     else if ( !towardsLight.IsFinite() || !towardsLight.TryNormalize( unit, 1.0e-6f ) || !( lightStrength >= 0.0f ) || !( ambientStrength >= 0.0f ) )
         problem = "the light needs a direction and strengths of 0 or more";
     else
@@ -440,6 +454,14 @@ CSurfaceComparison::CSettings::GetPixelSize( Float32 distance ) const
 {GUCEF_TRACE;
 
     return 2.0f * distance * tanf( 0.5f * MATH::CTDegree< Float32 >( verticalFieldOfView ).GetRadians() ) / (Float32) screenHeight;
+}
+/*-------------------------------------------------------------------------*/
+UInt32
+CSurfaceComparison::CSettings::GetSamplesPerSide( UInt32 pictureSide ) const
+{GUCEF_TRACE;
+
+    const UInt32 wanted = pictureSide > 0 ? samplesPerPictureSide / pictureSide : 0;
+    return std::max( samplesPerSide, std::min( MaxSamplesPerSide + 0u, wanted ) );
 }
 /*-------------------------------------------------------------------------*/
 CSurfaceComparison::CView::CView( void )

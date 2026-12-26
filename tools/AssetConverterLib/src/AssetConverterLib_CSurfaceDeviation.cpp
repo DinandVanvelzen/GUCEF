@@ -23,6 +23,12 @@
 //-------------------------------------------------------------------------*/
 
 #include <math.h>
+#include <algorithm>
+
+#ifndef GUCEF_MATH_CTVECTOR3D_H
+#include "gucefMATH_CTVector3D.h"
+#define GUCEF_MATH_CTVECTOR3D_H
+#endif /* GUCEF_MATH_CTVECTOR3D_H ? */
 
 #ifndef GUCEF_GEOMETRY_CTMESHBVH_H
 #include "gucefGEOMETRY_CTMeshBvh.h"
@@ -51,6 +57,27 @@ namespace ASSETCONVERTER {
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+/** The most parts that a side of a triangle is divided in to measure its area */
+static const UInt32 MostSideParts = 32;
+
+/*-------------------------------------------------------------------------*/
+
+/** The triangles of a surface to look for the closest point on; false when it has none that is valid */
+static bool
+BuildBvh( const Float32* positions, UInt32 vertexCount, const UInt32* indices, UInt32 indexCount, GEOMETRY::TFloat32TriangleMesh& mesh, GEOMETRY::TFloat32MeshBvh& bvh )
+{GUCEF_TRACE;
+
+    mesh.Reserve( vertexCount, indexCount / 3 );
+    for ( UInt32 v=0; v<vertexCount; ++v )
+        mesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( positions[ v*3 ], positions[ v*3+1 ], positions[ v*3+2 ] ) );
+    for ( UInt32 i=0; i+2<indexCount; i+=3 )
+        if ( indices[ i ] < vertexCount && indices[ i+1 ] < vertexCount && indices[ i+2 ] < vertexCount )
+            mesh.AddTriangle( indices[ i ], indices[ i+1 ], indices[ i+2 ] );
+    return !mesh.IsEmpty() && bvh.Build( mesh );
+}
+
+/*-------------------------------------------------------------------------*/
+
 Float32
 CSurfaceDeviation::Compute( const Float32* referencePositions, UInt32 referenceVertexCount,
                             const Float32* surfacePositions, UInt32 surfaceVertexCount, const UInt32* surfaceIndices, UInt32 surfaceIndexCount )
@@ -59,16 +86,8 @@ CSurfaceDeviation::Compute( const Float32* referencePositions, UInt32 referenceV
     if ( GUCEF_NULL == referencePositions || 0 == referenceVertexCount || GUCEF_NULL == surfacePositions || GUCEF_NULL == surfaceIndices )
         return -1.0f;
     GEOMETRY::TFloat32TriangleMesh mesh;
-    mesh.Reserve( surfaceVertexCount, surfaceIndexCount / 3 );
-    for ( UInt32 v=0; v<surfaceVertexCount; ++v )
-        mesh.AddVertex( GEOMETRY::TFloat32TriangleMesh::TPoint( surfacePositions[ v*3 ], surfacePositions[ v*3+1 ], surfacePositions[ v*3+2 ] ) );
-    for ( UInt32 i=0; i+2<surfaceIndexCount; i+=3 )
-        if ( surfaceIndices[ i ] < surfaceVertexCount && surfaceIndices[ i+1 ] < surfaceVertexCount && surfaceIndices[ i+2 ] < surfaceVertexCount )
-            mesh.AddTriangle( surfaceIndices[ i ], surfaceIndices[ i+1 ], surfaceIndices[ i+2 ] );
-    if ( mesh.IsEmpty() )
-        return -1.0f;
     GEOMETRY::TFloat32MeshBvh bvh;
-    if ( !bvh.Build( mesh ) )
+    if ( !BuildBvh( surfacePositions, surfaceVertexCount, surfaceIndices, surfaceIndexCount, mesh, bvh ) )
         return -1.0f;
     Float64 largest = 0.0;
     for ( UInt32 v=0; v<referenceVertexCount; ++v )
@@ -81,6 +100,53 @@ CSurfaceDeviation::Compute( const Float32* referencePositions, UInt32 referenceV
             largest = distance;
     }
     return (Float32) largest;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Float32
+CSurfaceDeviation::ComputeMissingPart( const Float32* referencePositions, UInt32 referenceVertexCount, const UInt32* referenceIndices, UInt32 referenceIndexCount,
+                                       const Float32* surfacePositions, UInt32 surfaceVertexCount, const UInt32* surfaceIndices, UInt32 surfaceIndexCount, Float32 distance )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == referencePositions || GUCEF_NULL == referenceIndices || GUCEF_NULL == surfacePositions || GUCEF_NULL == surfaceIndices || !( distance > 0.0f ) )
+        return -1.0f;
+    GEOMETRY::TFloat32TriangleMesh mesh;
+    GEOMETRY::TFloat32MeshBvh bvh;
+    if ( !BuildBvh( surfacePositions, surfaceVertexCount, surfaceIndices, surfaceIndexCount, mesh, bvh ) )
+        return -1.0f;
+    Float64 whole = 0.0, missing = 0.0;
+    for ( UInt32 i=0; i+2<referenceIndexCount; i+=3 )
+    {
+        if ( referenceIndices[ i ] >= referenceVertexCount || referenceIndices[ i+1 ] >= referenceVertexCount || referenceIndices[ i+2 ] >= referenceVertexCount )
+            continue;
+        const Float32* const a = &referencePositions[ referenceIndices[ i ] * 3 ];
+        const Float32* const b = &referencePositions[ referenceIndices[ i+1 ] * 3 ];
+        const Float32* const c = &referencePositions[ referenceIndices[ i+2 ] * 3 ];
+        const MATH::TFloat32Vector3D corner( a[ 0 ], a[ 1 ], a[ 2 ] ), toB( b[ 0 ] - a[ 0 ], b[ 1 ] - a[ 1 ], b[ 2 ] - a[ 2 ] ), toC( c[ 0 ] - a[ 0 ], c[ 1 ] - a[ 1 ], c[ 2 ] - a[ 2 ] );
+        const Float64 area = 0.5 * toB.Cross( toC ).GetLength();
+        const Float32 longest = std::max( ( toC - toB ).GetLength(), std::max( toB.GetLength(), toC.GetLength() ) );
+        if ( !( area > 0.0 ) || !( longest < GUCEFCORE_FLOAT32MAX ) )
+            continue;
+        // the triangle in equal ones, each with its area at its middle
+        const UInt32 parts = longest < distance * MostSideParts ? (UInt32) ( longest / distance ) + 1 : MostSideParts;
+        UInt32 outside = 0;
+        for ( UInt32 u=0; u<parts; ++u )
+            for ( UInt32 v=0; u+v<parts; ++v )
+                for ( UInt32 half=0; half<2; ++half )
+                {
+                    if ( 1 == half && u + v + 2 > parts )
+                        continue;
+                    const Float32 middle = 0 == half ? 1.0f / 3.0f : 2.0f / 3.0f;
+                    const MATH::TFloat32Vector3D point = corner + toB * ( ( u + middle ) / parts ) + toC * ( ( v + middle ) / parts );
+                    GEOMETRY::TFloat32MeshBvh::TClosestPoint closest;
+                    if ( !bvh.GetClosestPoint( GEOMETRY::TFloat32TriangleMesh::TPoint( point.x, point.y, point.z ), distance, closest ) )
+                        ++outside;
+                }
+        whole += area;
+        missing += area * outside / ( (Float64) parts * parts );
+    }
+    return whole > 0.0 ? (Float32) ( missing / whole ) : -1.0f;
 }
 
 /*-------------------------------------------------------------------------*/

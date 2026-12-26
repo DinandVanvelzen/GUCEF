@@ -188,7 +188,12 @@ typedef GUCEF::vector< UInt32 > TUInt32Vector;
 typedef GUCEF::vector< bool > TBoolVector;
 typedef MATH::TFloat32Vector3D TVector3;
 
-const Float32 HardEdgeAngle = 60.0f;
+/** An edge with other normals on its two sides is a border of islands: inside an island the filter would mix them */
+const Float32 HardEdgeAngle = 30.0f;
+
+/** The texels between two islands: at least that many, and the side of the texture by this */
+const UInt32 LeastPadding = 2;
+const UInt32 PaddingPart = 256;
 
 /** The texels per unit of length of sides that face up and down against those of the walls */
 const Float32 TopWeight = 1.3f;
@@ -788,7 +793,7 @@ CMeshTransfer::MakeLayout( CAssetMesh& mesh, const TUInt32Vector& places, CSurfa
         for ( ;; )
         {
             packer.SetPageSize( side );
-            packer.SetPadding( std::max( 2u, side / 128 ) );
+            packer.SetPadding( std::max( LeastPadding, side / PaddingPart ) );
             if ( packer.Generate( GUCEF_NULL, problem ) )
                 break;
             // many small islands need room for their borders
@@ -1253,7 +1258,8 @@ CTransferSurfacePostProcessor::GetVersion( void ) const
     // 4: the colours are tuned, masks are carried over
     // 5: important parts get more texels
     // 6: a picture of the texels whose samples missed the source
-    return 6;
+    // 7: fewer texels between the islands
+    return 7;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1309,8 +1315,18 @@ CTransferSurfacePostProcessor::TransferScene( CAssetScene& scene, const CSurface
     CORE::CString problem;
     bool usesNames = true;
     CSurfaceImportance::ReadParts( scene, parts, usesNames, problem );
+    CSimplifyMeshesPostProcessor::TMeshShareVector shares;
+    CSimplifyMeshesPostProcessor::GetAssetTriangles( scene, shares );
     for ( UInt32 m=0; m<(UInt32) scene.meshes.size(); ++m )
     {
+        if ( CSimplifyMeshesPostProcessor::MESHSHARE_COLLISION == shares[ m ] )
+        {
+            report.AddInfo( TypeName, scene.meshes[ m ].name, "the mesh is only the shape of a collider: it has no surface to take over" );
+            // nor a look: it would keep the materials that are replaced
+            for ( size_t s=0; s<scene.meshes[ m ].subMeshes.size(); ++s )
+                scene.meshes[ m ].subMeshes[ s ].materialIndex = -1;
+            continue;
+        }
         CMeshTransfer transfer( scene, m, settings, folder, assetName, heights, parts, usesNames, report );
         if ( transfer.Run() )
             ++changed;
@@ -1350,7 +1366,7 @@ CTransferSurfacePostProcessor::GetReasonToLeave( const CAssetScene& scene, const
             settings.Deserialize( *simplify, problem );
         CMeshSimplifier::TUInt32Vector places;
         CMeshSimplifier::FindPlaces( subMesh.positions, places );
-        CFoliageCardReducer* const cards = GUCEF_NEW CFoliageCardReducer( subMesh, subMesh.indices, places, settings, true );
+        CFoliageCardReducer* const cards = GUCEF_NEW CFoliageCardReducer( subMesh, subMesh.indices, places, settings, CFoliageCardReducer::MATERIAL_CUT_OUT );
         const bool isFoliage = cards->IsFoliage();
         GUCEF_DELETE cards;
         if ( isFoliage )

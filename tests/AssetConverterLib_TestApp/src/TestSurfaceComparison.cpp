@@ -344,6 +344,31 @@ PerformSurfaceComparisonTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "SurfaceComparison: a small picture has more rays per pixel, and equal shapes of other triangles look alike at a distance" )
+    try
+    {
+        TComparison::CSettings settings;
+        ASSERT_TRUE( settings.GetSamplesPerSide( 16 ) > settings.GetSamplesPerSide( 128 ) && settings.GetSamplesPerSide( 128 ) >= settings.GetSamplesPerSide( 1024 ) );
+        ASSERT_TRUE( settings.GetSamplesPerSide( 1 ) <= 8 && settings.GetSamplesPerSide( 4096 ) >= 1 );
+        // the same ball of other triangles
+        CAssetMesh ball, other;
+        AddBall( ball, 1.0f, 96, 48 );
+        AddBall( other, 1.0f, 90, 50 );
+        TComparison::CResult comparison;
+        ASSERT_TRUE( ComparePainted( ball, Paint( 0.5f, 0.4f, 0.3f ), other, Paint( 0.5f, 0.4f, 0.3f ), settings, comparison ) );
+        Float32 farthest = 0.0f;
+        for ( size_t v=0; v<comparison.views.size(); ++v )
+            if ( 200.0f == comparison.views[ v ].distance )
+                farthest = std::max( farthest, comparison.views[ v ].difference );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "SurfaceComparison: equal shapes at a distance: " << farthest );
+        ASSERT_TRUE( farthest < 0.02f );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "SurfaceComparison: directions start at +Z and go over +X, the elevation looks down, and the pictures are upright" )
     try
     {

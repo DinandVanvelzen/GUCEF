@@ -70,6 +70,14 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSurfaceDeviation
                             const Float32* surfacePositions, UInt32 surfaceVertexCount, const UInt32* surfaceIndices, UInt32 surfaceIndexCount );
 
     /**
+     *  The part of the area of the reference, from 0 to 1, that is farther than 'distance' from the surface. A hole in a large face
+     *  counts with its area, where Compute() only knows the vertices around it.
+     *  @return -1 when one of them has no valid triangle
+     */
+    static Float32 ComputeMissingPart( const Float32* referencePositions, UInt32 referenceVertexCount, const UInt32* referenceIndices, UInt32 referenceIndexCount,
+                                       const Float32* surfacePositions, UInt32 surfaceVertexCount, const UInt32* surfaceIndices, UInt32 surfaceIndexCount, Float32 distance );
+
+    /**
      *  Adds the triangles of a part of a surface, with only the vertices that they use, in the order of first use. It stops at an
      *  index beyond the vertices.
      *  @param partPositions 3 floats per vertex

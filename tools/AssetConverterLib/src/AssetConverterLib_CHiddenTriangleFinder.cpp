@@ -86,15 +86,188 @@ const UInt32 MostParts = 8;
 /** Points of a triangle, as the weights of its second and third corner: the middle, near the corners and near the sides */
 const Float32 Points[ 7 ][ 2 ] = { { 0.3333333f, 0.3333333f }, { 0.05f, 0.05f }, { 0.9f, 0.05f }, { 0.05f, 0.9f }, { 0.475f, 0.05f }, { 0.05f, 0.475f }, { 0.475f, 0.475f } };
 
+/** The pixels along a side of a depth picture at most and at least, and those of all pictures together at most */
+const UInt32 LargestPicture = 1024;
+const UInt32 SmallestPicture = 256;
+const UInt32 MostPixels = 32u * 1024u * 1024u;
+
+/**
+ *  How near the surface that hides what is behind it is to an eye in a direction, for the whole shape. A point that is behind the farthest of the
+ *  pixels around it needs no ray, which is most of what a shape has inside. A gap in the surface that is smaller than a pixel is not seen.
+ */
+class CDepthPicture
+{
+    public:
+
+    CDepthPicture( void )
+        : m_direction()
+        , m_across()
+        , m_up()
+        , m_left( 0.0f )
+        , m_low( 0.0f )
+        , m_scale( 0.0f )
+        , m_side( 0 )
+        , m_depths()
+    {GUCEF_TRACE;
+    }
+
+    void Draw( const CSurfaceTransferShape& shape, const TVector3& direction, const CHiddenTriangleFinder::TBoolVector& isTwoSided, const CHiddenTriangleFinder::TBoolVector& isBlocker, UInt32 side )
+    {GUCEF_TRACE;
+
+        m_direction = direction;
+        const TVector3 other = fabsf( direction.x ) < 0.6f ? TVector3( 1.0f, 0.0f, 0.0f ) : TVector3( 0.0f, 1.0f, 0.0f );
+        m_across = other.Cross( direction );
+        m_across.TryNormalize( m_across, 1.0e-12f );
+        m_up = direction.Cross( m_across );
+        Float32 right = -GUCEF_FLOAT32MAX, high = -GUCEF_FLOAT32MAX;
+        m_left = m_low = GUCEF_FLOAT32MAX;
+        for ( UInt32 t=0; t<shape.GetTriangleCount(); ++t )
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const TVector3 corner = shape.GetCorner( t, c );
+                const Float32 x = corner.Dot( m_across ), y = corner.Dot( m_up );
+                m_left = std::min( m_left, x );
+                right = std::max( right, x );
+                m_low = std::min( m_low, y );
+                high = std::max( high, y );
+            }
+        const Float32 size = std::max( right - m_left, high - m_low );
+        m_side = size > 0.0f && size < GUCEF_FLOAT32MAX ? side : 0;
+        if ( 0 == m_side )
+            return;
+        m_scale = (Float32) side / size;
+
+        GUCEF::vector< Float32 > nearest( (size_t) side * side, -GUCEF_FLOAT32MAX );
+        for ( UInt32 t=0; t<shape.GetTriangleCount(); ++t )
+        {
+            const UInt32 subMesh = shape.GetOrigin( t ).subMesh;
+            if ( isBlocker[ subMesh ] && ( isTwoSided[ subMesh ] || shape.GetFaceNormal( t ).Dot( direction ) > 0.0f ) )
+                DrawTriangle( shape, t, nearest );
+        }
+        // the farthest of the pixels around each one, first along the rows and then along the columns; nothing is around the picture
+        GUCEF::vector< Float32 > rows( nearest.size(), -GUCEF_FLOAT32MAX );
+        for ( UInt32 y=0; y<side; ++y )
+            for ( UInt32 x=1; x+1<side; ++x )
+            {
+                const Float32* const at = &nearest[ (size_t) y*side + x ];
+                rows[ (size_t) y*side + x ] = std::min( at[ -1 ], std::min( at[ 0 ], at[ 1 ] ) );
+            }
+        m_depths.assign( nearest.size(), -GUCEF_FLOAT32MAX );
+        for ( UInt32 y=1; y+1<side; ++y )
+            for ( UInt32 x=1; x+1<side; ++x )
+            {
+                const size_t at = (size_t) y*side + x;
+                m_depths[ at ] = std::min( rows[ at-side ], std::min( rows[ at ], rows[ at+side ] ) );
+            }
+    }
+
+    /** Whether the point is behind the surface by more than a distance */
+    bool IsBehind( const TVector3& point, Float32 distance ) const
+    {GUCEF_TRACE;
+
+        const Float32 x = ( point.Dot( m_across ) - m_left ) * m_scale, y = ( point.Dot( m_up ) - m_low ) * m_scale;
+        if ( 0 == m_side || !( x >= 0.0f && y >= 0.0f && x < (Float32) m_side && y < (Float32) m_side ) )
+            return false;
+        return point.Dot( m_direction ) + distance < m_depths[ (size_t) y * m_side + (size_t) x ];
+    }
+
+    private:
+
+    void DrawTriangle( const CSurfaceTransferShape& shape, UInt32 triangle, GUCEF::vector< Float32 >& nearest ) const
+    {GUCEF_TRACE;
+
+        Float32 x[ 3 ], y[ 3 ], z[ 3 ];
+        for ( UInt32 c=0; c<3; ++c )
+        {
+            const TVector3 corner = shape.GetCorner( triangle, c );
+            x[ c ] = ( corner.Dot( m_across ) - m_left ) * m_scale - 0.5f;
+            y[ c ] = ( corner.Dot( m_up ) - m_low ) * m_scale - 0.5f;
+            z[ c ] = corner.Dot( m_direction );
+        }
+        const Float32 area = ( x[ 1 ]-x[ 0 ] ) * ( y[ 2 ]-y[ 0 ] ) - ( x[ 2 ]-x[ 0 ] ) * ( y[ 1 ]-y[ 0 ] );
+        if ( !( fabsf( area ) > 1.0e-12f ) )
+            return;
+        const Float32 most = (Float32) m_side - 1.0f;
+        const Int32 firstRow = (Int32) std::max( 0.0f, ceilf( std::min( y[ 0 ], std::min( y[ 1 ], y[ 2 ] ) ) ) ), lastRow = (Int32) std::min( most, floorf( std::max( y[ 0 ], std::max( y[ 1 ], y[ 2 ] ) ) ) );
+        const Int32 firstColumn = (Int32) std::max( 0.0f, ceilf( std::min( x[ 0 ], std::min( x[ 1 ], x[ 2 ] ) ) ) ), lastColumn = (Int32) std::min( most, floorf( std::max( x[ 0 ], std::max( x[ 1 ], x[ 2 ] ) ) ) );
+        const Float32 inverse = 1.0f / area;
+        for ( Int32 row=firstRow; row<=lastRow; ++row )
+            for ( Int32 column=firstColumn; column<=lastColumn; ++column )
+            {
+                const Float32 dx = (Float32) column - x[ 0 ], dy = (Float32) row - y[ 0 ];
+                const Float32 b = ( dx * ( y[ 2 ]-y[ 0 ] ) - ( x[ 2 ]-x[ 0 ] ) * dy ) * inverse, c = ( ( x[ 1 ]-x[ 0 ] ) * dy - dx * ( y[ 1 ]-y[ 0 ] ) ) * inverse;
+                if ( b < 0.0f || c < 0.0f || b + c > 1.0f )
+                    continue;
+                Float32& depth = nearest[ (size_t) row * m_side + (size_t) column ];
+                depth = std::max( depth, z[ 0 ] + b * ( z[ 1 ]-z[ 0 ] ) + c * ( z[ 2 ]-z[ 0 ] ) );
+            }
+    }
+
+    TVector3 m_direction;
+    TVector3 m_across;
+    TVector3 m_up;
+    Float32 m_left;
+    Float32 m_low;
+    Float32 m_scale;                        /**< pixels per unit */
+    UInt32 m_side;                          /**< 0 without a picture */
+    GUCEF::vector< Float32 > m_depths;
+};
+typedef GUCEF::vector< CDepthPicture > TDepthPictureVector;
+
+/** Draws the depth pictures of all directions */
+class CDepthWork : public CIPieceProcessor
+{
+    public:
+
+    CDepthWork( const CSurfaceTransferShape& shape, const CMeshViewSet::TVector3Vector& directions, const CHiddenTriangleFinder::TBoolVector& isTwoSided, const CHiddenTriangleFinder::TBoolVector& isBlocker, TDepthPictureVector& pictures )
+        : CIPieceProcessor()
+        , m_shape( shape )
+        , m_directions( directions )
+        , m_isTwoSided( isTwoSided )
+        , m_isBlocker( isBlocker )
+        , m_pictures( pictures )
+        , m_side( LargestPicture )
+    {GUCEF_TRACE;
+
+        while ( m_side > SmallestPicture && (Float64) m_side * m_side * directions.size() > (Float64) MostPixels )
+            m_side /= 2;
+        m_pictures.resize( directions.size() );
+    }
+
+    virtual ~CDepthWork() GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+    }
+
+    virtual bool ProcessPiece( UInt32 index ) GUCEF_VIRTUAL_OVERRIDE
+    {GUCEF_TRACE;
+
+        m_pictures[ index ].Draw( m_shape, m_directions[ index ], m_isTwoSided, m_isBlocker, m_side );
+        return true;
+    }
+
+    private:
+
+    CDepthWork( const CDepthWork& src );              /**< not implemented */
+    CDepthWork& operator=( const CDepthWork& src );   /**< not implemented */
+
+    const CSurfaceTransferShape& m_shape;
+    const CMeshViewSet::TVector3Vector& m_directions;
+    const CHiddenTriangleFinder::TBoolVector& m_isTwoSided;     /**< per submesh */
+    const CHiddenTriangleFinder::TBoolVector& m_isBlocker;      /**< per submesh */
+    TDepthPictureVector& m_pictures;                            /**< per direction */
+    UInt32 m_side;
+};
+
 /** Looks at the triangles of one pose that no earlier pose showed */
 class CViewWork : public CIPieceProcessor
 {
     public:
 
-    CViewWork( const CSurfaceTransferShape& shape, const CMeshViewSet::TVector3Vector& directions, const CHiddenTriangleFinder::TBoolVector& isTwoSided, const CHiddenTriangleFinder::TBoolVector& isBlocker, GUCEF::vector< UInt8 >& isSeen )
+    CViewWork( const CSurfaceTransferShape& shape, const CMeshViewSet::TVector3Vector& directions, const TDepthPictureVector& pictures, const CHiddenTriangleFinder::TBoolVector& isTwoSided, const CHiddenTriangleFinder::TBoolVector& isBlocker, GUCEF::vector< UInt8 >& isSeen )
         : CIPieceProcessor()
         , m_shape( shape )
         , m_directions( directions )
+        , m_pictures( pictures )
         , m_isTwoSided( isTwoSided )
         , m_isBlocker( isBlocker )
         , m_isSeen( isSeen )
@@ -159,7 +332,7 @@ class CViewWork : public CIPieceProcessor
         for ( size_t d=0; d<m_directions.size(); ++d )
         {
             const Float32 facing = normal.Dot( m_directions[ d ] );
-            if ( 0.0f == facing )
+            if ( 0.0f == facing || m_pictures[ d ].IsBehind( point, 2.0f * m_skin ) )
                 continue;
             const TVector3 from = facing > 0.0f ? point + normal * m_skin : point - normal * m_skin;
             // from the back of a one sided triangle only light counts, which every opaque triangle stops
@@ -190,6 +363,7 @@ class CViewWork : public CIPieceProcessor
 
     const CSurfaceTransferShape& m_shape;
     const CMeshViewSet::TVector3Vector& m_directions;
+    const TDepthPictureVector& m_pictures;                      /**< per direction */
     const CHiddenTriangleFinder::TBoolVector& m_isTwoSided;     /**< per submesh */
     const CHiddenTriangleFinder::TBoolVector& m_isBlocker;      /**< per submesh */
     GUCEF::vector< UInt8 >& m_isSeen;                           /**< per triangle of the shape; a byte each, as the pieces write at once */
@@ -239,7 +413,11 @@ CHiddenTriangleFinder::Find( const CAssetScene& scene, UInt32 meshIndex, Float32
             isSeen.assign( shape.GetTriangleCount(), 0 );
         if ( isSeen.size() != shape.GetTriangleCount() )
             return 0;
-        CViewWork work( shape, views.GetDirections( p ), isTwoSided, isBlocker, isSeen );
+        TDepthPictureVector pictures;
+        CDepthWork drawing( shape, views.GetDirections( p ), isTwoSided, isBlocker, pictures );
+        if ( !CPieceWork( drawing, (UInt32) pictures.size() ).Run( threadCount ) )
+            return 0;
+        CViewWork work( shape, views.GetDirections( p ), pictures, isTwoSided, isBlocker, isSeen );
         if ( !CPieceWork( work, work.GetPieceCount() ).Run( threadCount ) )
             return 0;
         if ( p + 1 < views.GetPoseCount() )

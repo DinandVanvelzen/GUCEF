@@ -63,8 +63,8 @@ namespace ASSETCONVERTER {
  *  What ends the reduction, of which one has to be given for a reduction; the first that is met counts:
  *  - triangles: the triangles that the whole asset may have; every mesh gets its share.
  *  - ratio: the part of the triangles of every mesh that stays, above 0 and below 1.
- *  - maxDeviation: how far the surface may move, as a part of the largest side of the mesh; normals and texture count too. For the cards of foliage it is the
- *    distance between two cards that become one.
+ *  - maxDeviation: how far the surface may move, as a part of the largest side of the mesh; normals and texture count too. For the cards of foliage it is how
+ *    far the outline of a card may move.
  *
  *  The levels of detail after the first:
  *  - levels: the triangles that the whole asset has in each of them, fewer in every next one ("levels": [ 5500, 2400 ]). The cooker makes them from the
@@ -86,9 +86,10 @@ namespace ASSETCONVERTER {
  *  - crossSeams: hard edges and seams of the texture may go when the target is not met or costs much more otherwise. The triangles over a
  *    seam get texture coordinates of one side of it (CLevelTextureFitter).
  *  - foliage: "auto" reduces submeshes of many small loose cards with a masked, blended or double sided material as leaves, "on" all submeshes
- *    of loose cards, "off" none. Two leaves become a larger one, so that the crown stays as dense; without it leaves
- *    would only go. For fences and signs of loose cards "off" is right.
- *  - maxCardScale: how much larger a leaf may get than it was.
+ *    of loose cards, "off" none. Every leaf stays at its place and with its size and gets fewer triangles inside its outline, so the target is missed
+ *    when all have their fewest; levels with fewer triangles come from the step "FoliageLevels". For fences and signs of loose cards "off" is right.
+ *
+ *  "maxCardScale" of older settings is accepted and has no effect.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifySettings
 {
@@ -122,7 +123,6 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifySettings
     bool removeParts;
     bool crossSeams;
     TFoliage foliage;
-    Float32 maxCardScale;
 
     static const Float32 DefaultPixelError;
 

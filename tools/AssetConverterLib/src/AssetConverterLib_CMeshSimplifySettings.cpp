@@ -70,7 +70,6 @@ CMeshSimplifySettings::CMeshSimplifySettings( void )
     , removeParts( true )
     , crossSeams( true )
     , foliage( FOLIAGE_AUTO )
-    , maxCardScale( 3.0f )
 {GUCEF_TRACE;
 
 }
@@ -151,7 +150,6 @@ CMeshSimplifySettings::Serialize( CORE::CDataNode& node ) const
     node.SetAttribute( "removeParts", removeParts );
     node.SetAttribute( "crossSeams", crossSeams );
     node.SetAttribute( "foliage", FoliageToString( foliage ) );
-    node.SetAttribute( "maxCardScale", maxCardScale );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -172,7 +170,6 @@ CMeshSimplifySettings::Deserialize( const CORE::CDataNode& node, CORE::CString& 
     valid = CMeshSimplifyWeights::ReadNumber( node, "colourWeight", 0.0f, 100.0f, colourWeight, problem ) && valid;
     valid = CMeshSimplifyWeights::ReadNumber( node, "skinWeight", 0.0f, 100.0f, skinWeight, problem ) && valid;
     valid = CMeshSimplifyWeights::ReadNumber( node, "morphWeight", 0.0f, 100.0f, morphWeight, problem ) && valid;
-    valid = CMeshSimplifyWeights::ReadNumber( node, "maxCardScale", 1.0f, 100.0f, maxCardScale, problem ) && valid;
     valid = CMeshSimplifyWeights::ReadNumber( node, "pixelError", 0.1f, 100.0f, pixelError, problem ) && valid;
     const CORE::CDataNode* weights = node.FindChild( "levelWeights" );
     if ( GUCEF_NULL != weights )

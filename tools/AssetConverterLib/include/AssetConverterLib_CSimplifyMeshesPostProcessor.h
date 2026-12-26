@@ -74,6 +74,9 @@ class CSurfaceTransferSettings;
  *
  *  Parts of the model that the rule "SurfaceImportance" gives more than 1 keep more of their vertices (CSurfaceImportance).
  *
+ *  The number of triangles that the settings ask for is that of what is seen at once: of an asset with levels of detail of its own it is that of the first
+ *  level, and every further level is reduced by the same part. Meshes that are only the shape of a collider do not count and stay as they are.
+ *
  *  The render mesh of a cloth stays as it is, since the cloth has its vertices by number.
  */
 class ASSETCONVERTERLIB_PUBLIC_CPP CSimplifyMeshesPostProcessor : public CIAssetPostProcessor
@@ -111,8 +114,29 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CSimplifyMeshesPostProcessor : public CIAsset
     /** Whether the settings of the asset have a later step that takes the surface of the meshes before their reduction */
     static bool KeepsSource( const CAssetScene& scene );
 
-    /** States the levels of detail of the settings for the nodes with a mesh: the cooker makes them. The number of nodes that have them */
+    /** States the levels of detail of the settings for the nodes with a mesh that have none of their own: the cooker makes them. The number of nodes that have them */
     static UInt32 AddLevels( CAssetScene& scene, const CMeshSimplifySettings& settings, CConversionReport& report );
+
+    /** What a mesh of an asset is to the number of triangles of that asset */
+    enum EMeshShare
+    {
+        MESHSHARE_COUNTED = 0,      /**< it is seen with the others */
+        MESHSHARE_LOWERLEVEL,       /**< it is only seen in the place of a better level of detail */
+        MESHSHARE_COLLISION         /**< it is only the shape of a collider */
+    };
+    typedef enum EMeshShare TMeshShare;
+    typedef GUCEF::vector< TMeshShare > TMeshShareVector;
+
+    /** The triangles that are seen at once, with every mesh once, and what each mesh is to that number. All triangles when no mesh counts */
+    static UInt32 GetAssetTriangles( const CAssetScene& scene, TMeshShareVector& shares );
+
+    /**
+     *  Gives the meshes of the further levels of detail that the asset has itself the triangles of the settings: the first number is for the level after the finest.
+     *  @param shares as of GetAssetTriangles()
+     *  @param targets receives per mesh its triangles, 0 when the settings have none for it
+     *  @return the number of further levels that the asset has, 0 when the settings have no levels
+     */
+    static UInt32 GetLevelTargets( const CAssetScene& scene, const CMeshSimplifySettings& settings, const TMeshShareVector& shares, CAssetSubMesh::TUInt32Vector& targets );
 
     /**
      *  Puts an option of a command line into the settings: "simplify" with a number of triangles (2 or more), a part (0.25) or a percentage (25%),

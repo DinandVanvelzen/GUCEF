@@ -63,7 +63,7 @@ class ASSETCONVERTERLIB_PUBLIC_CPP CMeshSimplifyGuide
 
     /**
      *  The mesh gets a new texture layout with textures baked from its source. The texture coordinates go then: their seams hold no edge and their
-     *  stretch costs nothing, normals count half, as a normal map brings them back, and the vertices move to where they fit the source
+     *  stretch costs nothing, normals count little, as a normal map brings them back, and the vertices move to where they fit the source
      *  best. What a moved vertex carries is that of the place of the source next to it. Not with a largest deviation.
      */
     bool isLaidOutAgain;

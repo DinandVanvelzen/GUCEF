@@ -831,7 +831,15 @@ PerformSurfaceTransferBakeTests( void )
         settings.method = CSurfaceTransferSettings::METHOD_PACK;
         settings.textureSize = 256;
         settings.maps = CSurfaceTransferSettings::MAP_COLOUR | CSurfaceTransferSettings::MAP_ROUGHNESS;
+        // the same mesh as the shape of a collider only has no surface to take over
+        const UInt32 shape = (UInt32) scene.meshes.size();
+        scene.meshes.push_back( CAssetMesh( scene.meshes[ 0 ] ) );
+        CAssetCollider collider;
+        collider.meshIndex = (Int32) shape;
+        scene.nodes[ 0 ].colliders.push_back( collider );
+        const size_t shapeSubMeshes = scene.meshes[ shape ].subMeshes.size();
         ASSERT_TRUE( 1 == CTransferSurfacePostProcessor::TransferScene( scene, settings, "work/transferpack/out", "plates", report ) );
+        ASSERT_TRUE( shapeSubMeshes == scene.meshes[ shape ].subMeshes.size() );
         ASSERT_TRUE( 1 == scene.materials.size() && 1 == scene.textures.size() && Near( 0.6f, scene.materials[ 0 ].roughnessFactor, 0.003f ) );
         CMaterialSurfaceSampler old, made;
         CORE::CString problem;

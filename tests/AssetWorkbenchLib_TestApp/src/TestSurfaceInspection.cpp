@@ -69,6 +69,11 @@
 #define ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H
 #endif /* ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#include "AssetConverterLib_CSurfaceImportance.h"
+#define ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
 #include "AssetConverterLib_CCanonicalJson.h"
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
@@ -373,6 +378,15 @@ PerformSurfaceInspectionTests( void )
             REQUIRE( bench.session.EditItems( operations, message ) );
             parts = bench.session.GetProject().FindItem( "cube" )->GetParts();
             REQUIRE( 2 == parts.size() && IsNear( parts[ 0 ].importance, 2.5f ) && CModelPartImportance::CPart::KIND_MATERIAL == parts[ 1 ].kind );
+            // the rule of a conversion with the parts, which a reduction of the shown model has too
+            CORE::CDataNode rule;
+            CModelPartImportance::MakeRule( parts, rule );
+            CModelPartImportance::TPartVector read;
+            const CORE::CDataNode* const list = rule.FindChild( ASSETCONVERTER::CSurfaceImportance::SettingParts );
+            REQUIRE( ASSETCONVERTER::CSurfaceImportance::SettingsName == rule.GetName() && GUCEF_NULL != list && ASSETCONVERTER::CSurfacePart::Deserialize( *list, read, message ) );
+            REQUIRE( 2 == read.size() && "lid" == read[ 0 ].name && IsNear( read[ 0 ].importance, 2.5f ) && "badge" == read[ 1 ].name && IsNear( read[ 1 ].importance, 3.0f ) );
+            CModelPartImportance::MakeRule( CModelPartImportance::TPartVector(), rule );
+            REQUIRE( !rule.HasChildren() );
             REQUIRE( bench.session.Undo() && original == bench.GetText() );
             parts.clear();
             CORE::CDataNode removal( "operations", GUCEF_DATATYPE_ARRAY );

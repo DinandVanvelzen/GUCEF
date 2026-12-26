@@ -88,6 +88,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CModelPartImportance
     /** Adds the operation that gives the item these parts to the operations of CPackProjectSession::EditItems(); without parts the item has no list */
     static void AddChange( const ASSETCONVERTER::CPackProjectItem& item, const TPartVector& parts, CORE::CDataNode& operations );
 
+    /** The parts as the rule "SurfaceImportance" of a conversion, the way that the build of a pack gives it those of an item; without parts it has nothing */
+    static void MakeRule( const TPartVector& parts, CORE::CDataNode& rule );
+
     /**
      *  What of the scene can be named, each once, with the importance that the parts of its own kind give it: nodes with geometry in or below them, submeshes,
      *  materials and joints. The parts follow that are none of these: names with a *, and names that the model does not have.

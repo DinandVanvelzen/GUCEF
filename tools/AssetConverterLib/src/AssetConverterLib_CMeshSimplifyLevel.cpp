@@ -50,7 +50,6 @@ CMeshSimplifyLevel::CMeshSimplifyLevel( void )
     , targetTriangles( 0 )
     , triangles( 0 )
     , deviation( -1.0f )
-    , sourceCards( 0 )
     , cards( 0 )
     , addedVertices( 0 )
     , crossedSeams( false )
@@ -86,8 +85,8 @@ CMeshSimplifyLevel::ToString( void ) const
         text += " (" + CORE::UInt32ToString( targetTriangles ) + " were asked for: the surface allows no more)";
     if ( deviation >= 0.0f )
         text += ", the surface moved up to " + CORE::FloatToString( deviation );
-    if ( sourceCards > 0 )
-        text += ", " + CORE::UInt32ToString( sourceCards ) + " to " + CORE::UInt32ToString( cards ) + " cards of foliage";
+    if ( cards > 0 )
+        text += ", " + CORE::UInt32ToString( cards ) + " cards of foliage keep their place";
     if ( crossedSeams )
         text += ", over hard edges or seams of the texture";
     if ( movedVertices > 0 )

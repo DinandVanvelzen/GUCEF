@@ -30,6 +30,11 @@
 #define GUCEF_CORE_DVCPPSTRINGUTILS_H
 #endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
 
+#ifndef GUCEF_MATH_CTMATHCONSTANTS_H
+#include "gucefMATH_CTMathConstants.h"
+#define GUCEF_MATH_CTMATHCONSTANTS_H
+#endif /* GUCEF_MATH_CTMATHCONSTANTS_H ? */
+
 #ifndef GUCEF_MATH_CTVECTOR3D_H
 #include "gucefMATH_CTVector3D.h"
 #define GUCEF_MATH_CTVECTOR3D_H
@@ -39,6 +44,11 @@
 #include "AssetConverterLib_CIndexOrderOptimiser.h"
 #define ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H
 #endif /* ASSETCONVERTERLIB_CINDEXORDEROPTIMISER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CMESHSIMPLIFIER_H
+#include "AssetConverterLib_CMeshSimplifier.h"
+#define ASSETCONVERTERLIB_CMESHSIMPLIFIER_H
+#endif /* ASSETCONVERTERLIB_CMESHSIMPLIFIER_H ? */
 
 #include "AssetConverterLib_CMeshPreparation.h"
 
@@ -60,6 +70,18 @@ namespace ASSETCONVERTER {
 namespace {
 
 typedef MATH::CTVector3D< Float32 > TVector3;
+
+/** The least cosine between the normal of a corner and that of its triangle: a normal map cannot show what is behind the surface */
+const Float32 LeastFacing = 0.0f;
+
+/** The least height of a triangle, as a part of its longest side, that gives it a direction of its own */
+const Float32 LeastHeight = 1.0e-3f;
+
+/** The height of a triangle as a part of its longest side below which it counts less for the normals of its corners */
+const Float32 ThinHeight = 0.1f;
+
+/** Points that are no farther apart than about this part of the largest side of the mesh are one place */
+const Float32 SamePlace = 1.0e-5f;
 
 /** Whether two submeshes have the same streams, so they can be one */
 bool
@@ -297,6 +319,73 @@ ToTangent( const TVector3& normal, const TVector3& uDirection, const TVector3& v
     // the top): the bitangent of the shaders, cross( normal, tangent ) * w, points against dP/dv
     w = DotOf( normal.Cross( t ), vDirection ) > 0.0f ? -1.0f : 1.0f;
     return t;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** A side of a triangle between two places, with the corners that the triangle has there */
+class CCornerEdge
+{
+    public:
+
+    UInt32 lowPlace;
+    UInt32 highPlace;
+    UInt32 lowCorner;
+    UInt32 highCorner;
+    UInt32 triangle;
+    bool isUpwards;     /**< whether the triangle goes from the low place to the high one */
+
+    CCornerEdge( UInt32 theTriangle, UInt32 placeA, UInt32 cornerA, UInt32 placeB, UInt32 cornerB )
+        : lowPlace( std::min( placeA, placeB ) )
+        , highPlace( std::max( placeA, placeB ) )
+        , lowCorner( placeA < placeB ? cornerA : cornerB )
+        , highCorner( placeA < placeB ? cornerB : cornerA )
+        , triangle( theTriangle )
+        , isUpwards( placeA < placeB )
+    {GUCEF_TRACE;
+    }
+
+    bool operator<( const CCornerEdge& other ) const
+    {
+        if ( lowPlace != other.lowPlace )
+            return lowPlace < other.lowPlace;
+        return highPlace != other.highPlace ? highPlace < other.highPlace : triangle < other.triangle;
+    }
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The corner that stands for the set of a corner; the sets get flatter on the way */
+UInt32
+FindSet( CMeshPreparation::TUInt32Vector& sets, UInt32 corner )
+{GUCEF_TRACE;
+
+    while ( sets[ corner ] != corner )
+    {
+        sets[ corner ] = sets[ sets[ corner ] ];
+        corner = sets[ corner ];
+    }
+    return corner;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+HasSameNormal( const CAssetSubMesh::TFloatVector& normals, UInt32 a, UInt32 b )
+{GUCEF_TRACE;
+
+    return normals[ (size_t) a*3 ] * normals[ (size_t) b*3 ] + normals[ (size_t) a*3+1 ] * normals[ (size_t) b*3+1 ] + normals[ (size_t) a*3+2 ] * normals[ (size_t) b*3+2 ] > 0.9999f;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+UniteSets( CMeshPreparation::TUInt32Vector& sets, UInt32 a, UInt32 b )
+{GUCEF_TRACE;
+
+    a = FindSet( sets, a );
+    b = FindSet( sets, b );
+    sets[ std::max( a, b ) ] = std::min( a, b );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -650,6 +739,201 @@ CMeshPreparation::GenerateTangents( CAssetSubMesh& subMesh, UInt32 uvSet, bool c
     if ( GUCEF_NULL != addedVertices )
         *addedVertices = (UInt32) sources.size();
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshPreparation::GenerateNormals( CAssetMesh& mesh, Float32 creaseAngle, const TBoolVector& keepsNormals )
+{GUCEF_TRACE;
+
+    // the corners of all triangles behind each other, with the places of all submeshes together
+    CAssetSubMesh::TFloatVector positions;
+    TUInt32Vector starts;
+    size_t cornerCount = 0;
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+    {
+        starts.push_back( (UInt32) ( positions.size() / 3 ) );
+        positions.insert( positions.end(), mesh.subMeshes[ s ].positions.begin(), mesh.subMeshes[ s ].positions.end() );
+        cornerCount += mesh.subMeshes[ s ].indices.size() / 3 * 3;
+    }
+    if ( 0 == cornerCount )
+        return;
+    // points that only the rounding of the source keeps apart are one place
+    Float32 largest = 0.0f;
+    for ( UInt32 axis=0; axis<3; ++axis )
+    {
+        Float32 low = GUCEF_FLOAT32MAX, high = -GUCEF_FLOAT32MAX;
+        for ( size_t p=axis; p<positions.size(); p+=3 )
+        {
+            low = std::min( low, positions[ p ] );
+            high = std::max( high, positions[ p ] );
+        }
+        largest = std::max( largest, high - low );
+    }
+    CAssetSubMesh::TFloatVector rounded( positions );
+    const Float32 cell = largest * SamePlace;
+    // the sum makes one of both zeros
+    for ( size_t p=0; p<rounded.size(); ++p )
+        rounded[ p ] = ( cell > 0.0f && cell < GUCEF_FLOAT32MAX ? floorf( rounded[ p ] / cell + 0.5f ) : rounded[ p ] ) + 0.0f;
+    TUInt32Vector places;
+    CMeshSimplifier::FindPlaces( rounded, places );
+
+    const TVector3 none( 0.0f, 0.0f, 0.0f );
+    GUCEF::vector< TVector3 > normals( cornerCount / 3, none );
+    CAssetSubMesh::TFloatVector angles( cornerCount, 0.0f );
+    GUCEF::vector< CCornerEdge > edges;
+    edges.reserve( cornerCount );
+    TUInt32Vector needles;
+    TBoolVector isThin( cornerCount / 3, false );
+    UInt32 corner = 0;
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+    {
+        const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
+        for ( size_t i=0; i+2<subMesh.indices.size(); i+=3, corner+=3 )
+        {
+            UInt32 at[ 3 ];
+            TVector3 points[ 3 ];
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                at[ c ] = places[ starts[ s ] + subMesh.indices[ i+c ] ];
+                points[ c ] = TVector3( positions[ (size_t) at[ c ]*3 ], positions[ (size_t) at[ c ]*3+1 ], positions[ (size_t) at[ c ]*3+2 ] );
+            }
+            TVector3 normal = ( points[ 1 ] - points[ 0 ] ).Cross( points[ 2 ] - points[ 0 ] );
+            const Float32 longest = std::max( ( points[ 1 ] - points[ 0 ] ).GetLength(), std::max( ( points[ 2 ] - points[ 1 ] ).GetLength(), ( points[ 0 ] - points[ 2 ] ).GetLength() ) );
+            if ( !normal.IsFinite() || !( longest > 0.0f ) )
+                continue;
+            // a thin triangle has little to say: the wide corner of a sliver would count more than all others at its place
+            const Float32 shape = std::min( 1.0f, normal.GetLength() / ( ThinHeight * longest * longest ) );
+            isThin[ corner / 3 ] = shape < 1.0f;
+            const bool isNeedle = normal.GetLength() < LeastHeight * longest * longest || !normal.TryNormalize( normal, 1.0e-20f );
+            if ( isNeedle )
+                needles.push_back( corner / 3 );
+            else
+                normals[ corner / 3 ] = normal;
+            for ( UInt32 c=0; c<3; ++c )
+            {
+                const TVector3 u = points[ ( c + 1 ) % 3 ] - points[ c ], v = points[ ( c + 2 ) % 3 ] - points[ c ];
+                angles[ corner + c ] = isNeedle ? 0.0f : shape * atan2f( u.Cross( v ).GetLength(), u.Dot( v ) );
+                edges.push_back( CCornerEdge( corner / 3, at[ c ], corner + c, at[ ( c + 1 ) % 3 ], corner + ( c + 1 ) % 3 ) );
+            }
+        }
+    }
+    std::sort( edges.begin(), edges.end() );
+
+    // a needle has the direction of a triangle next to it, by way of other needles as well: its own is that of the rounding
+    for ( bool isChanged=!needles.empty(); isChanged; )
+    {
+        isChanged = false;
+        for ( size_t first=0; first+1<edges.size(); ++first )
+        {
+            const CCornerEdge& a = edges[ first ];
+            const CCornerEdge& b = edges[ first + 1 ];
+            if ( a.lowPlace != b.lowPlace || a.highPlace != b.highPlace || a.isUpwards == b.isUpwards || ( normals[ a.triangle ] == none ) == ( normals[ b.triangle ] == none ) )
+                continue;
+            if ( normals[ a.triangle ] == none )
+                normals[ a.triangle ] = normals[ b.triangle ];
+            else
+                normals[ b.triangle ] = normals[ a.triangle ];
+            isChanged = true;
+        }
+    }
+
+    // corners that belong to one surface around their place: a surface that the mesh has smooth stays that where the reduction folds it
+    CAssetSubMesh::TFloatVector had( cornerCount * 3, 0.0f );
+    corner = 0;
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+    {
+        const CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
+        const size_t count = subMesh.indices.size() / 3 * 3;
+        for ( size_t c=0; c<count && subMesh.HasNormals(); ++c )
+            std::copy( subMesh.normals.begin() + (size_t) subMesh.indices[ c ]*3, subMesh.normals.begin() + (size_t) subMesh.indices[ c ]*3 + 3, had.begin() + ( corner + c )*3 );
+        corner += (UInt32) count;
+    }
+    TUInt32Vector sets( cornerCount );
+    for ( UInt32 c=0; c<(UInt32) cornerCount; ++c )
+        sets[ c ] = c;
+    const Float32 creaseCosine = cosf( creaseAngle * MATH::CTMathConstants< Float32 >::RadiansPerDegree() ) - 1.0e-5f;
+    for ( size_t first=0; first<edges.size(); ++first )
+        for ( size_t second=first+1; second<edges.size() && edges[ second ].lowPlace == edges[ first ].lowPlace && edges[ second ].highPlace == edges[ first ].highPlace; ++second )
+        {
+            if ( edges[ first ].isUpwards == edges[ second ].isUpwards )
+                continue;
+            const bool isFlat = normals[ edges[ first ].triangle ].Dot( normals[ edges[ second ].triangle ] ) >= creaseCosine;
+            if ( isFlat || HasSameNormal( had, edges[ first ].lowCorner, edges[ second ].lowCorner ) )
+                UniteSets( sets, edges[ first ].lowCorner, edges[ second ].lowCorner );
+            if ( isFlat || HasSameNormal( had, edges[ first ].highCorner, edges[ second ].highCorner ) )
+                UniteSets( sets, edges[ first ].highCorner, edges[ second ].highCorner );
+        }
+    GUCEF::vector< TVector3 > sums( cornerCount, none );
+    for ( UInt32 c=0; c<(UInt32) cornerCount; ++c )
+        sums[ FindSet( sets, c ) ] += normals[ c / 3 ] * angles[ c ];
+
+    corner = 0;
+    for ( size_t s=0; s<mesh.subMeshes.size(); ++s )
+    {
+        CAssetSubMesh& subMesh = mesh.subMeshes[ s ];
+        const UInt32 vertexCount = subMesh.GetVertexCount(), first = corner;
+        const UInt32 count = (UInt32) ( subMesh.indices.size() / 3 * 3 );
+        corner += count;
+        if ( s < keepsNormals.size() && keepsNormals[ s ] )
+            continue;
+        const bool hadNormals = subMesh.HasNormals();
+        if ( !hadNormals )
+            subMesh.normals.assign( (size_t) vertexCount * 3, 0.0f );
+        subMesh.tangents.clear();
+        for ( size_t t=0; t<subMesh.morphTargets.size(); ++t )
+            subMesh.morphTargets[ t ].tangentDeltas.clear();
+
+        // per vertex a list of what its corners have: the set, or for a corner that faces away from the mean of its set the triangle
+        TUInt32Vector keys, next, sources;
+        TUInt32Vector heads( vertexCount, GUCEF_UINT32MAX );
+        CAssetSubMesh::TFloatVector made;
+        TUInt32Vector vertices;     // of the entries of the lists
+        for ( UInt32 c=0; c<count; ++c )
+        {
+            const UInt32 vertex = subMesh.indices[ c ], triangle = ( first + c ) / 3;
+            if ( normals[ triangle ] == none )
+                continue;
+            UInt32 key = FindSet( sets, first + c );
+            TVector3 normal = sums[ key ];
+            // a thin one takes the normal of its place whichever way it faces: with one of its own it would be an island that is all border
+            if ( !normal.TryNormalize( normal, 1.0e-6f ) || ( !isThin[ triangle ] && normal.Dot( normals[ triangle ] ) < LeastFacing ) )
+            {
+                normal = normals[ triangle ];
+                key = (UInt32) cornerCount + triangle;
+            }
+            UInt32 entry = heads[ vertex ];
+            while ( GUCEF_UINT32MAX != entry && keys[ entry ] != key )
+                entry = next[ entry ];
+            if ( GUCEF_UINT32MAX == entry )
+            {
+                entry = (UInt32) keys.size();
+                keys.push_back( key );
+                next.push_back( heads[ vertex ] );
+                if ( GUCEF_UINT32MAX == heads[ vertex ] )
+                    vertices.push_back( vertex );
+                else
+                {
+                    vertices.push_back( vertexCount + (UInt32) sources.size() );
+                    sources.push_back( vertex );
+                }
+                heads[ vertex ] = entry;
+                made.push_back( normal.x );
+                made.push_back( normal.y );
+                made.push_back( normal.z );
+            }
+            subMesh.indices[ c ] = vertices[ entry ];
+        }
+        AppendVertexCopies( subMesh, sources );
+        for ( size_t e=0; e<vertices.size(); ++e )
+            for ( UInt32 c=0; c<3; ++c )
+                subMesh.normals[ (size_t) vertices[ e ]*3+c ] = made[ e*3+c ];
+        // a vertex that no triangle with an area uses has to have one as well
+        for ( UInt32 v=0; v<vertexCount && !hadNormals; ++v )
+            if ( GUCEF_UINT32MAX == heads[ v ] )
+                subMesh.normals[ (size_t) v*3+1 ] = 1.0f;
+    }
 }
 
 /*-------------------------------------------------------------------------*/

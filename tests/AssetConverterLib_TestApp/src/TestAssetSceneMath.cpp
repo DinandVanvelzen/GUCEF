@@ -402,6 +402,33 @@ PerformAssetSceneMathTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "CSurfaceDeviation: a hole in a large face counts with its area, also when every vertex around it is still there" )
+    try
+    {
+        // a square and a frame along its sides, a twentieth of a side wide: the frame has all vertices of the square
+        const Float32 square[ 12 ] = { 0, 0, 0,  1, 0, 0,  1, 1, 0,  0, 1, 0 };
+        const UInt32 squareIndices[ 6 ] = { 0, 1, 2, 0, 2, 3 };
+        const Float32 frame[ 24 ] = { 0, 0, 0,  1, 0, 0,  1, 1, 0,  0, 1, 0,  0.05f, 0.05f, 0,  0.95f, 0.05f, 0,  0.95f, 0.95f, 0,  0.05f, 0.95f, 0 };
+        const UInt32 frameIndices[ 24 ] = { 0, 1, 5, 0, 5, 4,  1, 2, 6, 1, 6, 5,  2, 3, 7, 2, 7, 6,  3, 0, 4, 3, 4, 7 };
+        ASSERT_TRUE( IsClose( CSurfaceDeviation::Compute( square, 4, frame, 8, frameIndices, 24 ), 0.0f ) );
+
+        // what is farther than 0.05 from the frame is a square of 0.8
+        const Float32 missing = CSurfaceDeviation::ComputeMissingPart( square, 4, squareIndices, 6, frame, 8, frameIndices, 24, 0.05f );
+        ASSERT_TRUE( missing > 0.60f && missing < 0.68f );
+        const Float32 half = CSurfaceDeviation::ComputeMissingPart( square, 4, squareIndices, 6, square, 4, squareIndices, 3, 0.001f );
+        ASSERT_TRUE( half > 0.45f && half < 0.51f );
+
+        ASSERT_TRUE( 0.0f == CSurfaceDeviation::ComputeMissingPart( square, 4, squareIndices, 6, square, 4, squareIndices, 6, 0.01f ) );
+        ASSERT_TRUE( CSurfaceDeviation::ComputeMissingPart( square, 4, squareIndices, 6, frame, 8, frameIndices, 0, 0.05f ) < 0.0f );
+        ASSERT_TRUE( CSurfaceDeviation::ComputeMissingPart( square, 4, squareIndices, 0, frame, 8, frameIndices, 24, 0.05f ) < 0.0f );
+        ASSERT_TRUE( CSurfaceDeviation::ComputeMissingPart( square, 4, squareIndices, 6, frame, 8, frameIndices, 24, 0.0f ) < 0.0f );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

@@ -102,6 +102,11 @@
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#include "AssetConverterLib_CSurfaceImportance.h"
+#define ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H ? */
+
 #ifndef ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
 #include "AssetConverterLib_CSurfaceTransferSettings.h"
 #define ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
@@ -137,6 +142,11 @@
 #define ASSETWORKBENCHLIB_CMESHREDUCTIONJOB_H
 #endif /* ASSETWORKBENCHLIB_CMESHREDUCTIONJOB_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CMODELPARTIMPORTANCE_H
+#include "AssetWorkbenchLib_CModelPartImportance.h"
+#define ASSETWORKBENCHLIB_CMODELPARTIMPORTANCE_H
+#endif /* ASSETWORKBENCHLIB_CMODELPARTIMPORTANCE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CMODELVIEW_H
 #include "AssetWorkbenchLib_CModelView.h"
 #define ASSETWORKBENCHLIB_CMODELVIEW_H
@@ -146,6 +156,11 @@
 #include "AssetWorkbenchLib_CPackPresentationJob.h"
 #define ASSETWORKBENCHLIB_CPACKPRESENTATIONJOB_H
 #endif /* ASSETWORKBENCHLIB_CPACKPRESENTATIONJOB_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#include "AssetWorkbenchLib_CPackProjectSession.h"
+#define ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#endif /* ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CRIGEDITSESSION_H
 #include "AssetWorkbenchLib_CRigEditSession.h"
@@ -161,6 +176,11 @@
 #include "AssetWorkbenchLib_CStageCapabilities.h"
 #define ASSETWORKBENCHLIB_CSTAGECAPABILITIES_H
 #endif /* ASSETWORKBENCHLIB_CSTAGECAPABILITIES_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H
+#include "AssetWorkbenchLib_CSurfaceInspectionSubject.h"
+#define ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H
+#endif /* ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHASSETPRESENTER_H
 #include "AssetWorkbenchLib_CWorkbenchAssetPresenter.h"
@@ -507,6 +527,10 @@ CWorkbenchReduction::Reduce( const CORE::CDataNode& settings, const CORE::CDataN
     m_pending.cook = false;
     m_pending.simplify = settings;
     m_pending.transfer = transfer;
+    // the item of the pack project that has the model keeps the importance of its parts
+    const CPackProjectSession* const session = m_shell.GetPackProjectSession();
+    const ASSETCONVERTER::CPackProjectItem* const item = GUCEF_NULL != session && session->IsOpen() ? session->GetProject().FindItem( CSurfaceInspectionSubject::FindItemOfSource( *session, m_path ) ) : GUCEF_NULL;
+    CModelPartImportance::MakeRule( GUCEF_NULL != item ? item->GetParts() : CModelPartImportance::TPartVector(), m_pending.importance );
     // the normals of a bake are those of the shader that shows them
     ASSETCONVERTER::TAssetCookerPtr cooker;
     if ( !transfer.GetAttributeValueOrChildValueByName( "tangentFrame" ).IsInitialized() && ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetCooker( m_shell.GetCookTarget(), cooker ) )
@@ -840,6 +864,11 @@ CWorkbenchReduction::KeepForAsset( CORE::CString& problem )
     settings.DelChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName );
     if ( transfer.AttributeBegin() != transfer.AttributeEnd() )
         ASSETCONVERTER::CImportSettingsBuilder::Merge( *settings.AddChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName, GUCEF_DATATYPE_OBJECT ), transfer );
+    if ( m_request.importance.HasChildren() )
+    {
+        settings.DelChild( ASSETCONVERTER::CSurfaceImportance::SettingsName );
+        ASSETCONVERTER::CImportSettingsBuilder::Merge( *settings.AddChild( ASSETCONVERTER::CSurfaceImportance::SettingsName, GUCEF_DATATYPE_OBJECT ), m_request.importance );
+    }
     CORE::CDynamicBuffer content;
     ASSETCONVERTER::CCanonicalJson::ToJson( settings, content );
     CORE::CString file;
@@ -890,6 +919,8 @@ CWorkbenchReduction::GetReport( void ) const
         text += "\nTextures: " + CSurfaceTransferReport::Describe( m_transferReport.GetTextureSets()[ s ] );
     for ( size_t c=0; c<m_transferReport.GetComparisons().size() && c<4; ++c )
         text += "\nCompared: " + CSurfaceTransferReport::Describe( m_transferReport.GetComparisons()[ c ] );
+    if ( m_request.importance.HasChildren() )
+        text += "\nThe importance of the parts is that of the item of the pack project";
     if ( m_transferReport.NeedsLook() )
         text += "\nInspect the surface: a value is above its limit";
     for ( size_t r=0; r<m_reductions.size() && r<8; ++r )
