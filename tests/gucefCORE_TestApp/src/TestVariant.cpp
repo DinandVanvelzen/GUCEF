@@ -227,6 +227,11 @@ PerformVariantFractionTextTests( void )
 
 /*-------------------------------------------------------------------------*/
 
+/* in TestFileSystemAccessResultC.c, compiled as C */
+extern "C" int EndianFloatSwapsWorkInC( void );
+
+/*-------------------------------------------------------------------------*/
+
 /** The number of types in the table of types which have a byte order */
 #define BYTEORDER_CASE_COUNT    14
 
@@ -312,6 +317,17 @@ GetByteOrderCaseBytes( const CORE::CVariant& value, UInt32 index, bool otherByte
 static void
 PerformVariantByteOrderTests( void )
 {
+    GUCEF_TESTFW_TESTCASE( "The floating point byte swaps of gucef_endian.h reverse the bytes in C as well" )
+        try
+        {
+            ASSERT_TRUE( 1 == EndianFloatSwapsWorkInC() );
+        }
+        catch( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "A value set from bytes of either byte order reads as the same value" )
         try
         {

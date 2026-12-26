@@ -191,10 +191,19 @@ String_To_Boolint_WithDefault( const char *teststr, UInt32 defaultIfNeeded )
     if ( GUCEF_NULL != teststr )
     {
         char tests[ 8 ];
-        UInt32 max = (UInt32) strlen( teststr )+1;
-        if ( 8 < max ) max = 8;
+        size_t length = 0;
+        UInt32 max = 0;
+
+        /* the white space around the word is not part of it */
+        while ( ' ' == *teststr || '\t' == *teststr || '\n' == *teststr || '\r' == *teststr )
+            ++teststr;
+        length = strlen( teststr );
+        while ( length > 0 && ( ' ' == teststr[ length-1 ] || '\t' == teststr[ length-1 ] || '\n' == teststr[ length-1 ] || '\r' == teststr[ length-1 ] ) )
+            --length;
+
+        max = length < 7 ? (UInt32) length : 7;
         memcpy( tests, teststr, max );
-        tests[ 7 ] = '\0';
+        tests[ max ] = '\0';
         Lowercase( tests );
 
         if ( ( strcmp( tests, "enable"  ) == 0 ) ||

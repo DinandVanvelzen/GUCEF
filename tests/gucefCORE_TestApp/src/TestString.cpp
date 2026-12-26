@@ -53,6 +53,11 @@
 
 #include "TestString.h"
 
+#ifndef GUCEF_CORE_CVARIANT_H
+#include "gucefCORE_CVariant.h"
+#define GUCEF_CORE_CVARIANT_H
+#endif /* GUCEF_CORE_CVARIANT_H ? */
+
 #ifndef GUCEF_CORE_CTSTRINGSTREAMABLE_H
 #include "CTStringStreamable.h"
 #define GUCEF_CORE_CTSTRINGSTREAMABLE_H
@@ -450,6 +455,45 @@ PerformTypedStringTests( void )
         ASSERT_TRUE( 3 == testStr2.Length() );
         ASSERT_TRUE( ( testStr2.Length() + 1u ) * (CORE::UInt32)sizeof( *(testStr2.C_String()) ) == testStr2.ByteSize() );
         ASSERT_TRUE( testStr2 != testStr1 );
+    }
+    catch( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The text of a value in a document can come with white space around it, which is not part of a number or a boolean */
+static void
+PerformPaddedScalarStringTests( void )
+{
+    GUCEF_TESTFW_TESTCASE( "[CString] A boolean or a number with white space around it is read" )
+    try
+    {
+        const char* trueTexts[] = { " true", "true ", "\ttrue\t", "\n    true\n    ", "\r\nyes\r\n", "  1  " };
+        for ( UInt32 i=0; i<sizeof( trueTexts ) / sizeof( trueTexts[ 0 ] ); ++i )
+        {
+            ASSERT_TRUE( CORE::StringToBool( trueTexts[ i ], false ) );
+            ASSERT_TRUE( CORE::CVariant( CORE::CString( trueTexts[ i ] ) ).AsBool( false ) );
+        }
+        const char* falseTexts[] = { " false", "false\n", "\n\toff\n", "  0  ", " disable " };
+        for ( UInt32 i=0; i<sizeof( falseTexts ) / sizeof( falseTexts[ 0 ] ); ++i )
+        {
+            ASSERT_FALSE( CORE::StringToBool( falseTexts[ i ], true ) );
+            ASSERT_FALSE( CORE::CVariant( CORE::CString( falseTexts[ i ] ) ).AsBool( true ) );
+        }
+
+        // white space alone and words which are no boolean give the default
+        const char* unknownTexts[] = { " ", "\r\n\t ", " maybe ", "t r u e" };
+        for ( UInt32 i=0; i<sizeof( unknownTexts ) / sizeof( unknownTexts[ 0 ] ); ++i )
+        {
+            ASSERT_TRUE( CORE::StringToBool( unknownTexts[ i ], true ) );
+            ASSERT_FALSE( CORE::StringToBool( unknownTexts[ i ], false ) );
+        }
+
+        ASSERT_TRUE( 5 == CORE::StringToInt32( "\n    5\n    ", 0 ) );
+        ASSERT_TRUE( -5 == CORE::StringToInt32( " \t-5 ", 0 ) );
+        ASSERT_TRUE( 27015 == CORE::StringToUInt16( "\r\n27015\r\n", 0 ) );
+        ASSERT_TRUE( 2.5 == CORE::StringToDouble( "\n2.5\n", 0.0 ) );
     }
     catch( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
@@ -2307,6 +2351,7 @@ PerformStringTests( void )
     #endif
     PerformStreamableStringTests();
     PerformCharacterSetCountTests();
+    PerformPaddedScalarStringTests();
 
     CORE::CLogStreamScope::FlushLogs();
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "ALL CString TESTS COMPLETED" );

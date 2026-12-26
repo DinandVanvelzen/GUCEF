@@ -198,8 +198,11 @@ SwapEndianFloat32( Float32 value )
     UInt32 temp = SwapEndianUInt32( *reinterpret_cast< UInt32* >( &value ) );
     return *reinterpret_cast< Float32* >( &temp );
     #else
-    UInt32 temp = (UInt32) value;
-    return (Float32) SwapEndianUInt32( temp );
+    /* the bytes are swapped, a cast would convert the number */
+    union { Float32 number; UInt32 bits; } temp;
+    temp.number = value;
+    temp.bits = SwapEndianUInt32( temp.bits );
+    return temp.number;
     #endif
 }
 
@@ -217,8 +220,11 @@ SwapEndianFloat64( Float64 value )
     UInt64 temp = SwapEndianUInt64( *reinterpret_cast< UInt64* >( &value ) );
     return *reinterpret_cast< Float64* >( &temp );
     #else
-    UInt64 temp = (UInt64) value;
-    return (Float64) SwapEndianUInt64( temp );
+    /* the bytes are swapped, a cast would convert the number */
+    union { Float64 number; UInt64 bits; } temp;
+    temp.number = value;
+    temp.bits = SwapEndianUInt64( temp.bits );
+    return temp.number;
     #endif
 }
 

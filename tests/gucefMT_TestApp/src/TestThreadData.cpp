@@ -1408,6 +1408,38 @@ PerformThreadDataTests( void )
     GUCEF_TESTFW_TESTCASE_END
 
     #endif
+
+    GUCEF_TESTFW_TESTCASE( "Thread CPU time advances while the thread computes, not while it waits" )
+    try
+    {
+        const UInt64 cpuBeforeSleep = MT::GetCurrentThreadCpuTimeInNs();
+        MT::ThreadDelay( 500 );
+        const UInt64 cpuAfterSleep = MT::GetCurrentThreadCpuTimeInNs();
+        ASSERT_TRUE( cpuAfterSleep >= cpuBeforeSleep );
+        ASSERT_TRUE( cpuAfterSleep - cpuBeforeSleep < 250000000 );
+
+        // computes until the thread has used 100 ms; the wall clock bounds the loop should the CPU time not advance
+        volatile UInt32 sink = 0;
+        const UInt64 startTicks = MT::PrecisionTickCount();
+        Float64 elapsedMs = 0.0;
+        UInt64 used = 0;
+        while ( used < 100000000 && elapsedMs < 60000.0 )
+        {
+            for ( UInt32 i=0; i<100000; ++i )
+                sink = sink + i;
+            used = MT::GetCurrentThreadCpuTimeInNs() - cpuAfterSleep;
+            elapsedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - startTicks );
+        }
+        ASSERT_TRUE( used >= 100000000 );
+
+        // one thread cannot use more time than passes, but for the tick the platform advances the time by
+        ASSERT_TRUE( (Float64) used / 1000000.0 <= elapsedMs + 32.0 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

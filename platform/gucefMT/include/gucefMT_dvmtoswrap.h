@@ -356,6 +356,16 @@ PrecisionTickCount( void );
 /*--------------------------------------------------------------------------*/
 
 /**
+ *  Returns the CPU time the calling thread has used, in user and in kernel mode, in nanoseconds; 0 if the platform
+ *  cannot tell. Time the thread waits, for a processor or for anything else, is not in it. What a platform advances
+ *  it by differs: nanoseconds on Linux, on Windows the clock tick of the scheduler (up to about 16 ms).
+ */
+GUCEF_MT_PUBLIC_C UInt64
+GetCurrentThreadCpuTimeInNs( void );
+
+/*--------------------------------------------------------------------------*/
+
+/**
  *  Returns the resolution of the precision timer in time-slices per second
  *  So a return value of 1000 would indicate the system's precision timer (if one is available)
  *  is capable of a precision in the millisecond range with each time-slice having a resolution

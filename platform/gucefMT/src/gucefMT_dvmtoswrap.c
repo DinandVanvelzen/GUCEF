@@ -1737,6 +1737,43 @@ PrecisionTickCount( void )
 /*--------------------------------------------------------------------------*/
 
 UInt64
+GetCurrentThreadCpuTimeInNs( void )
+{
+    #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )
+
+    FILETIME creationTime;
+    FILETIME exitTime;
+    FILETIME kernelTime;
+    FILETIME userTime;
+    ULARGE_INTEGER kernel;
+    ULARGE_INTEGER user;
+
+    if ( FALSE == GetThreadTimes( GetCurrentThread(), &creationTime, &exitTime, &kernelTime, &userTime ) )
+        return 0;
+    kernel.LowPart = kernelTime.dwLowDateTime;
+    kernel.HighPart = kernelTime.dwHighDateTime;
+    user.LowPart = userTime.dwLowDateTime;
+    user.HighPart = userTime.dwHighDateTime;
+    return ( (UInt64) kernel.QuadPart + (UInt64) user.QuadPart ) * 100;    /* FILETIME counts 100 ns units */
+
+    #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) )
+
+    struct timespec used;
+    if ( 0 != clock_gettime( CLOCK_THREAD_CPUTIME_ID, &used ) )
+        return 0;
+    return (UInt64) used.tv_nsec + (UInt64) used.tv_sec * 1000000000;
+
+    #else
+
+    #error unsupported target platform
+    return 0;
+
+    #endif
+}
+
+/*--------------------------------------------------------------------------*/
+
+UInt64
 PrecisionTimerResolution( void )
 {
     #if ( GUCEF_PLATFORM == GUCEF_PLATFORM_MSWIN )

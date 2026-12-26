@@ -3693,9 +3693,9 @@ FileSize( const CString& filename )
         }
         else
         {
-            lfilesize = FileInfo.nFileSizeLow;
+            lfilesize = ( (UInt64) FileInfo.nFileSizeHigh << 32 ) | FileInfo.nFileSizeLow;
+            FindClose( hFind );
         }
-        FindClose( hFind );
         return lfilesize;
 
         #elif ( ( GUCEF_PLATFORM == GUCEF_PLATFORM_LINUX ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_ANDROID ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_WASM_EMSCRIPTEN ) || ( GUCEF_PLATFORM == GUCEF_PLATFORM_MACOS ) )

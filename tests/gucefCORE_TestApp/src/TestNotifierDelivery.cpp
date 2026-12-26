@@ -367,11 +367,11 @@ class CGatewayDestroyingObserver : public CObserver
 /** The outcome of one delivery to many observers */
 struct SDeliveryOutcome
 {
-    Float64 elapsedMs;
+    UInt64 cpuTimeInNs;     /**< CPU time the delivering thread used for the first event */
     UInt32 wrongFirst;      /**< observers whose count after the first event is not what it should be */
     UInt32 wrongSecond;     /**< the same after a second event, which nobody changes subscriptions for */
 
-    SDeliveryOutcome( void ) : elapsedMs( 0.0 ), wrongFirst( 0 ), wrongSecond( 0 ) {}
+    SDeliveryOutcome( void ) : cpuTimeInNs( 0 ), wrongFirst( 0 ), wrongSecond( 0 ) {}
 };
 
 /*-------------------------------------------------------------------------*/
@@ -417,9 +417,9 @@ DeliverWhileSubscriptionsChange( UInt32 count, EDeliveryKind kind )
         originals[ i ]->Subscribe();
     }
 
-    UInt64 startTicks = MT::PrecisionTickCount();
+    const UInt64 cpuTimeAtStart = MT::GetCurrentThreadCpuTimeInNs();
     notifier.Send( kind );
-    outcome.elapsedMs = MT::PrecisionTimerTicksToMs( MT::PrecisionTickCount() - startTicks );
+    outcome.cpuTimeInNs = MT::GetCurrentThreadCpuTimeInNs() - cpuTimeAtStart;
 
     // every observer subscribed when its turn came got the event once, an observer unsubscribed before its turn never
     for ( UInt32 i=0; i<count; ++i )
@@ -463,38 +463,56 @@ DeliverWhileSubscriptionsChange( UInt32 count, EDeliveryKind kind )
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Delivers to a small and to an eight times larger set of observers, the fastest of two runs each, and checks
- *  the outcome of every run and that the time grew linearly: eight times as many observers may take up to three
- *  times eight as long (allocation and cache effects), a delivery that starts over after every change takes
- *  about sixty four times as long
+ *  Delivers to a small and to an eight times larger set of observers, checks the outcome of every delivery and that
+ *  the time grew linearly: eight times as many observers may take up to three times eight as long (allocation and
+ *  cache effects), a delivery that starts over after every change takes about sixty four times as long.
+ *  The time is the CPU time of the delivering thread: what the delivery costs, without the time the thread waits for
+ *  a processor, which on a loaded machine is most of the wall clock time of a delivery and falls on either size alike
+ *  or not at all. Both sizes are delivered in turns, eight small ones for every large one, so that they get the same
+ *  amount of work and whatever else slows the processor down slows both. The turns go on until the large ones add up
+ *  to a time that is well above the granularity of the CPU time on any platform
  */
 void
 CheckDeliveryScaling( EDeliveryKind kind, const char* name )
 {
     const UInt32 smallCount = 1000;
-    const UInt32 largeCount = 8 * smallCount;
-    Float64 smallMs = 0.0;
-    Float64 largeMs = 0.0;
-    for ( UInt32 run=0; run<2; ++run )
+    const UInt32 sizeFactor = 8;
+    const UInt32 largeCount = sizeFactor * smallCount;
+    const UInt64 minimumCpuTimeInNs = 200000000;
+    const UInt32 minimumTurns = 2;
+    const UInt32 maximumTurns = 100;
+    UInt64 smallNs = 0;
+    UInt64 largeNs = 0;
+    UInt32 turns = 0;
+    while ( turns < maximumTurns && ( turns < minimumTurns || largeNs < minimumCpuTimeInNs ) )
     {
-        SDeliveryOutcome small = DeliverWhileSubscriptionsChange( smallCount, kind );
-        SDeliveryOutcome large = DeliverWhileSubscriptionsChange( largeCount, kind );
-        if ( 0 != small.wrongFirst + small.wrongSecond + large.wrongFirst + large.wrongSecond )
+        UInt32 wrong = 0;
+        for ( UInt32 i=0; i<sizeFactor; ++i )
         {
-            GUCEF_LOG( LOGLEVEL_IMPORTANT, "NotifierDelivery (" << name << "): observers with the wrong number of events: " << small.wrongFirst
-                       << " and " << small.wrongSecond << " of " << smallCount << ", " << large.wrongFirst << " and " << large.wrongSecond << " of " << largeCount );
+            SDeliveryOutcome small = DeliverWhileSubscriptionsChange( smallCount, kind );
+            smallNs += small.cpuTimeInNs;
+            wrong += small.wrongFirst + small.wrongSecond;
         }
-        ASSERT_TRUE( 0 == small.wrongFirst && 0 == small.wrongSecond );
+        SDeliveryOutcome large = DeliverWhileSubscriptionsChange( largeCount, kind );
+        largeNs += large.cpuTimeInNs;
+        ++turns;
+
+        if ( 0 != wrong + large.wrongFirst + large.wrongSecond )
+        {
+            GUCEF_LOG( LOGLEVEL_IMPORTANT, "NotifierDelivery (" << name << "): observers with the wrong number of events: " << wrong
+                       << " of " << sizeFactor << " deliveries to " << smallCount << ", " << large.wrongFirst << " and " << large.wrongSecond << " of " << largeCount );
+        }
+        ASSERT_TRUE( 0 == wrong );
         ASSERT_TRUE( 0 == large.wrongFirst && 0 == large.wrongSecond );
-        if ( 0 == run || small.elapsedMs < smallMs )
-            smallMs = small.elapsedMs;
-        if ( 0 == run || large.elapsedMs < largeMs )
-            largeMs = large.elapsedMs;
     }
 
-    Float64 ratio = smallMs > 0.0 ? largeMs / smallMs : 0.0;
+    // per delivery: a turn has 'sizeFactor' small ones for one large one
+    ASSERT_TRUE( smallNs > 0 && largeNs > 0 );
+    const Float64 smallMs = smallNs / 1000000.0 / ( (Float64) turns * sizeFactor );
+    const Float64 largeMs = largeNs / 1000000.0 / turns;
+    const Float64 ratio = smallMs > 0.0 ? largeMs / smallMs : 0.0;
     GUCEF_LOG( LOGLEVEL_IMPORTANT, "NotifierDelivery (" << name << "): delivery while subscriptions change: " << smallCount << " observers "
-               << smallMs << " ms, " << largeCount << " observers " << largeMs << " ms, ratio " << ratio );
+               << smallMs << " ms, " << largeCount << " observers " << largeMs << " ms of CPU time (" << turns << " turns), ratio " << ratio );
     ASSERT_TRUE( ratio < 24.0 );
 }
 
@@ -768,7 +786,7 @@ class CDoomingObserver : public CObserver
 
     void OnEvent( CNotifier* sender, const CEvent& eventId, CICloneable* eventData )
     {
-        if ( GUCEF_NULL == notifier || !( eventId == destroyOn ) )
+        if ( GUCEF_NULL == notifier || !destroyOn.IsInitialized() || !( eventId == destroyOn ) )
             return;
 
         CDoomedNotifier* doomed = notifier;
@@ -1133,7 +1151,8 @@ class CDoomedObservingNotifier : public CObservingNotifier
                 GUCEF_DELETE doomed;
             }
         }
-        if ( eventId == destroyOn )
+        // an event that was never given a name cannot be compared
+        if ( destroyOn.IsInitialized() && eventId == destroyOn )
             GUCEF_DELETE this;
     }
 

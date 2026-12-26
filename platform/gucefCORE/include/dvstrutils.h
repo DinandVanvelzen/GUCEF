@@ -294,6 +294,7 @@ String_To_Boolint( const char *teststr );
 /**
  *      String to boolint conversion
  *      "true" or "false" OR "on" or "off" give 1 and 0 respectivly
+ *      White space around the word is ignored
  */
 GUCEF_CORE_PUBLIC_C UInt32
 String_To_Boolint_WithDefault( const char *teststr, UInt32 defaultIfNeeded );
