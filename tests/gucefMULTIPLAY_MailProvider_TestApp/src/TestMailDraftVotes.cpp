@@ -181,17 +181,17 @@ StartFromDraft( CEMailTable& table, UInt32 creator, const CORE::CString& matchId
     if ( introduced.empty() )
         return false;
     MULTIPLAY::CMatchInfo info;
-    info.matchId = matchId;
-    info.title = draft.title;
-    info.gameId = "testgame";
-    info.gameVersion = "1.0";
-    info.rulesetId = "standard";
-    info.contentHash = "00";
-    info.backend = "mail";
-    info.mode = MULTIPLAY::MATCHMODE_ASYNC;
-    info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-    info.createdAt = 1700000000000LL;
-    info.creatorUserId = table.P( creator ).identity.userId;
+    info.m_matchId = matchId;
+    info.m_title = draft.title;
+    info.m_gameId = "testgame";
+    info.m_gameVersion = "1.0";
+    info.m_rulesetId = "standard";
+    info.m_contentHash = "00";
+    info.m_backend = "mail";
+    info.m_mode = MULTIPLAY::MATCHMODE_ASYNC;
+    info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+    info.m_createdAt = 1700000000000LL;
+    info.m_creatorUserId = table.P( creator ).identity.userId;
     MULTIPLAY::CMatchParticipant me;
     me.userId = table.P( creator ).identity.userId;
     me.displayName = table.P( creator ).name;
@@ -199,7 +199,7 @@ StartFromDraft( CEMailTable& table, UInt32 creator, const CORE::CString& matchId
     me.slot = 0;
     me.status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
     me.contact = table.P( creator ).address;
-    info.participants.push_back( me );
+    info.m_participants.push_back( me );
     for ( size_t i=0; i<introduced.size(); ++i )
     {
         MULTIPLAY::CMatchParticipant invited;
@@ -209,7 +209,7 @@ StartFromDraft( CEMailTable& table, UInt32 creator, const CORE::CString& matchId
         invited.slot = (UInt32) i + 1;
         invited.status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
         invited.contact = introduced[ i ].address;
-        info.participants.push_back( invited );
+        info.m_participants.push_back( invited );
     }
     for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator s = draft.settings.begin(); s != draft.settings.end(); ++s )
         info.SetSetting( (*s).first, (*s).second );

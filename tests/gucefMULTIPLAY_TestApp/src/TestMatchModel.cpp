@@ -136,22 +136,22 @@ PerformMatchModelTests( void )
             GUCEF::vector< MULTIPLAY::CPlayerIdentity > ids;
             REQUIRE_TRUE( MakeThree( ids ) );
             MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( ids, "Friday game", false );
-            info.decisionPolicy = MULTIPLAY::MATCHDECISIONPOLICY_BOSS;
-            info.participants[ 1 ].boss = true;
-            info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_DECLINED;
-            info.participants[ 2 ].outcome = MULTIPLAY::MATCHOUTCOME_QUIT;
+            info.m_decisionPolicy = MULTIPLAY::MATCHDECISIONPOLICY_BOSS;
+            info.m_participants[ 1 ].boss = true;
+            info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_DECLINED;
+            info.m_participants[ 2 ].outcome = MULTIPLAY::MATCHOUTCOME_QUIT;
             info.SetSetting( "mailTransfer", "BODY_TEXT" );
             info.SetSetting( "mailDistribution", "ALL" );
 
             MULTIPLAY::CMatchInfo back;
             REQUIRE_TRUE( MatchJsonRoundTrip( info, back, "info" ) );
-            ASSERT_TRUE( back.matchId == info.matchId && back.title == "Friday game" && back.gameId == "testgame" );
-            ASSERT_TRUE( MULTIPLAY::MATCHDECISIONPOLICY_BOSS == back.decisionPolicy && MULTIPLAY::MATCHMODE_ASYNC == back.mode );
-            ASSERT_TRUE( 3 == back.participants.size() );
+            ASSERT_TRUE( back.m_matchId == info.m_matchId && back.m_title == "Friday game" && back.m_gameId == "testgame" );
+            ASSERT_TRUE( MULTIPLAY::MATCHDECISIONPOLICY_BOSS == back.m_decisionPolicy && MULTIPLAY::MATCHMODE_ASYNC == back.m_mode );
+            ASSERT_TRUE( 3 == back.m_participants.size() );
             for ( size_t i=0; i<3; ++i )
-                ASSERT_TRUE( back.participants[ i ] == info.participants[ i ] );
+                ASSERT_TRUE( back.m_participants[ i ] == info.m_participants[ i ] );
             ASSERT_TRUE( "BODY_TEXT" == back.GetSetting( "mailTransfer" ) && "ALL" == back.GetSetting( "mailDistribution" ) );
-            ASSERT_TRUE( 2 == back.settings.size() && "fallback" == back.GetSetting( "none", "fallback" ) );
+            ASSERT_TRUE( 2 == back.m_settings.size() && "fallback" == back.GetSetting( "none", "fallback" ) );
             ASSERT_TRUE( back.GetDigest() == info.GetDigest() );
             CORE::CString reason;
             ASSERT_TRUE( back.IsValid( reason ) );
@@ -173,9 +173,9 @@ PerformMatchModelTests( void )
             a.SetSetting( "x", "1" ); a.SetSetting( "y", "2" ); a.SetSetting( "a", "3" );
             b.SetSetting( "a", "3" ); b.SetSetting( "y", "2" ); b.SetSetting( "x", "1" );
             ASSERT_TRUE( a.GetDigest() == b.GetDigest() );
-            b.status = MULTIPLAY::MATCHSTATUS_FINISHED;
-            b.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
-            b.participants[ 1 ].outcome = MULTIPLAY::MATCHOUTCOME_WON;
+            b.m_status = MULTIPLAY::MATCHSTATUS_FINISHED;
+            b.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
+            b.m_participants[ 1 ].outcome = MULTIPLAY::MATCHOUTCOME_WON;
             ASSERT_TRUE( a.GetDigest() == b.GetDigest() );
             b.SetSetting( "x", "other" );
             ASSERT_FALSE( a.GetDigest() == b.GetDigest() );
@@ -193,17 +193,17 @@ PerformMatchModelTests( void )
             GUCEF::vector< MULTIPLAY::CPlayerIdentity > ids;
             REQUIRE_TRUE( MakeThree( ids ) );
             MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( ids, "t", false );
-            info.settings.clear();
+            info.m_settings.clear();
             for ( UInt32 i=0; i<MULTIPLAY::CMatchInfo::MaxSettings; ++i )
                 info.SetSetting( "setting." + CORE::ToString( i ), CORE::ToString( i * 3 ) );
             CORE::CString reason;
-            ASSERT_TRUE( 48 <= info.settings.size() && info.IsValid( reason ) );
+            ASSERT_TRUE( 48 <= info.m_settings.size() && info.IsValid( reason ) );
 
             CORE::CDataNodeSerializableSettings settings;
             CORE::CDataNode node;
             MULTIPLAY::CMatchInfo back;
             ASSERT_TRUE( info.Serialize( node, settings ) && back.Deserialize( node, settings ) );
-            ASSERT_TRUE( back.settings == info.settings && back.IsValid( reason ) );
+            ASSERT_TRUE( back.m_settings == info.m_settings && back.IsValid( reason ) );
 
             info.SetSetting( "one.more", "1" );
             ASSERT_FALSE( info.IsValid( reason ) );
@@ -225,30 +225,30 @@ PerformMatchModelTests( void )
             ASSERT_TRUE( good.IsValid( reason ) );
 
             MULTIPLAY::CMatchInfo bad = good;
-            bad.matchId = "not-a-match-id";
+            bad.m_matchId = "not-a-match-id";
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            bad.participants[ 1 ].userId = ids[ 2 ].userId;                 // a user id that is not the one of the key
+            bad.m_participants[ 1 ].userId = ids[ 2 ].userId;                 // a user id that is not the one of the key
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            bad.participants[ 2 ] = bad.participants[ 1 ];                   // the same participant twice
+            bad.m_participants[ 2 ] = bad.m_participants[ 1 ];                   // the same participant twice
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            bad.participants[ 2 ].slot = bad.participants[ 1 ].slot;
+            bad.m_participants[ 2 ].slot = bad.m_participants[ 1 ].slot;
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            bad.creatorUserId = "someone-else";
+            bad.m_creatorUserId = "someone-else";
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            bad.participants.clear();
+            bad.m_participants.clear();
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            bad.participants[ 1 ].publicKey = "zz";
+            bad.m_participants[ 1 ].publicKey = "zz";
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
-            bad.title.Clear();
+            bad.m_title.Clear();
             for ( int i=0; i<200; ++i )
-                bad.title += "x";
+                bad.m_title += "x";
             ASSERT_FALSE( bad.IsValid( reason ) );
             bad = good;
             for ( UInt32 i=0; i<=MULTIPLAY::CMatchInfo::MaxSettings; ++i )
@@ -257,9 +257,9 @@ PerformMatchModelTests( void )
             bad = good;
             for ( int i=0; i<20; ++i )
             {
-                MULTIPLAY::CMatchParticipant p = good.participants[ 0 ];
+                MULTIPLAY::CMatchParticipant p = good.m_participants[ 0 ];
                 p.slot = 100 + i;
-                bad.participants.push_back( p );
+                bad.m_participants.push_back( p );
             }
             ASSERT_FALSE( bad.IsValid( reason ) );
         }
@@ -322,7 +322,7 @@ PerformMatchModelTests( void )
             ASSERT_TRUE( back.Verify( reason ) && back.info.GetDigest() == info.GetDigest() );
 
             MULTIPLAY::CMatchRecord tampered = record;
-            tampered.info.title = "Saturday game";
+            tampered.info.m_title = "Saturday game";
             ASSERT_FALSE( tampered.Verify( reason ) );
             tampered = record;
             tampered.info.SetSetting( "mailTransfer", "BODY_TEXT" );
@@ -331,13 +331,13 @@ PerformMatchModelTests( void )
             tampered.info.SetSetting( "extra", "1" );
             ASSERT_FALSE( tampered.Verify( reason ) );
             tampered = record;
-            tampered.info.decisionPolicy = MULTIPLAY::MATCHDECISIONPOLICY_BOSS;
+            tampered.info.m_decisionPolicy = MULTIPLAY::MATCHDECISIONPOLICY_BOSS;
             ASSERT_FALSE( tampered.Verify( reason ) );
             tampered = record;
-            tampered.info.participants[ 1 ].contact = "mallory@example.invalid";
+            tampered.info.m_participants[ 1 ].contact = "mallory@example.invalid";
             ASSERT_FALSE( tampered.Verify( reason ) );
             tampered = record;
-            tampered.info.participants[ 1 ].boss = true;
+            tampered.info.m_participants[ 1 ].boss = true;
             ASSERT_FALSE( tampered.Verify( reason ) );
             tampered = record;
             tampered.signature = FlipHex( record.signature, 10 );
@@ -347,21 +347,21 @@ PerformMatchModelTests( void )
             MULTIPLAY::CPlayerIdentity mallory;
             REQUIRE_TRUE( TESTFW::MakeTestIdentity( "Mallory", mallory ) );
             tampered = record;
-            tampered.info.participants[ 2 ].publicKey = mallory.publicKey;
-            tampered.info.participants[ 2 ].userId = mallory.userId;
+            tampered.info.m_participants[ 2 ].publicKey = mallory.publicKey;
+            tampered.info.m_participants[ 2 ].userId = mallory.userId;
             ASSERT_FALSE( tampered.Verify( reason ) );
 
             // mallory signs a record that names alice as the creator
             MULTIPLAY::CMatchRecord forged( info );
             ASSERT_FALSE( forged.Sign( mallory ) );
             forged.signature = record.signature;
-            forged.info.matchId = MULTIPLAY::CMatchId::Generate();       // the signature of one match presented for another
+            forged.info.m_matchId = MULTIPLAY::CMatchId::Generate();       // the signature of one match presented for another
             ASSERT_FALSE( forged.Verify( reason ) );
 
             // the status is state, not part of the signed record
             tampered = record;
-            tampered.info.status = MULTIPLAY::MATCHSTATUS_FINISHED;
-            tampered.info.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
+            tampered.info.m_status = MULTIPLAY::MATCHSTATUS_FINISHED;
+            tampered.info.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
             ASSERT_TRUE( tampered.Verify( reason ) );
         }
         catch( ... )
@@ -409,7 +409,7 @@ PerformMatchModelTests( void )
             ASSERT_FALSE( forged.Sign( mallory, info, true ) );
             // the state of the participants does not change what an acceptance is bound to
             changed = info;
-            changed.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
+            changed.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
             ASSERT_TRUE( acceptance.Verify( changed, reason ) );
         }
         catch( ... )
@@ -673,7 +673,7 @@ PerformMatchModelTests( void )
 
             MULTIPLAY::CMatchEntry back;
             REQUIRE_TRUE( MatchJsonRoundTrip( entry, back, "entry" ) );
-            ASSERT_TRUE( back.GetMatchId() == info.matchId && back.hasInfo && back.info.GetDigest() == info.GetDigest() );
+            ASSERT_TRUE( back.GetMatchId() == info.m_matchId && back.hasInfo && back.info.GetDigest() == info.GetDigest() );
             ASSERT_TRUE( "fake" == back.providerName && 4 == back.lastSeenRevision && back.unseen && back.muted && back.pinned && back.archived );
             ASSERT_TRUE( "cache/x.pkg" == back.cachedPackagePath && 123456789 == back.yourTurnSince && 6 == back.notifiedRevision );
             ASSERT_TRUE( "uidvalidity=7;uid=42" == back.cursor && back.preview.VerifySignature() );
@@ -711,9 +711,9 @@ PerformMatchModelTests( void )
             ASSERT_TRUE( "Mine" == entry.GetDisplayTitle() );
             entry.hasInfo = true;
             entry.localTitle.Clear();
-            entry.info.title.Clear();
+            entry.info.m_title.Clear();
             ASSERT_TRUE( entry.GetDisplayTitle().IsNULLOrEmpty() );
-            entry.info.title = "Shared title";
+            entry.info.m_title = "Shared title";
             entry.localTitle = "Mine";
 
             // copies, assignment and clones carry it
@@ -734,12 +734,12 @@ PerformMatchModelTests( void )
             ASSERT_TRUE( node.IsAttribute( "localTitle" ) && "Mine" == node.GetAttributeValue( "localTitle" ).AsString() );
             MULTIPLAY::CMatchEntry back;
             REQUIRE_TRUE( back.Deserialize( node, settings ) );
-            ASSERT_TRUE( "Mine" == back.localTitle && "Shared title" == back.info.title );
+            ASSERT_TRUE( "Mine" == back.localTitle && "Shared title" == back.info.m_title );
 
             // the JSON route
             MULTIPLAY::CMatchEntry viaJson;
             REQUIRE_TRUE( MatchJsonRoundTrip( entry, viaJson, "entrytitle" ) );
-            ASSERT_TRUE( "Mine" == viaJson.localTitle && "Mine" == viaJson.GetDisplayTitle() && "Shared title" == viaJson.info.title );
+            ASSERT_TRUE( "Mine" == viaJson.localTitle && "Mine" == viaJson.GetDisplayTitle() && "Shared title" == viaJson.info.m_title );
 
             // a record written before the field existed: no title, and a value left in a reused object is cleared
             node.DelAttribute( "localTitle" );

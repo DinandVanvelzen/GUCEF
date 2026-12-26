@@ -115,15 +115,15 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyMember
 {
     public:
 
-    CORE::CString id;
-    CORE::CString name;
-    TLobbyMemberRole role;
-    bool ready;
-    Int32 slot;                 /**< the index of the slot, -1 for none */
-    Int32 latencyMs;            /**< -1 when unknown */
-    UInt32 joinOrder;           /**< lower joined earlier: the boss passes to the longest present player */
-    bool relayOnly;             /**< reached through relays only: no member is given an address of it */
-    CORE::CString statusText;   /**< a few words about where the member stands, for a lobby whose members answer slowly ("Invited", "Accepted", "Watching: ..."); empty for none */
+    CORE::CString m_id;
+    CORE::CString m_name;
+    TLobbyMemberRole m_role;
+    bool m_ready;
+    Int32 m_slot;                 /**< the index of the slot, -1 for none */
+    Int32 m_latencyMs;            /**< -1 when unknown */
+    UInt32 m_joinOrder;           /**< lower joined earlier: the boss passes to the longest present player */
+    bool m_relayOnly;             /**< reached through relays only: no member is given an address of it */
+    CORE::CString m_statusText;   /**< a few words about where the member stands, for a lobby whose members answer slowly ("Invited", "Accepted", "Watching: ..."); empty for none */
 
     CLobbyMember( void );
 
@@ -141,13 +141,13 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySlot
 {
     public:
 
-    UInt32 index;
-    UInt32 team;
-    CORE::CString faction;
-    CORE::CString colour;
-    TLobbySlotKind kind;
-    CORE::CString aiType;
-    CORE::CString memberId;     /**< the member in it, for a HUMAN slot */
+    UInt32 m_index;
+    UInt32 m_team;
+    CORE::CString m_faction;
+    CORE::CString m_colour;
+    TLobbySlotKind m_kind;
+    CORE::CString m_aiType;
+    CORE::CString m_memberId;     /**< the member in it, for a HUMAN slot */
 
     CLobbySlot( void );
 
@@ -165,16 +165,16 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyVote
 {
     public:
 
-    CORE::CString id;               /**< empty when no vote runs */
-    CORE::CString what;             /**< "setting" or "start" */
-    CORE::CString proposer;         /**< member id */
-    CORE::CString key;              /**< the setting voted on */
-    CORE::CString value;            /**< the value proposed for it */
-    UInt32 yes;
-    UInt32 no;
-    UInt32 needed;                  /**< the yes votes that pass it */
-    CORE::CDateTime deadline;
-    CORE::CString::StringSet voters;
+    CORE::CString m_id;               /**< empty when no vote runs */
+    CORE::CString m_what;             /**< "setting" or "start" */
+    CORE::CString m_proposer;         /**< member id */
+    CORE::CString m_key;              /**< the setting voted on */
+    CORE::CString m_value;            /**< the value proposed for it */
+    UInt32 m_yes;
+    UInt32 m_no;
+    UInt32 m_needed;                  /**< the yes votes that pass it */
+    CORE::CDateTime m_deadline;
+    CORE::CString::StringSet m_voters;
 
     CLobbyVote( void );
 
@@ -199,19 +199,19 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyState : public CORE::CIDataNodeSerializab
     typedef GUCEF::vector< CLobbyMember > TMemberVector;
     typedef GUCEF::vector< CLobbySlot > TSlotVector;
 
-    CORE::CString lobbyId;
-    CORE::CString name;
-    TLobbyPhase phase;
-    CORE::CString bossId;
-    TMemberVector members;
-    TSlotVector slots;
-    CORE::CValueList settings;
-    CLobbyVote activeVote;
-    CORE::CString chatBackend;
-    CORE::CString chatChannel;
-    bool allowRelayOnly;                    /**< the lobby lets members be relay-only */
-    bool relayAvailable;                    /**< there is a relay no participant runs, which relay-only needs */
-    CORE::CString relayUnavailableReason;
+    CORE::CString m_lobbyId;
+    CORE::CString m_name;
+    TLobbyPhase m_phase;
+    CORE::CString m_bossId;
+    TMemberVector m_members;
+    TSlotVector m_slots;
+    CORE::CValueList m_settings;
+    CLobbyVote m_activeVote;
+    CORE::CString m_chatBackend;
+    CORE::CString m_chatChannel;
+    bool m_allowRelayOnly;                    /**< the lobby lets members be relay-only */
+    bool m_relayAvailable;                    /**< there is a relay no participant runs, which relay-only needs */
+    CORE::CString m_relayUnavailableReason;
 
     CLobbyState( void );
 

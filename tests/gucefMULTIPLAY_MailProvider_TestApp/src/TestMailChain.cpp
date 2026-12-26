@@ -353,12 +353,12 @@ PerformMailChainTests( void )
         ASSERT_TRUE( table.CraftTurn( table.P( 1 ).identity, 0, id, 2, "b-again", package, preview ) );
         MULTIPLAY::CMatchPackage strangePackage = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "game|setup|elsewhere" );
         MULTIPLAY::CMatchInfo strangeInfo;
-        strangeInfo.matchId = MULTIPLAY::CMatchId::Generate();
+        strangeInfo.m_matchId = MULTIPLAY::CMatchId::Generate();
         MULTIPLAY::CMatchPreview strangePreview = TESTFW::MakeTestPreview( strangeInfo, table.P( 1 ).identity, strangePackage, &table.P( 2 ).identity, MULTIPLAY::MATCHSTATUS_ACTIVE, 5 );
-        ASSERT_TRUE( table.Inject( 2, table.TurnMailText( "bob@mail.test", Addresses( "carol@mail.test" ), strangeInfo.matchId, strangePreview, strangePackage, MAIL::MAILTRANSFER_ATTACHMENT ) ) );
+        ASSERT_TRUE( table.Inject( 2, table.TurnMailText( "bob@mail.test", Addresses( "carol@mail.test" ), strangeInfo.m_matchId, strangePreview, strangePackage, MAIL::MAILTRANSFER_ATTACHMENT ) ) );
         table.Settle( 800 );
         MULTIPLAY::CMatchInfo info;
-        ASSERT_FALSE( table.P( 2 ).provider->GetMatchInfo( strangeInfo.matchId, info ) );
+        ASSERT_FALSE( table.P( 2 ).provider->GetMatchInfo( strangeInfo.m_matchId, info ) );
     }
     catch ( ... )
     {
@@ -441,7 +441,7 @@ PerformMailChainTests( void )
         }
         MULTIPLAY::CMatchPackage bigPackage = TESTFW::MakeTestPackage( 2, &base, big.C_String() );
         MULTIPLAY::CMatchInfo idOnly;
-        idOnly.matchId = id;
+        idOnly.m_matchId = id;
         MULTIPLAY::CMatchPreview bigPreview = TESTFW::MakeTestPreview( idOnly, table.P( 1 ).identity, bigPackage, &table.P( 2 ).identity, MULTIPLAY::MATCHSTATUS_ACTIVE, 5 );
         CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
         MULTIPLAY::CMatchOperationResult result;

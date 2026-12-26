@@ -294,7 +294,7 @@ CMatchAlertRouter::MakeMatchAlert( const CORE::CString& matchId, TMatchAlertKind
     // an invitation is shown without its contents: the sender is not known yet
     if ( MATCHALERTKIND_INVITE != kind && entry.hasInfo )
     {
-        alert.title = entry.info.title;
+        alert.title = entry.info.m_title;
         const CMatchParticipant* mover = entry.info.FindParticipantByKey( entry.preview.issuerKey );
         if ( GUCEF_NULL != mover )
             alert.previousMover = mover->displayName;

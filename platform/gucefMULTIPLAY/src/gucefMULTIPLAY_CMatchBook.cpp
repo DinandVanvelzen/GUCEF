@@ -91,10 +91,10 @@ static bool
 InfoDiffers( const CMatchInfo& a, const CMatchInfo& b )
 {GUCEF_TRACE;
 
-    if ( a.status != b.status || a.closedByUserId != b.closedByUserId || a.GetDigest() != b.GetDigest() || a.participants.size() != b.participants.size() )
+    if ( a.m_status != b.m_status || a.m_closedByUserId != b.m_closedByUserId || a.GetDigest() != b.GetDigest() || a.m_participants.size() != b.m_participants.size() )
         return true;
-    for ( size_t i=0; i<a.participants.size(); ++i )
-        if ( !( a.participants[ i ] == b.participants[ i ] ) )
+    for ( size_t i=0; i<a.m_participants.size(); ++i )
+        if ( !( a.m_participants[ i ] == b.m_participants[ i ] ) )
             return true;
     return false;
 }
@@ -115,7 +115,7 @@ static bool
 IsClosed( const CMatchEntry& entry )
 {GUCEF_TRACE;
 
-    return IsFinishedStatus( entry.preview.status ) || ( entry.hasInfo && MATCHSTATUS_CANCELLED == entry.info.status );
+    return IsFinishedStatus( entry.preview.status ) || ( entry.hasInfo && MATCHSTATUS_CANCELLED == entry.info.m_status );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -587,7 +587,7 @@ CMatchBook::IsForming( const CMatchEntry& entry ) const
 {GUCEF_TRACE;
 
     return MATCHSTATUS_FORMING == entry.preview.status || MATCHSTATUS_INITIALIZING == entry.preview.status ||
-           ( entry.hasInfo && ( MATCHSTATUS_FORMING == entry.info.status || MATCHSTATUS_INITIALIZING == entry.info.status ) );
+           ( entry.hasInfo && ( MATCHSTATUS_FORMING == entry.info.m_status || MATCHSTATUS_INITIALIZING == entry.info.m_status ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -621,7 +621,7 @@ TMatchEntryState
 CMatchBook::GetStateOf( const CMatchEntry& entry ) const
 {GUCEF_TRACE;
 
-    if ( entry.hasInfo && MATCHSTATUS_CANCELLED == entry.info.status )
+    if ( entry.hasInfo && MATCHSTATUS_CANCELLED == entry.info.m_status )
         return MATCHENTRYSTATE_CANCELLED;
     if ( MATCHSTATUS_ABANDONED == entry.preview.status )
         return MATCHENTRYSTATE_ABANDONED;
@@ -635,9 +635,9 @@ CMatchBook::GetStateOf( const CMatchEntry& entry ) const
     }
     if ( IsInvited( entry ) )
         return MATCHENTRYSTATE_INVITED;
-    if ( MATCHSTATUS_INITIALIZING == entry.preview.status || ( entry.hasInfo && MATCHSTATUS_INITIALIZING == entry.info.status ) )
+    if ( MATCHSTATUS_INITIALIZING == entry.preview.status || ( entry.hasInfo && MATCHSTATUS_INITIALIZING == entry.info.m_status ) )
         return MATCHENTRYSTATE_INITIALIZING;
-    if ( MATCHSTATUS_FORMING == entry.preview.status || ( entry.hasInfo && MATCHSTATUS_FORMING == entry.info.status ) )
+    if ( MATCHSTATUS_FORMING == entry.preview.status || ( entry.hasInfo && MATCHSTATUS_FORMING == entry.info.m_status ) )
         return MATCHENTRYSTATE_FORMING;
     return IsYourTurn( entry ) ? MATCHENTRYSTATE_YOUR_TURN : MATCHENTRYSTATE_THEIR_TURN;
 }
@@ -649,7 +649,7 @@ CMatchBook::MergeUpdate( const CMatchUpdate& update, TPendingEventVector& events
 {GUCEF_TRACE;
 
     const CMatchPreview& incoming = update.preview;
-    if ( !incoming.IsWithinLimits() || ( update.hasInfo && update.info.matchId != incoming.matchId ) )
+    if ( !incoming.IsWithinLimits() || ( update.hasInfo && update.info.m_matchId != incoming.matchId ) )
         return false;
 
     MT::CScopeMutex lock( m_dataLock );

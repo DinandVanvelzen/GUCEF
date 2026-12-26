@@ -61,8 +61,8 @@ const CORE::CEvent CILobby::WitnessVoteEvent = "GUCEF::MULTIPLAY::CILobby::Witne
 
 CLobbyVoteEventData::CLobbyVoteEventData( void )
     : CORE::CICloneable()
-    , vote()
-    , passed( false )
+    , m_vote()
+    , m_passed( false )
 {GUCEF_TRACE;
 
 }
@@ -71,8 +71,8 @@ CLobbyVoteEventData::CLobbyVoteEventData( void )
 
 CLobbyVoteEventData::CLobbyVoteEventData( const CLobbyVote& voteData, bool votePassed )
     : CORE::CICloneable()
-    , vote( voteData )
-    , passed( votePassed )
+    , m_vote( voteData )
+    , m_passed( votePassed )
 {GUCEF_TRACE;
 
 }
@@ -97,8 +97,8 @@ CLobbyVoteEventData::Clone( void ) const
 
 CLobbyRefusalEventData::CLobbyRefusalEventData( void )
     : CORE::CICloneable()
-    , what()
-    , reason()
+    , m_what()
+    , m_reason()
 {GUCEF_TRACE;
 
 }
@@ -107,8 +107,8 @@ CLobbyRefusalEventData::CLobbyRefusalEventData( void )
 
 CLobbyRefusalEventData::CLobbyRefusalEventData( const CORE::CString& refusedWhat, const CORE::CString& refusalReason )
     : CORE::CICloneable()
-    , what( refusedWhat )
-    , reason( refusalReason )
+    , m_what( refusedWhat )
+    , m_reason( refusalReason )
 {GUCEF_TRACE;
 
 }
@@ -154,9 +154,9 @@ CILobby::RegisterEvents( void )
 
 CLobbyWitnessVoteEventData::CLobbyWitnessVoteEventData( void )
     : CORE::CICloneable()
-    , term( 0 )
-    , digest()
-    , isGiven( false )
+    , m_term( 0 )
+    , m_digest()
+    , m_isGiven( false )
 {GUCEF_TRACE;
 
 }
@@ -165,9 +165,9 @@ CLobbyWitnessVoteEventData::CLobbyWitnessVoteEventData( void )
 
 CLobbyWitnessVoteEventData::CLobbyWitnessVoteEventData( UInt32 voteTerm, const CORE::CString& voteDigest, bool given )
     : CORE::CICloneable()
-    , term( voteTerm )
-    , digest( voteDigest )
-    , isGiven( given )
+    , m_term( voteTerm )
+    , m_digest( voteDigest )
+    , m_isGiven( given )
 {GUCEF_TRACE;
 
 }
@@ -195,7 +195,7 @@ CILobby::GetRelayOnlyInfo( void ) const
 {GUCEF_TRACE;
 
     CLobbyRelayOnlyInfo info;
-    info.reason = "The lobby does not offer relay-only";
+    info.m_reason = "The lobby does not offer relay-only";
     return info;
 }
 
@@ -285,7 +285,7 @@ CILobby::IsBoss( void ) const
 {GUCEF_TRACE;
 
     const CORE::CString& localMemberId = GetLocalMemberId();
-    return !localMemberId.IsNULLOrEmpty() && GetState().bossId == localMemberId;
+    return !localMemberId.IsNULLOrEmpty() && GetState().m_bossId == localMemberId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -338,12 +338,12 @@ CILobby::GetPresentation( void ) const
     const bool isMember = GUCEF_NULL != me;
     const bool isPlayer = isMember && !me->IsSpectator();
     const bool isBoss = isMember && IsBoss();
-    const bool open = LOBBYPHASE_OPEN == state.phase;
-    const bool countingDown = LOBBYPHASE_COUNTDOWN == state.phase;
-    const bool voteRuns = state.activeVote.IsActive();
+    const bool open = LOBBYPHASE_OPEN == state.m_phase;
+    const bool countingDown = LOBBYPHASE_COUNTDOWN == state.m_phase;
+    const bool voteRuns = state.m_activeVote.IsActive();
 
-    presentation.canChooseFaction = isPlayer && open && !schema.factions.empty();
-    presentation.canChooseColour = isPlayer && open && !schema.colours.empty();
+    presentation.canChooseFaction = isPlayer && open && !schema.m_factions.empty();
+    presentation.canChooseColour = isPlayer && open && !schema.m_colours.empty();
     presentation.canReady = isPlayer && ( open || countingDown );
     presentation.canSpectate = isMember && open;
     presentation.canStart = isBoss && open;

@@ -221,8 +221,8 @@ CLobbyChatService::UpdateLobbyMembers( bool notify )
         return;
     CORE::CString::StringSet members;
     const CLobbyState& state = lobby->GetState();
-    for ( size_t m=0; m<state.members.size(); ++m )
-        members.insert( state.members[ m ].name );
+    for ( size_t m=0; m<state.m_members.size(); ++m )
+        members.insert( state.m_members[ m ].m_name );
     CORE::CString::StringSet before;
     before.swap( (*i).second.members );
     (*i).second.members = members;
@@ -432,20 +432,20 @@ CLobbyChatService::OnNotify( CORE::CNotifier* notifier                 ,
     if ( CGucefLobbyService::ChannelEntryEvent == eventId )
     {
         const CGucefDirectoryReply* entry = static_cast< const CGucefDirectoryReply* >( eventData );
-        const CORE::CString& channel = entry->reason;
+        const CORE::CString& channel = entry->m_reason;
         TChannelMap::iterator i = m_channels.find( channel );
         if ( i == m_channels.end() )
             return;
-        CORE::CString kind = entry->args[ 0 ].AsString( CORE::CString::Empty, true );
-        CORE::CString from = entry->args[ 1 ].AsString( CORE::CString::Empty, true );
+        CORE::CString kind = entry->m_args[ 0 ].AsString( CORE::CString::Empty, true );
+        CORE::CString from = entry->m_args[ 1 ].AsString( CORE::CString::Empty, true );
         if ( "msg" == kind )
         {
             CChatMessage message;
             message.channel = channel;
             message.from = from;
-            message.text = entry->args[ 2 ].AsString( CORE::CString::Empty, true );
-            message.time.FromUnixEpochBasedTicksInMillisecs( entry->args[ 3 ].AsUInt64( 0, true ) );
-            message.id = entry->args[ 4 ].AsString( CORE::CString::Empty, true );
+            message.text = entry->m_args[ 2 ].AsString( CORE::CString::Empty, true );
+            message.time.FromUnixEpochBasedTicksInMillisecs( entry->m_args[ 3 ].AsUInt64( 0, true ) );
+            message.id = entry->m_args[ 4 ].AsString( CORE::CString::Empty, true );
             NotifyObservers( ChatMessageEvent, &message );
         }
         else
@@ -466,11 +466,11 @@ CLobbyChatService::OnNotify( CORE::CNotifier* notifier                 ,
         const CGucefDirectoryReply* entry = static_cast< const CGucefDirectoryReply* >( eventData );
         CChatMessage message;
         message.isDirect = true;
-        message.from = entry->args[ 0 ].AsString( CORE::CString::Empty, true );
+        message.from = entry->m_args[ 0 ].AsString( CORE::CString::Empty, true );
         message.to = m_localUserName;
-        message.text = entry->args[ 1 ].AsString( CORE::CString::Empty, true );
-        message.time.FromUnixEpochBasedTicksInMillisecs( entry->args[ 2 ].AsUInt64( 0, true ) );
-        message.id = entry->args[ 3 ].AsString( CORE::CString::Empty, true );
+        message.text = entry->m_args[ 1 ].AsString( CORE::CString::Empty, true );
+        message.time.FromUnixEpochBasedTicksInMillisecs( entry->m_args[ 2 ].AsUInt64( 0, true ) );
+        message.id = entry->m_args[ 3 ].AsString( CORE::CString::Empty, true );
         NotifyObservers( ChatMessageEvent, &message );
         return;
     }
@@ -478,9 +478,9 @@ CLobbyChatService::OnNotify( CORE::CNotifier* notifier                 ,
     if ( CGucefLobbyService::ReplyEvent == eventId )
     {
         const CGucefDirectoryReply* reply = static_cast< const CGucefDirectoryReply* >( eventData );
-        if ( !reply->ok )
+        if ( !reply->m_ok )
         {
-            TChatErrorEventData error( reply->reason );
+            TChatErrorEventData error( reply->m_reason );
             NotifyObservers( ChatErrorEvent, &error );
         }
         return;

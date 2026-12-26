@@ -161,11 +161,11 @@ PerformMatchIndicatorFormTests( void )
         f.Play( a, "user-bob", 2 );
         f.book.RefreshAll();
         ASSERT_TRUE( 2 == form.GetYourTurnCount() && "Your turn: 2" == TextOf( form, "Badge" ) );
-        ASSERT_TRUE( f.book.SetArchived( b.matchId, true ) );
+        ASSERT_TRUE( f.book.SetArchived( b.m_matchId, true ) );
         ASSERT_TRUE( 1 == form.GetYourTurnCount() );
 
         // many games: the number stays short
-        ASSERT_TRUE( f.book.SetArchived( b.matchId, false ) );
+        ASSERT_TRUE( f.book.SetArchived( b.m_matchId, false ) );
         for ( UInt32 i=0; i<120; ++i )
             f.AddMatch( "M" + CORE::UInt32ToString( i ), SMatchBookFixture::KIND_YOURS );
         f.book.RefreshAll();
@@ -357,10 +357,10 @@ PerformMatchIndicatorFormTests( void )
 
         // the order is the one of GetNextYourTurn
         CORE::CString next;
-        ASSERT_TRUE( f.book.GetNextYourTurn( CORE::CString::Empty, next ) && next == d.matchId );
+        ASSERT_TRUE( f.book.GetNextYourTurn( CORE::CString::Empty, next ) && next == d.m_matchId );
         GUCEF::vector< CORE::CString > ids;
         form.GetListedMatchIds( ids );
-        ASSERT_TRUE( 5 == ids.size() && ids[ 0 ] == d.matchId && ids[ 1 ] == a.matchId && ids[ 4 ] == e.matchId );
+        ASSERT_TRUE( 5 == ids.size() && ids[ 0 ] == d.m_matchId && ids[ 1 ] == a.m_matchId && ids[ 4 ] == e.m_matchId );
 
         // the list is closed until the badge is clicked
         context->FlushChanges();
@@ -404,7 +404,7 @@ PerformMatchIndicatorFormTests( void )
         // clicking a game opens it (the application does that) and closes the list
         context->FlushChanges();
         ClickWidget( context, form.GetWidget( "Entry1" ) );
-        ASSERT_TRUE( ( "open:" + a.matchId ) == log.Last() && 1 == log.Count( "open" ) );
+        ASSERT_TRUE( ( "open:" + a.m_matchId ) == log.Last() && 1 == log.Count( "open" ) );
         ASSERT_FALSE( form.IsPopupOpen() );
         ASSERT_TRUE( f.book.GetOpenMatchId().IsNULLOrEmpty() );
 
@@ -435,9 +435,9 @@ PerformMatchIndicatorFormTests( void )
         ASSERT_TRUE( "Charlie,Bravo,Echo,Golf,Alpha" == ListedText( form, f ) );
 
         // the player's own name is the name in the list; archived games are not in it
-        ASSERT_TRUE( f.book.SetLocalTitle( c.matchId, "My Charlie" ) );
+        ASSERT_TRUE( f.book.SetLocalTitle( c.m_matchId, "My Charlie" ) );
         ASSERT_TRUE( "My Charlie,Bravo,Echo,Golf,Alpha" == ListedText( form, f ) && "My Charlie" == TextOf( form, "Entry0" ) );
-        ASSERT_TRUE( f.book.SetArchived( e.matchId, true ) );
+        ASSERT_TRUE( f.book.SetArchived( e.m_matchId, true ) );
         ASSERT_TRUE( "My Charlie,Bravo,Golf,Alpha" == ListedText( form, f ) );
         ASSERT_TRUE( !form.GetWidget( "Entry4" ) || !form.GetWidget( "Entry4" )->IsVisible() );
 

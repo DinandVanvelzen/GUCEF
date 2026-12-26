@@ -60,8 +60,8 @@ const CORE::CEvent CGameBrowser::BrowserListSettledEvent = "GUCEF::MULTIPLAY::CG
 
 CBrowserListChange::CBrowserListChange( void )
     : CORE::CICloneable()
-    , change( CHANGE_ADDED )
-    , listingId()
+    , m_change( CHANGE_ADDED )
+    , m_listingId()
 {GUCEF_TRACE;
 
 }
@@ -70,8 +70,8 @@ CBrowserListChange::CBrowserListChange( void )
 
 CBrowserListChange::CBrowserListChange( TChange theChange, const CORE::CString& id )
     : CORE::CICloneable()
-    , change( theChange )
-    , listingId( id )
+    , m_change( theChange )
+    , m_listingId( id )
 {GUCEF_TRACE;
 
 }
@@ -333,12 +333,12 @@ CGameBrowser::Rebuild( void )
             {
                 const CGameListingEntry& listing = listings[ l ];
                 size_t index = merged.size();
-                TIndexMap::iterator found = byId.find( listing.listingId );
+                TIndexMap::iterator found = byId.find( listing.m_listingId );
                 if ( found != byId.end() )
                     index = (*found).second;
-                for ( size_t e=0; e<listing.endpoints.size() && index == merged.size(); ++e )
+                for ( size_t e=0; e<listing.m_endpoints.size() && index == merged.size(); ++e )
                 {
-                    found = byEndpoint.find( listing.endpoints[ e ] );
+                    found = byEndpoint.find( listing.m_endpoints[ e ] );
                     if ( found != byEndpoint.end() && !( listing.IsOnLobbyService() && merged[ (*found).second ].entry.IsOnLobbyService() ) )
                         index = (*found).second;
                 }
@@ -353,20 +353,20 @@ CGameBrowser::Rebuild( void )
                 {
                     // What either knows of the ways to it. The one that a provider reached the server at goes first
                     CGameListingEntry& known = merged[ index ].entry;
-                    for ( size_t e=0; e<listing.endpoints.size(); ++e )
-                        CGameListingEntry::AddEndpoint( known.endpoints, listing.endpoints[ e ] );
-                    const CORE::CString reachedAt = listing.extra.GetValueAlways( CGameListingEntry::ExtraReachedAt ).AsString( CORE::CString::Empty, true );
-                    if ( !reachedAt.IsNULLOrEmpty() && !known.extra.HasKey( CGameListingEntry::ExtraReachedAt ) )
+                    for ( size_t e=0; e<listing.m_endpoints.size(); ++e )
+                        CGameListingEntry::AddEndpoint( known.m_endpoints, listing.m_endpoints[ e ] );
+                    const CORE::CString reachedAt = listing.m_extra.GetValueAlways( CGameListingEntry::ExtraReachedAt ).AsString( CORE::CString::Empty, true );
+                    if ( !reachedAt.IsNULLOrEmpty() && !known.m_extra.HasKey( CGameListingEntry::ExtraReachedAt ) )
                     {
-                        CGameListingEntry::PutEndpointFirst( known.endpoints, reachedAt );
-                        known.extra.Set( CGameListingEntry::ExtraReachedAt, reachedAt );
+                        CGameListingEntry::PutEndpointFirst( known.m_endpoints, reachedAt );
+                        known.m_extra.Set( CGameListingEntry::ExtraReachedAt, reachedAt );
                     }
                 }
-                if ( byId.find( listing.listingId ) == byId.end() )
-                    byId[ listing.listingId ] = index;
-                for ( size_t e=0; e<listing.endpoints.size(); ++e )
-                    if ( byEndpoint.find( listing.endpoints[ e ] ) == byEndpoint.end() )
-                        byEndpoint[ listing.endpoints[ e ] ] = index;
+                if ( byId.find( listing.m_listingId ) == byId.end() )
+                    byId[ listing.m_listingId ] = index;
+                for ( size_t e=0; e<listing.m_endpoints.size(); ++e )
+                    if ( byEndpoint.find( listing.m_endpoints[ e ] ) == byEndpoint.end() )
+                        byEndpoint[ listing.m_endpoints[ e ] ] = index;
             }
         }
     }
@@ -376,14 +376,14 @@ CGameBrowser::Rebuild( void )
     for ( size_t i=0; i<merged.size(); ++i )
     {
         TMergedListing& listing = merged[ i ];
-        if ( !listing.entry.endpoints.empty() )
-            listing.pingTarget = listing.entry.endpoints[ 0 ];
+        if ( !listing.entry.m_endpoints.empty() )
+            listing.pingTarget = listing.entry.m_endpoints[ 0 ];
         if ( m_pingEnabled && !listing.pingTarget.IsNULLOrEmpty() )
         {
             if ( m_pingService.AddTarget( listing.pingTarget ) )
             {
                 targetsInUse.insert( listing.pingTarget );
-                listing.entry.pingMs = m_pingService.GetRttMs( listing.pingTarget );
+                listing.entry.m_pingMs = m_pingService.GetRttMs( listing.pingTarget );
             }
         }
         listing.visible = m_filter.Matches( listing.entry );
@@ -402,20 +402,20 @@ CGameBrowser::Rebuild( void )
         if ( !merged[ i ].visible )
             continue;
         const CGameListingEntry& listing = merged[ i ].entry;
-        if ( visibleIndex.find( listing.listingId ) != visibleIndex.end() )
+        if ( visibleIndex.find( listing.m_listingId ) != visibleIndex.end() )
             continue;
-        visibleIndex[ listing.listingId ] = i;
+        visibleIndex[ listing.m_listingId ] = i;
 
-        TIndexMap::iterator old = m_visibleIndex.find( listing.listingId );
+        TIndexMap::iterator old = m_visibleIndex.find( listing.m_listingId );
         if ( old == m_visibleIndex.end() )
         {
-            changes.push_back( CBrowserListChange( CBrowserListChange::CHANGE_ADDED, listing.listingId ) );
+            changes.push_back( CBrowserListChange( CBrowserListChange::CHANGE_ADDED, listing.m_listingId ) );
         }
         else
         {
             const CGameListingEntry& oldListing = m_merged[ (*old).second ].entry;
-            if ( !listing.HasSameContent( oldListing ) || listing.pingMs != oldListing.pingMs )
-                changes.push_back( CBrowserListChange( CBrowserListChange::CHANGE_UPDATED, listing.listingId ) );
+            if ( !listing.HasSameContent( oldListing ) || listing.m_pingMs != oldListing.m_pingMs )
+                changes.push_back( CBrowserListChange( CBrowserListChange::CHANGE_UPDATED, listing.m_listingId ) );
         }
     }
     TIndexMap::iterator old = m_visibleIndex.begin();
@@ -441,13 +441,13 @@ CGameBrowser::ApplyPing( const CORE::CString& target, Int32 rttMs )
     for ( size_t i=0; i<m_merged.size(); ++i )
     {
         TMergedListing& listing = m_merged[ i ];
-        if ( listing.pingTarget != target || listing.entry.pingMs == rttMs )
+        if ( listing.pingTarget != target || listing.entry.m_pingMs == rttMs )
             continue;
 
-        listing.entry.pingMs = rttMs;
+        listing.entry.m_pingMs = rttMs;
         bool wasVisible = listing.visible;
         listing.visible = m_filter.Matches( listing.entry );
-        const CORE::CString& listingId = listing.entry.listingId;
+        const CORE::CString& listingId = listing.entry.m_listingId;
         if ( listing.visible && wasVisible )
         {
             changes.push_back( CBrowserListChange( CBrowserListChange::CHANGE_UPDATED, listingId ) );

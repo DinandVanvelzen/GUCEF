@@ -199,7 +199,7 @@ CConnectingForm::Begin( const MULTIPLAY::CLaunchDescription& launch )
 
     CORE::CString::StringVector endpoints;
     launch.GetHostEndpoints( endpoints );
-    return Begin( endpoints, launch.relay );
+    return Begin( endpoints, launch.m_relay );
 }
 
 /*-------------------------------------------------------------------------*/

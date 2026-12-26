@@ -383,76 +383,76 @@ void
 AddManySettings( MULTIPLAY::CLobbySettingsSchema& schema )
 {
     MULTIPLAY::CLobbySettingDef def;
-    schema.settings.clear();
+    schema.m_settings.clear();
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "scenario"; def.label = "Scenario"; def.group = "Setup"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    def.options.push_back( "beginner" ); def.options.push_back( "intermediate" ); def.options.push_back( "custom" );
-    def.defaultValue = "beginner"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "scenario"; def.m_label = "Scenario"; def.m_group = "Setup"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    def.m_options.push_back( "beginner" ); def.m_options.push_back( "intermediate" ); def.m_options.push_back( "custom" );
+    def.m_defaultValue = "beginner"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "size"; def.label = "Map size"; def.group = "Custom map"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    def.options.push_back( "100" ); def.options.push_back( "125" ); def.options.push_back( "150" );
-    def.defaultValue = "100"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "size"; def.m_label = "Map size"; def.m_group = "Custom map"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    def.m_options.push_back( "100" ); def.m_options.push_back( "125" ); def.m_options.push_back( "150" );
+    def.m_defaultValue = "100"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "density"; def.label = "Density"; def.group = "Custom map"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    def.options.push_back( "low" ); def.options.push_back( "high" );
-    def.defaultValue = "high"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "density"; def.m_label = "Density"; def.m_group = "Custom map"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    def.m_options.push_back( "low" ); def.m_options.push_back( "high" );
+    def.m_defaultValue = "high"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "computers"; def.label = "Computer players"; def.group = "Custom map"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-    def.hasRange = true; def.minValue = 0; def.maxValue = 7; def.step = 1; def.defaultValue = "1";
-    def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "computers"; def.m_label = "Computer players"; def.m_group = "Custom map"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+    def.m_hasRange = true; def.m_minValue = 0; def.m_maxValue = 7; def.m_step = 1; def.m_defaultValue = "1";
+    def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "limit"; def.label = "Turn limit (0: none)"; def.group = "Custom map"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-    def.hasRange = true; def.minValue = 0; def.maxValue = 999; def.step = 1; def.defaultValue = "0";
-    def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "limit"; def.m_label = "Turn limit (0: none)"; def.m_group = "Custom map"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+    def.m_hasRange = true; def.m_minValue = 0; def.m_maxValue = 999; def.m_step = 1; def.m_defaultValue = "0";
+    def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "difficulty"; def.label = "Computer players play as"; def.group = "Computer players"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    def.options.push_back( "beginner" ); def.options.push_back( "intermediate" ); def.options.push_back( "veteran" );
-    def.defaultValue = "intermediate"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "difficulty"; def.m_label = "Computer players play as"; def.m_group = "Computer players"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    def.m_options.push_back( "beginner" ); def.m_options.push_back( "intermediate" ); def.m_options.push_back( "veteran" );
+    def.m_defaultValue = "intermediate"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "seed"; def.label = "Seed of the map"; def.group = "Setup"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-    def.hasRange = true; def.minValue = 1; def.maxValue = 999999; def.step = 1; def.defaultValue = "417428";
-    def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "seed"; def.m_label = "Seed of the map"; def.m_group = "Setup"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+    def.m_hasRange = true; def.m_minValue = 1; def.m_maxValue = 999999; def.m_step = 1; def.m_defaultValue = "417428";
+    def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "rules"; def.label = "Rules"; def.group = "Rules"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    def.options.push_back( "1.0" ); def.options.push_back( "1.1" ); def.options.push_back( "match the assets" );
-    def.defaultValue = "1.1"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "rules"; def.m_label = "Rules"; def.m_group = "Rules"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    def.m_options.push_back( "1.0" ); def.m_options.push_back( "1.1" ); def.m_options.push_back( "match the assets" );
+    def.m_defaultValue = "1.1"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "expand"; def.label = "Computer players take free places"; def.group = "Computer players"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
-    def.defaultValue = "false"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    def.m_key = "expand"; def.m_label = "Computer players take free places"; def.m_group = "Computer players"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
+    def.m_defaultValue = "false"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "timer"; def.label = "Turn timer"; def.group = "Turn timer"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
-    def.defaultValue = "true"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
+    def.m_key = "timer"; def.m_label = "Turn timer"; def.m_group = "Turn timer"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
+    def.m_defaultValue = "true"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "seconds"; def.label = "Turn time"; def.group = "Turn timer"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-    def.hasRange = true; def.minValue = 15; def.maxValue = 3600; def.step = 15; def.defaultValue = "180"; def.unit = "s";
-    def.enabledByKey = "timer"; def.enabledByValue = "true"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
+    def.m_key = "seconds"; def.m_label = "Turn time"; def.m_group = "Turn timer"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+    def.m_hasRange = true; def.m_minValue = 15; def.m_maxValue = 3600; def.m_step = 15; def.m_defaultValue = "180"; def.m_unit = "s";
+    def.m_enabledByKey = "timer"; def.m_enabledByValue = "true"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
     schema.AddSetting( def );
 
     def = MULTIPLAY::CLobbySettingDef();
-    def.key = "drop"; def.label = "A player that leaves is played by (ai: the computer, inert: nobody)"; def.group = "Turn timer"; def.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    def.options.push_back( "ai" ); def.options.push_back( "inert" );
-    def.defaultValue = "ai"; def.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
+    def.m_key = "drop"; def.m_label = "A player that leaves is played by (ai: the computer, inert: nobody)"; def.m_group = "Turn timer"; def.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    def.m_options.push_back( "ai" ); def.m_options.push_back( "inert" );
+    def.m_defaultValue = "ai"; def.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
     schema.AddSetting( def );
 }
 
@@ -461,14 +461,14 @@ MULTIPLAY::CLobbyCreateParams
 MakeCreateTemplate( void )
 {
     MULTIPLAY::CLobbyCreateParams params;
-    params.name = "Test machine's game";
-    params.gameId = "testgame";
-    params.gameVersion = "1.0";
-    params.maxPlayers = 4;
-    params.allowSpectators = true;
-    params.isPublic = false;
-    params.topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
-    AddManySettings( params.schema );
+    params.m_name = "Test machine's game";
+    params.m_gameId = "testgame";
+    params.m_gameVersion = "1.0";
+    params.m_maxPlayers = 4;
+    params.m_allowSpectators = true;
+    params.m_isPublic = false;
+    params.m_topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
+    AddManySettings( params.m_schema );
     return params;
 }
 
@@ -484,20 +484,20 @@ MULTIPLAY::CGameListingEntry
 MakeListing( const char* id, const char* name, MULTIPLAY::CGameListingEntry::TKind kind, UInt32 players, UInt32 maxPlayers, const char* map, bool passworded, Int32 pingMs )
 {
     MULTIPLAY::CGameListingEntry listing;
-    listing.listingId = id;
-    listing.name = name;
-    listing.kind = kind;
-    listing.gameId = "testgame";
-    listing.gameVersion = "1.0";
-    listing.mapName = map;
-    listing.modeName = "ffa";
-    listing.players = players;
-    listing.maxPlayers = maxPlayers;
-    listing.passworded = passworded;
-    listing.hostName = "Host";
-    listing.endpoints.push_back( CORE::CString( "udp://127.0.0.1:" ) + id );
-    listing.backendName = "lan";
-    listing.pingMs = pingMs;
+    listing.m_listingId = id;
+    listing.m_name = name;
+    listing.m_kind = kind;
+    listing.m_gameId = "testgame";
+    listing.m_gameVersion = "1.0";
+    listing.m_mapName = map;
+    listing.m_modeName = "ffa";
+    listing.m_players = players;
+    listing.m_maxPlayers = maxPlayers;
+    listing.m_passworded = passworded;
+    listing.m_hostName = "Host";
+    listing.m_endpoints.push_back( CORE::CString( "udp://127.0.0.1:" ) + id );
+    listing.m_backendName = "lan";
+    listing.m_pingMs = pingMs;
     return listing;
 }
 
@@ -715,7 +715,7 @@ PerformFormLayoutTests( void )
 
         // a create from the layout that came out of all this
         MULTIPLAY::CLobbyCreateParams params;
-        ASSERT_TRUE( form.GetCreateParams( params ) && "Kept name" == params.name && 5 == params.maxPlayers && !params.allowSpectators );
+        ASSERT_TRUE( form.GetCreateParams( params ) && "Kept name" == params.m_name && 5 == params.m_maxPlayers && !params.m_allowSpectators );
     }
     catch ( ... )
     {
@@ -894,7 +894,7 @@ PerformFormLayoutTests( void )
                 return;
 
             CLobbyFixture fixture;
-            AddManySettings( fixture.params.schema );
+            AddManySettings( fixture.params.m_schema );
             ASSERT_TRUE( fixture.Setup() );
             // with a chat, as the lobby of a game has
             CTestChatService aliceChat;
@@ -1014,7 +1014,7 @@ PerformFormLayoutTests( void )
             if ( GUCEF_NULL == context )
                 return;
             CLobbyFixture fixture;
-            AddManySettings( fixture.params.schema );
+            AddManySettings( fixture.params.m_schema );
             ASSERT_TRUE( fixture.Setup() );
             GAMEGUI::CLobbyForm form( context );
             ASSERT_TRUE( form.Open() );
@@ -1151,24 +1151,24 @@ PerformFormLayoutTests( void )
                 GUI::CForm* forms[ 4 ] = { &direct, &profile, &votePrompt, &connecting };
                 ASSERT_TRUE( direct.Open() && profile.Open() );
                 MULTIPLAY::CLobbyVote vote;
-                vote.id = "vote-7";
-                vote.what = "setting";
-                vote.proposer = "bob-id";
-                vote.key = "speed";
-                vote.value = "4";
-                vote.yes = 1;
-                vote.needed = 2;
+                vote.m_id = "vote-7";
+                vote.m_what = "setting";
+                vote.m_proposer = "bob-id";
+                vote.m_key = "speed";
+                vote.m_value = "4";
+                vote.m_yes = 1;
+                vote.m_needed = 2;
                 ASSERT_TRUE( votePrompt.Open( vote, "Bob" ) );
                 MULTIPLAY::CLaunchDescription launch;
-                launch.gameId = "testgame";
-                launch.topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
-                launch.serverMemberId = "alice-id";
-                launch.localMemberId = "bob-id";
+                launch.m_gameId = "testgame";
+                launch.m_topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
+                launch.m_serverMemberId = "alice-id";
+                launch.m_localMemberId = "bob-id";
                 MULTIPLAY::CLaunchMember server;
-                server.id = "alice-id";
-                server.name = "Alice";
-                server.endpoints.push_back( "udp://192.168.1.5:7777" );
-                launch.members.push_back( server );
+                server.m_id = "alice-id";
+                server.m_name = "Alice";
+                server.m_endpoints.push_back( "udp://192.168.1.5:7777" );
+                launch.m_members.push_back( server );
                 ASSERT_TRUE( connecting.Begin( launch ) );
                 context->RenderFrame( 16 );
                 context->FlushChanges();

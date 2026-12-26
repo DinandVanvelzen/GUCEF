@@ -164,13 +164,21 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyService : public CILobbyService
         REQUEST_LOBBY   = 2
     };
 
-    struct SPendingRequest
+    class SPendingRequest
     {
+        public:
+
         ERequestKind kind;
         CORE::CFutureResultSource result;
         bool asSpectator;
+
+        SPendingRequest( void )
+            : kind()
+            , result()
+            , asSpectator( false )
+        {}
     };
-    typedef struct SPendingRequest TPendingRequest;
+    typedef class SPendingRequest TPendingRequest;
     typedef GUCEF::map< UInt32, TPendingRequest > TPendingRequestMap;
 
     struct SPendingLobby
@@ -270,10 +278,10 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefDirectoryReply : public CORE::CICloneable
 {
     public:
 
-    UInt32 requestId;
-    bool ok;
-    CORE::CString reason;
-    CORE::CVariant args[ 5 ];
+    UInt32 m_requestId;
+    bool m_ok;
+    CORE::CString m_reason;
+    CORE::CVariant m_args[ 5 ];
 
     CGucefDirectoryReply( void );
 

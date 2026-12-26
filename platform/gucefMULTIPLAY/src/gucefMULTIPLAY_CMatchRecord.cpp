@@ -111,12 +111,12 @@ CMatchRecord::Sign( const CPlayerIdentity& creator )
 
     signature.Clear();
     const CMatchParticipant* participant = info.FindParticipant( creator.userId );
-    if ( GUCEF_NULL == participant || creator.userId != info.creatorUserId || participant->publicKey.Lowercase() != creator.publicKey.Lowercase() )
+    if ( GUCEF_NULL == participant || creator.userId != info.m_creatorUserId || participant->publicKey.Lowercase() != creator.publicKey.Lowercase() )
         return false;
 
     CORE::CDynamicBuffer bytes;
     info.GetSigningBytes( bytes );
-    return CMatchSigning::Sign( creator, CMatchSigning::KindInfo, info.matchId, bytes.GetConstBufferPtr(), bytes.GetDataSize(), signature );
+    return CMatchSigning::Sign( creator, CMatchSigning::KindInfo, info.m_matchId, bytes.GetConstBufferPtr(), bytes.GetDataSize(), signature );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -127,7 +127,7 @@ CMatchRecord::Verify( CORE::CString& reason ) const
 
     if ( !info.IsValid( reason ) )
         return false;
-    const CMatchParticipant* creator = info.FindParticipant( info.creatorUserId );
+    const CMatchParticipant* creator = info.FindParticipant( info.m_creatorUserId );
     if ( GUCEF_NULL == creator )
     {
         reason = "The creator is not one of the participants";
@@ -135,7 +135,7 @@ CMatchRecord::Verify( CORE::CString& reason ) const
     }
     CORE::CDynamicBuffer bytes;
     info.GetSigningBytes( bytes );
-    if ( !CMatchSigning::Verify( creator->publicKey, CMatchSigning::KindInfo, info.matchId, bytes.GetConstBufferPtr(), bytes.GetDataSize(), signature ) )
+    if ( !CMatchSigning::Verify( creator->publicKey, CMatchSigning::KindInfo, info.m_matchId, bytes.GetConstBufferPtr(), bytes.GetDataSize(), signature ) )
     {
         reason = "The match record is not signed by its creator";
         return false;

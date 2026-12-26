@@ -119,31 +119,31 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServerSettings : public CORE::CIConf
 {
     public:
 
-    DRN::CDRNNodeSettings node;             /**< listeners, relayEnabled (the relay for the game sessions); the authentication is the server's own */
-    DRN::CDRNEndpointList relayListen;      /**< where the relay for the game sessions listens, by default the listen endpoints of the node with the next port */
-    CORE::CString gameServiceName;          /**< the DRN service of the game sessions, which the relay offers, default "drn" */
-    CORE::CString keyFile;                  /**< the server's secret in hex, made when the file does not exist; empty: a new one per run. The server's Ed25519 key (tokens, pinning) and the node's x25519 key follow from it */
-    CORE::CString password;                 /**< the directory wants it when set */
-    bool requireIdentityProof;              /**< directory clients prove the key of their identity, default true */
-    CORE::CString requireLinkedProvider;    /**< which accounts at external identity providers a directory client has to show (verified link proofs): "none" (default, also empty), "any" (one account of any provider) or the provider namespaces of the accounts, ',' separated ("epic,google": one account at one of them). A setting of this server, not of a player */
-    CORE::CString banFile;                  /**< where the bans are kept, empty: in memory only */
-    CORE::CString reportFile;               /**< the report log, a data tree file of the codec its extension names; empty: in memory only */
-    DRN::CDRNSecurityPolicy minimumSecurityPolicy;  /**< a lobby with a weaker policy is refused (DRN::CDRNSecurityPolicy::IsWeakerThan()); by default encryption and no limits */
-    UInt32 chatMessagesPerSecond;           /**< per member, the lobby chat and the global channels, default 2; 0 = no limit */
-    UInt32 chatBurst;                       /**< default 10 */
-    UInt32 requestsPerSecond;               /**< per directory client, default 10; 0 = no limit */
-    UInt32 requestsBurst;                   /**< default 40 */
-    CORE::CValueList expectedIntegrity;     /**< name -> value which a client's CIClientIntegrity report must have, empty: any report */
-    UInt32 maxLobbies;                      /**< 0 = no limit */
-    UInt32 maxMembersPerLobby;              /**< 0 = no limit */
-    UInt32 tokenLifetimeInSecs;             /**< default 3600 */
-    UInt32 secondInMs;                      /**< the length of a lobby second (the countdown), default 1000 */
-    UInt32 latencyIntervalInMs;             /**< how often the members' latency is refreshed, default 1000 */
-    bool advertiseOnLan;                    /**< publish the lobbies on the LAN with a CGameAdvertiser */
-    CORE::CDataNode advertiserConfig;
-    CLobbyRules rules;                      /**< the rules of the lobbies */
-    DRN::CDRNEndpointList relays;           /**< further relays for the game sessions that no player runs, each in the form of GetRelayEndpoints() with its key and policy hash */
-    bool hostedByPlayer;                    /**< the server runs in the process of a player, such as a LAN game: it offers no relay-only and is no witness */
+    DRN::CDRNNodeSettings m_node;             /**< listeners, relayEnabled (the relay for the game sessions); the authentication is the server's own */
+    DRN::CDRNEndpointList m_relayListen;      /**< where the relay for the game sessions listens, by default the listen endpoints of the node with the next port */
+    CORE::CString m_gameServiceName;          /**< the DRN service of the game sessions, which the relay offers, default "drn" */
+    CORE::CString m_keyFile;                  /**< the server's secret in hex, made when the file does not exist; empty: a new one per run. The server's Ed25519 key (tokens, pinning) and the node's x25519 key follow from it */
+    CORE::CString m_password;                 /**< the directory wants it when set */
+    bool m_requireIdentityProof;              /**< directory clients prove the key of their identity, default true */
+    CORE::CString m_requireLinkedProvider;    /**< which accounts at external identity providers a directory client has to show (verified link proofs): "none" (default, also empty), "any" (one account of any provider) or the provider namespaces of the accounts, ',' separated ("epic,google": one account at one of them). A setting of this server, not of a player */
+    CORE::CString m_banFile;                  /**< where the bans are kept, empty: in memory only */
+    CORE::CString m_reportFile;               /**< the report log, a data tree file of the codec its extension names; empty: in memory only */
+    DRN::CDRNSecurityPolicy m_minimumSecurityPolicy;  /**< a lobby with a weaker policy is refused (DRN::CDRNSecurityPolicy::IsWeakerThan()); by default encryption and no limits */
+    UInt32 m_chatMessagesPerSecond;           /**< per member, the lobby chat and the global channels, default 2; 0 = no limit */
+    UInt32 m_chatBurst;                       /**< default 10 */
+    UInt32 m_requestsPerSecond;               /**< per directory client, default 10; 0 = no limit */
+    UInt32 m_requestsBurst;                   /**< default 40 */
+    CORE::CValueList m_expectedIntegrity;     /**< name -> value which a client's CIClientIntegrity report must have, empty: any report */
+    UInt32 m_maxLobbies;                      /**< 0 = no limit */
+    UInt32 m_maxMembersPerLobby;              /**< 0 = no limit */
+    UInt32 m_tokenLifetimeInSecs;             /**< default 3600 */
+    UInt32 m_secondInMs;                      /**< the length of a lobby second (the countdown), default 1000 */
+    UInt32 m_latencyIntervalInMs;             /**< how often the members' latency is refreshed, default 1000 */
+    bool m_advertiseOnLan;                    /**< publish the lobbies on the LAN with a CGameAdvertiser */
+    CORE::CDataNode m_advertiserConfig;
+    CLobbyRules m_rules;                      /**< the rules of the lobbies */
+    DRN::CDRNEndpointList m_relays;           /**< further relays for the game sessions that no player runs, each in the form of GetRelayEndpoints() with its key and policy hash */
+    bool m_hostedByPlayer;                    /**< the server runs in the process of a player, such as a LAN game: it offers no relay-only and is no witness */
 
     CGucefLobbyServerSettings( void );
 
@@ -310,8 +310,10 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServer : public CORE::CObservingNoti
     friend class CAccessPolicy;
 
     /** A client of the directory */
-    struct SDirectoryClient
+    class SDirectoryClient
     {
+        public:
+
         CORE::CString userId;
         CORE::CString name;
         CORE::CString publicKey;            /**< the identity key it proved, hex */
@@ -320,8 +322,19 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGucefLobbyServer : public CORE::CObservingNoti
         CORE::CString::StringSet channels;
         CTokenBucket requests;
         CTokenBucket chat;
+
+        SDirectoryClient( void )
+            : userId()
+            , name()
+            , publicKey()
+            , accounts()
+            , address()
+            , channels()
+            , requests()
+            , chat()
+        {}
     };
-    typedef struct SDirectoryClient TDirectoryClient;
+    typedef class SDirectoryClient TDirectoryClient;
 
     typedef GUCEF::map< CORE::CString, CHostedLobby* > TLobbyMap;
     typedef GUCEF::map< UInt32, TDirectoryClient > TClientMap;

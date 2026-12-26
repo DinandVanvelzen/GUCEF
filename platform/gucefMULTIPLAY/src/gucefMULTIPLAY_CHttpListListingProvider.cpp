@@ -262,24 +262,24 @@ CHttpListListingProvider::ServerInfoToListing( const CServerListProvider::TServe
     CORE::CString host = info.hostAddress.GetHostname();
     UInt16 port = info.hostAddress.GetPortInHostByteOrder();
 
-    listing.listingId = "http:" + host + ":" + CORE::ToString( port );
-    listing.name = info.name;
-    listing.hostName = host;
-    listing.endpoints.clear();
-    listing.endpoints.push_back( CGameListingEntry::MakeEndpoint( endpointScheme, host, port ) );
-    listing.extra = info.extra;
-    listing.lastSeen = CORE::CDateTime::NowUTCDateTime();
+    listing.m_listingId = "http:" + host + ":" + CORE::ToString( port );
+    listing.m_name = info.name;
+    listing.m_hostName = host;
+    listing.m_endpoints.clear();
+    listing.m_endpoints.push_back( CGameListingEntry::MakeEndpoint( endpointScheme, host, port ) );
+    listing.m_extra = info.extra;
+    listing.m_lastSeen = CORE::CDateTime::NowUTCDateTime();
 
     CORE::CString value;
-    if ( FindExtra( info.extra, "kind", value ) ) listing.kind = CGameListingEntry::StringToKind( value );
-    if ( FindExtra( info.extra, "game", value ) ) listing.gameId = value;
-    if ( FindExtra( info.extra, "ver", value ) ) listing.gameVersion = value;
-    if ( FindExtra( info.extra, "map", value ) ) listing.mapName = value;
-    if ( FindExtra( info.extra, "mode", value ) ) listing.modeName = value;
-    if ( FindExtra( info.extra, "pl", value ) ) listing.players = CORE::StringToUInt32( value, 0 );
-    if ( FindExtra( info.extra, "max", value ) ) listing.maxPlayers = CORE::StringToUInt32( value, 0 );
-    if ( FindExtra( info.extra, "spec", value ) ) listing.spectators = CORE::StringToUInt32( value, 0 );
-    if ( FindExtra( info.extra, "pw", value ) ) listing.passworded = CORE::StringToBool( value, false );
+    if ( FindExtra( info.extra, "kind", value ) ) listing.m_kind = CGameListingEntry::StringToKind( value );
+    if ( FindExtra( info.extra, "game", value ) ) listing.m_gameId = value;
+    if ( FindExtra( info.extra, "ver", value ) ) listing.m_gameVersion = value;
+    if ( FindExtra( info.extra, "map", value ) ) listing.m_mapName = value;
+    if ( FindExtra( info.extra, "mode", value ) ) listing.m_modeName = value;
+    if ( FindExtra( info.extra, "pl", value ) ) listing.m_players = CORE::StringToUInt32( value, 0 );
+    if ( FindExtra( info.extra, "max", value ) ) listing.m_maxPlayers = CORE::StringToUInt32( value, 0 );
+    if ( FindExtra( info.extra, "spec", value ) ) listing.m_spectators = CORE::StringToUInt32( value, 0 );
+    if ( FindExtra( info.extra, "pw", value ) ) listing.m_passworded = CORE::StringToBool( value, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -310,8 +310,8 @@ CHttpListListingProvider::OnNotify( CORE::CNotifier* notifier                 ,
             return;
         CGameListingEntry listing;
         ServerInfoToListing( info->GetData(), m_endpointScheme, listing );
-        listing.backendName = ProviderName;
-        m_seenThisRound.insert( listing.listingId );
+        listing.m_backendName = ProviderName;
+        m_seenThisRound.insert( listing.m_listingId );
         UpsertListing( listing );
     }
     else

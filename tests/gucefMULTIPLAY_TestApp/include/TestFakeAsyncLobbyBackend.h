@@ -85,19 +85,19 @@ class CFakeAsyncLobbyBackend : public GUCEF::MULTIPLAY::CIAsyncLobbyBackend
 
     virtual bool CreateLobby( const GUCEF::MULTIPLAY::CLobbyCreateParams& params, GUCEF::CORE::CString& lobbyId, GUCEF::CORE::CString& error ) GUCEF_VIRTUAL_OVERRIDE
     {
-        calls.push_back( "create " + params.name );
+        calls.push_back( "create " + params.m_name );
         lastCreate = params;
         if ( !refusal.IsNULLOrEmpty() ) { error = refusal; return false; }
         lobbyId = nextLobbyId;
         GUCEF::MULTIPLAY::CAsyncLobbyView view;
-        view.state.lobbyId = lobbyId;
-        view.state.name = params.name;
+        view.state.m_lobbyId = lobbyId;
+        view.state.m_name = params.m_name;
         view.localMemberId = "me";
         GUCEF::MULTIPLAY::CLobbyMember me;
-        me.id = "me";
-        me.name = "Me";
-        view.state.members.push_back( me );
-        view.state.bossId = "me";
+        me.m_id = "me";
+        me.m_name = "Me";
+        view.state.m_members.push_back( me );
+        view.state.m_bossId = "me";
         lobbies[ lobbyId ] = view;
         return true;
     }

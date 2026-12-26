@@ -144,9 +144,9 @@ PerformEosLobbyTests( void )
         {
             CEosLobbyService service;
             MULTIPLAY::CLobbyServiceCapabilities capabilities = service.GetCapabilities();
-            ASSERT_TRUE( capabilities.voting && capabilities.relay && capabilities.inProgressSpectating );
-            ASSERT_FALSE( capabilities.chat );
-            ASSERT_FALSE( capabilities.matchmaking );
+            ASSERT_TRUE( capabilities.m_voting && capabilities.m_relay && capabilities.m_inProgressSpectating );
+            ASSERT_FALSE( capabilities.m_chat );
+            ASSERT_FALSE( capabilities.m_matchmaking );
             ASSERT_TRUE( service.GetServiceName() == "eos" );
         }
         catch ( ... )
@@ -188,12 +188,12 @@ PerformEosLobbyTests( void )
 
             // the state: the owner is the boss and the only member
             const MULTIPLAY::CLobbyState& state = lobby->GetState();
-            ASSERT_TRUE( state.name == "Dust duel" && MULTIPLAY::LOBBYPHASE_OPEN == state.phase );
-            ASSERT_TRUE( state.bossId == fixture[ 0 ].peer.puid && lobby->IsBoss() && lobby->GetLocalMemberId() == fixture[ 0 ].peer.puid );
-            ASSERT_TRUE( 1 == state.members.size() && MULTIPLAY::LOBBYMEMBERROLE_BOSS == state.members[ 0 ].role );
+            ASSERT_TRUE( state.m_name == "Dust duel" && MULTIPLAY::LOBBYPHASE_OPEN == state.m_phase );
+            ASSERT_TRUE( state.m_bossId == fixture[ 0 ].peer.puid && lobby->IsBoss() && lobby->GetLocalMemberId() == fixture[ 0 ].peer.puid );
+            ASSERT_TRUE( 1 == state.m_members.size() && MULTIPLAY::LOBBYMEMBERROLE_BOSS == state.m_members[ 0 ].m_role );
             ASSERT_TRUE( state.GetSetting( "map" ) == "dust" && state.GetSetting( "speed" ) == "3" );
-            ASSERT_TRUE( 4 == state.slots.size() && state.slots[ 0 ].memberId == fixture[ 0 ].peer.puid );
-            ASSERT_TRUE( lobby->GetSchema().settings.size() == params.schema.settings.size() && lobby->GetSchema().uniqueColours );
+            ASSERT_TRUE( 4 == state.m_slots.size() && state.m_slots[ 0 ].m_memberId == fixture[ 0 ].peer.puid );
+            ASSERT_TRUE( lobby->GetSchema().m_settings.size() == params.m_schema.m_settings.size() && lobby->GetSchema().m_uniqueColours );
             ASSERT_TRUE( Eos( lobby ).IsOwner() && Eos( lobby ).IsReady() && Eos( lobby ).IsMember() );
         }
         catch ( ... )
@@ -219,7 +219,7 @@ PerformEosLobbyTests( void )
             settings.presenceEnabled = false;
             fixture[ 0 ].service.SetSettings( settings );
             MULTIPLAY::CLobbyCreateParams privateParams = CEosFixture::MakeParams( "Private" );
-            privateParams.isPublic = false;
+            privateParams.m_isPublic = false;
             MULTIPLAY::CILobbyPtr hidden = fixture[ 0 ].Create( privateParams );
             REQUIRE_TRUE( !hidden.IsNULL() );
             ASSERT_TRUE( EOSLOBBYPERM_INVITE_ONLY == fixture.world.FindLobby( LobbyIdOf( hidden ) )->permission );
@@ -235,7 +235,7 @@ PerformEosLobbyTests( void )
             MULTIPLAY::CILobbyPtr open = fixture[ 1 ].Create( CEosFixture::MakeParams( "Open" ) );
             REQUIRE_TRUE( !open.IsNULL() );
             ASSERT_TRUE( Browse( fixture[ 0 ], ofTheGame, list ) );
-            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].name == "Open" );
+            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].m_name == "Open" );
         }
         catch ( ... )
         {
@@ -249,10 +249,10 @@ PerformEosLobbyTests( void )
             CEosFixture fixture( 4 );
             MULTIPLAY::CLobbyCreateParams alpha = CEosFixture::MakeParams( "Alpha ridge" );
             MULTIPLAY::CLobbyCreateParams beta = CEosFixture::MakeParams( "Beta basin" );
-            beta.password = "open sesame";
-            beta.maxPlayers = 2;
+            beta.m_password = "open sesame";
+            beta.m_maxPlayers = 2;
             MULTIPLAY::CLobbyCreateParams other = CEosFixture::MakeParams( "Other game" );
-            other.gameId = "othergame";
+            other.m_gameId = "othergame";
 
             MULTIPLAY::CILobbyPtr a = fixture[ 0 ].Create( alpha );
             MULTIPLAY::CILobbyPtr b = fixture[ 1 ].Create( beta );
@@ -269,26 +269,26 @@ PerformEosLobbyTests( void )
             ASSERT_TRUE( 2 == list.listings.size() );
             const MULTIPLAY::CGameListingEntry* found = GUCEF_NULL;
             for ( size_t i=0; i<list.listings.size(); ++i )
-                if ( list.listings[ i ].name == "Beta basin" )
+                if ( list.listings[ i ].m_name == "Beta basin" )
                     found = &list.listings[ i ];
             REQUIRE_TRUE( GUCEF_NULL != found );
-            ASSERT_TRUE( found->listingId == LobbyIdOf( b ) && found->gameId == "testgame" && found->gameVersion == "1.0" );
-            ASSERT_TRUE( found->passworded && 2 == found->maxPlayers && 1 == found->players && found->hostName == "Player 1" );
-            ASSERT_TRUE( found->backendName == "eos" && MULTIPLAY::CGameListingEntry::KIND_LOBBY == found->kind );
-            ASSERT_TRUE( found->extra.GetValueAlways( "lobbyService" ).AsString() == "eos" && found->extra.GetValueAlways( "ownerPuid" ).AsString() == fixture[ 1 ].peer.puid );
-            ASSERT_TRUE( 1 == found->endpoints.size() && found->endpoints[ 0 ].HasSubstr( "eos-p2p://" + fixture[ 1 ].peer.puid + "/" ) == 0 );
-            ASSERT_TRUE( found->extra.GetValueAlways( "set.map" ).AsString() == "dust" );
+            ASSERT_TRUE( found->m_listingId == LobbyIdOf( b ) && found->m_gameId == "testgame" && found->m_gameVersion == "1.0" );
+            ASSERT_TRUE( found->m_passworded && 2 == found->m_maxPlayers && 1 == found->m_players && found->m_hostName == "Player 1" );
+            ASSERT_TRUE( found->m_backendName == "eos" && MULTIPLAY::CGameListingEntry::KIND_LOBBY == found->m_kind );
+            ASSERT_TRUE( found->m_extra.GetValueAlways( "lobbyService" ).AsString() == "eos" && found->m_extra.GetValueAlways( "ownerPuid" ).AsString() == fixture[ 1 ].peer.puid );
+            ASSERT_TRUE( 1 == found->m_endpoints.size() && found->m_endpoints[ 0 ].HasSubstr( "eos-p2p://" + fixture[ 1 ].peer.puid + "/" ) == 0 );
+            ASSERT_TRUE( found->m_extra.GetValueAlways( "set.map" ).AsString() == "dust" );
 
             // the name is found anywhere in it, whatever the case
             filter.text = "RIDGE";
             ASSERT_TRUE( Browse( fixture[ 3 ], filter, list ) );
-            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].name == "Alpha ridge" );
+            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].m_name == "Alpha ridge" );
             filter.text.Clear();
 
             // no password
             filter.noPassword = true;
             ASSERT_TRUE( Browse( fixture[ 3 ], filter, list ) );
-            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].name == "Alpha ridge" );
+            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].m_name == "Alpha ridge" );
             filter.noPassword = false;
 
             // not full: fill the lobby with two places
@@ -301,7 +301,7 @@ PerformEosLobbyTests( void )
             ASSERT_TRUE( Browse( fixture[ 2 ], filter, list ) );
             bool betaListed = false;
             for ( size_t i=0; i<list.listings.size(); ++i )
-                betaListed = betaListed || list.listings[ i ].name == "Beta basin";
+                betaListed = betaListed || list.listings[ i ].m_name == "Beta basin";
             ASSERT_TRUE( 1 == list.listings.size() && !betaListed );
             filter.notFull = false;
 
@@ -321,7 +321,7 @@ PerformEosLobbyTests( void )
             filter = MULTIPLAY::CGameListingFilter();
             filter.gameId = "othergame";
             ASSERT_TRUE( Browse( fixture[ 3 ], filter, list ) );
-            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].name == "Other game" );
+            ASSERT_TRUE( 1 == list.listings.size() && list.listings[ 0 ].m_name == "Other game" );
         }
         catch ( ... )
         {
@@ -340,17 +340,17 @@ PerformEosLobbyTests( void )
 
             const MULTIPLAY::CLobbyState& hostState = pair.host->GetState();
             const MULTIPLAY::CLobbyState& guestState = pair.guest->GetState();
-            ASSERT_TRUE( hostState.bossId == fixture[ 0 ].peer.puid && guestState.bossId == fixture[ 0 ].peer.puid );
+            ASSERT_TRUE( hostState.m_bossId == fixture[ 0 ].peer.puid && guestState.m_bossId == fixture[ 0 ].peer.puid );
             ASSERT_TRUE( !pair.guest->IsBoss() && pair.host->IsBoss() );
             const MULTIPLAY::CLobbyMember* member = guestState.FindMember( fixture[ 1 ].peer.puid );
             REQUIRE_TRUE( GUCEF_NULL != member );
-            ASSERT_TRUE( "Player 1" == member->name && MULTIPLAY::LOBBYMEMBERROLE_PLAYER == member->role && !member->ready );
-            ASSERT_TRUE( 1 == hostState.members[ 1 ].joinOrder && member->slot >= 0 );
+            ASSERT_TRUE( "Player 1" == member->m_name && MULTIPLAY::LOBBYMEMBERROLE_PLAYER == member->m_role && !member->m_ready );
+            ASSERT_TRUE( 1 == hostState.m_members[ 1 ].m_joinOrder && member->m_slot >= 0 );
             ASSERT_TRUE( 1 == pair.hostEvents.joined.size() && pair.hostEvents.joined[ 0 ] == fixture[ 1 ].peer.puid );
             ASSERT_TRUE( pair.hostEvents.HasPath( "members" ) );
             ASSERT_TRUE( 1 == fixture[ 1 ].serviceRecorder.lobbyJoined );
             ASSERT_TRUE( Eos( pair.guest ).IsReady() && !Eos( pair.guest ).IsOwner() );
-            ASSERT_TRUE( pair.guest->GetSchema().settings.size() == hostState.settings.GetKeyCount() );
+            ASSERT_TRUE( pair.guest->GetSchema().m_settings.size() == hostState.m_settings.GetKeyCount() );
             ASSERT_TRUE( 0 == pair.hostEvents.wrongThreadEvents && 0 == pair.guestEvents.wrongThreadEvents );
 
             // the member sees the same settings as the owner

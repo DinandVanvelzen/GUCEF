@@ -152,19 +152,19 @@ struct SRouterFixture
     MULTIPLAY::CMatchInfo NewMatch( const char* title, int holder, MULTIPLAY::TMatchStatus status = MULTIPLAY::MATCHSTATUS_ACTIVE, bool meInvited = false )
     {
         MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( ids, title, true );
-        info.status = status;
+        info.m_status = status;
         if ( meInvited )
-            info.participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            info.m_participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
         MULTIPLAY::CMatchPackage p1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, title );
         MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( info, ids[ 0 ], p1, holder >= 0 ? &ids[ holder ] : GUCEF_NULL, status, 0 );
         provider->InjectMatch( info, preview, p1 );
-        packages[ info.matchId ].push_back( p1 );
+        packages[ info.m_matchId ].push_back( p1 );
         return info;
     }
 
     void Play( const MULTIPLAY::CMatchInfo& info, int issuer, int holder, MULTIPLAY::TMatchStatus status = MULTIPLAY::MATCHSTATUS_ACTIVE )
     {
-        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.matchId ];
+        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.m_matchId ];
         MULTIPLAY::CMatchPackage next = TESTFW::MakeTestPackage( list.back().revision + 1, &list.back(), "turn" );
         provider->InjectTurn( TESTFW::MakeTestPreview( info, ids[ issuer ], next, holder >= 0 ? &ids[ holder ] : GUCEF_NULL, status, 0 ), next );
         list.push_back( next );
@@ -173,11 +173,11 @@ struct SRouterFixture
     /** The local player plays: hands over the next revision to the given holder */
     bool PlayMyTurn( const MULTIPLAY::CMatchInfo& info, int holder )
     {
-        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.matchId ];
+        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.m_matchId ];
         MULTIPLAY::CMatchPackage next = TESTFW::MakeTestPackage( list.back().revision + 1, &list.back(), "my turn" );
         MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( info, ids[ 0 ], next, &ids[ holder ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
         CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
-        bool ok = book.Submit( info.matchId, preview, next, future );
+        bool ok = book.Submit( info.m_matchId, preview, next, future );
         if ( ok )
             list.push_back( next );
         return ok;
@@ -210,11 +210,11 @@ PerformMatchAlertTests( void )
             f.book.RefreshAll();
             ASSERT_TRUE( 1 == f.desktop.delivered.size() && 1 == f.inApp.GetPendingCount() );
             const MULTIPLAY::CMatchAlert& n = f.desktop.delivered[ 0 ];
-            ASSERT_TRUE( MULTIPLAY::MATCHALERTKIND_YOUR_TURN == n.kind && m.matchId == n.matchId && 1 == n.revision );
+            ASSERT_TRUE( MULTIPLAY::MATCHALERTKIND_YOUR_TURN == n.kind && m.m_matchId == n.matchId && 1 == n.revision );
             ASSERT_TRUE( "Friday game" == n.title && "Me" == n.previousMover && 1 == n.count && n.createdAt == f.clock.nowMs );
             MULTIPLAY::TMatchAlertVector shown;
             f.inApp.GetPending( shown );
-            ASSERT_TRUE( 1 == shown.size() && shown[ 0 ].matchId == m.matchId && shown[ 0 ].title == "Friday game" );
+            ASSERT_TRUE( 1 == shown.size() && shown[ 0 ].matchId == m.m_matchId && shown[ 0 ].title == "Friday game" );
 
             // not my turn: nothing
             MULTIPLAY::CMatchInfo other = f.NewMatch( "Other", 1 );
@@ -239,24 +239,24 @@ PerformMatchAlertTests( void )
             MULTIPLAY::CMatchInfo m1 = f.NewMatch( "M1", 1 );
             MULTIPLAY::CMatchInfo m2 = f.NewMatch( "M2", 1 );
             f.book.RefreshAll();
-            REQUIRE_TRUE( f.book.SetMuted( m2.matchId, true ) );
+            REQUIRE_TRUE( f.book.SetMuted( m2.m_matchId, true ) );
             f.Play( m1, 1, 0 );
             f.Play( m2, 1, 0 );
             f.book.RefreshAll();
-            ASSERT_TRUE( 1 == f.desktop.delivered.size() && m1.matchId == f.desktop.delivered[ 0 ].matchId );
+            ASSERT_TRUE( 1 == f.desktop.delivered.size() && m1.m_matchId == f.desktop.delivered[ 0 ].matchId );
             ASSERT_TRUE( 1 == f.inApp.GetPendingCount() );
             // the book still counts it as waiting: the list is the truth, not the match alert
             ASSERT_TRUE( 2 == f.book.GetYourTurnCount() );
 
             // muting a match that was notified takes the match alert back
-            ASSERT_TRUE( f.book.SetMuted( m1.matchId, true ) );
-            ASSERT_TRUE( f.desktop.CountClearedFor( m1.matchId ) >= 1 && 0 == f.inApp.GetPendingCount() );
+            ASSERT_TRUE( f.book.SetMuted( m1.m_matchId, true ) );
+            ASSERT_TRUE( f.desktop.CountClearedFor( m1.m_matchId ) >= 1 && 0 == f.inApp.GetPendingCount() );
 
             // unmuted: the next turn goes through
-            ASSERT_TRUE( f.book.SetMuted( m2.matchId, false ) );
+            ASSERT_TRUE( f.book.SetMuted( m2.m_matchId, false ) );
             f.Play( m2, 1, 0 );
             f.book.RefreshAll();
-            ASSERT_TRUE( 2 == f.desktop.delivered.size() && m2.matchId == f.desktop.delivered[ 1 ].matchId && 3 == f.desktop.delivered[ 1 ].revision );
+            ASSERT_TRUE( 2 == f.desktop.delivered.size() && m2.m_matchId == f.desktop.delivered[ 1 ].matchId && 3 == f.desktop.delivered[ 1 ].revision );
         }
         catch( ... )
         {
@@ -273,14 +273,14 @@ PerformMatchAlertTests( void )
             MULTIPLAY::CMatchInfo m = f.NewMatch( "M", 0 );
             f.book.RefreshAll();
             REQUIRE_TRUE( 1 == f.desktop.delivered.size() );
-            f.book.RaiseYourTurn( m.matchId, 1 );
-            f.book.RaiseYourTurn( m.matchId, 1 );
-            f.book.RaiseYourTurn( m.matchId, 0 );
+            f.book.RaiseYourTurn( m.m_matchId, 1 );
+            f.book.RaiseYourTurn( m.m_matchId, 1 );
+            f.book.RaiseYourTurn( m.m_matchId, 0 );
             ASSERT_TRUE( 1 == f.desktop.delivered.size() && 1 == f.inApp.GetPendingCount() );
-            f.book.RaiseYourTurn( m.matchId, 2 );
-            f.book.RaiseYourTurn( m.matchId, 2 );
+            f.book.RaiseYourTurn( m.m_matchId, 2 );
+            f.book.RaiseYourTurn( m.m_matchId, 2 );
             ASSERT_TRUE( 2 == f.desktop.delivered.size() && 2 == f.desktop.delivered[ 1 ].revision );
-            f.book.RaiseYourTurn( m.matchId, 1 );
+            f.book.RaiseYourTurn( m.m_matchId, 1 );
             ASSERT_TRUE( 2 == f.desktop.delivered.size() );
             // a match the book does not know is nothing to tell
             f.book.RaiseYourTurn( MULTIPLAY::CMatchId::Generate(), 1 );
@@ -394,7 +394,7 @@ PerformMatchAlertTests( void )
                 f.book.RefreshAll();
                 f.clock.AdvanceMs( 300000 );
                 f.router.Update();
-                ASSERT_TRUE( 2 == f.desktop.delivered.size() && MULTIPLAY::MATCHALERTKIND_YOUR_TURN == f.desktop.delivered[ 1 ].kind && m1.matchId == f.desktop.delivered[ 1 ].matchId );
+                ASSERT_TRUE( 2 == f.desktop.delivered.size() && MULTIPLAY::MATCHALERTKIND_YOUR_TURN == f.desktop.delivered[ 1 ].kind && m1.m_matchId == f.desktop.delivered[ 1 ].matchId );
             }
             {
                 SRouterFixture f;
@@ -421,7 +421,7 @@ PerformMatchAlertTests( void )
                 ASSERT_TRUE( 2 == f.desktop.delivered.size() && 1 == f.router.GetHeldCount() );
                 f.clock.AdvanceMs( 600000 );
                 f.router.Update();
-                ASSERT_TRUE( 3 == f.desktop.delivered.size() && m4.matchId == f.desktop.delivered[ 2 ].matchId );
+                ASSERT_TRUE( 3 == f.desktop.delivered.size() && m4.m_matchId == f.desktop.delivered[ 2 ].matchId );
                 ASSERT_TRUE( 3 == f.router.GetInterruptingDeliveryCount() );
             }
         }
@@ -455,7 +455,7 @@ PerformMatchAlertTests( void )
             ASSERT_TRUE( 1 == f.book.GetYourTurnCount() );
             f.Play( m, 1, 0 );
             f.book.RefreshAll();
-            ASSERT_TRUE( 3 == f.desktop.delivered.size() && m.matchId == f.desktop.delivered[ 2 ].matchId && 4 == f.desktop.delivered[ 2 ].revision );
+            ASSERT_TRUE( 3 == f.desktop.delivered.size() && m.m_matchId == f.desktop.delivered[ 2 ].matchId && 4 == f.desktop.delivered[ 2 ].revision );
             // the other one was never played: no more match alerts for it
             f.Play( other, 1, 0 );
             f.book.RefreshAll();
@@ -494,7 +494,7 @@ PerformMatchAlertTests( void )
             ASSERT_TRUE( 1 == f.desktop.delivered.size() );
 
             // tomorrow again, with a muted match and a played one not counted
-            ASSERT_TRUE( f.book.SetMuted( m3.matchId, true ) );
+            ASSERT_TRUE( f.book.SetMuted( m3.m_matchId, true ) );
             f.clock.SetMinuteOfDay( 2 * 60 );
             f.router.Update();
             f.clock.SetMinuteOfDay( 9 * 60 + 5 );
@@ -602,16 +602,16 @@ PerformMatchAlertTests( void )
             REQUIRE_TRUE( 3 == f.desktop.delivered.size() && 3 == f.inApp.GetPendingCount() );
 
             // opened
-            REQUIRE_TRUE( f.book.OpenMatch( m1.matchId ) );
-            ASSERT_TRUE( f.desktop.CountClearedFor( m1.matchId ) >= 1 && 2 == f.inApp.GetPendingCount() );
+            REQUIRE_TRUE( f.book.OpenMatch( m1.m_matchId ) );
+            ASSERT_TRUE( f.desktop.CountClearedFor( m1.m_matchId ) >= 1 && 2 == f.inApp.GetPendingCount() );
             // played on another device
             f.Play( m2, 0, 1 );
             f.book.RefreshAll();
-            ASSERT_TRUE( f.desktop.CountClearedFor( m2.matchId ) >= 1 && 1 == f.inApp.GetPendingCount() );
+            ASSERT_TRUE( f.desktop.CountClearedFor( m2.m_matchId ) >= 1 && 1 == f.inApp.GetPendingCount() );
             // removed
-            f.provider->InjectRemoval( m3.matchId );
+            f.provider->InjectRemoval( m3.m_matchId );
             f.book.RefreshAll();
-            ASSERT_TRUE( f.desktop.CountClearedFor( m3.matchId ) >= 1 && 0 == f.inApp.GetPendingCount() );
+            ASSERT_TRUE( f.desktop.CountClearedFor( m3.m_matchId ) >= 1 && 0 == f.inApp.GetPendingCount() );
             // and with the match alert still held: it is never shown
             f.router.SetQuietHours( true, 0, 1439 );
             MULTIPLAY::CMatchInfo m4 = f.NewMatch( "M4", 1 );
@@ -619,14 +619,14 @@ PerformMatchAlertTests( void )
             f.Play( m4, 1, 0 );
             f.book.RefreshAll();
             ASSERT_TRUE( 1 == f.router.GetHeldCount() );
-            REQUIRE_TRUE( f.book.OpenMatch( m4.matchId ) );
+            REQUIRE_TRUE( f.book.OpenMatch( m4.m_matchId ) );
             ASSERT_TRUE( 0 == f.router.GetHeldCount() );
             f.router.SetQuietHours( false, 0, 0 );
             f.router.Update();
             ASSERT_TRUE( 3 == f.desktop.delivered.size() );
             // the router can clear a match by itself, for a sink that is given the same by other means
-            f.router.ClearForMatch( m4.matchId );
-            ASSERT_TRUE( f.desktop.CountClearedFor( m4.matchId ) >= 2 );
+            f.router.ClearForMatch( m4.m_matchId );
+            ASSERT_TRUE( f.desktop.CountClearedFor( m4.m_matchId ) >= 2 );
         }
         catch( ... )
         {
@@ -644,11 +644,11 @@ PerformMatchAlertTests( void )
             MULTIPLAY::CMatchInfo m1 = f.NewMatch( "M1", 1 );
             MULTIPLAY::CMatchInfo m2 = f.NewMatch( "M2", 1 );
             f.book.RefreshAll();
-            ASSERT_TRUE( f.book.SetPinned( m2.matchId, true ) );
+            ASSERT_TRUE( f.book.SetPinned( m2.m_matchId, true ) );
             f.Play( m1, 1, 0 );
             f.Play( m2, 1, 0 );
             f.book.RefreshAll();
-            ASSERT_TRUE( 1 == f.desktop.delivered.size() && m2.matchId == f.desktop.delivered[ 0 ].matchId );
+            ASSERT_TRUE( 1 == f.desktop.delivered.size() && m2.m_matchId == f.desktop.delivered[ 0 ].matchId );
             ASSERT_TRUE( 1 == f.inApp.GetPendingCount() );
             f.router.SetOnlyPinned( false );
 
@@ -662,7 +662,7 @@ PerformMatchAlertTests( void )
                 if ( MULTIPLAY::MATCHALERTKIND_INVITE == f.desktop.delivered[ i ].kind )
                     invite = &f.desktop.delivered[ i ];
             REQUIRE_TRUE( GUCEF_NULL != invite );
-            ASSERT_TRUE( invite->title.IsNULLOrEmpty() && invite->previousMover.IsNULLOrEmpty() && invited.matchId == invite->matchId );
+            ASSERT_TRUE( invite->title.IsNULLOrEmpty() && invite->previousMover.IsNULLOrEmpty() && invited.m_matchId == invite->matchId );
 
             // the end of a match
             f.Play( m1, 0, -1, MULTIPLAY::MATCHSTATUS_FINISHED );

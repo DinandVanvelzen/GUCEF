@@ -423,12 +423,12 @@ PerformMailStorageTests( void )
         ASSERT_TRUE( acceptance.Sign( ids[ 1 ], state.info, true ) );
         state.acceptances.push_back( acceptance );
         MAIL::CEMailSignedStatement resign;
-        resign.matchId = state.info.matchId;
+        resign.matchId = state.info.m_matchId;
         resign.statementKind = MAIL::CEMailSignedStatement::KindResign;
         ASSERT_TRUE( resign.Sign( ids[ 2 ] ) );
         state.resigns.push_back( resign );
         MULTIPLAY::CMatchProposal proposal;
-        proposal.matchId = state.info.matchId;
+        proposal.matchId = state.info.m_matchId;
         proposal.kind = MULTIPLAY::MATCHDECISION_HAND_TO_COMPUTER;
         proposal.targetUserId = ids[ 2 ].userId;
         proposal.createdAt = 1700000000000LL;
@@ -464,7 +464,7 @@ PerformMailStorageTests( void )
         MAIL::CEMailMatchState read;
         ASSERT_TRUE( MAIL::CEMailFiles::ReadRecord( path, read, 4 * 1024 * 1024 ) );
         CORE::CString why;
-        ASSERT_TRUE( read.hasRecord && read.record.Verify( why ) && read.info.matchId == state.info.matchId && 3 == read.info.participants.size() );
+        ASSERT_TRUE( read.hasRecord && read.record.Verify( why ) && read.info.m_matchId == state.info.m_matchId && 3 == read.info.m_participants.size() );
         ASSERT_TRUE( 1 == read.acceptances.size() && read.acceptances[ 0 ].Verify( read.info, why ) );
         ASSERT_TRUE( 1 == read.resigns.size() && read.resigns[ 0 ].Verify( read.info, why ) );
         ASSERT_TRUE( 1 == read.proposals.size() && read.proposals[ 0 ].VerifySignature( read.info ) && 1 == read.votes.size() && read.votes[ 0 ].VerifySignature( read.info ) );

@@ -48,7 +48,7 @@ CMatchChainVerifier::VerifySuccessor( const CMatchInfo& info        ,
                                       bool anyParticipantMaySign    )
 {GUCEF_TRACE;
 
-    if ( next.matchId != info.matchId || ( GUCEF_NULL != trusted && trusted->matchId != info.matchId ) )
+    if ( next.matchId != info.m_matchId || ( GUCEF_NULL != trusted && trusted->matchId != info.m_matchId ) )
     {
         reason = "The record is of another match";
         return MATCHCHAIN_WRONG_MATCH;
@@ -82,7 +82,7 @@ CMatchChainVerifier::VerifySuccessor( const CMatchInfo& info        ,
 
     if ( GUCEF_NULL == trusted )
     {
-        if ( signer->userId != info.creatorUserId )
+        if ( signer->userId != info.m_creatorUserId )
         {
             reason = "The first revision is not by the creator";
             return MATCHCHAIN_NOT_ON_TURN;

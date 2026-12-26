@@ -143,15 +143,15 @@ StringToGameTopology( const CORE::CString& topology )
 //-------------------------------------------------------------------------*/
 
 CLobbyMember::CLobbyMember( void )
-    : id()
-    , name()
-    , role( LOBBYMEMBERROLE_PLAYER )
-    , ready( false )
-    , slot( -1 )
-    , latencyMs( -1 )
-    , joinOrder( 0 )
-    , relayOnly( false )
-    , statusText()
+    : m_id()
+    , m_name()
+    , m_role( LOBBYMEMBERROLE_PLAYER )
+    , m_ready( false )
+    , m_slot( -1 )
+    , m_latencyMs( -1 )
+    , m_joinOrder( 0 )
+    , m_relayOnly( false )
+    , m_statusText()
 {GUCEF_TRACE;
 
 }
@@ -162,7 +162,7 @@ bool
 CLobbyMember::IsSpectator( void ) const
 {GUCEF_TRACE;
 
-    return LOBBYMEMBERROLE_SPECTATOR == role;
+    return LOBBYMEMBERROLE_SPECTATOR == m_role;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -171,17 +171,17 @@ void
 CLobbyMember::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "id", id );
-    node.SetAttribute( "name", name );
-    node.SetAttribute( "role", CORE::CString( LobbyMemberRoleToString( role ) ) );
-    node.SetAttribute( "ready", ready );
-    node.SetAttribute( "slot", slot );
-    node.SetAttribute( "latencyMs", latencyMs );
-    node.SetAttribute( "joinOrder", joinOrder );
-    if ( relayOnly )
-        node.SetAttribute( "relayOnly", relayOnly );
-    if ( !statusText.IsNULLOrEmpty() )
-        node.SetAttribute( "statusText", statusText );
+    node.SetAttribute( "id", m_id );
+    node.SetAttribute( "name", m_name );
+    node.SetAttribute( "role", CORE::CString( LobbyMemberRoleToString( m_role ) ) );
+    node.SetAttribute( "ready", m_ready );
+    node.SetAttribute( "slot", m_slot );
+    node.SetAttribute( "latencyMs", m_latencyMs );
+    node.SetAttribute( "joinOrder", m_joinOrder );
+    if ( m_relayOnly )
+        node.SetAttribute( "relayOnly", m_relayOnly );
+    if ( !m_statusText.IsNULLOrEmpty() )
+        node.SetAttribute( "statusText", m_statusText );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -190,27 +190,27 @@ void
 CLobbyMember::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    id = node.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
-    name = node.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
-    role = StringToLobbyMemberRole( node.GetAttributeValueOrChildValueByName( "role" ).AsString( CORE::CString::Empty, true ) );
-    ready = node.GetAttributeValueOrChildValueByName( "ready" ).AsBool( false, true );
-    slot = node.GetAttributeValueOrChildValueByName( "slot" ).AsInt32( -1, true );
-    latencyMs = node.GetAttributeValueOrChildValueByName( "latencyMs" ).AsInt32( -1, true );
-    joinOrder = node.GetAttributeValueOrChildValueByName( "joinOrder" ).AsUInt32( 0, true );
-    relayOnly = node.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( false, true );
-    statusText = node.GetAttributeValueOrChildValueByName( "statusText" ).AsString( CORE::CString::Empty, true );
+    m_id = node.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
+    m_name = node.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+    m_role = StringToLobbyMemberRole( node.GetAttributeValueOrChildValueByName( "role" ).AsString( CORE::CString::Empty, true ) );
+    m_ready = node.GetAttributeValueOrChildValueByName( "ready" ).AsBool( false, true );
+    m_slot = node.GetAttributeValueOrChildValueByName( "slot" ).AsInt32( -1, true );
+    m_latencyMs = node.GetAttributeValueOrChildValueByName( "latencyMs" ).AsInt32( -1, true );
+    m_joinOrder = node.GetAttributeValueOrChildValueByName( "joinOrder" ).AsUInt32( 0, true );
+    m_relayOnly = node.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( false, true );
+    m_statusText = node.GetAttributeValueOrChildValueByName( "statusText" ).AsString( CORE::CString::Empty, true );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CLobbySlot::CLobbySlot( void )
-    : index( 0 )
-    , team( 0 )
-    , faction()
-    , colour()
-    , kind( LOBBYSLOTKIND_OPEN )
-    , aiType()
-    , memberId()
+    : m_index( 0 )
+    , m_team( 0 )
+    , m_faction()
+    , m_colour()
+    , m_kind( LOBBYSLOTKIND_OPEN )
+    , m_aiType()
+    , m_memberId()
 {GUCEF_TRACE;
 
 }
@@ -221,7 +221,7 @@ bool
 CLobbySlot::IsFree( void ) const
 {GUCEF_TRACE;
 
-    return LOBBYSLOTKIND_OPEN == kind && memberId.IsNULLOrEmpty();
+    return LOBBYSLOTKIND_OPEN == m_kind && m_memberId.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -230,13 +230,13 @@ void
 CLobbySlot::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "index", index );
-    node.SetAttribute( "team", team );
-    node.SetAttribute( "faction", faction );
-    node.SetAttribute( "colour", colour );
-    node.SetAttribute( "kind", CORE::CString( LobbySlotKindToString( kind ) ) );
-    node.SetAttribute( "aiType", aiType );
-    node.SetAttribute( "memberId", memberId );
+    node.SetAttribute( "index", m_index );
+    node.SetAttribute( "team", m_team );
+    node.SetAttribute( "faction", m_faction );
+    node.SetAttribute( "colour", m_colour );
+    node.SetAttribute( "kind", CORE::CString( LobbySlotKindToString( m_kind ) ) );
+    node.SetAttribute( "aiType", m_aiType );
+    node.SetAttribute( "memberId", m_memberId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -245,28 +245,28 @@ void
 CLobbySlot::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    index = node.GetAttributeValueOrChildValueByName( "index" ).AsUInt32( 0, true );
-    team = node.GetAttributeValueOrChildValueByName( "team" ).AsUInt32( 0, true );
-    faction = node.GetAttributeValueOrChildValueByName( "faction" ).AsString( CORE::CString::Empty, true );
-    colour = node.GetAttributeValueOrChildValueByName( "colour" ).AsString( CORE::CString::Empty, true );
-    kind = StringToLobbySlotKind( node.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true ) );
-    aiType = node.GetAttributeValueOrChildValueByName( "aiType" ).AsString( CORE::CString::Empty, true );
-    memberId = node.GetAttributeValueOrChildValueByName( "memberId" ).AsString( CORE::CString::Empty, true );
+    m_index = node.GetAttributeValueOrChildValueByName( "index" ).AsUInt32( 0, true );
+    m_team = node.GetAttributeValueOrChildValueByName( "team" ).AsUInt32( 0, true );
+    m_faction = node.GetAttributeValueOrChildValueByName( "faction" ).AsString( CORE::CString::Empty, true );
+    m_colour = node.GetAttributeValueOrChildValueByName( "colour" ).AsString( CORE::CString::Empty, true );
+    m_kind = StringToLobbySlotKind( node.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true ) );
+    m_aiType = node.GetAttributeValueOrChildValueByName( "aiType" ).AsString( CORE::CString::Empty, true );
+    m_memberId = node.GetAttributeValueOrChildValueByName( "memberId" ).AsString( CORE::CString::Empty, true );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CLobbyVote::CLobbyVote( void )
-    : id()
-    , what()
-    , proposer()
-    , key()
-    , value()
-    , yes( 0 )
-    , no( 0 )
-    , needed( 0 )
-    , deadline()
-    , voters()
+    : m_id()
+    , m_what()
+    , m_proposer()
+    , m_key()
+    , m_value()
+    , m_yes( 0 )
+    , m_no( 0 )
+    , m_needed( 0 )
+    , m_deadline()
+    , m_voters()
 {GUCEF_TRACE;
 
 }
@@ -277,7 +277,7 @@ bool
 CLobbyVote::IsActive( void ) const
 {GUCEF_TRACE;
 
-    return !id.IsNULLOrEmpty();
+    return !m_id.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -295,15 +295,15 @@ void
 CLobbyVote::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "id", id );
-    node.SetAttribute( "what", what );
-    node.SetAttribute( "proposer", proposer );
-    node.SetAttribute( "key", key );
-    node.SetAttribute( "value", value );
-    node.SetAttribute( "yes", yes );
-    node.SetAttribute( "no", no );
-    node.SetAttribute( "needed", needed );
-    node.SetAttribute( "deadline", deadline.ToIso8601DateTimeString( true, true ) );
+    node.SetAttribute( "id", m_id );
+    node.SetAttribute( "what", m_what );
+    node.SetAttribute( "proposer", m_proposer );
+    node.SetAttribute( "key", m_key );
+    node.SetAttribute( "value", m_value );
+    node.SetAttribute( "yes", m_yes );
+    node.SetAttribute( "no", m_no );
+    node.SetAttribute( "needed", m_needed );
+    node.SetAttribute( "deadline", m_deadline.ToIso8601DateTimeString( true, true ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -312,58 +312,58 @@ void
 CLobbyVote::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    id = node.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
-    what = node.GetAttributeValueOrChildValueByName( "what" ).AsString( CORE::CString::Empty, true );
-    proposer = node.GetAttributeValueOrChildValueByName( "proposer" ).AsString( CORE::CString::Empty, true );
-    key = node.GetAttributeValueOrChildValueByName( "key" ).AsString( CORE::CString::Empty, true );
-    value = node.GetAttributeValueOrChildValueByName( "value" ).AsString( CORE::CString::Empty, true );
-    yes = node.GetAttributeValueOrChildValueByName( "yes" ).AsUInt32( 0, true );
-    no = node.GetAttributeValueOrChildValueByName( "no" ).AsUInt32( 0, true );
-    needed = node.GetAttributeValueOrChildValueByName( "needed" ).AsUInt32( 0, true );
+    m_id = node.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
+    m_what = node.GetAttributeValueOrChildValueByName( "what" ).AsString( CORE::CString::Empty, true );
+    m_proposer = node.GetAttributeValueOrChildValueByName( "proposer" ).AsString( CORE::CString::Empty, true );
+    m_key = node.GetAttributeValueOrChildValueByName( "key" ).AsString( CORE::CString::Empty, true );
+    m_value = node.GetAttributeValueOrChildValueByName( "value" ).AsString( CORE::CString::Empty, true );
+    m_yes = node.GetAttributeValueOrChildValueByName( "yes" ).AsUInt32( 0, true );
+    m_no = node.GetAttributeValueOrChildValueByName( "no" ).AsUInt32( 0, true );
+    m_needed = node.GetAttributeValueOrChildValueByName( "needed" ).AsUInt32( 0, true );
     CORE::CString deadlineStr = node.GetAttributeValueOrChildValueByName( "deadline" ).AsString( CORE::CString::Empty, true );
     if ( !deadlineStr.IsNULLOrEmpty() )
-        deadline.FromIso8601DateTimeString( deadlineStr );
+        m_deadline.FromIso8601DateTimeString( deadlineStr );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CLobbyState::CLobbyState( void )
     : CORE::CIDataNodeSerializable()
-    , lobbyId()
-    , name()
-    , phase( LOBBYPHASE_OPEN )
-    , bossId()
-    , members()
-    , slots()
-    , settings()
-    , activeVote()
-    , chatBackend()
-    , chatChannel()
-    , allowRelayOnly( true )
-    , relayAvailable( false )
-    , relayUnavailableReason()
+    , m_lobbyId()
+    , m_name()
+    , m_phase( LOBBYPHASE_OPEN )
+    , m_bossId()
+    , m_members()
+    , m_slots()
+    , m_settings()
+    , m_activeVote()
+    , m_chatBackend()
+    , m_chatChannel()
+    , m_allowRelayOnly( true )
+    , m_relayAvailable( false )
+    , m_relayUnavailableReason()
 {GUCEF_TRACE;
 
-    settings.SetAllowMultipleValues( false );
+    m_settings.SetAllowMultipleValues( false );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CLobbyState::CLobbyState( const CLobbyState& src )
     : CORE::CIDataNodeSerializable( src )
-    , lobbyId( src.lobbyId )
-    , name( src.name )
-    , phase( src.phase )
-    , bossId( src.bossId )
-    , members( src.members )
-    , slots( src.slots )
-    , settings( src.settings )
-    , activeVote( src.activeVote )
-    , chatBackend( src.chatBackend )
-    , chatChannel( src.chatChannel )
-    , allowRelayOnly( src.allowRelayOnly )
-    , relayAvailable( src.relayAvailable )
-    , relayUnavailableReason( src.relayUnavailableReason )
+    , m_lobbyId( src.m_lobbyId )
+    , m_name( src.m_name )
+    , m_phase( src.m_phase )
+    , m_bossId( src.m_bossId )
+    , m_members( src.m_members )
+    , m_slots( src.m_slots )
+    , m_settings( src.m_settings )
+    , m_activeVote( src.m_activeVote )
+    , m_chatBackend( src.m_chatBackend )
+    , m_chatChannel( src.m_chatChannel )
+    , m_allowRelayOnly( src.m_allowRelayOnly )
+    , m_relayAvailable( src.m_relayAvailable )
+    , m_relayUnavailableReason( src.m_relayUnavailableReason )
 {GUCEF_TRACE;
 
 }
@@ -383,19 +383,19 @@ CLobbyState::operator=( const CLobbyState& src )
 
     if ( &src != this )
     {
-        lobbyId = src.lobbyId;
-        name = src.name;
-        phase = src.phase;
-        bossId = src.bossId;
-        members = src.members;
-        slots = src.slots;
-        settings = src.settings;
-        activeVote = src.activeVote;
-        chatBackend = src.chatBackend;
-        chatChannel = src.chatChannel;
-        allowRelayOnly = src.allowRelayOnly;
-        relayAvailable = src.relayAvailable;
-        relayUnavailableReason = src.relayUnavailableReason;
+        m_lobbyId = src.m_lobbyId;
+        m_name = src.m_name;
+        m_phase = src.m_phase;
+        m_bossId = src.m_bossId;
+        m_members = src.m_members;
+        m_slots = src.m_slots;
+        m_settings = src.m_settings;
+        m_activeVote = src.m_activeVote;
+        m_chatBackend = src.m_chatBackend;
+        m_chatChannel = src.m_chatChannel;
+        m_allowRelayOnly = src.m_allowRelayOnly;
+        m_relayAvailable = src.m_relayAvailable;
+        m_relayUnavailableReason = src.m_relayUnavailableReason;
     }
     return *this;
 }
@@ -406,9 +406,9 @@ CLobbyMember*
 CLobbyState::FindMember( const CORE::CString& memberId )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<members.size(); ++i )
-        if ( members[ i ].id == memberId )
-            return &members[ i ];
+    for ( size_t i=0; i<m_members.size(); ++i )
+        if ( m_members[ i ].m_id == memberId )
+            return &m_members[ i ];
     return GUCEF_NULL;
 }
 
@@ -418,9 +418,9 @@ const CLobbyMember*
 CLobbyState::FindMember( const CORE::CString& memberId ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<members.size(); ++i )
-        if ( members[ i ].id == memberId )
-            return &members[ i ];
+    for ( size_t i=0; i<m_members.size(); ++i )
+        if ( m_members[ i ].m_id == memberId )
+            return &m_members[ i ];
     return GUCEF_NULL;
 }
 
@@ -430,9 +430,9 @@ CLobbySlot*
 CLobbyState::FindSlot( UInt32 index )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<slots.size(); ++i )
-        if ( slots[ i ].index == index )
-            return &slots[ i ];
+    for ( size_t i=0; i<m_slots.size(); ++i )
+        if ( m_slots[ i ].m_index == index )
+            return &m_slots[ i ];
     return GUCEF_NULL;
 }
 
@@ -442,9 +442,9 @@ const CLobbySlot*
 CLobbyState::FindSlot( UInt32 index ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<slots.size(); ++i )
-        if ( slots[ i ].index == index )
-            return &slots[ i ];
+    for ( size_t i=0; i<m_slots.size(); ++i )
+        if ( m_slots[ i ].m_index == index )
+            return &m_slots[ i ];
     return GUCEF_NULL;
 }
 
@@ -454,9 +454,9 @@ CLobbySlot*
 CLobbyState::FindSlotOfMember( const CORE::CString& memberId )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<slots.size(); ++i )
-        if ( slots[ i ].memberId == memberId && !memberId.IsNULLOrEmpty() )
-            return &slots[ i ];
+    for ( size_t i=0; i<m_slots.size(); ++i )
+        if ( m_slots[ i ].m_memberId == memberId && !memberId.IsNULLOrEmpty() )
+            return &m_slots[ i ];
     return GUCEF_NULL;
 }
 
@@ -466,9 +466,9 @@ const CLobbySlot*
 CLobbyState::FindSlotOfMember( const CORE::CString& memberId ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<slots.size(); ++i )
-        if ( slots[ i ].memberId == memberId && !memberId.IsNULLOrEmpty() )
-            return &slots[ i ];
+    for ( size_t i=0; i<m_slots.size(); ++i )
+        if ( m_slots[ i ].m_memberId == memberId && !memberId.IsNULLOrEmpty() )
+            return &m_slots[ i ];
     return GUCEF_NULL;
 }
 
@@ -479,8 +479,8 @@ CLobbyState::GetPlayerCount( void ) const
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    for ( size_t i=0; i<members.size(); ++i )
-        if ( !members[ i ].IsSpectator() )
+    for ( size_t i=0; i<m_members.size(); ++i )
+        if ( !m_members[ i ].IsSpectator() )
             ++count;
     return count;
 }
@@ -491,7 +491,7 @@ UInt32
 CLobbyState::GetSpectatorCount( void ) const
 {GUCEF_TRACE;
 
-    return (UInt32) members.size() - GetPlayerCount();
+    return (UInt32) m_members.size() - GetPlayerCount();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -500,7 +500,7 @@ CORE::CString
 CLobbyState::GetSetting( const CORE::CString& key ) const
 {GUCEF_TRACE;
 
-    return settings.GetValueAlways( key ).AsString();
+    return m_settings.GetValueAlways( key ).AsString();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -509,8 +509,8 @@ void
 CLobbyState::SetSetting( const CORE::CString& key, const CORE::CString& value )
 {GUCEF_TRACE;
 
-    settings.SetAllowMultipleValues( false );
-    settings.Set( key, value );
+    m_settings.SetAllowMultipleValues( false );
+    m_settings.Set( key, value );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -520,26 +520,26 @@ CLobbyState::Serialize( CORE::CDataNode& domRootNode                        ,
                         const CORE::CDataNodeSerializableSettings& serializerSettings ) const
 {GUCEF_TRACE;
 
-    domRootNode.SetAttribute( "lobbyId", lobbyId );
-    domRootNode.SetAttribute( "name", name );
-    domRootNode.SetAttribute( "phase", CORE::CString( LobbyPhaseToString( phase ) ) );
-    domRootNode.SetAttribute( "bossId", bossId );
-    domRootNode.SetAttribute( "chatBackend", chatBackend );
-    domRootNode.SetAttribute( "chatChannel", chatChannel );
-    domRootNode.SetAttribute( "allowRelayOnly", allowRelayOnly );
-    domRootNode.SetAttribute( "relayAvailable", relayAvailable );
-    domRootNode.SetAttribute( "relayUnavailableReason", relayUnavailableReason );
+    domRootNode.SetAttribute( "lobbyId", m_lobbyId );
+    domRootNode.SetAttribute( "name", m_name );
+    domRootNode.SetAttribute( "phase", CORE::CString( LobbyPhaseToString( m_phase ) ) );
+    domRootNode.SetAttribute( "bossId", m_bossId );
+    domRootNode.SetAttribute( "chatBackend", m_chatBackend );
+    domRootNode.SetAttribute( "chatChannel", m_chatChannel );
+    domRootNode.SetAttribute( "allowRelayOnly", m_allowRelayOnly );
+    domRootNode.SetAttribute( "relayAvailable", m_relayAvailable );
+    domRootNode.SetAttribute( "relayUnavailableReason", m_relayUnavailableReason );
 
     CORE::CDataNode* membersNode = domRootNode.AddChild( "members", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<members.size(); ++i )
-        members[ i ].Serialize( *membersNode->AddChild( "member", GUCEF_DATATYPE_OBJECT ) );
+    for ( size_t i=0; i<m_members.size(); ++i )
+        m_members[ i ].Serialize( *membersNode->AddChild( "member", GUCEF_DATATYPE_OBJECT ) );
 
     CORE::CDataNode* slotsNode = domRootNode.AddChild( "slots", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<slots.size(); ++i )
-        slots[ i ].Serialize( *slotsNode->AddChild( "slot", GUCEF_DATATYPE_OBJECT ) );
+    for ( size_t i=0; i<m_slots.size(); ++i )
+        m_slots[ i ].Serialize( *slotsNode->AddChild( "slot", GUCEF_DATATYPE_OBJECT ) );
 
-    domRootNode.SetAttributesOfChildByName( "settings", settings );
-    activeVote.Serialize( *domRootNode.AddChild( "activeVote", GUCEF_DATATYPE_OBJECT ) );
+    domRootNode.SetAttributesOfChildByName( "settings", m_settings );
+    m_activeVote.Serialize( *domRootNode.AddChild( "activeVote", GUCEF_DATATYPE_OBJECT ) );
     return true;
 }
 
@@ -550,49 +550,49 @@ CLobbyState::Deserialize( const CORE::CDataNode& domRootNode                  ,
                           const CORE::CDataNodeSerializableSettings& serializerSettings )
 {GUCEF_TRACE;
 
-    lobbyId = domRootNode.GetAttributeValueOrChildValueByName( "lobbyId" ).AsString( CORE::CString::Empty, true );
-    name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
-    phase = StringToLobbyPhase( domRootNode.GetAttributeValueOrChildValueByName( "phase" ).AsString( CORE::CString::Empty, true ) );
-    bossId = domRootNode.GetAttributeValueOrChildValueByName( "bossId" ).AsString( CORE::CString::Empty, true );
-    chatBackend = domRootNode.GetAttributeValueOrChildValueByName( "chatBackend" ).AsString( CORE::CString::Empty, true );
-    chatChannel = domRootNode.GetAttributeValueOrChildValueByName( "chatChannel" ).AsString( CORE::CString::Empty, true );
-    allowRelayOnly = domRootNode.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( true, true );
-    relayAvailable = domRootNode.GetAttributeValueOrChildValueByName( "relayAvailable" ).AsBool( false, true );
-    relayUnavailableReason = domRootNode.GetAttributeValueOrChildValueByName( "relayUnavailableReason" ).AsString( CORE::CString::Empty, true );
+    m_lobbyId = domRootNode.GetAttributeValueOrChildValueByName( "lobbyId" ).AsString( CORE::CString::Empty, true );
+    m_name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+    m_phase = StringToLobbyPhase( domRootNode.GetAttributeValueOrChildValueByName( "phase" ).AsString( CORE::CString::Empty, true ) );
+    m_bossId = domRootNode.GetAttributeValueOrChildValueByName( "bossId" ).AsString( CORE::CString::Empty, true );
+    m_chatBackend = domRootNode.GetAttributeValueOrChildValueByName( "chatBackend" ).AsString( CORE::CString::Empty, true );
+    m_chatChannel = domRootNode.GetAttributeValueOrChildValueByName( "chatChannel" ).AsString( CORE::CString::Empty, true );
+    m_allowRelayOnly = domRootNode.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( true, true );
+    m_relayAvailable = domRootNode.GetAttributeValueOrChildValueByName( "relayAvailable" ).AsBool( false, true );
+    m_relayUnavailableReason = domRootNode.GetAttributeValueOrChildValueByName( "relayUnavailableReason" ).AsString( CORE::CString::Empty, true );
 
-    members.clear();
+    m_members.clear();
     const CORE::CDataNode* membersNode = domRootNode.FindChild( "members" );
     if ( GUCEF_NULL != membersNode )
     {
         CORE::CDataNode::const_iterator i = membersNode->ConstBegin();
         while ( i != membersNode->ConstEnd() )
         {
-            members.push_back( CLobbyMember() );
-            members.back().Deserialize( *(*i) );
+            m_members.push_back( CLobbyMember() );
+            m_members.back().Deserialize( *(*i) );
             ++i;
         }
     }
 
-    slots.clear();
+    m_slots.clear();
     const CORE::CDataNode* slotsNode = domRootNode.FindChild( "slots" );
     if ( GUCEF_NULL != slotsNode )
     {
         CORE::CDataNode::const_iterator i = slotsNode->ConstBegin();
         while ( i != slotsNode->ConstEnd() )
         {
-            slots.push_back( CLobbySlot() );
-            slots.back().Deserialize( *(*i) );
+            m_slots.push_back( CLobbySlot() );
+            m_slots.back().Deserialize( *(*i) );
             ++i;
         }
     }
 
-    domRootNode.GetAttributesOfChildByName( "settings", settings );
-    settings.SetAllowMultipleValues( false );
+    domRootNode.GetAttributesOfChildByName( "settings", m_settings );
+    m_settings.SetAllowMultipleValues( false );
 
-    activeVote.Clear();
+    m_activeVote.Clear();
     const CORE::CDataNode* voteNode = domRootNode.FindChild( "activeVote" );
     if ( GUCEF_NULL != voteNode )
-        activeVote.Deserialize( *voteNode );
+        m_activeVote.Deserialize( *voteNode );
     return true;
 }
 

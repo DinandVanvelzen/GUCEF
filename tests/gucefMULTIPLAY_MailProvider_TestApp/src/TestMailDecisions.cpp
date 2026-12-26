@@ -450,14 +450,14 @@ OpenLobby( CEMailTable& table, const GUCEF::vector< UInt32 >& accepting, MULTIPL
 {GUCEF_TRACE;
 
     MULTIPLAY::CMatchRecord record = table.MakeRecord( "Lobby", MAIL::MAILTRANSFER_ATTACHMENT, distribution );
-    record.info.decisionPolicy = policy;
+    record.info.m_decisionPolicy = policy;
     if ( boss >= 0 )
-        record.info.participants[ (size_t) boss ].boss = true;
+        record.info.m_participants[ (size_t) boss ].boss = true;
     record.Sign( table.P( 0 ).identity );
     MULTIPLAY::CMatchOperationResult result;
     if ( !table.CreateMatch( 0, record, 0, result ) || MULTIPLAY::MATCHOPERATION_OK != result.status )
         return CORE::CString::Empty;
-    const CORE::CString id = record.info.matchId;
+    const CORE::CString id = record.info.m_matchId;
     for ( UInt32 i=1; i<table.players.size(); ++i )
         if ( !table.WaitKnown( i, id ) )
             return CORE::CString::Empty;
@@ -534,9 +534,9 @@ Table( CEMailTable& table, UInt32 viewer, const CORE::CString& id )
     MULTIPLAY::CMatchInfo info;
     if ( !table.P( viewer ).provider->GetMatchInfo( id, info ) )
         return "unknown";
-    CORE::CString text = CORE::CString( MULTIPLAY::MatchStatusToString( info.status ) ) + ":";
-    for ( size_t i=0; i<info.participants.size(); ++i )
-        text += CORE::CString( MULTIPLAY::MatchParticipantStatusToString( info.participants[ i ].status ) ) + "/" + info.participants[ i ].statusCode + "/" + info.participants[ i ].statusReason + ";";
+    CORE::CString text = CORE::CString( MULTIPLAY::MatchStatusToString( info.m_status ) ) + ":";
+    for ( size_t i=0; i<info.m_participants.size(); ++i )
+        text += CORE::CString( MULTIPLAY::MatchParticipantStatusToString( info.m_participants[ i ].status ) ) + "/" + info.m_participants[ i ].statusCode + "/" + info.m_participants[ i ].statusReason + ";";
     return text;
 }
 
@@ -801,7 +801,7 @@ PerformMailLobbyTests( void )
             PUMP_WAIT( cancelled, MULTIPLAY::MATCHSTATUS_CANCELLED == table.MatchStatusOf( viewer, id ), 8000 );
             ASSERT_TRUE( cancelled );
             MULTIPLAY::CMatchInfo info;
-            ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, info ) && info.closedByUserId == table.P( 0 ).identity.userId );
+            ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, info ) && info.m_closedByUserId == table.P( 0 ).identity.userId );
             bool told = false;
             for ( size_t n=0; n<table.P( viewer ).recorder.lobby.size(); ++n )
                 told = told || ( table.P( viewer ).recorder.lobby[ n ].code == "CANCELLED" && table.P( viewer ).recorder.lobby[ n ].userId == table.P( 0 ).identity.userId );
@@ -879,7 +879,7 @@ PerformMailLobbyTests( void )
             PUMP_WAIT( cancelled, MULTIPLAY::MATCHSTATUS_CANCELLED == table.MatchStatusOf( viewer, id ), 8000 );
             ASSERT_TRUE( cancelled );
             MULTIPLAY::CMatchInfo info;
-            ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, info ) && info.closedByUserId == table.P( 0 ).identity.userId );
+            ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, info ) && info.m_closedByUserId == table.P( 0 ).identity.userId );
             bool told = false;
             for ( size_t n=0; n<table.P( viewer ).recorder.lobby.size(); ++n )
                 told = told || ( table.P( viewer ).recorder.lobby[ n ].code == "CANCELLED" );
@@ -921,7 +921,7 @@ PerformMailLobbyTests( void )
                 PUMP_WAIT( cancelled, MULTIPLAY::MATCHSTATUS_CANCELLED == table.MatchStatusOf( viewer, id ), 8000 );
                 ASSERT_TRUE( cancelled );
                 MULTIPLAY::CMatchInfo info;
-                ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, info ) && info.closedByUserId == table.P( 1 ).identity.userId );
+                ASSERT_TRUE( table.P( viewer ).provider->GetMatchInfo( id, info ) && info.m_closedByUserId == table.P( 1 ).identity.userId );
             }
         }
         {
@@ -1037,7 +1037,7 @@ PerformMailLobbyTests( void )
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Lobby", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
         MULTIPLAY::CMatchOperationResult result;
         ASSERT_TRUE( table.CreateMatch( 0, record, 0, result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
-        const CORE::CString id = record.info.matchId;
+        const CORE::CString id = record.info.m_matchId;
         for ( UInt32 i=1; i<4; ++i )
             ASSERT_TRUE( table.WaitKnown( i, id ) );
         ASSERT_TRUE( table.Respond( 2, id, true, result ) && table.Respond( 3, id, true, result ) );

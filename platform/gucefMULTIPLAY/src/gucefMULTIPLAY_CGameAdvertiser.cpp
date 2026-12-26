@@ -127,12 +127,12 @@ CGameAdvertiser::Advertise( const CGameListingEntry& listing )
         Withdraw();
 
     m_listing = listing;
-    if ( m_listing.listingId.IsNULLOrEmpty() )
-        m_listing.listingId = CPlayerIdentity::MakeGuid();
+    if ( m_listing.m_listingId.IsNULLOrEmpty() )
+        m_listing.m_listingId = CPlayerIdentity::MakeGuid();
 
     m_advertising = Publish( true );
     if ( !m_advertising )
-        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GameAdvertiser: Nothing could publish the game " << m_listing.name );
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GameAdvertiser: Nothing could publish the game " << m_listing.m_name );
     return m_advertising;
 }
 
@@ -147,7 +147,7 @@ CGameAdvertiser::UpdateListing( const CGameListingEntry& listing )
 
     // The id stays the one it was advertised with
     CGameListingEntry updated( listing );
-    updated.listingId = m_listing.listingId;
+    updated.m_listingId = m_listing.m_listingId;
     if ( updated.HasSameContent( m_listing ) )
         return true;
     m_listing = updated;
@@ -162,10 +162,10 @@ CGameAdvertiser::UpdatePlayers( UInt32 players, UInt32 spectators )
 
     if ( !m_advertising )
         return false;
-    if ( m_listing.players == players && m_listing.spectators == spectators )
+    if ( m_listing.m_players == players && m_listing.m_spectators == spectators )
         return true;
-    m_listing.players = players;
-    m_listing.spectators = spectators;
+    m_listing.m_players = players;
+    m_listing.m_spectators = spectators;
     return Publish( false );
 }
 
@@ -180,7 +180,7 @@ CGameAdvertiser::Withdraw( void )
     m_advertising = false;
     m_discovery.Withdraw();
     for ( size_t i=0; i<m_services.size(); ++i )
-        m_services[ i ]->WithdrawListing( m_listing.listingId );
+        m_services[ i ]->WithdrawListing( m_listing.m_listingId );
     return true;
 }
 

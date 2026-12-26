@@ -597,7 +597,7 @@ CLobbyForm::ApplyLobbyToChildren( void )
     if ( GUCEF_NULL != m_votePrompt )
         m_votePrompt->SetLobby( m_lobby );
     if ( GUCEF_NULL != m_chat )
-        m_chat->SetSingleChannel( m_lobby.IsNULL() ? CORE::CString::Empty : m_lobby->GetState().chatChannel );
+        m_chat->SetSingleChannel( m_lobby.IsNULL() ? CORE::CString::Empty : m_lobby->GetState().m_chatChannel );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -710,7 +710,7 @@ CLobbyForm::ReportPlayer( const CORE::CString& memberId, const CORE::CString& re
     if ( m_lobby.IsNULL() )
         return false;
     const MULTIPLAY::CLobbyMember* member = m_lobby->GetState().FindMember( memberId );
-    CORE::CString name = GUCEF_NULL != member ? member->name : memberId;
+    CORE::CString name = GUCEF_NULL != member ? member->m_name : memberId;
     if ( !m_lobby->ReportPlayer( memberId, reason ) )
     {
         SetLabelText( "Status", "Reports are not taken here" );
@@ -851,35 +851,35 @@ CLobbyForm::ShowSlots( void )
     if ( !m_lobby.IsNULL() )
     {
         const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
-        for ( UInt32 i=0; i<(UInt32)state.slots.size(); ++i )
+        for ( UInt32 i=0; i<(UInt32)state.m_slots.size(); ++i )
         {
-            const MULTIPLAY::CLobbySlot& slot = state.slots[ i ];
-            const MULTIPLAY::CLobbyMember* member = slot.memberId.IsNULLOrEmpty() ? GUCEF_NULL : state.FindMember( slot.memberId );
+            const MULTIPLAY::CLobbySlot& slot = state.m_slots[ i ];
+            const MULTIPLAY::CLobbyMember* member = slot.m_memberId.IsNULLOrEmpty() ? GUCEF_NULL : state.FindMember( slot.m_memberId );
 
             GUI::CGridView::TStringVector all;
             all.resize( COLUMN_COUNT );
-            all[ COLUMN_SLOT ] = CORE::UInt32ToString( slot.index + 1 );
-            all[ COLUMN_TEAM ] = CORE::UInt32ToString( slot.team + 1 );
-            if ( !slot.memberId.IsNULLOrEmpty() )
+            all[ COLUMN_SLOT ] = CORE::UInt32ToString( slot.m_index + 1 );
+            all[ COLUMN_TEAM ] = CORE::UInt32ToString( slot.m_team + 1 );
+            if ( !slot.m_memberId.IsNULLOrEmpty() )
             {
-                all[ COLUMN_PLAYER ] = GetMemberName( state, slot.memberId );
-                if ( slot.memberId == state.bossId )
+                all[ COLUMN_PLAYER ] = GetMemberName( state, slot.m_memberId );
+                if ( slot.m_memberId == state.m_bossId )
                     all[ COLUMN_PLAYER ] += " (boss)";
             }
             else
-            if ( MULTIPLAY::LOBBYSLOTKIND_AI == slot.kind )
-                all[ COLUMN_PLAYER ] = "AI: " + slot.aiType;
+            if ( MULTIPLAY::LOBBYSLOTKIND_AI == slot.m_kind )
+                all[ COLUMN_PLAYER ] = "AI: " + slot.m_aiType;
             else
-            if ( MULTIPLAY::LOBBYSLOTKIND_CLOSED == slot.kind )
+            if ( MULTIPLAY::LOBBYSLOTKIND_CLOSED == slot.m_kind )
                 all[ COLUMN_PLAYER ] = "(closed)";
             else
                 all[ COLUMN_PLAYER ] = "(open)";
-            all[ COLUMN_FACTION ] = slot.faction;
-            all[ COLUMN_COLOUR ] = slot.colour;
+            all[ COLUMN_FACTION ] = slot.m_faction;
+            all[ COLUMN_COLOUR ] = slot.m_colour;
             if ( GUCEF_NULL != member )
             {
-                all[ COLUMN_READY ] = !member->statusText.IsNULLOrEmpty() ? member->statusText : ( member->ready ? CORE::CString( "Yes" ) : CORE::CString::Empty );
-                all[ COLUMN_LATENCY ] = FormatPing( member->latencyMs );
+                all[ COLUMN_READY ] = !member->m_statusText.IsNULLOrEmpty() ? member->m_statusText : ( member->m_ready ? CORE::CString( "Yes" ) : CORE::CString::Empty );
+                all[ COLUMN_LATENCY ] = FormatPing( member->m_latencyMs );
             }
             GUI::CGridView::TStringVector cells;
             for ( size_t c=0; c<shown.size(); ++c )
@@ -911,17 +911,17 @@ CLobbyForm::ShowSpectators( void )
     if ( !m_lobby.IsNULL() )
     {
         const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
-        for ( UInt32 i=0; i<(UInt32)state.members.size(); ++i )
+        for ( UInt32 i=0; i<(UInt32)state.m_members.size(); ++i )
         {
-            const MULTIPLAY::CLobbyMember& member = state.members[ i ];
+            const MULTIPLAY::CLobbyMember& member = state.m_members[ i ];
             if ( !member.IsSpectator() )
                 continue;
-            CORE::CString line = member.name;
-            CORE::CString ping = m_lobby->GetPresentation().showLatency ? FormatPing( member.latencyMs ) : CORE::CString::Empty;
+            CORE::CString line = member.m_name;
+            CORE::CString ping = m_lobby->GetPresentation().showLatency ? FormatPing( member.m_latencyMs ) : CORE::CString::Empty;
             if ( !ping.IsNULLOrEmpty() )
                 line += "  " + ping;
-            if ( !member.statusText.IsNULLOrEmpty() )
-                line += "  " + member.statusText;
+            if ( !member.m_statusText.IsNULLOrEmpty() )
+                line += "  " + member.m_statusText;
             names.push_back( line );
         }
     }
@@ -955,18 +955,18 @@ CLobbyForm::ShowControls( void )
 
         GUI::CWidget* root = GetRootWidget();
         if ( GUCEF_NULL != root )
-            root->SetProperty( GUI::EWidgetProperty_Title, state.name.IsNULLOrEmpty() ? CORE::CString( "Lobby" ) : state.name );
+            root->SetProperty( GUI::EWidgetProperty_Title, state.m_name.IsNULLOrEmpty() ? CORE::CString( "Lobby" ) : state.m_name );
 
         if ( GUCEF_NULL != faction )
         {
             GUI::CCombobox::TStringVector items;
             faction->GetListItems( items );
-            if ( items != schema.factions )
-                faction->SetListItems( schema.factions );
+            if ( items != schema.m_factions )
+                faction->SetListItems( schema.m_factions );
             Int32 index = -1;
             if ( GUCEF_NULL != mySlot )
-                for ( UInt32 i=0; i<(UInt32)schema.factions.size(); ++i )
-                    if ( schema.factions[ i ] == mySlot->faction )
+                for ( UInt32 i=0; i<(UInt32)schema.m_factions.size(); ++i )
+                    if ( schema.m_factions[ i ] == mySlot->m_faction )
                         index = (Int32) i;
             faction->SetSelectedIndex( index );
         }
@@ -974,25 +974,25 @@ CLobbyForm::ShowControls( void )
         {
             GUI::CCombobox::TStringVector items;
             colour->GetListItems( items );
-            if ( items != schema.colours )
-                colour->SetListItems( schema.colours );
+            if ( items != schema.m_colours )
+                colour->SetListItems( schema.m_colours );
             Int32 index = -1;
             if ( GUCEF_NULL != mySlot )
-                for ( UInt32 i=0; i<(UInt32)schema.colours.size(); ++i )
-                    if ( schema.colours[ i ] == mySlot->colour )
+                for ( UInt32 i=0; i<(UInt32)schema.m_colours.size(); ++i )
+                    if ( schema.m_colours[ i ] == mySlot->m_colour )
                         index = (Int32) i;
             colour->SetSelectedIndex( index );
         }
         if ( GUCEF_NULL != ready )
-            ready->SetBoolProperty( GUI::EWidgetProperty_Checked, isMember && me->ready );
+            ready->SetBoolProperty( GUI::EWidgetProperty_Checked, isMember && me->m_ready );
         if ( GUCEF_NULL != spectate )
             spectate->SetBoolProperty( GUI::EWidgetProperty_Checked, isMember && me->IsSpectator() );
 
-        if ( GUCEF_NULL != m_chat && m_chat->GetSingleChannel() != state.chatChannel )
-            m_chat->SetSingleChannel( state.chatChannel );
+        if ( GUCEF_NULL != m_chat && m_chat->GetSingleChannel() != state.m_chatChannel )
+            m_chat->SetSingleChannel( state.m_chatChannel );
         GUI::CWidget* chatHolder = GetWidget( "ChatHolder" );
         if ( GUCEF_NULL != chatHolder )
-            chatHolder->SetVisibility( !state.chatChannel.IsNULLOrEmpty() );
+            chatHolder->SetVisibility( !state.m_chatChannel.IsNULLOrEmpty() );
     }
     else
     {
@@ -1074,7 +1074,7 @@ CLobbyForm::ShowTexts( void )
     if ( !m_lobby.IsNULL() )
     {
         const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
-        switch ( state.phase )
+        switch ( state.m_phase )
         {
             case MULTIPLAY::LOBBYPHASE_OPEN:
                 countdown = "Waiting for the players";
@@ -1092,12 +1092,12 @@ CLobbyForm::ShowTexts( void )
                 countdown = "The lobby is closed";
                 break;
         }
-        if ( state.activeVote.IsActive() )
+        if ( state.m_activeVote.IsActive() )
         {
             // a lobby that lists its decisions under the note says what they are there: the line here only says that a vote is open and how it stands
             vote = m_lobby->GetPresentation().voteLines.empty() ?
-                   "Vote: " + CVotePromptForm::DescribeVote( state.activeVote, GetMemberName( state, state.activeVote.proposer ), &m_lobby->GetSchema() ) + "  (" + CVotePromptForm::DescribeTally( state.activeVote ) + ")" :
-                   "A vote is open: " + CVotePromptForm::DescribeTally( state.activeVote );
+                   "Vote: " + CVotePromptForm::DescribeVote( state.m_activeVote, GetMemberName( state, state.m_activeVote.m_proposer ), &m_lobby->GetSchema() ) + "  (" + CVotePromptForm::DescribeTally( state.m_activeVote ) + ")" :
+                   "A vote is open: " + CVotePromptForm::DescribeTally( state.m_activeVote );
         }
     }
     SetLabelText( "Countdown", countdown );
@@ -1323,8 +1323,8 @@ CLobbyForm::FindRowOfMember( const CORE::CString& memberId ) const
     if ( m_lobby.IsNULL() )
         return -1;
     const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
-    for ( UInt32 i=0; i<(UInt32)state.slots.size(); ++i )
-        if ( state.slots[ i ].memberId == memberId )
+    for ( UInt32 i=0; i<(UInt32)state.m_slots.size(); ++i )
+        if ( state.m_slots[ i ].m_memberId == memberId )
             return (Int32) i;
     return -1;
 }
@@ -1338,13 +1338,13 @@ CLobbyForm::OnSlotActivated( Int32 row )
     if ( m_lobby.IsNULL() )
         return;
     const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
-    if ( row < 0 || row >= (Int32) state.slots.size() )
+    if ( row < 0 || row >= (Int32) state.m_slots.size() )
         return;
-    const MULTIPLAY::CLobbySlot& slot = state.slots[ row ];
+    const MULTIPLAY::CLobbySlot& slot = state.m_slots[ row ];
     if ( slot.IsFree() && m_lobby->GetPresentation().canChooseSlot )
     {
         SetLabelText( "Status", CORE::CString::Empty );
-        m_lobby->RequestSlot( slot.index );
+        m_lobby->RequestSlot( slot.m_index );
     }
 }
 
@@ -1358,16 +1358,16 @@ CLobbyForm::OpenSlotMenu( Int32 x, Int32 y, Int32 row )
     if ( m_lobby.IsNULL() || GUCEF_NULL == context )
         return;
     const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
-    if ( row < 0 || row >= (Int32) state.slots.size() )
+    if ( row < 0 || row >= (Int32) state.m_slots.size() )
         return;
-    const MULTIPLAY::CLobbySlot& slot = state.slots[ row ];
+    const MULTIPLAY::CLobbySlot& slot = state.m_slots[ row ];
     const MULTIPLAY::CLobbyPresentation presentation = m_lobby->GetPresentation();
 
     // Everyone reports another player, in any phase; the one who may manages the open lobby
     GUI::CPopupMenu::TStringVector items;
-    if ( !slot.memberId.IsNULLOrEmpty() )
+    if ( !slot.m_memberId.IsNULLOrEmpty() )
     {
-        if ( slot.memberId == m_lobby->GetLocalMemberId() )
+        if ( slot.m_memberId == m_lobby->GetLocalMemberId() )
             return;
         if ( presentation.canKick )
             items.push_back( presentation.kickText );
@@ -1380,11 +1380,11 @@ CLobbyForm::OpenSlotMenu( Int32 x, Int32 y, Int32 row )
     else
     if ( presentation.canManageSlots )
     {
-        if ( MULTIPLAY::LOBBYSLOTKIND_OPEN != slot.kind )
+        if ( MULTIPLAY::LOBBYSLOTKIND_OPEN != slot.m_kind )
             items.push_back( MenuOpenSlot );
-        if ( MULTIPLAY::LOBBYSLOTKIND_CLOSED != slot.kind )
+        if ( MULTIPLAY::LOBBYSLOTKIND_CLOSED != slot.m_kind )
             items.push_back( MenuCloseSlot );
-        if ( MULTIPLAY::LOBBYSLOTKIND_AI != slot.kind )
+        if ( MULTIPLAY::LOBBYSLOTKIND_AI != slot.m_kind )
             items.push_back( MenuAddAi );
     }
     if ( items.empty() )
@@ -1398,8 +1398,8 @@ CLobbyForm::OpenSlotMenu( Int32 x, Int32 y, Int32 row )
         TEventCallback callback( this, &CLobbyForm::OnSlotMenuActivated );
         SubscribeTo( m_slotMenu, GUI::CWidget::ItemActivatedEvent, callback );
     }
-    m_menuSlot = slot.index;
-    m_menuMember = slot.memberId;
+    m_menuSlot = slot.m_index;
+    m_menuMember = slot.m_memberId;
     m_slotMenu->SetItems( items );
     m_slotMenu->ShowAt( x, y );
 }
@@ -1471,7 +1471,7 @@ CLobbyForm::OnLobbyStateChanged( CORE::CNotifier* notifier    ,
 
     if ( m_lobby.IsNULL() )
         return;
-    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN != m_lobby->GetState().phase )
+    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN != m_lobby->GetState().m_phase )
         m_countdown = -1;
     Refresh();
 }
@@ -1540,7 +1540,7 @@ CLobbyForm::OnLobbyRequestRefused( CORE::CNotifier* notifier    ,
     if ( GUCEF_NULL == eventData )
         return;
     const MULTIPLAY::CLobbyRefusalEventData* refusal = static_cast< const MULTIPLAY::CLobbyRefusalEventData* >( eventData );
-    SetLabelText( "Status", "Not allowed (" + DescribeRequest( refusal->what ) + "): " + refusal->reason );
+    SetLabelText( "Status", "Not allowed (" + DescribeRequest( refusal->m_what ) + "): " + refusal->m_reason );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1676,7 +1676,7 @@ CLobbyForm::ApplyChoice( bool isFaction )
     SetLabelText( "Status", CORE::CString::Empty );
 
     const MULTIPLAY::CLobbySettingsSchema& schema = m_lobby->GetSchema();
-    const CORE::CString::StringVector& options = isFaction ? schema.factions : schema.colours;
+    const CORE::CString::StringVector& options = isFaction ? schema.m_factions : schema.m_colours;
     GUI::CCombobox* combo = GetWidgetAs< GUI::CCombobox >( isFaction ? "Faction" : "Colour" );
     Int32 selected = GUCEF_NULL != combo ? combo->GetSelectedIndex() : -1;
     if ( selected >= 0 && selected < (Int32) options.size() )

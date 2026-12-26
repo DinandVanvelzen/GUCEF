@@ -54,91 +54,91 @@ class CLobbyFixture
 
     CLobbyFixture( void )
     {
-        params.name = "Test lobby";
-        params.gameId = "testgame";
-        params.gameVersion = "1.0";
-        params.maxPlayers = 4;
-        params.allowSpectators = true;
-        params.isPublic = false;
-        params.topology = GUCEF::MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
+        params.m_name = "Test lobby";
+        params.m_gameId = "testgame";
+        params.m_gameVersion = "1.0";
+        params.m_maxPlayers = 4;
+        params.m_allowSpectators = true;
+        params.m_isPublic = false;
+        params.m_topology = GUCEF::MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
 
         GUCEF::MULTIPLAY::CLobbySettingDef map;
-        map.key = "map";
-        map.label = "Map";
-        map.type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-        map.options.push_back( "dust" );
-        map.options.push_back( "ice" );
-        map.defaultValue = "dust";
-        map.changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
-        params.schema.AddSetting( map );
+        map.m_key = "map";
+        map.m_label = "Map";
+        map.m_type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+        map.m_options.push_back( "dust" );
+        map.m_options.push_back( "ice" );
+        map.m_defaultValue = "dust";
+        map.m_changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+        params.m_schema.AddSetting( map );
 
         GUCEF::MULTIPLAY::CLobbySettingDef speed;
-        speed.key = "speed";
-        speed.label = "Game speed";
-        speed.type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        speed.hasRange = true;
-        speed.minValue = 1;
-        speed.maxValue = 5;
-        speed.defaultValue = "3";
-        speed.changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
-        params.schema.AddSetting( speed );
+        speed.m_key = "speed";
+        speed.m_label = "Game speed";
+        speed.m_type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        speed.m_hasRange = true;
+        speed.m_minValue = 1;
+        speed.m_maxValue = 5;
+        speed.m_defaultValue = "3";
+        speed.m_changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
+        params.m_schema.AddSetting( speed );
 
         GUCEF::MULTIPLAY::CLobbySettingDef handicap;
-        handicap.key = "handicap";
-        handicap.label = "Handicap";
-        handicap.type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        handicap.hasRange = true;
-        handicap.minValue = 0;
-        handicap.maxValue = 100;
-        handicap.defaultValue = "0";
-        handicap.changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER;
-        params.schema.AddSetting( handicap );
+        handicap.m_key = "handicap";
+        handicap.m_label = "Handicap";
+        handicap.m_type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        handicap.m_hasRange = true;
+        handicap.m_minValue = 0;
+        handicap.m_maxValue = 100;
+        handicap.m_defaultValue = "0";
+        handicap.m_changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER;
+        params.m_schema.AddSetting( handicap );
 
         GUCEF::MULTIPLAY::CLobbySettingDef fog;
-        fog.key = "fog";
-        fog.label = "Fog of war";
-        fog.type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
-        fog.defaultValue = "false";
-        fog.changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
-        params.schema.AddSetting( fog );
+        fog.m_key = "fog";
+        fog.m_label = "Fog of war";
+        fog.m_type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
+        fog.m_defaultValue = "false";
+        fog.m_changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
+        params.m_schema.AddSetting( fog );
 
         GUCEF::MULTIPLAY::CLobbySettingDef gravity;
-        gravity.key = "gravity";
-        gravity.label = "Gravity";
-        gravity.type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_FLOAT;
-        gravity.hasRange = true;
-        gravity.minValue = 0.5;
-        gravity.maxValue = 2.0;
-        gravity.step = 0.1;
-        gravity.defaultValue = "1.0";
-        gravity.group = "Physics";
-        gravity.changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
-        params.schema.AddSetting( gravity );
+        gravity.m_key = "gravity";
+        gravity.m_label = "Gravity";
+        gravity.m_type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_FLOAT;
+        gravity.m_hasRange = true;
+        gravity.m_minValue = 0.5;
+        gravity.m_maxValue = 2.0;
+        gravity.m_step = 0.1;
+        gravity.m_defaultValue = "1.0";
+        gravity.m_group = "Physics";
+        gravity.m_changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+        params.m_schema.AddSetting( gravity );
 
         GUCEF::MULTIPLAY::CLobbySettingDef motd;
-        motd.key = "motd";
-        motd.label = "Message";
-        motd.type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_STRING;
-        motd.defaultValue = "hello";
-        motd.group = "Physics";
-        motd.changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
-        params.schema.AddSetting( motd );
+        motd.m_key = "motd";
+        motd.m_label = "Message";
+        motd.m_type = GUCEF::MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+        motd.m_defaultValue = "hello";
+        motd.m_group = "Physics";
+        motd.m_changePolicy = GUCEF::MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+        params.m_schema.AddSetting( motd );
 
-        params.schema.factions.push_back( "arm" );
-        params.schema.factions.push_back( "core" );
-        params.schema.colours.push_back( "red" );
-        params.schema.colours.push_back( "blue" );
-        params.schema.colours.push_back( "green" );
-        params.schema.colours.push_back( "yellow" );
-        params.schema.uniqueColours = true;
+        params.m_schema.m_factions.push_back( "arm" );
+        params.m_schema.m_factions.push_back( "core" );
+        params.m_schema.m_colours.push_back( "red" );
+        params.m_schema.m_colours.push_back( "blue" );
+        params.m_schema.m_colours.push_back( "green" );
+        params.m_schema.m_colours.push_back( "yellow" );
+        params.m_schema.m_uniqueColours = true;
 
-        rules.minPlayers = 2;
-        rules.countdownInSecs = 3;
-        rules.voteDurationInSecs = 30;
-        rules.requireAllReady = true;
-        rules.allowForceStart = true;
-        rules.startByVote = true;
-        rules.closeWhenHostLeaves = false;
+        rules.m_minPlayers = 2;
+        rules.m_countdownInSecs = 3;
+        rules.m_voteDurationInSecs = 30;
+        rules.m_requireAllReady = true;
+        rules.m_allowForceStart = true;
+        rules.m_startByVote = true;
+        rules.m_closeWhenHostLeaves = false;
     }
 
     ~CLobbyFixture()
@@ -184,7 +184,7 @@ class CLobbyFixture
         GUCEF::CORE::CFutureResult future( GUCEF::CORE::TASKSTATUS_UNDEFINED );
         if ( !services[ 0 ].CreateLobby( params, future ) || !GUCEF::MULTIPLAY::CILobbyService::TryGetLobbyFromFuture( future, alice ) )
             return false;
-        lobbyId = alice->GetState().lobbyId;
+        lobbyId = alice->GetState().m_lobbyId;
         if ( !withOthers )
             return true;
 

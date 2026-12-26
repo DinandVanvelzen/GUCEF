@@ -139,9 +139,9 @@ struct SBookFixture
     MULTIPLAY::CMatchInfo NewMatch( const char* title, int holder, MULTIPLAY::TMatchStatus status, Int64 deadline = 0, bool meInvited = false, Int64 lastActivity = 0 )
     {
         MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( ids, title, true );
-        info.status = status;
+        info.m_status = status;
         if ( meInvited )
-            info.participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            info.m_participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
         MULTIPLAY::CMatchPackage p1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, title );
         MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( info, ids[ 0 ], p1, holder >= 0 ? &ids[ holder ] : GUCEF_NULL, status, lastActivity );
         if ( 0 != deadline )
@@ -150,16 +150,16 @@ struct SBookFixture
             preview.Sign( ids[ 0 ] );
         }
         provider->InjectMatch( info, preview, p1 );
-        packages[ info.matchId ].push_back( p1 );
-        infos[ info.matchId ] = info;
+        packages[ info.m_matchId ].push_back( p1 );
+        infos[ info.m_matchId ] = info;
         return info;
     }
 
     /** The next revision of a match, played by the issuer, injected at the provider; returns the preview and package made */
     void Play( const MULTIPLAY::CMatchInfo& info, int issuer, int holder, MULTIPLAY::TMatchStatus status, MULTIPLAY::CMatchPreview* previewOut = GUCEF_NULL, MULTIPLAY::CMatchPackage* packageOut = GUCEF_NULL, Int64 lastActivity = 0 )
     {
-        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.matchId ];
-        MULTIPLAY::CMatchPackage next = TESTFW::MakeTestPackage( list.back().revision + 1, &list.back(), ( info.title + CORE::UInt32ToString( list.back().revision + 1 ) ).C_String() );
+        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.m_matchId ];
+        MULTIPLAY::CMatchPackage next = TESTFW::MakeTestPackage( list.back().revision + 1, &list.back(), ( info.m_title + CORE::UInt32ToString( list.back().revision + 1 ) ).C_String() );
         MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( info, ids[ issuer ], next, holder >= 0 ? &ids[ holder ] : GUCEF_NULL, status, lastActivity );
         provider->InjectTurn( preview, next );
         list.push_back( next );
@@ -170,7 +170,7 @@ struct SBookFixture
     /** A preview and package of the next revision as the local player would hand it over, not injected */
     void MakeMyTurn( const MULTIPLAY::CMatchInfo& info, int holder, MULTIPLAY::CMatchPreview& preview, MULTIPLAY::CMatchPackage& package )
     {
-        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.matchId ];
+        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.m_matchId ];
         package = TESTFW::MakeTestPackage( list.back().revision + 1, &list.back(), "my turn" );
         preview = TESTFW::MakeTestPreview( info, ids[ 0 ], package, &ids[ holder ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
     }
@@ -261,20 +261,20 @@ PerformMatchBookTests( void )
 
             // by deadline, the nearest first, those without a deadline last
             REQUIRE_TRUE( 3 == yourTurn.size() );
-            ASSERT_TRUE( "M5" == yourTurn[ 0 ].info.title && "M8" == yourTurn[ 1 ].info.title && "M1" == yourTurn[ 2 ].info.title );
-            ASSERT_TRUE( "M2" == theirTurn[ 0 ].info.title );
+            ASSERT_TRUE( "M5" == yourTurn[ 0 ].info.m_title && "M8" == yourTurn[ 1 ].info.m_title && "M1" == yourTurn[ 2 ].info.m_title );
+            ASSERT_TRUE( "M2" == theirTurn[ 0 ].info.m_title );
             ASSERT_TRUE( f.book.GetGroupOf( yourTurn[ 0 ] ) == MULTIPLAY::MATCHGROUP_YOUR_TURN );
 
             // the invitation is told once, a match where I am invited is not my turn
-            ASSERT_TRUE( 1 == f.recorder.invites.size() && m6.matchId == f.recorder.invites[ 0 ] );
+            ASSERT_TRUE( 1 == f.recorder.invites.size() && m6.m_matchId == f.recorder.invites[ 0 ] );
             ASSERT_TRUE( 3 == f.recorder.yourTurn.size() );
 
             // pinned ones come first, archived ones are left out
-            ASSERT_TRUE( f.book.SetPinned( m1.matchId, true ) );
+            ASSERT_TRUE( f.book.SetPinned( m1.m_matchId, true ) );
             yourTurn.clear();
             f.book.GetGroup( MULTIPLAY::MATCHGROUP_YOUR_TURN, yourTurn );
-            ASSERT_TRUE( "M1" == yourTurn[ 0 ].info.title );
-            ASSERT_TRUE( f.book.SetArchived( m8.matchId, true ) );
+            ASSERT_TRUE( "M1" == yourTurn[ 0 ].info.m_title );
+            ASSERT_TRUE( f.book.SetArchived( m8.m_matchId, true ) );
             yourTurn.clear();
             f.book.GetGroup( MULTIPLAY::MATCHGROUP_YOUR_TURN, yourTurn );
             ASSERT_TRUE( 2 == yourTurn.size() && 2 == f.book.GetYourTurnCount() );
@@ -303,20 +303,20 @@ PerformMatchBookTests( void )
             SBookFixture f;
             REQUIRE_TRUE( f.Setup( GUCEF_NULL ) );
             MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( f.ids, "Forming", true );
-            info.status = MULTIPLAY::MATCHSTATUS_FORMING;
+            info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
             MULTIPLAY::CMatchPackage p1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "Forming" );
             MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( info, f.ids[ 0 ], p1, &f.ids[ 0 ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
             f.provider->InjectMatch( info, preview, p1 );
             REQUIRE_TRUE( f.book.Start() );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( info.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( info.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHGROUP_FORMING_OR_INVITED == f.book.GetGroupOf( entry ) && 0 == f.book.GetYourTurnCount() && 0 == f.recorder.yourTurn.size() );
 
             // everybody answered: the same turn is the player's now, told once
             MULTIPLAY::CMatchInfo active = info;
-            active.status = MULTIPLAY::MATCHSTATUS_ACTIVE;
+            active.m_status = MULTIPLAY::MATCHSTATUS_ACTIVE;
             f.provider->RaiseUpdated( UpdateOf( active, preview ) );
-            REQUIRE_TRUE( f.book.GetEntry( info.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( info.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHGROUP_YOUR_TURN == f.book.GetGroupOf( entry ) && 1 == f.book.GetYourTurnCount() && 1 == f.recorder.yourTurn.size() );
         }
         catch( ... )
@@ -334,11 +334,11 @@ PerformMatchBookTests( void )
             f.provider->SetDuplicateEvents( 3 );
             MULTIPLAY::CMatchInfo m = f.NewMatch( "M", 0, MULTIPLAY::MATCHSTATUS_ACTIVE );
             REQUIRE_TRUE( f.book.Start() );
-            ASSERT_TRUE( 1 == f.recorder.yourTurn.size() && 1 == f.recorder.CountYourTurn( m.matchId, 1 ) );
+            ASSERT_TRUE( 1 == f.recorder.yourTurn.size() && 1 == f.recorder.CountYourTurn( m.m_matchId, 1 ) );
             ASSERT_TRUE( 1 == f.recorder.added );
             f.book.RefreshAll();
             f.book.RefreshAll();
-            f.book.Refresh( m.matchId );
+            f.book.Refresh( m.m_matchId );
             ASSERT_TRUE( 1 == f.recorder.yourTurn.size() );
 
             // I hand over my turn, bob plays, and it is mine again: revision 3 raises it once
@@ -346,25 +346,25 @@ PerformMatchBookTests( void )
             MULTIPLAY::CMatchPackage myPackage;
             f.MakeMyTurn( m, 1, myPreview, myPackage );
             CORE::CFutureResult future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m.matchId, myPreview, myPackage, future ) );
+            REQUIRE_TRUE( f.book.Submit( m.m_matchId, myPreview, myPackage, future ) );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( 2 == entry.preview.revision && 0 == entry.yourTurnSince && 0 == f.book.GetYourTurnCount() );
-            f.packages[ m.matchId ].push_back( myPackage );
+            f.packages[ m.m_matchId ].push_back( myPackage );
             f.Play( m, 1, 0, MULTIPLAY::MATCHSTATUS_ACTIVE );
             f.book.RefreshAll();
             f.book.RefreshAll();
-            ASSERT_TRUE( 2 == f.recorder.yourTurn.size() && 1 == f.recorder.CountYourTurn( m.matchId, 3 ) );
+            ASSERT_TRUE( 2 == f.recorder.yourTurn.size() && 1 == f.recorder.CountYourTurn( m.m_matchId, 3 ) );
 
             // a new revision while it is still my turn is a new event, and the turn has been mine since the first
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             Int64 since = entry.yourTurnSince;
             ASSERT_TRUE( 0 != since );
             f.clock.AdvanceMs( 60000 );
             f.Play( m, 2, 0, MULTIPLAY::MATCHSTATUS_ACTIVE );
             f.book.RefreshAll();
-            ASSERT_TRUE( 3 == f.recorder.yourTurn.size() && 1 == f.recorder.CountYourTurn( m.matchId, 4 ) );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            ASSERT_TRUE( 3 == f.recorder.yourTurn.size() && 1 == f.recorder.CountYourTurn( m.m_matchId, 4 ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( since == entry.yourTurnSince && 4 == entry.notifiedRevision );
         }
         catch( ... )
@@ -382,58 +382,58 @@ PerformMatchBookTests( void )
             MULTIPLAY::CMatchInfo m = f.NewMatch( "M", 1, MULTIPLAY::MATCHSTATUS_ACTIVE );
             REQUIRE_TRUE( f.book.Start() );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             MULTIPLAY::CMatchPreview r1 = entry.preview;
             MULTIPLAY::CMatchPreview r2, r3;
             f.Play( m, 1, 0, MULTIPLAY::MATCHSTATUS_ACTIVE, &r2 );
             f.book.RefreshAll();
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) && 2 == entry.preview.revision );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) && 2 == entry.preview.revision );
             UInt32 changed = f.recorder.changed;
 
             // revision 1 again, late
             f.provider->RaiseUpdated( UpdateOf( m, r1 ) );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( 2 == entry.preview.revision && changed == f.recorder.changed );
             // revision 2 again
             f.provider->RaiseUpdated( UpdateOf( m, r2 ) );
             ASSERT_TRUE( changed == f.recorder.changed );
             // another signed revision 2 by the same signer: the first one accepted stays
-            MULTIPLAY::CMatchPackage other = TESTFW::MakeTestPackage( 2, &f.packages[ m.matchId ][ 0 ], "equivocation" );
+            MULTIPLAY::CMatchPackage other = TESTFW::MakeTestPackage( 2, &f.packages[ m.m_matchId ][ 0 ], "equivocation" );
             MULTIPLAY::CMatchPreview conflicting = TESTFW::MakeTestPreview( m, f.ids[ 1 ], other, &f.ids[ 2 ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
             f.provider->RaiseUpdated( UpdateOf( m, conflicting ) );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( r2.packageSha256 == entry.preview.packageSha256 && changed == f.recorder.changed );
             // a preview that is outside its limits, with no match id, or of an info of another match
             MULTIPLAY::CMatchPreview junk = r2;
             junk.revision = 9;
             junk.matchId = "nonsense";
             f.provider->RaiseUpdated( UpdateOf( m, junk ) );
-            junk.matchId = m.matchId;
+            junk.matchId = m.m_matchId;
             junk.summary = CORE::CString( "x" );
             for ( int i=0; i<200; ++i ) junk.summary += "x";
             f.provider->RaiseUpdated( UpdateOf( m, junk ) );
             MULTIPLAY::CMatchInfo otherInfo = m;
-            otherInfo.matchId = MULTIPLAY::CMatchId::Generate();
+            otherInfo.m_matchId = MULTIPLAY::CMatchId::Generate();
             junk = r2;
             junk.revision = 9;
             f.provider->RaiseUpdated( UpdateOf( otherInfo, junk ) );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( 2 == entry.preview.revision && 1 == f.book.GetEntryCount() && changed == f.recorder.changed );
 
             // a newer one with a cursor and the info with a changed participant
             f.Play( m, 0, 2, MULTIPLAY::MATCHSTATUS_ACTIVE, &r3 );
             MULTIPLAY::CMatchUpdate update = UpdateOf( m, r3 );
             update.cursor = "uid=77";
-            update.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER;
+            update.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER;
             f.provider->RaiseUpdated( update );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
-            ASSERT_TRUE( 3 == entry.preview.revision && "uid=77" == entry.cursor && MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER == entry.info.participants[ 2 ].status );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
+            ASSERT_TRUE( 3 == entry.preview.revision && "uid=77" == entry.cursor && MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER == entry.info.m_participants[ 2 ].status );
             ASSERT_TRUE( changed + 1 == f.recorder.changed );
             // the info changed without a newer preview is a change too
-            update.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_DROPPED;
+            update.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_DROPPED;
             f.provider->RaiseUpdated( update );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
-            ASSERT_TRUE( 3 == entry.preview.revision && MULTIPLAY::MATCHPARTICIPANT_DROPPED == entry.info.participants[ 2 ].status && changed + 2 == f.recorder.changed );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
+            ASSERT_TRUE( 3 == entry.preview.revision && MULTIPLAY::MATCHPARTICIPANT_DROPPED == entry.info.m_participants[ 2 ].status && changed + 2 == f.recorder.changed );
         }
         catch( ... )
         {
@@ -461,18 +461,18 @@ PerformMatchBookTests( void )
             REQUIRE_TRUE( f.book.Start() );
             ASSERT_TRUE( second->IsStarted() && 1 == second->refreshAllCount );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( "fake" == entry.providerName );
-            CORE::CString path = f.book.GetStore().GetRecordPath( m.matchId );
+            CORE::CString path = f.book.GetStore().GetRecordPath( m.m_matchId );
             ASSERT_TRUE( CORE::FileExists( path ) );
 
             // the other provider says it is gone: it does not carry it
-            second->RaiseRemoved( m.matchId );
+            second->RaiseRemoved( m.m_matchId );
             ASSERT_TRUE( 1 == f.book.GetEntryCount() && CORE::FileExists( path ) && 0 == f.recorder.removed );
-            f.provider->InjectRemoval( m.matchId );
+            f.provider->InjectRemoval( m.m_matchId );
             f.book.RefreshAll();
             ASSERT_TRUE( 0 == f.book.GetEntryCount() && !CORE::FileExists( path ) && 1 == f.recorder.removed );
-            ASSERT_FALSE( f.book.GetEntry( m.matchId, entry ) );
+            ASSERT_FALSE( f.book.GetEntry( m.m_matchId, entry ) );
 
             // the end of a match is told when it is seen, not when it is first met
             MULTIPLAY::CMatchInfo m2 = f.NewMatch( "M2", 1, MULTIPLAY::MATCHSTATUS_ACTIVE );
@@ -482,14 +482,14 @@ PerformMatchBookTests( void )
             f.Play( m2, 1, -1, MULTIPLAY::MATCHSTATUS_FINISHED );
             f.book.RefreshAll();
             f.book.RefreshAll();
-            ASSERT_TRUE( 1 == f.recorder.finished.size() && m2.matchId == f.recorder.finished[ 0 ] );
+            ASSERT_TRUE( 1 == f.recorder.finished.size() && m2.m_matchId == f.recorder.finished[ 0 ] );
             MULTIPLAY::TMatchEntryVector finished;
             f.book.GetGroup( MULTIPLAY::MATCHGROUP_FINISHED, finished );
             ASSERT_TRUE( 2 == finished.size() );
-            ASSERT_TRUE( f.book.RemoveMatch( done.matchId ) );
+            ASSERT_TRUE( f.book.RemoveMatch( done.m_matchId ) );
             finished.clear();
             f.book.GetGroup( MULTIPLAY::MATCHGROUP_FINISHED, finished );
-            ASSERT_TRUE( 1 == finished.size() && m2.matchId == finished[ 0 ].preview.matchId );
+            ASSERT_TRUE( 1 == finished.size() && m2.m_matchId == finished[ 0 ].preview.matchId );
         }
         catch( ... )
         {
@@ -506,24 +506,24 @@ PerformMatchBookTests( void )
             MULTIPLAY::CMatchInfo m = f.NewMatch( "M", 1, MULTIPLAY::MATCHSTATUS_ACTIVE );
             REQUIRE_TRUE( f.book.Start() );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( entry.unseen && 0 == entry.lastSeenRevision );
-            ASSERT_TRUE( f.book.OpenMatch( m.matchId ) && 1 == f.recorder.opened );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
-            ASSERT_TRUE( !entry.unseen && 1 == entry.lastSeenRevision && m.matchId == f.book.GetOpenMatchId() );
+            ASSERT_TRUE( f.book.OpenMatch( m.m_matchId ) && 1 == f.recorder.opened );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
+            ASSERT_TRUE( !entry.unseen && 1 == entry.lastSeenRevision && m.m_matchId == f.book.GetOpenMatchId() );
             // a revision that arrives while the match is open is seen
             f.Play( m, 1, 2, MULTIPLAY::MATCHSTATUS_ACTIVE );
             f.book.RefreshAll();
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( !entry.unseen && 2 == entry.lastSeenRevision );
             // after it is closed the next one is not
             f.book.CloseMatch();
             f.Play( m, 2, 1, MULTIPLAY::MATCHSTATUS_ACTIVE );
             f.book.RefreshAll();
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( entry.unseen && 2 == entry.lastSeenRevision && 3 == entry.preview.revision );
-            ASSERT_TRUE( f.book.MarkSeen( m.matchId ) );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            ASSERT_TRUE( f.book.MarkSeen( m.m_matchId ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( !entry.unseen && 3 == entry.lastSeenRevision );
             ASSERT_FALSE( f.book.OpenMatch( "3f2504e0-4f89-41d3-9a0c-0305e82c3301" ) );
         }
@@ -557,14 +557,14 @@ PerformMatchBookTests( void )
                 f.book.RefreshAll();
 
                 CORE::CString next;
-                const CORE::CString& first = serverClock ? c.matchId : a.matchId;
-                const CORE::CString& second = serverClock ? a.matchId : b.matchId;
-                const CORE::CString& third = serverClock ? b.matchId : c.matchId;
+                const CORE::CString& first = serverClock ? c.m_matchId : a.m_matchId;
+                const CORE::CString& second = serverClock ? a.m_matchId : b.m_matchId;
+                const CORE::CString& third = serverClock ? b.m_matchId : c.m_matchId;
                 ASSERT_TRUE( f.book.GetNextYourTurn( CORE::CString::Empty, next ) && first == next );
                 ASSERT_TRUE( f.book.GetNextYourTurn( first, next ) && second == next );
                 ASSERT_TRUE( f.book.GetNextYourTurn( second, next ) && first == next );
                 MULTIPLAY::CMatchEntry entry;
-                REQUIRE_TRUE( f.book.GetEntry( a.matchId, entry ) );
+                REQUIRE_TRUE( f.book.GetEntry( a.m_matchId, entry ) );
                 ASSERT_TRUE( ( serverClock ? base - 1000 : base ) == entry.yourTurnSince );
 
                 // having played the first, the next is the second; archived ones are not offered
@@ -606,16 +606,16 @@ PerformMatchBookTests( void )
                 m1 = f.NewMatch( "M1", 0, MULTIPLAY::MATCHSTATUS_ACTIVE );
                 m2 = f.NewMatch( "M2", 1, MULTIPLAY::MATCHSTATUS_ACTIVE );
                 REQUIRE_TRUE( f.book.Start() );
-                m1Package = f.packages[ m1.matchId ][ 0 ];
-                ASSERT_TRUE( f.book.SetMuted( m1.matchId, true ) && f.book.SetPinned( m1.matchId, true ) && f.book.SetArchived( m2.matchId, true ) );
-                ASSERT_TRUE( f.book.OpenMatch( m2.matchId ) );
+                m1Package = f.packages[ m1.m_matchId ][ 0 ];
+                ASSERT_TRUE( f.book.SetMuted( m1.m_matchId, true ) && f.book.SetPinned( m1.m_matchId, true ) && f.book.SetArchived( m2.m_matchId, true ) );
+                ASSERT_TRUE( f.book.OpenMatch( m2.m_matchId ) );
                 MULTIPLAY::CMatchEntry entry;
-                REQUIRE_TRUE( f.book.GetEntry( m1.matchId, entry ) );
+                REQUIRE_TRUE( f.book.GetEntry( m1.m_matchId, entry ) );
                 // one file per match, named by the match id, nothing else in the directory
                 CORE::CString::StringVector names = ListFiles( dir );
                 ASSERT_TRUE( 2 == names.size() );
                 for ( size_t i=0; i<names.size(); ++i )
-                    ASSERT_TRUE( names[ i ] == ( m1.matchId + ".json" ) || names[ i ] == ( m2.matchId + ".json" ) );
+                    ASSERT_TRUE( names[ i ] == ( m1.m_matchId + ".json" ) || names[ i ] == ( m2.m_matchId + ".json" ) );
             }
             {
                 SBookFixture g;
@@ -625,7 +625,7 @@ PerformMatchBookTests( void )
                 ASSERT_TRUE( 2 == g.book.GetEntryCount() && 2 == g.recorder.added );
                 ASSERT_TRUE( 0 == g.recorder.yourTurn.size() );
                 MULTIPLAY::CMatchEntry e1, e2;
-                REQUIRE_TRUE( g.book.GetEntry( m1.matchId, e1 ) && g.book.GetEntry( m2.matchId, e2 ) );
+                REQUIRE_TRUE( g.book.GetEntry( m1.m_matchId, e1 ) && g.book.GetEntry( m2.m_matchId, e2 ) );
                 ASSERT_TRUE( e1.muted && e1.pinned && !e1.archived && e2.archived && !e2.muted );
                 ASSERT_TRUE( 1 == e1.notifiedRevision && 0 != e1.yourTurnSince && e1.hasInfo && e1.info.GetDigest() == m1.GetDigest() );
                 ASSERT_TRUE( e1.preview.VerifySignature() && 1 == e2.lastSeenRevision && !e2.unseen && e1.unseen );
@@ -658,14 +658,14 @@ PerformMatchBookTests( void )
 
             // a changed record is written to its temporary file; the process dies before the rename
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( a.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( a.m_matchId, entry ) );
             MULTIPLAY::CMatchEntry changed = entry;
             changed.muted = true;
             changed.lastSeenRevision = 77;
             REQUIRE_TRUE( store.WriteTemporary( changed ) );
-            ASSERT_TRUE( CORE::FileExists( store.GetTemporaryPath( a.matchId ) ) && CORE::FileExists( store.GetRecordPath( a.matchId ) ) );
+            ASSERT_TRUE( CORE::FileExists( store.GetTemporaryPath( a.m_matchId ) ) && CORE::FileExists( store.GetRecordPath( a.m_matchId ) ) );
             MULTIPLAY::CMatchEntry loaded;
-            REQUIRE_TRUE( store.Load( a.matchId, loaded ) );
+            REQUIRE_TRUE( store.Load( a.m_matchId, loaded ) );
             ASSERT_TRUE( !loaded.muted && 77 != loaded.lastSeenRevision );
 
             // a temporary file that is half written, for a match that has no record yet
@@ -676,7 +676,7 @@ PerformMatchBookTests( void )
             CORE::CString corrupt = CORE::CombinePath( dir, MULTIPLAY::CMatchId::Generate() + ".json" );
             REQUIRE_TRUE( CORE::WriteStringAsTextFile( corrupt, "{ this is not json", true ) );
             CORE::CString misnamed = CORE::CombinePath( dir, MULTIPLAY::CMatchId::Generate() + ".json" );
-            REQUIRE_TRUE( CORE::CopyFile( store.GetRecordPath( b.matchId ), misnamed, true ) );
+            REQUIRE_TRUE( CORE::CopyFile( store.GetRecordPath( b.m_matchId ), misnamed, true ) );
             REQUIRE_TRUE( CORE::WriteStringAsTextFile( CORE::CombinePath( dir, "notes.txt" ), "hello", true ) );
             REQUIRE_TRUE( CORE::WriteStringAsTextFile( CORE::CombinePath( dir, "../escape.json" ), "{}", true ) || true );
 
@@ -685,7 +685,7 @@ PerformMatchBookTests( void )
             UInt32 skipped = 0;
             REQUIRE_TRUE( store.LoadAll( entries, &skipped ) );
             ASSERT_TRUE( 2 == entries.size() && 2 == skipped );
-            ASSERT_FALSE( CORE::FileExists( store.GetTemporaryPath( a.matchId ) ) );
+            ASSERT_FALSE( CORE::FileExists( store.GetTemporaryPath( a.m_matchId ) ) );
             ASSERT_FALSE( CORE::FileExists( halfTemp ) );
             ASSERT_TRUE( CORE::FileExists( corrupt ) && CORE::FileExists( misnamed ) );
             for ( size_t i=0; i<entries.size(); ++i )
@@ -694,18 +694,18 @@ PerformMatchBookTests( void )
 
             // the rename completed: the new record
             REQUIRE_TRUE( store.WriteTemporary( changed ) );
-            REQUIRE_TRUE( store.Commit( a.matchId ) );
-            REQUIRE_TRUE( store.Load( a.matchId, loaded ) );
+            REQUIRE_TRUE( store.Commit( a.m_matchId ) );
+            REQUIRE_TRUE( store.Load( a.m_matchId, loaded ) );
             ASSERT_TRUE( loaded.muted && 77 == loaded.lastSeenRevision );
-            ASSERT_FALSE( CORE::FileExists( store.GetTemporaryPath( a.matchId ) ) );
-            ASSERT_FALSE( store.Commit( a.matchId ) );
+            ASSERT_FALSE( CORE::FileExists( store.GetTemporaryPath( a.m_matchId ) ) );
+            ASSERT_FALSE( store.Commit( a.m_matchId ) );
 
             // nothing from outside is a path: bad ids give no path
             ASSERT_TRUE( store.GetRecordPath( "../../etc/passwd" ).IsNULLOrEmpty() && store.GetRecordPath( "" ).IsNULLOrEmpty() );
             MULTIPLAY::CMatchEntry bad = changed;
             bad.preview.matchId = "../x";
             ASSERT_FALSE( store.Save( bad ) );
-            ASSERT_TRUE( store.Remove( b.matchId ) && !CORE::FileExists( store.GetRecordPath( b.matchId ) ) );
+            ASSERT_TRUE( store.Remove( b.m_matchId ) && !CORE::FileExists( store.GetRecordPath( b.m_matchId ) ) );
 
             // without a directory or a codec nothing is saved and nothing breaks
             MULTIPLAY::CMatchStore nowhere;
@@ -734,25 +734,25 @@ PerformMatchBookTests( void )
             f.MakeMyTurn( m, 1, myPreview, myPackage );
 
             CORE::CFutureResult future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m.matchId, myPreview, myPackage, future ) );
+            REQUIRE_TRUE( f.book.Submit( m.m_matchId, myPreview, myPackage, future ) );
             MULTIPLAY::CMatchOperationResult result;
             REQUIRE_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
             ASSERT_TRUE( MULTIPLAY::MATCHOPERATION_OK == result.status && 1 == f.provider->submitCount );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
-            ASSERT_TRUE( 2 == entry.preview.revision && 0 == f.book.GetYourTurnCount() && 2 == f.provider->GetLatestRevision( m.matchId ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
+            ASSERT_TRUE( 2 == entry.preview.revision && 0 == f.book.GetYourTurnCount() && 2 == f.provider->GetLatestRevision( m.m_matchId ) );
             UInt32 changes = f.recorder.changed;
 
             // the answer was lost and the player sends it again: OK, and nothing changes
             future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m.matchId, myPreview, myPackage, future ) );
+            REQUIRE_TRUE( f.book.Submit( m.m_matchId, myPreview, myPackage, future ) );
             REQUIRE_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
             ASSERT_TRUE( MULTIPLAY::MATCHOPERATION_OK == result.status && 2 == f.provider->submitCount && changes == f.recorder.changed );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( 2 == entry.preview.revision );
 
             // meanwhile bob and carol played; the book has not heard of it. My next submit names the revision the book knows
-            f.packages[ m.matchId ].push_back( myPackage );
+            f.packages[ m.m_matchId ].push_back( myPackage );
             f.Play( m, 1, 2, MULTIPLAY::MATCHSTATUS_ACTIVE );
             f.Play( m, 2, 0, MULTIPLAY::MATCHSTATUS_ACTIVE );
             MULTIPLAY::CMatchPreview latePreview;
@@ -764,12 +764,12 @@ PerformMatchBookTests( void )
             latePreview.packageSha256 = latePackage.sha256;
             latePreview.Sign( f.ids[ 0 ] );
             future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m.matchId, latePreview, latePackage, future ) );
+            REQUIRE_TRUE( f.book.Submit( m.m_matchId, latePreview, latePackage, future ) );
             REQUIRE_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
             ASSERT_TRUE( MULTIPLAY::MATCHOPERATION_STALE == result.status && result.hasPreview && 4 == result.preview.revision );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
-            ASSERT_TRUE( 4 == entry.preview.revision && 1 == f.book.GetYourTurnCount() && 1 == f.recorder.CountYourTurn( m.matchId, 4 ) );
-            ASSERT_TRUE( 4 == f.provider->GetLatestRevision( m.matchId ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
+            ASSERT_TRUE( 4 == entry.preview.revision && 1 == f.book.GetYourTurnCount() && 1 == f.recorder.CountYourTurn( m.m_matchId, 4 ) );
+            ASSERT_TRUE( 4 == f.provider->GetLatestRevision( m.m_matchId ) );
 
             // a revision that does not follow what the provider has is rejected, and nothing is merged
             f.MakeMyTurn( m, 1, latePreview, latePackage );
@@ -778,16 +778,16 @@ PerformMatchBookTests( void )
             latePreview.packageSha256 = latePackage.sha256;
             latePreview.Sign( f.ids[ 0 ] );
             future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m.matchId, latePreview, latePackage, future ) );
+            REQUIRE_TRUE( f.book.Submit( m.m_matchId, latePreview, latePackage, future ) );
             REQUIRE_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
             ASSERT_TRUE( MULTIPLAY::MATCHOPERATION_REJECTED == result.status && !result.reason.IsNULLOrEmpty() );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( 4 == entry.preview.revision );
 
             // a match the book does not know cannot be submitted to
             future = NoFuture();
             ASSERT_FALSE( f.book.Submit( MULTIPLAY::CMatchId::Generate(), latePreview, latePackage, future ) );
-            ASSERT_FALSE( f.book.Submit( m.matchId, MULTIPLAY::CMatchPreview(), latePackage, future ) );
+            ASSERT_FALSE( f.book.Submit( m.m_matchId, MULTIPLAY::CMatchPreview(), latePackage, future ) );
         }
         catch( ... )
         {
@@ -812,34 +812,34 @@ PerformMatchBookTests( void )
             // a scripted failure: the future fails, the entry stays, the next try works
             f.provider->FailNext( TESTFW::FAKEMATCHOP_SUBMIT, 1 );
             CORE::CFutureResult future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m.matchId, myPreview, myPackage, future ) );
+            REQUIRE_TRUE( f.book.Submit( m.m_matchId, myPreview, myPackage, future ) );
             ASSERT_TRUE( future.IsReady() || future.HasNoFuture() );
             ASSERT_FALSE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
-            REQUIRE_TRUE( f.book.GetEntry( m.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m.m_matchId, entry ) );
             ASSERT_TRUE( 1 == entry.preview.revision && 1 == f.book.GetYourTurnCount() );
             future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m.matchId, myPreview, myPackage, future ) );
+            REQUIRE_TRUE( f.book.Submit( m.m_matchId, myPreview, myPackage, future ) );
             ASSERT_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
 
             // a delay: the call completes when the provider is ticked, in the order the calls were made
             MULTIPLAY::CMatchInfo m2 = f.NewMatch( "M2", 0, MULTIPLAY::MATCHSTATUS_ACTIVE );
             f.book.RefreshAll();
-            f.packages[ m.matchId ].push_back( myPackage );
+            f.packages[ m.m_matchId ].push_back( myPackage );
             f.provider->SetDelayTicks( 2 );
             MULTIPLAY::CMatchPreview p2;
             MULTIPLAY::CMatchPackage k2;
             f.MakeMyTurn( m2, 2, p2, k2 );
             future = NoFuture();
-            REQUIRE_TRUE( f.book.Submit( m2.matchId, p2, k2, future ) );
+            REQUIRE_TRUE( f.book.Submit( m2.m_matchId, p2, k2, future ) );
             ASSERT_FALSE( future.IsReady() );
             ASSERT_TRUE( 1 == f.provider->GetPendingCount() );
-            REQUIRE_TRUE( f.book.GetEntry( m2.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m2.m_matchId, entry ) );
             ASSERT_TRUE( 1 == entry.preview.revision );
             f.provider->Tick();
             ASSERT_FALSE( future.IsReady() );
             f.provider->Tick();
             ASSERT_TRUE( future.IsReady() && MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
-            REQUIRE_TRUE( f.book.GetEntry( m2.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m2.m_matchId, entry ) );
             ASSERT_TRUE( 2 == entry.preview.revision );
             f.provider->SetDelayTicks( 0 );
 
@@ -853,7 +853,7 @@ PerformMatchBookTests( void )
             f.provider->SetOnline( true );
             ASSERT_TRUE( asked + 2 == f.provider->refreshAllCount );
             ASSERT_TRUE( 3 == f.book.GetEntryCount() );
-            REQUIRE_TRUE( f.book.GetEntry( m3.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( m3.m_matchId, entry ) );
 
             // errors reported by the provider reach the book
             UInt32 problems = f.recorder.problems;
@@ -862,11 +862,11 @@ PerformMatchBookTests( void )
 
             // fetch gives the package of a revision, or says it is not there
             future = NoFuture();
-            REQUIRE_TRUE( f.book.Fetch( m3.matchId, 1, future ) );
+            REQUIRE_TRUE( f.book.Fetch( m3.m_matchId, 1, future ) );
             REQUIRE_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
             ASSERT_TRUE( MULTIPLAY::MATCHOPERATION_OK == result.status && result.hasPackage && result.package.IsConsistent() && 1 == result.package.revision );
             future = NoFuture();
-            REQUIRE_TRUE( f.book.Fetch( m3.matchId, 9, future ) );
+            REQUIRE_TRUE( f.book.Fetch( m3.m_matchId, 9, future ) );
             REQUIRE_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) );
             ASSERT_TRUE( MULTIPLAY::MATCHOPERATION_NOT_FOUND == result.status && !result.hasPackage );
         }
@@ -897,13 +897,13 @@ PerformMatchBookTests( void )
             ASSERT_TRUE( 1 == f.provider->refreshAllCount && 0 == f.provider->refreshCount );
 
             // the open match is refreshed every 15 seconds, the rest every 5 minutes
-            REQUIRE_TRUE( f.book.OpenMatch( m.matchId ) );
+            REQUIRE_TRUE( f.book.OpenMatch( m.m_matchId ) );
             f.clock.AdvanceMs( 14000 );
             f.book.Update();
             ASSERT_TRUE( 0 == f.provider->refreshCount );
             f.clock.AdvanceMs( 2000 );
             f.book.Update();
-            ASSERT_TRUE( 1 == f.provider->refreshCount && m.matchId == f.provider->lastRefreshedMatchId && 1 == f.provider->refreshAllCount );
+            ASSERT_TRUE( 1 == f.provider->refreshCount && m.m_matchId == f.provider->lastRefreshedMatchId && 1 == f.provider->refreshAllCount );
             f.book.Update();
             ASSERT_TRUE( 1 == f.provider->refreshCount );
             f.clock.AdvanceMs( 16000 );
@@ -937,7 +937,7 @@ PerformMatchBookTests( void )
             // a provider that cannot poll is not asked
             f.provider->SetCapabilities( 0 );
             ASSERT_FALSE( f.book.RefreshAll() );
-            ASSERT_FALSE( f.book.Refresh( m.matchId ) );
+            ASSERT_FALSE( f.book.Refresh( m.m_matchId ) );
             ASSERT_TRUE( all + 2 == f.provider->refreshAllCount );
 
             f.book.Stop();
@@ -1030,7 +1030,7 @@ PerformMatchBookTests( void )
             ASSERT_TRUE( MULTIPLAY::CMatchOperationResult::TryGetFromFuture( future, result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
             ASSERT_TRUE( 1 == f.book.GetEntryCount() && 1 == f.recorder.added );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( info.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( info.m_matchId, entry ) );
             ASSERT_TRUE( entry.hasInfo && "fake" == entry.providerName && 0 == f.book.GetYourTurnCount() );
         }
         catch( ... )
@@ -1057,52 +1057,52 @@ PerformMatchBookTests( void )
                 REQUIRE_TRUE( f.book.Start() );
 
                 MULTIPLAY::CMatchEntry entry;
-                REQUIRE_TRUE( f.book.GetEntry( m1.matchId, entry ) );
+                REQUIRE_TRUE( f.book.GetEntry( m1.m_matchId, entry ) );
                 ASSERT_TRUE( entry.localTitle.IsNULLOrEmpty() && "Shared name" == entry.GetDisplayTitle() );
 
                 // setting it raises a flags change for that match only, and an unknown match is refused
                 const UInt32 flagsBefore = f.recorder.flags;
                 ASSERT_FALSE( f.book.SetLocalTitle( "3f2504e0-4f89-41d3-9a0c-0305e82c3301", "x" ) );
                 ASSERT_TRUE( flagsBefore == f.recorder.flags );
-                ASSERT_TRUE( f.book.SetLocalTitle( m1.matchId, "Friday game" ) );
+                ASSERT_TRUE( f.book.SetLocalTitle( m1.m_matchId, "Friday game" ) );
                 ASSERT_TRUE( flagsBefore + 1 == f.recorder.flags );
-                REQUIRE_TRUE( f.book.GetEntry( m1.matchId, entry ) );
-                ASSERT_TRUE( "Friday game" == entry.localTitle && "Friday game" == entry.GetDisplayTitle() && "Shared name" == entry.info.title );
+                REQUIRE_TRUE( f.book.GetEntry( m1.m_matchId, entry ) );
+                ASSERT_TRUE( "Friday game" == entry.localTitle && "Friday game" == entry.GetDisplayTitle() && "Shared name" == entry.info.m_title );
 
                 // the same name again is not a change
-                ASSERT_TRUE( f.book.SetLocalTitle( m1.matchId, "Friday game" ) );
+                ASSERT_TRUE( f.book.SetLocalTitle( m1.m_matchId, "Friday game" ) );
                 ASSERT_TRUE( flagsBefore + 1 == f.recorder.flags );
 
                 // the other match is untouched
-                REQUIRE_TRUE( f.book.GetEntry( m2.matchId, entry ) );
+                REQUIRE_TRUE( f.book.GetEntry( m2.m_matchId, entry ) );
                 ASSERT_TRUE( entry.localTitle.IsNULLOrEmpty() && "Other" == entry.GetDisplayTitle() );
 
                 // a newer revision of the match from the provider keeps the player's name
                 f.Play( m1, 1, 0, MULTIPLAY::MATCHSTATUS_ACTIVE );
                 f.book.RefreshAll();
-                REQUIRE_TRUE( f.book.GetEntry( m1.matchId, entry ) );
+                REQUIRE_TRUE( f.book.GetEntry( m1.m_matchId, entry ) );
                 ASSERT_TRUE( 2 == entry.preview.revision && "Friday game" == entry.localTitle );
 
                 // the name is bounded to 64 bytes, whole characters only
                 CORE::CString longTitle;
                 for ( int i=0; i<200; ++i )
                     longTitle += "a";
-                ASSERT_TRUE( f.book.SetLocalTitle( m2.matchId, longTitle ) );
-                REQUIRE_TRUE( f.book.GetEntry( m2.matchId, entry ) );
+                ASSERT_TRUE( f.book.SetLocalTitle( m2.m_matchId, longTitle ) );
+                REQUIRE_TRUE( f.book.GetEntry( m2.m_matchId, entry ) );
                 ASSERT_TRUE( 64 == entry.localTitle.Length() );
                 CORE::CString wide;
                 for ( int i=0; i<100; ++i )
                     wide += CORE::CString( "\xC3\xA9" );     // e with an acute accent: two bytes each
-                ASSERT_TRUE( f.book.SetLocalTitle( m2.matchId, wide ) );
-                REQUIRE_TRUE( f.book.GetEntry( m2.matchId, entry ) );
+                ASSERT_TRUE( f.book.SetLocalTitle( m2.m_matchId, wide ) );
+                REQUIRE_TRUE( f.book.GetEntry( m2.m_matchId, entry ) );
                 ASSERT_TRUE( 32 == entry.localTitle.Length() && entry.localTitle == wide.SubstrToIndex( 32 ) );
 
                 // control characters are not kept, and a name of only blanks is no name
-                ASSERT_TRUE( f.book.SetLocalTitle( m2.matchId, "Two\nlines\t!" ) );
-                REQUIRE_TRUE( f.book.GetEntry( m2.matchId, entry ) );
+                ASSERT_TRUE( f.book.SetLocalTitle( m2.m_matchId, "Two\nlines\t!" ) );
+                REQUIRE_TRUE( f.book.GetEntry( m2.m_matchId, entry ) );
                 ASSERT_TRUE( "Twolines!" == entry.localTitle );
-                ASSERT_TRUE( f.book.SetLocalTitle( m2.matchId, "   " ) );
-                REQUIRE_TRUE( f.book.GetEntry( m2.matchId, entry ) );
+                ASSERT_TRUE( f.book.SetLocalTitle( m2.m_matchId, "   " ) );
+                REQUIRE_TRUE( f.book.GetEntry( m2.m_matchId, entry ) );
                 ASSERT_TRUE( entry.localTitle.IsNULLOrEmpty() && "Other" == entry.GetDisplayTitle() );
             }
             {
@@ -1112,7 +1112,7 @@ PerformMatchBookTests( void )
                 g.book.SetStoreDirectory( dir );
                 REQUIRE_TRUE( g.book.LoadFromStore() );
                 MULTIPLAY::CMatchEntry e1, e2;
-                REQUIRE_TRUE( g.book.GetEntry( m1.matchId, e1 ) && g.book.GetEntry( m2.matchId, e2 ) );
+                REQUIRE_TRUE( g.book.GetEntry( m1.m_matchId, e1 ) && g.book.GetEntry( m2.m_matchId, e2 ) );
                 ASSERT_TRUE( "Friday game" == e1.localTitle && e2.localTitle.IsNULLOrEmpty() );
             }
         }
@@ -1131,44 +1131,44 @@ PerformMatchBookTests( void )
 
             // forming: the creator waits for answers
             MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( f.ids, "Lobby", true );
-            info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            info.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            info.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
             MULTIPLAY::CMatchPackage p1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "Lobby" );
             MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( info, f.ids[ 0 ], p1, &f.ids[ 0 ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
             f.provider->InjectMatch( info, preview, p1 );
             MULTIPLAY::CMatchInfo invited = f.NewMatch( "Invited", 1, MULTIPLAY::MATCHSTATUS_FORMING, 0, true );
             MULTIPLAY::CMatchInfo watching = TESTFW::MakeTestMatchInfo( f.ids, "Watching", true );
-            watching.participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
-            watching.participants[ 0 ].statusCode = "SEED";
-            watching.participants[ 0 ].statusReason = "The map of the first turn is not the one of the settings";
+            watching.m_participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
+            watching.m_participants[ 0 ].statusCode = "SEED";
+            watching.m_participants[ 0 ].statusReason = "The map of the first turn is not the one of the settings";
             MULTIPLAY::CMatchPackage w1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "Watching" );
             MULTIPLAY::CMatchPreview wp = TESTFW::MakeTestPreview( watching, f.ids[ 1 ], w1, &f.ids[ 0 ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
             f.provider->InjectMatch( watching, wp, w1 );
             REQUIRE_TRUE( f.book.Start() );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( info.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( info.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_FORMING == f.book.GetStateOf( entry ) && MULTIPLAY::MATCHGROUP_FORMING_OR_INVITED == f.book.GetGroupOf( entry ) );
 
             // cancelled by the creator: finished for the player and not their turn, whatever the preview says
             MULTIPLAY::CMatchInfo cancelled = info;
-            cancelled.status = MULTIPLAY::MATCHSTATUS_CANCELLED;
-            cancelled.closedByUserId = f.ids[ 0 ].userId;
+            cancelled.m_status = MULTIPLAY::MATCHSTATUS_CANCELLED;
+            cancelled.m_closedByUserId = f.ids[ 0 ].userId;
             f.provider->RaiseUpdated( UpdateOf( cancelled, preview ) );
-            REQUIRE_TRUE( f.book.GetEntry( info.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( info.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_CANCELLED == f.book.GetStateOf( entry ) && MULTIPLAY::MATCHGROUP_FINISHED == f.book.GetGroupOf( entry ) );
-            ASSERT_TRUE( entry.info.closedByUserId == f.ids[ 0 ].userId && 0 == f.book.GetYourTurnCount() );
+            ASSERT_TRUE( entry.info.m_closedByUserId == f.ids[ 0 ].userId && 0 == f.book.GetYourTurnCount() );
 
             // invited: another player's match that the local player did not answer
-            REQUIRE_TRUE( f.book.GetEntry( invited.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( invited.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_INVITED == f.book.GetStateOf( entry ) );
 
             // a spectator: the player is outside the game, it is never their turn and the state says why
-            REQUIRE_TRUE( f.book.GetEntry( watching.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( watching.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_INCOMPATIBLE == f.book.GetStateOf( entry ) && MULTIPLAY::MATCHGROUP_THEIR_TURN == f.book.GetGroupOf( entry ) );
-            watching.participants[ 0 ].statusCode = GUCEF_MULTIPLAY_SPECTATOR_REASON_VOLUNTARY;
+            watching.m_participants[ 0 ].statusCode = GUCEF_MULTIPLAY_SPECTATOR_REASON_VOLUNTARY;
             f.provider->RaiseUpdated( UpdateOf( watching, wp ) );
-            REQUIRE_TRUE( f.book.GetEntry( watching.matchId, entry ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_SPECTATING == f.book.GetStateOf( entry ) && entry.info.participants[ 0 ].IsSpectator() );
+            REQUIRE_TRUE( f.book.GetEntry( watching.m_matchId, entry ) );
+            ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_SPECTATING == f.book.GetStateOf( entry ) && entry.info.m_participants[ 0 ].IsSpectator() );
             ASSERT_TRUE( CORE::CString( "SPECTATING" ) == MULTIPLAY::MatchEntryStateToString( MULTIPLAY::MATCHENTRYSTATE_SPECTATING ) );
             ASSERT_TRUE( 0 == f.book.GetYourTurnCount() );
         }
@@ -1191,32 +1191,32 @@ PerformMatchBookTests( void )
 
             // the creator's draft: a match with a status of its own, before any record exists
             MULTIPLAY::CMatchInfo draft = TESTFW::MakeTestMatchInfo( f.ids, "Friday draft", true );
-            draft.status = MULTIPLAY::MATCHSTATUS_INITIALIZING;
-            draft.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            draft.m_status = MULTIPLAY::MATCHSTATUS_INITIALIZING;
+            draft.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
             MULTIPLAY::CMatchPackage p1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "Draft" );
             MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( draft, f.ids[ 0 ], p1, &f.ids[ 0 ], MULTIPLAY::MATCHSTATUS_INITIALIZING, 0 );
             f.provider->InjectMatch( draft, preview, p1 );
             REQUIRE_TRUE( f.book.Start() );
             MULTIPLAY::CMatchEntry entry;
-            REQUIRE_TRUE( f.book.GetEntry( draft.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( draft.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_INITIALIZING == f.book.GetStateOf( entry ) && MULTIPLAY::MATCHGROUP_FORMING_OR_INVITED == f.book.GetGroupOf( entry ) && 0 == f.book.GetYourTurnCount() );
 
             // once the record exists the match is forming like any other until everybody answered
             MULTIPLAY::CMatchInfo forming = draft;
-            forming.status = MULTIPLAY::MATCHSTATUS_FORMING;
+            forming.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
             MULTIPLAY::CMatchPackage first = TESTFW::MakeTestPackage( 2, GUCEF_NULL, "Record" );
             MULTIPLAY::CMatchPreview started = TESTFW::MakeTestPreview( forming, f.ids[ 0 ], first, &f.ids[ 0 ], MULTIPLAY::MATCHSTATUS_ACTIVE, 0 );
             f.provider->RaiseUpdated( UpdateOf( forming, started ) );
-            REQUIRE_TRUE( f.book.GetEntry( draft.matchId, entry ) );
+            REQUIRE_TRUE( f.book.GetEntry( draft.m_matchId, entry ) );
             ASSERT_TRUE( MULTIPLAY::MATCHENTRYSTATE_FORMING == f.book.GetStateOf( entry ) );
 
             // and it can be written to the store and read from it with the status it had
             MULTIPLAY::CMatchInfo second = TESTFW::MakeTestMatchInfo( f.ids, "Second draft", true );
-            second.status = MULTIPLAY::MATCHSTATUS_INITIALIZING;
+            second.m_status = MULTIPLAY::MATCHSTATUS_INITIALIZING;
             MULTIPLAY::CMatchPackage p2 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "Second" );
             MULTIPLAY::CMatchPreview preview2 = TESTFW::MakeTestPreview( second, f.ids[ 0 ], p2, &f.ids[ 0 ], MULTIPLAY::MATCHSTATUS_INITIALIZING, 0 );
             f.provider->RaiseUpdated( UpdateOf( second, preview2 ) );
-            REQUIRE_TRUE( f.book.GetEntry( second.matchId, entry ) && MULTIPLAY::MATCHSTATUS_INITIALIZING == entry.preview.status );
+            REQUIRE_TRUE( f.book.GetEntry( second.m_matchId, entry ) && MULTIPLAY::MATCHSTATUS_INITIALIZING == entry.preview.status );
             CORE::CDataNode node;
             ASSERT_TRUE( entry.preview.Serialize( node, CORE::CDataNodeSerializableSettings() ) );
             MULTIPLAY::CMatchPreview read;

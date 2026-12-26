@@ -65,14 +65,14 @@ namespace MULTIPLAY {
 //-------------------------------------------------------------------------*/
 
 CLaunchMember::CLaunchMember( void )
-    : id()
-    , name()
-    , role( LOBBYMEMBERROLE_PLAYER )
-    , slot( -1 )
-    , endpoints()
-    , publicKey()
-    , integrity()
-    , relayOnly( false )
+    : m_id()
+    , m_name()
+    , m_role( LOBBYMEMBERROLE_PLAYER )
+    , m_slot( -1 )
+    , m_endpoints()
+    , m_publicKey()
+    , m_integrity()
+    , m_relayOnly( false )
 {GUCEF_TRACE;
 
 }
@@ -83,17 +83,17 @@ void
 CLaunchMember::Serialize( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "id", id );
-    node.SetAttribute( "name", name );
-    node.SetAttribute( "role", CORE::CString( LobbyMemberRoleToString( role ) ) );
-    node.SetAttribute( "slot", slot );
-    node.SetValuesOfChildByName( "endpoints", endpoints );
-    if ( !publicKey.IsNULLOrEmpty() )
-        node.SetAttribute( "publicKey", publicKey );
-    if ( integrity.GetKeyCount() > 0 )
-        node.SetAttributesOfChildByName( "integrity", integrity );
-    if ( relayOnly )
-        node.SetAttribute( "relayOnly", relayOnly );
+    node.SetAttribute( "id", m_id );
+    node.SetAttribute( "name", m_name );
+    node.SetAttribute( "role", CORE::CString( LobbyMemberRoleToString( m_role ) ) );
+    node.SetAttribute( "slot", m_slot );
+    node.SetValuesOfChildByName( "endpoints", m_endpoints );
+    if ( !m_publicKey.IsNULLOrEmpty() )
+        node.SetAttribute( "publicKey", m_publicKey );
+    if ( m_integrity.GetKeyCount() > 0 )
+        node.SetAttributesOfChildByName( "integrity", m_integrity );
+    if ( m_relayOnly )
+        node.SetAttribute( "relayOnly", m_relayOnly );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -102,41 +102,41 @@ void
 CLaunchMember::Deserialize( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    id = node.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
-    name = node.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
-    role = StringToLobbyMemberRole( node.GetAttributeValueOrChildValueByName( "role" ).AsString( CORE::CString::Empty, true ) );
-    slot = node.GetAttributeValueOrChildValueByName( "slot" ).AsInt32( -1, true );
-    node.GetValuesOfChildByName( "endpoints", endpoints );
-    publicKey = node.GetAttributeValueOrChildValueByName( "publicKey" ).AsString( CORE::CString::Empty, true );
-    integrity.Clear();
-    node.GetAttributesOfChildByName( "integrity", integrity );
-    relayOnly = node.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( false, true );
+    m_id = node.GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
+    m_name = node.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+    m_role = StringToLobbyMemberRole( node.GetAttributeValueOrChildValueByName( "role" ).AsString( CORE::CString::Empty, true ) );
+    m_slot = node.GetAttributeValueOrChildValueByName( "slot" ).AsInt32( -1, true );
+    node.GetValuesOfChildByName( "endpoints", m_endpoints );
+    m_publicKey = node.GetAttributeValueOrChildValueByName( "publicKey" ).AsString( CORE::CString::Empty, true );
+    m_integrity.Clear();
+    node.GetAttributesOfChildByName( "integrity", m_integrity );
+    m_relayOnly = node.GetAttributeValueOrChildValueByName( "relayOnly" ).AsBool( false, true );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CLaunchDescription::CLaunchDescription( void )
     : CORE::CIDataNodeSerializable()
-    , gameId()
-    , gameVersion()
-    , lobbyId()
-    , sessionName()
-    , topology( GAMETOPOLOGY_CLIENT_SERVER )
-    , serverMemberId()
-    , sequencerMemberId()
-    , members()
-    , settings()
-    , slots()
-    , localMemberId()
-    , token()
-    , relay()
-    , spectator( false )
-    , serverPublicKey()
-    , securityPolicy()
-    , relays()
-    , allowRelayOnly( false )
-    , leaderElection()
-    , hostPeerId( 1 )
+    , m_gameId()
+    , m_gameVersion()
+    , m_lobbyId()
+    , m_sessionName()
+    , m_topology( GAMETOPOLOGY_CLIENT_SERVER )
+    , m_serverMemberId()
+    , m_sequencerMemberId()
+    , m_members()
+    , m_settings()
+    , m_slots()
+    , m_localMemberId()
+    , m_token()
+    , m_relay()
+    , m_spectator( false )
+    , m_serverPublicKey()
+    , m_securityPolicy()
+    , m_relays()
+    , m_allowRelayOnly( false )
+    , m_leaderElection()
+    , m_hostPeerId( 1 )
 {GUCEF_TRACE;
 
 }
@@ -145,26 +145,26 @@ CLaunchDescription::CLaunchDescription( void )
 
 CLaunchDescription::CLaunchDescription( const CLaunchDescription& src )
     : CORE::CIDataNodeSerializable( src )
-    , gameId( src.gameId )
-    , gameVersion( src.gameVersion )
-    , lobbyId( src.lobbyId )
-    , sessionName( src.sessionName )
-    , topology( src.topology )
-    , serverMemberId( src.serverMemberId )
-    , sequencerMemberId( src.sequencerMemberId )
-    , members( src.members )
-    , settings( src.settings )
-    , slots( src.slots )
-    , localMemberId( src.localMemberId )
-    , token( src.token )
-    , relay( src.relay )
-    , spectator( src.spectator )
-    , serverPublicKey( src.serverPublicKey )
-    , securityPolicy( src.securityPolicy )
-    , relays( src.relays )
-    , allowRelayOnly( src.allowRelayOnly )
-    , leaderElection( src.leaderElection )
-    , hostPeerId( src.hostPeerId )
+    , m_gameId( src.m_gameId )
+    , m_gameVersion( src.m_gameVersion )
+    , m_lobbyId( src.m_lobbyId )
+    , m_sessionName( src.m_sessionName )
+    , m_topology( src.m_topology )
+    , m_serverMemberId( src.m_serverMemberId )
+    , m_sequencerMemberId( src.m_sequencerMemberId )
+    , m_members( src.m_members )
+    , m_settings( src.m_settings )
+    , m_slots( src.m_slots )
+    , m_localMemberId( src.m_localMemberId )
+    , m_token( src.m_token )
+    , m_relay( src.m_relay )
+    , m_spectator( src.m_spectator )
+    , m_serverPublicKey( src.m_serverPublicKey )
+    , m_securityPolicy( src.m_securityPolicy )
+    , m_relays( src.m_relays )
+    , m_allowRelayOnly( src.m_allowRelayOnly )
+    , m_leaderElection( src.m_leaderElection )
+    , m_hostPeerId( src.m_hostPeerId )
 {GUCEF_TRACE;
 
 }
@@ -184,26 +184,26 @@ CLaunchDescription::operator=( const CLaunchDescription& src )
 
     if ( &src != this )
     {
-        gameId = src.gameId;
-        gameVersion = src.gameVersion;
-        lobbyId = src.lobbyId;
-        sessionName = src.sessionName;
-        topology = src.topology;
-        serverMemberId = src.serverMemberId;
-        sequencerMemberId = src.sequencerMemberId;
-        members = src.members;
-        settings = src.settings;
-        slots = src.slots;
-        localMemberId = src.localMemberId;
-        token = src.token;
-        relay = src.relay;
-        spectator = src.spectator;
-        serverPublicKey = src.serverPublicKey;
-        securityPolicy = src.securityPolicy;
-        relays = src.relays;
-        allowRelayOnly = src.allowRelayOnly;
-        leaderElection = src.leaderElection;
-        hostPeerId = src.hostPeerId;
+        m_gameId = src.m_gameId;
+        m_gameVersion = src.m_gameVersion;
+        m_lobbyId = src.m_lobbyId;
+        m_sessionName = src.m_sessionName;
+        m_topology = src.m_topology;
+        m_serverMemberId = src.m_serverMemberId;
+        m_sequencerMemberId = src.m_sequencerMemberId;
+        m_members = src.m_members;
+        m_settings = src.m_settings;
+        m_slots = src.m_slots;
+        m_localMemberId = src.m_localMemberId;
+        m_token = src.m_token;
+        m_relay = src.m_relay;
+        m_spectator = src.m_spectator;
+        m_serverPublicKey = src.m_serverPublicKey;
+        m_securityPolicy = src.m_securityPolicy;
+        m_relays = src.m_relays;
+        m_allowRelayOnly = src.m_allowRelayOnly;
+        m_leaderElection = src.m_leaderElection;
+        m_hostPeerId = src.m_hostPeerId;
     }
     return *this;
 }
@@ -214,9 +214,9 @@ const CLaunchMember*
 CLaunchDescription::FindMember( const CORE::CString& memberId ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<members.size(); ++i )
-        if ( members[ i ].id == memberId )
-            return &members[ i ];
+    for ( size_t i=0; i<m_members.size(); ++i )
+        if ( m_members[ i ].m_id == memberId )
+            return &m_members[ i ];
     return GUCEF_NULL;
 }
 
@@ -226,11 +226,11 @@ bool
 CLaunchDescription::GetHostEndpoints( CORE::CString::StringVector& endpoints ) const
 {GUCEF_TRACE;
 
-    const CORE::CString& hostId = GAMETOPOLOGY_PEER_TO_PEER == topology ? sequencerMemberId : serverMemberId;
+    const CORE::CString& hostId = GAMETOPOLOGY_PEER_TO_PEER == m_topology ? m_sequencerMemberId : m_serverMemberId;
     const CLaunchMember* host = FindMember( hostId );
     if ( GUCEF_NULL == host )
         return false;
-    endpoints.insert( endpoints.end(), host->endpoints.begin(), host->endpoints.end() );
+    endpoints.insert( endpoints.end(), host->m_endpoints.begin(), host->m_endpoints.end() );
     return true;
 }
 
@@ -253,8 +253,8 @@ bool
 CLaunchDescription::IsLocalMemberHost( void ) const
 {GUCEF_TRACE;
 
-    const CORE::CString& hostId = GAMETOPOLOGY_PEER_TO_PEER == topology ? sequencerMemberId : serverMemberId;
-    return !localMemberId.IsNULLOrEmpty() && hostId == localMemberId;
+    const CORE::CString& hostId = GAMETOPOLOGY_PEER_TO_PEER == m_topology ? m_sequencerMemberId : m_serverMemberId;
+    return !m_localMemberId.IsNULLOrEmpty() && hostId == m_localMemberId;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -263,8 +263,8 @@ bool
 CLaunchDescription::IsLocalMemberRelayOnly( void ) const
 {GUCEF_TRACE;
 
-    const CLaunchMember* member = FindMember( localMemberId );
-    return GUCEF_NULL != member && member->relayOnly;
+    const CLaunchMember* member = FindMember( m_localMemberId );
+    return GUCEF_NULL != member && member->m_relayOnly;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -273,10 +273,10 @@ bool
 CLaunchDescription::GetRelayBinding( DRN::CDRNEndpoint& relayService, CORE::CString& realm, UInt32& relayPeerId ) const
 {GUCEF_TRACE;
 
-    if ( relay.IsNULLOrEmpty() || !relayService.FromString( relay ) )
+    if ( m_relay.IsNULLOrEmpty() || !relayService.FromString( m_relay ) )
         return false;
-    realm = sessionName;
-    relayPeerId = hostPeerId;
+    realm = m_sessionName;
+    relayPeerId = m_hostPeerId;
     return true;
 }
 
@@ -286,10 +286,10 @@ bool
 CLaunchDescription::GetRelayBindings( DRN::CDRNEndpointList& relayServices, CORE::CString& realm ) const
 {GUCEF_TRACE;
 
-    realm = sessionName;
-    CORE::CString::StringVector all( relays );
-    if ( all.empty() && !relay.IsNULLOrEmpty() )
-        all.push_back( relay );
+    realm = m_sessionName;
+    CORE::CString::StringVector all( m_relays );
+    if ( all.empty() && !m_relay.IsNULLOrEmpty() )
+        all.push_back( m_relay );
 
     bool found = false;
     for ( size_t i=0; i<all.size(); ++i )
@@ -327,7 +327,7 @@ CLaunchDescription::GetHostEndpoints( DRN::CDRNEndpointList& endpoints ) const
     for ( UInt32 i=0; i<relayServices.GetCount(); ++i )
     {
         const DRN::CDRNEndpoint& relayService = relayServices.Get( i );
-        DRN::CDRNEndpoint relayed( "relay://" + relayService.GetAddress() + "/" + realm + "/" + CORE::ToString( hostPeerId ) +
+        DRN::CDRNEndpoint relayed( "relay://" + relayService.GetAddress() + "/" + realm + "/" + CORE::ToString( m_hostPeerId ) +
                                    "?via=" + DRN::CDRNEndpoint::SchemeForChannelType( relayService.GetChannelType() ) );
         // the link with the relay runs under the relay's policy and pins its key, the game's link over it under the game's
         CORE::CString relayPolicy = relayService.GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true );
@@ -349,13 +349,13 @@ CLaunchDescription::MakeSessionSettings( DRN::CDRNSessionSettings& settings ) co
 {GUCEF_TRACE;
 
     settings = DRN::CDRNSessionSettings();
-    settings.sessionName = sessionName;
-    settings.topology = GAMETOPOLOGY_PEER_TO_PEER == topology ? DRN::DRN_TOPOLOGY_PEER_TO_PEER : DRN::DRN_TOPOLOGY_CLIENT_SERVER;
-    settings.maxMembers = (UInt32) members.size();
-    settings.securityPolicy = securityPolicy;
-    settings.leaderElection = leaderElection;
-    settings.relayOnly = IsLocalMemberRelayOnly();
-    settings.allowRelayOnlyMembers = allowRelayOnly;
+    settings.m_sessionName = m_sessionName;
+    settings.m_topology = GAMETOPOLOGY_PEER_TO_PEER == m_topology ? DRN::DRN_TOPOLOGY_PEER_TO_PEER : DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+    settings.m_maxMembers = (UInt32) m_members.size();
+    settings.m_securityPolicy = m_securityPolicy;
+    settings.m_leaderElection = m_leaderElection;
+    settings.m_relayOnly = IsLocalMemberRelayOnly();
+    settings.m_allowRelayOnlyMembers = m_allowRelayOnly;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -366,10 +366,10 @@ CLaunchDescription::MakeAuthSettings( DRN::CDRNAuthSettings& settings ) const
 
     settings = DRN::CDRNAuthSettings();
     settings.authenticatorType = "token";
-    settings.SetSetting( "token", CORE::CVariant( token ) );
-    settings.SetSetting( "expectedSession", CORE::CVariant( sessionName ) );
-    if ( !serverPublicKey.IsNULLOrEmpty() )
-        settings.SetSetting( "issuerPublicKey", CORE::CVariant( serverPublicKey ) );
+    settings.SetSetting( "token", CORE::CVariant( m_token ) );
+    settings.SetSetting( "expectedSession", CORE::CVariant( m_sessionName ) );
+    if ( !m_serverPublicKey.IsNULLOrEmpty() )
+        settings.SetSetting( "issuerPublicKey", CORE::CVariant( m_serverPublicKey ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -378,17 +378,17 @@ void
 CLaunchDescription::ApplyToNodeSettings( DRN::CDRNNodeSettings& settings ) const
 {GUCEF_TRACE;
 
-    settings.securityPolicy = securityPolicy;
-    if ( IsLocalMemberHost() || GAMETOPOLOGY_PEER_TO_PEER == topology || leaderElection.enabled )
-        MakeAuthSettings( settings.auth );
+    settings.m_securityPolicy = m_securityPolicy;
+    if ( IsLocalMemberHost() || GAMETOPOLOGY_PEER_TO_PEER == m_topology || m_leaderElection.m_enabled )
+        MakeAuthSettings( settings.m_auth );
     if ( IsLocalMemberRelayOnly() )
     {
         DRN::CDRNEndpointList relayed;
-        for ( UInt32 i=0; i<settings.listenEndpoints.GetCount(); ++i )
-            if ( IsThroughPlatformRelay( settings.listenEndpoints.Get( i ) ) )
-                relayed.Add( settings.listenEndpoints.Get( i ) );
-        settings.listenEndpoints = relayed;
-        settings.relayEnabled = false;
+        for ( UInt32 i=0; i<settings.m_listenEndpoints.GetCount(); ++i )
+            if ( IsThroughPlatformRelay( settings.m_listenEndpoints.Get( i ) ) )
+                relayed.Add( settings.m_listenEndpoints.Get( i ) );
+        settings.m_listenEndpoints = relayed;
+        settings.m_relayEnabled = false;
     }
 }
 
@@ -458,33 +458,33 @@ CLaunchDescription::Serialize( CORE::CDataNode& domRootNode                     
                                const CORE::CDataNodeSerializableSettings& serializerSettings ) const
 {GUCEF_TRACE;
 
-    domRootNode.SetAttribute( "gameId", gameId );
-    domRootNode.SetAttribute( "gameVersion", gameVersion );
-    domRootNode.SetAttribute( "lobbyId", lobbyId );
-    domRootNode.SetAttribute( "sessionName", sessionName );
-    domRootNode.SetAttribute( "topology", CORE::CString( GameTopologyToString( topology ) ) );
-    domRootNode.SetAttribute( "serverMemberId", serverMemberId );
-    domRootNode.SetAttribute( "sequencerMemberId", sequencerMemberId );
-    domRootNode.SetAttribute( "localMemberId", localMemberId );
-    domRootNode.SetAttribute( "token", token );
-    domRootNode.SetAttribute( "relay", relay );
-    domRootNode.SetAttribute( "spectator", spectator );
-    domRootNode.SetAttribute( "serverPublicKey", serverPublicKey );
-    securityPolicy.SaveConfig( *domRootNode.AddChild( "securityPolicy", GUCEF_DATATYPE_OBJECT ) );
-    domRootNode.SetValuesOfChildByName( "relays", relays );
-    domRootNode.SetAttribute( "allowRelayOnly", allowRelayOnly );
-    domRootNode.SetAttribute( "hostPeerId", hostPeerId );
-    leaderElection.SaveConfig( *domRootNode.AddChild( "LeaderElection", GUCEF_DATATYPE_OBJECT ) );
+    domRootNode.SetAttribute( "gameId", m_gameId );
+    domRootNode.SetAttribute( "gameVersion", m_gameVersion );
+    domRootNode.SetAttribute( "lobbyId", m_lobbyId );
+    domRootNode.SetAttribute( "sessionName", m_sessionName );
+    domRootNode.SetAttribute( "topology", CORE::CString( GameTopologyToString( m_topology ) ) );
+    domRootNode.SetAttribute( "serverMemberId", m_serverMemberId );
+    domRootNode.SetAttribute( "sequencerMemberId", m_sequencerMemberId );
+    domRootNode.SetAttribute( "localMemberId", m_localMemberId );
+    domRootNode.SetAttribute( "token", m_token );
+    domRootNode.SetAttribute( "relay", m_relay );
+    domRootNode.SetAttribute( "spectator", m_spectator );
+    domRootNode.SetAttribute( "serverPublicKey", m_serverPublicKey );
+    m_securityPolicy.SaveConfig( *domRootNode.AddChild( "securityPolicy", GUCEF_DATATYPE_OBJECT ) );
+    domRootNode.SetValuesOfChildByName( "relays", m_relays );
+    domRootNode.SetAttribute( "allowRelayOnly", m_allowRelayOnly );
+    domRootNode.SetAttribute( "hostPeerId", m_hostPeerId );
+    m_leaderElection.SaveConfig( *domRootNode.AddChild( "LeaderElection", GUCEF_DATATYPE_OBJECT ) );
 
     CORE::CDataNode* membersNode = domRootNode.AddChild( "members", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<members.size(); ++i )
-        members[ i ].Serialize( *membersNode->AddChild( "member", GUCEF_DATATYPE_OBJECT ) );
+    for ( size_t i=0; i<m_members.size(); ++i )
+        m_members[ i ].Serialize( *membersNode->AddChild( "member", GUCEF_DATATYPE_OBJECT ) );
 
     CORE::CDataNode* slotsNode = domRootNode.AddChild( "slots", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<slots.size(); ++i )
-        slots[ i ].Serialize( *slotsNode->AddChild( "slot", GUCEF_DATATYPE_OBJECT ) );
+    for ( size_t i=0; i<m_slots.size(); ++i )
+        m_slots[ i ].Serialize( *slotsNode->AddChild( "slot", GUCEF_DATATYPE_OBJECT ) );
 
-    domRootNode.SetAttributesOfChildByName( "settings", settings );
+    domRootNode.SetAttributesOfChildByName( "settings", m_settings );
     return true;
 }
 
@@ -495,63 +495,63 @@ CLaunchDescription::Deserialize( const CORE::CDataNode& domRootNode             
                                  const CORE::CDataNodeSerializableSettings& serializerSettings )
 {GUCEF_TRACE;
 
-    gameId = domRootNode.GetAttributeValueOrChildValueByName( "gameId" ).AsString( CORE::CString::Empty, true );
-    gameVersion = domRootNode.GetAttributeValueOrChildValueByName( "gameVersion" ).AsString( CORE::CString::Empty, true );
-    lobbyId = domRootNode.GetAttributeValueOrChildValueByName( "lobbyId" ).AsString( CORE::CString::Empty, true );
-    sessionName = domRootNode.GetAttributeValueOrChildValueByName( "sessionName" ).AsString( CORE::CString::Empty, true );
-    topology = StringToGameTopology( domRootNode.GetAttributeValueOrChildValueByName( "topology" ).AsString( CORE::CString::Empty, true ) );
-    serverMemberId = domRootNode.GetAttributeValueOrChildValueByName( "serverMemberId" ).AsString( CORE::CString::Empty, true );
-    sequencerMemberId = domRootNode.GetAttributeValueOrChildValueByName( "sequencerMemberId" ).AsString( CORE::CString::Empty, true );
-    localMemberId = domRootNode.GetAttributeValueOrChildValueByName( "localMemberId" ).AsString( CORE::CString::Empty, true );
-    token = domRootNode.GetAttributeValueOrChildValueByName( "token" ).AsString( CORE::CString::Empty, true );
-    relay = domRootNode.GetAttributeValueOrChildValueByName( "relay" ).AsString( CORE::CString::Empty, true );
-    spectator = domRootNode.GetAttributeValueOrChildValueByName( "spectator" ).AsBool( false, true );
-    serverPublicKey = domRootNode.GetAttributeValueOrChildValueByName( "serverPublicKey" ).AsString( CORE::CString::Empty, true );
-    securityPolicy = DRN::CDRNSecurityPolicy();
+    m_gameId = domRootNode.GetAttributeValueOrChildValueByName( "gameId" ).AsString( CORE::CString::Empty, true );
+    m_gameVersion = domRootNode.GetAttributeValueOrChildValueByName( "gameVersion" ).AsString( CORE::CString::Empty, true );
+    m_lobbyId = domRootNode.GetAttributeValueOrChildValueByName( "lobbyId" ).AsString( CORE::CString::Empty, true );
+    m_sessionName = domRootNode.GetAttributeValueOrChildValueByName( "sessionName" ).AsString( CORE::CString::Empty, true );
+    m_topology = StringToGameTopology( domRootNode.GetAttributeValueOrChildValueByName( "topology" ).AsString( CORE::CString::Empty, true ) );
+    m_serverMemberId = domRootNode.GetAttributeValueOrChildValueByName( "serverMemberId" ).AsString( CORE::CString::Empty, true );
+    m_sequencerMemberId = domRootNode.GetAttributeValueOrChildValueByName( "sequencerMemberId" ).AsString( CORE::CString::Empty, true );
+    m_localMemberId = domRootNode.GetAttributeValueOrChildValueByName( "localMemberId" ).AsString( CORE::CString::Empty, true );
+    m_token = domRootNode.GetAttributeValueOrChildValueByName( "token" ).AsString( CORE::CString::Empty, true );
+    m_relay = domRootNode.GetAttributeValueOrChildValueByName( "relay" ).AsString( CORE::CString::Empty, true );
+    m_spectator = domRootNode.GetAttributeValueOrChildValueByName( "spectator" ).AsBool( false, true );
+    m_serverPublicKey = domRootNode.GetAttributeValueOrChildValueByName( "serverPublicKey" ).AsString( CORE::CString::Empty, true );
+    m_securityPolicy = DRN::CDRNSecurityPolicy();
     const CORE::CDataNode* policyNode = domRootNode.FindChild( "securityPolicy" );
-    if ( GUCEF_NULL != policyNode && !securityPolicy.LoadConfig( *policyNode ) )
+    if ( GUCEF_NULL != policyNode && !m_securityPolicy.LoadConfig( *policyNode ) )
         return false;
 
-    relays.clear();
-    domRootNode.GetValuesOfChildByName( "relays", relays );
-    if ( relays.empty() && !relay.IsNULLOrEmpty() )
-        relays.push_back( relay );
-    allowRelayOnly = domRootNode.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( false, true );
-    hostPeerId = domRootNode.GetAttributeValueOrChildValueByName( "hostPeerId" ).AsUInt32( 1, true );
-    leaderElection = DRN::CDRNLeaderElectionSettings();
+    m_relays.clear();
+    domRootNode.GetValuesOfChildByName( "relays", m_relays );
+    if ( m_relays.empty() && !m_relay.IsNULLOrEmpty() )
+        m_relays.push_back( m_relay );
+    m_allowRelayOnly = domRootNode.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( false, true );
+    m_hostPeerId = domRootNode.GetAttributeValueOrChildValueByName( "hostPeerId" ).AsUInt32( 1, true );
+    m_leaderElection = DRN::CDRNLeaderElectionSettings();
     const CORE::CDataNode* electionNode = domRootNode.FindChild( "LeaderElection" );
-    if ( GUCEF_NULL != electionNode && !leaderElection.LoadConfig( *electionNode ) )
+    if ( GUCEF_NULL != electionNode && !m_leaderElection.LoadConfig( *electionNode ) )
         return false;
 
-    members.clear();
+    m_members.clear();
     const CORE::CDataNode* membersNode = domRootNode.FindChild( "members" );
     if ( GUCEF_NULL != membersNode )
     {
         CORE::CDataNode::const_iterator i = membersNode->ConstBegin();
         while ( i != membersNode->ConstEnd() )
         {
-            members.push_back( CLaunchMember() );
-            members.back().Deserialize( *(*i) );
+            m_members.push_back( CLaunchMember() );
+            m_members.back().Deserialize( *(*i) );
             ++i;
         }
     }
 
-    slots.clear();
+    m_slots.clear();
     const CORE::CDataNode* slotsNode = domRootNode.FindChild( "slots" );
     if ( GUCEF_NULL != slotsNode )
     {
         CORE::CDataNode::const_iterator i = slotsNode->ConstBegin();
         while ( i != slotsNode->ConstEnd() )
         {
-            slots.push_back( CLobbySlot() );
-            slots.back().Deserialize( *(*i) );
+            m_slots.push_back( CLobbySlot() );
+            m_slots.back().Deserialize( *(*i) );
             ++i;
         }
     }
 
-    domRootNode.GetAttributesOfChildByName( "settings", settings );
-    settings.SetAllowMultipleValues( false );
-    return !lobbyId.IsNULLOrEmpty() || !members.empty();
+    domRootNode.GetAttributesOfChildByName( "settings", m_settings );
+    m_settings.SetAllowMultipleValues( false );
+    return !m_lobbyId.IsNULLOrEmpty() || !m_members.empty();
 }
 
 /*-------------------------------------------------------------------------*/

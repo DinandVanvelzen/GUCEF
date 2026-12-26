@@ -41,11 +41,11 @@ namespace MULTIPLAY {
 //-------------------------------------------------------------------------*/
 
 CLobbyRelayOnlyInfo::CLobbyRelayOnlyInfo( void )
-    : isAvailable( false )
-    , isAllowed( false )
-    , isOn( false )
-    , scoreDeduction( 0 )
-    , reason()
+    : m_isAvailable( false )
+    , m_isAllowed( false )
+    , m_isOn( false )
+    , m_scoreDeduction( 0 )
+    , m_reason()
 {GUCEF_TRACE;
 
 }

@@ -74,14 +74,14 @@ struct SDecisionFixture
             ids.push_back( identity );
         }
         info = TESTFW::MakeTestMatchInfo( ids, "decisions", true );
-        info.decisionPolicy = policy;
+        info.m_decisionPolicy = policy;
         return true;
     }
 
     MULTIPLAY::CMatchProposal Propose( UInt32 proposer, MULTIPLAY::TMatchDecisionKind kind, UInt32 target, Int64 deadline = 0 ) const
     {
         MULTIPLAY::CMatchProposal proposal;
-        proposal.matchId = info.matchId;
+        proposal.matchId = info.m_matchId;
         proposal.kind = kind;
         proposal.targetUserId = ids[ target ].userId;
         proposal.createdAt = T0;
@@ -119,9 +119,9 @@ PerformMatchDecisionTests( void )
                 for ( UInt32 p=0; p<players; ++p )
                 {
                     MULTIPLAY::CLobbyMember member;
-                    member.id = CORE::CString( "m" ) + CORE::UInt32ToString( p );
-                    member.role = MULTIPLAY::LOBBYMEMBERROLE_PLAYER;
-                    state.members.push_back( member );
+                    member.m_id = CORE::CString( "m" ) + CORE::UInt32ToString( p );
+                    member.m_role = MULTIPLAY::LOBBYMEMBERROLE_PLAYER;
+                    state.m_members.push_back( member );
                 }
                 MULTIPLAY::CLobbyRules rules;
                 ASSERT_TRUE( rules.GetVotesNeeded( state ) == MULTIPLAY::CMatchDecisionVerifier::GetVotesNeeded( players ) );
@@ -131,10 +131,10 @@ PerformMatchDecisionTests( void )
                 {
                     for ( UInt32 no=0; yes + no <= players; ++no )
                     {
-                        state.activeVote.id = "vote";
-                        state.activeVote.yes = yes;
-                        state.activeVote.no = no;
-                        state.activeVote.needed = rules.GetVotesNeeded( state );
+                        state.m_activeVote.m_id = "vote";
+                        state.m_activeVote.m_yes = yes;
+                        state.m_activeVote.m_no = no;
+                        state.m_activeVote.m_needed = rules.GetVotesNeeded( state );
                         MULTIPLAY::CLobbyRules::TVoteOutcome lobby = rules.EvaluateVote( state );
                         MULTIPLAY::TMatchVoteOutcome mine = MULTIPLAY::CMatchDecisionVerifier::EvaluateTally( yes, no, players );
                         ASSERT_TRUE( ( MULTIPLAY::CLobbyRules::VOTEOUTCOME_PASSED == lobby ) == ( MULTIPLAY::MATCHVOTEOUTCOME_PASSED == mine ) );
@@ -331,7 +331,7 @@ PerformMatchDecisionTests( void )
             REQUIRE_TRUE( otherMatch.Make( 5, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
             otherMatch.ids = f.ids;
             otherMatch.info = f.info;
-            otherMatch.info.matchId = MULTIPLAY::CMatchId::Generate();
+            otherMatch.info.m_matchId = MULTIPLAY::CMatchId::Generate();
             MULTIPLAY::CMatchProposal otherProposal = otherMatch.Propose( 0, MULTIPLAY::MATCHDECISION_HAND_TO_COMPUTER, 4, T0 + 60000 );
             MULTIPLAY::CMatchDecisionEvidence otherEvidence;
             otherEvidence.proposal = otherProposal;
@@ -345,7 +345,7 @@ PerformMatchDecisionTests( void )
             // the context of the signature is the match id: a vote moved to this match with the id rewritten
             e = good;
             e.votes[ 1 ] = otherEvidence.votes[ 1 ];
-            e.votes[ 1 ].matchId = f.info.matchId;
+            e.votes[ 1 ].matchId = f.info.m_matchId;
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, e, T0, reason ) );
             // a vote cast after the end of the time of the proposal, and before it started
             e = good;
@@ -356,10 +356,10 @@ PerformMatchDecisionTests( void )
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, e, T0, reason ) );
             // a vote of a participant who does not vote: declined, left, still invited
             MULTIPLAY::CMatchInfo notVoting = f.info;
-            notVoting.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_DECLINED;
+            notVoting.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_DECLINED;
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( notVoting, good, T0, reason ) );
             notVoting = f.info;
-            notVoting.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            notVoting.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( notVoting, good, T0, reason ) );
             // more votes than there are seats
             e = good;
@@ -382,7 +382,7 @@ PerformMatchDecisionTests( void )
             e.proposal.proposerUserId = f.ids[ 1 ].userId;                      // claimed to be by another participant
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, e, T0, reason ) );
             MULTIPLAY::CMatchProposal byOutsider;
-            byOutsider.matchId = f.info.matchId;
+            byOutsider.matchId = f.info.m_matchId;
             byOutsider.kind = MULTIPLAY::MATCHDECISION_HAND_TO_COMPUTER;
             byOutsider.targetUserId = f.ids[ 4 ].userId;
             byOutsider.createdAt = T0;
@@ -418,7 +418,7 @@ PerformMatchDecisionTests( void )
             // a participant who does not vote cannot propose
             SDecisionFixture pending;
             REQUIRE_TRUE( pending.Make( 5, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            pending.info.participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_LEFT;
+            pending.info.m_participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_LEFT;
             MULTIPLAY::CMatchProposal byLeft = pending.Propose( 0, MULTIPLAY::MATCHDECISION_HAND_TO_COMPUTER, 4 );
             MULTIPLAY::CMatchDecisionEvidence leftEvidence;
             leftEvidence.proposal = byLeft;
@@ -428,7 +428,7 @@ PerformMatchDecisionTests( void )
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( pending.info, leftEvidence, T0, reason ) );
             // a participant who is already played by the computer cannot be handed over again
             MULTIPLAY::CMatchInfo already = f.info;
-            already.participants[ 4 ].status = MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER;
+            already.m_participants[ 4 ].status = MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER;
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( already, good, T0, reason ) );
             // the unchanged evidence is still good
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, good, T0, reason ) );
@@ -482,7 +482,7 @@ PerformMatchDecisionTests( void )
         {
             SDecisionFixture f;
             REQUIRE_TRUE( f.Make( 5, MULTIPLAY::MATCHDECISIONPOLICY_BOSS ) );
-            f.info.participants[ 1 ].boss = true;
+            f.info.m_participants[ 1 ].boss = true;
             CORE::CString reason;
 
             MULTIPLAY::CMatchDecisionEvidence byBoss;
@@ -506,11 +506,11 @@ PerformMatchDecisionTests( void )
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, tampered, T0, reason ) );
             // the boss who is no longer in the match
             MULTIPLAY::CMatchInfo gone = f.info;
-            gone.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_LEFT;
+            gone.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_LEFT;
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( gone, byBoss, T0, reason ) );
             // the same evidence in a match that votes: a boss has no special right
             MULTIPLAY::CMatchInfo voting = f.info;
-            voting.decisionPolicy = MULTIPLAY::MATCHDECISIONPOLICY_VOTE;
+            voting.m_decisionPolicy = MULTIPLAY::MATCHDECISIONPOLICY_VOTE;
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( voting, byBoss, T0, reason ) );
         }
         catch( ... )
@@ -529,7 +529,7 @@ PerformMatchDecisionTests( void )
                 SDecisionFixture f;
                 REQUIRE_TRUE( f.Make( 4, (MULTIPLAY::TMatchDecisionPolicy) policy ) );
                 MULTIPLAY::CMatchDecisionEvidence own;
-                own.proposal.matchId = f.info.matchId;
+                own.proposal.matchId = f.info.m_matchId;
                 own.proposal.kind = MULTIPLAY::MATCHDECISION_CHANGE_CONTACT;
                 own.proposal.targetUserId = f.ids[ 2 ].userId;
                 own.proposal.value = "new.address@example.invalid";
@@ -539,15 +539,15 @@ PerformMatchDecisionTests( void )
 
                 MULTIPLAY::CMatchInfo applied = f.info;
                 ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( applied, own.proposal, reason ) );
-                ASSERT_TRUE( "new.address@example.invalid" == applied.participants[ 2 ].contact );
-                ASSERT_TRUE( f.info.participants[ 2 ].contact != applied.participants[ 2 ].contact );
+                ASSERT_TRUE( "new.address@example.invalid" == applied.m_participants[ 2 ].contact );
+                ASSERT_TRUE( f.info.m_participants[ 2 ].contact != applied.m_participants[ 2 ].contact );
 
                 // by another participant, even a boss, or a change of the address of someone else
                 MULTIPLAY::CMatchDecisionEvidence other = own;
                 other.proposal.targetUserId = f.ids[ 3 ].userId;
                 other.proposal.Sign( f.ids[ 2 ] );
                 ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, other, T0, reason ) );
-                f.info.participants[ 0 ].boss = true;
+                f.info.m_participants[ 0 ].boss = true;
                 other.proposal.proposerUserId = f.ids[ 0 ].userId;
                 other.proposal.Sign( f.ids[ 0 ] );
                 ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, other, T0, reason ) );
@@ -580,13 +580,13 @@ PerformMatchDecisionTests( void )
             MULTIPLAY::CMatchInfo info = f.info;
             MULTIPLAY::CMatchProposal hand = f.Propose( 0, MULTIPLAY::MATCHDECISION_HAND_TO_COMPUTER, 2 );
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( info, hand, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER == info.participants[ 2 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER == info.m_participants[ 2 ].status );
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( info, hand, reason ) );     // already
             ASSERT_TRUE( 2 == info.GetEligibleVoterCount() );                                              // the computer does not vote
 
             MULTIPLAY::CMatchProposal drop = f.Propose( 0, MULTIPLAY::MATCHDECISION_DROP_PARTICIPANT, 1 );
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( info, drop, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == info.participants[ 1 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == info.m_participants[ 1 ].status );
             ASSERT_TRUE( 1 == info.GetEligibleVoterCount() );
 
             MULTIPLAY::CMatchProposal setting = f.Propose( 0, MULTIPLAY::MATCHDECISION_SETTING_CHANGE, 0 );
@@ -679,7 +679,7 @@ PerformMatchDecisionTests( void )
             SDecisionFixture f;
             REQUIRE_TRUE( f.Make( 4, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
             MULTIPLAY::CMatchProposal proposal;
-            proposal.matchId = f.info.matchId;
+            proposal.matchId = f.info.m_matchId;
             proposal.kind = MULTIPLAY::MATCHDECISION_FORCE_START;
             proposal.createdAt = T0;
             proposal.SetElectorateFrom( f.info );
@@ -699,15 +699,15 @@ PerformMatchDecisionTests( void )
 
             // the reason a participant watches, and who closed the match, are part of the stored info
             MULTIPLAY::CMatchInfo info = f.info;
-            info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
-            info.participants[ 2 ].statusCode = "SETTINGS";
-            info.participants[ 2 ].statusReason = "The first turn does not begin as the settings say";
-            info.status = MULTIPLAY::MATCHSTATUS_CANCELLED;
-            info.closedByUserId = f.ids[ 0 ].userId;
+            info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
+            info.m_participants[ 2 ].statusCode = "SETTINGS";
+            info.m_participants[ 2 ].statusReason = "The first turn does not begin as the settings say";
+            info.m_status = MULTIPLAY::MATCHSTATUS_CANCELLED;
+            info.m_closedByUserId = f.ids[ 0 ].userId;
             MULTIPLAY::CMatchInfo infoBack;
             REQUIRE_TRUE( MatchJsonRoundTrip( info, infoBack, "info" ) );
-            ASSERT_TRUE( infoBack.participants[ 2 ].IsSpectator() && infoBack.participants[ 2 ].IsIncompatible() && "SETTINGS" == infoBack.participants[ 2 ].statusCode );
-            ASSERT_TRUE( MULTIPLAY::MATCHSTATUS_CANCELLED == infoBack.status && infoBack.closedByUserId == f.ids[ 0 ].userId );
+            ASSERT_TRUE( infoBack.m_participants[ 2 ].IsSpectator() && infoBack.m_participants[ 2 ].IsIncompatible() && "SETTINGS" == infoBack.m_participants[ 2 ].statusCode );
+            ASSERT_TRUE( MULTIPLAY::MATCHSTATUS_CANCELLED == infoBack.m_status && infoBack.m_closedByUserId == f.ids[ 0 ].userId );
             // not signed: the record of the match is the same with or without them
             ASSERT_TRUE( info.GetDigest() == f.info.GetDigest() );
             // a spectator is not an eligible voter, so it is in no denominator
@@ -726,12 +726,12 @@ PerformMatchDecisionTests( void )
             // five at the table: three accepted, two did not answer
             SDecisionFixture f;
             REQUIRE_TRUE( f.Make( 5, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            f.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            f.info.participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
-            f.info.participants[ 4 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            f.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            f.info.m_participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            f.info.m_participants[ 4 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
 
             MULTIPLAY::CMatchProposal proposal;
-            proposal.matchId = f.info.matchId;
+            proposal.matchId = f.info.m_matchId;
             proposal.kind = MULTIPLAY::MATCHDECISION_FORCE_START;
             proposal.createdAt = T0;
             proposal.SetElectorateFrom( f.info );
@@ -753,10 +753,10 @@ PerformMatchDecisionTests( void )
             // a tie changes nothing: one yes and one no of two who accepted
             SDecisionFixture two;
             REQUIRE_TRUE( two.Make( 3, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            two.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            two.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            two.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            two.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
             MULTIPLAY::CMatchProposal tieProposal;
-            tieProposal.matchId = two.info.matchId;
+            tieProposal.matchId = two.info.m_matchId;
             tieProposal.kind = MULTIPLAY::MATCHDECISION_FORCE_START;
             tieProposal.createdAt = T0;
             tieProposal.SetElectorateFrom( two.info );
@@ -779,22 +779,22 @@ PerformMatchDecisionTests( void )
 
             // a vote by somebody who did not accept when the proposal was made does not count: the evidence is refused as a whole
             MULTIPLAY::CMatchDecisionEvidence late = evidence;
-            f.info.participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;       // accepted afterwards
+            f.info.m_participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;       // accepted afterwards
             late.votes.push_back( f.VoteOn( 3, proposal, true ) );
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, late, T0, reason ) );
             // ... and the outcome of the good evidence does not depend on who accepted since: the denominator is the signed one
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, evidence, T0, reason ) );
             MULTIPLAY::CMatchDecisionVerifier::Evaluate( f.info, evidence, T0, result );
             ASSERT_TRUE( 3 == result.eligible && 2 == result.needed );
-            f.info.participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            f.info.m_participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
 
             // a vote cast by somebody who became a spectator afterwards stays counted
             SDecisionFixture four;
             REQUIRE_TRUE( four.Make( 4, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            four.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            four.info.participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            four.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            four.info.m_participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
             MULTIPLAY::CMatchProposal p4;
-            p4.matchId = four.info.matchId;
+            p4.matchId = four.info.m_matchId;
             p4.kind = MULTIPLAY::MATCHDECISION_FORCE_START;
             p4.createdAt = T0;
             p4.SetElectorateFrom( four.info );
@@ -804,18 +804,18 @@ PerformMatchDecisionTests( void )
             e4.proposal = p4;
             e4.votes.push_back( four.VoteOn( 2, p4, true ) );
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::Verify( four.info, e4, T0, reason ) );
-            four.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
+            four.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::Verify( four.info, e4, T0, reason ) );
             MULTIPLAY::CMatchDecisionVerifier::Evaluate( four.info, e4, T0, result );
             ASSERT_TRUE( 3 == result.eligible && 2 == result.yes );
 
             // carrying it out: the named participants go to the computer, the others stay as they are; a kicked or watching one stays so
             MULTIPLAY::CMatchInfo applied = f.info;
-            applied.participants[ 4 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
+            applied.m_participants[ 4 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( applied, proposal, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER == applied.participants[ 3 ].status );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_SPECTATOR == applied.participants[ 4 ].status );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_ACTIVE == applied.participants[ 0 ].status && MULTIPLAY::MATCHPARTICIPANT_ACTIVE == applied.participants[ 1 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER == applied.m_participants[ 3 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_SPECTATOR == applied.m_participants[ 4 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_ACTIVE == applied.m_participants[ 0 ].status && MULTIPLAY::MATCHPARTICIPANT_ACTIVE == applied.m_participants[ 1 ].status );
 
             // it is for the time before the start
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, evidence, T0, reason, true ) );
@@ -891,13 +891,13 @@ PerformMatchDecisionTests( void )
         {
             SDecisionFixture f;
             REQUIRE_TRUE( f.Make( 4, MULTIPLAY::MATCHDECISIONPOLICY_BOSS ) );
-            f.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            f.info.participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
-            f.info.participants[ 1 ].boss = true;                    // the second player is the boss, the creator is not
+            f.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            f.info.m_participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            f.info.m_participants[ 1 ].boss = true;                    // the second player is the boss, the creator is not
             CORE::CString reason;
 
             MULTIPLAY::CMatchProposal force;
-            force.matchId = f.info.matchId;
+            force.matchId = f.info.m_matchId;
             force.kind = MULTIPLAY::MATCHDECISION_FORCE_START;
             force.createdAt = T0;
             force.targetUserIds.push_back( f.ids[ 3 ].userId );
@@ -949,7 +949,7 @@ PerformMatchDecisionTests( void )
         {
             SDecisionFixture f;
             REQUIRE_TRUE( f.Make( 4, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            f.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
+            f.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
             CORE::CString reason;
             MULTIPLAY::CMatchProposal kick = f.Propose( 1, MULTIPLAY::MATCHDECISION_KICK, 3 );
             kick.SetElectorateFrom( f.info );
@@ -969,7 +969,7 @@ PerformMatchDecisionTests( void )
 
             MULTIPLAY::CMatchInfo applied = f.info;
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( applied, kick, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == applied.participants[ 3 ].status && MULTIPLAY::MATCHPARTICIPANT_ACTIVE == applied.participants[ 2 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == applied.m_participants[ 3 ].status && MULTIPLAY::MATCHPARTICIPANT_ACTIVE == applied.m_participants[ 2 ].status );
             ASSERT_TRUE( 3 == applied.GetEligibleVoterCount() );
 
             // never the creator, never oneself
@@ -998,7 +998,7 @@ PerformMatchDecisionTests( void )
             eC.proposal = byStranger;
             eC.votes.clear();
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, eC, T0, reason ) );
-            f.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
+            f.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
             MULTIPLAY::CMatchProposal bySpectator = f.Propose( 2, MULTIPLAY::MATCHDECISION_KICK, 3 );
             bySpectator.SetElectorateFrom( f.info );
             bySpectator.Sign( f.ids[ 2 ] );
@@ -1019,9 +1019,9 @@ PerformMatchDecisionTests( void )
         {
             SDecisionFixture f;
             REQUIRE_TRUE( f.Make( 3, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            f.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            f.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
-            f.info.participants[ 1 ].boss = true;           // a boss flag means nothing under VOTE
+            f.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            f.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            f.info.m_participants[ 1 ].boss = true;           // a boss flag means nothing under VOTE
             CORE::CString reason;
             MULTIPLAY::CMatchDecisionEvidence evidence;
 
@@ -1059,9 +1059,9 @@ PerformMatchDecisionTests( void )
             // the creator is the only one who accepted: the electorate is one person and the proposer counts as the yes, as in a lobby of one
             SDecisionFixture alone;
             REQUIRE_TRUE( alone.Make( 3, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            alone.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            alone.info.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
-            alone.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            alone.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            alone.info.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            alone.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
             MULTIPLAY::CMatchProposal soleVoter = alone.Propose( 0, MULTIPLAY::MATCHDECISION_CANCEL, 0 );
             soleVoter.SetElectorateFrom( alone.info );
             REQUIRE_TRUE( soleVoter.Sign( alone.ids[ 0 ] ) );
@@ -1073,7 +1073,7 @@ PerformMatchDecisionTests( void )
             // carrying it out records who closed the match
             MULTIPLAY::CMatchInfo applied = f.info;
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( applied, cancel, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHSTATUS_CANCELLED == applied.status && applied.closedByUserId == f.ids[ 0 ].userId );
+            ASSERT_TRUE( MULTIPLAY::MATCHSTATUS_CANCELLED == applied.m_status && applied.m_closedByUserId == f.ids[ 0 ].userId );
 
             // after it nothing else is decided
             evidence.proposal = cancel;
@@ -1086,7 +1086,7 @@ PerformMatchDecisionTests( void )
             SDecisionFixture other;
             REQUIRE_TRUE( other.Make( 3, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
             other.ids = f.ids;
-            other.info.creatorUserId = f.ids[ 0 ].userId;
+            other.info.m_creatorUserId = f.ids[ 0 ].userId;
             evidence.proposal = other.Propose( 0, MULTIPLAY::MATCHDECISION_CANCEL, 0 );
             evidence.votes.clear();
             ASSERT_FALSE( MULTIPLAY::CMatchDecisionVerifier::Verify( f.info, evidence, T0, reason ) );
@@ -1107,9 +1107,9 @@ PerformMatchDecisionTests( void )
                 const bool boss = 1 == mode;
                 SDecisionFixture f;
                 REQUIRE_TRUE( f.Make( 4, boss ? MULTIPLAY::MATCHDECISIONPOLICY_BOSS : MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-                f.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-                f.info.participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
-                f.info.participants[ 0 ].boss = boss;           // the host is the boss of a BOSS match
+                f.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+                f.info.m_participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+                f.info.m_participants[ 0 ].boss = boss;           // the host is the boss of a BOSS match
                 MULTIPLAY::CMatchDecisionEvidence evidence;
 
                 // a kick that names no electorate and carries no vote: the host signed it, nobody else did
@@ -1134,7 +1134,7 @@ PerformMatchDecisionTests( void )
 
                 // a force start of the host alone
                 MULTIPLAY::CMatchProposal force;
-                force.matchId = f.info.matchId;
+                force.matchId = f.info.m_matchId;
                 force.kind = MULTIPLAY::MATCHDECISION_FORCE_START;
                 force.createdAt = T0;
                 force.targetUserIds.push_back( f.ids[ 3 ].userId );
@@ -1188,9 +1188,9 @@ PerformMatchDecisionTests( void )
         {
             SDecisionFixture f;
             REQUIRE_TRUE( f.Make( 4, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-            f.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-            f.info.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
-            f.info.participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            f.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+            f.info.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            f.info.m_participants[ 3 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
             CORE::CString reason;
 
             MULTIPLAY::CMatchProposal self = f.Propose( 2, MULTIPLAY::MATCHDECISION_MOVE_TO_SPECTATOR, 2 );
@@ -1246,7 +1246,7 @@ PerformMatchDecisionTests( void )
             // carrying it out: a spectator with the reason
             MULTIPLAY::CMatchInfo applied = f.info;
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( applied, self, reason ) );
-            ASSERT_TRUE( applied.participants[ 2 ].IsSpectator() && applied.participants[ 2 ].IsIncompatible() && "SETTINGS" == applied.participants[ 2 ].statusCode );
+            ASSERT_TRUE( applied.m_participants[ 2 ].IsSpectator() && applied.m_participants[ 2 ].IsIncompatible() && "SETTINGS" == applied.m_participants[ 2 ].statusCode );
             // a person who chose to watch is a spectator without being incompatible
             MULTIPLAY::CMatchProposal chosen = self;
             chosen.key = GUCEF_MULTIPLAY_SPECTATOR_REASON_VOLUNTARY;
@@ -1254,7 +1254,7 @@ PerformMatchDecisionTests( void )
             chosen.Sign( f.ids[ 2 ] );
             MULTIPLAY::CMatchInfo watching = f.info;
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( watching, chosen, reason ) );
-            ASSERT_TRUE( watching.participants[ 2 ].IsSpectator() && !watching.participants[ 2 ].IsIncompatible() );
+            ASSERT_TRUE( watching.m_participants[ 2 ].IsSpectator() && !watching.m_participants[ 2 ].IsIncompatible() );
 
             // a spectator is outside the denominator: three at the table, two of them vote
             ASSERT_TRUE( 2 == applied.GetEligibleVoterCount() );
@@ -1274,14 +1274,14 @@ PerformMatchDecisionTests( void )
             MULTIPLAY::CMatchInfo kicked = applied;
             MULTIPLAY::CMatchProposal kickTwo = f.Propose( 1, MULTIPLAY::MATCHDECISION_KICK, 2 );
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( kicked, kickTwo, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == kicked.participants[ 2 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == kicked.m_participants[ 2 ].status );
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( kicked, self, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == kicked.participants[ 2 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_DROPPED == kicked.m_participants[ 2 ].status );
             // a move after a force start (arrived later) still makes a spectator
             MULTIPLAY::CMatchInfo replaced = f.info;
-            replaced.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER;
+            replaced.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER;
             ASSERT_TRUE( MULTIPLAY::CMatchDecisionVerifier::ApplyDecision( replaced, self, reason ) );
-            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_SPECTATOR == replaced.participants[ 2 ].status );
+            ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_SPECTATOR == replaced.m_participants[ 2 ].status );
         }
         catch( ... )
         {
@@ -1297,10 +1297,10 @@ PerformMatchDecisionTests( void )
             {
                 SDecisionFixture f;
                 REQUIRE_TRUE( f.Make( players + 1, MULTIPLAY::MATCHDECISIONPOLICY_VOTE ) );
-                f.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-                f.info.participants[ players ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+                f.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+                f.info.m_participants[ players ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
                 MULTIPLAY::CMatchProposal proposal;
-                proposal.matchId = f.info.matchId;
+                proposal.matchId = f.info.m_matchId;
                 proposal.kind = MULTIPLAY::MATCHDECISION_FORCE_START;
                 proposal.createdAt = T0;
                 proposal.SetElectorateFrom( f.info );
@@ -1312,9 +1312,9 @@ PerformMatchDecisionTests( void )
                 for ( UInt32 p=0; p<players; ++p )
                 {
                     MULTIPLAY::CLobbyMember member;
-                    member.id = CORE::CString( "m" ) + CORE::UInt32ToString( p );
-                    member.role = MULTIPLAY::LOBBYMEMBERROLE_PLAYER;
-                    state.members.push_back( member );
+                    member.m_id = CORE::CString( "m" ) + CORE::UInt32ToString( p );
+                    member.m_role = MULTIPLAY::LOBBYMEMBERROLE_PLAYER;
+                    state.m_members.push_back( member );
                 }
                 MULTIPLAY::CLobbyRules rules;
                 // the proposer and each yes in turn: it passes exactly when a lobby would pass it
@@ -1350,13 +1350,13 @@ PerformMatchDecisionTests( void )
 
             // the signer watches: its turn is refused even though the preview of the trusted turn names it
             MULTIPLAY::CMatchInfo watching = f.info;
-            watching.participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
+            watching.m_participants[ 1 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
             ASSERT_TRUE( MULTIPLAY::MATCHCHAIN_NOT_ON_TURN == MULTIPLAY::CMatchChainVerifier::VerifySuccessor( watching, &r1, r2, &p2, reason ) );
             ASSERT_TRUE( MULTIPLAY::MATCHCHAIN_NOT_ON_TURN == MULTIPLAY::CMatchChainVerifier::VerifySuccessor( watching, &r1, r2, &p2, reason, true ) );
 
             // a preview that gives the turn to a spectator
             watching = f.info;
-            watching.participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
+            watching.m_participants[ 2 ].status = MULTIPLAY::MATCHPARTICIPANT_SPECTATOR;
             ASSERT_TRUE( MULTIPLAY::MATCHCHAIN_BAD_PREVIEW == MULTIPLAY::CMatchChainVerifier::VerifySuccessor( watching, &r1, r2, &p2, reason ) );
         }
         catch( ... )

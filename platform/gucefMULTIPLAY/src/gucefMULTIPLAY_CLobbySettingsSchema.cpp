@@ -91,21 +91,21 @@ ParseNumber( const CORE::CString& text, bool integer, Float64& number )
 //-------------------------------------------------------------------------*/
 
 CLobbySettingDef::CLobbySettingDef( void )
-    : key()
-    , label()
-    , type( TYPE_STRING )
-    , defaultValue()
-    , minValue( 0 )
-    , maxValue( 0 )
-    , step( 0 )
-    , hasRange( false )
-    , options()
-    , changePolicy( CHANGEPOLICY_BOSS )
-    , uiHint()
-    , group()
-    , unit()
-    , enabledByKey()
-    , enabledByValue()
+    : m_key()
+    , m_label()
+    , m_type( TYPE_STRING )
+    , m_defaultValue()
+    , m_minValue( 0 )
+    , m_maxValue( 0 )
+    , m_step( 0 )
+    , m_hasRange( false )
+    , m_options()
+    , m_changePolicy( CHANGEPOLICY_BOSS )
+    , m_uiHint()
+    , m_group()
+    , m_unit()
+    , m_enabledByKey()
+    , m_enabledByValue()
 {GUCEF_TRACE;
 
 }
@@ -156,14 +156,14 @@ bool
 CLobbySettingDef::IsValidValue( const CORE::CString& value, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    switch ( type )
+    switch ( m_type )
     {
         case TYPE_BOOL:
         {
             CORE::CString lower = value.Lowercase();
             if ( "true" == lower || "false" == lower || "1" == lower || "0" == lower )
                 return true;
-            reason = "\"" + value + "\" is not a yes or no for " + key;
+            reason = "\"" + value + "\" is not a yes or no for " + m_key;
             return false;
         }
         case TYPE_INT:
@@ -171,22 +171,22 @@ CLobbySettingDef::IsValidValue( const CORE::CString& value, CORE::CString& reaso
         case TYPE_FLOAT:
         {
             Float64 number = 0;
-            if ( !ParseNumber( value, TYPE_FLOAT != type, number ) )
+            if ( !ParseNumber( value, TYPE_FLOAT != m_type, number ) )
             {
-                reason = "\"" + value + "\" is not a number for " + key;
+                reason = "\"" + value + "\" is not a number for " + m_key;
                 return false;
             }
-            if ( hasRange && ( number < minValue || number > maxValue ) )
+            if ( m_hasRange && ( number < m_minValue || number > m_maxValue ) )
             {
-                reason = value + " is outside the range of " + key;
+                reason = value + " is outside the range of " + m_key;
                 return false;
             }
-            if ( step > 0 )
+            if ( m_step > 0 )
             {
-                Float64 steps = ( number - minValue ) / step;
+                Float64 steps = ( number - m_minValue ) / m_step;
                 if ( fabs( steps - floor( steps + 0.5 ) ) > 1e-6 )
                 {
-                    reason = value + " is not a step of " + key;
+                    reason = value + " is not a step of " + m_key;
                     return false;
                 }
             }
@@ -194,10 +194,10 @@ CLobbySettingDef::IsValidValue( const CORE::CString& value, CORE::CString& reaso
         }
         case TYPE_ENUM:
         {
-            for ( size_t i=0; i<options.size(); ++i )
-                if ( options[ i ] == value )
+            for ( size_t i=0; i<m_options.size(); ++i )
+                if ( m_options[ i ] == value )
                     return true;
-            reason = "\"" + value + "\" is not one of the options of " + key;
+            reason = "\"" + value + "\" is not one of the options of " + m_key;
             return false;
         }
         default:
@@ -211,7 +211,7 @@ bool
 CLobbySettingDef::IsSameValue( const CORE::CString& a, const CORE::CString& b ) const
 {GUCEF_TRACE;
 
-    switch ( type )
+    switch ( m_type )
     {
         case TYPE_BOOL:
             return CORE::StringToBool( a, false ) == CORE::StringToBool( b, false );
@@ -230,7 +230,7 @@ bool
 CLobbySettingDef::IsHidden( void ) const
 {GUCEF_TRACE;
 
-    return HiddenUiHint == uiHint;
+    return HiddenUiHint == m_uiHint;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -239,7 +239,7 @@ bool
 CLobbySettingDef::HasEnabledBy( void ) const
 {GUCEF_TRACE;
 
-    return !enabledByKey.IsNULLOrEmpty();
+    return !m_enabledByKey.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -250,7 +250,7 @@ CLobbySettingDef::IsEnabledByValue( const CLobbySettingDef& controller, const CO
 
     if ( !HasEnabledBy() )
         return true;
-    return controller.IsSameValue( controllerValue, enabledByValue );
+    return controller.IsSameValue( controllerValue, m_enabledByValue );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -259,24 +259,24 @@ void
 CLobbySettingDef::Save( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "key", key );
-    node.SetAttribute( "label", label );
-    node.SetAttribute( "type", CORE::CString( TypeToString( type ) ) );
-    node.SetAttribute( "default", defaultValue );
-    if ( hasRange )
+    node.SetAttribute( "key", m_key );
+    node.SetAttribute( "label", m_label );
+    node.SetAttribute( "type", CORE::CString( TypeToString( m_type ) ) );
+    node.SetAttribute( "default", m_defaultValue );
+    if ( m_hasRange )
     {
-        node.SetAttribute( "min", CORE::DoubleToString( minValue ) );
-        node.SetAttribute( "max", CORE::DoubleToString( maxValue ) );
+        node.SetAttribute( "min", CORE::DoubleToString( m_minValue ) );
+        node.SetAttribute( "max", CORE::DoubleToString( m_maxValue ) );
     }
-    if ( step > 0 )
-        node.SetAttribute( "step", CORE::DoubleToString( step ) );
-    node.SetAttribute( "changePolicy", CORE::CString( ChangePolicyToString( changePolicy ) ) );
-    node.SetAttribute( "uiHint", uiHint );
-    node.SetAttribute( "group", group );
-    node.SetAttribute( "unit", unit );
-    node.SetAttribute( "enabledByKey", enabledByKey );
-    node.SetAttribute( "enabledByValue", enabledByValue );
-    node.SetValuesOfChildByName( "options", options );
+    if ( m_step > 0 )
+        node.SetAttribute( "step", CORE::DoubleToString( m_step ) );
+    node.SetAttribute( "changePolicy", CORE::CString( ChangePolicyToString( m_changePolicy ) ) );
+    node.SetAttribute( "uiHint", m_uiHint );
+    node.SetAttribute( "group", m_group );
+    node.SetAttribute( "unit", m_unit );
+    node.SetAttribute( "enabledByKey", m_enabledByKey );
+    node.SetAttribute( "enabledByValue", m_enabledByValue );
+    node.SetValuesOfChildByName( "options", m_options );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -285,33 +285,33 @@ void
 CLobbySettingDef::Load( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    key = node.GetAttributeValueOrChildValueByName( "key" ).AsString( CORE::CString::Empty, true );
-    label = node.GetAttributeValueOrChildValueByName( "label" ).AsString( CORE::CString::Empty, true );
-    type = StringToType( node.GetAttributeValueOrChildValueByName( "type" ).AsString( CORE::CString::Empty, true ) );
-    defaultValue = node.GetAttributeValueOrChildValueByName( "default" ).AsString( CORE::CString::Empty, true );
+    m_key = node.GetAttributeValueOrChildValueByName( "key" ).AsString( CORE::CString::Empty, true );
+    m_label = node.GetAttributeValueOrChildValueByName( "label" ).AsString( CORE::CString::Empty, true );
+    m_type = StringToType( node.GetAttributeValueOrChildValueByName( "type" ).AsString( CORE::CString::Empty, true ) );
+    m_defaultValue = node.GetAttributeValueOrChildValueByName( "default" ).AsString( CORE::CString::Empty, true );
     CORE::CString minStr = node.GetAttributeValueOrChildValueByName( "min" ).AsString( CORE::CString::Empty, true );
     CORE::CString maxStr = node.GetAttributeValueOrChildValueByName( "max" ).AsString( CORE::CString::Empty, true );
-    hasRange = !minStr.IsNULLOrEmpty() && !maxStr.IsNULLOrEmpty();
-    minValue = CORE::StringToDouble( minStr, 0 );
-    maxValue = CORE::StringToDouble( maxStr, 0 );
-    step = CORE::StringToDouble( node.GetAttributeValueOrChildValueByName( "step" ).AsString( CORE::CString::Empty, true ), 0 );
-    changePolicy = StringToChangePolicy( node.GetAttributeValueOrChildValueByName( "changePolicy" ).AsString( CORE::CString::Empty, true ) );
-    uiHint = node.GetAttributeValueOrChildValueByName( "uiHint" ).AsString( CORE::CString::Empty, true );
-    group = node.GetAttributeValueOrChildValueByName( "group" ).AsString( CORE::CString::Empty, true );
-    unit = node.GetAttributeValueOrChildValueByName( "unit" ).AsString( CORE::CString::Empty, true );
-    enabledByKey = node.GetAttributeValueOrChildValueByName( "enabledByKey" ).AsString( CORE::CString::Empty, true );
-    enabledByValue = node.GetAttributeValueOrChildValueByName( "enabledByValue" ).AsString( CORE::CString::Empty, true );
-    node.GetValuesOfChildByName( "options", options );
+    m_hasRange = !minStr.IsNULLOrEmpty() && !maxStr.IsNULLOrEmpty();
+    m_minValue = CORE::StringToDouble( minStr, 0 );
+    m_maxValue = CORE::StringToDouble( maxStr, 0 );
+    m_step = CORE::StringToDouble( node.GetAttributeValueOrChildValueByName( "step" ).AsString( CORE::CString::Empty, true ), 0 );
+    m_changePolicy = StringToChangePolicy( node.GetAttributeValueOrChildValueByName( "changePolicy" ).AsString( CORE::CString::Empty, true ) );
+    m_uiHint = node.GetAttributeValueOrChildValueByName( "uiHint" ).AsString( CORE::CString::Empty, true );
+    m_group = node.GetAttributeValueOrChildValueByName( "group" ).AsString( CORE::CString::Empty, true );
+    m_unit = node.GetAttributeValueOrChildValueByName( "unit" ).AsString( CORE::CString::Empty, true );
+    m_enabledByKey = node.GetAttributeValueOrChildValueByName( "enabledByKey" ).AsString( CORE::CString::Empty, true );
+    m_enabledByValue = node.GetAttributeValueOrChildValueByName( "enabledByValue" ).AsString( CORE::CString::Empty, true );
+    node.GetValuesOfChildByName( "options", m_options );
 }
 
 /*-------------------------------------------------------------------------*/
 
 CLobbySettingsSchema::CLobbySettingsSchema( void )
     : CORE::CIConfigurable()
-    , settings()
-    , factions()
-    , colours()
-    , uniqueColours( false )
+    , m_settings()
+    , m_factions()
+    , m_colours()
+    , m_uniqueColours( false )
 {GUCEF_TRACE;
 
 }
@@ -320,10 +320,10 @@ CLobbySettingsSchema::CLobbySettingsSchema( void )
 
 CLobbySettingsSchema::CLobbySettingsSchema( const CLobbySettingsSchema& src )
     : CORE::CIConfigurable( src )
-    , settings( src.settings )
-    , factions( src.factions )
-    , colours( src.colours )
-    , uniqueColours( src.uniqueColours )
+    , m_settings( src.m_settings )
+    , m_factions( src.m_factions )
+    , m_colours( src.m_colours )
+    , m_uniqueColours( src.m_uniqueColours )
 {GUCEF_TRACE;
 
 }
@@ -343,10 +343,10 @@ CLobbySettingsSchema::operator=( const CLobbySettingsSchema& src )
 
     if ( &src != this )
     {
-        settings = src.settings;
-        factions = src.factions;
-        colours = src.colours;
-        uniqueColours = src.uniqueColours;
+        m_settings = src.m_settings;
+        m_factions = src.m_factions;
+        m_colours = src.m_colours;
+        m_uniqueColours = src.m_uniqueColours;
     }
     return *this;
 }
@@ -357,9 +357,9 @@ const CLobbySettingDef*
 CLobbySettingsSchema::FindSetting( const CORE::CString& key ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<settings.size(); ++i )
-        if ( settings[ i ].key == key )
-            return &settings[ i ];
+    for ( size_t i=0; i<m_settings.size(); ++i )
+        if ( m_settings[ i ].m_key == key )
+            return &m_settings[ i ];
     return GUCEF_NULL;
 }
 
@@ -369,15 +369,15 @@ void
 CLobbySettingsSchema::AddSetting( const CLobbySettingDef& def )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<settings.size(); ++i )
+    for ( size_t i=0; i<m_settings.size(); ++i )
     {
-        if ( settings[ i ].key == def.key )
+        if ( m_settings[ i ].m_key == def.m_key )
         {
-            settings[ i ] = def;
+            m_settings[ i ] = def;
             return;
         }
     }
-    settings.push_back( def );
+    m_settings.push_back( def );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -387,11 +387,11 @@ CLobbySettingsSchema::SaveConfig( CORE::CDataNode& config ) const
 {GUCEF_TRACE;
 
     CORE::CDataNode* settingsNode = config.AddChild( "settings", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<settings.size(); ++i )
-        settings[ i ].Save( *settingsNode->AddChild( "setting", GUCEF_DATATYPE_OBJECT ) );
-    config.SetValuesOfChildByName( "factions", factions );
-    config.SetValuesOfChildByName( "colours", colours );
-    config.SetAttribute( "uniqueColours", uniqueColours );
+    for ( size_t i=0; i<m_settings.size(); ++i )
+        m_settings[ i ].Save( *settingsNode->AddChild( "setting", GUCEF_DATATYPE_OBJECT ) );
+    config.SetValuesOfChildByName( "factions", m_factions );
+    config.SetValuesOfChildByName( "colours", m_colours );
+    config.SetAttribute( "uniqueColours", m_uniqueColours );
     return true;
 }
 
@@ -401,7 +401,7 @@ bool
 CLobbySettingsSchema::LoadConfig( const CORE::CDataNode& config )
 {GUCEF_TRACE;
 
-    settings.clear();
+    m_settings.clear();
     const CORE::CDataNode* settingsNode = config.FindChild( "settings" );
     if ( GUCEF_NULL != settingsNode )
     {
@@ -410,14 +410,14 @@ CLobbySettingsSchema::LoadConfig( const CORE::CDataNode& config )
         {
             CLobbySettingDef def;
             def.Load( *(*i) );
-            if ( !def.key.IsNULLOrEmpty() )
-                settings.push_back( def );
+            if ( !def.m_key.IsNULLOrEmpty() )
+                m_settings.push_back( def );
             ++i;
         }
     }
-    config.GetValuesOfChildByName( "factions", factions );
-    config.GetValuesOfChildByName( "colours", colours );
-    uniqueColours = config.GetAttributeValueOrChildValueByName( "uniqueColours" ).AsBool( false, true );
+    config.GetValuesOfChildByName( "factions", m_factions );
+    config.GetValuesOfChildByName( "colours", m_colours );
+    m_uniqueColours = config.GetAttributeValueOrChildValueByName( "uniqueColours" ).AsBool( false, true );
     return true;
 }
 

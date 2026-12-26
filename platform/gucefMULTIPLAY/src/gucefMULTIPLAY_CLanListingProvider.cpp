@@ -331,47 +331,47 @@ CLanListingProvider::EntryToListing( const COMCORE::CIDiscoveryEntry& entry, CGa
 
     const CORE::CValueList& attributes = entry.GetAttributes();
 
-    listing.listingId = GetAttribute( attributes, "id" );
-    if ( listing.listingId.IsNULLOrEmpty() )
-        listing.listingId = entry.GetEntryKey();
-    listing.name = entry.GetInstanceName();
-    if ( listing.listingId.IsNULLOrEmpty() && listing.name.IsNULLOrEmpty() )
+    listing.m_listingId = GetAttribute( attributes, "id" );
+    if ( listing.m_listingId.IsNULLOrEmpty() )
+        listing.m_listingId = entry.GetEntryKey();
+    listing.m_name = entry.GetInstanceName();
+    if ( listing.m_listingId.IsNULLOrEmpty() && listing.m_name.IsNULLOrEmpty() )
         return false;
 
-    listing.kind = CGameListingEntry::StringToKind( GetAttribute( attributes, "kind" ) );
-    listing.gameId = GetAttribute( attributes, "game" );
-    listing.gameVersion = GetAttribute( attributes, "ver" );
-    listing.mapName = GetAttribute( attributes, "map" );
-    listing.modeName = GetAttribute( attributes, "mode" );
-    listing.players = CORE::StringToUInt32( GetAttribute( attributes, "pl" ), 0 );
-    listing.maxPlayers = CORE::StringToUInt32( GetAttribute( attributes, "max" ), 0 );
-    listing.spectators = CORE::StringToUInt32( GetAttribute( attributes, "spec" ), 0 );
-    listing.passworded = CORE::StringToBool( GetAttribute( attributes, "pw" ), false );
-    listing.hostName = GetAttribute( attributes, "host" );
-    listing.lastSeen = entry.GetLastSeen();
+    listing.m_kind = CGameListingEntry::StringToKind( GetAttribute( attributes, "kind" ) );
+    listing.m_gameId = GetAttribute( attributes, "game" );
+    listing.m_gameVersion = GetAttribute( attributes, "ver" );
+    listing.m_mapName = GetAttribute( attributes, "map" );
+    listing.m_modeName = GetAttribute( attributes, "mode" );
+    listing.m_players = CORE::StringToUInt32( GetAttribute( attributes, "pl" ), 0 );
+    listing.m_maxPlayers = CORE::StringToUInt32( GetAttribute( attributes, "max" ), 0 );
+    listing.m_spectators = CORE::StringToUInt32( GetAttribute( attributes, "spec" ), 0 );
+    listing.m_passworded = CORE::StringToBool( GetAttribute( attributes, "pw" ), false );
+    listing.m_hostName = GetAttribute( attributes, "host" );
+    listing.m_lastSeen = entry.GetLastSeen();
 
-    listing.endpoints = entry.GetEndpoints();
-    if ( listing.endpoints.empty() )
+    listing.m_endpoints = entry.GetEndpoints();
+    if ( listing.m_endpoints.empty() )
     {
         COMCORE::CHostAddress host;
         if ( entry.GetHost( host ) && 0 != host.GetPortInHostByteOrder() )
-            listing.endpoints.push_back( CGameListingEntry::MakeEndpoint( entry.GetServiceType().Lowercase().EndsWith( "._tcp" ) ? "tcp" : "udp", host.GetFirstAddressAsString(), host.GetPortInHostByteOrder() ) );
+            listing.m_endpoints.push_back( CGameListingEntry::MakeEndpoint( entry.GetServiceType().Lowercase().EndsWith( "._tcp" ) ? "tcp" : "udp", host.GetFirstAddressAsString(), host.GetPortInHostByteOrder() ) );
     }
-    if ( listing.hostName.IsNULLOrEmpty() )
+    if ( listing.m_hostName.IsNULLOrEmpty() )
     {
         COMCORE::CHostAddress host;
         if ( entry.GetHost( host ) )
-            listing.hostName = host.GetHostname().IsNULLOrEmpty() ? host.GetFirstAddressAsString() : host.GetHostname();
+            listing.m_hostName = host.GetHostname().IsNULLOrEmpty() ? host.GetFirstAddressAsString() : host.GetHostname();
     }
 
-    listing.extra.DeleteAll();
-    listing.extra.SetAllowMultipleValues( false );
+    listing.m_extra.DeleteAll();
+    listing.m_extra.SetAllowMultipleValues( false );
     UInt32 keyCount = attributes.GetKeyCount();
     for ( UInt32 i=0; i<keyCount; ++i )
     {
         CORE::CString key = attributes.GetKey( i ).AsString();
         if ( !IsListingAttribute( key ) )
-            listing.extra.Set( key, attributes.GetValue( i ).AsString() );
+            listing.m_extra.Set( key, attributes.GetValue( i ).AsString() );
     }
     return true;
 }
@@ -383,32 +383,32 @@ CLanListingProvider::ListingToEntry( const CGameListingEntry& listing, const COR
 {GUCEF_TRACE;
 
     entry.SetServiceType( serviceType );
-    entry.SetInstanceName( listing.name );
-    if ( !listing.listingId.IsNULLOrEmpty() )
-        entry.SetApplicationInstanceId( listing.listingId );
-    entry.SetEndpoints( listing.endpoints );
+    entry.SetInstanceName( listing.m_name );
+    if ( !listing.m_listingId.IsNULLOrEmpty() )
+        entry.SetApplicationInstanceId( listing.m_listingId );
+    entry.SetEndpoints( listing.m_endpoints );
 
     CORE::CValueList& attributes = entry.GetAttributes();
     attributes.DeleteAll();
     attributes.SetAllowMultipleValues( false );
 
     // The extra values first, so the listing fields win
-    UInt32 keyCount = listing.extra.GetKeyCount();
+    UInt32 keyCount = listing.m_extra.GetKeyCount();
     for ( UInt32 i=0; i<keyCount; ++i )
-        attributes.Set( listing.extra.GetKey( i ).AsString(), listing.extra.GetValue( i ).AsString() );
+        attributes.Set( listing.m_extra.GetKey( i ).AsString(), listing.m_extra.GetValue( i ).AsString() );
 
-    attributes.Set( "id", listing.listingId );
-    attributes.Set( "kind", CORE::CString( CGameListingEntry::KindToString( listing.kind ) ) );
-    attributes.Set( "game", listing.gameId );
-    attributes.Set( "ver", listing.gameVersion );
-    attributes.Set( "map", listing.mapName );
-    attributes.Set( "mode", listing.modeName );
-    attributes.Set( "pl", CORE::ToString( listing.players ) );
-    attributes.Set( "max", CORE::ToString( listing.maxPlayers ) );
-    attributes.Set( "spec", CORE::ToString( listing.spectators ) );
-    attributes.Set( "pw", CORE::CString( listing.passworded ? "1" : "0" ) );
-    if ( !listing.hostName.IsNULLOrEmpty() )
-        attributes.Set( "host", listing.hostName );
+    attributes.Set( "id", listing.m_listingId );
+    attributes.Set( "kind", CORE::CString( CGameListingEntry::KindToString( listing.m_kind ) ) );
+    attributes.Set( "game", listing.m_gameId );
+    attributes.Set( "ver", listing.m_gameVersion );
+    attributes.Set( "map", listing.m_mapName );
+    attributes.Set( "mode", listing.m_modeName );
+    attributes.Set( "pl", CORE::ToString( listing.m_players ) );
+    attributes.Set( "max", CORE::ToString( listing.m_maxPlayers ) );
+    attributes.Set( "spec", CORE::ToString( listing.m_spectators ) );
+    attributes.Set( "pw", CORE::CString( listing.m_passworded ? "1" : "0" ) );
+    if ( !listing.m_hostName.IsNULLOrEmpty() )
+        attributes.Set( "host", listing.m_hostName );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -440,11 +440,11 @@ CLanListingProvider::OnEntryFound( COMCORE::CIDiscoveryClient* client, const COM
     CGameListingEntry listing;
     if ( !EntryToListing( entry, listing ) )
         return true;
-    listing.backendName = ProviderName;
+    listing.m_backendName = ProviderName;
 
-    TClientEndpointsMap& heard = m_sources[ listing.listingId ];
-    heard[ client ] = listing.endpoints;
-    GetHeardEndpoints( heard, listing.endpoints );
+    TClientEndpointsMap& heard = m_sources[ listing.m_listingId ];
+    heard[ client ] = listing.m_endpoints;
+    GetHeardEndpoints( heard, listing.m_endpoints );
     return UpsertListing( listing );
 }
 
@@ -461,21 +461,21 @@ CLanListingProvider::OnEntryLost( COMCORE::CIDiscoveryClient* client, const COMC
     if ( !EntryToListing( entry, listing ) )
         return true;
 
-    TListingSourceMap::iterator i = m_sources.find( listing.listingId );
+    TListingSourceMap::iterator i = m_sources.find( listing.m_listingId );
     if ( i != m_sources.end() )
     {
         (*i).second.erase( client );
         if ( !(*i).second.empty() )
         {
             CGameListingEntry remaining;
-            if ( !GetListing( listing.listingId, remaining ) )
+            if ( !GetListing( listing.m_listingId, remaining ) )
                 return true;
-            GetHeardEndpoints( (*i).second, remaining.endpoints );
+            GetHeardEndpoints( (*i).second, remaining.m_endpoints );
             return UpsertListing( remaining );
         }
         m_sources.erase( i );
     }
-    return RemoveListing( listing.listingId );
+    return RemoveListing( listing.m_listingId );
 }
 
 /*-------------------------------------------------------------------------*/

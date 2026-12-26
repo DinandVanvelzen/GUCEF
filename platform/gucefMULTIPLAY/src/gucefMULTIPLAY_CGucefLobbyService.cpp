@@ -142,9 +142,9 @@ JoinStrings( const CORE::CString::StringVector& strings )
 
 CGucefDirectoryReply::CGucefDirectoryReply( void )
     : CORE::CICloneable()
-    , requestId( 0 )
-    , ok( false )
-    , reason()
+    , m_requestId( 0 )
+    , m_ok( false )
+    , m_reason()
 {GUCEF_TRACE;
 
 }
@@ -325,9 +325,9 @@ CGucefLobbyService::Connect( const CPlayerIdentity& identity, CORE::CFutureResul
 
     m_identity = keyed;
     DRN::CDRNNodeSettings settings;
-    settings.serviceName = CGucefLobbyProtocol::ServiceName;
-    settings.echoIntervalMs = 100;
-    settings.pulseIntervalMs = 1;
+    settings.m_serviceName = CGucefLobbyProtocol::ServiceName;
+    settings.m_echoIntervalMs = 100;
+    settings.m_pulseIntervalMs = 1;
     if ( !m_node.SetSettings( settings ) || !m_node.Start() )
     {
         m_connectResult.Fail( CORE::TASKSTATUS_STARTUP_FAILED, "The node could not start" );
@@ -343,7 +343,7 @@ CGucefLobbyService::Connect( const CPlayerIdentity& identity, CORE::CFutureResul
     m_requests = GUCEF_NULL;
 
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = CGucefLobbyProtocol::DirectorySessionName;
+    sessionSettings.m_sessionName = CGucefLobbyProtocol::DirectorySessionName;
     DRN::CDRNAuthSettings credentials;
     CGucefLobbyAuthenticator::MakeDirectoryCredentials( m_identity.privateKey, m_password, m_identity.linkProofs, credentials );
     // The credentials hold the proofs for the handshake; the identity of the service does not need to
@@ -518,12 +518,12 @@ CGucefLobbyService::CompleteBrowses( void )
              listing.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) )
         {
             // A lobby of this very server is reached the way the server itself was. What others publish here is elsewhere
-            listing.extra.Delete( CGameListingEntry::ExtraReachedAt );
+            listing.m_extra.Delete( CGameListingEntry::ExtraReachedAt );
             if ( !reachedAt.IsNULLOrEmpty() && !nodeKey.IsNULLOrEmpty() && listing.IsOnLobbyService() &&
-                 nodeKey.Equals( listing.extra.GetValueAlways( "nodeKey" ).AsString( CORE::CString::Empty, true ), false ) )
+                 nodeKey.Equals( listing.m_extra.GetValueAlways( "nodeKey" ).AsString( CORE::CString::Empty, true ), false ) )
             {
-                CGameListingEntry::PutEndpointFirst( listing.endpoints, reachedAt );
-                listing.extra.Set( CGameListingEntry::ExtraReachedAt, reachedAt );
+                CGameListingEntry::PutEndpointFirst( listing.m_endpoints, reachedAt );
+                listing.m_extra.Set( CGameListingEntry::ExtraReachedAt, reachedAt );
             }
             all.push_back( listing );
         }
@@ -621,10 +621,10 @@ CGucefLobbyService::GetCapabilities( void ) const
 {GUCEF_TRACE;
 
     CLobbyServiceCapabilities capabilities;
-    capabilities.voting = true;
-    capabilities.relay = true;
-    capabilities.inProgressSpectating = true;
-    capabilities.chat = true;
+    capabilities.m_voting = true;
+    capabilities.m_relay = true;
+    capabilities.m_inProgressSpectating = true;
+    capabilities.m_chat = true;
     return capabilities;
 }
 
@@ -634,7 +634,7 @@ bool
 CGucefLobbyService::PublishListing( const CGameListingEntry& listing )
 {GUCEF_TRACE;
 
-    if ( !m_connected || listing.listingId.IsNULLOrEmpty() )
+    if ( !m_connected || listing.m_listingId.IsNULLOrEmpty() )
         return false;
     CORE::CDataNode tree( "listing" );
     listing.Serialize( tree, CORE::CDataNodeSerializableSettings() );
@@ -759,11 +759,11 @@ CGucefLobbyService::OnReply( UInt32 requestId, bool ok, const CORE::CString& rea
     }
 
     CGucefDirectoryReply reply;
-    reply.requestId = requestId;
-    reply.ok = ok;
-    reply.reason = reason;
+    reply.m_requestId = requestId;
+    reply.m_ok = ok;
+    reply.m_reason = reason;
     for ( UInt32 n=0; n<3; ++n )
-        reply.args[ n ] = args[ n ];
+        reply.m_args[ n ] = args[ n ];
     NotifyObservers( ReplyEvent, &reply );
 }
 
@@ -799,11 +799,11 @@ CGucefLobbyService::OnAppMessage( const CORE::CDynamicBuffer& payload )
         if ( !reader.ReadString( from ) || !reader.ReadString( text ) || !reader.ReadVarUInt64( timeMs ) || !reader.ReadString( id ) )
             return;
         CGucefDirectoryReply message;
-        message.ok = true;
-        message.args[ 0 ] = CORE::CVariant( from );
-        message.args[ 1 ] = CORE::CVariant( text );
-        message.args[ 2 ] = CORE::CVariant( timeMs );
-        message.args[ 3 ] = CORE::CVariant( id );
+        message.m_ok = true;
+        message.m_args[ 0 ] = CORE::CVariant( from );
+        message.m_args[ 1 ] = CORE::CVariant( text );
+        message.m_args[ 2 ] = CORE::CVariant( timeMs );
+        message.m_args[ 3 ] = CORE::CVariant( id );
         NotifyObservers( DirectMessageEvent, &message );
     }
 }
@@ -824,13 +824,13 @@ CGucefLobbyService::OnChannelEntries( DRN::CDRNDataStream& stream )
         entry.Clear();
 
         CGucefDirectoryReply data;
-        data.ok = true;
-        data.reason = channel;
-        data.args[ 0 ] = CORE::CVariant( kind );
-        data.args[ 1 ] = CORE::CVariant( from );
-        data.args[ 2 ] = CORE::CVariant( text );
-        data.args[ 3 ] = CORE::CVariant( timeMs );
-        data.args[ 4 ] = CORE::CVariant( id );
+        data.m_ok = true;
+        data.m_reason = channel;
+        data.m_args[ 0 ] = CORE::CVariant( kind );
+        data.m_args[ 1 ] = CORE::CVariant( from );
+        data.m_args[ 2 ] = CORE::CVariant( text );
+        data.m_args[ 3 ] = CORE::CVariant( timeMs );
+        data.m_args[ 4 ] = CORE::CVariant( id );
         if ( !NotifyObservers( ChannelEntryEvent, &data ) )
             return;
     }
@@ -930,16 +930,16 @@ CGucefLobbyService::OnDirectoryItemAnnounced( CORE::CNotifier* notifier    ,
         return;
 
     const DRN::CDRNItemInfo& info = static_cast< DRN::CDRNItemInfoEventData* >( eventData )->GetData();
-    if ( info.name == CGucefLobbyProtocol::ListingsGrid && GUCEF_NULL == m_listings )
+    if ( info.m_name == CGucefLobbyProtocol::ListingsGrid && GUCEF_NULL == m_listings )
     {
-        m_listings = m_directory->FindGrid( info.name );
+        m_listings = m_directory->FindGrid( info.m_name );
         if ( GUCEF_NULL != m_listings )
             SubscribeToListings( m_listings );
     }
     else
-    if ( 0 == info.name.HasSubstr( CGucefLobbyProtocol::ChannelStreamPrefix, true ) )
+    if ( 0 == info.m_name.HasSubstr( CGucefLobbyProtocol::ChannelStreamPrefix, true ) )
     {
-        DRN::CDRNDataStream* stream = m_directory->FindStream( info.name, info.ownerPeerId );
+        DRN::CDRNDataStream* stream = m_directory->FindStream( info.m_name, info.m_ownerPeerId );
         if ( GUCEF_NULL != stream )
             SubscribeToChannel( stream );
     }
@@ -954,7 +954,7 @@ CGucefLobbyService::OnDirectoryAppMessage( CORE::CNotifier* notifier    ,
 {GUCEF_TRACE;
 
     if ( GUCEF_NULL != m_directory && notifier == m_directory )
-        OnAppMessage( static_cast< DRN::CDRNAppMessageEventData* >( eventData )->GetData().payload );
+        OnAppMessage( static_cast< DRN::CDRNAppMessageEventData* >( eventData )->GetData().m_payload );
 }
 
 /*-------------------------------------------------------------------------*/

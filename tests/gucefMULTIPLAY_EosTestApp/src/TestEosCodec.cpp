@@ -570,16 +570,16 @@ PerformEosCodecTests( void )
             MULTIPLAY::CGameListingEntry listing;
             CORE::CString reason;
             ASSERT_TRUE( CEosLobbyCodec::MakeListing( details, limits, listing, reason ) );
-            ASSERT_TRUE( listing.listingId == details.lobbyId && listing.name == "Lobby of the tests" && listing.gameId == "testgame" && "eos" == listing.backendName );
-            ASSERT_TRUE( 6 == listing.maxPlayers && 2 == listing.players && 1 == listing.spectators && listing.passworded && listing.hostName == "Hosty" );
-            ASSERT_TRUE( 1 == listing.endpoints.size() && listing.endpoints[ 0 ] == "eos-p2p://" + CORE::CString( OwnerId ) + "/" + CEosLobbyCodec::MakeSocketName( "gg", details.lobbyId ) );
-            ASSERT_TRUE( MULTIPLAY::CGameListingEntry::KIND_LOBBY == listing.kind && listing.extra.GetValueAlways( "lobbyService" ).AsString() == "eos" );
+            ASSERT_TRUE( listing.m_listingId == details.lobbyId && listing.m_name == "Lobby of the tests" && listing.m_gameId == "testgame" && "eos" == listing.m_backendName );
+            ASSERT_TRUE( 6 == listing.m_maxPlayers && 2 == listing.m_players && 1 == listing.m_spectators && listing.m_passworded && listing.m_hostName == "Hosty" );
+            ASSERT_TRUE( 1 == listing.m_endpoints.size() && listing.m_endpoints[ 0 ] == "eos-p2p://" + CORE::CString( OwnerId ) + "/" + CEosLobbyCodec::MakeSocketName( "gg", details.lobbyId ) );
+            ASSERT_TRUE( MULTIPLAY::CGameListingEntry::KIND_LOBBY == listing.m_kind && listing.m_extra.GetValueAlways( "lobbyService" ).AsString() == "eos" );
 
             // players that exceed the maximum are shown as the maximum
             TEosAttributeVector more = details.attributes;
             FindMutable( more, CEosLobbyCodec::KeyPlayers )->intValue = 900;
             details.attributes = more;
-            ASSERT_TRUE( CEosLobbyCodec::MakeListing( details, limits, listing, reason ) && 6 == listing.players );
+            ASSERT_TRUE( CEosLobbyCodec::MakeListing( details, limits, listing, reason ) && 6 == listing.m_players );
 
             // not written by its owner, an owner that is no id, a lobby id that is no id
             SEosLobbyDetails forged = details;

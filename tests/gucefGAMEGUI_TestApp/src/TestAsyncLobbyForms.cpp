@@ -168,20 +168,20 @@ static MULTIPLAY::CGameListingEntry
 MakeMailRow( const char* id, const char* name, MULTIPLAY::CGameListingEntry::TKind kind, UInt32 players, UInt32 maxPlayers, const char* status, const char* detail, const char* joinText, bool canJoin, bool canSpectate )
 {
     MULTIPLAY::CGameListingEntry row;
-    row.listingId = id;
-    row.name = name;
-    row.kind = kind;
-    row.players = players;
-    row.maxPlayers = maxPlayers;
-    row.mapName = "Medium board";
-    row.modeName = "Vote";
-    row.hostName = "Alice";
-    row.backendName = "mail";
-    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraStatusText, status );
-    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraDetailText, detail );
-    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraJoinText, joinText );
-    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraCanJoin, canJoin ? "true" : "false" );
-    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraCanSpectate, canSpectate ? "true" : "false" );
+    row.m_listingId = id;
+    row.m_name = name;
+    row.m_kind = kind;
+    row.m_players = players;
+    row.m_maxPlayers = maxPlayers;
+    row.m_mapName = "Medium board";
+    row.m_modeName = "Vote";
+    row.m_hostName = "Alice";
+    row.m_backendName = "mail";
+    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraStatusText, status );
+    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraDetailText, detail );
+    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraJoinText, joinText );
+    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraCanJoin, canJoin ? "true" : "false" );
+    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraCanSpectate, canSpectate ? "true" : "false" );
     return row;
 }
 
@@ -192,10 +192,10 @@ static MULTIPLAY::CAsyncLobbyView
 MakeDraftView( const char* id )
 {
     MULTIPLAY::CAsyncLobbyView view;
-    view.state.lobbyId = id;
-    view.state.name = "Round one";
-    view.state.phase = MULTIPLAY::LOBBYPHASE_OPEN;
-    view.state.bossId = "me";
+    view.state.m_lobbyId = id;
+    view.state.m_name = "Round one";
+    view.state.m_phase = MULTIPLAY::LOBBYPHASE_OPEN;
+    view.state.m_bossId = "me";
     view.localMemberId = "me";
     const char* ids[ 3 ] = { "me", "bob", "carol" };
     const char* names[ 3 ] = { "Me", "Bob", "Carol" };
@@ -203,27 +203,27 @@ MakeDraftView( const char* id )
     for ( int i=0; i<3; ++i )
     {
         MULTIPLAY::CLobbyMember member;
-        member.id = ids[ i ];
-        member.name = names[ i ];
-        member.slot = i;
-        member.ready = i < 2;
-        member.statusText = texts[ i ];
-        view.state.members.push_back( member );
+        member.m_id = ids[ i ];
+        member.m_name = names[ i ];
+        member.m_slot = i;
+        member.m_ready = i < 2;
+        member.m_statusText = texts[ i ];
+        view.state.m_members.push_back( member );
         MULTIPLAY::CLobbySlot slot;
-        slot.index = (UInt32) i;
-        slot.team = (UInt32) i + 1;
-        slot.kind = MULTIPLAY::LOBBYSLOTKIND_HUMAN;
-        slot.memberId = ids[ i ];
-        view.state.slots.push_back( slot );
+        slot.m_index = (UInt32) i;
+        slot.m_team = (UInt32) i + 1;
+        slot.m_kind = MULTIPLAY::LOBBYSLOTKIND_HUMAN;
+        slot.m_memberId = ids[ i ];
+        view.state.m_slots.push_back( slot );
     }
     MULTIPLAY::CLobbySettingDef policy;
-    policy.key = "mail.policy";
-    policy.label = "How the table decides";
-    policy.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    policy.options.push_back( "VOTE" );
-    policy.options.push_back( "BOSS" );
-    policy.defaultValue = "VOTE";
-    policy.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
+    policy.m_key = "mail.policy";
+    policy.m_label = "How the table decides";
+    policy.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    policy.m_options.push_back( "VOTE" );
+    policy.m_options.push_back( "BOSS" );
+    policy.m_defaultValue = "VOTE";
+    policy.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
     view.schema.AddSetting( policy );
     view.state.SetSetting( "mail.policy", "VOTE" );
     MULTIPLAY::CLobbyPresentation& p = view.presentation;
@@ -255,9 +255,9 @@ MakeInvitedView( const char* id )
 {
     MULTIPLAY::CAsyncLobbyView view = MakeDraftView( id );
     view.localMemberId = "bob";
-    view.state.bossId = "me";
-    view.state.members[ 1 ].ready = false;
-    view.state.members[ 1 ].statusText = "Invited";
+    view.state.m_bossId = "me";
+    view.state.m_members[ 1 ].m_ready = false;
+    view.state.m_members[ 1 ].m_statusText = "Invited";
     MULTIPLAY::CLobbyPresentation& p = view.presentation;
     p.showInvite = false;
     p.showStart = false;
@@ -360,7 +360,7 @@ PerformAsyncLobbyFormTests( void )
         ClickRow( context, grid, 0 );
         ASSERT_TRUE( "Open" == form.GetWidget( "Join" )->GetProperty( "Text" ) && IsWidgetEnabled( form, "Join" ) && !IsWidgetEnabled( form, "Spectate" ) );
         ClickWidget( context, form.GetWidget( "Join" ) );
-        ASSERT_TRUE( 1 == recorder.joins && "b" == recorder.lastJoin.listingId );
+        ASSERT_TRUE( 1 == recorder.joins && "b" == recorder.lastJoin.m_listingId );
         ClickWidget( context, form.GetWidget( "Settings" ) );
         ASSERT_TRUE( 1 == recorder.settings );
         ClickWidget( context, form.GetWidget( "Create" ) );
@@ -417,13 +417,13 @@ PerformAsyncLobbyFormTests( void )
             const CORE::CString name = CORE::CString( i < 10 ? "Game 0" : "Game " ) + CORE::UInt32ToString( i );
             MULTIPLAY::CGameListingEntry row = MakeMailRow( ( CORE::CString( "g" ) + CORE::UInt32ToString( i ) ).C_String(), name.C_String(), 0 == g || 1 == g ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY, 3, 3,
                                                            0 == g ? "Your turn" : ( 1 == g ? "Their turn" : "Forming" ), "", "Open", true, false );
-            row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ g ] );
+            row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ g ] );
             if ( 0 == g )
             {
-                row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
+                row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
                 // game 00 and game 55 end at the same time; the later games end earlier: 55 first, then 50, 45, ...
                 const UInt32 slot = 55 == i ? 0 : ( 11 - i / 5 );
-                row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + 1000 * slot ) );
+                row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + 1000 * slot ) );
             }
             rows.push_back( row );
         }
@@ -508,9 +508,9 @@ PerformAsyncLobbyFormTests( void )
 
         // a change of one game among the many: its row follows (game 01 becomes the player's turn with the nearest end)
         MULTIPLAY::CGameListingEntry changed = MakeMailRow( "g1", "Game 01", MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS, 3, 3, "Your turn", "", "Open", true, false );
-        changed.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, "turn" );
-        changed.extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
-        changed.extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, "1" );
+        changed.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, "turn" );
+        changed.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
+        changed.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, "1" );
         rows[ 1 ] = changed;
         provider->PutBatch( rows );
         ASSERT_TRUE( 13 == grid->GetEmphasizedRows().size() && "60 games, 13 your turn" == form.GetWidget( "Status" )->GetProperty( "Text" ) );
@@ -544,11 +544,11 @@ PerformAsyncLobbyFormTests( void )
             const UInt32 g = i % 5;
             const CORE::CString id = "g" + CORE::UInt32ToString( i );
             MULTIPLAY::CGameListingEntry row = MakeMailRow( id.C_String(), ( "Game " + CORE::UInt32ToString( 1000 + i ) ).C_String(), MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS, 3, 3, 0 == g ? "Your turn" : "Their turn", "", "Open", true, false );
-            row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ g ] );
+            row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ g ] );
             if ( 0 == g )
             {
-                row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
-                row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + ( i * 37 ) % 1000 ) );
+                row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
+                row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + ( i * 37 ) % 1000 ) );
             }
             backend.rows.push_back( row );
         }
@@ -585,12 +585,12 @@ PerformAsyncLobbyFormTests( void )
         for ( size_t i=0; i<backend.rows.size(); ++i )
         {
             // the row again, as the source makes it, with another detail
-            MULTIPLAY::CGameListingEntry again = MakeMailRow( backend.rows[ i ].listingId.C_String(), backend.rows[ i ].name.C_String(), MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS, 3, 3, 0 == i % 5 ? "Your turn" : "Their turn", "another", "Open", true, false );
-            again.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ i % 5 ] );
+            MULTIPLAY::CGameListingEntry again = MakeMailRow( backend.rows[ i ].m_listingId.C_String(), backend.rows[ i ].m_name.C_String(), MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS, 3, 3, 0 == i % 5 ? "Your turn" : "Their turn", "another", "Open", true, false );
+            again.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ i % 5 ] );
             if ( 0 == i % 5 )
             {
-                again.extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
-                again.extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + ( (UInt32) i * 37 ) % 1000 ) );
+                again.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
+                again.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + ( (UInt32) i * 37 ) % 1000 ) );
             }
             backend.rows[ i ] = again;
         }
@@ -650,11 +650,11 @@ PerformAsyncLobbyFormTests( void )
                 const UInt32 g = ( i * 7 ) % 5;
                 MULTIPLAY::CGameListingEntry row = MakeMailRow( ( CORE::CString( "g" ) + CORE::UInt32ToString( i ) ).C_String(), ( CORE::CString( "Game " ) + CORE::UInt32ToString( 100 + i ) + ( 0 == i % 9 ? " with a name that is long enough to be cut where the title ends" : "" ) ).C_String(),
                                                                g < 2 ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY, 2 + i % 4, 6, states[ g ], details[ g ], "Open", true, false );
-                row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ g ] );
+                row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, groups[ g ] );
                 if ( 0 == g )
                 {
-                    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
-                    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + 60000 * i ) );
+                    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraAttention, "true" );
+                    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraDeadline, CORE::UInt32ToString( 1000000 + 60000 * i ) );
                 }
                 rows.push_back( row );
             }
@@ -905,16 +905,16 @@ PerformAsyncLobbyFormTests( void )
 
         // the answer was given: checked, and it cannot be given again
         MULTIPLAY::CAsyncLobbyView view = MakeInvitedView( "g1" );
-        view.state.members[ 1 ].ready = true;
-        view.state.members[ 1 ].statusText = "Accepted";
+        view.state.m_members[ 1 ].m_ready = true;
+        view.state.m_members[ 1 ].m_statusText = "Accepted";
         view.presentation.canReady = false;
         backend.ChangeLobby( "g1", view );
         ASSERT_TRUE( form.GetWidget( "Ready" )->GetBoolProperty( "Checked" ) && !IsWidgetEnabled( form, "Ready" ) );
 
         // an invitee whose client cannot play the first turn: Accept is disabled, the reason is in the note, spectating and dismissing are offered
         view = MakeInvitedView( "g1" );
-        view.state.members[ 1 ].role = MULTIPLAY::LOBBYMEMBERROLE_SPECTATOR;
-        view.state.members[ 1 ].statusText = "Watching: this game cannot be played here";
+        view.state.m_members[ 1 ].m_role = MULTIPLAY::LOBBYMEMBERROLE_SPECTATOR;
+        view.state.m_members[ 1 ].m_statusText = "Watching: this game cannot be played here";
         view.presentation.canReady = false;
         view.presentation.leaveText = "Dismiss";
         view.presentation.note = "You cannot play this game: the settings need a newer version. You can still watch it.";
@@ -952,23 +952,23 @@ PerformAsyncLobbyFormTests( void )
             return;
 
         MULTIPLAY::CLobbyVote force;
-        force.id = "v1";
-        force.what = "forcestart";
-        force.yes = 1;
-        force.needed = 2;
+        force.m_id = "v1";
+        force.m_what = "forcestart";
+        force.m_yes = 1;
+        force.m_needed = 2;
         ASSERT_TRUE( "Bob proposes to begin the game now, with the computer in the places of the players who have not answered" == GAMEGUI::CVotePromptForm::DescribeVote( force, "Bob", GUCEF_NULL ) );
         MULTIPLAY::CLobbyVote kick;
-        kick.id = "v2";
-        kick.what = "kick";
-        kick.key = "carol";
-        kick.value = "Carol";
+        kick.m_id = "v2";
+        kick.m_what = "kick";
+        kick.m_key = "carol";
+        kick.m_value = "Carol";
         ASSERT_TRUE( "Bob proposes to remove Carol" == GAMEGUI::CVotePromptForm::DescribeVote( kick, "Bob", GUCEF_NULL ) );
 
         // in a lobby a vote that runs is shown in the line of the vote and asks the player, who answers through the lobby
         CFakeAsyncLobbyBackend backend;
         MULTIPLAY::CAsyncLobbyView view = MakeInvitedView( "g1" );
-        view.state.members[ 0 ].ready = true;
-        view.state.members[ 1 ].ready = true;
+        view.state.m_members[ 0 ].m_ready = true;
+        view.state.m_members[ 1 ].m_ready = true;
         view.presentation.canReady = false;
         backend.lobbies[ "g1" ] = view;
         MULTIPLAY::CAsyncLobbyService service( backend, "fake" );
@@ -979,8 +979,8 @@ PerformAsyncLobbyFormTests( void )
         GAMEGUI::CLobbyForm form( context );
         form.SetLobby( lobby );
         ASSERT_TRUE( form.Open() );
-        view.state.activeVote = force;
-        view.state.activeVote.proposer = "me";
+        view.state.m_activeVote = force;
+        view.state.m_activeVote.m_proposer = "me";
         backend.ChangeLobby( "g1", view );
         ASSERT_TRUE( form.GetVoteText().HasSubstr( "Me proposes to begin the game now" ) >= 0 && form.GetVotePrompt()->IsOpen() );
         ASSERT_TRUE( form.GetVotePrompt()->Cast( true ) );
@@ -1132,17 +1132,17 @@ PerformAsyncLobbyFormTests( void )
         caps.inviteesHint = "Name, mail address and the player code if you have it.";
 
         MULTIPLAY::CLobbyCreateParams params;
-        params.name = "Round one";
-        params.maxPlayers = 3;
+        params.m_name = "Round one";
+        params.m_maxPlayers = 3;
         MULTIPLAY::CLobbySettingDef mode;
-        mode.key = "mail.policy";
-        mode.label = "How the table decides";
-        mode.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-        mode.options.push_back( "VOTE" );
-        mode.options.push_back( "BOSS" );
-        mode.defaultValue = "VOTE";
-        mode.group = "E-mail";
-        params.schema.AddSetting( mode );
+        mode.m_key = "mail.policy";
+        mode.m_label = "How the table decides";
+        mode.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+        mode.m_options.push_back( "VOTE" );
+        mode.m_options.push_back( "BOSS" );
+        mode.m_defaultValue = "VOTE";
+        mode.m_group = "E-mail";
+        params.m_schema.AddSetting( mode );
 
         GAMEGUI::CCreateLobbyForm form( context );
         CAsyncFormRecorder recorder;
@@ -1204,22 +1204,22 @@ PerformAsyncLobbyFormTests( void )
 
         ASSERT_TRUE( form.SetInvitee( 0, "Bob", "bob@example.org", "" ) && form.SetInvitee( 1, "Carol", "carol@example.org", "abcd" ) && !form.SetInvitee( 2, "Dave", "dave@example.org", "" ) );
         MULTIPLAY::CLobbyInvitation invitation;
-        ASSERT_TRUE( form.GetInvitee( 1, invitation ) && "Carol" == invitation.name && "carol@example.org" == invitation.contact && "abcd" == invitation.code );
+        ASSERT_TRUE( form.GetInvitee( 1, invitation ) && "Carol" == invitation.m_name && "carol@example.org" == invitation.m_contact && "abcd" == invitation.m_code );
 
         // what the player filled in stays when the capabilities are set again
         form.SetCapabilities( caps );
-        ASSERT_TRUE( form.GetInvitee( 0, invitation ) && "Bob" == invitation.name && 2 == form.GetVisibleInviteeRows() );
+        ASSERT_TRUE( form.GetInvitee( 0, invitation ) && "Bob" == invitation.m_name && 2 == form.GetVisibleInviteeRows() );
 
         // the params: the players to invite, the settings
         ASSERT_TRUE( form.Create() );
-        ASSERT_TRUE( 1 == recorder.createRequests && 3 == recorder.lastRequest.params.maxPlayers && "Round one" == recorder.lastRequest.params.name );
-        ASSERT_TRUE( 2 == recorder.lastRequest.params.invitations.size() && "bob@example.org" == recorder.lastRequest.params.invitations[ 0 ].contact && "abcd" == recorder.lastRequest.params.invitations[ 1 ].code );
-        ASSERT_TRUE( "VOTE" == recorder.lastRequest.params.initialSettings.GetValueAlways( "mail.policy" ).AsString() );
+        ASSERT_TRUE( 1 == recorder.createRequests && 3 == recorder.lastRequest.params.m_maxPlayers && "Round one" == recorder.lastRequest.params.m_name );
+        ASSERT_TRUE( 2 == recorder.lastRequest.params.m_invitations.size() && "bob@example.org" == recorder.lastRequest.params.m_invitations[ 0 ].m_contact && "abcd" == recorder.lastRequest.params.m_invitations[ 1 ].m_code );
+        ASSERT_TRUE( "VOTE" == recorder.lastRequest.params.m_initialSettings.GetValueAlways( "mail.policy" ).AsString() );
 
         // a row left empty is not an invitation; the application says what is wrong with the wishes in the error line, which stays until the form opens again
         ASSERT_TRUE( form.Open() );
         ASSERT_TRUE( form.SetInvitee( 1, "", "", "" ) );
-        ASSERT_TRUE( form.Create() && 1 == recorder.lastRequest.params.invitations.size() );
+        ASSERT_TRUE( form.Create() && 1 == recorder.lastRequest.params.m_invitations.size() );
         ASSERT_TRUE( form.Open() );
         form.SetErrorText( "Every player besides you needs a name and a mail address." );
         ASSERT_TRUE( form.GetErrorText().HasSubstr( "needs a name" ) >= 0 );

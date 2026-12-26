@@ -143,7 +143,7 @@ CountDecimals( Float64 step )
 const CORE::CString&
 LabelOf( const MULTIPLAY::CLobbySettingDef& def )
 {
-    return def.label.IsNULLOrEmpty() ? def.key : def.label;
+    return def.m_label.IsNULLOrEmpty() ? def.m_key : def.m_label;
 }
 
 }
@@ -238,7 +238,7 @@ CLobbySettingsPanelForm::AddControlNodes( CORE::CDataNode& parent, UInt32 index 
 
     CORE::CDataNode* row = GUI::CFormLayout::AddWidgetNode( parent, "Panel", "Row" + CORE::UInt32ToString( index ), "0,0 0,0", "1,0 0," + CORE::Int32ToString( RowHeight ) );
 
-    if ( MULTIPLAY::CLobbySettingDef::TYPE_BOOL == def.type )
+    if ( MULTIPLAY::CLobbySettingDef::TYPE_BOOL == def.m_type )
     {
         CORE::CDataNode* box = GUI::CFormLayout::AddWidgetNode( *row, "Checkbox", control.widgetName, "0,0 0,0", "1,0 1,0" );
         GUI::CFormLayout::SetWidgetNodeProperty( *box, GUI::EWidgetProperty_Text, LabelOf( def ) );
@@ -249,7 +249,7 @@ CLobbySettingsPanelForm::AddControlNodes( CORE::CDataNode& parent, UInt32 index 
     GUI::CFormLayout::SetWidgetNodeProperty( *label, GUI::EWidgetProperty_Text, LabelOf( def ) );
     GUI::CFormLayout::SetWidgetNodeProperty( *label, GUI::EWidgetProperty_VTextAlign, "Center" );
 
-    if ( MULTIPLAY::CLobbySettingDef::TYPE_DURATION == def.type )
+    if ( MULTIPLAY::CLobbySettingDef::TYPE_DURATION == def.m_type )
     {
         AddDurationNodes( *row, control );
         return;
@@ -261,16 +261,16 @@ CLobbySettingsPanelForm::AddControlNodes( CORE::CDataNode& parent, UInt32 index 
     const CORE::CString controlPosition = hasUnit ? "1," + CORE::Int32ToString( -UnitWidth ) + " 0.5,0" : CORE::CString( "1,0 0.5,0" );
 
     CORE::CDataNode* controlNode = GUCEF_NULL;
-    switch ( def.type )
+    switch ( def.m_type )
     {
         case MULTIPLAY::CLobbySettingDef::TYPE_INT:
         case MULTIPLAY::CLobbySettingDef::TYPE_FLOAT:
         {
             CORE::CDataNode* spinner = GUI::CFormLayout::AddWidgetNode( *row, "Spinner", control.widgetName, controlPosition, controlSize );
-            bool isInt = MULTIPLAY::CLobbySettingDef::TYPE_INT == def.type;
-            Float64 step = def.step > 0.0 ? def.step : ( isInt ? 1.0 : 0.1 );
-            GUI::CFormLayout::SetWidgetNodeProperty( *spinner, GUI::EWidgetProperty_Min, CORE::DoubleToString( def.hasRange ? def.minValue : -1000000.0 ) );
-            GUI::CFormLayout::SetWidgetNodeProperty( *spinner, GUI::EWidgetProperty_Max, CORE::DoubleToString( def.hasRange ? def.maxValue : 1000000.0 ) );
+            bool isInt = MULTIPLAY::CLobbySettingDef::TYPE_INT == def.m_type;
+            Float64 step = def.m_step > 0.0 ? def.m_step : ( isInt ? 1.0 : 0.1 );
+            GUI::CFormLayout::SetWidgetNodeProperty( *spinner, GUI::EWidgetProperty_Min, CORE::DoubleToString( def.m_hasRange ? def.m_minValue : -1000000.0 ) );
+            GUI::CFormLayout::SetWidgetNodeProperty( *spinner, GUI::EWidgetProperty_Max, CORE::DoubleToString( def.m_hasRange ? def.m_maxValue : 1000000.0 ) );
             GUI::CFormLayout::SetWidgetNodeProperty( *spinner, GUI::EWidgetProperty_Step, CORE::DoubleToString( step ) );
             GUI::CFormLayout::SetWidgetNodeProperty( *spinner, GUI::EWidgetProperty_Decimals, CORE::UInt32ToString( isInt ? 0 : CountDecimals( step ) ) );
             controlNode = spinner;
@@ -279,7 +279,7 @@ CLobbySettingsPanelForm::AddControlNodes( CORE::CDataNode& parent, UInt32 index 
         case MULTIPLAY::CLobbySettingDef::TYPE_ENUM:
         {
             CORE::CDataNode* combo = GUI::CFormLayout::AddWidgetNode( *row, "Combobox", control.widgetName, controlPosition, controlSize );
-            GUI::CFormLayout::SetWidgetNodeProperty( *combo, GUI::EWidgetProperty_Items, JoinLines( def.options ) );
+            GUI::CFormLayout::SetWidgetNodeProperty( *combo, GUI::EWidgetProperty_Items, JoinLines( def.m_options ) );
             controlNode = combo;
             break;
         }
@@ -299,7 +299,7 @@ CLobbySettingsPanelForm::AddControlNodes( CORE::CDataNode& parent, UInt32 index 
     if ( hasUnit )
     {
         CORE::CDataNode* unit = GUI::CFormLayout::AddWidgetNode( *row, "Label", control.unitName, "1," + CORE::Int32ToString( -UnitWidth + 4 ) + " 0,0", "0," + CORE::Int32ToString( UnitWidth - 4 ) + " 1,0" );
-        GUI::CFormLayout::SetWidgetNodeProperty( *unit, GUI::EWidgetProperty_Text, def.unit );
+        GUI::CFormLayout::SetWidgetNodeProperty( *unit, GUI::EWidgetProperty_Text, def.m_unit );
         GUI::CFormLayout::SetWidgetNodeProperty( *unit, GUI::EWidgetProperty_VTextAlign, "Center" );
     }
 }
@@ -317,8 +317,8 @@ CLobbySettingsPanelForm::AddDurationNodes( CORE::CDataNode& row, const TControl&
     const CORE::CString minutesSize = "0.14,0 0," + CORE::Int32ToString( ControlHeight );
     const CORE::CString hoursSize = "0.2,0 0," + CORE::Int32ToString( ControlHeight );
 
-    const UInt32 maxMinutes = def.hasRange ? (UInt32) def.maxValue : 1000000;
-    const UInt32 minMinutes = def.hasRange && def.minValue > 0 ? (UInt32) def.minValue : 0;
+    const UInt32 maxMinutes = def.m_hasRange ? (UInt32) def.m_maxValue : 1000000;
+    const UInt32 minMinutes = def.m_hasRange && def.m_minValue > 0 ? (UInt32) def.m_minValue : 0;
 
     CORE::CDataNode* hours = GUI::CFormLayout::AddWidgetNode( row, "Spinner", control.widgetName, "0.86," + CORE::Int32ToString( leftOfHours ) + " 0.5,0", hoursSize );
     GUI::CFormLayout::SetWidgetNodeProperty( *hours, GUI::EWidgetProperty_Min, CORE::UInt32ToString( minMinutes / MinutesPerHour ) );
@@ -397,7 +397,7 @@ CLobbySettingsPanelForm::AddBlockNodes( CORE::CDataNode& parent, UInt32 first, U
         return;
     }
     CORE::CDataNode* groupNode = GUI::CFormLayout::AddWidgetNode( parent, "GroupBox", "Group" + CORE::UInt32ToString( groupCount++ ), "0,0 0,0", "1,0 0,0" );
-    GUI::CFormLayout::SetWidgetNodeProperty( *groupNode, GUI::EWidgetProperty_Caption, m_controls[ first ].def.group );
+    GUI::CFormLayout::SetWidgetNodeProperty( *groupNode, GUI::EWidgetProperty_Caption, m_controls[ first ].def.m_group );
     for ( UInt32 i=first; count > 0; ++i )
     {
         if ( m_controls[ i ].def.IsHidden() )
@@ -430,14 +430,14 @@ CLobbySettingsPanelForm::BuildLayout( CORE::CDataNode& layout )
     {
         if ( m_controls[ i ].def.IsHidden() )
             continue;
-        const CORE::CString& group = m_controls[ i ].def.group;
+        const CORE::CString& group = m_controls[ i ].def.m_group;
         if ( group.IsNULLOrEmpty() )
         {
             SBlock block = { i, 1, false, RowHeight };
             blocks.push_back( block );
         }
         else
-        if ( !blocks.empty() && blocks.back().grouped && m_controls[ blocks.back().first ].def.group == group )
+        if ( !blocks.empty() && blocks.back().grouped && m_controls[ blocks.back().first ].def.m_group == group )
         {
             ++blocks.back().count;
         }
@@ -533,22 +533,22 @@ CLobbySettingsPanelForm::Rebuild( void )
 
     // one control per setting, named by place: the keys of settings can be anything
     m_controls.clear();
-    for ( UInt32 i=0; i<(UInt32)m_schema.settings.size(); ++i )
+    for ( UInt32 i=0; i<(UInt32)m_schema.m_settings.size(); ++i )
     {
         TControl control;
-        control.def = m_schema.settings[ i ];
+        control.def = m_schema.m_settings[ i ];
         control.widgetName = "Setting" + CORE::UInt32ToString( i );
-        if ( MULTIPLAY::CLobbySettingDef::TYPE_BOOL != control.def.type )
+        if ( MULTIPLAY::CLobbySettingDef::TYPE_BOOL != control.def.m_type )
         {
             control.labelName = "Label" + CORE::UInt32ToString( i );
-            if ( MULTIPLAY::CLobbySettingDef::TYPE_DURATION == control.def.type )
+            if ( MULTIPLAY::CLobbySettingDef::TYPE_DURATION == control.def.m_type )
             {
                 control.unitName = "Unit" + CORE::UInt32ToString( i );
                 control.secondaryName = "SettingMinutes" + CORE::UInt32ToString( i );
                 control.secondaryUnitName = "UnitMinutes" + CORE::UInt32ToString( i );
             }
             else
-            if ( !control.def.unit.IsNULLOrEmpty() )
+            if ( !control.def.m_unit.IsNULLOrEmpty() )
                 control.unitName = "Unit" + CORE::UInt32ToString( i );
         }
         m_controls.push_back( control );
@@ -595,7 +595,7 @@ CLobbySettingsPanelForm::OnPostLayoutLoad( void )
         GUI::CWidget* widget = GetWidget( m_controls[ i ].widgetName );
         if ( GUCEF_NULL == widget )
             continue;
-        if ( MULTIPLAY::CLobbySettingDef::TYPE_STRING == m_controls[ i ].def.type )
+        if ( MULTIPLAY::CLobbySettingDef::TYPE_STRING == m_controls[ i ].def.m_type )
         {
             SubscribeTo( widget, GUI::CEditbox::TextEnteredEvent, controlCallback );
             SubscribeTo( widget, GUI::CWidget::KeyboardFocusLostEvent, controlCallback );
@@ -641,7 +641,7 @@ CLobbySettingsPanelForm::SetValues( const CORE::CValueList& values )
 
     for ( UInt32 i=0; i<(UInt32)m_controls.size(); ++i )
     {
-        const CORE::CString& key = m_controls[ i ].def.key;
+        const CORE::CString& key = m_controls[ i ].def.m_key;
         if ( values.HasKey( key ) )
             m_values[ key ] = values.GetValueAlways( key ).AsString();
     }
@@ -656,7 +656,7 @@ CLobbySettingsPanelForm::GetValues( CORE::CValueList& values )
 
     values.SetAllowMultipleValues( false );
     for ( UInt32 i=0; i<(UInt32)m_controls.size(); ++i )
-        values.Set( m_controls[ i ].def.key, GetValue( m_controls[ i ].def.key ) );
+        values.Set( m_controls[ i ].def.m_key, GetValue( m_controls[ i ].def.m_key ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -713,7 +713,7 @@ CLobbySettingsPanelForm::FindControlIndex( const CORE::CString& key ) const
 {GUCEF_TRACE;
 
     for ( UInt32 i=0; i<(UInt32)m_controls.size(); ++i )
-        if ( m_controls[ i ].def.key == key )
+        if ( m_controls[ i ].def.m_key == key )
             return (Int32) i;
     return -1;
 }
@@ -797,9 +797,9 @@ CLobbySettingsPanelForm::GetValueKey( const TControl& control ) const
 {GUCEF_TRACE;
 
     // a value that belongs to the member is kept under the id of the member
-    if ( !m_lobby.IsNULL() && MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER == control.def.changePolicy )
-        return m_lobby->GetLocalMemberId() + "/" + control.def.key;
-    return control.def.key;
+    if ( !m_lobby.IsNULL() && MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER == control.def.m_changePolicy )
+        return m_lobby->GetLocalMemberId() + "/" + control.def.m_key;
+    return control.def.m_key;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -812,14 +812,14 @@ CLobbySettingsPanelForm::GetKnownValue( const TControl& control ) const
     {
         const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
         CORE::CString valueKey = GetValueKey( control );
-        if ( state.settings.HasKey( valueKey ) )
+        if ( state.m_settings.HasKey( valueKey ) )
             return state.GetSetting( valueKey );
-        return control.def.defaultValue;
+        return control.def.m_defaultValue;
     }
-    TValueMap::const_iterator i = m_values.find( control.def.key );
+    TValueMap::const_iterator i = m_values.find( control.def.m_key );
     if ( i != m_values.end() )
         return (*i).second;
-    return control.def.defaultValue;
+    return control.def.m_defaultValue;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -832,7 +832,7 @@ CLobbySettingsPanelForm::ReadControl( const TControl& control )
     if ( GUCEF_NULL == widget )
         return GetKnownValue( control );
 
-    switch ( control.def.type )
+    switch ( control.def.m_type )
     {
         case MULTIPLAY::CLobbySettingDef::TYPE_BOOL:
         {
@@ -849,12 +849,12 @@ CLobbySettingsPanelForm::ReadControl( const TControl& control )
             GUI::CWidget* minutes = GetWidget( control.secondaryName );
             const Int64 hoursValue = widget->GetIntProperty( GUI::EWidgetProperty_Value );
             Int64 total = hoursValue * (Int64) MinutesPerHour + ( GUCEF_NULL != minutes ? (Int64) minutes->GetIntProperty( GUI::EWidgetProperty_Value ) : 0 );
-            if ( control.def.hasRange )
+            if ( control.def.m_hasRange )
             {
-                if ( total > (Int64) control.def.maxValue )
-                    total = (Int64) control.def.maxValue;
-                if ( total < (Int64) control.def.minValue )
-                    total = (Int64) control.def.minValue;
+                if ( total > (Int64) control.def.m_maxValue )
+                    total = (Int64) control.def.m_maxValue;
+                if ( total < (Int64) control.def.m_minValue )
+                    total = (Int64) control.def.m_minValue;
             }
             return CORE::Int64ToString( total );
         }
@@ -864,8 +864,8 @@ CLobbySettingsPanelForm::ReadControl( const TControl& control )
             if ( GUCEF_NULL == combo )
                 return CORE::CString::Empty;
             Int32 selected = combo->GetSelectedIndex();
-            if ( selected >= 0 && selected < (Int32) control.def.options.size() )
-                return control.def.options[ selected ];
+            if ( selected >= 0 && selected < (Int32) control.def.m_options.size() )
+                return control.def.m_options[ selected ];
             return combo->GetText();
         }
         default:
@@ -885,7 +885,7 @@ CLobbySettingsPanelForm::ShowControl( const TControl& control, const CORE::CStri
     if ( GUCEF_NULL == widget )
         return;
 
-    switch ( control.def.type )
+    switch ( control.def.m_type )
     {
         case MULTIPLAY::CLobbySettingDef::TYPE_BOOL:
         {
@@ -913,8 +913,8 @@ CLobbySettingsPanelForm::ShowControl( const TControl& control, const CORE::CStri
             if ( GUCEF_NULL == combo )
                 break;
             Int32 found = -1;
-            for ( UInt32 i=0; i<(UInt32)control.def.options.size(); ++i )
-                if ( control.def.options[ i ] == value )
+            for ( UInt32 i=0; i<(UInt32)control.def.m_options.size(); ++i )
+                if ( control.def.m_options[ i ] == value )
                     found = (Int32) i;
             if ( found >= 0 )
                 combo->SetSelectedIndex( found );
@@ -952,7 +952,7 @@ CLobbySettingsPanelForm::IsProposal( const TControl& control ) const
 {GUCEF_TRACE;
 
     return !m_lobby.IsNULL() &&
-           MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE == control.def.changePolicy &&
+           MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE == control.def.m_changePolicy &&
            !m_lobby->IsBoss();
 }
 
@@ -969,12 +969,12 @@ CLobbySettingsPanelForm::CanChange( const TControl& control ) const
     if ( !m_lobby->GetPresentation().settingsEditable )
         return false;
     const MULTIPLAY::CLobbyState& state = m_lobby->GetState();
-    if ( MULTIPLAY::LOBBYPHASE_OPEN != state.phase )
+    if ( MULTIPLAY::LOBBYPHASE_OPEN != state.m_phase )
         return false;
     const MULTIPLAY::CLobbyMember* member = state.FindMember( m_lobby->GetLocalMemberId() );
     if ( GUCEF_NULL == member || member->IsSpectator() )
         return false;
-    if ( MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS == control.def.changePolicy )
+    if ( MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS == control.def.m_changePolicy )
         return m_lobby->IsBoss();
     return true;
 }
@@ -1002,7 +1002,7 @@ CLobbySettingsPanelForm::IsGateOpen( const TControl& control ) const
         return true;
 
     // a gate on a setting the schema does not have is no gate
-    Int32 index = FindControlIndex( control.def.enabledByKey );
+    Int32 index = FindControlIndex( control.def.m_enabledByKey );
     if ( index < 0 )
         return true;
     const TControl& controller = m_controls[ index ];
@@ -1048,7 +1048,7 @@ CLobbySettingsPanelForm::Refresh( void )
             continue;
 
         // text being typed is not taken away from the player
-        bool typing = MULTIPLAY::CLobbySettingDef::TYPE_STRING == control.def.type && widget->HasFocus();
+        bool typing = MULTIPLAY::CLobbySettingDef::TYPE_STRING == control.def.m_type && widget->HasFocus();
         if ( !typing )
             ShowControl( control, GetKnownValue( control ) );
 
@@ -1081,13 +1081,13 @@ CLobbySettingsPanelForm::Refresh( void )
         if ( !canChange && !m_lobby.IsNULL() && !m_lobby->GetPresentation().settingsEditable )
             tip = "The settings of this game are fixed";
         else
-        if ( !canChange && !m_lobby.IsNULL() && MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS == control.def.changePolicy )
+        if ( !canChange && !m_lobby.IsNULL() && MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS == control.def.m_changePolicy )
             tip = "Only the boss changes this";
         else
         if ( !gateOpen )
         {
-            Int32 controllerIndex = FindControlIndex( control.def.enabledByKey );
-            tip = "Available when " + LabelOf( m_controls[ controllerIndex ].def ) + " is " + control.def.enabledByValue;
+            Int32 controllerIndex = FindControlIndex( control.def.m_enabledByKey );
+            tip = "Available when " + LabelOf( m_controls[ controllerIndex ].def ) + " is " + control.def.m_enabledByValue;
         }
         widget->SetProperty( GUI::EWidgetProperty_Tooltip, tip );
     }
@@ -1123,9 +1123,9 @@ CLobbySettingsPanelForm::Commit( UInt32 index )
 
     if ( m_lobby.IsNULL() )
     {
-        m_values[ control.def.key ] = value;
+        m_values[ control.def.m_key ] = value;
         Refresh();          // other settings can depend on this one
-        CSettingChangedEventData eventData( control.def.key, value, false );
+        CSettingChangedEventData eventData( control.def.m_key, value, false );
         NotifyObservers( SettingChangedEvent, &eventData );
         return;
     }
@@ -1137,7 +1137,7 @@ CLobbySettingsPanelForm::Commit( UInt32 index )
     }
 
     bool proposal = IsProposal( control );
-    CSettingChangedEventData eventData( control.def.key, value, proposal );
+    CSettingChangedEventData eventData( control.def.m_key, value, proposal );
     m_lobby->SetSetting( GetValueKey( control ), value );
     if ( proposal )
         Refresh();          // a proposal changes nothing until the players agree
@@ -1166,7 +1166,7 @@ CLobbySettingsPanelForm::OnFrameStarted( CORE::CNotifier* notifier    ,
         {
             if ( m_lobby.IsNULL() )
                 for ( UInt32 i=0; i<(UInt32)m_controls.size(); ++i )
-                    m_values[ m_controls[ i ].def.key ] = ReadControl( m_controls[ i ] );
+                    m_values[ m_controls[ i ].def.m_key ] = ReadControl( m_controls[ i ] );
             Rebuild();
             return;
         }

@@ -73,11 +73,11 @@ const UInt32 MaxChecks = DRN::DRN_MAX_ROSTER_MEMBERS;
 /*-------------------------------------------------------------------------*/
 
 CLobbyHostReport::CLobbyHostReport( void )
-    : term( 0 )
-    , hostMemberId()
-    , hostPeerId( 0 )
-    , digest()
-    , checks()
+    : m_term( 0 )
+    , m_hostMemberId()
+    , m_hostPeerId( 0 )
+    , m_digest()
+    , m_checks()
 {GUCEF_TRACE;
 
 }
@@ -89,16 +89,16 @@ CLobbyHostReport::FromLeaderChange( const DRN::CDRNLeaderChangeInfo& info, const
 {GUCEF_TRACE;
 
     CLobbyHostReport report;
-    report.term = info.term;
-    report.hostMemberId = memberId;
-    report.hostPeerId = info.newLeaderPeerId;
-    report.checks = info.checks;
+    report.m_term = info.m_term;
+    report.m_hostMemberId = memberId;
+    report.m_hostPeerId = info.m_newLeaderPeerId;
+    report.m_checks = info.m_checks;
     for ( UInt32 i=0; i<DRN::DRN_LEADER_DIGEST_SIZE; ++i )
     {
         // all zeros stand for a change without an election
-        if ( 0 != info.digest[ i ] )
+        if ( 0 != info.m_digest[ i ] )
         {
-            report.digest = CORE::ConvertBytesToLowerHexString( info.digest, DRN::DRN_LEADER_DIGEST_SIZE );
+            report.m_digest = CORE::ConvertBytesToLowerHexString( info.m_digest, DRN::DRN_LEADER_DIGEST_SIZE );
             break;
         }
     }
@@ -112,12 +112,12 @@ CLobbyHostReport::CountAgreeingChecks( void ) const
 {GUCEF_TRACE;
 
     GUCEF::set< UInt32 > peers;
-    for ( size_t i=0; i<checks.size(); ++i )
+    for ( size_t i=0; i<m_checks.size(); ++i )
     {
-        const DRN::CDRNLeaderCheck& check = checks[ i ];
-        if ( DRN::DRN_LEADERCHECK_AGREES == check.code && check.term == term &&
-             CORE::ConvertBytesToLowerHexString( check.digest, DRN::DRN_LEADER_DIGEST_SIZE ) == digest )
-            peers.insert( check.peerId );
+        const DRN::CDRNLeaderCheck& check = m_checks[ i ];
+        if ( DRN::DRN_LEADERCHECK_AGREES == check.m_code && check.m_term == m_term &&
+             CORE::ConvertBytesToLowerHexString( check.m_digest, DRN::DRN_LEADER_DIGEST_SIZE ) == m_digest )
+            peers.insert( check.m_peerId );
     }
     return (UInt32) peers.size();
 }
@@ -128,7 +128,7 @@ bool
 CLobbyHostReport::IsSameChange( const CLobbyHostReport& other ) const
 {GUCEF_TRACE;
 
-    return term == other.term && hostPeerId == other.hostPeerId && hostMemberId == other.hostMemberId && digest == other.digest;
+    return m_term == other.m_term && m_hostPeerId == other.m_hostPeerId && m_hostMemberId == other.m_hostMemberId && m_digest == other.m_digest;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -137,16 +137,16 @@ void
 CLobbyHostReport::SaveTo( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "term", term );
-    node.SetAttribute( "host", hostMemberId );
-    node.SetAttribute( "hostPeer", hostPeerId );
-    node.SetAttribute( "digest", digest );
+    node.SetAttribute( "term", m_term );
+    node.SetAttribute( "host", m_hostMemberId );
+    node.SetAttribute( "hostPeer", m_hostPeerId );
+    node.SetAttribute( "digest", m_digest );
 
     CORE::CDynamicBuffer buffer;
     DRN::CDRNWireWriter writer( buffer );
-    writer.WriteVarUInt32( (UInt32) checks.size() );
-    for ( size_t i=0; i<checks.size(); ++i )
-        checks[ i ].Write( writer );
+    writer.WriteVarUInt32( (UInt32) m_checks.size() );
+    for ( size_t i=0; i<m_checks.size(); ++i )
+        m_checks[ i ].Write( writer );
     node.SetAttribute( "checks", CORE::ConvertBytesToLowerHexString( static_cast< const UInt8* >( buffer.GetConstBufferPtr() ), writer.GetOffset() ) );
 }
 
@@ -156,16 +156,16 @@ bool
 CLobbyHostReport::LoadFrom( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    term = node.GetAttributeValueOrChildValueByName( "term" ).AsUInt32( 0, true );
-    hostMemberId = node.GetAttributeValueOrChildValueByName( "host" ).AsString( CORE::CString::Empty, true );
-    hostPeerId = node.GetAttributeValueOrChildValueByName( "hostPeer" ).AsUInt32( 0, true );
-    digest = node.GetAttributeValueOrChildValueByName( "digest" ).AsString( CORE::CString::Empty, true ).Lowercase();
-    checks.clear();
-    if ( 0 == term || 0 == hostPeerId || hostMemberId.IsNULLOrEmpty() )
+    m_term = node.GetAttributeValueOrChildValueByName( "term" ).AsUInt32( 0, true );
+    m_hostMemberId = node.GetAttributeValueOrChildValueByName( "host" ).AsString( CORE::CString::Empty, true );
+    m_hostPeerId = node.GetAttributeValueOrChildValueByName( "hostPeer" ).AsUInt32( 0, true );
+    m_digest = node.GetAttributeValueOrChildValueByName( "digest" ).AsString( CORE::CString::Empty, true ).Lowercase();
+    m_checks.clear();
+    if ( 0 == m_term || 0 == m_hostPeerId || m_hostMemberId.IsNULLOrEmpty() )
         return false;
 
     UInt8 bytes[ DRN::DRN_LEADER_DIGEST_SIZE ];
-    if ( !digest.IsNULLOrEmpty() && !DRN::CDRNCrypto::FromHex( digest, bytes, sizeof( bytes ) ) )
+    if ( !m_digest.IsNULLOrEmpty() && !DRN::CDRNCrypto::FromHex( m_digest, bytes, sizeof( bytes ) ) )
         return false;
 
     CORE::CString hex = node.GetAttributeValueOrChildValueByName( "checks" ).AsString( CORE::CString::Empty, true );
@@ -189,7 +189,7 @@ CLobbyHostReport::LoadFrom( const CORE::CDataNode& node )
         DRN::CDRNLeaderCheck check;
         if ( !check.Read( reader ) )
             return false;
-        checks.push_back( check );
+        m_checks.push_back( check );
     }
     return true;
 }

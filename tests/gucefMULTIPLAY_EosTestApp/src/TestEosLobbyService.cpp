@@ -156,13 +156,13 @@ MakeBigParams( UInt32 settings, UInt32 options )
     for ( UInt32 i=0; i<settings; ++i )
     {
         MULTIPLAY::CLobbySettingDef setting;
-        setting.key = "option" + CORE::UInt32ToString( i );
-        setting.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+        setting.m_key = "option" + CORE::UInt32ToString( i );
+        setting.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
         for ( UInt32 n=0; n<options; ++n )
-            setting.options.push_back( "value-number-" + CORE::UInt32ToString( n ) + "-of-the-setting-" + CORE::UInt32ToString( i ) );
-        setting.defaultValue = setting.options[ 0 ];
-        setting.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
-        params.schema.AddSetting( setting );
+            setting.m_options.push_back( "value-number-" + CORE::UInt32ToString( n ) + "-of-the-setting-" + CORE::UInt32ToString( i ) );
+        setting.m_defaultValue = setting.m_options[ 0 ];
+        setting.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+        params.m_schema.AddSetting( setting );
     }
     return params;
 }
@@ -202,13 +202,13 @@ PerformEosLobbyServiceTests( void )
             }
 
             // the member has the schema of the owner
-            ASSERT_TRUE( pair.guest->GetSchema().settings.size() == params.schema.settings.size() );
-            ASSERT_TRUE( pair.guest->GetSchema().settings.back().key == params.schema.settings.back().key );
-            ASSERT_TRUE( pair.guest->GetState().GetSetting( "option11" ) == params.schema.settings.back().options[ 0 ] );
+            ASSERT_TRUE( pair.guest->GetSchema().m_settings.size() == params.m_schema.m_settings.size() );
+            ASSERT_TRUE( pair.guest->GetSchema().m_settings.back().m_key == params.m_schema.m_settings.back().m_key );
+            ASSERT_TRUE( pair.guest->GetState().GetSetting( "option11" ) == params.m_schema.m_settings.back().m_options[ 0 ] );
 
             // and what the owner changes in it
-            ASSERT_TRUE( pair.host->SetSetting( "option3", params.schema.settings[ 3 + 4 ].options[ 5 ] ) );
-            CSettingIs seen( pair.guest, "option3", params.schema.settings[ 3 + 4 ].options[ 5 ] );
+            ASSERT_TRUE( pair.host->SetSetting( "option3", params.m_schema.m_settings[ 3 + 4 ].m_options[ 5 ] ) );
+            CSettingIs seen( pair.guest, "option3", params.m_schema.m_settings[ 3 + 4 ].m_options[ 5 ] );
             ASSERT_TRUE( PumpUntil( seen ) );
         }
         catch ( ... )
@@ -329,7 +329,7 @@ PerformEosLobbyServiceTests( void )
             }
             CEosMembers two( fixture.world, lobbyId, 2 );
             ASSERT_TRUE( PumpUntil( two, 6000 ) );
-            ASSERT_TRUE( 2 == pair.host->GetState().members.size() );
+            ASSERT_TRUE( 2 == pair.host->GetState().m_members.size() );
         }
         catch ( ... )
         {
@@ -516,7 +516,7 @@ PerformEosLobbyServiceTests( void )
             CEosMembers onlyHost( fixture.world, LobbyIdOf( host ), 1 );
             ASSERT_TRUE( PumpUntil( onlyHost, 5000 ) );
             PumpFor( 300 );
-            ASSERT_TRUE( 0 == fixture[ 1 ].serviceRecorder.lobbyJoined && 1 == host->GetState().members.size() );
+            ASSERT_TRUE( 0 == fixture[ 1 ].serviceRecorder.lobbyJoined && 1 == host->GetState().m_members.size() );
 
             CORE::CFutureResult create( CORE::TASKSTATUS_UNDEFINED );
             ASSERT_TRUE( fixture[ 1 ].service.CreateLobby( CEosFixture::MakeParams(), create ) );
@@ -581,7 +581,7 @@ PerformEosLobbyServiceTests( void )
             }
             CEosMembers hostAlone( fixture.world, LobbyIdOf( host ), 1 );
             ASSERT_TRUE( PumpUntil( hostAlone, 5000 ) );
-            ASSERT_TRUE( 1 == host->GetState().members.size() );
+            ASSERT_TRUE( 1 == host->GetState().m_members.size() );
             ASSERT_TRUE( fixture.world.GetLobbyCount() <= 2 );
         }
         catch ( ... )
@@ -613,7 +613,7 @@ PerformEosLobbyServiceTests( void )
             fixture[ 0 ].peer.DropOffTheNetwork();
             CBossIs guestIsBoss( pair.guest, fixture[ 1 ].peer.puid );
             ASSERT_TRUE( PumpUntil( guestIsBoss ) );
-            ASSERT_TRUE( Eos( pair.guest ).IsOwner() && 1 == pair.guest->GetState().members.size() );
+            ASSERT_TRUE( Eos( pair.guest ).IsOwner() && 1 == pair.guest->GetState().m_members.size() );
         }
         catch ( ... )
         {
@@ -639,7 +639,7 @@ PerformEosLobbyServiceTests( void )
             ASSERT_TRUE( Browse( fixture[ 1 ], filter, list ) && 0 == list.listings.size() );
 
             MULTIPLAY::CGameListingEntry entry;
-            entry.listingId = lobbyId;
+            entry.m_listingId = lobbyId;
             ASSERT_TRUE( fixture[ 0 ].service.PublishListing( entry ) );
             CLobbyPermissionIs shown( fixture.world, lobbyId, EOSLOBBYPERM_PUBLIC_ADVERTISED );
             ASSERT_TRUE( PumpUntil( shown ) );
@@ -653,7 +653,7 @@ PerformEosLobbyServiceTests( void )
 
             // players cannot be reported over EOS
             ASSERT_FALSE( joined->ReportPlayer( fixture[ 0 ].peer.puid, "rude" ) );
-            ASSERT_FALSE( fixture[ 1 ].service.GetCapabilities().chat );
+            ASSERT_FALSE( fixture[ 1 ].service.GetCapabilities().m_chat );
         }
         catch ( ... )
         {
@@ -690,7 +690,7 @@ PerformEosLobbyServiceTests( void )
                         REQUIRE_TRUE( fixture[ i ].Login() && fixture[ i ].Connect() );
 
                     MULTIPLAY::CLobbyCreateParams params = CEosFixture::MakeParams( "Secret place" );
-                    params.password = "open sesame";
+                    params.m_password = "open sesame";
                     MULTIPLAY::CILobbyPtr hostLobby = host.Create( params );
                     REQUIRE_TRUE( !hostLobby.IsNULL() );
                     CORE::CString lobbyId = LobbyIdOf( hostLobby );
@@ -715,9 +715,9 @@ PerformEosLobbyServiceTests( void )
                     ASSERT_TRUE( PumpUntil( hostLaunched, 10000 ) && PumpUntil( guestLaunched, 10000 ) );
 
                     // the tokens and the password exist; they are not in the log
-                    ASSERT_FALSE( guestEvents.lastLaunch.token.IsNULLOrEmpty() || hostEvents.lastLaunch.token.IsNULLOrEmpty() );
-                    ASSERT_FALSE( capture.Contains( guestEvents.lastLaunch.token ) );
-                    ASSERT_FALSE( capture.Contains( hostEvents.lastLaunch.token ) );
+                    ASSERT_FALSE( guestEvents.lastLaunch.m_token.IsNULLOrEmpty() || hostEvents.lastLaunch.m_token.IsNULLOrEmpty() );
+                    ASSERT_FALSE( capture.Contains( guestEvents.lastLaunch.m_token ) );
+                    ASSERT_FALSE( capture.Contains( hostEvents.lastLaunch.m_token ) );
                     guest = MULTIPLAY::CILobbyPtr();
                     hostLobby = MULTIPLAY::CILobbyPtr();
                 }
@@ -805,8 +805,8 @@ PerformEosLobbyServiceTests( void )
             CAtLeast added( counter.added, 1 );
             ASSERT_TRUE( PumpUntil( added, 8000 ) );
             MULTIPLAY::CGameListingEntry found;
-            ASSERT_TRUE( provider->GetListing( LobbyIdOf( otherLobby ), found ) && found.name == "Seen by the listing" && found.backendName == "eos" );
-            ASSERT_TRUE( 1 == found.endpoints.size() && found.endpoints[ 0 ].HasSubstr( "eos-p2p://" ) == 0 );
+            ASSERT_TRUE( provider->GetListing( LobbyIdOf( otherLobby ), found ) && found.m_name == "Seen by the listing" && found.m_backendName == "eos" );
+            ASSERT_TRUE( 1 == found.m_endpoints.size() && found.m_endpoints[ 0 ].HasSubstr( "eos-p2p://" ) == 0 );
 
             // it goes when the lobby does
             CORE::CFutureResult none( CORE::TASKSTATUS_UNDEFINED );

@@ -132,7 +132,7 @@ CMatchDecisionVerifier::CheckShape( const CMatchInfo& info, const CMatchProposal
                     reason = "A force start names somebody who is not a participant, or names one twice";
                     return false;
                 }
-                if ( userId == info.creatorUserId || userId == proposal.proposerUserId || proposal.IsInElectorate( userId ) )
+                if ( userId == info.m_creatorUserId || userId == proposal.proposerUserId || proposal.IsInElectorate( userId ) )
                 {
                     reason = "A force start does not replace the creator, the proposer or somebody who votes on it";
                     return false;
@@ -147,7 +147,7 @@ CMatchDecisionVerifier::CheckShape( const CMatchInfo& info, const CMatchProposal
                 reason = "The decision is about someone who is not a participant";
                 return false;
             }
-            if ( proposal.targetUserId == info.creatorUserId || proposal.targetUserId == proposal.proposerUserId )
+            if ( proposal.targetUserId == info.m_creatorUserId || proposal.targetUserId == proposal.proposerUserId )
             {
                 reason = "Neither the creator nor the proposer is kicked";
                 return false;
@@ -163,7 +163,7 @@ CMatchDecisionVerifier::CheckShape( const CMatchInfo& info, const CMatchProposal
                 reason = "The decision is about someone who is not a participant";
                 return false;
             }
-            if ( proposal.targetUserId == info.creatorUserId )
+            if ( proposal.targetUserId == info.m_creatorUserId )
             {
                 reason = "The creator hosts the match and does not watch";
                 return false;
@@ -250,7 +250,7 @@ CMatchDecisionVerifier::Evaluate( const CMatchInfo& info, const CMatchDecisionEv
     result.eligible = hasElectorate ? (UInt32) proposal.voterUserIds.size() : info.GetEligibleVoterCount();
     result.needed = GetVotesNeeded( result.eligible );
 
-    if ( proposal.matchId != info.matchId )
+    if ( proposal.matchId != info.m_matchId )
     {
         result.reason = "The decision is for another match";
         return false;
@@ -261,7 +261,7 @@ CMatchDecisionVerifier::Evaluate( const CMatchInfo& info, const CMatchDecisionEv
         return false;
     }
     const bool preStart = IsPreStartKind( proposal.kind );
-    if ( MATCHSTATUS_CANCELLED == info.status )
+    if ( MATCHSTATUS_CANCELLED == info.m_status )
     {
         result.reason = "The match was cancelled";
         return false;
@@ -308,9 +308,9 @@ CMatchDecisionVerifier::Evaluate( const CMatchInfo& info, const CMatchDecisionEv
 
     // closing the match: under the BOSS policy the creator or a boss decides alone, under VOTE it is a vote like any other (the creator is a participant
     // like the rest: the creator alone passes it only when nobody else takes part in the vote)
-    if ( MATCHDECISION_CANCEL == proposal.kind && MATCHDECISIONPOLICY_BOSS == info.decisionPolicy )
+    if ( MATCHDECISION_CANCEL == proposal.kind && MATCHDECISIONPOLICY_BOSS == info.m_decisionPolicy )
     {
-        const bool isCreator = proposer->userId == info.creatorUserId;
+        const bool isCreator = proposer->userId == info.m_creatorUserId;
         const bool isBoss = proposer->boss && ( MATCHPARTICIPANT_ACTIVE == proposer->status || MATCHPARTICIPANT_INVITED == proposer->status );
         if ( !isCreator && !isBoss )
         {
@@ -333,14 +333,14 @@ CMatchDecisionVerifier::Evaluate( const CMatchInfo& info, const CMatchDecisionEv
     }
 
     // who proposes: a participant who votes, and for a decision before the start the electorate the proposal names
-    if ( preStart && !hasElectorate && MATCHDECISIONPOLICY_BOSS != info.decisionPolicy )
+    if ( preStart && !hasElectorate && MATCHDECISIONPOLICY_BOSS != info.m_decisionPolicy )
     {
         result.reason = "A decision of the table before the start names the participants who vote";
         return false;
     }
     if ( hasElectorate ? !proposal.IsInElectorate( proposal.proposerUserId ) : !proposer->IsEligibleVoter() )
     {
-        if ( !( MATCHDECISIONPOLICY_BOSS == info.decisionPolicy && preStart && proposer->boss && !hasElectorate ) )
+        if ( !( MATCHDECISIONPOLICY_BOSS == info.m_decisionPolicy && preStart && proposer->boss && !hasElectorate ) )
         {
             result.reason = "The proposer does not take part in the match";
             return false;
@@ -348,7 +348,7 @@ CMatchDecisionVerifier::Evaluate( const CMatchInfo& info, const CMatchDecisionEv
     }
 
     // a boss decides alone
-    if ( MATCHDECISIONPOLICY_BOSS == info.decisionPolicy )
+    if ( MATCHDECISIONPOLICY_BOSS == info.m_decisionPolicy )
     {
         const bool bossStands = preStart ? ( MATCHPARTICIPANT_ACTIVE == proposer->status || MATCHPARTICIPANT_INVITED == proposer->status ) : proposer->IsEligibleVoter();
         if ( !proposer->boss || !bossStands )
@@ -376,7 +376,7 @@ CMatchDecisionVerifier::Evaluate( const CMatchInfo& info, const CMatchDecisionEv
     for ( size_t i=0; i<evidence.votes.size(); ++i )
     {
         const CMatchVote& vote = evidence.votes[ i ];
-        if ( vote.matchId != info.matchId || vote.proposalId != proposal.proposalId || vote.proposalDigest != proposalDigest )
+        if ( vote.matchId != info.m_matchId || vote.proposalId != proposal.proposalId || vote.proposalDigest != proposalDigest )
         {
             result.reason = "A vote is for another proposal";
             return false;
@@ -449,7 +449,7 @@ bool
 CMatchDecisionVerifier::ApplyDecision( CMatchInfo& info, const CMatchProposal& proposal, CORE::CString& reason )
 {GUCEF_TRACE;
 
-    if ( proposal.matchId != info.matchId || !CheckShape( info, proposal, reason ) )
+    if ( proposal.matchId != info.m_matchId || !CheckShape( info, proposal, reason ) )
     {
         if ( reason.IsNULLOrEmpty() )
             reason = "The decision is for another match";
@@ -467,7 +467,7 @@ CMatchDecisionVerifier::ApplyDecision( CMatchInfo& info, const CMatchProposal& p
             info.FindParticipant( proposal.targetUserId )->contact = proposal.value;
             return true;
         case MATCHDECISION_SETTING_CHANGE:
-            if ( info.settings.find( proposal.key ) == info.settings.end() && info.settings.size() >= CMatchInfo::MaxSettings )
+            if ( info.m_settings.find( proposal.key ) == info.m_settings.end() && info.m_settings.size() >= CMatchInfo::MaxSettings )
             {
                 reason = "The match has too many settings";
                 return false;
@@ -491,8 +491,8 @@ CMatchDecisionVerifier::ApplyDecision( CMatchInfo& info, const CMatchProposal& p
             return true;
         }
         case MATCHDECISION_CANCEL:
-            info.status = MATCHSTATUS_CANCELLED;
-            info.closedByUserId = proposal.proposerUserId;
+            info.m_status = MATCHSTATUS_CANCELLED;
+            info.m_closedByUserId = proposal.proposerUserId;
             return true;
         case MATCHDECISION_MOVE_TO_SPECTATOR:
         {

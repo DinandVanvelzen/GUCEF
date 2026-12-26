@@ -191,7 +191,7 @@ PerformMailLifecycleTests( void )
         ASSERT_TRUE( table.Setup( 3, "life-invite" ) && table.StartAll() );
 
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Friday game", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
-        const CORE::CString id = record.info.matchId;
+        const CORE::CString id = record.info.m_matchId;
         MULTIPLAY::CMatchOperationResult result;
         ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
         // the creator has the match at once, before any mail was delivered
@@ -202,7 +202,7 @@ PerformMailLifecycleTests( void )
         CProviderRecorder::SUpdate seen;
         ASSERT_TRUE( table.P( 1 ).recorder.GetLast( id, seen ) && seen.hasInfo && 1 == seen.revision && MULTIPLAY::MATCHSTATUS_FORMING == seen.status );
         ASSERT_TRUE( MULTIPLAY::MATCHPARTICIPANT_INVITED == table.StatusOf( 1, id, 1 ) && MULTIPLAY::MATCHPARTICIPANT_ACTIVE == table.StatusOf( 1, id, 0 ) );
-        ASSERT_TRUE( seen.info.creatorUserId == table.P( 0 ).identity.userId && "Friday game" == seen.info.title && 1 == table.P( 1 ).provider->GetTrustedRevision( id ) );
+        ASSERT_TRUE( seen.info.m_creatorUserId == table.P( 0 ).identity.userId && "Friday game" == seen.info.m_title && 1 == table.P( 1 ).provider->GetTrustedRevision( id ) );
         ASSERT_TRUE( seen.preview.IsCurrent( table.P( 1 ).identity.userId ) );
 
         // the mail: subject format, readable text with the link, headers
@@ -257,7 +257,7 @@ PerformMailLifecycleTests( void )
         CEMailTable table;
         ASSERT_TRUE( table.Setup( 3, "life-decline" ) && table.StartAll() );
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Declined", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
-        const CORE::CString id = record.info.matchId;
+        const CORE::CString id = record.info.m_matchId;
         MULTIPLAY::CMatchOperationResult result;
         ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, id ) && table.WaitKnown( 2, id ) );
 
@@ -532,13 +532,13 @@ PerformMailLifecycleTests( void )
             ASSERT_TRUE( table.Setup( 2, "life-no-verifier", options ) && table.StartAll() );
             MULTIPLAY::CMatchRecord record = table.MakeRecord( "No check", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
             MULTIPLAY::CMatchOperationResult result;
-            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.matchId ) );
+            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.m_matchId ) );
             bool refused = false;
             PUMP_WAIT( refused, table.P( 1 ).recorder.CountRefused( "NO_VERIFIER" ) >= 1, 8000 );
             ASSERT_TRUE( refused );
-            ASSERT_TRUE( 0 == table.P( 1 ).provider->GetTrustedRevision( record.info.matchId ) );
+            ASSERT_TRUE( 0 == table.P( 1 ).provider->GetTrustedRevision( record.info.m_matchId ) );
             MAIL::TEMailRefusalVector refusals;
-            ASSERT_TRUE( 1 == table.P( 1 ).provider->GetRefusals( record.info.matchId, refusals ) && refusals[ 0 ].code == "NO_VERIFIER" && !refusals[ 0 ].reason.IsNULLOrEmpty() );
+            ASSERT_TRUE( 1 == table.P( 1 ).provider->GetRefusals( record.info.m_matchId, refusals ) && refusals[ 0 ].code == "NO_VERIFIER" && !refusals[ 0 ].reason.IsNULLOrEmpty() );
         }
         {
             SOptions options;
@@ -548,7 +548,7 @@ PerformMailLifecycleTests( void )
             ASSERT_TRUE( table.Setup( 2, "life-allow-unverified", options ) && table.StartAll() );
             MULTIPLAY::CMatchRecord record = table.MakeRecord( "Allowed", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
             MULTIPLAY::CMatchOperationResult result;
-            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.matchId ) && table.WaitTrusted( 1, record.info.matchId, 1 ) );
+            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.m_matchId ) && table.WaitTrusted( 1, record.info.m_matchId, 1 ) );
             ASSERT_TRUE( 0 == table.P( 1 ).recorder.refused.size() );
         }
     }
@@ -756,11 +756,11 @@ PerformMailLifecycleTests( void )
         ASSERT_TRUE( table.WaitKnown( 1, again ) && table.WaitKnown( 2, again ) );
         MULTIPLAY::CMatchInfo oldInfo, newInfo;
         ASSERT_TRUE( table.P( 1 ).provider->GetMatchInfo( id, oldInfo ) && table.P( 1 ).provider->GetMatchInfo( again, newInfo ) );
-        ASSERT_TRUE( oldInfo.title == newInfo.title && oldInfo.participants.size() == newInfo.participants.size() && oldInfo.rulesetId == newInfo.rulesetId && oldInfo.decisionPolicy == newInfo.decisionPolicy );
+        ASSERT_TRUE( oldInfo.m_title == newInfo.m_title && oldInfo.m_participants.size() == newInfo.m_participants.size() && oldInfo.m_rulesetId == newInfo.m_rulesetId && oldInfo.m_decisionPolicy == newInfo.m_decisionPolicy );
         ASSERT_TRUE( newInfo.GetSetting( GUCEF_MULTIPLAYPLUGIN_MAIL_SETTING_TRANSFER ) == "BODY_TEXT" && newInfo.GetSetting( GUCEF_MULTIPLAYPLUGIN_MAIL_SETTING_DISTRIBUTION ) == "ALL" );
-        for ( size_t i=0; i<oldInfo.participants.size(); ++i )
-            ASSERT_TRUE( oldInfo.participants[ i ].userId == newInfo.participants[ i ].userId && oldInfo.participants[ i ].publicKey == newInfo.participants[ i ].publicKey && oldInfo.participants[ i ].contact == newInfo.participants[ i ].contact );
-        ASSERT_TRUE( MULTIPLAY::MATCHSTATUS_FORMING == newInfo.status && MULTIPLAY::MATCHPARTICIPANT_INVITED == table.StatusOf( 1, again, 1 ) && 0 == table.P( 1 ).provider->GetTrustedRevision( again ) );
+        for ( size_t i=0; i<oldInfo.m_participants.size(); ++i )
+            ASSERT_TRUE( oldInfo.m_participants[ i ].userId == newInfo.m_participants[ i ].userId && oldInfo.m_participants[ i ].publicKey == newInfo.m_participants[ i ].publicKey && oldInfo.m_participants[ i ].contact == newInfo.m_participants[ i ].contact );
+        ASSERT_TRUE( MULTIPLAY::MATCHSTATUS_FORMING == newInfo.m_status && MULTIPLAY::MATCHPARTICIPANT_INVITED == table.StatusOf( 1, again, 1 ) && 0 == table.P( 1 ).provider->GetTrustedRevision( again ) );
         GUCEF::vector< COM::CEMailMessage > invites = MailsOfKind( table, 1, "INVITE" );
         ASSERT_TRUE( 2 == invites.size() );
         bool rematchHeader = false;
@@ -771,7 +771,7 @@ PerformMailLifecycleTests( void )
         // the first turn of the new match is the creator's, expecting revision 0
         MULTIPLAY::CMatchPackage package = TESTFW::MakeTestPackage( 1, GUCEF_NULL, "game|setup|rematch" );
         MULTIPLAY::CMatchInfo idOnly;
-        idOnly.matchId = again;
+        idOnly.m_matchId = again;
         MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( idOnly, table.P( 0 ).identity, package, &table.P( 1 ).identity, MULTIPLAY::MATCHSTATUS_ACTIVE, table.clock.nowMs );
         ASSERT_TRUE( table.P( 0 ).provider->Submit( again, 0, preview, package, future ) && table.Await( future, result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
         ASSERT_TRUE( table.WaitTrusted( 1, again, 1 ) && table.WaitTrusted( 2, again, 1 ) );
@@ -830,7 +830,7 @@ PerformMailLifecycleTests( void )
         ASSERT_TRUE( table.P( 0 ).provider->Start() && table.P( 2 ).provider->Start() && book.Start() );
 
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Book game", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
-        const CORE::CString id = record.info.matchId;
+        const CORE::CString id = record.info.m_matchId;
         MULTIPLAY::CMatchOperationResult result;
         ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) );
         bool invited = false;

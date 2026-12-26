@@ -107,23 +107,23 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CGameListingEntry : public CORE::CIDataNodeSeri
     /** Key of 'extra': the endpoint at which the provider of the listing reached its server. It is known to work from here, which an endpoint that a server announces need not */
     static const char* const ExtraReachedAt;
 
-    CORE::CString listingId;
-    TKind kind;
-    CORE::CString name;
-    CORE::CString gameId;
-    CORE::CString gameVersion;
-    CORE::CString mapName;
-    CORE::CString modeName;
-    UInt32 players;
-    UInt32 maxPlayers;
-    UInt32 spectators;
-    bool passworded;
-    CORE::CString hostName;
-    CORE::CString::StringVector endpoints;
-    CORE::CString backendName;                  /**< the provider that found it */
-    CORE::CValueList extra;
-    Int32 pingMs;                               /**< -1 when unknown */
-    CORE::CDateTime lastSeen;
+    CORE::CString m_listingId;
+    TKind m_kind;
+    CORE::CString m_name;
+    CORE::CString m_gameId;
+    CORE::CString m_gameVersion;
+    CORE::CString m_mapName;
+    CORE::CString m_modeName;
+    UInt32 m_players;
+    UInt32 m_maxPlayers;
+    UInt32 m_spectators;
+    bool m_passworded;
+    CORE::CString m_hostName;
+    CORE::CString::StringVector m_endpoints;
+    CORE::CString m_backendName;                  /**< the provider that found it */
+    CORE::CValueList m_extra;
+    Int32 m_pingMs;                               /**< -1 when unknown */
+    CORE::CDateTime m_lastSeen;
 
     CGameListingEntry( void );
 

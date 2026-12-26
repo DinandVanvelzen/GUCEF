@@ -226,8 +226,8 @@ static DRN::CDRNNodeSettings
 MakeNodeSettings( void )
 {
     DRN::CDRNNodeSettings settings;
-    settings.echoIntervalMs = 50;
-    settings.pulseIntervalMs = 1;
+    settings.m_echoIntervalMs = 50;
+    settings.m_pulseIntervalMs = 1;
     return settings;
 }
 
@@ -299,15 +299,15 @@ ReplicateOverEos( CEosFixture& fixture, const CORE::CString& extraParams, const 
     CSessionNode host;
     CSessionNode joiner;
     DRN::CDRNNodeSettings hostSettings = MakeNodeSettings();
-    hostSettings.listenEndpoints.FromString( "eos-p2p://" + a.Id() + "/" + socket + "?local=" + a.Id() + "&acceptAny=1" + extraParams );
+    hostSettings.m_listenEndpoints.FromString( "eos-p2p://" + a.Id() + "/" + socket + "?local=" + a.Id() + "&acceptAny=1" + extraParams );
     if ( !host.Start( hostSettings ) )
     {
         failedStep = "host node";
         return false;
     }
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = "eos-direct";
-    sessionSettings.topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
+    sessionSettings.m_sessionName = "eos-direct";
+    sessionSettings.m_topology = DRN::DRN_TOPOLOGY_CLIENT_SERVER;
     if ( !host.session->Host( sessionSettings ) )
     {
         failedStep = "host";
@@ -319,7 +319,7 @@ ReplicateOverEos( CEosFixture& fixture, const CORE::CString& extraParams, const 
         return false;
     }
     DRN::CDRNSessionSettings joinSettings;
-    joinSettings.sessionName = "eos-direct";
+    joinSettings.m_sessionName = "eos-direct";
     if ( !joiner.session->Join( DRN::CDRNEndpointList( MakeEndpointOf( a.Id(), socket, b.Id(), extraParams ) ), joinSettings ) )
     {
         failedStep = "join";
@@ -335,9 +335,9 @@ ReplicateOverEos( CEosFixture& fixture, const CORE::CString& extraParams, const 
     }
 
     DRN::CDRNDataGridSettings settings;
-    settings.name = "counter";
-    settings.authority = DRN::DRN_AUTHORITY_OWNER;
-    settings.sendRateHz = 30;
+    settings.m_name = "counter";
+    settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+    settings.m_sendRateHz = 30;
     DRN::CDRNDataGrid* grid = host.session->CreateGrid( settings );
     if ( GUCEF_NULL == grid )
     {
@@ -736,7 +736,7 @@ PerformEosP2PTests( void )
             ASSERT_TRUE( !channel.IsNULL() && channel->GetChannelType() == "eos-p2p" );
             ASSERT_FALSE( channel->IsConnected() );
             const DRN::CDRNChannelCapabilities& capabilities = channel->GetCapabilities();
-            ASSERT_TRUE( capabilities.isDatagram && !capabilities.isReliable && 1170 == capabilities.maxPacketSize );
+            ASSERT_TRUE( capabilities.m_isDatagram && !capabilities.m_isReliable && 1170 == capabilities.m_maxPacketSize );
             channel = TChannelPtr();
             CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "eosp2p" );
             ASSERT_FALSE( global->GetChannelFactory().IsConstructible( "eos-p2p" ) || global->GetChannelListenerFactory().IsConstructible( "eos-p2p" ) );
@@ -784,7 +784,7 @@ PerformEosP2PTests( void )
             // the pulse generator of a node on a thread of its own: the node's thread is not the one that ticks the platform
             DRN::CDRNNode threadedNode;
             DRN::CDRNNodeSettings threadedSettings = MakeNodeSettings();
-            threadedSettings.ownThread = true;
+            threadedSettings.m_ownThread = true;
             ASSERT_TRUE( threadedNode.SetSettings( threadedSettings ) && threadedNode.Start() && threadedNode.IsRunningOwnThread() );
             TChannelPtr ofThreadedNode = global->GetChannelFactory().Create( "eos-p2p" );
             ofThreadedNode->SetPulseGenerator( threadedNode.GetWorkPulseGenerator() );

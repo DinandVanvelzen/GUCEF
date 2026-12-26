@@ -141,8 +141,8 @@ CMatchEntry::GetDisplayTitle( void ) const
 
     if ( !localTitle.IsNULLOrEmpty() )
         return localTitle;
-    if ( hasInfo && !info.title.IsNULLOrEmpty() )
-        return info.title;
+    if ( hasInfo && !info.m_title.IsNULLOrEmpty() )
+        return info.m_title;
     return CORE::CString::Empty;
 }
 
@@ -199,7 +199,7 @@ CMatchEntry::Deserialize( const CORE::CDataNode& domRootNode                  ,
     const CORE::CDataNode* infoNode = domRootNode.FindChild( "info" );
     if ( GUCEF_NULL != infoNode )
     {
-        hasInfo = info.Deserialize( *infoNode, settings ) && info.matchId == preview.matchId;
+        hasInfo = info.Deserialize( *infoNode, settings ) && info.m_matchId == preview.matchId;
         if ( !hasInfo )
             info = CMatchInfo();
     }

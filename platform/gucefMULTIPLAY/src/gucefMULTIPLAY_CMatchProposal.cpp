@@ -136,9 +136,9 @@ CMatchProposal::SetElectorateFrom( const CMatchInfo& info )
 {GUCEF_TRACE;
 
     voterUserIds.clear();
-    for ( size_t i=0; i<info.participants.size(); ++i )
-        if ( info.participants[ i ].IsEligibleVoter() )
-            voterUserIds.push_back( info.participants[ i ].userId );
+    for ( size_t i=0; i<info.m_participants.size(); ++i )
+        if ( info.m_participants[ i ].IsEligibleVoter() )
+            voterUserIds.push_back( info.m_participants[ i ].userId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -217,7 +217,7 @@ bool
 CMatchProposal::VerifySignature( const CMatchInfo& info ) const
 {GUCEF_TRACE;
 
-    if ( matchId != info.matchId )
+    if ( matchId != info.m_matchId )
         return false;
     const CMatchParticipant* proposer = info.FindParticipant( proposerUserId );
     if ( GUCEF_NULL == proposer )

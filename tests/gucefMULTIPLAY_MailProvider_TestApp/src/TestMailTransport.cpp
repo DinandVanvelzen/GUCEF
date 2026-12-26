@@ -180,11 +180,11 @@ RunActionScenario( SActionRun& run, const char* name, MAIL::TMailProcessedAction
         return;
     MULTIPLAY::CMatchRecord record = table.MakeRecord( "Action game", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
     MULTIPLAY::CMatchOperationResult result;
-    if ( !table.CreateMatch( 0, record, 1, result ) || !table.WaitKnown( 1, record.info.matchId ) || !table.Respond( 1, record.info.matchId, true, result ) )
+    if ( !table.CreateMatch( 0, record, 1, result ) || !table.WaitKnown( 1, record.info.m_matchId ) || !table.Respond( 1, record.info.m_matchId, true, result ) )
         return;
-    if ( !table.PlayTurn( 1, record.info.matchId, 0, "b1", result ) || !table.WaitTrusted( 0, record.info.matchId, 2 ) )
+    if ( !table.PlayTurn( 1, record.info.m_matchId, 0, "b1", result ) || !table.WaitTrusted( 0, record.info.m_matchId, 2 ) )
         return;
-    if ( !table.PlayTurn( 0, record.info.matchId, 1, "a1", result ) || !table.WaitTrusted( 1, record.info.matchId, 3 ) )
+    if ( !table.PlayTurn( 0, record.info.m_matchId, 1, "a1", result ) || !table.WaitTrusted( 1, record.info.m_matchId, 3 ) )
         return;
     table.Settle( 800 );
     run.inbox = imap.GetMessages();
@@ -257,7 +257,7 @@ PerformMailTransportTests( void )
         // no clock moves: the mail is seen because the server says it is there
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Idle game", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
         MULTIPLAY::CMatchOperationResult result;
-        ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.matchId, 3000 ) );
+        ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.m_matchId, 3000 ) );
         GUCEF::vector< CORE::CString > commands = table.P( 1 ).box->imap.GetCommands();
         ASSERT_TRUE( CountCommands( commands, "IDLE" ) >= 1 && CountCommands( commands, "DONE" ) >= 1 );
         ASSERT_TRUE( CountCommands( commands, "SEARCH" ) >= 1 && CountCommands( commands, "X-GUCEF-Match" ) >= 1 );
@@ -298,7 +298,7 @@ PerformMailTransportTests( void )
         ASSERT_TRUE( watching );
         MULTIPLAY::CMatchRecord record = table.MakeRecord( "Late idle game", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
         MULTIPLAY::CMatchOperationResult result;
-        ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.matchId, 5000 ) );
+        ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.m_matchId, 5000 ) );
     }
     catch ( ... )
     {
@@ -327,12 +327,12 @@ PerformMailTransportTests( void )
         ASSERT_TRUE( delivered );
         table.Settle( 400 );
         MULTIPLAY::CMatchInfo info;
-        ASSERT_FALSE( table.P( 1 ).provider->GetMatchInfo( record.info.matchId, info ) );
+        ASSERT_FALSE( table.P( 1 ).provider->GetMatchInfo( record.info.m_matchId, info ) );
         bool known = false;
         for ( int i=0; i<30 && !known; ++i )
         {
             table.Advance( 600, 150 );
-            known = table.P( 1 ).provider->GetMatchInfo( record.info.matchId, info );
+            known = table.P( 1 ).provider->GetMatchInfo( record.info.m_matchId, info );
         }
         ASSERT_TRUE( known );
         GUCEF::vector< CORE::CString > commands = table.P( 1 ).box->imap.GetCommands();
@@ -368,7 +368,7 @@ PerformMailTransportTests( void )
         {
             table.Advance( 600, 150 );
             MULTIPLAY::CMatchInfo info;
-            known = table.P( 1 ).provider->GetMatchInfo( record.info.matchId, info );
+            known = table.P( 1 ).provider->GetMatchInfo( record.info.m_matchId, info );
         }
         ASSERT_TRUE( known );
         // more polls, nothing is read twice
@@ -381,20 +381,20 @@ PerformMailTransportTests( void )
         ASSERT_TRUE( 1 == CountCommands( commands, "RETR 4" ) );
         ASSERT_TRUE( 0 == CountCommands( commands, "DELE" ) && 0 == table.P( 1 ).box->pop3.GetCommittedDeletes() );
         // a turn goes the same way
-        ASSERT_TRUE( table.Respond( 1, record.info.matchId, true, result ) );
+        ASSERT_TRUE( table.Respond( 1, record.info.m_matchId, true, result ) );
         bool active = false;
         for ( int i=0; i<40 && !active; ++i )
         {
             table.Advance( 600, 150 );
-            active = MULTIPLAY::MATCHSTATUS_ACTIVE == table.MatchStatusOf( 0, record.info.matchId );
+            active = MULTIPLAY::MATCHSTATUS_ACTIVE == table.MatchStatusOf( 0, record.info.m_matchId );
         }
         ASSERT_TRUE( active );
-        ASSERT_TRUE( table.PlayTurn( 1, record.info.matchId, 0, "p1", result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
+        ASSERT_TRUE( table.PlayTurn( 1, record.info.m_matchId, 0, "p1", result ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
         bool second = false;
         for ( int i=0; i<40 && !second; ++i )
         {
             table.Advance( 600, 150 );
-            second = table.P( 0 ).provider->GetTrustedRevision( record.info.matchId ) >= 2;
+            second = table.P( 0 ).provider->GetTrustedRevision( record.info.m_matchId ) >= 2;
         }
         ASSERT_TRUE( second );
     }
@@ -551,7 +551,7 @@ PerformMailTransportTests( void )
             ASSERT_TRUE( table.world.DeliverTo( "bob@mail.test", PlainMail( "friend@mail.test", "bob@mail.test", "Lunch?", "keep1" ) ) );
             MULTIPLAY::CMatchRecord record = table.MakeRecord( "Marked", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
             MULTIPLAY::CMatchOperationResult result;
-            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.matchId ) );
+            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.m_matchId ) );
             table.Settle( 600 );
             GUCEF::vector< TESTFW::CTestImapServer::TMessage > mails = table.P( 1 ).box->imap.GetMessages();
             UInt32 seen = 0, ours = 0;
@@ -587,7 +587,7 @@ PerformMailTransportTests( void )
             ASSERT_TRUE( table.P( 1 ).provider->SetSettings( table.P( 1 ).settings ) && table.StartAll() );
             MULTIPLAY::CMatchRecord record = table.MakeRecord( "Unmarked", MAIL::MAILTRANSFER_ATTACHMENT, MAIL::MAILDISTRIBUTION_ALL );
             MULTIPLAY::CMatchOperationResult result;
-            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.matchId ) );
+            ASSERT_TRUE( table.CreateMatch( 0, record, 1, result ) && table.WaitKnown( 1, record.info.m_matchId ) );
             table.Settle( 400 );
             GUCEF::vector< TESTFW::CTestImapServer::TMessage > mails = table.P( 1 ).box->imap.GetMessages();
             ASSERT_TRUE( !mails.empty() && mails[ 0 ].flags.empty() );
@@ -762,20 +762,20 @@ PerformMailTransportTests( void )
         for ( int i=0; i<12; ++i )
             table.Advance( 600, 150 );
         MULTIPLAY::CMatchInfo known;
-        ASSERT_TRUE( table.P( 1 ).provider->GetMatchInfo( record.info.matchId, known ) );
+        ASSERT_TRUE( table.P( 1 ).provider->GetMatchInfo( record.info.m_matchId, known ) );
         // the invitation was number 3, it was read and deleted; the letters (1 and 2) were never read, never deleted
         GUCEF::vector< CORE::CString > commands = table.P( 1 ).box->pop3.GetCommands();
         ASSERT_TRUE( 1 == CountCommands( commands, "RETR 3" ) && 0 == CountCommands( commands, "RETR 1" ) && 0 == CountCommands( commands, "RETR 2" ) );
         ASSERT_TRUE( 1 == CountCommands( commands, "DELE 3" ) && 0 == CountCommands( commands, "DELE 1" ) && 0 == CountCommands( commands, "DELE 2" ) );
         ASSERT_TRUE( 1 == table.P( 1 ).box->pop3.GetCommittedDeletes() );
         // and the game goes on
-        ASSERT_TRUE( table.Respond( 1, record.info.matchId, true, result ) );
-        ASSERT_TRUE( table.PlayTurn( 1, record.info.matchId, 0, "p1", result ) );
+        ASSERT_TRUE( table.Respond( 1, record.info.m_matchId, true, result ) );
+        ASSERT_TRUE( table.PlayTurn( 1, record.info.m_matchId, 0, "p1", result ) );
         bool second = false;
         for ( int i=0; i<40 && !second; ++i )
         {
             table.Advance( 600, 150 );
-            second = table.P( 0 ).provider->GetTrustedRevision( record.info.matchId ) >= 2;
+            second = table.P( 0 ).provider->GetTrustedRevision( record.info.m_matchId ) >= 2;
         }
         ASSERT_TRUE( second );
     }

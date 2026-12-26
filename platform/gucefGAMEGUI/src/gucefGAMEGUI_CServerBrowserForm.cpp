@@ -116,8 +116,8 @@ class CListingLess
     {
         if ( CServerBrowserForm::COLUMN_PING == m_column )
         {
-            bool unknownA = a.pingMs < 0;
-            bool unknownB = b.pingMs < 0;
+            bool unknownA = a.m_pingMs < 0;
+            bool unknownB = b.m_pingMs < 0;
             if ( unknownA != unknownB )
                 return unknownB;
         }
@@ -126,11 +126,11 @@ class CListingLess
         if ( 0 != order )
             return m_ascending ? order < 0 : order > 0;
 
-        CORE::CString nameA = a.name.Lowercase();
-        CORE::CString nameB = b.name.Lowercase();
+        CORE::CString nameA = a.m_name.Lowercase();
+        CORE::CString nameB = b.m_name.Lowercase();
         if ( nameA != nameB )
             return nameA < nameB;
-        return a.listingId < b.listingId;
+        return a.m_listingId < b.m_listingId;
     }
 
     private:
@@ -151,23 +151,23 @@ class CListingLess
     {
         switch ( m_column )
         {
-            case CServerBrowserForm::COLUMN_NAME:      return CompareText( a.name, b.name );
+            case CServerBrowserForm::COLUMN_NAME:      return CompareText( a.m_name, b.m_name );
             case CServerBrowserForm::COLUMN_KIND:
             {
                 // the words of the status when the listings have them, else the kind
-                const CORE::CString statusA = a.extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraStatusText ).AsString();
-                const CORE::CString statusB = b.extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraStatusText ).AsString();
+                const CORE::CString statusA = a.m_extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraStatusText ).AsString();
+                const CORE::CString statusB = b.m_extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraStatusText ).AsString();
                 if ( !statusA.IsNULLOrEmpty() || !statusB.IsNULLOrEmpty() )
                     return CompareText( statusA, statusB );
-                return CompareNumbers( a.kind, b.kind );
+                return CompareNumbers( a.m_kind, b.m_kind );
             }
-            case CServerBrowserForm::COLUMN_PLAYERS:   return CompareNumbers( a.players, b.players );
-            case CServerBrowserForm::COLUMN_MAP:       return CompareText( a.mapName, b.mapName );
-            case CServerBrowserForm::COLUMN_MODE:      return CompareText( a.modeName, b.modeName );
-            case CServerBrowserForm::COLUMN_PING:      return CompareNumbers( a.pingMs, b.pingMs );
-            case CServerBrowserForm::COLUMN_LOCK:      return CompareNumbers( a.passworded ? 1 : 0, b.passworded ? 1 : 0 );
-            case CServerBrowserForm::COLUMN_SOURCE:    return CompareText( a.backendName, b.backendName );
-            case CServerBrowserForm::COLUMN_DETAIL:    return CompareText( a.extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraDetailText ).AsString(), b.extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraDetailText ).AsString() );
+            case CServerBrowserForm::COLUMN_PLAYERS:   return CompareNumbers( a.m_players, b.m_players );
+            case CServerBrowserForm::COLUMN_MAP:       return CompareText( a.m_mapName, b.m_mapName );
+            case CServerBrowserForm::COLUMN_MODE:      return CompareText( a.m_modeName, b.m_modeName );
+            case CServerBrowserForm::COLUMN_PING:      return CompareNumbers( a.m_pingMs, b.m_pingMs );
+            case CServerBrowserForm::COLUMN_LOCK:      return CompareNumbers( a.m_passworded ? 1 : 0, b.m_passworded ? 1 : 0 );
+            case CServerBrowserForm::COLUMN_SOURCE:    return CompareText( a.m_backendName, b.m_backendName );
+            case CServerBrowserForm::COLUMN_DETAIL:    return CompareText( a.m_extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraDetailText ).AsString(), b.m_extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraDetailText ).AsString() );
             default:                                   return 0;
         }
     }
@@ -196,22 +196,22 @@ class CAttentionLess
             if ( deadlineA != deadlineB )
                 return deadlineA < deadlineB;
         }
-        const CORE::CString nameA = a.name.Lowercase();
-        const CORE::CString nameB = b.name.Lowercase();
+        const CORE::CString nameA = a.m_name.Lowercase();
+        const CORE::CString nameB = b.m_name.Lowercase();
         if ( nameA != nameB )
             return nameA < nameB;
-        return a.listingId < b.listingId;
+        return a.m_listingId < b.m_listingId;
     }
 
     static bool IsAttention( const MULTIPLAY::CGameListingEntry& listing )
     {
-        return listing.extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraAttention ).AsBool( false, true );
+        return listing.m_extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraAttention ).AsBool( false, true );
     }
 
     /** The end of the turn; a row that says none ends last */
     static Int64 DeadlineOf( const MULTIPLAY::CGameListingEntry& listing )
     {
-        const CORE::CString text = listing.extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraDeadline ).AsString();
+        const CORE::CString text = listing.m_extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraDeadline ).AsString();
         return text.IsNULLOrEmpty() ? 0x7FFFFFFFFFFFFFFFLL : CORE::StringToInt64( text );
     }
 };
@@ -559,7 +559,7 @@ CORE::CString
 CServerBrowserForm::ExtraText( const MULTIPLAY::CGameListingEntry& listing, const char* key )
 {GUCEF_TRACE;
 
-    return listing.extra.HasKey( key ) ? listing.extra.GetValueAlways( key ).AsString() : CORE::CString::Empty;
+    return listing.m_extra.HasKey( key ) ? listing.m_extra.GetValueAlways( key ).AsString() : CORE::CString::Empty;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -568,9 +568,9 @@ bool
 CServerBrowserForm::ExtraFlag( const MULTIPLAY::CGameListingEntry& listing, const char* key, bool defaultValue )
 {GUCEF_TRACE;
 
-    if ( !listing.extra.HasKey( key ) )
+    if ( !listing.m_extra.HasKey( key ) )
         return defaultValue;
-    const CORE::CString value = listing.extra.GetValueAlways( key ).AsString();
+    const CORE::CString value = listing.m_extra.GetValueAlways( key ).AsString();
     return "true" == value || "1" == value;
 }
 
@@ -883,7 +883,7 @@ CServerBrowserForm::KindText( const MULTIPLAY::CGameListingEntry& listing )
     const CORE::CString words = ExtraText( listing, MULTIPLAY::CGameListingEntry::ExtraStatusText );
     if ( !words.IsNULLOrEmpty() )
         return words;
-    return MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == listing.kind ? "In progress" : "Lobby";
+    return MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == listing.m_kind ? "In progress" : "Lobby";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -910,7 +910,7 @@ CServerBrowserForm::UpdateRows( void )
     CORE::CString selectedId;
     MULTIPLAY::CGameListingEntry selected;
     if ( GetSelectedListing( selected ) )
-        selectedId = selected.listingId;
+        selectedId = selected.m_listingId;
 
     UInt32 available = 0;
     UInt32 attentionTotal = 0;
@@ -952,20 +952,20 @@ CServerBrowserForm::UpdateRows( void )
         }
         GUI::CGridView::TStringVector all;
         all.resize( COLUMN_COUNT );
-        all[ COLUMN_NAME ] = listing.name;
+        all[ COLUMN_NAME ] = listing.m_name;
         all[ COLUMN_KIND ] = KindText( listing );
-        all[ COLUMN_PLAYERS ] = FormatPlayers( listing.players, listing.maxPlayers );
-        all[ COLUMN_MAP ] = listing.mapName;
-        all[ COLUMN_MODE ] = listing.modeName;
-        all[ COLUMN_PING ] = FormatPing( listing.pingMs );
-        all[ COLUMN_LOCK ] = listing.passworded ? "Locked" : "";
-        all[ COLUMN_SOURCE ] = m_capabilities.showDetail && !listing.hostName.IsNULLOrEmpty() ? listing.hostName : listing.backendName;
+        all[ COLUMN_PLAYERS ] = FormatPlayers( listing.m_players, listing.m_maxPlayers );
+        all[ COLUMN_MAP ] = listing.m_mapName;
+        all[ COLUMN_MODE ] = listing.m_modeName;
+        all[ COLUMN_PING ] = FormatPing( listing.m_pingMs );
+        all[ COLUMN_LOCK ] = listing.m_passworded ? "Locked" : "";
+        all[ COLUMN_SOURCE ] = m_capabilities.showDetail && !listing.m_hostName.IsNULLOrEmpty() ? listing.m_hostName : listing.m_backendName;
         all[ COLUMN_DETAIL ] = ExtraText( listing, MULTIPLAY::CGameListingEntry::ExtraDetailText );
         GUI::CGridView::TStringVector cells;
         for ( size_t c=0; c<m_shownColumns.size(); ++c )
             cells.push_back( all[ m_shownColumns[ c ] ] );
         rows.push_back( cells );
-        if ( !selectedId.IsNULLOrEmpty() && listing.listingId == selectedId )
+        if ( !selectedId.IsNULLOrEmpty() && listing.m_listingId == selectedId )
             selectedRow = (Int32) i;
     }
     grid->SetRows( rows );
@@ -1059,7 +1059,7 @@ CServerBrowserForm::SelectListing( const CORE::CString& listingId )
         return false;
     for ( UInt32 i=0; i<(UInt32)m_listed.size(); ++i )
     {
-        if ( m_listed[ i ].listingId == listingId )
+        if ( m_listed[ i ].m_listingId == listingId )
         {
             grid->SetSelectedRow( (Int32) i );
             return true;
@@ -1107,7 +1107,7 @@ CServerBrowserForm::CanJoin( void ) const
     MULTIPLAY::CGameListingEntry listing;
     if ( !GetSelectedListing( listing ) )
         return false;
-    return ExtraFlag( listing, MULTIPLAY::CGameListingEntry::ExtraCanJoin, MULTIPLAY::CGameListingEntry::KIND_LOBBY == listing.kind && !listing.IsFull() );
+    return ExtraFlag( listing, MULTIPLAY::CGameListingEntry::ExtraCanJoin, MULTIPLAY::CGameListingEntry::KIND_LOBBY == listing.m_kind && !listing.IsFull() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1354,7 +1354,7 @@ CServerBrowserForm::OnListingActivated( CORE::CNotifier* notifier    ,
     if ( !Join() )
     {
         MULTIPLAY::CGameListingEntry listing;
-        if ( GetSelectedListing( listing ) && MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == listing.kind )
+        if ( GetSelectedListing( listing ) && MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == listing.m_kind )
             Spectate();
     }
 }

@@ -254,20 +254,20 @@ CLobbyRecorder::OnNotify( CORE::CNotifier* notifier, const CORE::CEvent& eventId
     {
         const MULTIPLAY::CLobbyRefusalEventData* refusal = static_cast< MULTIPLAY::CLobbyRefusalEventData* >( eventData );
         ++refusals;
-        refusalWhat.push_back( refusal->what );
-        refusalReasons.push_back( refusal->reason );
+        refusalWhat.push_back( refusal->m_what );
+        refusalReasons.push_back( refusal->m_reason );
     }
     else
     if ( MULTIPLAY::CILobby::VoteStartedEvent == eventId )
     {
         ++votesStarted;
-        lastVoteId = static_cast< MULTIPLAY::CLobbyVoteEventData* >( eventData )->vote.id;
+        lastVoteId = static_cast< MULTIPLAY::CLobbyVoteEventData* >( eventData )->m_vote.m_id;
     }
     else
     if ( MULTIPLAY::CILobby::VoteEndedEvent == eventId )
     {
         ++votesEnded;
-        lastVotePassed = static_cast< MULTIPLAY::CLobbyVoteEventData* >( eventData )->passed;
+        lastVotePassed = static_cast< MULTIPLAY::CLobbyVoteEventData* >( eventData )->m_passed;
     }
     else
     if ( MULTIPLAY::CILobby::CountdownEvent == eventId )
@@ -482,12 +482,12 @@ CEosFixture::MakeFastSettings( void )
     settings.launchTimeoutInMs = 2000;
     settings.updatesPerSecond = 1000;
     settings.updateBurst = 1000;
-    settings.rules.minPlayers = 2;
-    settings.rules.countdownInSecs = 2;
-    settings.rules.voteDurationInSecs = 2;
-    settings.rules.requireAllReady = true;
-    settings.rules.allowForceStart = true;
-    settings.rules.startByVote = true;
+    settings.rules.m_minPlayers = 2;
+    settings.rules.m_countdownInSecs = 2;
+    settings.rules.m_voteDurationInSecs = 2;
+    settings.rules.m_requireAllReady = true;
+    settings.rules.m_allowForceStart = true;
+    settings.rules.m_startByVote = true;
     return settings;
 }
 
@@ -536,53 +536,53 @@ CEosFixture::MakeParams( const CORE::CString& name )
 {GUCEF_TRACE;
 
     MULTIPLAY::CLobbyCreateParams params;
-    params.name = name;
-    params.gameId = "testgame";
-    params.gameVersion = "1.0";
-    params.maxPlayers = 4;
-    params.allowSpectators = true;
-    params.isPublic = true;
-    params.topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
+    params.m_name = name;
+    params.m_gameId = "testgame";
+    params.m_gameVersion = "1.0";
+    params.m_maxPlayers = 4;
+    params.m_allowSpectators = true;
+    params.m_isPublic = true;
+    params.m_topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
 
     MULTIPLAY::CLobbySettingDef map;
-    map.key = "map";
-    map.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-    map.options.push_back( "dust" );
-    map.options.push_back( "ice" );
-    map.defaultValue = "dust";
-    map.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
-    params.schema.AddSetting( map );
+    map.m_key = "map";
+    map.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+    map.m_options.push_back( "dust" );
+    map.m_options.push_back( "ice" );
+    map.m_defaultValue = "dust";
+    map.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    params.m_schema.AddSetting( map );
     MULTIPLAY::CLobbySettingDef speed;
-    speed.key = "speed";
-    speed.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-    speed.hasRange = true;
-    speed.minValue = 1;
-    speed.maxValue = 5;
-    speed.defaultValue = "3";
-    speed.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
-    params.schema.AddSetting( speed );
+    speed.m_key = "speed";
+    speed.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+    speed.m_hasRange = true;
+    speed.m_minValue = 1;
+    speed.m_maxValue = 5;
+    speed.m_defaultValue = "3";
+    speed.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
+    params.m_schema.AddSetting( speed );
     MULTIPLAY::CLobbySettingDef handicap;
-    handicap.key = "handicap";
-    handicap.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-    handicap.hasRange = true;
-    handicap.minValue = 0;
-    handicap.maxValue = 100;
-    handicap.defaultValue = "0";
-    handicap.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER;
-    params.schema.AddSetting( handicap );
+    handicap.m_key = "handicap";
+    handicap.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+    handicap.m_hasRange = true;
+    handicap.m_minValue = 0;
+    handicap.m_maxValue = 100;
+    handicap.m_defaultValue = "0";
+    handicap.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER;
+    params.m_schema.AddSetting( handicap );
     MULTIPLAY::CLobbySettingDef note;
-    note.key = "note";
-    note.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
-    note.defaultValue = "";
-    note.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
-    params.schema.AddSetting( note );
-    params.schema.factions.push_back( "arm" );
-    params.schema.factions.push_back( "core" );
-    params.schema.colours.push_back( "red" );
-    params.schema.colours.push_back( "blue" );
-    params.schema.colours.push_back( "green" );
-    params.schema.colours.push_back( "yellow" );
-    params.schema.uniqueColours = true;
+    note.m_key = "note";
+    note.m_type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+    note.m_defaultValue = "";
+    note.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_BOSS;
+    params.m_schema.AddSetting( note );
+    params.m_schema.m_factions.push_back( "arm" );
+    params.m_schema.m_factions.push_back( "core" );
+    params.m_schema.m_colours.push_back( "red" );
+    params.m_schema.m_colours.push_back( "blue" );
+    params.m_schema.m_colours.push_back( "green" );
+    params.m_schema.m_colours.push_back( "yellow" );
+    params.m_schema.m_uniqueColours = true;
     return params;
 }
 
@@ -646,7 +646,7 @@ MakePair( CEosFixture& fixture, SPair& pair, const MULTIPLAY::CLobbyCreateParams
     if ( pair.host.IsNULL() )
         return false;
     pair.hostEvents.SubscribeTo( pair.host.GetPointerAlways() );
-    pair.guest = fixture[ 1 ].Join( LobbyIdOf( pair.host ), params.password );
+    pair.guest = fixture[ 1 ].Join( LobbyIdOf( pair.host ), params.m_password );
     if ( pair.guest.IsNULL() )
         return false;
     pair.guestEvents.SubscribeTo( pair.guest.GetPointerAlways() );

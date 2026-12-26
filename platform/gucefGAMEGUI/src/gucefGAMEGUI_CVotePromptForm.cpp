@@ -250,26 +250,26 @@ CVotePromptForm::DescribeVote( const MULTIPLAY::CLobbyVote& vote             ,
                                const MULTIPLAY::CLobbySettingsSchema* schema )
 {GUCEF_TRACE;
 
-    if ( "setting" == vote.what )
+    if ( "setting" == vote.m_what )
     {
-        CORE::CString name = vote.key;
+        CORE::CString name = vote.m_key;
         if ( GUCEF_NULL != schema )
         {
-            const MULTIPLAY::CLobbySettingDef* def = schema->FindSetting( vote.key );
-            if ( GUCEF_NULL != def && !def->label.IsNULLOrEmpty() )
-                name = def->label;
+            const MULTIPLAY::CLobbySettingDef* def = schema->FindSetting( vote.m_key );
+            if ( GUCEF_NULL != def && !def->m_label.IsNULLOrEmpty() )
+                name = def->m_label;
         }
-        return proposerName + " proposes to change " + name + " to " + vote.value;
+        return proposerName + " proposes to change " + name + " to " + vote.m_value;
     }
-    if ( "start" == vote.what )
+    if ( "start" == vote.m_what )
         return proposerName + " proposes to start the game";
-    if ( "forcestart" == vote.what )
+    if ( "forcestart" == vote.m_what )
         return proposerName + " proposes to begin the game now, with the computer in the places of the players who have not answered";
-    if ( "cancel" == vote.what )
+    if ( "cancel" == vote.m_what )
         return proposerName + " proposes to cancel the game";
-    if ( "kick" == vote.what )
-        return proposerName + " proposes to remove " + ( vote.value.IsNULLOrEmpty() ? vote.key : vote.value );
-    return proposerName + " proposes: " + vote.what;
+    if ( "kick" == vote.m_what )
+        return proposerName + " proposes to remove " + ( vote.m_value.IsNULLOrEmpty() ? vote.m_key : vote.m_value );
+    return proposerName + " proposes: " + vote.m_what;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -278,7 +278,7 @@ CORE::CString
 CVotePromptForm::DescribeTally( const MULTIPLAY::CLobbyVote& vote )
 {GUCEF_TRACE;
 
-    return "Yes " + CORE::UInt32ToString( vote.yes ) + "  No " + CORE::UInt32ToString( vote.no ) + "  (" + CORE::UInt32ToString( vote.needed ) + " needed)";
+    return "Yes " + CORE::UInt32ToString( vote.m_yes ) + "  No " + CORE::UInt32ToString( vote.m_no ) + "  (" + CORE::UInt32ToString( vote.m_needed ) + " needed)";
 }
 
 /*-------------------------------------------------------------------------*/
@@ -301,7 +301,7 @@ CVotePromptForm::Update( void )
 
     if ( !m_open )
         return;
-    Int32 seconds = GetSecondsUntil( m_vote.deadline );
+    Int32 seconds = GetSecondsUntil( m_vote.m_deadline );
     SetLabelText( "TimeLeft", seconds < 0 ? CORE::CString::Empty : "Time left: " + CORE::Int32ToString( seconds ) + " s" );
 }
 
@@ -330,7 +330,7 @@ CVotePromptForm::Cast( bool yes )
     if ( !m_open )
         return false;
 
-    CVoteCastEventData eventData( m_vote.id, yes );
+    CVoteCastEventData eventData( m_vote.m_id, yes );
     MULTIPLAY::CILobbyPtr lobby = m_lobby;
     Close();
     NotifyObservers( VoteCastEvent, &eventData );
@@ -381,9 +381,9 @@ CVotePromptForm::CanVoteOn( const MULTIPLAY::CLobbyVote& vote ) const
     const MULTIPLAY::CLobbyMember* member = state.FindMember( localId );
     if ( GUCEF_NULL == member || member->IsSpectator() )
         return false;
-    if ( vote.proposer == localId )
+    if ( vote.m_proposer == localId )
         return false;
-    return vote.voters.find( localId ) == vote.voters.end();
+    return vote.m_voters.find( localId ) == vote.m_voters.end();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -394,7 +394,7 @@ CVotePromptForm::OpenForLobbyVote( const MULTIPLAY::CLobbyVote& vote )
 
     if ( !CanVoteOn( vote ) )
         return;
-    Open( vote, GetMemberName( m_lobby->GetState(), vote.proposer ) );
+    Open( vote, GetMemberName( m_lobby->GetState(), vote.m_proposer ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -419,7 +419,7 @@ CVotePromptForm::SetLobby( MULTIPLAY::CILobbyPtr lobby )
     SubscribeTo( lobbyNotifier, MULTIPLAY::CILobby::VoteEndedEvent, endedCallback );
     TEventCallback stateCallback( this, &CVotePromptForm::OnLobbyStateChanged );
     SubscribeTo( lobbyNotifier, MULTIPLAY::CILobby::LobbyStateChangedEvent, stateCallback );
-    OpenForLobbyVote( m_lobby->GetState().activeVote );
+    OpenForLobbyVote( m_lobby->GetState().m_activeVote );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -493,7 +493,7 @@ CVotePromptForm::OnLobbyVoteStarted( CORE::CNotifier* notifier    ,
     if ( GUCEF_NULL == eventData )
         return;
     const MULTIPLAY::CLobbyVoteEventData* started = static_cast< const MULTIPLAY::CLobbyVoteEventData* >( eventData );
-    OpenForLobbyVote( started->vote );
+    OpenForLobbyVote( started->m_vote );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -507,7 +507,7 @@ CVotePromptForm::OnLobbyVoteEnded( CORE::CNotifier* notifier    ,
     if ( GUCEF_NULL == eventData )
         return;
     const MULTIPLAY::CLobbyVoteEventData* ended = static_cast< const MULTIPLAY::CLobbyVoteEventData* >( eventData );
-    if ( m_open && ended->vote.id == m_vote.id )
+    if ( m_open && ended->m_vote.m_id == m_vote.m_id )
     {
         Close();
         NotifyObservers( ClosedEvent );
@@ -526,8 +526,8 @@ CVotePromptForm::OnLobbyStateChanged( CORE::CNotifier* notifier    ,
         return;
 
     // the tally moves on, and the vote is gone or answered by another route
-    const MULTIPLAY::CLobbyVote& current = m_lobby->GetState().activeVote;
-    if ( !current.IsActive() || current.id != m_vote.id || current.voters.find( m_lobby->GetLocalMemberId() ) != current.voters.end() )
+    const MULTIPLAY::CLobbyVote& current = m_lobby->GetState().m_activeVote;
+    if ( !current.IsActive() || current.m_id != m_vote.m_id || current.m_voters.find( m_lobby->GetLocalMemberId() ) != current.m_voters.end() )
     {
         Close();
         NotifyObservers( ClosedEvent );

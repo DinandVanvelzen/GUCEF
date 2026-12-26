@@ -218,8 +218,8 @@ CCreateLobbyForm::CCreateLobbyForm( void )
 {GUCEF_TRACE;
 
     RegisterEvents();
-    m_template.maxPlayers = 8;
-    m_template.allowSpectators = true;
+    m_template.m_maxPlayers = 8;
+    m_template.m_allowSpectators = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -236,8 +236,8 @@ CCreateLobbyForm::CCreateLobbyForm( GUI::CIGUIContext* context )
 {GUCEF_TRACE;
 
     RegisterEvents();
-    m_template.maxPlayers = 8;
-    m_template.allowSpectators = true;
+    m_template.m_maxPlayers = 8;
+    m_template.m_allowSpectators = true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -532,13 +532,13 @@ CCreateLobbyForm::ReloadLayoutKeepingFields( void )
         const CORE::CString number = CORE::UInt32ToString( i );
         field = GetWidget( "InviteeName" + number );
         if ( GUCEF_NULL != field )
-            invitees[ i ].name = field->GetProperty( GUI::EWidgetProperty_Text );
+            invitees[ i ].m_name = field->GetProperty( GUI::EWidgetProperty_Text );
         field = GetWidget( "InviteeContact" + number );
         if ( GUCEF_NULL != field )
-            invitees[ i ].contact = field->GetProperty( GUI::EWidgetProperty_Text );
+            invitees[ i ].m_contact = field->GetProperty( GUI::EWidgetProperty_Text );
         field = GetWidget( "InviteeCode" + number );
         if ( GUCEF_NULL != field )
-            invitees[ i ].code = field->GetProperty( GUI::EWidgetProperty_Text );
+            invitees[ i ].m_code = field->GetProperty( GUI::EWidgetProperty_Text );
     }
 
     GUI::CGUIContext* context = GetGUIContext();
@@ -565,7 +565,7 @@ CCreateLobbyForm::ReloadLayoutKeepingFields( void )
         where->SetSelectedIndex( whereIndex );
     SelectService( serviceName );
     for ( UInt32 i=0; i<MaxInviteeRows; ++i )
-        SetInvitee( i, invitees[ i ].name, invitees[ i ].contact, invitees[ i ].code );
+        SetInvitee( i, invitees[ i ].m_name, invitees[ i ].m_contact, invitees[ i ].m_code );
     ShowInviteeRows();
     field = GetWidget( "Error" );
     if ( GUCEF_NULL != field )
@@ -591,7 +591,7 @@ CCreateLobbyForm::OnPreLayoutLoad( void )
     // the panel lives in a widget of this layout, what the player set stays
     if ( GUCEF_NULL != m_settingsPanel )
     {
-        m_settingsPanel->GetValues( m_template.initialSettings );
+        m_settingsPanel->GetValues( m_template.m_initialSettings );
         GUCEF_DELETE m_settingsPanel;
         m_settingsPanel = GUCEF_NULL;
     }
@@ -638,7 +638,7 @@ CCreateLobbyForm::OnPostLayoutLoad( void )
     }
 
     m_settingsPanel = GUCEF_NEW CLobbySettingsPanelForm();
-    m_settingsPanel->SetSchema( m_template.schema );
+    m_settingsPanel->SetSchema( m_template.m_schema );
     GUI::CWidget* holder = GetWidget( "SettingsHolder" );
     if ( GUCEF_NULL != holder )
         m_settingsPanel->Build( holder );
@@ -678,19 +678,19 @@ CCreateLobbyForm::ShowTemplate( void )
 
     GUI::CWidget* name = GetWidget( "Name" );
     if ( GUCEF_NULL != name )
-        name->SetProperty( GUI::EWidgetProperty_Text, m_template.name );
+        name->SetProperty( GUI::EWidgetProperty_Text, m_template.m_name );
     GUI::CWidget* password = GetWidget( "Password" );
     if ( GUCEF_NULL != password )
-        password->SetProperty( GUI::EWidgetProperty_Text, m_template.password );
+        password->SetProperty( GUI::EWidgetProperty_Text, m_template.m_password );
     GUI::CWidget* max = GetWidget( "MaxPlayers" );
     if ( GUCEF_NULL != max )
-        max->SetProperty( GUI::EWidgetProperty_Value, CORE::UInt32ToString( m_template.maxPlayers ) );
+        max->SetProperty( GUI::EWidgetProperty_Value, CORE::UInt32ToString( m_template.m_maxPlayers ) );
     GUI::CWidget* spectators = GetWidget( "Spectators" );
     if ( GUCEF_NULL != spectators )
-        spectators->SetBoolProperty( GUI::EWidgetProperty_Checked, m_template.allowSpectators );
+        spectators->SetBoolProperty( GUI::EWidgetProperty_Checked, m_template.m_allowSpectators );
     GUI::CCombobox* where = GetWidgetAs< GUI::CCombobox >( "Where" );
     if ( GUCEF_NULL != where )
-        where->SetSelectedIndex( m_template.isPublic ? 1 : 0 );
+        where->SetSelectedIndex( m_template.m_isPublic ? 1 : 0 );
     GUI::CWidget* error = GetWidget( "Error" );
     if ( GUCEF_NULL != error )
         error->SetProperty( GUI::EWidgetProperty_Text, CORE::CString::Empty );
@@ -716,7 +716,7 @@ CCreateLobbyForm::SetTemplate( const MULTIPLAY::CLobbyCreateParams& params )
     if ( GUCEF_NULL == GetRootWidget() )
         return;
     if ( GUCEF_NULL != m_settingsPanel )
-        m_settingsPanel->SetSchema( m_template.schema );
+        m_settingsPanel->SetSchema( m_template.m_schema );
     ShowTemplate();
 }
 
@@ -827,7 +827,7 @@ CCreateLobbyForm::GetVisibleInviteeRows( void )
     if ( !m_capabilities.showInvitees )
         return 0;
     GUI::CWidget* max = GetWidget( "MaxPlayers" );
-    const Int32 players = GUCEF_NULL != max ? max->GetIntProperty( GUI::EWidgetProperty_Value ) : (Int32) m_template.maxPlayers;
+    const Int32 players = GUCEF_NULL != max ? max->GetIntProperty( GUI::EWidgetProperty_Value ) : (Int32) m_template.m_maxPlayers;
     const UInt32 rows = players > 1 ? (UInt32) players - 1 : 0;
     return rows < MaxInviteeRows ? rows : MaxInviteeRows;
 }
@@ -881,9 +881,9 @@ CCreateLobbyForm::GetInvitee( UInt32 index, MULTIPLAY::CLobbyInvitation& invitat
     GUI::CWidget* codeField = GetWidget( "InviteeCode" + number );
     if ( GUCEF_NULL == nameField || GUCEF_NULL == contactField || GUCEF_NULL == codeField )
         return false;
-    invitation.name = TrimText( nameField->GetProperty( GUI::EWidgetProperty_Text ) );
-    invitation.contact = TrimText( contactField->GetProperty( GUI::EWidgetProperty_Text ) );
-    invitation.code = TrimText( codeField->GetProperty( GUI::EWidgetProperty_Text ) );
+    invitation.m_name = TrimText( nameField->GetProperty( GUI::EWidgetProperty_Text ) );
+    invitation.m_contact = TrimText( contactField->GetProperty( GUI::EWidgetProperty_Text ) );
+    invitation.m_code = TrimText( codeField->GetProperty( GUI::EWidgetProperty_Text ) );
     return true;
 }
 
@@ -928,52 +928,52 @@ CCreateLobbyForm::GetCreateParams( MULTIPLAY::CLobbyCreateParams& params )
         error->SetProperty( GUI::EWidgetProperty_Text, CORE::CString::Empty );
 
     params = m_template;
-    params.name = lobbyName;
+    params.m_name = lobbyName;
 
     GUI::CWidget* password = GetWidget( "Password" );
-    params.password = GUCEF_NULL != password ? password->GetProperty( GUI::EWidgetProperty_Text ) : CORE::CString::Empty;
+    params.m_password = GUCEF_NULL != password ? password->GetProperty( GUI::EWidgetProperty_Text ) : CORE::CString::Empty;
 
     GUI::CWidget* max = GetWidget( "MaxPlayers" );
     if ( GUCEF_NULL != max )
     {
         Int32 value = max->GetIntProperty( GUI::EWidgetProperty_Value );
-        params.maxPlayers = value < 1 ? 1 : (UInt32) value;
+        params.m_maxPlayers = value < 1 ? 1 : (UInt32) value;
     }
     GUI::CWidget* spectators = GetWidget( "Spectators" );
     if ( GUCEF_NULL != spectators )
-        params.allowSpectators = spectators->GetBoolProperty( GUI::EWidgetProperty_Checked );
+        params.m_allowSpectators = spectators->GetBoolProperty( GUI::EWidgetProperty_Checked );
     GUI::CCombobox* where = GetWidgetAs< GUI::CCombobox >( "Where" );
     if ( GUCEF_NULL != where )
-        params.isPublic = 1 == where->GetSelectedIndex();
+        params.m_isPublic = 1 == where->GetSelectedIndex();
 
     // the players to invite: the rows that have something in them
-    params.invitations.clear();
+    params.m_invitations.clear();
     const UInt32 rows = GetVisibleInviteeRows();
     for ( UInt32 i=0; i<rows; ++i )
     {
         MULTIPLAY::CLobbyInvitation invitation;
-        if ( GetInvitee( i, invitation ) && ( !invitation.name.IsNULLOrEmpty() || !invitation.contact.IsNULLOrEmpty() || !invitation.code.IsNULLOrEmpty() ) )
-            params.invitations.push_back( invitation );
+        if ( GetInvitee( i, invitation ) && ( !invitation.m_name.IsNULLOrEmpty() || !invitation.m_contact.IsNULLOrEmpty() || !invitation.m_code.IsNULLOrEmpty() ) )
+            params.m_invitations.push_back( invitation );
     }
 
     if ( GUCEF_NULL != m_settingsPanel )
     {
         CORE::CValueList values;
         m_settingsPanel->GetValues( values );
-        params.initialSettings = values;
+        params.m_initialSettings = values;
     }
 
     // a template with slots of its own gets as many as there are players
-    if ( !params.slots.empty() )
+    if ( !params.m_slots.empty() )
     {
-        while ( params.slots.size() > params.maxPlayers )
-            params.slots.pop_back();
-        while ( params.slots.size() < params.maxPlayers )
+        while ( params.m_slots.size() > params.m_maxPlayers )
+            params.m_slots.pop_back();
+        while ( params.m_slots.size() < params.m_maxPlayers )
         {
             MULTIPLAY::CLobbySlot slot;
-            slot.index = (UInt32) params.slots.size();
-            slot.team = slot.index;
-            params.slots.push_back( slot );
+            slot.m_index = (UInt32) params.m_slots.size();
+            slot.m_team = slot.m_index;
+            params.m_slots.push_back( slot );
         }
     }
     return true;

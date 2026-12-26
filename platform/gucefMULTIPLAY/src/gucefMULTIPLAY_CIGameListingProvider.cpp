@@ -159,7 +159,7 @@ bool
 CIGameListingProvider::UpsertListing( const CGameListingEntry& listing )
 {GUCEF_TRACE;
 
-    if ( listing.listingId.IsNULLOrEmpty() )
+    if ( listing.m_listingId.IsNULLOrEmpty() )
         return true;
 
     // The ping limit is for whoever measures the pings, the rest of the filter applies here
@@ -170,15 +170,15 @@ CIGameListingProvider::UpsertListing( const CGameListingEntry& listing )
     }
     filter.maxPingMs = -1;
     if ( !filter.Matches( listing ) )
-        return RemoveListing( listing.listingId );
+        return RemoveListing( listing.m_listingId );
 
     const CORE::CEvent* eventToSend = GUCEF_NULL;
     {
         MT::CScopeMutex lock( m_dataLock );
-        TListingMap::iterator i = m_listings.find( listing.listingId );
+        TListingMap::iterator i = m_listings.find( listing.m_listingId );
         if ( i == m_listings.end() )
         {
-            m_listings[ listing.listingId ] = listing;
+            m_listings[ listing.m_listingId ] = listing;
             eventToSend = &ListingAddedEvent;
         }
         else

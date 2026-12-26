@@ -197,9 +197,9 @@ PerformLobbyFormTests( void )
         colour->GetListItems( items );
         ASSERT_TRUE( 4 == items.size() && "blue" == items[ 1 ] && -1 == colour->GetSelectedIndex() );
         ASSERT_TRUE( PickItem( context, faction, 1 ) );
-        ASSERT_TRUE( "core" == fixture.bob->GetState().FindSlotOfMember( "bob-id" )->faction && "core" == slots->GetText( 3, 1 ) && 1 == faction->GetSelectedIndex() );
+        ASSERT_TRUE( "core" == fixture.bob->GetState().FindSlotOfMember( "bob-id" )->m_faction && "core" == slots->GetText( 3, 1 ) && 1 == faction->GetSelectedIndex() );
         ASSERT_TRUE( PickItem( context, colour, 1 ) );
-        ASSERT_TRUE( "blue" == fixture.bob->GetState().FindSlotOfMember( "bob-id" )->colour && "blue" == slots->GetText( 4, 1 ) && 1 == colour->GetSelectedIndex() );
+        ASSERT_TRUE( "blue" == fixture.bob->GetState().FindSlotOfMember( "bob-id" )->m_colour && "blue" == slots->GetText( 4, 1 ) && 1 == colour->GetSelectedIndex() );
 
         // another player takes the colour: refused, and the line says so
         fixture.carol->SetColour( "blue" );
@@ -207,7 +207,7 @@ PerformLobbyFormTests( void )
 
         // ready: the check box and the table agree, also when another route changes it
         ClickWidget( context, form.GetWidget( "Ready" ) );
-        ASSERT_TRUE( fixture.bob->GetState().FindMember( "bob-id" )->ready && "Yes" == slots->GetText( 5, 1 ) && form.GetWidget( "Ready" )->GetBoolProperty( "Checked" ) );
+        ASSERT_TRUE( fixture.bob->GetState().FindMember( "bob-id" )->m_ready && "Yes" == slots->GetText( 5, 1 ) && form.GetWidget( "Ready" )->GetBoolProperty( "Checked" ) );
         fixture.bob->SetReady( false );
         ASSERT_TRUE( slots->GetText( 5, 1 ).IsNULLOrEmpty() && !form.GetWidget( "Ready" )->GetBoolProperty( "Checked" ) );
         fixture.carol->SetReady( true );
@@ -264,16 +264,16 @@ PerformLobbyFormTests( void )
         // a vote that runs: no second vote to start
         ASSERT_TRUE( fixture.AllReady() );
         fixture.bob->RequestStart();
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() && "start" == fixture.alice->GetState().activeVote.what );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() && "start" == fixture.alice->GetState().m_activeVote.m_what );
         ASSERT_TRUE( !IsWidgetEnabled( playerForm, "VoteStart" ) && IsWidgetEnabled( bossForm, "Start" ) );
-        ASSERT_TRUE( fixture.carol->Vote( fixture.alice->GetState().activeVote.id, false ) );
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() && !IsWidgetEnabled( playerForm, "VoteStart" ) );
-        ASSERT_TRUE( fixture.alice->Vote( fixture.alice->GetState().activeVote.id, false ) );
-        ASSERT_TRUE( !fixture.alice->GetState().activeVote.IsActive() && IsWidgetEnabled( playerForm, "VoteStart" ) );
+        ASSERT_TRUE( fixture.carol->Vote( fixture.alice->GetState().m_activeVote.m_id, false ) );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() && !IsWidgetEnabled( playerForm, "VoteStart" ) );
+        ASSERT_TRUE( fixture.alice->Vote( fixture.alice->GetState().m_activeVote.m_id, false ) );
+        ASSERT_TRUE( !fixture.alice->GetState().m_activeVote.IsActive() && IsWidgetEnabled( playerForm, "VoteStart" ) );
 
         // counting down: the start is on its way, the player still can become unready, nothing else changes
         fixture.GetHost()->RequestStart( "alice-id", false );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().phase );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().m_phase );
         ASSERT_TRUE( !IsWidgetEnabled( bossForm, "Start" ) && !IsWidgetEnabled( bossForm, "ForceStart" ) && !IsWidgetEnabled( playerForm, "VoteStart" ) );
         ASSERT_TRUE( IsWidgetEnabled( bossForm, "Ready" ) && IsWidgetEnabled( playerForm, "Ready" ) );
         ASSERT_TRUE( !IsWidgetEnabled( bossForm, "Spectate" ) && !IsWidgetEnabled( bossForm, "Faction" ) && !IsWidgetEnabled( bossForm, "Colour" ) );
@@ -281,14 +281,14 @@ PerformLobbyFormTests( void )
 
         // the game runs: the lobby is over for everything but leaving
         PumpFor( 400 );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_IN_GAME == fixture.alice->GetState().phase );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_IN_GAME == fixture.alice->GetState().m_phase );
         ASSERT_TRUE( !IsWidgetEnabled( bossForm, "Start" ) && !IsWidgetEnabled( bossForm, "Ready" ) && !IsWidgetEnabled( playerForm, "Ready" ) && !IsWidgetEnabled( bossForm, "Spectate" ) );
         ASSERT_TRUE( IsWidgetEnabled( bossForm, "Leave" ) && IsWidgetEnabled( spectatorForm, "Leave" ) );
         ASSERT_TRUE( "The game is in progress" == bossForm.GetCountdownText() );
 
         // the boss leaves: the boss passes on, and the new boss has the buttons
         ASSERT_TRUE( fixture.alice->Leave() );
-        ASSERT_TRUE( "bob-id" == fixture.bob->GetState().bossId );
+        ASSERT_TRUE( "bob-id" == fixture.bob->GetState().m_bossId );
         ASSERT_TRUE( !IsWidgetEnabled( bossForm, "Leave" ) || !IsWidgetEnabled( bossForm, "Start" ) );
     }
     catch ( ... )
@@ -315,32 +315,32 @@ PerformLobbyFormTests( void )
 
         // not everyone is ready: refused, and the line says why
         ClickWidget( context, form.GetWidget( "Start" ) );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_OPEN == fixture.alice->GetState().phase && form.GetStatusText().HasSubstr( "Not allowed", true ) >= 0 );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_OPEN == fixture.alice->GetState().m_phase && form.GetStatusText().HasSubstr( "Not allowed", true ) >= 0 );
         ASSERT_TRUE( form.GetStatusText().HasSubstr( "start", true ) >= 0 );
 
         // the boss is ready with its check box, the others with the lobby
         ClickWidget( context, form.GetWidget( "Ready" ) );
-        ASSERT_TRUE( fixture.alice->GetState().FindMember( "alice-id" )->ready );
+        ASSERT_TRUE( fixture.alice->GetState().FindMember( "alice-id" )->m_ready );
         ASSERT_TRUE( fixture.bob->SetReady( true ) && fixture.carol->SetReady( true ) );
         ClickWidget( context, form.GetWidget( "Start" ) );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().phase );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().m_phase );
         ASSERT_TRUE( form.GetStatusText().IsNULLOrEmpty() );
         ASSERT_TRUE( form.GetCountdown() >= 0 && form.GetCountdownText().HasSubstr( "The game starts in", true ) >= 0 );
 
         // someone becomes unready: the countdown stops
         ASSERT_TRUE( fixture.bob->SetReady( false ) );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_OPEN == fixture.alice->GetState().phase && -1 == form.GetCountdown() && "Waiting for the players" == form.GetCountdownText() );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_OPEN == fixture.alice->GetState().m_phase && -1 == form.GetCountdown() && "Waiting for the players" == form.GetCountdownText() );
         ASSERT_TRUE( IsWidgetEnabled( form, "Start" ) && 0 == recorder.launches );
 
         // a force start does not wait for the readiness
         ClickWidget( context, form.GetWidget( "ForceStart" ) );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().phase && form.GetCountdownText().HasSubstr( "starts in", true ) >= 0 );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().m_phase && form.GetCountdownText().HasSubstr( "starts in", true ) >= 0 );
 
         // and the launch description arrives, with the members and the token of the boss
         PumpFor( 400 );
-        ASSERT_TRUE( 1 == recorder.launches && MULTIPLAY::LOBBYPHASE_IN_GAME == fixture.alice->GetState().phase );
-        ASSERT_TRUE( "alice-id" == recorder.launch.localMemberId && "testgame" == recorder.launch.gameId && 4 == recorder.launch.members.size() && !recorder.launch.token.IsNULLOrEmpty() );
-        ASSERT_TRUE( "The game is in progress" == form.GetCountdownText() && !recorder.launch.spectator );
+        ASSERT_TRUE( 1 == recorder.launches && MULTIPLAY::LOBBYPHASE_IN_GAME == fixture.alice->GetState().m_phase );
+        ASSERT_TRUE( "alice-id" == recorder.launch.m_localMemberId && "testgame" == recorder.launch.m_gameId && 4 == recorder.launch.m_members.size() && !recorder.launch.m_token.IsNULLOrEmpty() );
+        ASSERT_TRUE( "The game is in progress" == form.GetCountdownText() && !recorder.launch.m_spectator );
     }
     catch ( ... )
     {
@@ -369,7 +369,7 @@ PerformLobbyFormTests( void )
         ASSERT_TRUE( fixture.AllReady() );
 
         ClickWidget( context, playerForm.GetWidget( "VoteStart" ) );
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() && "start" == fixture.alice->GetState().activeVote.what && "bob-id" == fixture.alice->GetState().activeVote.proposer );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() && "start" == fixture.alice->GetState().m_activeVote.m_what && "bob-id" == fixture.alice->GetState().m_activeVote.m_proposer );
         ASSERT_TRUE( "Vote: Bob proposes to start the game  (Yes 1  No 0  (2 needed))" == playerForm.GetVoteText() );
         ASSERT_TRUE( playerForm.GetVoteText() == otherForm.GetVoteText() );
         ASSERT_TRUE( !IsWidgetEnabled( playerForm, "VoteStart" ) && !IsWidgetEnabled( otherForm, "VoteStart" ) );
@@ -381,7 +381,7 @@ PerformLobbyFormTests( void )
         // the other player says yes: the vote passes and the countdown runs
         ASSERT_TRUE( otherForm.GetVotePrompt()->Cast( true ) );
         ASSERT_TRUE( playerForm.GetVoteText().IsNULLOrEmpty() && !otherForm.GetVotePrompt()->IsOpen() );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().phase && playerForm.GetCountdownText().HasSubstr( "starts in", true ) >= 0 );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().m_phase && playerForm.GetCountdownText().HasSubstr( "starts in", true ) >= 0 );
         PumpFor( 400 );
     }
     catch ( ... )
@@ -433,7 +433,7 @@ PerformLobbyFormTests( void )
         CORE::CString::StringVector items = SlotMenuItems( context, slots, 1 );
         ASSERT_TRUE( 2 == items.size() && "Close slot" == items[ 0 ] && "Add AI" == items[ 1 ] );
         ASSERT_TRUE( ChooseFromSlotMenu( context, slots, 1, "Close slot" ) );
-        ASSERT_TRUE( MULTIPLAY::LOBBYSLOTKIND_CLOSED == fixture.alice->GetState().FindSlot( 1 )->kind && "(closed)" == slots->GetText( 2, 1 ) );
+        ASSERT_TRUE( MULTIPLAY::LOBBYSLOTKIND_CLOSED == fixture.alice->GetState().FindSlot( 1 )->m_kind && "(closed)" == slots->GetText( 2, 1 ) );
 
         // a closed slot: open it, or an AI
         items = SlotMenuItems( context, slots, 1 );
@@ -441,7 +441,7 @@ PerformLobbyFormTests( void )
         bossForm.SetAiType( "easy" );
         ASSERT_TRUE( "easy" == bossForm.GetAiType() );
         ASSERT_TRUE( ChooseFromSlotMenu( context, slots, 1, "Add AI" ) );
-        ASSERT_TRUE( MULTIPLAY::LOBBYSLOTKIND_AI == fixture.alice->GetState().FindSlot( 1 )->kind && "easy" == fixture.alice->GetState().FindSlot( 1 )->aiType && "AI: easy" == slots->GetText( 2, 1 ) );
+        ASSERT_TRUE( MULTIPLAY::LOBBYSLOTKIND_AI == fixture.alice->GetState().FindSlot( 1 )->m_kind && "easy" == fixture.alice->GetState().FindSlot( 1 )->m_aiType && "AI: easy" == slots->GetText( 2, 1 ) );
         items = SlotMenuItems( context, slots, 1 );
         ASSERT_TRUE( 2 == items.size() && "Open slot" == items[ 0 ] && "Close slot" == items[ 1 ] );
         ASSERT_TRUE( ChooseFromSlotMenu( context, slots, 1, "Open slot" ) );
@@ -460,7 +460,7 @@ PerformLobbyFormTests( void )
         ASSERT_TRUE( ChooseFromSlotMenu( context, slots, 2, "Kick" ) );
         ASSERT_TRUE( GUCEF_NULL == fixture.alice->GetState().FindMember( "carol-id" ) && "(open)" == slots->GetText( 2, 2 ) );
         ASSERT_TRUE( ChooseFromSlotMenu( context, slots, 3, "Make boss" ) );
-        ASSERT_TRUE( "bob-id" == fixture.alice->GetState().bossId && "Bob (boss)" == slots->GetText( 2, 3 ) );
+        ASSERT_TRUE( "bob-id" == fixture.alice->GetState().m_bossId && "Bob (boss)" == slots->GetText( 2, 3 ) );
         ASSERT_FALSE( IsWidgetEnabled( bossForm, "Start" ) );
         ASSERT_TRUE( IsWidgetEnabled( bossForm, "VoteStart" ) );
         // no longer the boss: the menu only reports
@@ -484,7 +484,7 @@ PerformLobbyFormTests( void )
             return;
 
         CLobbyFixture fixture;
-        fixture.rules.closeWhenHostLeaves = true;
+        fixture.rules.m_closeWhenHostLeaves = true;
         ASSERT_TRUE( fixture.Setup() );
         GAMEGUI::CLobbyForm bobForm( context );
         GAMEGUI::CLobbyForm aliceForm( context );
@@ -506,7 +506,7 @@ PerformLobbyFormTests( void )
         fixture.carol->Leave();
         ASSERT_TRUE( aliceForm.Leave() );
         ASSERT_TRUE( 1 == aliceRecorder.lefts );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_CLOSED == fixture.alice->GetState().phase );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_CLOSED == fixture.alice->GetState().m_phase );
     }
     catch ( ... )
     {
@@ -524,7 +524,7 @@ PerformLobbyFormTests( void )
             return;
 
         CLobbyFixture fixture;
-        fixture.rules.closeWhenHostLeaves = true;
+        fixture.rules.m_closeWhenHostLeaves = true;
         ASSERT_TRUE( fixture.Setup() );
         GAMEGUI::CLobbyForm bobForm( context );
         CLobbyFormRecorder recorder( &bobForm );

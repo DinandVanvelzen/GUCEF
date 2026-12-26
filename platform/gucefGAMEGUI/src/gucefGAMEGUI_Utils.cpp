@@ -105,8 +105,8 @@ GetMemberName( const MULTIPLAY::CLobbyState& state, const CORE::CString& memberI
 {GUCEF_TRACE;
 
     const MULTIPLAY::CLobbyMember* member = state.FindMember( memberId );
-    if ( GUCEF_NULL != member && !member->name.IsNULLOrEmpty() )
-        return member->name;
+    if ( GUCEF_NULL != member && !member->m_name.IsNULLOrEmpty() )
+        return member->m_name;
     return memberId;
 }
 

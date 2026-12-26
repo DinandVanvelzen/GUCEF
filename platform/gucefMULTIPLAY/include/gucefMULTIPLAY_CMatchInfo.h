@@ -68,21 +68,21 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CMatchInfo : public CORE::CIDataNodeSerializabl
 
     typedef CORE::CString::StringMap TSettingsMap;
 
-    CORE::CString matchId;
-    CORE::CString title;
-    CORE::CString gameId;
-    CORE::CString gameVersion;
-    CORE::CString rulesetId;
-    CORE::CString contentHash;                          /**< of the content packs: a mismatch is found before play */
-    CORE::CString backend;                              /**< the name of the provider */
-    TMatchMode mode;
-    TMatchStatus status;
-    TMatchDecisionPolicy decisionPolicy;
-    CORE::CString creatorUserId;
-    CORE::CString closedByUserId;                       /**< who cancelled the match, empty when it was not cancelled; not signed */
-    Int64 createdAt;
-    TMatchParticipantVector participants;
-    TSettingsMap settings;
+    CORE::CString m_matchId;
+    CORE::CString m_title;
+    CORE::CString m_gameId;
+    CORE::CString m_gameVersion;
+    CORE::CString m_rulesetId;
+    CORE::CString m_contentHash;                          /**< of the content packs: a mismatch is found before play */
+    CORE::CString m_backend;                              /**< the name of the provider */
+    TMatchMode m_mode;
+    TMatchStatus m_status;
+    TMatchDecisionPolicy m_decisionPolicy;
+    CORE::CString m_creatorUserId;
+    CORE::CString m_closedByUserId;                       /**< who cancelled the match, empty when it was not cancelled; not signed */
+    Int64 m_createdAt;
+    TMatchParticipantVector m_participants;
+    TSettingsMap m_settings;
 
     CMatchInfo( void );
 

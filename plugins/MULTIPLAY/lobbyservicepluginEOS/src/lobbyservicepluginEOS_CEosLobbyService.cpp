@@ -186,11 +186,11 @@ CEosLobbyService::GetCapabilities( void ) const
 {GUCEF_TRACE;
 
     MULTIPLAY::CLobbyServiceCapabilities capabilities;
-    capabilities.voting = true;
-    capabilities.relay = true;
-    capabilities.inProgressSpectating = true;
-    capabilities.matchmaking = false;
-    capabilities.chat = false;
+    capabilities.m_voting = true;
+    capabilities.m_relay = true;
+    capabilities.m_inProgressSpectating = true;
+    capabilities.m_matchmaking = false;
+    capabilities.m_chat = false;
     return capabilities;
 }
 
@@ -838,9 +838,9 @@ CEosLobbyService::CreateLobby( const MULTIPLAY::CLobbyCreateParams& params, CORE
     options.permission = EOSLOBBYPERM_INVITE_ONLY;
     options.presenceEnabled = m_settings.presenceEnabled;
     options.allowInvites = true;
-    options.bucketId = m_settings.GetBucketId( params.gameId );
+    options.bucketId = m_settings.GetBucketId( params.m_gameId );
     // The successor of an owner would not know the password
-    options.disableHostMigration = !params.password.IsNULLOrEmpty();
+    options.disableHostMigration = !params.m_password.IsNULLOrEmpty();
     options.enableJoinById = true;
     options.rejoinAfterKickRequiresInvite = true;
 
@@ -854,8 +854,8 @@ CEosLobbyService::CreateLobby( const MULTIPLAY::CLobbyCreateParams& params, CORE
     SOp& op = m_ops[ requestId ];
     op.source = source;
     op.params = params;
-    op.password = params.password;
-    op.params.password.Clear();
+    op.password = params.m_password;
+    op.params.m_password.Clear();
     op.deadlineInMs += m_settings.joinTimeoutInMs;
     return true;
 }
@@ -915,7 +915,7 @@ CEosLobbyService::PublishListing( const MULTIPLAY::CGameListingEntry& listing )
 {GUCEF_TRACE;
 
     // A lobby of the local user that is hosted here is listed by being visible; there is nothing else to publish
-    CEosLobby* lobby = FindLobby( listing.listingId );
+    CEosLobby* lobby = FindLobby( listing.m_listingId );
     return GUCEF_NULL != lobby && lobby->SetVisibility( true );
 }
 
@@ -1069,7 +1069,7 @@ CEosLobbyService::OnBrowseEnd( SOp& op, const SEosLobbyEvent& event )
         bool matches = true;
         for ( CORE::CString::StringMap::const_iterator f = m_browseSettingFilters.begin(); matches && f != m_browseSettingFilters.end(); ++f )
         {
-            CORE::CString shown = listing.extra.GetValueAlways( "set." + (*f).first ).AsString( CORE::CString::Empty, true );
+            CORE::CString shown = listing.m_extra.GetValueAlways( "set." + (*f).first ).AsString( CORE::CString::Empty, true );
             matches = shown == (*f).second;
         }
         if ( matches )

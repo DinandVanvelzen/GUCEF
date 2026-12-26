@@ -56,21 +56,21 @@ namespace MULTIPLAY {
 
 CMatchInfo::CMatchInfo( void )
     : CORE::CIDataNodeSerializable()
-    , matchId()
-    , title()
-    , gameId()
-    , gameVersion()
-    , rulesetId()
-    , contentHash()
-    , backend()
-    , mode( MATCHMODE_ASYNC )
-    , status( MATCHSTATUS_FORMING )
-    , decisionPolicy( MATCHDECISIONPOLICY_VOTE )
-    , creatorUserId()
-    , closedByUserId()
-    , createdAt( 0 )
-    , participants()
-    , settings()
+    , m_matchId()
+    , m_title()
+    , m_gameId()
+    , m_gameVersion()
+    , m_rulesetId()
+    , m_contentHash()
+    , m_backend()
+    , m_mode( MATCHMODE_ASYNC )
+    , m_status( MATCHSTATUS_FORMING )
+    , m_decisionPolicy( MATCHDECISIONPOLICY_VOTE )
+    , m_creatorUserId()
+    , m_closedByUserId()
+    , m_createdAt( 0 )
+    , m_participants()
+    , m_settings()
 {GUCEF_TRACE;
 
 }
@@ -79,21 +79,21 @@ CMatchInfo::CMatchInfo( void )
 
 CMatchInfo::CMatchInfo( const CMatchInfo& src )
     : CORE::CIDataNodeSerializable( src )
-    , matchId( src.matchId )
-    , title( src.title )
-    , gameId( src.gameId )
-    , gameVersion( src.gameVersion )
-    , rulesetId( src.rulesetId )
-    , contentHash( src.contentHash )
-    , backend( src.backend )
-    , mode( src.mode )
-    , status( src.status )
-    , decisionPolicy( src.decisionPolicy )
-    , creatorUserId( src.creatorUserId )
-    , closedByUserId( src.closedByUserId )
-    , createdAt( src.createdAt )
-    , participants( src.participants )
-    , settings( src.settings )
+    , m_matchId( src.m_matchId )
+    , m_title( src.m_title )
+    , m_gameId( src.m_gameId )
+    , m_gameVersion( src.m_gameVersion )
+    , m_rulesetId( src.m_rulesetId )
+    , m_contentHash( src.m_contentHash )
+    , m_backend( src.m_backend )
+    , m_mode( src.m_mode )
+    , m_status( src.m_status )
+    , m_decisionPolicy( src.m_decisionPolicy )
+    , m_creatorUserId( src.m_creatorUserId )
+    , m_closedByUserId( src.m_closedByUserId )
+    , m_createdAt( src.m_createdAt )
+    , m_participants( src.m_participants )
+    , m_settings( src.m_settings )
 {GUCEF_TRACE;
 
 }
@@ -113,21 +113,21 @@ CMatchInfo::operator=( const CMatchInfo& src )
 
     if ( &src != this )
     {
-        matchId = src.matchId;
-        title = src.title;
-        gameId = src.gameId;
-        gameVersion = src.gameVersion;
-        rulesetId = src.rulesetId;
-        contentHash = src.contentHash;
-        backend = src.backend;
-        mode = src.mode;
-        status = src.status;
-        decisionPolicy = src.decisionPolicy;
-        creatorUserId = src.creatorUserId;
-        closedByUserId = src.closedByUserId;
-        createdAt = src.createdAt;
-        participants = src.participants;
-        settings = src.settings;
+        m_matchId = src.m_matchId;
+        m_title = src.m_title;
+        m_gameId = src.m_gameId;
+        m_gameVersion = src.m_gameVersion;
+        m_rulesetId = src.m_rulesetId;
+        m_contentHash = src.m_contentHash;
+        m_backend = src.m_backend;
+        m_mode = src.m_mode;
+        m_status = src.m_status;
+        m_decisionPolicy = src.m_decisionPolicy;
+        m_creatorUserId = src.m_creatorUserId;
+        m_closedByUserId = src.m_closedByUserId;
+        m_createdAt = src.m_createdAt;
+        m_participants = src.m_participants;
+        m_settings = src.m_settings;
     }
     return *this;
 }
@@ -138,9 +138,9 @@ CMatchParticipant*
 CMatchInfo::FindParticipant( const CORE::CString& userId )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<participants.size(); ++i )
-        if ( participants[ i ].userId == userId )
-            return &participants[ i ];
+    for ( size_t i=0; i<m_participants.size(); ++i )
+        if ( m_participants[ i ].userId == userId )
+            return &m_participants[ i ];
     return GUCEF_NULL;
 }
 
@@ -150,9 +150,9 @@ const CMatchParticipant*
 CMatchInfo::FindParticipant( const CORE::CString& userId ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<participants.size(); ++i )
-        if ( participants[ i ].userId == userId )
-            return &participants[ i ];
+    for ( size_t i=0; i<m_participants.size(); ++i )
+        if ( m_participants[ i ].userId == userId )
+            return &m_participants[ i ];
     return GUCEF_NULL;
 }
 
@@ -163,9 +163,9 @@ CMatchInfo::FindParticipantByKey( const CORE::CString& publicKeyHex ) const
 {GUCEF_TRACE;
 
     CORE::CString lower = publicKeyHex.Lowercase();
-    for ( size_t i=0; i<participants.size(); ++i )
-        if ( participants[ i ].publicKey.Lowercase() == lower )
-            return &participants[ i ];
+    for ( size_t i=0; i<m_participants.size(); ++i )
+        if ( m_participants[ i ].publicKey.Lowercase() == lower )
+            return &m_participants[ i ];
     return GUCEF_NULL;
 }
 
@@ -176,8 +176,8 @@ CMatchInfo::GetEligibleVoterCount( void ) const
 {GUCEF_TRACE;
 
     UInt32 count = 0;
-    for ( size_t i=0; i<participants.size(); ++i )
-        if ( participants[ i ].IsEligibleVoter() )
+    for ( size_t i=0; i<m_participants.size(); ++i )
+        if ( m_participants[ i ].IsEligibleVoter() )
             ++count;
     return count;
 }
@@ -188,8 +188,8 @@ CORE::CString
 CMatchInfo::GetSetting( const CORE::CString& key, const CORE::CString& defaultValue ) const
 {GUCEF_TRACE;
 
-    TSettingsMap::const_iterator i = settings.find( key );
-    return i == settings.end() ? defaultValue : (*i).second;
+    TSettingsMap::const_iterator i = m_settings.find( key );
+    return i == m_settings.end() ? defaultValue : (*i).second;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -198,7 +198,7 @@ void
 CMatchInfo::SetSetting( const CORE::CString& key, const CORE::CString& value )
 {GUCEF_TRACE;
 
-    settings[ key ] = value;
+    m_settings[ key ] = value;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -208,23 +208,23 @@ CMatchInfo::WriteSigningBytes( CMatchBinaryWriter& writer ) const
 {GUCEF_TRACE;
 
     writer.WriteUInt32( 1 );    // layout version
-    writer.WriteString( matchId );
-    writer.WriteString( title );
-    writer.WriteString( gameId );
-    writer.WriteString( gameVersion );
-    writer.WriteString( rulesetId );
-    writer.WriteString( contentHash );
-    writer.WriteString( backend );
-    writer.WriteUInt8( (UInt8) mode );
-    writer.WriteUInt8( (UInt8) decisionPolicy );
-    writer.WriteString( creatorUserId );
-    writer.WriteInt64( createdAt );
-    writer.WriteUInt32( (UInt32) participants.size() );
-    for ( size_t i=0; i<participants.size(); ++i )
-        participants[ i ].WriteSigningBytes( writer );
-    writer.WriteUInt32( (UInt32) settings.size() );
-    TSettingsMap::const_iterator s = settings.begin();
-    while ( s != settings.end() )
+    writer.WriteString( m_matchId );
+    writer.WriteString( m_title );
+    writer.WriteString( m_gameId );
+    writer.WriteString( m_gameVersion );
+    writer.WriteString( m_rulesetId );
+    writer.WriteString( m_contentHash );
+    writer.WriteString( m_backend );
+    writer.WriteUInt8( (UInt8) m_mode );
+    writer.WriteUInt8( (UInt8) m_decisionPolicy );
+    writer.WriteString( m_creatorUserId );
+    writer.WriteInt64( m_createdAt );
+    writer.WriteUInt32( (UInt32) m_participants.size() );
+    for ( size_t i=0; i<m_participants.size(); ++i )
+        m_participants[ i ].WriteSigningBytes( writer );
+    writer.WriteUInt32( (UInt32) m_settings.size() );
+    TSettingsMap::const_iterator s = m_settings.begin();
+    while ( s != m_settings.end() )
     {
         writer.WriteString( (*s).first );
         writer.WriteString( (*s).second );
@@ -260,29 +260,29 @@ bool
 CMatchInfo::IsValid( CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( !CMatchId::IsValid( matchId ) )
+    if ( !CMatchId::IsValid( m_matchId ) )
     {
         reason = "The match id is not valid";
         return false;
     }
-    if ( title.Length() > MaxTextLength || gameId.Length() > MaxTextLength || gameVersion.Length() > MaxTextLength ||
-         rulesetId.Length() > MaxTextLength || backend.Length() > MaxTextLength || contentHash.Length() > MaxContentHashLength )
+    if ( m_title.Length() > MaxTextLength || m_gameId.Length() > MaxTextLength || m_gameVersion.Length() > MaxTextLength ||
+         m_rulesetId.Length() > MaxTextLength || m_backend.Length() > MaxTextLength || m_contentHash.Length() > MaxContentHashLength )
     {
         reason = "A text of the match is too long";
         return false;
     }
-    if ( participants.empty() || participants.size() > MaxParticipants )
+    if ( m_participants.empty() || m_participants.size() > MaxParticipants )
     {
         reason = "A match has one to sixteen participants";
         return false;
     }
-    if ( settings.size() > MaxSettings )
+    if ( m_settings.size() > MaxSettings )
     {
         reason = "The match has too many settings";
         return false;
     }
-    TSettingsMap::const_iterator s = settings.begin();
-    while ( s != settings.end() )
+    TSettingsMap::const_iterator s = m_settings.begin();
+    while ( s != m_settings.end() )
     {
         if ( (*s).first.IsNULLOrEmpty() || (*s).first.Length() > MaxSettingKeyLength || (*s).second.Length() > MaxSettingValueLength )
         {
@@ -293,19 +293,19 @@ CMatchInfo::IsValid( CORE::CString& reason ) const
     }
 
     bool creatorFound = false;
-    for ( size_t i=0; i<participants.size(); ++i )
+    for ( size_t i=0; i<m_participants.size(); ++i )
     {
-        if ( !participants[ i ].IsValid( reason ) )
+        if ( !m_participants[ i ].IsValid( reason ) )
             return false;
         for ( size_t j=0; j<i; ++j )
         {
-            if ( participants[ j ].userId == participants[ i ].userId || participants[ j ].slot == participants[ i ].slot )
+            if ( m_participants[ j ].userId == m_participants[ i ].userId || m_participants[ j ].slot == m_participants[ i ].slot )
             {
                 reason = "Two participants have the same user id or slot";
                 return false;
             }
         }
-        if ( participants[ i ].userId == creatorUserId )
+        if ( m_participants[ i ].userId == m_creatorUserId )
             creatorFound = true;
     }
     if ( !creatorFound )
@@ -323,27 +323,27 @@ CMatchInfo::Serialize( CORE::CDataNode& domRootNode                        ,
                        const CORE::CDataNodeSerializableSettings& serializerSettings ) const
 {GUCEF_TRACE;
 
-    domRootNode.SetAttribute( "matchId", matchId );
-    domRootNode.SetAttribute( "title", title );
-    domRootNode.SetAttribute( "gameId", gameId );
-    domRootNode.SetAttribute( "gameVersion", gameVersion );
-    domRootNode.SetAttribute( "rulesetId", rulesetId );
-    domRootNode.SetAttribute( "contentHash", contentHash );
-    domRootNode.SetAttribute( "backend", backend );
-    domRootNode.SetAttribute( "mode", CORE::CString( MatchModeToString( mode ) ) );
-    domRootNode.SetAttribute( "status", CORE::CString( MatchStatusToString( status ) ) );
-    domRootNode.SetAttribute( "decisionPolicy", CORE::CString( MatchDecisionPolicyToString( decisionPolicy ) ) );
-    domRootNode.SetAttribute( "creatorUserId", creatorUserId );
-    domRootNode.SetAttribute( "closedByUserId", closedByUserId );
-    domRootNode.SetAttribute( "createdAt", createdAt );
+    domRootNode.SetAttribute( "matchId", m_matchId );
+    domRootNode.SetAttribute( "title", m_title );
+    domRootNode.SetAttribute( "gameId", m_gameId );
+    domRootNode.SetAttribute( "gameVersion", m_gameVersion );
+    domRootNode.SetAttribute( "rulesetId", m_rulesetId );
+    domRootNode.SetAttribute( "contentHash", m_contentHash );
+    domRootNode.SetAttribute( "backend", m_backend );
+    domRootNode.SetAttribute( "mode", CORE::CString( MatchModeToString( m_mode ) ) );
+    domRootNode.SetAttribute( "status", CORE::CString( MatchStatusToString( m_status ) ) );
+    domRootNode.SetAttribute( "decisionPolicy", CORE::CString( MatchDecisionPolicyToString( m_decisionPolicy ) ) );
+    domRootNode.SetAttribute( "creatorUserId", m_creatorUserId );
+    domRootNode.SetAttribute( "closedByUserId", m_closedByUserId );
+    domRootNode.SetAttribute( "createdAt", m_createdAt );
 
     CORE::CDataNode* participantsNode = domRootNode.AddChild( "participants", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<participants.size(); ++i )
-        participants[ i ].Serialize( *participantsNode->AddChild( "participant", GUCEF_DATATYPE_OBJECT ), serializerSettings );
+    for ( size_t i=0; i<m_participants.size(); ++i )
+        m_participants[ i ].Serialize( *participantsNode->AddChild( "participant", GUCEF_DATATYPE_OBJECT ), serializerSettings );
 
     CORE::CDataNode* settingsNode = domRootNode.AddChild( "settings", GUCEF_DATATYPE_OBJECT );
-    TSettingsMap::const_iterator s = settings.begin();
-    while ( s != settings.end() )
+    TSettingsMap::const_iterator s = m_settings.begin();
+    while ( s != m_settings.end() )
     {
         settingsNode->SetAttribute( (*s).first, (*s).second );
         ++s;
@@ -358,47 +358,47 @@ CMatchInfo::Deserialize( const CORE::CDataNode& domRootNode                  ,
                          const CORE::CDataNodeSerializableSettings& serializerSettings )
 {GUCEF_TRACE;
 
-    matchId = domRootNode.GetAttributeValueOrChildValueByName( "matchId" ).AsString( CORE::CString::Empty, true );
-    title = domRootNode.GetAttributeValueOrChildValueByName( "title" ).AsString( CORE::CString::Empty, true );
-    gameId = domRootNode.GetAttributeValueOrChildValueByName( "gameId" ).AsString( CORE::CString::Empty, true );
-    gameVersion = domRootNode.GetAttributeValueOrChildValueByName( "gameVersion" ).AsString( CORE::CString::Empty, true );
-    rulesetId = domRootNode.GetAttributeValueOrChildValueByName( "rulesetId" ).AsString( CORE::CString::Empty, true );
-    contentHash = domRootNode.GetAttributeValueOrChildValueByName( "contentHash" ).AsString( CORE::CString::Empty, true );
-    backend = domRootNode.GetAttributeValueOrChildValueByName( "backend" ).AsString( CORE::CString::Empty, true );
-    mode = StringToMatchMode( domRootNode.GetAttributeValueOrChildValueByName( "mode" ).AsString( CORE::CString::Empty, true ) );
-    status = StringToMatchStatus( domRootNode.GetAttributeValueOrChildValueByName( "status" ).AsString( CORE::CString::Empty, true ) );
-    decisionPolicy = StringToMatchDecisionPolicy( domRootNode.GetAttributeValueOrChildValueByName( "decisionPolicy" ).AsString( CORE::CString::Empty, true ) );
-    creatorUserId = domRootNode.GetAttributeValueOrChildValueByName( "creatorUserId" ).AsString( CORE::CString::Empty, true );
-    closedByUserId = domRootNode.GetAttributeValueOrChildValueByName( "closedByUserId" ).AsString( CORE::CString::Empty, true );
-    createdAt = domRootNode.GetAttributeValueOrChildValueByName( "createdAt" ).AsInt64( 0, true );
+    m_matchId = domRootNode.GetAttributeValueOrChildValueByName( "matchId" ).AsString( CORE::CString::Empty, true );
+    m_title = domRootNode.GetAttributeValueOrChildValueByName( "title" ).AsString( CORE::CString::Empty, true );
+    m_gameId = domRootNode.GetAttributeValueOrChildValueByName( "gameId" ).AsString( CORE::CString::Empty, true );
+    m_gameVersion = domRootNode.GetAttributeValueOrChildValueByName( "gameVersion" ).AsString( CORE::CString::Empty, true );
+    m_rulesetId = domRootNode.GetAttributeValueOrChildValueByName( "rulesetId" ).AsString( CORE::CString::Empty, true );
+    m_contentHash = domRootNode.GetAttributeValueOrChildValueByName( "contentHash" ).AsString( CORE::CString::Empty, true );
+    m_backend = domRootNode.GetAttributeValueOrChildValueByName( "backend" ).AsString( CORE::CString::Empty, true );
+    m_mode = StringToMatchMode( domRootNode.GetAttributeValueOrChildValueByName( "mode" ).AsString( CORE::CString::Empty, true ) );
+    m_status = StringToMatchStatus( domRootNode.GetAttributeValueOrChildValueByName( "status" ).AsString( CORE::CString::Empty, true ) );
+    m_decisionPolicy = StringToMatchDecisionPolicy( domRootNode.GetAttributeValueOrChildValueByName( "decisionPolicy" ).AsString( CORE::CString::Empty, true ) );
+    m_creatorUserId = domRootNode.GetAttributeValueOrChildValueByName( "creatorUserId" ).AsString( CORE::CString::Empty, true );
+    m_closedByUserId = domRootNode.GetAttributeValueOrChildValueByName( "closedByUserId" ).AsString( CORE::CString::Empty, true );
+    m_createdAt = domRootNode.GetAttributeValueOrChildValueByName( "createdAt" ).AsInt64( 0, true );
 
     // stored data is not trusted either: a bounded number of participants and settings is read
-    participants.clear();
+    m_participants.clear();
     const CORE::CDataNode* participantsNode = domRootNode.FindChild( "participants" );
     if ( GUCEF_NULL != participantsNode )
     {
         CORE::CDataNode::const_iterator i = participantsNode->ConstBegin();
-        while ( i != participantsNode->ConstEnd() && participants.size() <= MaxParticipants )
+        while ( i != participantsNode->ConstEnd() && m_participants.size() <= MaxParticipants )
         {
             CMatchParticipant participant;
             if ( participant.Deserialize( *(*i), serializerSettings ) )
-                participants.push_back( participant );
+                m_participants.push_back( participant );
             ++i;
         }
     }
 
-    settings.clear();
+    m_settings.clear();
     const CORE::CDataNode* settingsNode = domRootNode.FindChild( "settings" );
     if ( GUCEF_NULL != settingsNode )
     {
         CORE::CDataNode::TAttributeMap::const_iterator a = settingsNode->AttributeBegin();
-        while ( a != settingsNode->AttributeEnd() && settings.size() <= MaxSettings )
+        while ( a != settingsNode->AttributeEnd() && m_settings.size() <= MaxSettings )
         {
-            settings[ (*a).first ] = (*a).second.AsString( CORE::CString::Empty, true );
+            m_settings[ (*a).first ] = (*a).second.AsString( CORE::CString::Empty, true );
             ++a;
         }
     }
-    return CMatchId::IsValid( matchId );
+    return CMatchId::IsValid( m_matchId );
 }
 
 /*-------------------------------------------------------------------------*/

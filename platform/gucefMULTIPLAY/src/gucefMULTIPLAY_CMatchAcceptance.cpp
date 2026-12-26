@@ -117,7 +117,7 @@ bool
 CMatchAcceptance::Sign( const CPlayerIdentity& identity, const CMatchInfo& record, bool accept )
 {GUCEF_TRACE;
 
-    matchId = record.matchId;
+    matchId = record.m_matchId;
     userId = identity.userId;
     accepted = accept;
     recordDigest = record.GetDigest();
@@ -137,7 +137,7 @@ bool
 CMatchAcceptance::Verify( const CMatchInfo& record, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( matchId != record.matchId )
+    if ( matchId != record.m_matchId )
     {
         reason = "The acceptance is for another match";
         return false;

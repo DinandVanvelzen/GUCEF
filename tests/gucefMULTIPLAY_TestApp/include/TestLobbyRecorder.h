@@ -105,13 +105,13 @@ class CLobbyRecorder : public GUCEF::CORE::CObserver
         if ( GUCEF::MULTIPLAY::CILobby::VoteStartedEvent == eventId )
         {
             ++votesStarted;
-            lastVote = static_cast< const GUCEF::MULTIPLAY::CLobbyVoteEventData* >( eventData )->vote;
+            lastVote = static_cast< const GUCEF::MULTIPLAY::CLobbyVoteEventData* >( eventData )->m_vote;
         }
         else
         if ( GUCEF::MULTIPLAY::CILobby::VoteEndedEvent == eventId )
         {
             ++votesEnded;
-            lastVotePassed = static_cast< const GUCEF::MULTIPLAY::CLobbyVoteEventData* >( eventData )->passed;
+            lastVotePassed = static_cast< const GUCEF::MULTIPLAY::CLobbyVoteEventData* >( eventData )->m_passed;
         }
         else
         if ( GUCEF::MULTIPLAY::CILobby::CountdownEvent == eventId )
@@ -135,8 +135,8 @@ class CLobbyRecorder : public GUCEF::CORE::CObserver
         {
             ++refusals;
             const GUCEF::MULTIPLAY::CLobbyRefusalEventData* refusal = static_cast< const GUCEF::MULTIPLAY::CLobbyRefusalEventData* >( eventData );
-            refusedWhat = refusal->what;
-            refusedReason = refusal->reason;
+            refusedWhat = refusal->m_what;
+            refusedReason = refusal->m_reason;
         }
     }
 };

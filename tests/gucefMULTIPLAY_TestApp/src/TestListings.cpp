@@ -241,9 +241,9 @@ class CBrowserRecorder : public CORE::CObserver
         if ( MULTIPLAY::CGameBrowser::BrowserListChangedEvent != eventId )
             return;
         const MULTIPLAY::CBrowserListChange* change = static_cast< const MULTIPLAY::CBrowserListChange* >( eventData );
-        if ( MULTIPLAY::CBrowserListChange::CHANGE_ADDED == change->change ) ++added;
+        if ( MULTIPLAY::CBrowserListChange::CHANGE_ADDED == change->m_change ) ++added;
         else
-        if ( MULTIPLAY::CBrowserListChange::CHANGE_UPDATED == change->change ) ++updated;
+        if ( MULTIPLAY::CBrowserListChange::CHANGE_UPDATED == change->m_change ) ++updated;
         else ++removed;
     }
 };
@@ -370,17 +370,17 @@ static MULTIPLAY::CGameListingEntry
 MakeListing( const char* id, const char* name, const char* endpoint )
 {
     MULTIPLAY::CGameListingEntry listing;
-    listing.listingId = id;
-    listing.name = name;
-    listing.gameId = "testgame";
-    listing.gameVersion = "1.0";
-    listing.mapName = "dust";
-    listing.modeName = "ffa";
-    listing.players = 1;
-    listing.maxPlayers = 4;
-    listing.hostName = "Host";
+    listing.m_listingId = id;
+    listing.m_name = name;
+    listing.m_gameId = "testgame";
+    listing.m_gameVersion = "1.0";
+    listing.m_mapName = "dust";
+    listing.m_modeName = "ffa";
+    listing.m_players = 1;
+    listing.m_maxPlayers = 4;
+    listing.m_hostName = "Host";
     if ( GUCEF_NULL != endpoint )
-        listing.endpoints.push_back( endpoint );
+        listing.m_endpoints.push_back( endpoint );
     return listing;
 }
 
@@ -430,18 +430,18 @@ PerformListingTests( void )
         try
         {
             MULTIPLAY::CGameListingEntry listing = MakeListing( "id-1", "Game One", "udp://127.0.0.1:7777" );
-            listing.kind = MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS;
-            listing.passworded = true;
-            listing.spectators = 2;
-            listing.endpoints.push_back( "ws://127.0.0.1:7778/play" );
-            listing.extra.Set( "mod", "big" );
-            listing.pingMs = 33;
+            listing.m_kind = MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS;
+            listing.m_passworded = true;
+            listing.m_spectators = 2;
+            listing.m_endpoints.push_back( "ws://127.0.0.1:7778/play" );
+            listing.m_extra.Set( "mod", "big" );
+            listing.m_pingMs = 33;
 
             CORE::CDataNode tree;
             ASSERT_TRUE( listing.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
             MULTIPLAY::CGameListingEntry copy;
             ASSERT_TRUE( copy.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) );
-            ASSERT_TRUE( copy.HasSameContent( listing ) && 33 == copy.pingMs );
+            ASSERT_TRUE( copy.HasSameContent( listing ) && 33 == copy.m_pingMs );
 
             // The LAN attributes, and the extras next to them
             COMCORE::CDiscoveryEntry entry;
@@ -451,12 +451,12 @@ PerformListingTests( void )
             ASSERT_TRUE( "id-1" == entry.GetAttributes().GetValueAlways( "id" ).AsString() );
             MULTIPLAY::CGameListingEntry fromLan;
             ASSERT_TRUE( MULTIPLAY::CLanListingProvider::EntryToListing( entry, fromLan ) );
-            ASSERT_TRUE( "id-1" == fromLan.listingId && "Game One" == fromLan.name && fromLan.passworded );
-            ASSERT_TRUE( MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == fromLan.kind );
-            ASSERT_TRUE( 1 == fromLan.players && 4 == fromLan.maxPlayers && 2 == fromLan.spectators );
-            ASSERT_TRUE( "dust" == fromLan.mapName && "ffa" == fromLan.modeName && "Host" == fromLan.hostName );
-            ASSERT_TRUE( 2 == fromLan.endpoints.size() && "big" == fromLan.extra.GetValueAlways( "mod" ).AsString() );
-            ASSERT_TRUE( 1 == fromLan.extra.GetKeyCount() );
+            ASSERT_TRUE( "id-1" == fromLan.m_listingId && "Game One" == fromLan.m_name && fromLan.m_passworded );
+            ASSERT_TRUE( MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == fromLan.m_kind );
+            ASSERT_TRUE( 1 == fromLan.m_players && 4 == fromLan.m_maxPlayers && 2 == fromLan.m_spectators );
+            ASSERT_TRUE( "dust" == fromLan.m_mapName && "ffa" == fromLan.m_modeName && "Host" == fromLan.m_hostName );
+            ASSERT_TRUE( 2 == fromLan.m_endpoints.size() && "big" == fromLan.m_extra.GetValueAlways( "mod" ).AsString() );
+            ASSERT_TRUE( 1 == fromLan.m_extra.GetKeyCount() );
 
             // Endpoints
             CORE::CString scheme, host, path;
@@ -547,19 +547,19 @@ PerformListingTests( void )
             ASSERT_TRUE( filter.Matches( listing ) );
 
             filter.notFull = true;
-            listing.players = 4;
+            listing.m_players = 4;
             ASSERT_FALSE( filter.Matches( listing ) );
-            listing.players = 3;
+            listing.m_players = 3;
             filter.noPassword = true;
-            listing.passworded = true;
+            listing.m_passworded = true;
             ASSERT_FALSE( filter.Matches( listing ) );
-            listing.passworded = false;
+            listing.m_passworded = false;
 
             filter.maxPingMs = 100;
             ASSERT_TRUE( filter.Matches( listing ) );                // unknown passes
-            listing.pingMs = 150;
+            listing.m_pingMs = 150;
             ASSERT_FALSE( filter.Matches( listing ) );
-            listing.pingMs = 50;
+            listing.m_pingMs = 50;
             ASSERT_TRUE( filter.Matches( listing ) );
 
             CORE::CDataNode config;
@@ -579,9 +579,9 @@ PerformListingTests( void )
         try
         {
             MULTIPLAY::CGameListingEntry mine = MakeListing( "id-1", "Mine", "udp://127.0.0.1:7777" );
-            mine.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, "turn" );
+            mine.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, "turn" );
             MULTIPLAY::CGameListingEntry theirs = MakeListing( "id-2", "Theirs", "udp://127.0.0.1:7778" );
-            theirs.extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, "waiting" );
+            theirs.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraGroup, "waiting" );
             MULTIPLAY::CGameListingEntry none = MakeListing( "id-3", "None", "udp://127.0.0.1:7779" );
             MULTIPLAY::CGameListingFilter filter;
             ASSERT_TRUE( filter.Matches( mine ) && filter.Matches( theirs ) && filter.Matches( none ) );
@@ -630,24 +630,24 @@ PerformListingTests( void )
             recorder.SubscribeTo( provider.GetPointerAlways() );
 
             MULTIPLAY::CGameListingEntry listing = MakeListing( "", "LAN Game", "udp://127.0.0.1:7777" );
-            listing.extra.Set( "mod", "big" );
+            listing.m_extra.Set( "mod", "big" );
             ASSERT_TRUE( advertiser.Advertise( listing ) );
-            ASSERT_TRUE( advertiser.IsAdvertising() && !advertiser.GetListing().listingId.IsNULLOrEmpty() );
+            ASSERT_TRUE( advertiser.IsAdvertising() && !advertiser.GetListing().m_listingId.IsNULLOrEmpty() );
             ASSERT_TRUE( 1 == advertiser.GetDiscoveryClients().size() );
             PumpFor( 50 );
 
             ASSERT_TRUE( provider->Start( MULTIPLAY::CGameListingFilter() ) );
             ASSERT_TRUE( PumpUntilAtLeast( recorder.added, 1, 5000 ) );
             MULTIPLAY::CGameListingEntry found;
-            ASSERT_TRUE( provider->GetListing( advertiser.GetListing().listingId, found ) );
-            ASSERT_TRUE( "LAN Game" == found.name && "testgame" == found.gameId && "lan" == found.backendName );
-            ASSERT_TRUE( 1 == found.endpoints.size() && "udp://127.0.0.1:7777" == found.endpoints[ 0 ] );
-            ASSERT_TRUE( "big" == found.extra.GetValueAlways( "mod" ).AsString() );
+            ASSERT_TRUE( provider->GetListing( advertiser.GetListing().m_listingId, found ) );
+            ASSERT_TRUE( "LAN Game" == found.m_name && "testgame" == found.m_gameId && "lan" == found.m_backendName );
+            ASSERT_TRUE( 1 == found.m_endpoints.size() && "udp://127.0.0.1:7777" == found.m_endpoints[ 0 ] );
+            ASSERT_TRUE( "big" == found.m_extra.GetValueAlways( "mod" ).AsString() );
 
             ASSERT_TRUE( advertiser.UpdatePlayers( 3, 1 ) );
             ASSERT_TRUE( PumpUntilAtLeast( recorder.updated, 1, 5000 ) );
-            ASSERT_TRUE( provider->GetListing( advertiser.GetListing().listingId, found ) );
-            ASSERT_TRUE( 3 == found.players && 1 == found.spectators );
+            ASSERT_TRUE( provider->GetListing( advertiser.GetListing().m_listingId, found ) );
+            ASSERT_TRUE( 3 == found.m_players && 1 == found.m_spectators );
 
             ASSERT_TRUE( advertiser.Withdraw() );
             ASSERT_TRUE( PumpUntilAtLeast( recorder.removed, 1, 5000 ) );
@@ -687,10 +687,10 @@ PerformListingTests( void )
             ASSERT_TRUE( PumpUntilAtLeast( recorder.added, 2, 10000 ) );
             MULTIPLAY::CGameListingEntry alpha;
             ASSERT_TRUE( provider->GetListing( "http:10.1.2.4:4000", alpha ) );
-            ASSERT_TRUE( "Alpha" == alpha.name && "testgame" == alpha.gameId && "desert" == alpha.mapName );
-            ASSERT_TRUE( 2 == alpha.players && 8 == alpha.maxPlayers && "http-list" == alpha.backendName );
-            ASSERT_TRUE( 1 == alpha.endpoints.size() && "tcp://10.1.2.4:4000" == alpha.endpoints[ 0 ] );
-            ASSERT_TRUE( "desert" == alpha.extra.GetValueAlways( "map" ).AsString() );
+            ASSERT_TRUE( "Alpha" == alpha.m_name && "testgame" == alpha.m_gameId && "desert" == alpha.m_mapName );
+            ASSERT_TRUE( 2 == alpha.m_players && 8 == alpha.m_maxPlayers && "http-list" == alpha.m_backendName );
+            ASSERT_TRUE( 1 == alpha.m_endpoints.size() && "tcp://10.1.2.4:4000" == alpha.m_endpoints[ 0 ] );
+            ASSERT_TRUE( "desert" == alpha.m_extra.GetValueAlways( "map" ).AsString() );
 
             REQUIRE_TRUE( CORE::WriteStringAsTextFile( listPath,
                 "<ServerList><ServerEntry Name=\"Beta\" Address=\"10.1.2.3\" Port=\"4001\"/></ServerList>" ) );
@@ -727,9 +727,9 @@ PerformListingTests( void )
             ASSERT_TRUE( service->Connect( identity, future ) );
 
             MULTIPLAY::CLobbyCreateParams params;
-            params.name = "Service lobby";
-            params.gameId = "testgame";
-            params.maxPlayers = 4;
+            params.m_name = "Service lobby";
+            params.m_gameId = "testgame";
+            params.m_maxPlayers = 4;
             ASSERT_TRUE( service->CreateLobby( params, future ) );
             MULTIPLAY::CILobbyPtr lobby;
             ASSERT_TRUE( MULTIPLAY::CILobbyService::TryGetLobbyFromFuture( future, lobby ) );
@@ -748,8 +748,8 @@ PerformListingTests( void )
             ASSERT_TRUE( provider->Start( MULTIPLAY::CGameListingFilter() ) );
             ASSERT_TRUE( PumpUntilAtLeast( recorder.added, 2, 5000 ) );
             MULTIPLAY::CGameListingEntry found;
-            ASSERT_TRUE( provider->GetListing( lobby->GetState().lobbyId, found ) && "Service lobby" == found.name );
-            ASSERT_TRUE( provider->GetListing( "elsewhere-1", found ) && "tcp://10.9.9.9:4000" == found.endpoints[ 0 ] );
+            ASSERT_TRUE( provider->GetListing( lobby->GetState().m_lobbyId, found ) && "Service lobby" == found.m_name );
+            ASSERT_TRUE( provider->GetListing( "elsewhere-1", found ) && "tcp://10.9.9.9:4000" == found.m_endpoints[ 0 ] );
 
             ASSERT_TRUE( advertiser.Withdraw() );
             ASSERT_TRUE( provider->Refresh() );
@@ -908,18 +908,18 @@ PerformListingTests( void )
             internet->Put( MakeListing( "x-on-the-internet", "Echo game seen twice", echoEndpoint.C_String() ) );   // the same endpoint
             internet->Put( MakeListing( "y", "Second game again", GUCEF_NULL ) );                                    // the same id
             MULTIPLAY::CGameListingEntry locked = MakeListing( "z", "Locked game", "udp://127.0.0.1:2" );
-            locked.passworded = true;
+            locked.m_passworded = true;
             internet->Put( locked );
 
             ASSERT_TRUE( 3 == browser.GetListingCount() );
             MULTIPLAY::CGameListingEntry merged;
-            ASSERT_TRUE( browser.GetListing( "x", merged ) && "Echo game" == merged.name );   // the first provider gives the content
+            ASSERT_TRUE( browser.GetListing( "x", merged ) && "Echo game" == merged.m_name );   // the first provider gives the content
             ASSERT_FALSE( browser.GetListing( "x-on-the-internet", merged ) );
-            ASSERT_TRUE( browser.GetListing( "y", merged ) && "Second game" == merged.name );
+            ASSERT_TRUE( browser.GetListing( "y", merged ) && "Second game" == merged.m_name );
 
             // The ping of the echo game arrives
             ASSERT_TRUE( PumpUntilAtLeast( recorder.updated, 1, 5000 ) );
-            ASSERT_TRUE( browser.GetListing( "x", merged ) && merged.pingMs >= 0 );
+            ASSERT_TRUE( browser.GetListing( "x", merged ) && merged.m_pingMs >= 0 );
 
             // Filters
             MULTIPLAY::CGameListingFilter filter;
@@ -961,16 +961,16 @@ PerformListingTests( void )
             ASSERT_TRUE( browser.Start() );
 
             MULTIPLAY::CGameListingEntry first = MakeListing( "first", "First lobby", "tcp://127.0.0.1:1" );
-            first.extra.Set( "lobbyService", "gucef" );
+            first.m_extra.Set( "lobbyService", "gucef" );
             MULTIPLAY::CGameListingEntry second = MakeListing( "second", "Second lobby", "tcp://127.0.0.1:1" );
-            second.extra.Set( "lobbyService", "gucef" );
+            second.m_extra.Set( "lobbyService", "gucef" );
             lan->Put( first );
             directory->Put( first );                                                                    // seen by both: one listing
             directory->Put( second );
             ASSERT_TRUE( 2 == browser.GetListingCount() );
             MULTIPLAY::CGameListingEntry listing;
-            ASSERT_TRUE( browser.GetListing( "first", listing ) && "First lobby" == listing.name );
-            ASSERT_TRUE( browser.GetListing( "second", listing ) && "Second lobby" == listing.name );
+            ASSERT_TRUE( browser.GetListing( "first", listing ) && "First lobby" == listing.m_name );
+            ASSERT_TRUE( browser.GetListing( "second", listing ) && "Second lobby" == listing.m_name );
 
             lan->Put( MakeListing( "game", "A game", "udp://127.0.0.1:2" ) );
             directory->Put( MakeListing( "game-elsewhere", "The same game", "udp://127.0.0.1:2" ) );
@@ -978,10 +978,10 @@ PerformListingTests( void )
 
             // Each provider can know a way that the other does not
             MULTIPLAY::CGameListingEntry elsewhere = first;
-            elsewhere.endpoints.push_back( "tcp://127.0.0.2:1" );
+            elsewhere.m_endpoints.push_back( "tcp://127.0.0.2:1" );
             directory->Put( elsewhere );
-            ASSERT_TRUE( browser.GetListing( "first", listing ) && 2 == listing.endpoints.size() );
-            ASSERT_TRUE( 2 == listing.endpoints.size() && "tcp://127.0.0.1:1" == listing.endpoints[ 0 ] && "tcp://127.0.0.2:1" == listing.endpoints[ 1 ] );
+            ASSERT_TRUE( browser.GetListing( "first", listing ) && 2 == listing.m_endpoints.size() );
+            ASSERT_TRUE( 2 == listing.m_endpoints.size() && "tcp://127.0.0.1:1" == listing.m_endpoints[ 0 ] && "tcp://127.0.0.2:1" == listing.m_endpoints[ 1 ] );
             browser.Stop();
         }
         catch ( ... )
@@ -1001,10 +1001,10 @@ PerformListingTests( void )
             MULTIPLAY::CGameListingEntry listing;
             entry.SetServiceType( "_test._tcp" );
             ASSERT_TRUE( MULTIPLAY::CLanListingProvider::EntryToListing( entry, listing ) );
-            ASSERT_TRUE( 1 == listing.endpoints.size() && "tcp://127.0.0.1:7777" == listing.endpoints[ 0 ] );
+            ASSERT_TRUE( 1 == listing.m_endpoints.size() && "tcp://127.0.0.1:7777" == listing.m_endpoints[ 0 ] );
             entry.SetServiceType( "_test._udp" );
             ASSERT_TRUE( MULTIPLAY::CLanListingProvider::EntryToListing( entry, listing ) );
-            ASSERT_TRUE( 1 == listing.endpoints.size() && "udp://127.0.0.1:7777" == listing.endpoints[ 0 ] );
+            ASSERT_TRUE( 1 == listing.m_endpoints.size() && "udp://127.0.0.1:7777" == listing.m_endpoints[ 0 ] );
 
             // A beacon without endpoints comes from the discovery port of its sender, where no game listens
             CORE::CDataNode advertiserConfig;
@@ -1020,7 +1020,7 @@ PerformListingTests( void )
             ASSERT_TRUE( provider.Start( MULTIPLAY::CGameListingFilter() ) );
             ASSERT_TRUE( advertiser.Advertise( MakeListing( "", "Without endpoints", GUCEF_NULL ) ) );
             ASSERT_TRUE( PumpUntilAtLeast( recorder.added, 1, 5000 ) );
-            ASSERT_TRUE( "Without endpoints" == recorder.last.name && recorder.last.endpoints.empty() );
+            ASSERT_TRUE( "Without endpoints" == recorder.last.m_name && recorder.last.m_endpoints.empty() );
             provider.Stop();
         }
         catch ( ... )
@@ -1054,18 +1054,18 @@ PerformListingTests( void )
             guessing->Hear( guessed );
             MULTIPLAY::CGameListingEntry listing;
             ASSERT_TRUE( 1 == provider.GetListingCount() && provider.GetListing( "id-1", listing ) );
-            ASSERT_TRUE( 2 == listing.endpoints.size() );
-            ASSERT_TRUE( listing.endpoints.size() > 0 && "tcp://10.0.0.1:7777?key=ab" == listing.endpoints[ 0 ] );
-            ASSERT_TRUE( listing.endpoints.size() > 1 && "udp://10.0.0.1:7777" == listing.endpoints[ 1 ] );
+            ASSERT_TRUE( 2 == listing.m_endpoints.size() );
+            ASSERT_TRUE( listing.m_endpoints.size() > 0 && "tcp://10.0.0.1:7777?key=ab" == listing.m_endpoints[ 0 ] );
+            ASSERT_TRUE( listing.m_endpoints.size() > 1 && "udp://10.0.0.1:7777" == listing.m_endpoints[ 1 ] );
 
             // What one client loses is what the other did not hear
             guessing->HearGoodbye( serviceType, "id-1" );
             ASSERT_TRUE( provider.GetListing( "id-1", listing ) && 0 == recorder.removed );
-            ASSERT_TRUE( 1 == listing.endpoints.size() && "tcp://10.0.0.1:7777?key=ab" == listing.endpoints[ 0 ] );
+            ASSERT_TRUE( 1 == listing.m_endpoints.size() && "tcp://10.0.0.1:7777?key=ab" == listing.m_endpoints[ 0 ] );
             guessing->Hear( guessed );
             exact->HearGoodbye( serviceType, "id-1" );
             ASSERT_TRUE( provider.GetListing( "id-1", listing ) && 0 == recorder.removed );
-            ASSERT_TRUE( 2 == listing.endpoints.size() && "udp://10.0.0.1:7777" == listing.endpoints[ 0 ] );
+            ASSERT_TRUE( 2 == listing.m_endpoints.size() && "udp://10.0.0.1:7777" == listing.m_endpoints[ 0 ] );
             guessing->HearGoodbye( serviceType, "id-1" );
             ASSERT_TRUE( 0 == provider.GetListingCount() && 1 == recorder.removed );
             provider.Stop();

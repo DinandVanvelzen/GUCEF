@@ -85,11 +85,11 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyServiceCapabilities
 {
     public:
 
-    bool voting;
-    bool relay;
-    bool inProgressSpectating;
-    bool matchmaking;
-    bool chat;
+    bool m_voting;
+    bool m_relay;
+    bool m_inProgressSpectating;
+    bool m_matchmaking;
+    bool m_chat;
 
     CLobbyServiceCapabilities( void );
 };

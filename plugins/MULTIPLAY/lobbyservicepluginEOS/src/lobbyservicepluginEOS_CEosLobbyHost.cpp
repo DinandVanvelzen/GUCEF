@@ -109,7 +109,7 @@ UInt32
 CEosLobby::GetMaxMembers( const CEosLobbyServiceSettings& settings, const MULTIPLAY::CLobbyCreateParams& params )
 {GUCEF_TRACE;
 
-    UInt32 members = params.maxPlayers + ( params.allowSpectators ? settings.spectatorSlots : 0 );
+    UInt32 members = params.m_maxPlayers + ( params.m_allowSpectators ? settings.spectatorSlots : 0 );
     if ( members > settings.limits.maxLobbyMembers )
         members = settings.limits.maxLobbyMembers;
     if ( members < 2 )
@@ -153,52 +153,52 @@ CEosLobby::PrepareOwner( const MULTIPLAY::CLobbyCreateParams& params, const CORE
 
     const CEosLobbyServiceSettings& settings = m_service->GetSettings();
 
-    CORE::CString name = CEosLobbyCodec::SanitizeText( params.name, 120 );
+    CORE::CString name = CEosLobbyCodec::SanitizeText( params.m_name, 120 );
     if ( name.IsNULLOrEmpty() )
     {
         reason = "A lobby needs a name";
         return false;
     }
-    if ( params.maxPlayers < 1 || params.maxPlayers > settings.limits.maxLobbyMembers )
+    if ( params.m_maxPlayers < 1 || params.m_maxPlayers > settings.limits.maxLobbyMembers )
     {
         reason = "The number of players has to be 1 to " + CORE::UInt32ToString( settings.limits.maxLobbyMembers );
         return false;
     }
-    if ( params.gameId.ByteSize() > 65 || params.gameVersion.ByteSize() > 65 )
+    if ( params.m_gameId.ByteSize() > 65 || params.m_gameVersion.ByteSize() > 65 )
     {
         reason = "The game id and version are limited to 64 bytes";
         return false;
     }
 
     m_params = params;
-    m_params.name = name;
-    m_params.password.Clear();
-    m_schema = params.schema;
+    m_params.m_name = name;
+    m_params.m_password.Clear();
+    m_schema = params.m_schema;
     m_password = password;
     m_isOwner = true;
     m_ownerUserId = m_localUser;
 
     m_rules = settings.rules;
-    m_rules.maxPlayers = params.maxPlayers;
-    m_rules.allowSpectators = m_rules.allowSpectators && params.allowSpectators;
-    m_rules.closeWhenHostLeaves = false;
+    m_rules.m_maxPlayers = params.m_maxPlayers;
+    m_rules.m_allowSpectators = m_rules.m_allowSpectators && params.m_allowSpectators;
+    m_rules.m_closeWhenHostLeaves = false;
 
     m_state = MULTIPLAY::CLobbyState();
-    m_state.lobbyId = m_lobbyId;
-    m_state.name = name;
-    m_state.phase = MULTIPLAY::LOBBYPHASE_OPEN;
-    m_state.slots = params.slots;
-    if ( m_state.slots.empty() )
+    m_state.m_lobbyId = m_lobbyId;
+    m_state.m_name = name;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_OPEN;
+    m_state.m_slots = params.m_slots;
+    if ( m_state.m_slots.empty() )
     {
-        for ( UInt32 i=0; i<params.maxPlayers; ++i )
+        for ( UInt32 i=0; i<params.m_maxPlayers; ++i )
         {
             MULTIPLAY::CLobbySlot slot;
-            slot.index = i;
-            slot.team = i;
-            m_state.slots.push_back( slot );
+            slot.m_index = i;
+            slot.m_team = i;
+            m_state.m_slots.push_back( slot );
         }
     }
-    params.GetStartSettings( m_state.settings );
+    params.GetStartSettings( m_state.m_settings );
 
     if ( !password.IsNULLOrEmpty() )
     {
@@ -217,8 +217,8 @@ CEosLobby::PrepareOwner( const MULTIPLAY::CLobbyCreateParams& params, const CORE
     m_rules.ApplyJoin( m_state, m_localUser, hostName, false );
 
     // EOS has relays of its own, which whoever hides its address forces
-    m_state.relayAvailable = true;
-    m_state.allowRelayOnly = m_rules.allowRelayOnly && params.allowRelayOnly;
+    m_state.m_relayAvailable = true;
+    m_state.m_allowRelayOnly = m_rules.m_allowRelayOnly && params.m_allowRelayOnly;
     if ( m_service->IsRelayOnly() )
     {
         if ( !m_rules.CheckRelayOnly( m_state, m_localUser, true, reason ) )
@@ -260,8 +260,8 @@ CEosLobby::StartAsOwner( const MULTIPLAY::CLobbyCreateParams& params, const CORE
         return false;
     options.setAttributes = attributes;
     options.setPermission = true;
-    options.permission = GetPermission( m_service->GetSettings(), m_params.isPublic, true );
-    options.setMemberAttributes.push_back( CEosLobbyCodec::MakeString( CEosLobbyCodec::MemberKeyName, m_state.members[ 0 ].name ) );
+    options.permission = GetPermission( m_service->GetSettings(), m_params.m_isPublic, true );
+    options.setMemberAttributes.push_back( CEosLobbyCodec::MakeString( CEosLobbyCodec::MemberKeyName, m_state.m_members[ 0 ].m_name ) );
     options.setMemberAttributes.push_back( CEosLobbyCodec::MakeInt( CEosLobbyCodec::KeyVersion, CEosLobbyCodec::WireVersion ) );
 
     UInt32 requestId = m_service->RequestUpdate( m_lobbyId, options );
@@ -293,7 +293,7 @@ CEosLobby::HostDefinitionAttributes( TEosAttributeVector& attributes, CORE::CStr
         CORE::CDataNode tree( "df" );
         CORE::CDataNode* paramsNode = tree.AddChild( "params", GUCEF_DATATYPE_OBJECT );
         MULTIPLAY::CLobbyCreateParams publicParams( m_params );
-        publicParams.password.Clear();
+        publicParams.m_password.Clear();
         publicParams.SaveConfig( *paramsNode );
         CORE::CDataNode* rulesNode = tree.AddChild( "rules", GUCEF_DATATYPE_OBJECT );
         m_rules.SaveConfig( *rulesNode );
@@ -317,22 +317,22 @@ CEosLobby::HostBuildAttributes( TEosAttributeVector& attributes, CORE::CString& 
 
     CEosLobbySummary summary;
     summary.stamp = m_localUser;
-    summary.name = m_state.name;
+    summary.name = m_state.m_name;
     const MULTIPLAY::CLobbyMember* host = m_state.FindMember( m_localUser );
-    summary.hostName = GUCEF_NULL != host ? host->name : CORE::CString::Empty;
-    summary.gameId = m_params.gameId;
-    summary.gameVersion = m_params.gameVersion;
-    summary.topology = m_params.topology;
+    summary.hostName = GUCEF_NULL != host ? host->m_name : CORE::CString::Empty;
+    summary.gameId = m_params.m_gameId;
+    summary.gameVersion = m_params.m_gameVersion;
+    summary.topology = m_params.m_topology;
     summary.passworded = !m_summary.passwordSalt.IsNULLOrEmpty();
     summary.passwordSalt = m_summary.passwordSalt;
-    summary.allowSpectators = m_rules.allowSpectators;
-    summary.allowRelayOnly = m_state.allowRelayOnly;
-    summary.maxPlayers = m_rules.maxPlayers;
-    summary.spectatorSlots = m_rules.allowSpectators ? settings.spectatorSlots : 0;
-    summary.phase = m_state.phase;
+    summary.allowSpectators = m_rules.m_allowSpectators;
+    summary.allowRelayOnly = m_state.m_allowRelayOnly;
+    summary.maxPlayers = m_rules.m_maxPlayers;
+    summary.spectatorSlots = m_rules.m_allowSpectators ? settings.spectatorSlots : 0;
+    summary.phase = m_state.m_phase;
     summary.players = m_state.GetPlayerCount();
     summary.spectators = m_state.GetSpectatorCount();
-    summary.isPublic = m_visible && m_params.isPublic;
+    summary.isPublic = m_visible && m_params.m_isPublic;
     summary.revision = revision;
     CEosLobbyCodec::EncodeSummary( summary, attributes );
 
@@ -341,14 +341,14 @@ CEosLobby::HostBuildAttributes( TEosAttributeVector& attributes, CORE::CString& 
     {
         const CORE::CString& key = settings.mirrorSettings[ i ];
         CORE::CString attributeKey = CEosLobbyCodec::MirrorPrefix + key;
-        if ( !m_state.settings.HasKey( key ) )
+        if ( !m_state.m_settings.HasKey( key ) )
             continue;
         if ( !CEosLobbyCodec::IsValidKey( attributeKey, limits ) )
         {
             reason = "The setting " + key + " cannot be mirrored as an attribute";
             return false;
         }
-        attributes.push_back( CEosLobbyCodec::MakeString( attributeKey, CEosLobbyCodec::SanitizeText( m_state.settings.GetValueAlways( key ).AsString( CORE::CString::Empty, true ), 120 ) ) );
+        attributes.push_back( CEosLobbyCodec::MakeString( attributeKey, CEosLobbyCodec::SanitizeText( m_state.m_settings.GetValueAlways( key ).AsString( CORE::CString::Empty, true ), 120 ) ) );
     }
 
     if ( !HostDefinitionAttributes( attributes, reason ) )
@@ -363,16 +363,16 @@ CEosLobby::HostBuildAttributes( TEosAttributeVector& attributes, CORE::CString& 
         stateTree.SetAttribute( "cr", m_closeReason );
     CORE::CDataNode* stateNode = stateTree.AddChild( "state", GUCEF_DATATYPE_OBJECT );
     m_state.Serialize( *stateNode, CORE::CDataNodeSerializableSettings() );
-    if ( !m_lastEndedVote.id.IsNULLOrEmpty() )
+    if ( !m_lastEndedVote.m_id.IsNULLOrEmpty() )
     {
         CORE::CDataNode* voteEnd = stateTree.AddChild( "ve", GUCEF_DATATYPE_OBJECT );
-        voteEnd->SetAttribute( "id", m_lastEndedVote.id );
-        voteEnd->SetAttribute( "what", m_lastEndedVote.what );
-        voteEnd->SetAttribute( "proposer", m_lastEndedVote.proposer );
-        voteEnd->SetAttribute( "key", m_lastEndedVote.key );
-        voteEnd->SetAttribute( "value", m_lastEndedVote.value );
-        voteEnd->SetAttribute( "yes", m_lastEndedVote.yes );
-        voteEnd->SetAttribute( "no", m_lastEndedVote.no );
+        voteEnd->SetAttribute( "id", m_lastEndedVote.m_id );
+        voteEnd->SetAttribute( "what", m_lastEndedVote.m_what );
+        voteEnd->SetAttribute( "proposer", m_lastEndedVote.m_proposer );
+        voteEnd->SetAttribute( "key", m_lastEndedVote.m_key );
+        voteEnd->SetAttribute( "value", m_lastEndedVote.m_value );
+        voteEnd->SetAttribute( "yes", m_lastEndedVote.m_yes );
+        voteEnd->SetAttribute( "no", m_lastEndedVote.m_no );
         voteEnd->SetAttribute( "passed", m_lastEndedPassed );
     }
     if ( !m_acks.empty() )
@@ -400,8 +400,8 @@ CEosLobby::HostBuildAttributes( TEosAttributeVector& attributes, CORE::CString& 
     {
         CORE::CDataNode launchTree( "la" );
         MULTIPLAY::CLaunchDescription publicLaunch( m_launch );
-        publicLaunch.token.Clear();
-        publicLaunch.localMemberId.Clear();
+        publicLaunch.m_token.Clear();
+        publicLaunch.m_localMemberId.Clear();
         publicLaunch.Serialize( launchTree, CORE::CDataNodeSerializableSettings() );
         if ( !CEosLobbyCodec::EncodeBlob( CEosLobbyCodec::BlobLaunch, launchTree, limits, attributes, reason ) )
             return false;
@@ -483,7 +483,7 @@ CEosLobby::HostPublish( void )
     if ( m_visibilityChange )
     {
         options.setPermission = true;
-        options.permission = GetPermission( m_service->GetSettings(), m_params.isPublic, m_visible );
+        options.permission = GetPermission( m_service->GetSettings(), m_params.m_isPublic, m_visible );
     }
 
     UInt32 requestId = m_service->RequestUpdate( m_lobbyId, options );
@@ -550,10 +550,10 @@ CEosLobby::HostOnUpdateEnded( EEosResult result )
     }
 
     // The launch is published: the game is under way
-    if ( m_haveLaunch && !m_launchPublished && EOSRESULT_SUCCESS == result && MULTIPLAY::LOBBYPHASE_LAUNCHING == m_state.phase )
+    if ( m_haveLaunch && !m_launchPublished && EOSRESULT_SUCCESS == result && MULTIPLAY::LOBBYPHASE_LAUNCHING == m_state.m_phase )
     {
         m_launchPublished = true;
-        m_state.phase = MULTIPLAY::LOBBYPHASE_IN_GAME;
+        m_state.m_phase = MULTIPLAY::LOBBYPHASE_IN_GAME;
         HostCommit( "phase", CORE::CString::Empty, CORE::CString::Empty );
     }
 
@@ -758,10 +758,10 @@ CEosLobby::HostHandle( const CORE::CString& memberId, const CORE::CString& verb,
         else
         {
             if ( "1" == arg2 )
-                ++m_state.activeVote.yes;
+                ++m_state.m_activeVote.m_yes;
             else
-                ++m_state.activeVote.no;
-            m_state.activeVote.voters.insert( memberId );
+                ++m_state.m_activeVote.m_no;
+            m_state.m_activeVote.m_voters.insert( memberId );
             HostCommit( "vote", memberId, "vote" );
             HostEvaluateVote();
         }
@@ -798,7 +798,7 @@ CEosLobby::HostHandle( const CORE::CString& memberId, const CORE::CString& verb,
             HostRefuse( memberId, "faction", reason, sequence );
         else
         {
-            m_state.FindSlotOfMember( memberId )->faction = arg1;
+            m_state.FindSlotOfMember( memberId )->m_faction = arg1;
             HostCommit( "slots", memberId, "faction" );
         }
     }
@@ -809,7 +809,7 @@ CEosLobby::HostHandle( const CORE::CString& memberId, const CORE::CString& verb,
             HostRefuse( memberId, "colour", reason, sequence );
         else
         {
-            m_state.FindSlotOfMember( memberId )->colour = arg1;
+            m_state.FindSlotOfMember( memberId )->m_colour = arg1;
             HostCommit( "slots", memberId, "colour" );
         }
     }
@@ -837,23 +837,23 @@ CEosLobby::HostHandle( const CORE::CString& memberId, const CORE::CString& verb,
     if ( "allowro" == verb )
     {
         bool allowed = "1" == arg1;
-        if ( m_state.bossId != memberId )
+        if ( m_state.m_bossId != memberId )
             HostRefuse( memberId, "allowRelayOnly", "Only the boss changes this", sequence );
         else
-        if ( MULTIPLAY::LOBBYPHASE_OPEN != m_state.phase )
+        if ( MULTIPLAY::LOBBYPHASE_OPEN != m_state.m_phase )
             HostRefuse( memberId, "allowRelayOnly", "The lobby is not open", sequence );
         else
-        if ( allowed && !m_rules.allowRelayOnly )
+        if ( allowed && !m_rules.m_allowRelayOnly )
             HostRefuse( memberId, "allowRelayOnly", "Relay-only is not allowed by the rules of the lobby", sequence );
         else
         {
             // Members that are relay-only stay, not ready until they stop being so or leave
-            m_state.allowRelayOnly = allowed;
-            for ( size_t i=0; !allowed && i<m_state.members.size(); ++i )
+            m_state.m_allowRelayOnly = allowed;
+            for ( size_t i=0; !allowed && i<m_state.m_members.size(); ++i )
             {
                 bool countdownCancelled = false;
-                if ( m_state.members[ i ].relayOnly )
-                    m_rules.ApplyReady( m_state, m_state.members[ i ].id, false, countdownCancelled );
+                if ( m_state.m_members[ i ].m_relayOnly )
+                    m_rules.ApplyReady( m_state, m_state.m_members[ i ].m_id, false, countdownCancelled );
             }
             HostCommit( "allowRelayOnly", memberId, "allowRelayOnly" );
         }
@@ -888,8 +888,8 @@ CEosLobby::HostHandle( const CORE::CString& memberId, const CORE::CString& verb,
             else
             {
                 MULTIPLAY::CLobbySlot* slot = m_state.FindSlot( slotIndex );
-                slot->kind = kind;
-                slot->aiType = MULTIPLAY::LOBBYSLOTKIND_AI == kind && kindParts.size() > 1 ? kindParts[ 1 ] : CORE::CString::Empty;
+                slot->m_kind = kind;
+                slot->m_aiType = MULTIPLAY::LOBBYSLOTKIND_AI == kind && kindParts.size() > 1 ? kindParts[ 1 ] : CORE::CString::Empty;
                 HostCommit( "slots", memberId, "slotKind" );
             }
         }
@@ -925,20 +925,20 @@ void
 CEosLobby::HostStartVote( const CORE::CString& memberId, const CORE::CString& what, const CORE::CString& key, const CORE::CString& value )
 {GUCEF_TRACE;
 
-    MULTIPLAY::CLobbyVote& vote = m_state.activeVote;
+    MULTIPLAY::CLobbyVote& vote = m_state.m_activeVote;
     vote.Clear();
-    vote.id = "vote-" + CORE::UInt32ToString( ++m_voteCount );
-    vote.what = what;
-    vote.proposer = memberId;
-    vote.key = key;
-    vote.value = value;
-    vote.yes = 1;
-    vote.no = 0;
-    vote.needed = m_rules.GetVotesNeeded( m_state );
-    vote.voters.insert( memberId );
-    vote.deadline = CORE::CDateTime::NowUTCDateTime();
-    vote.deadline.AddSeconds( (Int32) m_rules.voteDurationInSecs );
-    m_voteSecondsLeft = (Int32) m_rules.voteDurationInSecs;
+    vote.m_id = "vote-" + CORE::UInt32ToString( ++m_voteCount );
+    vote.m_what = what;
+    vote.m_proposer = memberId;
+    vote.m_key = key;
+    vote.m_value = value;
+    vote.m_yes = 1;
+    vote.m_no = 0;
+    vote.m_needed = m_rules.GetVotesNeeded( m_state );
+    vote.m_voters.insert( memberId );
+    vote.m_deadline = CORE::CDateTime::NowUTCDateTime();
+    vote.m_deadline.AddSeconds( (Int32) m_rules.m_voteDurationInSecs );
+    m_voteSecondsLeft = (Int32) m_rules.m_voteDurationInSecs;
 
     MULTIPLAY::CLobbyVote started = vote;
     if ( !HostCommit( "vote", memberId, what ) )
@@ -946,7 +946,7 @@ CEosLobby::HostStartVote( const CORE::CString& memberId, const CORE::CString& wh
         m_voteSecondsLeft = -1;
         return;
     }
-    m_lastVoteStarted = started.id;
+    m_lastVoteStarted = started.m_id;
     MULTIPLAY::CLobbyVoteEventData startedData( started, false );
     NotifyObservers( VoteStartedEvent, &startedData );
     HostEvaluateVote();
@@ -972,12 +972,12 @@ void
 CEosLobby::HostEndVote( bool passed )
 {GUCEF_TRACE;
 
-    MULTIPLAY::CLobbyVote vote = m_state.activeVote;
-    m_state.activeVote.Clear();
+    MULTIPLAY::CLobbyVote vote = m_state.m_activeVote;
+    m_state.m_activeVote.Clear();
     m_voteSecondsLeft = -1;
     m_lastEndedVote = vote;
     m_lastEndedPassed = passed;
-    m_lastVoteEndedSeen = vote.id;
+    m_lastVoteEndedSeen = vote.m_id;
 
     MULTIPLAY::CLobbyVoteEventData ended( vote, passed );
     HostCommit( "vote", CORE::CString::Empty, CORE::CString::Empty );
@@ -985,19 +985,19 @@ CEosLobby::HostEndVote( bool passed )
     if ( !passed )
         return;
 
-    if ( "setting" == vote.what )
+    if ( "setting" == vote.m_what )
     {
-        m_state.SetSetting( vote.key, vote.value );
-        HostCommit( "settings/" + vote.key, vote.proposer, "setting" );
+        m_state.SetSetting( vote.m_key, vote.m_value );
+        HostCommit( "settings/" + vote.m_key, vote.m_proposer, "setting" );
     }
     else
-    if ( "start" == vote.what )
+    if ( "start" == vote.m_what )
     {
         CORE::CString reason;
         if ( m_rules.IsStartAllowed( m_state, reason ) )
             HostStartCountdown();
         else
-            HostRefuse( vote.proposer, "start", reason, 0 );
+            HostRefuse( vote.m_proposer, "start", reason, 0 );
     }
 }
 
@@ -1007,8 +1007,8 @@ void
 CEosLobby::HostStartCountdown( void )
 {GUCEF_TRACE;
 
-    m_state.phase = MULTIPLAY::LOBBYPHASE_COUNTDOWN;
-    m_countdownLeft = (Int32) m_rules.countdownInSecs;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_COUNTDOWN;
+    m_countdownLeft = (Int32) m_rules.m_countdownInSecs;
     if ( !HostCommit( "phase", CORE::CString::Empty, CORE::CString::Empty ) )
     {
         m_countdownLeft = -1;
@@ -1039,7 +1039,7 @@ void
 CEosLobby::HostSecond( void )
 {GUCEF_TRACE;
 
-    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN == m_state.phase && m_countdownLeft > 0 )
+    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN == m_state.m_phase && m_countdownLeft > 0 )
     {
         --m_countdownLeft;
         m_dirty = true;
@@ -1048,7 +1048,7 @@ CEosLobby::HostSecond( void )
         if ( 0 == m_countdownLeft )
             HostLaunch();
     }
-    if ( m_state.activeVote.IsActive() && m_voteSecondsLeft > 0 )
+    if ( m_state.m_activeVote.IsActive() && m_voteSecondsLeft > 0 )
     {
         --m_voteSecondsLeft;
         if ( 0 == m_voteSecondsLeft )
@@ -1106,41 +1106,41 @@ CEosLobby::HostMakeLaunch( MULTIPLAY::CLaunchDescription& launch ) const
 {GUCEF_TRACE;
 
     launch = MULTIPLAY::CLaunchDescription();
-    launch.gameId = m_params.gameId;
-    launch.gameVersion = m_params.gameVersion;
-    launch.lobbyId = m_lobbyId;
-    launch.sessionName = "eos-" + m_lobbyId;
-    launch.topology = m_params.topology;
-    if ( MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == m_params.topology )
-        launch.sequencerMemberId = m_localUser;
+    launch.m_gameId = m_params.m_gameId;
+    launch.m_gameVersion = m_params.m_gameVersion;
+    launch.m_lobbyId = m_lobbyId;
+    launch.m_sessionName = "eos-" + m_lobbyId;
+    launch.m_topology = m_params.m_topology;
+    if ( MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == m_params.m_topology )
+        launch.m_sequencerMemberId = m_localUser;
     else
-        launch.serverMemberId = m_localUser;
+        launch.m_serverMemberId = m_localUser;
 
     CORE::CString socketName = CEosLobbyCodec::MakeSocketName( "gg", m_lobbyId );
-    for ( size_t i=0; i<m_state.members.size(); ++i )
+    for ( size_t i=0; i<m_state.m_members.size(); ++i )
     {
-        const MULTIPLAY::CLobbyMember& member = m_state.members[ i ];
+        const MULTIPLAY::CLobbyMember& member = m_state.m_members[ i ];
         MULTIPLAY::CLaunchMember launchMember;
-        launchMember.id = member.id;
-        launchMember.name = member.name;
-        launchMember.role = member.role;
-        launchMember.slot = member.slot;
-        launchMember.relayOnly = member.relayOnly;
-        launchMember.endpoints.push_back( "eos-p2p://" + member.id + "/" + socketName );
-        launch.members.push_back( launchMember );
+        launchMember.m_id = member.m_id;
+        launchMember.m_name = member.m_name;
+        launchMember.m_role = member.m_role;
+        launchMember.m_slot = member.m_slot;
+        launchMember.m_relayOnly = member.m_relayOnly;
+        launchMember.m_endpoints.push_back( "eos-p2p://" + member.m_id + "/" + socketName );
+        launch.m_members.push_back( launchMember );
     }
-    launch.settings = m_state.settings;
-    launch.slots = m_state.slots;
-    launch.allowRelayOnly = m_state.allowRelayOnly;
-    launch.leaderElection = m_params.leaderElection;
+    launch.m_settings = m_state.m_settings;
+    launch.m_slots = m_state.m_slots;
+    launch.m_allowRelayOnly = m_state.m_allowRelayOnly;
+    launch.m_leaderElection = m_params.m_leaderElection;
 
     // The tokens are checked by every node with the public key alone, so no member can make one; the policy they are for is the game's
-    launch.securityPolicy = m_params.securityPolicy;
+    launch.m_securityPolicy = m_params.m_securityPolicy;
     if ( m_haveLaunchKey )
     {
-        launch.securityPolicy.requireSignedTokens = true;
-        launch.securityPolicy.requireTokenPolicyHash = true;
-        launch.serverPublicKey = m_launchPublicKey;
+        launch.m_securityPolicy.m_requireSignedTokens = true;
+        launch.m_securityPolicy.m_requireTokenPolicyHash = true;
+        launch.m_serverPublicKey = m_launchPublicKey;
     }
 }
 
@@ -1153,8 +1153,8 @@ CEosLobby::HostIssueToken( const CORE::CString& userId, const CORE::CString& rol
     if ( !m_haveLaunchKey )
         return CORE::CString::Empty;
     UInt8 policyHash[ DRN::CDRNSecurityPolicy::PolicyHashSize ];
-    m_launch.securityPolicy.GetPolicyHash( policyHash );
-    return DRN::CDRNTokenAuthenticator::IssueSignedToken( m_launchKey, m_launch.sessionName, userId, role,
+    m_launch.m_securityPolicy.GetPolicyHash( policyHash );
+    return DRN::CDRNTokenAuthenticator::IssueSignedToken( m_launchKey, m_launch.m_sessionName, userId, role,
                                                           DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + m_service->GetSettings().tokenLifetimeInSecs,
                                                           GUCEF_NULL, policyHash );
 }
@@ -1204,7 +1204,7 @@ CEosLobby::HostLaunch( void )
     if ( !HostPrepareLaunch( reason ) )
     {
         // No game: the lobby is open again
-        m_state.phase = MULTIPLAY::LOBBYPHASE_OPEN;
+        m_state.m_phase = MULTIPLAY::LOBBYPHASE_OPEN;
         HostCommit( "phase", CORE::CString::Empty, CORE::CString::Empty );
         CORE::TCloneableInt32 cancelled( -1 );
         NotifyObservers( CountdownEvent, &cancelled );
@@ -1212,7 +1212,7 @@ CEosLobby::HostLaunch( void )
         return;
     }
 
-    m_state.phase = MULTIPLAY::LOBBYPHASE_LAUNCHING;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_LAUNCHING;
     HostMakeLaunch( m_launch );
     m_haveLaunch = true;
     m_launchPublished = false;
@@ -1220,7 +1220,7 @@ CEosLobby::HostLaunch( void )
     {
         // The game data does not fit the lobby
         m_haveLaunch = false;
-        m_state.phase = MULTIPLAY::LOBBYPHASE_OPEN;
+        m_state.m_phase = MULTIPLAY::LOBBYPHASE_OPEN;
         HostCommit( "phase", CORE::CString::Empty, CORE::CString::Empty );
         Refuse( "start", "The data of the game does not fit the lobby" );
         return;
@@ -1228,9 +1228,9 @@ CEosLobby::HostLaunch( void )
 
     // The owner is in the game too
     MULTIPLAY::CLaunchDescription own( m_launch );
-    own.localMemberId = m_localUser;
-    own.token = HostIssueToken( m_localUser, "host" );
-    own.spectator = false;
+    own.m_localMemberId = m_localUser;
+    own.m_token = HostIssueToken( m_localUser, "host" );
+    own.m_spectator = false;
     m_launchRaised = true;
     NotifyObservers( LaunchEvent, &own );
 }
@@ -1241,9 +1241,9 @@ void
 CEosLobby::SetMemberRelayOnly( const CORE::CString& userId, bool relayOnly )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<m_state.members.size(); ++i )
-        if ( m_state.members[ i ].id == userId )
-            m_state.members[ i ].relayOnly = relayOnly;
+    for ( size_t i=0; i<m_state.m_members.size(); ++i )
+        if ( m_state.m_members[ i ].m_id == userId )
+            m_state.m_members[ i ].m_relayOnly = relayOnly;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1253,7 +1253,7 @@ CEosLobby::HostFixBoss( void )
 {GUCEF_TRACE;
 
     // The boss of the lobby is the one that owns it in EOS
-    if ( m_state.bossId != m_localUser && GUCEF_NULL != m_state.FindMember( m_localUser ) )
+    if ( m_state.m_bossId != m_localUser && GUCEF_NULL != m_state.FindMember( m_localUser ) )
         m_rules.ApplyTransferBoss( m_state, m_localUser );
 }
 
@@ -1271,7 +1271,7 @@ CEosLobby::HostApplyLeaveOutcome( const CORE::CString& userId, const MULTIPLAY::
         m_voteSecondsLeft = -1;
         m_lastEndedVote = voteBefore;
         m_lastEndedPassed = false;
-        m_lastVoteEndedSeen = voteBefore.id;
+        m_lastVoteEndedSeen = voteBefore.m_id;
         MULTIPLAY::CLobbyVoteEventData ended( voteBefore, false );
         NotifyObservers( VoteEndedEvent, &ended );
         StateChanged( "vote" );
@@ -1316,7 +1316,7 @@ CEosLobby::HostMemberGone( const CORE::CString& userId )
 
     if ( GUCEF_NULL == m_state.FindMember( userId ) )
         return;
-    MULTIPLAY::CLobbyVote voteBefore = m_state.activeVote;
+    MULTIPLAY::CLobbyVote voteBefore = m_state.m_activeVote;
     MULTIPLAY::CLobbyRules::TLeaveOutcome outcome;
     m_rules.ApplyLeave( m_state, userId, false, outcome );
     HostFixBoss();
@@ -1347,7 +1347,7 @@ CEosLobby::HostKickMember( const CORE::CString& userId, const CORE::CString& rea
 
     if ( GUCEF_NULL != m_state.FindMember( userId ) )
     {
-        MULTIPLAY::CLobbyVote voteBefore = m_state.activeVote;
+        MULTIPLAY::CLobbyVote voteBefore = m_state.m_activeVote;
         MULTIPLAY::CLobbyRules::TLeaveOutcome outcome;
         m_rules.ApplyLeave( m_state, userId, false, outcome );
         HostFixBoss();
@@ -1535,9 +1535,9 @@ CEosLobby::HostProcessMember( const CORE::CString& userId )
     {
         CORE::CString name = CEosLobbyCodec::SanitizeText( rawName, 64 );
         MULTIPLAY::CLobbyMember* inState = m_state.FindMember( userId );
-        if ( !name.IsNULLOrEmpty() && GUCEF_NULL != inState && inState->name != name )
+        if ( !name.IsNULLOrEmpty() && GUCEF_NULL != inState && inState->m_name != name )
         {
-            inState->name = name;
+            inState->m_name = name;
             HostCommit( "members", userId, "name" );
         }
     }
@@ -1606,10 +1606,10 @@ CEosLobby::HostClose( const CORE::CString& reason )
     // The members read why before the lobby is gone: the publication with the reason goes first, rate limit or not
     m_closing = true;
     m_closeReason = reason;
-    m_state.phase = MULTIPLAY::LOBBYPHASE_CLOSED;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_CLOSED;
     m_pendingJoins.clear();
     m_dirty = true;
-    if ( m_state.members.size() <= 1 || STAGE_ACTIVE != m_stage )
+    if ( m_state.m_members.size() <= 1 || STAGE_ACTIVE != m_stage )
     {
         // Nobody to tell
         m_service->RequestDestroy( m_lobbyId );
@@ -1643,23 +1643,23 @@ CEosLobby::Takeover( const SEosLobbyDetails& details )
     m_password.Clear();
     m_requests.clear();
     m_requestInFlight = false;
-    m_state.lobbyId = m_lobbyId;
+    m_state.m_lobbyId = m_lobbyId;
 
     // A countdown or a vote was the old owner's: both end
-    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN == m_state.phase )
-        m_state.phase = MULTIPLAY::LOBBYPHASE_OPEN;
+    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN == m_state.m_phase )
+        m_state.m_phase = MULTIPLAY::LOBBYPHASE_OPEN;
     m_countdownLeft = -1;
-    m_state.activeVote.Clear();
+    m_state.m_activeVote.Clear();
     m_voteSecondsLeft = -1;
 
     // Whoever is not in the lobby any more leaves it, whoever is in it and not in the state is a newcomer
     TEosAttributeVector dummy;
-    for ( size_t i=0; i<m_state.members.size(); )
+    for ( size_t i=0; i<m_state.m_members.size(); )
     {
-        if ( !IsInEos( details, m_state.members[ i ].id ) )
+        if ( !IsInEos( details, m_state.m_members[ i ].m_id ) )
         {
             MULTIPLAY::CLobbyRules::TLeaveOutcome outcome;
-            CORE::CString id = m_state.members[ i ].id;
+            CORE::CString id = m_state.m_members[ i ].m_id;
             m_rules.ApplyLeave( m_state, id, false, outcome );
             CORE::TCloneableString left( id );
             NotifyObservers( MemberLeftEvent, &left );

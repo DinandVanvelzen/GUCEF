@@ -107,30 +107,30 @@ bool
 CGameListingFilter::Matches( const CGameListingEntry& entry ) const
 {GUCEF_TRACE;
 
-    if ( KINDFILTER_LOBBY == kind && CGameListingEntry::KIND_LOBBY != entry.kind )
+    if ( KINDFILTER_LOBBY == kind && CGameListingEntry::KIND_LOBBY != entry.m_kind )
         return false;
-    if ( KINDFILTER_GAME_IN_PROGRESS == kind && CGameListingEntry::KIND_GAME_IN_PROGRESS != entry.kind )
+    if ( KINDFILTER_GAME_IN_PROGRESS == kind && CGameListingEntry::KIND_GAME_IN_PROGRESS != entry.m_kind )
         return false;
-    if ( !group.IsNULLOrEmpty() && group != entry.extra.GetValueAlways( CGameListingEntry::ExtraGroup ).AsString() )
+    if ( !group.IsNULLOrEmpty() && group != entry.m_extra.GetValueAlways( CGameListingEntry::ExtraGroup ).AsString() )
         return false;
-    if ( !gameId.IsNULLOrEmpty() && gameId != entry.gameId )
+    if ( !gameId.IsNULLOrEmpty() && gameId != entry.m_gameId )
         return false;
-    if ( !gameVersion.IsNULLOrEmpty() && gameVersion != entry.gameVersion )
+    if ( !gameVersion.IsNULLOrEmpty() && gameVersion != entry.m_gameVersion )
         return false;
     if ( notFull && entry.IsFull() )
         return false;
-    if ( noPassword && entry.passworded )
+    if ( noPassword && entry.m_passworded )
         return false;
-    if ( maxPingMs >= 0 && entry.pingMs >= 0 && entry.pingMs > maxPingMs )
+    if ( maxPingMs >= 0 && entry.m_pingMs >= 0 && entry.m_pingMs > maxPingMs )
         return false;
 
     if ( !text.IsNULLOrEmpty() )
     {
         CORE::CString lowerText = text.Lowercase();
-        if ( entry.name.Lowercase().HasSubstr( lowerText ) < 0     &&
-             entry.mapName.Lowercase().HasSubstr( lowerText ) < 0  &&
-             entry.modeName.Lowercase().HasSubstr( lowerText ) < 0 &&
-             entry.hostName.Lowercase().HasSubstr( lowerText ) < 0  )
+        if ( entry.m_name.Lowercase().HasSubstr( lowerText ) < 0     &&
+             entry.m_mapName.Lowercase().HasSubstr( lowerText ) < 0  &&
+             entry.m_modeName.Lowercase().HasSubstr( lowerText ) < 0 &&
+             entry.m_hostName.Lowercase().HasSubstr( lowerText ) < 0  )
             return false;
     }
     return true;

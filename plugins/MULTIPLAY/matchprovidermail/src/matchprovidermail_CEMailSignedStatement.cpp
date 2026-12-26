@@ -146,7 +146,7 @@ CEMailSignedStatement::Verify( const MULTIPLAY::CMatchInfo& info, CORE::CString&
         reason = "The kind of the statement is not known";
         return false;
     }
-    if ( matchId != info.matchId )
+    if ( matchId != info.m_matchId )
     {
         reason = "The statement is about another match";
         return false;

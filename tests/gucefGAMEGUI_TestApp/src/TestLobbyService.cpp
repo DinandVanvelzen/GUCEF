@@ -111,25 +111,25 @@ CTestLobbyHost::CTestLobbyHost( const CORE::CString& lobbyId                 ,
     , m_voteCount( 0 )
 {GUCEF_TRACE;
 
-    m_state.lobbyId = lobbyId;
-    m_state.name = params.name;
-    m_state.phase = MULTIPLAY::LOBBYPHASE_OPEN;
-    m_state.slots = params.slots;
-    if ( m_state.slots.empty() )
+    m_state.m_lobbyId = lobbyId;
+    m_state.m_name = params.m_name;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_OPEN;
+    m_state.m_slots = params.m_slots;
+    if ( m_state.m_slots.empty() )
     {
-        for ( UInt32 i=0; i<params.maxPlayers; ++i )
+        for ( UInt32 i=0; i<params.m_maxPlayers; ++i )
         {
             MULTIPLAY::CLobbySlot slot;
-            slot.index = i;
-            slot.team = i;
-            m_state.slots.push_back( slot );
+            slot.m_index = i;
+            slot.m_team = i;
+            m_state.m_slots.push_back( slot );
         }
     }
-    params.GetStartSettings( m_state.settings );
+    params.GetStartSettings( m_state.m_settings );
 
-    if ( 0 != params.maxPlayers )
-        m_rules.maxPlayers = params.maxPlayers;
-    m_rules.allowSpectators = m_rules.allowSpectators && params.allowSpectators;
+    if ( 0 != params.m_maxPlayers )
+        m_rules.m_maxPlayers = params.m_maxPlayers;
+    m_rules.m_allowSpectators = m_rules.m_allowSpectators && params.m_allowSpectators;
 
     TEventCallback callback( this, &CTestLobbyHost::OnTimerUpdate );
     SubscribeTo( &m_timer, CORE::CTimer::TimerUpdateEvent, callback );
@@ -163,7 +163,7 @@ const MULTIPLAY::CLobbySettingsSchema&
 CTestLobbyHost::GetSchema( void ) const
 {GUCEF_TRACE;
 
-    return m_params.schema;
+    return m_params.m_schema;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -190,7 +190,7 @@ bool
 CTestLobbyHost::IsPasswordProtected( void ) const
 {GUCEF_TRACE;
 
-    return !m_params.password.IsNULLOrEmpty();
+    return !m_params.m_password.IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -199,8 +199,8 @@ void
 CTestLobbyHost::SetChat( const CORE::CString& backend, const CORE::CString& channel )
 {GUCEF_TRACE;
 
-    m_state.chatBackend = backend;
-    m_state.chatChannel = channel;
+    m_state.m_chatBackend = backend;
+    m_state.m_chatChannel = channel;
     StateChanged( "chat" );
 }
 
@@ -213,7 +213,7 @@ CTestLobbyHost::SetMemberLatency( const CORE::CString& memberId, Int32 latencyMs
     MULTIPLAY::CLobbyMember* member = m_state.FindMember( memberId );
     if ( GUCEF_NULL == member )
         return;
-    member->latencyMs = latencyMs;
+    member->m_latencyMs = latencyMs;
     StateChanged( "members" );
 }
 
@@ -290,7 +290,7 @@ CTestLobbyHost::Join( CTestLobby* lobby                          ,
                       CORE::CString& reason                      )
 {GUCEF_TRACE;
 
-    if ( !m_params.password.IsNULLOrEmpty() && password != m_params.password )
+    if ( !m_params.m_password.IsNULLOrEmpty() && password != m_params.m_password )
     {
         reason = "The password is wrong";
         return false;
@@ -314,7 +314,7 @@ CTestLobbyHost::Join( CTestLobby* lobby                          ,
     StateChanged( "members" );
 
     // A spectator of a game in progress gets on at once
-    if ( MULTIPLAY::LOBBYPHASE_IN_GAME == m_state.phase && IsAttached( lobby ) )
+    if ( MULTIPLAY::LOBBYPHASE_IN_GAME == m_state.m_phase && IsAttached( lobby ) )
     {
         MULTIPLAY::CLaunchDescription launch = MakeLaunchDescription( memberId );
         lobby->Deliver( MULTIPLAY::CILobby::LaunchEvent, &launch );
@@ -390,8 +390,8 @@ CTestLobbyHost::Leave( const CORE::CString& memberId )
         return;
 
     // The host of a LAN lobby runs it, a public lobby lives on the server
-    bool isHost = memberId == m_hostMemberId && !m_params.isPublic;
-    MULTIPLAY::CLobbyVote voteBefore = m_state.activeVote;
+    bool isHost = memberId == m_hostMemberId && !m_params.m_isPublic;
+    MULTIPLAY::CLobbyVote voteBefore = m_state.m_activeVote;
     MULTIPLAY::CLobbyRules::TLeaveOutcome outcome;
     m_rules.ApplyLeave( m_state, memberId, isHost, outcome );
 
@@ -415,7 +415,7 @@ CTestLobbyHost::Kick( const CORE::CString& memberId, const CORE::CString& target
         return;
     }
 
-    MULTIPLAY::CLobbyVote voteBefore = m_state.activeVote;
+    MULTIPLAY::CLobbyVote voteBefore = m_state.m_activeVote;
     MULTIPLAY::CLobbyRules::TLeaveOutcome outcome;
     m_rules.ApplyLeave( m_state, targetId, false, outcome );
 
@@ -437,7 +437,7 @@ CTestLobbyHost::SetSetting( const CORE::CString& memberId, const CORE::CString& 
 
     bool needsVote = false;
     CORE::CString reason;
-    if ( !m_rules.CheckSetting( m_state, m_params.schema, memberId, key, value, needsVote, reason ) )
+    if ( !m_rules.CheckSetting( m_state, m_params.m_schema, memberId, key, value, needsVote, reason ) )
     {
         Refuse( memberId, "setting", reason );
         return;
@@ -458,7 +458,7 @@ CTestLobbyHost::ProposeSetting( const CORE::CString& memberId, const CORE::CStri
 {GUCEF_TRACE;
 
     CORE::CString reason;
-    if ( !m_rules.CheckProposal( m_state, m_params.schema, memberId, key, value, reason ) )
+    if ( !m_rules.CheckProposal( m_state, m_params.m_schema, memberId, key, value, reason ) )
     {
         Refuse( memberId, "proposal", reason );
         return;
@@ -472,20 +472,20 @@ void
 CTestLobbyHost::StartVote( const CORE::CString& memberId, const CORE::CString& what, const CORE::CString& key, const CORE::CString& value )
 {GUCEF_TRACE;
 
-    MULTIPLAY::CLobbyVote& vote = m_state.activeVote;
+    MULTIPLAY::CLobbyVote& vote = m_state.m_activeVote;
     vote.Clear();
-    vote.id = "vote-" + CORE::ToString( ++m_voteCount );
-    vote.what = what;
-    vote.proposer = memberId;
-    vote.key = key;
-    vote.value = value;
-    vote.yes = 1;
-    vote.no = 0;
-    vote.needed = m_rules.GetVotesNeeded( m_state );
-    vote.voters.insert( memberId );
-    vote.deadline = CORE::CDateTime::NowUTCDateTime();
-    vote.deadline.AddSeconds( (Int32) m_rules.voteDurationInSecs );
-    m_voteSecondsLeft = (Int32) m_rules.voteDurationInSecs;
+    vote.m_id = "vote-" + CORE::ToString( ++m_voteCount );
+    vote.m_what = what;
+    vote.m_proposer = memberId;
+    vote.m_key = key;
+    vote.m_value = value;
+    vote.m_yes = 1;
+    vote.m_no = 0;
+    vote.m_needed = m_rules.GetVotesNeeded( m_state );
+    vote.m_voters.insert( memberId );
+    vote.m_deadline = CORE::CDateTime::NowUTCDateTime();
+    vote.m_deadline.AddSeconds( (Int32) m_rules.m_voteDurationInSecs );
+    m_voteSecondsLeft = (Int32) m_rules.m_voteDurationInSecs;
     m_timer.SetEnabled( true );
 
     MULTIPLAY::CLobbyVoteEventData started( vote, false );
@@ -506,12 +506,12 @@ CTestLobbyHost::Vote( const CORE::CString& memberId, const CORE::CString& voteId
         Refuse( memberId, "vote", reason );
         return;
     }
-    MULTIPLAY::CLobbyVote& vote = m_state.activeVote;
+    MULTIPLAY::CLobbyVote& vote = m_state.m_activeVote;
     if ( yes )
-        ++vote.yes;
+        ++vote.m_yes;
     else
-        ++vote.no;
-    vote.voters.insert( memberId );
+        ++vote.m_no;
+    vote.m_voters.insert( memberId );
     StateChanged( "vote" );
     EvaluateVote();
 }
@@ -536,8 +536,8 @@ void
 CTestLobbyHost::EndVote( bool passed )
 {GUCEF_TRACE;
 
-    MULTIPLAY::CLobbyVote vote = m_state.activeVote;
-    m_state.activeVote.Clear();
+    MULTIPLAY::CLobbyVote vote = m_state.m_activeVote;
+    m_state.m_activeVote.Clear();
     m_voteSecondsLeft = -1;
 
     MULTIPLAY::CLobbyVoteEventData ended( vote, passed );
@@ -546,19 +546,19 @@ CTestLobbyHost::EndVote( bool passed )
     if ( !passed )
         return;
 
-    if ( "setting" == vote.what )
+    if ( "setting" == vote.m_what )
     {
-        m_state.SetSetting( vote.key, vote.value );
-        StateChanged( "settings/" + vote.key );
+        m_state.SetSetting( vote.m_key, vote.m_value );
+        StateChanged( "settings/" + vote.m_key );
     }
     else
-    if ( "start" == vote.what )
+    if ( "start" == vote.m_what )
     {
         CORE::CString reason;
         if ( m_rules.IsStartAllowed( m_state, reason ) )
             StartCountdown();
         else
-            Refuse( vote.proposer, "start", reason );
+            Refuse( vote.m_proposer, "start", reason );
     }
 }
 
@@ -621,12 +621,12 @@ CTestLobbyHost::SetFaction( const CORE::CString& memberId, const CORE::CString& 
 {GUCEF_TRACE;
 
     CORE::CString reason;
-    if ( !m_rules.CheckFaction( m_state, m_params.schema, memberId, faction, reason ) )
+    if ( !m_rules.CheckFaction( m_state, m_params.m_schema, memberId, faction, reason ) )
     {
         Refuse( memberId, "faction", reason );
         return;
     }
-    m_state.FindSlotOfMember( memberId )->faction = faction;
+    m_state.FindSlotOfMember( memberId )->m_faction = faction;
     StateChanged( "slots" );
 }
 
@@ -637,12 +637,12 @@ CTestLobbyHost::SetColour( const CORE::CString& memberId, const CORE::CString& c
 {GUCEF_TRACE;
 
     CORE::CString reason;
-    if ( !m_rules.CheckColour( m_state, m_params.schema, memberId, colour, reason ) )
+    if ( !m_rules.CheckColour( m_state, m_params.m_schema, memberId, colour, reason ) )
     {
         Refuse( memberId, "colour", reason );
         return;
     }
-    m_state.FindSlotOfMember( memberId )->colour = colour;
+    m_state.FindSlotOfMember( memberId )->m_colour = colour;
     StateChanged( "slots" );
 }
 
@@ -675,8 +675,8 @@ CTestLobbyHost::SetSlotKind( const CORE::CString& memberId, UInt32 slotIndex, MU
         return;
     }
     MULTIPLAY::CLobbySlot* slot = m_state.FindSlot( slotIndex );
-    slot->kind = kind;
-    slot->aiType = MULTIPLAY::LOBBYSLOTKIND_AI == kind ? aiType : CORE::CString::Empty;
+    slot->m_kind = kind;
+    slot->m_aiType = MULTIPLAY::LOBBYSLOTKIND_AI == kind ? aiType : CORE::CString::Empty;
     StateChanged( "slots" );
 }
 
@@ -705,8 +705,8 @@ void
 CTestLobbyHost::StartCountdown( void )
 {GUCEF_TRACE;
 
-    m_state.phase = MULTIPLAY::LOBBYPHASE_COUNTDOWN;
-    m_countdownLeft = (Int32) m_rules.countdownInSecs;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_COUNTDOWN;
+    m_countdownLeft = (Int32) m_rules.m_countdownInSecs;
     StateChanged( "phase" );
 
     CORE::TCloneableInt32 left( m_countdownLeft );
@@ -736,7 +736,7 @@ CTestLobbyHost::Launch( void )
 {GUCEF_TRACE;
 
     m_countdownLeft = -1;
-    m_state.phase = MULTIPLAY::LOBBYPHASE_LAUNCHING;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_LAUNCHING;
     StateChanged( "phase" );
 
     TLobbyVector lobbies = m_lobbies;
@@ -748,7 +748,7 @@ CTestLobbyHost::Launch( void )
         lobbies[ i ]->Deliver( MULTIPLAY::CILobby::LaunchEvent, &launch );
     }
 
-    m_state.phase = MULTIPLAY::LOBBYPHASE_IN_GAME;
+    m_state.m_phase = MULTIPLAY::LOBBYPHASE_IN_GAME;
     StateChanged( "phase" );
 }
 
@@ -759,38 +759,38 @@ CTestLobbyHost::MakeLaunchDescription( const CORE::CString& memberId ) const
 {GUCEF_TRACE;
 
     MULTIPLAY::CLaunchDescription launch;
-    launch.gameId = m_params.gameId;
-    launch.gameVersion = m_params.gameVersion;
-    launch.lobbyId = m_state.lobbyId;
-    launch.sessionName = m_state.lobbyId + "-game";
-    launch.topology = m_params.topology;
+    launch.m_gameId = m_params.m_gameId;
+    launch.m_gameVersion = m_params.m_gameVersion;
+    launch.m_lobbyId = m_state.m_lobbyId;
+    launch.m_sessionName = m_state.m_lobbyId + "-game";
+    launch.m_topology = m_params.m_topology;
 
     // The host serves, or orders the peers; when it left the boss does
-    CORE::CString hostId = GUCEF_NULL != m_state.FindMember( m_hostMemberId ) ? m_hostMemberId : m_state.bossId;
-    if ( MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == m_params.topology )
-        launch.sequencerMemberId = hostId;
+    CORE::CString hostId = GUCEF_NULL != m_state.FindMember( m_hostMemberId ) ? m_hostMemberId : m_state.m_bossId;
+    if ( MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == m_params.m_topology )
+        launch.m_sequencerMemberId = hostId;
     else
-        launch.serverMemberId = hostId;
+        launch.m_serverMemberId = hostId;
 
-    for ( size_t i=0; i<m_state.members.size(); ++i )
+    for ( size_t i=0; i<m_state.m_members.size(); ++i )
     {
-        const MULTIPLAY::CLobbyMember& member = m_state.members[ i ];
+        const MULTIPLAY::CLobbyMember& member = m_state.m_members[ i ];
         MULTIPLAY::CLaunchMember launchMember;
-        launchMember.id = member.id;
-        launchMember.name = member.name;
-        launchMember.role = member.role;
-        launchMember.slot = member.slot;
-        TEndpointMap::const_iterator e = m_endpoints.find( member.id );
+        launchMember.m_id = member.m_id;
+        launchMember.m_name = member.m_name;
+        launchMember.m_role = member.m_role;
+        launchMember.m_slot = member.m_slot;
+        TEndpointMap::const_iterator e = m_endpoints.find( member.m_id );
         if ( e != m_endpoints.end() )
-            launchMember.endpoints = (*e).second;
-        launch.members.push_back( launchMember );
+            launchMember.m_endpoints = (*e).second;
+        launch.m_members.push_back( launchMember );
     }
-    launch.settings = m_state.settings;
-    launch.slots = m_state.slots;
-    launch.localMemberId = memberId;
-    launch.token = "token:" + m_state.lobbyId + ":" + memberId;
+    launch.m_settings = m_state.m_settings;
+    launch.m_slots = m_state.m_slots;
+    launch.m_localMemberId = memberId;
+    launch.m_token = "token:" + m_state.m_lobbyId + ":" + memberId;
     const MULTIPLAY::CLobbyMember* member = m_state.FindMember( memberId );
-    launch.spectator = GUCEF_NULL != member && member->IsSpectator();
+    launch.m_spectator = GUCEF_NULL != member && member->IsSpectator();
     return launch;
 }
 
@@ -801,23 +801,23 @@ CTestLobbyHost::MakeListing( void ) const
 {GUCEF_TRACE;
 
     MULTIPLAY::CGameListingEntry listing;
-    listing.listingId = m_state.lobbyId;
-    listing.kind = MULTIPLAY::LOBBYPHASE_IN_GAME == m_state.phase ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY;
-    listing.name = m_state.name;
-    listing.gameId = m_params.gameId;
-    listing.gameVersion = m_params.gameVersion;
-    listing.players = m_state.GetPlayerCount();
-    listing.maxPlayers = m_rules.maxPlayers;
-    listing.spectators = m_state.GetSpectatorCount();
-    listing.passworded = IsPasswordProtected();
+    listing.m_listingId = m_state.m_lobbyId;
+    listing.m_kind = MULTIPLAY::LOBBYPHASE_IN_GAME == m_state.m_phase ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY;
+    listing.m_name = m_state.m_name;
+    listing.m_gameId = m_params.m_gameId;
+    listing.m_gameVersion = m_params.m_gameVersion;
+    listing.m_players = m_state.GetPlayerCount();
+    listing.m_maxPlayers = m_rules.m_maxPlayers;
+    listing.m_spectators = m_state.GetSpectatorCount();
+    listing.m_passworded = IsPasswordProtected();
     const MULTIPLAY::CLobbyMember* host = m_state.FindMember( m_hostMemberId );
     if ( GUCEF_NULL != host )
-        listing.hostName = host->name;
+        listing.m_hostName = host->m_name;
     TEndpointMap::const_iterator e = m_endpoints.find( m_hostMemberId );
     if ( e != m_endpoints.end() )
-        listing.endpoints = (*e).second;
-    listing.backendName = CTestLobbyService::ServiceName;
-    listing.lastSeen = CORE::CDateTime::NowUTCDateTime();
+        listing.m_endpoints = (*e).second;
+    listing.m_backendName = CTestLobbyService::ServiceName;
+    listing.m_lastSeen = CORE::CDateTime::NowUTCDateTime();
     return listing;
 }
 
@@ -827,7 +827,7 @@ void
 CTestLobbyHost::OnSecond( void )
 {GUCEF_TRACE;
 
-    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN == m_state.phase && m_countdownLeft > 0 )
+    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN == m_state.m_phase && m_countdownLeft > 0 )
     {
         --m_countdownLeft;
         CORE::TCloneableInt32 left( m_countdownLeft );
@@ -835,13 +835,13 @@ CTestLobbyHost::OnSecond( void )
         if ( 0 == m_countdownLeft )
             Launch();
     }
-    if ( m_state.activeVote.IsActive() && m_voteSecondsLeft > 0 )
+    if ( m_state.m_activeVote.IsActive() && m_voteSecondsLeft > 0 )
     {
         --m_voteSecondsLeft;
         if ( 0 == m_voteSecondsLeft )
             EndVote( false );
     }
-    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN != m_state.phase && !m_state.activeVote.IsActive() )
+    if ( MULTIPLAY::LOBBYPHASE_COUNTDOWN != m_state.m_phase && !m_state.m_activeVote.IsActive() )
         m_timer.SetEnabled( false );
 }
 
@@ -1230,7 +1230,7 @@ CTestLobbyService::Browse( const MULTIPLAY::CGameListingFilter& filter, CORE::CF
     SRegistry::THostMap::iterator h = registry.hosts.begin();
     while ( h != registry.hosts.end() )
     {
-        if ( MULTIPLAY::LOBBYPHASE_CLOSED != (*h).second->GetState().phase )
+        if ( MULTIPLAY::LOBBYPHASE_CLOSED != (*h).second->GetState().m_phase )
         {
             MULTIPLAY::CGameListingEntry listing = (*h).second->MakeListing();
             if ( filter.Matches( listing ) )
@@ -1285,7 +1285,7 @@ CTestLobbyService::CreateLobby( const MULTIPLAY::CLobbyCreateParams& params, COR
     CORE::CString lobbyId = "lobby-" + CORE::ToString( ++registry.lobbyCount );
     CTestLobbyHost* host = GUCEF_NEW CTestLobbyHost( lobbyId, params, m_rules, m_secondInMs );
     registry.hosts[ lobbyId ] = host;
-    return EnterLobby( host, params.password, false, future );
+    return EnterLobby( host, params.m_password, false, future );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1316,8 +1316,8 @@ CTestLobbyService::GetCapabilities( void ) const
 {GUCEF_TRACE;
 
     MULTIPLAY::CLobbyServiceCapabilities capabilities;
-    capabilities.voting = true;
-    capabilities.inProgressSpectating = true;
+    capabilities.m_voting = true;
+    capabilities.m_inProgressSpectating = true;
     return capabilities;
 }
 
@@ -1336,9 +1336,9 @@ bool
 CTestLobbyService::PublishListing( const MULTIPLAY::CGameListingEntry& listing )
 {GUCEF_TRACE;
 
-    if ( listing.listingId.IsNULLOrEmpty() )
+    if ( listing.m_listingId.IsNULLOrEmpty() )
         return false;
-    GetRegistry().published[ listing.listingId ] = listing;
+    GetRegistry().published[ listing.m_listingId ] = listing;
     return true;
 }
 

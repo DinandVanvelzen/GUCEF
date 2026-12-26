@@ -55,11 +55,11 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRelayOnlyInfo
 {
     public:
 
-    bool isAvailable;                   /**< there is a relay that no participant runs */
-    bool isAllowed;                     /**< the rule of the lobby */
-    bool isOn;                          /**< for the local member */
-    UInt32 scoreDeduction;              /**< of 1000: how much less of the networking score a relay-only member has when a leader is chosen */
-    CORE::CString reason;               /**< why it is not available or not allowed */
+    bool m_isAvailable;                   /**< there is a relay that no participant runs */
+    bool m_isAllowed;                     /**< the rule of the lobby */
+    bool m_isOn;                          /**< for the local member */
+    UInt32 m_scoreDeduction;              /**< of 1000: how much less of the networking score a relay-only member has when a leader is chosen */
+    CORE::CString m_reason;               /**< why it is not available or not allowed */
 
     CLobbyRelayOnlyInfo( void );
 };

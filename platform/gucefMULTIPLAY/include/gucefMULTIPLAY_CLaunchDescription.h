@@ -70,14 +70,14 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLaunchMember
 {
     public:
 
-    CORE::CString id;
-    CORE::CString name;
-    TLobbyMemberRole role;
-    Int32 slot;                                 /**< -1 for none */
-    CORE::CString::StringVector endpoints;      /**< URI strings such as tcp://host:port */
-    CORE::CString publicKey;                    /**< the member's identity key in hex, empty when it proved none */
-    CORE::CValueList integrity;                 /**< what the member's CIClientIntegrity reported: file -> hash; the game decides on it */
-    bool relayOnly;                             /**< reached through relays only, the description names no endpoint of it */
+    CORE::CString m_id;
+    CORE::CString m_name;
+    TLobbyMemberRole m_role;
+    Int32 m_slot;                                 /**< -1 for none */
+    CORE::CString::StringVector m_endpoints;      /**< URI strings such as tcp://host:port */
+    CORE::CString m_publicKey;                    /**< the member's identity key in hex, empty when it proved none */
+    CORE::CValueList m_integrity;                 /**< what the member's CIClientIntegrity reported: file -> hash; the game decides on it */
+    bool m_relayOnly;                             /**< reached through relays only, the description names no endpoint of it */
 
     CLaunchMember( void );
 
@@ -99,26 +99,26 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLaunchDescription : public CORE::CIDataNodeSer
 
     typedef GUCEF::vector< CLaunchMember > TMemberVector;
 
-    CORE::CString gameId;
-    CORE::CString gameVersion;
-    CORE::CString lobbyId;
-    CORE::CString sessionName;
-    TGameTopology topology;
-    CORE::CString serverMemberId;               /**< CLIENT_SERVER: the member that serves */
-    CORE::CString sequencerMemberId;            /**< PEER_TO_PEER: the member that orders */
-    TMemberVector members;
-    CORE::CValueList settings;
-    CLobbyState::TSlotVector slots;
-    CORE::CString localMemberId;
-    CORE::CString token;                        /**< signed for the local member */
-    CORE::CString relay;                        /**< the relay service of the lobby server (udp://host:port?key=..&policy=..: its key and the hash of its policy), a fallback */
-    bool spectator;
-    CORE::CString serverPublicKey;              /**< the lobby server's Ed25519 key in hex: the tokens are signed with it, no member can make one */
-    DRN::CDRNSecurityPolicy securityPolicy;     /**< the policy of the game, which every node and the session use; the tokens carry its hash */
-    CORE::CString::StringVector relays;         /**< every relay the game can use, in the form of 'relay', which is the first of them */
-    bool allowRelayOnly;                        /**< members of the session may be relay-only */
-    DRN::CDRNLeaderElectionSettings leaderElection; /**< how the game goes on without its host */
-    UInt32 hostPeerId;                          /**< the peer id of the host in the game session: 1 until the leadership moved */
+    CORE::CString m_gameId;
+    CORE::CString m_gameVersion;
+    CORE::CString m_lobbyId;
+    CORE::CString m_sessionName;
+    TGameTopology m_topology;
+    CORE::CString m_serverMemberId;               /**< CLIENT_SERVER: the member that serves */
+    CORE::CString m_sequencerMemberId;            /**< PEER_TO_PEER: the member that orders */
+    TMemberVector m_members;
+    CORE::CValueList m_settings;
+    CLobbyState::TSlotVector m_slots;
+    CORE::CString m_localMemberId;
+    CORE::CString m_token;                        /**< signed for the local member */
+    CORE::CString m_relay;                        /**< the relay service of the lobby server (udp://host:port?key=..&policy=..: its key and the hash of its policy), a fallback */
+    bool m_spectator;
+    CORE::CString m_serverPublicKey;              /**< the lobby server's Ed25519 key in hex: the tokens are signed with it, no member can make one */
+    DRN::CDRNSecurityPolicy m_securityPolicy;     /**< the policy of the game, which every node and the session use; the tokens carry its hash */
+    CORE::CString::StringVector m_relays;         /**< every relay the game can use, in the form of 'relay', which is the first of them */
+    bool m_allowRelayOnly;                        /**< members of the session may be relay-only */
+    DRN::CDRNLeaderElectionSettings m_leaderElection; /**< how the game goes on without its host */
+    UInt32 m_hostPeerId;                          /**< the peer id of the host in the game session: 1 until the leadership moved */
 
     CLaunchDescription( void );
 

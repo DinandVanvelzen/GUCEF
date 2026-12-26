@@ -100,8 +100,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyVoteEventData : public CORE::CICloneable
 {
     public:
 
-    CLobbyVote vote;
-    bool passed;            /**< VoteEndedEvent: whether the vote passed */
+    CLobbyVote m_vote;
+    bool m_passed;            /**< VoteEndedEvent: whether the vote passed */
 
     CLobbyVoteEventData( void );
 
@@ -119,8 +119,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRefusalEventData : public CORE::CICloneab
 {
     public:
 
-    CORE::CString what;     /**< the request: "setting", "proposal", "vote", "slot", "faction", "colour", "slotKind", "ready", "spectator", "kick", "transferBoss", "start", "forceStart" */
-    CORE::CString reason;
+    CORE::CString m_what;     /**< the request: "setting", "proposal", "vote", "slot", "faction", "colour", "slotKind", "ready", "spectator", "kick", "transferBoss", "start", "forceStart" */
+    CORE::CString m_reason;
 
     CLobbyRefusalEventData( void );
 
@@ -138,9 +138,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyWitnessVoteEventData : public CORE::CIClo
 {
     public:
 
-    UInt32 term;
-    CORE::CString digest;       /**< hex, as asked about */
-    bool isGiven;               /**< whether the witness gave its vote */
+    UInt32 m_term;
+    CORE::CString m_digest;       /**< hex, as asked about */
+    bool m_isGiven;               /**< whether the witness gave its vote */
 
     CLobbyWitnessVoteEventData( void );
 

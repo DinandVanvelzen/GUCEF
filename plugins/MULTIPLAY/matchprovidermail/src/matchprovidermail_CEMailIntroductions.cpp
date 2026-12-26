@@ -1201,13 +1201,13 @@ CEMailIntroductions::CancelInbound( const CORE::CString& matchId, const MULTIPLA
 
     // the creator named in the request is the only one who cancels, and the signature has the match id as context
     MULTIPLAY::CMatchInfo creatorOnly;
-    creatorOnly.matchId = matchId;
-    creatorOnly.creatorUserId = MULTIPLAY::CPlayerIdentity::MakeUserIdFromHex( intro->request.creatorPublicKey );
+    creatorOnly.m_matchId = matchId;
+    creatorOnly.m_creatorUserId = MULTIPLAY::CPlayerIdentity::MakeUserIdFromHex( intro->request.creatorPublicKey );
     MULTIPLAY::CMatchParticipant creator;
-    creator.userId = creatorOnly.creatorUserId;
+    creator.userId = creatorOnly.m_creatorUserId;
     creator.publicKey = intro->request.creatorPublicKey;
-    creatorOnly.participants.push_back( creator );
-    if ( MULTIPLAY::MATCHDECISION_CANCEL != cancel.kind || cancel.matchId != matchId || cancel.proposerUserId != creatorOnly.creatorUserId || !cancel.VerifySignature( creatorOnly ) )
+    creatorOnly.m_participants.push_back( creator );
+    if ( MULTIPLAY::MATCHDECISION_CANCEL != cancel.kind || cancel.matchId != matchId || cancel.proposerUserId != creatorOnly.m_creatorUserId || !cancel.VerifySignature( creatorOnly ) )
         return MAILINTRORESULT_BAD_SIGNATURE;
     intro->status = CEMailInboundIntro::STATUS_CANCELLED;
     ChangedState();

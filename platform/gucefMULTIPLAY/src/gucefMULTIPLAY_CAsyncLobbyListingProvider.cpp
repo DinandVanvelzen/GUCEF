@@ -79,7 +79,7 @@ CAsyncLobbyListingProvider::Synchronize( void )
     {
         if ( !GetFilter().Matches( rows[ i ] ) )
             continue;
-        keep.insert( rows[ i ].listingId );
+        keep.insert( rows[ i ].m_listingId );
         if ( !UpsertListing( rows[ i ] ) )
             return;
     }

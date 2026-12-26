@@ -53,14 +53,14 @@ bool
 SameMember( const CLobbyMember& a, const CLobbyMember& b )
 {GUCEF_TRACE;
 
-    return a.id == b.id && a.name == b.name && a.role == b.role && a.ready == b.ready && a.slot == b.slot && a.statusText == b.statusText;
+    return a.m_id == b.m_id && a.m_name == b.m_name && a.m_role == b.m_role && a.m_ready == b.m_ready && a.m_slot == b.m_slot && a.m_statusText == b.m_statusText;
 }
 
 bool
 SameSlot( const CLobbySlot& a, const CLobbySlot& b )
 {GUCEF_TRACE;
 
-    return a.index == b.index && a.team == b.team && a.faction == b.faction && a.colour == b.colour && a.kind == b.kind && a.aiType == b.aiType && a.memberId == b.memberId;
+    return a.m_index == b.m_index && a.m_team == b.m_team && a.m_faction == b.m_faction && a.m_colour == b.m_colour && a.m_kind == b.m_kind && a.m_aiType == b.m_aiType && a.m_memberId == b.m_memberId;
 }
 
 bool
@@ -136,23 +136,23 @@ CAsyncLobby::CollectChanges( const CAsyncLobbyView& before, const CAsyncLobbyVie
 
     const CLobbyState& a = before.state;
     const CLobbyState& b = after.state;
-    if ( a.phase != b.phase || a.name != b.name )
+    if ( a.m_phase != b.m_phase || a.m_name != b.m_name )
         paths.push_back( "phase" );
-    if ( a.bossId != b.bossId || before.localMemberId != after.localMemberId )
+    if ( a.m_bossId != b.m_bossId || before.localMemberId != after.localMemberId )
         paths.push_back( "boss" );
-    bool membersChanged = a.members.size() != b.members.size();
-    for ( size_t i=0; !membersChanged && i<a.members.size(); ++i )
-        membersChanged = !SameMember( a.members[ i ], b.members[ i ] );
+    bool membersChanged = a.m_members.size() != b.m_members.size();
+    for ( size_t i=0; !membersChanged && i<a.m_members.size(); ++i )
+        membersChanged = !SameMember( a.m_members[ i ], b.m_members[ i ] );
     if ( membersChanged )
         paths.push_back( "members" );
-    bool slotsChanged = a.slots.size() != b.slots.size();
-    for ( size_t i=0; !slotsChanged && i<a.slots.size(); ++i )
-        slotsChanged = !SameSlot( a.slots[ i ], b.slots[ i ] );
+    bool slotsChanged = a.m_slots.size() != b.m_slots.size();
+    for ( size_t i=0; !slotsChanged && i<a.m_slots.size(); ++i )
+        slotsChanged = !SameSlot( a.m_slots[ i ], b.m_slots[ i ] );
     if ( slotsChanged )
         paths.push_back( "slots" );
-    if ( !SameSettings( a.settings, b.settings ) )
+    if ( !SameSettings( a.m_settings, b.m_settings ) )
         paths.push_back( "settings" );
-    if ( a.activeVote.id != b.activeVote.id || a.activeVote.yes != b.activeVote.yes || a.activeVote.no != b.activeVote.no || a.activeVote.needed != b.activeVote.needed )
+    if ( a.m_activeVote.m_id != b.m_activeVote.m_id || a.m_activeVote.m_yes != b.m_activeVote.m_yes || a.m_activeVote.m_no != b.m_activeVote.m_no || a.m_activeVote.m_needed != b.m_activeVote.m_needed )
         paths.push_back( "vote" );
     if ( !SamePresentation( before.presentation, after.presentation ) )
         paths.push_back( "presentation" );
@@ -184,7 +184,7 @@ CAsyncLobby::Update( void )
         CollectChanges( m_view, view, paths );
     else
         paths.push_back( "state" );
-    const CLobbyVote before = m_view.state.activeVote;
+    const CLobbyVote before = m_view.state.m_activeVote;
     const bool hadView = m_hasView;
     const CLobbyState previous = m_view.state;
     m_view = view;
@@ -193,17 +193,17 @@ CAsyncLobby::Update( void )
     // the members that came and went
     if ( hadView )
     {
-        for ( size_t i=0; i<m_view.state.members.size(); ++i )
-            if ( GUCEF_NULL == previous.FindMember( m_view.state.members[ i ].id ) )
+        for ( size_t i=0; i<m_view.state.m_members.size(); ++i )
+            if ( GUCEF_NULL == previous.FindMember( m_view.state.m_members[ i ].m_id ) )
             {
-                TMemberEventData member( m_view.state.members[ i ].id );
+                TMemberEventData member( m_view.state.m_members[ i ].m_id );
                 if ( !NotifyObservers( MemberJoinedEvent, &member ) )
                     return;
             }
-        for ( size_t i=0; i<previous.members.size(); ++i )
-            if ( GUCEF_NULL == m_view.state.FindMember( previous.members[ i ].id ) )
+        for ( size_t i=0; i<previous.m_members.size(); ++i )
+            if ( GUCEF_NULL == m_view.state.FindMember( previous.m_members[ i ].m_id ) )
             {
-                TMemberEventData member( previous.members[ i ].id );
+                TMemberEventData member( previous.m_members[ i ].m_id );
                 if ( !NotifyObservers( MemberLeftEvent, &member ) )
                     return;
             }
@@ -217,15 +217,15 @@ CAsyncLobby::Update( void )
     }
 
     // a vote that began and one that ended
-    if ( hadView && before.IsActive() && ( !m_view.state.activeVote.IsActive() || m_view.state.activeVote.id != before.id ) )
+    if ( hadView && before.IsActive() && ( !m_view.state.m_activeVote.IsActive() || m_view.state.m_activeVote.m_id != before.m_id ) )
     {
         CLobbyVoteEventData ended( before, m_view.lastVotePassed );
         if ( !NotifyObservers( VoteEndedEvent, &ended ) )
             return;
     }
-    if ( m_view.state.activeVote.IsActive() && ( !hadView || !before.IsActive() || m_view.state.activeVote.id != before.id ) )
+    if ( m_view.state.m_activeVote.IsActive() && ( !hadView || !before.IsActive() || m_view.state.m_activeVote.m_id != before.m_id ) )
     {
-        CLobbyVoteEventData started( m_view.state.activeVote, false );
+        CLobbyVoteEventData started( m_view.state.m_activeVote, false );
         if ( !NotifyObservers( VoteStartedEvent, &started ) )
             return;
     }

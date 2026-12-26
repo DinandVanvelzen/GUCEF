@@ -112,7 +112,7 @@ PerformLobbySettingsPanelFormTests( void )
 
         CLobbyFixture fixture;
         GAMEGUI::CLobbySettingsPanelForm panel;
-        panel.SetSchema( fixture.params.schema );
+        panel.SetSchema( fixture.params.m_schema );
         ASSERT_TRUE( 6 == panel.GetSettingCount() && GUCEF_NULL == panel.GetControl( "map" ) );     // not built yet
         ASSERT_TRUE( panel.Build( MakeHolder( context, "Holder" ) ) );
 
@@ -182,12 +182,12 @@ PerformLobbySettingsPanelFormTests( void )
         for ( UInt32 i=0; i<5; ++i )
         {
             MULTIPLAY::CLobbySettingDef setting;
-            setting.key = keys[ i ];
-            setting.group = groups[ i ];
-            setting.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
-            setting.defaultValue = CORE::CString( keys[ i ] ) + "=1;";
+            setting.m_key = keys[ i ];
+            setting.m_group = groups[ i ];
+            setting.m_type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+            setting.m_defaultValue = CORE::CString( keys[ i ] ) + "=1;";
             if ( 1 == i || i > 2 )
-                setting.uiHint = MULTIPLAY::CLobbySettingDef::HiddenUiHint;
+                setting.m_uiHint = MULTIPLAY::CLobbySettingDef::HiddenUiHint;
             schema.AddSetting( setting );
         }
         GAMEGUI::CLobbySettingsPanelForm panel;
@@ -231,7 +231,7 @@ PerformLobbySettingsPanelFormTests( void )
 
         CLobbyFixture fixture;
         GAMEGUI::CLobbySettingsPanelForm panel;
-        panel.SetSchema( fixture.params.schema );
+        panel.SetSchema( fixture.params.m_schema );
         ASSERT_TRUE( panel.Build( MakeHolder( context, "Holder" ) ) );
         CSettingRecorder recorder( &panel );
 
@@ -273,9 +273,9 @@ PerformLobbySettingsPanelFormTests( void )
         // a schema of another game replaces the controls
         MULTIPLAY::CLobbySettingsSchema other;
         MULTIPLAY::CLobbySettingDef lives;
-        lives.key = "lives";
-        lives.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        lives.defaultValue = "3";
+        lives.m_key = "lives";
+        lives.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        lives.m_defaultValue = "3";
         other.AddSetting( lives );
         panel.SetSchema( other );
         ASSERT_TRUE( 1 == panel.GetSettingCount() && GUCEF_NULL == panel.GetControl( "map" ) && GUCEF_NULL != panel.GetControl( "lives" ) );
@@ -330,11 +330,11 @@ PerformLobbySettingsPanelFormTests( void )
         // when the lobby is not open any more nobody changes anything
         ASSERT_TRUE( fixture.AllReady() );
         ASSERT_TRUE( fixture.alice->RequestStart() );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().phase );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_COUNTDOWN == fixture.alice->GetState().m_phase );
         for ( UInt32 i=0; i<6; ++i )
             ASSERT_FALSE( bossPanel.IsSettingEditable( keys[ i ] ) || playerPanel.IsSettingEditable( keys[ i ] ) );
         PumpFor( 300 );
-        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_IN_GAME == fixture.alice->GetState().phase );
+        ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_IN_GAME == fixture.alice->GetState().m_phase );
         ASSERT_FALSE( bossPanel.IsSettingEditable( "map" ) );
     }
     catch ( ... )
@@ -370,18 +370,18 @@ PerformLobbySettingsPanelFormTests( void )
 
         // the boss sets the vote setting directly
         bossPanel.GetControl( "speed" )->ChangeValueByUser( "Value", "2" );
-        ASSERT_TRUE( "2" == fixture.alice->GetState().GetSetting( "speed" ) && !bossRecorder.proposed && !fixture.alice->GetState().activeVote.IsActive() );
+        ASSERT_TRUE( "2" == fixture.alice->GetState().GetSetting( "speed" ) && !bossRecorder.proposed && !fixture.alice->GetState().m_activeVote.IsActive() );
         ASSERT_TRUE( "2" == playerPanel.GetValue( "speed" ) );
 
         // a player proposes: a vote starts, the setting and the control stay as they were
         playerPanel.GetControl( "speed" )->ChangeValueByUser( "Value", "4" );
         ASSERT_TRUE( 1 == playerRecorder.count && "speed" == playerRecorder.key && "4" == playerRecorder.value && playerRecorder.proposed );
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() && "speed" == fixture.alice->GetState().activeVote.key && "4" == fixture.alice->GetState().activeVote.value );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() && "speed" == fixture.alice->GetState().m_activeVote.m_key && "4" == fixture.alice->GetState().m_activeVote.m_value );
         ASSERT_TRUE( "2" == fixture.alice->GetState().GetSetting( "speed" ) && "2" == playerPanel.GetValue( "speed" ) && "2" == bossPanel.GetValue( "speed" ) );
 
         // the other player agrees: it passes and every panel shows it
-        ASSERT_TRUE( fixture.carol->Vote( fixture.alice->GetState().activeVote.id, true ) );
-        ASSERT_TRUE( !fixture.alice->GetState().activeVote.IsActive() && "4" == fixture.alice->GetState().GetSetting( "speed" ) );
+        ASSERT_TRUE( fixture.carol->Vote( fixture.alice->GetState().m_activeVote.m_id, true ) );
+        ASSERT_TRUE( !fixture.alice->GetState().m_activeVote.IsActive() && "4" == fixture.alice->GetState().GetSetting( "speed" ) );
         ASSERT_TRUE( "4" == playerPanel.GetValue( "speed" ) && "4" == bossPanel.GetValue( "speed" ) );
 
         // a flag anyone may set
@@ -425,48 +425,48 @@ PerformLobbySettingsPanelFormTests( void )
 
         MULTIPLAY::CLobbySettingsSchema schema;
         MULTIPLAY::CLobbySettingDef timer;
-        timer.key = "timer";
-        timer.label = "Turn timer";
-        timer.type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
-        timer.defaultValue = "true";
+        timer.m_key = "timer";
+        timer.m_label = "Turn timer";
+        timer.m_type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
+        timer.m_defaultValue = "true";
         schema.AddSetting( timer );
         MULTIPLAY::CLobbySettingDef seconds;
-        seconds.key = "seconds";
-        seconds.label = "Seconds per turn";
-        seconds.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        seconds.hasRange = true;
-        seconds.minValue = 15;
-        seconds.maxValue = 3600;
-        seconds.step = 5;
-        seconds.defaultValue = "180";
-        seconds.unit = "s";
-        seconds.enabledByKey = "timer";
-        seconds.enabledByValue = "true";
+        seconds.m_key = "seconds";
+        seconds.m_label = "Seconds per turn";
+        seconds.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        seconds.m_hasRange = true;
+        seconds.m_minValue = 15;
+        seconds.m_maxValue = 3600;
+        seconds.m_step = 5;
+        seconds.m_defaultValue = "180";
+        seconds.m_unit = "s";
+        seconds.m_enabledByKey = "timer";
+        seconds.m_enabledByValue = "true";
         schema.AddSetting( seconds );
         MULTIPLAY::CLobbySettingDef mode;
-        mode.key = "mode";
-        mode.label = "Mode";
-        mode.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-        mode.options.push_back( "plain" );
-        mode.options.push_back( "bonus" );
-        mode.defaultValue = "plain";
-        mode.unit = "x";
+        mode.m_key = "mode";
+        mode.m_label = "Mode";
+        mode.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+        mode.m_options.push_back( "plain" );
+        mode.m_options.push_back( "bonus" );
+        mode.m_defaultValue = "plain";
+        mode.m_unit = "x";
         schema.AddSetting( mode );
         MULTIPLAY::CLobbySettingDef bonus;
-        bonus.key = "bonus";
-        bonus.label = "Bonus";
-        bonus.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
-        bonus.defaultValue = "gold";
-        bonus.unit = "pts";
-        bonus.enabledByKey = "mode";
-        bonus.enabledByValue = "bonus";
+        bonus.m_key = "bonus";
+        bonus.m_label = "Bonus";
+        bonus.m_type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+        bonus.m_defaultValue = "gold";
+        bonus.m_unit = "pts";
+        bonus.m_enabledByKey = "mode";
+        bonus.m_enabledByValue = "bonus";
         schema.AddSetting( bonus );
         MULTIPLAY::CLobbySettingDef stray;
-        stray.key = "stray";
-        stray.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        stray.defaultValue = "1";
-        stray.enabledByKey = "nosuch";
-        stray.enabledByValue = "true";
+        stray.m_key = "stray";
+        stray.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        stray.m_defaultValue = "1";
+        stray.m_enabledByKey = "nosuch";
+        stray.m_enabledByValue = "true";
         schema.AddSetting( stray );
 
         GAMEGUI::CLobbySettingsPanelForm panel;
@@ -556,26 +556,26 @@ PerformLobbySettingsPanelFormTests( void )
 
         CLobbyFixture fixture;
         MULTIPLAY::CLobbySettingDef timer;
-        timer.key = "timer";
-        timer.label = "Turn timer";
-        timer.type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
-        timer.defaultValue = "true";
-        timer.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
-        fixture.params.schema.AddSetting( timer );
+        timer.m_key = "timer";
+        timer.m_label = "Turn timer";
+        timer.m_type = MULTIPLAY::CLobbySettingDef::TYPE_BOOL;
+        timer.m_defaultValue = "true";
+        timer.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
+        fixture.params.m_schema.AddSetting( timer );
         MULTIPLAY::CLobbySettingDef seconds;
-        seconds.key = "seconds";
-        seconds.label = "Seconds per turn";
-        seconds.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        seconds.hasRange = true;
-        seconds.minValue = 15;
-        seconds.maxValue = 3600;
-        seconds.step = 5;
-        seconds.defaultValue = "180";
-        seconds.unit = "s";
-        seconds.enabledByKey = "timer";
-        seconds.enabledByValue = "true";
-        seconds.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
-        fixture.params.schema.AddSetting( seconds );
+        seconds.m_key = "seconds";
+        seconds.m_label = "Seconds per turn";
+        seconds.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        seconds.m_hasRange = true;
+        seconds.m_minValue = 15;
+        seconds.m_maxValue = 3600;
+        seconds.m_step = 5;
+        seconds.m_defaultValue = "180";
+        seconds.m_unit = "s";
+        seconds.m_enabledByKey = "timer";
+        seconds.m_enabledByValue = "true";
+        seconds.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
+        fixture.params.m_schema.AddSetting( seconds );
         ASSERT_TRUE( fixture.Setup() );
 
         GAMEGUI::CLobbySettingsPanelForm bossPanel;
@@ -607,9 +607,9 @@ PerformLobbySettingsPanelFormTests( void )
         ASSERT_TRUE( "true" == fixture.alice->GetState().GetSetting( "timer" ) );
         ASSERT_TRUE( bossPanel.IsSettingEditable( "seconds" ) && playerPanel.IsSettingEditable( "seconds" ) );
         ClickWidget( context, playerPanel.GetControl( "timer" ) );
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() && "timer" == fixture.alice->GetState().activeVote.key );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() && "timer" == fixture.alice->GetState().m_activeVote.m_key );
         ASSERT_TRUE( bossPanel.IsSettingEditable( "seconds" ) && playerPanel.IsSettingEditable( "seconds" ) );
-        ASSERT_TRUE( fixture.carol->Vote( fixture.alice->GetState().activeVote.id, true ) );
+        ASSERT_TRUE( fixture.carol->Vote( fixture.alice->GetState().m_activeVote.m_id, true ) );
         ASSERT_TRUE( "false" == fixture.alice->GetState().GetSetting( "timer" ) );
         ASSERT_FALSE( bossPanel.IsSettingEditable( "seconds" ) || playerPanel.IsSettingEditable( "seconds" ) );
         ASSERT_TRUE( "60" == bossPanel.GetValue( "seconds" ) );
@@ -635,19 +635,19 @@ PerformLobbySettingsPanelFormTests( void )
 
         MULTIPLAY::CLobbySettingsSchema schema;
         MULTIPLAY::CLobbySettingDef limit;
-        limit.key = "turnMinutes";
-        limit.label = "Time for a turn (0: no limit)";
-        limit.type = MULTIPLAY::CLobbySettingDef::TYPE_DURATION;
-        limit.hasRange = true;
-        limit.minValue = 0;
-        limit.maxValue = 86400;
-        limit.step = 1;
-        limit.defaultValue = "720";
-        limit.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
+        limit.m_key = "turnMinutes";
+        limit.m_label = "Time for a turn (0: no limit)";
+        limit.m_type = MULTIPLAY::CLobbySettingDef::TYPE_DURATION;
+        limit.m_hasRange = true;
+        limit.m_minValue = 0;
+        limit.m_maxValue = 86400;
+        limit.m_step = 1;
+        limit.m_defaultValue = "720";
+        limit.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_ANY;
         schema.AddSetting( limit );
         MULTIPLAY::CLobbySettingDef name;
-        name.key = "motd";
-        name.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+        name.m_key = "motd";
+        name.m_type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
         schema.AddSetting( name );
 
         GAMEGUI::CLobbySettingsPanelForm panel;

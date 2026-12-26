@@ -150,8 +150,8 @@ PerformEosLobbyRulesTests( void )
 
             ASSERT_TRUE( pair.guest->SetSetting( "speed", "5" ) );
             ASSERT_TRUE( PumpUntilCount( pair.hostEvents.votesStarted, 1 ) && PumpUntilCount( pair.guestEvents.votesStarted, 1 ) );
-            ASSERT_TRUE( pair.host->GetState().activeVote.IsActive() && pair.host->GetState().activeVote.proposer == fixture[ 1 ].peer.puid );
-            ASSERT_TRUE( "speed" == pair.host->GetState().activeVote.key && "5" == pair.host->GetState().activeVote.value );
+            ASSERT_TRUE( pair.host->GetState().m_activeVote.IsActive() && pair.host->GetState().m_activeVote.m_proposer == fixture[ 1 ].peer.puid );
+            ASSERT_TRUE( "speed" == pair.host->GetState().m_activeVote.m_key && "5" == pair.host->GetState().m_activeVote.m_value );
             ASSERT_TRUE( pair.host->GetState().GetSetting( "speed" ) == "3" );
 
             ASSERT_TRUE( pair.host->Vote( pair.hostEvents.lastVoteId, true ) );
@@ -159,7 +159,7 @@ PerformEosLobbyRulesTests( void )
             ASSERT_TRUE( PumpUntil( passed ) );
             ASSERT_TRUE( PumpUntilCount( pair.hostEvents.votesEnded, 1 ) && PumpUntilCount( pair.guestEvents.votesEnded, 1 ) );
             ASSERT_TRUE( pair.hostEvents.lastVotePassed && pair.guestEvents.lastVotePassed );
-            ASSERT_TRUE( !pair.guest->GetState().activeVote.IsActive() && pair.host->GetState().GetSetting( "speed" ) == "5" );
+            ASSERT_TRUE( !pair.guest->GetState().m_activeVote.IsActive() && pair.host->GetState().GetSetting( "speed" ) == "5" );
 
             // and a vote that is voted down changes nothing
             ASSERT_TRUE( pair.guest->ProposeSetting( "speed", "2" ) );
@@ -203,14 +203,14 @@ PerformEosLobbyRulesTests( void )
                 virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE
                 {
                     const MULTIPLAY::CLobbySlot* slot = lobby->GetState().FindSlotOfMember( memberId );
-                    return GUCEF_NULL != slot && 3 == slot->index && slot->faction == faction;
+                    return GUCEF_NULL != slot && 3 == slot->m_index && slot->m_faction == faction;
                 }
             };
             CSlotOf guestSlot( pair.host, guestId, "core" );
             CSlotOf guestSlotAsSeen( pair.guest, guestId, "core" );
             ASSERT_TRUE( PumpUntil( guestSlot ) && PumpUntil( guestSlotAsSeen ) );
             ASSERT_TRUE( pair.hostEvents.HasPath( "slots" ) && pair.guestEvents.HasPath( "slots" ) );
-            ASSERT_TRUE( pair.guest->GetState().FindSlotOfMember( hostId )->colour == "red" );
+            ASSERT_TRUE( pair.guest->GetState().FindSlotOfMember( hostId )->m_colour == "red" );
 
             // red is taken
             ASSERT_TRUE( pair.guest->SetColour( "red" ) );
@@ -357,7 +357,7 @@ PerformEosLobbyRulesTests( void )
             ASSERT_TRUE( !newcomer.IsNULL() );
             CMemberCount three2( pair.guest, 3 );
             ASSERT_TRUE( PumpUntil( three2 ) );
-            ASSERT_TRUE( newcomer->GetState().GetSetting( "map" ) == "ice" && newcomer->GetState().bossId == guestId );
+            ASSERT_TRUE( newcomer->GetState().GetSetting( "map" ) == "ice" && newcomer->GetState().m_bossId == guestId );
 
             // the new owner can still start with the rules of the lobby
             ASSERT_TRUE( third->SetReady( true ) );
@@ -401,7 +401,7 @@ PerformEosLobbyRulesTests( void )
             ASSERT_TRUE( Eos( pair.guest ).IsOwner() && !Eos( pair.host ).IsOwner() && !pair.host->IsBoss() && pair.guest->IsBoss() );
             ASSERT_TRUE( pair.hostEvents.HasPath( "boss" ) );
             ASSERT_TRUE( 1 == fixture[ 0 ].peer.promoteCalls );
-            ASSERT_TRUE( 2 == pair.host->GetState().members.size() && 2 == pair.guest->GetState().members.size() );
+            ASSERT_TRUE( 2 == pair.host->GetState().m_members.size() && 2 == pair.guest->GetState().m_members.size() );
 
             // the new boss decides, the old one asks
             ASSERT_TRUE( pair.guest->SetSetting( "map", "ice" ) );
@@ -417,7 +417,7 @@ PerformEosLobbyRulesTests( void )
             ASSERT_TRUE( pair.guest->TransferBoss( hostId ) );
             CRefused promoteRefused( pair.guestEvents, 2 );
             ASSERT_TRUE( PumpUntil( promoteRefused ) );
-            ASSERT_TRUE( Eos( pair.guest ).IsOwner() && pair.guest->GetState().bossId == guestId );
+            ASSERT_TRUE( Eos( pair.guest ).IsOwner() && pair.guest->GetState().m_bossId == guestId );
         }
         catch ( ... )
         {
@@ -430,7 +430,7 @@ PerformEosLobbyRulesTests( void )
         {
             CEosFixture fixture( 3 );
             MULTIPLAY::CLobbyCreateParams params = CEosFixture::MakeParams( "Secret place" );
-            params.password = "open sesame";
+            params.m_password = "open sesame";
             MULTIPLAY::CILobbyPtr host = fixture[ 0 ].Create( params );
             REQUIRE_TRUE( !host.IsNULL() );
             CORE::CString lobbyId = LobbyIdOf( host );
@@ -446,7 +446,7 @@ PerformEosLobbyRulesTests( void )
             ASSERT_TRUE( wrong.IsNULL() && fixture[ 1 ].reason.HasSubstr( "password is wrong" ) >= 0 );
             CEosMembers aloneAgain( fixture.world, lobbyId, 1 );
             ASSERT_TRUE( PumpUntil( aloneAgain ) );
-            ASSERT_TRUE( 1 == host->GetState().members.size() );
+            ASSERT_TRUE( 1 == host->GetState().m_members.size() );
             fixture.world.FindLobby( lobbyId )->rejoinAfterKickRequiresInvite = false;
 
             // the right one
@@ -470,7 +470,7 @@ PerformEosLobbyRulesTests( void )
             ASSERT_TRUE( PumpUntil( three, 1000 ) );
             CEosMembers backToTwo( fixture.world, lobbyId, 2 );
             ASSERT_TRUE( PumpUntil( backToTwo, 3000 ) );
-            ASSERT_TRUE( 2 == host->GetState().members.size() );
+            ASSERT_TRUE( 2 == host->GetState().m_members.size() );
 
             // a lobby with a password ends with its owner: EOS does not pass it on, the successor would not know the password
             CLobbyRecorder memberEvents;
@@ -528,17 +528,17 @@ PerformEosLobbyRulesTests( void )
             own.setMemberAttributes.push_back( CEosLobbyCodec::MakeString( "rdy", "no:way" ) );
             REQUIRE_TRUE( shim.updateLobby( shim.context, 9102, &own ) );
             PumpFor( 60 );
-            ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_OPEN == pair.host->GetState().phase && MULTIPLAY::LOBBYPHASE_OPEN == pair.guest->GetState().phase );
-            ASSERT_TRUE( 2 == pair.host->GetState().members.size() && !pair.host->GetState().FindMember( fixture[ 1 ].peer.puid )->ready );
+            ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_OPEN == pair.host->GetState().m_phase && MULTIPLAY::LOBBYPHASE_OPEN == pair.guest->GetState().m_phase );
+            ASSERT_TRUE( 2 == pair.host->GetState().m_members.size() && !pair.host->GetState().FindMember( fixture[ 1 ].peer.puid )->m_ready );
             ASSERT_TRUE( 0 == pair.hostEvents.launches && 0 == pair.guestEvents.launches && 0 == pair.hostEvents.refusals );
-            ASSERT_TRUE( pair.host->GetState().name == "Fake lobby" );
+            ASSERT_TRUE( pair.host->GetState().m_name == "Fake lobby" );
 
             // a backend that let somebody else write the lobby: the data does not carry the stamp of the owner, nobody takes it
             SEosAttribute stamp = CEosLobbyCodec::MakeString( CEosLobbyCodec::KeyStamp, fixture[ 1 ].peer.puid );
             SEosAttribute name = CEosLobbyCodec::MakeString( CEosLobbyCodec::KeyName, "Forged lobby" );
             REQUIRE_TRUE( fixture.world.ForgeLobbyAttribute( lobbyId, name ) && fixture.world.ForgeLobbyAttribute( lobbyId, stamp ) );
             PumpFor( 60 );
-            ASSERT_TRUE( pair.guest->GetState().name == "Fake lobby" );
+            ASSERT_TRUE( pair.guest->GetState().m_name == "Fake lobby" );
             MULTIPLAY::CGameListingFilter filter;
             filter.gameId = "testgame";
             MULTIPLAY::CGameListingList list;
@@ -566,7 +566,7 @@ PerformEosLobbyRulesTests( void )
             ASSERT_TRUE( fixture.world.ForgeLobbyAttribute( lobbyId, CEosLobbyCodec::MakeString( "st_h", "0123456789abcdef" ) ) );
             ASSERT_TRUE( fixture.world.ForgeLobbyAttribute( lobbyId, CEosLobbyCodec::MakeInt( CEosLobbyCodec::KeyRevision, 777 ) ) );
             PumpFor( 60 );
-            ASSERT_TRUE( 2 == pair.guest->GetState().members.size() && "Fake lobby" == pair.guest->GetState().name );
+            ASSERT_TRUE( 2 == pair.guest->GetState().m_members.size() && "Fake lobby" == pair.guest->GetState().m_name );
 
             // and data nested far deeper than any lobby is
             CORE::CDataNode deep( "st" );
@@ -581,7 +581,7 @@ PerformEosLobbyRulesTests( void )
                 fixture.world.ForgeLobbyAttribute( lobbyId, blob[ i ] );
             fixture.world.ForgeLobbyAttribute( lobbyId, CEosLobbyCodec::MakeInt( CEosLobbyCodec::KeyRevision, 778 ) );
             PumpFor( 60 );
-            ASSERT_TRUE( 2 == pair.guest->GetState().members.size() && "Fake lobby" == pair.guest->GetState().name );
+            ASSERT_TRUE( 2 == pair.guest->GetState().m_members.size() && "Fake lobby" == pair.guest->GetState().m_name );
             ASSERT_TRUE( 0 == pair.guestEvents.closed );
         }
         catch ( ... )
@@ -615,8 +615,8 @@ PerformEosLobbyRulesTests( void )
             }
             PumpFor( 100 );
             // some were taken, the others refused with the reason, and the state stays consistent
-            ASSERT_TRUE( 2 == pair.host->GetState().members.size() );
-            ASSERT_TRUE( pair.guest->GetState().FindSlotOfMember( fixture[ 1 ].peer.puid )->colour == "red" );
+            ASSERT_TRUE( 2 == pair.host->GetState().m_members.size() );
+            ASSERT_TRUE( pair.guest->GetState().FindSlotOfMember( fixture[ 1 ].peer.puid )->m_colour == "red" );
         }
         catch ( ... )
         {
@@ -632,7 +632,7 @@ PerformEosLobbyRulesTests( void )
             REQUIRE_TRUE( MakePair( fixture, pair, CEosFixture::MakeParams() ) );
             ASSERT_FALSE( pair.guest->ReportPlayer( fixture[ 0 ].peer.puid, "cheating" ) );
             ASSERT_TRUE( pair.guestEvents.HasRefusal( "report" ) );
-            ASSERT_FALSE( fixture[ 0 ].service.GetCapabilities().chat );
+            ASSERT_FALSE( fixture[ 0 ].service.GetCapabilities().m_chat );
         }
         catch ( ... )
         {

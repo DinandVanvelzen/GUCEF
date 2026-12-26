@@ -207,16 +207,16 @@ inline MULTIPLAY::CMatchInfo
 MakeTestMatchInfo( const GUCEF::vector< MULTIPLAY::CPlayerIdentity >& identities, const char* title, bool allActive )
 {
     MULTIPLAY::CMatchInfo info;
-    info.matchId = MULTIPLAY::CMatchId::Generate();
-    info.title = title;
-    info.gameId = "testgame";
-    info.gameVersion = "1.0";
-    info.rulesetId = "standard";
-    info.contentHash = "00";
-    info.backend = "fake";
-    info.mode = MULTIPLAY::MATCHMODE_ASYNC;
-    info.status = MULTIPLAY::MATCHSTATUS_ACTIVE;
-    info.createdAt = 1700000000000LL;
+    info.m_matchId = MULTIPLAY::CMatchId::Generate();
+    info.m_title = title;
+    info.m_gameId = "testgame";
+    info.m_gameVersion = "1.0";
+    info.m_rulesetId = "standard";
+    info.m_contentHash = "00";
+    info.m_backend = "fake";
+    info.m_mode = MULTIPLAY::MATCHMODE_ASYNC;
+    info.m_status = MULTIPLAY::MATCHSTATUS_ACTIVE;
+    info.m_createdAt = 1700000000000LL;
     for ( size_t i=0; i<identities.size(); ++i )
     {
         MULTIPLAY::CMatchParticipant participant;
@@ -226,9 +226,9 @@ MakeTestMatchInfo( const GUCEF::vector< MULTIPLAY::CPlayerIdentity >& identities
         participant.publicKey = identities[ i ].publicKey;
         participant.status = ( 0 == i || allActive ) ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE : MULTIPLAY::MATCHPARTICIPANT_INVITED;
         participant.contact = identities[ i ].displayName + "@example.invalid";
-        info.participants.push_back( participant );
+        info.m_participants.push_back( participant );
     }
-    info.creatorUserId = identities[ 0 ].userId;
+    info.m_creatorUserId = identities[ 0 ].userId;
     return info;
 }
 
@@ -261,7 +261,7 @@ MakeTestPreview( const MULTIPLAY::CMatchInfo& info                ,
                  Int64 lastActivity                               )
 {
     MULTIPLAY::CMatchPreview preview;
-    preview.matchId = info.matchId;
+    preview.matchId = info.m_matchId;
     preview.revision = package.revision;
     preview.turn = package.revision;
     if ( GUCEF_NULL != nextHolder )

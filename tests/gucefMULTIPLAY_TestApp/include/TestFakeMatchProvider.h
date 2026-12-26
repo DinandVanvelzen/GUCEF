@@ -127,7 +127,7 @@ class CFakeMatchProvider : public MULTIPLAY::CIMatchProvider
     /** Puts a match at the provider the way another participant would have; nothing is announced until a refresh */
     void InjectMatch( const MULTIPLAY::CMatchInfo& info, const MULTIPLAY::CMatchPreview& preview, const MULTIPLAY::CMatchPackage& package )
     {
-        SMatch& match = m_matches[ info.matchId ];
+        SMatch& match = m_matches[ info.m_matchId ];
         match.info = info;
         match.packages.clear();
         match.previews.clear();
@@ -244,7 +244,7 @@ class CFakeMatchProvider : public MULTIPLAY::CIMatchProvider
         ++createCount;
         SPending op;
         op.kind = OP_CREATE;
-        op.matchId = record.info.matchId;
+        op.matchId = record.info.m_matchId;
         op.record = record;
         op.package = firstPackage;
         op.preview = firstPreview;

@@ -246,7 +246,7 @@ CAsyncLobbyService::GetCapabilities( void ) const
 {GUCEF_TRACE;
 
     CLobbyServiceCapabilities capabilities;
-    capabilities.voting = true;
+    capabilities.m_voting = true;
     return capabilities;
 }
 

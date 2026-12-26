@@ -98,25 +98,25 @@ static MULTIPLAY::CLaunchDescription
 MakeLaunch( bool withRelay )
 {
     MULTIPLAY::CLaunchDescription launch;
-    launch.gameId = "testgame";
-    launch.topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
-    launch.serverMemberId = "alice-id";
-    launch.localMemberId = "bob-id";
+    launch.m_gameId = "testgame";
+    launch.m_topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
+    launch.m_serverMemberId = "alice-id";
+    launch.m_localMemberId = "bob-id";
 
     MULTIPLAY::CLaunchMember server;
-    server.id = "alice-id";
-    server.name = "Alice";
-    server.endpoints.push_back( "udp://192.168.1.5:7777" );
-    server.endpoints.push_back( "tcp://192.168.1.5:7778" );
-    launch.members.push_back( server );
+    server.m_id = "alice-id";
+    server.m_name = "Alice";
+    server.m_endpoints.push_back( "udp://192.168.1.5:7777" );
+    server.m_endpoints.push_back( "tcp://192.168.1.5:7778" );
+    launch.m_members.push_back( server );
     MULTIPLAY::CLaunchMember client;
-    client.id = "bob-id";
-    client.name = "Bob";
-    client.endpoints.push_back( "udp://192.168.1.6:7777" );
-    launch.members.push_back( client );
+    client.m_id = "bob-id";
+    client.m_name = "Bob";
+    client.m_endpoints.push_back( "udp://192.168.1.6:7777" );
+    launch.m_members.push_back( client );
 
     if ( withRelay )
-        launch.relay = "tcp://relay.example.com:9000";
+        launch.m_relay = "tcp://relay.example.com:9000";
     return launch;
 }
 

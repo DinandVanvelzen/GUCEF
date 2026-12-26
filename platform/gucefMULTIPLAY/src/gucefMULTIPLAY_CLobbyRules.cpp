@@ -46,18 +46,18 @@ namespace MULTIPLAY {
 
 CLobbyRules::CLobbyRules( void )
     : CORE::CIConfigurable()
-    , minPlayers( 1 )
-    , maxPlayers( 0 )
-    , allowSpectators( true )
+    , m_minPlayers( 1 )
+    , m_maxPlayers( 0 )
+    , m_allowSpectators( true )
     , m_maxSpectators( 0 )
     , m_allowSpectatorsInProgress( true )
-    , requireAllReady( true )
-    , allowForceStart( false )
-    , startByVote( true )
-    , countdownInSecs( 5 )
-    , voteDurationInSecs( 30 )
-    , closeWhenHostLeaves( false )
-    , allowRelayOnly( true )
+    , m_requireAllReady( true )
+    , m_allowForceStart( false )
+    , m_startByVote( true )
+    , m_countdownInSecs( 5 )
+    , m_voteDurationInSecs( 30 )
+    , m_closeWhenHostLeaves( false )
+    , m_allowRelayOnly( true )
 {GUCEF_TRACE;
 
 }
@@ -66,18 +66,18 @@ CLobbyRules::CLobbyRules( void )
 
 CLobbyRules::CLobbyRules( const CLobbyRules& src )
     : CORE::CIConfigurable( src )
-    , minPlayers( src.minPlayers )
-    , maxPlayers( src.maxPlayers )
-    , allowSpectators( src.allowSpectators )
+    , m_minPlayers( src.m_minPlayers )
+    , m_maxPlayers( src.m_maxPlayers )
+    , m_allowSpectators( src.m_allowSpectators )
     , m_maxSpectators( src.m_maxSpectators )
     , m_allowSpectatorsInProgress( src.m_allowSpectatorsInProgress )
-    , requireAllReady( src.requireAllReady )
-    , allowForceStart( src.allowForceStart )
-    , startByVote( src.startByVote )
-    , countdownInSecs( src.countdownInSecs )
-    , voteDurationInSecs( src.voteDurationInSecs )
-    , closeWhenHostLeaves( src.closeWhenHostLeaves )
-    , allowRelayOnly( src.allowRelayOnly )
+    , m_requireAllReady( src.m_requireAllReady )
+    , m_allowForceStart( src.m_allowForceStart )
+    , m_startByVote( src.m_startByVote )
+    , m_countdownInSecs( src.m_countdownInSecs )
+    , m_voteDurationInSecs( src.m_voteDurationInSecs )
+    , m_closeWhenHostLeaves( src.m_closeWhenHostLeaves )
+    , m_allowRelayOnly( src.m_allowRelayOnly )
 {GUCEF_TRACE;
 
 }
@@ -97,18 +97,18 @@ CLobbyRules::operator=( const CLobbyRules& src )
 
     if ( &src != this )
     {
-        minPlayers = src.minPlayers;
-        maxPlayers = src.maxPlayers;
-        allowSpectators = src.allowSpectators;
+        m_minPlayers = src.m_minPlayers;
+        m_maxPlayers = src.m_maxPlayers;
+        m_allowSpectators = src.m_allowSpectators;
         m_maxSpectators = src.m_maxSpectators;
         m_allowSpectatorsInProgress = src.m_allowSpectatorsInProgress;
-        requireAllReady = src.requireAllReady;
-        allowForceStart = src.allowForceStart;
-        startByVote = src.startByVote;
-        countdownInSecs = src.countdownInSecs;
-        voteDurationInSecs = src.voteDurationInSecs;
-        closeWhenHostLeaves = src.closeWhenHostLeaves;
-        allowRelayOnly = src.allowRelayOnly;
+        m_requireAllReady = src.m_requireAllReady;
+        m_allowForceStart = src.m_allowForceStart;
+        m_startByVote = src.m_startByVote;
+        m_countdownInSecs = src.m_countdownInSecs;
+        m_voteDurationInSecs = src.m_voteDurationInSecs;
+        m_closeWhenHostLeaves = src.m_closeWhenHostLeaves;
+        m_allowRelayOnly = src.m_allowRelayOnly;
     }
     return *this;
 }
@@ -129,7 +129,7 @@ CLobbyRules::FindSettingDef( const CLobbySettingsSchema& schema, const CORE::CSt
     if ( slash <= 0 )
         return GUCEF_NULL;
     def = schema.FindSetting( key.CutChars( (UInt32) slash + 1, true ) );
-    if ( GUCEF_NULL == def || CLobbySettingDef::CHANGEPOLICY_OWNER != def->changePolicy )
+    if ( GUCEF_NULL == def || CLobbySettingDef::CHANGEPOLICY_OWNER != def->m_changePolicy )
         return GUCEF_NULL;
     ownerId = key.SubstrToIndex( (UInt32) slash, true );
     return def;
@@ -141,19 +141,19 @@ bool
 CLobbyRules::CheckJoin( const CLobbyState& state, bool asSpectator, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( LOBBYPHASE_CLOSED == state.phase )
+    if ( LOBBYPHASE_CLOSED == state.m_phase )
     {
         reason = "The lobby is closed";
         return false;
     }
     if ( asSpectator )
     {
-        if ( !allowSpectators )
+        if ( !m_allowSpectators )
         {
             reason = "The lobby does not allow spectators";
             return false;
         }
-        if ( !m_allowSpectatorsInProgress && LOBBYPHASE_OPEN != state.phase && LOBBYPHASE_COUNTDOWN != state.phase )
+        if ( !m_allowSpectatorsInProgress && LOBBYPHASE_OPEN != state.m_phase && LOBBYPHASE_COUNTDOWN != state.m_phase )
         {
             reason = "Spectators may not join while a session is in progress";
             return false;
@@ -165,12 +165,12 @@ CLobbyRules::CheckJoin( const CLobbyState& state, bool asSpectator, CORE::CStrin
         }
         return true;
     }
-    if ( LOBBYPHASE_OPEN != state.phase && LOBBYPHASE_COUNTDOWN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase && LOBBYPHASE_COUNTDOWN != state.m_phase )
     {
         reason = "The game is under way, it can only be joined as a spectator";
         return false;
     }
-    if ( 0 != maxPlayers && state.GetPlayerCount() >= maxPlayers )
+    if ( 0 != m_maxPlayers && state.GetPlayerCount() >= m_maxPlayers )
     {
         reason = "The lobby is full";
         return false;
@@ -191,7 +191,7 @@ CLobbyRules::CheckSetting( const CLobbyState& state                 ,
 {GUCEF_TRACE;
 
     needsVote = false;
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "Settings can only change while the lobby is open";
         return false;
@@ -212,8 +212,8 @@ CLobbyRules::CheckSetting( const CLobbyState& state                 ,
     if ( !def->IsValidValue( value, reason ) )
         return false;
 
-    bool isBoss = state.bossId == memberId;
-    switch ( def->changePolicy )
+    bool isBoss = state.m_bossId == memberId;
+    switch ( def->m_changePolicy )
     {
         case CLobbySettingDef::CHANGEPOLICY_ANY:
             return true;
@@ -237,7 +237,7 @@ CLobbyRules::CheckSetting( const CLobbyState& state                 ,
                 reason = "Spectators do not propose settings";
                 return false;
             }
-            if ( state.activeVote.IsActive() )
+            if ( state.m_activeVote.IsActive() )
             {
                 reason = "A vote is already running";
                 return false;
@@ -266,7 +266,7 @@ CLobbyRules::CheckProposal( const CLobbyState& state                 ,
                             CORE::CString& reason                    ) const
 {GUCEF_TRACE;
 
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "Proposals can only be made while the lobby is open";
         return false;
@@ -277,7 +277,7 @@ CLobbyRules::CheckProposal( const CLobbyState& state                 ,
         reason = "Only players propose settings";
         return false;
     }
-    if ( state.activeVote.IsActive() )
+    if ( state.m_activeVote.IsActive() )
     {
         reason = "A vote is already running";
         return false;
@@ -289,7 +289,7 @@ CLobbyRules::CheckProposal( const CLobbyState& state                 ,
         reason = "There is no setting " + key;
         return false;
     }
-    if ( CLobbySettingDef::CHANGEPOLICY_OWNER == def->changePolicy )
+    if ( CLobbySettingDef::CHANGEPOLICY_OWNER == def->m_changePolicy )
     {
         reason = "The setting " + key + " belongs to a member, it is not voted on";
         return false;
@@ -303,7 +303,7 @@ bool
 CLobbyRules::CheckVote( const CLobbyState& state, const CORE::CString& memberId, const CORE::CString& voteId, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( !state.activeVote.IsActive() || state.activeVote.id != voteId )
+    if ( !state.m_activeVote.IsActive() || state.m_activeVote.m_id != voteId )
     {
         reason = "There is no such vote running";
         return false;
@@ -314,7 +314,7 @@ CLobbyRules::CheckVote( const CLobbyState& state, const CORE::CString& memberId,
         reason = "Only players vote";
         return false;
     }
-    if ( state.activeVote.voters.find( memberId ) != state.activeVote.voters.end() )
+    if ( state.m_activeVote.m_voters.find( memberId ) != state.m_activeVote.m_voters.end() )
     {
         reason = "Already voted";
         return false;
@@ -328,7 +328,7 @@ bool
 CLobbyRules::CheckSlotRequest( const CLobbyState& state, const CORE::CString& memberId, UInt32 slotIndex, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "Slots can only change while the lobby is open";
         return false;
@@ -345,14 +345,14 @@ CLobbyRules::CheckSlotRequest( const CLobbyState& state, const CORE::CString& me
         reason = "There is no such slot";
         return false;
     }
-    if ( slot->memberId == memberId )
+    if ( slot->m_memberId == memberId )
         return true;
     if ( !slot->IsFree() )
     {
         reason = "The slot is not free";
         return false;
     }
-    if ( member->IsSpectator() && 0 != maxPlayers && state.GetPlayerCount() >= maxPlayers )
+    if ( member->IsSpectator() && 0 != m_maxPlayers && state.GetPlayerCount() >= m_maxPlayers )
     {
         reason = "There is no room for another player";
         return false;
@@ -366,7 +366,7 @@ bool
 CLobbyRules::CheckFaction( const CLobbyState& state, const CLobbySettingsSchema& schema, const CORE::CString& memberId, const CORE::CString& faction, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "Factions can only change while the lobby is open";
         return false;
@@ -376,10 +376,10 @@ CLobbyRules::CheckFaction( const CLobbyState& state, const CLobbySettingsSchema&
         reason = "Only a member in a slot picks a faction";
         return false;
     }
-    if ( schema.factions.empty() )
+    if ( schema.m_factions.empty() )
         return true;
-    for ( size_t i=0; i<schema.factions.size(); ++i )
-        if ( schema.factions[ i ] == faction )
+    for ( size_t i=0; i<schema.m_factions.size(); ++i )
+        if ( schema.m_factions[ i ] == faction )
             return true;
     reason = "\"" + faction + "\" is not a faction of this game";
     return false;
@@ -391,7 +391,7 @@ bool
 CLobbyRules::CheckColour( const CLobbyState& state, const CLobbySettingsSchema& schema, const CORE::CString& memberId, const CORE::CString& colour, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "Colours can only change while the lobby is open";
         return false;
@@ -402,22 +402,22 @@ CLobbyRules::CheckColour( const CLobbyState& state, const CLobbySettingsSchema& 
         reason = "Only a member in a slot picks a colour";
         return false;
     }
-    if ( !schema.colours.empty() )
+    if ( !schema.m_colours.empty() )
     {
         bool allowed = false;
-        for ( size_t i=0; i<schema.colours.size() && !allowed; ++i )
-            allowed = schema.colours[ i ] == colour;
+        for ( size_t i=0; i<schema.m_colours.size() && !allowed; ++i )
+            allowed = schema.m_colours[ i ] == colour;
         if ( !allowed )
         {
             reason = "\"" + colour + "\" is not a colour of this game";
             return false;
         }
     }
-    if ( schema.uniqueColours )
+    if ( schema.m_uniqueColours )
     {
-        for ( size_t i=0; i<state.slots.size(); ++i )
+        for ( size_t i=0; i<state.m_slots.size(); ++i )
         {
-            if ( state.slots[ i ].index != ownSlot->index && state.slots[ i ].colour == colour && !state.slots[ i ].IsFree() )
+            if ( state.m_slots[ i ].m_index != ownSlot->m_index && state.m_slots[ i ].m_colour == colour && !state.m_slots[ i ].IsFree() )
             {
                 reason = "Another slot has the colour \"" + colour + "\"";
                 return false;
@@ -433,12 +433,12 @@ bool
 CLobbyRules::CheckSlotKind( const CLobbyState& state, const CORE::CString& memberId, UInt32 slotIndex, TLobbySlotKind kind, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( state.bossId != memberId )
+    if ( state.m_bossId != memberId )
     {
         reason = "Only the boss changes slots";
         return false;
     }
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "Slots can only change while the lobby is open";
         return false;
@@ -454,7 +454,7 @@ CLobbyRules::CheckSlotKind( const CLobbyState& state, const CORE::CString& membe
         reason = "A slot becomes human when a member takes it";
         return false;
     }
-    if ( !slot->memberId.IsNULLOrEmpty() )
+    if ( !slot->m_memberId.IsNULLOrEmpty() )
     {
         reason = "A member is in the slot";
         return false;
@@ -468,19 +468,19 @@ bool
 CLobbyRules::CheckRelayOnly( const CLobbyState& state, const CORE::CString& /* memberId */, bool relayOnly, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( LOBBYPHASE_OPEN != state.phase && LOBBYPHASE_COUNTDOWN != state.phase && !relayOnly )
+    if ( LOBBYPHASE_OPEN != state.m_phase && LOBBYPHASE_COUNTDOWN != state.m_phase && !relayOnly )
     {
         reason = "Relay-only can only be turned off while the lobby is open";
         return false;
     }
     if ( !relayOnly )
         return true;
-    if ( !state.relayAvailable )
+    if ( !state.m_relayAvailable )
     {
-        reason = state.relayUnavailableReason.IsNULLOrEmpty() ? CORE::CString( "The lobby has no relay" ) : state.relayUnavailableReason;
+        reason = state.m_relayUnavailableReason.IsNULLOrEmpty() ? CORE::CString( "The lobby has no relay" ) : state.m_relayUnavailableReason;
         return false;
     }
-    if ( !allowRelayOnly || !state.allowRelayOnly )
+    if ( !m_allowRelayOnly || !state.m_allowRelayOnly )
     {
         reason = "The lobby does not allow relay-only";
         return false;
@@ -505,12 +505,12 @@ CLobbyRules::CheckReady( const CLobbyState& state, const CORE::CString& memberId
         reason = "Spectators do not get ready";
         return false;
     }
-    if ( LOBBYPHASE_OPEN != state.phase && LOBBYPHASE_COUNTDOWN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase && LOBBYPHASE_COUNTDOWN != state.m_phase )
     {
         reason = "The game is already under way";
         return false;
     }
-    if ( member->relayOnly && !state.allowRelayOnly )
+    if ( member->m_relayOnly && !state.m_allowRelayOnly )
     {
         reason = "The lobby does not allow relay-only";
         return false;
@@ -530,19 +530,19 @@ CLobbyRules::CheckSpectator( const CLobbyState& state, const CORE::CString& memb
         reason = "Not a member of the lobby";
         return false;
     }
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "Roles can only change while the lobby is open";
         return false;
     }
     if ( spectate )
     {
-        if ( state.bossId == memberId )
+        if ( state.m_bossId == memberId )
         {
             reason = "The boss plays: pass the boss on first";
             return false;
         }
-        if ( !allowSpectators )
+        if ( !m_allowSpectators )
         {
             reason = "The lobby does not allow spectators";
             return false;
@@ -554,7 +554,7 @@ CLobbyRules::CheckSpectator( const CLobbyState& state, const CORE::CString& memb
         }
         return true;
     }
-    if ( member->IsSpectator() && 0 != maxPlayers && state.GetPlayerCount() >= maxPlayers )
+    if ( member->IsSpectator() && 0 != m_maxPlayers && state.GetPlayerCount() >= m_maxPlayers )
     {
         reason = "There is no room for another player";
         return false;
@@ -568,7 +568,7 @@ bool
 CLobbyRules::CheckKick( const CLobbyState& state, const CORE::CString& memberId, const CORE::CString& targetId, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( state.bossId != memberId )
+    if ( state.m_bossId != memberId )
     {
         reason = "Only the boss kicks";
         return false;
@@ -587,7 +587,7 @@ bool
 CLobbyRules::CheckTransferBoss( const CLobbyState& state, const CORE::CString& memberId, const CORE::CString& targetId, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( state.bossId != memberId )
+    if ( state.m_bossId != memberId )
     {
         reason = "Only the boss passes the boss on";
         return false;
@@ -607,35 +607,35 @@ bool
 CLobbyRules::IsStartAllowed( const CLobbyState& state, CORE::CString& reason ) const
 {GUCEF_TRACE;
 
-    if ( LOBBYPHASE_OPEN != state.phase )
+    if ( LOBBYPHASE_OPEN != state.m_phase )
     {
         reason = "The lobby is not open";
         return false;
     }
-    if ( state.GetPlayerCount() < minPlayers )
+    if ( state.GetPlayerCount() < m_minPlayers )
     {
         reason = "Not enough players";
         return false;
     }
-    if ( !state.allowRelayOnly )
+    if ( !state.m_allowRelayOnly )
     {
-        for ( size_t i=0; i<state.members.size(); ++i )
+        for ( size_t i=0; i<state.m_members.size(); ++i )
         {
-            if ( state.members[ i ].relayOnly )
+            if ( state.m_members[ i ].m_relayOnly )
             {
-                reason = state.members[ i ].name + " is relay-only, which the lobby does not allow";
+                reason = state.m_members[ i ].m_name + " is relay-only, which the lobby does not allow";
                 return false;
             }
         }
     }
-    if ( requireAllReady )
+    if ( m_requireAllReady )
     {
-        for ( size_t i=0; i<state.members.size(); ++i )
+        for ( size_t i=0; i<state.m_members.size(); ++i )
         {
-            const CLobbyMember& member = state.members[ i ];
-            if ( !member.IsSpectator() && !member.ready )
+            const CLobbyMember& member = state.m_members[ i ];
+            if ( !member.IsSpectator() && !member.m_ready )
             {
-                reason = member.name + " is not ready";
+                reason = member.m_name + " is not ready";
                 return false;
             }
         }
@@ -656,25 +656,25 @@ CLobbyRules::CheckStart( const CLobbyState& state, const CORE::CString& memberId
         reason = "Only players start the game";
         return false;
     }
-    bool isBoss = state.bossId == memberId;
+    bool isBoss = state.m_bossId == memberId;
 
     if ( force )
     {
-        if ( !isBoss || !allowForceStart )
+        if ( !isBoss || !m_allowForceStart )
         {
             reason = "A force start is not allowed";
             return false;
         }
-        if ( LOBBYPHASE_OPEN != state.phase )
+        if ( LOBBYPHASE_OPEN != state.m_phase )
         {
             reason = "The lobby is not open";
             return false;
         }
-        for ( size_t i=0; !state.allowRelayOnly && i<state.members.size(); ++i )
+        for ( size_t i=0; !state.m_allowRelayOnly && i<state.m_members.size(); ++i )
         {
-            if ( state.members[ i ].relayOnly )
+            if ( state.m_members[ i ].m_relayOnly )
             {
-                reason = state.members[ i ].name + " is relay-only, which the lobby does not allow";
+                reason = state.m_members[ i ].m_name + " is relay-only, which the lobby does not allow";
                 return false;
             }
         }
@@ -685,12 +685,12 @@ CLobbyRules::CheckStart( const CLobbyState& state, const CORE::CString& memberId
         return false;
     if ( isBoss )
         return true;
-    if ( !startByVote )
+    if ( !m_startByVote )
     {
         reason = "Only the boss starts the game";
         return false;
     }
-    if ( state.activeVote.IsActive() )
+    if ( state.m_activeVote.IsActive() )
     {
         reason = "A vote is already running";
         return false;
@@ -714,16 +714,16 @@ CLobbyRules::TVoteOutcome
 CLobbyRules::EvaluateVote( const CLobbyState& state ) const
 {GUCEF_TRACE;
 
-    const CLobbyVote& vote = state.activeVote;
+    const CLobbyVote& vote = state.m_activeVote;
     if ( !vote.IsActive() )
         return VOTEOUTCOME_UNDECIDED;
-    if ( vote.yes >= vote.needed )
+    if ( vote.m_yes >= vote.m_needed )
         return VOTEOUTCOME_PASSED;
 
     // It fails once the yes votes that are left cannot reach what is needed
     UInt32 players = state.GetPlayerCount();
-    UInt32 notYetVoted = players > ( vote.yes + vote.no ) ? players - ( vote.yes + vote.no ) : 0;
-    if ( vote.yes + notYetVoted < vote.needed )
+    UInt32 notYetVoted = players > ( vote.m_yes + vote.m_no ) ? players - ( vote.m_yes + vote.m_no ) : 0;
+    if ( vote.m_yes + notYetVoted < vote.m_needed )
         return VOTEOUTCOME_FAILED;
     return VOTEOUTCOME_UNDECIDED;
 }
@@ -734,9 +734,9 @@ Int32
 CLobbyRules::FindFreeSlot( const CLobbyState& state )
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<state.slots.size(); ++i )
-        if ( state.slots[ i ].IsFree() )
-            return (Int32) state.slots[ i ].index;
+    for ( size_t i=0; i<state.m_slots.size(); ++i )
+        if ( state.m_slots[ i ].IsFree() )
+            return (Int32) state.m_slots[ i ].m_index;
     return -1;
 }
 
@@ -747,25 +747,25 @@ CLobbyRules::ApplyJoin( CLobbyState& state, const CORE::CString& memberId, const
 {GUCEF_TRACE;
 
     UInt32 joinOrder = 0;
-    for ( size_t i=0; i<state.members.size(); ++i )
-        if ( state.members[ i ].joinOrder >= joinOrder )
-            joinOrder = state.members[ i ].joinOrder + 1;
+    for ( size_t i=0; i<state.m_members.size(); ++i )
+        if ( state.m_members[ i ].m_joinOrder >= joinOrder )
+            joinOrder = state.m_members[ i ].m_joinOrder + 1;
 
     CLobbyMember member;
-    member.id = memberId;
-    member.name = name;
-    member.joinOrder = joinOrder;
+    member.m_id = memberId;
+    member.m_name = name;
+    member.m_joinOrder = joinOrder;
     if ( asSpectator )
-        member.role = LOBBYMEMBERROLE_SPECTATOR;
+        member.m_role = LOBBYMEMBERROLE_SPECTATOR;
     else
-    if ( state.bossId.IsNULLOrEmpty() )
+    if ( state.m_bossId.IsNULLOrEmpty() )
     {
-        member.role = LOBBYMEMBERROLE_BOSS;
-        state.bossId = memberId;
+        member.m_role = LOBBYMEMBERROLE_BOSS;
+        state.m_bossId = memberId;
     }
     else
-        member.role = LOBBYMEMBERROLE_PLAYER;
-    state.members.push_back( member );
+        member.m_role = LOBBYMEMBERROLE_PLAYER;
+    state.m_members.push_back( member );
 
     if ( !asSpectator )
     {
@@ -790,15 +790,15 @@ CLobbyRules::ApplySlot( CLobbyState& state, const CORE::CString& memberId, UInt3
     CLobbySlot* oldSlot = state.FindSlotOfMember( memberId );
     if ( GUCEF_NULL != oldSlot && oldSlot != slot )
     {
-        oldSlot->memberId.Clear();
-        oldSlot->kind = LOBBYSLOTKIND_OPEN;
+        oldSlot->m_memberId.Clear();
+        oldSlot->m_kind = LOBBYSLOTKIND_OPEN;
     }
 
-    slot->memberId = memberId;
-    slot->kind = LOBBYSLOTKIND_HUMAN;
-    member->slot = (Int32) slotIndex;
+    slot->m_memberId = memberId;
+    slot->m_kind = LOBBYSLOTKIND_HUMAN;
+    member->m_slot = (Int32) slotIndex;
     if ( member->IsSpectator() )
-        member->role = LOBBYMEMBERROLE_PLAYER;
+        member->m_role = LOBBYMEMBERROLE_PLAYER;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -816,18 +816,18 @@ CLobbyRules::ApplySpectator( CLobbyState& state, const CORE::CString& memberId, 
         CLobbySlot* slot = state.FindSlotOfMember( memberId );
         if ( GUCEF_NULL != slot )
         {
-            slot->memberId.Clear();
-            slot->kind = LOBBYSLOTKIND_OPEN;
+            slot->m_memberId.Clear();
+            slot->m_kind = LOBBYSLOTKIND_OPEN;
         }
-        member->slot = -1;
-        member->ready = false;
-        member->role = LOBBYMEMBERROLE_SPECTATOR;
+        member->m_slot = -1;
+        member->m_ready = false;
+        member->m_role = LOBBYMEMBERROLE_SPECTATOR;
         return;
     }
 
     if ( member->IsSpectator() )
     {
-        member->role = LOBBYMEMBERROLE_PLAYER;
+        member->m_role = LOBBYMEMBERROLE_PLAYER;
         Int32 freeSlot = FindFreeSlot( state );
         if ( freeSlot >= 0 )
             ApplySlot( state, memberId, (UInt32) freeSlot );
@@ -844,10 +844,10 @@ CLobbyRules::ApplyReady( CLobbyState& state, const CORE::CString& memberId, bool
     CLobbyMember* member = state.FindMember( memberId );
     if ( GUCEF_NULL == member )
         return;
-    member->ready = ready;
-    if ( !ready && LOBBYPHASE_COUNTDOWN == state.phase )
+    member->m_ready = ready;
+    if ( !ready && LOBBYPHASE_COUNTDOWN == state.m_phase )
     {
-        state.phase = LOBBYPHASE_OPEN;
+        state.m_phase = LOBBYPHASE_OPEN;
         countdownCancelled = true;
     }
 }
@@ -858,14 +858,14 @@ void
 CLobbyRules::ApplyTransferBoss( CLobbyState& state, const CORE::CString& targetId ) const
 {GUCEF_TRACE;
 
-    CLobbyMember* oldBoss = state.FindMember( state.bossId );
+    CLobbyMember* oldBoss = state.FindMember( state.m_bossId );
     if ( GUCEF_NULL != oldBoss )
-        oldBoss->role = LOBBYMEMBERROLE_PLAYER;
+        oldBoss->m_role = LOBBYMEMBERROLE_PLAYER;
     CLobbyMember* newBoss = state.FindMember( targetId );
     if ( GUCEF_NULL != newBoss )
     {
-        newBoss->role = LOBBYMEMBERROLE_BOSS;
-        state.bossId = targetId;
+        newBoss->m_role = LOBBYMEMBERROLE_BOSS;
+        state.m_bossId = targetId;
     }
 }
 
@@ -884,42 +884,42 @@ CLobbyRules::ApplyLeave( CLobbyState& state, const CORE::CString& memberId, bool
     if ( GUCEF_NULL == member )
         return;
     bool wasPlayer = !member->IsSpectator();
-    bool wasBoss = state.bossId == memberId;
+    bool wasBoss = state.m_bossId == memberId;
 
     CLobbySlot* slot = state.FindSlotOfMember( memberId );
     if ( GUCEF_NULL != slot )
     {
-        slot->memberId.Clear();
-        slot->kind = LOBBYSLOTKIND_OPEN;
+        slot->m_memberId.Clear();
+        slot->m_kind = LOBBYSLOTKIND_OPEN;
     }
-    for ( size_t i=0; i<state.members.size(); ++i )
+    for ( size_t i=0; i<state.m_members.size(); ++i )
     {
-        if ( state.members[ i ].id == memberId )
+        if ( state.m_members[ i ].m_id == memberId )
         {
-            state.members.erase( state.members.begin() + i );
+            state.m_members.erase( state.m_members.begin() + i );
             break;
         }
     }
 
     // A vote ends with its proposer
-    if ( state.activeVote.IsActive() && state.activeVote.proposer == memberId )
+    if ( state.m_activeVote.IsActive() && state.m_activeVote.m_proposer == memberId )
     {
-        state.activeVote.Clear();
+        state.m_activeVote.Clear();
         outcome.voteCancelled = true;
     }
 
-    if ( wasPlayer && LOBBYPHASE_COUNTDOWN == state.phase )
+    if ( wasPlayer && LOBBYPHASE_COUNTDOWN == state.m_phase )
     {
-        state.phase = LOBBYPHASE_OPEN;
+        state.m_phase = LOBBYPHASE_OPEN;
         outcome.countdownCancelled = true;
     }
 
-    if ( state.members.empty() || ( isHost && closeWhenHostLeaves ) )
+    if ( state.m_members.empty() || ( isHost && m_closeWhenHostLeaves ) )
     {
-        state.phase = LOBBYPHASE_CLOSED;
+        state.m_phase = LOBBYPHASE_CLOSED;
         outcome.lobbyClosed = true;
         if ( wasBoss )
-            state.bossId.Clear();
+            state.m_bossId.Clear();
         return;
     }
 
@@ -929,19 +929,19 @@ CLobbyRules::ApplyLeave( CLobbyState& state, const CORE::CString& memberId, bool
         const CLobbyMember* successor = GUCEF_NULL;
         for ( int pass=0; pass<2 && GUCEF_NULL == successor; ++pass )
         {
-            for ( size_t i=0; i<state.members.size(); ++i )
+            for ( size_t i=0; i<state.m_members.size(); ++i )
             {
-                const CLobbyMember& candidate = state.members[ i ];
+                const CLobbyMember& candidate = state.m_members[ i ];
                 if ( 0 == pass && candidate.IsSpectator() )
                     continue;
-                if ( GUCEF_NULL == successor || candidate.joinOrder < successor->joinOrder )
+                if ( GUCEF_NULL == successor || candidate.m_joinOrder < successor->m_joinOrder )
                     successor = &candidate;
             }
         }
-        state.bossId.Clear();
+        state.m_bossId.Clear();
         if ( GUCEF_NULL != successor )
         {
-            CORE::CString successorId = successor->id;
+            CORE::CString successorId = successor->m_id;
             ApplyTransferBoss( state, successorId );
             outcome.newBossId = successorId;
         }
@@ -954,18 +954,18 @@ bool
 CLobbyRules::SaveConfig( CORE::CDataNode& config ) const
 {GUCEF_TRACE;
 
-    config.SetAttribute( "minPlayers", minPlayers );
-    config.SetAttribute( "maxPlayers", maxPlayers );
-    config.SetAttribute( "allowSpectators", allowSpectators );
+    config.SetAttribute( "minPlayers", m_minPlayers );
+    config.SetAttribute( "maxPlayers", m_maxPlayers );
+    config.SetAttribute( "allowSpectators", m_allowSpectators );
     config.SetAttribute( "maxSpectators", m_maxSpectators );
     config.SetAttribute( "allowSpectatorsInProgress", m_allowSpectatorsInProgress );
-    config.SetAttribute( "requireAllReady", requireAllReady );
-    config.SetAttribute( "allowForceStart", allowForceStart );
-    config.SetAttribute( "startByVote", startByVote );
-    config.SetAttribute( "countdownInSecs", countdownInSecs );
-    config.SetAttribute( "voteDurationInSecs", voteDurationInSecs );
-    config.SetAttribute( "closeWhenHostLeaves", closeWhenHostLeaves );
-    config.SetAttribute( "allowRelayOnly", allowRelayOnly );
+    config.SetAttribute( "requireAllReady", m_requireAllReady );
+    config.SetAttribute( "allowForceStart", m_allowForceStart );
+    config.SetAttribute( "startByVote", m_startByVote );
+    config.SetAttribute( "countdownInSecs", m_countdownInSecs );
+    config.SetAttribute( "voteDurationInSecs", m_voteDurationInSecs );
+    config.SetAttribute( "closeWhenHostLeaves", m_closeWhenHostLeaves );
+    config.SetAttribute( "allowRelayOnly", m_allowRelayOnly );
     return true;
 }
 
@@ -975,18 +975,18 @@ bool
 CLobbyRules::LoadConfig( const CORE::CDataNode& config )
 {GUCEF_TRACE;
 
-    minPlayers = config.GetAttributeValueOrChildValueByName( "minPlayers" ).AsUInt32( minPlayers, true );
-    maxPlayers = config.GetAttributeValueOrChildValueByName( "maxPlayers" ).AsUInt32( maxPlayers, true );
-    allowSpectators = config.GetAttributeValueOrChildValueByName( "allowSpectators" ).AsBool( allowSpectators, true );
+    m_minPlayers = config.GetAttributeValueOrChildValueByName( "minPlayers" ).AsUInt32( m_minPlayers, true );
+    m_maxPlayers = config.GetAttributeValueOrChildValueByName( "maxPlayers" ).AsUInt32( m_maxPlayers, true );
+    m_allowSpectators = config.GetAttributeValueOrChildValueByName( "allowSpectators" ).AsBool( m_allowSpectators, true );
     m_maxSpectators = config.GetAttributeValueOrChildValueByName( "maxSpectators" ).AsUInt32( m_maxSpectators, true );
     m_allowSpectatorsInProgress = config.GetAttributeValueOrChildValueByName( "allowSpectatorsInProgress" ).AsBool( m_allowSpectatorsInProgress, true );
-    requireAllReady = config.GetAttributeValueOrChildValueByName( "requireAllReady" ).AsBool( requireAllReady, true );
-    allowForceStart = config.GetAttributeValueOrChildValueByName( "allowForceStart" ).AsBool( allowForceStart, true );
-    startByVote = config.GetAttributeValueOrChildValueByName( "startByVote" ).AsBool( startByVote, true );
-    countdownInSecs = config.GetAttributeValueOrChildValueByName( "countdownInSecs" ).AsUInt32( countdownInSecs, true );
-    voteDurationInSecs = config.GetAttributeValueOrChildValueByName( "voteDurationInSecs" ).AsUInt32( voteDurationInSecs, true );
-    closeWhenHostLeaves = config.GetAttributeValueOrChildValueByName( "closeWhenHostLeaves" ).AsBool( closeWhenHostLeaves, true );
-    allowRelayOnly = config.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( allowRelayOnly, true );
+    m_requireAllReady = config.GetAttributeValueOrChildValueByName( "requireAllReady" ).AsBool( m_requireAllReady, true );
+    m_allowForceStart = config.GetAttributeValueOrChildValueByName( "allowForceStart" ).AsBool( m_allowForceStart, true );
+    m_startByVote = config.GetAttributeValueOrChildValueByName( "startByVote" ).AsBool( m_startByVote, true );
+    m_countdownInSecs = config.GetAttributeValueOrChildValueByName( "countdownInSecs" ).AsUInt32( m_countdownInSecs, true );
+    m_voteDurationInSecs = config.GetAttributeValueOrChildValueByName( "voteDurationInSecs" ).AsUInt32( m_voteDurationInSecs, true );
+    m_closeWhenHostLeaves = config.GetAttributeValueOrChildValueByName( "closeWhenHostLeaves" ).AsBool( m_closeWhenHostLeaves, true );
+    m_allowRelayOnly = config.GetAttributeValueOrChildValueByName( "allowRelayOnly" ).AsBool( m_allowRelayOnly, true );
     return true;
 }
 

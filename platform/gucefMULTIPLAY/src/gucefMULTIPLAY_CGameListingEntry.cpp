@@ -73,23 +73,23 @@ const char* const CGameListingEntry::ExtraReachedAt = "reachedAt";
 
 CGameListingEntry::CGameListingEntry( void )
     : CORE::CIDataNodeSerializable()
-    , listingId()
-    , kind( KIND_LOBBY )
-    , name()
-    , gameId()
-    , gameVersion()
-    , mapName()
-    , modeName()
-    , players( 0 )
-    , maxPlayers( 0 )
-    , spectators( 0 )
-    , passworded( false )
-    , hostName()
-    , endpoints()
-    , backendName()
-    , extra()
-    , pingMs( -1 )
-    , lastSeen()
+    , m_listingId()
+    , m_kind( KIND_LOBBY )
+    , m_name()
+    , m_gameId()
+    , m_gameVersion()
+    , m_mapName()
+    , m_modeName()
+    , m_players( 0 )
+    , m_maxPlayers( 0 )
+    , m_spectators( 0 )
+    , m_passworded( false )
+    , m_hostName()
+    , m_endpoints()
+    , m_backendName()
+    , m_extra()
+    , m_pingMs( -1 )
+    , m_lastSeen()
 {GUCEF_TRACE;
 
 }
@@ -98,23 +98,23 @@ CGameListingEntry::CGameListingEntry( void )
 
 CGameListingEntry::CGameListingEntry( const CGameListingEntry& src )
     : CORE::CIDataNodeSerializable( src )
-    , listingId( src.listingId )
-    , kind( src.kind )
-    , name( src.name )
-    , gameId( src.gameId )
-    , gameVersion( src.gameVersion )
-    , mapName( src.mapName )
-    , modeName( src.modeName )
-    , players( src.players )
-    , maxPlayers( src.maxPlayers )
-    , spectators( src.spectators )
-    , passworded( src.passworded )
-    , hostName( src.hostName )
-    , endpoints( src.endpoints )
-    , backendName( src.backendName )
-    , extra( src.extra )
-    , pingMs( src.pingMs )
-    , lastSeen( src.lastSeen )
+    , m_listingId( src.m_listingId )
+    , m_kind( src.m_kind )
+    , m_name( src.m_name )
+    , m_gameId( src.m_gameId )
+    , m_gameVersion( src.m_gameVersion )
+    , m_mapName( src.m_mapName )
+    , m_modeName( src.m_modeName )
+    , m_players( src.m_players )
+    , m_maxPlayers( src.m_maxPlayers )
+    , m_spectators( src.m_spectators )
+    , m_passworded( src.m_passworded )
+    , m_hostName( src.m_hostName )
+    , m_endpoints( src.m_endpoints )
+    , m_backendName( src.m_backendName )
+    , m_extra( src.m_extra )
+    , m_pingMs( src.m_pingMs )
+    , m_lastSeen( src.m_lastSeen )
 {GUCEF_TRACE;
 
 }
@@ -134,23 +134,23 @@ CGameListingEntry::operator=( const CGameListingEntry& src )
 
     if ( &src != this )
     {
-        listingId = src.listingId;
-        kind = src.kind;
-        name = src.name;
-        gameId = src.gameId;
-        gameVersion = src.gameVersion;
-        mapName = src.mapName;
-        modeName = src.modeName;
-        players = src.players;
-        maxPlayers = src.maxPlayers;
-        spectators = src.spectators;
-        passworded = src.passworded;
-        hostName = src.hostName;
-        endpoints = src.endpoints;
-        backendName = src.backendName;
-        extra = src.extra;
-        pingMs = src.pingMs;
-        lastSeen = src.lastSeen;
+        m_listingId = src.m_listingId;
+        m_kind = src.m_kind;
+        m_name = src.m_name;
+        m_gameId = src.m_gameId;
+        m_gameVersion = src.m_gameVersion;
+        m_mapName = src.m_mapName;
+        m_modeName = src.m_modeName;
+        m_players = src.m_players;
+        m_maxPlayers = src.m_maxPlayers;
+        m_spectators = src.m_spectators;
+        m_passworded = src.m_passworded;
+        m_hostName = src.m_hostName;
+        m_endpoints = src.m_endpoints;
+        m_backendName = src.m_backendName;
+        m_extra = src.m_extra;
+        m_pingMs = src.m_pingMs;
+        m_lastSeen = src.m_lastSeen;
     }
     return *this;
 }
@@ -161,18 +161,18 @@ bool
 CGameListingEntry::HasSameContent( const CGameListingEntry& other ) const
 {GUCEF_TRACE;
 
-    if ( listingId != other.listingId || kind != other.kind || name != other.name || gameId != other.gameId ||
-         gameVersion != other.gameVersion || mapName != other.mapName || modeName != other.modeName ||
-         players != other.players || maxPlayers != other.maxPlayers || spectators != other.spectators ||
-         passworded != other.passworded || hostName != other.hostName || endpoints != other.endpoints ||
-         backendName != other.backendName || extra.GetKeyCount() != other.extra.GetKeyCount() )
+    if ( m_listingId != other.m_listingId || m_kind != other.m_kind || m_name != other.m_name || m_gameId != other.m_gameId ||
+         m_gameVersion != other.m_gameVersion || m_mapName != other.m_mapName || m_modeName != other.m_modeName ||
+         m_players != other.m_players || m_maxPlayers != other.m_maxPlayers || m_spectators != other.m_spectators ||
+         m_passworded != other.m_passworded || m_hostName != other.m_hostName || m_endpoints != other.m_endpoints ||
+         m_backendName != other.m_backendName || m_extra.GetKeyCount() != other.m_extra.GetKeyCount() )
         return false;
 
-    UInt32 keyCount = extra.GetKeyCount();
+    UInt32 keyCount = m_extra.GetKeyCount();
     for ( UInt32 i=0; i<keyCount; ++i )
     {
-        CORE::CString key = extra.GetKey( i ).AsString();
-        if ( !other.extra.HasKey( key ) || other.extra.GetValueAlways( key ).AsString() != extra.GetValueAlways( key ).AsString() )
+        CORE::CString key = m_extra.GetKey( i ).AsString();
+        if ( !other.m_extra.HasKey( key ) || other.m_extra.GetValueAlways( key ).AsString() != m_extra.GetValueAlways( key ).AsString() )
             return false;
     }
     return true;
@@ -184,9 +184,9 @@ bool
 CGameListingEntry::SharesEndpointWith( const CGameListingEntry& other ) const
 {GUCEF_TRACE;
 
-    for ( size_t i=0; i<endpoints.size(); ++i )
-        for ( size_t n=0; n<other.endpoints.size(); ++n )
-            if ( endpoints[ i ] == other.endpoints[ n ] )
+    for ( size_t i=0; i<m_endpoints.size(); ++i )
+        for ( size_t n=0; n<other.m_endpoints.size(); ++n )
+            if ( m_endpoints[ i ] == other.m_endpoints[ n ] )
                 return true;
     return false;
 }
@@ -237,7 +237,7 @@ bool
 CGameListingEntry::IsOnLobbyService( void ) const
 {GUCEF_TRACE;
 
-    return !extra.GetValueAlways( ExtraLobbyService ).AsString().IsNULLOrEmpty();
+    return !m_extra.GetValueAlways( ExtraLobbyService ).AsString().IsNULLOrEmpty();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -246,7 +246,7 @@ bool
 CGameListingEntry::IsFull( void ) const
 {GUCEF_TRACE;
 
-    return maxPlayers > 0 && players >= maxPlayers;
+    return m_maxPlayers > 0 && m_players >= m_maxPlayers;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -324,23 +324,23 @@ CGameListingEntry::Serialize( CORE::CDataNode& domRootNode                      
                               const CORE::CDataNodeSerializableSettings& settings ) const
 {GUCEF_TRACE;
 
-    domRootNode.SetAttribute( "listingId", listingId );
-    domRootNode.SetAttribute( "kind", CORE::CString( KindToString( kind ) ) );
-    domRootNode.SetAttribute( "name", name );
-    domRootNode.SetAttribute( "gameId", gameId );
-    domRootNode.SetAttribute( "gameVersion", gameVersion );
-    domRootNode.SetAttribute( "mapName", mapName );
-    domRootNode.SetAttribute( "modeName", modeName );
-    domRootNode.SetAttribute( "players", players );
-    domRootNode.SetAttribute( "maxPlayers", maxPlayers );
-    domRootNode.SetAttribute( "spectators", spectators );
-    domRootNode.SetAttribute( "passworded", passworded );
-    domRootNode.SetAttribute( "hostName", hostName );
-    domRootNode.SetAttribute( "backendName", backendName );
-    domRootNode.SetAttribute( "pingMs", pingMs );
-    domRootNode.SetAttribute( "lastSeen", lastSeen.ToIso8601DateTimeString( true, true ) );
-    domRootNode.SetValuesOfChildByName( "endpoints", endpoints );
-    domRootNode.SetAttributesOfChildByName( "extra", extra );
+    domRootNode.SetAttribute( "listingId", m_listingId );
+    domRootNode.SetAttribute( "kind", CORE::CString( KindToString( m_kind ) ) );
+    domRootNode.SetAttribute( "name", m_name );
+    domRootNode.SetAttribute( "gameId", m_gameId );
+    domRootNode.SetAttribute( "gameVersion", m_gameVersion );
+    domRootNode.SetAttribute( "mapName", m_mapName );
+    domRootNode.SetAttribute( "modeName", m_modeName );
+    domRootNode.SetAttribute( "players", m_players );
+    domRootNode.SetAttribute( "maxPlayers", m_maxPlayers );
+    domRootNode.SetAttribute( "spectators", m_spectators );
+    domRootNode.SetAttribute( "passworded", m_passworded );
+    domRootNode.SetAttribute( "hostName", m_hostName );
+    domRootNode.SetAttribute( "backendName", m_backendName );
+    domRootNode.SetAttribute( "pingMs", m_pingMs );
+    domRootNode.SetAttribute( "lastSeen", m_lastSeen.ToIso8601DateTimeString( true, true ) );
+    domRootNode.SetValuesOfChildByName( "endpoints", m_endpoints );
+    domRootNode.SetAttributesOfChildByName( "extra", m_extra );
     return true;
 }
 
@@ -351,25 +351,25 @@ CGameListingEntry::Deserialize( const CORE::CDataNode& domRootNode              
                                 const CORE::CDataNodeSerializableSettings& settings )
 {GUCEF_TRACE;
 
-    listingId = domRootNode.GetAttributeValueOrChildValueByName( "listingId" ).AsString( CORE::CString::Empty, true );
-    kind = StringToKind( domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true ) );
-    name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
-    gameId = domRootNode.GetAttributeValueOrChildValueByName( "gameId" ).AsString( CORE::CString::Empty, true );
-    gameVersion = domRootNode.GetAttributeValueOrChildValueByName( "gameVersion" ).AsString( CORE::CString::Empty, true );
-    mapName = domRootNode.GetAttributeValueOrChildValueByName( "mapName" ).AsString( CORE::CString::Empty, true );
-    modeName = domRootNode.GetAttributeValueOrChildValueByName( "modeName" ).AsString( CORE::CString::Empty, true );
-    players = domRootNode.GetAttributeValueOrChildValueByName( "players" ).AsUInt32( 0, true );
-    maxPlayers = domRootNode.GetAttributeValueOrChildValueByName( "maxPlayers" ).AsUInt32( 0, true );
-    spectators = domRootNode.GetAttributeValueOrChildValueByName( "spectators" ).AsUInt32( 0, true );
-    passworded = domRootNode.GetAttributeValueOrChildValueByName( "passworded" ).AsBool( false, true );
-    hostName = domRootNode.GetAttributeValueOrChildValueByName( "hostName" ).AsString( CORE::CString::Empty, true );
-    backendName = domRootNode.GetAttributeValueOrChildValueByName( "backendName" ).AsString( CORE::CString::Empty, true );
-    pingMs = domRootNode.GetAttributeValueOrChildValueByName( "pingMs" ).AsInt32( -1, true );
+    m_listingId = domRootNode.GetAttributeValueOrChildValueByName( "listingId" ).AsString( CORE::CString::Empty, true );
+    m_kind = StringToKind( domRootNode.GetAttributeValueOrChildValueByName( "kind" ).AsString( CORE::CString::Empty, true ) );
+    m_name = domRootNode.GetAttributeValueOrChildValueByName( "name" ).AsString( CORE::CString::Empty, true );
+    m_gameId = domRootNode.GetAttributeValueOrChildValueByName( "gameId" ).AsString( CORE::CString::Empty, true );
+    m_gameVersion = domRootNode.GetAttributeValueOrChildValueByName( "gameVersion" ).AsString( CORE::CString::Empty, true );
+    m_mapName = domRootNode.GetAttributeValueOrChildValueByName( "mapName" ).AsString( CORE::CString::Empty, true );
+    m_modeName = domRootNode.GetAttributeValueOrChildValueByName( "modeName" ).AsString( CORE::CString::Empty, true );
+    m_players = domRootNode.GetAttributeValueOrChildValueByName( "players" ).AsUInt32( 0, true );
+    m_maxPlayers = domRootNode.GetAttributeValueOrChildValueByName( "maxPlayers" ).AsUInt32( 0, true );
+    m_spectators = domRootNode.GetAttributeValueOrChildValueByName( "spectators" ).AsUInt32( 0, true );
+    m_passworded = domRootNode.GetAttributeValueOrChildValueByName( "passworded" ).AsBool( false, true );
+    m_hostName = domRootNode.GetAttributeValueOrChildValueByName( "hostName" ).AsString( CORE::CString::Empty, true );
+    m_backendName = domRootNode.GetAttributeValueOrChildValueByName( "backendName" ).AsString( CORE::CString::Empty, true );
+    m_pingMs = domRootNode.GetAttributeValueOrChildValueByName( "pingMs" ).AsInt32( -1, true );
     CORE::CString seen = domRootNode.GetAttributeValueOrChildValueByName( "lastSeen" ).AsString( CORE::CString::Empty, true );
     if ( !seen.IsNULLOrEmpty() )
-        lastSeen.FromIso8601DateTimeString( seen );
-    domRootNode.GetValuesOfChildByName( "endpoints", endpoints );
-    domRootNode.GetAttributesOfChildByName( "extra", extra );
+        m_lastSeen.FromIso8601DateTimeString( seen );
+    domRootNode.GetValuesOfChildByName( "endpoints", m_endpoints );
+    domRootNode.GetAttributesOfChildByName( "extra", m_extra );
     return true;
 }
 

@@ -326,11 +326,11 @@ CLobbyServiceListingProvider::OnBrowseDone( void )
     for ( size_t i=0; i<list.listings.size(); ++i )
     {
         CGameListingEntry& listing = list.listings[ i ];
-        if ( listing.listingId.IsNULLOrEmpty() )
+        if ( listing.m_listingId.IsNULLOrEmpty() )
             continue;
-        if ( listing.backendName.IsNULLOrEmpty() )
-            listing.backendName = ProviderName;
-        seen.insert( listing.listingId );
+        if ( listing.m_backendName.IsNULLOrEmpty() )
+            listing.m_backendName = ProviderName;
+        seen.insert( listing.m_listingId );
         if ( !UpsertListing( listing ) )
             return false;
     }

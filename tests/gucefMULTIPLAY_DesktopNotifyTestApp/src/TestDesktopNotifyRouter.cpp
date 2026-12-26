@@ -124,19 +124,19 @@ struct SDesktopFixture
     MULTIPLAY::CMatchInfo NewMatch( const char* title, int holder, MULTIPLAY::TMatchStatus status = MULTIPLAY::MATCHSTATUS_ACTIVE, bool meInvited = false )
     {
         MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( ids, title, true );
-        info.status = status;
+        info.m_status = status;
         if ( meInvited )
-            info.participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
+            info.m_participants[ 0 ].status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
         MULTIPLAY::CMatchPackage p1 = TESTFW::MakeTestPackage( 1, GUCEF_NULL, title );
         MULTIPLAY::CMatchPreview preview = TESTFW::MakeTestPreview( info, ids[ 0 ], p1, holder >= 0 ? &ids[ holder ] : GUCEF_NULL, status, 0 );
         provider->InjectMatch( info, preview, p1 );
-        packages[ info.matchId ].push_back( p1 );
+        packages[ info.m_matchId ].push_back( p1 );
         return info;
     }
 
     void Play( const MULTIPLAY::CMatchInfo& info, int issuer, int holder, MULTIPLAY::TMatchStatus status = MULTIPLAY::MATCHSTATUS_ACTIVE )
     {
-        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.matchId ];
+        GUCEF::vector< MULTIPLAY::CMatchPackage >& list = packages[ info.m_matchId ];
         MULTIPLAY::CMatchPackage next = TESTFW::MakeTestPackage( list.back().revision + 1, &list.back(), "turn" );
         provider->InjectTurn( TESTFW::MakeTestPreview( info, ids[ issuer ], next, holder >= 0 ? &ids[ holder ] : GUCEF_NULL, status, 0 ), next );
         list.push_back( next );
@@ -182,8 +182,8 @@ PerformDesktopNotifyRouterTests( void )
             f.book.RefreshAll();
             REQUIRE_TRUE( 1 == f.launcher.launched.size() );
             ASSERT_TRUE( SameArgv( f.launcher.launched[ 0 ], MakeArgv( "notify-send", "--app-name=Game", "--urgency=normal", "--", "Friday game", "It is your turn (after Me)", GUCEF_NULL ) ) );
-            f.book.RaiseYourTurn( m.matchId, 1 );
-            f.book.RaiseYourTurn( m.matchId, 1 );
+            f.book.RaiseYourTurn( m.m_matchId, 1 );
+            f.book.RaiseYourTurn( m.m_matchId, 1 );
             f.book.RefreshAll();
             f.router.Update();
             ASSERT_TRUE( 1 == f.launcher.launched.size() && 1 == f.desktop.GetLaunchedCount() );
@@ -212,7 +212,7 @@ PerformDesktopNotifyRouterTests( void )
             MULTIPLAY::CMatchInfo m1 = f.NewMatch( "M1", 1 );
             MULTIPLAY::CMatchInfo m2 = f.NewMatch( "M2", 1 );
             f.book.RefreshAll();
-            REQUIRE_TRUE( f.book.SetMuted( m2.matchId, true ) );
+            REQUIRE_TRUE( f.book.SetMuted( m2.m_matchId, true ) );
             f.Play( m1, 1, 0 );
             f.Play( m2, 1, 0 );
             f.book.RefreshAll();
@@ -221,12 +221,12 @@ PerformDesktopNotifyRouterTests( void )
             ASSERT_TRUE( "M1" == f.launcher.launched[ 0 ][ 4 ] );
 
             // the player opens the match elsewhere: the notification is taken back from the sinks, which for this one is nothing
-            f.router.ClearForMatch( m1.matchId );
-            f.desktop.Clear( m1.matchId );
+            f.router.ClearForMatch( m1.m_matchId );
+            f.desktop.Clear( m1.m_matchId );
             ASSERT_TRUE( 1 == f.launcher.launched.size() );
 
             // unmuted, the next turn comes through
-            REQUIRE_TRUE( f.book.SetMuted( m2.matchId, false ) );
+            REQUIRE_TRUE( f.book.SetMuted( m2.m_matchId, false ) );
             f.Play( m2, 1, 0 );
             f.book.RefreshAll();
             ASSERT_TRUE( 2 == f.launcher.launched.size() && "M2" == f.launcher.launched[ 1 ][ 4 ] );

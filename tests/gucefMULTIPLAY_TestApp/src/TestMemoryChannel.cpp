@@ -91,12 +91,12 @@ CDRNMemoryChannel::CDRNMemoryChannel( void )
     , m_rxView()
     , m_rxEventData( &m_rxView )
 {
-    m_capabilities.isReliable = false;
-    m_capabilities.isDatagram = true;
-    m_capabilities.maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
-    m_capabilities.isBrowserCompatible = false;
-    m_capabilities.canListen = true;
-    m_delivering.SetBufferSize( m_capabilities.maxPacketSize, false );
+    m_capabilities.m_isReliable = false;
+    m_capabilities.m_isDatagram = true;
+    m_capabilities.m_maxPacketSize = DRN::DRN_DEFAULT_DATAGRAM_SIZE;
+    m_capabilities.m_isBrowserCompatible = false;
+    m_capabilities.m_canListen = true;
+    m_delivering.SetBufferSize( m_capabilities.m_maxPacketSize, false );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -178,7 +178,7 @@ bool
 CDRNMemoryChannel::SendPacket( const void* data, UInt32 size )
 {
     MT::CScopeMutex lock( g_memoryChannelLock );
-    if ( !m_connected || GUCEF_NULL == m_peer || size > m_capabilities.maxPacketSize )
+    if ( !m_connected || GUCEF_NULL == m_peer || size > m_capabilities.m_maxPacketSize )
         return false;
     m_peer->Enqueue( data, size );
     return true;
@@ -205,7 +205,7 @@ CDRNMemoryChannel::Enqueue( const void* data, UInt32 size )
     {
         // as large as a packet can be, so that a slot never grows once it is there
         slot = GUCEF_NEW CORE::CDynamicBuffer();
-        slot->SetBufferSize( m_capabilities.maxPacketSize, false );
+        slot->SetBufferSize( m_capabilities.m_maxPacketSize, false );
     }
     slot->SetDataSize( 0 );
     slot->CopyFrom( size, data );

@@ -71,27 +71,36 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRules : public CORE::CIConfigurable
     typedef enum EVoteOutcome TVoteOutcome;
 
     /** What leaving did to the lobby */
-    struct SLeaveOutcome
+    class SLeaveOutcome
     {
+        public:
+
         bool lobbyClosed;
         CORE::CString newBossId;        /**< set when the boss passed on */
         bool voteCancelled;
         bool countdownCancelled;
-    };
-    typedef struct SLeaveOutcome TLeaveOutcome;
 
-    UInt32 minPlayers;
-    UInt32 maxPlayers;                  /**< 0 for no limit */
-    bool allowSpectators;
+        SLeaveOutcome( void )
+            : lobbyClosed( false )
+            , newBossId()
+            , voteCancelled( false )
+            , countdownCancelled( false )
+        {}
+    };
+    typedef class SLeaveOutcome TLeaveOutcome;
+
+    UInt32 m_minPlayers;
+    UInt32 m_maxPlayers;                  /**< 0 for no limit */
+    bool m_allowSpectators;
     UInt32 m_maxSpectators;               /**< 0 for no limit */
     bool m_allowSpectatorsInProgress;     /**< whether spectators may join after the lobby leaves OPEN/COUNTDOWN */
-    bool requireAllReady;
-    bool allowForceStart;
-    bool startByVote;                   /**< players other than the boss can start a vote to start */
-    UInt32 countdownInSecs;
-    UInt32 voteDurationInSecs;
-    bool closeWhenHostLeaves;           /**< a LAN lobby lives in the process of its host */
-    bool allowRelayOnly;                /**< members may ask to be reached through relays only */
+    bool m_requireAllReady;
+    bool m_allowForceStart;
+    bool m_startByVote;                   /**< players other than the boss can start a vote to start */
+    UInt32 m_countdownInSecs;
+    UInt32 m_voteDurationInSecs;
+    bool m_closeWhenHostLeaves;           /**< a LAN lobby lives in the process of its host */
+    bool m_allowRelayOnly;                /**< members may ask to be reached through relays only */
 
     CLobbyRules( void );
 

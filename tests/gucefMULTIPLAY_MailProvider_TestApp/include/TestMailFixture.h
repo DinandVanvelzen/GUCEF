@@ -277,7 +277,7 @@ class CProviderRecorder : public CORE::CObserver
             SUpdate update;
             update.matchId = data->preview.matchId;
             update.revision = data->preview.revision;
-            update.status = data->hasInfo ? data->info.status : data->preview.status;
+            update.status = data->hasInfo ? data->info.m_status : data->preview.status;
             update.hasInfo = data->hasInfo;
             update.info = data->info;
             update.preview = data->preview;
@@ -560,10 +560,10 @@ class CEMailTable
         for ( size_t i=0; i<players.size(); ++i )
             ids.push_back( players[ i ]->identity );
         MULTIPLAY::CMatchInfo info = TESTFW::MakeTestMatchInfo( ids, title, allActive );
-        info.backend = "mail";
-        info.status = allActive ? MULTIPLAY::MATCHSTATUS_ACTIVE : MULTIPLAY::MATCHSTATUS_FORMING;
+        info.m_backend = "mail";
+        info.m_status = allActive ? MULTIPLAY::MATCHSTATUS_ACTIVE : MULTIPLAY::MATCHSTATUS_FORMING;
         for ( size_t i=0; i<players.size(); ++i )
-            info.participants[ i ].contact = players[ i ]->address;
+            info.m_participants[ i ].contact = players[ i ]->address;
         info.SetSetting( GUCEF_MULTIPLAYPLUGIN_MAIL_SETTING_TRANSFER, MAIL::MailTransferToString( transfer ) );
         info.SetSetting( GUCEF_MULTIPLAYPLUGIN_MAIL_SETTING_DISTRIBUTION, MAIL::MailDistributionToString( distribution ) );
         MULTIPLAY::CMatchRecord record( info );
@@ -590,7 +590,7 @@ class CEMailTable
             text = CORE::CString( "game|setup|" ) + move;
         package = TESTFW::MakeTestPackage( trusted + 1, basePtr, text.C_String() );
         MULTIPLAY::CMatchInfo idOnly;
-        idOnly.matchId = matchId;
+        idOnly.m_matchId = matchId;
         preview = TESTFW::MakeTestPreview( idOnly, players[ player ]->identity, package, nextHolder >= 0 ? &players[ nextHolder ]->identity : GUCEF_NULL, status, clock.nowMs );
         return true;
     }
@@ -677,7 +677,7 @@ class CEMailTable
     MULTIPLAY::TMatchStatus MatchStatusOf( UInt32 viewer, const CORE::CString& matchId )
     {
         MULTIPLAY::CMatchInfo info;
-        return players[ viewer ]->provider->GetMatchInfo( matchId, info ) ? info.status : MULTIPLAY::MATCHSTATUS_ABANDONED;
+        return players[ viewer ]->provider->GetMatchInfo( matchId, info ) ? info.m_status : MULTIPLAY::MATCHSTATUS_ABANDONED;
     }
 
     /** The first player creates a match that all the others accept; returns when everybody sees it as active. Empty text when it failed */
@@ -687,7 +687,7 @@ class CEMailTable
         MULTIPLAY::CMatchOperationResult result;
         if ( !CreateMatch( 0, record, firstHolder, result ) || MULTIPLAY::MATCHOPERATION_OK != result.status )
             return CORE::CString::Empty;
-        const CORE::CString matchId = record.info.matchId;
+        const CORE::CString matchId = record.info.m_matchId;
         for ( UInt32 i=1; i<players.size(); ++i )
             if ( !WaitKnown( i, matchId ) )
                 return CORE::CString::Empty;
@@ -717,7 +717,7 @@ class CEMailTable
         const CORE::CString text = CGameVerifier::Text( base ) + "|" + move;
         package = TESTFW::MakeTestPackage( trusted + 1, &base, text.C_String() );
         MULTIPLAY::CMatchInfo idOnly;
-        idOnly.matchId = matchId;
+        idOnly.m_matchId = matchId;
         preview = TESTFW::MakeTestPreview( idOnly, signer, package, nextHolder >= 0 ? &players[ nextHolder ]->identity : GUCEF_NULL, status, clock.nowMs );
         return true;
     }

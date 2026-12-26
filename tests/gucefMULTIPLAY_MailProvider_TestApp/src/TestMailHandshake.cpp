@@ -154,17 +154,17 @@ StartFromDraft( CEMailTable& table, UInt32 creator, const CORE::CString& matchId
     if ( introduced.empty() )
         return false;
     MULTIPLAY::CMatchInfo info;
-    info.matchId = matchId;
-    info.title = draft.title;
-    info.gameId = "testgame";
-    info.gameVersion = "1.0";
-    info.rulesetId = "standard";
-    info.contentHash = "00";
-    info.backend = "mail";
-    info.mode = MULTIPLAY::MATCHMODE_ASYNC;
-    info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-    info.createdAt = 1700000000000LL;
-    info.creatorUserId = table.P( creator ).identity.userId;
+    info.m_matchId = matchId;
+    info.m_title = draft.title;
+    info.m_gameId = "testgame";
+    info.m_gameVersion = "1.0";
+    info.m_rulesetId = "standard";
+    info.m_contentHash = "00";
+    info.m_backend = "mail";
+    info.m_mode = MULTIPLAY::MATCHMODE_ASYNC;
+    info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+    info.m_createdAt = 1700000000000LL;
+    info.m_creatorUserId = table.P( creator ).identity.userId;
     MULTIPLAY::CMatchParticipant me;
     me.userId = table.P( creator ).identity.userId;
     me.displayName = table.P( creator ).name;
@@ -172,7 +172,7 @@ StartFromDraft( CEMailTable& table, UInt32 creator, const CORE::CString& matchId
     me.slot = 0;
     me.status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
     me.contact = table.P( creator ).address;
-    info.participants.push_back( me );
+    info.m_participants.push_back( me );
     for ( size_t i=0; i<introduced.size(); ++i )
     {
         MULTIPLAY::CMatchParticipant invited;
@@ -182,7 +182,7 @@ StartFromDraft( CEMailTable& table, UInt32 creator, const CORE::CString& matchId
         invited.slot = (UInt32) i + 1;
         invited.status = MULTIPLAY::MATCHPARTICIPANT_INVITED;
         invited.contact = introduced[ i ].address;
-        info.participants.push_back( invited );
+        info.m_participants.push_back( invited );
     }
     for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator s = draft.settings.begin(); s != draft.settings.end(); ++s )
         info.SetSetting( (*s).first, (*s).second );
@@ -280,7 +280,7 @@ PerformMailHandshakeTests( void )
 
         // the draft is a forming match of the creator, the invitees have to introduce themselves
         MULTIPLAY::CMatchInfo info;
-        ASSERT_TRUE( table.P( 0 ).provider->GetMatchInfo( id, info ) && MULTIPLAY::MATCHSTATUS_INITIALIZING == info.status && info.matchId == id );
+        ASSERT_TRUE( table.P( 0 ).provider->GetMatchInfo( id, info ) && MULTIPLAY::MATCHSTATUS_INITIALIZING == info.m_status && info.m_matchId == id );
         ASSERT_TRUE( table.P( 0 ).recorder.CountAdded( id ) >= 1 );
         MAIL::CEMailIntroSummary summary;
         ASSERT_TRUE( table.P( 0 ).provider->GetIntroductionSummary( id, summary ) && 2 == summary.total );
@@ -314,11 +314,11 @@ PerformMailHandshakeTests( void )
         // the game: the record with the pinned keys, the normal invitation with the first turn
         MULTIPLAY::CMatchRecord record;
         ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status );
-        ASSERT_TRUE( record.info.participants[ 1 ].publicKey == table.P( 1 ).identity.publicKey && record.info.participants[ 2 ].publicKey == table.P( 2 ).identity.publicKey );
+        ASSERT_TRUE( record.info.m_participants[ 1 ].publicKey == table.P( 1 ).identity.publicKey && record.info.m_participants[ 2 ].publicKey == table.P( 2 ).identity.publicKey );
         // the draft is gone, the match took its place
         GUCEF::vector< MAIL::CEMailIntroContact > gone;
         ASSERT_FALSE( table.P( 0 ).provider->GetIntroductions( id, gone ) );
-        ASSERT_TRUE( table.P( 0 ).provider->GetMatchInfo( id, info ) && info.participants.size() == 3 );
+        ASSERT_TRUE( table.P( 0 ).provider->GetMatchInfo( id, info ) && info.m_participants.size() == 3 );
         ASSERT_TRUE( table.WaitKnown( 1, id ) && table.WaitKnown( 2, id ) );
         // nobody has to answer again: the invitation was agreed to with the introduction
         bool active = false;
@@ -533,7 +533,7 @@ PerformMailHandshakeTests( void )
         ASSERT_TRUE( WaitCount( table, 0, id, MAIL::MAILINTRO_INTRODUCED, 2 ) );
         // the held reply counted: both are in, the game has three players
         MULTIPLAY::CMatchRecord record;
-        ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && 3 == record.info.participants.size() );
+        ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && 3 == record.info.m_participants.size() );
         ASSERT_TRUE( table.WaitKnown( 1, id ) && table.WaitKnown( 2, id ) );
 
         // a reply for a draft that was started already: refused with a notice, nothing joins
@@ -601,7 +601,7 @@ PerformMailHandshakeTests( void )
         // Carol declined and is out: the game is for Alice, Bob and Dave
         MULTIPLAY::CMatchOperationResult result;
         MULTIPLAY::CMatchRecord record;
-        ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && 3 == record.info.participants.size() );
+        ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && 3 == record.info.m_participants.size() );
         ASSERT_TRUE( table.WaitKnown( 1, id ) && table.WaitKnown( 3, id ) );
         table.Settle( 800 );
         ASSERT_FALSE( table.P( 2 ).provider->GetMatchInfo( id, record.info ) );
@@ -755,7 +755,7 @@ PerformMailHandshakeTests( void )
             {
                 ASSERT_TRUE( MAIL::MAILINTRORESULT_OK == table.P( 0 ).provider->ConfirmIntroductionKey( id, table.P( 1 ).address, true ) );
                 MULTIPLAY::CMatchRecord record;
-                ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && record.info.participants[ 1 ].publicKey == changed.publicKey );
+                ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && record.info.m_participants[ 1 ].publicKey == changed.publicKey );
                 ASSERT_TRUE( table.WaitKnown( 1, id ) );
                 bool active = false;
                 PUMP_WAIT( active, MULTIPLAY::MATCHSTATUS_ACTIVE == table.MatchStatusOf( 1, id ), 8000 );
@@ -820,7 +820,7 @@ PerformMailHandshakeTests( void )
         ASSERT_TRUE( WaitCount( table, 0, id, MAIL::MAILINTRO_INTRODUCED, 2 ) );
         MULTIPLAY::CMatchOperationResult result;
         MULTIPLAY::CMatchRecord record;
-        ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && 3 == record.info.participants.size() );
+        ASSERT_TRUE( StartFromDraft( table, 0, id, result, &record ) && MULTIPLAY::MATCHOPERATION_OK == result.status && 3 == record.info.m_participants.size() );
         ASSERT_TRUE( table.WaitKnown( 1, id ) && table.WaitKnown( 2, id ) );
 
         // the table has no room for more than five invited players

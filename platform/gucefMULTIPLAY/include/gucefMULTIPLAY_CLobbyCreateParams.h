@@ -68,9 +68,9 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyInvitation
 {
     public:
 
-    CORE::CString name;
-    CORE::CString contact;                  /**< how to reach the player, for example a mail address */
-    CORE::CString code;                     /**< what identifies the player when the maker knows it already (a public key), empty otherwise */
+    CORE::CString m_name;
+    CORE::CString m_contact;                  /**< how to reach the player, for example a mail address */
+    CORE::CString m_code;                     /**< what identifies the player when the maker knows it already (a public key), empty otherwise */
 
     CLobbyInvitation( void );
     CLobbyInvitation( const CORE::CString& invitedName, const CORE::CString& invitedContact, const CORE::CString& invitedCode = CORE::CString::Empty );
@@ -89,21 +89,21 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyCreateParams : public CORE::CIConfigurabl
 {
     public:
 
-    CORE::CString name;
-    CORE::CString password;                 /**< empty for none */
-    UInt32 maxPlayers;
-    bool allowSpectators;
-    bool isPublic;                          /**< listed on the internet, otherwise on the LAN only */
-    CORE::CString gameId;
-    CORE::CString gameVersion;
-    CLobbySettingsSchema schema;
-    CORE::CValueList initialSettings;       /**< on top of the defaults of the schema */
-    CLobbyState::TSlotVector slots;
-    TGameTopology topology;
-    DRN::CDRNSecurityPolicy securityPolicy;     /**< the game's policy: its nodes, session and tokens; a lobby server refuses one weaker than its minimum */
-    TLobbyInvitationVector invitations;         /**< the players asked to take part, for a lobby service that invites by name; empty for the others */
-    bool allowRelayOnly;                        /**< members may ask to be reached through relays only; the server's rule can forbid it for all lobbies */
-    DRN::CDRNLeaderElectionSettings leaderElection; /**< how the game goes on without its host, off by default */
+    CORE::CString m_name;
+    CORE::CString m_password;                 /**< empty for none */
+    UInt32 m_maxPlayers;
+    bool m_allowSpectators;
+    bool m_isPublic;                          /**< listed on the internet, otherwise on the LAN only */
+    CORE::CString m_gameId;
+    CORE::CString m_gameVersion;
+    CLobbySettingsSchema m_schema;
+    CORE::CValueList m_initialSettings;       /**< on top of the defaults of the schema */
+    CLobbyState::TSlotVector m_slots;
+    TGameTopology m_topology;
+    DRN::CDRNSecurityPolicy m_securityPolicy;     /**< the game's policy: its nodes, session and tokens; a lobby server refuses one weaker than its minimum */
+    TLobbyInvitationVector m_invitations;         /**< the players asked to take part, for a lobby service that invites by name; empty for the others */
+    bool m_allowRelayOnly;                        /**< members may ask to be reached through relays only; the server's rule can forbid it for all lobbies */
+    DRN::CDRNLeaderElectionSettings m_leaderElection; /**< how the game goes on without its host, off by default */
 
     CLobbyCreateParams( void );
 

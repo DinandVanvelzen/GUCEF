@@ -64,11 +64,11 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyHostReport
 {
     public:
 
-    UInt32 term;                                /**< of the leadership, rises with every change */
-    CORE::CString hostMemberId;                 /**< the lobby member id of the new host */
-    UInt32 hostPeerId;                          /**< its peer id in the game session */
-    CORE::CString digest;                       /**< hex of the digest of the round, empty without an election */
-    DRN::TDRNLeaderCheckVector checks;          /**< the CHECKs of the round */
+    UInt32 m_term;                                /**< of the leadership, rises with every change */
+    CORE::CString m_hostMemberId;                 /**< the lobby member id of the new host */
+    UInt32 m_hostPeerId;                          /**< its peer id in the game session */
+    CORE::CString m_digest;                       /**< hex of the digest of the round, empty without an election */
+    DRN::TDRNLeaderCheckVector m_checks;          /**< the CHECKs of the round */
 
     CLobbyHostReport( void );
 

@@ -56,11 +56,11 @@ const CORE::CEvent CILobbyService::ServiceErrorEvent = "GUCEF::MULTIPLAY::CILobb
 //-------------------------------------------------------------------------*/
 
 CLobbyServiceCapabilities::CLobbyServiceCapabilities( void )
-    : voting( false )
-    , relay( false )
-    , inProgressSpectating( false )
-    , matchmaking( false )
-    , chat( false )
+    : m_voting( false )
+    , m_relay( false )
+    , m_inProgressSpectating( false )
+    , m_matchmaking( false )
+    , m_chat( false )
 {GUCEF_TRACE;
 
 }

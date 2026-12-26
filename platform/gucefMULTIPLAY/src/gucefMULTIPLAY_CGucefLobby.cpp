@@ -113,7 +113,7 @@ Get( const DRN::CDRNDataGrid* grid, const CORE::CString& key )
 bool
 JoinOrderLess( const CLobbyMember& a, const CLobbyMember& b )
 {
-    return a.joinOrder < b.joinOrder;
+    return a.m_joinOrder < b.m_joinOrder;
 }
 
 bool
@@ -124,9 +124,9 @@ SameSlots( const CLobbyState::TSlotVector& a, const CLobbyState::TSlotVector& b 
         return false;
     for ( size_t i=0; i<a.size(); ++i )
     {
-        if ( a[ i ].index != b[ i ].index || a[ i ].team != b[ i ].team || a[ i ].faction != b[ i ].faction ||
-             a[ i ].colour != b[ i ].colour || a[ i ].kind != b[ i ].kind || a[ i ].aiType != b[ i ].aiType ||
-             a[ i ].memberId != b[ i ].memberId )
+        if ( a[ i ].m_index != b[ i ].m_index || a[ i ].m_team != b[ i ].m_team || a[ i ].m_faction != b[ i ].m_faction ||
+             a[ i ].m_colour != b[ i ].m_colour || a[ i ].m_kind != b[ i ].m_kind || a[ i ].m_aiType != b[ i ].m_aiType ||
+             a[ i ].m_memberId != b[ i ].m_memberId )
             return false;
     }
     return true;
@@ -140,8 +140,8 @@ SameMembers( const CLobbyState::TMemberVector& a, const CLobbyState::TMemberVect
         return false;
     for ( size_t i=0; i<a.size(); ++i )
     {
-        if ( a[ i ].id != b[ i ].id || a[ i ].name != b[ i ].name || a[ i ].role != b[ i ].role || a[ i ].ready != b[ i ].ready ||
-             a[ i ].slot != b[ i ].slot || a[ i ].latencyMs != b[ i ].latencyMs || a[ i ].relayOnly != b[ i ].relayOnly )
+        if ( a[ i ].m_id != b[ i ].m_id || a[ i ].m_name != b[ i ].m_name || a[ i ].m_role != b[ i ].m_role || a[ i ].m_ready != b[ i ].m_ready ||
+             a[ i ].m_slot != b[ i ].m_slot || a[ i ].m_latencyMs != b[ i ].m_latencyMs || a[ i ].m_relayOnly != b[ i ].m_relayOnly )
             return false;
     }
     return true;
@@ -222,9 +222,9 @@ CGucefLobby::Start( const DRN::CDRNEndpointList& endpoints, const CORE::CString&
 
     m_asSpectator = asSpectator;
     DRN::CDRNNodeSettings settings;
-    settings.serviceName = CGucefLobbyProtocol::ServiceName;
-    settings.echoIntervalMs = 100;
-    settings.pulseIntervalMs = 1;
+    settings.m_serviceName = CGucefLobbyProtocol::ServiceName;
+    settings.m_echoIntervalMs = 100;
+    settings.m_pulseIntervalMs = 1;
     if ( !m_node.SetSettings( settings ) || !m_node.Start() )
         return false;
 
@@ -234,7 +234,7 @@ CGucefLobby::Start( const DRN::CDRNEndpointList& endpoints, const CORE::CString&
     SubscribeTo( m_session );
 
     DRN::CDRNSessionSettings sessionSettings;
-    sessionSettings.sessionName = CGucefLobbyProtocol::MakeLobbySessionName( m_lobbyId );
+    sessionSettings.m_sessionName = CGucefLobbyProtocol::MakeLobbySessionName( m_lobbyId );
     DRN::CDRNAuthSettings credentials;
     CGucefLobbyAuthenticator::MakeTokenCredentials( token, credentials );
     m_attached = m_session->Join( endpoints, sessionSettings, &credentials );
@@ -415,7 +415,7 @@ CGucefLobby::CheckReady( void )
     m_ready = true;
 
     // Joining a game in progress: the launch description comes when asked for, the lobby is in place by then
-    if ( LOBBYPHASE_IN_GAME == m_state.phase )
+    if ( LOBBYPHASE_IN_GAME == m_state.m_phase )
         SendCommand( "launch" );
     NotifyObservers( LobbyReadyEvent );
 }
@@ -427,18 +427,18 @@ CGucefLobby::Rebuild( void )
 {GUCEF_TRACE;
 
     CLobbyState state;
-    state.lobbyId = m_lobbyId;
-    state.name = Get( m_lobbyGrid, "name" ).AsString( CORE::CString::Empty, true );
-    state.phase = StringToLobbyPhase( Get( m_lobbyGrid, "phase" ).AsString( CORE::CString::Empty, true ) );
-    state.bossId = Get( m_lobbyGrid, "boss" ).AsString( CORE::CString::Empty, true );
-    state.chatBackend = Get( m_lobbyGrid, "chat/backend" ).AsString( CORE::CString::Empty, true );
-    state.chatChannel = Get( m_lobbyGrid, "chat/channel" ).AsString( CORE::CString::Empty, true );
+    state.m_lobbyId = m_lobbyId;
+    state.m_name = Get( m_lobbyGrid, "name" ).AsString( CORE::CString::Empty, true );
+    state.m_phase = StringToLobbyPhase( Get( m_lobbyGrid, "phase" ).AsString( CORE::CString::Empty, true ) );
+    state.m_bossId = Get( m_lobbyGrid, "boss" ).AsString( CORE::CString::Empty, true );
+    state.m_chatBackend = Get( m_lobbyGrid, "chat/backend" ).AsString( CORE::CString::Empty, true );
+    state.m_chatChannel = Get( m_lobbyGrid, "chat/channel" ).AsString( CORE::CString::Empty, true );
     Int32 countdown = Get( m_lobbyGrid, "countdown" ).AsInt32( -1, true );
-    state.allowRelayOnly = Get( m_lobbyGrid, "allowRelayOnly" ).AsBool( false, true );
-    state.relayAvailable = Get( m_lobbyGrid, "relayAvailable" ).AsBool( false, true );
-    state.relayUnavailableReason = Get( m_lobbyGrid, "relayReason" ).AsString( CORE::CString::Empty, true );
+    state.m_allowRelayOnly = Get( m_lobbyGrid, "allowRelayOnly" ).AsBool( false, true );
+    state.m_relayAvailable = Get( m_lobbyGrid, "relayAvailable" ).AsBool( false, true );
+    state.m_relayUnavailableReason = Get( m_lobbyGrid, "relayReason" ).AsString( CORE::CString::Empty, true );
     if ( GUCEF_NULL != m_lobbyGrid && !m_lobbyGrid->HasKey( CORE::CVariant( "relayAvailable" ) ) )
-        state.relayUnavailableReason = "The lobby server does not offer relay-only";
+        state.m_relayUnavailableReason = "The lobby server does not offer relay-only";
     m_relayDeduction = Get( m_lobbyGrid, "relayDeduction" ).AsUInt32( 0, true );
     const CORE::CString gameHostId = Get( m_lobbyGrid, "game/host" ).AsString( CORE::CString::Empty, true );
     CLobbyGameResult gameResult;
@@ -448,22 +448,22 @@ CGucefLobby::Rebuild( void )
     if ( resultBlob.IsBinary() && CGucefLobbyProtocol::VariantToDataTree( resultBlob, resultTree ) )
         hasGameResult = gameResult.LoadFrom( resultTree );
 
-    state.activeVote.id = Get( m_lobbyGrid, "vote/id" ).AsString( CORE::CString::Empty, true );
-    if ( state.activeVote.IsActive() )
+    state.m_activeVote.m_id = Get( m_lobbyGrid, "vote/id" ).AsString( CORE::CString::Empty, true );
+    if ( state.m_activeVote.IsActive() )
     {
-        CLobbyVote& vote = state.activeVote;
-        vote.what = Get( m_lobbyGrid, "vote/what" ).AsString( CORE::CString::Empty, true );
-        vote.proposer = Get( m_lobbyGrid, "vote/proposer" ).AsString( CORE::CString::Empty, true );
-        vote.key = Get( m_lobbyGrid, "vote/key" ).AsString( CORE::CString::Empty, true );
-        vote.value = Get( m_lobbyGrid, "vote/value" ).AsString( CORE::CString::Empty, true );
-        vote.yes = Get( m_lobbyGrid, "vote/yes" ).AsUInt32( 0, true );
-        vote.no = Get( m_lobbyGrid, "vote/no" ).AsUInt32( 0, true );
-        vote.needed = Get( m_lobbyGrid, "vote/needed" ).AsUInt32( 0, true );
+        CLobbyVote& vote = state.m_activeVote;
+        vote.m_what = Get( m_lobbyGrid, "vote/what" ).AsString( CORE::CString::Empty, true );
+        vote.m_proposer = Get( m_lobbyGrid, "vote/proposer" ).AsString( CORE::CString::Empty, true );
+        vote.m_key = Get( m_lobbyGrid, "vote/key" ).AsString( CORE::CString::Empty, true );
+        vote.m_value = Get( m_lobbyGrid, "vote/value" ).AsString( CORE::CString::Empty, true );
+        vote.m_yes = Get( m_lobbyGrid, "vote/yes" ).AsUInt32( 0, true );
+        vote.m_no = Get( m_lobbyGrid, "vote/no" ).AsUInt32( 0, true );
+        vote.m_needed = Get( m_lobbyGrid, "vote/needed" ).AsUInt32( 0, true );
     }
     CORE::CString lastVoteId = Get( m_lobbyGrid, "vote/lastId" ).AsString( CORE::CString::Empty, true );
     CORE::CString lastVoteResult = Get( m_lobbyGrid, "vote/lastResult" ).AsString( CORE::CString::Empty, true );
 
-    state.settings.SetAllowMultipleValues( false );
+    state.m_settings.SetAllowMultipleValues( false );
     GUCEF::vector< CORE::CVariant > keys;
     if ( GUCEF_NULL != m_lobbyGrid )
     {
@@ -472,7 +472,7 @@ CGucefLobby::Rebuild( void )
         {
             CORE::CString key = keys[ i ].AsString();
             if ( 0 == key.HasSubstr( "settings/", true ) )
-                state.settings.Set( key.CutChars( 9, true ), Get( m_lobbyGrid, key ).AsString( CORE::CString::Empty, true ) );
+                state.m_settings.Set( key.CutChars( 9, true ), Get( m_lobbyGrid, key ).AsString( CORE::CString::Empty, true ) );
         }
     }
 
@@ -489,25 +489,25 @@ CGucefLobby::Rebuild( void )
             if ( !CGucefLobbyProtocol::SplitMemberKey( key, memberId, field ) )
                 continue;
             CLobbyMember& member = members[ memberId ];
-            member.id = memberId;
+            member.m_id = memberId;
             CORE::CVariant value = Get( m_membersGrid, key );
-            if ( "name" == field ) member.name = value.AsString( CORE::CString::Empty, true );
-            else if ( "role" == field ) member.role = StringToLobbyMemberRole( value.AsString( CORE::CString::Empty, true ) );
-            else if ( "ready" == field ) member.ready = value.AsBool( false, true );
-            else if ( "slot" == field ) member.slot = value.AsInt32( -1, true );
-            else if ( "latency" == field ) member.latencyMs = value.AsInt32( -1, true );
-            else if ( "joinOrder" == field ) member.joinOrder = value.AsUInt32( 0, true );
-            else if ( "relayOnly" == field ) member.relayOnly = value.AsBool( false, true );
+            if ( "name" == field ) member.m_name = value.AsString( CORE::CString::Empty, true );
+            else if ( "role" == field ) member.m_role = StringToLobbyMemberRole( value.AsString( CORE::CString::Empty, true ) );
+            else if ( "ready" == field ) member.m_ready = value.AsBool( false, true );
+            else if ( "slot" == field ) member.m_slot = value.AsInt32( -1, true );
+            else if ( "latency" == field ) member.m_latencyMs = value.AsInt32( -1, true );
+            else if ( "joinOrder" == field ) member.m_joinOrder = value.AsUInt32( 0, true );
+            else if ( "relayOnly" == field ) member.m_relayOnly = value.AsBool( false, true );
         }
         TMemberMap::iterator m = members.begin();
         while ( m != members.end() )
         {
             // A member is there once the server published its role
             if ( m_membersGrid->HasKey( CORE::CVariant( (*m).first + "/role" ) ) )
-                state.members.push_back( (*m).second );
+                state.m_members.push_back( (*m).second );
             ++m;
         }
-        std::sort( state.members.begin(), state.members.end(), JoinOrderLess );
+        std::sort( state.m_members.begin(), state.m_members.end(), JoinOrderLess );
     }
 
     if ( GUCEF_NULL != m_slotsGrid )
@@ -517,18 +517,18 @@ CGucefLobby::Rebuild( void )
         {
             CORE::CString prefix = CORE::ToString( i ) + "/";
             CLobbySlot slot;
-            slot.index = Get( m_slotsGrid, prefix + "index" ).AsUInt32( i, true );
-            slot.team = Get( m_slotsGrid, prefix + "team" ).AsUInt32( 0, true );
-            slot.faction = Get( m_slotsGrid, prefix + "faction" ).AsString( CORE::CString::Empty, true );
-            slot.colour = Get( m_slotsGrid, prefix + "colour" ).AsString( CORE::CString::Empty, true );
-            slot.kind = StringToLobbySlotKind( Get( m_slotsGrid, prefix + "kind" ).AsString( CORE::CString::Empty, true ) );
-            slot.aiType = Get( m_slotsGrid, prefix + "aiType" ).AsString( CORE::CString::Empty, true );
-            slot.memberId = Get( m_slotsGrid, prefix + "member" ).AsString( CORE::CString::Empty, true );
-            state.slots.push_back( slot );
+            slot.m_index = Get( m_slotsGrid, prefix + "index" ).AsUInt32( i, true );
+            slot.m_team = Get( m_slotsGrid, prefix + "team" ).AsUInt32( 0, true );
+            slot.m_faction = Get( m_slotsGrid, prefix + "faction" ).AsString( CORE::CString::Empty, true );
+            slot.m_colour = Get( m_slotsGrid, prefix + "colour" ).AsString( CORE::CString::Empty, true );
+            slot.m_kind = StringToLobbySlotKind( Get( m_slotsGrid, prefix + "kind" ).AsString( CORE::CString::Empty, true ) );
+            slot.m_aiType = Get( m_slotsGrid, prefix + "aiType" ).AsString( CORE::CString::Empty, true );
+            slot.m_memberId = Get( m_slotsGrid, prefix + "member" ).AsString( CORE::CString::Empty, true );
+            state.m_slots.push_back( slot );
         }
     }
 
-    if ( GUCEF_NULL != m_schemaGrid && m_schema.settings.empty() )
+    if ( GUCEF_NULL != m_schemaGrid && m_schema.m_settings.empty() )
     {
         CORE::CDataNode tree;
         if ( CGucefLobbyProtocol::VariantToDataTree( Get( m_schemaGrid, "schema" ), tree ) )
@@ -537,35 +537,35 @@ CGucefLobby::Rebuild( void )
 
     // What changed, told once the new state is in place
     CORE::CString::StringVector paths;
-    if ( state.name != m_state.name ) paths.push_back( "name" );
-    if ( state.phase != m_state.phase ) paths.push_back( "phase" );
-    if ( state.bossId != m_state.bossId ) paths.push_back( "boss" );
-    if ( !SameMembers( state.members, m_state.members ) ) paths.push_back( "members" );
-    if ( !SameSlots( state.slots, m_state.slots ) ) paths.push_back( "slots" );
-    if ( state.allowRelayOnly != m_state.allowRelayOnly ) paths.push_back( "allowRelayOnly" );
-    if ( state.activeVote.id != m_state.activeVote.id ) paths.push_back( "vote" );
-    UInt32 settingCount = state.settings.GetKeyCount();
+    if ( state.m_name != m_state.m_name ) paths.push_back( "name" );
+    if ( state.m_phase != m_state.m_phase ) paths.push_back( "phase" );
+    if ( state.m_bossId != m_state.m_bossId ) paths.push_back( "boss" );
+    if ( !SameMembers( state.m_members, m_state.m_members ) ) paths.push_back( "members" );
+    if ( !SameSlots( state.m_slots, m_state.m_slots ) ) paths.push_back( "slots" );
+    if ( state.m_allowRelayOnly != m_state.m_allowRelayOnly ) paths.push_back( "allowRelayOnly" );
+    if ( state.m_activeVote.m_id != m_state.m_activeVote.m_id ) paths.push_back( "vote" );
+    UInt32 settingCount = state.m_settings.GetKeyCount();
     for ( UInt32 i=0; i<settingCount; ++i )
     {
-        CORE::CString key = state.settings.GetKey( i ).AsString();
-        if ( m_state.GetSetting( key ) != state.settings.GetValue( i ).AsString() || !m_state.settings.HasKey( key ) )
+        CORE::CString key = state.m_settings.GetKey( i ).AsString();
+        if ( m_state.GetSetting( key ) != state.m_settings.GetValue( i ).AsString() || !m_state.m_settings.HasKey( key ) )
             paths.push_back( "settings/" + key );
     }
 
     CORE::CString::StringVector joined, left;
-    for ( size_t i=0; i<state.members.size(); ++i )
-        if ( GUCEF_NULL == m_state.FindMember( state.members[ i ].id ) )
-            joined.push_back( state.members[ i ].id );
-    for ( size_t i=0; i<m_state.members.size(); ++i )
-        if ( GUCEF_NULL == state.FindMember( m_state.members[ i ].id ) )
-            left.push_back( m_state.members[ i ].id );
+    for ( size_t i=0; i<state.m_members.size(); ++i )
+        if ( GUCEF_NULL == m_state.FindMember( state.m_members[ i ].m_id ) )
+            joined.push_back( state.m_members[ i ].m_id );
+    for ( size_t i=0; i<m_state.m_members.size(); ++i )
+        if ( GUCEF_NULL == state.FindMember( m_state.m_members[ i ].m_id ) )
+            left.push_back( m_state.m_members[ i ].m_id );
 
-    CLobbyVote oldVote = m_state.activeVote;
+    CLobbyVote oldVote = m_state.m_activeVote;
     Int32 oldCountdown = m_countdown;
     bool wasReady = m_ready;
     const bool hostChanged = gameHostId != m_gameHostId;
     const bool resultChanged = hasGameResult && ( !m_hasGameResult || !gameResult.IsSameOutcome( m_gameResult ) ||
-                                                  gameResult.reporterCount != m_gameResult.reporterCount || gameResult.isSettled != m_gameResult.isSettled );
+                                                  gameResult.m_reporterCount != m_gameResult.m_reporterCount || gameResult.m_isSettled != m_gameResult.m_isSettled );
     m_gameHostId = gameHostId;
     if ( hasGameResult )
     {
@@ -581,8 +581,8 @@ CGucefLobby::Rebuild( void )
     {
         // What happened before this member joined is not news to it
         m_lastEndedVoteId = lastVoteId;
-        if ( state.activeVote.IsActive() )
-            m_startedVoteIds.insert( state.activeVote.id );
+        if ( state.m_activeVote.IsActive() )
+            m_startedVoteIds.insert( state.m_activeVote.m_id );
         return;
     }
 
@@ -601,8 +601,8 @@ CGucefLobby::Rebuild( void )
     if ( voteEnded )
     {
         m_lastEndedVoteId = lastVoteId;
-        CLobbyVote endedVote = oldVote.id == lastVoteId ? oldVote : CLobbyVote();
-        endedVote.id = lastVoteId;
+        CLobbyVote endedVote = oldVote.m_id == lastVoteId ? oldVote : CLobbyVote();
+        endedVote.m_id = lastVoteId;
         if ( !m_startedVoteIds.erase( lastVoteId ) )
         {
             CLobbyVoteEventData started( endedVote, false );
@@ -611,13 +611,13 @@ CGucefLobby::Rebuild( void )
         CLobbyVoteEventData eventData( endedVote, "passed" == lastVoteResult );
         if ( !NotifyObservers( VoteEndedEvent, &eventData ) ) return;
     }
-    if ( state.activeVote.IsActive() && oldVote.id != state.activeVote.id && state.activeVote.id != m_lastEndedVoteId )
+    if ( state.m_activeVote.IsActive() && oldVote.m_id != state.m_activeVote.m_id && state.m_activeVote.m_id != m_lastEndedVoteId )
     {
-        m_startedVoteIds.insert( state.activeVote.id );
-        CLobbyVoteEventData eventData( state.activeVote, false );
+        m_startedVoteIds.insert( state.m_activeVote.m_id );
+        CLobbyVoteEventData eventData( state.m_activeVote, false );
         if ( !NotifyObservers( VoteStartedEvent, &eventData ) ) return;
     }
-    if ( countdown != oldCountdown && ( countdown >= 0 || ( oldCountdown > 0 && LOBBYPHASE_OPEN == state.phase ) ) )
+    if ( countdown != oldCountdown && ( countdown >= 0 || ( oldCountdown > 0 && LOBBYPHASE_OPEN == state.m_phase ) ) )
     {
         TCountdownEventData eventData( countdown );
         if ( !NotifyObservers( CountdownEvent, &eventData ) ) return;
@@ -691,7 +691,7 @@ CGucefLobby::SetSetting( const CORE::CString& key, const CORE::CString& value )
 
     CORE::CString ownerId;
     const CLobbySettingDef* def = CLobbyRules::FindSettingDef( m_schema, key, ownerId );
-    if ( GUCEF_NULL != def && CLobbySettingDef::CHANGEPOLICY_VOTE == def->changePolicy && !IsBoss() )
+    if ( GUCEF_NULL != def && CLobbySettingDef::CHANGEPOLICY_VOTE == def->m_changePolicy && !IsBoss() )
         return ProposeSetting( key, value );
     return Propose( PROPOSALGRID_LOBBY, m_lobbyGrid, "settings/" + key, CORE::CVariant( value ) );
 }
@@ -844,16 +844,16 @@ CGucefLobby::GetRelayOnlyInfo( void ) const
 {GUCEF_TRACE;
 
     CLobbyRelayOnlyInfo info;
-    info.isAvailable = m_state.relayAvailable;
-    info.isAllowed = m_state.allowRelayOnly;
+    info.m_isAvailable = m_state.m_relayAvailable;
+    info.m_isAllowed = m_state.m_allowRelayOnly;
     const CLobbyMember* self = m_state.FindMember( m_localMemberId );
-    info.isOn = GUCEF_NULL != self && m_state.relayAvailable ? self->relayOnly : m_enteredRelayOnly;
-    info.scoreDeduction = m_relayDeduction;
-    if ( !info.isAvailable )
-        info.reason = m_state.relayUnavailableReason;
+    info.m_isOn = GUCEF_NULL != self && m_state.m_relayAvailable ? self->m_relayOnly : m_enteredRelayOnly;
+    info.m_scoreDeduction = m_relayDeduction;
+    if ( !info.m_isAvailable )
+        info.m_reason = m_state.m_relayUnavailableReason;
     else
-    if ( !info.isAllowed )
-        info.reason = "The lobby does not allow relay-only";
+    if ( !info.m_isAllowed )
+        info.m_reason = "The lobby does not allow relay-only";
     return info;
 }
 
@@ -1165,7 +1165,7 @@ CGucefLobby::OnNotify( CORE::CNotifier* notifier                 ,
         else
         if ( DRN::CDRNSession::AppMessageEvent == eventId )
         {
-            OnAppMessage( static_cast< DRN::CDRNAppMessageEventData* >( eventData )->GetData().payload );
+            OnAppMessage( static_cast< DRN::CDRNAppMessageEventData* >( eventData )->GetData().m_payload );
         }
         else
         if ( DRN::CDRNSession::SessionClosedEvent == eventId )
@@ -1194,7 +1194,7 @@ CGucefLobby::OnNotify( CORE::CNotifier* notifier                 ,
     {
         const DRN::CDRNProposeResult& result = static_cast< DRN::CDRNProposeResultEventData* >( eventData )->GetData();
         UInt32 gridIndex = notifier == m_lobbyGrid ? PROPOSALGRID_LOBBY : ( notifier == m_membersGrid ? PROPOSALGRID_MEMBERS : PROPOSALGRID_PROPOSALS );
-        OnProposeResult( gridIndex, result.proposalId, result.accepted, result.voteOutcome, result.reason );
+        OnProposeResult( gridIndex, result.m_proposalId, result.m_accepted, result.m_voteOutcome, result.m_reason );
         return;
     }
 

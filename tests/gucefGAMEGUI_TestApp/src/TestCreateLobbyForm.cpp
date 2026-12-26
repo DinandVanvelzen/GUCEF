@@ -103,13 +103,13 @@ PerformCreateLobbyFormTests( void )
             return;
 
         CLobbyFixture fixture;
-        fixture.params.name = "My game";
-        fixture.params.password = "secret";
-        fixture.params.maxPlayers = 6;
-        fixture.params.allowSpectators = false;
-        fixture.params.isPublic = true;
-        fixture.params.initialSettings.SetAllowMultipleValues( false );
-        fixture.params.initialSettings.Set( "map", "ice" );
+        fixture.params.m_name = "My game";
+        fixture.params.m_password = "secret";
+        fixture.params.m_maxPlayers = 6;
+        fixture.params.m_allowSpectators = false;
+        fixture.params.m_isPublic = true;
+        fixture.params.m_initialSettings.SetAllowMultipleValues( false );
+        fixture.params.m_initialSettings.Set( "map", "ice" );
 
         GAMEGUI::CCreateLobbyForm form( context );
         CORE::CString::StringVector services;
@@ -161,7 +161,7 @@ PerformCreateLobbyFormTests( void )
             return;
 
         CLobbyFixture fixture;
-        fixture.params.name = "";
+        fixture.params.m_name = "";
         GAMEGUI::CCreateLobbyForm form( context );
         CCreateRecorder recorder( &form );
         CORE::CString::StringVector services;
@@ -187,9 +187,9 @@ PerformCreateLobbyFormTests( void )
 
         ASSERT_TRUE( 1 == recorder.creates && !form.IsOpen() && !form.IsVisible() && form.GetErrorText().IsNULLOrEmpty() );
         const MULTIPLAY::CLobbyCreateParams& params = recorder.last.params;
-        ASSERT_TRUE( "Brawl" == params.name && "pw" == params.password && 3 == params.maxPlayers && !params.allowSpectators && params.isPublic );
-        ASSERT_TRUE( "testgame" == params.gameId && "1.0" == params.gameVersion && MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER == params.topology );
-        ASSERT_TRUE( 6 == params.schema.settings.size() && 2 == params.schema.factions.size() && params.schema.uniqueColours );
+        ASSERT_TRUE( "Brawl" == params.m_name && "pw" == params.m_password && 3 == params.m_maxPlayers && !params.m_allowSpectators && params.m_isPublic );
+        ASSERT_TRUE( "testgame" == params.m_gameId && "1.0" == params.m_gameVersion && MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER == params.m_topology );
+        ASSERT_TRUE( 6 == params.m_schema.m_settings.size() && 2 == params.m_schema.m_factions.size() && params.m_schema.m_uniqueColours );
         ASSERT_TRUE( "test" == recorder.last.serviceName );
         CORE::CValueList start;
         params.GetStartSettings( start );
@@ -205,7 +205,7 @@ PerformCreateLobbyFormTests( void )
         CORE::CFutureResult created( CORE::TASKSTATUS_UNDEFINED );
         MULTIPLAY::CILobbyPtr lobby;
         ASSERT_TRUE( service.CreateLobby( params, created ) && MULTIPLAY::CILobbyService::TryGetLobbyFromFuture( created, lobby ) );
-        ASSERT_TRUE( !lobby.IsNULL() && "Brawl" == lobby->GetState().name && "4" == lobby->GetState().GetSetting( "speed" ) && 3 == lobby->GetState().slots.size() );
+        ASSERT_TRUE( !lobby.IsNULL() && "Brawl" == lobby->GetState().m_name && "4" == lobby->GetState().GetSetting( "speed" ) && 3 == lobby->GetState().m_slots.size() );
         lobby = MULTIPLAY::CILobbyPtr();
         CTestLobbyService::Reset();
     }
@@ -228,11 +228,11 @@ PerformCreateLobbyFormTests( void )
         for ( UInt32 i=0; i<2; ++i )
         {
             MULTIPLAY::CLobbySlot slot;
-            slot.index = i;
-            slot.team = i;
-            fixture.params.slots.push_back( slot );
+            slot.m_index = i;
+            slot.m_team = i;
+            fixture.params.m_slots.push_back( slot );
         }
-        fixture.params.maxPlayers = 2;
+        fixture.params.m_maxPlayers = 2;
 
         GAMEGUI::CCreateLobbyForm form( context );
         CCreateRecorder recorder( &form );
@@ -248,13 +248,13 @@ PerformCreateLobbyFormTests( void )
         ASSERT_TRUE( form.Open() );
         form.GetWidget( "MaxPlayers" )->ChangeValueByUser( "Value", "4" );
         TypeInto( context, form.GetWidget( "Name" ), "Four", true );
-        ASSERT_TRUE( 1 == recorder.creates && 4 == recorder.last.params.slots.size() && 3 == recorder.last.params.slots[ 3 ].index && 3 == recorder.last.params.slots[ 3 ].team );
+        ASSERT_TRUE( 1 == recorder.creates && 4 == recorder.last.params.m_slots.size() && 3 == recorder.last.params.m_slots[ 3 ].m_index && 3 == recorder.last.params.m_slots[ 3 ].m_team );
 
         // fewer: fewer
         ASSERT_TRUE( form.Open() );
         form.GetWidget( "MaxPlayers" )->ChangeValueByUser( "Value", "1" );
         TypeInto( context, form.GetWidget( "Name" ), "Alone", true );
-        ASSERT_TRUE( 2 == recorder.creates && 1 == recorder.last.params.slots.size() );
+        ASSERT_TRUE( 2 == recorder.creates && 1 == recorder.last.params.m_slots.size() );
 
         // no service given: the built-in one of gucefMULTIPLAY
         ASSERT_TRUE( "gucef" == recorder.last.serviceName );

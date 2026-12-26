@@ -311,15 +311,15 @@ class CStateCondition : public CCondition
         switch ( m_what )
         {
             case SETTING: return state.GetSetting( m_key ) == m_value;
-            case PHASE: return (Int32) state.phase == m_number;
-            case BOSS: return state.bossId == m_key;
-            case MEMBER_COUNT: return (Int32) state.members.size() == m_number;
-            case SLOT_OF: return GUCEF_NULL != member && member->slot == m_number;
-            case READY_OF: return GUCEF_NULL != member && member->ready == ( 0 != m_number );
-            case ROLE_OF: return GUCEF_NULL != member && (Int32) member->role == m_number;
-            case SLOT_KIND: { const MULTIPLAY::CLobbySlot* slot = state.FindSlot( (UInt32) m_number ); return GUCEF_NULL != slot && LobbySlotKindToString( slot->kind ) == m_value; }
-            case LATENCY_KNOWN: return GUCEF_NULL != member && member->latencyMs >= 0;
-            case FACTION_OF_SLOT: { const MULTIPLAY::CLobbySlot* slot = state.FindSlot( (UInt32) m_number ); return GUCEF_NULL != slot && slot->faction == m_value; }
+            case PHASE: return (Int32) state.m_phase == m_number;
+            case BOSS: return state.m_bossId == m_key;
+            case MEMBER_COUNT: return (Int32) state.m_members.size() == m_number;
+            case SLOT_OF: return GUCEF_NULL != member && member->m_slot == m_number;
+            case READY_OF: return GUCEF_NULL != member && member->m_ready == ( 0 != m_number );
+            case ROLE_OF: return GUCEF_NULL != member && (Int32) member->m_role == m_number;
+            case SLOT_KIND: { const MULTIPLAY::CLobbySlot* slot = state.FindSlot( (UInt32) m_number ); return GUCEF_NULL != slot && LobbySlotKindToString( slot->m_kind ) == m_value; }
+            case LATENCY_KNOWN: return GUCEF_NULL != member && member->m_latencyMs >= 0;
+            case FACTION_OF_SLOT: { const MULTIPLAY::CLobbySlot* slot = state.FindSlot( (UInt32) m_number ); return GUCEF_NULL != slot && slot->m_faction == m_value; }
             default: return false;
         }
     }
@@ -469,8 +469,8 @@ class CReplyRecorder : public CORE::CObserver
         {
             const MULTIPLAY::CGucefDirectoryReply* reply = static_cast< const MULTIPLAY::CGucefDirectoryReply* >( eventData );
             ++replies;
-            lastOk = reply->ok;
-            lastReason = reply->reason;
+            lastOk = reply->m_ok;
+            lastReason = reply->m_reason;
         }
     }
 };
@@ -513,59 +513,59 @@ class CGucefFixture
         for ( UInt32 i=0; i<5; ++i )
             gamePorts[ i ] = NextPort();
 
-        serverSettings.node.listenEndpoints.FromString( channelType + "://127.0.0.1:" + CORE::ToString( serverPort ) );
-        serverSettings.relayListen.FromString( channelType + "://127.0.0.1:" + CORE::ToString( NextPort() ) );   // used when a test enables the relay
-        serverSettings.node.echoIntervalMs = 50;
-        serverSettings.node.pulseIntervalMs = 1;
-        serverSettings.secondInMs = 50;
-        serverSettings.latencyIntervalInMs = 100;
-        serverSettings.rules.minPlayers = 2;
-        serverSettings.rules.countdownInSecs = 3;
-        serverSettings.rules.voteDurationInSecs = 1;
-        serverSettings.rules.requireAllReady = true;
-        serverSettings.rules.allowForceStart = true;
-        serverSettings.rules.startByVote = true;
-        serverSettings.rules.closeWhenHostLeaves = false;
+        serverSettings.m_node.m_listenEndpoints.FromString( channelType + "://127.0.0.1:" + CORE::ToString( serverPort ) );
+        serverSettings.m_relayListen.FromString( channelType + "://127.0.0.1:" + CORE::ToString( NextPort() ) );   // used when a test enables the relay
+        serverSettings.m_node.m_echoIntervalMs = 50;
+        serverSettings.m_node.m_pulseIntervalMs = 1;
+        serverSettings.m_secondInMs = 50;
+        serverSettings.m_latencyIntervalInMs = 100;
+        serverSettings.m_rules.m_minPlayers = 2;
+        serverSettings.m_rules.m_countdownInSecs = 3;
+        serverSettings.m_rules.m_voteDurationInSecs = 1;
+        serverSettings.m_rules.m_requireAllReady = true;
+        serverSettings.m_rules.m_allowForceStart = true;
+        serverSettings.m_rules.m_startByVote = true;
+        serverSettings.m_rules.m_closeWhenHostLeaves = false;
 
-        params.name = "Gucef lobby";
-        params.gameId = "testgame";
-        params.gameVersion = "1.0";
-        params.maxPlayers = 4;
-        params.allowSpectators = true;
-        params.isPublic = true;
-        params.topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
+        params.m_name = "Gucef lobby";
+        params.m_gameId = "testgame";
+        params.m_gameVersion = "1.0";
+        params.m_maxPlayers = 4;
+        params.m_allowSpectators = true;
+        params.m_isPublic = true;
+        params.m_topology = MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER;
 
         MULTIPLAY::CLobbySettingDef map;
-        map.key = "map";
-        map.type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
-        map.options.push_back( "dust" );
-        map.options.push_back( "ice" );
-        map.defaultValue = "dust";
-        params.schema.AddSetting( map );
+        map.m_key = "map";
+        map.m_type = MULTIPLAY::CLobbySettingDef::TYPE_ENUM;
+        map.m_options.push_back( "dust" );
+        map.m_options.push_back( "ice" );
+        map.m_defaultValue = "dust";
+        params.m_schema.AddSetting( map );
         MULTIPLAY::CLobbySettingDef speed;
-        speed.key = "speed";
-        speed.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        speed.hasRange = true;
-        speed.minValue = 1;
-        speed.maxValue = 5;
-        speed.defaultValue = "3";
-        speed.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
-        params.schema.AddSetting( speed );
+        speed.m_key = "speed";
+        speed.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        speed.m_hasRange = true;
+        speed.m_minValue = 1;
+        speed.m_maxValue = 5;
+        speed.m_defaultValue = "3";
+        speed.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_VOTE;
+        params.m_schema.AddSetting( speed );
         MULTIPLAY::CLobbySettingDef handicap;
-        handicap.key = "handicap";
-        handicap.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-        handicap.hasRange = true;
-        handicap.minValue = 0;
-        handicap.maxValue = 100;
-        handicap.defaultValue = "0";
-        handicap.changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER;
-        params.schema.AddSetting( handicap );
-        params.schema.factions.push_back( "arm" );
-        params.schema.factions.push_back( "core" );
-        params.schema.colours.push_back( "red" );
-        params.schema.colours.push_back( "blue" );
-        params.schema.colours.push_back( "green" );
-        params.schema.uniqueColours = true;
+        handicap.m_key = "handicap";
+        handicap.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+        handicap.m_hasRange = true;
+        handicap.m_minValue = 0;
+        handicap.m_maxValue = 100;
+        handicap.m_defaultValue = "0";
+        handicap.m_changePolicy = MULTIPLAY::CLobbySettingDef::CHANGEPOLICY_OWNER;
+        params.m_schema.AddSetting( handicap );
+        params.m_schema.m_factions.push_back( "arm" );
+        params.m_schema.m_factions.push_back( "core" );
+        params.m_schema.m_colours.push_back( "red" );
+        params.m_schema.m_colours.push_back( "blue" );
+        params.m_schema.m_colours.push_back( "green" );
+        params.m_schema.m_uniqueColours = true;
     }
 
     ~CGucefFixture()
@@ -605,8 +605,8 @@ class CGucefFixture
 
             // the port that was free a moment ago is taken: try other ones
             serverPort = NextPort();
-            serverSettings.node.listenEndpoints.FromString( channelType + "://127.0.0.1:" + CORE::ToString( serverPort ) );
-            serverSettings.relayListen.FromString( channelType + "://127.0.0.1:" + CORE::ToString( NextPort() ) );
+            serverSettings.m_node.m_listenEndpoints.FromString( channelType + "://127.0.0.1:" + CORE::ToString( serverPort ) );
+            serverSettings.m_relayListen.FromString( channelType + "://127.0.0.1:" + CORE::ToString( NextPort() ) );
             GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Test: The lobby server could not listen, attempt " << ( attempt + 1 ) << " of " << MaxListenAttempts
                 << ", trying port " << serverPort );
         }
@@ -642,7 +642,7 @@ class CGucefFixture
     bool Enter( UInt32 index, bool create, bool asSpectator )
     {
         CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
-        bool sent = create ? services[ index ]->CreateLobby( params, future ) : services[ index ]->JoinLobby( lobbyId, params.password, asSpectator, future );
+        bool sent = create ? services[ index ]->CreateLobby( params, future ) : services[ index ]->JoinLobby( lobbyId, params.m_password, asSpectator, future );
         if ( !sent )
             return false;
         CFutureReady ready( future );
@@ -650,7 +650,7 @@ class CGucefFixture
             return false;
         events[ index ].Watch( lobbies[ index ] );
         if ( create )
-            lobbyId = lobbies[ index ]->GetState().lobbyId;
+            lobbyId = lobbies[ index ]->GetState().m_lobbyId;
         return true;
     }
 
@@ -726,20 +726,20 @@ class CGame
         {
             const MULTIPLAY::CLaunchDescription& launch = *order[ i ];
             bool host = 0 == i;
-            bool peerToPeer = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == launch.topology;
+            bool peerToPeer = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == launch.m_topology;
 
             DRN::CDRNNodeSettings nodeSettings;
-            nodeSettings.echoIntervalMs = 50;
-            nodeSettings.pulseIntervalMs = 1;
+            nodeSettings.m_echoIntervalMs = 50;
+            nodeSettings.m_pulseIntervalMs = 1;
             launch.ApplyToNodeSettings( nodeSettings );
             DRN::CDRNAuthSettings auth;
             launch.MakeAuthSettings( auth );
             if ( host || peerToPeer )
             {
-                const MULTIPLAY::CLaunchMember* self = launch.FindMember( launch.localMemberId );
-                if ( GUCEF_NULL == self || self->endpoints.empty() )
+                const MULTIPLAY::CLaunchMember* self = launch.FindMember( launch.m_localMemberId );
+                if ( GUCEF_NULL == self || self->m_endpoints.empty() )
                     return false;
-                nodeSettings.listenEndpoints.FromString( self->endpoints[ 0 ] );
+                nodeSettings.m_listenEndpoints.FromString( self->m_endpoints[ 0 ] );
             }
             DRN::CDRNNode* node = GUCEF_NEW DRN::CDRNNode();
             nodes.push_back( node );
@@ -828,8 +828,8 @@ class CGameReportRecorder : public CORE::CObserver
         {
             ++witnessVotes;
             const MULTIPLAY::CILobby::TWitnessVoteEventData* vote = static_cast< const MULTIPLAY::CILobby::TWitnessVoteEventData* >( eventData );
-            witnessGiven = vote->isGiven;
-            witnessTerm = vote->term;
+            witnessGiven = vote->m_isGiven;
+            witnessTerm = vote->m_term;
         }
     }
 };
@@ -860,9 +860,9 @@ static MULTIPLAY::CLobbyHostReport
 MakeHostReport( UInt32 term, const CORE::CString& hostId, UInt32 hostPeerId )
 {
     MULTIPLAY::CLobbyHostReport report;
-    report.term = term;
-    report.hostMemberId = hostId;
-    report.hostPeerId = hostPeerId;
+    report.m_term = term;
+    report.m_hostMemberId = hostId;
+    report.m_hostPeerId = hostPeerId;
     return report;
 }
 
@@ -875,11 +875,11 @@ AddAgreeingChecks( MULTIPLAY::CLobbyHostReport& report, UInt32 count )
     for ( UInt32 i=0; i<count; ++i )
     {
         DRN::CDRNLeaderCheck check;
-        check.term = report.term;
-        check.peerId = i + 1;
-        check.code = DRN::DRN_LEADERCHECK_AGREES;
-        DRN::CDRNCrypto::FromHex( report.digest, check.digest, sizeof( check.digest ) );
-        report.checks.push_back( check );
+        check.m_term = report.m_term;
+        check.m_peerId = i + 1;
+        check.m_code = DRN::DRN_LEADERCHECK_AGREES;
+        DRN::CDRNCrypto::FromHex( report.m_digest, check.m_digest, sizeof( check.m_digest ) );
+        report.m_checks.push_back( check );
     }
 }
 
@@ -897,33 +897,33 @@ PerformLobbyHostMigrationTests( void )
             CORE::CString reason;
             rules.ApplyJoin( state, "a", "Alice", false );
             rules.ApplyJoin( state, "b", "Bob", false );
-            state.relayUnavailableReason = "no relay here";
+            state.m_relayUnavailableReason = "no relay here";
             ASSERT_FALSE( rules.CheckRelayOnly( state, "a", true, reason ) );
             ASSERT_TRUE( "no relay here" == reason );
             ASSERT_TRUE( rules.CheckRelayOnly( state, "a", false, reason ) );
-            state.relayAvailable = true;
+            state.m_relayAvailable = true;
             ASSERT_TRUE( rules.CheckRelayOnly( state, "a", true, reason ) );
-            state.allowRelayOnly = false;
+            state.m_allowRelayOnly = false;
             ASSERT_FALSE( rules.CheckRelayOnly( state, "a", true, reason ) );
 
-            state.FindMember( "b" )->relayOnly = true;
-            state.FindMember( "a" )->ready = true;
-            state.FindMember( "b" )->ready = true;
+            state.FindMember( "b" )->m_relayOnly = true;
+            state.FindMember( "a" )->m_ready = true;
+            state.FindMember( "b" )->m_ready = true;
             ASSERT_FALSE( rules.CheckReady( state, "b", reason ) );
             ASSERT_FALSE( rules.IsStartAllowed( state, reason ) );
-            rules.allowForceStart = true;
+            rules.m_allowForceStart = true;
             bool needsVote = false;
             ASSERT_FALSE( rules.CheckStart( state, "a", true, needsVote, reason ) );
-            state.allowRelayOnly = true;
+            state.m_allowRelayOnly = true;
             ASSERT_TRUE( rules.IsStartAllowed( state, reason ) );
             ASSERT_TRUE( rules.CheckStart( state, "a", true, needsVote, reason ) );
 
-            rules.allowRelayOnly = false;
+            rules.m_allowRelayOnly = false;
             ASSERT_FALSE( rules.CheckRelayOnly( state, "a", true, reason ) );
             CORE::CDataNode config( "Rules" );
             ASSERT_TRUE( rules.SaveConfig( config ) );
             MULTIPLAY::CLobbyRules loaded;
-            ASSERT_TRUE( loaded.LoadConfig( config ) && !loaded.allowRelayOnly );
+            ASSERT_TRUE( loaded.LoadConfig( config ) && !loaded.m_allowRelayOnly );
         }
         catch ( ... )
         {
@@ -935,61 +935,61 @@ PerformLobbyHostMigrationTests( void )
         try
         {
             MULTIPLAY::CLaunchDescription launch;
-            launch.lobbyId = "lobby-1";
-            launch.sessionName = "gucef.game.lobby-1";
-            launch.serverMemberId = "a";
-            launch.localMemberId = "b";
-            launch.token = "token";
-            launch.relays.push_back( "udp://127.0.0.1:4001?key=aa" );
-            launch.relays.push_back( "udp://127.0.0.1:4002?key=bb" );
-            launch.relay = launch.relays.front();
-            launch.allowRelayOnly = true;
-            launch.hostPeerId = 3;
-            launch.leaderElection.enabled = true;
-            launch.leaderElection.suspectAfterMs = 1234;
+            launch.m_lobbyId = "lobby-1";
+            launch.m_sessionName = "gucef.game.lobby-1";
+            launch.m_serverMemberId = "a";
+            launch.m_localMemberId = "b";
+            launch.m_token = "token";
+            launch.m_relays.push_back( "udp://127.0.0.1:4001?key=aa" );
+            launch.m_relays.push_back( "udp://127.0.0.1:4002?key=bb" );
+            launch.m_relay = launch.m_relays.front();
+            launch.m_allowRelayOnly = true;
+            launch.m_hostPeerId = 3;
+            launch.m_leaderElection.m_enabled = true;
+            launch.m_leaderElection.m_suspectAfterMs = 1234;
             MULTIPLAY::CLaunchMember host;
-            host.id = "a";
-            host.endpoints.push_back( "udp://127.0.0.1:5000" );
-            launch.members.push_back( host );
+            host.m_id = "a";
+            host.m_endpoints.push_back( "udp://127.0.0.1:5000" );
+            launch.m_members.push_back( host );
             MULTIPLAY::CLaunchMember self;
-            self.id = "b";
-            launch.members.push_back( self );
+            self.m_id = "b";
+            launch.m_members.push_back( self );
 
             CORE::CDataNode tree( "launch" );
             ASSERT_TRUE( launch.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
             MULTIPLAY::CLaunchDescription read;
             REQUIRE_TRUE( read.Deserialize( tree, CORE::CDataNodeSerializableSettings() ) );
-            ASSERT_TRUE( 2 == read.relays.size() && read.relay == launch.relay && read.allowRelayOnly && 3 == read.hostPeerId );
-            ASSERT_TRUE( read.leaderElection.enabled && 1234 == read.leaderElection.suspectAfterMs );
+            ASSERT_TRUE( 2 == read.m_relays.size() && read.m_relay == launch.m_relay && read.m_allowRelayOnly && 3 == read.m_hostPeerId );
+            ASSERT_TRUE( read.m_leaderElection.m_enabled && 1234 == read.m_leaderElection.m_suspectAfterMs );
             ASSERT_FALSE( read.IsLocalMemberRelayOnly() );
 
             // Every member gets the login settings, each may come to host
             DRN::CDRNNodeSettings node;
-            node.listenEndpoints.FromString( "udp://127.0.0.1:5001" );
+            node.m_listenEndpoints.FromString( "udp://127.0.0.1:5001" );
             read.ApplyToNodeSettings( node );
-            ASSERT_TRUE( "token" == node.auth.authenticatorType && !node.listenEndpoints.IsEmpty() );
+            ASSERT_TRUE( "token" == node.m_auth.authenticatorType && !node.m_listenEndpoints.IsEmpty() );
             DRN::CDRNSessionSettings session;
             read.MakeSessionSettings( session );
-            ASSERT_TRUE( session.leaderElection.enabled && !session.relayOnly && session.allowRelayOnlyMembers );
+            ASSERT_TRUE( session.m_leaderElection.m_enabled && !session.m_relayOnly && session.m_allowRelayOnlyMembers );
 
             DRN::CDRNEndpointList hostEndpoints;
             REQUIRE_TRUE( read.GetHostEndpoints( hostEndpoints ) );
             ASSERT_TRUE( 3 == hostEndpoints.GetCount() && "udp" == hostEndpoints.Get( 0 ).GetChannelType() && "relay" == hostEndpoints.Get( 2 ).GetChannelType() );
 
-            read.members[ 1 ].relayOnly = true;
+            read.m_members[ 1 ].m_relayOnly = true;
             ASSERT_TRUE( read.IsLocalMemberRelayOnly() );
-            node.relayEnabled = true;
+            node.m_relayEnabled = true;
             read.ApplyToNodeSettings( node );
-            ASSERT_TRUE( node.listenEndpoints.IsEmpty() && !node.relayEnabled );
+            ASSERT_TRUE( node.m_listenEndpoints.IsEmpty() && !node.m_relayEnabled );
             read.MakeSessionSettings( session );
-            ASSERT_TRUE( session.relayOnly );
+            ASSERT_TRUE( session.m_relayOnly );
             hostEndpoints.Clear();
             REQUIRE_TRUE( read.GetHostEndpoints( hostEndpoints ) );
             ASSERT_TRUE( 2 == hostEndpoints.GetCount() && "relay" == hostEndpoints.Get( 0 ).GetChannelType() && "relay" == hostEndpoints.Get( 1 ).GetChannelType() );
             ASSERT_TRUE( -1 != hostEndpoints.Get( 0 ).ToString().HasSubstr( "/gucef.game.lobby-1/3", true ) );
             DRN::CDRNEndpointList bindings;
             CORE::CString realm;
-            ASSERT_TRUE( read.GetRelayBindings( bindings, realm ) && 2 == bindings.GetCount() && read.sessionName == realm );
+            ASSERT_TRUE( read.GetRelayBindings( bindings, realm ) && 2 == bindings.GetCount() && read.m_sessionName == realm );
         }
         catch ( ... )
         {
@@ -1001,14 +1001,14 @@ PerformLobbyHostMigrationTests( void )
         try
         {
             MULTIPLAY::CLobbyHostReport report = MakeHostReport( 4, "b", 2 );
-            report.digest = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
+            report.m_digest = "000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f";
             AddAgreeingChecks( report, 3 );
-            report.checks.push_back( report.checks[ 0 ] );      // one peer counts once
+            report.m_checks.push_back( report.m_checks[ 0 ] );      // one peer counts once
             CORE::CDataNode tree( "report" );
             report.SaveTo( tree );
             MULTIPLAY::CLobbyHostReport read;
             REQUIRE_TRUE( read.LoadFrom( tree ) );
-            ASSERT_TRUE( read.IsSameChange( report ) && 4 == read.checks.size() && 3 == read.CountAgreeingChecks() );
+            ASSERT_TRUE( read.IsSameChange( report ) && 4 == read.m_checks.size() && 3 == read.CountAgreeingChecks() );
             tree.SetAttribute( "digest", CORE::CString( "xyz" ) );
             ASSERT_FALSE( read.LoadFrom( tree ) );
             tree.SetAttribute( "digest", CORE::CString::Empty );
@@ -1016,33 +1016,33 @@ PerformLobbyHostMigrationTests( void )
             ASSERT_FALSE( read.LoadFrom( tree ) );
 
             DRN::CDRNLeaderChangeInfo info;
-            info.term = 7;
-            info.newLeaderPeerId = 5;
-            memset( info.digest, 0, sizeof( info.digest ) );
+            info.m_term = 7;
+            info.m_newLeaderPeerId = 5;
+            memset( info.m_digest, 0, sizeof( info.m_digest ) );
             MULTIPLAY::CLobbyHostReport made = MULTIPLAY::CLobbyHostReport::FromLeaderChange( info, "c" );
-            ASSERT_TRUE( 7 == made.term && 5 == made.hostPeerId && "c" == made.hostMemberId && made.digest.IsNULLOrEmpty() );
-            info.digest[ 31 ] = 1;
+            ASSERT_TRUE( 7 == made.m_term && 5 == made.m_hostPeerId && "c" == made.m_hostMemberId && made.m_digest.IsNULLOrEmpty() );
+            info.m_digest[ 31 ] = 1;
             made = MULTIPLAY::CLobbyHostReport::FromLeaderChange( info, "c" );
-            ASSERT_TRUE( 64 == made.digest.Length() );
+            ASSERT_TRUE( 64 == made.m_digest.Length() );
 
             MULTIPLAY::CLobbyGameResult result;
-            result.choiceName = "drop";
-            result.closeReason = 3;
+            result.m_choiceName = "drop";
+            result.m_closeReason = 3;
             MULTIPLAY::CLobbyGameResult::CMissingMember missing;
             missing.memberId = "c";
             missing.timesMissing = 2;
             missing.missingForMs = 9000;
-            result.missing.push_back( missing );
-            result.droppedMemberIds.push_back( "c" );
-            result.droppedMemberIds.push_back( "d" );
+            result.m_missing.push_back( missing );
+            result.m_droppedMemberIds.push_back( "c" );
+            result.m_droppedMemberIds.push_back( "d" );
             CORE::CDataNode resultTree( "result" );
             result.SaveTo( resultTree );
             MULTIPLAY::CLobbyGameResult readResult;
             REQUIRE_TRUE( readResult.LoadFrom( resultTree ) );
-            ASSERT_TRUE( readResult.IsSameOutcome( result ) && 1 == readResult.missing.size() && 9000 == readResult.missing[ 0 ].missingForMs );
-            std::swap( readResult.droppedMemberIds[ 0 ], readResult.droppedMemberIds[ 1 ] );
+            ASSERT_TRUE( readResult.IsSameOutcome( result ) && 1 == readResult.m_missing.size() && 9000 == readResult.m_missing[ 0 ].missingForMs );
+            std::swap( readResult.m_droppedMemberIds[ 0 ], readResult.m_droppedMemberIds[ 1 ] );
             ASSERT_TRUE( readResult.IsSameOutcome( result ) );
-            readResult.choiceName = "end";
+            readResult.m_choiceName = "end";
             ASSERT_FALSE( readResult.IsSameOutcome( result ) );
         }
         catch ( ... )
@@ -1055,7 +1055,7 @@ PerformLobbyHostMigrationTests( void )
         try
         {
             CGucefFixture fixture;
-            fixture.serverSettings.node.relayEnabled = true;
+            fixture.serverSettings.m_node.m_relayEnabled = true;
             REQUIRE_TRUE( fixture.StartServer() );
             for ( UInt32 i=0; i<3; ++i )
                 REQUIRE_TRUE( fixture.Connect( i ) );
@@ -1065,20 +1065,20 @@ PerformLobbyHostMigrationTests( void )
             CStateCondition everyone( fixture.lobbies[ 0 ], CStateCondition::MEMBER_COUNT, CORE::CString::Empty, CORE::CString::Empty, 3 );
             REQUIRE_TRUE( PumpUntil( everyone, 5000 ) );
             REQUIRE_TRUE( GUCEF_NULL != fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] ) );
-            ASSERT_TRUE( fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] )->relayOnly );
+            ASSERT_TRUE( fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] )->m_relayOnly );
             MULTIPLAY::CLobbyRelayOnlyInfo info = fixture.lobbies[ 1 ]->GetRelayOnlyInfo();
-            ASSERT_TRUE( info.isAvailable && info.isAllowed && info.isOn && 100 == info.scoreDeduction );
-            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetRelayOnlyInfo().isOn );
+            ASSERT_TRUE( info.m_isAvailable && info.m_isAllowed && info.m_isOn && 100 == info.m_scoreDeduction );
+            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetRelayOnlyInfo().m_isOn );
 
             REQUIRE_TRUE( StartMatch( fixture, 3 ) );
             const MULTIPLAY::CLaunchDescription& hostLaunch = fixture.events[ 0 ].launch;
             const MULTIPLAY::CLaunchDescription& relayLaunch = fixture.events[ 1 ].launch;
             REQUIRE_TRUE( GUCEF_NULL != hostLaunch.FindMember( Ids[ 1 ] ) && GUCEF_NULL != hostLaunch.FindMember( Ids[ 2 ] ) );
-            ASSERT_TRUE( hostLaunch.FindMember( Ids[ 1 ] )->endpoints.empty() && hostLaunch.FindMember( Ids[ 1 ] )->relayOnly );
-            ASSERT_TRUE( 1 == hostLaunch.FindMember( Ids[ 2 ] )->endpoints.size() );
-            ASSERT_TRUE( relayLaunch.IsLocalMemberRelayOnly() && 1 == relayLaunch.relays.size() );
-            for ( size_t i=0; i<relayLaunch.members.size(); ++i )
-                ASSERT_TRUE( relayLaunch.members[ i ].endpoints.empty() );
+            ASSERT_TRUE( hostLaunch.FindMember( Ids[ 1 ] )->m_endpoints.empty() && hostLaunch.FindMember( Ids[ 1 ] )->m_relayOnly );
+            ASSERT_TRUE( 1 == hostLaunch.FindMember( Ids[ 2 ] )->m_endpoints.size() );
+            ASSERT_TRUE( relayLaunch.IsLocalMemberRelayOnly() && 1 == relayLaunch.m_relays.size() );
+            for ( size_t i=0; i<relayLaunch.m_members.size(); ++i )
+                ASSERT_TRUE( relayLaunch.m_members[ i ].m_endpoints.empty() );
             CORE::CString json;
             ASSERT_TRUE( hostLaunch.ToJsonString( json ) );
             ASSERT_TRUE( -1 == json.HasSubstr( fixture.GameEndpoint( 1 ), true ) );
@@ -1093,7 +1093,7 @@ PerformLobbyHostMigrationTests( void )
         try
         {
             CGucefFixture fixture;
-            fixture.serverSettings.node.relayEnabled = true;
+            fixture.serverSettings.m_node.m_relayEnabled = true;
             REQUIRE_TRUE( fixture.StartServer() );
             for ( UInt32 i=0; i<3; ++i )
                 REQUIRE_TRUE( fixture.Connect( i ) );
@@ -1112,7 +1112,7 @@ PerformLobbyHostMigrationTests( void )
             ASSERT_TRUE( fixture.lobbies[ 0 ]->SetRelayOnlyAllowed( false ) );
             CStateCondition unready( fixture.lobbies[ 0 ], CStateCondition::READY_OF, Ids[ 1 ], CORE::CString::Empty, 0 );
             ASSERT_TRUE( PumpUntil( unready, 5000 ) );
-            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetState().allowRelayOnly );
+            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetState().m_allowRelayOnly );
             ASSERT_TRUE( fixture.lobbies[ 0 ]->ForceStart() );
             CCountAtLeast refused( fixture.events[ 0 ].refusals, 1 );
             ASSERT_TRUE( PumpUntil( refused, 5000 ) && "forceStart" == fixture.events[ 0 ].refusedWhat );
@@ -1121,12 +1121,12 @@ PerformLobbyHostMigrationTests( void )
             // The member stops being relay-only: the others get its address
             ASSERT_TRUE( fixture.lobbies[ 1 ]->SetRelayOnly( false ) );
             PumpFor( 500 );
-            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] )->relayOnly );
+            ASSERT_FALSE( fixture.lobbies[ 0 ]->GetState().FindMember( Ids[ 1 ] )->m_relayOnly );
             REQUIRE_TRUE( StartMatch( fixture, 2 ) );
             const MULTIPLAY::CLaunchMember* member = fixture.events[ 0 ].launch.FindMember( Ids[ 1 ] );
             REQUIRE_TRUE( GUCEF_NULL != member );
-            ASSERT_TRUE( !member->relayOnly && 1 == member->endpoints.size() && fixture.GameEndpoint( 1 ) == member->endpoints[ 0 ] );
-            ASSERT_FALSE( fixture.events[ 0 ].launch.allowRelayOnly );
+            ASSERT_TRUE( !member->m_relayOnly && 1 == member->m_endpoints.size() && fixture.GameEndpoint( 1 ) == member->m_endpoints[ 0 ] );
+            ASSERT_FALSE( fixture.events[ 0 ].launch.m_allowRelayOnly );
         }
         catch ( ... )
         {
@@ -1140,9 +1140,9 @@ PerformLobbyHostMigrationTests( void )
             for ( UInt32 variant=0; variant<3; ++variant )
             {
                 CGucefFixture fixture;
-                fixture.serverSettings.node.relayEnabled = variant > 0;
-                fixture.serverSettings.hostedByPlayer = 1 == variant;
-                fixture.serverSettings.rules.allowRelayOnly = 2 != variant;
+                fixture.serverSettings.m_node.m_relayEnabled = variant > 0;
+                fixture.serverSettings.m_hostedByPlayer = 1 == variant;
+                fixture.serverSettings.m_rules.m_allowRelayOnly = 2 != variant;
                 REQUIRE_TRUE( fixture.StartServer() );
                 REQUIRE_TRUE( fixture.Connect( 0 ) && fixture.Connect( 1 ) );
                 REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
@@ -1150,7 +1150,7 @@ PerformLobbyHostMigrationTests( void )
                 REQUIRE_TRUE( fixture.services[ 1 ]->SetRelayOnly( true, reason ) );
                 ASSERT_FALSE( fixture.Enter( 1, false, false ) );
                 const MULTIPLAY::CLobbyRelayOnlyInfo info = fixture.lobbies[ 0 ]->GetRelayOnlyInfo();
-                ASSERT_TRUE( ( 2 == variant ) == info.isAvailable && !info.reason.IsNULLOrEmpty() );
+                ASSERT_TRUE( ( 2 == variant ) == info.m_isAvailable && !info.m_reason.IsNULLOrEmpty() );
             }
         }
         catch ( ... )
@@ -1177,7 +1177,7 @@ PerformLobbyHostMigrationTests( void )
             GUCEF::vector< MULTIPLAY::CLaunchDescription > launches;
             launches.push_back( fixture.events[ 0 ].launch );
             launches.push_back( fixture.events[ 1 ].launch );
-            launches[ 1 ].token = reports.token;
+            launches[ 1 ].m_token = reports.token;
             CGame game;
             ASSERT_TRUE( game.Start( launches ) );
         }
@@ -1204,14 +1204,14 @@ PerformLobbyHostMigrationTests( void )
 
             // A round of an election has to show its CHECKs
             MULTIPLAY::CLobbyHostReport elected = MakeHostReport( 2, Ids[ 1 ], 2 );
-            elected.digest = "1111111111111111111111111111111111111111111111111111111111111111";
+            elected.m_digest = "1111111111111111111111111111111111111111111111111111111111111111";
             AddAgreeingChecks( elected, 1 );
             ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( elected ) );
             ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( elected ) );
             PumpFor( 500 );
             ASSERT_TRUE( 0 == reports.hostChanges );
 
-            elected.checks.clear();
+            elected.m_checks.clear();
             AddAgreeingChecks( elected, 2 );
             ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( elected ) );
             ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( elected ) );
@@ -1230,7 +1230,7 @@ PerformLobbyHostMigrationTests( void )
             CCountAtLeast launched( fixture.events[ 4 ].launches, 1 );
             REQUIRE_TRUE( PumpUntil( launched, 5000 ) );
             const MULTIPLAY::CLaunchDescription& late = fixture.events[ 4 ].launch;
-            ASSERT_TRUE( Ids[ 1 ] == late.serverMemberId && 2 == late.hostPeerId );
+            ASSERT_TRUE( Ids[ 1 ] == late.m_serverMemberId && 2 == late.m_hostPeerId );
         }
         catch ( ... )
         {
@@ -1278,7 +1278,7 @@ PerformLobbyHostMigrationTests( void )
 
             // two of four are half: not enough by themselves
             MULTIPLAY::CLobbyHostReport elected = MakeHostReport( 3, Ids[ 1 ], 2 );
-            elected.digest = CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) );
+            elected.m_digest = CORE::ConvertBytesToLowerHexString( digest, sizeof( digest ) );
             AddAgreeingChecks( elected, 2 );
             ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportHostChange( elected ) );
             ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportHostChange( elected ) );
@@ -1327,7 +1327,7 @@ PerformLobbyHostMigrationTests( void )
             ASSERT_TRUE( otherReports.witnessGiven && 10 == otherReports.witnessTerm );
 
             CGucefFixture playerRun;
-            playerRun.serverSettings.hostedByPlayer = true;
+            playerRun.serverSettings.m_hostedByPlayer = true;
             REQUIRE_TRUE( playerRun.Setup( 2 ) );
             REQUIRE_TRUE( StartMatch( playerRun, 2 ) );
             CGameReportRecorder playerReports;
@@ -1352,31 +1352,31 @@ PerformLobbyHostMigrationTests( void )
             reports.Watch( fixture.lobbies[ 0 ] );
 
             MULTIPLAY::CLobbyGameResult other;
-            other.choiceName = "end";
-            other.droppedMemberIds.push_back( Ids[ 0 ] );
+            other.m_choiceName = "end";
+            other.m_droppedMemberIds.push_back( Ids[ 0 ] );
             MULTIPLAY::CLobbyGameResult result;
-            result.choiceName = "drop";
-            result.droppedMemberIds.push_back( Ids[ 2 ] );
+            result.m_choiceName = "drop";
+            result.m_droppedMemberIds.push_back( Ids[ 2 ] );
 
             ASSERT_TRUE( fixture.lobbies[ 2 ]->ReportGameResult( other ) );
             CCountAtLeast first( reports.results, 1 );
             REQUIRE_TRUE( PumpUntil( first, 5000 ) );
-            ASSERT_TRUE( !reports.result.isSettled && 1 == reports.result.reporterCount );
+            ASSERT_TRUE( !reports.result.m_isSettled && 1 == reports.result.m_reporterCount );
             MULTIPLAY::CLobbyGameResult kept;
-            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && !kept.isSettled );
+            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && !kept.m_isSettled );
 
             ASSERT_TRUE( fixture.lobbies[ 0 ]->ReportGameResult( result ) );
             ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportGameResult( result ) );
             CCountAtLeast second( reports.results, 2 );
             REQUIRE_TRUE( PumpUntil( second, 5000 ) );
             PumpFor( 200 );
-            ASSERT_TRUE( reports.result.isSettled && 2 == reports.result.reporterCount && "drop" == reports.result.choiceName );
-            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && kept.isSettled && kept.IsSameOutcome( result ) );
+            ASSERT_TRUE( reports.result.m_isSettled && 2 == reports.result.m_reporterCount && "drop" == reports.result.m_choiceName );
+            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && kept.m_isSettled && kept.IsSameOutcome( result ) );
 
             // Settled: what the other side says afterwards changes nothing
             ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportGameResult( other ) );
             PumpFor( 300 );
-            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && "drop" == kept.choiceName );
+            ASSERT_TRUE( fixture.server.GetGameResult( fixture.lobbyId, kept ) && "drop" == kept.m_choiceName );
 
             // Dropped by two of three, the third cannot report any more
             CORE::CString::StringVector dropped;
@@ -1413,7 +1413,7 @@ RunLobbyServerOnly( const char* listenEndpoint )
 {GUCEF_TRACE;
 
     MULTIPLAY::CGucefLobbyServerSettings settings;
-    if ( GUCEF_NULL == listenEndpoint || !settings.node.listenEndpoints.FromString( listenEndpoint ) )
+    if ( GUCEF_NULL == listenEndpoint || !settings.m_node.m_listenEndpoints.FromString( listenEndpoint ) )
         return 2;
     MULTIPLAY::CGucefLobbyServer server;
     server.SetSettings( settings );
@@ -1449,7 +1449,7 @@ class CListedMap : public CCondition
     virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE
     {
         MULTIPLAY::CGameListingEntry listing;
-        return m_browser.GetListing( m_listingId, listing ) && m_mapName == listing.mapName;
+        return m_browser.GetListing( m_listingId, listing ) && m_mapName == listing.m_mapName;
     }
 };
 
@@ -1526,7 +1526,7 @@ PerformGucefLobbyTests( void )
             ASSERT_TRUE( MULTIPLAY::CGucefLobbyProtocol::VariantToDataTree( blob, copy ) );
             MULTIPLAY::CLobbyCreateParams params;
             ASSERT_TRUE( params.LoadConfig( copy ) );
-            ASSERT_TRUE( "Gucef lobby" == params.name && 3 == params.schema.settings.size() && 3 == params.schema.colours.size() );
+            ASSERT_TRUE( "Gucef lobby" == params.m_name && 3 == params.m_schema.m_settings.size() && 3 == params.m_schema.m_colours.size() );
 
             CORE::CVariantStream stream;
             stream << (UInt32) 7 << CORE::CString( "create" ) << blob << CORE::CString( "tcp://x:1" );
@@ -1590,13 +1590,13 @@ PerformGucefLobbyTests( void )
         {
             CGucefFixture fixture;
             MULTIPLAY::CLobbySettingDef seconds;
-            seconds.key = "seconds";
-            seconds.type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
-            seconds.defaultValue = "180";
-            seconds.unit = "s";
-            seconds.enabledByKey = "timer";
-            seconds.enabledByValue = "true";
-            fixture.params.schema.AddSetting( seconds );
+            seconds.m_key = "seconds";
+            seconds.m_type = MULTIPLAY::CLobbySettingDef::TYPE_INT;
+            seconds.m_defaultValue = "180";
+            seconds.m_unit = "s";
+            seconds.m_enabledByKey = "timer";
+            seconds.m_enabledByValue = "true";
+            fixture.params.m_schema.AddSetting( seconds );
 
             CORE::CDataNode tree( "params" );
             ASSERT_TRUE( fixture.params.SaveConfig( tree ) );
@@ -1605,10 +1605,10 @@ PerformGucefLobbyTests( void )
             ASSERT_TRUE( MULTIPLAY::CGucefLobbyProtocol::VariantToDataTree( blob, copy ) );
             MULTIPLAY::CLobbyCreateParams params;
             ASSERT_TRUE( params.LoadConfig( copy ) );
-            const MULTIPLAY::CLobbySettingDef* found = params.schema.FindSetting( "seconds" );
+            const MULTIPLAY::CLobbySettingDef* found = params.m_schema.FindSetting( "seconds" );
             ASSERT_TRUE( GUCEF_NULL != found );
             if ( GUCEF_NULL != found )
-                ASSERT_TRUE( "s" == found->unit && "timer" == found->enabledByKey && "true" == found->enabledByValue );
+                ASSERT_TRUE( "s" == found->m_unit && "timer" == found->m_enabledByKey && "true" == found->m_enabledByValue );
         }
         catch ( ... )
         {
@@ -1620,24 +1620,24 @@ PerformGucefLobbyTests( void )
         try
         {
             CGucefFixture fixture;
-            fixture.serverSettings.password = "secret";
+            fixture.serverSettings.m_password = "secret";
             REQUIRE_TRUE( fixture.StartServer() );
 
             ASSERT_FALSE( fixture.Connect( 0 ) );                   // no password
             ASSERT_FALSE( fixture.Connect( 0, "wrong" ) );
             REQUIRE_TRUE( fixture.Connect( 0, "secret" ) );
             REQUIRE_TRUE( fixture.Connect( 1, "secret" ) );
-            ASSERT_TRUE( "gucef" == fixture.services[ 0 ]->GetServiceName() && fixture.services[ 0 ]->GetCapabilities().voting );
+            ASSERT_TRUE( "gucef" == fixture.services[ 0 ]->GetServiceName() && fixture.services[ 0 ]->GetCapabilities().m_voting );
 
             REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
             ASSERT_TRUE( fixture.lobbies[ 0 ]->IsBoss() );
             ASSERT_TRUE( 1 == fixture.server.GetLobbyCount() );
 
             MULTIPLAY::CGameListingEntry elsewhere;
-            elsewhere.listingId = "elsewhere-1";
-            elsewhere.name = "Hosted elsewhere";
-            elsewhere.gameId = "testgame";
-            elsewhere.endpoints.push_back( "tcp://10.9.9.9:4000" );
+            elsewhere.m_listingId = "elsewhere-1";
+            elsewhere.m_name = "Hosted elsewhere";
+            elsewhere.m_gameId = "testgame";
+            elsewhere.m_endpoints.push_back( "tcp://10.9.9.9:4000" );
             ASSERT_TRUE( fixture.services[ 1 ]->PublishListing( elsewhere ) );
             PumpFor( 200 );
 
@@ -1651,14 +1651,14 @@ PerformGucefLobbyTests( void )
             for ( size_t i=0; i<list.listings.size(); ++i )
             {
                 const MULTIPLAY::CGameListingEntry& listing = list.listings[ i ];
-                if ( listing.listingId == fixture.lobbyId )
+                if ( listing.m_listingId == fixture.lobbyId )
                 {
-                    ASSERT_TRUE( "Gucef lobby" == listing.name && 1 == listing.players && 4 == listing.maxPlayers );
-                    ASSERT_TRUE( "Alice" == listing.hostName && "gucef" == listing.backendName && !listing.endpoints.empty() );
+                    ASSERT_TRUE( "Gucef lobby" == listing.m_name && 1 == listing.m_players && 4 == listing.m_maxPlayers );
+                    ASSERT_TRUE( "Alice" == listing.m_hostName && "gucef" == listing.m_backendName && !listing.m_endpoints.empty() );
                 }
                 else
                 {
-                    ASSERT_TRUE( "elsewhere-1" == listing.listingId && "tcp://10.9.9.9:4000" == listing.endpoints[ 0 ] );
+                    ASSERT_TRUE( "elsewhere-1" == listing.m_listingId && "tcp://10.9.9.9:4000" == listing.m_endpoints[ 0 ] );
                 }
             }
 
@@ -1696,10 +1696,10 @@ PerformGucefLobbyTests( void )
             const MULTIPLAY::CLobbyState& state = lobbies[ 1 ]->GetState();
             ASSERT_TRUE( lobbies[ 0 ]->IsBoss() && !lobbies[ 1 ]->IsBoss() );
             ASSERT_TRUE( 3 == state.GetPlayerCount() && 1 == state.GetSpectatorCount() );
-            ASSERT_TRUE( 0 == state.FindMember( Ids[ 0 ] )->slot && 1 == state.FindMember( Ids[ 1 ] )->slot && -1 == state.FindMember( Ids[ 3 ] )->slot );
+            ASSERT_TRUE( 0 == state.FindMember( Ids[ 0 ] )->m_slot && 1 == state.FindMember( Ids[ 1 ] )->m_slot && -1 == state.FindMember( Ids[ 3 ] )->m_slot );
             ASSERT_TRUE( "dust" == state.GetSetting( "map" ) && "3" == state.GetSetting( "speed" ) );
-            ASSERT_TRUE( 3 == lobbies[ 1 ]->GetSchema().settings.size() && 2 == lobbies[ 1 ]->GetSchema().factions.size() );
-            ASSERT_TRUE( "lobby" == state.chatBackend && "lobby:" + fixture.lobbyId == state.chatChannel );
+            ASSERT_TRUE( 3 == lobbies[ 1 ]->GetSchema().m_settings.size() && 2 == lobbies[ 1 ]->GetSchema().m_factions.size() );
+            ASSERT_TRUE( "lobby" == state.m_chatBackend && "lobby:" + fixture.lobbyId == state.m_chatChannel );
             CCountAtLeast joined( events[ 0 ].joined, 3 );
             ASSERT_TRUE( PumpUntil( joined, 5000 ) );
 
@@ -1726,12 +1726,12 @@ PerformGucefLobbyTests( void )
             ASSERT_TRUE( lobbies[ 1 ]->SetSetting( "speed", "5" ) );
             CCountAtLeast voteStarted( events[ 2 ].votesStarted, 1 );
             REQUIRE_TRUE( PumpUntil( voteStarted, 5000 ) );
-            ASSERT_TRUE( "speed" == events[ 2 ].lastVote.key && "5" == events[ 2 ].lastVote.value && Ids[ 1 ] == events[ 2 ].lastVote.proposer );
-            ASSERT_TRUE( 2 == events[ 2 ].lastVote.needed );
+            ASSERT_TRUE( "speed" == events[ 2 ].lastVote.m_key && "5" == events[ 2 ].lastVote.m_value && Ids[ 1 ] == events[ 2 ].lastVote.m_proposer );
+            ASSERT_TRUE( 2 == events[ 2 ].lastVote.m_needed );
             CCountAtLeast spectatorSeesIt( events[ 3 ].votesStarted, 1 );
             ASSERT_TRUE( PumpUntil( spectatorSeesIt, 5000 ) );      // the spectator sees it
-            ASSERT_FALSE( lobbies[ 3 ]->Vote( events[ 3 ].lastVote.id, true ) );    // and does not vote
-            ASSERT_TRUE( lobbies[ 2 ]->Vote( events[ 2 ].lastVote.id, true ) );
+            ASSERT_FALSE( lobbies[ 3 ]->Vote( events[ 3 ].lastVote.m_id, true ) );    // and does not vote
+            ASSERT_TRUE( lobbies[ 2 ]->Vote( events[ 2 ].lastVote.m_id, true ) );
             ASSERT_TRUE( fixture.WaitForSetting( "speed", "5" ) );
             CCountAtLeast voteEnded( events[ 0 ].votesEnded, 1 );
             ASSERT_TRUE( PumpUntil( voteEnded, 5000 ) && events[ 0 ].lastVotePassed );
@@ -1740,8 +1740,8 @@ PerformGucefLobbyTests( void )
             ASSERT_TRUE( lobbies[ 2 ]->ProposeSetting( "speed", "1" ) );
             CCountAtLeast secondVote( events[ 0 ].votesStarted, 2 );
             REQUIRE_TRUE( PumpUntil( secondVote, 5000 ) );
-            ASSERT_TRUE( lobbies[ 0 ]->Vote( events[ 0 ].lastVote.id, false ) );
-            ASSERT_TRUE( lobbies[ 1 ]->Vote( events[ 1 ].lastVote.id, false ) );
+            ASSERT_TRUE( lobbies[ 0 ]->Vote( events[ 0 ].lastVote.m_id, false ) );
+            ASSERT_TRUE( lobbies[ 1 ]->Vote( events[ 1 ].lastVote.m_id, false ) );
             CCountAtLeast secondEnded( events[ 3 ].votesEnded, 2 );
             ASSERT_TRUE( PumpUntil( secondEnded, 5000 ) && !events[ 3 ].lastVotePassed );
             ASSERT_TRUE( "5" == state.GetSetting( "speed" ) );
@@ -1801,7 +1801,7 @@ PerformGucefLobbyTests( void )
         try
         {
             CGucefFixture fixture;
-            fixture.serverSettings.node.relayEnabled = true;
+            fixture.serverSettings.m_node.m_relayEnabled = true;
             REQUIRE_TRUE( fixture.Setup() );
             MULTIPLAY::CILobbyPtr* lobbies = fixture.lobbies;
             CLobbyRecorder* events = fixture.events;
@@ -1842,8 +1842,8 @@ PerformGucefLobbyTests( void )
             ASSERT_TRUE( lobbies[ 1 ]->RequestStart() );
             CCountAtLeast startVote( events[ 2 ].votesStarted, 1 );
             REQUIRE_TRUE( PumpUntil( startVote, 5000 ) );
-            ASSERT_TRUE( "start" == events[ 2 ].lastVote.what );
-            ASSERT_TRUE( lobbies[ 2 ]->Vote( events[ 2 ].lastVote.id, true ) );
+            ASSERT_TRUE( "start" == events[ 2 ].lastVote.m_what );
+            ASSERT_TRUE( lobbies[ 2 ]->Vote( events[ 2 ].lastVote.m_id, true ) );
 
             for ( UInt32 i=0; i<4; ++i )
             {
@@ -1856,18 +1856,18 @@ PerformGucefLobbyTests( void )
 
             // What every member got
             const MULTIPLAY::CLaunchDescription& launch = events[ 1 ].launch;
-            ASSERT_TRUE( "testgame" == launch.gameId && fixture.lobbyId == launch.lobbyId && "gucef.game." + fixture.lobbyId == launch.sessionName );
-            ASSERT_TRUE( MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER == launch.topology && Ids[ 0 ] == launch.serverMemberId );
-            ASSERT_TRUE( 4 == launch.members.size() && Ids[ 1 ] == launch.localMemberId && !launch.token.IsNULLOrEmpty() );
-            ASSERT_TRUE( fixture.server.GetPublicKey() == launch.serverPublicKey && launch.serverPublicKey == events[ 0 ].launch.serverPublicKey );
-            ASSERT_TRUE( launch.securityPolicy.requireSignedTokens && launch.securityPolicy.requireTokenPolicyHash );
-            ASSERT_TRUE( Identities[ 2 ].publicKey == launch.FindMember( Ids[ 2 ] )->publicKey );
+            ASSERT_TRUE( "testgame" == launch.m_gameId && fixture.lobbyId == launch.m_lobbyId && "gucef.game." + fixture.lobbyId == launch.m_sessionName );
+            ASSERT_TRUE( MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER == launch.m_topology && Ids[ 0 ] == launch.m_serverMemberId );
+            ASSERT_TRUE( 4 == launch.m_members.size() && Ids[ 1 ] == launch.m_localMemberId && !launch.m_token.IsNULLOrEmpty() );
+            ASSERT_TRUE( fixture.server.GetPublicKey() == launch.m_serverPublicKey && launch.m_serverPublicKey == events[ 0 ].launch.m_serverPublicKey );
+            ASSERT_TRUE( launch.m_securityPolicy.m_requireSignedTokens && launch.m_securityPolicy.m_requireTokenPolicyHash );
+            ASSERT_TRUE( Identities[ 2 ].publicKey == launch.FindMember( Ids[ 2 ] )->m_publicKey );
             ASSERT_TRUE( events[ 0 ].launch.IsLocalMemberHost() && !launch.IsLocalMemberHost() );
-            ASSERT_TRUE( events[ 3 ].launch.spectator && !launch.spectator );
-            ASSERT_TRUE( "ice" == launch.settings.GetValueAlways( "map" ).AsString() && 4 == launch.slots.size() );
-            ASSERT_TRUE( !launch.relay.IsNULLOrEmpty() );
+            ASSERT_TRUE( events[ 3 ].launch.m_spectator && !launch.m_spectator );
+            ASSERT_TRUE( "ice" == launch.m_settings.GetValueAlways( "map" ).AsString() && 4 == launch.m_slots.size() );
+            ASSERT_TRUE( !launch.m_relay.IsNULLOrEmpty() );
             const MULTIPLAY::CLaunchMember* carol = launch.FindMember( Ids[ 2 ] );
-            ASSERT_TRUE( GUCEF_NULL != carol && 1 == carol->endpoints.size() && fixture.GameEndpoint( 2 ) == carol->endpoints[ 0 ] );
+            ASSERT_TRUE( GUCEF_NULL != carol && 1 == carol->m_endpoints.size() && fixture.GameEndpoint( 2 ) == carol->m_endpoints[ 0 ] );
             DRN::CDRNEndpointList hostEndpoints;
             ASSERT_TRUE( launch.GetHostEndpoints( hostEndpoints ) && hostEndpoints.GetCount() >= 2 );
             ASSERT_TRUE( fixture.GameEndpoint( 0 ) == hostEndpoints.Get( 0 ).ToString() );
@@ -1886,18 +1886,18 @@ PerformGucefLobbyTests( void )
             // A token that the lobby server did not sign does not open the game: the host checks it with the server's
             // public key. Not an HMAC token, not one a member signs with its own key
             UInt8 policyHash[ DRN::CDRNSecurityPolicy::PolicyHashSize ];
-            events[ 1 ].launch.securityPolicy.GetPolicyHash( policyHash );
+            events[ 1 ].launch.m_securityPolicy.GetPolicyHash( policyHash );
             UInt8 bobSeed[ MULTIPLAY::CPlayerIdentity::KeySize ];
             ASSERT_TRUE( DRN::CDRNCrypto::FromHex( Identities[ 1 ].privateKey, bobSeed, sizeof( bobSeed ) ) );
             CORE::CString forgedTokens[ 2 ];
-            forgedTokens[ 0 ] = DRN::CDRNTokenAuthenticator::IssueToken( "another key", events[ 1 ].launch.sessionName, Ids[ 1 ], "player",
+            forgedTokens[ 0 ] = DRN::CDRNTokenAuthenticator::IssueToken( "another key", events[ 1 ].launch.m_sessionName, Ids[ 1 ], "player",
                                                                          DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 60, policyHash );
-            forgedTokens[ 1 ] = DRN::CDRNTokenAuthenticator::IssueSignedToken( bobSeed, events[ 1 ].launch.sessionName, Ids[ 1 ], "host",
+            forgedTokens[ 1 ] = DRN::CDRNTokenAuthenticator::IssueSignedToken( bobSeed, events[ 1 ].launch.m_sessionName, Ids[ 1 ], "host",
                                                                                DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 60, GUCEF_NULL, policyHash );
             for ( UInt32 f=0; f<2; ++f )
             {
                 MULTIPLAY::CLaunchDescription forged( events[ 1 ].launch );
-                forged.token = forgedTokens[ f ];
+                forged.m_token = forgedTokens[ f ];
                 GUCEF::vector< MULTIPLAY::CLaunchDescription > withForged;
                 withForged.push_back( events[ 0 ].launch );
                 withForged.push_back( forged );
@@ -1915,7 +1915,7 @@ PerformGucefLobbyTests( void )
         try
         {
             CGucefFixture fixture( "mem" );
-            fixture.params.topology = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER;
+            fixture.params.m_topology = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER;
             REQUIRE_TRUE( fixture.Setup( 3 ) );
             MULTIPLAY::CILobbyPtr* lobbies = fixture.lobbies;
             CLobbyRecorder* events = fixture.events;
@@ -1930,8 +1930,8 @@ PerformGucefLobbyTests( void )
                 ASSERT_TRUE( PumpUntil( launched, 5000 ) );
             }
             const MULTIPLAY::CLaunchDescription& launch = events[ 2 ].launch;
-            ASSERT_TRUE( Ids[ 0 ] == launch.sequencerMemberId && launch.serverMemberId.IsNULLOrEmpty() );
-            ASSERT_TRUE( !launch.serverPublicKey.IsNULLOrEmpty() && launch.relay.IsNULLOrEmpty() );
+            ASSERT_TRUE( Ids[ 0 ] == launch.m_sequencerMemberId && launch.m_serverMemberId.IsNULLOrEmpty() );
+            ASSERT_TRUE( !launch.m_serverPublicKey.IsNULLOrEmpty() && launch.m_relay.IsNULLOrEmpty() );
 
             GUCEF::vector< MULTIPLAY::CLaunchDescription > launches;
             for ( UInt32 i=0; i<3; ++i )
@@ -1951,13 +1951,13 @@ PerformGucefLobbyTests( void )
             MULTIPLAY::CGameListingList list;
             ASSERT_TRUE( MULTIPLAY::CGameListingList::TryGetFromFuture( future, list ) && 1 == list.listings.size() );
             if ( 1 == list.listings.size() )
-                ASSERT_TRUE( MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == list.listings[ 0 ].kind );
+                ASSERT_TRUE( MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == list.listings[ 0 ].m_kind );
             ASSERT_FALSE( fixture.Enter( 4, false, false ) );
             REQUIRE_TRUE( fixture.Enter( 4, false, true ) );
             CCountAtLeast spectatorLaunch( events[ 4 ].launches, 1 );
             ASSERT_TRUE( PumpUntil( spectatorLaunch, 5000 ) );
-            ASSERT_TRUE( events[ 4 ].launch.spectator && 4 == events[ 4 ].launch.members.size() );
-            ASSERT_TRUE( Ids[ 0 ] == events[ 4 ].launch.sequencerMemberId );
+            ASSERT_TRUE( events[ 4 ].launch.m_spectator && 4 == events[ 4 ].launch.m_members.size() );
+            ASSERT_TRUE( Ids[ 0 ] == events[ 4 ].launch.m_sequencerMemberId );
         }
         catch ( ... )
         {
@@ -1969,7 +1969,7 @@ PerformGucefLobbyTests( void )
         try
         {
             CGucefFixture fixture;
-            fixture.serverSettings.node.relayEnabled = true;
+            fixture.serverSettings.m_node.m_relayEnabled = true;
             REQUIRE_TRUE( fixture.Setup( 2 ) );
             ASSERT_TRUE( fixture.lobbies[ 0 ]->ForceStart() );
             for ( UInt32 i=0; i<2; ++i )
@@ -1987,8 +1987,8 @@ PerformGucefLobbyTests( void )
 
             // The host does not listen: it can only be reached through the relay
             DRN::CDRNNodeSettings hostSettings;
-            hostSettings.echoIntervalMs = 50;
-            hostSettings.pulseIntervalMs = 1;
+            hostSettings.m_echoIntervalMs = 50;
+            hostSettings.m_pulseIntervalMs = 1;
             hostLaunch.ApplyToNodeSettings( hostSettings );
             DRN::CDRNNode hostNode;
             REQUIRE_TRUE( hostNode.SetSettings( hostSettings ) && hostNode.Start() );
@@ -1997,10 +1997,10 @@ PerformGucefLobbyTests( void )
             REQUIRE_TRUE( PumpUntil( hostBound, 10000 ) );
 
             DRN::CDRNNodeSettings memberSettings;
-            memberSettings.echoIntervalMs = 50;
-            memberSettings.pulseIntervalMs = 1;
+            memberSettings.m_echoIntervalMs = 50;
+            memberSettings.m_pulseIntervalMs = 1;
             memberLaunch.ApplyToNodeSettings( memberSettings );
-            memberLaunch.MakeAuthSettings( memberSettings.auth );
+            memberLaunch.MakeAuthSettings( memberSettings.m_auth );
             DRN::CDRNNode memberNode;
             REQUIRE_TRUE( memberNode.SetSettings( memberSettings ) && memberNode.Start() );
             ASSERT_TRUE( memberNode.BindAtRelay( relayService, realm ) );
@@ -2043,8 +2043,8 @@ PerformGucefLobbyTests( void )
         try
         {
             CGucefFixture fixture;
-            fixture.serverSettings.node.relayEnabled = true;
-            fixture.params.securityPolicy.limits.maxMessageSize = 512 * 1024;
+            fixture.serverSettings.m_node.m_relayEnabled = true;
+            fixture.params.m_securityPolicy.m_limits.m_maxMessageSize = 512 * 1024;
             REQUIRE_TRUE( fixture.Setup( 2 ) );
             ASSERT_TRUE( fixture.lobbies[ 0 ]->ForceStart() );
             for ( UInt32 i=0; i<2; ++i )
@@ -2055,7 +2055,7 @@ PerformGucefLobbyTests( void )
             const MULTIPLAY::CLaunchDescription& hostLaunch = fixture.events[ 0 ].launch;
             const MULTIPLAY::CLaunchDescription& memberLaunch = fixture.events[ 1 ].launch;
             REQUIRE_TRUE( hostLaunch.IsLocalMemberHost() && !memberLaunch.IsLocalMemberHost() );
-            REQUIRE_TRUE( 512 * 1024 == memberLaunch.securityPolicy.limits.maxMessageSize );
+            REQUIRE_TRUE( 512 * 1024 == memberLaunch.m_securityPolicy.m_limits.m_maxMessageSize );
 
             // The relay runs the server's policy and says so in its endpoint, with its key
             DRN::CDRNEndpoint relayService;
@@ -2063,13 +2063,13 @@ PerformGucefLobbyTests( void )
             UInt32 relayPeerId = 0;
             REQUIRE_TRUE( hostLaunch.GetRelayBinding( relayService, realm, relayPeerId ) );
             CORE::CString relayPolicy = relayService.GetParams().GetValueAlways( "policy" ).AsString( CORE::CString::Empty, true );
-            ASSERT_TRUE( !relayPolicy.IsNULLOrEmpty() && relayPolicy != memberLaunch.securityPolicy.GetPolicyHashString() );
+            ASSERT_TRUE( !relayPolicy.IsNULLOrEmpty() && relayPolicy != memberLaunch.m_securityPolicy.GetPolicyHashString() );
             ASSERT_FALSE( relayService.GetParams().GetValueAlways( "key" ).AsString( CORE::CString::Empty, true ).IsNULLOrEmpty() );
 
             // The host does not listen: it can only be reached through the relay
             DRN::CDRNNodeSettings hostSettings;
-            hostSettings.echoIntervalMs = 50;
-            hostSettings.pulseIntervalMs = 1;
+            hostSettings.m_echoIntervalMs = 50;
+            hostSettings.m_pulseIntervalMs = 1;
             hostLaunch.ApplyToNodeSettings( hostSettings );
             DRN::CDRNNode hostNode;
             REQUIRE_TRUE( hostNode.SetSettings( hostSettings ) && hostNode.Start() );
@@ -2086,10 +2086,10 @@ PerformGucefLobbyTests( void )
             // The member does not bind first: joining at the relay endpoint of the host, which carries the relay's
             // policy and key, links it with the relay
             DRN::CDRNNodeSettings memberSettings;
-            memberSettings.echoIntervalMs = 50;
-            memberSettings.pulseIntervalMs = 1;
+            memberSettings.m_echoIntervalMs = 50;
+            memberSettings.m_pulseIntervalMs = 1;
             memberLaunch.ApplyToNodeSettings( memberSettings );
-            memberLaunch.MakeAuthSettings( memberSettings.auth );
+            memberLaunch.MakeAuthSettings( memberSettings.m_auth );
             DRN::CDRNNode memberNode;
             REQUIRE_TRUE( memberNode.SetSettings( memberSettings ) && memberNode.Start() );
             DRN::CDRNEndpointList hostEndpoints;
@@ -2136,15 +2136,15 @@ PerformGucefLobbyTests( void )
                 CGucefFixture fixture;
                 UInt16 advertisePort = NextUdpPort();
                 UInt16 browsePort = NextUdpPort();
-                fixture.serverSettings.rules.closeWhenHostLeaves = true;
-                fixture.serverSettings.advertiseOnLan = true;
-                CORE::CDataNode* client = fixture.serverSettings.advertiserConfig.AddChild( "DiscoveryClient", GUCEF_DATATYPE_OBJECT );
+                fixture.serverSettings.m_rules.m_closeWhenHostLeaves = true;
+                fixture.serverSettings.m_advertiseOnLan = true;
+                CORE::CDataNode* client = fixture.serverSettings.m_advertiserConfig.AddChild( "DiscoveryClient", GUCEF_DATATYPE_OBJECT );
                 client->SetAttribute( "type", CORE::CString( "broadcast" ) );
                 client->SetAttribute( "port", CORE::ToString( advertisePort ) );
                 client->SetAttribute( "extraTargets", "127.0.0.1:" + CORE::ToString( browsePort ) );
                 client->SetAttribute( "useLimitedBroadcast", CORE::CString( "false" ) );
                 client->SetAttribute( "useDirectedBroadcasts", CORE::CString( "false" ) );
-                fixture.params.isPublic = false;
+                fixture.params.m_isPublic = false;
                 REQUIRE_TRUE( fixture.StartServer() );
                 REQUIRE_TRUE( fixture.Connect( 0 ) );
                 REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
@@ -2172,23 +2172,23 @@ PerformGucefLobbyTests( void )
                 CListed listed( lan, fixture.lobbyId );
                 REQUIRE_TRUE( PumpUntil( listed, 5000 ) );
                 ASSERT_TRUE( lan.GetListing( fixture.lobbyId, found ) );
-                ASSERT_TRUE( "gucef" == found.extra.GetValueAlways( "lobbyService" ).AsString() && !found.endpoints.empty() );
+                ASSERT_TRUE( "gucef" == found.m_extra.GetValueAlways( "lobbyService" ).AsString() && !found.m_endpoints.empty() );
                 // The LAN advertisement names the server's keys: its endpoints pin the node's
-                ASSERT_TRUE( fixture.server.GetPublicKey() == found.extra.GetValueAlways( "serverKey" ).AsString() );
-                ASSERT_TRUE( !found.endpoints.empty() && fixture.server.GetNodePublicKey() == DRN::CDRNEndpoint( found.endpoints[ 0 ] ).GetParams().GetValueAlways( "key" ).AsString() );
+                ASSERT_TRUE( fixture.server.GetPublicKey() == found.m_extra.GetValueAlways( "serverKey" ).AsString() );
+                ASSERT_TRUE( !found.m_endpoints.empty() && fixture.server.GetNodePublicKey() == DRN::CDRNEndpoint( found.m_endpoints[ 0 ] ).GetParams().GetValueAlways( "key" ).AsString() );
 
                 // It connects to the endpoints of the listing and joins the lobby of the listing
                 fixture.services[ 1 ] = MULTIPLAY::CMultiplayGlobal::Instance()->GetLobbyServiceFactory().Create( "gucef" );
                 DRN::CDRNEndpointList endpoints;
-                for ( size_t i=0; i<found.endpoints.size(); ++i )
-                    endpoints.Add( DRN::CDRNEndpoint( found.endpoints[ i ] ) );
+                for ( size_t i=0; i<found.m_endpoints.size(); ++i )
+                    endpoints.Add( DRN::CDRNEndpoint( found.m_endpoints[ i ] ) );
                 fixture.Service( 1 ).SetServerEndpoints( endpoints );
                 MULTIPLAY::CPlayerIdentity bob( Identities[ 1 ] );
                 CORE::CFutureResult future( CORE::TASKSTATUS_UNDEFINED );
                 ASSERT_TRUE( fixture.services[ 1 ]->Connect( bob, future ) );
                 CFutureReady connected( future );
                 REQUIRE_TRUE( PumpUntil( connected, 10000 ) && fixture.services[ 1 ]->IsConnected() );
-                fixture.lobbyId = found.listingId;
+                fixture.lobbyId = found.m_listingId;
                 REQUIRE_TRUE( fixture.Enter( 1, false, false ) );
 
                 // The host leaves: the lobby closes
@@ -2238,14 +2238,14 @@ PerformGucefLobbyTests( void )
             {
                 {
                     CGucefFixture fixture;
-                    fixture.serverSettings.advertiseOnLan = true;
-                    CORE::CDataNode* client = fixture.serverSettings.advertiserConfig.AddChild( "DiscoveryClient", GUCEF_DATATYPE_OBJECT );
+                    fixture.serverSettings.m_advertiseOnLan = true;
+                    CORE::CDataNode* client = fixture.serverSettings.m_advertiserConfig.AddChild( "DiscoveryClient", GUCEF_DATATYPE_OBJECT );
                     client->SetAttribute( "type", CORE::CString( "broadcast" ) );
                     client->SetAttribute( "port", CORE::ToString( advertisePort ) );
                     client->SetAttribute( "extraTargets", "127.0.0.1:" + CORE::ToString( browsePort ) );
                     client->SetAttribute( "useLimitedBroadcast", CORE::CString( "false" ) );
                     client->SetAttribute( "useDirectedBroadcasts", CORE::CString( "false" ) );
-                    fixture.params.isPublic = false;
+                    fixture.params.m_isPublic = false;
                     REQUIRE_TRUE( fixture.StartServer() );
                     REQUIRE_TRUE( fixture.Connect( 0 ) );
                     REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
@@ -2296,7 +2296,7 @@ PerformGucefLobbyTests( void )
             ASSERT_TRUE( "Alice" == aliceChat.GetLocalUserName() );
 
             // The lobby channel
-            CORE::CString lobbyChannel = fixture.lobbies[ 0 ]->GetState().chatChannel;
+            CORE::CString lobbyChannel = fixture.lobbies[ 0 ]->GetState().m_chatChannel;
             ASSERT_TRUE( aliceChat.JoinChannel( lobbyChannel ) && bobChat.JoinChannel( lobbyChannel ) );
             ASSERT_TRUE( GUCEF_NULL != aliceChat.GetChannel( lobbyChannel ) && 2 == aliceChat.GetChannel( lobbyChannel )->GetMembers().size() );
             ASSERT_TRUE( aliceChat.SendToChannel( lobbyChannel, "gl hf" ) );
@@ -2410,7 +2410,7 @@ PerformGucefLobbyTests( void )
 
             // A server that does not require identities takes a declared one
             CGucefFixture open;
-            open.serverSettings.requireIdentityProof = false;
+            open.serverSettings.m_requireIdentityProof = false;
             REQUIRE_TRUE( open.StartServer() );
             ASSERT_TRUE( open.ConnectAs( 1, keyless, CORE::CString::Empty, open.server.GetEndpoints() ) );
             ASSERT_TRUE( open.ConnectAs( 0, Identities[ 0 ], CORE::CString::Empty, open.server.GetEndpoints() ) );
@@ -2429,14 +2429,14 @@ PerformGucefLobbyTests( void )
             CORE::CString nodeKey;
             {
                 CGucefFixture first;
-                first.serverSettings.keyFile = keyFile;
+                first.serverSettings.m_keyFile = keyFile;
                 REQUIRE_TRUE( first.StartServer() );
                 publicKey = first.server.GetPublicKey();
                 nodeKey = first.server.GetNodePublicKey();
                 ASSERT_TRUE( 64 == publicKey.Length() && 64 == nodeKey.Length() && CORE::FileExists( keyFile ) );
             }
             CGucefFixture fixture;
-            fixture.serverSettings.keyFile = keyFile;
+            fixture.serverSettings.m_keyFile = keyFile;
             REQUIRE_TRUE( fixture.StartServer() );
             ASSERT_TRUE( publicKey == fixture.server.GetPublicKey() && nodeKey == fixture.server.GetNodePublicKey() );
 
@@ -2451,9 +2451,9 @@ PerformGucefLobbyTests( void )
             MULTIPLAY::CGameListingList list;
             REQUIRE_TRUE( MULTIPLAY::CGameListingList::TryGetFromFuture( future, list ) && 1 == list.listings.size() );
             const MULTIPLAY::CGameListingEntry& listing = list.listings[ 0 ];
-            ASSERT_TRUE( publicKey == listing.extra.GetValueAlways( "serverKey" ).AsString() && nodeKey == listing.extra.GetValueAlways( "nodeKey" ).AsString() );
-            REQUIRE_TRUE( !listing.endpoints.empty() );
-            DRN::CDRNEndpoint pinned( listing.endpoints[ 0 ] );
+            ASSERT_TRUE( publicKey == listing.m_extra.GetValueAlways( "serverKey" ).AsString() && nodeKey == listing.m_extra.GetValueAlways( "nodeKey" ).AsString() );
+            REQUIRE_TRUE( !listing.m_endpoints.empty() );
+            DRN::CDRNEndpoint pinned( listing.m_endpoints[ 0 ] );
             ASSERT_TRUE( nodeKey == pinned.GetParams().GetValueAlways( "key" ).AsString() );
 
             DRN::CDRNEndpointList pinnedEndpoints;
@@ -2485,8 +2485,8 @@ PerformGucefLobbyTests( void )
             CORE::CString keyFile = FreshTestFile( "lobbyServerBans.key" );
             {
                 CGucefFixture fixture;
-                fixture.serverSettings.banFile = banFile;
-                fixture.serverSettings.keyFile = keyFile;
+                fixture.serverSettings.m_banFile = banFile;
+                fixture.serverSettings.m_keyFile = keyFile;
                 REQUIRE_TRUE( fixture.Setup( 3 ) );
 
                 // The boss bans Carol from the lobby: she is out and cannot come back, she can use the server still
@@ -2516,8 +2516,8 @@ PerformGucefLobbyTests( void )
 
             // Restarted with the same ban file: still banned, the others are welcome
             CGucefFixture restarted;
-            restarted.serverSettings.banFile = banFile;
-            restarted.serverSettings.keyFile = keyFile;
+            restarted.serverSettings.m_banFile = banFile;
+            restarted.serverSettings.m_keyFile = keyFile;
             REQUIRE_TRUE( restarted.StartServer() );
             ASSERT_TRUE( restarted.server.GetBanList().IsUserBanned( Ids[ 1 ] ) );
             ASSERT_FALSE( restarted.Connect( 1 ) );
@@ -2542,16 +2542,16 @@ PerformGucefLobbyTests( void )
         try
         {
             CGucefFixture fixture;
-            fixture.serverSettings.minimumSecurityPolicy.limits.maxMessageSize = 1024 * 1024;
+            fixture.serverSettings.m_minimumSecurityPolicy.m_limits.m_maxMessageSize = 1024 * 1024;
             REQUIRE_TRUE( fixture.StartServer() );
             REQUIRE_TRUE( fixture.Connect( 0 ) );
 
-            fixture.params.securityPolicy.requireEncryption = false;
+            fixture.params.m_securityPolicy.m_requireEncryption = false;
             ASSERT_FALSE( fixture.Enter( 0, true, false ) );
-            fixture.params.securityPolicy.requireEncryption = true;
+            fixture.params.m_securityPolicy.m_requireEncryption = true;
             ASSERT_FALSE( fixture.Enter( 0, true, false ) );         // 16 MB messages, the server allows 1 MB
             ASSERT_TRUE( 0 == fixture.server.GetLobbyCount() );
-            fixture.params.securityPolicy.limits.maxMessageSize = 512 * 1024;
+            fixture.params.m_securityPolicy.m_limits.m_maxMessageSize = 512 * 1024;
             REQUIRE_TRUE( fixture.Enter( 0, true, false ) );
             ASSERT_TRUE( 1 == fixture.server.GetLobbyCount() );
 
@@ -2560,17 +2560,17 @@ PerformGucefLobbyTests( void )
             DRN::CDRNSecurityPolicy policy;
             CORE::CString why;
             ASSERT_FALSE( policy.IsWeakerThan( minimum, why ) );
-            minimum.relayOnly = true;
+            minimum.m_relayOnly = true;
             ASSERT_TRUE( policy.IsWeakerThan( minimum, why ) && !why.IsNULLOrEmpty() );
-            policy.relayOnly = true;
-            policy.ciphers.push_back( "rot13" );
+            policy.m_relayOnly = true;
+            policy.m_ciphers.push_back( "rot13" );
             ASSERT_TRUE( policy.IsWeakerThan( minimum, why ) );
-            policy.ciphers.pop_back();
-            minimum.allowedChannelTypes.insert( "udp" );
+            policy.m_ciphers.pop_back();
+            minimum.m_allowedChannelTypes.insert( "udp" );
             ASSERT_TRUE( policy.IsWeakerThan( minimum, why ) );    // any channel type
-            policy.allowedChannelTypes.insert( "UDP" );
+            policy.m_allowedChannelTypes.insert( "UDP" );
             ASSERT_FALSE( policy.IsWeakerThan( minimum, why ) );
-            policy.limits.maxBytesPerSecond = 0;
+            policy.m_limits.m_maxBytesPerSecond = 0;
             ASSERT_TRUE( policy.IsWeakerThan( minimum, why ) );    // no limit
         }
         catch ( ... )
@@ -2583,7 +2583,7 @@ PerformGucefLobbyTests( void )
         try
         {
             CGucefFixture fixture( "mem" );
-            fixture.params.topology = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER;
+            fixture.params.m_topology = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER;
             REQUIRE_TRUE( fixture.Setup( 2 ) );
             ASSERT_TRUE( fixture.lobbies[ 0 ]->ForceStart() );
             for ( UInt32 i=0; i<2; ++i )
@@ -2598,7 +2598,7 @@ PerformGucefLobbyTests( void )
             CORE::CDataNode tree;
             REQUIRE_TRUE( member.Serialize( tree, CORE::CDataNodeSerializableSettings() ) );
             ASSERT_TRUE( tree.GetAttributeValueOrChildValueByName( "sessionKey" ).AsString( CORE::CString::Empty, true ).IsNULLOrEmpty() );
-            ASSERT_TRUE( !member.serverPublicKey.IsNULLOrEmpty() && member.securityPolicy.requireTokenPolicyHash );
+            ASSERT_TRUE( !member.m_serverPublicKey.IsNULLOrEmpty() && member.m_securityPolicy.m_requireTokenPolicyHash );
 
             // The real tokens work
             {
@@ -2611,11 +2611,11 @@ PerformGucefLobbyTests( void )
 
             // A token the member signed itself, for the role it wants
             UInt8 policyHash[ DRN::CDRNSecurityPolicy::PolicyHashSize ];
-            member.securityPolicy.GetPolicyHash( policyHash );
+            member.m_securityPolicy.GetPolicyHash( policyHash );
             UInt8 bobSeed[ MULTIPLAY::CPlayerIdentity::KeySize ];
             REQUIRE_TRUE( DRN::CDRNCrypto::FromHex( Identities[ 1 ].privateKey, bobSeed, sizeof( bobSeed ) ) );
             MULTIPLAY::CLaunchDescription minted( member );
-            minted.token = DRN::CDRNTokenAuthenticator::IssueSignedToken( bobSeed, member.sessionName, Ids[ 1 ], "host",
+            minted.m_token = DRN::CDRNTokenAuthenticator::IssueSignedToken( bobSeed, member.m_sessionName, Ids[ 1 ], "host",
                                                                           DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 60, GUCEF_NULL, policyHash );
             {
                 GUCEF::vector< MULTIPLAY::CLaunchDescription > launches;
@@ -2627,9 +2627,9 @@ PerformGucefLobbyTests( void )
 
             // A real token for a game of another policy
             MULTIPLAY::CLaunchDescription otherPolicy( member );
-            otherPolicy.securityPolicy.anomalies.clockDriftPercent = 7;
+            otherPolicy.m_securityPolicy.m_anomalies.m_clockDriftPercent = 7;
             MULTIPLAY::CLaunchDescription otherSequencer( sequencer );
-            otherSequencer.securityPolicy = otherPolicy.securityPolicy;
+            otherSequencer.m_securityPolicy = otherPolicy.m_securityPolicy;
             {
                 GUCEF::vector< MULTIPLAY::CLaunchDescription > launches;
                 launches.push_back( otherSequencer );
@@ -2651,9 +2651,9 @@ PerformGucefLobbyTests( void )
             CORE::CString reportFile = FreshTestFile( "lobbyServerReports.json" );
             {
                 CGucefFixture fixture;
-                fixture.serverSettings.reportFile = reportFile;
-                fixture.serverSettings.chatMessagesPerSecond = 1;
-                fixture.serverSettings.chatBurst = 3;
+                fixture.serverSettings.m_reportFile = reportFile;
+                fixture.serverSettings.m_chatMessagesPerSecond = 1;
+                fixture.serverSettings.m_chatBurst = 3;
                 REQUIRE_TRUE( fixture.Setup( 3 ) );
 
                 ASSERT_TRUE( fixture.lobbies[ 1 ]->ReportPlayer( Ids[ 2 ], "griefing" ) );
@@ -2680,7 +2680,7 @@ PerformGucefLobbyTests( void )
 
             // The log is still there after a restart
             CGucefFixture restarted;
-            restarted.serverSettings.reportFile = reportFile;
+            restarted.serverSettings.m_reportFile = reportFile;
             REQUIRE_TRUE( restarted.StartServer() );
             MULTIPLAY::TPlayerReportVector reports;
             restarted.server.GetReports( reports );
@@ -2712,7 +2712,7 @@ PerformGucefLobbyTests( void )
             ASSERT_TRUE( missing.GetIntegrityReport( report ) && MULTIPLAY::CFileHashClientIntegrity::MissingFileValue == report.GetValueAlways( "game.dat" ).AsString() );
 
             CGucefFixture fixture;
-            fixture.serverSettings.expectedIntegrity.Set( "game.dat", hash );
+            fixture.serverSettings.m_expectedIntegrity.Set( "game.dat", hash );
             REQUIRE_TRUE( fixture.StartServer() );
             REQUIRE_TRUE( fixture.ConnectAs( 0, Identities[ 0 ], CORE::CString::Empty, fixture.server.GetEndpoints(), &honest ) );
             REQUIRE_TRUE( fixture.ConnectAs( 1, Identities[ 1 ], CORE::CString::Empty, fixture.server.GetEndpoints(), &modified ) );
@@ -2730,7 +2730,7 @@ PerformGucefLobbyTests( void )
             REQUIRE_TRUE( PumpUntil( launched, 5000 ) );
             const MULTIPLAY::CLaunchMember* bob = fixture.events[ 0 ].launch.FindMember( Ids[ 1 ] );
             REQUIRE_TRUE( GUCEF_NULL != bob );
-            ASSERT_TRUE( hash == bob->integrity.GetValueAlways( "game.dat" ).AsString() );
+            ASSERT_TRUE( hash == bob->m_integrity.GetValueAlways( "game.dat" ).AsString() );
         }
         catch ( ... )
         {
@@ -2757,7 +2757,7 @@ PerformGucefLobbyTests( void )
                     "{ \"GucefLobbyServer\": { \"listen\": \"tcp://127.0.0.1:" + CORE::ToString( port ) + "\", \"maxLobbies\": 1, \"secondInMs\": 50,"
                     " \"Rules\": { \"minPlayers\": 1, \"countdownInSecs\": 1 } } }" ) );
                 REQUIRE_TRUE( app.LoadConfigFile( configPath ) );
-                ASSERT_TRUE( 1 == app.GetServer().GetSettings().maxLobbies && 1 == app.GetServer().GetSettings().rules.minPlayers );
+                ASSERT_TRUE( 1 == app.GetServer().GetSettings().m_maxLobbies && 1 == app.GetServer().GetSettings().m_rules.m_minPlayers );
                 started = app.Start();
                 if ( !started )
                 {
@@ -3391,18 +3391,18 @@ PerformGucefLobbyAuthTests( void )
 
             // A setting of the server in its configuration, none by default
             MULTIPLAY::CGucefLobbyServerSettings settings;
-            ASSERT_TRUE( "none" == settings.requireLinkedProvider );
-            settings.requireLinkedProvider = "steam,google";
+            ASSERT_TRUE( "none" == settings.m_requireLinkedProvider );
+            settings.m_requireLinkedProvider = "steam,google";
             CORE::CDataNode config( "GucefLobbyServer" );
             ASSERT_TRUE( settings.SaveConfig( config ) );
             MULTIPLAY::CGucefLobbyServerSettings loaded;
-            ASSERT_TRUE( loaded.LoadConfig( config ) && "steam,google" == loaded.requireLinkedProvider );
+            ASSERT_TRUE( loaded.LoadConfig( config ) && "steam,google" == loaded.m_requireLinkedProvider );
             MULTIPLAY::CGucefLobbyServerSettings copy( loaded );
-            ASSERT_TRUE( "steam,google" == copy.requireLinkedProvider );
+            ASSERT_TRUE( "steam,google" == copy.m_requireLinkedProvider );
             CORE::CDataNode oldConfig( "GucefLobbyServer" );
             oldConfig.SetAttribute( "maxLobbies", (UInt32) 7 );
             MULTIPLAY::CGucefLobbyServerSettings fromOld;
-            ASSERT_TRUE( fromOld.LoadConfig( oldConfig ) && "none" == fromOld.requireLinkedProvider && 7 == fromOld.maxLobbies );
+            ASSERT_TRUE( fromOld.LoadConfig( oldConfig ) && "none" == fromOld.m_requireLinkedProvider && 7 == fromOld.m_maxLobbies );
         }
         catch ( ... )
         {
@@ -3465,14 +3465,14 @@ PerformGucefLobbyAuthTests( void )
 
             {   // none: everyone
                 CGucefFixture fixture;
-                fixture.serverSettings.requireLinkedProvider = "none";
+                fixture.serverSettings.m_requireLinkedProvider = "none";
                 REQUIRE_TRUE( fixture.StartServer() );
                 ASSERT_TRUE( fixture.Connect( 0 ) );
                 ASSERT_TRUE( ConnectWithProofs( fixture, 1, fakeProof ) );
             }
             {   // any: an account of any provider
                 CGucefFixture fixture;
-                fixture.serverSettings.requireLinkedProvider = "any";
+                fixture.serverSettings.m_requireLinkedProvider = "any";
                 REQUIRE_TRUE( fixture.StartServer() );
                 ASSERT_FALSE( fixture.Connect( 0 ) );
                 ASSERT_FALSE( ConnectWithProofs( fixture, 0, badProof ) );
@@ -3481,7 +3481,7 @@ PerformGucefLobbyAuthTests( void )
             }
             {   // a list: an account at one of them
                 CGucefFixture fixture;
-                fixture.serverSettings.requireLinkedProvider = "steam, fake";
+                fixture.serverSettings.m_requireLinkedProvider = "steam, fake";
                 REQUIRE_TRUE( fixture.StartServer() );
                 ASSERT_FALSE( fixture.Connect( 0 ) );
                 ASSERT_FALSE( ConnectWithProofs( fixture, 0, otherProof ) );
@@ -3518,8 +3518,8 @@ PerformGucefLobbyAuthTests( void )
             CORE::CString keyFile = FreshTestFile( "accountBans.key" );
             {
                 CGucefFixture fixture;
-                fixture.serverSettings.banFile = banFile;
-                fixture.serverSettings.keyFile = keyFile;
+                fixture.serverSettings.m_banFile = banFile;
+                fixture.serverSettings.m_keyFile = keyFile;
                 REQUIRE_TRUE( fixture.StartServer() );
                 fixture.server.SetLinkStore( &linkStore );
 
@@ -3578,8 +3578,8 @@ PerformGucefLobbyAuthTests( void )
 
             // The bans survive a restart, the accounts too
             CGucefFixture restarted;
-            restarted.serverSettings.banFile = banFile;
-            restarted.serverSettings.keyFile = keyFile;
+            restarted.serverSettings.m_banFile = banFile;
+            restarted.serverSettings.m_keyFile = keyFile;
             REQUIRE_TRUE( restarted.StartServer() );
             ASSERT_TRUE( restarted.server.GetBanList().IsAccountBanned( "fake:alice-1" ) && restarted.server.GetBanList().IsAccountBanned( "fake:bob-b" ) );
             MULTIPLAY::TLinkProofVector evader;
@@ -3625,7 +3625,7 @@ PerformGucefLobbyAuthTests( void )
             ASSERT_TRUE( reloaded.LoadFromFile( banFile ) );
             ASSERT_TRUE( 5 == reloaded.GetCount() );
             DRN::CDRNBanEntry entry;
-            ASSERT_TRUE( reloaded.IsAccountBanned( "steam:76561198000000000", &entry ) && "ban evasion" == entry.reason && DRN::DRN_BAN_ACCOUNT == entry.kind );
+            ASSERT_TRUE( reloaded.IsAccountBanned( "steam:76561198000000000", &entry ) && "ban evasion" == entry.m_reason && DRN::DRN_BAN_ACCOUNT == entry.m_kind );
             ASSERT_TRUE( reloaded.IsAccountBanned( "aws:eu-west-1_Pool:2f6c\tx" ) );
             ASSERT_FALSE( reloaded.IsAccountBanned( "google:expired" ) );
             ASSERT_FALSE( reloaded.IsUserBanned( "steam:76561198000000000" ) );    // an account is not a user id
@@ -3653,7 +3653,7 @@ PerformGucefLobbyAuthTests( void )
             CORE::CString reportFile = FreshTestFile( "accountReports.json" );
             {
                 CGucefFixture fixture;
-                fixture.serverSettings.reportFile = reportFile;
+                fixture.serverSettings.m_reportFile = reportFile;
                 REQUIRE_TRUE( fixture.StartServer() );
                 MULTIPLAY::TLinkProofVector carolProofs;
                 carolProofs.push_back( providers.Proof( *providers.fake, "carol-1" ) );
@@ -3693,7 +3693,7 @@ PerformGucefLobbyAuthTests( void )
 
             // In the log, which a restart reads, and a report of before this had no accounts
             CGucefFixture restarted;
-            restarted.serverSettings.reportFile = reportFile;
+            restarted.serverSettings.m_reportFile = reportFile;
             REQUIRE_TRUE( restarted.StartServer() );
             MULTIPLAY::TPlayerReportVector reports;
             restarted.server.GetReports( reports );
@@ -3764,9 +3764,9 @@ PerformGucefLobbyAuthTests( void )
             CGucefFixture hosts[ 2 ];
             for ( UInt32 i=0; i<2; ++i )
             {
-                hosts[ i ].serverSettings.advertiseOnLan = true;
-                AddLoopbackDiscovery( hosts[ i ].serverSettings.advertiserConfig, NextUdpPort(), browserPort );
-                hosts[ i ].params.name = 0 == i ? "The first host" : "The second host";
+                hosts[ i ].serverSettings.m_advertiseOnLan = true;
+                AddLoopbackDiscovery( hosts[ i ].serverSettings.m_advertiserConfig, NextUdpPort(), browserPort );
+                hosts[ i ].params.m_name = 0 == i ? "The first host" : "The second host";
                 REQUIRE_TRUE( hosts[ i ].StartServer() );
                 REQUIRE_TRUE( hosts[ i ].Connect( i ) );
             }
@@ -3785,8 +3785,8 @@ PerformGucefLobbyAuthTests( void )
             {
                 MULTIPLAY::CGameListingEntry listing;
                 ASSERT_TRUE( browser.GetListing( hosts[ i ].lobbyId, listing ) );
-                ASSERT_TRUE( hosts[ i ].params.name == listing.name && Names[ i ] == listing.hostName );
-                ASSERT_TRUE( 1 == listing.endpoints.size() && hosts[ i ].server.GetPinnedEndpoints().ToString() == listing.endpoints[ 0 ] );
+                ASSERT_TRUE( hosts[ i ].params.m_name == listing.m_name && Names[ i ] == listing.m_hostName );
+                ASSERT_TRUE( 1 == listing.m_endpoints.size() && hosts[ i ].server.GetPinnedEndpoints().ToString() == listing.m_endpoints[ 0 ] );
             }
             browser.Stop();
         }
@@ -3823,8 +3823,8 @@ PerformGucefLobbyAuthTests( void )
             REQUIRE_TRUE( MakeIdentities() );
             const UInt16 browserPort = NextUdpPort();
             CGucefFixture fixture;
-            fixture.serverSettings.advertiseOnLan = true;
-            AddLoopbackDiscovery( fixture.serverSettings.advertiserConfig, NextUdpPort(), browserPort );
+            fixture.serverSettings.m_advertiseOnLan = true;
+            AddLoopbackDiscovery( fixture.serverSettings.m_advertiserConfig, NextUdpPort(), browserPort );
             REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) && fixture.Connect( 1 ) );
 
             MULTIPLAY::CGameBrowser browser;
@@ -3843,8 +3843,8 @@ PerformGucefLobbyAuthTests( void )
             CListingCount both( browser, 2 );
             ASSERT_TRUE( PumpUntil( both, 5000 ) );
             MULTIPLAY::CGameListingEntry listing;
-            ASSERT_TRUE( browser.GetListing( first, listing ) && "Alice" == listing.hostName );
-            ASSERT_TRUE( browser.GetListing( second, listing ) && "Bob" == listing.hostName );
+            ASSERT_TRUE( browser.GetListing( first, listing ) && "Alice" == listing.m_hostName );
+            ASSERT_TRUE( browser.GetListing( second, listing ) && "Bob" == listing.m_hostName );
             browser.Stop();
         }
         catch ( ... )
@@ -3860,12 +3860,12 @@ PerformGucefLobbyAuthTests( void )
             const UInt16 browserPort = NextUdpPort();
             CGucefFixture fixture;
             MULTIPLAY::CLobbySettingDef mode;
-            mode.key = "mode";
-            mode.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
-            mode.defaultValue = "ffa";
-            fixture.params.schema.AddSetting( mode );
-            fixture.serverSettings.advertiseOnLan = true;
-            AddLoopbackDiscovery( fixture.serverSettings.advertiserConfig, NextUdpPort(), browserPort );
+            mode.m_key = "mode";
+            mode.m_type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+            mode.m_defaultValue = "ffa";
+            fixture.params.m_schema.AddSetting( mode );
+            fixture.serverSettings.m_advertiseOnLan = true;
+            AddLoopbackDiscovery( fixture.serverSettings.m_advertiserConfig, NextUdpPort(), browserPort );
             REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) );
 
             MULTIPLAY::CGameBrowser browser;
@@ -3880,7 +3880,7 @@ PerformGucefLobbyAuthTests( void )
             CListedMap ice( browser, fixture.lobbyId, "ice" );
             ASSERT_TRUE( PumpUntil( ice, 5000 ) );
             MULTIPLAY::CGameListingEntry listing;
-            ASSERT_TRUE( browser.GetListing( fixture.lobbyId, listing ) && "ffa" == listing.modeName );
+            ASSERT_TRUE( browser.GetListing( fixture.lobbyId, listing ) && "ffa" == listing.m_modeName );
 
             // The directory reaches the client in its own time, a browse gives what is there
             MULTIPLAY::CGameListingList list;
@@ -3893,8 +3893,8 @@ PerformGucefLobbyAuthTests( void )
                 REQUIRE_TRUE( PumpUntil( ready, 5000 ) );
                 REQUIRE_TRUE( MULTIPLAY::CGameListingList::TryGetFromFuture( future, list ) );
                 REQUIRE_TRUE( 1 == list.listings.size() );
-                ASSERT_TRUE( "ffa" == list.listings[ 0 ].modeName );
-                isCurrent = "ice" == list.listings[ 0 ].mapName;
+                ASSERT_TRUE( "ffa" == list.listings[ 0 ].m_modeName );
+                isCurrent = "ice" == list.listings[ 0 ].m_mapName;
                 if ( !isCurrent )
                     PumpFor( 20 );
             }
@@ -3910,7 +3910,7 @@ PerformGucefLobbyAuthTests( void )
             CListedMap dustAgain( browser, fixture.lobbyId, "dust" );
             ASSERT_TRUE( PumpUntil( dustAgain, 5000 ) );
             ASSERT_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
-            ASSERT_TRUE( listing.modeName.Length() >= 32 && longMode.StartsWith( listing.modeName ) );
+            ASSERT_TRUE( listing.m_modeName.Length() >= 32 && longMode.StartsWith( listing.m_modeName ) );
             browser.Stop();
         }
         catch ( ... )
@@ -3935,12 +3935,12 @@ PerformGucefLobbyAuthTests( void )
             REQUIRE_TRUE( MakeIdentities() );
             CGucefFixture fixture( "tcp" );
             MULTIPLAY::CLobbySettingDef mode;
-            mode.key = "mode";
-            mode.type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
-            mode.defaultValue = "ffa";
-            fixture.params.schema.AddSetting( mode );
-            fixture.serverSettings.advertiseOnLan = true;
-            AddMdnsDiscovery( fixture.serverSettings.advertiserConfig, mdnsPort, "gucef-lobby-host" );
+            mode.m_key = "mode";
+            mode.m_type = MULTIPLAY::CLobbySettingDef::TYPE_STRING;
+            mode.m_defaultValue = "ffa";
+            fixture.params.m_schema.AddSetting( mode );
+            fixture.serverSettings.m_advertiseOnLan = true;
+            AddMdnsDiscovery( fixture.serverSettings.m_advertiserConfig, mdnsPort, "gucef-lobby-host" );
             REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) );
 
             MULTIPLAY::CGameBrowser browser;
@@ -3952,12 +3952,12 @@ PerformGucefLobbyAuthTests( void )
             REQUIRE_TRUE( PumpUntil( found, 8000 ) );
             MULTIPLAY::CGameListingEntry listing;
             REQUIRE_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
-            ASSERT_TRUE( 1 == listing.endpoints.size() && fixture.server.GetPinnedEndpoints().ToString() == listing.endpoints[ 0 ] );
-            ASSERT_TRUE( "dust" == listing.mapName && "ffa" == listing.modeName );
+            ASSERT_TRUE( 1 == listing.m_endpoints.size() && fixture.server.GetPinnedEndpoints().ToString() == listing.m_endpoints[ 0 ] );
+            ASSERT_TRUE( "dust" == listing.m_mapName && "ffa" == listing.m_modeName );
 
             DRN::CDRNEndpointList listed;
-            for ( size_t i=0; i<listing.endpoints.size(); ++i )
-                listed.Add( DRN::CDRNEndpoint( listing.endpoints[ i ] ) );
+            for ( size_t i=0; i<listing.m_endpoints.size(); ++i )
+                listed.Add( DRN::CDRNEndpoint( listing.m_endpoints[ i ] ) );
             ASSERT_TRUE( fixture.ConnectAs( 1, Identities[ 1 ], CORE::CString::Empty, listed ) );
             ASSERT_TRUE( fixture.Enter( 1, false, false ) );
             browser.Stop();
@@ -3978,7 +3978,7 @@ PerformGucefLobbyAuthTests( void )
             REQUIRE_TRUE( hostChat.SetLobbyService( fixture.services[ 0 ] ) && hostChat.AttachLobby( fixture.lobbies[ 0 ] ) );
             CChatEvents hostEvents;
             hostEvents.SubscribeTo( &hostChat );
-            const CORE::CString channel = fixture.lobbies[ 0 ]->GetState().chatChannel;
+            const CORE::CString channel = fixture.lobbies[ 0 ]->GetState().m_chatChannel;
             REQUIRE_TRUE( hostChat.JoinChannel( channel ) );
             ASSERT_TRUE( 1 == hostChat.GetChannel( channel )->GetMembers().size() && 0 == hostEvents.presenceCount );
 
@@ -4050,20 +4050,20 @@ PerformGucefLobbyAuthTests( void )
             CGucefFixture fixture;
             const CORE::CString announcedFirst = "tcp://127.0.0.1:" + CORE::ToString( NextPort() );
             const CORE::CString typed = "udp://127.0.0.1:" + CORE::ToString( NextPort() );
-            fixture.serverSettings.node.listenEndpoints.FromString( announcedFirst + ";" + typed );
-            fixture.serverSettings.advertiseOnLan = true;
+            fixture.serverSettings.m_node.m_listenEndpoints.FromString( announcedFirst + ";" + typed );
+            fixture.serverSettings.m_advertiseOnLan = true;
             const UInt16 browserPort = NextUdpPort();
-            AddLoopbackDiscovery( fixture.serverSettings.advertiserConfig, NextUdpPort(), browserPort );
+            AddLoopbackDiscovery( fixture.serverSettings.m_advertiserConfig, NextUdpPort(), browserPort );
             MULTIPLAY::CGameBrowser browser;
             CORE::CDataNode lanConfig;
             AddLoopbackDiscovery( lanConfig, browserPort, NextUdpPort() );
             REQUIRE_TRUE( StartLanBrowser( browser, lanConfig ) );
             REQUIRE_TRUE( fixture.StartServer() && fixture.Connect( 0 ) && fixture.Enter( 0, true, false ) );
             MULTIPLAY::CGameListingEntry elsewhere;
-            elsewhere.listingId = "elsewhere-1";
-            elsewhere.name = "Hosted elsewhere";
-            elsewhere.endpoints.push_back( "tcp://10.9.9.9:4000" );
-            elsewhere.extra.Set( MULTIPLAY::CGameListingEntry::ExtraReachedAt, CORE::CString( "tcp://10.8.8.8:1" ) );
+            elsewhere.m_listingId = "elsewhere-1";
+            elsewhere.m_name = "Hosted elsewhere";
+            elsewhere.m_endpoints.push_back( "tcp://10.9.9.9:4000" );
+            elsewhere.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraReachedAt, CORE::CString( "tcp://10.8.8.8:1" ) );
             ASSERT_TRUE( fixture.services[ 0 ]->PublishListing( elsewhere ) );
 
             // The LAN finds the lobby with the announced endpoints first
@@ -4071,7 +4071,7 @@ PerformGucefLobbyAuthTests( void )
             REQUIRE_TRUE( PumpUntil( found, 5000 ) );
             MULTIPLAY::CGameListingEntry listing;
             REQUIRE_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
-            ASSERT_TRUE( 2 == listing.endpoints.size() && listing.endpoints[ 0 ].StartsWith( announcedFirst ) );
+            ASSERT_TRUE( 2 == listing.m_endpoints.size() && listing.m_endpoints[ 0 ].StartsWith( announcedFirst ) );
 
             // A server given by address: the provider connects the service it makes, with the identity of the player
             MULTIPLAY::CIGameListingProviderPtr provider = MULTIPLAY::CMultiplayGlobal::Instance()->GetListingProviderFactory().Create( MULTIPLAY::CLobbyServiceListingProvider::ProviderName );
@@ -4087,12 +4087,12 @@ PerformGucefLobbyAuthTests( void )
             for ( UInt32 i=0; i<500 && !( provider->GetListing( fixture.lobbyId, listing ) && provider->GetListing( "elsewhere-1", listing ) ); ++i )
                 PumpFor( 20 );
             REQUIRE_TRUE( provider->GetListing( fixture.lobbyId, listing ) );
-            ASSERT_TRUE( 2 == listing.endpoints.size() && listing.endpoints[ 0 ].StartsWith( typed ) && listing.endpoints[ 1 ].StartsWith( announcedFirst ) );
-            ASSERT_TRUE( fixture.server.GetNodePublicKey() == DRN::CDRNEndpoint( listing.endpoints[ 0 ] ).GetParams().GetValueAlways( "key" ).AsString() );
+            ASSERT_TRUE( 2 == listing.m_endpoints.size() && listing.m_endpoints[ 0 ].StartsWith( typed ) && listing.m_endpoints[ 1 ].StartsWith( announcedFirst ) );
+            ASSERT_TRUE( fixture.server.GetNodePublicKey() == DRN::CDRNEndpoint( listing.m_endpoints[ 0 ] ).GetParams().GetValueAlways( "key" ).AsString() );
             REQUIRE_TRUE( browser.GetListing( fixture.lobbyId, listing ) );
-            ASSERT_TRUE( 2 == listing.endpoints.size() && listing.endpoints[ 0 ].StartsWith( typed ) );
+            ASSERT_TRUE( 2 == listing.m_endpoints.size() && listing.m_endpoints[ 0 ].StartsWith( typed ) );
             REQUIRE_TRUE( browser.GetListing( "elsewhere-1", listing ) );
-            ASSERT_TRUE( 1 == listing.endpoints.size() && "tcp://10.9.9.9:4000" == listing.endpoints[ 0 ] );
+            ASSERT_TRUE( 1 == listing.m_endpoints.size() && "tcp://10.9.9.9:4000" == listing.m_endpoints[ 0 ] );
 
             // Another filter does not end the connection, stopping does
             MULTIPLAY::CGameListingFilter filter;
@@ -4122,7 +4122,7 @@ PerformGucefLobbyAuthTests( void )
             MULTIPLAY::CLobbyServiceListingProvider provider;
             CORE::CDataNode config;
             config.SetAttribute( "service", MULTIPLAY::CGucefLobbyService::ServiceName );
-            config.AddChild( "ServiceConfig", GUCEF_DATATYPE_OBJECT )->SetAttribute( "server", fixture.serverSettings.node.listenEndpoints.ToString() );
+            config.AddChild( "ServiceConfig", GUCEF_DATATYPE_OBJECT )->SetAttribute( "server", fixture.serverSettings.m_node.m_listenEndpoints.ToString() );
             REQUIRE_TRUE( provider.LoadConfig( config ) );
             provider.SetIdentity( Identities[ 1 ] );
             provider.SetRefreshIntervalInSecs( 1 );

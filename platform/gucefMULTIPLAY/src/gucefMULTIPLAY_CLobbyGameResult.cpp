@@ -55,14 +55,14 @@ CLobbyGameResult::CMissingMember::CMissingMember( void )
 /*-------------------------------------------------------------------------*/
 
 CLobbyGameResult::CLobbyGameResult( void )
-    : lobbyId()
-    , choiceName()
-    , closeReason( 0 )
-    , term( 0 )
-    , missing()
-    , droppedMemberIds()
-    , reporterCount( 0 )
-    , isSettled( false )
+    : m_lobbyId()
+    , m_choiceName()
+    , m_closeReason( 0 )
+    , m_term( 0 )
+    , m_missing()
+    , m_droppedMemberIds()
+    , m_reporterCount( 0 )
+    , m_isSettled( false )
 {GUCEF_TRACE;
 
 }
@@ -73,10 +73,10 @@ bool
 CLobbyGameResult::IsSameOutcome( const CLobbyGameResult& other ) const
 {GUCEF_TRACE;
 
-    if ( choiceName != other.choiceName || closeReason != other.closeReason )
+    if ( m_choiceName != other.m_choiceName || m_closeReason != other.m_closeReason )
         return false;
-    CORE::CString::StringSet own( droppedMemberIds.begin(), droppedMemberIds.end() );
-    CORE::CString::StringSet others( other.droppedMemberIds.begin(), other.droppedMemberIds.end() );
+    CORE::CString::StringSet own( m_droppedMemberIds.begin(), m_droppedMemberIds.end() );
+    CORE::CString::StringSet others( other.m_droppedMemberIds.begin(), other.m_droppedMemberIds.end() );
     return own == others;
 }
 
@@ -86,21 +86,21 @@ void
 CLobbyGameResult::SaveTo( CORE::CDataNode& node ) const
 {GUCEF_TRACE;
 
-    node.SetAttribute( "lobbyId", lobbyId );
-    node.SetAttribute( "choice", choiceName );
-    node.SetAttribute( "closeReason", closeReason );
-    node.SetAttribute( "term", term );
-    node.SetAttribute( "reporters", reporterCount );
-    node.SetAttribute( "settled", isSettled );
+    node.SetAttribute( "lobbyId", m_lobbyId );
+    node.SetAttribute( "choice", m_choiceName );
+    node.SetAttribute( "closeReason", m_closeReason );
+    node.SetAttribute( "term", m_term );
+    node.SetAttribute( "reporters", m_reporterCount );
+    node.SetAttribute( "settled", m_isSettled );
     CORE::CDataNode* missingNode = node.AddChild( "missing", GUCEF_DATATYPE_ARRAY );
-    for ( size_t i=0; i<missing.size(); ++i )
+    for ( size_t i=0; i<m_missing.size(); ++i )
     {
         CORE::CDataNode* entry = missingNode->AddChild( "member", GUCEF_DATATYPE_OBJECT );
-        entry->SetAttribute( "id", missing[ i ].memberId );
-        entry->SetAttribute( "times", missing[ i ].timesMissing );
-        entry->SetAttribute( "forMs", missing[ i ].missingForMs );
+        entry->SetAttribute( "id", m_missing[ i ].memberId );
+        entry->SetAttribute( "times", m_missing[ i ].timesMissing );
+        entry->SetAttribute( "forMs", m_missing[ i ].missingForMs );
     }
-    node.SetValuesOfChildByName( "dropped", droppedMemberIds );
+    node.SetValuesOfChildByName( "dropped", m_droppedMemberIds );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -109,32 +109,32 @@ bool
 CLobbyGameResult::LoadFrom( const CORE::CDataNode& node )
 {GUCEF_TRACE;
 
-    lobbyId = node.GetAttributeValueOrChildValueByName( "lobbyId" ).AsString( CORE::CString::Empty, true );
-    choiceName = node.GetAttributeValueOrChildValueByName( "choice" ).AsString( CORE::CString::Empty, true );
-    closeReason = node.GetAttributeValueOrChildValueByName( "closeReason" ).AsUInt32( 0, true );
-    term = node.GetAttributeValueOrChildValueByName( "term" ).AsUInt32( 0, true );
-    reporterCount = node.GetAttributeValueOrChildValueByName( "reporters" ).AsUInt32( 0, true );
-    isSettled = node.GetAttributeValueOrChildValueByName( "settled" ).AsBool( false, true );
-    missing.clear();
+    m_lobbyId = node.GetAttributeValueOrChildValueByName( "lobbyId" ).AsString( CORE::CString::Empty, true );
+    m_choiceName = node.GetAttributeValueOrChildValueByName( "choice" ).AsString( CORE::CString::Empty, true );
+    m_closeReason = node.GetAttributeValueOrChildValueByName( "closeReason" ).AsUInt32( 0, true );
+    m_term = node.GetAttributeValueOrChildValueByName( "term" ).AsUInt32( 0, true );
+    m_reporterCount = node.GetAttributeValueOrChildValueByName( "reporters" ).AsUInt32( 0, true );
+    m_isSettled = node.GetAttributeValueOrChildValueByName( "settled" ).AsBool( false, true );
+    m_missing.clear();
     const CORE::CDataNode* missingNode = node.FindChild( "missing" );
     if ( GUCEF_NULL != missingNode )
     {
         CORE::CDataNode::const_iterator i = missingNode->ConstBegin();
         while ( i != missingNode->ConstEnd() )
         {
-            if ( missing.size() >= MaxEntries )
+            if ( m_missing.size() >= MaxEntries )
                 return false;
             CMissingMember member;
             member.memberId = (*i)->GetAttributeValueOrChildValueByName( "id" ).AsString( CORE::CString::Empty, true );
             member.timesMissing = (*i)->GetAttributeValueOrChildValueByName( "times" ).AsUInt32( 0, true );
             member.missingForMs = (*i)->GetAttributeValueOrChildValueByName( "forMs" ).AsUInt32( 0, true );
-            missing.push_back( member );
+            m_missing.push_back( member );
             ++i;
         }
     }
-    droppedMemberIds.clear();
-    node.GetValuesOfChildByName( "dropped", droppedMemberIds );
-    return droppedMemberIds.size() <= MaxEntries && choiceName.Length() <= 256;
+    m_droppedMemberIds.clear();
+    node.GetValuesOfChildByName( "dropped", m_droppedMemberIds );
+    return m_droppedMemberIds.size() <= MaxEntries && m_choiceName.Length() <= 256;
 }
 
 /*-------------------------------------------------------------------------//

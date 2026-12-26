@@ -224,18 +224,18 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( form.GetRow( 0, row ) && row.isHeader && MULTIPLAY::MATCHGROUP_YOUR_TURN == row.group && "Your Turn (2)" == row.headerText && row.matchId.IsNULLOrEmpty() );
         ASSERT_TRUE( form.GetRow( 3, row ) && row.isHeader && MULTIPLAY::MATCHGROUP_THEIR_TURN == row.group && "Their Turn (1)" == row.headerText );
         ASSERT_TRUE( form.GetRow( 5, row ) && row.isHeader && MULTIPLAY::MATCHGROUP_FORMING_OR_INVITED == row.group && "Invitations (3)" == row.headerText );
-        ASSERT_TRUE( form.GetRow( 1, row ) && !row.isHeader && row.matchId == y2.matchId );          // the book orders by deadline, then the latest activity first
-        ASSERT_TRUE( form.GetRow( 2, row ) && row.matchId == y1.matchId );
-        ASSERT_TRUE( form.GetRow( 4, row ) && row.matchId == t1.matchId && MULTIPLAY::MATCHGROUP_THEIR_TURN == row.group );
+        ASSERT_TRUE( form.GetRow( 1, row ) && !row.isHeader && row.matchId == y2.m_matchId );          // the book orders by deadline, then the latest activity first
+        ASSERT_TRUE( form.GetRow( 2, row ) && row.matchId == y1.m_matchId );
+        ASSERT_TRUE( form.GetRow( 4, row ) && row.matchId == t1.m_matchId && MULTIPLAY::MATCHGROUP_THEIR_TURN == row.group );
         ASSERT_FALSE( form.GetRow( 10, row ) );
-        ASSERT_TRUE( 1 == form.FindRow( y2.matchId ) && 4 == form.FindRow( t1.matchId ) && -1 == form.FindRow( "unknown" ) && -1 == form.FindRow( CORE::CString::Empty ) );
+        ASSERT_TRUE( 1 == form.FindRow( y2.m_matchId ) && 4 == form.FindRow( t1.m_matchId ) && -1 == form.FindRow( "unknown" ) && -1 == form.FindRow( CORE::CString::Empty ) );
 
         // a finished match gets the last group
         MULTIPLAY::CMatchInfo fin = f.AddMatch( "Fin", SMatchBookFixture::KIND_FINISHED );
         f.book.RefreshAll();
         ASSERT_TRUE( 11 == form.GetRowCount() );
         ASSERT_TRUE( form.GetRow( 9, row ) && row.isHeader && MULTIPLAY::MATCHGROUP_FINISHED == row.group && "Finished (1)" == row.headerText );
-        ASSERT_TRUE( form.GetRow( 10, row ) && row.matchId == fin.matchId );
+        ASSERT_TRUE( form.GetRow( 10, row ) && row.matchId == fin.m_matchId );
 
         // the book changes and the rows follow at once: Y1 is played and now waits for Bob
         f.Play( y1, "user-bob", 2 );
@@ -244,24 +244,24 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( form.GetRow( 2, row ) && "Their Turn (2)" == row.headerText );
 
         // archived matches are not listed, until the form is asked to
-        ASSERT_TRUE( f.book.SetArchived( t1.matchId, true ) );
-        ASSERT_TRUE( -1 == form.FindRow( t1.matchId ) );
+        ASSERT_TRUE( f.book.SetArchived( t1.m_matchId, true ) );
+        ASSERT_TRUE( -1 == form.FindRow( t1.m_matchId ) );
         ASSERT_TRUE( form.GetRow( 2, row ) && "Their Turn (1)" == row.headerText );
         form.SetShowArchived( true );
-        ASSERT_TRUE( form.GetShowArchived() && form.FindRow( t1.matchId ) >= 0 );
+        ASSERT_TRUE( form.GetShowArchived() && form.FindRow( t1.m_matchId ) >= 0 );
         ASSERT_TRUE( form.GetRow( 2, row ) && "Their Turn (2)" == row.headerText );
         form.SetShowArchived( false );
-        ASSERT_TRUE( -1 == form.FindRow( t1.matchId ) );
+        ASSERT_TRUE( -1 == form.FindRow( t1.m_matchId ) );
 
         // the last match of a group takes the header along
-        ASSERT_TRUE( f.book.RemoveMatch( y2.matchId ) );
+        ASSERT_TRUE( f.book.RemoveMatch( y2.m_matchId ) );
         ASSERT_TRUE( form.GetRow( 0, row ) && row.isHeader && MULTIPLAY::MATCHGROUP_THEIR_TURN == row.group );
 
         // closing hides the window, the rows are kept up to date meanwhile
         form.Close();
         ASSERT_FALSE( form.IsOpen() || form.IsVisible() );
-        f.book.RemoveMatch( fin.matchId );
-        ASSERT_TRUE( -1 == form.FindRow( fin.matchId ) );
+        f.book.RemoveMatch( fin.m_matchId );
+        ASSERT_TRUE( -1 == form.FindRow( fin.m_matchId ) );
         ASSERT_TRUE( form.Open() && form.IsVisible() );
     }
     catch ( ... )
@@ -299,69 +299,69 @@ PerformMatchListFormTests( void )
 
         // a name with control characters is one line
         TRowInfo rudeRow;
-        ASSERT_TRUE( form.GetRow( form.FindRow( rude.matchId ), rudeRow ) && "Line one line two !" == rudeRow.title );
-        ASSERT_TRUE( "Line one line two !" == LabelText( form, rude.matchId, "Title" ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( rude.m_matchId ), rudeRow ) && "Line one line two !" == rudeRow.title );
+        ASSERT_TRUE( "Line one line two !" == LabelText( form, rude.m_matchId, "Title" ) );
 
         TRowInfo row;
-        ASSERT_TRUE( form.GetRow( form.FindRow( named.matchId ), row ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( named.m_matchId ), row ) );
         ASSERT_TRUE( "Friday game" == row.title && "Turn 41 - Bob" == row.subtitle && "1:30" == row.timeLeft );
-        ASSERT_TRUE( "Friday game" == LabelText( form, named.matchId, "Title" ) && "Turn 41 - Bob" == LabelText( form, named.matchId, "Subtitle" ) );
-        ASSERT_TRUE( "1:30" == LabelText( form, named.matchId, "TimeLeft" ) );
+        ASSERT_TRUE( "Friday game" == LabelText( form, named.m_matchId, "Title" ) && "Turn 41 - Bob" == LabelText( form, named.m_matchId, "Subtitle" ) );
+        ASSERT_TRUE( "1:30" == LabelText( form, named.m_matchId, "TimeLeft" ) );
 
         // no name: Game and the short id; no deadline: no time
-        ASSERT_TRUE( form.GetRow( form.FindRow( unnamed.matchId ), row ) );
-        ASSERT_TRUE( ( "Game " + MULTIPLAY::CMatchId::Short( unnamed.matchId ) ) == row.title && "Turn 7 - Me" == row.subtitle && row.timeLeft.IsNULLOrEmpty() );
-        ASSERT_TRUE( LabelText( form, unnamed.matchId, "TimeLeft" ).IsNULLOrEmpty() );
+        ASSERT_TRUE( form.GetRow( form.FindRow( unnamed.m_matchId ), row ) );
+        ASSERT_TRUE( ( "Game " + MULTIPLAY::CMatchId::Short( unnamed.m_matchId ) ) == row.title && "Turn 7 - Me" == row.subtitle && row.timeLeft.IsNULLOrEmpty() );
+        ASSERT_TRUE( LabelText( form, unnamed.m_matchId, "TimeLeft" ).IsNULLOrEmpty() );
 
         // the player's own name wins over the shared one
-        ASSERT_TRUE( f.book.SetLocalTitle( named.matchId, "Mine" ) );
-        ASSERT_TRUE( form.GetRow( form.FindRow( named.matchId ), row ) && "Mine" == row.title && "Mine" == LabelText( form, named.matchId, "Title" ) );
+        ASSERT_TRUE( f.book.SetLocalTitle( named.m_matchId, "Mine" ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( named.m_matchId ), row ) && "Mine" == row.title && "Mine" == LabelText( form, named.m_matchId, "Title" ) );
 
         // the player on turn is not one of the match: the summary; and without one only the turn
-        ASSERT_TRUE( form.GetRow( form.FindRow( strange.matchId ), row ) && "Summary" == row.subtitle );
+        ASSERT_TRUE( form.GetRow( form.FindRow( strange.m_matchId ), row ) && "Summary" == row.subtitle );
         MULTIPLAY::CMatchPreview strangePreview;
-        strangePreview.matchId = strange.matchId;
+        strangePreview.matchId = strange.m_matchId;
         strangePreview.revision = 3;
         strangePreview.turn = 9;
         strangePreview.status = MULTIPLAY::MATCHSTATUS_ACTIVE;
         strangePreview.currentUserIds.insert( "user-zed" );
         f.provider->InjectTurn( strangePreview, TESTFW::MakeTestPackage( 3, GUCEF_NULL, "x" ) );
         f.book.RefreshAll();
-        ASSERT_TRUE( form.GetRow( form.FindRow( strange.matchId ), row ) && "Turn 9" == row.subtitle );
+        ASSERT_TRUE( form.GetRow( form.FindRow( strange.m_matchId ), row ) && "Turn 9" == row.subtitle );
 
         // overdue, hours and days; a finished match shows no time
-        ASSERT_TRUE( form.GetRow( form.FindRow( overdue.matchId ), row ) && "Overdue" == row.timeLeft );
-        ASSERT_TRUE( form.GetRow( form.FindRow( hours.matchId ), row ) && "1h 05m" == row.timeLeft );
-        ASSERT_TRUE( form.GetRow( form.FindRow( days.matchId ), row ) && "2d 3h" == row.timeLeft );
-        ASSERT_TRUE( form.GetRow( form.FindRow( finished.matchId ), row ) && row.timeLeft.IsNULLOrEmpty() );
+        ASSERT_TRUE( form.GetRow( form.FindRow( overdue.m_matchId ), row ) && "Overdue" == row.timeLeft );
+        ASSERT_TRUE( form.GetRow( form.FindRow( hours.m_matchId ), row ) && "1h 05m" == row.timeLeft );
+        ASSERT_TRUE( form.GetRow( form.FindRow( days.m_matchId ), row ) && "2d 3h" == row.timeLeft );
+        ASSERT_TRUE( form.GetRow( form.FindRow( finished.m_matchId ), row ) && row.timeLeft.IsNULLOrEmpty() );
 
         // time passes with the clock and the frames of the context: the text is shown again once a second
         f.clock.AdvanceMs( 31000 );
-        ASSERT_TRUE( "1:30" == LabelText( form, named.matchId, "TimeLeft" ) );          // nobody told the form
+        ASSERT_TRUE( "1:30" == LabelText( form, named.m_matchId, "TimeLeft" ) );          // nobody told the form
         context->RenderFrame( 400 );
-        ASSERT_TRUE( "1:30" == LabelText( form, named.matchId, "TimeLeft" ) );          // less than a second since
+        ASSERT_TRUE( "1:30" == LabelText( form, named.m_matchId, "TimeLeft" ) );          // less than a second since
         context->RenderFrame( 600 );
-        ASSERT_TRUE( "0:59" == LabelText( form, named.matchId, "TimeLeft" ) );
-        ASSERT_TRUE( form.GetRow( form.FindRow( named.matchId ), row ) && "0:59" == row.timeLeft );
+        ASSERT_TRUE( "0:59" == LabelText( form, named.m_matchId, "TimeLeft" ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( named.m_matchId ), row ) && "0:59" == row.timeLeft );
 
         // only the labels whose text changed are touched: a text put there by hand stays where the time did not change
-        form.GetRowWidget( overdue.matchId, "TimeLeft" )->SetProperty( "Text", "touched" );
-        form.GetRowWidget( named.matchId, "Subtitle" )->SetProperty( "Text", "touched" );
+        form.GetRowWidget( overdue.m_matchId, "TimeLeft" )->SetProperty( "Text", "touched" );
+        form.GetRowWidget( named.m_matchId, "Subtitle" )->SetProperty( "Text", "touched" );
         f.clock.AdvanceMs( 1000 );
         form.Update( 1000 );
-        ASSERT_TRUE( "0:58" == LabelText( form, named.matchId, "TimeLeft" ) );
-        ASSERT_TRUE( "touched" == LabelText( form, overdue.matchId, "TimeLeft" ) && "touched" == LabelText( form, named.matchId, "Subtitle" ) );
+        ASSERT_TRUE( "0:58" == LabelText( form, named.m_matchId, "TimeLeft" ) );
+        ASSERT_TRUE( "touched" == LabelText( form, overdue.m_matchId, "TimeLeft" ) && "touched" == LabelText( form, named.m_matchId, "Subtitle" ) );
         form.Update( 999 );
         f.clock.AdvanceMs( 1000 );
-        ASSERT_TRUE( "0:58" == LabelText( form, named.matchId, "TimeLeft" ) );
+        ASSERT_TRUE( "0:58" == LabelText( form, named.m_matchId, "TimeLeft" ) );
         form.Update( 1 );
-        ASSERT_TRUE( "0:57" == LabelText( form, named.matchId, "TimeLeft" ) );
+        ASSERT_TRUE( "0:57" == LabelText( form, named.m_matchId, "TimeLeft" ) );
 
         // up: Overdue
         f.clock.AdvanceMs( 60000 );
         form.Update( 1000 );
-        ASSERT_TRUE( "Overdue" == LabelText( form, named.matchId, "TimeLeft" ) );
-        ASSERT_TRUE( form.GetRow( form.FindRow( named.matchId ), row ) && "Overdue" == row.timeLeft );
+        ASSERT_TRUE( "Overdue" == LabelText( form, named.m_matchId, "TimeLeft" ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( named.m_matchId ), row ) && "Overdue" == row.timeLeft );
     }
     catch ( ... )
     {
@@ -389,42 +389,42 @@ PerformMatchListFormTests( void )
         context->FlushChanges();
 
         TRowInfo row;
-        ASSERT_TRUE( form.GetRow( form.FindRow( a.matchId ), row ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( a.m_matchId ), row ) );
         ASSERT_TRUE( row.unseen && !row.muted && !row.pinned && !row.problem );
-        ASSERT_TRUE( IsShown( form, a.matchId, "Dot" ) && !IsShown( form, a.matchId, "Muted" ) && !IsShown( form, a.matchId, "Pinned" ) && !IsShown( form, a.matchId, "Problem" ) );
+        ASSERT_TRUE( IsShown( form, a.m_matchId, "Dot" ) && !IsShown( form, a.m_matchId, "Muted" ) && !IsShown( form, a.m_matchId, "Pinned" ) && !IsShown( form, a.m_matchId, "Problem" ) );
 
         // seen: the dot goes
-        ASSERT_TRUE( f.book.MarkSeen( a.matchId ) );
-        ASSERT_TRUE( form.GetRow( form.FindRow( a.matchId ), row ) && !row.unseen && !IsShown( form, a.matchId, "Dot" ) );
-        ASSERT_TRUE( IsShown( form, b.matchId, "Dot" ) );
+        ASSERT_TRUE( f.book.MarkSeen( a.m_matchId ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( a.m_matchId ), row ) && !row.unseen && !IsShown( form, a.m_matchId, "Dot" ) );
+        ASSERT_TRUE( IsShown( form, b.m_matchId, "Dot" ) );
 
-        ASSERT_TRUE( f.book.SetMuted( a.matchId, true ) && f.book.SetPinned( a.matchId, true ) );
-        ASSERT_TRUE( form.GetRow( form.FindRow( a.matchId ), row ) && row.muted && row.pinned && !row.problem );
-        ASSERT_TRUE( IsShown( form, a.matchId, "Muted" ) && IsShown( form, a.matchId, "Pinned" ) && !IsShown( form, b.matchId, "Muted" ) );
-        ASSERT_TRUE( f.book.SetMuted( a.matchId, false ) );
-        ASSERT_TRUE( form.GetRow( form.FindRow( a.matchId ), row ) && !row.muted && !IsShown( form, a.matchId, "Muted" ) && row.pinned );
+        ASSERT_TRUE( f.book.SetMuted( a.m_matchId, true ) && f.book.SetPinned( a.m_matchId, true ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( a.m_matchId ), row ) && row.muted && row.pinned && !row.problem );
+        ASSERT_TRUE( IsShown( form, a.m_matchId, "Muted" ) && IsShown( form, a.m_matchId, "Pinned" ) && !IsShown( form, b.m_matchId, "Muted" ) );
+        ASSERT_TRUE( f.book.SetMuted( a.m_matchId, false ) );
+        ASSERT_TRUE( form.GetRow( form.FindRow( a.m_matchId ), row ) && !row.muted && !IsShown( form, a.m_matchId, "Muted" ) && row.pinned );
 
         // a problem pushed by the application: the mark, and the text as tooltip and as the detail of the selected row
-        form.SetMatchProblem( b.matchId, "Package refused: bad checksum" );
-        ASSERT_TRUE( form.GetRow( form.FindRow( b.matchId ), row ) && row.problem && IsShown( form, b.matchId, "Problem" ) );
-        ASSERT_TRUE( "Package refused: bad checksum" == form.GetRowWidget( b.matchId, "Row" )->GetProperty( "Tooltip" ) );
-        ASSERT_TRUE( form.SelectRow( b.matchId ) );
+        form.SetMatchProblem( b.m_matchId, "Package refused: bad checksum" );
+        ASSERT_TRUE( form.GetRow( form.FindRow( b.m_matchId ), row ) && row.problem && IsShown( form, b.m_matchId, "Problem" ) );
+        ASSERT_TRUE( "Package refused: bad checksum" == form.GetRowWidget( b.m_matchId, "Row" )->GetProperty( "Tooltip" ) );
+        ASSERT_TRUE( form.SelectRow( b.m_matchId ) );
         ASSERT_TRUE( "Package refused: bad checksum" == form.GetWidget( "Detail" )->GetProperty( "Text" ) );
-        form.SetMatchProblem( b.matchId, CORE::CString::Empty );
-        ASSERT_TRUE( form.GetRow( form.FindRow( b.matchId ), row ) && !row.problem && !IsShown( form, b.matchId, "Problem" ) );
+        form.SetMatchProblem( b.m_matchId, CORE::CString::Empty );
+        ASSERT_TRUE( form.GetRow( form.FindRow( b.m_matchId ), row ) && !row.problem && !IsShown( form, b.m_matchId, "Problem" ) );
         ASSERT_TRUE( "B" == form.GetWidget( "Detail" )->GetProperty( "Text" ) );
         form.SetMatchProblem( "not a match of the book", "ignored" );
 
         // the portrait: an image the context knows, else the slot is empty
-        ASSERT_FALSE( IsShown( form, a.matchId, "Portrait" ) );
-        form.SetMatchPortrait( a.matchId, "no-such-image" );
-        ASSERT_FALSE( IsShown( form, a.matchId, "Portrait" ) );
+        ASSERT_FALSE( IsShown( form, a.m_matchId, "Portrait" ) );
+        form.SetMatchPortrait( a.m_matchId, "no-such-image" );
+        ASSERT_FALSE( IsShown( form, a.m_matchId, "Portrait" ) );
         ASSERT_TRUE( context->RegisterImage( "portrait-a", MakeSolidImage( 8, 8, 200, 20, 20, 255 ) ) );
-        form.SetMatchPortrait( a.matchId, "portrait-a" );
-        ASSERT_TRUE( IsShown( form, a.matchId, "Portrait" ) && "portrait-a" == form.GetRowWidget( a.matchId, "Portrait" )->GetProperty( "Image" ) );
-        ASSERT_FALSE( IsShown( form, b.matchId, "Portrait" ) );
-        form.SetMatchPortrait( a.matchId, CORE::CString::Empty );
-        ASSERT_FALSE( IsShown( form, a.matchId, "Portrait" ) );
+        form.SetMatchPortrait( a.m_matchId, "portrait-a" );
+        ASSERT_TRUE( IsShown( form, a.m_matchId, "Portrait" ) && "portrait-a" == form.GetRowWidget( a.m_matchId, "Portrait" )->GetProperty( "Image" ) );
+        ASSERT_FALSE( IsShown( form, b.m_matchId, "Portrait" ) );
+        form.SetMatchPortrait( a.m_matchId, CORE::CString::Empty );
+        ASSERT_FALSE( IsShown( form, a.m_matchId, "Portrait" ) );
     }
     catch ( ... )
     {
@@ -453,41 +453,41 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( form.Open() );
 
         // everything the fake provider has: nudge, resign and rematch
-        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Nudge,Rename,Resign,Archive" == MenuText( form, theirs.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, invited.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Rename,Rematch,Remove" == MenuText( form, finished.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Nudge,Rename,Resign,Archive" == MenuText( form, theirs.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, invited.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Rematch,Remove" == MenuText( form, finished.m_matchId ) );
         GUCEF::vector< CORE::CString > none;
         ASSERT_FALSE( form.GetRowMenuItems( "unknown", none ) );
 
         // a muted match offers to unmute, an archived one to unarchive
-        ASSERT_TRUE( f.book.SetMuted( yours.matchId, true ) );
-        ASSERT_TRUE( "Open,Unmute,Rename,Resign,Archive" == MenuText( form, yours.matchId ) );
+        ASSERT_TRUE( f.book.SetMuted( yours.m_matchId, true ) );
+        ASSERT_TRUE( "Open,Unmute,Rename,Resign,Archive" == MenuText( form, yours.m_matchId ) );
         form.SetShowArchived( true );
-        ASSERT_TRUE( f.book.SetArchived( yours.matchId, true ) );
-        ASSERT_TRUE( "Open,Unmute,Rename,Resign,Unarchive" == MenuText( form, yours.matchId ) );
-        ASSERT_TRUE( f.book.SetArchived( yours.matchId, false ) && f.book.SetMuted( yours.matchId, false ) );
+        ASSERT_TRUE( f.book.SetArchived( yours.m_matchId, true ) );
+        ASSERT_TRUE( "Open,Unmute,Rename,Resign,Unarchive" == MenuText( form, yours.m_matchId ) );
+        ASSERT_TRUE( f.book.SetArchived( yours.m_matchId, false ) && f.book.SetMuted( yours.m_matchId, false ) );
 
         // the provider can do less
         f.provider->SetCapabilities( MULTIPLAY::MATCHCAPABILITY_PREVIEW_POLL | MULTIPLAY::MATCHCAPABILITY_NUDGE );
-        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, yours.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Nudge,Rename,Archive" == MenuText( form, theirs.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Rename,Remove" == MenuText( form, finished.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, yours.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Nudge,Rename,Archive" == MenuText( form, theirs.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Remove" == MenuText( form, finished.m_matchId ) );
         f.provider->SetCapabilities( MULTIPLAY::MATCHCAPABILITY_RESIGN );
-        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, theirs.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, theirs.m_matchId ) );
         f.provider->SetCapabilities( MULTIPLAY::MATCHCAPABILITY_REMATCH );
-        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, theirs.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Rename,Rematch,Remove" == MenuText( form, finished.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, theirs.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Rematch,Remove" == MenuText( form, finished.m_matchId ) );
         f.provider->SetCapabilities( 0 );
-        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, yours.matchId ) );
-        ASSERT_TRUE( "Open,Mute,Rename,Remove" == MenuText( form, finished.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, yours.m_matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Remove" == MenuText( form, finished.m_matchId ) );
 
         // nobody else is on turn: nobody to nudge
         f.provider->SetCapabilities( MULTIPLAY::MATCHCAPABILITY_PREVIEW_POLL | MULTIPLAY::MATCHCAPABILITY_NUDGE );
         f.Play( theirs, GUCEF_NULL, 2 );
         f.book.RefreshAll();
-        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, theirs.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Archive" == MenuText( form, theirs.m_matchId ) );
     }
     catch ( ... )
     {
@@ -516,22 +516,22 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( form.Open() );
 
         // none until the application asks for it
-        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.m_matchId ) );
         form.SetDetailsAction( "someone else", "Mail details" );
-        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.matchId ) );
-        ASSERT_FALSE( form.PerformRowAction( yours.matchId, "Mail details" ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.m_matchId ) );
+        ASSERT_FALSE( form.PerformRowAction( yours.m_matchId, "Mail details" ) );
 
         // the games of the provider get it
         form.SetDetailsAction( "fake", "Mail details" );
-        ASSERT_TRUE( "Open,Mail details,Mute,Rename,Resign,Archive" == MenuText( form, yours.matchId ) );
-        ASSERT_TRUE( "Open,Mail details,Mute,Rename,Rematch,Remove" == MenuText( form, finished.matchId ) );
+        ASSERT_TRUE( "Open,Mail details,Mute,Rename,Resign,Archive" == MenuText( form, yours.m_matchId ) );
+        ASSERT_TRUE( "Open,Mail details,Mute,Rename,Rematch,Remove" == MenuText( form, finished.m_matchId ) );
         const UInt32 told = log.Count( "action" );
-        ASSERT_TRUE( form.PerformRowAction( yours.matchId, "Mail details" ) );
-        ASSERT_TRUE( told + 1 == log.Count( "action" ) && ( "action:" + yours.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_DETAILS ) ) == log.Last() );
+        ASSERT_TRUE( form.PerformRowAction( yours.m_matchId, "Mail details" ) );
+        ASSERT_TRUE( told + 1 == log.Count( "action" ) && ( "action:" + yours.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_DETAILS ) ) == log.Last() );
 
         // without a text it is gone again
         form.SetDetailsAction( "fake", CORE::CString::Empty );
-        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.matchId ) );
+        ASSERT_TRUE( "Open,Mute,Rename,Resign,Archive" == MenuText( form, yours.m_matchId ) );
     }
     catch ( ... )
     {
@@ -563,64 +563,64 @@ PerformMatchListFormTests( void )
         context->FlushChanges();
 
         // mute and unmute, through the book
-        ASSERT_TRUE( form.PerformRowAction( yours.matchId, "Mute" ) );
+        ASSERT_TRUE( form.PerformRowAction( yours.m_matchId, "Mute" ) );
         MULTIPLAY::CMatchEntry entry;
-        ASSERT_TRUE( f.book.GetEntry( yours.matchId, entry ) && entry.muted );
-        ASSERT_TRUE( ( "action:" + yours.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_MUTE ) ) == log.Last() );
-        ASSERT_TRUE( form.PerformRowAction( yours.matchId, "Unmute" ) );
-        ASSERT_TRUE( f.book.GetEntry( yours.matchId, entry ) && !entry.muted );
-        ASSERT_TRUE( ( "action:" + yours.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_UNMUTE ) ) == log.Last() );
+        ASSERT_TRUE( f.book.GetEntry( yours.m_matchId, entry ) && entry.muted );
+        ASSERT_TRUE( ( "action:" + yours.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_MUTE ) ) == log.Last() );
+        ASSERT_TRUE( form.PerformRowAction( yours.m_matchId, "Unmute" ) );
+        ASSERT_TRUE( f.book.GetEntry( yours.m_matchId, entry ) && !entry.muted );
+        ASSERT_TRUE( ( "action:" + yours.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_UNMUTE ) ) == log.Last() );
 
         // an item that is not in the menu of the match does nothing and tells nothing
         const UInt32 told = log.Count( "action" );
-        ASSERT_FALSE( form.PerformRowAction( yours.matchId, "Nudge" ) || form.PerformRowAction( yours.matchId, "Remove" ) || form.PerformRowAction( yours.matchId, "Rematch" ) );
-        ASSERT_FALSE( form.PerformRowAction( finished.matchId, "Resign" ) || form.PerformRowAction( finished.matchId, "Archive" ) || form.PerformRowAction( "unknown", "Mute" ) );
+        ASSERT_FALSE( form.PerformRowAction( yours.m_matchId, "Nudge" ) || form.PerformRowAction( yours.m_matchId, "Remove" ) || form.PerformRowAction( yours.m_matchId, "Rematch" ) );
+        ASSERT_FALSE( form.PerformRowAction( finished.m_matchId, "Resign" ) || form.PerformRowAction( finished.m_matchId, "Archive" ) || form.PerformRowAction( "unknown", "Mute" ) );
         ASSERT_TRUE( told == log.Count( "action" ) && 0 == f.provider->nudgeCount && 0 == f.provider->resignCount && 0 == f.provider->rematchCount );
 
         // nudge the player on turn, resign, rematch: the provider is asked
-        ASSERT_TRUE( form.PerformRowAction( theirs.matchId, "Nudge" ) );
+        ASSERT_TRUE( form.PerformRowAction( theirs.m_matchId, "Nudge" ) );
         ASSERT_TRUE( 1 == f.provider->nudgeCount && "user-bob" == f.provider->lastNudgedUserId );
-        ASSERT_TRUE( ( "action:" + theirs.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_NUDGE ) ) == log.Last() );
-        ASSERT_TRUE( form.PerformRowAction( yours.matchId, "Resign" ) );
+        ASSERT_TRUE( ( "action:" + theirs.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_NUDGE ) ) == log.Last() );
+        ASSERT_TRUE( form.PerformRowAction( yours.m_matchId, "Resign" ) );
         ASSERT_TRUE( 1 == f.provider->resignCount );
-        ASSERT_TRUE( ( "action:" + yours.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_RESIGN ) ) == log.Last() );
-        ASSERT_TRUE( form.PerformRowAction( finished.matchId, "Rematch" ) );
+        ASSERT_TRUE( ( "action:" + yours.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_RESIGN ) ) == log.Last() );
+        ASSERT_TRUE( form.PerformRowAction( finished.m_matchId, "Rematch" ) );
         ASSERT_TRUE( 1 == f.provider->rematchCount );
-        ASSERT_TRUE( ( "action:" + finished.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_REMATCH ) ) == log.Last() );
+        ASSERT_TRUE( ( "action:" + finished.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_REMATCH ) ) == log.Last() );
 
         // archive leaves the list, remove (finished) takes the match out of the book
-        ASSERT_TRUE( form.PerformRowAction( theirs.matchId, "Archive" ) );
-        ASSERT_TRUE( f.book.GetEntry( theirs.matchId, entry ) && entry.archived && -1 == form.FindRow( theirs.matchId ) );
-        ASSERT_TRUE( ( "action:" + theirs.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_ARCHIVE ) ) == log.Last() );
+        ASSERT_TRUE( form.PerformRowAction( theirs.m_matchId, "Archive" ) );
+        ASSERT_TRUE( f.book.GetEntry( theirs.m_matchId, entry ) && entry.archived && -1 == form.FindRow( theirs.m_matchId ) );
+        ASSERT_TRUE( ( "action:" + theirs.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_ARCHIVE ) ) == log.Last() );
         form.SetShowArchived( true );
-        ASSERT_TRUE( form.PerformRowAction( theirs.matchId, "Unarchive" ) );
-        ASSERT_TRUE( f.book.GetEntry( theirs.matchId, entry ) && !entry.archived );
-        ASSERT_TRUE( ( "action:" + theirs.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_UNARCHIVE ) ) == log.Last() );
-        ASSERT_TRUE( form.PerformRowAction( finished.matchId, "Remove" ) );
-        ASSERT_FALSE( f.book.GetEntry( finished.matchId, entry ) );
-        ASSERT_TRUE( -1 == form.FindRow( finished.matchId ) );
-        ASSERT_TRUE( ( "action:" + finished.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_REMOVE ) ) == log.Last() );
+        ASSERT_TRUE( form.PerformRowAction( theirs.m_matchId, "Unarchive" ) );
+        ASSERT_TRUE( f.book.GetEntry( theirs.m_matchId, entry ) && !entry.archived );
+        ASSERT_TRUE( ( "action:" + theirs.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_UNARCHIVE ) ) == log.Last() );
+        ASSERT_TRUE( form.PerformRowAction( finished.m_matchId, "Remove" ) );
+        ASSERT_FALSE( f.book.GetEntry( finished.m_matchId, entry ) );
+        ASSERT_TRUE( -1 == form.FindRow( finished.m_matchId ) );
+        ASSERT_TRUE( ( "action:" + finished.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_REMOVE ) ) == log.Last() );
         ASSERT_TRUE( 0 == log.Count( "open" ) );
 
         // the same through the menu the user sees: the "..." button and a right click
         context->FlushChanges();
-        GUI::CWidget* menuButton = form.GetRowWidget( yours.matchId, "Menu" );
+        GUI::CWidget* menuButton = form.GetRowWidget( yours.m_matchId, "Menu" );
         ASSERT_TRUE( GUCEF_NULL != menuButton && menuButton->GetRect().height >= 44 && menuButton->GetRect().width >= 44 );
         ClickWidget( context, menuButton );
         context->RenderFrame( 500 );
         ASSERT_TRUE( GUCEF_NULL != context->GetPopup() );
         ASSERT_TRUE( ChooseMenuItem( context, "Mute" ) );
-        ASSERT_TRUE( f.book.GetEntry( yours.matchId, entry ) && entry.muted && GUCEF_NULL == context->GetPopup() );
-        ClickRowOf( context, form, yours.matchId, GUI::MOUSEBUTTON_RIGHT );
-        ASSERT_TRUE( GUCEF_NULL != context->GetPopup() && yours.matchId == form.GetSelectedMatchId() );
+        ASSERT_TRUE( f.book.GetEntry( yours.m_matchId, entry ) && entry.muted && GUCEF_NULL == context->GetPopup() );
+        ClickRowOf( context, form, yours.m_matchId, GUI::MOUSEBUTTON_RIGHT );
+        ASSERT_TRUE( GUCEF_NULL != context->GetPopup() && yours.m_matchId == form.GetSelectedMatchId() );
         GUI::CPopupMenu* popup = GAMEGUI::WidgetAs< GUI::CPopupMenu >( context->GetPopup(), "PopupMenu" );
         ASSERT_TRUE( GUCEF_NULL != popup && "Open" == popup->GetItems()[ 0 ] && "Unmute" == popup->GetItems()[ 1 ] && popup->GetRowHeight() >= 44 );
         ASSERT_TRUE( ChooseMenuItem( context, "Unmute" ) );
-        ASSERT_TRUE( f.book.GetEntry( yours.matchId, entry ) && !entry.muted );
+        ASSERT_TRUE( f.book.GetEntry( yours.m_matchId, entry ) && !entry.muted );
         // Open in the menu asks the application to open the match, nothing more
-        ClickRowOf( context, form, yours.matchId, GUI::MOUSEBUTTON_RIGHT );
+        ClickRowOf( context, form, yours.m_matchId, GUI::MOUSEBUTTON_RIGHT );
         ASSERT_TRUE( ChooseMenuItem( context, "Open" ) );
-        ASSERT_TRUE( ( "open:" + yours.matchId ) == log.Last() && 1 == log.Count( "open" ) );
+        ASSERT_TRUE( ( "open:" + yours.m_matchId ) == log.Last() && 1 == log.Count( "open" ) );
         ASSERT_TRUE( f.book.GetOpenMatchId().IsNULLOrEmpty() );
 
         // a right click on a header opens nothing
@@ -667,7 +667,7 @@ PerformMatchListFormTests( void )
         ASSERT_FALSE( panel->IsVisible() || form.IsRenaming() );
 
         // the panel opens with the name the game has
-        ASSERT_TRUE( form.PerformRowAction( m.matchId, "Rename" ) );
+        ASSERT_TRUE( form.PerformRowAction( m.m_matchId, "Rename" ) );
         ASSERT_TRUE( form.IsRenaming() && panel->IsVisible() && "Shared name" == edit->GetProperty( "Text" ) );
         ASSERT_FALSE( form.GetWidget( "Open" )->IsVisible() );
         ASSERT_TRUE( 0 == log.Count( "action" ) );
@@ -678,41 +678,41 @@ PerformMatchListFormTests( void )
         TypeInto( context, edit, "Friday game", false );
         ClickWidget( context, form.GetWidget( "RenameOk" ) );
         MULTIPLAY::CMatchEntry entry;
-        ASSERT_TRUE( f.book.GetEntry( m.matchId, entry ) && "Friday game" == entry.localTitle && "Shared name" == entry.info.title );
+        ASSERT_TRUE( f.book.GetEntry( m.m_matchId, entry ) && "Friday game" == entry.localTitle && "Shared name" == entry.info.m_title );
         ASSERT_FALSE( form.IsRenaming() || panel->IsVisible() );
         ASSERT_TRUE( form.GetWidget( "Open" )->IsVisible() );
         TRowInfo row;
-        ASSERT_TRUE( form.GetRow( form.FindRow( m.matchId ), row ) && "Friday game" == row.title );
-        ASSERT_TRUE( ( "action:" + m.matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_RENAME ) ) == log.Last() );
+        ASSERT_TRUE( form.GetRow( form.FindRow( m.m_matchId ), row ) && "Friday game" == row.title );
+        ASSERT_TRUE( ( "action:" + m.m_matchId + "|" + CORE::Int32ToString( GAMEGUI::MATCHACTION_RENAME ) ) == log.Last() );
 
         // Cancel and Escape: nothing changes, nothing is told
         const UInt32 told = log.Count( "action" );
-        ASSERT_TRUE( form.BeginRename( m.matchId ) && "Friday game" == edit->GetProperty( "Text" ) );
+        ASSERT_TRUE( form.BeginRename( m.m_matchId ) && "Friday game" == edit->GetProperty( "Text" ) );
         TypeInto( context, edit, "Not this", false );
         ClickWidget( context, form.GetWidget( "RenameCancel" ) );
         ASSERT_FALSE( form.IsRenaming() );
-        ASSERT_TRUE( f.book.GetEntry( m.matchId, entry ) && "Friday game" == entry.localTitle && told == log.Count( "action" ) );
-        ASSERT_TRUE( form.BeginRename( m.matchId ) );
+        ASSERT_TRUE( f.book.GetEntry( m.m_matchId, entry ) && "Friday game" == entry.localTitle && told == log.Count( "action" ) );
+        ASSERT_TRUE( form.BeginRename( m.m_matchId ) );
         TypeInto( context, edit, "Not this either", false );
         PressKey( context, INPUT::KEYCODE_ESCAPE );
         ASSERT_FALSE( form.IsRenaming() );
-        ASSERT_TRUE( f.book.GetEntry( m.matchId, entry ) && "Friday game" == entry.localTitle && told == log.Count( "action" ) );
+        ASSERT_TRUE( f.book.GetEntry( m.m_matchId, entry ) && "Friday game" == entry.localTitle && told == log.Count( "action" ) );
 
         // Enter accepts; an empty name takes the player's name away again
-        ASSERT_TRUE( form.BeginRename( m.matchId ) );
+        ASSERT_TRUE( form.BeginRename( m.m_matchId ) );
         TypeInto( context, edit, "Saturday game", true );
-        ASSERT_TRUE( f.book.GetEntry( m.matchId, entry ) && "Saturday game" == entry.localTitle && !form.IsRenaming() );
-        ASSERT_TRUE( form.BeginRename( m.matchId ) );
+        ASSERT_TRUE( f.book.GetEntry( m.m_matchId, entry ) && "Saturday game" == entry.localTitle && !form.IsRenaming() );
+        ASSERT_TRUE( form.BeginRename( m.m_matchId ) );
         TypeInto( context, edit, "   ", true );
-        ASSERT_TRUE( f.book.GetEntry( m.matchId, entry ) && entry.localTitle.IsNULLOrEmpty() );
-        ASSERT_TRUE( form.GetRow( form.FindRow( m.matchId ), row ) && "Shared name" == row.title );
+        ASSERT_TRUE( f.book.GetEntry( m.m_matchId, entry ) && entry.localTitle.IsNULLOrEmpty() );
+        ASSERT_TRUE( form.GetRow( form.FindRow( m.m_matchId ), row ) && "Shared name" == row.title );
 
         // a long name is bounded by the book, and the match going away cancels the rename
-        ASSERT_TRUE( form.BeginRename( other.matchId ) );
+        ASSERT_TRUE( form.BeginRename( other.m_matchId ) );
         TypeInto( context, edit, LongTitle( 3 ), true );
-        ASSERT_TRUE( f.book.GetEntry( other.matchId, entry ) && entry.localTitle.Length() > 0 && entry.localTitle.Length() <= 64 );
-        ASSERT_TRUE( form.BeginRename( other.matchId ) && form.IsRenaming() );
-        ASSERT_TRUE( f.book.SetArchived( other.matchId, true ) );
+        ASSERT_TRUE( f.book.GetEntry( other.m_matchId, entry ) && entry.localTitle.Length() > 0 && entry.localTitle.Length() <= 64 );
+        ASSERT_TRUE( form.BeginRename( other.m_matchId ) && form.IsRenaming() );
+        ASSERT_TRUE( f.book.SetArchived( other.m_matchId, true ) );
         ASSERT_FALSE( form.IsRenaming() || panel->IsVisible() );
         ASSERT_FALSE( form.BeginRename( "unknown" ) );
         ASSERT_FALSE( form.CommitRename() );
@@ -753,29 +753,29 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( form.GetWidget( "Detail" )->GetProperty( "Text" ).IsNULLOrEmpty() );
 
         // a click selects, nothing opens
-        ClickRowOf( context, form, b.matchId );
-        ASSERT_TRUE( b.matchId == form.GetSelectedMatchId() && openButton->IsEnabled() && 0 == log.lines.size() );
+        ClickRowOf( context, form, b.m_matchId );
+        ASSERT_TRUE( b.m_matchId == form.GetSelectedMatchId() && openButton->IsEnabled() && 0 == log.lines.size() );
         ASSERT_TRUE( "B" == form.GetWidget( "Detail" )->GetProperty( "Text" ) );
-        ClickRowOf( context, form, a.matchId );
-        ASSERT_TRUE( a.matchId == form.GetSelectedMatchId() && 0 == log.lines.size() );
+        ClickRowOf( context, form, a.m_matchId );
+        ASSERT_TRUE( a.m_matchId == form.GetSelectedMatchId() && 0 == log.lines.size() );
 
         // the Open button
         ClickWidget( context, openButton );
-        ASSERT_TRUE( ( "open:" + a.matchId ) == log.Last() && 1 == log.lines.size() );
+        ASSERT_TRUE( ( "open:" + a.m_matchId ) == log.Last() && 1 == log.lines.size() );
         ASSERT_TRUE( f.book.GetOpenMatchId().IsNULLOrEmpty() );             // the application does that
 
         // Enter opens the selected row
         PressKey( context, INPUT::KEYCODE_RETURN );
-        ASSERT_TRUE( ( "open:" + a.matchId ) == log.Last() && 2 == log.Count( "open" ) );
+        ASSERT_TRUE( ( "open:" + a.m_matchId ) == log.Last() && 2 == log.Count( "open" ) );
 
         // a double click opens the row it is on
         context->RenderFrame( 500 );
-        GUI::CWidget* rowB = form.GetRowWidget( b.matchId, "Row" );
+        GUI::CWidget* rowB = form.GetRowWidget( b.m_matchId, "Row" );
         const GUI::CRect seen = MfVisibleRect( rowB );
         ClickAt( context, seen.left + 30, seen.top + 10 );
         ClickAt( context, seen.left + 30, seen.top + 10 );
         context->RenderFrame( 300 );
-        ASSERT_TRUE( ( "open:" + b.matchId ) == log.Last() && 3 == log.Count( "open" ) && b.matchId == form.GetSelectedMatchId() );
+        ASSERT_TRUE( ( "open:" + b.m_matchId ) == log.Last() && 3 == log.Count( "open" ) && b.m_matchId == form.GetSelectedMatchId() );
 
         // a double click on a header opens nothing
         GUI::CWidget* header = form.GetWidget( "Header0" );
@@ -783,7 +783,7 @@ PerformMatchListFormTests( void )
         context->RenderFrame( 500 );
         ClickAt( context, header->GetRect().left + 10, header->GetRect().top + 10 );
         ClickAt( context, header->GetRect().left + 10, header->GetRect().top + 10 );
-        ASSERT_TRUE( 3 == log.Count( "open" ) && b.matchId == form.GetSelectedMatchId() );
+        ASSERT_TRUE( 3 == log.Count( "open" ) && b.m_matchId == form.GetSelectedMatchId() );
 
         // New Game and Invitations
         ClickWidget( context, form.GetWidget( "NewGame" ) );
@@ -799,13 +799,13 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( "Invitations (2)" == form.GetWidget( "Invitations" )->GetProperty( "Text" ) );
 
         // the selection stays with its match when the rows change, and goes with the match
-        ASSERT_TRUE( form.SelectRow( a.matchId ) && a.matchId == form.GetSelectedMatchId() );
+        ASSERT_TRUE( form.SelectRow( a.m_matchId ) && a.m_matchId == form.GetSelectedMatchId() );
         f.AddMatch( "Another", SMatchBookFixture::KIND_YOURS );
         f.book.RefreshAll();
-        ASSERT_TRUE( a.matchId == form.GetSelectedMatchId() );
-        ASSERT_TRUE( f.book.RemoveMatch( a.matchId ) );
+        ASSERT_TRUE( a.m_matchId == form.GetSelectedMatchId() );
+        ASSERT_TRUE( f.book.RemoveMatch( a.m_matchId ) );
         ASSERT_TRUE( form.GetSelectedMatchId().IsNULLOrEmpty() && !openButton->IsEnabled() );
-        ASSERT_FALSE( form.SelectRow( a.matchId ) || form.SelectRow( "unknown" ) );
+        ASSERT_FALSE( form.SelectRow( a.m_matchId ) || form.SelectRow( "unknown" ) );
         ASSERT_FALSE( form.SelectRow( CORE::CString::Empty ) );
     }
     catch ( ... )
@@ -920,7 +920,7 @@ PerformMatchListFormTests( void )
         // a rename takes Escape for itself; the next Escape closes the window
         ASSERT_TRUE( form.Open() );
         context->FlushChanges();
-        ASSERT_TRUE( form.BeginRename( m.matchId ) );
+        ASSERT_TRUE( form.BeginRename( m.m_matchId ) );
         // the rename panel takes the place of the strip, Close included
         ASSERT_TRUE( !form.GetWidget( "Close" )->IsVisible() );
         PressKey( context, INPUT::KEYCODE_ESCAPE );
@@ -971,7 +971,7 @@ PerformMatchListFormTests( void )
         f.book.RefreshAll();
         TRowInfo row;
         ASSERT_TRUE( form.GetRow( 0, row ) && "Your Turn (1)" == row.headerText );
-        ASSERT_TRUE( form.GetRow( 1, row ) && row.matchId == b.matchId );
+        ASSERT_TRUE( form.GetRow( 1, row ) && row.matchId == b.m_matchId );
 
         // the book is destroyed first
         MULTIPLAY::CMatchBook* book = GUCEF_NEW MULTIPLAY::CMatchBook();
@@ -1007,7 +1007,7 @@ PerformMatchListFormTests( void )
         for ( UInt32 i=0; i<300; ++i )
         {
             SMatchBookFixture::EKind kind = 0 == i % 3 ? SMatchBookFixture::KIND_YOURS : ( 1 == i % 3 ? SMatchBookFixture::KIND_THEIRS : SMatchBookFixture::KIND_FINISHED );
-            ids.push_back( f.AddMatch( LongTitle( i ), kind, 0 == i % 3 ? f.clock.nowMs + (Int64) i * 60000 : 0, (Int64) i * 1000 ).matchId );
+            ids.push_back( f.AddMatch( LongTitle( i ), kind, 0 == i % 3 ? f.clock.nowMs + (Int64) i * 60000 : 0, (Int64) i * 1000 ).m_matchId );
         }
         ASSERT_TRUE( f.Start() );
         ASSERT_TRUE( 300 == f.book.GetEntryCount() );
@@ -1144,7 +1144,7 @@ PerformMatchListFormTests( void )
                 SMatchBookFixture::EKind kind = static_cast< SMatchBookFixture::EKind >( i % 5 );
                 MULTIPLAY::CMatchInfo info = f.AddMatch( 0 == i % 4 ? LongTitle( i ) : ( "Game " + CORE::UInt32ToString( i ) ), kind, 0 == i % 2 ? f.clock.nowMs + (Int64) i * 7200000 : 0, (Int64) i );
                 if ( 0 == i )
-                    firstId = info.matchId;
+                    firstId = info.m_matchId;
             }
             ASSERT_TRUE( f.Start() );
             ASSERT_TRUE( form.Open() );
@@ -1247,9 +1247,9 @@ PerformMatchListFormTests( void )
         ASSERT_TRUE( form.Open() );
         context->RenderFrame( 16 );
         context->RenderFrame( 16 );
-        ASSERT_TRUE( form.SelectRow( m.matchId ) );
+        ASSERT_TRUE( form.SelectRow( m.m_matchId ) );
         context->FlushChanges();
-        const CORE::CString narrow = LabelText( form, m.matchId, "Title" );
+        const CORE::CString narrow = LabelText( form, m.m_matchId, "Title" );
         for ( UInt32 s=0; s<ScreenSizeCount; ++s )
         {
             context->SetLogicalResolution( ScreenSizes[ s ].width, ScreenSizes[ s ].height );
@@ -1263,9 +1263,9 @@ PerformMatchListFormTests( void )
             ASSERT_TRUE( rect.Right() <= (Int32) ScreenSizes[ s ].width && rect.Bottom() <= (Int32) ScreenSizes[ s ].height );
         }
         // the wide window shows more of the name than the narrow one
-        ASSERT_TRUE( form.SelectRow( m.matchId ) );
+        ASSERT_TRUE( form.SelectRow( m.m_matchId ) );
         context->FlushChanges();
-        ASSERT_TRUE( LabelText( form, m.matchId, "Title" ).Length() > narrow.Length() );
+        ASSERT_TRUE( LabelText( form, m.m_matchId, "Title" ).Length() > narrow.Length() );
     }
     catch ( ... )
     {

@@ -636,11 +636,11 @@ PerformMatchContainerTests( void )
 
             MULTIPLAY::CMatchTextArmor armor( "MATCH TURN" );
             CORE::CString text;
-            REQUIRE_TRUE( armor.Encode( sample.info.matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
+            REQUIRE_TRUE( armor.Encode( sample.info.m_matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
             CORE::CString::StringVector lines = SplitLines( text );
             REQUIRE_TRUE( lines.size() > 10 );
             ASSERT_TRUE( "-----BEGIN MATCH TURN-----" == lines[ 0 ] );
-            ASSERT_TRUE( ( "Match: " + sample.info.matchId ) == lines[ 1 ] );
+            ASSERT_TRUE( ( "Match: " + sample.info.m_matchId ) == lines[ 1 ] );
             ASSERT_TRUE( "Revision: 1" == lines[ 2 ] );
             ASSERT_TRUE( ( CORE::CString( "Length: " ) + CORE::UInt32ToString( bytes.GetDataSize() ) ) == lines[ 3 ] );
             ASSERT_TRUE( 0 == memcmp( lines[ 4 ].C_String(), "SHA-256: ", 9 ) && 64 + 9 == lines[ 4 ].Length() );
@@ -664,7 +664,7 @@ PerformMatchContainerTests( void )
             // the same container bytes come out of the text as are in the file
             CORE::CDynamicBuffer fromText;
             UInt32 revision = 0;
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( text.C_String(), text.Length(), sample.info.matchId, 1, fromText, &revision ) );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( text.C_String(), text.Length(), sample.info.m_matchId, 1, fromText, &revision ) );
             ASSERT_TRUE( BuffersAreEqual( fromText, bytes ) && 1 == revision );
             MULTIPLAY::CMatchContainer container;
             ASSERT_TRUE( MULTIPLAY::MATCHCONTAINER_OK == container.Decode( fromText.GetConstBufferPtr(), fromText.GetDataSize() ) && IsSameAsSample( container, sample ) );
@@ -700,7 +700,7 @@ PerformMatchContainerTests( void )
             REQUIRE_TRUE( MULTIPLAY::MATCHCONTAINER_OK == MULTIPLAY::CMatchContainer::Encode( sample.preview, sample.package, false, bytes ) );
             MULTIPLAY::CMatchTextArmor armor( "MATCH TURN" );
             CORE::CString text;
-            REQUIRE_TRUE( armor.Encode( sample.info.matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
+            REQUIRE_TRUE( armor.Encode( sample.info.m_matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
 
             CORE::CString variants[ 14 ];
             variants[ 0 ] = QuoteAll( text, "> " );
@@ -721,7 +721,7 @@ PerformMatchContainerTests( void )
             for ( int v=0; v<14; ++v )
             {
                 CORE::CDynamicBuffer fromText;
-                ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( variants[ v ].C_String(), variants[ v ].Length(), sample.info.matchId, 0, fromText ) );
+                ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( variants[ v ].C_String(), variants[ v ].Length(), sample.info.m_matchId, 0, fromText ) );
                 ASSERT_TRUE( BuffersAreEqual( fromText, bytes ) );
             }
         }
@@ -751,32 +751,32 @@ PerformMatchContainerTests( void )
             REQUIRE_TRUE( MULTIPLAY::MATCHCONTAINER_OK == MULTIPLAY::CMatchContainer::Encode( a3.preview, a3.package, false, ba3 ) );
             REQUIRE_TRUE( MULTIPLAY::MATCHCONTAINER_OK == MULTIPLAY::CMatchContainer::Encode( b.preview, b.package, false, bb1 ) );
             CORE::CString ta1, ta2, ta3, tb1;
-            REQUIRE_TRUE( armor.Encode( a.info.matchId, 1, ba1.GetConstBufferPtr(), ba1.GetDataSize(), ta1 ) );
-            REQUIRE_TRUE( armor.Encode( a.info.matchId, 2, ba2.GetConstBufferPtr(), ba2.GetDataSize(), ta2 ) );
-            REQUIRE_TRUE( armor.Encode( a.info.matchId, 3, ba3.GetConstBufferPtr(), ba3.GetDataSize(), ta3 ) );
-            REQUIRE_TRUE( armor.Encode( b.info.matchId, 1, bb1.GetConstBufferPtr(), bb1.GetDataSize(), tb1 ) );
+            REQUIRE_TRUE( armor.Encode( a.info.m_matchId, 1, ba1.GetConstBufferPtr(), ba1.GetDataSize(), ta1 ) );
+            REQUIRE_TRUE( armor.Encode( a.info.m_matchId, 2, ba2.GetConstBufferPtr(), ba2.GetDataSize(), ta2 ) );
+            REQUIRE_TRUE( armor.Encode( a.info.m_matchId, 3, ba3.GetConstBufferPtr(), ba3.GetDataSize(), ta3 ) );
+            REQUIRE_TRUE( armor.Encode( b.info.m_matchId, 1, bb1.GetConstBufferPtr(), bb1.GetDataSize(), tb1 ) );
 
             // a thread: the newest on top, older ones quoted below, and a block of another game in between
             CORE::CString thread = ta3 + "\nOn Monday Bob wrote:\n" + QuoteAll( tb1, "> " ) + "\nAnd before that:\n" + QuoteAll( ta2, "> " ) + "\n" + QuoteAll( QuoteAll( ta1, "> " ), "> " ) + "\n";
             CORE::CDynamicBuffer got;
             UInt32 revision = 0;
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), b.info.matchId, 0, got, &revision ) && BuffersAreEqual( got, bb1 ) && 1 == revision );
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.matchId, 0, got, &revision ) && BuffersAreEqual( got, ba3 ) && 3 == revision );
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.matchId, 2, got, &revision ) && BuffersAreEqual( got, ba2 ) && 2 == revision );
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.matchId, 1, got, &revision ) && BuffersAreEqual( got, ba1 ) && 1 == revision );
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_NO_BLOCK == armor.Decode( thread.C_String(), thread.Length(), a.info.matchId, 4, got ) );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), b.info.m_matchId, 0, got, &revision ) && BuffersAreEqual( got, bb1 ) && 1 == revision );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.m_matchId, 0, got, &revision ) && BuffersAreEqual( got, ba3 ) && 3 == revision );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.m_matchId, 2, got, &revision ) && BuffersAreEqual( got, ba2 ) && 2 == revision );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.m_matchId, 1, got, &revision ) && BuffersAreEqual( got, ba1 ) && 1 == revision );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_NO_BLOCK == armor.Decode( thread.C_String(), thread.Length(), a.info.m_matchId, 4, got ) );
             ASSERT_TRUE( MULTIPLAY::MATCHARMOR_NO_BLOCK == armor.Decode( thread.C_String(), thread.Length(), MULTIPLAY::CMatchId::Generate(), 0, got ) );
             ASSERT_TRUE( MULTIPLAY::MATCHARMOR_NO_BLOCK == armor.Decode( thread.C_String(), thread.Length(), "not-a-match-id", 0, got ) );
             // upper case ids as people type them
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.matchId.Uppercase(), 1, got ) && BuffersAreEqual( got, ba1 ) );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( thread.C_String(), thread.Length(), a.info.m_matchId.Uppercase(), 1, got ) && BuffersAreEqual( got, ba1 ) );
 
             // the newest is damaged: the older good one of the same match is taken
             CORE::CString damagedTop = ta3;
             CORE::CString::StringVector lines = SplitLines( damagedTop );
             lines[ 8 ].C_String()[ 5 ] = ( lines[ 8 ][ 5 ] == 'A' ? 'B' : 'A' );
             CORE::CString damagedThread = JoinLines( lines, "\n" ) + "\n" + ta1;
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( damagedThread.C_String(), damagedThread.Length(), a.info.matchId, 0, got, &revision ) && BuffersAreEqual( got, ba1 ) && 1 == revision );
-            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_BAD_CHECKSUM == armor.Decode( damagedThread.C_String(), damagedThread.Length(), a.info.matchId, 3, got ) );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_OK == armor.Decode( damagedThread.C_String(), damagedThread.Length(), a.info.m_matchId, 0, got, &revision ) && BuffersAreEqual( got, ba1 ) && 1 == revision );
+            ASSERT_TRUE( MULTIPLAY::MATCHARMOR_BAD_CHECKSUM == armor.Decode( damagedThread.C_String(), damagedThread.Length(), a.info.m_matchId, 3, got ) );
         }
         catch( ... )
         {
@@ -794,7 +794,7 @@ PerformMatchContainerTests( void )
             REQUIRE_TRUE( MULTIPLAY::MATCHCONTAINER_OK == MULTIPLAY::CMatchContainer::Encode( sample.preview, sample.package, false, bytes ) );
             MULTIPLAY::CMatchTextArmor armor;
             CORE::CString text;
-            REQUIRE_TRUE( armor.Encode( sample.info.matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
+            REQUIRE_TRUE( armor.Encode( sample.info.m_matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
             CORE::CDynamicBuffer got;
 
             // a character of the data changed
@@ -855,7 +855,7 @@ PerformMatchContainerTests( void )
             REQUIRE_TRUE( MULTIPLAY::MATCHCONTAINER_OK == MULTIPLAY::CMatchContainer::Encode( sample.preview, sample.package, false, bytes ) );
             MULTIPLAY::CMatchTextArmor armor;
             CORE::CString text;
-            REQUIRE_TRUE( armor.Encode( sample.info.matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
+            REQUIRE_TRUE( armor.Encode( sample.info.m_matchId, 1, bytes.GetConstBufferPtr(), bytes.GetDataSize(), text ) );
             const UInt32 endLineEnd = text.Length() - 1;                      // the final line end is not part of the block
             REQUIRE_TRUE( text.Length() < 3000 );
 

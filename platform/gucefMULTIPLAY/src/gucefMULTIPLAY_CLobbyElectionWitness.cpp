@@ -82,7 +82,7 @@ CLobbyElectionWitness::RequestVote( DRN::CDRNSession& session, UInt32 term, UInt
     m_session = session.GetLifetime();
     m_term = term;
     memcpy( m_digest, digest, sizeof( m_digest ) );
-    m_lobby.RequestWitnessVote( term, winnerPeerId, m_digest, session.GetSettings().leaderElection.suspectAfterMs );
+    m_lobby.RequestWitnessVote( term, winnerPeerId, m_digest, session.GetSettings().m_leaderElection.m_suspectAfterMs );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -94,8 +94,8 @@ CLobbyElectionWitness::OnWitnessVote( CORE::CNotifier* notifier    ,
 {GUCEF_TRACE;
 
     const CILobby::TWitnessVoteEventData* vote = static_cast< const CILobby::TWitnessVoteEventData* >( eventData );
-    if ( GUCEF_NULL == vote || m_session.IsNULL() || vote->term != m_term ||
-         vote->digest != CORE::ConvertBytesToLowerHexString( m_digest, sizeof( m_digest ) ) )
+    if ( GUCEF_NULL == vote || m_session.IsNULL() || vote->m_term != m_term ||
+         vote->m_digest != CORE::ConvertBytesToLowerHexString( m_digest, sizeof( m_digest ) ) )
         return;
 
     DRN::CDRNSessionLifetimePtr lifetime = m_session;
@@ -103,7 +103,7 @@ CLobbyElectionWitness::OnWitnessVote( CORE::CNotifier* notifier    ,
     DRN::CDRNSession* session = lifetime->Hold();
     if ( GUCEF_NULL != session )
     {
-        session->AnswerWitnessVote( m_term, m_digest, vote->isGiven );
+        session->AnswerWitnessVote( m_term, m_digest, vote->m_isGiven );
         lifetime->Release();
     }
 }

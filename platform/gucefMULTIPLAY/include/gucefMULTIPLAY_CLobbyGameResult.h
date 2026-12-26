@@ -80,14 +80,14 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyGameResult
 
     typedef GUCEF::vector< CMissingMember > TMissingMemberVector;
 
-    CORE::CString lobbyId;                      /**< filled by the lobby */
-    CORE::CString choiceName;                   /**< of the vote that ended the game, empty when it ended otherwise */
-    UInt32 closeReason;                         /**< CDRNSession::GetCloseReason() */
-    UInt32 term;                                /**< of the leadership at the end */
-    TMissingMemberVector missing;
-    CORE::CString::StringVector droppedMemberIds;
-    UInt32 reporterCount;                       /**< filled by the lobby: how many members reported this very outcome */
-    bool isSettled;                             /**< filled by the lobby: it counts, the members that could decide agree */
+    CORE::CString m_lobbyId;                      /**< filled by the lobby */
+    CORE::CString m_choiceName;                   /**< of the vote that ended the game, empty when it ended otherwise */
+    UInt32 m_closeReason;                         /**< CDRNSession::GetCloseReason() */
+    UInt32 m_term;                                /**< of the leadership at the end */
+    TMissingMemberVector m_missing;
+    CORE::CString::StringVector m_droppedMemberIds;
+    UInt32 m_reporterCount;                       /**< filled by the lobby: how many members reported this very outcome */
+    bool m_isSettled;                             /**< filled by the lobby: it counts, the members that could decide agree */
 
     CLobbyGameResult( void );
 

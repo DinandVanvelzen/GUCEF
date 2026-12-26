@@ -354,12 +354,12 @@ CMatchRoster::ToMatchInfo( CMatchInfo& info ) const
 {GUCEF_TRACE;
 
     info = CMatchInfo();
-    info.matchId = matchId;
-    info.status = MATCHSTATUS_INITIALIZING;
-    info.mode = MATCHMODE_ASYNC;
-    info.decisionPolicy = decisionPolicy;
-    info.creatorUserId = hostUserId;
-    info.createdAt = createdAt;
+    info.m_matchId = matchId;
+    info.m_status = MATCHSTATUS_INITIALIZING;
+    info.m_mode = MATCHMODE_ASYNC;
+    info.m_decisionPolicy = decisionPolicy;
+    info.m_creatorUserId = hostUserId;
+    info.m_createdAt = createdAt;
     for ( size_t i=0; i<entries.size(); ++i )
     {
         CMatchParticipant participant;
@@ -371,7 +371,7 @@ CMatchRoster::ToMatchInfo( CMatchInfo& info ) const
         participant.contact = entries[ i ].contact;
         participant.boss = entries[ i ].boss;
         participant.statusCode = entries[ i ].statusCode;
-        info.participants.push_back( participant );
+        info.m_participants.push_back( participant );
     }
 }
 

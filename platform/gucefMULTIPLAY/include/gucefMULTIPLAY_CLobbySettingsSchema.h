@@ -83,21 +83,21 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySettingDef
     };
     typedef enum EChangePolicy TChangePolicy;
 
-    CORE::CString key;
-    CORE::CString label;
-    TType type;
-    CORE::CString defaultValue;
-    Float64 minValue;
-    Float64 maxValue;
-    Float64 step;                               /**< 0 for any value between min and max */
-    bool hasRange;
-    CORE::CString::StringVector options;        /**< the values of an ENUM */
-    TChangePolicy changePolicy;
-    CORE::CString uiHint;
-    CORE::CString group;
-    CORE::CString unit;                         /**< what the value counts, shown after it: "s", "%" ... empty for none */
-    CORE::CString enabledByKey;                 /**< the key of the setting that has to have enabledByValue for this one to be editable; empty for always editable */
-    CORE::CString enabledByValue;
+    CORE::CString m_key;
+    CORE::CString m_label;
+    TType m_type;
+    CORE::CString m_defaultValue;
+    Float64 m_minValue;
+    Float64 m_maxValue;
+    Float64 m_step;                               /**< 0 for any value between min and max */
+    bool m_hasRange;
+    CORE::CString::StringVector m_options;        /**< the values of an ENUM */
+    TChangePolicy m_changePolicy;
+    CORE::CString m_uiHint;
+    CORE::CString m_group;
+    CORE::CString m_unit;                         /**< what the value counts, shown after it: "s", "%" ... empty for none */
+    CORE::CString m_enabledByKey;                 /**< the key of the setting that has to have enabledByValue for this one to be editable; empty for always editable */
+    CORE::CString m_enabledByValue;
 
     CLobbySettingDef( void );
 
@@ -138,7 +138,7 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySettingsSchema : public CORE::CIConfigura
     public:
 
     /**
-     *  The keys of the settings that name the map and the mode of the game. The listing of a lobby shows their values;
+     *  The keys of the settings that name the map and the mode of the game. The listing of a lobby shows their m_values;
      *  a game whose settings have other keys has no map or mode in the list
      */
     static const char* const MapSettingKey;     /**< "map" */
@@ -146,10 +146,10 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbySettingsSchema : public CORE::CIConfigura
 
     typedef GUCEF::vector< CLobbySettingDef > TSettingDefVector;
 
-    TSettingDefVector settings;
-    CORE::CString::StringVector factions;       /**< what a slot can pick, empty for anything */
-    CORE::CString::StringVector colours;        /**< what a slot can pick, empty for anything */
-    bool uniqueColours;                         /**< no two slots with the same colour */
+    TSettingDefVector m_settings;
+    CORE::CString::StringVector m_factions;       /**< what a slot can pick, empty for anything */
+    CORE::CString::StringVector m_colours;        /**< what a slot can pick, empty for anything */
+    bool m_uniqueColours;                         /**< no two slots with the same colour */
 
     CLobbySettingsSchema( void );
 

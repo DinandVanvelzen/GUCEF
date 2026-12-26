@@ -140,23 +140,23 @@ class CEosGame
         {
             const MULTIPLAY::CLaunchDescription& launch = *order[ i ];
             bool host = 0 == i;
-            bool peerToPeer = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == launch.topology;
+            bool peerToPeer = MULTIPLAY::GAMETOPOLOGY_PEER_TO_PEER == launch.m_topology;
 
             DRN::CDRNNodeSettings nodeSettings;
-            nodeSettings.echoIntervalMs = 50;
-            nodeSettings.pulseIntervalMs = 1;
+            nodeSettings.m_echoIntervalMs = 50;
+            nodeSettings.m_pulseIntervalMs = 1;
             launch.ApplyToNodeSettings( nodeSettings );
             DRN::CDRNAuthSettings auth;
             launch.MakeAuthSettings( auth );
             if ( host || peerToPeer )
             {
-                const MULTIPLAY::CLaunchMember* self = launch.FindMember( launch.localMemberId );
-                if ( GUCEF_NULL == self || self->endpoints.empty() )
+                const MULTIPLAY::CLaunchMember* self = launch.FindMember( launch.m_localMemberId );
+                if ( GUCEF_NULL == self || self->m_endpoints.empty() )
                 {
                     failedStep = "no endpoint of the member";
                     return false;
                 }
-                nodeSettings.listenEndpoints.Add( LocalEndpoint( self->endpoints[ 0 ], launch.localMemberId ) );
+                nodeSettings.m_listenEndpoints.Add( LocalEndpoint( self->m_endpoints[ 0 ], launch.m_localMemberId ) );
             }
             DRN::CDRNNode* node = GUCEF_NEW DRN::CDRNNode();
             nodes.push_back( node );
@@ -183,7 +183,7 @@ class CEosGame
                 launch.GetHostEndpoints( hostEndpoints );
                 DRN::CDRNEndpointList list;
                 for ( size_t e=0; e<hostEndpoints.size(); ++e )
-                    list.Add( LocalEndpoint( hostEndpoints[ e ], launch.localMemberId ) );
+                    list.Add( LocalEndpoint( hostEndpoints[ e ], launch.m_localMemberId ) );
                 if ( !session->Join( list, sessionSettings, &auth ) )
                 {
                     failedStep = "join";
@@ -215,11 +215,11 @@ static bool
 ReadToken( const MULTIPLAY::CLaunchDescription& launch, CORE::CString& session, CORE::CString& user, CORE::CString& role, UInt64& expiry, CORE::CDynamicBuffer& policyHash )
 {
     UInt8 publicKey[ DRN::CDRNCrypto::KeySize ];
-    if ( !DecodeKey( launch.serverPublicKey, publicKey ) )
+    if ( !DecodeKey( launch.m_serverPublicKey, publicKey ) )
         return false;
-    GUCEF::vector< UInt8 > raw( launch.token.ByteSize() + 8 );
+    GUCEF::vector< UInt8 > raw( launch.m_token.ByteSize() + 8 );
     UInt32 used = 0;
-    if ( !CORE::Base64Decode( launch.token, &raw[ 0 ], (UInt32) raw.size(), used ) )
+    if ( !CORE::Base64Decode( launch.m_token, &raw[ 0 ], (UInt32) raw.size(), used ) )
         return false;
     CORE::CDynamicBuffer userKey;
     return DRN::CDRNTokenAuthenticator::ParseSignedToken( publicKey, &raw[ 0 ], used, session, user, role, expiry, userKey, policyHash );
@@ -281,7 +281,7 @@ class CRelayOnlyIs : public CCondition
     virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE
     {
         const MULTIPLAY::CLobbyMember* found = lobby->GetState().FindMember( member );
-        return GUCEF_NULL != found && found->relayOnly == value;
+        return GUCEF_NULL != found && found->m_relayOnly == value;
     }
 };
 
@@ -326,7 +326,7 @@ PerformEosLobbyLaunchTests( void )
             REQUIRE_TRUE( StartIt( fixture, three ) );
 
             ASSERT_TRUE( 1 == three.pair.hostEvents.launches && 1 == three.pair.guestEvents.launches && 1 == three.thirdEvents.launches );
-            ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_IN_GAME == three.pair.host->GetState().phase );
+            ASSERT_TRUE( MULTIPLAY::LOBBYPHASE_IN_GAME == three.pair.host->GetState().m_phase );
             CPhaseIs inGame( three.pair.guest, MULTIPLAY::LOBBYPHASE_IN_GAME );
             ASSERT_TRUE( PumpUntil( inGame ) );
 
@@ -337,33 +337,33 @@ PerformEosLobbyLaunchTests( void )
             CORE::CString guestId = fixture[ 1 ].peer.puid;
 
             // what they all share
-            ASSERT_TRUE( guestLaunch.gameId == "testgame" && guestLaunch.lobbyId == lobbyId && guestLaunch.sessionName == "eos-" + lobbyId );
-            ASSERT_TRUE( MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER == guestLaunch.topology && guestLaunch.serverMemberId == hostId );
-            ASSERT_TRUE( 3 == guestLaunch.members.size() && 4 == guestLaunch.slots.size() && guestLaunch.settings.GetValueAlways( "map" ).AsString() == "dust" );
+            ASSERT_TRUE( guestLaunch.m_gameId == "testgame" && guestLaunch.m_lobbyId == lobbyId && guestLaunch.m_sessionName == "eos-" + lobbyId );
+            ASSERT_TRUE( MULTIPLAY::GAMETOPOLOGY_CLIENT_SERVER == guestLaunch.m_topology && guestLaunch.m_serverMemberId == hostId );
+            ASSERT_TRUE( 3 == guestLaunch.m_members.size() && 4 == guestLaunch.m_slots.size() && guestLaunch.m_settings.GetValueAlways( "map" ).AsString() == "dust" );
             CORE::CString socket = CEosLobbyCodec::MakeSocketName( "gg", lobbyId );
             const MULTIPLAY::CLaunchMember* hostMember = guestLaunch.FindMember( hostId );
-            ASSERT_TRUE( GUCEF_NULL != hostMember && 1 == hostMember->endpoints.size() && hostMember->endpoints[ 0 ] == "eos-p2p://" + hostId + "/" + socket );
+            ASSERT_TRUE( GUCEF_NULL != hostMember && 1 == hostMember->m_endpoints.size() && hostMember->m_endpoints[ 0 ] == "eos-p2p://" + hostId + "/" + socket );
             CORE::CString::StringVector hostEndpoints;
-            ASSERT_TRUE( guestLaunch.GetHostEndpoints( hostEndpoints ) && 1 == hostEndpoints.size() && hostEndpoints[ 0 ] == hostMember->endpoints[ 0 ] );
+            ASSERT_TRUE( guestLaunch.GetHostEndpoints( hostEndpoints ) && 1 == hostEndpoints.size() && hostEndpoints[ 0 ] == hostMember->m_endpoints[ 0 ] );
             ASSERT_TRUE( hostLaunch.IsLocalMemberHost() && !guestLaunch.IsLocalMemberHost() && !thirdLaunch.IsLocalMemberHost() );
-            ASSERT_TRUE( guestLaunch.localMemberId == guestId && thirdLaunch.localMemberId == fixture[ 2 ].peer.puid && !guestLaunch.spectator );
+            ASSERT_TRUE( guestLaunch.m_localMemberId == guestId && thirdLaunch.m_localMemberId == fixture[ 2 ].peer.puid && !guestLaunch.m_spectator );
 
             // the key of the lobby, and a policy that wants signed tokens
-            ASSERT_TRUE( 64 == guestLaunch.serverPublicKey.Length() && guestLaunch.serverPublicKey == thirdLaunch.serverPublicKey && guestLaunch.serverPublicKey == hostLaunch.serverPublicKey );
-            ASSERT_TRUE( guestLaunch.securityPolicy.requireSignedTokens && guestLaunch.securityPolicy.requireTokenPolicyHash );
+            ASSERT_TRUE( 64 == guestLaunch.m_serverPublicKey.Length() && guestLaunch.m_serverPublicKey == thirdLaunch.m_serverPublicKey && guestLaunch.m_serverPublicKey == hostLaunch.m_serverPublicKey );
+            ASSERT_TRUE( guestLaunch.m_securityPolicy.m_requireSignedTokens && guestLaunch.m_securityPolicy.m_requireTokenPolicyHash );
 
             // each token is for its member, this session, a role, and the policy of the game
             UInt8 policyHash[ DRN::CDRNSecurityPolicy::PolicyHashSize ];
-            guestLaunch.securityPolicy.GetPolicyHash( policyHash );
+            guestLaunch.m_securityPolicy.GetPolicyHash( policyHash );
             CORE::CString session, user, role;
             UInt64 expiry = 0;
             CORE::CDynamicBuffer tokenPolicy;
             ASSERT_TRUE( ReadToken( guestLaunch, session, user, role, expiry, tokenPolicy ) );
-            ASSERT_TRUE( session == guestLaunch.sessionName && user == guestId && role == "player" && expiry > DRN::CDRNTokenAuthenticator::GetUnixTimeNow() );
+            ASSERT_TRUE( session == guestLaunch.m_sessionName && user == guestId && role == "player" && expiry > DRN::CDRNTokenAuthenticator::GetUnixTimeNow() );
             ASSERT_TRUE( DRN::CDRNSecurityPolicy::PolicyHashSize == tokenPolicy.GetDataSize() && 0 == memcmp( tokenPolicy.GetConstBufferPtr(), policyHash, sizeof( policyHash ) ) );
             CORE::CDynamicBuffer thirdPolicy;
             ASSERT_TRUE( ReadToken( thirdLaunch, session, user, role, expiry, thirdPolicy ) && user == fixture[ 2 ].peer.puid && role == "player" );
-            ASSERT_TRUE( guestLaunch.token != thirdLaunch.token );
+            ASSERT_TRUE( guestLaunch.m_token != thirdLaunch.m_token );
             CORE::CDynamicBuffer hostPolicy;
             ASSERT_TRUE( ReadToken( hostLaunch, session, user, role, expiry, hostPolicy ) && user == hostId && role == "host" );
 
@@ -371,15 +371,15 @@ PerformEosLobbyLaunchTests( void )
             UInt8 otherKey[ DRN::CDRNCrypto::KeySize ];
             UInt8 otherPublic[ DRN::CDRNCrypto::KeySize ];
             ASSERT_TRUE( DRN::CDRNCrypto::GenerateSignatureKeyPair( otherKey, otherPublic ) );
-            GUCEF::vector< UInt8 > raw( guestLaunch.token.ByteSize() + 8 );
+            GUCEF::vector< UInt8 > raw( guestLaunch.m_token.ByteSize() + 8 );
             UInt32 used = 0;
-            ASSERT_TRUE( CORE::Base64Decode( guestLaunch.token, &raw[ 0 ], (UInt32) raw.size(), used ) );
+            ASSERT_TRUE( CORE::Base64Decode( guestLaunch.m_token, &raw[ 0 ], (UInt32) raw.size(), used ) );
             CORE::CDynamicBuffer ignoredKey, ignoredPolicy;
             ASSERT_FALSE( DRN::CDRNTokenAuthenticator::ParseSignedToken( otherPublic, &raw[ 0 ], used, session, user, role, expiry, ignoredKey, ignoredPolicy ) );
 
             // nothing of it is in the lobby that everybody can read, and nothing of the key
             SFakeLobby* fake = fixture.world.FindLobby( lobbyId );
-            ASSERT_FALSE( IsInAnyAttribute( *fake, guestLaunch.token ) || IsInAnyAttribute( *fake, thirdLaunch.token ) || IsInAnyAttribute( *fake, hostLaunch.token ) );
+            ASSERT_FALSE( IsInAnyAttribute( *fake, guestLaunch.m_token ) || IsInAnyAttribute( *fake, thirdLaunch.m_token ) || IsInAnyAttribute( *fake, hostLaunch.m_token ) );
             ASSERT_TRUE( 0 == fake->attributes.size() || !IsInAnyAttribute( *fake, "token" ) );
 
             // the sockets of the game are reachable by the members only
@@ -417,9 +417,9 @@ PerformEosLobbyLaunchTests( void )
             REQUIRE_TRUE( game.failedStep.IsNULLOrEmpty() && 3 == game.sessions.size() );
 
             DRN::CDRNDataGridSettings settings;
-            settings.name = "world";
-            settings.authority = DRN::DRN_AUTHORITY_OWNER;
-            settings.sendRateHz = 30;
+            settings.m_name = "world";
+            settings.m_authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.m_sendRateHz = 30;
             DRN::CDRNDataGrid* grid = game.sessions[ 0 ]->CreateGrid( settings );
             REQUIRE_TRUE( GUCEF_NULL != grid );
             grid->SetValue( "tick", CORE::CVariant( (UInt32) 0 ) );
@@ -479,10 +479,10 @@ PerformEosLobbyLaunchTests( void )
             UInt8 forgedPublic[ DRN::CDRNCrypto::KeySize ];
             ASSERT_TRUE( DRN::CDRNCrypto::GenerateSignatureKeyPair( forgedKey, forgedPublic ) );
             UInt8 policyHash[ DRN::CDRNSecurityPolicy::PolicyHashSize ];
-            forged.securityPolicy.GetPolicyHash( policyHash );
-            forged.token = DRN::CDRNTokenAuthenticator::IssueSignedToken( forgedKey, forged.sessionName, forged.localMemberId, "player",
+            forged.m_securityPolicy.GetPolicyHash( policyHash );
+            forged.m_token = DRN::CDRNTokenAuthenticator::IssueSignedToken( forgedKey, forged.m_sessionName, forged.m_localMemberId, "player",
                                                                           DRN::CDRNTokenAuthenticator::GetUnixTimeNow() + 600, GUCEF_NULL, policyHash );
-            ASSERT_FALSE( forged.token.IsNULLOrEmpty() );
+            ASSERT_FALSE( forged.m_token.IsNULLOrEmpty() );
 
             GUCEF::vector< const MULTIPLAY::CLaunchDescription* > launches;
             launches.push_back( &three.pair.hostEvents.lastLaunch );
@@ -528,7 +528,7 @@ PerformEosLobbyLaunchTests( void )
             CUInt32AtLeast launched( spectatorEvents.launches, 1 );
             ASSERT_TRUE( PumpUntil( launched, 10000 ) );
             const MULTIPLAY::CLaunchDescription& launch = spectatorEvents.lastLaunch;
-            ASSERT_TRUE( launch.spectator && launch.localMemberId == fixture[ 3 ].peer.puid && launch.sessionName == "eos-" + lobbyId );
+            ASSERT_TRUE( launch.m_spectator && launch.m_localMemberId == fixture[ 3 ].peer.puid && launch.m_sessionName == "eos-" + lobbyId );
             CORE::CString session, user, role;
             UInt64 expiry = 0;
             CORE::CDynamicBuffer policy;
@@ -596,25 +596,25 @@ PerformEosLobbyLaunchTests( void )
             CRelayOnlyIs atThird( three.third, guestId, true );
             ASSERT_TRUE( PumpUntil( atHost ) && PumpUntil( atThird ) );
             const MULTIPLAY::CLobbyRelayOnlyInfo info = three.pair.guest->GetRelayOnlyInfo();
-            ASSERT_TRUE( info.isAvailable && info.isAllowed && info.isOn && 100 == info.scoreDeduction && info.reason.IsNULLOrEmpty() );
-            ASSERT_FALSE( three.pair.host->GetRelayOnlyInfo().isOn );
+            ASSERT_TRUE( info.m_isAvailable && info.m_isAllowed && info.m_isOn && 100 == info.m_scoreDeduction && info.m_reason.IsNULLOrEmpty() );
+            ASSERT_FALSE( three.pair.host->GetRelayOnlyInfo().m_isOn );
 
             REQUIRE_TRUE( StartIt( fixture, three ) );
             const MULTIPLAY::CLaunchDescription& guestLaunch = three.pair.guestEvents.lastLaunch;
-            ASSERT_TRUE( guestLaunch.IsLocalMemberRelayOnly() && guestLaunch.allowRelayOnly && !three.pair.hostEvents.lastLaunch.IsLocalMemberRelayOnly() );
+            ASSERT_TRUE( guestLaunch.IsLocalMemberRelayOnly() && guestLaunch.m_allowRelayOnly && !three.pair.hostEvents.lastLaunch.IsLocalMemberRelayOnly() );
             DRN::CDRNSessionSettings sessionSettings;
             guestLaunch.MakeSessionSettings( sessionSettings );
-            ASSERT_TRUE( sessionSettings.relayOnly && sessionSettings.allowRelayOnlyMembers );
+            ASSERT_TRUE( sessionSettings.m_relayOnly && sessionSettings.m_allowRelayOnlyMembers );
             DRN::CDRNEndpointList hostEndpoints;
             ASSERT_TRUE( guestLaunch.GetHostEndpoints( hostEndpoints ) && 1 == hostEndpoints.GetCount() && "eos-p2p" == hostEndpoints.Get( 0 ).GetChannelType() );
 
             DRN::CDRNNodeSettings nodeSettings;
             DRN::CDRNEndpoint direct;
             direct.FromString( "udp://0.0.0.0:45000" );
-            nodeSettings.listenEndpoints.Add( direct );
-            nodeSettings.listenEndpoints.Add( LocalEndpoint( guestLaunch.FindMember( guestId )->endpoints[ 0 ], guestId ) );
+            nodeSettings.m_listenEndpoints.Add( direct );
+            nodeSettings.m_listenEndpoints.Add( LocalEndpoint( guestLaunch.FindMember( guestId )->m_endpoints[ 0 ], guestId ) );
             guestLaunch.ApplyToNodeSettings( nodeSettings );
-            ASSERT_TRUE( 1 == nodeSettings.listenEndpoints.GetCount() && "eos-p2p" == nodeSettings.listenEndpoints.Get( 0 ).GetChannelType() );
+            ASSERT_TRUE( 1 == nodeSettings.m_listenEndpoints.GetCount() && "eos-p2p" == nodeSettings.m_listenEndpoints.Get( 0 ).GetChannelType() );
 
             // turned off again: told to everybody, and the relays are no longer forced
             ASSERT_TRUE( fixture[ 1 ].service.SetRelayOnly( false, reason ) );
@@ -631,10 +631,10 @@ PerformEosLobbyLaunchTests( void )
             CEosFixture fixture( 3 );
             CORE::CString reason;
             MULTIPLAY::CLobbyCreateParams strict = CEosFixture::MakeParams( "Strict lobby" );
-            strict.allowRelayOnly = false;
+            strict.m_allowRelayOnly = false;
             MULTIPLAY::CILobbyPtr closedToIt = fixture[ 0 ].Create( strict );
             REQUIRE_TRUE( !closedToIt.IsNULL() );
-            ASSERT_FALSE( closedToIt->GetState().allowRelayOnly );
+            ASSERT_FALSE( closedToIt->GetState().m_allowRelayOnly );
             ASSERT_TRUE( fixture[ 1 ].service.SetRelayOnly( true, reason ) );
             ASSERT_TRUE( fixture[ 1 ].Join( LobbyIdOf( closedToIt ) ).IsNULL() );
             ASSERT_TRUE( fixture[ 1 ].reason.HasSubstr( "relay-only" ) >= 0 );
@@ -660,15 +660,15 @@ PerformEosLobbyLaunchTests( void )
             // only the boss changes the rule
             ASSERT_TRUE( three.third->SetRelayOnlyAllowed( false ) );
             CUInt32AtLeast thirdRefused( three.thirdEvents.refusals, 1 );
-            ASSERT_TRUE( PumpUntil( thirdRefused ) && three.pair.host->GetState().allowRelayOnly );
+            ASSERT_TRUE( PumpUntil( thirdRefused ) && three.pair.host->GetState().m_allowRelayOnly );
 
             ASSERT_TRUE( three.pair.host->SetRelayOnlyAllowed( false ) );
             CMemberReady unready( three.pair.host, guestId, false );
             ASSERT_TRUE( PumpUntil( unready ) );
-            ASSERT_FALSE( three.pair.host->GetState().allowRelayOnly );
+            ASSERT_FALSE( three.pair.host->GetState().m_allowRelayOnly );
             PumpFor( 100 );
-            ASSERT_FALSE( three.pair.guest->GetState().allowRelayOnly );
-            ASSERT_TRUE( three.pair.guest->GetState().FindMember( guestId )->relayOnly );
+            ASSERT_FALSE( three.pair.guest->GetState().m_allowRelayOnly );
+            ASSERT_TRUE( three.pair.guest->GetState().FindMember( guestId )->m_relayOnly );
             UInt32 before = three.pair.hostEvents.refusals;
             ASSERT_TRUE( three.pair.host->ForceStart() );
             PumpFor( 200 );
@@ -706,19 +706,19 @@ PerformEosLobbyLaunchTests( void )
             CUInt32AtLeast guestRenewed( guestTokens.renewed, 1 );
             ASSERT_TRUE( PumpUntil( guestRenewed ) );
             MULTIPLAY::CLaunchDescription renewed( first );
-            renewed.token = guestTokens.token;
+            renewed.m_token = guestTokens.token;
             CORE::CString session, user, role;
             UInt64 expiry = 0, firstExpiry = 0;
             CORE::CDynamicBuffer policy, firstPolicy;
             ASSERT_TRUE( ReadToken( first, session, user, role, firstExpiry, firstPolicy ) );
             ASSERT_TRUE( ReadToken( renewed, session, user, role, expiry, policy ) );
-            ASSERT_TRUE( user == fixture[ 1 ].peer.puid && role == "player" && session == first.sessionName && expiry > firstExpiry );
+            ASSERT_TRUE( user == fixture[ 1 ].peer.puid && role == "player" && session == first.m_sessionName && expiry > firstExpiry );
 
             ASSERT_TRUE( three.pair.host->RenewToken() );
             CUInt32AtLeast hostRenewed( hostTokens.renewed, 1 );
             ASSERT_TRUE( PumpUntil( hostRenewed ) );
             MULTIPLAY::CLaunchDescription hostRenewal( three.pair.hostEvents.lastLaunch );
-            hostRenewal.token = hostTokens.token;
+            hostRenewal.m_token = hostTokens.token;
             ASSERT_TRUE( ReadToken( hostRenewal, session, user, role, expiry, policy ) && user == fixture[ 0 ].peer.puid && role == "host" );
             ASSERT_TRUE( 1 == three.pair.guestEvents.launches );
         }

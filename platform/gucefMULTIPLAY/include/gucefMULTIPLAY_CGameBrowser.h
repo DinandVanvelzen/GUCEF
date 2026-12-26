@@ -63,8 +63,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CBrowserListChange : public CORE::CICloneable
     };
     typedef enum EChange TChange;
 
-    TChange change;
-    CORE::CString listingId;
+    TChange m_change;
+    CORE::CString m_listingId;
 
     CBrowserListChange( void );
 

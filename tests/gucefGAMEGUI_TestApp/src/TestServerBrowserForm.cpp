@@ -114,20 +114,20 @@ MakeListing( const char* id                                    ,
              Int32 pingMs                                      )
 {
     MULTIPLAY::CGameListingEntry listing;
-    listing.listingId = id;
-    listing.name = name;
-    listing.kind = kind;
-    listing.gameId = "testgame";
-    listing.gameVersion = "1.0";
-    listing.mapName = map;
-    listing.modeName = mode;
-    listing.players = players;
-    listing.maxPlayers = maxPlayers;
-    listing.passworded = passworded;
-    listing.hostName = "Host";
-    listing.endpoints.push_back( CORE::CString( "udp://127.0.0.1:" ) + id );
-    listing.backendName = "test-listings";
-    listing.pingMs = pingMs;
+    listing.m_listingId = id;
+    listing.m_name = name;
+    listing.m_kind = kind;
+    listing.m_gameId = "testgame";
+    listing.m_gameVersion = "1.0";
+    listing.m_mapName = map;
+    listing.m_modeName = mode;
+    listing.m_players = players;
+    listing.m_maxPlayers = maxPlayers;
+    listing.m_passworded = passworded;
+    listing.m_hostName = "Host";
+    listing.m_endpoints.push_back( CORE::CString( "udp://127.0.0.1:" ) + id );
+    listing.m_backendName = "test-listings";
+    listing.m_pingMs = pingMs;
     return listing;
 }
 
@@ -222,9 +222,9 @@ PerformServerBrowserFormTests( void )
         // the row that was chosen stays chosen while the list moves
         ASSERT_TRUE( form.SelectListing( "3" ) );
         MULTIPLAY::CGameListingEntry selected;
-        ASSERT_TRUE( form.GetSelectedListing( selected ) && "3" == selected.listingId );
+        ASSERT_TRUE( form.GetSelectedListing( selected ) && "3" == selected.m_listingId );
         fixture.provider->Put( MakeListing( "0", "Aardvark", MULTIPLAY::CGameListingEntry::KIND_LOBBY, 1, 4, "dust", "ffa", false, 10 ) );
-        ASSERT_TRUE( form.GetSelectedListing( selected ) && "3" == selected.listingId && 2 == grid->GetSelectedRow() );
+        ASSERT_TRUE( form.GetSelectedListing( selected ) && "3" == selected.m_listingId && 2 == grid->GetSelectedRow() );
 
         // no browser, nothing to show
         form.SetBrowser( GUCEF_NULL );
@@ -408,20 +408,20 @@ PerformServerBrowserFormTests( void )
         // the events carry the listing of the row
         ClickRow( context, grid, 0 );
         ClickWidget( context, form.GetWidget( "Join" ) );
-        ASSERT_TRUE( 1 == recorder.joins && "1" == recorder.lastJoin.listingId && "Alpha" == recorder.lastJoin.name && 2 == recorder.lastJoin.players );
-        ASSERT_TRUE( 1 == recorder.lastJoin.endpoints.size() && "udp://127.0.0.1:1" == recorder.lastJoin.endpoints[ 0 ] );
+        ASSERT_TRUE( 1 == recorder.joins && "1" == recorder.lastJoin.m_listingId && "Alpha" == recorder.lastJoin.m_name && 2 == recorder.lastJoin.m_players );
+        ASSERT_TRUE( 1 == recorder.lastJoin.m_endpoints.size() && "udp://127.0.0.1:1" == recorder.lastJoin.m_endpoints[ 0 ] );
         ClickRow( context, grid, 1 );
         ClickWidget( context, form.GetWidget( "Spectate" ) );
-        ASSERT_TRUE( 1 == recorder.spectates && "2" == recorder.lastSpectate.listingId && MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == recorder.lastSpectate.kind );
+        ASSERT_TRUE( 1 == recorder.spectates && "2" == recorder.lastSpectate.m_listingId && MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS == recorder.lastSpectate.m_kind );
         ClickWidget( context, form.GetWidget( "Create" ) );
         ClickWidget( context, form.GetWidget( "DirectConnect" ) );
         ASSERT_TRUE( 1 == recorder.creates && 1 == recorder.directs );
 
         // a double click joins; for a game in progress it watches; a full lobby does nothing
         DoubleClickRow( context, grid, 3 );
-        ASSERT_TRUE( 2 == recorder.joins && "4" == recorder.lastJoin.listingId );
+        ASSERT_TRUE( 2 == recorder.joins && "4" == recorder.lastJoin.m_listingId );
         DoubleClickRow( context, grid, 1 );
-        ASSERT_TRUE( 2 == recorder.spectates && "2" == recorder.lastSpectate.listingId && 2 == recorder.joins );
+        ASSERT_TRUE( 2 == recorder.spectates && "2" == recorder.lastSpectate.m_listingId && 2 == recorder.joins );
         DoubleClickRow( context, grid, 2 );
         ASSERT_TRUE( 2 == recorder.spectates && 2 == recorder.joins );
 

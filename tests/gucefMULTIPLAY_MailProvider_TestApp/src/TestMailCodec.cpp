@@ -681,7 +681,7 @@ PerformMailCodecTests( void )
         MULTIPLAY::CMatchInfo other = TESTFW::MakeTestMatchInfo( three, "other", true );
 
         MAIL::CEMailSignedStatement nudge;
-        nudge.matchId = info.matchId;
+        nudge.matchId = info.m_matchId;
         nudge.statementKind = MAIL::CEMailSignedStatement::KindNudge;
         nudge.targetUserId = ids[ 1 ].userId;
         nudge.revision = 4;
@@ -706,19 +706,19 @@ PerformMailCodecTests( void )
         ASSERT_FALSE( claimsBob.Verify( info, why ) );
         // someone who is not a participant, with a good signature of their own
         MAIL::CEMailSignedStatement outsider;
-        outsider.matchId = info.matchId;
+        outsider.matchId = info.m_matchId;
         outsider.statementKind = MAIL::CEMailSignedStatement::KindNudge;
         outsider.targetUserId = ids[ 1 ].userId;
         ASSERT_TRUE( outsider.Sign( ids[ 3 ] ) );
         ASSERT_FALSE( outsider.Verify( info, why ) );
         // an unknown kind cannot be signed
         MAIL::CEMailSignedStatement unknownKind;
-        unknownKind.matchId = info.matchId;
+        unknownKind.matchId = info.m_matchId;
         unknownKind.statementKind = "wipe";
         ASSERT_FALSE( unknownKind.Sign( ids[ 0 ] ) );
 
         MAIL::CEMailSignedStatement resign;
-        resign.matchId = info.matchId;
+        resign.matchId = info.m_matchId;
         resign.statementKind = MAIL::CEMailSignedStatement::KindResign;
         ASSERT_TRUE( resign.Sign( ids[ 2 ] ) && resign.Verify( info, why ) );
 

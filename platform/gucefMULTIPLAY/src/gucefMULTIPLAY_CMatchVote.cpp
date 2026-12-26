@@ -141,7 +141,7 @@ bool
 CMatchVote::VerifySignature( const CMatchInfo& info ) const
 {GUCEF_TRACE;
 
-    if ( matchId != info.matchId )
+    if ( matchId != info.m_matchId )
         return false;
     const CMatchParticipant* voter = info.FindParticipant( voterUserId );
     if ( GUCEF_NULL == voter )

@@ -358,21 +358,21 @@ CEMailMatchProvider::SMatch*
 CEMailMatchProvider::AddMatch( const MULTIPLAY::CMatchRecord& record )
 {GUCEF_TRACE;
 
-    SMatch& match = m_matches[ record.info.matchId ];
+    SMatch& match = m_matches[ record.info.m_matchId ];
     match = SMatch();
-    match.directory = CORE::CombinePath( GetMatchesDirectory(), record.info.matchId );
+    match.directory = CORE::CombinePath( GetMatchesDirectory(), record.info.m_matchId );
     CORE::CreateDirs( match.directory );
     match.state.record = record;
     match.state.hasRecord = true;
     match.state.info = record.info;
     // what the record says about who accepted is not signed and not believed: the creator takes part, the others are invited until they answer
-    for ( size_t i=0; i<match.state.info.participants.size(); ++i )
+    for ( size_t i=0; i<match.state.info.m_participants.size(); ++i )
     {
-        MULTIPLAY::CMatchParticipant& participant = match.state.info.participants[ i ];
-        participant.status = participant.userId == match.state.info.creatorUserId ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE : MULTIPLAY::MATCHPARTICIPANT_INVITED;
+        MULTIPLAY::CMatchParticipant& participant = match.state.info.m_participants[ i ];
+        participant.status = participant.userId == match.state.info.m_creatorUserId ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE : MULTIPLAY::MATCHPARTICIPANT_INVITED;
         participant.outcome = MULTIPLAY::MATCHOUTCOME_NONE;
     }
-    match.state.info.status = MULTIPLAY::MATCHSTATUS_FORMING;
+    match.state.info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
     match.state.lastActivity = GetNowMs();
     return &match;
 }
@@ -392,7 +392,7 @@ CEMailMatchProvider::LoadMatches( void )
             continue;
         SMatch match;
         match.directory = CORE::CombinePath( GetMatchesDirectory(), names[ i ] );
-        if ( !CEMailFiles::ReadRecord( CORE::CombinePath( match.directory, "state.json" ), match.state, g_maxStateFileBytes ) || match.state.info.matchId != names[ i ] )
+        if ( !CEMailFiles::ReadRecord( CORE::CombinePath( match.directory, "state.json" ), match.state, g_maxStateFileBytes ) || match.state.info.m_matchId != names[ i ] )
         {
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "MailMatchProvider: The files of a match are not usable and are left alone" );
             continue;
@@ -567,9 +567,9 @@ CEMailMatchProvider::MakeUpdate( const SMatch& match, MULTIPLAY::CMatchUpdate& u
         update.preview = match.trustedPreview;
     else
     {
-        update.preview.matchId = match.state.info.matchId;
+        update.preview.matchId = match.state.info.m_matchId;
         update.preview.revision = 0;
-        update.preview.status = match.state.info.status;
+        update.preview.status = match.state.info.m_status;
         update.preview.lastActivity = match.state.lastActivity;
     }
     update.info = match.state.info;
@@ -668,19 +668,19 @@ CEMailMatchProvider::UpdateStatus( SMatch& match )
 {GUCEF_TRACE;
 
     MULTIPLAY::CMatchInfo& info = match.state.info;
-    bool everybodyIn = !info.participants.empty();
-    for ( size_t i=0; i<info.participants.size(); ++i )
-        if ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE != info.participants[ i ].status && MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER != info.participants[ i ].status )
+    bool everybodyIn = !info.m_participants.empty();
+    for ( size_t i=0; i<info.m_participants.size(); ++i )
+        if ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE != info.m_participants[ i ].status && MULTIPLAY::MATCHPARTICIPANT_AI_TAKEOVER != info.m_participants[ i ].status )
             everybodyIn = false;
-    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == info.status )
+    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == info.m_status )
         return;
     if ( match.hasTrusted && MULTIPLAY::MATCHSTATUS_FINISHED == match.trustedPreview.status )
-        info.status = MULTIPLAY::MATCHSTATUS_FINISHED;
+        info.m_status = MULTIPLAY::MATCHSTATUS_FINISHED;
     else
     if ( everybodyIn || match.state.trustedRevision >= 2 )
-        info.status = MULTIPLAY::MATCHSTATUS_ACTIVE;
+        info.m_status = MULTIPLAY::MATCHSTATUS_ACTIVE;
     else
-        info.status = MULTIPLAY::MATCHSTATUS_FORMING;
+        info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -713,10 +713,10 @@ CEMailMatchProvider::FindParticipantByAddress( const SMatch& match, const CORE::
 {GUCEF_TRACE;
 
     const CORE::CString lower = address.Lowercase();
-    for ( size_t i=0; i<match.state.info.participants.size(); ++i )
-        if ( match.state.info.participants[ i ].contact.Lowercase() == lower )
+    for ( size_t i=0; i<match.state.info.m_participants.size(); ++i )
+        if ( match.state.info.m_participants[ i ].contact.Lowercase() == lower )
         {
-            userId = match.state.info.participants[ i ].userId;
+            userId = match.state.info.m_participants[ i ].userId;
             return true;
         }
     return false;
@@ -750,12 +750,12 @@ CEMailMatchProvider::FillOutgoingBase( const SMatch& match, TMailMatchKind kind,
 {GUCEF_TRACE;
 
     outgoing.kind = kind;
-    outgoing.matchId = match.state.info.matchId;
-    outgoing.title = match.state.info.title;
+    outgoing.matchId = match.state.info.m_matchId;
+    outgoing.title = match.state.info.m_title;
     outgoing.from = COM::CEMailAddress( m_settings.displayName.Length() <= 64 ? CEMailMatchCodec::SanitizeTitle( m_settings.displayName ) : CORE::CString(), m_settings.mailAddress );
     outgoing.inReplyTo = match.state.lastMessageId;
     outgoing.references = match.state.references;
-    outgoing.linkText = BuildLinkText( match.state.info.matchId );
+    outgoing.linkText = BuildLinkText( match.state.info.m_matchId );
     outgoing.transfer = CEMailMatchCodec::GetTransfer( match.state.info );
     outgoing.actorName = m_identity.displayName;
 }
@@ -821,9 +821,9 @@ CEMailMatchProvider::GetAudience( const SMatch& match, bool includeInvited, GUCE
 {GUCEF_TRACE;
 
     userIds.clear();
-    for ( size_t i=0; i<match.state.info.participants.size(); ++i )
+    for ( size_t i=0; i<match.state.info.m_participants.size(); ++i )
     {
-        const MULTIPLAY::CMatchParticipant& participant = match.state.info.participants[ i ];
+        const MULTIPLAY::CMatchParticipant& participant = match.state.info.m_participants[ i ];
         if ( participant.userId == m_identity.userId )
             continue;
         // a participant that the computer plays now still gets the mails: the person may want to see what happens
@@ -954,14 +954,14 @@ CEMailMatchProvider::CreateMatch( const MULTIPLAY::CMatchRecord& record, const M
 
     if ( !m_started )
         return false;
-    const CORE::CString matchId = record.info.matchId;
+    const CORE::CString matchId = record.info.m_matchId;
     CORE::CString reason;
     if ( !record.Verify( reason ) )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The record of the match is not valid" );
         return true;
     }
-    if ( record.info.creatorUserId != m_identity.userId )
+    if ( record.info.m_creatorUserId != m_identity.userId )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The record was not made by the player" );
         return true;
@@ -977,8 +977,8 @@ CEMailMatchProvider::CreateMatch( const MULTIPLAY::CMatchRecord& record, const M
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The contact of the player in the record is not the mailbox of the provider" );
         return true;
     }
-    for ( size_t i=0; i<record.info.participants.size(); ++i )
-        if ( !COM::CEMailAddress( record.info.participants[ i ].contact ).IsValid() )
+    for ( size_t i=0; i<record.info.m_participants.size(); ++i )
+        if ( !COM::CEMailAddress( record.info.m_participants[ i ].contact ).IsValid() )
         {
             Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "A participant has no usable mail address" );
             return true;
@@ -988,10 +988,10 @@ CEMailMatchProvider::CreateMatch( const MULTIPLAY::CMatchRecord& record, const M
     if ( fromDraft )
     {
         // the table is the one that was introduced: every invited player is a contact of the draft that introduced itself, with this address and this key
-        bool matches = record.info.participants.size() >= 2;
-        for ( size_t i=0; matches && i<record.info.participants.size(); ++i )
+        bool matches = record.info.m_participants.size() >= 2;
+        for ( size_t i=0; matches && i<record.info.m_participants.size(); ++i )
         {
-            const MULTIPLAY::CMatchParticipant& participant = record.info.participants[ i ];
+            const MULTIPLAY::CMatchParticipant& participant = record.info.m_participants[ i ];
             if ( participant.userId == m_identity.userId )
                 continue;
             const CEMailIntroContact* contact = draft.FindContact( participant.contact );
@@ -1036,9 +1036,9 @@ CEMailMatchProvider::CreateMatch( const MULTIPLAY::CMatchRecord& record, const M
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The invitation could not be made" );
         return true;
     }
-    for ( size_t i=0; i<match->state.info.participants.size(); ++i )
+    for ( size_t i=0; i<match->state.info.m_participants.size(); ++i )
     {
-        const MULTIPLAY::CMatchParticipant& participant = match->state.info.participants[ i ];
+        const MULTIPLAY::CMatchParticipant& participant = match->state.info.m_participants[ i ];
         COM::CEMailAddress address;
         if ( participant.userId == m_identity.userId || !GetContact( *match, participant.userId, address ) )
             continue;
@@ -1081,7 +1081,7 @@ CEMailMatchProvider::Respond( const CORE::CString& matchId, const MULTIPLAY::CMa
         return true;
     }
     CORE::CString reason;
-    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.status )
+    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.m_status )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The match was cancelled" );
         return true;
@@ -1093,7 +1093,7 @@ CEMailMatchProvider::Respond( const CORE::CString& matchId, const MULTIPLAY::CMa
         return true;
     }
     const MULTIPLAY::TMatchParticipantStatus wanted = acceptance.accepted ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE : MULTIPLAY::MATCHPARTICIPANT_DECLINED;
-    if ( me->userId == match->state.info.creatorUserId || ( MULTIPLAY::MATCHPARTICIPANT_INVITED != me->status && wanted != me->status ) )
+    if ( me->userId == match->state.info.m_creatorUserId || ( MULTIPLAY::MATCHPARTICIPANT_INVITED != me->status && wanted != me->status ) )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The player has answered already" );
         return true;
@@ -1105,7 +1105,7 @@ CEMailMatchProvider::Respond( const CORE::CString& matchId, const MULTIPLAY::CMa
         UpdateStatus( *match );
         match->state.lastActivity = GetNowMs();
         // the creator first, the other participants are told along
-        MailControl( *match, acceptance.accepted ? MAILKIND_ACCEPT : MAILKIND_DECLINE, acceptance, match->state.trustedRevision, "acceptance", CORE::CString::Empty, match->state.info.creatorUserId, true, false, true );
+        MailControl( *match, acceptance.accepted ? MAILKIND_ACCEPT : MAILKIND_DECLINE, acceptance, match->state.trustedRevision, "acceptance", CORE::CString::Empty, match->state.info.m_creatorUserId, true, false, true );
         SaveMatch( *match );
         AnnounceMatch( *match );
     }
@@ -1206,22 +1206,22 @@ CEMailMatchProvider::Submit( const CORE::CString& matchId, UInt32 expectedRevisi
         result.reason = "The turn is not signed by the player";
     }
     else
-    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.status )
+    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.m_status )
     {
         result.status = MULTIPLAY::MATCHOPERATION_REJECTED;
         result.reason = "The match was cancelled";
     }
     else
-    if ( trusted > 0 && MULTIPLAY::MATCHSTATUS_FORMING == match->state.info.status && !HasStarted( *match ) && IsForceStartCovering( *match, package ) )
+    if ( trusted > 0 && MULTIPLAY::MATCHSTATUS_FORMING == match->state.info.m_status && !HasStarted( *match ) && IsForceStartCovering( *match, package ) )
         proceed = true;             // the table decided to start with the computer in the seats of those who did not answer
     else
-    if ( trusted > 0 && MULTIPLAY::MATCHSTATUS_FORMING == match->state.info.status )
+    if ( trusted > 0 && MULTIPLAY::MATCHSTATUS_FORMING == match->state.info.m_status )
     {
         bool anyInvited = false, anyOther = false;
-        for ( size_t i=0; i<match->state.info.participants.size(); ++i )
+        for ( size_t i=0; i<match->state.info.m_participants.size(); ++i )
         {
-            anyInvited = anyInvited || MULTIPLAY::MATCHPARTICIPANT_INVITED == match->state.info.participants[ i ].status;
-            anyOther = anyOther || ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE == match->state.info.participants[ i ].status && match->state.info.participants[ i ].userId != m_identity.userId );
+            anyInvited = anyInvited || MULTIPLAY::MATCHPARTICIPANT_INVITED == match->state.info.m_participants[ i ].status;
+            anyOther = anyOther || ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE == match->state.info.m_participants[ i ].status && match->state.info.m_participants[ i ].userId != m_identity.userId );
         }
         if ( anyInvited || !anyOther )
         {
@@ -1304,7 +1304,7 @@ CEMailMatchProvider::Resign( const CORE::CString& matchId, CORE::CFutureResult& 
     }
     MULTIPLAY::CMatchParticipant* me = match->state.info.FindParticipant( m_identity.userId );
     if ( GUCEF_NULL == me || ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE != me->status && MULTIPLAY::MATCHPARTICIPANT_INVITED != me->status && MULTIPLAY::MATCHPARTICIPANT_SPECTATOR != me->status ) ||
-         MULTIPLAY::MATCHSTATUS_FINISHED == match->state.info.status || MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.status )
+         MULTIPLAY::MATCHSTATUS_FINISHED == match->state.info.m_status || MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.m_status )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The player cannot leave this match now" );
         return true;
@@ -1352,7 +1352,7 @@ CEMailMatchProvider::Nudge( const CORE::CString& matchId, const CORE::CString& u
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The player cannot be reminded" );
         return true;
     }
-    if ( !match->hasTrusted || MULTIPLAY::MATCHSTATUS_ACTIVE != match->state.info.status || !match->trustedPreview.IsCurrent( userId ) )
+    if ( !match->hasTrusted || MULTIPLAY::MATCHSTATUS_ACTIVE != match->state.info.m_status || !match->trustedPreview.IsCurrent( userId ) )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "It is not the turn of that player" );
         return true;
@@ -1422,7 +1422,7 @@ void
 CEMailMatchProvider::ReportLobbyDecision( const SMatch& match, const MULTIPLAY::CMatchProposal& proposal )
 {GUCEF_TRACE;
 
-    const CORE::CString& matchId = match.state.info.matchId;
+    const CORE::CString& matchId = match.state.info.m_matchId;
     switch ( proposal.kind )
     {
         case MULTIPLAY::MATCHDECISION_CANCEL:
@@ -1493,14 +1493,14 @@ void
 CEMailMatchProvider::ApplyPassedCancels( SMatch& match )
 {GUCEF_TRACE;
 
-    if ( MULTIPLAY::MATCHDECISIONPOLICY_BOSS == match.state.info.decisionPolicy || HasStarted( match ) )
+    if ( MULTIPLAY::MATCHDECISIONPOLICY_BOSS == match.state.info.m_decisionPolicy || HasStarted( match ) )
         return;
-    for ( size_t i=0; i<match.state.proposals.size() && MULTIPLAY::MATCHSTATUS_CANCELLED != match.state.info.status; ++i )
+    for ( size_t i=0; i<match.state.proposals.size() && MULTIPLAY::MATCHSTATUS_CANCELLED != match.state.info.m_status; ++i )
     {
         if ( MULTIPLAY::MATCHDECISION_CANCEL != match.state.proposals[ i ].kind )
             continue;
         MULTIPLAY::CMatchDecisionEvidence evidence;
-        if ( !GetDecisionEvidence( match.state.info.matchId, match.state.proposals[ i ].proposalId, evidence ) )
+        if ( !GetDecisionEvidence( match.state.info.m_matchId, match.state.proposals[ i ].proposalId, evidence ) )
             continue;
         MULTIPLAY::CMatchDecisionResult tally;
         if ( !MULTIPLAY::CMatchDecisionVerifier::Evaluate( match.state.info, evidence, GetNowMs(), tally, false ) || !tally.valid || MULTIPLAY::MATCHVOTEOUTCOME_PASSED != tally.outcome )
@@ -1508,7 +1508,7 @@ CEMailMatchProvider::ApplyPassedCancels( SMatch& match )
         CORE::CString reason;
         if ( !ApplyEvidenceOutsideTurn( match, evidence, reason ) )
             continue;
-        m_outbox.RemoveUnconfirmed( match.state.info.matchId );
+        m_outbox.RemoveUnconfirmed( match.state.info.m_matchId );
         SaveMatch( match );
         AnnounceMatch( match );
         ReportLobbyDecision( match, evidence.proposal );
@@ -1528,7 +1528,7 @@ CEMailMatchProvider::DeclareSpectator( SMatch& match, const CORE::CString& code,
         return false;
     }
     MULTIPLAY::CMatchProposal statement;
-    statement.matchId = match.state.info.matchId;
+    statement.matchId = match.state.info.m_matchId;
     statement.kind = MULTIPLAY::MATCHDECISION_MOVE_TO_SPECTATOR;
     statement.targetUserId = m_identity.userId;
     statement.key = code;
@@ -1542,7 +1542,7 @@ CEMailMatchProvider::DeclareSpectator( SMatch& match, const CORE::CString& code,
     if ( !ApplyEvidenceOutsideTurn( match, statement, why ) )
         return false;
     // the creator first, everybody who takes part, was invited or watches is told; the mail stays until the others showed that it arrived
-    MailControl( match, MAILKIND_INCOMPATIBLE, statement, match.state.trustedRevision, "spectator", CORE::CString::Empty, match.state.info.creatorUserId, true, true, true );
+    MailControl( match, MAILKIND_INCOMPATIBLE, statement, match.state.trustedRevision, "spectator", CORE::CString::Empty, match.state.info.m_creatorUserId, true, true, true );
     SaveMatch( match );
     AnnounceMatch( match );
     ReportLobbyDecision( match, statement );
@@ -1645,12 +1645,12 @@ CEMailMatchProvider::Cancel( const CORE::CString& matchId, CORE::CFutureResult& 
     SMatch* match = FindMatch( matchId );
     if ( GUCEF_NULL == match )
         return CancelDraft( matchId, future );
-    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.status )
+    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.m_status )
     {
         Succeed( future, matchId, GUCEF_NULL );
         return true;
     }
-    if ( MULTIPLAY::MATCHDECISIONPOLICY_BOSS != match->state.info.decisionPolicy )
+    if ( MULTIPLAY::MATCHDECISIONPOLICY_BOSS != match->state.info.m_decisionPolicy )
     {
         // as in a lobby that is decided by vote: nobody closes it alone, the creator included; the players who accepted vote on a proposal (Propose)
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "This match is decided by vote: propose to cancel it and the players who accepted vote on it" );
@@ -1692,7 +1692,7 @@ CEMailMatchProvider::HandleCancel( const CORE::CString& matchId, const void* dat
     if ( GUCEF_NULL != match )
     {
         CORE::CString reason;
-        if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.status )
+        if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.m_status )
             return;                 // the same again
         if ( !ApplyEvidenceOutsideTurn( *match, cancel, reason ) )
         {
@@ -1785,10 +1785,10 @@ CEMailMatchProvider::IsForceStartCovering( const SMatch& match, const MULTIPLAY:
             forced = forced || MULTIPLAY::MATCHDECISION_FORCE_START == evidence[ e ].proposal.kind;
     }
     bool anyInvited = false, anyOther = false;
-    for ( size_t i=0; i<after.participants.size(); ++i )
+    for ( size_t i=0; i<after.m_participants.size(); ++i )
     {
-        anyInvited = anyInvited || MULTIPLAY::MATCHPARTICIPANT_INVITED == after.participants[ i ].status;
-        anyOther = anyOther || ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE == after.participants[ i ].status && after.participants[ i ].userId != m_identity.userId );
+        anyInvited = anyInvited || MULTIPLAY::MATCHPARTICIPANT_INVITED == after.m_participants[ i ].status;
+        anyOther = anyOther || ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE == after.m_participants[ i ].status && after.m_participants[ i ].userId != m_identity.userId );
     }
     // the table itself decided to start with the computer in the seats of those who did not answer: that is enough, even when the only other player watches
     return !anyInvited && ( anyOther || forced );
@@ -1844,30 +1844,30 @@ CEMailMatchProvider::Rematch( const CORE::CString& matchId, CORE::CFutureResult&
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_NOT_FOUND, "The match is not known" );
         return true;
     }
-    if ( MULTIPLAY::MATCHSTATUS_FINISHED != old->state.info.status && MULTIPLAY::MATCHSTATUS_ABANDONED != old->state.info.status )
+    if ( MULTIPLAY::MATCHSTATUS_FINISHED != old->state.info.m_status && MULTIPLAY::MATCHSTATUS_ABANDONED != old->state.info.m_status )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "A match that is going on has no rematch" );
         return true;
     }
     // the same table and settings; the record is the player's, the others are invited again
     MULTIPLAY::CMatchInfo info = old->state.info;
-    info.matchId = MULTIPLAY::CMatchId::Generate();
-    info.creatorUserId = m_identity.userId;
-    info.status = MULTIPLAY::MATCHSTATUS_FORMING;
-    info.createdAt = GetNowMs();
-    info.backend = ProviderName;
-    for ( size_t i=0; i<info.participants.size(); ++i )
+    info.m_matchId = MULTIPLAY::CMatchId::Generate();
+    info.m_creatorUserId = m_identity.userId;
+    info.m_status = MULTIPLAY::MATCHSTATUS_FORMING;
+    info.m_createdAt = GetNowMs();
+    info.m_backend = ProviderName;
+    for ( size_t i=0; i<info.m_participants.size(); ++i )
     {
-        info.participants[ i ].status = info.participants[ i ].userId == m_identity.userId ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE : MULTIPLAY::MATCHPARTICIPANT_INVITED;
-        info.participants[ i ].outcome = MULTIPLAY::MATCHOUTCOME_NONE;
+        info.m_participants[ i ].status = info.m_participants[ i ].userId == m_identity.userId ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE : MULTIPLAY::MATCHPARTICIPANT_INVITED;
+        info.m_participants[ i ].outcome = MULTIPLAY::MATCHOUTCOME_NONE;
     }
     // a participant that the computer plays or that was dropped is a person again in the new match, with the contact of the record
     if ( old->state.hasRecord )
-        for ( size_t i=0; i<info.participants.size(); ++i )
+        for ( size_t i=0; i<info.m_participants.size(); ++i )
         {
-            const MULTIPLAY::CMatchParticipant* original = old->state.record.info.FindParticipant( info.participants[ i ].userId );
+            const MULTIPLAY::CMatchParticipant* original = old->state.record.info.FindParticipant( info.m_participants[ i ].userId );
             if ( GUCEF_NULL != original )
-                info.participants[ i ].contact = original->contact;
+                info.m_participants[ i ].contact = original->contact;
         }
     MULTIPLAY::CMatchRecord record( info );
     CORE::CString reason;
@@ -1883,9 +1883,9 @@ CEMailMatchProvider::Rematch( const CORE::CString& matchId, CORE::CFutureResult&
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "The invitation could not be made" );
         return true;
     }
-    for ( size_t i=0; i<match->state.info.participants.size(); ++i )
+    for ( size_t i=0; i<match->state.info.m_participants.size(); ++i )
     {
-        const MULTIPLAY::CMatchParticipant& participant = match->state.info.participants[ i ];
+        const MULTIPLAY::CMatchParticipant& participant = match->state.info.m_participants[ i ];
         COM::CEMailAddress address;
         if ( participant.userId == m_identity.userId || !GetContact( *match, participant.userId, address ) )
             continue;
@@ -1903,7 +1903,7 @@ CEMailMatchProvider::Rematch( const CORE::CString& matchId, CORE::CFutureResult&
     MULTIPLAY::CMatchPreview preview;
     MULTIPLAY::CMatchUpdate update;
     MakeUpdate( *match, update );
-    Succeed( future, match->state.info.matchId, &update.preview );
+    Succeed( future, match->state.info.m_matchId, &update.preview );
     return true;
 }
 
@@ -1929,7 +1929,7 @@ CEMailMatchProvider::Propose( const CORE::CString& matchId, const MULTIPLAY::CMa
     }
     // a participant's own statement has its own operation, so has a cancel that a boss decides alone (a cancel of a match decided by vote is a proposal like another);
     // a decision that cannot be valid is not sent to anybody
-    const bool cancelByVote = MULTIPLAY::MATCHDECISION_CANCEL == proposal.kind && MULTIPLAY::MATCHDECISIONPOLICY_BOSS != match->state.info.decisionPolicy;
+    const bool cancelByVote = MULTIPLAY::MATCHDECISION_CANCEL == proposal.kind && MULTIPLAY::MATCHDECISIONPOLICY_BOSS != match->state.info.m_decisionPolicy;
     if ( ( MULTIPLAY::MATCHDECISION_CANCEL == proposal.kind && !cancelByVote ) || ( MULTIPLAY::MATCHDECISION_MOVE_TO_SPECTATOR == proposal.kind && proposal.targetUserId == proposal.proposerUserId ) )
     {
         Reject( future, matchId, MULTIPLAY::MATCHOPERATION_REJECTED, "This decision is made with its own operation" );
@@ -2084,7 +2084,7 @@ CEMailMatchProvider::GetPreStartEvidence( const CORE::CString& matchId, GUCEF::v
 
     evidence.clear();
     const SMatch* match = FindMatch( matchId );
-    if ( GUCEF_NULL == match || HasStarted( *match ) || MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.status )
+    if ( GUCEF_NULL == match || HasStarted( *match ) || MULTIPLAY::MATCHSTATUS_CANCELLED == match->state.info.m_status )
         return false;
     const MULTIPLAY::CMatchInfo& info = match->state.info;
     for ( size_t i=0; i<match->state.proposals.size(); ++i )
@@ -2101,8 +2101,8 @@ CEMailMatchProvider::GetPreStartEvidence( const CORE::CString& matchId, GUCEF::v
         // is left out of the electorate (a third party cannot check that; the creator, who carries the evidence, does): a proposal made before somebody
         // accepted is made again
         bool applies = true;
-        for ( size_t p=0; p<info.participants.size() && applies; ++p )
-            if ( info.participants[ p ].IsEligibleVoter() && !proposal.voterUserIds.empty() && !proposal.IsInElectorate( info.participants[ p ].userId ) )
+        for ( size_t p=0; p<info.m_participants.size() && applies; ++p )
+            if ( info.m_participants[ p ].IsEligibleVoter() && !proposal.voterUserIds.empty() && !proposal.IsInElectorate( info.m_participants[ p ].userId ) )
                 applies = false;
         if ( MULTIPLAY::MATCHDECISION_FORCE_START == proposal.kind )
         {
@@ -2197,7 +2197,7 @@ CEMailMatchProvider::RequestMissing( SMatch& match, UInt32 fromRevision, UInt32 
         GUCEF::map< UInt32, Int64 >::const_iterator last = match.state.resendRequested.find( revision );
         if ( last != match.state.resendRequested.end() && now < (*last).second + (Int64) m_settings.resendRequestIntervalMs )
             continue;
-        RequestResend( match.state.info.matchId, revision, wantText );
+        RequestResend( match.state.info.m_matchId, revision, wantText );
         ++asked;
     }
 }
@@ -2318,7 +2318,7 @@ CEMailMatchProvider::Refuse( SMatch& match, const MULTIPLAY::CMatchPreview& prev
     }
     SaveMatch( match );
     GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "MailMatchProvider: A turn of revision " << preview.revision << " was not applied (" << code << ")" );
-    Notice( PackageRefusedEvent, match.state.info.matchId, preview.revision, code, reason, preview.GetIssuerUserId() );
+    Notice( PackageRefusedEvent, match.state.info.m_matchId, preview.revision, code, reason, preview.GetIssuerUserId() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2329,7 +2329,7 @@ CEMailMatchProvider::NoteSignOfLife( SMatch& match, const CORE::CString& userId,
 
     const MULTIPLAY::CMatchParticipant* participant = match.state.info.FindParticipant( userId );
     if ( GUCEF_NULL != participant && !participant->contact.IsNULLOrEmpty() )
-        m_outbox.Acknowledge( match.state.info.matchId, participant->contact, revision, true );
+        m_outbox.Acknowledge( match.state.info.m_matchId, participant->contact, revision, true );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2403,7 +2403,7 @@ CEMailMatchProvider::ApplyTurn( SMatch& match, const MULTIPLAY::CMatchPreview& p
     const MULTIPLAY::CMatchPreview* trusted = match.hasTrusted ? &match.trustedPreview : GUCEF_NULL;
     const MULTIPLAY::CMatchPackage* trustedPackage = match.hasTrusted ? &match.trustedPackage : GUCEF_NULL;
     CORE::CString why;
-    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match.state.info.status )
+    if ( MULTIPLAY::MATCHSTATUS_CANCELLED == match.state.info.m_status )
     {
         reason = "The match was cancelled";
         if ( !isLocal )
@@ -2555,7 +2555,7 @@ CEMailMatchProvider::KeepPending( SMatch& match, UInt32 revision, const CORE::CS
         return;
     if ( pending >= m_settings.maxPendingPackages )
     {
-        MailProblem( match.state.info.matchId, revision, "PENDING_FULL", "Too many turns wait for an earlier one; this one is dropped and can be asked for again" );
+        MailProblem( match.state.info.m_matchId, revision, "PENDING_FULL", "Too many turns wait for an earlier one; this one is dropped and can be asked for again" );
         return;
     }
     CEMailFiles::WriteAtomic( CORE::CombinePath( match.directory, name ), container.GetConstBufferPtr(), container.GetDataSize() );
@@ -2647,7 +2647,7 @@ CEMailMatchProvider::ApplyIncoming( SMatch& match, const MULTIPLAY::CMatchContai
                 match.state.equivocations.push_back( proof );
                 reason = "The same participant signed two different turns for one revision";
                 SaveMatch( match );
-                Notice( EquivocationDetectedEvent, match.state.info.matchId, revision, "EQUIVOCATION", reason, signer->userId );
+                Notice( EquivocationDetectedEvent, match.state.info.m_matchId, revision, "EQUIVOCATION", reason, signer->userId );
                 Refuse( match, preview, package, GUCEF_NULL, 0, "EQUIVOCATION", reason );
             }
             return false;
@@ -2932,7 +2932,7 @@ CEMailMatchProvider::HandleInvite( const CEMailInboxMessage& mail )
         return;
     MULTIPLAY::CMatchRecord record;
     CORE::CString reason;
-    if ( !CEMailMatchCodec::DeserializeFromBytes( recordBytes.GetConstBufferPtr(), recordBytes.GetDataSize(), record, m_settings.maxControlBytes ) || !record.Verify( reason ) || record.info.matchId != mail.incoming.matchId )
+    if ( !CEMailMatchCodec::DeserializeFromBytes( recordBytes.GetConstBufferPtr(), recordBytes.GetDataSize(), record, m_settings.maxControlBytes ) || !record.Verify( reason ) || record.info.m_matchId != mail.incoming.matchId )
     {
         MailProblem( mail.incoming.matchId, 0, "BAD_RECORD", "An invitation does not have a valid signed record" );
         return;
@@ -2943,7 +2943,7 @@ CEMailMatchProvider::HandleInvite( const CEMailInboxMessage& mail )
         MailProblem( mail.incoming.matchId, 0, "NOT_FOR_ME", "An invitation is for somebody else" );
         return;
     }
-    SMatch* match = FindMatch( record.info.matchId );
+    SMatch* match = FindMatch( record.info.m_matchId );
     if ( GUCEF_NULL == match )
     {
         match = AddMatch( record );
@@ -2959,14 +2959,14 @@ CEMailMatchProvider::HandleInvite( const CEMailInboxMessage& mail )
     // the first turn that comes with the invitation
     CORE::CDynamicBuffer container;
     if ( ReadFirstTurn( mail, container ) )
-        ProcessContainer( container.GetConstBufferPtr(), container.GetDataSize(), record.info.matchId, mail.incoming.fromAddress, reason );
-    match = FindMatch( record.info.matchId );
+        ProcessContainer( container.GetConstBufferPtr(), container.GetDataSize(), record.info.m_matchId, mail.incoming.fromAddress, reason );
+    match = FindMatch( record.info.m_matchId );
     if ( GUCEF_NULL != match )
     {
         AnnounceMatch( *match );
         TryJoinIntroduced( *match, mail );
     }
-    ProcessOrphans( record.info.matchId );
+    ProcessOrphans( record.info.m_matchId );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -3091,7 +3091,7 @@ CEMailMatchProvider::HandleBlob( TMailMatchKind kind, const CORE::CString& match
         }
         MULTIPLAY::CMatchParticipant* participant = match->state.info.FindParticipant( acceptance.userId );
         const MULTIPLAY::TMatchParticipantStatus wanted = acceptance.accepted ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE : MULTIPLAY::MATCHPARTICIPANT_DECLINED;
-        if ( GUCEF_NULL == participant || participant->userId == match->state.info.creatorUserId )
+        if ( GUCEF_NULL == participant || participant->userId == match->state.info.m_creatorUserId )
             return;
         // the first answer is the answer
         if ( MULTIPLAY::MATCHPARTICIPANT_INVITED == participant->status )
@@ -3159,7 +3159,7 @@ CEMailMatchProvider::HandleBlob( TMailMatchKind kind, const CORE::CString& match
         // a proposal that names its electorate is made by one of its voters, one without by a participant who votes now
         if ( proposal.voterUserIds.empty() ? MULTIPLAY::MATCHPARTICIPANT_ACTIVE != proposer->status : !proposal.IsInElectorate( proposal.proposerUserId ) )
             return;
-        if ( MULTIPLAY::MATCHDECISION_CANCEL == proposal.kind && MULTIPLAY::MATCHDECISIONPOLICY_BOSS == match->state.info.decisionPolicy )
+        if ( MULTIPLAY::MATCHDECISION_CANCEL == proposal.kind && MULTIPLAY::MATCHDECISIONPOLICY_BOSS == match->state.info.m_decisionPolicy )
             return;         // a cancel that a boss decides alone comes as a cancel
         {
             MULTIPLAY::CMatchDecisionEvidence candidate;
@@ -3254,13 +3254,13 @@ CEMailMatchProvider::MakeDraftInfo( const CEMailIntroDraft& draft, MULTIPLAY::CM
 {GUCEF_TRACE;
 
     info = MULTIPLAY::CMatchInfo();
-    info.matchId = draft.matchId;
-    info.title = draft.title;
-    info.backend = ProviderName;
-    info.mode = MULTIPLAY::MATCHMODE_ASYNC;
-    info.status = MULTIPLAY::MATCHSTATUS_INITIALIZING;
-    info.creatorUserId = m_identity.userId;
-    info.createdAt = draft.createdAt;
+    info.m_matchId = draft.matchId;
+    info.m_title = draft.title;
+    info.m_backend = ProviderName;
+    info.m_mode = MULTIPLAY::MATCHMODE_ASYNC;
+    info.m_status = MULTIPLAY::MATCHSTATUS_INITIALIZING;
+    info.m_creatorUserId = m_identity.userId;
+    info.m_createdAt = draft.createdAt;
     MULTIPLAY::CMatchParticipant me;
     me.userId = m_identity.userId;
     me.displayName = draft.creatorName;
@@ -3268,7 +3268,7 @@ CEMailMatchProvider::MakeDraftInfo( const CEMailIntroDraft& draft, MULTIPLAY::CM
     me.slot = 0;
     me.status = MULTIPLAY::MATCHPARTICIPANT_ACTIVE;
     me.contact = draft.creatorAddress;
-    info.participants.push_back( me );
+    info.m_participants.push_back( me );
     for ( GUCEF::map< CORE::CString, CORE::CString >::const_iterator s = draft.settings.begin(); s != draft.settings.end(); ++s )
         info.SetSetting( (*s).first, (*s).second );
 }
@@ -3721,9 +3721,9 @@ CEMailMatchProvider::TryJoinIntroduced( SMatch& match, const CEMailInboxMessage&
 {GUCEF_TRACE;
 
     CEMailInboundIntro intro;
-    if ( !m_intros.FindInbound( match.state.info.matchId, intro ) )
+    if ( !m_intros.FindInbound( match.state.info.m_matchId, intro ) )
         return;
-    const CORE::CString matchId = match.state.info.matchId;
+    const CORE::CString matchId = match.state.info.m_matchId;
     bool join = m_settings.autoJoinIntroduced && CEMailInboundIntro::STATUS_ACCEPTED == intro.status && match.state.hasRecord;
     if ( join )
     {
@@ -3731,11 +3731,11 @@ CEMailMatchProvider::TryJoinIntroduced( SMatch& match, const CEMailInboxMessage&
         const MULTIPLAY::CMatchInfo& info = match.state.record.info;
         const MULTIPLAY::CMatchParticipant* me = info.FindParticipant( m_identity.userId );
         GUCEF::vector< CORE::CString > addresses;
-        for ( size_t i=0; i<info.participants.size(); ++i )
-            addresses.push_back( info.participants[ i ].contact );
-        const MULTIPLAY::CMatchParticipant* creator = info.FindParticipant( info.creatorUserId );
+        for ( size_t i=0; i<info.m_participants.size(); ++i )
+            addresses.push_back( info.m_participants[ i ].contact );
+        const MULTIPLAY::CMatchParticipant* creator = info.FindParticipant( info.m_creatorUserId );
         join = GUCEF_NULL != me && GUCEF_NULL != creator && MULTIPLAY::MATCHPARTICIPANT_INVITED == me->status && creator->publicKey.Lowercase() == intro.request.creatorPublicKey.Lowercase() &&
-               me->publicKey.Lowercase() == m_identity.publicKey.Lowercase() && m_intros.IsTableAnnounced( matchId, addresses, info.settings, m_settings.seatsSettingKey ) &&
+               me->publicKey.Lowercase() == m_identity.publicKey.Lowercase() && m_intros.IsTableAnnounced( matchId, addresses, info.m_settings, m_settings.seatsSettingKey ) &&
                creator->contact.Lowercase() == mail.incoming.fromAddress.Lowercase();
     }
     m_intros.ForgetInbound( matchId );
@@ -3959,7 +3959,7 @@ CEMailMatchProvider::GetDraftTitle( const CORE::CString& matchId ) const
     if ( m_intros.FindInbound( matchId, intro ) )
         return intro.request.title;
     const SMatch* match = FindMatch( matchId );
-    return GUCEF_NULL != match ? match->state.info.title : CORE::CString();
+    return GUCEF_NULL != match ? match->state.info.m_title : CORE::CString();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -4472,7 +4472,7 @@ void
 CEMailMatchProvider::ImportDraftStatements( SMatch& match )
 {GUCEF_TRACE;
 
-    const MULTIPLAY::CMatchDraftBoard* board = FindBoard( match.state.info.matchId );
+    const MULTIPLAY::CMatchDraftBoard* board = FindBoard( match.state.info.m_matchId );
     if ( GUCEF_NULL == board )
         return;
     // the participants who chose to watch before the record existed: their own signed statements are decisions of the table, carried by the first turn
@@ -4492,15 +4492,15 @@ void
 CEMailMatchProvider::CheckRecordAgainstRoster( SMatch& match )
 {GUCEF_TRACE;
 
-    const MULTIPLAY::CMatchDraftBoard* board = FindBoard( match.state.info.matchId );
+    const MULTIPLAY::CMatchDraftBoard* board = FindBoard( match.state.info.m_matchId );
     MULTIPLAY::CMatchRoster roster;
     if ( GUCEF_NULL == board || !match.state.hasRecord || !board->GetRoster( roster ) )
         return;
     bool deviates = false;
     const MULTIPLAY::CMatchInfo& info = match.state.record.info;
-    for ( size_t i=0; i<info.participants.size(); ++i )
+    for ( size_t i=0; i<info.m_participants.size(); ++i )
     {
-        const MULTIPLAY::CMatchRosterEntry* entry = roster.FindEntry( info.participants[ i ].userId );
+        const MULTIPLAY::CMatchRosterEntry* entry = roster.FindEntry( info.m_participants[ i ].userId );
         if ( GUCEF_NULL == entry || ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE != entry->status && MULTIPLAY::MATCHPARTICIPANT_SPECTATOR != entry->status ) )
             deviates = true;
     }
@@ -4508,7 +4508,7 @@ CEMailMatchProvider::CheckRecordAgainstRoster( SMatch& match )
         if ( MULTIPLAY::MATCHPARTICIPANT_ACTIVE == roster.entries[ i ].status && GUCEF_NULL == info.FindParticipant( roster.entries[ i ].userId ) )
             deviates = true;
     if ( deviates )
-        Notice( RosterChangedEvent, info.matchId, roster.revision, "RECORD_DEVIATES", "The record of the game is not the table the host published last", info.creatorUserId );
+        Notice( RosterChangedEvent, info.m_matchId, roster.revision, "RECORD_DEVIATES", "The record of the game is not the table the host published last", info.m_creatorUserId );
 }
 
 /*-------------------------------------------------------------------------//

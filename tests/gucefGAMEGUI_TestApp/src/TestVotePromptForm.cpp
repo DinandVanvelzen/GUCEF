@@ -92,14 +92,14 @@ static MULTIPLAY::CLobbyVote
 MakeSettingVote( void )
 {
     MULTIPLAY::CLobbyVote vote;
-    vote.id = "vote-7";
-    vote.what = "setting";
-    vote.proposer = "bob-id";
-    vote.key = "speed";
-    vote.value = "4";
-    vote.yes = 1;
-    vote.no = 0;
-    vote.needed = 2;
+    vote.m_id = "vote-7";
+    vote.m_what = "setting";
+    vote.m_proposer = "bob-id";
+    vote.m_key = "speed";
+    vote.m_value = "4";
+    vote.m_yes = 1;
+    vote.m_no = 0;
+    vote.m_needed = 2;
     return vote;
 }
 
@@ -125,44 +125,44 @@ PerformVotePromptFormTests( void )
         ASSERT_FALSE( form.Cast( true ) );
 
         MULTIPLAY::CLobbyVote vote = MakeSettingVote();
-        vote.deadline = CORE::CDateTime::NowUTCDateTime();
-        vote.deadline.AddSeconds( 30 );
+        vote.m_deadline = CORE::CDateTime::NowUTCDateTime();
+        vote.m_deadline.AddSeconds( 30 );
         ASSERT_TRUE( form.Open( vote, "Bob" ) && form.IsOpen() && form.IsVisible() && context->IsModalRoot( form.GetRootWidget() ) );
         ASSERT_TRUE( "Bob proposes to change speed to 4" == form.GetWidget( "What" )->GetProperty( "Text" ) );
         ASSERT_TRUE( "Yes 1  No 0  (2 needed)" == form.GetWidget( "Tally" )->GetProperty( "Text" ) );
         CORE::CString timeLeft = form.GetWidget( "TimeLeft" )->GetProperty( "Text" );
         ASSERT_TRUE( "Time left: 30 s" == timeLeft || "Time left: 29 s" == timeLeft );
-        ASSERT_TRUE( "vote-7" == form.GetVote().id );
+        ASSERT_TRUE( "vote-7" == form.GetVote().m_id );
 
         // yes
         ClickWidget( context, form.GetWidget( "Yes" ) );
         ASSERT_TRUE( 1 == recorder.casts && "vote-7" == recorder.voteId && recorder.yes && 1 == recorder.closes && !form.IsOpen() && !form.IsVisible() );
 
         // no
-        vote.id = "vote-8";
+        vote.m_id = "vote-8";
         ASSERT_TRUE( form.Open( vote, "Bob" ) );
         ClickWidget( context, form.GetWidget( "No" ) );
         ASSERT_TRUE( 2 == recorder.casts && "vote-8" == recorder.voteId && !recorder.yes && !form.IsOpen() );
 
         // Escape is no
-        vote.id = "vote-9";
+        vote.m_id = "vote-9";
         ASSERT_TRUE( form.Open( vote, "Bob" ) );
         PressKey( context, INPUT::KEYCODE_ESCAPE );
         ASSERT_TRUE( 3 == recorder.casts && "vote-9" == recorder.voteId && !recorder.yes && !form.IsOpen() && 3 == recorder.closes );
 
         // no deadline, no time left shown; a deadline that came: nought
-        vote.deadline = CORE::CDateTime();
+        vote.m_deadline = CORE::CDateTime();
         ASSERT_TRUE( form.Open( vote, "Bob" ) && form.GetWidget( "TimeLeft" )->GetProperty( "Text" ).IsNULLOrEmpty() );
-        vote.deadline = CORE::CDateTime::NowUTCDateTime();
+        vote.m_deadline = CORE::CDateTime::NowUTCDateTime();
         ASSERT_TRUE( form.Open( vote, "Bob" ) && "Time left: 0 s" == form.GetWidget( "TimeLeft" )->GetProperty( "Text" ) );
 
         // the time moves on with the frames of the context
-        vote.deadline = CORE::CDateTime::NowUTCDateTime();
-        vote.deadline.AddSeconds( 5 );
+        vote.m_deadline = CORE::CDateTime::NowUTCDateTime();
+        vote.m_deadline.AddSeconds( 5 );
         ASSERT_TRUE( form.Open( vote, "Bob" ) );
         timeLeft = form.GetWidget( "TimeLeft" )->GetProperty( "Text" );
-        vote.deadline = CORE::CDateTime::NowUTCDateTime();
-        vote.deadline.AddSeconds( 90 );
+        vote.m_deadline = CORE::CDateTime::NowUTCDateTime();
+        vote.m_deadline.AddSeconds( 90 );
         form.Open( vote, "Bob" );
         context->RenderFrame( 16 );
         ASSERT_TRUE( "Time left: 90 s" == form.GetWidget( "TimeLeft" )->GetProperty( "Text" ) || "Time left: 89 s" == form.GetWidget( "TimeLeft" )->GetProperty( "Text" ) );
@@ -181,22 +181,22 @@ PerformVotePromptFormTests( void )
         MULTIPLAY::CLobbyVote vote = MakeSettingVote();
         MULTIPLAY::CLobbySettingsSchema schema;
         MULTIPLAY::CLobbySettingDef speed;
-        speed.key = "speed";
-        speed.label = "Game speed";
+        speed.m_key = "speed";
+        speed.m_label = "Game speed";
         schema.AddSetting( speed );
         ASSERT_TRUE( "Bob proposes to change speed to 4" == GAMEGUI::CVotePromptForm::DescribeVote( vote, "Bob", GUCEF_NULL ) );
         ASSERT_TRUE( "Bob proposes to change Game speed to 4" == GAMEGUI::CVotePromptForm::DescribeVote( vote, "Bob", &schema ) );
-        vote.key = "unknown";
+        vote.m_key = "unknown";
         ASSERT_TRUE( "Bob proposes to change unknown to 4" == GAMEGUI::CVotePromptForm::DescribeVote( vote, "Bob", &schema ) );
-        vote.what = "start";
+        vote.m_what = "start";
         ASSERT_TRUE( "Bob proposes to start the game" == GAMEGUI::CVotePromptForm::DescribeVote( vote, "Bob", &schema ) );
-        vote.what = "cancel";
+        vote.m_what = "cancel";
         ASSERT_TRUE( "Bob proposes to cancel the game" == GAMEGUI::CVotePromptForm::DescribeVote( vote, "Bob", &schema ) );
-        vote.what = "teleport";
+        vote.m_what = "teleport";
         ASSERT_TRUE( "Bob proposes: teleport" == GAMEGUI::CVotePromptForm::DescribeVote( vote, "Bob", &schema ) );
-        vote.yes = 3;
-        vote.no = 2;
-        vote.needed = 4;
+        vote.m_yes = 3;
+        vote.m_no = 2;
+        vote.m_needed = 4;
         ASSERT_TRUE( "Yes 3  No 2  (4 needed)" == GAMEGUI::CVotePromptForm::DescribeTally( vote ) );
     }
     catch ( ... )
@@ -229,7 +229,7 @@ PerformVotePromptFormTests( void )
 
         // Bob asks for a faster game
         ASSERT_TRUE( fixture.bob->SetSetting( "speed", "4" ) );
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() );
         ASSERT_FALSE( bobPrompt.IsOpen() );                 // the one who proposes agrees already
         ASSERT_FALSE( davePrompt.IsOpen() );                // a spectator does not vote
         ASSERT_TRUE( carolPrompt.IsOpen() && carolPrompt.IsVisible() );
@@ -238,13 +238,13 @@ PerformVotePromptFormTests( void )
         ASSERT_TRUE( !carolPrompt.GetWidget( "TimeLeft" )->GetProperty( "Text" ).IsNULLOrEmpty() );
 
         // another vote moves the tally of the prompt
-        ASSERT_TRUE( fixture.alice->Vote( fixture.alice->GetState().activeVote.id, false ) );
+        ASSERT_TRUE( fixture.alice->Vote( fixture.alice->GetState().m_activeVote.m_id, false ) );
         ASSERT_TRUE( carolPrompt.IsOpen() && "Yes 1  No 1  (2 needed)" == carolPrompt.GetWidget( "Tally" )->GetProperty( "Text" ) );
 
         // Carol says yes with the button: the lobby has the vote, it passes, the setting changes
         ClickWidget( context, carolPrompt.GetWidget( "Yes" ) );
         ASSERT_TRUE( 1 == carolRecorder.casts && carolRecorder.yes && 1 == carolRecorder.closes && !carolPrompt.IsOpen() );
-        ASSERT_TRUE( !fixture.alice->GetState().activeVote.IsActive() && "4" == fixture.alice->GetState().GetSetting( "speed" ) );
+        ASSERT_TRUE( !fixture.alice->GetState().m_activeVote.IsActive() && "4" == fixture.alice->GetState().GetSetting( "speed" ) );
     }
     catch ( ... )
     {
@@ -271,11 +271,11 @@ PerformVotePromptFormTests( void )
         // answered through the lobby: the prompt goes, the vote runs on until the last player answers
         ASSERT_TRUE( fixture.bob->SetSetting( "speed", "4" ) );
         ASSERT_TRUE( carolPrompt.IsOpen() );
-        ASSERT_TRUE( fixture.carol->Vote( fixture.carol->GetState().activeVote.id, false ) );
+        ASSERT_TRUE( fixture.carol->Vote( fixture.carol->GetState().m_activeVote.m_id, false ) );
         ASSERT_TRUE( !carolPrompt.IsOpen() && 1 == carolRecorder.closes && 0 == carolRecorder.casts );
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() );
-        ASSERT_TRUE( fixture.alice->Vote( fixture.alice->GetState().activeVote.id, false ) );
-        ASSERT_TRUE( !fixture.alice->GetState().activeVote.IsActive() && "3" == fixture.alice->GetState().GetSetting( "speed" ) );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() );
+        ASSERT_TRUE( fixture.alice->Vote( fixture.alice->GetState().m_activeVote.m_id, false ) );
+        ASSERT_TRUE( !fixture.alice->GetState().m_activeVote.IsActive() && "3" == fixture.alice->GetState().GetSetting( "speed" ) );
 
         // a lobby with a vote that runs: the prompt opens when it gets the lobby
         ASSERT_TRUE( fixture.bob->SetSetting( "speed", "5" ) );
@@ -289,9 +289,9 @@ PerformVotePromptFormTests( void )
         ASSERT_TRUE( !lateComer.IsOpen() && lateComer.GetLobby().IsNULL() );
 
         // the vote ends by running out of time: the prompt goes
-        ASSERT_TRUE( fixture.alice->GetState().activeVote.IsActive() && carolPrompt.IsOpen() );
+        ASSERT_TRUE( fixture.alice->GetState().m_activeVote.IsActive() && carolPrompt.IsOpen() );
         PumpFor( 900 );
-        ASSERT_TRUE( !fixture.alice->GetState().activeVote.IsActive() && "3" == fixture.alice->GetState().GetSetting( "speed" ) );
+        ASSERT_TRUE( !fixture.alice->GetState().m_activeVote.IsActive() && "3" == fixture.alice->GetState().GetSetting( "speed" ) );
         ASSERT_TRUE( !carolPrompt.IsOpen() && 2 == carolRecorder.closes );
     }
     catch ( ... )

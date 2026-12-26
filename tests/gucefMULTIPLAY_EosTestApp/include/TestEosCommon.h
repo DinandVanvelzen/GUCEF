@@ -286,7 +286,7 @@ class CMemberCount : public CCondition
     GUCEF::MULTIPLAY::CILobbyPtr lobby;
     size_t count;
     CMemberCount( GUCEF::MULTIPLAY::CILobbyPtr l, size_t c ) : lobby( l ), count( c ) {}
-    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return lobby->GetState().members.size() == count; }
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return lobby->GetState().m_members.size() == count; }
 };
 
 /** Waits until a setting of a lobby has a value */
@@ -307,7 +307,7 @@ class CPhaseIs : public CCondition
     GUCEF::MULTIPLAY::CILobbyPtr lobby;
     GUCEF::MULTIPLAY::TLobbyPhase phase;
     CPhaseIs( GUCEF::MULTIPLAY::CILobbyPtr l, GUCEF::MULTIPLAY::TLobbyPhase p ) : lobby( l ), phase( p ) {}
-    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return lobby->GetState().phase == phase; }
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return lobby->GetState().m_phase == phase; }
 };
 
 /** Waits until a member is ready in the view of a lobby */
@@ -321,7 +321,7 @@ class CMemberReady : public CCondition
     virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE
     {
         const GUCEF::MULTIPLAY::CLobbyMember* member = lobby->GetState().FindMember( memberId );
-        return GUCEF_NULL != member && member->ready == ready;
+        return GUCEF_NULL != member && member->m_ready == ready;
     }
 };
 
@@ -332,7 +332,7 @@ class CBossIs : public CCondition
     GUCEF::MULTIPLAY::CILobbyPtr lobby;
     GUCEF::CORE::CString bossId;
     CBossIs( GUCEF::MULTIPLAY::CILobbyPtr l, const GUCEF::CORE::CString& b ) : lobby( l ), bossId( b ) {}
-    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return lobby->GetState().bossId == bossId; }
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE { return lobby->GetState().m_bossId == bossId; }
 };
 
 /*-------------------------------------------------------------------------*/

@@ -134,7 +134,7 @@ CGucefLobbyServerApp::LoadConfig( const CORE::CDataNode& tree )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GucefLobbyServerApp: The settings are not valid" );
         return false;
     }
-    if ( settings.node.listenEndpoints.IsEmpty() )
+    if ( settings.m_node.m_listenEndpoints.IsEmpty() )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "GucefLobbyServerApp: The settings name no endpoints to listen on" );
         return false;

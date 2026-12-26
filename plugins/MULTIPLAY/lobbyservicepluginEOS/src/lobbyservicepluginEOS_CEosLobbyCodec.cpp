@@ -831,27 +831,27 @@ CEosLobbyCodec::MakeListing( const SEosLobbyDetails& details, const CEosLobbyLim
         return false;
 
     MULTIPLAY::CGameListingEntry entry;
-    entry.listingId = details.lobbyId;
-    entry.kind = MULTIPLAY::LOBBYPHASE_IN_GAME == summary.phase ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY;
-    entry.name = summary.name;
-    entry.gameId = summary.gameId;
-    entry.gameVersion = summary.gameVersion;
-    entry.maxPlayers = summary.maxPlayers;
-    entry.players = summary.players > summary.maxPlayers ? summary.maxPlayers : summary.players;
-    entry.spectators = summary.spectators;
-    entry.passworded = summary.passworded;
-    entry.hostName = summary.hostName;
-    entry.endpoints.push_back( "eos-p2p://" + details.ownerPuid + "/" + MakeSocketName( "gg", details.lobbyId ) );
-    entry.backendName = "eos";
-    entry.pingMs = -1;
-    entry.lastSeen = CORE::CDateTime::NowUTCDateTime();
-    entry.extra.SetAllowMultipleValues( false );
-    entry.extra.Set( "lobbyService", CORE::CString( "eos" ) );
-    entry.extra.Set( "ownerPuid", details.ownerPuid );
-    entry.extra.Set( "bucket", details.bucketId );
-    entry.extra.Set( "revision", summary.revision );
-    entry.extra.Set( "socket", MakeSocketName( "gg", details.lobbyId ) );
-    entry.extra.Set( "allowRelayOnly", CORE::ToString( summary.allowRelayOnly ) );
+    entry.m_listingId = details.lobbyId;
+    entry.m_kind = MULTIPLAY::LOBBYPHASE_IN_GAME == summary.phase ? MULTIPLAY::CGameListingEntry::KIND_GAME_IN_PROGRESS : MULTIPLAY::CGameListingEntry::KIND_LOBBY;
+    entry.m_name = summary.name;
+    entry.m_gameId = summary.gameId;
+    entry.m_gameVersion = summary.gameVersion;
+    entry.m_maxPlayers = summary.maxPlayers;
+    entry.m_players = summary.players > summary.maxPlayers ? summary.maxPlayers : summary.players;
+    entry.m_spectators = summary.spectators;
+    entry.m_passworded = summary.passworded;
+    entry.m_hostName = summary.hostName;
+    entry.m_endpoints.push_back( "eos-p2p://" + details.ownerPuid + "/" + MakeSocketName( "gg", details.lobbyId ) );
+    entry.m_backendName = "eos";
+    entry.m_pingMs = -1;
+    entry.m_lastSeen = CORE::CDateTime::NowUTCDateTime();
+    entry.m_extra.SetAllowMultipleValues( false );
+    entry.m_extra.Set( "lobbyService", CORE::CString( "eos" ) );
+    entry.m_extra.Set( "ownerPuid", details.ownerPuid );
+    entry.m_extra.Set( "bucket", details.bucketId );
+    entry.m_extra.Set( "revision", summary.revision );
+    entry.m_extra.Set( "socket", MakeSocketName( "gg", details.lobbyId ) );
+    entry.m_extra.Set( "allowRelayOnly", CORE::ToString( summary.allowRelayOnly ) );
 
     // A summary of the settings, from the state when it holds up: the map and the mode are the ones the game names
     CORE::CDataNode stateTree;
@@ -862,11 +862,11 @@ CEosLobbyCodec::MakeListing( const SEosLobbyDetails& details, const CEosLobbyLim
         MULTIPLAY::CLobbyState state;
         if ( GUCEF_NULL != stateNode && state.Deserialize( *stateNode, CORE::CDataNodeSerializableSettings() ) )
         {
-            entry.mapName = SanitizeText( state.settings.GetValueAlways( "map" ).AsString( CORE::CString::Empty, true ), 64 );
-            entry.modeName = SanitizeText( state.settings.GetValueAlways( "mode" ).AsString( CORE::CString::Empty, true ), 64 );
-            UInt32 count = state.settings.GetKeyCount();
+            entry.m_mapName = SanitizeText( state.m_settings.GetValueAlways( "map" ).AsString( CORE::CString::Empty, true ), 64 );
+            entry.m_modeName = SanitizeText( state.m_settings.GetValueAlways( "mode" ).AsString( CORE::CString::Empty, true ), 64 );
+            UInt32 count = state.m_settings.GetKeyCount();
             for ( UInt32 i=0; i<count && i<16; ++i )
-                entry.extra.Set( "set." + SanitizeText( state.settings.GetKey( i ).AsString(), 32 ), SanitizeText( state.settings.GetValue( i ).AsString(), 64 ) );
+                entry.m_extra.Set( "set." + SanitizeText( state.m_settings.GetKey( i ).AsString(), 32 ), SanitizeText( state.m_settings.GetValue( i ).AsString(), 64 ) );
         }
     }
     listing = entry;

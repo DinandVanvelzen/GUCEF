@@ -154,14 +154,14 @@ static MULTIPLAY::CGameListingEntry
 MakeRow( const char* id, const char* name, MULTIPLAY::CGameListingEntry::TKind kind )
 {
     MULTIPLAY::CGameListingEntry row;
-    row.listingId = id;
-    row.name = name;
-    row.kind = kind;
-    row.players = 1;
-    row.maxPlayers = 3;
-    row.hostName = "Alice";
-    row.backendName = "fake";
-    row.extra.Set( MULTIPLAY::CGameListingEntry::ExtraStatusText, "Forming" );
+    row.m_listingId = id;
+    row.m_name = name;
+    row.m_kind = kind;
+    row.m_players = 1;
+    row.m_maxPlayers = 3;
+    row.m_hostName = "Alice";
+    row.m_backendName = "fake";
+    row.m_extra.Set( MULTIPLAY::CGameListingEntry::ExtraStatusText, "Forming" );
     return row;
 }
 
@@ -172,28 +172,28 @@ static MULTIPLAY::CAsyncLobbyView
 MakeView( const char* id )
 {
     MULTIPLAY::CAsyncLobbyView view;
-    view.state.lobbyId = id;
-    view.state.name = "Round one";
-    view.state.phase = MULTIPLAY::LOBBYPHASE_OPEN;
-    view.state.bossId = "me";
+    view.state.m_lobbyId = id;
+    view.state.m_name = "Round one";
+    view.state.m_phase = MULTIPLAY::LOBBYPHASE_OPEN;
+    view.state.m_bossId = "me";
     view.localMemberId = "me";
     const char* ids[ 3 ] = { "me", "bob", "carol" };
     const char* names[ 3 ] = { "Me", "Bob", "Carol" };
     for ( int i=0; i<3; ++i )
     {
         MULTIPLAY::CLobbyMember member;
-        member.id = ids[ i ];
-        member.name = names[ i ];
-        member.slot = i;
-        member.ready = i < 2;
-        member.statusText = i < 2 ? "Accepted" : "Invited";
-        view.state.members.push_back( member );
+        member.m_id = ids[ i ];
+        member.m_name = names[ i ];
+        member.m_slot = i;
+        member.m_ready = i < 2;
+        member.m_statusText = i < 2 ? "Accepted" : "Invited";
+        view.state.m_members.push_back( member );
         MULTIPLAY::CLobbySlot slot;
-        slot.index = (UInt32) i;
-        slot.team = (UInt32) i + 1;
-        slot.kind = MULTIPLAY::LOBBYSLOTKIND_HUMAN;
-        slot.memberId = ids[ i ];
-        view.state.slots.push_back( slot );
+        slot.m_index = (UInt32) i;
+        slot.m_team = (UInt32) i + 1;
+        slot.m_kind = MULTIPLAY::LOBBYSLOTKIND_HUMAN;
+        slot.m_memberId = ids[ i ];
+        view.state.m_slots.push_back( slot );
     }
     view.presentation.leaveText = "Cancel game";
     view.presentation.canLeave = true;
@@ -235,15 +235,15 @@ PerformAsyncLobbyTests( void )
             ASSERT_TRUE( provider.Start( filter ) && provider.IsActive() );
             ASSERT_TRUE( 2 == provider.GetListingCount() && 2 == recorder.added );
             MULTIPLAY::CGameListingEntry row;
-            ASSERT_TRUE( provider.GetListing( "a", row ) && "Alpha" == row.name && "Forming" == row.extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraStatusText ).AsString() );
+            ASSERT_TRUE( provider.GetListing( "a", row ) && "Alpha" == row.m_name && "Forming" == row.m_extra.GetValueAlways( MULTIPLAY::CGameListingEntry::ExtraStatusText ).AsString() );
 
             // a row changes, one goes, one comes
-            backend.rows[ 0 ].players = 2;
+            backend.rows[ 0 ].m_players = 2;
             backend.rows.erase( backend.rows.begin() + 1 );
             backend.rows.push_back( MakeRow( "c", "Gamma", MULTIPLAY::CGameListingEntry::KIND_LOBBY ) );
             backend.ChangeRows();
             ASSERT_TRUE( 2 == provider.GetListingCount() && 3 == recorder.added && 1 == recorder.updated && 1 == recorder.removed );
-            ASSERT_TRUE( provider.GetListing( "a", row ) && 2 == row.players );
+            ASSERT_TRUE( provider.GetListing( "a", row ) && 2 == row.m_players );
             ASSERT_FALSE( provider.GetListing( "b", row ) );
 
             // Refresh asks the backend
@@ -285,7 +285,7 @@ PerformAsyncLobbyTests( void )
             backend.ChangeRows();
             ASSERT_TRUE( 2 == browser.GetListingCount() );
             MULTIPLAY::CGameListingEntry row;
-            ASSERT_TRUE( browser.GetListing( "b", row ) && -1 == row.pingMs && "fake" == row.backendName );
+            ASSERT_TRUE( browser.GetListing( "b", row ) && -1 == row.m_pingMs && "fake" == row.m_backendName );
             browser.Stop();
         }
         catch ( ... )
@@ -321,13 +321,13 @@ PerformAsyncLobbyTests( void )
             // one row changes, one goes: still told, as one set
             const UInt32 before = browserEvents.settled;
             const UInt32 changesBefore = browserEvents.changes;
-            backend.rows[ 7 ].name = "Renamed";
+            backend.rows[ 7 ].m_name = "Renamed";
             backend.rows.erase( backend.rows.begin() + 8 );
             backend.ChangeRows();
             ASSERT_TRUE( 499 == browser.GetListingCount() );
             ASSERT_TRUE( browserEvents.settled == before + 1 && browserEvents.changes == changesBefore + 2 );
             MULTIPLAY::CGameListingEntry row;
-            ASSERT_TRUE( browser.GetListing( "row-7", row ) && "Renamed" == row.name );
+            ASSERT_TRUE( browser.GetListing( "row-7", row ) && "Renamed" == row.m_name );
             ASSERT_FALSE( browser.GetListing( "row-8", row ) );
             // nothing changed: nothing is told
             backend.ChangeRows();
@@ -347,7 +347,7 @@ PerformAsyncLobbyTests( void )
             MULTIPLAY::CAsyncLobbyService service( backend, "fake" );
             ASSERT_TRUE( "fake" == service.GetServiceName() && !service.IsConnected() );
             MULTIPLAY::CLobbyServiceCapabilities capabilities = service.GetCapabilities();
-            ASSERT_TRUE( capabilities.voting && !capabilities.relay && !capabilities.chat && !capabilities.matchmaking && !capabilities.inProgressSpectating );
+            ASSERT_TRUE( capabilities.m_voting && !capabilities.m_relay && !capabilities.m_chat && !capabilities.m_matchmaking && !capabilities.m_inProgressSpectating );
 
             MULTIPLAY::CPlayerIdentity identity;
             identity.userId = "me";
@@ -391,7 +391,7 @@ PerformAsyncLobbyTests( void )
             filter.kind = MULTIPLAY::CGameListingFilter::KINDFILTER_GAME_IN_PROGRESS;
             future = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
             ASSERT_TRUE( service.Browse( filter, future ) );
-            ASSERT_TRUE( MULTIPLAY::CGameListingList::TryGetFromFuture( future, list ) && 1 == list.listings.size() && "b" == list.listings[ 0 ].listingId );
+            ASSERT_TRUE( MULTIPLAY::CGameListingList::TryGetFromFuture( future, list ) && 1 == list.listings.size() && "b" == list.listings[ 0 ].m_listingId );
 
             // a service that is not connected browses nothing
             service.Disconnect();
@@ -415,22 +415,22 @@ PerformAsyncLobbyTests( void )
             ASSERT_TRUE( service.Connect( identity, future ) );
 
             MULTIPLAY::CLobbyCreateParams params;
-            params.name = "Round one";
-            params.maxPlayers = 3;
-            params.invitations.push_back( MULTIPLAY::CLobbyInvitation( "Bob", "bob@example.org" ) );
-            params.invitations.push_back( MULTIPLAY::CLobbyInvitation( "Carol", "carol@example.org", "abcd" ) );
+            params.m_name = "Round one";
+            params.m_maxPlayers = 3;
+            params.m_invitations.push_back( MULTIPLAY::CLobbyInvitation( "Bob", "bob@example.org" ) );
+            params.m_invitations.push_back( MULTIPLAY::CLobbyInvitation( "Carol", "carol@example.org", "abcd" ) );
             future = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
             ASSERT_TRUE( service.CreateLobby( params, future ) );
             MULTIPLAY::CILobbyPtr lobby;
             ASSERT_TRUE( MULTIPLAY::CILobbyService::TryGetLobbyFromFuture( future, lobby ) && !lobby.IsNULL() );
-            ASSERT_TRUE( "made-1" == lobby->GetState().lobbyId && "Me" == lobby->GetState().members[ 0 ].name && lobby->IsBoss() );
-            ASSERT_TRUE( 2 == backend.lastCreate.invitations.size() && "carol@example.org" == backend.lastCreate.invitations[ 1 ].contact && "abcd" == backend.lastCreate.invitations[ 1 ].code );
+            ASSERT_TRUE( "made-1" == lobby->GetState().m_lobbyId && "Me" == lobby->GetState().m_members[ 0 ].m_name && lobby->IsBoss() );
+            ASSERT_TRUE( 2 == backend.lastCreate.m_invitations.size() && "carol@example.org" == backend.lastCreate.m_invitations[ 1 ].m_contact && "abcd" == backend.lastCreate.m_invitations[ 1 ].m_code );
 
             // the invitations survive the data tree of the params
             CORE::CDataNode tree;
             ASSERT_TRUE( params.SaveConfig( tree ) );
             MULTIPLAY::CLobbyCreateParams loaded;
-            ASSERT_TRUE( loaded.LoadConfig( tree ) && params.invitations == loaded.invitations );
+            ASSERT_TRUE( loaded.LoadConfig( tree ) && params.m_invitations == loaded.m_invitations );
 
             backend.refusal = "The mailbox is not working";
             future = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
@@ -460,7 +460,7 @@ PerformAsyncLobbyTests( void )
             future = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
             ASSERT_TRUE( service.JoinLobby( "g1", CORE::CString::Empty, false, future ) );
             ASSERT_TRUE( MULTIPLAY::CILobbyService::TryGetLobbyFromFuture( future, first ) && !first.IsNULL() );
-            ASSERT_TRUE( "Round one" == first->GetState().name && 3 == first->GetState().members.size() && 0 == backend.calls.size() );
+            ASSERT_TRUE( "Round one" == first->GetState().m_name && 3 == first->GetState().m_members.size() && 0 == backend.calls.size() );
             future = CORE::CFutureResult( CORE::TASKSTATUS_UNDEFINED );
             ASSERT_TRUE( service.JoinLobby( "g1", CORE::CString::Empty, false, future ) );
             ASSERT_TRUE( MULTIPLAY::CILobbyService::TryGetLobbyFromFuture( future, second ) && first.GetPointerAlways() == second.GetPointerAlways() );
@@ -503,27 +503,27 @@ PerformAsyncLobbyTests( void )
             recorder.Watch( lobby );
 
             ASSERT_TRUE( "me" == lobby->GetLocalMemberId() && lobby->IsBoss() );
-            ASSERT_TRUE( "Accepted" == lobby->GetState().members[ 1 ].statusText && "Invited" == lobby->GetState().members[ 2 ].statusText );
+            ASSERT_TRUE( "Accepted" == lobby->GetState().m_members[ 1 ].m_statusText && "Invited" == lobby->GetState().m_members[ 2 ].m_statusText );
             MULTIPLAY::CLobbyPresentation presentation = lobby->GetPresentation();
             ASSERT_TRUE( "Cancel game" == presentation.leaveText && presentation.canKick && "Nobody can vote yet" == presentation.note );
 
             // Carol answers
             MULTIPLAY::CAsyncLobbyView view = MakeView( "g1" );
-            view.state.members[ 2 ].ready = true;
-            view.state.members[ 2 ].statusText = "Accepted";
+            view.state.m_members[ 2 ].m_ready = true;
+            view.state.m_members[ 2 ].m_statusText = "Accepted";
             view.presentation.note = "Everybody answered";
             backend.ChangeLobby( "g1", view );
-            ASSERT_TRUE( 1 == recorder.stateChanges && lobby->GetState().members[ 2 ].ready && "Everybody answered" == lobby->GetPresentation().note );
+            ASSERT_TRUE( 1 == recorder.stateChanges && lobby->GetState().m_members[ 2 ].m_ready && "Everybody answered" == lobby->GetPresentation().note );
 
             // a vote starts, then ends
-            view.state.activeVote.id = "v1";
-            view.state.activeVote.what = "forcestart";
-            view.state.activeVote.proposer = "bob";
-            view.state.activeVote.yes = 1;
-            view.state.activeVote.needed = 2;
+            view.state.m_activeVote.m_id = "v1";
+            view.state.m_activeVote.m_what = "forcestart";
+            view.state.m_activeVote.m_proposer = "bob";
+            view.state.m_activeVote.m_yes = 1;
+            view.state.m_activeVote.m_needed = 2;
             backend.ChangeLobby( "g1", view );
-            ASSERT_TRUE( 1 == recorder.votesStarted && "v1" == recorder.lastVote.id && 0 == recorder.votesEnded );
-            view.state.activeVote.Clear();
+            ASSERT_TRUE( 1 == recorder.votesStarted && "v1" == recorder.lastVote.m_id && 0 == recorder.votesEnded );
+            view.state.m_activeVote.Clear();
             view.lastVotePassed = true;
             backend.ChangeLobby( "g1", view );
             ASSERT_TRUE( 1 == recorder.votesEnded && recorder.lastVotePassed );
