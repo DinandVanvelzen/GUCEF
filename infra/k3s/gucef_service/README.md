@@ -99,6 +99,8 @@ A placeholder in a template takes the value of the key of the same name of the s
 
 ### Images from a registry
 
+`IMAGE_REGISTRY=auto` in the service file takes the image registry of the cluster (`infra/k3s/registry`) when it is installed: `build_image.sh` then pushes the image to it under its tag and as `latest` instead of importing it, and the manifests name `latest` with its digest (`gs_cluster_registry` in `scripts/lib.sh`), which the keeper of the registry rolls forward. `IMAGE_REGISTRY_TAG` in `service.env.local` pins the service to a tag or digest. Without the registry the imported image is used, which `build_image.sh` pins in containerd so that the kubelet does not remove it.
+
 Without `IMAGE_REGISTRY` in the service file the manifests use the imported image `docker.io/<IMAGE_NAME>:<IMAGE_TAG>` with `imagePullPolicy: Never`, as before. With `IMAGE_REGISTRY` (`HOST[:PORT][/PATH]`) they use `<IMAGE_REGISTRY>/<name>:<IMAGE_TAG>`, the name being `IMAGE_REGISTRY_NAME` or else the last path component of `IMAGE_NAME` (`gs_registry_image_name`, the same rule as `build_image.sh --registry`), with `imagePullPolicy: IfNotPresent`, in the service container and in the init container of `components/host-share`. An `IMAGE_TAG` of the form `sha256:<64 hex digits>` is a digest and is joined with `@` (one rule, `gs_image_ref` in `scripts/lib.sh`). Every node that may run the pod needs the registry in `/etc/rancher/k3s/registries.yaml` (`infra/k3s/forgejo/registry/setup-node.sh`); no pull Secret is used. The node selector stays where the claim of the data volume needs it.
 
 ## Storage

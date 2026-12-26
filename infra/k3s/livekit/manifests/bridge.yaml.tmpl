@@ -33,7 +33,7 @@ spec:
       containers:
         - name: bridge
           image: ${LIVEKIT_BRIDGE_IMAGE}
-          imagePullPolicy: Never
+          imagePullPolicy: ${LIVEKIT_BRIDGE_PULL_POLICY}
           args: ["--config", "/etc/lk-bridge/bridge.json"]
           envFrom:
             - secretRef:

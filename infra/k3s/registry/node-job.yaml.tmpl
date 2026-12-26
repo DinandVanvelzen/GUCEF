@@ -1,0 +1,58 @@
+# Gives an agent node the registry: runs forgejo/registry/setup-node.sh on the node itself (the namespaces of its init
+# process), which merges /etc/rancher/k3s/registries.yaml and restarts k3s-agent when the file changed. Rendered by
+# install.sh, which deletes the job when it is done.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: registry-node-${NODE_NAME}
+  namespace: registry
+spec:
+  backoffLimit: 2
+  activeDeadlineSeconds: 220
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      nodeSelector:
+        kubernetes.io/hostname: ${NODE_NAME}
+      tolerations:
+        - operator: Exists
+      hostPID: true
+      containers:
+        - name: setup
+          image: busybox:1.36
+          imagePullPolicy: IfNotPresent
+          command:
+            - /bin/sh
+            - -c
+            - |
+              set -eu
+              umask 077
+              trap 'rm -rf /host-run/gucef-registry-setup' EXIT
+              mkdir -p /host-run/gucef-registry-setup/forgejo/registry
+              cp /setup/setup-node.sh /host-run/gucef-registry-setup/forgejo/registry/
+              cp /pull/pull /host-run/gucef-registry-setup/token
+              nsenter -t 1 -m -u -i -n -p -- /bin/bash /run/gucef-registry-setup/forgejo/registry/setup-node.sh \
+                  ${SETUP_ARGS} --token-file /run/gucef-registry-setup/token
+          securityContext:
+            privileged: true
+          volumeMounts:
+            - name: host-run
+              mountPath: /host-run
+            - name: setup
+              mountPath: /setup
+            - name: pull
+              mountPath: /pull
+      volumes:
+        - name: host-run
+          hostPath:
+            path: /run
+        - name: setup
+          configMap:
+            name: registry-node-setup
+        - name: pull
+          secret:
+            secretName: registry-credentials
+            items:
+              - key: pull
+                path: pull

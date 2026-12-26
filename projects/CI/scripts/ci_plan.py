@@ -16,14 +16,25 @@ Inputs (environment):
   CI_PUSH_BRANCHES   comma separated branches that build on push (default master,main). A manual run
                      (workflow_dispatch) on another branch, such as a scratch snapshot, builds everything
                      selected unless CI_FORCE is 'false'.
+  CI_IMAGES          container images: names of images.json or 'all' build these, 'none' none. Empty: those that are
+                     missing from the registry or changed (ci_image_plan.py), on another branch than CI_PUSH_BRANCHES none
+  CI_IMAGES_ENABLED  'true' when the workflow has an images job
+  CI_IMAGE_REGISTRY, CI_IMAGE_REGISTRY_USER, CI_IMAGE_REGISTRY_TOKEN   the registry of the published images
+  CI_PACKAGES        packages: names of programs or 'all', 'none' for none. Empty: CI_PUBLISH_PACKAGES, on another branch
+                     than CI_PUSH_BRANCHES none
+  CI_PUBLISH_PACKAGES  the packages of every run of a published branch (repository variable)
+A manual run without inputs on a published branch is the same as the nightly run.
 Output: 'cells' (JSON list for strategy.matrix; every cell gets the fields of matrix.json plus 'products'
-(space separated) and 'mode') and 'any' (true/false), written to GITHUB_OUTPUT.
+(space separated) and 'mode'), 'any' (true/false), 'packages' (the value for CI_PACKAGES, empty when no cell changed or
+none are wanted) and 'images' (comma separated names, empty for none), written to GITHUB_OUTPUT.
 """
 import fnmatch
 import json
 import os
 import subprocess
 import sys
+
+import ci_image_plan
 
 
 def env_list(name):
@@ -69,6 +80,29 @@ def is_scratch_run():
         return False
     push_branches = env_list("CI_PUSH_BRANCHES") or ["master", "main"]
     return ref[len("refs/heads/"):] not in push_branches
+
+
+def plan_images(matrix_dir, files, force, scratch):
+    """The names of the images the run builds. Raises ValueError for an unknown name."""
+    if os.environ.get("CI_IMAGES_ENABLED", "") != "true":
+        return []
+    images = ci_image_plan.load_images(matrix_dir)
+    words = env_list("CI_IMAGES")
+    if words == ["none"] or (not words and scratch):
+        return []
+    if words:
+        selected = ci_image_plan.select_images(images, words)
+    elif force:
+        selected = images
+    else:
+        selected = ci_image_plan.due_images(images, ci_image_plan.registry_from_environment(), files, matrix_dir)
+    return [image["name"] for image in selected]
+
+
+def plan_packages(scratch):
+    """The value of CI_PACKAGES for the package jobs"""
+    words = env_list("CI_PACKAGES") or ([] if scratch else env_list("CI_PUBLISH_PACKAGES"))
+    return [] if words == ["none"] else words
 
 
 def fail(message):
@@ -164,8 +198,16 @@ def main():
     for c in cells:
         print("  %s: %d products" % (c["id"], len(c["products"].split())))
 
+    try:
+        images = plan_images(matrix_dir, files, force, scratch)
+    except ValueError as error:
+        return fail(str(error))
+    packages = plan_packages(scratch) if cells else []
+    print("packages: %s; images to build: %s" % (", ".join(packages) or "none", ", ".join(images) or "none"))
+
     out = os.environ.get("GITHUB_OUTPUT")
-    lines = ["cells=%s" % json.dumps(cells, separators=(",", ":")), "any=%s" % ("true" if cells else "false")]
+    lines = ["cells=%s" % json.dumps(cells, separators=(",", ":")), "any=%s" % ("true" if cells else "false"),
+             "packages=%s" % ",".join(packages), "images=%s" % ",".join(images)]
     if out:
         with open(out, "a", encoding="utf-8") as f:
             f.write("\n".join(lines) + "\n")

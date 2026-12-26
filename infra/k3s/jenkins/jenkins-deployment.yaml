@@ -34,12 +34,10 @@ spec:
               mountPath: /var/jenkins_home
       containers:
         - name: jenkins
-          # Reference our locally created image
-          image: vanvelzen/jenkins-server-base:latest
-
-          # if you created the image locally you can set the imagePullPolicy not to pull
-          # this is one way of avoiding the 'ErrImagePull' problem since k3s wont check its registries for the image
-          imagePullPolicy: Never
+          # setup.sh fills in what create_jenkins_server_image.sh prints: the image of the image registry with the policy
+          # IfNotPresent, or the imported image with Never
+          image: ${JENKINS_IMAGE}
+          imagePullPolicy: ${JENKINS_PULL_POLICY}
 
           resources:
             limits:

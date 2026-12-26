@@ -85,8 +85,8 @@ account of its own. It is the program of the IRC server (`../irc`) with the Matr
 - **Encrypted rooms cannot be read** by the bots: they have no encryption keys. Rooms made by this setup are not
   encrypted, and `MATRIX_DEFAULT_ENCRYPTION=off` (default) keeps the server from making encrypted rooms of new
   chats. A bot in an encrypted chat says so once. Encrypt what is only for people.
-- The image of the hub is made by `../irc/hub/build-image.sh` on the node the hub runs on and imported into its
-  containerd (run `./setup.sh` on that node); a hub that the CI deployed from the registry keeps its image.
+- The image of the hub comes from the image registry of the cluster (`../registry`). Without the registry
+  `../irc/hub/build-image.sh` makes it on the node the hub runs on and imports it (run `./setup.sh` on that node); a hub that the CI deployed from the registry keeps its image.
 
 ### Calling a bot
 

@@ -1,42 +1,54 @@
 #!/bin/bash
-# Builds and pushes the container images a CI run asked for (workflow input or repository variable). An image needs only
-# the packages of its own program: one that cannot be built does not hold back the others. Runs on the image runner (label of cihelpergen:Matrix:ImageRunnerLabel), the only runner with an
-# image builder. Nothing is compiled: every image installs the Debian package of its program, with the GUCEF packages it
-# depends on, that ci_deb.sh uploaded earlier in the run (infra/k3s/gucef_service/scripts/build_image.sh --deb) and is pushed to
-# <registry host>/<owner>/<registryName> under the tag sha-<first 12 characters of the commit>, plus scratch-<run id> when
-# the ref is not one of the push branches (a scratch snapshot) or candidate when it is (a published branch).
+# Builds and pushes the container images a CI run decided on (ci_plan.py). An image needs only the packages of its own
+# program: one that cannot be built does not hold back the others. Runs on the image runner (label of
+# cihelpergen:Matrix:ImageRunnerLabel), the only runner with an image builder. images.json says how an image is made
+# (kind, see ci_image_plan.py):
+#   deb         nothing is compiled: the image installs the Debian package of its program, with the GUCEF packages it
+#               depends on, that ci_deb.sh uploaded earlier in the run (infra/k3s/gucef_service/scripts/build_image.sh --deb)
+#   source      compiled in the development image, <registry>/github-gucef-dev-base-deb-amd64:latest (build_image.sh)
+#   dockerfile  a Dockerfile of its own
+# Every image is pushed as sha-<first 12 characters of the commit> with the label org.gucef.commit, and
+#   - from a published branch also as candidate and latest, to the image registry of the cluster (CI_IMAGE_REGISTRY), or to
+#     the container registry of the CI server when none is set. latest and candidate stay where they are when they are from
+#     a newer commit
+#   - from any other ref (a scratch snapshot) also as scratch-<run id>, to the container registry of the CI server
 # Environment:
 #   CI_IMAGES            comma separated image names of images.json, 'all' for every image; empty: nothing to do
 #   CI_RUN_ID            id of the CI run: tag scratch-<run id> and the report package version <run id>-images
 #   CI_SHA               commit of the run (default GITHUB_SHA)
 #   CI_REF               ref of the run, for example refs/heads/scratch/box-20261122T120000Z-abc1234 (default GITHUB_REF)
 #   CI_PUSH_BRANCHES     comma separated published branches (default master,main), the same list the planner uses
+#   CI_IMAGE_REGISTRY    host:port/path the images of published branches go to (repository variable, set by
+#                        infra/k3s/registry/install.sh), plain HTTP
+#   CI_IMAGE_REGISTRY_USER, CI_IMAGE_REGISTRY_TOKEN (or CI_IMAGE_REGISTRY_TOKEN_FILE)   its login
 #   CI_SERVER_URL        URL of the CI server; its host and port are the registry host when CI_REGISTRY_HOST is empty
-#   CI_REGISTRY_HOST     host:port of the container registry (default: from CI_SERVER_URL)
-#   CI_REGISTRY_OWNER    owner the images of published branches are pushed under (default ci)
+#   CI_REGISTRY_HOST     host:port of the container registry of the CI server (default: from CI_SERVER_URL)
+#   CI_REGISTRY_OWNER    owner of the packages of published branches, and of their images without CI_IMAGE_REGISTRY
+#                        (default ci)
 #   CI_SCRATCH_OWNER     owner the images of every other ref are pushed under, whose packages are deleted after a day
 #                        (infra/k3s/forgejo/package-retention); empty: CI_REGISTRY_OWNER
 #   CI_REGISTRY_USER     registry user of the token (default ci-bot)
 #   CI_REGISTRY_TOKEN    token of that user with write access to the packages of the owner (repository secret
-#                        CI_REGISTRY_TOKEN), or CI_REGISTRY_TOKEN_FILE: a file holding it. It reaches build_image.sh only as
-#                        REGISTRY_USER and REGISTRY_TOKEN_FILE (a file of this script, mode 0600, removed at the end)
+#                        CI_REGISTRY_TOKEN), or CI_REGISTRY_TOKEN_FILE: a file holding it. The tokens reach build_image.sh only
+#                        as REGISTRY_USER and REGISTRY_TOKEN_FILE (a file of this script, mode 0600, removed at the end)
 # Optional:
+#   CI_PROJECT_DIR       root of the project the images are of, when that is a subdir of the repository (GITHUB_WORKSPACE)
 #   CI_MATRIX_DIR        directory with images.json (default projects/CI/matrix)
 #   CI_PACKAGE_MANIFEST  the packages of each program, the output 'manifest' of the packages job (ci_deb.sh)
 #   CI_PACKAGE_BLOCKED   the failed tests that concern each program, its output 'blocked'. An image whose program is not
 #                        in the manifest for that reason gets the status 'blocked'
 #   CI_PUBLISH_FAILED_TESTS  true when the run publishes despite failed tests; the report says so
 #   CI_DEB_DISTRIBUTION  distribution of the apt feed the packages are in, the Debian release of the images
-#                        (default bookworm). The packages are downloaded from the owner the images are pushed under, with
-#                        the registry token, from CI_SERVER_URL
+#                        (default bookworm). The packages are downloaded from the owner of the ref, with CI_REGISTRY_TOKEN,
+#                        from CI_SERVER_URL
 #   CI_IMAGE_REPORT_DIR  root of the reports (default ci-report): <root>/images/images.json and <name>.log.gz
 #   CI_REPORT_UPLOAD_URL base URL of a Forgejo generic package registry, for example
 #                        http://forgejo:3000/api/packages/<owner>/generic; with CI_REPORT_TOKEN (or a file named by
 #                        CI_REPORT_TOKEN_FILE) the report and the logs are uploaded as package ci-reports, version
 #                        <run id>-images. Upload failures are warnings.
 #   CI_BUILD_IMAGE_SCRIPT for tests only: the script called instead of infra/k3s/gucef_service/scripts/build_image.sh
-# images.json (hand maintained): { "schema": 1, "images": [ { "name", "serviceEnv", "registryName", "builder" } ] };
-# registryName must be the last part of IMAGE_NAME in the service file, the name build_image.sh pushes.
+# registryName of images.json must be the last part of IMAGE_NAME in the service file. The image is pushed as
+# <registryName>-<format>-cxx<NN>-<arch> (ci_image_plan.py).
 # The host needs bash (the workflow step installs it when missing), python3, git and rsync (build_image.sh), curl (the
 # report upload) and gzip; the ones missing are installed with apk or apt-get when the job runs as root or has
 # password-less sudo. The builder client buildctl comes with the image runner; without it the script stops with a message.
@@ -46,12 +58,12 @@
 # of build_image.sh is filtered for the registry token before it reaches the job log and the stored log.
 
 set -u
-REPO_ROOT="${GITHUB_WORKSPACE:-$(pwd)}"
+REPO_ROOT="${CI_PROJECT_DIR:-${GITHUB_WORKSPACE:-$(pwd)}}"
 cd "${REPO_ROOT}" || exit 1
-source "$(dirname "${BASH_SOURCE[0]}")/ci_names.sh"
+SCRIPTS_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+source "${SCRIPTS_DIR}/ci_names.sh"
 MATRIX_DIR="${CI_MATRIX_DIR:-projects/CI/matrix}"
-IMAGES_FILE="${MATRIX_DIR}/images.json"
-BUILD_IMAGE_SCRIPT="${CI_BUILD_IMAGE_SCRIPT:-infra/k3s/gucef_service/scripts/build_image.sh}"
+BUILD_IMAGE_SCRIPT="${CI_BUILD_IMAGE_SCRIPT:-${SCRIPTS_DIR}/../../../infra/k3s/gucef_service/scripts/build_image.sh}"
 LOG_TAIL_LINES=200
 
 RUN_ID="${CI_RUN_ID:-local}"
@@ -117,6 +129,16 @@ elif [ -n "${CI_REGISTRY_TOKEN_FILE:-}" ] && [ -r "${CI_REGISTRY_TOKEN_FILE}" ];
     ( umask 077 && tr -d '\r\n' < "${CI_REGISTRY_TOKEN_FILE}" > "${TOKEN_FILE}" )
 fi
 unset CI_REGISTRY_TOKEN
+# the login of the image registry
+IMAGE_TOKEN_FILE=""
+if [ -n "${CI_IMAGE_REGISTRY_TOKEN:-}" ]; then
+    IMAGE_TOKEN_FILE="${SECRET_DIR}/image-registry-token"
+    ( umask 077 && printf '%s' "${CI_IMAGE_REGISTRY_TOKEN}" > "${IMAGE_TOKEN_FILE}" )
+elif [ -n "${CI_IMAGE_REGISTRY_TOKEN_FILE:-}" ] && [ -r "${CI_IMAGE_REGISTRY_TOKEN_FILE}" ]; then
+    IMAGE_TOKEN_FILE="${SECRET_DIR}/image-registry-token"
+    ( umask 077 && tr -d '\r\n' < "${CI_IMAGE_REGISTRY_TOKEN_FILE}" > "${IMAGE_TOKEN_FILE}" )
+fi
+unset CI_IMAGE_REGISTRY_TOKEN
 REPORT_TOKEN="${CI_REPORT_TOKEN:-}"
 if [ -z "${REPORT_TOKEN}" ] && [ -n "${CI_REPORT_TOKEN_FILE:-}" ] && [ -r "${CI_REPORT_TOKEN_FILE}" ]; then
     REPORT_TOKEN="$(tr -d '\r\n' < "${CI_REPORT_TOKEN_FILE}")"
@@ -154,9 +176,11 @@ if ${SCRATCH}; then
         PRECONDITION="${PRECONDITION:-the run id '${RUN_ID}' (CI_RUN_ID) cannot be part of a tag}"
     fi
 else
-    ALSO_TAGS+=( "candidate" )
+    ALSO_TAGS+=( "candidate" "latest" )
 fi
 ALSO_TAGS_TEXT="$(IFS=','; echo "${ALSO_TAGS[*]:-}")"
+# those of the image at hand
+IMAGE_TAGS=( "${ALSO_TAGS[@]}" )
 
 # ---------------------------------------------------------------------------
 # Registry
@@ -181,13 +205,23 @@ if ${SCRATCH} && [ -n "${CI_SCRATCH_OWNER:-}" ]; then
     [[ "${REGISTRY_OWNER}" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || PRECONDITION="${PRECONDITION:-the scratch owner '${REGISTRY_OWNER}' (CI_SCRATCH_OWNER) is not valid}"
 fi
 REGISTRY="${REGISTRY_HOST}/${REGISTRY_OWNER}"
+PUSH_USER="${REGISTRY_USER_NAME}"
+PUSH_TOKEN_FILE="${TOKEN_FILE}"
+PUSH_TOKEN_NAME="CI_REGISTRY_TOKEN"
+if ! ${SCRATCH} && [ -n "${CI_IMAGE_REGISTRY:-}" ]; then
+    REGISTRY="${CI_IMAGE_REGISTRY%/}"
+    PUSH_USER="${CI_IMAGE_REGISTRY_USER:-push}"
+    PUSH_TOKEN_FILE="${IMAGE_TOKEN_FILE}"
+    PUSH_TOKEN_NAME="CI_IMAGE_REGISTRY_TOKEN"
+    [[ "${REGISTRY}" =~ ^[a-z0-9.-]+(:[0-9]+)?(/[a-z0-9._-]+)+$ ]] || PRECONDITION="${PRECONDITION:-the image registry '${REGISTRY}' (CI_IMAGE_REGISTRY) is not host:port/path}"
+fi
 DISTRIBUTION="${CI_DEB_DISTRIBUTION:-bookworm}"
 SERVER_URL="${CI_SERVER_URL:-http://${REGISTRY_HOST}}"
-[ -n "${TOKEN_FILE}" ] || PRECONDITION="${PRECONDITION:-CI_REGISTRY_TOKEN is not set: nothing can be pushed (repository secret CI_REGISTRY_TOKEN)}"
+[ -n "${PUSH_TOKEN_FILE}" ] || PRECONDITION="${PRECONDITION:-${PUSH_TOKEN_NAME} is not set: nothing can be pushed (repository secret ${PUSH_TOKEN_NAME})}"
 
 echo "Images: ${CI_IMAGES}"
 echo "Commit ${COMMIT}, ref ${REF}, scratch=${SCRATCH}, run ${RUN_ID}"
-echo "Registry ${REGISTRY} as ${REGISTRY_USER_NAME}, tag ${TAG:-<none>}, also ${ALSO_TAGS_TEXT:-<none>}"
+echo "Registry ${REGISTRY} as ${PUSH_USER}, tag ${TAG:-<none>}, also ${ALSO_TAGS_TEXT:-<none>}"
 
 # ---------------------------------------------------------------------------
 # report and upload
@@ -231,21 +265,21 @@ with open(os.path.join(env["REPORT_DIR"], "images.json"), "w", encoding="utf-8")
 PY
 }
 
-# Copies stdin to stdout line by line with the registry token replaced by '***', in case a tool prints it
+# Copies stdin to stdout line by line with the registry tokens replaced by '***', in case a tool prints one
 redact_stream()
 {
-    REDACT_TOKEN_FILE="${TOKEN_FILE}" python3 -u -c '
+    REDACT_TOKEN_FILES="${TOKEN_FILE}:${IMAGE_TOKEN_FILE}" python3 -u -c '
 import os, sys
-secret = b""
-try:
-    with open(os.environ["REDACT_TOKEN_FILE"], "rb") as f:
-        secret = f.read().strip()
-except (OSError, KeyError):
-    pass
+secrets = []
+for path in os.environ["REDACT_TOKEN_FILES"].split(":"):
+    if path:
+        with open(path, "rb") as f:
+            secrets.append(f.read().strip())
 out = sys.stdout.buffer
 for line in sys.stdin.buffer:
-    if len(secret) >= 4:
-        line = line.replace(secret, b"***")
+    for secret in secrets:
+        if len(secret) >= 4:
+            line = line.replace(secret, b"***")
     out.write(line)
     out.flush()
 '
@@ -254,18 +288,16 @@ for line in sys.stdin.buffer:
 # Replaces the token values in a log file by '***', in case a tool printed one
 redact_log()
 {
-    REDACT_FILE="$1" REDACT_TOKEN_FILE="${TOKEN_FILE}" REDACT_REPORT_TOKEN="${REPORT_TOKEN}" python3 - <<'PY'
+    REDACT_FILE="$1" REDACT_TOKEN_FILES="${TOKEN_FILE}:${IMAGE_TOKEN_FILE}" REDACT_REPORT_TOKEN="${REPORT_TOKEN}" python3 - <<'PY'
 import os
 path = os.environ["REDACT_FILE"]
-secrets = []
-token_file = os.environ.get("REDACT_TOKEN_FILE", "")
-if token_file:
+secrets = [os.environ.get("REDACT_REPORT_TOKEN", "")]
+for token_file in os.environ["REDACT_TOKEN_FILES"].split(":"):
     try:
         with open(token_file, encoding="utf-8", errors="replace") as f:
             secrets.append(f.read().strip())
     except OSError:
         pass
-secrets.append(os.environ.get("REDACT_REPORT_TOKEN", ""))
 secrets = [s for s in secrets if len(s) >= 4]
 if secrets:
     with open(path, encoding="utf-8", errors="replace") as f:
@@ -310,7 +342,7 @@ record()
     touch "${log}"
     redact_log "${log}"
     gzip -c "${log}" > "${REPORT_DIR}/${name}.log.gz"
-    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${name}" "${registry_name}" "${TAG}" "${ALSO_TAGS_TEXT}" "${digest}" "${status}" "${secs}" "${blocked_by}" \
+    printf '%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "${name}" "${registry_name}" "${TAG}" "$(IFS=','; echo "${IMAGE_TAGS[*]:-}")" "${digest}" "${status}" "${secs}" "${blocked_by}" \
         >> "${WORK_DIR}/images.tsv"
 }
 
@@ -318,42 +350,17 @@ record()
 # The images to build
 # ---------------------------------------------------------------------------
 SELECTION="${WORK_DIR}/selection.tsv"
-IMAGES_FILE="${IMAGES_FILE}" CI_IMAGES="${CI_IMAGES}" python3 - > "${SELECTION}" <<'PY'
-import json, os, re, sys
-
-path = os.environ["IMAGES_FILE"]
+CI_MATRIX_DIR="${MATRIX_DIR}" python3 -I - "${SCRIPTS_DIR}" > "${SELECTION}" <<'PY'
+import json, os, sys
+sys.path.insert(0, sys.argv[1])
+import ci_image_plan as plan
 try:
-    with open(path, encoding="utf-8") as f:
-        data = json.load(f)
-except (OSError, ValueError) as e:
-    print("ERROR: cannot read %s: %s" % (path, e), file=sys.stderr)
-    sys.exit(2)
-if data.get("schema") != 1:
-    print("ERROR: %s: schema %r is not supported, expected 1" % (path, data.get("schema")), file=sys.stderr)
-    sys.exit(2)
-valid = re.compile(r"^[a-z0-9][a-z0-9._-]*$")
-known = []
-for image in data.get("images", []):
-    name = image.get("name", "")
-    registry_name = image.get("registryName", name)
-    service_env = image.get("serviceEnv", "")
-    builder = image.get("builder", "buildkit")
-    if not valid.match(name) or not valid.match(registry_name) or not service_env or "\t" in service_env or not valid.match(builder):
-        print("ERROR: %s: invalid entry %r" % (path, image), file=sys.stderr)
-        sys.exit(2)
-    known.append((name, service_env, registry_name, builder))
-names = [n.strip() for n in os.environ.get("CI_IMAGES", "").split(",") if n.strip()]
-if "all" in names:
-    selected = known
-else:
-    unknown = [n for n in names if n not in [k[0] for k in known]]
-    if unknown:
-        print("ERROR: unknown image(s): %s. Known images: %s (or all)"
-              % (", ".join(unknown), ", ".join(k[0] for k in known) or "none"), file=sys.stderr)
-        sys.exit(3)
-    selected = [k for k in known if k[0] in names]
-for entry in selected:
-    print("\t".join(entry))
+    words = [w.strip() for w in os.environ["CI_IMAGES"].split(",") if w.strip()]
+    images = plan.select_images(plan.load_images(os.environ["CI_MATRIX_DIR"]), words)
+except (OSError, ValueError) as error:
+    sys.exit("ERROR: %s" % error)
+for image in images:
+    print("\t".join([image["name"], image["kind"], image.get("serviceEnv", "-"), image["repository"], image["builder"], image["registryName"], json.dumps(image)]))
 PY
 rc=$?
 if [ ${rc} -ne 0 ]; then
@@ -366,7 +373,7 @@ mapfile -t ENTRIES < "${SELECTION}"
 # Preconditions that fail every image alike
 if [ -z "${PRECONDITION}" ]; then
     for entry in "${ENTRIES[@]}"; do
-        IFS=$'\t' read -r name service_env registry_name builder <<< "${entry}"
+        IFS=$'\t' read -r name kind service_env registry_name builder plain_name entry_json <<< "${entry}"
         if [ "${builder}" = "buildkit" ] && ! command -v buildctl >/dev/null; then
             PRECONDITION="buildctl is not installed on this runner: images are built only on the image runner, whose init container provides the builder client (runner label of cihelpergen:Matrix:ImageRunnerLabel)"
             break
@@ -377,7 +384,7 @@ fi
 if [ -n "${PRECONDITION}" ]; then
     echo "ERROR: ${PRECONDITION}"
     for entry in "${ENTRIES[@]}"; do
-        IFS=$'\t' read -r name service_env registry_name builder <<< "${entry}"
+        IFS=$'\t' read -r name kind service_env registry_name builder plain_name entry_json <<< "${entry}"
         echo "Not built: ${PRECONDITION}" > "${WORK_DIR}/${name}.log"
         record "${name}" "${registry_name}" "failed" 0 ""
     done
@@ -428,10 +435,72 @@ PY
 }
 
 # ---------------------------------------------------------------------------
+# build_dockerfile <images.json entry> <repository> <digest file>: builds an image of the kind 'dockerfile' and pushes it
+# as ${TAG} and IMAGE_TAGS
+# ---------------------------------------------------------------------------
+build_dockerfile()
+{
+    ENTRY="$1" REPOSITORY="$2" DIGEST_OUT="$3" PUSH_USER="${PUSH_USER}" PUSH_TOKEN_FILE="${PUSH_TOKEN_FILE}" \
+    TAGS="${TAG} ${IMAGE_TAGS[*]:-}" COMMIT="${COMMIT}" WORK="${SECRET_DIR}" python3 -I - <<'PY'
+import base64, hashlib, json, os, re, subprocess, sys, urllib.error, urllib.request
+
+env = os.environ
+entry, repository = json.loads(env["ENTRY"]), env["REPOSITORY"]
+host, _, path = repository.partition("/")
+with open(env["PUSH_TOKEN_FILE"], encoding="utf-8") as f:
+    auth = base64.b64encode(("%s:%s" % (env["PUSH_USER"], f.read().strip())).encode()).decode()
+docker_config = os.path.join(env["WORK"], "dockerfile-auth")
+os.makedirs(docker_config, mode=0o700, exist_ok=True)
+with open(os.open(os.path.join(docker_config, "config.json"), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w") as f:
+    json.dump({"auths": {host: {"auth": auth}}}, f)
+metadata = os.path.join(env["WORK"], "dockerfile-metadata.json")
+
+def build(source, build_args, names):
+    command = ["buildctl", "build", "--progress=plain", "--frontend", "dockerfile.v0"] + source
+    for key, value in sorted(build_args.items()):
+        command += ["--opt", "build-arg:%s=%s" % (key, value)]
+    command += ["--opt", "label:org.gucef.commit=" + env["COMMIT"], "--opt", "label:org.opencontainers.image.revision=" + env["COMMIT"],
+                "--output", 'type=image,"name=%s",push=true,registry.insecure=true' % ",".join(names), "--metadata-file", metadata]
+    print(" ".join(command), flush=True)
+    if subprocess.run(command, env=dict(env, DOCKER_CONFIG=docker_config)).returncode != 0:
+        sys.exit("the build failed")
+
+def exists(name, tag):
+    request = urllib.request.Request("http://%s/v2/%s/manifests/%s" % (host, name, tag), method="HEAD",
+                                     headers={"Authorization": "Basic " + auth, "Accept": "application/vnd.oci.image.manifest.v1+json, application/vnd.oci.image.index.v1+json"})
+    try:
+        urllib.request.urlopen(request, timeout=30).close()
+        return True
+    except (urllib.error.URLError, OSError):
+        return False
+
+build_args = dict(entry.get("buildArgs", {}))
+base = entry.get("base")
+if base:
+    # its tag names what it is made of: it is built once
+    tag = hashlib.sha256(json.dumps(base, sort_keys=True).encode()).hexdigest()[:16]
+    # web-deb-amd64 has the base web-base-deb-amd64
+    base_path = re.sub(r"(-(deb|rpm)(-cxx[0-9]+)?-(amd64|arm64))$", r"-base\1", path)
+    build_args["BASE"] = "%s/%s:%s" % (host, base_path, tag)
+    if exists(base_path, tag):
+        print("the base %s is in the registry" % build_args["BASE"])
+    else:
+        build(["--opt", "context=" + base["gitContext"], "--opt", "filename=" + base["dockerfile"]], base.get("buildArgs", {}), [build_args["BASE"]])
+folder, name = os.path.split(entry["dockerfile"])
+build(["--local", "context=" + entry["context"], "--local", "dockerfile=" + (folder or "."), "--opt", "filename=" + name],
+      build_args, ["%s:%s" % (repository, tag) for tag in env["TAGS"].split()])
+with open(metadata, encoding="utf-8") as f:
+    digest = json.load(f)["containerimage.digest"]
+with open(env["DIGEST_OUT"], "w", encoding="utf-8") as f:
+    f.write(digest + "\n")
+PY
+}
+
+# ---------------------------------------------------------------------------
 # Build and push, one image after the other
 # ---------------------------------------------------------------------------
 for entry in "${ENTRIES[@]}"; do
-    IFS=$'\t' read -r name service_env registry_name builder <<< "${entry}"
+    IFS=$'\t' read -r name kind service_env registry_name builder plain_name entry_json <<< "${entry}"
     log="${WORK_DIR}/${name}.log"
     digest_file="${WORK_DIR}/${name}.digest"
     : > "${log}"
@@ -442,17 +511,25 @@ for entry in "${ENTRIES[@]}"; do
     image_name=""
     blocked_by=""
     held=false
-    if [ ! -f "${service_env}" ]; then
+    IMAGE_TAGS=( "${ALSO_TAGS[@]}" )
+    if ! ${SCRATCH} && [ -n "${CI_IMAGE_REGISTRY:-}" ] && CI_IMAGE_REGISTRY_USER="${PUSH_USER}" CI_IMAGE_REGISTRY_TOKEN_FILE="${IMAGE_TOKEN_FILE}" \
+        CI_MATRIX_DIR="${MATRIX_DIR}" python3 "${SCRIPTS_DIR}/ci_image_plan.py" --latest-is-newer "${name}" "${COMMIT}" 2>/dev/null; then
+        echo "latest of ${name} is from a newer commit and stays" | tee -a "${log}"
+        IMAGE_TAGS=()
+    fi
+    if [ "${kind}" = "dockerfile" ]; then
+        :
+    elif [ ! -f "${service_env}" ]; then
         echo "The service file ${service_env} of ${name} does not exist" | tee -a "${log}"
         rc=2
     else
         image_name="$(sed -n 's/^IMAGE_NAME=//p' "${service_env}" | tail -n 1 | tr -d '\r' | sed -e 's/^"\(.*\)"$/\1/' -e "s/^'\(.*\)'$/\1/")"
-        if [ "${image_name##*/}" != "${registry_name}" ]; then
-            echo "registryName '${registry_name}' of ${name} does not match IMAGE_NAME '${image_name}' of ${service_env}: build_image.sh pushes the last part of IMAGE_NAME" | tee -a "${log}"
+        if [ "${image_name##*/}" != "${plain_name}" ]; then
+            echo "registryName '${plain_name}' of ${name} does not match IMAGE_NAME '${image_name}' of ${service_env}: build_image.sh pushes the last part of IMAGE_NAME" | tee -a "${log}"
             rc=2
         fi
     fi
-    if [ ${rc} -eq 0 ]; then
+    if [ ${rc} -eq 0 ] && [ "${kind}" = "deb" ]; then
         read -r target _ <<< "$(ci_env_value "${service_env}" IMAGE_TARGETS)"
         package="$(ci_package_name "${target}")"
         debs="${SECRET_DIR}/debs-${name}"
@@ -467,22 +544,29 @@ for entry in "${ENTRIES[@]}"; do
             [ ${rc} -eq 0 ] || echo "The packages of ${name} could not be downloaded. The packages job of the run uploads them" | tee -a "${log}"
         fi
     fi
-    if [ ${rc} -eq 0 ]; then
-        args=( --env "${service_env}" --builder "${builder}" --registry "${REGISTRY}" --push --tag "${TAG}" )
-        for t in "${ALSO_TAGS[@]}"; do
+    if [ ${rc} -eq 0 ] && [ "${kind}" = "dockerfile" ]; then
+        build_dockerfile "${entry_json}" "${REGISTRY}/${registry_name}" "${digest_file}" < /dev/null 2>&1 | redact_stream | tee -a "${log}"
+        rc=${PIPESTATUS[0]}
+    elif [ ${rc} -eq 0 ]; then
+        args=( --env "${service_env}" --builder "${builder}" --registry "${REGISTRY}" --image-name "${registry_name}" --push --tag "${TAG}" --label "org.gucef.commit=${COMMIT}" )
+        for t in "${IMAGE_TAGS[@]}"; do
             args+=( --also-tag "${t}" )
         done
         args+=( --digest-file "${digest_file}" )
-        # the package of the program first, then its dependencies
-        for file in "${debs}/${package}_"*.deb "${debs}/"*.deb; do
-            [[ " ${args[*]} " == *" ${file} "* ]] || args+=( --deb "${file}" )
-        done
-        args+=( --release "${DISTRIBUTION}" )
+        if [ "${kind}" = "deb" ]; then
+            # the package of the program first, then its dependencies
+            for file in "${debs}/${package}_"*.deb "${debs}/"*.deb; do
+                [[ " ${args[*]} " == *" ${file} "* ]] || args+=( --deb "${file}" )
+            done
+            args+=( --release "${DISTRIBUTION}" )
+        else
+            args+=( --dev-image "${REGISTRY}/github-gucef-dev-base-deb-amd64:latest" )
+        fi
         echo "=== ${name}: build_image.sh ${args[*]}" | tee -a "${log}"
         # The child sees the registry token only as a file, the report token not at all
         (
-            unset CI_REPORT_TOKEN CI_REPORT_TOKEN_FILE CI_REGISTRY_TOKEN_FILE
-            export REGISTRY_USER="${REGISTRY_USER_NAME}" REGISTRY_TOKEN_FILE="${TOKEN_FILE}"
+            unset CI_REPORT_TOKEN CI_REPORT_TOKEN_FILE CI_REGISTRY_TOKEN_FILE CI_IMAGE_REGISTRY_TOKEN_FILE
+            export REGISTRY_USER="${PUSH_USER}" REGISTRY_TOKEN_FILE="${PUSH_TOKEN_FILE}"
             bash "${BUILD_IMAGE_SCRIPT}" "${args[@]}"
         ) < /dev/null 2>&1 | redact_stream | tee -a "${log}"
         rc=${PIPESTATUS[0]}

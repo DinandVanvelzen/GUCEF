@@ -27,6 +27,10 @@ The service folder of `tools/AssetStoreService` for the scripts and templates of
 
 ## Deploy
 
+With the image registry of the cluster (`infra/k3s/registry`) steps 1 and 2 are not needed: CI pushes the image, and
+`deploy.sh`, run in the checkout the registry was installed from, uses its `latest`. The keeper of the registry rolls out a new
+`latest`; the service then migrates its catalogue at its start. `IMAGE_REGISTRY_TAG=<tag>` in `service.env.local` pins it.
+
 The coordinator works on the workstation with the GUCEF checkout; the image is imported on `worker-x299` by someone who has sudo there.
 `KUBECTL="ssh k3smaster kubectl"` reaches the cluster; `kubectl` is also needed locally for the offline kustomize build.
 

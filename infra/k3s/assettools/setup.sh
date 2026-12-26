@@ -21,7 +21,8 @@
 #
 # ../matrix/setup.sh runs this when MATRIX_ASSET_USERS is set. Settings: config.env (see config.env.example).
 #
-# Usage: setup.sh [--force-import] [--pair-again]
+# Usage: setup.sh [--build] [--force-import] [--pair-again]
+#   --build         build the image from this checkout also when the image registry (../registry) has it
 #   --force-import  import the image into k3s again (k3s was reinstalled, or its images were removed)
 #   --pair-again    pair the device again (the store revoked it, or its credentials were lost)
 # ---------------------------------------------------------------------------
@@ -37,6 +38,7 @@ fail()
     [ -n "$2" ] && echo "       $2" >&2
     exit 1
 }
+source "${SCRIPT_DIR}/../common/image-import.sh"
 
 # the image is built in the cache of the user and the token goes to the user's folder: run as that user; build-image.sh
 # asks for sudo itself, only to import the image into k3s
@@ -47,9 +49,10 @@ BUILD_ARGS=()
 PAIR_AGAIN=false
 for arg in "$@"; do
     case "${arg}" in
+        --build) BUILD_ARGS+=(--build) ;;
         --force-import) BUILD_ARGS+=(--force-import) ;;
         --pair-again) PAIR_AGAIN=true ;;
-        *) echo "Usage: $0 [--force-import] [--pair-again]" >&2; exit 1 ;;
+        *) echo "Usage: $0 [--build] [--force-import] [--pair-again]" >&2; exit 1 ;;
     esac
 done
 
@@ -142,7 +145,8 @@ chmod 700 "${SECRET_DIR}"
 bash "${SCRIPT_DIR}/build-image.sh" "${BUILD_ARGS[@]}" | tee "${BUILD_LOG}"
 [ "${PIPESTATUS[0]}" -eq 0 ] || fail "Making the image of the asset tools failed."
 ASSETTOOLS_IMAGE=$(tail -n 1 "${BUILD_LOG}")
-[[ "${ASSETTOOLS_IMAGE}" == gucef-asset-tools:* ]] || fail "build-image.sh did not name its image."
+ASSETTOOLS_PULL_POLICY=$(image_pull_policy "${ASSETTOOLS_IMAGE}")
+[[ "${ASSETTOOLS_IMAGE}" =~ (^|/)gucef-asset-tools(-[a-z0-9-]+)?:[^[:space:]]+$ ]] || fail "build-image.sh did not name its image."
 
 ${KC} create namespace ${NAMESPACE} --dry-run=client -o yaml | ${KC} apply -f - >/dev/null || fail "Creating namespace ${NAMESPACE} failed."
 # the token the clients present is made once and kept in the cluster
@@ -169,7 +173,7 @@ render()
 # a changed setting or token starts a new pod
 ASSETTOOLS_CONFIG_HASH=$( { cat "${SCRIPT_DIR}/deployment.yaml.tmpl" "${SCRIPT_DIR}/settings.json" "${SCRIPT_DIR}/exposure.json";
     echo "${ASSETTOOLS_STORE} ${ASSETTOOLS_LOCAL_PORT}"; ${KC} -n ${NAMESPACE} get secret assettools-credentials -o jsonpath='{.data}'; } | sha256sum | cut -c1-16)
-render "${SCRIPT_DIR}/deployment.yaml.tmpl" ASSETTOOLS_CONFIG_HASH ASSETTOOLS_NODE ASSETTOOLS_IMAGE ASSETTOOLS_STORE \
+render "${SCRIPT_DIR}/deployment.yaml.tmpl" ASSETTOOLS_PULL_POLICY ASSETTOOLS_CONFIG_HASH ASSETTOOLS_NODE ASSETTOOLS_IMAGE ASSETTOOLS_STORE \
     ASSETTOOLS_STORE_PEERS_YAML ASSETTOOLS_STORE_PORT ASSETTOOLS_PAIRING_PORT ASSETTOOLS_LOCAL_PORT_YAML ASSETTOOLS_LOCAL_PEERS_YAML \
     | ${KC} apply -f - || fail "Applying the deployment failed."
 ${KC} -n ${NAMESPACE} rollout status deployment/assettools --timeout=5m \

@@ -49,7 +49,7 @@ spec:
         # Secret volume belongs to root, so the token is copied into a memory volume of the pod
         - name: token
           image: ${ASSETTOOLS_IMAGE}
-          imagePullPolicy: Never
+          imagePullPolicy: ${ASSETTOOLS_PULL_POLICY}
           command: ["/bin/sh", "-c", "umask 077 && cat /etc/gucef-asset-tools-secret/token > /run/gucef-asset-tools/token"]
           securityContext:
             allowPrivilegeEscalation: false
@@ -65,7 +65,7 @@ spec:
       containers:
         - name: mcp
           image: ${ASSETTOOLS_IMAGE}
-          imagePullPolicy: Never
+          imagePullPolicy: ${ASSETTOOLS_PULL_POLICY}
           args:
             - --config
             - /etc/gucef-asset-tools/settings.json

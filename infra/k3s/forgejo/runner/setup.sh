@@ -83,6 +83,7 @@ if [ -f "${FORGEJO_DIR}/config.env" ]; then
     set +a
 fi
 source "${FORGEJO_DIR}/lib.sh"
+source "${FORGEJO_DIR}/../common/registry.sh"
 
 # in a dry run the steps go to standard error, so that standard output holds only the manifests
 say()
@@ -366,6 +367,13 @@ oci_runner_manifests()
             - \"${alias}\""
         done
     fi
+    # the image registry of the cluster (../../registry), by the name its service has in the cluster
+    if registry_installed; then
+        image_registry="
+    [registry.\"registry.registry.svc.cluster.local:$(registry_value "${REGISTRY_KIT_DIR}/installed.env" REGISTRY_PORT)\"]
+      http = true
+      insecure = true"
+    fi
     if [ -n "${FORGEJO_RUNNER_OCI_NODE}" ]; then
         node_selector="      nodeSelector:
         kubernetes.io/hostname: \"${FORGEJO_RUNNER_OCI_NODE}\""
@@ -391,10 +399,10 @@ data:
     host:
       workdir_parent: /data/work
   buildkitd.toml: |
-    # The registry of the cluster (the Forgejo container registry) speaks plain HTTP
+    # The registries of the cluster speak plain HTTP: the Forgejo container registry and the image registry
     [registry."${FORGEJO_REGISTRY_HOST}"]
       http = true
-      insecure = true
+      insecure = true${image_registry}
   entrypoint.sh: |
     #!/bin/sh
     set -e

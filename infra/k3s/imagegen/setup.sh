@@ -16,7 +16,8 @@
 # ../matrix/setup.sh runs this when MATRIX_IMAGE_USERS is set. Settings: config.env (see config.env.example).
 # Run it again after the other workloads of the GPU changed, so the budget is measured again.
 #
-# Usage: setup.sh [--force-import]
+# Usage: setup.sh [--build] [--force-import]
+#   --build         build the image from this checkout also when the image registry (../registry) has it
 #   --force-import  import the images into k3s again (k3s was reinstalled, or its images were removed)
 # ---------------------------------------------------------------------------
 # builds and caches go to the folders of the user who runs this; it asks for sudo itself where it needs it
@@ -35,12 +36,14 @@ fail()
     [ -n "$2" ] && echo "       $2" >&2
     exit 1
 }
+source "${SCRIPT_DIR}/../common/image-import.sh"
 
 BUILD_ARGS=()
 case "$1" in
     "") ;;
+    --build) BUILD_ARGS+=(--build) ;;
     --force-import) BUILD_ARGS+=(--force-import) ;;
-    *) echo "Usage: $0 [--force-import]" >&2; exit 1 ;;
+    *) echo "Usage: $0 [--build] [--force-import]" >&2; exit 1 ;;
 esac
 
 IMAGEGEN_MODEL="zimage"
@@ -133,6 +136,8 @@ bash "${SCRIPT_DIR}/build-image.sh" "${BUILD_ARGS[@]}" | tee "${BUILD_LOG}"
 [ "${PIPESTATUS[0]}" -eq 0 ] || fail "Making the images of the picture tool failed."
 read -r IMAGEGEN_MCP_IMAGE IMAGEGEN_SD_IMAGE <<< "$(tail -n 1 "${BUILD_LOG}")"
 [ -n "${IMAGEGEN_SD_IMAGE}" ] || fail "build-image.sh did not name its images."
+IMAGEGEN_MCP_PULL_POLICY=$(image_pull_policy "${IMAGEGEN_MCP_IMAGE}")
+IMAGEGEN_SD_PULL_POLICY=$(image_pull_policy "${IMAGEGEN_SD_IMAGE}")
 
 ${KC} create namespace ${NAMESPACE} --dry-run=client -o yaml | ${KC} apply -f - >/dev/null || fail "Creating namespace ${NAMESPACE} failed."
 # the token the clients present is made once and kept in the cluster
@@ -159,7 +164,7 @@ render()
 IMAGEGEN_JOB_NAME="imagegen-models-$(echo "${IMAGEGEN_FILES_YAML} ${IMAGEGEN_SD_IMAGE}" | sha256sum | cut -c1-10)"
 if [ "$(${KC} -n ${NAMESPACE} get job "${IMAGEGEN_JOB_NAME}" -o jsonpath='{.status.succeeded}' 2>/dev/null)" != "1" ]; then
     ${KC} -n ${NAMESPACE} delete job "${IMAGEGEN_JOB_NAME}" --ignore-not-found >/dev/null
-    render "${SCRIPT_DIR}/models-job.yaml.tmpl" IMAGEGEN_JOB_NAME IMAGEGEN_NODE IMAGEGEN_SD_IMAGE IMAGEGEN_FILES_YAML \
+    render "${SCRIPT_DIR}/models-job.yaml.tmpl" IMAGEGEN_SD_PULL_POLICY IMAGEGEN_JOB_NAME IMAGEGEN_NODE IMAGEGEN_SD_IMAGE IMAGEGEN_FILES_YAML \
         | ${KC} apply -f - >/dev/null || fail "Applying the job that fetches the models failed."
     echo "Fetching the model files of ${IMAGEGEN_MODEL} into the volume imagegen-models (once; follow it with:"
     echo "  ${KC} -n ${NAMESPACE} logs -f job/${IMAGEGEN_JOB_NAME})"
@@ -182,7 +187,7 @@ ${KC} -n ${NAMESPACE} get configmaps -o name 2>/dev/null | grep '/imagegen-model
 IMAGEGEN_CONFIG_HASH=$( { cat "${SCRIPT_DIR}/deployment.yaml.tmpl"; echo "${IMAGEGEN_SD_ARGS_YAML} ${IMAGEGEN_STEPS} ${IMAGEGEN_CFG}";
     echo "${IMAGEGEN_SAMPLER} ${IMAGEGEN_MAX_WAITING} ${MEDIA_GPU_UUID}";
     ${KC} -n ${NAMESPACE} get secret imagegen-credentials -o jsonpath='{.data}'; } | sha256sum | cut -c1-16)
-render "${SCRIPT_DIR}/deployment.yaml.tmpl" IMAGEGEN_CONFIG_HASH IMAGEGEN_NODE IMAGEGEN_SD_IMAGE IMAGEGEN_MCP_IMAGE \
+render "${SCRIPT_DIR}/deployment.yaml.tmpl" IMAGEGEN_MCP_PULL_POLICY IMAGEGEN_SD_PULL_POLICY IMAGEGEN_CONFIG_HASH IMAGEGEN_NODE IMAGEGEN_SD_IMAGE IMAGEGEN_MCP_IMAGE \
     IMAGEGEN_CFG IMAGEGEN_SAMPLER IMAGEGEN_STEPS IMAGEGEN_MAX_WAITING IMAGEGEN_TIMEOUT_SECONDS IMAGEGEN_MEMORY_LIMIT \
     IMAGEGEN_SD_ARGS_YAML MEDIA_RUNTIME_CLASS_YAML MEDIA_GPU_ENV_YAML MEDIA_GPU_LIMIT_YAML \
     | grep -v '^$' | ${KC} apply -f - || fail "Applying the deployment failed."

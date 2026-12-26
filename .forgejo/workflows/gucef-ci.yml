@@ -6,17 +6,19 @@
 # Manual runs (workflow_dispatch) select toolchains, C++ standards, products and the mode (build, or build and test);
 # on a branch other than the push branches (for example scratch/...) a manual run builds everything selected.
 # Every cell writes report.json and gzip compressed logs per product, see projects/CI/scripts/ci_cell.sh.
-# Executable targets are built as one Debian package each: those of the input 'packages' in a manual run, those of
-# the repository variable CI_PUBLISH_PACKAGES in any other run. See projects/CI/scripts/ci_deb.sh. They are uploaded
+# A manual run of a push branch without inputs does what the nightly run does.
+# Executable targets are built as one Debian package each: those of the input 'packages', else on the push branches
+# those of the repository variable CI_PUBLISH_PACKAGES. See projects/CI/scripts/ci_deb.sh. They are uploaded
 # with the repository secret CI_REGISTRY_TOKEN to the owner of the repository, or to the scratch owner (kept for a
 # day) when the ref is not a push branch. The tests of what is about to be published run first: a failed test holds
-# back its module and what depends on it, unless the input 'publishFailedTests' or, in any other run than a manual
-# one, the repository variable CI_PUBLISH_FAILED_TESTS is true.
-# Container images (names from projects/CI/matrix/images.json, or 'all') are built on the image runner, each as soon as the
-# packages of its program exist, whatever the result of the matrix cells: those of the input 'images' in a manual run,
-# those of the repository variable CI_PUBLISH_IMAGES in any other run. Nothing is compiled again. See
-# projects/CI/scripts/ci_image.sh. They are pushed under the same owner as the packages. The secrets and variables
-# are set by the scripts of infra/k3s/forgejo; the job report is uploaded like the cell reports.
+# back its module and what depends on it, unless the input 'publishFailedTests' or, when that is empty, the
+# repository variable CI_PUBLISH_FAILED_TESTS is true.
+# Container images (projects/CI/matrix/images.json) are built on the image runner, each as soon as the packages of its
+# program exist, whatever the result of the matrix cells: on the push branches those that changed since their
+# 'latest' was built and those the registry does not have, else those of the input 'images'. See
+# projects/CI/scripts/ci_image_plan.py and ci_image.sh. They are pushed to the registry of the repository variable
+# CI_IMAGE_REGISTRY (set by infra/k3s/registry/install.sh), and those of other branches under the owner of the
+# packages. The job report is uploaded like the cell reports.
 name: gucef-ci
 
 on:
@@ -49,15 +51,15 @@ on:
         required: false
         default: 'build'
       packages:
-        description: 'Debian, Conan, RPM, NuGet, Cargo, Android packages to build and upload: comma separated programs or executable targets, all, empty: none'
+        description: 'Debian, Conan, RPM, NuGet, Cargo, Android packages to build and upload: comma separated programs or executable targets, all, none; empty: as the nightly run, on other branches none'
         required: false
         default: ''
       publishFailedTests:
-        description: 'true: publish packages and images even when tests of what they are made of fail'
+        description: 'true: publish packages and images even when tests of what they are made of fail (empty: as the nightly run)'
         required: false
-        default: 'false'
+        default: ''
       images:
-        description: 'Container images to build and push: comma separated image names, all, empty: none'
+        description: 'Container images to build and push: comma separated image names, all, none; empty: as the nightly run, the changed and the missing ones, on other branches none'
         required: false
         default: ''
 
@@ -67,6 +69,8 @@ jobs:
     outputs:
       cells: ${{ steps.plan.outputs.cells }}
       any: ${{ steps.plan.outputs.any }}
+      packages: ${{ steps.plan.outputs.packages }}
+      images: ${{ steps.plan.outputs.images }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -84,6 +88,13 @@ jobs:
           CI_PUSH_BRANCHES: 'master,main'
           CI_SINCE_HOURS: '25'
           CI_MATRIX_DIR: projects/CI/matrix
+          CI_PACKAGES: ${{ inputs.packages }}
+          CI_PUBLISH_PACKAGES: ${{ vars.CI_PUBLISH_PACKAGES }}
+          CI_IMAGES_ENABLED: 'true'
+          CI_IMAGES: ${{ inputs.images }}
+          CI_IMAGE_REGISTRY: ${{ vars.CI_IMAGE_REGISTRY }}
+          CI_IMAGE_REGISTRY_USER: ${{ vars.CI_IMAGE_REGISTRY_USER }}
+          CI_IMAGE_REGISTRY_TOKEN: ${{ secrets.CI_IMAGE_REGISTRY_TOKEN }}
         run: python3 projects/CI/scripts/ci_plan.py
 
   build:
@@ -116,7 +127,7 @@ jobs:
 
   packages:
     needs: plan
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && (inputs.packages != '' || inputs.images != '')) || (github.event_name != 'workflow_dispatch' && (vars.CI_PUBLISH_PACKAGES != '' || vars.CI_PUBLISH_IMAGES != '')))
+    if: always() && (needs.plan.outputs.packages != '' || needs.plan.outputs.images != '')
     runs-on: gucef-linux
     outputs:
       distribution: ${{ steps.packages.outputs.distribution }}
@@ -133,8 +144,8 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
-          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}
+          CI_PACKAGES: ${{ needs.plan.outputs.packages }}
+          CI_IMAGES: ${{ needs.plan.outputs.images }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -147,7 +158,7 @@ jobs:
 
   conan:
     needs: plan
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    if: always() && needs.plan.outputs.packages != ''
     runs-on: gucef-linux
     steps:
       - uses: actions/checkout@v4
@@ -159,7 +170,7 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PACKAGES: ${{ needs.plan.outputs.packages }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -175,7 +186,7 @@ jobs:
 
   conan-macos:
     needs: plan
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    if: always() && needs.plan.outputs.packages != ''
     runs-on: gucef-macos
     steps:
       - uses: actions/checkout@v4
@@ -187,7 +198,7 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PACKAGES: ${{ needs.plan.outputs.packages }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -204,7 +215,7 @@ jobs:
 
   rpm:
     needs: plan
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    if: always() && needs.plan.outputs.packages != ''
     runs-on: gucef-linux
     steps:
       - uses: actions/checkout@v4
@@ -216,7 +227,7 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PACKAGES: ${{ needs.plan.outputs.packages }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -230,7 +241,7 @@ jobs:
 
   nuget:
     needs: plan
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    if: always() && needs.plan.outputs.packages != ''
     runs-on: gucef-linux
     steps:
       - uses: actions/checkout@v4
@@ -242,7 +253,7 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PACKAGES: ${{ needs.plan.outputs.packages }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -258,7 +269,7 @@ jobs:
 
   cargo:
     needs: plan
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    if: always() && needs.plan.outputs.packages != ''
     runs-on: gucef-linux
     steps:
       - uses: actions/checkout@v4
@@ -270,7 +281,7 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PACKAGES: ${{ needs.plan.outputs.packages }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -286,7 +297,7 @@ jobs:
 
   android:
     needs: plan
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))
+    if: always() && needs.plan.outputs.packages != ''
     runs-on: gucef-android
     steps:
       - uses: actions/checkout@v4
@@ -298,7 +309,7 @@ jobs:
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}
+          CI_PACKAGES: ${{ needs.plan.outputs.packages }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
           CI_PACKAGE_OWNER: ${{ github.repository_owner }}
@@ -328,20 +339,25 @@ jobs:
 
   images:
     needs: [plan, packages]
-    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.images != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_IMAGES != ''))
+    if: always() && needs.plan.outputs.images != ''
     runs-on: gucef-oci
     steps:
       - uses: actions/checkout@v4
-      - name: Build and push the requested images
+        with:
+          fetch-depth: 0
+      - name: Build and push the images of the plan
         shell: sh
         env:
           CI_RUN_ID: ${{ github.run_id }}
           CI_SERVER_URL: ${{ github.server_url }}
           CI_REF: ${{ github.ref }}
           CI_SHA: ${{ github.sha }}
-          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}
+          CI_IMAGES: ${{ needs.plan.outputs.images }}
           CI_PUSH_BRANCHES: 'master,main'
           CI_MATRIX_DIR: projects/CI/matrix
+          CI_IMAGE_REGISTRY: ${{ vars.CI_IMAGE_REGISTRY }}
+          CI_IMAGE_REGISTRY_USER: ${{ vars.CI_IMAGE_REGISTRY_USER }}
+          CI_IMAGE_REGISTRY_TOKEN: ${{ secrets.CI_IMAGE_REGISTRY_TOKEN }}
           CI_REGISTRY_HOST: 'worker.lan:32001'
           CI_REGISTRY_OWNER: '${{ github.repository_owner }}'
           CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || 'ci-scratch' }}

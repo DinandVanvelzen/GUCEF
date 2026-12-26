@@ -1,0 +1,48 @@
+{
+  "distSpecVersion": "1.1.1",
+  "storage": {
+    "rootDirectory": "/metadata",
+    "dedupe": false,
+    "gc": true,
+    "gcDelay": "24h",
+    "gcInterval": "24h",
+    "retention": {
+      "policies": [ { "repositories": [ "**" ], "deleteReferrers": false, "deleteUntagged": false, "keepTags": [ { "patterns": [ ".*" ] } ] } ]
+    },
+    "subPaths": {
+      "/${REGISTRY_PREFIX}": {
+        "rootDirectory": "/share/store",
+        "commit": true,
+        "dedupe": false,
+        "gc": true,
+        "gcDelay": "24h",
+        "gcInterval": "24h",
+        "retention": {
+          "policies": [ { "repositories": [ "**" ], "deleteReferrers": false, "deleteUntagged": false, "keepTags": [ { "patterns": [ ".*" ] } ] } ]
+        }
+      }
+    }
+  },
+  "http": {
+    "address": "0.0.0.0",
+    "port": "${REGISTRY_PORT}",
+    "compat": [ "docker2s2" ],
+    "readTimeout": "4h",
+    "writeTimeout": "4h",
+    "auth": { "htpasswd": { "path": "/etc/zot-users/htpasswd" }, "failDelay": 2 },
+    "accessControl": {
+      "repositories": {
+        "${REGISTRY_PREFIX}/**": {
+          "policies": [
+            { "users": [ "admin", "keeper" ], "actions": [ "read", "create", "update", "delete" ] },
+            { "users": [ "push" ], "actions": [ "read", "create", "update" ] },
+            { "users": [ "pull" ], "actions": [ "read" ] }
+          ],
+          "defaultPolicy": []
+        }
+      }
+    }
+  },
+  "log": { "level": "warn" },
+  "extensions": { "search": { "enable": true }, "ui": { "enable": true } }
+}

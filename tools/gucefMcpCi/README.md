@@ -221,7 +221,7 @@ The CI registry names per CI id what may be deployed where. Nothing that is not 
 "deploy": {
   "images": [
     {
-      "name": "asset-store-service", "registryName": "asset-store-service", "registryOwner": "ci",
+      "name": "asset-store-service", "registryName": "asset-store-service-deb-cxx17-amd64", "registryOwner": "ci",
       "targets": {
         "live": { "namespace": "assetstore", "deployment": "assetstore", "container": "assetstore", "allowScratch": false }
       }
@@ -232,7 +232,7 @@ The CI registry names per CI id what may be deployed where. Nothing that is not 
 
 `registryHost` is `host:port` (plain HTTP) or carries `http://` or `https://`; without it the host of `url` with port 32001
 and the scheme of `url` are used. `registryUser` (default `ci-bot`) is the user of the registry token. `registryName`
-defaults to `name`, `registryOwner` to `ci`, `allowScratch` to false. Target names are free. An entry whose deploy block
+is the full name of the image in the registry, with its variant (`<name>-<deb|rpm>-cxx<NN>-<amd64|arm64>`); it defaults to `name`, `registryOwner` to `ci`, `allowScratch` to false. Target names are free. An entry whose deploy block
 lacks a namespace, Deployment or container, or names that are not Kubernetes names, is refused with a line in the log;
 the other entries are used. Entries without a deploy block are what they were. The published repository is
 `owner/repo` of the entry on the same server (a pull mirror); `publishedUrl` gives another git URL for it.

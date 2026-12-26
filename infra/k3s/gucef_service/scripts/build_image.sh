@@ -8,12 +8,13 @@
 #                       [--save FILE] [--pull-base] [--builder auto|docker|buildkit]
 #                       [--deb FILE... --release NAME]
 #                       [--registry HOST[:PORT][/PATH] [--image-name NAME]
-#                        [--push [--also-tag TAG]... [--digest-file FILE]]] [--dry-run]
+#                        [--push [--also-tag TAG]... [--digest-file FILE]]] [--label KEY=VALUE]... [--dry-run]
 #   --env FILE         the service file (service.env.example documents every key)
 #   --tag TAG          the image tag (default: the short hashes of the checkouts joined with '-', with -dirty when one
 #                      has uncommitted changes)
 #   --dev-image IMAGE  the GUCEF development image of the build stage (default vanvelzen/github-gucef-dev-base:latest);
 #                      with buildkit it may be a registry reference, such as registry.example:32001/ci/gucef-dev-base:latest
+#   --label KEY=VALUE  repeatable: a label of the image
 #   --runtime-base REPOSITORY  the repository of the runtime base image, used with the Debian release of the development
 #                      image as its tag (default bitnami/minideb; for example registry.example:32001/ci/minideb)
 #   --deb FILE         repeatable: make the image from Debian packages (<package>_<version>_<arch>.deb, built by
@@ -42,7 +43,9 @@
 #                      neither the builder nor k3s
 #
 # Delivery of the image:
-#   docker, without --push    imported into k3s unless --no-import (the local flow); --save keeps the archive
+#   docker, without --push    imported into k3s unless --no-import (the local flow); --save keeps the archive. With
+#                             IMAGE_REGISTRY=auto in the service file and the image registry of the cluster
+#                             (infra/k3s/registry) installed: pushed to it under its tag and as latest, not imported
 #   docker, with --push       docker push of every tag; no import
 #   buildkit, with --push     buildctl build --output type=image,name=<every tag>,push=true,registry.insecure=true
 #   buildkit, without --push  needs --no-import (BuildKit never imports into k3s); --save FILE writes a docker archive,
@@ -97,6 +100,7 @@ ALSO_TAGS=()
 DIGEST_FILE=""
 DEBS=()
 RELEASE=""
+LABELS=()
 while [ $# -gt 0 ]; do
     case "$1" in
         --env) ENV_FILE="${2:?--env needs a file}"; shift ;;
@@ -112,6 +116,7 @@ while [ $# -gt 0 ]; do
         --push) PUSH=true ;;
         --also-tag) ALSO_TAGS+=( "${2:?--also-tag needs a tag}" ); shift ;;
         --digest-file) DIGEST_FILE="${2:?--digest-file needs a file}"; shift ;;
+        --label) LABELS+=( "${2:?--label needs KEY=VALUE}" ); shift ;;
         --dry-run) DRY_RUN=true ;;
         --deb) DEBS+=( "${2:?--deb needs a file}" ); shift ;;
         --release) RELEASE="${2:?--release needs a name}"; shift ;;
@@ -127,6 +132,9 @@ if [ -n "$TAG" ] && ! [[ "$TAG" =~ $TAG_PATTERN ]]; then
 fi
 for extra_tag in "${ALSO_TAGS[@]}"; do
     [[ "$extra_tag" =~ $TAG_PATTERN ]] || usage_error "the tag '$extra_tag' of --also-tag is not valid: letters, digits, '_', '.' and '-', at most 128 characters"
+done
+for label in "${LABELS[@]}"; do
+    [[ "$label" =~ ^[a-z][a-z0-9.-]*=[A-Za-z0-9._:/+-]*$ ]] || usage_error "--label '$label' is not KEY=VALUE"
 done
 DEB="${DEBS[0]:-}"
 if [ -n "$DEB" ]; then
@@ -289,6 +297,10 @@ BUILDKIT_ARGS=()
 for (( i = 1; i < ${#BUILD_ARGS[@]}; i += 2 )); do
     BUILDKIT_ARGS+=( --opt "build-arg:${BUILD_ARGS[$i]}" )
 done
+for label in "${LABELS[@]}"; do
+    BUILD_ARGS+=( --label "$label" )
+    BUILDKIT_ARGS+=( --opt "label:$label" )
+done
 # the image output of buildctl: every name, pushed; the registry speaks plain HTTP
 if [ ${#REFS[@]} -gt 1 ]; then
     BUILDKIT_PUSH_OUTPUT="type=image,\"name=$REFS_CSV\",push=true,registry.insecure=true"
@@ -334,6 +346,15 @@ fi
 for tool in $TOOLS; do
     command -v "$tool" > /dev/null || gs_fail "$tool is not installed"
 done
+# the local flow with the image registry of the cluster
+TO_CLUSTER_REGISTRY=false
+if $DO_IMPORT && [ -z "$REGISTRY" ] && [ "${IMAGE_REGISTRY:-}" = "auto" ]; then
+    gs_load_cluster_registry
+    if registry_installed; then
+        TO_CLUSTER_REGISTRY=true
+        DO_IMPORT=false
+    fi
+fi
 SUDO=""
 if $DO_IMPORT; then
     command -v k3s > /dev/null || gs_fail "k3s is not installed on this machine; use --no-import and --save"
@@ -462,10 +483,17 @@ if [ "$BUILDER" = "docker" ] && { $DO_IMPORT || [ -n "$SAVE_FILE" ]; }; then
     docker save --output "$ARCHIVE" "$IMAGE"
     if $DO_IMPORT; then
         $SUDO k3s ctr images import "$ARCHIVE"
+        # without the pin the kubelet removes the image when no container uses it and the disk fills up
+        $SUDO k3s ctr images label "docker.io/${IMAGE#docker.io/}" io.cri-containerd.pinned=pinned > /dev/null
         $SUDO k3s ctr images ls | grep -F "$REPOSITORY:$TAG" || true
     fi
 fi
 [ -z "$SAVE_FILE" ] || echo "build_image: archive kept as $SAVE_FILE"
+if $TO_CLUSTER_REGISTRY; then
+    registry_push "$IMAGE" "$(gs_registry_image_name)"
+    echo "build_image: pushed $IMAGE_REF"
+    exit 0
+fi
 if [ -n "$REGISTRY" ]; then
     echo "build_image: image $IMAGE (not pushed)"
 else

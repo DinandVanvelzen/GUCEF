@@ -20,6 +20,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib.sh"
+source "${SCRIPT_DIR}/../common/image-import.sh"
 
 RESET_PASSWORDS=""
 NEW_PASSWORDS=""
@@ -443,12 +444,12 @@ if [ -n "${ACTIVE_BOTS}" ]; then
             HUB_STATUS="not installed: run ./setup.sh on ${IRC_NODE}"
         else
             IRC_HUB_IMAGE=$(bash "${SCRIPT_DIR}/hub/build-image.sh" | tail -n 1)
-            if [[ "${IRC_HUB_IMAGE}" != gucef-irc-hub:* ]]; then
+            if [[ ! "${IRC_HUB_IMAGE}" =~ (^|/)gucef-irc-hub(-[a-z0-9-]+)?:[^[:space:]]+$ ]]; then
                 echo "ERROR: the image of the hub could not be made."
                 PROVISION_FAIL=1
                 HUB_STATUS="not installed: the image could not be made"
             else
-                IRC_HUB_PULL_POLICY=Never
+                IRC_HUB_PULL_POLICY=$(image_pull_policy "${IRC_HUB_IMAGE}")
                 irc_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" IRC_HUB_IMAGE IRC_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH IRC_NODE | ${KC} apply -f -
                 if ! ${KC} -n ${NAMESPACE} rollout status deployment/irc-hub --timeout=2m; then
                     # an image that was imported before may be gone (k3s reinstalled): import it again

@@ -10,7 +10,8 @@
 #
 # ../matrix/setup.sh runs this when MATRIX_WEB_USERS is set. Settings: config.env (see config.env.example).
 #
-# Usage: setup.sh [--force-import]
+# Usage: setup.sh [--build] [--force-import]
+#   --build         build the image from this checkout also when the image registry (../registry) has it
 #   --force-import  import the image into k3s again (k3s was reinstalled, or its images were removed)
 # ---------------------------------------------------------------------------
 # builds and caches go to the folders of the user who runs this; it asks for sudo itself where it needs it
@@ -27,12 +28,14 @@ fail()
     [ -n "$2" ] && echo "       $2" >&2
     exit 1
 }
+source "${SCRIPT_DIR}/../common/image-import.sh"
 
 BUILD_ARGS=()
 case "$1" in
     "") ;;
+    --build) BUILD_ARGS+=(--build) ;;
     --force-import) BUILD_ARGS+=(--force-import) ;;
-    *) echo "Usage: $0 [--force-import]" >&2; exit 1 ;;
+    *) echo "Usage: $0 [--build] [--force-import]" >&2; exit 1 ;;
 esac
 
 WEBSEARCH_SAFE_SEARCH="1"
@@ -90,6 +93,7 @@ trap 'rm -f "${BUILD_LOG}"' EXIT
 bash "${SCRIPT_DIR}/build-image.sh" "${BUILD_ARGS[@]}" | tee "${BUILD_LOG}"
 [ "${PIPESTATUS[0]}" -eq 0 ] || fail "Making the image of the web tools failed."
 WEBSEARCH_MCP_IMAGE=$(tail -n 1 "${BUILD_LOG}")
+WEBSEARCH_MCP_PULL_POLICY=$(image_pull_policy "${WEBSEARCH_MCP_IMAGE}")
 
 ${KC} create namespace ${NAMESPACE} --dry-run=client -o yaml | ${KC} apply -f - >/dev/null || fail "Creating namespace ${NAMESPACE} failed."
 # the token the clients present and the key of SearXNG are made once and kept in the cluster
@@ -119,7 +123,7 @@ render()
 # a changed setting or token starts a new pod
 WEBSEARCH_CONFIG_HASH=$( { cat "${SCRIPT_DIR}/deployment.yaml.tmpl"; echo "${WEBSEARCH_SAFE_SEARCH} ${WEBSEARCH_CONTACT_URL}";
     ${KC} -n ${NAMESPACE} get secret websearch-credentials -o jsonpath='{.data}'; } | sha256sum | cut -c1-16)
-render "${SCRIPT_DIR}/deployment.yaml.tmpl" WEBSEARCH_SAFE_SEARCH WEBSEARCH_CONFIG_HASH WEBSEARCH_NODE WEBSEARCH_SEARXNG_IMAGE \
+render "${SCRIPT_DIR}/deployment.yaml.tmpl" WEBSEARCH_MCP_PULL_POLICY WEBSEARCH_SAFE_SEARCH WEBSEARCH_CONFIG_HASH WEBSEARCH_NODE WEBSEARCH_SEARXNG_IMAGE \
     WEBSEARCH_CONTACT_URL WEBSEARCH_MCP_IMAGE WEBSEARCH_DENY_ARGS WEBSEARCH_DENY_NETPOL | ${KC} apply -f - || fail "Applying the deployment failed."
 ${KC} -n ${NAMESPACE} rollout status deployment/websearch --timeout=5m \
     || fail "The web search service did not start." "Check: ${KC} -n ${NAMESPACE} logs deploy/websearch -c searxng (or -c mcp)"

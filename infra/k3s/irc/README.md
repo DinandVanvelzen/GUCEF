@@ -73,10 +73,10 @@ names, rooms and limits: the `IRC_BOT_*` settings in `config.env.example`. Behav
 `tools/gucefChatHub/README.md`.
 
 How it runs:
-- `hub/build-image.sh` (run by `setup.sh`) builds the hub from this checkout and makes the image
-  `gucef-irc-hub:<version>`. There is no registry, so it imports the image into k3s on this machine with
-  `sudo k3s ctr images import`, once per version: run `setup.sh` on `IRC_NODE`, and expect a sudo prompt when the
-  hub changed.
+- The image `gucef-irc-hub` comes from the image registry of the cluster (`../registry`), which CI fills. Without the registry,
+  or when it lacks the image, `hub/build-image.sh` (run by `setup.sh`) builds the hub from this checkout and pushes it, or
+  imports it into k3s on this machine with `sudo k3s ctr images import`: run `setup.sh` on `IRC_NODE` then, and expect a
+  sudo prompt when the hub changed.
 - The configuration is the ConfigMap `irc-hub-config` (no secrets); the bot passwords and API keys are the Secret
   `irc-hub-secrets`, made from `secrets.env` on every run. A change restarts the hub.
 - The bots verify the server's certificate (`ca.crt` of `irc-lan-tls`) and log in with SASL. They are operators of

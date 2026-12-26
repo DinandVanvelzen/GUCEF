@@ -1,7 +1,14 @@
 {
   "schema": 1,
   "images": [
-    { "name": "asset-store-service", "serviceEnv": "infra/k3s/assetstore/service.env", "registryName": "asset-store-service", "builder": "buildkit" },
-    { "name": "irc-hub", "serviceEnv": "infra/k3s/irc/hub/image-service.conf", "registryName": "gucef-irc-hub", "builder": "buildkit" }
+    {"name": "asset-store-service", "registryName": "asset-store-service", "kind": "deb", "builder": "buildkit", "serviceEnv": "infra/k3s/assetstore/service.env"},
+    {"name": "irc-hub", "registryName": "gucef-irc-hub", "kind": "deb", "builder": "buildkit", "serviceEnv": "infra/k3s/irc/hub/image-service.conf"},
+    {"name": "asset-tools", "registryName": "gucef-asset-tools", "kind": "deb", "builder": "buildkit", "serviceEnv": "infra/k3s/assettools/image-service.conf"},
+    {"name": "device-tools", "registryName": "gucef-mcp-devices", "kind": "deb", "builder": "buildkit", "serviceEnv": "infra/k3s/devicecontrol/image-service.conf"},
+    {"name": "web-tools", "registryName": "gucef-mcp-web", "kind": "deb", "builder": "buildkit", "serviceEnv": "infra/k3s/websearch/image-service.conf"},
+    {"name": "picture-tool", "registryName": "gucef-mcp-image", "kind": "deb", "builder": "buildkit", "serviceEnv": "infra/k3s/imagegen/image-service.conf"},
+    {"name": "sd-server", "registryName": "gucef-sd-server-cuda86", "kind": "dockerfile", "builder": "buildkit", "context": "infra/k3s/imagegen", "dockerfile": "infra/k3s/imagegen/sd-server.dockerfile", "paths": ["infra/k3s/imagegen/sd-server.dockerfile"], "base": {"gitContext": "https://github.com/leejet/stable-diffusion.cpp.git#master-1221-9e2415c", "dockerfile": "docker/Dockerfile.cuda", "buildArgs": {"CUDA_ARCHITECTURES": "86"}}},
+    {"name": "call-bridge", "registryName": "gucef-lk-bridge", "kind": "dockerfile", "builder": "buildkit", "context": "infra/k3s/livekit/bot-bridge", "dockerfile": "infra/k3s/livekit/bot-bridge/Dockerfile", "paths": ["infra/k3s/livekit/bot-bridge/requirements.txt", "infra/k3s/livekit/bot-bridge/lk_bridge/*"]},
+    {"name": "jenkins-server", "registryName": "jenkins-server-base", "kind": "dockerfile", "builder": "buildkit", "context": "infra/k3s/jenkins", "dockerfile": "infra/k3s/jenkins/jenkins_server_build_image.dockerfile", "paths": ["infra/k3s/jenkins/extract_jenkins_client_cli.sh", "infra/k3s/jenkins/jenkins_preinstalled_plugins.txt"]}
   ]
 }

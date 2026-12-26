@@ -1,0 +1,264 @@
+# The image registry of the cluster. install.sh renders this file.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: registry
+  labels:
+    # the images are on a share the node mounts (hostPath)
+    pod-security.kubernetes.io/enforce: privileged
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: registry-config
+  namespace: registry
+data:
+  config.json: |
+${ZOT_CONFIG}
+---
+# The database of the web page and the push times. It cannot be on the share; zot makes it again from the images.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: registry-metadata
+  namespace: registry
+spec:
+  accessModes: ["ReadWriteOnce"]
+  storageClassName: ${REGISTRY_METADATA_CLASS}
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry
+  namespace: registry
+  labels:
+    app: registry
+spec:
+  replicas: 1
+  # one process at a time on the image store
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: registry
+  template:
+    metadata:
+      labels:
+        app: registry
+      annotations:
+        gucef.org/config-hash: "${CONFIG_HASH}"
+    spec:
+      # not evicted when the disk of the node fills up: that is when the other pods need the registry
+      priorityClassName: system-cluster-critical
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 60
+      nodeSelector:
+        kubernetes.io/hostname: ${REGISTRY_NODE}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: ${STORE_UID}
+        runAsGroup: ${STORE_GID}
+        fsGroup: ${STORE_GID}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: registry
+          # imported from the archive in the image folder of k3s, which pins it: the registry cannot pull itself
+          image: ${REGISTRY_IMAGE}
+          imagePullPolicy: Never
+          # the guard refuses to run zot when /share is not the network share, and stops it when the share goes away
+          command: ["python3", "/opt/registry/guard.py", "/usr/local/bin/zot", "serve", "/etc/zot/config.json"]
+          env:
+            - name: STORE_DIR
+              value: /share
+          ports:
+            - name: http
+              containerPort: ${REGISTRY_PORT}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # zot reads the whole store when it starts
+          startupProbe:
+            httpGet: { path: /livez, port: http }
+            periodSeconds: 5
+            failureThreshold: 120
+          livenessProbe:
+            httpGet: { path: /livez, port: http }
+            periodSeconds: 20
+            timeoutSeconds: 10
+            failureThreshold: 6
+          readinessProbe:
+            httpGet: { path: /readyz, port: http }
+            periodSeconds: 10
+            timeoutSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: share
+              mountPath: /share
+            - name: metadata
+              mountPath: /metadata
+            - name: config
+              mountPath: /etc/zot
+              readOnly: true
+            - name: users
+              mountPath: /etc/zot-users
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: share
+          hostPath:
+            path: ${REGISTRY_SHARE_DIR_YAML}
+            # a folder that is missing because the share is not mounted fails the pod
+            type: Directory
+        - name: metadata
+          persistentVolumeClaim:
+            claimName: registry-metadata
+        - name: config
+          configMap:
+            name: registry-config
+        - name: users
+          secret:
+            secretName: registry-users
+            defaultMode: 0440
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi
+---
+# <any node>:${REGISTRY_PORT} from the network, and registry.registry.svc.cluster.local:${REGISTRY_PORT} in the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: registry
+  namespace: registry
+spec:
+  type: NodePort
+  selector:
+    app: registry
+  ports:
+    - name: http
+      port: ${REGISTRY_PORT}
+      targetPort: http
+      nodePort: ${REGISTRY_PORT}
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: registry-keeper
+  namespace: registry
+---
+# The keeper reads which images the cluster uses, and writes the image of the workloads that follow 'latest'
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata:
+  name: registry-keeper
+rules:
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["replicasets", "controllerrevisions"]
+    verbs: ["list"]
+  - apiGroups: ["batch"]
+    resources: ["jobs"]
+    verbs: ["list"]
+  - apiGroups: ["apps"]
+    resources: ["deployments", "statefulsets", "daemonsets"]
+    verbs: ["list"${KEEPER_PATCH_VERB}]
+  - apiGroups: ["batch"]
+    resources: ["cronjobs"]
+    verbs: ["list"${KEEPER_PATCH_VERB}]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata:
+  name: registry-keeper
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: ClusterRole
+  name: registry-keeper
+subjects:
+  - kind: ServiceAccount
+    name: registry-keeper
+    namespace: registry
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: registry-keeper
+  namespace: registry
+  labels:
+    app: registry-keeper
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: registry-keeper
+  template:
+    metadata:
+      labels:
+        app: registry-keeper
+      annotations:
+        gucef.org/config-hash: "${CONFIG_HASH}"
+    spec:
+      serviceAccountName: registry-keeper
+      enableServiceLinks: false
+      nodeSelector:
+        kubernetes.io/hostname: ${REGISTRY_NODE}
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: ${STORE_UID}
+        runAsGroup: ${STORE_GID}
+        fsGroup: ${STORE_GID}
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: keeper
+          image: ${REGISTRY_IMAGE}
+          imagePullPolicy: Never
+          command: ["python3", "/opt/registry/keeper.py"]
+          env:
+            - { name: KEEPER_REGISTRY_URL, value: "http://registry.registry.svc.cluster.local:${REGISTRY_PORT}" }
+            - { name: KEEPER_REGISTRY_NAMES, value: "${REGISTRY_HOST}:${REGISTRY_PORT} registry.registry.svc.cluster.local:${REGISTRY_PORT}" }
+            - { name: KEEPER_USER, value: keeper }
+            - { name: KEEPER_PASSWORD_FILE, value: /etc/keeper/keeper }
+            - { name: KEEPER_FOLLOW, value: "${REGISTRY_FOLLOW_LATEST}" }
+            - { name: KEEPER_FOLLOW_SECONDS, value: "${REGISTRY_FOLLOW_SECONDS}" }
+            - { name: KEEPER_KEEP_COUNT, value: "${REGISTRY_KEEP_COUNT}" }
+            - { name: KEEPER_KEEP_DAYS, value: "${REGISTRY_KEEP_DAYS}" }
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: password
+              mountPath: /etc/keeper
+              readOnly: true
+      volumes:
+        - name: password
+          secret:
+            secretName: registry-credentials
+            defaultMode: 0440
+            items:
+              - key: keeper
+                path: keeper

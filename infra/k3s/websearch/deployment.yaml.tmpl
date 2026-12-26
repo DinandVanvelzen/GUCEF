@@ -93,7 +93,7 @@ spec:
               memory: 1Gi
         - name: mcp
           image: ${WEBSEARCH_MCP_IMAGE}
-          imagePullPolicy: Never
+          imagePullPolicy: ${WEBSEARCH_MCP_PULL_POLICY}
           args:
             - --listen
             - 0.0.0.0:38794

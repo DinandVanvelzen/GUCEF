@@ -25,7 +25,9 @@ ARG TARGETS_CHECKOUT=GUCEF
 ARG PLUGIN_LINKS=
 # EXTRA_PROGRAMS of the service file: "name=source directory" words; stage_install.sh --extra-program stages the program and its licence files
 ARG EXTRA_PROGRAMS=
-RUN install_packages patchelf
+# the development image is Debian with or without the install_packages helper of minideb
+RUN if command -v install_packages > /dev/null 2>&1; then install_packages patchelf; \
+    else apt-get update && apt-get install -y --no-install-recommends patchelf && rm -rf /var/lib/apt/lists/*; fi
 COPY src /src
 COPY service /service
 

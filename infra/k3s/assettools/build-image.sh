@@ -11,13 +11,15 @@
 #     importers and converters of the local mode are not built
 #   - image: the program, its libraries and those plugins on the Ubuntu release
 #     of this machine (the libraries of the build need its C++ runtime)
-#   - k3s: there is no registry, so the image is imported into the containerd
-#     of k3s on this machine (sudo k3s ctr images import, only when k3s does not
-#     have the image). The pod runs on this node (nodeSelector)
+#   - with the image registry of the cluster (../registry): its image is taken
+#     when it has one, else the image is built and pushed to it. Without it the
+#     image is imported into the containerd of k3s on this machine (sudo). The pod runs on this node (nodeSelector)
 #
-# Prints the image name on the last line of its output.
+# Prints the image reference on the last line of its output.
 #
-# Usage: build-image.sh [--force-import] [--no-import]
+# Usage: build-image.sh [--build] [--force-import] [--no-import]
+#   --build         build this checkout also when the image registry of the cluster
+#                   (../registry) has the image that CI built, and make it 'latest'
 #   --force-import  import the image into k3s also when it was imported before
 #                   (k3s was reinstalled, or its images were removed)
 #   --no-import     make the docker image only
@@ -35,11 +37,13 @@ CONTEXT_DIR="${CACHE_DIR}/image"
 TARGET_DIR="${GUCEF_ROOT}/projects/CMake/targets/GUCEF_exe_AssetToolsMcp"
 FORCE_IMPORT=false
 IMPORT=true
+BUILD=false
 for arg in "$@"; do
     case "${arg}" in
+        --build) BUILD=true ;;
         --force-import) FORCE_IMPORT=true ;;
         --no-import) IMPORT=false ;;
-        *) echo "Usage: $0 [--force-import] [--no-import]" >&2; exit 1 ;;
+        *) echo "Usage: $0 [--build] [--force-import] [--no-import]" >&2; exit 1 ;;
     esac
 done
 
@@ -50,6 +54,12 @@ fail()
     exit 1
 }
 
+if ! ${BUILD} && ${IMPORT} && registry_images gucef-asset-tools; then
+    echo "The image registry has the image (--build builds this checkout instead)"
+    echo "${IMAGE_REFS}"
+    exit 0
+fi
+
 MISSING=()
 command -v cmake >/dev/null 2>&1 || MISSING+=(cmake)
 command -v ninja >/dev/null 2>&1 || MISSING+=(ninja-build)
@@ -58,7 +68,7 @@ command -v objdump >/dev/null 2>&1 || MISSING+=(binutils)
 [ ${#MISSING[@]} -eq 0 ] || fail "Missing build tools." "sudo apt-get install -y ${MISSING[*]}"
 command -v docker >/dev/null 2>&1 || fail "docker is not installed." "It builds the image of the asset tools."
 docker info >/dev/null 2>&1 || fail "docker does not answer." "Is your user in the docker group? sudo usermod -aG docker \$USER, then log in again."
-[ "${IMPORT}" = "false" ] || command -v k3s >/dev/null 2>&1 || fail "k3s is not installed on this machine." "Run this on the node the pod runs on."
+[ "${IMPORT}" = "false" ] || registry_installed || command -v k3s >/dev/null 2>&1 || fail "k3s is not installed on this machine." "Run this on the node the pod runs on."
 [ -d "${TARGET_DIR}" ] || fail "The build target ${TARGET_DIR} does not exist."
 
 mkdir -p "${CACHE_DIR}"
@@ -95,8 +105,9 @@ if ! docker image inspect "${IMAGE}" >/dev/null 2>&1; then
 fi
 
 if [ "${IMPORT}" = "true" ]; then
-    k3s_import_image "${IMAGE}" "${FORCE_IMPORT}"
+    image_deliver "${IMAGE}" "${FORCE_IMPORT}"
 else
     docker_remove_older_versions "${IMAGE}"
+    IMAGE_REF="${IMAGE}"
 fi
-echo "${IMAGE}"
+echo "${IMAGE_REF}"

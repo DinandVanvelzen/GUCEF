@@ -7,10 +7,22 @@
 #   - scratch builds: the private organization <CI owner>-scratch, written by the CI bot. A CronJob deletes its packages
 #     after FORGEJO_CI_SCRATCH_RETENTION_HOURS (default 24).
 # Run after sync-repos.sh and scratch-repo.sh (./setup.sh runs all three). Idempotent: tokens are made only when missing.
-# Usage: ./publish-setup.sh
+# The container images of the published branches go to the image registry of the cluster (../registry) when it is installed:
+# the variables CI_IMAGE_REGISTRY and CI_IMAGE_REGISTRY_USER and the secret CI_IMAGE_REGISTRY_TOKEN of the mirror and of the
+# repositories in FORGEJO_CI_IMAGE_REPOS. Without it they go to the container registry of Forgejo.
+# Usage: ./publish-setup.sh [--image-registry]
+#   --image-registry  only the settings of the image registry (../registry/install.sh runs this)
 
+IMAGE_REGISTRY_ONLY=false
+case "${1:-}" in
+    --image-registry) IMAGE_REGISTRY_ONLY=true ;;
+    "") ;;
+    *) echo "Usage: $0 [--image-registry]" >&2; exit 2 ;;
+esac
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib.sh"
+fail() { fj_fail "$@"; }
+source "${SCRIPT_DIR}/../common/registry.sh"
 fj_default_kubeconfig
 KC="kubectl --kubeconfig ${KUBECONFIG_PATH}"
 NAMESPACE="forgejo"
@@ -126,6 +138,33 @@ set_variable()
 }
 
 # ---------------------------------------------------------------------------
+# The image registry of the cluster
+# ---------------------------------------------------------------------------
+# The jobs reach it by the name of its service: the runner pod of the image builds resolves the names of the cluster only
+image_registry_settings()
+{
+    local repo port prefix password
+    port="$(registry_value "${REGISTRY_KIT_DIR}/installed.env" REGISTRY_PORT)"
+    prefix="$(registry_value "${REGISTRY_KIT_DIR}/installed.env" REGISTRY_PREFIX)"
+    password="$(registry_value "${REGISTRY_KIT_DIR}/secrets.env" REGISTRY_PUSH_PASSWORD)"
+    [ -n "${port}" ] && [ -n "${prefix}" ] && [ -n "${password}" ] || fj_fail "The image registry is not installed." "Run ../registry/install.sh."
+    [ -n "${MIRROR_PATH}${FORGEJO_CI_IMAGE_REPOS:-}" ] || echo "No mirror of ${CI_REPO} in repos.conf and no FORGEJO_CI_IMAGE_REPOS: no repository pushes to the image registry."
+    for repo in ${MIRROR_PATH} ${FORGEJO_CI_IMAGE_REPOS:-}; do
+        [[ "${repo}" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] || fj_fail "FORGEJO_CI_IMAGE_REPOS: '${repo}' is not <owner>/<repository>."
+        req GET "/repos/${repo}"
+        expect "Looking up the repository ${repo}" 200
+        set_variable "${repo}" CI_IMAGE_REGISTRY "registry.registry.svc.cluster.local:${port}/${prefix}"
+        set_variable "${repo}" CI_IMAGE_REGISTRY_USER push
+        set_secret "${repo}" CI_IMAGE_REGISTRY_TOKEN "${password}"
+        echo "Images of ${repo} go to the image registry of the cluster"
+    done
+}
+if ${IMAGE_REGISTRY_ONLY}; then
+    image_registry_settings
+    exit 0
+fi
+
+# ---------------------------------------------------------------------------
 # Scratch packages
 # ---------------------------------------------------------------------------
 req GET "/users/${BOT_USER}"
@@ -177,8 +216,8 @@ if ! has_secret "${MIRROR_PATH}" CI_REGISTRY_TOKEN; then
 fi
 set_variable "${MIRROR_PATH}" CI_REGISTRY_USER "${PUBLISH_USER}"
 set_variable "${MIRROR_PATH}" CI_PUBLISH_PACKAGES "${FORGEJO_CI_PUBLISH_PACKAGES:-all}"
-set_variable "${MIRROR_PATH}" CI_PUBLISH_IMAGES "${FORGEJO_CI_PUBLISH_IMAGES:-all}"
 set_variable "${MIRROR_PATH}" CI_PUBLISH_FAILED_TESTS "${FORGEJO_CI_PUBLISH_FAILED_TESTS:-false}"
 echo "Builds of ${MIRROR_PATH} publish to ${MIRROR_OWNER}"
 echo "Conan registry of ${MIRROR_OWNER}: http://<forgejo>:${FORGEJO_HTTP_PORT}/api/packages/${MIRROR_OWNER}/conan (user ${PUBLISH_USER}, the token is the secret CI_REGISTRY_TOKEN)"
 echo "RPM registry of ${MIRROR_OWNER}: http://<forgejo>:${FORGEJO_HTTP_PORT}/api/packages/${MIRROR_OWNER}/rpm (the same token)"
+! registry_installed || image_registry_settings

@@ -20,6 +20,7 @@
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib.sh"
+source "${SCRIPT_DIR}/../common/image-import.sh"
 
 RESET_PASSWORDS=""
 NEW_PASSWORDS=""
@@ -865,12 +866,12 @@ if [ -n "${ACTIVE_BOTS}${IMAGE_BOT}" ]; then
             HUB_STATUS="not installed: run ./setup.sh on ${MATRIX_HUB_NODE}"
         else
             MATRIX_HUB_IMAGE=$(bash "${SCRIPT_DIR}/../irc/hub/build-image.sh" | tail -n 1)
-            if [[ "${MATRIX_HUB_IMAGE}" != gucef-irc-hub:* ]]; then
+            if [[ ! "${MATRIX_HUB_IMAGE}" =~ (^|/)gucef-irc-hub(-[a-z0-9-]+)?:[^[:space:]]+$ ]]; then
                 echo "ERROR: the image of the hub could not be made."
                 PROVISION_FAIL=1
                 HUB_STATUS="not installed: the image could not be made"
             else
-                MATRIX_HUB_PULL_POLICY=Never
+                MATRIX_HUB_PULL_POLICY=$(image_pull_policy "${MATRIX_HUB_IMAGE}")
                 matrix_render "${SCRIPT_DIR}/hub/deployment.yaml.tmpl" MATRIX_HUB_IMAGE MATRIX_HUB_PULL_POLICY CHAT_HUB_CONFIG_HASH MATRIX_HUB_NODE HUB_PORTS_YAML HUB_AUDIO_MOUNT_YAML HUB_AUDIO_VOLUME_YAML HUB_SPEAKER_MOUNT_YAML HUB_SPEAKER_VOLUME_YAML MATRIX_STORAGE_CLASS | ${KC} apply -f -
                 if ! ${KC} -n ${NAMESPACE} rollout status deployment/chat-hub --timeout=2m; then
                     # an image that was imported before may be gone (k3s reinstalled): import it again

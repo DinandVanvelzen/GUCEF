@@ -18,7 +18,8 @@
 # ../matrix/setup.sh runs this when MATRIX_DEVICE_USERS is set. Settings: config.env (see config.env.example).
 # A new access token of Home Assistant reaches the service with the next run.
 #
-# Usage: setup.sh [--force-import]
+# Usage: setup.sh [--build] [--force-import]
+#   --build         build the image from this checkout also when the image registry (../registry) has it
 #   --force-import  import the image into k3s again (k3s was reinstalled, or its images were removed)
 # ---------------------------------------------------------------------------
 # builds and caches go to the folders of the user who runs this; it asks for sudo itself where it needs it
@@ -35,12 +36,14 @@ fail()
     [ -n "$2" ] && echo "       $2" >&2
     exit 1
 }
+source "${SCRIPT_DIR}/../common/image-import.sh"
 
 BUILD_ARGS=()
 case "$1" in
     "") ;;
+    --build) BUILD_ARGS+=(--build) ;;
     --force-import) BUILD_ARGS+=(--force-import) ;;
-    *) echo "Usage: $0 [--force-import]" >&2; exit 1 ;;
+    *) echo "Usage: $0 [--build] [--force-import]" >&2; exit 1 ;;
 esac
 
 DEVICES_HA_URL=""
@@ -207,6 +210,7 @@ chmod 700 "${SECRET_DIR}"
 bash "${SCRIPT_DIR}/build-image.sh" "${BUILD_ARGS[@]}" | tee "${BUILD_LOG}"
 [ "${PIPESTATUS[0]}" -eq 0 ] || fail "Making the image of the device tools failed."
 DEVICES_MCP_IMAGE=$(tail -n 1 "${BUILD_LOG}")
+DEVICES_MCP_PULL_POLICY=$(image_pull_policy "${DEVICES_MCP_IMAGE}")
 
 ${KC} create namespace ${NAMESPACE} --dry-run=client -o yaml | ${KC} apply -f - >/dev/null || fail "Creating namespace ${NAMESPACE} failed."
 # the token the clients present is made once and kept in the cluster; the token of Home Assistant is taken along at
@@ -238,7 +242,7 @@ render()
 # a changed setting or token starts a new pod
 DEVICES_CONFIG_HASH=$( { cat "${SCRIPT_DIR}/deployment.yaml.tmpl"; echo "${DEVICES_HA_URL} ${DEVICES_COMMAND_TYPES} ${DEVICES_WIIM_ARGS}";
     ${KC} -n ${NAMESPACE} get secret devicecontrol-credentials -o jsonpath='{.data}'; } | sha256sum | cut -c1-16)
-render "${SCRIPT_DIR}/deployment.yaml.tmpl" DEVICES_CONFIG_HASH DEVICES_NODE DEVICES_MCP_IMAGE DEVICES_HA_URL DEVICES_COMMAND_TYPES \
+render "${SCRIPT_DIR}/deployment.yaml.tmpl" DEVICES_MCP_PULL_POLICY DEVICES_CONFIG_HASH DEVICES_NODE DEVICES_MCP_IMAGE DEVICES_HA_URL DEVICES_COMMAND_TYPES \
     DEVICES_CA_ARGS DEVICES_HA_ARGS DEVICES_WIIM_ARGS DEVICES_HA_EGRESS_YAML DEVICES_WIIM_EGRESS_YAML | ${KC} apply -f - || fail "Applying the deployment failed."
 ${KC} -n ${NAMESPACE} rollout status deployment/devicecontrol --timeout=5m \
     || fail "The device tools did not start." "Check: ${KC} -n ${NAMESPACE} logs deploy/devicecontrol"

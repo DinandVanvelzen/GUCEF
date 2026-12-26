@@ -26,6 +26,9 @@ with open(images_file, encoding="utf-8") as f:
     images = json.load(f)["images"]
 services = {}
 for image in images:
+    # only an image made of Debian packages needs those of its programs
+    if image.get("kind", "deb") != "deb":
+        continue
     for target in env_value(image["serviceEnv"], "IMAGE_TARGETS").split():
         services[target] = (image["name"], image["serviceEnv"])
 

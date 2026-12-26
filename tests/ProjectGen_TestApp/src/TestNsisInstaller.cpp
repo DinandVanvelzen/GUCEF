@@ -374,7 +374,8 @@ PerformNsisInstallerTests( void )
             ASSERT_TRUE( HasText( installNsh, "SetRegView 64\n  DeleteRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MySuite\"\n  SetRegView 32" ) );
             ASSERT_TRUE( HasText( uninstallNsh, "SetRegView 64\n  DeleteRegKey HKLM \"Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\MySuite\"\n  SetRegView 32" ) );
             ASSERT_TRUE( HasText( cmakeText, "set( CPACK_NSIS_ENABLE_UNINSTALL_BEFORE_INSTALL ON )" ) );
-            ASSERT_TRUE( HasText( cmakeText, "set( CPACK_NSIS_INSTALLED_ICON_NAME \"client\\\\bin\\\\ClientApp.exe\" )" ) );
+            // CMake reads the value twice (CMakeLists.txt, then CPackConfig.cmake), so every backslash is written as four
+            ASSERT_TRUE( HasText( cmakeText, "set( CPACK_NSIS_INSTALLED_ICON_NAME \"client\\\\\\\\bin\\\\\\\\ClientApp.exe\" )" ) );
 
             // Manifest JSON lists both targets and folded plugin
             ASSERT_TRUE( HasText( manifestText, "\"TestSuite_exe_ClientApp\"" ) );
@@ -452,6 +453,91 @@ PerformNsisInstallerTests( void )
             ASSERT_TRUE( nsisStart >= 0 );
             CORE::CString nsisSection = ymlOn.CutChars( (CORE::UInt32) nsisStart, true );
             ASSERT_FALSE( HasText( nsisSection, "bash ../tools/ci-prepare.sh" ) );
+
+            CORE::DeleteDir( tempDir, true );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test 4: CCIMatrixGenerator lets the plan job decide which packages and images a run makes" )
+        try
+        {
+            ASSERT_TRUE( EnsureNsisTestXmlCodecIsAvailable() );
+
+            CORE::CString tempDir = MakeNsisTempDir( "CiImages" );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "App1" ), "ModuleInfo.xml",
+                "<ModuleInfoEntry><Module Name=\"App1\" Type=\"Executable\" Platform=\"All\" Tags=\"app\" /></ModuleInfoEntry>\n" ) );
+            ASSERT_TRUE( WriteNsisTestFile( CORE::CombinePath( tempDir, "App1/src" ), "main.cpp", "int main(){return 0;}\n" ) );
+
+            PROJECTGEN::CProjectInfoPtr proj = PROJECTGEN::CProjectInfo::CreateSharedObj();
+            PopulateDefaultWinPlatforms( *proj );
+            CORE::CValueList params;
+            params.Set( "projectName", "CiTest" );
+            params.Set( "cihelpergen:Matrix:Enabled", "true" );
+            params.Set( "cihelpergen:Matrix:WorkflowName", "citest-ci" );
+            params.Set( "cihelpergen:Matrix:WorkflowRootDir", tempDir );
+            params.Set( "cihelpergen:GenerateGithubActionsWorkflowTargetsYml", "false" );
+            params.Set( "cihelpergen:GenerateForgejoActionsWorkflowTargetsYml", "false" );
+            params.Set( "cihelpergen:GenerateGlobPatternPathListPerTarget", "false" );
+
+            PROJECTGEN::CDirCrawlingProjectInfoGatherer gatherer;
+            CORE::CValueList::TStringVector roots;
+            roots.push_back( tempDir );
+            proj->SetSetttings( params );
+            gatherer.GatherInfo( roots, proj, params );
+            CORE::CString ymlPath = CORE::CombinePath( tempDir, ".forgejo/workflows/citest-ci.yml" );
+            PROJECTGEN::CCIHelperGenerator ciGen;
+
+            // Without package and image jobs the plan job knows nothing of them
+            CORE::CString yml;
+            ASSERT_TRUE( ciGen.GenerateProject( *proj, tempDir, false, params ) );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( ymlPath, yml, true, "\n" ) );
+            ASSERT_FALSE( HasText( yml, "\n  packages:\n" ) );
+            ASSERT_FALSE( HasText( yml, "\n  images:\n" ) );
+            ASSERT_FALSE( HasText( yml, "CI_IMAGES" ) );
+            ASSERT_FALSE( HasText( yml, "CI_PACKAGES" ) );
+
+            // Packages only: no image is planned, and no registry login reaches the plan job
+            params.Set( "cihelpergen:Matrix:DebianPackages", "true" );
+            params.Set( "cihelpergen:Matrix:ConanPackages", "true" );
+            ASSERT_TRUE( ciGen.GenerateProject( *proj, tempDir, false, params ) );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( ymlPath, yml, true, "\n" ) );
+            ASSERT_TRUE( HasText( yml, "\n  packages:\n" ) );
+            ASSERT_FALSE( HasText( yml, "\n  images:\n" ) );
+            ASSERT_FALSE( HasText( yml, "CI_IMAGES_ENABLED" ) );
+            ASSERT_FALSE( HasText( yml, "CI_IMAGE_REGISTRY_TOKEN" ) );
+            ASSERT_TRUE( HasText( yml, "      packages: ${{ steps.plan.outputs.packages }}\n" ) );
+            ASSERT_TRUE( HasText( yml, "          CI_PUBLISH_PACKAGES: ${{ vars.CI_PUBLISH_PACKAGES }}\n" ) );
+
+            params.Set( "cihelpergen:Matrix:Images", "true" );
+            ASSERT_TRUE( ciGen.GenerateProject( *proj, tempDir, false, params ) );
+            ASSERT_TRUE( CORE::LoadTextFileAsString( ymlPath, yml, true, "\n" ) );
+            CORE::Int32 packagesStart = yml.HasSubstr( "\n  packages:\n", true );
+            CORE::Int32 imagesStart = yml.HasSubstr( "\n  images:\n", true );
+            ASSERT_TRUE( packagesStart >= 0 );
+            ASSERT_TRUE( imagesStart > packagesStart );
+
+            // The plan job asks the registry and decides
+            CORE::CString planSection = yml.SubstrFromRange( 0, (CORE::UInt32) packagesStart );
+            ASSERT_TRUE( HasText( planSection, "      images: ${{ steps.plan.outputs.images }}\n" ) );
+            ASSERT_TRUE( HasText( planSection, "          CI_IMAGES_ENABLED: 'true'\n" ) );
+            ASSERT_TRUE( HasText( planSection, "          CI_IMAGES: ${{ inputs.images }}\n" ) );
+            ASSERT_TRUE( HasText( planSection, "          CI_IMAGE_REGISTRY: ${{ vars.CI_IMAGE_REGISTRY }}\n" ) );
+
+            // The other jobs run on what it decided, also when no matrix cell is built
+            CORE::CString jobs = yml.CutChars( (CORE::UInt32) packagesStart, true );
+            ASSERT_TRUE( HasText( jobs, "    if: always() && (needs.plan.outputs.packages != '' || needs.plan.outputs.images != '')\n" ) );
+            ASSERT_TRUE( HasText( jobs, "    if: always() && needs.plan.outputs.packages != ''\n" ) );
+            ASSERT_TRUE( HasText( jobs, "    if: always() && needs.plan.outputs.images != ''\n" ) );
+            ASSERT_TRUE( HasText( jobs, "          CI_IMAGES: ${{ needs.plan.outputs.images }}\n" ) );
+            ASSERT_TRUE( HasText( jobs, "          CI_IMAGE_REGISTRY_TOKEN: ${{ secrets.CI_IMAGE_REGISTRY_TOKEN }}\n" ) );
+            // No run depends on the variable of the images or tells a manual run from the nightly one
+            ASSERT_FALSE( HasText( yml, "CI_PUBLISH_IMAGES" ) );
+            ASSERT_FALSE( HasText( yml, "&& inputs.images" ) );
+            ASSERT_FALSE( HasText( yml, "&& inputs.packages" ) );
 
             CORE::DeleteDir( tempDir, true );
         }

@@ -38,6 +38,8 @@
 # <IMAGE_REGISTRY>/<IMAGE_REGISTRY_NAME, else the last path component of IMAGE_NAME>:<IMAGE_TAG> with imagePullPolicy
 # IfNotPresent (pulled; the nodes have the registry in
 # /etc/rancher/k3s/registries.yaml). An IMAGE_TAG of the form sha256:<digest> is joined with '@' instead of ':'.
+# IMAGE_REGISTRY=auto takes the image registry of the cluster (infra/k3s/registry) when this machine has its settings, with
+# the tag IMAGE_REGISTRY_TAG (default latest, written with its digest), else the imported image.
 #
 # DISCOVERY_MODE (default lan) chooses how the service is reached:
 #   lan   (the default) also answers discovery on the local network: the component components/lan-discovery runs the
@@ -121,6 +123,7 @@ done
 [ "${TERMINATION_GRACE_SECONDS:-0}" -gt "${DRAIN_SECONDS:-}" ] 2> /dev/null || gs_fail "TERMINATION_GRACE_SECONDS must be above DRAIN_SECONDS (the drain has to end before the kill)"
 
 # the image: imported into containerd (no IMAGE_REGISTRY: pull policy Never) or pulled from IMAGE_REGISTRY (IfNotPresent)
+gs_cluster_registry
 IMAGE_REGISTRY="${IMAGE_REGISTRY:-}"
 if [ -n "$IMAGE_REGISTRY" ]; then
     gs_registry_valid "$IMAGE_REGISTRY" || gs_fail "IMAGE_REGISTRY '$IMAGE_REGISTRY' is not <host>[:<port>][/<path>] (for example 172.16.1.125:32001/ci)"
@@ -133,7 +136,7 @@ fi
 image_name="${IMAGE_NAME:-}"
 [ -z "$IMAGE_REGISTRY" ] || image_name="$(gs_registry_image_name)"
 [[ "$image_name" =~ ^[a-z0-9]+([._-][a-z0-9]+)*(/[a-z0-9]+([._-][a-z0-9]+)*)*$ ]] || gs_fail "IMAGE_NAME (or IMAGE_REGISTRY_NAME) '$image_name' is not an image repository name (lower case path components)"
-IMAGE_REF="$(gs_image_ref "$IMAGE_REGISTRY" "$image_name" "${IMAGE_TAG:-}")" || gs_fail "IMAGE_TAG '${IMAGE_TAG:-}' is neither a tag (letters, digits, '_', '.', '-') nor a digest sha256:<64 hex digits>"
+IMAGE_REF="$(gs_image_ref "$IMAGE_REGISTRY" "$image_name" "${IMAGE_TAG:-}")" || gs_fail "IMAGE_TAG '${IMAGE_TAG:-}' is neither a tag (letters, digits, '_', '.', '-') nor a digest sha256:<64 hex digits> (or both, joined with '@')"
 export IMAGE_REF
 
 # the optional components

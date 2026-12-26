@@ -288,11 +288,14 @@ of the mirror; the mirror holds that of `ci-publish`. The CronJob `package-reten
   available for the verification of this feed: it was tested against a registry of static files and a stand-in of the
   publish API.
 
-- **Container images**: those of `projects/CI/matrix/images.json`, as `<forgejo>:32001/<owner>/<name>:sha-<commit>`,
-  each as soon as the packages of its program exist: a product that fails to build, in the packages job or in a matrix
-  cell, does not hold back the others. An image installs the Debian package of its program, and so its
-  dependencies, on the release they were built on; nothing is compiled for it. The mirror builds all of them (its variable `CI_PUBLISH_IMAGES`,
-  `FORGEJO_CI_PUBLISH_IMAGES`); a manual run builds the ones its `images` input names.
+- **Container images**: those of `projects/CI/matrix/images.json`, as
+  `<registry>/<name>-<deb|rpm>-cxx<NN>-<amd64|arm64>:sha-<commit>`, `candidate` and `latest`. With the image registry of the cluster (`../registry`) `<registry>` is that one, else
+  `<forgejo>:32001/<owner>`; the images of scratch builds always go to `<forgejo>:32001/ci-scratch`. A run of the mirror,
+  nightly, by a push or by hand, builds the images that changed since their `latest` and those the registry lacks; the
+  input `images` of a manual run names others (`all`, `none`). Each is built as soon as the packages of its program exist:
+  a product that fails to build does not hold back the others. An image of the kind `deb` installs the Debian package of
+  its program and its dependencies, on the release they were built on; nothing is compiled for it. `publish-setup.sh`
+  gives the login of the image registry to the mirror and to the repositories of `FORGEJO_CI_IMAGE_REPOS`.
 
 - **Tests gate publishing**: before the packages job uploads anything, it runs the tests (`<module>_TestApp`) of the
   modules about to be published and of the modules that depend on them. A failed test holds back its module and every

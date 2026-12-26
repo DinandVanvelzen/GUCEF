@@ -33,7 +33,7 @@ spec:
       containers:
         - name: mcp
           image: ${DEVICES_MCP_IMAGE}
-          imagePullPolicy: Never
+          imagePullPolicy: ${DEVICES_MCP_PULL_POLICY}
           args:
             - --listen
             - 0.0.0.0:38795

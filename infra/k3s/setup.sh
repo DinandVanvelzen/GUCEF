@@ -17,6 +17,7 @@
 #   MySQL        shared MySQL 8.4 server (mysql/); no component requires it
 # ---------------------------------------------------------------------------
 
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 REINSTALL=false
 ASSUME_YES=false
 for arg in "$@"; do
@@ -32,6 +33,7 @@ done
 #   CI_ENGINE=jenkins|forgejo|all|none   CI to install (default jenkins)
 #   LABLINK=true|false                   the lab link hub and its website on this node (default true)
 #   CI_GATEWAY=true|false|auto           the CI gateway of gucefMcpCi on this node (default auto: with Forgejo CI)
+#   IMAGE_REGISTRY=auto|enabled|none     the image registry (default auto: when a redundant network share is mounted)
 #   MYSQL=install|skip|ask               optional MySQL server (default ask)
 #   IRC=enabled|none                     IRC server (default enabled)
 #   MATRIX=enabled|none                  Matrix server with Element Web (default none), next to or instead of IRC
@@ -59,6 +61,14 @@ if { [ "${CI_ENGINE}" = "forgejo" ] || [ "${CI_ENGINE}" = "all" ]; } && [ "${GIT
     echo "CI_ENGINE=${CI_ENGINE} needs GIT_SERVER=forgejo"
     exit 1
 fi
+IMAGE_REGISTRY="${IMAGE_REGISTRY:-auto}"
+case "${IMAGE_REGISTRY}" in
+    auto|enabled|none) ;;
+    *) echo "Unknown IMAGE_REGISTRY: ${IMAGE_REGISTRY} (use auto, enabled or none)"; exit 1 ;;
+esac
+# the build scripts take IMAGE_REGISTRY as a registry address
+IMAGE_REGISTRY_CHOICE="${IMAGE_REGISTRY}"
+unset IMAGE_REGISTRY
 MYSQL="${MYSQL:-ask}"
 IRC="${IRC:-enabled}"
 case "${IRC}" in
@@ -147,6 +157,8 @@ if [ "${REINSTALL}" = "true" ] && [ "${K3S_INSTALLED}" = "true" ]; then
     # kill all containers/pods, then remove k3s and its cluster data
     sudo /usr/local/bin/k3s-killall.sh
     sudo /usr/local/bin/k3s-uninstall.sh
+    # the image registry went with the cluster; its images are on the share and its install.sh brings it back
+    rm -f ./registry/installed.env
     K3S_INSTALLED=false
 fi
 
@@ -224,6 +236,20 @@ cd ..
 cd ./nvidia
 ./setup.sh
 cd ..
+
+# The image registry on the redundant network share. Before the components, whose images it serves; a failure does not stop
+# the rest of the setup, which then imports the images into k3s. install.sh does only what is missing.
+IMAGE_REGISTRY_USED=true
+if [ "${IMAGE_REGISTRY_CHOICE}" = "enabled" ] || { [ "${IMAGE_REGISTRY_CHOICE}" = "auto" ] \
+        && { [ -f ./registry/config.env ] || [ -n "$(bash -c 'source ./registry/lib.sh && detect_share_dir')" ]; }; }; then
+    ./registry/install.sh || echo "WARNING: the image registry is not complete, see above. The end of this setup tries again."
+elif [ "${IMAGE_REGISTRY_CHOICE}" = "none" ]; then
+    IMAGE_REGISTRY_USED=false
+    echo "Skipping the image registry (IMAGE_REGISTRY=none)"
+else
+    IMAGE_REGISTRY_USED=false
+    echo "Skipping the image registry: no single mounted network share has 'mirror' or 'raid' in its name. Mount it, or name one with REGISTRY_SHARE_DIR in registry/config.env"
+fi
 
 # Local LLM server (llama.cpp llama-server serving a Qwen model)
 # Uses the GPU if available, otherwise runs on CPU with a smaller model
@@ -375,6 +401,12 @@ elif [ ! -f /etc/gucef-ci/ci.json ] && [ ! -f ./lablink/ci.json.example ]; then
 else
     sudo ./ci/mcp/install.sh --role gateway --skip-tests || \
         echo "WARNING: the CI gateway was not installed, see above. Run later: sudo infra/k3s/ci/mcp/install.sh --role gateway"
+fi
+
+# The image registry once more: the components are there now, so their workloads take their images from it, and Forgejo
+# gets its settings for CI
+if ${IMAGE_REGISTRY_USED}; then
+    ./registry/install.sh || echo "WARNING: the image registry is not complete, see above. Run later: infra/k3s/registry/install.sh"
 fi
 
 # Make the kubeconfig available without needing sudo for every kubectl/helm call

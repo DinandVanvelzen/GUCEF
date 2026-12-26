@@ -22,6 +22,7 @@
 # shellcheck disable=SC2034
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 source "${SCRIPT_DIR}/lib.sh"
+source "${SCRIPT_DIR}/../common/image-import.sh"
 
 DRY_RUN=false
 RUN_MATRIX=true
@@ -234,13 +235,14 @@ if [ "${LIVEKIT_BRIDGE}" != "none" ]; then
             LIVEKIT_BRIDGE_IMAGE=""
         else
             LIVEKIT_BRIDGE_IMAGE=$(bash "${SCRIPT_DIR}/bot-bridge/build-image.sh" | tail -n 1)
-            if [[ "${LIVEKIT_BRIDGE_IMAGE}" != gucef-lk-bridge:* ]]; then
+            if [[ ! "${LIVEKIT_BRIDGE_IMAGE}" =~ (^|/)gucef-lk-bridge(-[a-z0-9-]+)?:[^[:space:]]+$ ]]; then
                 BRIDGE_STATUS="not installed: the image could not be made"
                 LIVEKIT_BRIDGE_IMAGE=""
             fi
         fi
         if [ -n "${LIVEKIT_BRIDGE_IMAGE}" ]; then
-            lk_render "${SCRIPT_DIR}/manifests/bridge.yaml.tmpl" LIVEKIT_BRIDGE_NODE LIVEKIT_BRIDGE_IMAGE LIVEKIT_BRIDGE_CONFIG_HASH \
+            LIVEKIT_BRIDGE_PULL_POLICY=$(image_pull_policy "${LIVEKIT_BRIDGE_IMAGE}")
+            lk_render "${SCRIPT_DIR}/manifests/bridge.yaml.tmpl" LIVEKIT_BRIDGE_PULL_POLICY LIVEKIT_BRIDGE_NODE LIVEKIT_BRIDGE_IMAGE LIVEKIT_BRIDGE_CONFIG_HASH \
                 LIVEKIT_BRIDGE_CA_ENV_YAML LIVEKIT_BRIDGE_CA_VOLUMEMOUNT_YAML LIVEKIT_BRIDGE_CA_VOLUME_YAML > "${RENDER_DIR}/bridge.yaml"
             apply_file "${RENDER_DIR}/bridge-secret.yaml"
             apply_file "${RENDER_DIR}/bridge-config.yaml"

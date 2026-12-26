@@ -16,6 +16,9 @@
 #   gs_image_ref <registry> <name> <tag>  the image reference of the manifests (render_manifests.sh, deploy.sh)
 #   gs_registry_image_name        the image name below IMAGE_REGISTRY: IMAGE_REGISTRY_NAME, else the last path component
 #                                 of IMAGE_NAME (render_manifests.sh, deploy.sh, build_image.sh --registry)
+#   gs_cluster_registry           IMAGE_REGISTRY=auto: replaces it by the image registry of the cluster (infra/k3s/registry)
+#                                 with IMAGE_REGISTRY_TAG (default latest) as IMAGE_TAG, or by nothing when this machine
+#                                 has none (render_manifests.sh, deploy.sh)
 #   gs_registry_valid <registry>  whether a value is <host>[:<port>][/<path>] (IMAGE_REGISTRY, build_image.sh --registry)
 #   gs_storage_class_*          the friendly names of STORAGE_CLASS, their candidate classes and the auto order
 #                                 (resolve_storage_class.sh)
@@ -181,7 +184,9 @@ gs_image_ref() {
     else
         repository="docker.io/$name"
     fi
-    if [[ "$tag" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+    if [[ "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}@sha256:[0-9a-f]{64}$ ]]; then
+        printf '%s:%s\n' "$repository" "$tag"
+    elif [[ "$tag" =~ ^sha256:[0-9a-f]{64}$ ]]; then
         printf '%s@%s\n' "$repository" "$tag"
     elif [[ "$tag" =~ ^[A-Za-z0-9_][A-Za-z0-9_.-]{0,127}$ ]]; then
         printf '%s:%s\n' "$repository" "$tag"
@@ -200,6 +205,34 @@ gs_registry_image_name() {
 }
 
 # gs_registry_valid <registry>: <host>[:<port>][/<path>], the path in lower case components (an image name prefix)
+# the functions of infra/k3s/common/registry.sh; the environment variable REGISTRY_KIT_DIR names another registry kit
+gs_load_cluster_registry() {
+    fail() { gs_fail "$*"; }
+    # shellcheck source=../../common/registry.sh
+    source "$(dirname "${BASH_SOURCE[0]}")/../../common/registry.sh"
+}
+gs_cluster_registry() {
+    local name
+    [ "${IMAGE_REGISTRY:-}" = "auto" ] || return 0
+    gs_load_cluster_registry
+    if ! registry_installed; then
+        export IMAGE_REGISTRY=""
+        return 0
+    fi
+    name="$(gs_registry_image_name)"
+    # the variant of the image: format, C++ version and architecture are in its name
+    name="$(registry_repository "$name")"
+    export IMAGE_REGISTRY_NAME="$name"
+    registry_connect
+    IMAGE_TAG="${IMAGE_REGISTRY_TAG:-latest}"
+    if [ "$IMAGE_TAG" = "latest" ]; then
+        # latest with the digest it has: a node that has the image starts the pod without the registry
+        registry_latest "$name" || gs_fail "the image registry has no $name:latest; build_image.sh pushes one, or a run of the CI"
+        IMAGE_TAG="${IMAGE_REF##*/"$name":}"
+        unset IMAGE_REF
+    fi
+    export IMAGE_TAG IMAGE_REGISTRY="$REGISTRY_BASE"
+}
 gs_registry_valid() {
     [[ "$1" =~ ^[A-Za-z0-9]([A-Za-z0-9.-]{0,252}[A-Za-z0-9])?(:[0-9]{1,5})?(/[a-z0-9]+([._-][a-z0-9]+)*)*$ ]]
 }

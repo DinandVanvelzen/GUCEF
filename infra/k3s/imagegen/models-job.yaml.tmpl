@@ -52,7 +52,7 @@ spec:
       containers:
         - name: fetch
           image: ${IMAGEGEN_SD_IMAGE}
-          imagePullPolicy: Never
+          imagePullPolicy: ${IMAGEGEN_SD_PULL_POLICY}
           command: ["/bin/sh", "-c"]
           args:
             - |

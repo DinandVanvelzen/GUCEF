@@ -323,9 +323,10 @@ WriteProductsJson( const CProjectInfo& projectInfo                  ,
 /**
  *  The job that builds and pushes container images. It does not depend on the matrix: the repository holds many products,
  *  and each image is published when the packages of its own program could be made.
- *  Emitted only when cihelpergen:Matrix:Images is true. The images a manual run builds are named by the dispatch input
- *  'images', those of a push or scheduled run by the repository variable CI_PUBLISH_IMAGES; the hand maintained list of
- *  buildable images is <Matrix:Dir>/images.json, read by ci_image.sh.
+ *  Emitted only when cihelpergen:Matrix:Images is true. The plan job decides which images are built (ci_image_plan.py):
+ *  those that changed or are missing from the registry, or those the dispatch input 'images' names. The hand maintained
+ *  list of buildable images is <Matrix:Dir>/images.json. Published images go to the registry of the repository variable
+ *  CI_IMAGE_REGISTRY when it is set.
  */
 CORE::CString
 GenerateImagesJob( const CORE::CValueList& params        ,
@@ -347,20 +348,25 @@ GenerateImagesJob( const CORE::CValueList& params        ,
         "\n"
         "  images:\n"
         "    needs: [plan, packages]\n"
-        "    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.images != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_IMAGES != ''))\n"
+        "    if: always() && needs.plan.outputs.images != ''\n"
         "    runs-on: " + runner + "\n"
         "    steps:\n"
         "      - uses: " + checkout + "\n"
-        "      - name: Build and push the requested images\n"
+        "        with:\n"
+        "          fetch-depth: 0\n"
+        "      - name: Build and push the images of the plan\n"
         "        shell: sh\n"
         "        env:\n"
         "          CI_RUN_ID: ${{ github.run_id }}\n"
         "          CI_SERVER_URL: ${{ github.server_url }}\n"
         "          CI_REF: ${{ github.ref }}\n"
         "          CI_SHA: ${{ github.sha }}\n"
-        "          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}\n"
+        "          CI_IMAGES: ${{ needs.plan.outputs.images }}\n"
         "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
         "          CI_MATRIX_DIR: " + matrixDir + "\n"
+        "          CI_IMAGE_REGISTRY: ${{ vars.CI_IMAGE_REGISTRY }}\n"
+        "          CI_IMAGE_REGISTRY_USER: ${{ vars.CI_IMAGE_REGISTRY_USER }}\n"
+        "          CI_IMAGE_REGISTRY_TOKEN: ${{ secrets.CI_IMAGE_REGISTRY_TOKEN }}\n"
         "          CI_REGISTRY_HOST: '" + registryHost + "'\n"
         "          CI_REGISTRY_OWNER: '" + registryOwner + "'\n"
         "          CI_SCRATCH_OWNER: ${{ vars.CI_SCRATCH_OWNER || '" + scratchOwner + "' }}\n"
@@ -403,7 +409,7 @@ GeneratePackagesJob( const CORE::CValueList& params      ,
         "\n"
         "  packages:\n"
         "    needs: plan\n"
-        "    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && (inputs.packages != '' || inputs.images != '')) || (github.event_name != 'workflow_dispatch' && (vars.CI_PUBLISH_PACKAGES != '' || vars.CI_PUBLISH_IMAGES != '')))\n"
+        "    if: always() && (needs.plan.outputs.packages != '' || needs.plan.outputs.images != '')\n"
         "    runs-on: " + runner + "\n"
         "    outputs:\n"
         "      distribution: ${{ steps.packages.outputs.distribution }}\n"
@@ -420,8 +426,8 @@ GeneratePackagesJob( const CORE::CValueList& params      ,
         "          CI_SERVER_URL: ${{ github.server_url }}\n"
         "          CI_REF: ${{ github.ref }}\n"
         "          CI_SHA: ${{ github.sha }}\n"
-        "          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}\n"
-        "          CI_IMAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.images || vars.CI_PUBLISH_IMAGES }}\n"
+        "          CI_PACKAGES: ${{ needs.plan.outputs.packages }}\n"
+        "          CI_IMAGES: ${{ needs.plan.outputs.images }}\n"
         "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
         "          CI_MATRIX_DIR: " + matrixDir + "\n"
         "          CI_PACKAGE_OWNER: ${{ github.repository_owner }}\n"
@@ -476,7 +482,7 @@ GenerateFeedPackagesJob( const CORE::CValueList& params      ,
         "\n"
         "  " + jobId + ":\n"
         "    needs: plan\n"
-        "    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))\n"
+        "    if: always() && needs.plan.outputs.packages != ''\n"
         "    runs-on: " + runner + "\n"
         "    steps:\n"
         "      - uses: " + checkout + "\n"
@@ -488,7 +494,7 @@ GenerateFeedPackagesJob( const CORE::CValueList& params      ,
         "          CI_SERVER_URL: ${{ github.server_url }}\n"
         "          CI_REF: ${{ github.ref }}\n"
         "          CI_SHA: ${{ github.sha }}\n"
-        "          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}\n"
+        "          CI_PACKAGES: ${{ needs.plan.outputs.packages }}\n"
         "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
         "          CI_MATRIX_DIR: " + matrixDir + "\n"
         "          CI_PACKAGE_OWNER: ${{ github.repository_owner }}\n"
@@ -594,7 +600,7 @@ GenerateNsisInstallersJob( const CORE::CValueList& params      ,
         "\n"
         "  nsis:\n"
         "    needs: plan\n"
-        "    if: always() && needs.plan.outputs.any == 'true' && ((github.event_name == 'workflow_dispatch' && inputs.packages != '') || (github.event_name != 'workflow_dispatch' && vars.CI_PUBLISH_PACKAGES != ''))\n"
+        "    if: always() && needs.plan.outputs.packages != ''\n"
         "    runs-on: " + runner + "\n"
         "    steps:\n"
         "      - uses: " + checkout + "\n"
@@ -608,7 +614,7 @@ GenerateNsisInstallersJob( const CORE::CValueList& params      ,
         "          CI_SERVER_URL: ${{ github.server_url }}\n"
         "          CI_REF: ${{ github.ref }}\n"
         "          CI_SHA: ${{ github.sha }}\n"
-        "          CI_PACKAGES: ${{ github.event_name == 'workflow_dispatch' && inputs.packages || vars.CI_PUBLISH_PACKAGES }}\n"
+        "          CI_PACKAGES: ${{ needs.plan.outputs.packages }}\n"
         "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
         "          CI_MATRIX_DIR: " + matrixDir + "\n"
         "          CI_NSIS_DIR: " + nsisDir + "\n"
@@ -768,38 +774,55 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
     bool images = packages && CORE::StringToBool( params.GetValueAlways( "cihelpergen:Matrix:Images" ), false );
     CORE::CString packagesHeader;
     CORE::CString packagesInput;
+    // the outputs and the environment of the plan job that decide what is packaged and which images are built
+    CORE::CString planOutputs;
+    CORE::CString planEnv;
     if ( !packageKinds.IsNULLOrEmpty() )
     {
         packagesHeader =
-            "# Executable targets are built as one Debian package each: those of the input 'packages' in a manual run, those of\n"
-            "# the repository variable CI_PUBLISH_PACKAGES in any other run. See projects/CI/scripts/ci_deb.sh. They are uploaded\n"
+            "# A manual run of a push branch without inputs does what the nightly run does.\n"
+            "# Executable targets are built as one Debian package each: those of the input 'packages', else on the push branches\n"
+            "# those of the repository variable CI_PUBLISH_PACKAGES. See projects/CI/scripts/ci_deb.sh. They are uploaded\n"
             "# with the repository secret CI_REGISTRY_TOKEN to the owner of the repository, or to the scratch owner (kept for a\n"
             "# day) when the ref is not a push branch. The tests of what is about to be published run first: a failed test holds\n"
-            "# back its module and what depends on it, unless the input 'publishFailedTests' or, in any other run than a manual\n"
-            "# one, the repository variable CI_PUBLISH_FAILED_TESTS is true.\n";
+            "# back its module and what depends on it, unless the input 'publishFailedTests' or, when that is empty, the\n"
+            "# repository variable CI_PUBLISH_FAILED_TESTS is true.\n";
+        planOutputs =
+            "      packages: ${{ steps.plan.outputs.packages }}\n"
+            "      images: ${{ steps.plan.outputs.images }}\n";
+        planEnv =
+            "          CI_PACKAGES: ${{ inputs.packages }}\n"
+            "          CI_PUBLISH_PACKAGES: ${{ vars.CI_PUBLISH_PACKAGES }}\n";
         packagesInput =
             "      packages:\n"
-            "        description: '" + packageKinds + " packages to build and upload: comma separated programs or executable targets, all, empty: none'\n"
+            "        description: '" + packageKinds + " packages to build and upload: comma separated programs or executable targets, all, none; empty: as the nightly run, on other branches none'\n"
             "        required: false\n"
             "        default: ''\n"
             "      publishFailedTests:\n"
-            "        description: 'true: publish packages and images even when tests of what they are made of fail'\n"
+            "        description: 'true: publish packages and images even when tests of what they are made of fail (empty: as the nightly run)'\n"
             "        required: false\n"
-            "        default: 'false'\n";
+            "        default: ''\n";
     }
     CORE::CString imagesHeader;
     CORE::CString imagesInput;
     if ( images )
     {
         imagesHeader =
-            "# Container images (names from " + dir + "/images.json, or 'all') are built on the image runner, each as soon as the\n"
-            "# packages of its program exist, whatever the result of the matrix cells: those of the input 'images' in a manual run,\n"
-            "# those of the repository variable CI_PUBLISH_IMAGES in any other run. Nothing is compiled again. See\n"
-            "# projects/CI/scripts/ci_image.sh. They are pushed under the same owner as the packages. The secrets and variables\n"
-            "# are set by the scripts of infra/k3s/forgejo; the job report is uploaded like the cell reports.\n";
+            "# Container images (" + dir + "/images.json) are built on the image runner, each as soon as the packages of its\n"
+            "# program exist, whatever the result of the matrix cells: on the push branches those that changed since their\n"
+            "# 'latest' was built and those the registry does not have, else those of the input 'images'. See\n"
+            "# projects/CI/scripts/ci_image_plan.py and ci_image.sh. They are pushed to the registry of the repository variable\n"
+            "# CI_IMAGE_REGISTRY (set by infra/k3s/registry/install.sh), and those of other branches under the owner of the\n"
+            "# packages. The job report is uploaded like the cell reports.\n";
+        planEnv +=
+            "          CI_IMAGES_ENABLED: 'true'\n"
+            "          CI_IMAGES: ${{ inputs.images }}\n"
+            "          CI_IMAGE_REGISTRY: ${{ vars.CI_IMAGE_REGISTRY }}\n"
+            "          CI_IMAGE_REGISTRY_USER: ${{ vars.CI_IMAGE_REGISTRY_USER }}\n"
+            "          CI_IMAGE_REGISTRY_TOKEN: ${{ secrets.CI_IMAGE_REGISTRY_TOKEN }}\n";
         imagesInput =
             "      images:\n"
-            "        description: 'Container images to build and push: comma separated image names, all, empty: none'\n"
+            "        description: 'Container images to build and push: comma separated image names, all, none; empty: as the nightly run, the changed and the missing ones, on other branches none'\n"
             "        required: false\n"
             "        default: ''\n";
     }
@@ -850,7 +873,8 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
         "    runs-on: " + planRunner + "\n"
         "    outputs:\n"
         "      cells: ${{ steps.plan.outputs.cells }}\n"
-        "      any: ${{ steps.plan.outputs.any }}\n"
+        "      any: ${{ steps.plan.outputs.any }}\n" +
+        planOutputs +
         "    steps:\n"
         "      - uses: " + checkout + "\n"
         "        with:\n"
@@ -867,7 +891,8 @@ GenerateNightlyWorkflow( const CORE::CValueList& params, const CORE::CString& pa
         "          CI_REF: ${{ github.ref }}\n"
         "          CI_PUSH_BRANCHES: '" + pushBranchList + "'\n"
         "          CI_SINCE_HOURS: '" + windowHours + "'\n"
-        "          CI_MATRIX_DIR: " + dir + "\n"
+        "          CI_MATRIX_DIR: " + dir + "\n" +
+        planEnv +
         "        run: python3 projects/CI/scripts/ci_plan.py\n"
         "\n"
         "  build:\n"

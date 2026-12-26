@@ -60,6 +60,8 @@ KIT_DIR="$(cd "$TESTS_DIR/.." && pwd)"
 SCRIPTS="$KIT_DIR/scripts"
 CC="${CC:-cc}"
 SCRATCH="$(mktemp -d "${TMPDIR:-/tmp}/gucef-service-tests.XXXXXX")"
+# an image registry that is installed on this machine is not part of the tests; those that need one name their own
+export REGISTRY_KIT_DIR="$SCRATCH/no-registry"
 cleanup() {
     chmod -R u+rwX "$SCRATCH" 2> /dev/null
     if [ "${KEEP_SCRATCH:-0}" = "1" ]; then echo "scratch kept: $SCRATCH"; else rm -rf "$SCRATCH"; fi
@@ -771,7 +773,7 @@ cat > "$RB/docker" <<'SH'
 { echo "--- docker"; printf '%s\n' "$@"; echo "DOCKER_CONFIG=${DOCKER_CONFIG:-}"; } >> "${FAKE_BUILD_LOG:?}"
 [ -z "${DOCKER_CONFIG:-}" ] || cp "$DOCKER_CONFIG/config.json" "$FAKE_BUILD_DIR/docker-config.json"
 case "$1 $2" in
-    "image inspect") [ "$3" != "--format" ] || echo "${FAKE_REPO_DIGEST:-}"; exit 0 ;;
+    "image inspect") [ "$4" != "{{.Id}}" ] || { echo "sha256:0123456789abcdef"; exit 0; }; [ "$3" != "--format" ] || echo "${FAKE_REPO_DIGEST:-}"; exit 0 ;;
     "run --rm") case "$*" in *os-release*) echo bookworm ;; *) echo libssl3 ;; esac; exit 0 ;;
 esac
 exit 0
@@ -852,16 +854,48 @@ check "build_image: docker pushes both tags with the private docker configuratio
 check "build_image: the digest of docker comes from the repository digests" bash -c "[ \"\$(cat '$RW/digest-docker')\" = 'sha256:$(printf 'b%.0s' $(seq 1 64))' ]"
 check "build_image: docker with --push imports nothing" bash -c "! grep -q -e '^--- k3s' -e '^--- sudo' -e '^save\$' '$FAKE_BUILD_LOG'"
 check "build_image: the token is on no docker command line" fails grep -q -F "$TOKEN_VALUE" "$FAKE_BUILD_LOG"
+# labels, for both builders
+: > "$FAKE_BUILD_LOG"
+check "build_image: --label reaches buildctl" build --builder buildkit --registry h.example:5000/ci --push --tag dev --label org.gucef.commit=0123abc
+check "build_image: as a label option" log_has 'label:org.gucef.commit=0123abc'
+: > "$FAKE_BUILD_LOG"
+check "build_image: --label reaches docker" build --builder docker --tag dev --label org.gucef.commit=0123abc
+check "build_image: as a label of docker build" bash -c "grep -x -A1 -e '--label' '$FAKE_BUILD_LOG' | grep -q -x 'org.gucef.commit=0123abc'"
+check "build_image: a label that is not KEY=VALUE is refused" exit_code_is 2 env GUCEF_HOME="$GR" "$BI" --env "$SVC_ENV" --label 'a b' --dry-run
 # docker, the local flow as before: no registry, no login, the k3s import
 : > "$FAKE_BUILD_LOG"
 check "build_image: the local flow builds with docker and imports into k3s" build --builder docker --tag dev
 check "build_image: the local flow: the image name of the service file, no runtime base argument, no push" bash -c "grep -q -x -F 'vanvelzen/example-service:dev' '$FAKE_BUILD_LOG' && ! grep -q '^RUNTIME_BASE=' '$FAKE_BUILD_LOG' && ! grep -q -x push '$FAKE_BUILD_LOG' && ! grep -q '^DOCKER_CONFIG=.' '$FAKE_BUILD_LOG'"
 check "build_image: the local flow saves and imports" bash -c "grep -q -x save '$FAKE_BUILD_LOG' && grep -q '^--- sudo k3s ctr images import ' '$FAKE_BUILD_LOG'"
+check "build_image: the imported image is pinned, so that the kubelet does not remove it" grep -q -x -e '--- sudo k3s ctr images label docker.io/vanvelzen/example-service:dev io.cri-containerd.pinned=pinned' "$FAKE_BUILD_LOG"
+# the image registry of the cluster (infra/k3s/registry): its settings in a folder of the test, its answers from a stand-in
+# for curl
+CR="$SCRATCH/cluster-registry"
+mkdir -p "$CR/bin"
+printf 'REGISTRY_HOST=registry.example\nREGISTRY_PORT=30500\nREGISTRY_PREFIX=images\n' > "$CR/installed.env"
+printf 'REGISTRY_PUSH_PASSWORD=push-password-of-the-test\n' > "$CR/secrets.env"
+cat > "$CR/bin/curl" <<'SH'
+#!/bin/bash
+case "$*" in
+    *http_code*) printf '%s' "${FAKE_REGISTRY_CODE:-401}" ;;
+    */manifests/*) cat > /dev/null; { [ -n "${FAKE_NO_LATEST:-}" ] || [[ "$*" != */latest ]]; } && printf 'HTTP/1.1 404 Not Found\r\n' || printf 'HTTP/1.1 200 OK\r\nDocker-Content-Digest: %s\r\n' "$FAKE_DIGEST" ;;
+esac
+SH
+chmod +x "$CR/bin/curl"
+export FAKE_DIGEST
+sed 's/^IMAGE_REGISTRY=.*/IMAGE_REGISTRY=auto/' "$SVC_ENV" > "$RW/auto.env"
+: > "$FAKE_BUILD_LOG"
+check "build_image: IMAGE_REGISTRY=auto without the image registry imports" bash -c "env GUCEF_HOME='$GR' PATH='$RB:$PATH' SERVICE_BUILD_SCRATCH='$RW' REGISTRY_KIT_DIR='$RW/none' '$BI' --env '$RW/auto.env' --builder docker --tag dev > '$RW/out.log' 2>&1 && grep -q '^--- sudo k3s ctr images import ' '$FAKE_BUILD_LOG'"
+: > "$FAKE_BUILD_LOG"
+check "build_image: with it the image is pushed under its tag and as latest, not imported" bash -c "env GUCEF_HOME='$GR' PATH='$CR/bin:$RB:$PATH' SERVICE_BUILD_SCRATCH='$RW' REGISTRY_KIT_DIR='$CR' '$BI' --env '$RW/auto.env' --builder docker --tag dev > '$RW/out.log' 2>&1 && grep -q -x '127.0.0.1:30500/images/example-service-deb-cxx17-amd64:dev' '$FAKE_BUILD_LOG' && grep -q -x '127.0.0.1:30500/images/example-service-deb-cxx17-amd64:latest' '$FAKE_BUILD_LOG' && ! grep -q '^--- sudo' '$FAKE_BUILD_LOG'"
+check "build_image: it names the image by latest and digest" contains "$RW/out.log" "build_image: pushed registry.example:30500/images/example-service-deb-cxx17-amd64:latest@$FAKE_DIGEST"
+check "build_image: the password of the push is on no command line" fails grep -q 'push-password-of-the-test' "$FAKE_BUILD_LOG" "$RW/out.log"
 check "build_image: the Dockerfile takes the runtime base as an argument, default bitnami/minideb" bash -c "grep -q -x 'ARG RUNTIME_BASE=bitnami/minideb' '$SCRATCH/Dockerfile' && grep -q -x -F 'FROM \${RUNTIME_BASE}:\${MINIDEB_RELEASE} AS runtime' '$SCRATCH/Dockerfile'"
 # the image reference rule
 check "image reference: without a registry docker.io/<name>:<tag>" bash -c "source '$SCRIPTS/lib.sh'; [ \"\$(gs_image_ref '' vanvelzen/x dev)\" = docker.io/vanvelzen/x:dev ]"
 check "image reference: with a registry <registry>/<name>:<tag>" bash -c "source '$SCRIPTS/lib.sh'; [ \"\$(gs_image_ref h.example:5000/ci x sha-0123456789ab)\" = h.example:5000/ci/x:sha-0123456789ab ]"
 check "image reference: a digest is joined with @" bash -c "source '$SCRIPTS/lib.sh'; [ \"\$(gs_image_ref h.example:5000/ci x '$FAKE_DIGEST')\" = 'h.example:5000/ci/x@$FAKE_DIGEST' ]"
+check "image reference: a tag with its digest" bash -c "source '$SCRIPTS/lib.sh'; [ \"\$(gs_image_ref h.example:5000/ci x 'latest@$FAKE_DIGEST')\" = 'h.example:5000/ci/x:latest@$FAKE_DIGEST' ]"
 check "image reference: neither a tag nor a digest fails" bash -c "source '$SCRIPTS/lib.sh'; ! gs_image_ref h.example:5000/ci x 'sha256:short' && ! gs_image_ref '' x 'a b'"
 # render_manifests.sh with IMAGE_REGISTRY
 make_service "$SCRATCH/reg"
@@ -875,6 +909,15 @@ sed 's/^IMAGE_REGISTRY=.*/IMAGE_REGISTRY=h.example:5000\/CI x/' "$SCRATCH/reg/se
 check "render: an IMAGE_REGISTRY that is no registry is refused" fails "$SCRIPTS/render_manifests.sh" "$SCRATCH/reg/bad.env" "$SCRATCH/r-reg3"
 sed "s/^IMAGE_TAG=sha256.*/IMAGE_TAG=sha256:abc/" "$SCRATCH/reg/service.env" > "$SCRATCH/reg/baddigest.env"
 check "render: a short digest is refused" fails "$SCRIPTS/render_manifests.sh" "$SCRATCH/reg/baddigest.env" "$SCRATCH/r-reg4"
+# IMAGE_REGISTRY=auto: the image registry of the cluster
+make_service "$SCRATCH/auto"
+sed -i -e 's/^DISCOVERY_MODE=.*/DISCOVERY_MODE=off/' -e 's/^IMAGE_REGISTRY=.*/IMAGE_REGISTRY=auto/' "$SCRATCH/auto/service.env"
+render_auto() { local out="$1"; shift; env PATH="$CR/bin:$PATH" "$@" "$SCRIPTS/render_manifests.sh" "$SCRATCH/auto/service.env" "$out" > "$SCRATCH/render-auto.log" 2>&1; }
+check "render: IMAGE_REGISTRY=auto without the image registry gives the imported image" bash -c "$(declare -f render_auto); CR='$CR' SCRIPTS='$SCRIPTS' SCRATCH='$SCRATCH'; render_auto '$SCRATCH/r-auto0' REGISTRY_KIT_DIR='$RW/none' && grep -q 'image: docker.io/vanvelzen/example-service:dev\$' '$SCRATCH/r-auto0/deployment.yaml' && grep -q 'imagePullPolicy: Never\$' '$SCRATCH/r-auto0/deployment.yaml'"
+check "render: with it latest and its digest, pull policy IfNotPresent" bash -c "$(declare -f render_auto); CR='$CR' SCRIPTS='$SCRIPTS' SCRATCH='$SCRATCH'; render_auto '$SCRATCH/r-auto1' REGISTRY_KIT_DIR='$CR' && grep -q 'image: registry.example:30500/images/example-service-deb-cxx17-amd64:latest@$FAKE_DIGEST\$' '$SCRATCH/r-auto1/deployment.yaml' && grep -q 'imagePullPolicy: IfNotPresent\$' '$SCRATCH/r-auto1/deployment.yaml'"
+check "render: a registry without the image is an error that says what to do" bash -c "$(declare -f render_auto); CR='$CR' SCRIPTS='$SCRIPTS' SCRATCH='$SCRATCH'; ! render_auto '$SCRATCH/r-auto2' REGISTRY_KIT_DIR='$CR' FAKE_NO_LATEST=1 && grep -q 'has no example-service-deb-cxx17-amd64:latest' '$SCRATCH/render-auto.log'"
+sed -i 's/^IMAGE_REGISTRY_TAG=.*/IMAGE_REGISTRY_TAG=1.2.3/' "$SCRATCH/auto/service.env"
+check "render: IMAGE_REGISTRY_TAG pins the service" bash -c "$(declare -f render_auto); CR='$CR' SCRIPTS='$SCRIPTS' SCRATCH='$SCRATCH'; render_auto '$SCRATCH/r-auto3' REGISTRY_KIT_DIR='$CR' && grep -q 'image: registry.example:30500/images/example-service-deb-cxx17-amd64:1.2.3\$' '$SCRATCH/r-auto3/deployment.yaml'"
 # deploy.sh: an image of a registry is not looked for in the image list of the node
 RLD="$SCRATCH/registry-local"
 mkdir -p "$RLD"
@@ -920,7 +963,7 @@ plugins_local="$(awk -F'"' '$1 == "" && $2 == "Filename" { print $4 }' "$(dirnam
 check "assetstore: the plugins of the image are the RuntimeDependencies of the program, in order" bash -c "[ -n '$plugins_moduleinfo' ] && [ '$plugins_ini' = '$plugins_moduleinfo' ]"
 check "assetstore: the bootstrap file of the program next to it names the same plugins" bash -c "[ '$plugins_local' = '$plugins_moduleinfo' ]"
 check "assetstore: the site settings name no plugins (the bootstrap file loads them)" fails grep -q '"Plugins"' "$SITE"
-check "assetstore: every plugin of the image is required" fails grep -q '"LoadFailAllowed"="true"' "$ASSET_DIR/AssetStoreService_bootstrap_container.ini"
+check "assetstore: every plugin of the image is required, except the OgreNext cooker, without which the service cooks the other targets" bash -c "[ \"\$(awk -F'\"' '\$2 == \"Filename\" { name = \$4 } \$2 == \"LoadFailAllowed\" && \$4 == \"true\" { print name }' '$ASSET_DIR/AssetStoreService_bootstrap_container.ini')\" = assetcookerOGRENEXT ]"
 TOOLS_DIR="$(cd "$KIT_DIR/../../.." && pwd)/tools"
 ini_names() { awk -F'"' '$1 == "" && $2 == "Filename" { print $4 }' "$1" 2> /dev/null | tr '\n' ' '; }
 ini_alts() { awk -F'"' '$1 == "" && $2 == "AltFilename" { print $4 }' "$1" 2> /dev/null | tr '\n' ' '; }

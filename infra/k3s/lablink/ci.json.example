@@ -27,7 +27,7 @@
         "images": [
           {
             "name": "asset-store-service",
-            "registryName": "asset-store-service",
+            "registryName": "asset-store-service-deb-cxx17-amd64",
             "registryOwner": "ci",
             "targets": {
               "live": { "namespace": "assetstore", "deployment": "assetstore", "container": "service", "allowScratch": false }
@@ -35,7 +35,7 @@
           },
           {
             "name": "irc-hub",
-            "registryName": "gucef-irc-hub",
+            "registryName": "gucef-irc-hub-deb-cxx17-amd64",
             "registryOwner": "ci",
             "targets": {
               "live": { "namespace": "irc", "deployment": "irc-hub", "container": "hub", "allowScratch": true }

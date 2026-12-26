@@ -1,7 +1,8 @@
 #!/bin/bash
 
-# create the image using docker and import it to k3s
-./create_github_gucef_dev_base_image.sh
+# the development image: from the image registry, else built and imported
+output="$(./create_github_gucef_dev_base_image.sh)" || { echo "ERROR: the development image was not made (above)." >&2; exit 1; }
+printf '%s\n' "${output}"
 
 # deploy a container running the image we created above
-./deploy_github_gucef_dev_base.sh
+DEV_BASE_IMAGE="$(tail -n 1 <<< "${output}")" ./deploy_github_gucef_dev_base.sh

@@ -79,8 +79,9 @@ dependency; a sidecar in Python with the official `livekit` package (prebuilt wh
 Settings come from `../matrix` (`lk_write_bridge_config` in `lib.sh` reads them with the Matrix `lib.sh`): the model, the call
 prompt, the voice (its id is looked up in `/v2/speakers` of `../tts`) and the speech services, so the call and the chat are
 one bot. Only models behind an OpenAI style API are reachable (`llamacpp`, `openai`, `openai-compatible`); a bot whose vendor
-is `anthropic` is refused with a message. The image is made by `bot-bridge/build-image.sh` on `LIVEKIT_BRIDGE_NODE` (default
-the machine `setup.sh` runs on) and imported into its containerd (sudo, only when the image is new), like the hub.
+is `anthropic` is refused with a message. The image comes from the image registry of the cluster (`../registry`). Without the registry
+`bot-bridge/build-image.sh` makes it on `LIVEKIT_BRIDGE_NODE` (default the machine `setup.sh` runs on) and imports it (sudo, only
+when the image is new), like the hub.
 
 **With the audio socket of the hub** (the default when `../matrix` runs the chat hub; `hub` in `bridge.json`) the bridge only moves audio: it
 connects to the `CAudioCallServer` of the chat hub (`tools/gucefChatHub`, protocol `gucef-callaudio.1`: a web socket with
