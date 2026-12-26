@@ -21,7 +21,7 @@ The service folder of `tools/AssetStoreService` for the scripts and templates of
 | resources | request 250m CPU and 1Gi, limit 32Gi memory (no CPU limit): a pack conversion holds a model set in memory and the reprocessing jobs of different packs run in parallel (see "Reprocessing packs"). `memorySoftLimitMB` 28672 in the settings logs a warning before the limit; the reprocessing admits jobs within 70 percent of the limit (`AssetStoreService.reprocess.memoryBudgetMB` 0). Two conversion threads for ingests (`ConverterHook.threads`). Edit `MEMORY_LIMIT` and `memorySoftLimitMB` together (the tests check that the soft limit stays below) |
 | lifecycle | `drainSeconds` 20 = `DRAIN_SECONDS`, grace 45 s, startup up to 300 s (catalogue migrations) |
 | `/tmp` | an emptyDir of 2Gi (`TMP_SIZE`): HOME and the cache directory of the image |
-| plugins | the thirty-three plugin `RuntimeDependencies` of the program's `ModuleInfo.xml`, all required but the OgreNext cooker, loaded from `plugins/` through the bootstrap file (no `PLUGIN_LINKS`); a missing one ends the program with exit code 3. Order: codecs (including `codecspluginZSTD` and `codecspluginLZ4`) and databases, the archives of the VFS (`vfspluginISO9660` before and `vfspluginLIBARCHIVE`, `vfspluginZIP` after it so that its zip type is the one in use, `vfspluginUNITYPACKAGE`, `vfspluginCFB`), the image codecs (`imgpluginFreeImage`), the texture compressors of the cookers (`imgcompresspluginSQUISH`, `imgcompresspluginBC7ENC`, `imgcompresspluginETCPAK`, `imgcompresspluginASTCENC`), the font plugin (`fontpluginFREETYPE`), the importers (`assetpluginGLTF`, `assetpluginFBX`, `assetpluginBLEND`, `assetpluginUSD`, `assetpluginMAX`, `assetpluginABC`, `assetpluginASSIMP`, `assetpluginMAYA`, `assetpluginUNITY`, `assetpluginGODOT`, `assetpluginUNREAL`) and the Ogre cookers (`assetcookerOGRE`, `assetcookerOGRENEXT`) last, so that everything they use is there when they load |
+| plugins | the plugin `RuntimeDependencies` of the program's `ModuleInfo.xml`, loaded from `plugins/` through the bootstrap file (no `PLUGIN_LINKS`); a missing one ends the program with exit code 3, except the OgreNext cooker and the plugins of the pack projects (`dstorepluginPARSIFALXML`, `vfspluginGUPPACK`, `audiocodecpluginFLAC`, `audiocodecpluginOGG`, `audiocodecpluginMP3`, `videocodecpluginWEBM`), without which the program starts and reports the steps that need them as blocked. Order: codecs (including `codecspluginZSTD` and `codecspluginLZ4`) and databases, the archives of the VFS (`vfspluginISO9660` before and `vfspluginLIBARCHIVE`, `vfspluginZIP` after it so that its zip type is the one in use, `vfspluginUNITYPACKAGE`, `vfspluginCFB`), the image codecs (`imgpluginFreeImage`), the texture compressors of the cookers (`imgcompresspluginSQUISH`, `imgcompresspluginBC7ENC`, `imgcompresspluginETCPAK`, `imgcompresspluginASTCENC`), the font plugin (`fontpluginFREETYPE`), the importers (`assetpluginGLTF`, `assetpluginFBX`, `assetpluginBLEND`, `assetpluginUSD`, `assetpluginMAX`, `assetpluginABC`, `assetpluginASSIMP`, `assetpluginMAYA`, `assetpluginUNITY`, `assetpluginGODOT`, `assetpluginUNREAL`) and the Ogre cookers (`assetcookerOGRE`, `assetcookerOGRENEXT`) last, so that everything they use is there when they load |
 | conversion | every source format of the importers is imported into the intermediate (glTF) and cooked for Ogre 1.x and OgreNext (`ConverterHook.cookTargets` `ogre`, `ogrenext`); the layout of a pack is `original/`, `intermediate/`, `gucef-ogre3d/` and `gucef-ogrenext/` below the storage location (see "Conversion and restart") |
 | external tool | `ooz_extract` (the Kraken family decompressor of the Unreal asset reader, GPL-3.0-or-later, `dependencies/ooz`), also a `RuntimeDependency` of the program (an executable one, so it is built into `bin/`): `EXTRA_PROGRAMS="ooz_extract=dependencies/ooz"` stages it as `/opt/assetstore/bin/ooz_extract` next to the program, with its `COPYING` and `README.txt` in `/opt/assetstore/licences/ooz/` |
 
@@ -228,6 +228,29 @@ the keyring, and only their sessions receive the prompts.
   ```
 
   (`-i` passes the standard input; `--code-file <file>` reads the first line of a file of the pod instead.)
+
+## Contact sheets: the workbench in the image
+
+`render_sheet` (the asset tools, also over a paired `AssetToolsMcp --remote`) and the pictures of `material_map_suggest`
+are drawn by `AssetWorkbench`, which the service starts for every capture and which ends after it. It draws without a
+window and without an X server (`--offscreen`: a surface of EGL). The service looks for the program next to its own
+(`bin/AssetWorkbench`). Without it the service starts, logs `No contact sheets: there is no workbench executable at ...`
+and answers `this service has no renderer for contact sheets`. `service.env` of this folder builds the service alone.
+For an image with pictures, a service file has:
+
+| key | value |
+|---|---|
+| `IMAGE_TARGETS` | `"GUCEF_exe_AssetStoreService GUCEF_exe_AssetWorkbench"`, the program of the service first. Both hold the importers and Ogre, so the build is about twice as long without a compiler cache |
+| `RUNTIME_EXTRA_PACKAGES` | `"libegl1 libgl1 libgl1-mesa-dri libxrandr2 libx11-xcb1 libxcb-randr0"`: EGL and OpenGL of Mesa. Without a graphics card in the pod Mesa draws on the processor (llvmpipe); no device, runtime class or privilege is needed |
+
+`IMAGE_TARGETS` of this folder also selects the packages of the CI image, whose package build gives every target of a
+service file the bootstrap file of the service: the workbench is therefore not in this service file.
+
+The site settings need nothing. The section `RenderHook` changes the defaults (`CCaptureSettings` in
+`tools/AssetStoreConverterHook`): the captures, their cache (256 MiB) and the home folder of the workbench are in
+`/data/captures`, one capture runs at a time, a capture ends after 120 s. A capture of a model with 50 MB of textures
+takes about one core for 3 seconds and 0.5 GB of memory. Drawn for `ogrenext` from a source file it takes about 30
+seconds and 1 GB, most of it for the conversion of the textures.
 
 ## To verify on the cluster
 

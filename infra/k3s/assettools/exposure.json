@@ -19,5 +19,5 @@
     "exposePurchaseDetails": false,
     "maxRows": 25,
     "maxUntrustedTextChars": 500,
-    "maxCapturesPerMinute": 6
+    "maxCapturesPerMinute": 0
 }

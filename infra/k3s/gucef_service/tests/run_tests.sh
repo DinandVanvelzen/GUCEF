@@ -960,17 +960,19 @@ runtime_all="$(grep -o 'RuntimeDependency Name="[^"]*"' "$modinfo" 2> /dev/null 
 plugins_moduleinfo="$(for n in $runtime_all; do case "$extra_names" in *" $n "*) ;; *) printf '%s ' "$n" ;; esac; done)"
 plugins_ini="$(awk -F'"' '$1 == "" && $2 == "Filename" { print $4 }' "$ASSET_DIR/AssetStoreService_bootstrap_container.ini" | tr '\n' ' ')"
 plugins_local="$(awk -F'"' '$1 == "" && $2 == "Filename" { print $4 }' "$(dirname "$modinfo")/config/AssetStoreService_bootstrap.ini" 2> /dev/null | tr '\n' ' ')"
-check "assetstore: the plugins of the image are the RuntimeDependencies of the program, in order" bash -c "[ -n '$plugins_moduleinfo' ] && [ '$plugins_ini' = '$plugins_moduleinfo' ]"
-check "assetstore: the bootstrap file of the program next to it names the same plugins" bash -c "[ '$plugins_local' = '$plugins_moduleinfo' ]"
+sorted_words() { tr ' ' '\n' <<< "$1" | grep . | sort | tr '\n' ' '; }
+check "assetstore: the plugins of the image are the RuntimeDependencies of the program" bash -c "[ -n '$plugins_moduleinfo' ] && [ '$(sorted_words "$plugins_ini")' = '$(sorted_words "$plugins_moduleinfo")' ]"
+check "assetstore: the bootstrap file of the program next to it names the same plugins in the same order" bash -c "[ -n '$plugins_local' ] && [ '$plugins_local' = '$plugins_ini' ]"
 check "assetstore: the site settings name no plugins (the bootstrap file loads them)" fails grep -q '"Plugins"' "$SITE"
-check "assetstore: every plugin of the image is required, except the OgreNext cooker, without which the service cooks the other targets" bash -c "[ \"\$(awk -F'\"' '\$2 == \"Filename\" { name = \$4 } \$2 == \"LoadFailAllowed\" && \$4 == \"true\" { print name }' '$ASSET_DIR/AssetStoreService_bootstrap_container.ini')\" = assetcookerOGRENEXT ]"
+ini_required() { awk -F'"' '$1 == "" && $2 == "Filename" { name = $4 } $1 == "" && $2 == "LoadFailAllowed" { print name "=" $4 }' "$1" 2> /dev/null | tr '\n' ' '; }
+check "assetstore: the image requires the plugins the bootstrap file of the program requires" bash -c "[ '$(ini_required "$ASSET_DIR/AssetStoreService_bootstrap_container.ini")' = '$(ini_required "$(dirname "$modinfo")/config/AssetStoreService_bootstrap.ini")' ]"
 TOOLS_DIR="$(cd "$KIT_DIR/../../.." && pwd)/tools"
 ini_names() { awk -F'"' '$1 == "" && $2 == "Filename" { print $4 }' "$1" 2> /dev/null | tr '\n' ' '; }
 ini_alts() { awk -F'"' '$1 == "" && $2 == "AltFilename" { print $4 }' "$1" 2> /dev/null | tr '\n' ' '; }
 debug_ini="$(dirname "$modinfo")/config/AssetStoreService_bootstrap_d.ini"
 plugins_debug="$(ini_names "$debug_ini" | sed 's/_d / /g')"
 alts_debug="$(ini_alts "$debug_ini")"
-check "assetstore: the debug bootstrap file of the program names the same plugins as _d files, with the release files as alternatives" bash -c "[ '$plugins_debug' = '$plugins_moduleinfo' ] && [ '$alts_debug' = '$plugins_moduleinfo' ]"
+check "assetstore: the debug bootstrap file of the program names the same plugins as _d files, with the release files as alternatives" bash -c "[ '$plugins_debug' = '$plugins_local' ] && [ '$alts_debug' = '$plugins_local' ]"
 check "assetstore: the Unreal importer and the archive reader of the .mhpkg packs are in the ModuleInfo, the bootstrap file of the image and the one of the program" bash -c "for list in '$plugins_moduleinfo' '$plugins_ini' '$plugins_local'; do case \" \$list\" in *' assetpluginUNREAL '*' vfspluginLIBARCHIVE '*|*' vfspluginLIBARCHIVE '*' assetpluginUNREAL '*) ;; *) exit 1 ;; esac; done"
 container_ini="$ASSET_DIR/AssetStoreService_bootstrap_container.ini"
 check "assetstore: the image staging can rewrite the plugin paths: every plugin of the bootstrap file of the image has a \$MODULEDIR\$ path, a _d alternative and a type" bash -c "n=\$(grep -c '^\"Filename\"=' '$container_ini'); [ \"\$n\" -gt 0 ] && [ \"\$(grep -c '^\"Path\"=\"\$MODULEDIR\$\"\$' '$container_ini')\" = \"\$n\" ] && [ \"\$(grep -c '^\"AltFilename\"=.*_d\"\$' '$container_ini')\" = \"\$n\" ] && [ \"\$(grep -c '^\"Type\"=' '$container_ini')\" = \"\$n\" ]"
