@@ -106,23 +106,6 @@ AppendHeader( CORE::CString& message, const char* name, const CORE::CString& val
     message += "\r\n";
 }
 
-/*-------------------------------------------------------------------------*/
-
-/** Puts in the address the message came from for endpoint hosts the advertiser did not know */
-void
-ResolveEndpointHost( CORE::CString& endpoint, const CORE::CString& sourceHost )
-{GUCEF_TRACE;
-
-    Int32 schemeEnd = endpoint.HasSubstr( "://", true );
-    UInt32 hostStart = schemeEnd >= 0 ? (UInt32) schemeEnd + 3 : 0;
-    CORE::CString rest = endpoint.CutChars( hostStart, true, 0 );
-    if ( rest.StartsWith( "0.0.0.0" ) )
-        endpoint = endpoint.SubstrToIndex( hostStart, true ) + sourceHost + rest.CutChars( 7, true, 0 );
-    else
-    if ( rest.StartsWith( ":" ) )
-        endpoint = endpoint.SubstrToIndex( hostStart, true ) + sourceHost + rest;
-}
-
 }
 
 /*-------------------------------------------------------------------------//
@@ -661,7 +644,8 @@ CSsdpDiscoveryClient::OnAnnouncement( const COMCORE::CIPv4Address& source ,
     entry.SetTtlInSecs( ttl );
 
     CORE::CString sourceHost = source.AddressAsString();
-    entry.SetHost( COMCORE::CHostAddress( source, sourceHost ) );
+    // The port of the source is that of the discovery, not of the service: only the endpoints name that one
+    entry.SetHost( COMCORE::CHostAddress( COMCORE::CIPv4Address( source.GetAddress(), 0 ), sourceHost ) );
 
     CORE::CString::StringVector& endpoints = entry.GetEndpoints();
     CORE::CValueList& attributes = entry.GetAttributes();
@@ -672,9 +656,7 @@ CSsdpDiscoveryClient::OnAnnouncement( const COMCORE::CIPv4Address& source ,
         const CORE::CString& headerName = headers[ i ].name;
         if ( headerName.ByteSize() == 17 && EqualsIgnoringCase( headerName.C_String(), "X-GUCEF-ENDPOINT", 16 ) )
         {
-            CORE::CString endpoint = headers[ i ].value;
-            ResolveEndpointHost( endpoint, sourceHost );
-            endpoints.push_back( endpoint );
+            endpoints.push_back( CUdpDiscoveryClientBase::ResolveEndpointHost( headers[ i ].value, sourceHost ) );
         }
         else
         if ( headerName.ByteSize() > prefixSize + 1 && EqualsIgnoringCase( headerName.C_String(), AttributeHeaderPrefix, prefixSize ) )
@@ -689,9 +671,7 @@ CSsdpDiscoveryClient::OnAnnouncement( const COMCORE::CIPv4Address& source ,
         const CORE::CString* location = FindHeader( headers, "LOCATION" );
         if ( GUCEF_NULL != location )
         {
-            CORE::CString endpoint = *location;
-            ResolveEndpointHost( endpoint, sourceHost );
-            endpoints.push_back( endpoint );
+            endpoints.push_back( CUdpDiscoveryClientBase::ResolveEndpointHost( *location, sourceHost ) );
         }
         const CORE::CString* server = FindHeader( headers, "SERVER" );
         if ( GUCEF_NULL != server )

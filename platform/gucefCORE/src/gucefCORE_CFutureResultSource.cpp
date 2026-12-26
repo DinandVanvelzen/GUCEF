@@ -186,9 +186,18 @@ bool
 CFutureResultSource::Fail( TTaskStatus errorStatus, const CString& extraInfo )
 {GUCEF_TRACE;
 
+    return Fail( errorStatus, extraInfo, GUCEF_NULL, false );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CFutureResultSource::Fail( TTaskStatus errorStatus, const CString& extraInfo, CICloneable* resultData, bool assumeOwnershipOfResultData )
+{GUCEF_TRACE;
+
     if ( CORE::TASKSTATUS_UNDEFINED == errorStatus || !TaskStatusIsAnError( errorStatus ) || !TaskStatusIsAnEndState( errorStatus ) )
         return false;
-    return EndWith( errorStatus, extraInfo, GUCEF_NULL, false );
+    return EndWith( errorStatus, extraInfo, resultData, assumeOwnershipOfResultData );
 }
 
 /*-------------------------------------------------------------------------*/

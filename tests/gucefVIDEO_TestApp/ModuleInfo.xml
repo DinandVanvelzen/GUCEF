@@ -8,6 +8,8 @@
             <Dependency Name="gucefIMAGE" />
             <Dependency Name="gucefAUDIO" />
             <Dependency Name="gucefVIDEO" />
+            <!-- loaded at run time: named here too, so that building the test builds them; those of a newer C++ standard are not, they would raise that of the test -->
+            <Dependency Name="videocodecpluginSMK" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />

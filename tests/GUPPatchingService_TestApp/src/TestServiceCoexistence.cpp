@@ -609,7 +609,8 @@ PerformSelfUpdateTests( void )
         const CORE::CDataNode* target = FindStatusTarget( status, "svc" );
         ASSERT_TRUE( GUCEF_NULL != target && target->GetAttributeValueOrChildValueByName( "installedSequence" ).AsString() == "1" );
         CORE::CString::StringVector bad;
-        target->GetStringListByName( "badSequences", bad );
+        if ( GUCEF_NULL != target )
+            target->GetStringListByName( "badSequences", bad );
         ASSERT_TRUE( 1 == bad.size() && bad[ 0 ] == "2" );
     }
     catch ( ... )

@@ -56,6 +56,11 @@
 #define GUCEF_IMAGE_CIMAGECODECCAPABILITIES_H
 #endif /* GUCEF_IMAGE_CIMAGECODECCAPABILITIES_H ? */
 
+#ifndef GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
+#include "gucefIMAGE_CPixelMapResampler.h"
+#define GUCEF_IMAGE_CPIXELMAPRESAMPLER_H
+#endif /* GUCEF_IMAGE_CPIXELMAPRESAMPLER_H ? */
+
 #include "gucefIMAGE_CImageConverter.h"
 
 /*-------------------------------------------------------------------------//
@@ -155,6 +160,59 @@ BuildImage( const CImage& source, const TFrameIndexVector& indices, size_t from,
     }
     target.SetLoopCount( source.GetLoopCount() );
     target.GetMetaData() = source.GetMetaData();
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Scales the frames of the image that are larger than the largest size of the settings down to it, without their smaller
+ *  levels. False with the reason in the result when a picture cannot be scaled
+ */
+bool
+FitImage( CImage& image, const CImageConversionSettings& settings, CImageConversionResult& result )
+{GUCEF_TRACE;
+
+    const UInt32 maxSize = settings.GetMaxSize();
+    if ( 0 == maxSize )
+        return true;
+    for ( UInt32 f=0; f<image.GetFrameCount(); ++f )
+    {
+        CImage::TMipMapList levels = image.GetFrame( f );
+        if ( levels.empty() || levels[ 0 ].IsNULL() )
+            continue;
+        const UInt32 width = levels[ 0 ]->GetWidthInPixels();
+        const UInt32 height = levels[ 0 ]->GetHeightInPixels();
+        const UInt32 largest = width > height ? width : height;
+        if ( largest <= maxSize )
+            continue;
+
+        // the resampler has no use for palette indices
+        TPixelMapPtr source = levels[ 0 ];
+        if ( PSF_PALETTE_INDICES == source->GetPixelStorageFormat() &&
+             ( !levels[ 0 ]->ConvertFormatTo( PSF_RGBA, DATATYPE_UINT8, source ) || source.IsNULL() ) )
+        {
+            result.SetFailed( "a picture with a palette could not be scaled to the largest size" );
+            return false;
+        }
+        UInt32 newWidth = (UInt32) ( ( (UInt64) width * maxSize + largest / 2 ) / largest );
+        UInt32 newHeight = (UInt32) ( ( (UInt64) height * maxSize + largest / 2 ) / largest );
+        if ( 0 == newWidth ) newWidth = 1;
+        if ( 0 == newHeight ) newHeight = 1;
+        const bool isFloat = DATATYPE_LE_FLOAT32 == source->GetPixelComponentDataType() || DATATYPE_LE_FLOAT64 == source->GetPixelComponentDataType();
+        const TColourSpace colourSpace = isFloat ? COLOURSPACE_LINEAR : settings.GetColourSpace();
+        TPixelMapPtr scaled;
+        if ( !CPixelMapResampler::Resample( *source, newWidth, newHeight, RESAMPLEFILTER_KAISER, colourSpace, WRAPMODE_CLAMP, scaled ) || scaled.IsNULL() )
+        {
+            result.SetFailed( "a picture could not be scaled to the largest size" );
+            return false;
+        }
+        CImage::TMipMapList fitted;
+        fitted.push_back( scaled );
+        image.SetFrame( fitted, f );
+        result.AddNote( "scaled from " + CORE::UInt32ToString( width ) + "x" + CORE::UInt32ToString( height ) + " to " +
+                        CORE::UInt32ToString( newWidth ) + "x" + CORE::UInt32ToString( newHeight ), true );
+    }
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -381,7 +439,7 @@ CImageConverter::Convert( CORE::CIOAccess& input                     ,
     CImage selected;
     BuildImage( source, indices, 0, indices.size(), !target.mipLevels, selected );
     CORE::CDynamicBuffer encoded;
-    if ( !EncodeNegotiated( selected, toType, settings, encoded, result ) )
+    if ( !FitImage( selected, settings, result ) || !EncodeNegotiated( selected, toType, settings, encoded, result ) )
         return false;
 
     if ( 1 != output.Write( encoded.GetConstBufferPtr(), encoded.GetDataSize(), 1 ) )
@@ -419,7 +477,7 @@ CImageConverter::ConvertToFrames( CORE::CIOAccess& input                     ,
         BuildImage( source, indices, i, 1, !target.mipLevels, single );
         SEncodedFrame frame;
         frame.frameIndex = indices[ i ];
-        if ( !EncodeNegotiated( single, toType, settings, frame.data, result ) )
+        if ( !FitImage( single, settings, result ) || !EncodeNegotiated( single, toType, settings, frame.data, result ) )
             return false;
         encodedFrames.push_back( frame );
     }

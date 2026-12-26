@@ -411,6 +411,50 @@ PerformDataNodeTests( void )
         ERRORHERE;
     }
     GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "DataNode: A value list without a config namespace loads from and saves to the given node itself, whether the node has a name or not" )
+    try
+    {
+        const char* const nodeNames[] = { "", "Entry" };
+        for ( UInt32 n=0; n<2; ++n )
+        {
+            CORE::CDataNode node( nodeNames[ n ] );
+            node.SetAttribute( "path", CORE::CString( "x" ) );
+            node.SetAttribute( "Specific.first", CORE::CString( "1" ) );
+            node.AddChild( "Specific.second" )->SetValue( CORE::CString( "2" ) );
+
+            CORE::CValueList values;
+            values.SetConfigKeyNamespace( "Specific." );
+            ASSERT_TRUE( values.LoadConfig( node ) );
+            ASSERT_TRUE( 2 == values.GetKeyCount() && "1" == values.GetValue( "first" ).AsString() && "2" == values.GetValue( "second" ).AsString() );
+
+            // as attributes and, for a list with several values per key, as children
+            for ( UInt32 multiple=0; multiple<2; ++multiple )
+            {
+                values.SetAllowMultipleValues( 1 == multiple );
+                CORE::CDataNode saved( nodeNames[ n ] );
+                ASSERT_TRUE( values.SaveConfig( saved ) );
+                CORE::CValueList read;
+                read.SetConfigKeyNamespace( "Specific." );
+                ASSERT_TRUE( read.LoadConfig( saved ) );
+                ASSERT_TRUE( 2 == read.GetKeyCount() && "1" == read.GetValue( "first" ).AsString() && "2" == read.GetValue( "second" ).AsString() );
+            }
+        }
+
+        // with a namespace the values are those of the node it names
+        CORE::CDataNode root( "root" );
+        root.SetAttribute( "outside", CORE::CString( "o" ) );
+        root.AddChild( "Section" )->SetAttribute( "inside", CORE::CString( "i" ) );
+        CORE::CValueList section;
+        section.SetConfigNamespace( "Section" );
+        ASSERT_TRUE( section.LoadConfig( root ) );
+        ASSERT_TRUE( 1 == section.GetKeyCount() && "i" == section.GetValue( "inside" ).AsString() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
 }
 
 /*-------------------------------------------------------------------------*/

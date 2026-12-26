@@ -449,6 +449,55 @@ PerformUdpDiscoveryTests( void )
         }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Test: An entry with more endpoints than fit in a beacon is announced with the endpoint that the source address gives" )
+        try
+        {
+            COM::CUdpBroadcastDiscoveryClient advertiser;
+            advertiser.SetPort( UnicastTestPortA );
+            advertiser.SetUseLimitedBroadcast( false );
+            advertiser.SetUseDirectedBroadcasts( false );
+            advertiser.AddExtraTarget( COMCORE::CIPv4Address( "127.0.0.1", UnicastTestPortB ) );
+
+            COM::CUdpBroadcastDiscoveryClient browser;
+            browser.SetPort( UnicastTestPortB );
+            browser.SetUseLimitedBroadcast( false );
+            browser.SetUseDirectedBroadcasts( false );
+            browser.AddExtraTarget( COMCORE::CIPv4Address( "127.0.0.1", UnicastTestPortA ) );
+
+            CDiscoveryEventRecorder recorder;
+            recorder.SubscribeTo( &browser );
+
+            // A host with many addresses, the one that the browser can reach is the last
+            const CORE::CString params = "?key=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
+            COMCORE::CIDiscoveryEntryPtr entry = MakeEntry( TestServiceType, "inst-1", "Game One", 30 );
+            CORE::CString::StringVector& endpoints = static_cast< COMCORE::CDiscoveryEntry* >( entry.GetPointerAlways() )->GetEndpoints();
+            endpoints.clear();
+            for ( UInt32 i=1; i<=20; ++i )
+                endpoints.push_back( "udp://192.0.2." + CORE::ToString( i ) + ":7777" + params );
+            endpoints.push_back( "udp://127.0.0.1:7777" + params );
+
+            ASSERT_TRUE( advertiser.Advertise( entry ) );
+            ASSERT_TRUE( browser.Browse( TestServiceType ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.discovered, 1, 5000 ) );
+            if ( !recorder.lastEntry.IsNULL() )
+            {
+                ASSERT_TRUE( GetAttribute( *recorder.lastEntry, "map" ) == "dust" );
+                const CORE::CString::StringVector& heard = recorder.lastEntry->GetEndpoints();
+                ASSERT_TRUE( heard.size() > 2 && heard.size() < endpoints.size() );
+                ASSERT_TRUE( !heard.empty() && heard[ 0 ] == "udp://127.0.0.1:7777" + params );
+                ASSERT_TRUE( heard.size() > 1 && heard[ 1 ] == endpoints[ 0 ] );
+            }
+
+            // The goodbye arrives as well
+            ASSERT_TRUE( advertiser.Withdraw( entry ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.lost, 1, 5000 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_LONG_TESTCASE( "Test: An advertiser announces again before the TTL runs out" )
         try
         {
@@ -770,6 +819,166 @@ PerformMdnsDiscoveryTests( void )
 
             ASSERT_TRUE( advertiser.Withdraw( entry ) );
             ASSERT_TRUE( PumpUntilAtLeast( recorder.lost, 1, 5000 ) );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: An mDNS entry carries its endpoints: the protocol, the port and the parameters of each" )
+        bool multicastWorks = false;
+        {
+            COM::CMdnsDiscoveryClient probe;
+            probe.SetPort( MdnsTestPort );
+            multicastWorks = probe.Browse( TestServiceType ) && probe.IsActive();
+        }
+        GUCEF_TESTFW_SKIP_IF( !multicastWorks, "The mDNS group cannot be joined on this host" );
+        try
+        {
+            COM::CMdnsDiscoveryClient advertiser;
+            advertiser.SetPort( MdnsTestPort );
+            advertiser.SetHostName( "gucef-test-advertiser" );
+            COM::CMdnsDiscoveryClient browser;
+            browser.SetPort( MdnsTestPort );
+            browser.SetHostName( "gucef-test-browser" );
+            CDiscoveryEventRecorder recorder;
+            recorder.SubscribeTo( &browser );
+            ASSERT_TRUE( browser.Browse( TestServiceType ) );
+
+            // The service type says udp, the service listens on tcp and on another port with ws
+            COMCORE::CIDiscoveryEntryPtr entry = MakeEntry( TestServiceType, "inst-endpoints", "Endpoints", 120 );
+            CORE::CString::StringVector& endpoints = static_cast< COMCORE::CDiscoveryEntry* >( entry.GetPointerAlways() )->GetEndpoints();
+            endpoints.clear();
+            endpoints.push_back( "tcp://10.1.2.3:7778?key=abcdef" );
+            endpoints.push_back( "ws://10.1.2.3:7779/path" );
+            ASSERT_TRUE( advertiser.Advertise( entry ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.discovered, 1, 8000 ) );
+            if ( !recorder.lastEntry.IsNULL() )
+            {
+                const COMCORE::CIDiscoveryEntry& found = *recorder.lastEntry;
+                ASSERT_TRUE( found.GetEndpoints() == endpoints );
+                ASSERT_TRUE( GetAttribute( found, "map" ) == "dust" && 2 == found.GetAttributes().GetKeyCount() );
+            }
+            ASSERT_TRUE( advertiser.Withdraw( entry ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.lost, 1, 5000 ) );
+
+            // The advertiser does not know its address: every address of the host, for every endpoint
+            endpoints.clear();
+            endpoints.push_back( "tcp://0.0.0.0:7778?key=abcdef" );
+            endpoints.push_back( "udp://:7779" );
+            ASSERT_TRUE( advertiser.Advertise( entry ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.discovered, 2, 8000 ) );
+            if ( !recorder.lastEntry.IsNULL() )
+            {
+                const COMCORE::CIDiscoveryEntry& found = *recorder.lastEntry;
+                COMCORE::CHostAddress host;
+                found.GetHost( host );
+                const CORE::CString address = host.GetFirstIPv4Address().AddressAsString();
+                bool haveTcp = false, haveUdp = false, haveOther = false;
+                for ( size_t i=0; i<found.GetEndpoints().size(); ++i )
+                {
+                    const CORE::CString& endpoint = found.GetEndpoints()[ i ];
+                    haveTcp = haveTcp || endpoint == "tcp://" + address + ":7778?key=abcdef";
+                    haveUdp = haveUdp || endpoint == "udp://" + address + ":7779";
+                    haveOther = haveOther || endpoint.HasSubstr( "0.0.0.0" ) >= 0 || !( endpoint.EndsWith( ":7778?key=abcdef" ) || endpoint.EndsWith( ":7779" ) );
+                }
+                ASSERT_TRUE( haveTcp && haveUdp && !haveOther );
+            }
+            ASSERT_TRUE( advertiser.Withdraw( entry ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.lost, 2, 5000 ) );
+
+            // A service without an endpoint has none for who finds it either
+            endpoints.clear();
+            ASSERT_TRUE( advertiser.Advertise( entry ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.discovered, 3, 8000 ) );
+            ASSERT_TRUE( !recorder.lastEntry.IsNULL() && recorder.lastEntry->GetEndpoints().empty() );
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Test: Two hosts that advertise under the same name with mDNS are two entries, and the goodbye of one leaves the other" )
+        bool multicastWorks = false;
+        {
+            COM::CMdnsDiscoveryClient probe;
+            probe.SetPort( MdnsTestPort );
+            multicastWorks = probe.Browse( TestServiceType ) && probe.IsActive();
+        }
+        GUCEF_TESTFW_SKIP_IF( !multicastWorks, "The mDNS group cannot be joined on this host" );
+        try
+        {
+            COM::CMdnsDiscoveryClient hosts[ 2 ];
+            COMCORE::CIDiscoveryEntryPtr entries[ 2 ];
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                hosts[ i ].SetPort( MdnsTestPort );
+                hosts[ i ].SetHostName( 0 == i ? "gucef-test-host-a" : "gucef-test-host-b" );
+                entries[ i ] = MakeEntry( TestServiceType, 0 == i ? "inst-a" : "inst-b", "The same name", 120 );
+            }
+            COM::CMdnsDiscoveryClient browser;
+            browser.SetPort( MdnsTestPort );
+            browser.SetHostName( "gucef-test-browser" );
+            CDiscoveryEventRecorder recorder;
+            recorder.SubscribeTo( &browser );
+            ASSERT_TRUE( browser.Browse( TestServiceType ) );
+            for ( UInt32 i=0; i<2; ++i )
+                ASSERT_TRUE( hosts[ i ].Advertise( entries[ i ] ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.discovered, 2, 8000 ) );
+            PumpFor( 1500 );                                    // the second announcements
+
+            // The first host leaves, then the second: each time the entry of the one that left is lost
+            for ( UInt32 i=0; i<2; ++i )
+            {
+                ASSERT_TRUE( hosts[ i ].Withdraw( entries[ i ] ) );
+                ASSERT_TRUE( PumpUntilAtLeast( recorder.lost, i + 1, 5000 ) );
+                CORE::CString lostId;
+                if ( !recorder.lastEntry.IsNULL() )
+                    recorder.lastEntry->GetApplicationInstanceId( lostId );
+                ASSERT_TRUE( lostId == ( 0 == i ? "inst-a" : "inst-b" ) );
+                COMCORE::CIDiscovery::TIDiscoveryEntrySet known;
+                browser.GetDiscoveredEntries( TestServiceType, known );
+                ASSERT_TRUE( 1 - i == known.size() );
+            }
+        }
+        catch ( ... )
+        {
+            ERRORHERE;
+        }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Test: A host is found with mDNS when another host of the same name is known already" )
+        bool multicastWorks = false;
+        {
+            COM::CMdnsDiscoveryClient probe;
+            probe.SetPort( MdnsTestPort );
+            multicastWorks = probe.Browse( TestServiceType ) && probe.IsActive();
+        }
+        GUCEF_TESTFW_SKIP_IF( !multicastWorks, "The mDNS group cannot be joined on this host" );
+        try
+        {
+            COM::CMdnsDiscoveryClient known;
+            known.SetPort( MdnsTestPort );
+            known.SetHostName( "gucef-test-host-a" );
+            COM::CMdnsDiscoveryClient browser;
+            browser.SetPort( MdnsTestPort );
+            browser.SetHostName( "gucef-test-browser" );
+            CDiscoveryEventRecorder recorder;
+            recorder.SubscribeTo( &browser );
+            ASSERT_TRUE( browser.Browse( TestServiceType ) );
+            ASSERT_TRUE( known.Advertise( MakeEntry( TestServiceType, "inst-a", "The same name", 120 ) ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.discovered, 1, 8000 ) );
+
+            // An entry with a short TTL has to be asked for again while the other, with the same name, is still fresh
+            COM::CMdnsDiscoveryClient brief;
+            brief.SetPort( MdnsTestPort );
+            brief.SetHostName( "gucef-test-host-b" );
+            ASSERT_TRUE( brief.Advertise( MakeEntry( TestServiceType, "inst-b", "The same name", 4 ) ) );
+            ASSERT_TRUE( PumpUntilAtLeast( recorder.discovered, 2, 8000 ) );
+            PumpFor( 12000 );
+            ASSERT_TRUE( 0 == recorder.lost && 2 == recorder.discovered );
         }
         catch ( ... )
         {

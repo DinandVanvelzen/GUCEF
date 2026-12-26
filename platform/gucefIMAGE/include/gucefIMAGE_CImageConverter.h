@@ -73,6 +73,7 @@ namespace IMAGE {
  *   - the frames: all, or one; an image of more than one frame to a format that holds one picture is refused by
  *     Convert() and handed out frame by frame by ConvertToFrames()
  *   - the mipmap levels: only kept when the target format holds them
+ *   - the size: pictures above the largest size of the settings are scaled down
  *   - the pixel format: the image is offered to the writer as it is, and when the writer cannot take it as RGBA8 and then
  *     as RGB8. What is changed and what that loses is told in the result. Nothing is written when the conversion fails
  *   - the meta-data of the image is carried to formats that keep it

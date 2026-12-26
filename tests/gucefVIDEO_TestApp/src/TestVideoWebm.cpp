@@ -475,6 +475,73 @@ PerformVideoWebmTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "WebM: The same pictures, sound and options give the same bytes at another time" )
+    try
+    {
+        CORE::CDynamicBuffer first, second;
+        ASSERT_TRUE( WriteTestMovie( first, 2, Width, Height ) );
+        // the clock of the machine moves on by more than a second between the two files
+        MT::PrecisionDelay( 1100 );
+        ASSERT_TRUE( WriteTestMovie( second, 2, Width, Height ) );
+        ASSERT_TRUE( first.GetDataSize() > 0 && first.GetDataSize() == second.GetDataSize() );
+        ASSERT_TRUE( 0 == memcmp( first.GetConstBufferPtr(), second.GetConstBufferPtr(), first.GetDataSize() ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "WebM: A bit rate sets the size of the output, and a video codec that cannot be written is refused" )
+    try
+    {
+        VIDEO::TVideoCodecPtr codec = FindWebm();
+        ASSERT_TRUE( !codec.IsNULL() );
+        const char* const rates[] = { "60000", "240000" };
+        UInt32 sizes[ 2 ] = { 0, 0 };
+        for ( UInt32 r=0; r<2; ++r )
+        {
+            CORE::CDynamicBuffer file;
+            CORE::CDynamicBufferAccess output( file );
+            CORE::CValueList options;
+            options.Set( "codec", "vp9" );
+            options.Set( "videoBitrate", rates[ r ] );
+            options.Set( "speed", "6" );
+            VIDEO::TVideoSinkPtr sink;
+            ASSERT_TRUE( codec->OpenSink( output, VIDEO::CVideoFormat( 160, 96, IMAGE::PSF_RGBA, FramesPerSecond, 1 ), VIDEO::CIVideoCodec::TAudioFormatVector(), sink, options ) );
+            VIDEO::CVideoFrame frame;
+            UInt32 noise = 1;
+            for ( UInt32 n=0; n<100; ++n )
+            {
+                // noise that changes with every picture takes as much as it is given
+                MakePicture( 160, 96, n, frame );
+                UInt8* pixels = static_cast< UInt8* >( frame.GetPicture().GetDataPtr() );
+                for ( UInt32 p=0; p<160*96; ++p )
+                {
+                    noise = noise * 1103515245U + 12345U;
+                    pixels[ p * 4 + p % 3 ] = (UInt8) ( noise >> 16 );
+                }
+                ASSERT_TRUE( sink->WriteFrame( frame ) );
+            }
+            ASSERT_TRUE( sink->Finish() );
+            sizes[ r ] = file.GetDataSize();
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "WebM: four seconds at 60 and 240 kbit/s take " << sizes[ 0 ] << " and " << sizes[ 1 ] << " bytes" );
+        ASSERT_TRUE( sizes[ 0 ] > 0 && sizes[ 1 ] > sizes[ 0 ] * 2 );
+
+        CORE::CDynamicBuffer file;
+        CORE::CDynamicBufferAccess output( file );
+        CORE::CValueList options;
+        options.Set( "codec", "other" );
+        VIDEO::TVideoSinkPtr sink;
+        ASSERT_FALSE( codec->OpenSink( output, VIDEO::CVideoFormat( 160, 96, IMAGE::PSF_RGBA, FramesPerSecond, 1 ), VIDEO::CIVideoCodec::TAudioFormatVector(), sink, options ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "WebM: Seeking gives the frame completely drawn, also from a frame after a key frame" )
     try
     {

@@ -51,6 +51,11 @@
 #define GUCEF_COMCORE_CDISCOVERYCLIENTFACTORY_H
 #endif /* GUCEF_COMCORE_CDISCOVERYCLIENTFACTORY_H ? */
 
+#ifndef GUCEF_COM_CUDPDISCOVERYCODEC_H
+#include "gucefCOM_CUdpDiscoveryCodec.h"
+#define GUCEF_COM_CUDPDISCOVERYCODEC_H
+#endif /* GUCEF_COM_CUDPDISCOVERYCODEC_H ? */
+
 #ifndef GUCEF_COM_MACROS_H
 #include "gucefCOM_macros.h"      /* often used gucefCOM macros */
 #define GUCEF_COM_MACROS_H
@@ -138,6 +143,12 @@ class GUCEF_COM_PUBLIC_CPP CUdpDiscoveryClientBase : public COMCORE::CDiscoveryC
      */
     static UInt32 JoinOnAllInterfaces( COMCORE::CUDPSocket& socket, const COMCORE::CIPv4Address& group );
 
+    /** Whether the endpoint leaves its host to the receiver: 0.0.0.0 or no host, from an advertiser that does not know the address it is reached at */
+    static bool IsEndpointHostOpen( const CORE::CString& endpoint );
+
+    /** The endpoint with the given host put in when it leaves its host to the receiver, otherwise the endpoint as it is */
+    static CORE::CString ResolveEndpointHost( const CORE::CString& endpoint, const CORE::CString& host );
+
     protected:
 
     typedef COMCORE::CIPv4Address::TIPv4AddressVector TIPv4AddressVector;
@@ -185,6 +196,15 @@ class GUCEF_COM_PUBLIC_CPP CUdpDiscoveryClientBase : public COMCORE::CDiscoveryC
     bool SendBeacon( const CORE::CDynamicBuffer& beacon );
     bool SendBeaconFrom( COMCORE::CUDPSocket& socket, const CORE::CDynamicBuffer& beacon );
     bool Announce( const COMCORE::CIDiscoveryEntry& entry, UInt64 nowInMs );
+
+    /**
+     *  Puts the entry in the send buffer. An entry that is too large for a beacon goes with fewer endpoints: those at an
+     *  address of this machine first as one without a host, which the receiver completes with the address the beacon comes
+     *  from, then as many of the others as fit
+     *
+     *  @return false when the entry does not fit without endpoints either
+     */
+    bool EncodeToFit( CUdpDiscoveryCodec::TBeaconKind kind, const COMCORE::CIDiscoveryEntry& entry );
     bool IsVerifiedSource( const COMCORE::CIPv4Address& source ) const;
     bool IsOwnDestination( const COMCORE::CIPv4Address& source ) const;
     bool OnQuery( const COMCORE::CIPv4Address& source, UInt32 querySizeInBytes, const CORE::CString& serviceType );

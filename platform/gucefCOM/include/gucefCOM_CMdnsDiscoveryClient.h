@@ -81,7 +81,14 @@ namespace COM {
  *
  *  An advertised entry is announced twice with PTR, SRV, TXT and A records and answered for after that. The SRV
  *  port is the port of the first endpoint of the entry, the TXT strings are the attributes as key=value plus the
- *  application instance id under the key "gucef-id". A withdrawal sends the records with TTL 0.
+ *  application instance id under the key "gucef-id" and one "gucef-ep" per endpoint, since an SRV record has one port
+ *  and no protocol. A withdrawal sends the records with TTL 0.
+ *
+ *  The endpoints of an entry found are those of its "gucef-ep" strings, with every address of the host for a host of
+ *  0.0.0.0. An instance without them, of another responder or of an advertiser that does not send them, gets one
+ *  endpoint per address with the SRV port and the protocol of the service type (_name._udp, _name._tcp).
+ *
+ *  Instances with the same name but another "gucef-id" are different entries.
  *
  *  Settings (LoadConfig): port, group, hostName (without .local, defaults to the name of the host plus -gucef),
  *  maxQueryIntervalInMs
@@ -94,6 +101,7 @@ class GUCEF_COM_PUBLIC_CPP CMdnsDiscoveryClient : public COMCORE::CDiscoveryClie
     static const CORE::CString DefaultGroup;        /**< 224.0.0.251 */
     static const UInt16 DefaultPort;                /**< 5353 */
     static const CORE::CString InstanceIdTextKey;   /**< "gucef-id": the TXT key of the application instance id */
+    static const CORE::CString EndpointTextKey;     /**< "gucef-ep": the TXT key of an endpoint, once per endpoint */
     static const CORE::CString ServiceEnumerationName; /**< "_services._dns-sd._udp.local" */
 
     CMdnsDiscoveryClient( void );
@@ -215,7 +223,8 @@ class GUCEF_COM_PUBLIC_CPP CMdnsDiscoveryClient : public COMCORE::CDiscoveryClie
     bool OnPacket( const COMCORE::CIPv4Address& source, const CORE::CDynamicBuffer& packet );
     bool OnQuery( const COMCORE::CIPv4Address& source, const CDnsMessage& query );
     bool OnResponse( const CDnsMessage& response );
-    void OnRecord( const CDnsMessage::CResourceRecord& record, UInt64 nowInMs, CORE::CString::StringSet& touched );
+    void OnRecord( const CDnsMessage::CResourceRecord& record, const CORE::CString& instanceId, UInt64 nowInMs, CORE::CString::StringSet& touched );
+    TInstanceMap::iterator FindInstance( const CORE::CString& fullName, const CORE::CString& instanceId );
     bool UpdateInstance( TInstanceInfo& instance, UInt64 nowInMs );
     bool ForgetInstance( const CORE::CString& key );
 

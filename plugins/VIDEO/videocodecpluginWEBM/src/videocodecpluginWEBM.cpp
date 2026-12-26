@@ -29,7 +29,12 @@
  *  Encoding: pictures come as RGBA and become I420 for the VP9 encoder, sound comes as 48 kHz float (the host
  *  resamples) and is encoded in frames of 20 ms. The packets of all tracks are written in the order of their
  *  time stamps; Snk_Close( finish ) drains the encoders, writes the rest and lets the muxer write the cues and
- *  the duration.
+ *  the duration. Equal input with equal options gives equal bytes; the number of threads is one of the options that
+ *  change them, so a caller that needs the same file on every machine sets it.
+ *
+ *  The options of a sink: "codec" ("vp9", the only one it writes), "quality" (0 to 100, 75 by default), "videoBitrate"
+ *  (bits per second; without a quality the encoder aims at it, with one it is the most it uses), "audioBitrate",
+ *  "speed" (0 to 10), "threads" (the logical processors of the machine by default) and "keyFrameInterval".
  */
 
 /*-------------------------------------------------------------------------//
@@ -1154,7 +1159,16 @@ MODULE_API_FUNCTION( VIDEOCODECPLUG_Snk_Open )( void** plugdata, void** codecdat
          ( audioTrackCount > 0 && GUCEF_NULL == audioTrackFormats ) )
         return 0;
 
+    const char* codecName = GetTextOption( options, "codec" );
+    if ( GUCEF_NULL != codecName && '\0' != *codecName && 0 != strcmp( codecName, "vp9" ) )
+    {
+        GUCEF_C_ERROR_LOG( plugin->libApi, GUCEF_LOGLEVEL_NORMAL, "videocodecpluginWEBM: only VP9 can be written" );
+        return 0;
+    }
+    const char* qualityText = GetTextOption( options, "quality" );
+    const bool hasQuality = GUCEF_NULL != qualityText && '\0' != *qualityText;
     const Int32 quality = GetIntOption( options, "quality", 75, 0, 100 );
+    const Int32 videoBitrate = GetIntOption( options, "videoBitrate", 0, 0, 1000000000 );
     const Int32 speed = GetIntOption( options, "speed", 5, 0, 10 );
     const Int32 threads = GetIntOption( options, "threads", LogicalProcessorCount(), 1, 64 );
     const double frameRate = (double) format->frameRateNumerator / (double) format->frameRateDenominator;
@@ -1174,7 +1188,7 @@ MODULE_API_FUNCTION( VIDEOCODECPLUG_Snk_Open )( void** plugdata, void** codecdat
     sink->framesIn = 0;
     sink->deadline = speed >= 6 ? VPX_DL_REALTIME : VPX_DL_GOOD_QUALITY;
 
-    // VP9 at a constant quality: 0 .. 100 becomes the quantizer level 63 .. 0
+    // VP9 at a constant quality (0 .. 100 becomes the quantizer level 63 .. 0), at a bit rate, or at a quality with a bit rate as its limit
     vpx_codec_iface_t* iface = vpx_codec_vp9_cx();
     vpx_codec_enc_cfg_t config;
     if ( VPX_CODEC_OK != vpx_codec_enc_config_default( iface, &config, 0 ) )
@@ -1187,7 +1201,9 @@ MODULE_API_FUNCTION( VIDEOCODECPLUG_Snk_Open )( void** plugdata, void** codecdat
     config.g_timebase.num = (int) format->frameRateDenominator;
     config.g_timebase.den = (int) format->frameRateNumerator;
     config.g_threads = (unsigned int) threads;
-    config.rc_end_usage = VPX_Q;
+    config.rc_end_usage = 0 == videoBitrate ? VPX_Q : ( hasQuality ? VPX_CQ : VPX_VBR );
+    if ( videoBitrate > 0 )
+        config.rc_target_bitrate = videoBitrate >= 1000 ? (unsigned int) ( videoBitrate / 1000 ) : 1;
     config.rc_min_quantizer = 0;
     config.rc_max_quantizer = 63;
     config.kf_mode = VPX_KF_AUTO;
@@ -1229,6 +1245,8 @@ MODULE_API_FUNCTION( VIDEOCODECPLUG_Snk_Open )( void** plugdata, void** codecdat
         CloseSink( sink );
         return 0;
     }
+    // the muxer makes the ids of the tracks from the clock, which would give another file at every run
+    videoTrack->set_uid( sink->videoTrackNumber );
     videoTrack->set_codec_id( mkvmuxer::Tracks::kVp9CodecId );
     videoTrack->set_frame_rate( frameRate );
     videoTrack->set_default_duration( (UInt64) format->frameRateDenominator * NanoSecondsPerSecond / format->frameRateNumerator );
@@ -1266,6 +1284,7 @@ MODULE_API_FUNCTION( VIDEOCODECPLUG_Snk_Open )( void** plugdata, void** codecdat
             CloseSink( sink );
             return 0;
         }
+        audioTrack->set_uid( sink->audioTracks.back().trackNumber );
         audioTrack->set_codec_id( mkvmuxer::Tracks::kOpusCodecId );
         audioTrack->set_codec_delay( (UInt64) track.preSkip * NanoSecondsPerSecond / OpusSampleRate );
         audioTrack->set_seek_pre_roll( 80000000ULL );

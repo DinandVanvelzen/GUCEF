@@ -207,7 +207,8 @@ bool
 CValueList::SaveConfig( CDataNode& tree ) const
 {GUCEF_TRACE;
 
-    CDataNode* nodeNamespaceRoot = tree.Structure( m_configNamespace, '/' );
+    // without a namespace the values belong to the given node itself
+    CDataNode* nodeNamespaceRoot = m_configNamespace.IsNULLOrEmpty() ? &tree : tree.Structure( m_configNamespace, '/' );
     if ( GUCEF_NULL != nodeNamespaceRoot )
     {
         if ( m_allowDuplicates || m_allowMultipleValues )
@@ -248,7 +249,8 @@ bool
 CValueList::LoadConfig( const CDataNode& treeroot )
 {GUCEF_TRACE;
 
-    const CDataNode* nodeNamespaceRoot = treeroot.Search( m_configNamespace, '/', true, true );
+    // without a namespace the values are those of the given node itself, whatever its name is
+    const CDataNode* nodeNamespaceRoot = m_configNamespace.IsNULLOrEmpty() ? &treeroot : treeroot.Search( m_configNamespace, '/', true, true );
     if ( GUCEF_NULL != nodeNamespaceRoot )
     {
         // Get the key-value combos from the attributes

@@ -113,8 +113,8 @@ class GUCEF_VIDEO_PUBLIC_CPP CIVideoCodec : public CORE::CICodec
      *  Starts encoding a video of the given size and frame rate (the pixel format of 'format' is not used: the
      *  sink takes pictures of any format) with the given audio tracks into the output. The output must be
      *  writable and seekable, and stay valid and not be used by anyone else for as long as the sink exists.
-     *  Options: "quality" 0..100, "speed" 0..10, "threads", "keyFrameInterval", "audioBitrate"; codecs ignore
-     *  what they do not know.
+     *  Options: "codec" for a container that holds several, "quality" 0..100, "videoBitrate" and "audioBitrate" in
+     *  bits per second, "speed" 0..10, "threads", "keyFrameInterval"; codecs ignore what they do not know.
      */
     bool OpenSink( CORE::CIOAccess& encodedOutput, const CVideoFormat& format, const TAudioFormatVector& audioTrackFormats, TVideoSinkPtr& sink, const CORE::CValueList& options = CORE::CValueList() );
 

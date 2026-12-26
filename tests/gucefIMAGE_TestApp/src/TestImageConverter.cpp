@@ -506,6 +506,49 @@ TestFrames( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestMaxSize( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "image converter: pictures above the largest size are scaled down with their proportions, every frame of an animation too" )
+    try
+    {
+        IMAGE::CImageConverter converter;
+        IMAGE::CImageConversionSettings settings;
+        ASSERT_TRUE( 0 == settings.GetMaxSize() && IMAGE::COLOURSPACE_SRGB == settings.GetColourSpace() );
+        settings.SetMaxSize( 3 );
+        settings.SetColourSpace( IMAGE::COLOURSPACE_LINEAR );
+        const IMAGE::CImageConversionSettings copy( settings );
+        ASSERT_TRUE( 3 == copy.GetMaxSize() && IMAGE::COLOURSPACE_LINEAR == copy.GetColourSpace() );
+
+        CORE::CDynamicBuffer animation, converted;
+        MakeAnimationFile( IMAGE::PSF_RGBA, GUCEF::DATATYPE_UINT8, animation );
+        for ( UInt32 pass=0; pass<2; ++pass )
+        {
+            // 6 x 4 to 3 x 2, and a size it fits already
+            settings.SetMaxSize( 0 == pass ? 3 : 6 );
+            CORE::CDynamicBufferAccess input( &animation, false );
+            input.Setpos( 0 );
+            converted.Clear();
+            CORE::CDynamicBufferAccess output( &converted, false );
+            IMAGE::CImageConversionResult result;
+            ASSERT_TRUE( converter.Convert( input, "gupimg", output, "gupimg", settings, result ) );
+            ASSERT_TRUE( ( 0 == pass ) == Contains( result.GetNotes(), "scaled from 6x4 to 3x2" ) );
+            IMAGE::CImage image;
+            ASSERT_TRUE( LoadAs( converted, "gupimg", image ) && 3 == image.GetFrameCount() && 70 == image.GetFrameDurationInMs( 1 ) );
+            for ( UInt32 f=0; f<image.GetFrameCount(); ++f )
+                ASSERT_TRUE( ( 0 == pass ? 3 : 6 ) == image.GetPixelMap( f )->GetWidthInPixels() && ( 0 == pass ? 2 : 4 ) == image.GetPixelMap( f )->GetHeightInPixels() );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestRefusals( void )
 {GUCEF_TRACE;
 
@@ -572,6 +615,7 @@ PerformImageConverterTests( void )
     TestNativeConversions();
     TestFormatNegotiation();
     TestFrames();
+    TestMaxSize();
     TestRefusals();
 }
 

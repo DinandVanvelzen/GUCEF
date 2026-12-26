@@ -115,6 +115,9 @@ class GUCEF_CORE_PUBLIC_CPP CFutureResultSource
      */
     bool Fail( TTaskStatus errorStatus, const CString& extraInfo = CString() );
 
+    /** Same, with data that describes the failure, which the waiter can reach as the result data of a success. Ownership of the data is taken when asked and true is returned */
+    bool Fail( TTaskStatus errorStatus, const CString& extraInfo, CICloneable* resultData, bool assumeOwnershipOfResultData );
+
     /** Ends the future as cancelled */
     bool Cancel( void );
 

@@ -74,6 +74,7 @@ const CORE::CString CMdnsDiscoveryClient::TypeName = "mdns";
 const CORE::CString CMdnsDiscoveryClient::DefaultGroup = "224.0.0.251";
 const UInt16 CMdnsDiscoveryClient::DefaultPort = 5353;
 const CORE::CString CMdnsDiscoveryClient::InstanceIdTextKey = "gucef-id";
+const CORE::CString CMdnsDiscoveryClient::EndpointTextKey = "gucef-ep";
 const CORE::CString CMdnsDiscoveryClient::ServiceEnumerationName = "_services._dns-sd._udp.local";
 
 static const CORE::CString LocalDomain = "local";
@@ -82,6 +83,7 @@ static const UInt32 FirstQueryIntervalInMs = 1000;
 static const UInt32 ResolveQueryIntervalInMs = 1000;
 static const UInt32 AnnouncementCount = 2;
 static const UInt32 AnnouncementIntervalInMs = 1000;
+static const UInt32 MaxTextSizeInBytes = 255;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -108,6 +110,55 @@ GetEndpointScheme( const CORE::CString& serviceType )
 {GUCEF_TRACE;
 
     return serviceType.Lowercase().EndsWith( "._tcp" ) ? CORE::CString( "tcp" ) : CORE::CString( "udp" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The application instance id in the strings of a TXT record, empty when there is none */
+CORE::CString
+GetInstanceIdOfTexts( const CORE::CString::StringVector& texts )
+{GUCEF_TRACE;
+
+    const CORE::CString prefix = CMdnsDiscoveryClient::InstanceIdTextKey + "=";
+    for ( size_t i=0; i<texts.size(); ++i )
+        if ( texts[ i ].StartsWith( prefix ) )
+            return texts[ i ].CutChars( prefix.Length(), true, 0 );
+    return CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The instance ids in the TXT records with the given name, one empty id when there are none */
+void
+GetInstanceIdsOfName( const CDnsMessage& message, const CORE::CString& name, CORE::CString::StringSet& instanceIds )
+{GUCEF_TRACE;
+
+    const CDnsMessage::TResourceRecordVector* sections[ 3 ] = { &message.answers, &message.additionals, &message.authorities };
+    for ( int s=0; s<3; ++s )
+    {
+        const CDnsMessage::TResourceRecordVector& records = *sections[ s ];
+        for ( size_t i=0; i<records.size(); ++i )
+            if ( CDnsMessage::RECORDTYPE_TXT == records[ i ].type && CDnsMessage::NamesAreEqual( records[ i ].name, name ) )
+                instanceIds.insert( GetInstanceIdOfTexts( records[ i ].texts ) );
+    }
+    if ( instanceIds.empty() )
+        instanceIds.insert( CORE::CString::Empty );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** The key of an instance: names are not unique on a network, two hosts can offer a service under the same one */
+CORE::CString
+MakeInstanceKey( const CORE::CString& fullName, const CORE::CString& instanceId )
+{GUCEF_TRACE;
+
+    CORE::CString key = fullName.Lowercase();
+    if ( !instanceId.IsNULLOrEmpty() )
+    {
+        key += '\n';
+        key += instanceId;
+    }
+    return key;
 }
 
 }
@@ -398,6 +449,15 @@ CMdnsDiscoveryClient::AddEntryRecords( const COMCORE::CIDiscoveryEntry& entry ,
     entry.GetApplicationInstanceId( instanceId );
     if ( !instanceId.IsNULLOrEmpty() )
         texts.push_back( InstanceIdTextKey + "=" + instanceId );
+    const CORE::CString::StringVector& endpoints = entry.GetEndpoints();
+    for ( size_t i=0; i<endpoints.size(); ++i )
+    {
+        CORE::CString text = EndpointTextKey + "=" + endpoints[ i ];
+        if ( text.ByteSize() - 1 <= MaxTextSizeInBytes )
+            texts.push_back( text );
+        else
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "MdnsDiscoveryClient(" << GetDiscoveryClientName() << "): The endpoint " << endpoints[ i ] << " is too long to announce" );
+    }
 
     message.answers.push_back( CDnsMessage::CResourceRecord::MakePtr( serviceName, instanceName, ttlInSecs ) );
 
@@ -470,18 +530,27 @@ CMdnsDiscoveryClient::SendBrowseQuery( const CORE::CString& serviceType, UInt64 
     CORE::CString serviceName = StripLocal( serviceType ) + ".local";
     query.questions.push_back( CDnsMessage::CQuestion( serviceName, CDnsMessage::RECORDTYPE_PTR ) );
 
-    // Known answer suppression: what we know with more than half of its TTL left does not need to be told again
+    // Known answer suppression: what we know with more than half of its TTL left does not need to be told again.
+    // An answer is a name: it is known when that goes for every instance with the name. The instances of a name follow each other
     TInstanceMap::iterator i = m_instances.begin();
     while ( i != m_instances.end() )
     {
-        const TInstanceInfo& instance = (*i).second;
-        if ( CDnsMessage::NamesAreEqual( instance.serviceType, StripLocal( serviceType ) ) && instance.expiresAtInMs > nowInMs )
+        const TInstanceInfo& first = (*i).second;
+        bool isKnown = CDnsMessage::NamesAreEqual( first.serviceType, StripLocal( serviceType ) );
+        UInt64 leastRemainingInMs = 0;
+        TInstanceMap::iterator n = i;
+        while ( n != m_instances.end() && CDnsMessage::NamesAreEqual( (*n).second.fullName, first.fullName ) )
         {
-            UInt64 remainingInMs = instance.expiresAtInMs - nowInMs;
-            if ( remainingInMs * 2 > instance.ttlInSecs * (UInt64) 1000 )
-                query.answers.push_back( CDnsMessage::CResourceRecord::MakePtr( serviceName, instance.fullName, (UInt32)( remainingInMs / 1000 ) ) );
+            const TInstanceInfo& instance = (*n).second;
+            UInt64 remainingInMs = instance.expiresAtInMs > nowInMs ? instance.expiresAtInMs - nowInMs : 0;
+            isKnown = isKnown && remainingInMs * 2 > instance.ttlInSecs * (UInt64) 1000;
+            if ( n == i || remainingInMs < leastRemainingInMs )
+                leastRemainingInMs = remainingInMs;
+            ++n;
         }
-        ++i;
+        if ( isKnown )
+            query.answers.push_back( CDnsMessage::CResourceRecord::MakePtr( serviceName, first.fullName, (UInt32)( leastRemainingInMs / 1000 ) ) );
+        i = n;
     }
     return SendToGroup( query );
 }
@@ -819,8 +888,43 @@ CMdnsDiscoveryClient::OnQuery( const COMCORE::CIPv4Address& source, const CDnsMe
 
 /*-------------------------------------------------------------------------*/
 
+CMdnsDiscoveryClient::TInstanceMap::iterator
+CMdnsDiscoveryClient::FindInstance( const CORE::CString& fullName, const CORE::CString& instanceId )
+{GUCEF_TRACE;
+
+    TInstanceMap::iterator found = m_instances.find( MakeInstanceKey( fullName, instanceId ) );
+    if ( found != m_instances.end() )
+        return found;
+
+    // Heard of by name before its TXT record told the id
+    if ( !instanceId.IsNULLOrEmpty() )
+    {
+        found = m_instances.find( MakeInstanceKey( fullName, CORE::CString::Empty ) );
+        if ( found != m_instances.end() && (*found).second.hasTxt && GetInstanceIdOfTexts( (*found).second.texts ) != instanceId )
+            return m_instances.end();
+        return found;
+    }
+
+    // A record without an id is about the only instance with the name, when there is only one
+    TInstanceMap::iterator i = m_instances.begin();
+    while ( i != m_instances.end() )
+    {
+        if ( CDnsMessage::NamesAreEqual( (*i).second.fullName, fullName ) )
+        {
+            if ( found != m_instances.end() )
+                return m_instances.end();
+            found = i;
+        }
+        ++i;
+    }
+    return found;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CMdnsDiscoveryClient::OnRecord( const CDnsMessage::CResourceRecord& record ,
+                                const CORE::CString& instanceId            ,
                                 UInt64 nowInMs                             ,
                                 CORE::CString::StringSet& touched          )
 {GUCEF_TRACE;
@@ -874,17 +978,18 @@ CMdnsDiscoveryClient::OnRecord( const CDnsMessage::CResourceRecord& record ,
             if ( !LooksLikeServiceType( serviceType ) || !IsServiceTypeOfInterest( serviceType ) )
                 return;
 
-            CORE::CString key = record.target.Lowercase();
+            TInstanceMap::iterator i = FindInstance( record.target, instanceId );
             if ( 0 == record.ttlInSecs )
             {
-                ForgetInstance( key );
+                if ( i != m_instances.end() )
+                    ForgetInstance( (*i).first );
                 return;
             }
 
-            TInstanceMap::iterator i = m_instances.find( key );
             if ( i == m_instances.end() )
             {
-                TInstanceInfo& instance = m_instances[ key ];
+                const CORE::CString newKey = MakeInstanceKey( record.target, instanceId );
+                TInstanceInfo& instance = m_instances[ newKey ];
                 CORE::CString rest;
                 CDnsMessage::SplitFirstLabel( record.target, instance.instanceName, rest );
                 instance.serviceType = serviceType;
@@ -894,25 +999,24 @@ CMdnsDiscoveryClient::OnRecord( const CDnsMessage::CResourceRecord& record ,
                 instance.hasTxt = false;
                 instance.lastResolveQueryInMs = 0;
                 instance.reported = false;
-                i = m_instances.find( key );
+                i = m_instances.find( newKey );
             }
             TInstanceInfo& instance = (*i).second;
             instance.ttlInSecs = record.ttlInSecs;
             instance.expiresAtInMs = nowInMs + record.ttlInSecs * (UInt64) 1000;
             instance.refreshQueried = false;
-            touched.insert( key );
+            touched.insert( (*i).first );
             return;
         }
         case CDnsMessage::RECORDTYPE_SRV:
         case CDnsMessage::RECORDTYPE_TXT:
         {
-            CORE::CString key = record.name.Lowercase();
-            TInstanceMap::iterator i = m_instances.find( key );
+            TInstanceMap::iterator i = FindInstance( record.name, instanceId );
             if ( i == m_instances.end() )
                 return;
             if ( 0 == record.ttlInSecs )
             {
-                ForgetInstance( key );
+                ForgetInstance( (*i).first );
                 return;
             }
             TInstanceInfo& instance = (*i).second;
@@ -927,7 +1031,7 @@ CMdnsDiscoveryClient::OnRecord( const CDnsMessage::CResourceRecord& record ,
                 instance.hasTxt = true;
                 instance.texts = record.texts;
             }
-            touched.insert( key );
+            touched.insert( (*i).first );
             return;
         }
         default:
@@ -938,9 +1042,10 @@ CMdnsDiscoveryClient::OnRecord( const CDnsMessage::CResourceRecord& record ,
 /*-------------------------------------------------------------------------*/
 
 bool
-CMdnsDiscoveryClient::ForgetInstance( const CORE::CString& key )
+CMdnsDiscoveryClient::ForgetInstance( const CORE::CString& instanceKey )
 {GUCEF_TRACE;
 
+    const CORE::CString key = instanceKey;      // the caller's can be the one in the map
     TInstanceMap::iterator i = m_instances.find( key );
     if ( i == m_instances.end() )
         return true;
@@ -1009,18 +1114,35 @@ CMdnsDiscoveryClient::UpdateInstance( TInstanceInfo& instance, UInt64 nowInMs )
     CDnsMessage::TextsToAttributes( instance.texts, attributes );
     CORE::CString instanceId = attributes.GetValueAlways( InstanceIdTextKey ).AsString();
     attributes.Delete( InstanceIdTextKey );
+    CORE::CValueList::TVariantVector toldEndpoints;
+    attributes.TryGetValueVector( EndpointTextKey, toldEndpoints, false );
+    attributes.Delete( EndpointTextKey );
     entry.SetApplicationInstanceId( instanceId );
 
     const GUCEF::vector< UInt32 >& addresses = (*h).second.addresses;
     COMCORE::CIPv4Address address( addresses[ 0 ], COMCORE::CIPv4Address::HostByteOrderToNetworkByteOrder( instance.port ) );
     entry.SetHost( COMCORE::CHostAddress( address, StripLocal( instance.host ) ) );
 
-    CORE::CString scheme = GetEndpointScheme( instance.serviceType );
+    // Without endpoints in the TXT record the service type names the protocol and the SRV record the port, when it has one
+    CORE::CString::StringVector openEndpoints;
+    for ( size_t i=0; i<toldEndpoints.size(); ++i )
+        openEndpoints.push_back( toldEndpoints[ i ].AsString() );
+    if ( openEndpoints.empty() && 0 != instance.port )
+        openEndpoints.push_back( GetEndpointScheme( instance.serviceType ) + "://0.0.0.0:" + CORE::UInt16ToString( instance.port ) );
+
     CORE::CString::StringVector& endpoints = entry.GetEndpoints();
-    for ( size_t i=0; i<addresses.size(); ++i )
+    for ( size_t i=0; i<openEndpoints.size(); ++i )
     {
-        COMCORE::CIPv4Address endpointAddress( addresses[ i ], 0 );
-        endpoints.push_back( scheme + "://" + endpointAddress.AddressAsString() + ":" + CORE::UInt16ToString( instance.port ) );
+        if ( !CUdpDiscoveryClientBase::IsEndpointHostOpen( openEndpoints[ i ] ) )
+        {
+            endpoints.push_back( openEndpoints[ i ] );
+            continue;
+        }
+        for ( size_t a=0; a<addresses.size(); ++a )
+        {
+            COMCORE::CIPv4Address endpointAddress( addresses[ a ], 0 );
+            endpoints.push_back( CUdpDiscoveryClientBase::ResolveEndpointHost( openEndpoints[ i ], endpointAddress.AddressAsString() ) );
+        }
     }
 
     instance.reported = true;
@@ -1046,9 +1168,41 @@ CMdnsDiscoveryClient::OnResponse( const CDnsMessage& response )
             const CDnsMessage::TResourceRecordVector& records = *sections[ s ];
             for ( size_t i=0; i<records.size(); ++i )
             {
-                bool isHostRecord = CDnsMessage::RECORDTYPE_A == records[ i ].type;
-                if ( ( 0 == pass ) == isHostRecord )
-                    OnRecord( records[ i ], nowInMs, touched );
+                const CDnsMessage::CResourceRecord& record = records[ i ];
+                bool isHostRecord = CDnsMessage::RECORDTYPE_A == record.type;
+                if ( ( 0 == pass ) != isHostRecord )
+                    continue;
+
+                CORE::CString::StringSet instanceIds;
+                if ( CDnsMessage::RECORDTYPE_PTR == record.type )
+                {
+                    GetInstanceIdsOfName( response, record.target, instanceIds );
+                }
+                else
+                if ( CDnsMessage::RECORDTYPE_TXT == record.type )
+                {
+                    instanceIds.insert( GetInstanceIdOfTexts( record.texts ) );
+                }
+                else
+                if ( CDnsMessage::RECORDTYPE_SRV == record.type )
+                {
+                    // An advertiser puts the TXT record of an instance after its SRV record
+                    for ( size_t n=i+1; n<records.size() && instanceIds.empty(); ++n )
+                        if ( CDnsMessage::RECORDTYPE_TXT == records[ n ].type && CDnsMessage::NamesAreEqual( records[ n ].name, record.name ) )
+                            instanceIds.insert( GetInstanceIdOfTexts( records[ n ].texts ) );
+                    if ( instanceIds.empty() )
+                        GetInstanceIdsOfName( response, record.name, instanceIds );
+                }
+                else
+                {
+                    instanceIds.insert( CORE::CString::Empty );
+                }
+                CORE::CString::StringSet::iterator id = instanceIds.begin();
+                while ( id != instanceIds.end() )
+                {
+                    OnRecord( record, (*id), nowInMs, touched );
+                    ++id;
+                }
             }
         }
     }

@@ -33,11 +33,6 @@
 #define GUCEF_CORE_LOGGING_H
 #endif /* GUCEF_CORE_LOGGING_H ? */
 
-#ifndef GUCEF_COM_CUDPDISCOVERYCODEC_H
-#include "gucefCOM_CUdpDiscoveryCodec.h"
-#define GUCEF_COM_CUDPDISCOVERYCODEC_H
-#endif /* GUCEF_COM_CUDPDISCOVERYCODEC_H ? */
-
 #ifndef GUCEF_COMCORE_CCOM_H
 #include "CCom.h"
 #define GUCEF_COMCORE_CCOM_H
@@ -66,42 +61,6 @@ namespace COM {
 //-------------------------------------------------------------------------*/
 
 const UInt16 CUdpDiscoveryClientBase::DefaultPort = 47800;
-
-/*-------------------------------------------------------------------------//
-//                                                                         //
-//      UTILITIES                                                          //
-//                                                                         //
-//-------------------------------------------------------------------------*/
-
-namespace {
-
-/**
- *  An advertiser does not always know the address it is reached at, it can give 0.0.0.0 or no host instead:
- *  the receiver puts in the address the beacon came from
- */
-void
-ResolveEndpointHosts( CORE::CString::StringVector& endpoints, const CORE::CString& sourceHost )
-{GUCEF_TRACE;
-
-    for ( size_t i=0; i<endpoints.size(); ++i )
-    {
-        CORE::CString& endpoint = endpoints[ i ];
-        Int32 schemeEnd = endpoint.HasSubstr( "://", true );
-        UInt32 hostStart = schemeEnd >= 0 ? (UInt32) schemeEnd + 3 : 0;
-        CORE::CString rest = endpoint.CutChars( hostStart, true, 0 );
-        if ( rest.StartsWith( "0.0.0.0" ) )
-        {
-            endpoint = endpoint.SubstrToIndex( hostStart, true ) + sourceHost + rest.CutChars( 7, true, 0 );
-        }
-        else
-        if ( rest.StartsWith( ":" ) )
-        {
-            endpoint = endpoint.SubstrToIndex( hostStart, true ) + sourceHost + rest;
-        }
-    }
-}
-
-}
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -234,6 +193,33 @@ CUdpDiscoveryClientBase::JoinOnAllInterfaces( COMCORE::CUDPSocket& socket, const
     if ( 0 == joinCount && socket.JoinOnInterface( group, COMCORE::CIPv4Address::Any ) )
         ++joinCount;
     return joinCount;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CUdpDiscoveryClientBase::IsEndpointHostOpen( const CORE::CString& endpoint )
+{GUCEF_TRACE;
+
+    Int32 schemeEnd = endpoint.HasSubstr( "://", true );
+    CORE::CString rest = endpoint.CutChars( schemeEnd >= 0 ? (UInt32) schemeEnd + 3 : 0, true, 0 );
+    return rest.StartsWith( "0.0.0.0" ) || rest.StartsWith( ":" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CUdpDiscoveryClientBase::ResolveEndpointHost( const CORE::CString& endpoint, const CORE::CString& host )
+{GUCEF_TRACE;
+
+    if ( !IsEndpointHostOpen( endpoint ) )
+        return endpoint;
+    Int32 schemeEnd = endpoint.HasSubstr( "://", true );
+    UInt32 hostStart = schemeEnd >= 0 ? (UInt32) schemeEnd + 3 : 0;
+    CORE::CString rest = endpoint.CutChars( hostStart, true, 0 );
+    if ( !rest.StartsWith( ":" ) )
+        rest = rest.CutChars( 7, true, 0 );
+    return endpoint.SubstrToIndex( hostStart, true ) + host + rest;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -434,13 +420,73 @@ CUdpDiscoveryClientBase::SendBeaconFrom( COMCORE::CUDPSocket& socket, const CORE
 /*-------------------------------------------------------------------------*/
 
 bool
+CUdpDiscoveryClientBase::EncodeToFit( CUdpDiscoveryCodec::TBeaconKind kind, const COMCORE::CIDiscoveryEntry& entry )
+{GUCEF_TRACE;
+
+    if ( CUdpDiscoveryCodec::EncodeEntry( kind, entry, m_sendBuffer ) )
+        return true;
+    const CORE::CString::StringVector& all = entry.GetEndpoints();
+    if ( all.empty() )
+        return false;
+
+    CORE::CString::StringSet ownAddresses;
+    COMCORE::CINetworkInterface::TIPv4InfoVector ipInfo;
+    COMCORE::CComCoreGlobal::Instance()->GetCom().GetAllNetworkInterfaceIPInfo( ipInfo );
+    for ( size_t i=0; i<ipInfo.size(); ++i )
+        ownAddresses.insert( ipInfo[ i ].ip.AddressAsString() );
+
+    // The address that a beacon comes from is one that the receiver can reach this machine at
+    CORE::CString::StringVector ordered;
+    CORE::CString::StringSet added;
+    for ( size_t i=0; i<all.size(); ++i )
+    {
+        const Int32 schemeEnd = all[ i ].HasSubstr( "://", true );
+        if ( schemeEnd < 0 )
+            continue;
+        const UInt32 hostStart = (UInt32) schemeEnd + 3;
+        const CORE::CString rest = all[ i ].CutChars( hostStart, true, 0 );
+        const CORE::CString host = rest.SubstrToChar( ':', true );
+        if ( ownAddresses.find( host ) == ownAddresses.end() && !host.StartsWith( "127." ) )
+            continue;
+        const CORE::CString open = all[ i ].SubstrToIndex( hostStart, true ) + "0.0.0.0" + rest.CutChars( host.Length(), true, 0 );
+        if ( added.insert( open ).second )
+            ordered.push_back( open );
+    }
+    ordered.insert( ordered.end(), all.begin(), all.end() );
+
+    COMCORE::CDiscoveryEntry reduced;
+    CORE::CString instanceId;
+    entry.GetApplicationInstanceId( instanceId );
+    reduced.SetServiceType( entry.GetServiceType() );
+    reduced.SetApplicationInstanceId( instanceId );
+    reduced.SetInstanceName( entry.GetInstanceName() );
+    reduced.SetTtlInSecs( entry.GetTtlInSecs() );
+    reduced.GetAttributes() = entry.GetAttributes();
+    reduced.SetEndpoints( ordered );
+    CORE::CString::StringVector& endpoints = reduced.GetEndpoints();
+    while ( !endpoints.empty() )
+    {
+        endpoints.pop_back();
+        if ( CUdpDiscoveryCodec::EncodeEntry( kind, reduced, m_sendBuffer ) )
+        {
+            GUCEF_DEBUG_LOG( CORE::LOGLEVEL_EVERYTHING, "UdpDiscoveryClient(" << GetDiscoveryClientName() << "): " << entry.GetEntryKey() << " has "
+                << CORE::ToString( (UInt32) all.size() ) << " endpoints, " << CORE::ToString( (UInt32) endpoints.size() ) << " fit in a beacon" );
+            return true;
+        }
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CUdpDiscoveryClientBase::Announce( const COMCORE::CIDiscoveryEntry& entry, UInt64 nowInMs )
 {GUCEF_TRACE;
 
     UInt32 ttl = entry.GetTtlInSecs();
     m_nextAnnounceTimes[ entry.GetEntryKey() ] = nowInMs + ( ttl > 0 ? ( ttl * (UInt64) 1000 ) / 3 : (UInt64) 1000 );
 
-    if ( !CUdpDiscoveryCodec::EncodeEntry( CUdpDiscoveryCodec::BEACONKIND_ANNOUNCE, entry, m_sendBuffer ) )
+    if ( !EncodeToFit( CUdpDiscoveryCodec::BEACONKIND_ANNOUNCE, entry ) )
     {
         ReportDiscoveryError( "The entry " + entry.GetEntryKey() + " does not fit in a discovery beacon" );
         return false;
@@ -496,7 +542,7 @@ CUdpDiscoveryClientBase::OnWithdrawn( const COMCORE::CIDiscoveryEntryPtr& entry 
     m_nextAnnounceTimes.erase( entry->GetEntryKey() );
     if ( !m_socket.IsActive() )
         return true;
-    if ( !CUdpDiscoveryCodec::EncodeEntry( CUdpDiscoveryCodec::BEACONKIND_GOODBYE, *entry, m_sendBuffer ) )
+    if ( !EncodeToFit( CUdpDiscoveryCodec::BEACONKIND_GOODBYE, *entry ) )
         return false;
     return SendBeacon( m_sendBuffer );
 }
@@ -563,7 +609,7 @@ CUdpDiscoveryClientBase::OnQuery( const COMCORE::CIPv4Address& source, UInt32 qu
     UInt32 budget = limiter.GetAnswerBudget( querySizeInBytes, IsVerifiedSource( source ) );
     for ( size_t i=0; i<matching.size(); ++i )
     {
-        if ( !CUdpDiscoveryCodec::EncodeEntry( CUdpDiscoveryCodec::BEACONKIND_ANNOUNCE, *matching[ i ], m_sendBuffer ) )
+        if ( !EncodeToFit( CUdpDiscoveryCodec::BEACONKIND_ANNOUNCE, *matching[ i ] ) )
             continue;
         UInt32 size = m_sendBuffer.GetDataSize();
         if ( size > budget )
@@ -617,8 +663,11 @@ CUdpDiscoveryClientBase::OnPacket( const COMCORE::CIPv4Address& source, const CO
         case CUdpDiscoveryCodec::BEACONKIND_ANNOUNCE:
         {
             CORE::CString sourceHost = source.AddressAsString();
-            entry.SetHost( COMCORE::CHostAddress( source, sourceHost ) );
-            ResolveEndpointHosts( entry.GetEndpoints(), sourceHost );
+            // The port of the source is that of the discovery, not of the service: only the endpoints name that one
+            entry.SetHost( COMCORE::CHostAddress( COMCORE::CIPv4Address( source.GetAddress(), 0 ), sourceHost ) );
+            CORE::CString::StringVector& endpoints = entry.GetEndpoints();
+            for ( size_t i=0; i<endpoints.size(); ++i )
+                endpoints[ i ] = ResolveEndpointHost( endpoints[ i ], sourceHost );
             return ProcessHeardEntry( entry );
         }
         case CUdpDiscoveryCodec::BEACONKIND_GOODBYE:

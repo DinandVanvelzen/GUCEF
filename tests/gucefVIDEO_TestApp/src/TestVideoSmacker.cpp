@@ -947,17 +947,19 @@ PerformVideoSmackerTests( void )
     {
         ASSERT_TRUE( loaded );
         VIDEO::TVideoCodecPtr codec = FindCodec();
-        ASSERT_FALSE( codec.IsNULL() );
-        ASSERT_TRUE( codec->GetType() == "smk" );
+        ASSERT_TRUE( !codec.IsNULL() && codec->GetType() == "smk" );
 
         VIDEO::TVideoCodecPtr byName;
         ASSERT_TRUE( VIDEO::CVideoGlobal::Instance()->GetVideoCodecRegistry().TryFindCodecForFilename( "anims/LOGO.SMK", byName ) );
 
         VIDEO::CVideoCodecPluginManager::TVideoCodecCPluginPtr plugin = VIDEO::CVideoGlobal::Instance()->GetVideoCodecPluginManager().GetPluginForCodecType( "SMK" );
         ASSERT_FALSE( plugin.IsNULL() );
-        ASSERT_TRUE( plugin->IsLinked() );
-        ASSERT_TRUE( plugin->GetName().HasSubstr( "Smacker" ) >= 0 );
-        ASSERT_TRUE( 1 == plugin->GetRegisteredCodecTypes().size() && 1 == plugin->GetVersion().minor );
+        if ( !plugin.IsNULL() )
+        {
+            ASSERT_TRUE( plugin->IsLinked() );
+            ASSERT_TRUE( plugin->GetName().HasSubstr( "Smacker" ) >= 0 );
+            ASSERT_TRUE( 1 == plugin->GetRegisteredCodecTypes().size() && 1 == plugin->GetVersion().minor );
+        }
     }
     catch ( ... )
     {

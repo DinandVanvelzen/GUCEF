@@ -42,6 +42,8 @@ CImageConversionSettings::CImageConversionSettings( void )
     : m_allFrames( true )             ,
       m_frameIndex( 0 )               ,
       m_allowLossyConversion( true )  ,
+      m_maxSize( 0 )                  ,
+      m_colourSpace( COLOURSPACE_SRGB ) ,
       m_encoderParams()
 {GUCEF_TRACE;
 
@@ -53,6 +55,8 @@ CImageConversionSettings::CImageConversionSettings( const CImageConversionSettin
     : m_allFrames( src.m_allFrames )                        ,
       m_frameIndex( src.m_frameIndex )                      ,
       m_allowLossyConversion( src.m_allowLossyConversion )  ,
+      m_maxSize( src.m_maxSize )                            ,
+      m_colourSpace( src.m_colourSpace )                    ,
       m_encoderParams( src.m_encoderParams )
 {GUCEF_TRACE;
 
@@ -76,6 +80,8 @@ CImageConversionSettings::operator=( const CImageConversionSettings& src )
         m_allFrames = src.m_allFrames;
         m_frameIndex = src.m_frameIndex;
         m_allowLossyConversion = src.m_allowLossyConversion;
+        m_maxSize = src.m_maxSize;
+        m_colourSpace = src.m_colourSpace;
         m_encoderParams = src.m_encoderParams;
     }
     return *this;
@@ -135,6 +141,42 @@ CImageConversionSettings::GetAllowLossyConversion( void ) const
 {GUCEF_TRACE;
 
     return m_allowLossyConversion;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImageConversionSettings::SetMaxSize( UInt32 maxSize )
+{GUCEF_TRACE;
+
+    m_maxSize = maxSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CImageConversionSettings::GetMaxSize( void ) const
+{GUCEF_TRACE;
+
+    return m_maxSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CImageConversionSettings::SetColourSpace( TColourSpace colourSpace )
+{GUCEF_TRACE;
+
+    m_colourSpace = colourSpace;
+}
+
+/*-------------------------------------------------------------------------*/
+
+TColourSpace
+CImageConversionSettings::GetColourSpace( void ) const
+{GUCEF_TRACE;
+
+    return m_colourSpace;
 }
 
 /*-------------------------------------------------------------------------*/

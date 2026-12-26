@@ -233,6 +233,26 @@ PerformBasicTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "FutureResultSource: A failure can carry data that describes it; data of a refused failure stays with the caller" )
+    try
+    {
+        CORE::CFutureResultSource source;
+        CORE::CFutureResult future = source.GetFuture();
+        CORE::TCloneableString details( "which file" );
+        ASSERT_FALSE( source.Fail( CORE::TASKSTATUS_RUNNING, "not an error", &details, true ) );
+        ASSERT_TRUE( source.Fail( CORE::TASKSTATUS_SETUP_FAILED, "no file", GUCEF_NEW CORE::TCloneableString( details ), true ) );
+        ASSERT_FALSE( source.Fail( CORE::TASKSTATUS_SETUP_FAILED, "again", &details, true ) );
+        CORE::CTaskPtr task = future.GetResult( 1000 );
+        ASSERT_TRUE( CORE::TASKSTATUS_SETUP_FAILED == task->GetTaskStatus() && task->GetTaskStatusExtraInfo() == "no file" );
+        const CORE::TCloneableString* carried = static_cast< const CORE::TCloneableString* >( task->GetTaskData() );
+        ASSERT_TRUE( GUCEF_NULL != carried && "which file" == carried->GetData() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "FutureResultSource: A throttle status keeps the future pending, it can still complete when the condition clears" )
     try
     {

@@ -34,6 +34,11 @@
 #define GUCEF_IMAGE_MACROS_H
 #endif /* GUCEF_IMAGE_MACROS_H ? */
 
+#ifndef GUCEF_IMAGE_ETYPES_H
+#include "gucefIMAGE_ETypes.h"
+#define GUCEF_IMAGE_ETYPES_H
+#endif /* GUCEF_IMAGE_ETYPES_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -80,6 +85,22 @@ class GUCEF_IMAGE_EXPORT_CPP CImageConversionSettings
 
     bool GetAllowLossyConversion( void ) const;
 
+    /**
+     *  The largest side in pixels a picture of the output may have, 0 (the default) for any size. A larger picture is scaled
+     *  down with its proportions, and its mipmap levels are not kept
+     */
+    void SetMaxSize( UInt32 maxSize );
+
+    UInt32 GetMaxSize( void ) const;
+
+    /**
+     *  The colour space of the colour channels, for the scaling: COLOURSPACE_SRGB (the default) for pictures of colours,
+     *  COLOURSPACE_LINEAR for data such as normals and masks. Floating point channels are always linear
+     */
+    void SetColourSpace( TColourSpace colourSpace );
+
+    TColourSpace GetColourSpace( void ) const;
+
     /** Parameters for the writer of the target format, such as the compression of the native format. Writers ignore what they do not know */
     CORE::CValueList& GetEncoderParams( void );
 
@@ -90,6 +111,8 @@ class GUCEF_IMAGE_EXPORT_CPP CImageConversionSettings
     bool m_allFrames;
     UInt32 m_frameIndex;
     bool m_allowLossyConversion;
+    UInt32 m_maxSize;
+    TColourSpace m_colourSpace;
     CORE::CValueList m_encoderParams;
 };
 
