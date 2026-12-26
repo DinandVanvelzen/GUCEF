@@ -813,6 +813,86 @@ TestPackDesignerKeys( void )
     GUCEF_TESTFW_TESTCASE_END
 }
 
+/*-------------------------------------------------------------------------*/
+
+static void
+TestPackDesignerSurface( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Pack designer: the inspector sets the reduction, the textures and the importance of the parts of a model, and the inspection of the surface shows the item with them" )
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        CTestSourceModels sourceModels;     // a stage that draws cooked models only builds the glTF with its cooker
+        ASSERT_TRUE( sourceModels.IsUsable() );
+        // the inspection reads the model with the importer of the converter, whatever the stage loads
+        CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+        ASSERT_TRUE( pluginControl.AddPluginFromDir( "$MODULEDIR$/assetpluginGLTF_d", "PackSurfaceImporters", true ) ||
+                     pluginControl.AddPluginFromDir( "$MODULEDIR$/assetpluginGLTF", "PackSurfaceImporters", true ) );
+        CPackDesignerFixture fixture( "pack_surface" );
+        ASSERT_TRUE( fixture.ready && fixture.OpenProject() );
+        if ( !fixture.ready || !fixture.Session().IsOpen() )
+            return;
+        CWorkbenchShell& shell = *fixture.shell;
+        CPackProjectSession& session = fixture.Session();
+        CPackWorkspace& workspace = *shell.GetPackWorkspace();
+        const CORE::CString before = fixture.GetText();
+        workspace.SelectItem( "checker" );
+        fixture.Frames( 1 );
+        ASSERT_FALSE( workspace.RunPackAction( CPackWorkspace::ActionInspectSurface ) );
+        workspace.SelectItem( "cube" );
+        fixture.Frames( 1 );
+        CPackValueTableModel& rows = *workspace.GetForm()->GetInspector()->GetModel();
+        ASSERT_TRUE( SetValue( rows, "Triangles kept", "0.5" ) && fixture.WaitWhileBusy() );
+        ASSERT_TRUE( SetValue( rows, "Texture size", "512" ) && fixture.WaitWhileBusy() );
+        ASSERT_TRUE( SetValue( rows, "Textures", "rebake" ) && fixture.WaitWhileBusy() );
+        const ASSETCONVERTER::CPackBuildStep* step = CSurfaceInspectionSubject::FindConversion( session.GetPlan(), "cube", CORE::CString::Empty );
+        const CORE::CString settings = GUCEF_NULL != step ? ASSETCONVERTER::CCanonicalJson::ToJson( step->GetSettings() ) : CORE::CString::Empty;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "PackDesignerSurface: " << settings );
+        ASSERT_TRUE( settings.HasSubstr( "\"ratio\"", true ) >= 0 && settings.HasSubstr( "\"rebake\"", true ) >= 0 && settings.HasSubstr( "512", true ) >= 0 );
+        ASSERT_TRUE( "0.5" == rows.GetValue( "rules.SimplifyMeshes.ratio" ) && "512" == rows.GetValue( "rules.TransferSurface.textureSize" ) && "rebake" == rows.GetValue( "rules.TransferSurface.method" ) );
+        ASSERT_FALSE( SetValue( rows, "Triangles kept", "many" ) );
+        // a number of triangles takes the place of the part, and the other way round
+        ASSERT_TRUE( SetValue( rows, "Triangles kept", "6" ) && fixture.WaitWhileBusy() && "6" == rows.GetValue( "rules.SimplifyMeshes.ratio" ) );
+        ASSERT_TRUE( SetValue( rows, "Triangles kept", "25%" ) && fixture.WaitWhileBusy() && "0.25" == rows.GetValue( "rules.SimplifyMeshes.ratio" ) );
+
+        // the view of the importance, from the inspector
+        ASSERT_TRUE( workspace.RunPackAction( CPackWorkspace::ActionPartImportance ) && fixture.WaitWhileBusy() );
+        CWorkbenchSurfaceInspection& inspection = *shell.GetSurfaceInspection();
+        ASSERT_TRUE( inspection.IsActive() && "cube" == inspection.GetSubject().GetItemId() && CSurfacePainter::VIEW_IMPORTANCE == inspection.GetView() && inspection.CanSetParts() );
+        CORE::CString problem;
+        ASSERT_TRUE( !inspection.GetParts().empty() );
+        if ( !inspection.GetParts().empty() )
+        {
+            const CModelPartImportance::CPart part = inspection.GetParts()[ 0 ];
+            ASSERT_TRUE( inspection.PickPart( 0, problem ) && fixture.WaitWhileBusy() );
+            inspection.GetForm()->SetImportance( "2.5" );
+            ASSERT_TRUE( inspection.GetForm()->Press( CSurfaceInspectionForm::ActionSetPart ) && fixture.WaitWhileBusy() );
+            const CSurfacePainter::CFacts* const facts = inspection.GetFacts( CSurfaceInspectionJob::SIDE_SOURCE );
+            ASSERT_TRUE( GUCEF_NULL != facts && facts->mostImportance > 2.4f );
+            const CORE::CString key = CORE::CString( "part." ) + CModelPartImportance::CPart::KindToString( part.kind ) + "." + part.name;
+            ASSERT_TRUE( fixture.Workspaces().SwitchTo( CPackWorkspace::WorkspaceId ) && fixture.WaitWhileBusy() );
+            ASSERT_TRUE( "2.5" == rows.GetValue( key ) );
+            ASSERT_TRUE( SetValue( rows, part.name, "3" ) && fixture.WaitWhileBusy() && "3" == rows.GetValue( key ) );
+            ASSERT_FALSE( SetValue( rows, part.name, "9" ) );
+            ASSERT_TRUE( SetValue( rows, part.name, CORE::CString::Empty ) && fixture.WaitWhileBusy() && rows.FindRow( key ) < 0 );
+        }
+        for ( UInt32 i=0; i<20 && session.CanUndo(); ++i )
+            ASSERT_TRUE( session.Undo() && fixture.WaitWhileBusy() );
+        ASSERT_TRUE( before == fixture.GetText() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      API                                                                //
@@ -830,6 +910,8 @@ PerformAssetWorkbenchPackDesignerTests( void )
     TestPackDesignerEveryWorkspace();
     TestPackDesignerConsole();
     TestPackDesignerKeys();
+    TestPackDesignerSurface();
+    CORE::CCoreGlobal::Instance()->GetPluginControl().UnloadPluginGroup( "PackSurfaceImporters" );
 }
 
 /*-------------------------------------------------------------------------*/

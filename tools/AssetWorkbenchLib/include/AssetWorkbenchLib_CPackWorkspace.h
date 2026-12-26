@@ -120,6 +120,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     static const CORE::CString ActionEndComparison;
     static const CORE::CString ActionRunStep;
     static const CORE::CString ActionOpenResult;
+    static const CORE::CString ActionInspectSurface;    /**< the source of the item beside its converted model */
+    static const CORE::CString ActionPartImportance;    /**< the same with the importance of the parts, which can be set there */
     static const CORE::CString ActionAddNote;
     static const CORE::CString ActionArrange;
     static const CORE::CString ActionFit;
@@ -240,6 +242,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     void ApplyLoadedState( void );
     void UpdateBadge( void );
 
+    /** Opens a source or a result of the project in the catalog. The mounter gets to know its folder: 'resultFolder', or the one of the project it is in */
+    bool ShowFileInCatalog( const CORE::CString& vfsPath, const CORE::CString& resultFolder );
+    /** The mounter lets go of the folders that nothing is shown of and that the open project does not use; of all without 'keepsUsed' */
+    void ReleaseShownFolders( bool keepsUsed );
     void OnActionRequested( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnSessionEvent( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnDialogAccepted( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -267,6 +273,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackWorkspace : public GUI::CWorkspace  ,
     bool m_importAfterCreate;
     bool m_onlyInProject;
     bool m_active;
+    CORE::CString::StringVector m_shownFolders;     /**< the folders of the project that the mounter lists for the 3D view */
 };
 
 /*-------------------------------------------------------------------------//

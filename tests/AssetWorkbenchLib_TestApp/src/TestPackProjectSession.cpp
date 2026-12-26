@@ -398,6 +398,9 @@ PerformPackProjectSessionTests( void )
             states.push_back( bench.GetText() );
             REQUIRE( bench.Edit( "{\"set\":\"variant\",\"parent\":\"desktop\",\"id\":\"modern\",\"value\":{\"overrides\":{\"textures\":{\"maxDimension\":512}}}}" ) );
             states.push_back( bench.GetText() );
+            REQUIRE( bench.Edit( "{\"set\":\"settings\",\"value\":{\"view\":{\"pixelSizeAtNearest\":0.25}}}" ) );
+            states.push_back( bench.GetText() );
+            REQUIRE( states[ states.size() - 1 ] != states[ states.size() - 2 ] );
             REQUIRE( bench.session.IsModified() );
             for ( size_t s=states.size() - 1; s>0; --s )
             {

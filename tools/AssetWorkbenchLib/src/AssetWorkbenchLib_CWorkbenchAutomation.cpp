@@ -1443,8 +1443,6 @@ CWorkbenchAutomation::ProposeRigMapping( const CORE::CString& profile, ANIMATION
             message = "The profile " + profile + " does not fit the skeleton";
             return TResult::STATUS_NOT_POSSIBLE;
         }
-        if ( !ANIMATION::CReferencePoseSolver().Solve( *animator.GetSkeleton(), profiles, proposal.mapping ) )
-            proposal.warnings.push_back( "the reference corrections of the mapping cannot be solved" );
     }
     message.Clear();
     return TResult::STATUS_OK;

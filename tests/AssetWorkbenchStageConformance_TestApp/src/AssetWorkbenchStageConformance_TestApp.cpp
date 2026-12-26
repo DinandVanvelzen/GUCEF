@@ -82,6 +82,7 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchOpen.h"
 #include "TestAssetWorkbenchLoading.h"
 #include "TestAssetWorkbenchReduction.h"
+#include "TestAssetWorkbenchSurfaceInspection.h"
 #include "TestAssetWorkbenchSettings.h"
 #include "TestAssetWorkbenchServerSettings.h"
 #include "TestAssetWorkbenchModes.h"
@@ -119,6 +120,7 @@ const CSuiteEntry g_suites[] =
     { "OPEN", PerformAssetWorkbenchOpenTests },
     { "LOADING", PerformAssetWorkbenchLoadingTests },
     { "REDUCTION", PerformAssetWorkbenchReductionTests },
+    { "SURFACEINSPECTION", PerformAssetWorkbenchSurfaceInspectionTests },
     { "SETTINGS", PerformAssetWorkbenchSettingsTests },
     { "SERVERSETTINGS", PerformAssetWorkbenchServerSettingsTests },
     { "MODES", PerformAssetWorkbenchModeTests },

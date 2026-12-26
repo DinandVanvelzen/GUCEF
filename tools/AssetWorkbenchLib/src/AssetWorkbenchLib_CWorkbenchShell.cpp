@@ -204,6 +204,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#include "AssetWorkbenchLib_CWorkbenchSurfaceInspection.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
 #include "AssetWorkbenchLib_CWorkbenchWeightPaint.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
@@ -362,6 +367,7 @@ const char* const ActionRigPaint = "RigPaint";
 const char* const ActionRigHeatMap = "RigHeatMap";
 const char* const ActionRigExport = "RigExport";
 const char* const ActionReduceMesh = "ReduceMesh";
+const char* const ActionInspectSurface = "InspectSurface";
 
 const char* const ActionShowInTargetPrefix = "ShowInTarget:";
 const char* const ActionStartTargetPrefix = "StartTarget:";
@@ -496,6 +502,7 @@ const SMenuItem g_menuItemsBeforeTask[] =
     { "Edit/Save   Ctrl+S", "RigSave", false },
     { "Edit/-", "", false },
     { "Edit/Reduce triangles...", "ReduceMesh", false },
+    { "Edit/Inspect surface...", "InspectSurface", false },
     { "Edit/-", "", false },
     { "Edit/Copy VFS path", "CopyVfsPath", false },
     { "Edit/-", "", false },
@@ -835,6 +842,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter, CIWorkbenchStageBacken
     , m_animation( GUCEF_NULL )
     , m_weightPaint( GUCEF_NULL )
     , m_reduction( GUCEF_NULL )
+    , m_surfaceInspection( GUCEF_NULL )
     , m_seenStructure( 0 )
     , m_viewportHost( GUCEF_NULL )
     , m_timelineHost( GUCEF_NULL )
@@ -1381,6 +1389,9 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_reduction = GUCEF_NEW CWorkbenchReduction( *this );
     if ( !m_reduction->Build( *m_context, viewportHost, m_packCacheFolder ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The form that reduces triangles cannot be built" );
+    m_surfaceInspection = GUCEF_NEW CWorkbenchSurfaceInspection( *this );
+    if ( !m_surfaceInspection->Build( *m_context, viewportHost, m_packCacheFolder ) )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The form that inspects surfaces cannot be built" );
     SetDefaultViewPreset( ASSETKIND_PARTICLE, CViewPresetTracker::GetPresetName( CViewPresetTracker::PRESET_FOUR_VIEWS ) );
 
     // the files of the computer are where the workbench starts, with the folder of the user as the first folder; the local and the remote VFS follow
@@ -1540,6 +1551,8 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
         m_weightPaint->GetTool().SetJobRegistry( &m_jobRegistry );
     if ( GUCEF_NULL != m_reduction )
         m_reduction->SetJobRegistry( &m_jobRegistry );
+    if ( GUCEF_NULL != m_surfaceInspection )
+        m_surfaceInspection->SetJobRegistry( &m_jobRegistry );
     TEventCallback rigSessionCallback( this, &CWorkbenchShell::OnRigSessionEvent );
     SubscribeTo( &m_rigSession, CRigEditSession::LoadedEvent, rigSessionCallback );
     SubscribeTo( &m_rigSession, CRigEditSession::ChangedEvent, rigSessionCallback );
@@ -1669,6 +1682,8 @@ CWorkbenchShell::Shutdown( void )
     m_activity.Detach();
     if ( GUCEF_NULL != m_reduction )
         m_reduction->MoveHome();
+    if ( GUCEF_NULL != m_surfaceInspection )
+        m_surfaceInspection->MoveHome();
     // the frame lets go of the workspace before the workspace goes
     if ( GUCEF_NULL != m_frame )
         m_frame->Shutdown();
@@ -1757,6 +1772,13 @@ CWorkbenchShell::Shutdown( void )
         m_weightPaint->Shutdown();
         GUCEF_DELETE m_weightPaint;
         m_weightPaint = GUCEF_NULL;
+    }
+    if ( GUCEF_NULL != m_surfaceInspection )
+    {
+        m_surfaceInspection->SetJobRegistry( GUCEF_NULL );
+        m_surfaceInspection->Shutdown();
+        GUCEF_DELETE m_surfaceInspection;
+        m_surfaceInspection = GUCEF_NULL;
     }
     if ( GUCEF_NULL != m_reduction )
     {
@@ -5067,6 +5089,20 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
         return false;
     }
     else
+    if ( ActionInspectSurface == actionId )
+    {
+        CORE::CString problem;
+        if ( GUCEF_NULL != m_surfaceInspection && m_surfaceInspection->IsFormShown() )
+        {
+            m_surfaceInspection->CloseForm();
+            return true;
+        }
+        if ( GUCEF_NULL != m_surfaceInspection && m_surfaceInspection->OpenForm( problem ) )
+            return true;
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "The surface cannot be inspected here", problem );
+        return false;
+    }
+    else
     if ( ActionRigExport == actionId )
         return GUCEF_NULL != m_weightPaint && m_weightPaint->ShowExportDialog();
     else
@@ -5909,6 +5945,11 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
         GUI::CWidget* toolbar = GUCEF_NULL != m_viewport ? m_viewport->GetWidget( "Toolbar" ) : GUCEF_NULL;
         m_reduction->Update( ( GUCEF_NULL != toolbar ? (Int32) toolbar->GetRect().height : 0 ) + 8 );
     }
+    if ( GUCEF_NULL != m_surfaceInspection )
+    {
+        GUI::CWidget* toolbar = GUCEF_NULL != m_viewport ? m_viewport->GetWidget( "Toolbar" ) : GUCEF_NULL;
+        m_surfaceInspection->Update( ( GUCEF_NULL != toolbar ? (Int32) toolbar->GetRect().height : 0 ) + 8 );
+    }
     m_presenter->m_indexLoader.Update();
     m_presenter->m_folderSummaryLoader.Update();
     m_presenter->m_presentationSummaryLoader.Update();
@@ -6006,6 +6047,8 @@ CWorkbenchShell::OnStageFrameStarted( UInt32 deltaInMs )
         m_photobooth->OnFrame();
     if ( m_controller.ConsumeChanged() )
     {
+        if ( GUCEF_NULL != m_surfaceInspection )
+            m_surfaceInspection->OnCameraMoved( m_controller );
         if ( ASSETKIND_MODEL == m_assetContext.GetShownKind() )
             m_model.Update( m_controller );
         else
@@ -6324,7 +6367,7 @@ GUI::CActivityService& CWorkbenchShell::GetActivityService( void ) { return m_ac
 GUI::CActivityIndicatorForm* CWorkbenchShell::GetActivityIndicator( void ) const { return GUCEF_NULL != m_frame && GUCEF_NULL != m_frame->GetStatusStrip() ? &m_frame->GetStatusStrip()->GetActivityIndicator() : GUCEF_NULL; }
 CAssetLoader& CWorkbenchShell::GetLoader( void ) { return m_loader; }
 bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy() || m_presenter->m_presentationSummaryLoader.IsBusy(); }
-bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || IsRevealPending() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ) || ( GUCEF_NULL != m_reduction && m_reduction->IsBusy() ); }
+bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || IsRevealPending() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ) || ( GUCEF_NULL != m_reduction && m_reduction->IsBusy() ) || ( GUCEF_NULL != m_surfaceInspection && m_surfaceInspection->IsBusy() ); }
 CWorkbenchAnimation* CWorkbenchShell::GetAnimation( void ) const { return m_animation; }
 CRigEditSession& CWorkbenchShell::GetRigEditSession( void ) { return m_rigSession; }
 TWorkbenchChangeSetPtr CWorkbenchShell::GetChangeSet( void ) const { return m_changeSet; }
@@ -7597,6 +7640,8 @@ CWorkbenchShell::StartJointEdit( CRigEditSession::EMode mode )
         return false;
     }
     // the edits are those of the model itself, not of a reduced copy of it
+    if ( GUCEF_NULL != m_surfaceInspection )
+        m_surfaceInspection->CloseForm();
     if ( GUCEF_NULL != m_reduction )
         m_reduction->CloseForm();
     // the joints are posed by hand: what plays stops and the skeleton is back in its bind pose
@@ -7749,6 +7794,15 @@ CWorkbenchShell::GetReduction( void ) const
 {GUCEF_TRACE;
 
     return m_reduction;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchSurfaceInspection*
+CWorkbenchShell::GetSurfaceInspection( void ) const
+{GUCEF_TRACE;
+
+    return m_surfaceInspection;
 }
 
 /*-------------------------------------------------------------------------*/

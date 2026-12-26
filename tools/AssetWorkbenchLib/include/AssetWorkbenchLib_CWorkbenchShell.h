@@ -418,6 +418,7 @@ class CPackWorkspace;
 class CWorkbenchAnimation;
 class CWorkbenchWeightPaint;
 class CWorkbenchReduction;
+class CWorkbenchSurfaceInspection;
 class CWorkbenchAssetPresenter;
 class CWorkbenchChangesController;
 class CChangesPanelForm;
@@ -866,6 +867,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CWorkbenchWeightPaint* GetWeightPaint( void ) const;
     /** Reducing the triangles of the model that is shown (Edit, Reduce triangles...); NULL before the shell is made */
     CWorkbenchReduction* GetReduction( void ) const;
+    /** The inspection of the surface of the model that is shown (Edit, Inspect surface...); NULL before the shell is made */
+    CWorkbenchSurfaceInspection* GetSurfaceInspection( void ) const;
     /** Exports the model with its rig edits as a rigged glTF into a folder of this computer */
     bool ExportRiggedGltf( const CORE::CString& folder );
     /** The banner of the 3D view and the Skeleton toggle say the state of the joint edit and of weight painting again */
@@ -1674,6 +1677,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CChainOptionsForm* m_chainForm;
     CWorkbenchAnimation* m_animation;               /**< the animation panel, the rig mapping form and the clip library */
     CWorkbenchReduction* m_reduction;               /**< the reduction of the triangles of the shown model, and its form */
+    CWorkbenchSurfaceInspection* m_surfaceInspection;   /**< the shown model beside its converted result, with the views of its surface */
     CWorkbenchWeightPaint* m_weightPaint;           /**< weight painting: the brush, its panel, the legend, the export */
     UInt32 m_seenStructure;                         /**< the structure revision of the rig edit session the tree and inspector show */
     GUI::CWidget* m_viewportHost;                   /**< the 3D view and the time line below it, which gets the height it asks for */

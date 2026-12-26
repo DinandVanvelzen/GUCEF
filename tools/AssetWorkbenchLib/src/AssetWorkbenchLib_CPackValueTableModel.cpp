@@ -22,6 +22,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_CORE_DVCPPSTRINGUTILS_H
+#include "dvcppstringutils.h"
+#define GUCEF_CORE_DVCPPSTRINGUTILS_H
+#endif /* GUCEF_CORE_DVCPPSTRINGUTILS_H ? */
+
 #ifndef GUCEF_CORE_LOGGING_H
 #include "gucefCORE_Logging.h"
 #define GUCEF_CORE_LOGGING_H
@@ -183,7 +188,13 @@ CPackValueTableModel::GetValueText( const CORE::CVariant& value )
 {GUCEF_TRACE;
 
     const bool isFraction = GUCEF_DATATYPE_FLOAT64 == value.GetTypeId() || GUCEF_DATATYPE_FLOAT32 == value.GetTypeId();
-    return isFraction ? ASSETCONVERTER::CCanonicalJson::FormatValue( value ) : value.AsString();
+    if ( !isFraction )
+        return value.AsString();
+    // the shortest text of 50 is 5e+01
+    const Float64 number = value.AsFloat64();
+    if ( number > -1.0e+15 && number < 1.0e+15 && number == (Float64) (Int64) number )
+        return CORE::Int64ToString( (Int64) number );
+    return ASSETCONVERTER::CCanonicalJson::FormatValue( value );
 }
 /*-------------------------------------------------------------------------*/
 

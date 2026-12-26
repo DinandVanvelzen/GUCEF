@@ -674,7 +674,7 @@ TestMcpSessionTools( void )
 
     GUCEF_TESTFW_TESTCASE( "Workbench MCP: session tools over the server of the tests, run on the pool and completed from the main thread through the inbox: session_info, "
                            "asset_open of a store asset (not-found, then opened with its store ids in the snapshot), mode_set, selection_set and selection_get, view_capture "
-                           "(a tagged PNG; withheld without a picture for a pack whose licence forbids machine learning); a call from a pool task while the main thread "
+                           "(a tagged PNG; given for a pack whose licence forbids machine learning, which restricts learning and not viewing; withheld without a picture for a pack of unknown licence); a call from a pool task while the main thread "
                            "pumps the inbox; the seat refuses a write of another channel; without the groups the write tools are not listed" )
     try
     {
@@ -739,8 +739,12 @@ TestMcpSessionTools( void )
         ASSERT_TRUE( fixture.Call( "view_capture", "{\"views\":[\"front\",\"side\"],\"size\":128,\"overlays\":[\"skeleton\"]}", response ) && !TRig::IsToolError( response ) );
         ASSERT_TRUE( 1 == CountImages( response ) && "false" == Attr( response, "withheld" ) );
         ASSERT_TRUE( fixture.Call( "view_capture", "{\"views\":[\"front\"],\"orbit\":{\"count\":2}}", response ) && "invalid-arguments" == ErrorCode( response ) );
-        // a licence that forbids machine learning: withheld, no picture
+        // a licence that forbids machine learning does not withhold from a client that views
         fixture.AnswerAsset( "owned", true );
+        ASSERT_TRUE( fixture.Call( "view_capture", "{\"views\":[\"front\",\"side\"],\"size\":128}", response ) && !TRig::IsToolError( response ) );
+        ASSERT_TRUE( 1 == CountImages( response ) && "false" == Attr( response, "withheld" ) );
+        // a licence of unknown class: withheld, no picture
+        fixture.AnswerAsset( "unknown", false );
         ASSERT_TRUE( fixture.Call( "view_capture", "{\"orbit\":{\"count\":3,\"pitchDegrees\":10},\"size\":128}", response ) && !TRig::IsToolError( response ) );
         ASSERT_TRUE( 0 == CountImages( response ) && "true" == Attr( response, "withheld" ) && !Attr( response, "reason" ).IsNULLOrEmpty() );
         fixture.AnswerAsset( "owned", false );
@@ -2963,7 +2967,7 @@ TestMcpRemoteStore( void )
         }
         ASSERT_TRUE( world.ready );
         CORE::CString vaultId;
-        ASSERT_TRUE( world.AddPack( "Vault Pack", "vault", "\"licence\": { \"name\": \"CC BY 4.0\", \"restrictions\": [ \"noMachineLearning\" ] }", vaultId, false ) );
+        ASSERT_TRUE( world.AddPack( "Vault Pack", "vault", "\"licence\": { \"name\": \"Restricted\", \"restrictions\": [ \"noMachineLearning\" ] }", vaultId, false ) );     // its class is unknown
         const CORE::CString keg = "{\"storeAssetId\":\"" + world.assetId + "\",\"waitMs\":60000}";
         CORE::CDataNode response;
 

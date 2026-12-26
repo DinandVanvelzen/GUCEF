@@ -1173,6 +1173,8 @@ CPackProjectForm::IsPackActionEnabled( const CORE::CString& actionId ) const
         return GUCEF_NULL != item;
     if ( CPackWorkspace::ActionGoToSource == actionId || CPackWorkspace::ActionUnlink == actionId )
         return GUCEF_NULL != item && item->GetLink().IsLinked();
+    if ( CPackWorkspace::ActionInspectSurface == actionId || CPackWorkspace::ActionPartImportance == actionId )
+        return GUCEF_NULL != item && "model" == item->GetType() && item->GetLink().IsLinked();
     if ( CPackWorkspace::ActionAcceptChange == actionId )
         return GUCEF_NULL != item && ASSETCONVERTER::PACKITEMSTATUS_CHANGED == m_session->GetItemStatus( m_itemId );
     if ( CPackWorkspace::ActionBuild == actionId || CPackWorkspace::ActionViewConfiguration == actionId || CPackWorkspace::ActionRemovePack == actionId )

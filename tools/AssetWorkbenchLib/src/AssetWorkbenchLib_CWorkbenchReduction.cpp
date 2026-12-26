@@ -72,6 +72,21 @@
 #define ASSETCONVERTERLIB_CCANONICALJSON_H
 #endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#include "AssetConverterLib_CAssetConverterGlobal.h"
+#define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#include "AssetConverterLib_CAssetPluginRegistry.h"
+#define ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H
+#endif /* ASSETCONVERTERLIB_CASSETPLUGINREGISTRY_H ? */
+
+#ifndef ASSETCONVERTERLIB_CIASSETCOOKER_H
+#include "AssetConverterLib_CIAssetCooker.h"
+#define ASSETCONVERTERLIB_CIASSETCOOKER_H
+#endif /* ASSETCONVERTERLIB_CIASSETCOOKER_H ? */
+
 #ifndef ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H
 #include "AssetConverterLib_CImportSettingsBuilder.h"
 #define ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H
@@ -86,6 +101,16 @@
 #include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#include "AssetConverterLib_CSurfaceTransferSettings.h"
+#define ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#endif /* ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#include "AssetConverterLib_CTransferSurfacePostProcessor.h"
+#define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H ? */
 
 #ifndef ASSETCONVERTERLIB_CVFSPATHS_H
 #include "AssetConverterLib_CVfsPaths.h"
@@ -152,6 +177,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSHELL_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#include "AssetWorkbenchLib_CWorkbenchSurfaceInspection.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchReduction.h"
 
 /*-------------------------------------------------------------------------//
@@ -199,6 +229,7 @@ CWorkbenchReduction::CWorkbenchReduction( CWorkbenchShell& shell )
     , m_request()
     , m_mainFile()
     , m_reductions()
+    , m_transferReport()
     , m_problem()
     , m_saveMount()
     , m_saveFolder()
@@ -241,7 +272,7 @@ CWorkbenchReduction::Build( GUI::CGUIContext& context, GUI::CWidget* viewportHos
     if ( GUCEF_NULL == m_host )
         return false;
     m_host->SetProperty( GUI::EWidgetProperty_Position, "1,-328 0,8" );
-    m_host->SetProperty( GUI::EWidgetProperty_Size, "0,320 0,420" );
+    m_host->SetProperty( GUI::EWidgetProperty_Size, "0,320 0,608" );
     m_host->SetProperty( GUI::EWidgetProperty_BackgroundColour, "24,26,32,235" );
     m_form = GUCEF_NEW CMeshReductionForm( &context );
     if ( !m_form->Build( m_host ) )
@@ -406,7 +437,49 @@ CWorkbenchReduction::MakeSettings( const CORE::CString& target, const CORE::CStr
 }
 /*-------------------------------------------------------------------------*/
 bool
+CWorkbenchReduction::MakeTransferSettings( const CORE::CString& method, const CORE::CString& textureSize, const CORE::CString& pixelSize, CORE::CDataNode& settings, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    settings = CORE::CDataNode( "transfer", GUCEF_DATATYPE_OBJECT );
+    if ( !method.IsNULLOrEmpty() )
+        settings.SetAttribute( "method", method );
+    if ( !textureSize.IsNULLOrEmpty() )
+    {
+        const UInt32 size = CORE::StringToUInt32( textureSize, 0 );
+        if ( 0 == size || CORE::UInt32ToString( size ) != textureSize )
+        {
+            problem = "The texture size is a number of texels: " + textureSize;
+            return false;
+        }
+        settings.SetAttribute( "textureSize", size );
+    }
+    if ( !pixelSize.IsNULLOrEmpty() )
+    {
+        const Float32 size = CORE::StringToFloat( pixelSize, 0.0f );
+        if ( !( size > 0.0f ) )
+        {
+            problem = "The size of a pixel at the nearest view is a number of metres above 0: " + pixelSize;
+            return false;
+        }
+        settings.SetAttribute( "pixelSizeAtNearest", size );
+    }
+    ASSETCONVERTER::CSurfaceTransferSettings check;
+    return check.Deserialize( settings, problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchReduction::Reduce( const CORE::CDataNode& settings, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    return Reduce( settings, CORE::CDataNode( "transfer", GUCEF_DATATYPE_OBJECT ), problem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchReduction::Reduce( const CORE::CDataNode& settings, const CORE::CDataNode& transfer, CORE::CString& problem )
 {GUCEF_TRACE;
 
     if ( !CanWork( problem ) )
@@ -433,6 +506,12 @@ CWorkbenchReduction::Reduce( const CORE::CDataNode& settings, CORE::CString& pro
     m_pending.cacheFolder = CORE::CombinePath( CORE::CombinePath( m_cacheFolder, "reduce" ), m_pending.id );
     m_pending.cook = false;
     m_pending.simplify = settings;
+    m_pending.transfer = transfer;
+    // the normals of a bake are those of the shader that shows them
+    ASSETCONVERTER::TAssetCookerPtr cooker;
+    if ( !transfer.GetAttributeValueOrChildValueByName( "tangentFrame" ).IsInitialized() && ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetCooker( m_shell.GetCookTarget(), cooker ) )
+        m_pending.transfer.SetAttribute( "tangentFrame", ASSETCONVERTER::CSurfaceTransferSettings::TangentFrameToString( cooker->UsesNormalisedTangentFrame() ? ASSETCONVERTER::CSurfaceTransferSettings::TANGENTFRAME_NORMALISED
+                                                                                                                                                             : ASSETCONVERTER::CSurfaceTransferSettings::TANGENTFRAME_INTERPOLATED ) );
     m_shell.GetMounter().Forget( CPackAssetConverter::GetCacheMountPoint( m_pending ) );
     if ( !CPackAssetConverter::Mount( m_pending ) )
     {
@@ -500,6 +579,7 @@ CWorkbenchReduction::OnJobFinished( CORE::CNotifier* notifier, const CORE::CEven
     m_request = made;
     m_mainFile = job.GetResult().mainFile;
     m_reductions = job.GetResult().reductions;
+    m_transferReport.Load( "/" + CPackAssetConverter::GetCacheMountPoint( m_request ) + "/intermediate", m_request.assetPath );
     m_savedFile.Clear();
     m_showsReduced = false;
     m_resultJob = finished;
@@ -531,6 +611,33 @@ CWorkbenchReduction::HasResult( void ) const
     return !m_mainFile.IsNULLOrEmpty() && m_path == m_shell.GetShownPath();
 }
 /*-------------------------------------------------------------------------*/
+const CORE::CString&
+CWorkbenchReduction::GetResultFile( void ) const
+{GUCEF_TRACE;
+
+    return m_mainFile;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CPackAssetConverter::SRequest&
+CWorkbenchReduction::GetResultRequest( void ) const
+{GUCEF_TRACE;
+
+    return m_request;
+}
+
+/*-------------------------------------------------------------------------*/
+
+const CSurfaceTransferReport&
+CWorkbenchReduction::GetTransferReport( void ) const
+{GUCEF_TRACE;
+
+    return m_transferReport;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CWorkbenchReduction::ShowReduced( bool reduced, CORE::CString& problem )
 {GUCEF_TRACE;
@@ -727,6 +834,12 @@ CWorkbenchReduction::KeepForAsset( CORE::CString& problem )
     }
     settings.DelChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName );
     ASSETCONVERTER::CImportSettingsBuilder::Merge( *settings.AddChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT ), m_request.simplify );
+    // the frame of the normals is that of an engine, which every conversion sets for itself
+    CORE::CDataNode transfer( m_request.transfer );
+    transfer.DelAttribute( "tangentFrame" );
+    settings.DelChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName );
+    if ( transfer.AttributeBegin() != transfer.AttributeEnd() )
+        ASSETCONVERTER::CImportSettingsBuilder::Merge( *settings.AddChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName, GUCEF_DATATYPE_OBJECT ), transfer );
     CORE::CDynamicBuffer content;
     ASSETCONVERTER::CCanonicalJson::ToJson( settings, content );
     CORE::CString file;
@@ -773,6 +886,12 @@ CWorkbenchReduction::GetReport( void ) const
     const UInt32 part = m_originalTriangles > 0 ? (UInt32) ( ( (UInt64) m_reducedTriangles * 200 + m_originalTriangles ) / ( (UInt64) m_originalTriangles * 2 ) ) : 100;
     CORE::CString text = CORE::UInt32ToString( m_originalTriangles ) + " triangles before, " + CORE::UInt32ToString( m_reducedTriangles ) + " after (" + CORE::UInt32ToString( part ) +
                          "%). Shown: the " + ( m_showsReduced ? "reduced" : "original" ) + " model";
+    for ( size_t s=0; s<m_transferReport.GetTextureSets().size() && s<4; ++s )
+        text += "\nTextures: " + CSurfaceTransferReport::Describe( m_transferReport.GetTextureSets()[ s ] );
+    for ( size_t c=0; c<m_transferReport.GetComparisons().size() && c<4; ++c )
+        text += "\nCompared: " + CSurfaceTransferReport::Describe( m_transferReport.GetComparisons()[ c ] );
+    if ( m_transferReport.NeedsLook() )
+        text += "\nInspect the surface: a value is above its limit";
     for ( size_t r=0; r<m_reductions.size() && r<8; ++r )
         text += "\n" + m_reductions[ r ];
     if ( m_reductions.size() > 8 )
@@ -827,6 +946,7 @@ CWorkbenchReduction::Forget( void )
     m_path.Clear();
     m_mainFile.Clear();
     m_reductions.clear();
+    m_transferReport.Clear();
     m_problem.Clear();
     m_originalTriangles = 0;
     m_reducedTriangles = 0;
@@ -901,7 +1021,9 @@ CWorkbenchReduction::OnFormAction( CORE::CNotifier* notifier, const CORE::CEvent
     if ( CMeshReductionForm::ActionReduce == action )
     {
         CORE::CDataNode settings;
-        done = MakeSettings( m_form->GetTarget(), m_form->GetDeviation(), m_form->GetFoliage(), settings, problem ) && Reduce( settings, problem );
+        CORE::CDataNode transfer;
+        done = MakeSettings( m_form->GetTarget(), m_form->GetDeviation(), m_form->GetFoliage(), settings, problem ) &&
+               MakeTransferSettings( m_form->GetTextureMethod(), m_form->GetTextureSize(), m_form->GetPixelSize(), transfer, problem ) && Reduce( settings, transfer, problem );
     }
     else
     if ( CMeshReductionForm::ActionToggle == action )
@@ -916,6 +1038,9 @@ CWorkbenchReduction::OnFormAction( CORE::CNotifier* notifier, const CORE::CEvent
         if ( done )
             m_form->SetStatus( "The reduction is in the import settings of the asset: publish the changes, then convert it again." );
     }
+    else
+    if ( CMeshReductionForm::ActionInspect == action )
+        done = GUCEF_NULL != m_shell.GetSurfaceInspection() && m_shell.GetSurfaceInspection()->OpenForm( problem );
     else
     if ( CMeshReductionForm::ActionClose == action )
         CloseForm();

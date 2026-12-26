@@ -161,6 +161,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandResourceView( const CORE::CString& argument );
     bool CommandThumbnails( const CORE::CString& argument );
     bool CommandReduce( const CORE::CString& argument );
+    bool CommandSurface( const CORE::CString& argument );
     bool CommandSource( const CORE::CString& argument );
     bool CommandConvertTarget( const CORE::CString& argument );
     bool CommandRig( const CORE::CString& argument );

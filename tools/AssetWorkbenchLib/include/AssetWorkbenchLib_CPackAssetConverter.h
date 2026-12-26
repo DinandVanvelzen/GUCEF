@@ -83,6 +83,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
         bool mergeStatic;               /**< merge the static geometry of the scene by material for the preview (CPackPreviewPostProcessor, merging form): the scene of a pack with thousands of meshes */
         bool staticPreview;             /**< drop the rig and the levels of detail (CPackPreviewPostProcessor): the portrait of a character */
         CORE::CDataNode simplify;       /**< the settings of the "SimplifyMeshes" post-processor (ASSETCONVERTER::CMeshSimplifySettings); without attributes the triangles stay */
+        CORE::CDataNode transfer;       /**< the settings of the "TransferSurface" post-processor (ASSETCONVERTER::CSurfaceTransferSettings) for a simplify; without attributes those of the pack count */
         SRequest( void );
     };
 

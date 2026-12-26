@@ -52,6 +52,31 @@
 #define ASSETCONVERTERLIB_CPACKBUILDPLANVIEW_H
 #endif /* ASSETCONVERTERLIB_CPACKBUILDPLANVIEW_H ? */
 
+#ifndef ASSETCONVERTERLIB_CPACKBUILDSTEP_H
+#include "AssetConverterLib_CPackBuildStep.h"
+#define ASSETCONVERTERLIB_CPACKBUILDSTEP_H
+#endif /* ASSETCONVERTERLIB_CPACKBUILDSTEP_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#include "AssetConverterLib_CSurfaceImportance.h"
+#define ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H
+#endif /* ASSETCONVERTERLIB_CSURFACEIMPORTANCE_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#include "AssetConverterLib_CSurfaceTransferSettings.h"
+#define ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H
+#endif /* ASSETCONVERTERLIB_CSURFACETRANSFERSETTINGS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#include "AssetConverterLib_CTransferSurfacePostProcessor.h"
+#define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CPACKPROJECTITEM_H
 #include "AssetConverterLib_CPackProjectItem.h"
 #define ASSETCONVERTERLIB_CPACKPROJECTITEM_H
@@ -92,6 +117,11 @@
 #define ASSETWORKBENCHLIB_CIPACKPAGEHOST_H
 #endif /* ASSETWORKBENCHLIB_CIPACKPAGEHOST_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CMODELPARTIMPORTANCE_H
+#include "AssetWorkbenchLib_CModelPartImportance.h"
+#define ASSETWORKBENCHLIB_CMODELPARTIMPORTANCE_H
+#endif /* ASSETWORKBENCHLIB_CMODELPARTIMPORTANCE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CPACKITEMTABLEMODEL_H
 #include "AssetWorkbenchLib_CPackItemTableModel.h"
 #define ASSETWORKBENCHLIB_CPACKITEMTABLEMODEL_H
@@ -101,6 +131,11 @@
 #include "AssetWorkbenchLib_CPackValueTableModel.h"
 #define ASSETWORKBENCHLIB_CPACKVALUETABLEMODEL_H
 #endif /* ASSETWORKBENCHLIB_CPACKVALUETABLEMODEL_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H
+#include "AssetWorkbenchLib_CSurfaceInspectionSubject.h"
+#define ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H
+#endif /* ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHWIDGETS_H
 #include "AssetWorkbenchLib_CWorkbenchWidgets.h"
@@ -126,6 +161,24 @@ namespace ASSETWORKBENCH {
 namespace {
 
 const char* const SettingPrefix = "step.";
+const char* const RulePrefix = "rules.";        /**< a setting of the conversion of the item, whichever step is shown */
+const char* const PartPrefix = "part.";         /**< "part.<kind>.<name>" */
+const size_t MaxTextureSets = 8;
+
+/** The value of a rule, "SimplifyMeshes.ratio"; empty when the rules do not have it */
+CORE::CString
+GetRuleText( const CORE::CDataNode* rules, const CORE::CString& rule, const char* name )
+{GUCEF_TRACE;
+
+    const CORE::CDataNode* node = GUCEF_NULL != rules ? rules->FindChild( rule ) : GUCEF_NULL;
+    if ( GUCEF_NULL == node )
+        return CORE::CString::Empty;
+    const CORE::CVariant value = node->GetAttributeValueOrChildValueByName( name );
+    return value.IsInitialized() ? CPackValueTableModel::GetValueText( value ) : CORE::CString::Empty;
+}
+
+/*-------------------------------------------------------------------------*/
+
 
 /** The rows of the single values and the lists of a document */
 void
@@ -175,6 +228,8 @@ CPackItemInspectorForm::CPackItemInspectorForm( GUI::CIGUIContext* context, CPac
     , m_title( GUCEF_NULL )
     , m_model( GUCEF_NULL )
     , m_modelPtr()
+    , m_transferReport()
+    , m_transferKey()
 {GUCEF_TRACE;
 
 }
@@ -206,7 +261,7 @@ CPackItemInspectorForm::Build( GUI::CWidget* placeholder )
     m_title = CWorkbenchWidgets::MakeTitle( *m_gui, "pack.Inspector.Title", placeholder, "0,8 0,0", "1,-16 0,24", CORE::CString::Empty );
     m_model = GUCEF_NEW CPackValueTableModel( this, "Property", "Value", "From", CORE::CString::Empty );
     m_modelPtr = GUI::TTableViewModelPtr( m_model );
-    m_grid = CWorkbenchWidgets::MakeGrid( *m_gui, "pack.Inspector.Grid", placeholder, "0,4 0,26", "1,-8 1,-128", "What the item or the step has; an empty value takes that of the layer below" );
+    m_grid = CWorkbenchWidgets::MakeGrid( *m_gui, "pack.Inspector.Grid", placeholder, "0,4 0,26", "1,-8 1,-160", "What the item or the step has; an empty value takes that of the layer below" );
     if ( GUCEF_NULL == m_title || GUCEF_NULL == m_grid )
         return false;
     m_grid->SetModel( m_modelPtr );
@@ -218,11 +273,13 @@ CPackItemInspectorForm::Build( GUI::CWidget* placeholder )
         { "pack.Inspector.Accept", "Accept change", "Takes the original as it is now", &CPackWorkspace::ActionAcceptChange },
         { "pack.Inspector.Unlink", "Unlink", "Takes the source away from this item", &CPackWorkspace::ActionUnlink },
         { "pack.Inspector.RunStep", "Run step", "Makes the result of the selected step of the workflow", &CPackWorkspace::ActionRunStep },
-        { "pack.Inspector.Result", "Open result", "Shows the file that the selected step made", &CPackWorkspace::ActionOpenResult }
+        { "pack.Inspector.Result", "Open result", "Shows the file that the selected step made", &CPackWorkspace::ActionOpenResult },
+        { "pack.Inspector.Compare", "Compare with source", "Shows the converted model beside its source, with the texel density, the islands of the textures and what the bake missed", &CPackWorkspace::ActionInspectSurface },
+        { "pack.Inspector.Importance", "Set importance", "Shows the model with the importance of its parts, which can be set there: a part with more keeps more triangles and more texels", &CPackWorkspace::ActionPartImportance }
     };
-    for ( UInt32 b=0; b<6; ++b )
+    for ( UInt32 b=0; b<8; ++b )
     {
-        const CORE::CString position = CORE::CString( 0 == b % 2 ? "0,4 1,-" : "0.5,2 1,-" ) + CORE::UInt32ToString( 96 - 32 * ( b / 2 ) );
+        const CORE::CString position = CORE::CString( 0 == b % 2 ? "0,4 1,-" : "0.5,2 1,-" ) + CORE::UInt32ToString( 128 - 32 * ( b / 2 ) );
         if ( GUCEF_NULL == MakeActionButton( parts[ b ].name, placeholder, position, "0.5,-6 0,28", parts[ b ].text, parts[ b ].tooltip, *parts[ b ].action ) )
             return false;
     }
@@ -331,6 +388,12 @@ CPackItemInspectorForm::AddItemRows( void )
         m_model->AddRow( CORE::CString::Empty, "Digest", item.GetLink().GetSha256() );
     }
 
+    if ( "model" == item.GetType() )
+    {
+        AddBakeRows( item, variant );
+        AddPartRows( item );
+    }
+
     // the settings that the converters get, for the variant that is shown
     CORE::CString target;
     CORE::CString variantId;
@@ -355,6 +418,88 @@ CPackItemInspectorForm::AddItemRows( void )
         m_model->AddRow( CORE::CString::Empty, values[ v ].GetPath().SubstrFromRange( 9, values[ v ].GetPath().Length() ), CPackValueTableModel::GetValueText( values[ v ].GetValue() ), values[ v ].GetOrigin() );
     }
 }
+/*-------------------------------------------------------------------------*/
+
+void
+CPackItemInspectorForm::AddBakeRows( const ASSETCONVERTER::CPackProjectItem& item, const CORE::CString& variant )
+{GUCEF_TRACE;
+
+    const ASSETCONVERTER::CPackBuildStep* step = CSurfaceInspectionSubject::FindConversion( m_session->GetPlan(), item.GetId(), variant );
+    if ( GUCEF_NULL == step )
+        return;
+    const CORE::CString& simplify = ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName;
+    const CORE::CString& transfer = ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName;
+    const CORE::CDataNode* rules = step->GetSettings().FindChild( "rules" );
+    const CORE::CString origin = step->IsPinned() ? "this item" : "profile";
+    GUCEF::vector< CORE::CString > choices;
+    m_model->AddGroup( "Detail" );
+    const CORE::CString ratio = GetRuleText( rules, simplify, "ratio" );
+    const CORE::CString triangles = GetRuleText( rules, simplify, "triangles" );
+    m_model->AddRow( RulePrefix + simplify + ".ratio", "Triangles kept", ratio.IsNULLOrEmpty() ? triangles : ratio, ratio.IsNULLOrEmpty() && triangles.IsNULLOrEmpty() ? CORE::CString( "all stay" ) : origin );
+    m_model->SetEditable( choices );
+    choices.push_back( ASSETCONVERTER::CSurfaceTransferSettings::MethodToString( ASSETCONVERTER::CSurfaceTransferSettings::METHOD_AUTO ) );
+    choices.push_back( ASSETCONVERTER::CSurfaceTransferSettings::MethodToString( ASSETCONVERTER::CSurfaceTransferSettings::METHOD_KEEP ) );
+    choices.push_back( ASSETCONVERTER::CSurfaceTransferSettings::MethodToString( ASSETCONVERTER::CSurfaceTransferSettings::METHOD_REBAKE ) );
+    choices.push_back( ASSETCONVERTER::CSurfaceTransferSettings::MethodToString( ASSETCONVERTER::CSurfaceTransferSettings::METHOD_NEWLAYOUT ) );
+    choices.push_back( ASSETCONVERTER::CSurfaceTransferSettings::MethodToString( ASSETCONVERTER::CSurfaceTransferSettings::METHOD_LEAVE ) );
+    const CORE::CString method = GetRuleText( rules, transfer, "method" );
+    m_model->AddRow( RulePrefix + transfer + ".method", "Textures", method.IsNULLOrEmpty() ? choices[ 0 ] : method, method.IsNULLOrEmpty() ? CORE::CString( "default" ) : origin );
+    m_model->SetEditable( choices );
+    choices.clear();
+    for ( UInt32 size=256; size<=4096; size*=2 )
+        choices.push_back( CORE::UInt32ToString( size ) );
+    const CORE::CString textureSize = GetRuleText( rules, transfer, "textureSize" );
+    const bool isSizeSet = !textureSize.IsNULLOrEmpty() && "0" != textureSize;
+    m_model->AddRow( RulePrefix + transfer + ".textureSize", "Texture size", isSizeSet ? textureSize : CORE::CString::Empty, isSizeSet ? origin : CORE::CString( "automatic" ) );
+    m_model->SetEditable( choices );
+
+    // what the conversion says about its result
+    if ( ASSETCONVERTER::PACKBUILDSTEPSTATE_EXISTS != step->GetState() || step->GetResultFiles().empty() )
+        return;
+    const CORE::CString key = step->GetResultVfsFolder() + "|" + step->GetKey();
+    if ( key != m_transferKey )
+    {
+        m_transferReport.Load( step->GetResultVfsFolder(), item.GetLink().GetAssetPath() );
+        m_transferKey = key;
+    }
+    const CSurfaceTransferReport::TTextureSetVector& sets = m_transferReport.GetTextureSets();
+    for ( size_t s=0; s<sets.size() && s<MaxTextureSets; ++s )
+    {
+        m_model->AddRow( CORE::CString::Empty, "Baked", CSurfaceTransferReport::Describe( sets[ s ] ), sets[ s ].GetMaterial() );
+        m_model->SetStatus( sets[ s ].GetMissedPart() > CSurfaceTransferReport::MissedLimit ? GUI::SCellContent::STATUS_ATTENTION : GUI::SCellContent::STATUS_POSITIVE );
+        if ( !sets[ s ].GetReason().IsNULLOrEmpty() )
+            m_model->AddRow( CORE::CString::Empty, "Because", sets[ s ].GetReason(), sets[ s ].GetMaterial() );
+    }
+    if ( sets.size() > MaxTextureSets )
+        m_model->AddRow( CORE::CString::Empty, "Baked", CORE::UInt32ToString( (UInt32) ( sets.size() - MaxTextureSets ) ) + " more texture sets" );
+    const CSurfaceTransferReport::TComparisonVector& comparisons = m_transferReport.GetComparisons();
+    for ( size_t c=0; c<comparisons.size() && c<MaxTextureSets; ++c )
+    {
+        m_model->AddRow( CORE::CString::Empty, "Compared", CSurfaceTransferReport::Describe( comparisons[ c ] ), comparisons[ c ].GetMesh() );
+        m_model->SetStatus( comparisons[ c ].IsAboveLimit() ? GUI::SCellContent::STATUS_ATTENTION : GUI::SCellContent::STATUS_POSITIVE );
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CPackItemInspectorForm::AddPartRows( const ASSETCONVERTER::CPackProjectItem& item )
+{GUCEF_TRACE;
+
+    const GUCEF::vector< CORE::CString > free;
+    const CModelPartImportance::TPartVector& parts = item.GetParts();
+    m_model->AddGroup( "Importance" );
+    if ( parts.empty() )
+        m_model->AddRow( CORE::CString::Empty, "Heads and hands", CPackValueTableModel::GetValueText( CORE::CVariant( ASSETCONVERTER::CSurfaceImportance::DefaultImportance ) ), "default" );
+    for ( size_t p=0; p<parts.size(); ++p )
+    {
+        const CORE::CString kind = CModelPartImportance::CPart::KindToString( parts[ p ].kind );
+        m_model->AddRow( CORE::CString( PartPrefix ) + kind + "." + parts[ p ].name, parts[ p ].name, CPackValueTableModel::GetValueText( CORE::CVariant( parts[ p ].importance ) ), kind );
+        m_model->SetEditable( free );
+    }
+    m_model->AddRow( CORE::CString::Empty, "All other parts", CPackValueTableModel::GetValueText( CORE::CVariant( CModelPartImportance::DefaultImportance ) ), "default" );
+}
+
 /*-------------------------------------------------------------------------*/
 
 void
@@ -425,6 +570,57 @@ CPackItemInspectorForm::OnValueEdited( CPackValueTableModel& model, const CORE::
         operation->SetAttribute( "id", item->GetId() );
         operation->SetAttribute( "stepId", workflowStep );
         CPackValueTableModel::SetPatchValue( *operation->AddChild( "settings", GUCEF_DATATYPE_OBJECT ), key.SubstrFromRange( 5, key.Length() ), value, false );
+        return m_session->EditItems( operations, message );
+    }
+    if ( 0 == key.HasSubstr( RulePrefix, true ) )
+    {
+        CORE::CDataNode* operation = operations.AddChild( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+        operation->SetAttribute( "action", CORE::CString( "pin" ) );
+        operation->SetAttribute( "id", item->GetId() );
+        operation->SetAttribute( "operation", ASSETCONVERTER::CPackBuildStep::OperationConvert );
+        CORE::CDataNode& settings = *operation->AddChild( "settings", GUCEF_DATATYPE_OBJECT );
+        const CORE::CString method = ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName + ".method";
+        const CORE::CString ratio = ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName + ".ratio";
+        // with a method in the rules the plan adds the nearest view and the shader of the target, which the size and the normals of a bake follow
+        const ASSETCONVERTER::CPackBuildStep* step = CSurfaceInspectionSubject::FindConversion( m_session->GetPlan(), item->GetId(), m_host->GetShownVariant() );
+        const CORE::CDataNode* rules = GUCEF_NULL != step ? step->GetSettings().FindChild( "rules" ) : GUCEF_NULL;
+        if ( key == RulePrefix + ratio )
+        {
+            // a part, a percentage or a number of triangles: one of them counts
+            const CORE::CString triangles = ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName + ".triangles";
+            CORE::CDataNode read( "settings", GUCEF_DATATYPE_OBJECT );
+            if ( !value.IsNULLOrEmpty() && !ASSETCONVERTER::CSimplifyMeshesPostProcessor::ReadOption( "simplify", value, read, message ) )
+                return false;
+            const char* const names[ 2 ] = { "ratio", "triangles" };
+            for ( UInt32 n=0; n<2; ++n )
+            {
+                const CORE::CVariant wanted = read.GetAttributeValueOrChildValueByName( names[ n ] );
+                if ( wanted.IsInitialized() || !GetRuleText( rules, ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName, names[ n ] ).IsNULLOrEmpty() )
+                    CPackValueTableModel::SetPatchValue( settings, RulePrefix + ( 0 == n ? ratio : triangles ), wanted.IsInitialized() ? CPackValueTableModel::GetValueText( wanted ) : CORE::CString::Empty, false );
+            }
+        }
+        else
+            CPackValueTableModel::SetPatchValue( settings, key, value, key == RulePrefix + method );
+        if ( key != RulePrefix + method && !value.IsNULLOrEmpty() && GetRuleText( rules, ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName, "method" ).IsNULLOrEmpty() )
+            CPackValueTableModel::SetPatchValue( settings, RulePrefix + method, ASSETCONVERTER::CSurfaceTransferSettings::MethodToString( ASSETCONVERTER::CSurfaceTransferSettings::METHOD_AUTO ), true );
+        return m_session->EditItems( operations, message );
+    }
+    if ( 0 == key.HasSubstr( PartPrefix, true ) )
+    {
+        // the name of a part can have points
+        const CORE::CString part = key.CutChars( 5, true );
+        const Int32 point = part.HasChar( '.', 0, true );
+        CModelPartImportance::TPartKind kind = CModelPartImportance::CPart::KIND_NODE;
+        if ( point < 0 || !CModelPartImportance::CPart::StringToKind( part.SubstrToIndex( (UInt32) point, true ), kind ) )
+            return false;
+        const CORE::CString name = part.CutChars( (UInt32) point + 1, true );
+        CModelPartImportance::TPartVector parts = item->GetParts();
+        if ( value.IsNULLOrEmpty() )
+            CModelPartImportance::Remove( parts, kind, name );
+        else
+        if ( !CModelPartImportance::Set( parts, kind, name, CORE::StringToFloat( value, -1.0f ), message ) )
+            return false;
+        CModelPartImportance::AddChange( *item, parts, operations );
         return m_session->EditItems( operations, message );
     }
     ASSETCONVERTER::CPackProjectItem edited( *item );

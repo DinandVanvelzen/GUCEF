@@ -193,6 +193,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#include "AssetWorkbenchLib_CWorkbenchSurfaceInspection.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
 #include "AssetWorkbenchLib_CWorkbenchStageView.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
@@ -357,6 +362,8 @@ CWorkbenchAssetPresenter::UnloadViews( void )
         m_shell.m_photobooth->OnSceneUnloading();
     if ( GUCEF_NULL != m_shell.m_reduction )
         m_shell.m_reduction->OnViewUnloaded();
+    if ( GUCEF_NULL != m_shell.m_surfaceInspection )
+        m_shell.m_surfaceInspection->OnViewUnloaded();
 
     m_shell.ClearViewMessage();
     if ( GUCEF_NULL != m_particles )
@@ -1046,6 +1053,15 @@ CWorkbenchAssetPresenter::ShowModel( const CORE::CString& path )
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CWorkbenchAssetPresenter::GetDefaultFieldOfView( void )
+{GUCEF_TRACE;
+
+    return DefaultFieldOfView;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CWorkbenchAssetPresenter::ShowModelVariant( const CORE::CString& vfsPath, const CORE::CString& sourceText, const ASSETCONVERTER::CAssetScene* scene )
 {GUCEF_TRACE;
@@ -1057,6 +1073,8 @@ CWorkbenchAssetPresenter::ShowModelVariant( const CORE::CString& vfsPath, const 
     const COrbitController::SCameraState camera = m_shell.m_controller.GetState();
     if ( !m_showsVariant )
         m_ownSourceText = m_sourceText;
+    if ( GUCEF_NULL != m_shell.m_surfaceInspection )
+        m_shell.m_surfaceInspection->OnModelChanged();
     if ( GUCEF_NULL != m_shell.m_timeline )
         m_shell.m_timeline->ClearClips();
     m_shell.m_model.Unload();

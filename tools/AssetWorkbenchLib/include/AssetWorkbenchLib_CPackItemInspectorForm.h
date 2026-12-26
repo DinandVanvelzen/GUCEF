@@ -30,6 +30,11 @@
 #define ASSETWORKBENCHLIB_CPACKPAGEFORM_H
 #endif /* ASSETWORKBENCHLIB_CPACKPAGEFORM_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H
+#include "AssetWorkbenchLib_CSurfaceTransferReport.h"
+#define ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H
+#endif /* ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CIPACKVALUEEDITOR_H
 #include "AssetWorkbenchLib_CIPackValueEditor.h"
 #define ASSETWORKBENCHLIB_CIPACKVALUEEDITOR_H
@@ -53,6 +58,7 @@
 
 namespace GUCEF {
 namespace GUI { class CGridView; }
+namespace ASSETCONVERTER { class CPackProjectItem; }
 namespace ASSETWORKBENCH {
 
 /*-------------------------------------------------------------------------//
@@ -94,12 +100,18 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackItemInspectorForm : public CPackPageForm
     CPackItemInspectorForm& operator=( const CPackItemInspectorForm& src );   /**< not implemented */
 
     void AddItemRows( void );
+    /** How many triangles stay of the model, what its textures become, and what the last conversion says about them */
+    void AddBakeRows( const ASSETCONVERTER::CPackProjectItem& item, const CORE::CString& variant );
+    /** The parts of the model whose importance the item sets */
+    void AddPartRows( const ASSETCONVERTER::CPackProjectItem& item );
     void AddStepRows( const CORE::CString& stepId );
 
     GUI::CGridView* m_grid;
     GUI::CWidget* m_title;
     CPackValueTableModel* m_model;      /**< the grid has it */
     GUI::TTableViewModelPtr m_modelPtr;
+    CSurfaceTransferReport m_transferReport;    /**< of the conversion that is shown last */
+    CORE::CString m_transferKey;                /**< which conversion that is */
 };
 
 /*-------------------------------------------------------------------------//

@@ -109,6 +109,11 @@
 #define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
 #endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
 
+#ifndef ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#include "AssetConverterLib_CTransferSurfacePostProcessor.h"
+#define ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CTRANSFERSURFACEPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
 #include "AssetConverterLib_CTextureEncoder.h"
 #define ASSETCONVERTERLIB_CTEXTUREENCODER_H
@@ -163,7 +168,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 CPackAssetConverter::SRequest::SRequest( void )
-    : converter(), sourceFolder(), sourceDisk(), assetPath(), cacheFolder(), id(), cookTarget( "ogre" ), cookTargets(), cook( false ), force( false ), mergeStatic( false ), staticPreview( false ), simplify( "simplify", GUCEF_DATATYPE_OBJECT )
+    : converter(), sourceFolder(), sourceDisk(), assetPath(), cacheFolder(), id(), cookTarget( "ogre" ), cookTargets(), cook( false ), force( false ), mergeStatic( false ), staticPreview( false ), simplify( "simplify", GUCEF_DATATYPE_OBJECT ), transfer( "transfer", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
 }
@@ -502,6 +507,13 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         manifest.rules.SetNodeType( GUCEF_DATATYPE_OBJECT );
         CORE::CDataNode* simplify = manifest.rules.AddChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
         ASSETCONVERTER::CImportSettingsBuilder::Merge( *simplify, request.simplify );
+        if ( request.transfer.AttributeBegin() != request.transfer.AttributeEnd() )
+        {
+            CORE::CDataNode* transfer = manifest.rules.FindChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName );
+            if ( GUCEF_NULL == transfer )
+                transfer = manifest.rules.AddChild( ASSETCONVERTER::CTransferSurfacePostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
+            ASSETCONVERTER::CImportSettingsBuilder::Merge( *transfer, request.transfer );
+        }
     }
 
     // the portrait of a character: the default post-processors of the importer, then the one that drops the rig

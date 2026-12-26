@@ -70,6 +70,7 @@ const CORE::CString CMeshReductionForm::ActionReduce = "Reduce";
 const CORE::CString CMeshReductionForm::ActionToggle = "Toggle";
 const CORE::CString CMeshReductionForm::ActionSave = "Save";
 const CORE::CString CMeshReductionForm::ActionKeep = "Keep";
+const CORE::CString CMeshReductionForm::ActionInspect = "Inspect";
 const CORE::CString CMeshReductionForm::ActionClose = "Close";
 
 /*-------------------------------------------------------------------------//
@@ -81,6 +82,10 @@ const CORE::CString CMeshReductionForm::ActionClose = "Close";
 namespace {
 
 const char* const FoliageNames[ 3 ] = { "auto", "on", "off" };
+const UInt32 MethodCount = 5;
+const char* const MethodNames[ MethodCount ] = { "auto", "keep", "rebake", "newLayout", "leave" };
+const UInt32 TextureSizeCount = 6;
+const char* const TextureSizes[ TextureSizeCount ] = { "", "256", "512", "1024", "2048", "4096" };
 
 void
 Set( CORE::CDataNode* widget, GUI::EWidgetProperty property, const CORE::CString& value )
@@ -181,12 +186,20 @@ CMeshReductionForm::Build( GUI::CWidget* placeholder )
     Set( foliage, GUI::EWidgetProperty_Items, "Auto\nOn\nOff" );
     Set( foliage, GUI::EWidgetProperty_SelectedIndex, "0" );
 
-    AddButton( *root, ActionReduce, "Reduce", "Makes a reduced copy of the model in the cache and shows it; the model itself stays as it is", "0,8", "0.5,-12", 150 );
-    AddButton( *root, ActionToggle, "Show original", "Switches the view between the original and the reduced model", "0.5,4", "0.5,-12", 150 );
-    AddButton( *root, ActionSave, "Save copy...", "Saves the reduced model as glTF with its textures in a new folder", "0,8", "0.5,-12", 188 );
-    AddButton( *root, ActionKeep, "Keep for asset", "Puts the reduction into the import settings of this asset of the store: published as a revision, it counts for every later conversion", "0.5,4", "0.5,-12", 188 );
-    AddButton( *root, ActionClose, "Close", "Shows the original and closes the form", "0.5,4", "0.5,-12", 226 );
-    CORE::CDataNode* status = GUI::CFormLayout::AddWidgetNode( *root, "Label", "Status", "0,8 0,266", "1,-16 1,-274" );
+    CORE::CDataNode* method = AddRow( *root, "Combobox", "TextureMethod", "Textures", "Auto takes the best for the model. Keep resamples them, bake makes them again from the original in the same layout, a new layout is for a strong reduction, unchanged leaves them", 146 );
+    Set( method, GUI::EWidgetProperty_Items, "Auto\nKeep the layout\nBake again\nNew layout\nUnchanged" );
+    Set( method, GUI::EWidgetProperty_SelectedIndex, "0" );
+    CORE::CDataNode* size = AddRow( *root, "Combobox", "TextureSize", "Texture size", "The side of the textures that are made, in texels; Auto takes it from the surface and the nearest view", 182 );
+    Set( size, GUI::EWidgetProperty_Items, "Auto\n256\n512\n1024\n2048\n4096" );
+    Set( size, GUI::EWidgetProperty_SelectedIndex, "0" );
+    AddRow( *root, "Editbox", "PixelSize", "Nearest pixel (m)", "The side of a pixel on the model at the nearest view, in metres: an automatic texture size follows it (0.02); empty takes the size from the textures of the original", 218 );
+    AddButton( *root, ActionReduce, "Reduce", "Makes a reduced copy of the model in the cache and shows it; the model itself stays as it is", "0,8", "0.5,-12", 258 );
+    AddButton( *root, ActionToggle, "Show original", "Switches the view between the original and the reduced model", "0.5,4", "0.5,-12", 258 );
+    AddButton( *root, ActionSave, "Save copy...", "Saves the reduced model as glTF with its textures in a new folder", "0,8", "0.5,-12", 296 );
+    AddButton( *root, ActionKeep, "Keep for asset", "Puts the reduction into the import settings of this asset of the store: published as a revision, it counts for every later conversion", "0.5,4", "0.5,-12", 296 );
+    AddButton( *root, ActionInspect, "Inspect surface", "Shows the original beside the reduced model, with the texel density, the islands of the textures and what the bake missed", "0,8", "0.5,-12", 334 );
+    AddButton( *root, ActionClose, "Close", "Shows the original and closes the form", "0.5,4", "0.5,-12", 334 );
+    CORE::CDataNode* status = GUI::CFormLayout::AddWidgetNode( *root, "Label", "Status", "0,8 0,374", "1,-16 1,-382" );
     Set( status, GUI::EWidgetProperty_VTextAlign, "Top" );
     Set( status, GUI::EWidgetProperty_WordWrap, "true" );
     Set( status, GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
@@ -199,8 +212,8 @@ CMeshReductionForm::OnPostLayoutLoad( void )
 
     GUI::CFormEx::OnPostLayoutLoad();
     TEventCallback callback( this, &CMeshReductionForm::OnButtonActivated );
-    const CORE::CString* const buttons[ 5 ] = { &ActionReduce, &ActionToggle, &ActionSave, &ActionKeep, &ActionClose };
-    for ( UInt32 i=0; i<5; ++i )
+    const CORE::CString* const buttons[ 6 ] = { &ActionReduce, &ActionToggle, &ActionSave, &ActionKeep, &ActionInspect, &ActionClose };
+    for ( UInt32 i=0; i<6; ++i )
     {
         GUI::CWidget* widget = GetWidget( *buttons[ i ] );
         if ( GUCEF_NULL != widget )
@@ -256,6 +269,56 @@ CMeshReductionForm::SetFields( const CORE::CString& target, const CORE::CString&
             widget->SetIntProperty( GUI::EWidgetProperty_SelectedIndex, i );
 }
 /*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMeshReductionForm::GetTextureMethod( void ) const
+{GUCEF_TRACE;
+
+    GUI::CWidget* combo = const_cast< CMeshReductionForm* >( this )->GetWidget( "TextureMethod" );
+    const Int32 index = GUCEF_NULL != combo ? combo->GetIntProperty( GUI::EWidgetProperty_SelectedIndex ) : 0;
+    return MethodNames[ index > 0 && index < (Int32) MethodCount ? index : 0 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMeshReductionForm::GetTextureSize( void ) const
+{GUCEF_TRACE;
+
+    GUI::CWidget* combo = const_cast< CMeshReductionForm* >( this )->GetWidget( "TextureSize" );
+    const Int32 index = GUCEF_NULL != combo ? combo->GetIntProperty( GUI::EWidgetProperty_SelectedIndex ) : 0;
+    return TextureSizes[ index > 0 && index < (Int32) TextureSizeCount ? index : 0 ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CMeshReductionForm::GetPixelSize( void ) const
+{GUCEF_TRACE;
+
+    return GetText( "PixelSize" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CMeshReductionForm::SetTextureFields( const CORE::CString& method, const CORE::CString& textureSize, const CORE::CString& pixelSize )
+{GUCEF_TRACE;
+
+    GUI::CWidget* widget = GetWidget( "TextureMethod" );
+    for ( UInt32 i=0; i<MethodCount && GUCEF_NULL != widget; ++i )
+        if ( method == MethodNames[ i ] )
+            widget->SetIntProperty( GUI::EWidgetProperty_SelectedIndex, (Int32) i );
+    widget = GetWidget( "TextureSize" );
+    for ( UInt32 i=0; i<TextureSizeCount && GUCEF_NULL != widget; ++i )
+        if ( textureSize == TextureSizes[ i ] )
+            widget->SetIntProperty( GUI::EWidgetProperty_SelectedIndex, (Int32) i );
+    widget = GetWidget( "PixelSize" );
+    if ( GUCEF_NULL != widget )
+        widget->SetProperty( GUI::EWidgetProperty_Text, pixelSize );
+}
+
+/*-------------------------------------------------------------------------*/
 void
 CMeshReductionForm::SetButtonEnabled( const CORE::CString& name, bool enabled )
 {GUCEF_TRACE;
@@ -272,6 +335,7 @@ CMeshReductionForm::SetState( bool canReduce, bool hasResult, bool showsReduced,
     SetButtonEnabled( ActionReduce, canReduce );
     SetButtonEnabled( ActionToggle, canReduce && hasResult );
     SetButtonEnabled( ActionSave, canReduce && hasResult );
+    SetButtonEnabled( ActionInspect, canReduce );
     SetButtonEnabled( ActionKeep, canReduce && hasResult && canKeep );
     GUI::CWidget* toggle = GetWidget( ActionToggle );
     const CORE::CString text = showsReduced || !hasResult ? "Show original" : "Show reduced";
@@ -312,8 +376,8 @@ void
 CMeshReductionForm::OnButtonActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
 {GUCEF_TRACE;
 
-    const CORE::CString* const buttons[ 5 ] = { &ActionReduce, &ActionToggle, &ActionSave, &ActionKeep, &ActionClose };
-    for ( UInt32 i=0; i<5; ++i )
+    const CORE::CString* const buttons[ 6 ] = { &ActionReduce, &ActionToggle, &ActionSave, &ActionKeep, &ActionInspect, &ActionClose };
+    for ( UInt32 i=0; i<6; ++i )
     {
         if ( GUCEF_NULL == notifier || notifier != GetWidget( *buttons[ i ] ) )
             continue;

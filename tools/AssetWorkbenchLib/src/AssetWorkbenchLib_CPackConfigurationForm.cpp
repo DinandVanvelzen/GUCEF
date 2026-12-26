@@ -428,13 +428,13 @@ CPackConfigurationForm::SetValue( const CORE::CString& key, const CORE::CString&
                 continue;
             if ( !ASSETCONVERTER::CPackProjectVariantSelector::IsValid( selector ) )
             {
-                message = "\"" + selector + "\" names no variants: use target/variant, target/*, */variant or *";
+                message = "\"" + selector + "\" names no variants: use target/variant, target/*, */variant or */*";
                 return false;
             }
             selectors.push_back( selector );
         }
         if ( selectors.empty() )
-            selectors.push_back( "*" );
+            selectors.push_back( "*/*" );
         ASSETCONVERTER::CPackProject::WriteTextList( *change, "variants", selectors );
         return m_session->EditProject( operations, message );
     }

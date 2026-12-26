@@ -70,6 +70,11 @@
 #define ASSETWORKBENCHLIB_CPACKASSETCONVERTER_H
 #endif /* ASSETWORKBENCHLIB_CPACKASSETCONVERTER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H
+#include "AssetWorkbenchLib_CSurfaceTransferReport.h"
+#define ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H
+#endif /* ASSETWORKBENCHLIB_CSURFACETRANSFERREPORT_H ? */
+
 #ifndef ASSETWORKBENCHLIB_MACROS_H
 #include "AssetWorkbenchLib_macros.h"
 #define ASSETWORKBENCHLIB_MACROS_H
@@ -96,7 +101,8 @@ class CWorkbenchShell;
  *  Reduces the triangles of the model that is shown: Edit, Reduce triangles..., the "reduce" command and the tool mesh_reduce.
  *
  *  - Reduce() converts the source of the model with the "SimplifyMeshes" post-processor of the converter in a folder of the cache, on
- *    a thread of the pool, and shows the glTF that comes out in the place of the model, with the same camera. The model itself is not written.
+ *    a thread of the pool, and shows the glTF that comes out in the place of the model, with the same camera. The textures go onto the
+ *    reduced surface with the "TransferSurface" post-processor. The model itself is not written.
  *  - ShowReduced() switches between the two; the counts of both are those of the view.
  *  - SaveCopy() copies the reduced glTF with its textures into a new folder: a folder that exists is refused, so nothing is overwritten.
  *  - KeepForAsset() puts the reduction into the import settings of an asset of a store pack, in its working copy (published as a revision).
@@ -142,11 +148,22 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchReduction : public CORE::CObserving
      */
     static bool MakeSettings( const CORE::CString& target, const CORE::CString& deviation, const CORE::CString& foliage, CORE::CDataNode& settings, CORE::CString& problem );
 
-    /** Starts the reduction of the model that is shown; IsBusy() until it is over, then HasResult() or GetProblem() */
+    /**
+     *  The settings of the textures of a reduction from texts: the method by its name in the settings, the side of the textures in texels, a
+     *  power of two, and the side of a pixel at the nearest view in metres; what is empty follows from the model. False with the problem
+     */
+    static bool MakeTransferSettings( const CORE::CString& method, const CORE::CString& textureSize, const CORE::CString& pixelSize, CORE::CDataNode& settings, CORE::CString& problem );
+
+    /** Starts the reduction of the model that is shown; IsBusy() until it is over, then HasResult() or GetProblem(). Without 'transfer' the
+     *  textures follow from the model */
     bool Reduce( const CORE::CDataNode& settings, CORE::CString& problem );
+    bool Reduce( const CORE::CDataNode& settings, const CORE::CDataNode& transfer, CORE::CString& problem );
 
     /** Whether there is a reduced model of what is shown */
     bool HasResult( void ) const;
+    /** The VFS path of the reduced model, and the conversion that made it; empty without a result */
+    const CORE::CString& GetResultFile( void ) const;
+    const CPackAssetConverter::SRequest& GetResultRequest( void ) const;
 
     bool ShowReduced( bool reduced, CORE::CString& problem );
     bool IsReducedShown( void ) const;
@@ -169,6 +186,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchReduction : public CORE::CObserving
     UInt32 GetReducedTriangles( void ) const;
     /** What the converter says of each mesh */
     const CORE::CString::StringVector& GetReductions( void ) const;
+    /** What the bake of the textures of the result says; empty when it made none */
+    const CSurfaceTransferReport& GetTransferReport( void ) const;
     /** Why the last reduction or copy failed; empty when it did not */
     const CORE::CString& GetProblem( void ) const;
     /** The counts, what each mesh lost and what is shown, for people */
@@ -221,6 +240,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchReduction : public CORE::CObserving
     CPackAssetConverter::SRequest m_request;    /**< the conversion of the result; no id: none */
     CORE::CString m_mainFile;
     CORE::CString::StringVector m_reductions;
+    CSurfaceTransferReport m_transferReport;
     CORE::CString m_problem;
     CORE::CString m_saveMount;
     CORE::CString m_saveFolder;

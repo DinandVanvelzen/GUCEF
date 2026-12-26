@@ -81,6 +81,7 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchHeadless.h"
 #include "TestPackProjectSession.h"
 #include "TestPackWorkspace.h"
+#include "TestSurfaceInspection.h"
 #include "TestPackFlowDiagram.h"
 
 /*-------------------------------------------------------------------------//
@@ -116,6 +117,7 @@ const CSuiteEntry g_suites[] =
     { "PACKPROJECTSESSION", PerformPackProjectSessionTests },
     { "PACKWORKSPACE", PerformPackWorkspaceTests },
     { "PACKFLOWDIAGRAM", PerformPackFlowDiagramTests },
+    { "SURFACEINSPECTION", PerformSurfaceInspectionTests },
 };
 
 const UInt32 g_suiteCount = sizeof( g_suites ) / sizeof( g_suites[ 0 ] );

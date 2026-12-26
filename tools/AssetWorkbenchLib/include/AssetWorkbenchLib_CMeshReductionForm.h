@@ -57,8 +57,8 @@ namespace ASSETWORKBENCH {
 
 /**
  *  What the user gives CWorkbenchReduction: how many triangles stay (a number, a part or a percentage), how far the surface may move and
- *  what happens to the cards of foliage, with the buttons that reduce, switch between the original and the reduced model, save a copy
- *  and keep the reduction for the asset. The form does nothing itself: a button is an ActionRequestedEvent.
+ *  what happens to the cards of foliage, what the textures of the reduced model become, with the buttons that reduce, switch between the original
+ *  and the reduced model, save a copy, keep the reduction for the asset and inspect the surface. The form does nothing itself: a button is an ActionRequestedEvent.
  */
 class ASSETWORKBENCHLIB_PUBLIC_CPP CMeshReductionForm : public GUI::CFormEx
 {
@@ -71,6 +71,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMeshReductionForm : public GUI::CFormEx
     static const CORE::CString ActionToggle;            /**< "Toggle": the original or the reduced model */
     static const CORE::CString ActionSave;              /**< "Save" */
     static const CORE::CString ActionKeep;              /**< "Keep" */
+    static const CORE::CString ActionInspect;           /**< "Inspect": the inspection of the surface */
     static const CORE::CString ActionClose;             /**< "Close" */
 
     CMeshReductionForm( void );
@@ -85,6 +86,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CMeshReductionForm : public GUI::CFormEx
     CORE::CString GetDeviation( void ) const;
     CORE::CString GetFoliage( void ) const;
     void SetFields( const CORE::CString& target, const CORE::CString& deviation, const CORE::CString& foliage );
+
+    /** What the fields of the textures say: the method by its name in the settings ("auto", "keep", "rebake", "newLayout", "leave"), the side
+     *  of the textures in texels and the side of a pixel at the nearest view in metres; empty for what follows from the model */
+    CORE::CString GetTextureMethod( void ) const;
+    CORE::CString GetTextureSize( void ) const;
+    CORE::CString GetPixelSize( void ) const;
+    void SetTextureFields( const CORE::CString& method, const CORE::CString& textureSize, const CORE::CString& pixelSize );
 
     /** What can be done now: a reduction, and with 'hasResult' what needs one; 'canKeep' for an asset of a store */
     void SetState( bool canReduce, bool hasResult, bool showsReduced, bool canKeep );

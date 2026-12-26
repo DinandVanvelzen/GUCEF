@@ -363,6 +363,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackProjectSession : public CORE::CObserving
 
     /** Where the workbench shows the source of an item: the file that was picked, else its original; false with a reason when it is not there */
     bool GetSourcePath( const CORE::CString& itemId, CORE::CString& vfsPath, CORE::CString& reason ) const;
+    /** The folder of the VFS of each folder that the project takes sources from, by the name of its mount */
+    const CORE::CString::StringMap& GetSourceFolders( void ) const { return m_sourceFolders; }
 
     /** The VFS path of a file on the disk in the folder of the project; empty for any other file */
     CORE::CString GetProjectFilePath( const CORE::CString& diskPath ) const;

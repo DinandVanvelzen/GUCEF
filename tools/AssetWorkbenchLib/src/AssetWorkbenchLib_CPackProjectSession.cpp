@@ -251,6 +251,7 @@ CopyWithoutItems( const CPackProject& project, CPackProject& copy )
     copy.SetIndexes( project.GetIndexes() );
     copy.SetSaved( project.GetSaved() );
     copy.SetDiagrams( project.GetDiagrams() );
+    copy.SetView( project.GetView() );
     copy.SetUnknownMembers( project.GetUnknownMembers() );
 }
 

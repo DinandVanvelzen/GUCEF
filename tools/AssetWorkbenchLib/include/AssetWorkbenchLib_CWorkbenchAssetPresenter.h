@@ -89,6 +89,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
      */
     CORE::CFutureResult OpenAssetAsync( const CORE::CString& vfsPath );
 
+    /** The field of view that every view starts with, in degrees */
+    static Float32 GetDefaultFieldOfView( void );
+
     /**
      *  Shows another file of the model that is shown in its place: a changed copy of it, with the camera as it is; the asset that is
      *  shown stays the model. 'sourceText' is what the inspector says of it. An empty path shows the model itself again. False when the file cannot be

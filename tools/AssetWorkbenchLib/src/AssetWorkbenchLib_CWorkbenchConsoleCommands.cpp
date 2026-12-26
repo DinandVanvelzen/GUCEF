@@ -153,6 +153,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#include "AssetWorkbenchLib_CWorkbenchSurfaceInspection.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
 #include "AssetWorkbenchLib_CWorkbenchWeightPaint.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
@@ -686,15 +691,19 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
           "authors a clip: new or a copy, the settings, keys of the posed (rig edit pose) or named bones at the time of the time line, key selection on the time line, delete, move and ease keys, copy and paste a pose, mirror, events, undo, redo, save into the clip library, discard; "
           "lists the clips (clips), makes a draft clip of a procedural generator (generate) or of another clip (retarget), checks a clip for loop pops, joint limits, foot sliding and root drift (check); tab and tracks show the Animator mode with that tab or that filter of the key tracks",
           &CWorkbenchConsoleCommands::CommandAnim },
-        { "reduce", "reduce [<25% | 0.25 | triangles> [<largest deviation>] [foliage=auto|on|off] | original | reduced | save [<folder>] | keep | form | close]",
+        { "reduce", "reduce [<25% | 0.25 | triangles> [<largest deviation>] [foliage=auto|on|off] [textures=auto|keep|rebake|newLayout|leave] [size=<texels>] [pixel=<metres>] | original | reduced | save [<folder>] | keep | form | close]",
           "makes a reduced copy of the model that is shown and shows it in its place (the model itself is not changed), switches between the original and the reduced model, saves the copy as glTF in a new folder "
           "(in the cache of the workbench without a folder), keeps the reduction in the import settings of a store asset, opens or closes the form; without words it tells the triangle counts",
           &CWorkbenchConsoleCommands::CommandReduce },
+        { "surface", "surface [open [<item>] | close | view <shaded | density | islands | missed | importance> | show <source | result | both> | camera <distance> <elevation> <direction> | camera free | part <node | submesh | material | joint> <importance | none> <name> | sheet]",
+          "shows the source of the model beside its converted result and looks at their surface: texel density, islands of the textures, the rays the bake missed, the importance of the parts; "
+          "camera takes one of the places of the comparison by its numbers from 0, part gives a part of the pack item an importance from 0 to 4 or takes it away; without words it tells what was found",
+          &CWorkbenchConsoleCommands::CommandSurface },
         { "source", "source [cooked | quicklook]", "tells which source the shown model, scene or pack comes from (the cooked Ogre output or the quick look) and what its cooked output is; cooked or quicklook switches the preference", &CWorkbenchConsoleCommands::CommandSource },
         { "convert-target", "convert-target [ogre | ogrenext]", "converts the shown model, scene or pack into the cooked output of a cook target as a job (the target of the main window without an argument), and shows that when it is done", &CWorkbenchConsoleCommands::CommandConvertTarget },
         { "ogre", "ogre [ogre | ogrenext]", "the same command as convert-target", &CWorkbenchConsoleCommands::CommandConvertTarget },
-        { "pack", "pack [open <file> | save | undo | redo | view <table | tree | flow> | find <item> | link <item> [<vfs path>] | run <operation> [<arguments as JSON>]]",
-          "the pack project that is open: tells its state; opens a project file of the disk or the VFS, saves it, undoes or redoes; shows a view of the Pack Designer; looks for the source of an item in the Catalog; "
+        { "pack", "pack [open <file> | save | undo | redo | view <table | tree | flow> | select <item> | find <item> | link <item> [<vfs path>] | run <operation> [<arguments as JSON>]]",
+          "the pack project that is open: tells its state; opens a project file of the disk or the VFS, saves it, undoes or redoes; shows a view of the Pack Designer; selects an item, whose inspector it shows; looks for the source of an item in the Catalog; "
           "links the asset that is shown, or the one of the path, to an item; run carries out an operation of the pack projects (packproject_items_edit and the others) and writes its result as JSON", &CWorkbenchConsoleCommands::CommandPack },
         { "server", "server [settings [open] | set <key> <value> | reset <key>]", "the run-time settings of the remote asset store service the workbench is connected to: lists them (open: their page), changes one, or puts one back to the value of the site settings of the server", &CWorkbenchConsoleCommands::CommandServer }
     };
@@ -1888,13 +1897,19 @@ CWorkbenchConsoleCommands::CommandPack( const CORE::CString& argument )
         if ( !action.IsNULLOrEmpty() )
             return m_shell.GetFrame()->GetWorkspaces().SwitchTo( CPackWorkspace::WorkspaceId ) && workspace->RunPackAction( action );
     }
-    if ( ( "find" == verb || "link" == verb ) && !rest.IsNULLOrEmpty() )
+    if ( ( "select" == verb || "find" == verb || "link" == verb ) && !rest.IsNULLOrEmpty() )
     {
-        const CORE::CString itemId = "find" == verb ? rest : rest.SubstrToChar( ' ', true );
+        const CORE::CString itemId = "link" != verb ? rest : rest.SubstrToChar( ' ', true );
         if ( GUCEF_NULL == session->GetProject().FindItem( itemId ) )
         {
             m_console.AppendLine( "The pack project has no item " + itemId );
             return false;
+        }
+        if ( "select" == verb )
+        {
+            const bool isShown = m_shell.GetFrame()->GetWorkspaces().SwitchTo( CPackWorkspace::WorkspaceId );
+            workspace->SelectItem( itemId );
+            return isShown;
         }
         if ( "find" == verb )
         {
@@ -1908,7 +1923,7 @@ CWorkbenchConsoleCommands::CommandPack( const CORE::CString& argument )
         m_console.AppendLine( path.IsNULLOrEmpty() ? CORE::CString( "Select or open an asset first" ) : isStarted ? "Linking " + path + " to " + itemId : message );
         return isStarted;
     }
-    m_console.AppendLine( "pack [open <file> | save | undo | redo | view <table | tree | flow> | find <item> | link <item> [<vfs path>] | run <operation> [<arguments as JSON>]]" );
+    m_console.AppendLine( "pack [open <file> | save | undo | redo | view <table | tree | flow> | select <item> | find <item> | link <item> [<vfs path>] | run <operation> [<arguments as JSON>]]" );
     return false;
 }
 
@@ -2618,16 +2633,125 @@ CWorkbenchConsoleCommands::CommandReduce( const CORE::CString& argument )
     {
         CORE::CString foliage;
         CORE::CString deviation;
+        CORE::CString method;
+        CORE::CString textureSize;
+        CORE::CString pixelSize;
         for ( size_t w=1; w<words.size(); ++w )
         {
             if ( 0 == words[ w ].Lowercase().HasSubstr( "foliage=", true ) )
                 foliage = words[ w ].Lowercase().CutChars( 8, true );
             else
+            if ( 0 == words[ w ].Lowercase().HasSubstr( "textures=", true ) )
+                method = words[ w ].CutChars( 9, true );
+            else
+            if ( 0 == words[ w ].Lowercase().HasSubstr( "size=", true ) )
+                textureSize = words[ w ].CutChars( 5, true );
+            else
+            if ( 0 == words[ w ].Lowercase().HasSubstr( "pixel=", true ) )
+                pixelSize = words[ w ].CutChars( 6, true );
+            else
                 deviation = words[ w ];
         }
         CORE::CDataNode settings;
-        done = CWorkbenchReduction::MakeSettings( verb, deviation, foliage, settings, problem ) && reduction->Reduce( settings, problem );
+        CORE::CDataNode transfer;
+        done = CWorkbenchReduction::MakeSettings( verb, deviation, foliage, settings, problem ) && CWorkbenchReduction::MakeTransferSettings( method, textureSize, pixelSize, transfer, problem ) &&
+               reduction->Reduce( settings, transfer, problem );
         line = "The reduction started: reduce tells the counts when it is done";
+    }
+    m_console.AppendLine( done ? line : problem );
+    return done;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandSurface( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CWorkbenchSurfaceInspection* inspection = m_shell.GetSurfaceInspection();
+    if ( GUCEF_NULL == inspection )
+        return false;
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    const CORE::CString choice = words.size() > 1 ? words[ 1 ].Lowercase() : CORE::CString::Empty;
+    CORE::CString problem;
+    CORE::CString line;
+    bool done = true;
+    if ( verb.IsNULLOrEmpty() )
+        line = inspection->IsBusy() ? CORE::CString( "The surface is being read" ) : inspection->GetReport();
+    else
+    if ( "open" == verb )
+    {
+        // an item of the open pack project, or what is shown
+        CPackWorkspace* workspace = m_shell.GetPackWorkspace();
+        const CORE::CString itemId = argument.Trim( true ).Trim( false ).CutChars( 4, true ).Trim( true );
+        if ( itemId.IsNULLOrEmpty() )
+            done = inspection->OpenForm( problem );
+        else
+        {
+            if ( GUCEF_NULL != workspace )
+                workspace->SelectItem( itemId );
+            done = GUCEF_NULL != workspace && workspace->RunPackAction( CPackWorkspace::ActionInspectSurface, itemId );
+            problem = "The item " + itemId + " cannot be inspected";
+        }
+        line = "The surface is being read: surface tells what was found when it is done";
+    }
+    else
+    if ( "close" == verb )
+    {
+        inspection->CloseForm();
+        line = "The model is shown as it is";
+    }
+    else
+    if ( "view" == verb )
+    {
+        CSurfacePainter::EView view = CSurfacePainter::VIEW_SHADED;
+        done = CSurfacePainter::StringToView( choice, view );
+        if ( !done )
+            problem = "Usage: surface view <shaded | density | islands | missed | importance>";
+        else
+            done = inspection->SetView( view, problem );
+        line = "The view is made";
+    }
+    else
+    if ( "show" == verb && ( "source" == choice || "result" == choice || "both" == choice ) )
+    {
+        inspection->SetShown( "source" == choice ? CSurfaceInspectionView::SHOWN_SOURCE : ( "result" == choice ? CSurfaceInspectionView::SHOWN_RESULT : CSurfaceInspectionView::SHOWN_BOTH ) );
+        line = "Shown: " + choice;
+    }
+    else
+    if ( "camera" == verb && ( words.size() > 3 || "free" == choice ) )
+    {
+        done = "free" == choice ? inspection->LookFrom( -1, inspection->GetElevation(), inspection->GetDirection(), problem )
+                                : inspection->LookFrom( CORE::StringToInt32( choice, -1 ), CORE::StringToUInt32( words[ 2 ], 0 ), CORE::StringToUInt32( words[ 3 ], 0 ), problem );
+        line = inspection->GetReport();
+    }
+    else
+    if ( "part" == verb && words.size() > 3 )
+    {
+        // a part may have spaces in its name
+        CORE::CString name = words[ 3 ];
+        for ( size_t w=4; w<words.size(); ++w )
+            name += " " + words[ w ];
+        CModelPartImportance::TPartKind kind = CModelPartImportance::CPart::KIND_NODE;
+        const CORE::CString importance = words[ 2 ].Lowercase();
+        done = CModelPartImportance::CPart::StringToKind( choice, kind );
+        if ( !done )
+            problem = "A part is a node, a submesh, a material or a joint";
+        else
+            done = "none" == importance ? inspection->RemovePartImportance( kind, name, problem ) : inspection->SetPartImportance( kind, name, CORE::StringToFloat( importance, -1.0f ), problem );
+        line = "The importance of " + name + " is " + ( "none" == importance ? CORE::CString( "that of the model" ) : importance );
+    }
+    else
+    if ( "sheet" == verb )
+    {
+        done = inspection->ShowContactSheet( problem );
+        line = "The contact sheet of the comparison is opened";
+    }
+    else
+    {
+        done = false;
+        problem = "Usage: surface [open [<item>] | close | view <name> | show <source | result | both> | camera <distance> <elevation> <direction> | part <kind> <importance | none> <name> | sheet]";
     }
     m_console.AppendLine( done ? line : problem );
     return done;

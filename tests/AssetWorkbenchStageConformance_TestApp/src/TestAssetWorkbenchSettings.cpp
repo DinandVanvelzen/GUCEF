@@ -705,7 +705,7 @@ TestConsoleAndCommands( void )
         layer.GetConsole()->SetSlideTimeInMs( 0 );
         CWorkbenchConsoleCommands* commands = layer.GetCommands();
         GUI::CDeveloperConsoleForm* console = layer.GetConsole();
-        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 38 == commands->GetCommandCount() );
+        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 39 == commands->GetCommandCount() );
         ASSERT_TRUE( "help" == commands->GetCommandName( 0 ) && "open <path>" == commands->GetCommandUsage( 1 ) );
         fixture.TypeBackquote();
         ASSERT_TRUE( console->IsOpen() );

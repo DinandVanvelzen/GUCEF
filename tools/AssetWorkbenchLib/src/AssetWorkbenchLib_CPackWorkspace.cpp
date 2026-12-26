@@ -197,6 +197,16 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHSHELL_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H
+#include "AssetWorkbenchLib_CSurfaceInspectionSubject.h"
+#define ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H
+#endif /* ASSETWORKBENCHLIB_CSURFACEINSPECTIONSUBJECT_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#include "AssetWorkbenchLib_CWorkbenchSurfaceInspection.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHSURFACEINSPECTION_H ? */
+
 #include "AssetWorkbenchLib_CPackWorkspace.h"
 
 /*-------------------------------------------------------------------------//
@@ -250,6 +260,8 @@ const CORE::CString CPackWorkspace::ActionComparePack = "pack.comparepack";
 const CORE::CString CPackWorkspace::ActionEndComparison = "pack.endcomparison";
 const CORE::CString CPackWorkspace::ActionRunStep = "pack.runstep";
 const CORE::CString CPackWorkspace::ActionOpenResult = "pack.openresult";
+const CORE::CString CPackWorkspace::ActionInspectSurface = "pack.inspectsurface";
+const CORE::CString CPackWorkspace::ActionPartImportance = "pack.partimportance";
 const CORE::CString CPackWorkspace::ActionAddNote = "pack.addnote";
 const CORE::CString CPackWorkspace::ActionArrange = "pack.arrange";
 const CORE::CString CPackWorkspace::ActionFit = "pack.fit";
@@ -306,6 +318,8 @@ const SMenuEntry g_menuEntries[] =
     { &CPackWorkspace::ActionGoToSource, "Go to source" },
     { &CPackWorkspace::ActionAcceptChange, "Accept the changed original" },
     { &CPackWorkspace::ActionUnlink, "Unlink" },
+    { &CPackWorkspace::ActionInspectSurface, "Compare the model with its source" },
+    { &CPackWorkspace::ActionPartImportance, "Set the importance of the parts of the model" },
     { &CPackWorkspace::ActionTakeOver, "Take over what was saved without a project" },
     { GUCEF_NULL, "" },
     { &CPackWorkspace::ActionLinkSaved, "Link the selected saved asset to the item" },
@@ -399,6 +413,7 @@ CPackWorkspace::CPackWorkspace( CWorkbenchShell& shell, CPackProjectSession& ses
     , m_importAfterCreate( false )
     , m_onlyInProject( false )
     , m_active( false )
+    , m_shownFolders()
 {GUCEF_TRACE;
 
     for ( UInt32 d=0; d<DIALOG_COUNT; ++d )
@@ -426,6 +441,7 @@ CPackWorkspace::Shutdown( void )
 {GUCEF_TRACE;
 
     UnsubscribeAllFromObserver();
+    ReleaseShownFolders( false );
     for ( UInt32 d=0; d<DIALOG_COUNT; ++d )
     {
         GUCEF_DELETE m_dialogs[ d ];
@@ -1196,6 +1212,7 @@ CPackWorkspace::RunWorkbenchAction( const CORE::CString& actionId, const CORE::C
     {
         CORE::CString path = argument;
         CORE::CString reason;
+        CORE::CString resultFolder;
         if ( ActionGoToSource == actionId && path.IsNULLOrEmpty() && !m_session->GetSourcePath( GetShownItem(), path, reason ) )
         {
             m_session->Tell( reason );
@@ -1206,9 +1223,27 @@ CPackWorkspace::RunWorkbenchAction( const CORE::CString& actionId, const CORE::C
             const ASSETCONVERTER::CPackBuildStep* step = m_session->GetPlan().FindStep( GetShownStep() );
             if ( GUCEF_NULL == step || step->GetResultFiles().empty() )
                 return false;
-            path = ASSETCONVERTER::CVfsPaths::Join( step->GetResultVfsFolder(), step->GetResultFiles()[ 0 ] );
+            resultFolder = step->GetResultVfsFolder();
+            path = ASSETCONVERTER::CVfsPaths::Join( resultFolder, step->GetResultFiles()[ 0 ] );
         }
-        return m_shell->GetFrame()->GetWorkspaces().SwitchTo( CCatalogWorkspace::WorkspaceId, "grid" ) && m_shell->OpenVfsSelection( path );
+        return ShowFileInCatalog( path, resultFolder );
+    }
+    if ( ActionInspectSurface == actionId || ActionPartImportance == actionId )
+    {
+        CSurfaceInspectionSubject subject;
+        CORE::CString reason;
+        CWorkbenchSurfaceInspection* inspection = m_shell->GetSurfaceInspection();
+        const CORE::CString itemId = argument.IsNULLOrEmpty() ? GetShownItem() : argument;
+        const CORE::CString variant = GUCEF_NULL != m_form ? m_form->GetShownVariant() : CORE::CString();
+        if ( GUCEF_NULL == inspection || !CSurfaceInspectionSubject::MakeOfItem( *m_session, itemId, variant, subject, reason ) )
+        {
+            m_session->Tell( reason );
+            return false;
+        }
+        if ( !ShowFileInCatalog( subject.GetSource(), CORE::CString::Empty ) )
+            return false;
+        inspection->OpenWhenShown( subject, ActionPartImportance == actionId ? CSurfacePainter::VIEW_IMPORTANCE : CSurfacePainter::VIEW_SHADED );
+        return true;
     }
     if ( ActionCopyScript == actionId )
     {
@@ -1219,6 +1254,52 @@ CPackWorkspace::RunWorkbenchAction( const CORE::CString& actionId, const CORE::C
         return isCopied;
     }
     return false;
+}
+/*-------------------------------------------------------------------------*/
+
+
+bool
+CPackWorkspace::ShowFileInCatalog( const CORE::CString& vfsPath, const CORE::CString& resultFolder )
+{GUCEF_TRACE;
+
+    ReleaseShownFolders( true );
+    CAssetMounter& mounter = m_shell->GetMounter();
+    CAssetMounter::SMount mount;
+    CORE::CString relative;
+    if ( !mounter.FindMount( vfsPath, mount, relative ) )
+    {
+        // the folders of a project are mounts of its session: the 3D view reads files of the mounts of the workbench only
+        CORE::CString folder = resultFolder;
+        const CORE::CString::StringMap& folders = m_session->GetSourceFolders();
+        for ( CORE::CString::StringMap::const_iterator f = folders.begin(); f != folders.end() && folder.IsNULLOrEmpty(); ++f )
+            if ( ASSETCONVERTER::CVfsPaths::MakeRelative( CAssetMounter::NormalizePath( (*f).second ), CAssetMounter::NormalizePath( vfsPath ), relative ) )
+                folder = (*f).second;
+        if ( !folder.IsNULLOrEmpty() && mounter.Adopt( folder ) )
+            m_shownFolders.push_back( CAssetMounter::NormalizePath( folder ) );
+    }
+    return m_shell->GetFrame()->GetWorkspaces().SwitchTo( CCatalogWorkspace::WorkspaceId, "grid" ) && m_shell->OpenVfsSelection( vfsPath );
+}
+/*-------------------------------------------------------------------------*/
+
+
+void
+CPackWorkspace::ReleaseShownFolders( bool keepsUsed )
+{GUCEF_TRACE;
+
+    const CORE::CString shown = CAssetMounter::NormalizePath( m_shell->GetShownPath() );
+    for ( size_t s=m_shownFolders.size(); s>0; --s )
+    {
+        const CORE::CString folder = m_shownFolders[ s-1 ];
+        CORE::CString relative;
+        bool isUsed = keepsUsed && !shown.IsNULLOrEmpty() && ASSETCONVERTER::CVfsPaths::MakeRelative( folder, shown, relative );
+        const CORE::CString::StringMap& folders = m_session->GetSourceFolders();
+        for ( CORE::CString::StringMap::const_iterator f = folders.begin(); f != folders.end() && keepsUsed && !isUsed; ++f )
+            isUsed = m_session->IsOpen() && folder == CAssetMounter::NormalizePath( (*f).second );
+        if ( isUsed )
+            continue;
+        m_shell->GetMounter().Forget( folder );
+        m_shownFolders.erase( m_shownFolders.begin() + ( s-1 ) );
+    }
 }
 /*-------------------------------------------------------------------------*/
 
