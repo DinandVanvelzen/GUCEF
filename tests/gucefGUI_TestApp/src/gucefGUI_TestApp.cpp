@@ -49,6 +49,8 @@
 #include "gucefGUI_TestDiagramForm.h"
 #include "gucefGUI_TestDiagramEditing.h"
 #include "gucefGUI_TestDiagramState.h"
+#include "gucefGUI_TestChoreography.h"
+#include "gucefGUI_TestAutopilot.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -152,6 +154,8 @@ GUCEF_OSMAIN_BEGIN
         PerformGuiDiagramFormTests();
         PerformGuiDiagramEditingTests();
         PerformGuiDiagramStateTests();
+        PerformGuiChoreographyTests();
+        PerformGuiAutopilotTests();
         // GUCEF_TEST_REPEAT_SPLITTER=<n> runs the suite of the splitters and the layout n times (to see that it does not depend on the order)
         for ( GUCEF::UInt32 repeat=1; repeat<GUCEF::CORE::StringToUInt32( GUCEF::CORE::CString( GUCEF::TESTFW::GetEnvVar( "GUCEF_TEST_REPEAT_SPLITTER" ).c_str() ), 1 ); ++repeat )
             PerformGuiSplitterTests();

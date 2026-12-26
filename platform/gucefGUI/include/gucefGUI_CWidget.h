@@ -379,6 +379,11 @@ class GUCEF_GUI_PUBLIC_CPP CWidget : public CORE::CObservingNotifier
     /** Whether the widget can get the keyboard focus (the Focusable property, and visible and enabled) */
     virtual bool IsFocusable( void ) const;
 
+    /** When true, pressing this widget or any non-focusable descendant preserves the current keyboard focus instead of clearing it (e.g., on-screen keyboards and floating palettes). */
+    void SetPreservesFocus( bool preservesFocus );
+
+    bool GetPreservesFocus( void ) const;
+
     /** Whether the content of the widget cannot be edited by the user. A widget with no editable content is read only; text entry widgets are not, unless their ReadOnly property says so. The on-screen keyboard is shown for the focused widget that is not read only. */
     virtual bool IsReadOnly( void ) const;
 
@@ -621,6 +626,7 @@ class GUCEF_GUI_PUBLIC_CPP CWidget : public CORE::CObservingNotifier
     bool m_parentDirty;
     bool m_childOrderDirty;
     bool m_rectDirty;
+    bool m_preservesFocus;
 };
 
 /*-------------------------------------------------------------------------*/

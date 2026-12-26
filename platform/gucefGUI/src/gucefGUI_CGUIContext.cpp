@@ -114,6 +114,11 @@
 #define GUCEF_GUI_CSCALEDCANVAS_H
 #endif /* GUCEF_GUI_CSCALEDCANVAS_H ? */
 
+#ifndef GUCEF_GUI_CSPINNER_H
+#include "gucefGUI_CSpinner.h"
+#define GUCEF_GUI_CSPINNER_H
+#endif /* GUCEF_GUI_CSPINNER_H ? */
+
 #ifndef GUCEF_GUI_CSCALEBOX_H
 #include "gucefGUI_CScaleBox.h"
 #define GUCEF_GUI_CSCALEBOX_H
@@ -173,6 +178,7 @@
 #include "gucefGUI_CSpriteImageCache.h"
 #include "gucefGUI_CVectorSkin.h"
 #include "gucefGUI_CImageSkin.h"
+#include "gucefGUI_CIGuiInputPreview.h"
 #include "gucefGUI_CGUIContext.h"
 
 /*-------------------------------------------------------------------------//
@@ -391,6 +397,7 @@ CGUIContext::CGUIContext( CGUIDriver* driver, TWindowContextPtr windowContext )
     , m_displayTextTransform( GUCEF_NULL )
     , m_layoutRevision( 0 )
     , m_layoutDebugOverlay( GUCEF_NULL )
+    , m_inputPreviews()
     , m_spriteImages( GUCEF_NULL )
     , m_renderRotationReported( false )
 {GUCEF_TRACE;
@@ -2898,15 +2905,23 @@ CGUIContext::InjectMouseButton( TMouseButton button, bool down )
 
         if ( GUCEF_NULL != target && AcceptsInput( target ) )
         {
-            // the press gives the focus to the first focusable widget at or above the target
+            // the press gives the focus to the first focusable widget at or above the target, or clears it when clicking outside focusable controls
+            CWidget* focusTarget = GUCEF_NULL;
+            bool preservesFocus = false;
             for ( CWidget* w=target; GUCEF_NULL != w; w=w->m_parent )
             {
+                if ( w->GetPreservesFocus() )
+                    preservesFocus = true;
                 if ( w->IsFocusable() )
                 {
-                    SetFocus( w );
+                    focusTarget = w;
                     break;
                 }
             }
+            if ( GUCEF_NULL != focusTarget )
+                SetFocus( focusTarget );
+            else if ( GUCEF_NULL != m_focus && !preservesFocus )
+                SetFocus( GUCEF_NULL );
 
             if ( GUCEF_NULL == m_pressed )
             {
@@ -3466,7 +3481,16 @@ CGUIContext::SetFocus( CWidget* widget )
         else
         if ( m_softKeyboardWithHardwareKeyboard || !INPUT::CInputGlobal::Instance()->GetInputController().HasHardwareKeyboard() )
         {
-            ShowSoftKeyboard();
+            bool spinnerStepClick = false;
+            if ( 0 != m_buttonStates && m_focus->IsRegisteredAs( CSpinner::GetRegisteredTypeName() ) )
+            {
+                const CSpinner* spinner = static_cast< const CSpinner* >( m_focus );
+                const CRect rect = spinner->GetRect();
+                const CSpinner::EPart part = spinner->GetPartAt( m_pointerX - rect.left, m_pointerY - rect.top );
+                spinnerStepClick = CSpinner::PART_UP == part || CSpinner::PART_DOWN == part || CSpinner::PART_MAX == part || CSpinner::PART_MIN == part;
+            }
+            if ( !spinnerStepClick )
+                ShowSoftKeyboard();
         }
     }
     return true;
@@ -4806,10 +4830,56 @@ CGUIContext::HasHigherLayerTakingInput( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CGUIContext::AddInputPreview( CIGuiInputPreview* preview )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == preview )
+        return;
+    for ( UInt32 i = 0; i < (UInt32) m_inputPreviews.size(); ++i )
+    {
+        if ( m_inputPreviews[ i ] == preview )
+            return;
+    }
+    m_inputPreviews.push_back( preview );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CGUIContext::RemoveInputPreview( CIGuiInputPreview* preview )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == preview )
+        return;
+    for ( TInputPreviewVector::iterator i = m_inputPreviews.begin(); i != m_inputPreviews.end(); ++i )
+    {
+        if ( ( *i ) == preview )
+        {
+            m_inputPreviews.erase( i );
+            return;
+        }
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CGUIContext::PreviewMouseMove( Int32 x, Int32 y )
 {GUCEF_TRACE;
 
+    if ( m_inputPreviews.empty() )
+        return false;
+    TInputPreviewVector snapshot = m_inputPreviews;
+    for ( UInt32 i = 0; i < (UInt32) snapshot.size(); ++i )
+    {
+        CIGuiInputPreview* preview = snapshot[ i ];
+        if ( std::find( m_inputPreviews.begin(), m_inputPreviews.end(), preview ) != m_inputPreviews.end() )
+        {
+            if ( preview->PreviewMouseMove( x, y ) )
+                return true;
+        }
+    }
     return false;
 }
 
@@ -4819,6 +4889,18 @@ bool
 CGUIContext::PreviewMouseButton( TMouseButton button, bool down )
 {GUCEF_TRACE;
 
+    if ( m_inputPreviews.empty() )
+        return false;
+    TInputPreviewVector snapshot = m_inputPreviews;
+    for ( UInt32 i = 0; i < (UInt32) snapshot.size(); ++i )
+    {
+        CIGuiInputPreview* preview = snapshot[ i ];
+        if ( std::find( m_inputPreviews.begin(), m_inputPreviews.end(), preview ) != m_inputPreviews.end() )
+        {
+            if ( preview->PreviewMouseButton( button, down ) )
+                return true;
+        }
+    }
     return false;
 }
 
@@ -4828,6 +4910,18 @@ bool
 CGUIContext::PreviewMouseWheel( Int32 delta )
 {GUCEF_TRACE;
 
+    if ( m_inputPreviews.empty() )
+        return false;
+    TInputPreviewVector snapshot = m_inputPreviews;
+    for ( UInt32 i = 0; i < (UInt32) snapshot.size(); ++i )
+    {
+        CIGuiInputPreview* preview = snapshot[ i ];
+        if ( std::find( m_inputPreviews.begin(), m_inputPreviews.end(), preview ) != m_inputPreviews.end() )
+        {
+            if ( preview->PreviewMouseWheel( delta ) )
+                return true;
+        }
+    }
     return false;
 }
 
@@ -4837,6 +4931,18 @@ bool
 CGUIContext::PreviewKey( INPUT::KeyCode keyCode, bool down, UInt32 modifiers )
 {GUCEF_TRACE;
 
+    if ( m_inputPreviews.empty() )
+        return false;
+    TInputPreviewVector snapshot = m_inputPreviews;
+    for ( UInt32 i = 0; i < (UInt32) snapshot.size(); ++i )
+    {
+        CIGuiInputPreview* preview = snapshot[ i ];
+        if ( std::find( m_inputPreviews.begin(), m_inputPreviews.end(), preview ) != m_inputPreviews.end() )
+        {
+            if ( preview->PreviewKey( keyCode, down, modifiers ) )
+                return true;
+        }
+    }
     return false;
 }
 
@@ -4846,6 +4952,18 @@ bool
 CGUIContext::PreviewText( const CString& text )
 {GUCEF_TRACE;
 
+    if ( m_inputPreviews.empty() )
+        return false;
+    TInputPreviewVector snapshot = m_inputPreviews;
+    for ( UInt32 i = 0; i < (UInt32) snapshot.size(); ++i )
+    {
+        CIGuiInputPreview* preview = snapshot[ i ];
+        if ( std::find( m_inputPreviews.begin(), m_inputPreviews.end(), preview ) != m_inputPreviews.end() )
+        {
+            if ( preview->PreviewText( text ) )
+                return true;
+        }
+    }
     return false;
 }
 

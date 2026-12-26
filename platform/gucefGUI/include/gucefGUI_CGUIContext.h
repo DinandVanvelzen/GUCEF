@@ -122,6 +122,7 @@ class CScrollPanel;
 class CIDisplayTextTransform;
 class CLayoutDebugOverlay;
 class CSpriteImageCache;
+class CIGuiInputPreview;
 
 /**
  *  The part of a GUI context that is the same for every backend. A driver derives its context from
@@ -682,6 +683,15 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     /** Goes up with every button press, wheel turn, key press and text the user gave: a change says the user is at work */
     UInt32 GetUserInputSerial( void ) const { return m_userInputSerial; }
 
+    /** Whether any pointer button is currently pressed */
+    bool IsAnyMouseButtonDown( void ) const { return 0 != m_buttonStates; }
+
+    /** Registers a preview listener invoked before widgets receive injected input (not owned) */
+    void AddInputPreview( CIGuiInputPreview* preview );
+
+    /** Removes a previously registered preview listener */
+    void RemoveInputPreview( CIGuiInputPreview* preview );
+
     void ProcessWindowMouseMove( Int32 windowX, Int32 windowY );
 
     /** The topmost widget at a point that takes input (visible, not input transparent), respecting modal roots and the popup */
@@ -1140,6 +1150,8 @@ class GUCEF_GUI_PUBLIC_CPP CGUIContext : public CIGUIContext                ,
     CIDisplayTextTransform* m_displayTextTransform;
     UInt32 m_layoutRevision;
     CLayoutDebugOverlay* m_layoutDebugOverlay;
+    typedef GUCEF::vector< CIGuiInputPreview* > TInputPreviewVector;
+    TInputPreviewVector m_inputPreviews;
     CSpriteImageCache* m_spriteImages;  /**< made when it is asked for */
     bool m_renderRotationReported;     /**< the log has said once that the rotation and shear of a RenderTransform are not drawn */
 };

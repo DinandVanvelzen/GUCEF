@@ -276,6 +276,10 @@ CWin32GLWindowContext::GetProperty( const GUI::CString& propertyName ) const
     {
         return m_window.IsMaximized() ? "true" : "false";
     }
+    if ( propertyName == "BORDERLESS" )
+    {
+        return m_window.GetBorderlessStatus() ? "true" : "false";
+    }
     if ( propertyName == "NORMAL_SIZE" )
     {
         if ( m_normalWidth > 0 && m_normalHeight > 0 )
@@ -436,7 +440,9 @@ CWin32GLWindowContext::Initialize( const GUI::CString& title                ,
         ApplySwapInterval( videoSettings.GetVSyncState() );
         m_normalWidth = videoSettings.GetResolutionWidthInPixels();
         m_normalHeight = videoSettings.GetResolutionHeightInPixels();
-        if ( videoSettings.GetFullscreenState() )
+        if ( videoSettings.GetBorderlessState() )
+            m_window.SetBorderlessStatus( true );
+        else if ( videoSettings.GetFullscreenState() )
             m_window.SetFullscreenStatus( true );
         else if ( videoSettings.GetMaximizedState() )
         {
@@ -559,12 +565,17 @@ CWin32GLWindowContext::ApplyVideoSettings( const GUI::CVideoSettings& videoSetti
     if ( !MakeGraphicsContextCurrent() )
         return false;
     ApplySwapInterval( videoSettings.GetVSyncState() );
-    if ( videoSettings.GetFullscreenState() )
+    if ( videoSettings.GetBorderlessState() )
+    {
+        m_window.SetBorderlessStatus( true );
+    }
+    else if ( videoSettings.GetFullscreenState() )
     {
         m_window.SetFullscreenStatus( true );
     }
     else
     {
+        m_window.SetBorderlessStatus( false );
         m_window.SetFullscreenStatus( false );
         if ( videoSettings.GetMaximizedState() )
         {
@@ -626,7 +637,7 @@ CWin32GLWindowContext::OnNotify( CORE::CNotifier* notifier   ,
         GUCEF_DEBUG_LOG( CORE::LOGLEVEL_NORMAL, "Win32GLWindowContext: Window resize event received" );
         const GUI::UInt32 w = GetWidth();
         const GUI::UInt32 h = GetHeight();
-        if ( !m_window.GetFullscreenStatus() && !m_window.IsMaximized() && w > 0 && h > 0 )
+        if ( !m_window.GetFullscreenStatus() && !m_window.GetBorderlessStatus() && !m_window.IsMaximized() && w > 0 && h > 0 )
         {
             m_normalWidth = w;
             m_normalHeight = h;

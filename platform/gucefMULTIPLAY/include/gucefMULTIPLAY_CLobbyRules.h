@@ -55,7 +55,7 @@ namespace MULTIPLAY {
  *  member may do something and why not; the Apply functions change the state the way the rules say, the edge
  *  cases included. Nothing here talks to the network, so a game can subclass it to change any rule.
  *
- *  Config: minPlayers, maxPlayers, allowSpectators, requireAllReady, allowForceStart, startByVote,
+ *  Config: minPlayers, maxPlayers, allowSpectators, maxSpectators, allowSpectatorsInProgress, requireAllReady, allowForceStart, startByVote,
  *  countdownInSecs, voteDurationInSecs, closeWhenHostLeaves, allowRelayOnly
  */
 class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRules : public CORE::CIConfigurable
@@ -83,6 +83,8 @@ class GUCEF_MULTIPLAY_EXPORT_CPP CLobbyRules : public CORE::CIConfigurable
     UInt32 minPlayers;
     UInt32 maxPlayers;                  /**< 0 for no limit */
     bool allowSpectators;
+    UInt32 m_maxSpectators;               /**< 0 for no limit */
+    bool m_allowSpectatorsInProgress;     /**< whether spectators may join after the lobby leaves OPEN/COUNTDOWN */
     bool requireAllReady;
     bool allowForceStart;
     bool startByVote;                   /**< players other than the boss can start a vote to start */

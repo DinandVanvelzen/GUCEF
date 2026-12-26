@@ -343,6 +343,7 @@ enum EWidgetProperty
     EWidgetProperty_Source,
     EWidgetProperty_Spacing,
     EWidgetProperty_Speed,
+    EWidgetProperty_SpinButtonVisibility,
     EWidgetProperty_SpinButtons,
     EWidgetProperty_SplitRatio,
     EWidgetProperty_StatusColours,

@@ -222,7 +222,7 @@ CStickResponse::Process( Float32 rawX, Float32 rawY, UInt64 timeInMicroseconds, 
             stillReleasing = true;
         else
         if ( magnitude > m_innerDeadZone && along < 0.0f &&
-             ( magnitude <= lastMagnitude || sinceRelease < 2 * (UInt64) m_releaseFreeze ) )
+             ( magnitude < lastMagnitude || sinceRelease < 2 * (UInt64) m_releaseFreeze ) )
         {
             // the overshoot on the opposite side: suppressed while it falls back
             stillReleasing = true;

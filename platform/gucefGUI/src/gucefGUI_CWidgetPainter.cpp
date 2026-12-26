@@ -528,6 +528,26 @@ LimitArrow( CWidgetPainter::TCommandVector& commands, const CRect& box, bool up,
     }
 }
 
+/** A small arrow against a vertical bar: right to the bar for the highest value, left to the bar for the lowest */
+void
+HorizontalLimitArrow( CWidgetPainter::TCommandVector& commands, const CRect& box, bool toMax, const CColour& colour )
+{
+    Int32 cx = box.left + box.width / 2;
+    Int32 cy = box.top + box.height / 2;
+    if ( toMax )
+    {
+        Line( commands, cx + 3, cy - 3, cx + 3, cy + 3, colour );
+        for ( Int32 i=0; i<4; ++i )
+            Line( commands, cx + 1 - i, cy - i, cx + 1 - i, cy + i, colour );
+    }
+    else
+    {
+        Line( commands, cx - 3, cy - 3, cx - 3, cy + 3, colour );
+        for ( Int32 i=0; i<4; ++i )
+            Line( commands, cx - 1 + i, cy - i, cx - 1 + i, cy + i, colour );
+    }
+}
+
 /** The glyph of the fold button of a window: a chevron up that rolls the window up, down that unrolls it, two pixels thick */
 void
 FoldChevron( CWidgetPainter::TCommandVector& commands, const CRect& box, bool collapsed, const CColour& colour )
@@ -1153,6 +1173,8 @@ CWidgetPainter::PaintRows( const CWidget& widget, CGUIContext& context, const CR
 
     if ( const CListbox* list = AsType< CListbox >( widget ) )
     {
+        const CRect track = list->GetTrackRect();
+        const Int32 contentWidth = area.width - track.width > 0 ? area.width - track.width : 0;
         Int32 rowHeight = list->GetRowHeight();
         CListbox::TStringVector items = list->GetItems();
         Int32 lineHeight = context.GetLineHeight( font );
@@ -1164,7 +1186,7 @@ CWidgetPainter::PaintRows( const CWidget& widget, CGUIContext& context, const CR
         const Int32 room = list->GetItemTextRoom();
         for ( Int32 row = scroll, y = area.top; row < (Int32) items.size() && y < area.Bottom(); ++row, y += rowHeight )
         {
-            CRect rowRect( area.left, y, area.width, rowHeight );
+            CRect rowRect( area.left, y, contentWidth, rowHeight );
             // a row skin draws every row in the state of the row: checked when selected, hovered under the pointer
             UInt32 rowState = list->IsItemDisabled( row ) ? (UInt32) CWidget::STATE_DISABLED : 0;
             if ( list->IsItemSelected( row ) )
@@ -1188,6 +1210,21 @@ CWidgetPainter::PaintRows( const CWidget& widget, CGUIContext& context, const CR
                   CDrawSurface::TEXTFLAG_SCROLLABLE_Y | ( cut ? CDrawSurface::TEXTFLAG_ELIDED : 0 ), rowRect );
             if ( row == hoverIndex && !list->IsItemDisabled( row ) && !skinnedRow )
                 Stroke( commands, rowRect, hoverColour, 1 );
+        }
+        if ( list->IsScrollable() && !track.IsEmpty() )
+        {
+            const CRect absTrack( area.left + track.left, area.top + track.top, track.width, track.height );
+            Fill( commands, absTrack, ColourOr( widget, EWidgetProperty_TrackColour, FieldColour ) );
+            Fill( commands, CRect( absTrack.left, absTrack.top, 1, absTrack.height ), ColourOr( widget, EWidgetProperty_TrackEdgeColour, CColour( 58, 64, 78, 255 ) ) );
+            CRect thumb = list->GetThumbRect();
+            thumb = CRect( area.left + thumb.left + 2, area.top + thumb.top + 2, thumb.width > 4 ? thumb.width - 4 : thumb.width, thumb.height > 4 ? thumb.height - 4 : thumb.height );
+            EWidgetProperty colourName = EWidgetProperty_ThumbColour;
+            if ( list->IsThumbDragged() )
+                colourName = EWidgetProperty_ThumbPressedColour;
+            else
+            if ( widget.GetBoolProperty( EWidgetProperty_ThumbHovered ) )
+                colourName = EWidgetProperty_ThumbHoverColour;
+            Fill( commands, thumb, ColourOr( widget, colourName, BoxBorderColour ) );
         }
     }
     else
@@ -1247,12 +1284,29 @@ CWidgetPainter::PaintRows( const CWidget& widget, CGUIContext& context, const CR
     else
     if ( const CTextbox* textbox = AsType< CTextbox >( widget ) )
     {
+        const CRect track = textbox->GetTrackRect();
+        const Int32 contentWidth = area.width - track.width > 0 ? area.width - track.width : 0;
         Int32 rowHeight = context.GetLineHeight( font );
         if ( widget.GetIntProperty( EWidgetProperty_RowHeight ) > 0 )
             rowHeight = widget.GetIntProperty( EWidgetProperty_RowHeight );
         CTextbox::TStringVector lines = textbox->GetDisplayLines();
         for ( Int32 line = scroll, y = area.top; line < (Int32) lines.size() && y < area.Bottom(); ++line, y += rowHeight )
-            Text( commands, font, context.GetDisplayText( lines[ line ] ), area.left, y, textColour, CDrawSurface::TEXTFLAG_SCROLLABLE_Y, CRect( area.left, y, area.width, rowHeight ) );
+            Text( commands, font, context.GetDisplayText( lines[ line ] ), area.left, y, textColour, CDrawSurface::TEXTFLAG_SCROLLABLE_Y, CRect( area.left, y, contentWidth, rowHeight ) );
+        if ( textbox->IsScrollable() && !track.IsEmpty() )
+        {
+            const CRect absTrack( area.left + track.left, area.top + track.top, track.width, track.height );
+            Fill( commands, absTrack, ColourOr( widget, EWidgetProperty_TrackColour, FieldColour ) );
+            Fill( commands, CRect( absTrack.left, absTrack.top, 1, absTrack.height ), ColourOr( widget, EWidgetProperty_TrackEdgeColour, CColour( 58, 64, 78, 255 ) ) );
+            CRect thumb = textbox->GetThumbRect();
+            thumb = CRect( area.left + thumb.left + 2, area.top + thumb.top + 2, thumb.width > 4 ? thumb.width - 4 : thumb.width, thumb.height > 4 ? thumb.height - 4 : thumb.height );
+            EWidgetProperty colourName = EWidgetProperty_ThumbColour;
+            if ( textbox->IsThumbDragged() )
+                colourName = EWidgetProperty_ThumbPressedColour;
+            else
+            if ( widget.GetBoolProperty( EWidgetProperty_ThumbHovered ) )
+                colourName = EWidgetProperty_ThumbHoverColour;
+            Fill( commands, thumb, ColourOr( widget, colourName, BoxBorderColour ) );
+        }
     }
     else
     if ( const CGridView* grid = AsType< CGridView >( widget ) )
@@ -1407,7 +1461,11 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
                 continue;
             part.left += area.left;
             part.top += area.top;
-            PaintSkin( widget, context, EWidgetProperty_ButtonSkin, part, commands );
+            const UInt32 baseState = widget.GetState() & ~( CWidget::STATE_HOVERED | CWidget::STATE_PRESSED );
+            const UInt32 partState = baseState |
+                                     ( buttons[ i ] == spinner->GetHoveredPart() ? CWidget::STATE_HOVERED : 0 ) |
+                                     ( buttons[ i ] == spinner->GetPressedPart() ? CWidget::STATE_PRESSED : 0 );
+            PaintSkin( widget, context, EWidgetProperty_ButtonSkin, part, commands, partState );
             switch ( buttons[ i ] )
             {
                 case CSpinner::PART_UP:
@@ -1418,8 +1476,14 @@ CWidgetPainter::Paint( const CWidget& widget, CGUIContext& context, TCommandVect
                     if ( beside ) PaintText( context, CFontOf( widget ), "-", part, "Center", "Center", false, glyph, commands );
                     else DownArrow( commands, part, glyph );
                     break;
-                case CSpinner::PART_MAX:    LimitArrow( commands, part, true, glyph ); break;
-                default:                    LimitArrow( commands, part, false, glyph ); break;
+                case CSpinner::PART_MAX:
+                    if ( beside ) HorizontalLimitArrow( commands, part, true, glyph );
+                    else LimitArrow( commands, part, true, glyph );
+                    break;
+                default:
+                    if ( beside ) HorizontalLimitArrow( commands, part, false, glyph );
+                    else LimitArrow( commands, part, false, glyph );
+                    break;
             }
         }
 

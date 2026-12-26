@@ -418,6 +418,73 @@ PerformGuiWidgetTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Widgets: A spinner supports OnFocus button visibility, explicit ArrowWidth on Sides, outside-click blur, and Page/Home/End keys" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateNullContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        GUI::CWidget* screen = MakeScreen( context );
+
+        GUI::CSpinner* spinner = static_cast< GUI::CSpinner* >( context->CreateWidget( "Spinner", "Split", screen ) );
+        spinner->SetProperty( "Position", "0,10 0,10" );
+        spinner->SetProperty( "Size", "0,122 0,28" );
+        spinner->SetProperty( "Min", "0" );
+        spinner->SetProperty( "Max", "100" );
+        spinner->SetProperty( "Step", "1" );
+        spinner->SetProperty( "SpinButtons", "Sides" );
+        spinner->SetProperty( "MinMaxButtons", "true" );
+        spinner->SetProperty( "ArrowWidth", "20" );
+        spinner->SetProperty( "SpinButtonVisibility", "OnFocus" );
+        context->FlushChanges();
+
+        GUI::CRect part;
+        ASSERT_FALSE( spinner->AreButtonsVisible() );
+        ASSERT_FALSE( spinner->GetPartRect( GUI::CSpinner::PART_UP, part ) );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_VALUE, part ) && GUI::CRect( 0, 0, 122, 28 ) == part );
+
+        // First click over the hidden '+' area focuses without stepping
+        Click( context, 100, 24 );
+        ASSERT_TRUE( spinner->HasFocus() );
+        ASSERT_TRUE( spinner->AreButtonsVisible() );
+        ASSERT_TRUE( 0 == spinner->GetValueInt32() );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MIN, part ) && GUI::CRect( 0, 0, 20, 28 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_DOWN, part ) && GUI::CRect( 20, 0, 20, 28 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_VALUE, part ) && GUI::CRect( 40, 0, 42, 28 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_UP, part ) && GUI::CRect( 82, 0, 20, 28 ) == part );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_MAX, part ) && GUI::CRect( 102, 0, 20, 28 ) == part );
+
+        // Second click steps normally
+        Click( context, 100, 24 );
+        ASSERT_TRUE( 1 == spinner->GetValueInt32() );
+
+        // PageUp / PageDown / End / Home
+        context->InjectKey( INPUT::KEYCODE_PGUP, true, 0 );
+        ASSERT_TRUE( 11 == spinner->GetValueInt32() );
+        context->InjectKey( INPUT::KEYCODE_PGDOWN, true, 0 );
+        ASSERT_TRUE( 1 == spinner->GetValueInt32() );
+        context->InjectKey( INPUT::KEYCODE_END, true, 0 );
+        ASSERT_TRUE( 100 == spinner->GetValueInt32() );
+        context->InjectKey( INPUT::KEYCODE_HOME, true, 0 );
+        ASSERT_TRUE( 0 == spinner->GetValueInt32() );
+
+        // Clicking outside on non-focusable background blurs and hides buttons
+        Click( context, 300, 200 );
+        ASSERT_FALSE( spinner->HasFocus() );
+        ASSERT_FALSE( spinner->AreButtonsVisible() );
+
+        // Always mode shows buttons even when unfocused
+        spinner->SetProperty( "SpinButtonVisibility", "Always" );
+        ASSERT_TRUE( spinner->AreButtonsVisible() );
+        ASSERT_TRUE( spinner->GetPartRect( GUI::CSpinner::PART_UP, part ) );
+
+        context->DestroyWidget( screen );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Widgets: A group box places its children below its caption and is as high as they need; an option follows the check box it depends on" )
     try
     {
@@ -838,6 +905,72 @@ PerformGuiWidgetTests( void )
         surface->Commit();
         ASSERT_TRUE( 1 == surface->GetCommands().size() && "text" == surface->GetCommands()[ 0 ].text );
         context->DestroyWidget( surface );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Widgets: Listbox and Textbox show auto-hide scrollbars with track click and thumb drag" )
+    try
+    {
+        GUI::TGuiContextPtr contextPtr = CreateNullContext();
+        GUI::CGUIContext* context = static_cast< GUI::CGUIContext* >( contextPtr.GetPointerAlways() );
+        context->RegisterFont( "Test", MakeTestFont( 8, 10 ) );
+        GUI::CWidget* screen = MakeScreen( context );
+
+        // Listbox: no scrollbar when all items fit
+        GUI::CListbox* list = static_cast< GUI::CListbox* >( context->CreateWidget( "Listbox", "Items", screen ) );
+        list->SetProperty( "Font", "Test" );
+        list->SetProperty( "Position", "0,10 0,10" );
+        list->SetProperty( "Size", "0,120 0,40" );
+        list->SetIntProperty( GUI::EWidgetProperty_RowHeight, 10 );
+        list->AppendLine( "One" );
+        list->AppendLine( "Two" );
+        context->FlushChanges();
+        ASSERT_FALSE( list->IsScrollable() );
+        ASSERT_TRUE( list->GetTrackRect().IsEmpty() );
+
+        // Overflow: track and thumb appear, clicking track below thumb pages down without selecting
+        for ( Int32 i=3; i<=12; ++i )
+            list->AppendLine( "Row " + CORE::Int32ToString( i ) );
+        context->FlushChanges();
+        ASSERT_TRUE( list->IsScrollable() );
+        const GUI::CRect lTrack = list->GetTrackRect();
+        const GUI::CRect lThumb = list->GetThumbRect();
+        ASSERT_TRUE( !lTrack.IsEmpty() && !lThumb.IsEmpty() );
+        Click( context, 10 + lTrack.left + 4, 10 + lTrack.height - 2 );
+        ASSERT_TRUE( list->GetIntProperty( GUI::EWidgetProperty_ScrollPosition ) > 0 );
+        ASSERT_TRUE( -1 == list->GetSelectedIndex() );
+
+        // Drag thumb back to top
+        list->SetIntProperty( GUI::EWidgetProperty_ScrollPosition, 0 );
+        const GUI::CRect thumb0 = list->GetThumbRect();
+        context->InjectMouseMove( 10 + thumb0.left + 4, 10 + thumb0.top + 2 );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, true );
+        context->InjectMouseMove( 10 + thumb0.left + 4, 10 + lTrack.height );
+        context->InjectMouseButton( GUI::MOUSEBUTTON_LEFT, false );
+        ASSERT_TRUE( list->GetIntProperty( GUI::EWidgetProperty_ScrollPosition ) == list->GetMaxScrollPosition() );
+
+        // Textbox: auto-hide then overflow track click
+        GUI::CTextbox* tb = static_cast< GUI::CTextbox* >( context->CreateWidget( "Textbox", "Log", screen ) );
+        tb->SetProperty( "Font", "Test" );
+        tb->SetProperty( "Position", "0,150 0,10" );
+        tb->SetProperty( "Size", "0,120 0,40" );
+        tb->SetIntProperty( GUI::EWidgetProperty_RowHeight, 10 );
+        tb->AppendLine( "A" );
+        context->FlushChanges();
+        ASSERT_FALSE( tb->IsScrollable() );
+        ASSERT_TRUE( tb->GetTrackRect().IsEmpty() );
+        for ( Int32 i=0; i<12; ++i )
+            tb->AppendLine( "Line " + CORE::Int32ToString( i ) );
+        context->FlushChanges();
+        ASSERT_TRUE( tb->IsScrollable() && !tb->GetTrackRect().IsEmpty() && !tb->GetThumbRect().IsEmpty() );
+        Click( context, 150 + tb->GetTrackRect().left + 4, 10 + tb->GetTrackRect().height - 2 );
+        ASSERT_TRUE( tb->GetIntProperty( GUI::EWidgetProperty_ScrollPosition ) > 0 );
+
+        context->DestroyWidget( screen );
     }
     catch ( ... )
     {

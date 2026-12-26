@@ -123,6 +123,15 @@ class GUCEF_GUI_PUBLIC_CPP CListbox : public CWidget
 
     Int32 GetVisibleRowCount( void ) const;
 
+    static const Int32 DefaultScrollBarWidth = 10;
+    static const Int32 MinThumbHeight = 20;
+
+    bool IsScrollable( void ) const;
+    Int32 GetMaxScrollPosition( void ) const;
+    CRect GetTrackRect( void ) const;
+    CRect GetThumbRect( void ) const;
+    bool IsThumbDragged( void ) const;
+
     /** The row at a position relative to the list, -1 when none */
     Int32 GetRowAt( Int32 localY ) const;
 
@@ -166,9 +175,13 @@ class GUCEF_GUI_PUBLIC_CPP CListbox : public CWidget
     private:
 
     void SelectByUser( Int32 index );
+    void DragThumbTo( Int32 localY );
 
     CListbox( const CListbox& src );
     CListbox& operator=( const CListbox& src );
+
+    bool m_thumbDragged;
+    Int32 m_thumbGrabOffset;
 };
 
 /*-------------------------------------------------------------------------//

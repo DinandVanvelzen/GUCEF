@@ -91,6 +91,15 @@ class GUCEF_GUI_PUBLIC_CPP CTextbox : public CWidget
     /** How many lines fit in the box */
     Int32 GetVisibleLineCount( void ) const;
 
+    static const Int32 DefaultScrollBarWidth = 10;
+    static const Int32 MinThumbHeight = 20;
+
+    bool IsScrollable( void ) const;
+    Int32 GetMaxScrollPosition( void ) const;
+    CRect GetTrackRect( void ) const;
+    CRect GetThumbRect( void ) const;
+    bool IsThumbDragged( void ) const;
+
     virtual const CString& GetClassTypeName( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     /** The name this widget type is registered under: what GetType() of the widgets of this class says */
@@ -108,6 +117,11 @@ class GUCEF_GUI_PUBLIC_CPP CTextbox : public CWidget
 
     CTextbox( const CTextbox& src );
     CTextbox& operator=( const CTextbox& src );
+
+    void DragThumbTo( Int32 localY );
+
+    bool m_thumbDragged;
+    Int32 m_thumbGrabOffset;
 };
 
 /*-------------------------------------------------------------------------//

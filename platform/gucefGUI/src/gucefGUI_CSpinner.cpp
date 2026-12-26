@@ -36,6 +36,16 @@
 #define GUCEF_GUI_CGUICONTEXT_H
 #endif /* GUCEF_GUI_CGUICONTEXT_H ? */
 
+#ifndef GUCEF_INPUT_CINPUTGLOBAL_H
+#include "gucefINPUT_CInputGlobal.h"
+#define GUCEF_INPUT_CINPUTGLOBAL_H
+#endif /* GUCEF_INPUT_CINPUTGLOBAL_H ? */
+
+#ifndef GUCEF_INPUT_CINPUTCONTROLLER_H
+#include "CInputController.h"
+#define GUCEF_INPUT_CINPUTCONTROLLER_H
+#endif /* GUCEF_INPUT_CINPUTCONTROLLER_H ? */
+
 #include "gucefGUI_CSpinner.h"
 
 /*-------------------------------------------------------------------------//
@@ -68,7 +78,10 @@ AsStdString( const CString& text )
 /*-------------------------------------------------------------------------*/
 
 CSpinner::CSpinner( void )
-    : CWidget( "Spinner" )
+    : CWidget( "Spinner" ) ,
+      m_hoveredPart( PART_NONE ) ,
+      m_pressedPart( PART_NONE ) ,
+      m_suppressPointerClick( false )
 {GUCEF_TRACE;
 
 
@@ -322,6 +335,44 @@ CSpinner::GetButtonLayout( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CSpinner::AreButtonsVisible( void ) const
+{GUCEF_TRACE;
+
+    const CString& visibility = GetPropertyRef( EWidgetProperty_SpinButtonVisibility );
+    if ( visibility == "OnFocus" )
+        return HasFocus();
+    if ( visibility == "OnHoverOrFocus" )
+        return HasFocus() || IsHovered();
+    if ( visibility == "Auto" )
+    {
+        if ( !INPUT::CInputGlobal::Instance()->GetInputController().HasHardwareKeyboard() )
+            return true;
+        return HasFocus();
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSpinner::EPart
+CSpinner::GetHoveredPart( void ) const
+{GUCEF_TRACE;
+
+    return m_hoveredPart;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CSpinner::EPart
+CSpinner::GetPressedPart( void ) const
+{GUCEF_TRACE;
+
+    return m_pressedPart;
+}
+
+/*-------------------------------------------------------------------------*/
+
 Int32
 CSpinner::GetButtonWidth( EButtonLayout layout, bool minMax ) const
 {GUCEF_TRACE;
@@ -335,7 +386,8 @@ CSpinner::GetButtonWidth( EButtonLayout layout, bool minMax ) const
         return 0;
 
     Int32 wanted = GetIntProperty( EWidgetProperty_ArrowWidth );
-    if ( wanted <= 0 )
+    const bool explicitWidth = wanted > 0;
+    if ( !explicitWidth )
     {
         if ( LAYOUT_SIDES == layout && !minMax )
             return width / 4;
@@ -344,8 +396,8 @@ CSpinner::GetButtonWidth( EButtonLayout layout, bool minMax ) const
         if ( wanted < 12 )
             wanted = 12;
     }
-    // the number keeps half of the box
-    const Int32 most = ( width / 2 ) / columns;
+    // explicit widths keep at least 24 px for the number; automatic widths keep half of the box
+    const Int32 most = explicitWidth ? ( width > 24 ? ( width - 24 ) / columns : 0 ) : ( width / 2 ) / columns;
     if ( wanted > most )
         wanted = most;
     return wanted > 0 ? wanted : 0;
@@ -358,6 +410,16 @@ CSpinner::GetPartRect( EPart part, CRect& rect ) const
 {GUCEF_TRACE;
 
     const Int32 width = GetRect().width, height = GetRect().height;
+    if ( !AreButtonsVisible() )
+    {
+        if ( PART_VALUE == part )
+        {
+            rect = CRect( 0, 0, width, height );
+            return rect.width > 0;
+        }
+        rect = CRect( 0, 0, 0, 0 );
+        return false;
+    }
     const EButtonLayout layout = GetButtonLayout();
     const bool minMax = GetBoolProperty( EWidgetProperty_MinMaxButtons );
     const Int32 w = GetButtonWidth( layout, minMax );
@@ -449,14 +511,75 @@ bool
 CSpinner::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventData )
 {GUCEF_TRACE;
 
+    if ( KeyboardFocusReceivedEvent == eventId )
+    {
+        const CString& visibility = GetPropertyRef( EWidgetProperty_SpinButtonVisibility );
+        const bool autoHidden = visibility == "OnFocus" || ( visibility == "Auto" && INPUT::CInputGlobal::Instance()->GetInputController().HasHardwareKeyboard() );
+        if ( autoHidden && GUCEF_NULL != GetContext() && GetContext()->IsAnyMouseButtonDown() )
+            m_suppressPointerClick = true;
+        Touch( EWidgetProperty_SpinButtonVisibility );
+        return false;
+    }
     if ( KeyboardFocusLostEvent == eventId )
     {
+        m_pressedPart = PART_NONE;
+        m_suppressPointerClick = false;
+        Touch( EWidgetProperty_SpinButtonVisibility );
         // leaving the box takes what was typed
         CommitTypedText();
         return true;
     }
+    if ( MouseMoveEvent == eventId )
+    {
+        CPointerEventData* pointer = static_cast< CPointerEventData* >( &eventData );
+        const EPart part = GetPartAt( pointer->localX, pointer->localY );
+        if ( part != m_hoveredPart )
+        {
+            m_hoveredPart = part;
+            Touch( EWidgetProperty_ButtonSkin );
+        }
+        return false;
+    }
+    if ( MouseFocusLostEvent == eventId )
+    {
+        if ( PART_NONE != m_hoveredPart || PART_NONE != m_pressedPart )
+        {
+            m_hoveredPart = PART_NONE;
+            m_pressedPart = PART_NONE;
+            Touch( EWidgetProperty_ButtonSkin );
+        }
+        return false;
+    }
+    if ( MouseDownEvent == eventId )
+    {
+        CPointerEventData* pointer = static_cast< CPointerEventData* >( &eventData );
+        if ( !m_suppressPointerClick )
+        {
+            const EPart part = GetPartAt( pointer->localX, pointer->localY );
+            if ( part != m_pressedPart )
+            {
+                m_pressedPart = part;
+                Touch( EWidgetProperty_ButtonSkin );
+            }
+        }
+        return false;
+    }
+    if ( MouseUpEvent == eventId )
+    {
+        if ( PART_NONE != m_pressedPart )
+        {
+            m_pressedPart = PART_NONE;
+            Touch( EWidgetProperty_ButtonSkin );
+        }
+        return false;
+    }
     if ( MouseClickEvent == eventId )
     {
+        if ( m_suppressPointerClick )
+        {
+            m_suppressPointerClick = false;
+            return true;
+        }
         CPointerEventData* pointer = static_cast< CPointerEventData* >( &eventData );
         if ( MOUSEBUTTON_LEFT != pointer->button && MOUSEBUTTON_RIGHT != pointer->button )
             return false;
@@ -488,6 +611,14 @@ CSpinner::OnDefaultAction( const CORE::CEvent& eventId, CRoutedEventData& eventD
         CKeyEventData* key = static_cast< CKeyEventData* >( &eventData );
         if ( INPUT::KEYCODE_BACK == key->keyCode )
             return RemoveLastTyped();
+        if ( INPUT::KEYCODE_PGUP == key->keyCode )
+            return StepValue( 10 );
+        if ( INPUT::KEYCODE_PGDOWN == key->keyCode )
+            return StepValue( -10 );
+        if ( INPUT::KEYCODE_HOME == key->keyCode )
+            return SetToLimit( false );
+        if ( INPUT::KEYCODE_END == key->keyCode )
+            return SetToLimit( true );
         if ( INPUT::KEYCODE_RETURN == key->keyCode || INPUT::KEYCODE_NUMPADENTER == key->keyCode )
         {
             // Enter takes the number; with nothing typed the key is for whoever else wants it

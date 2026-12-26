@@ -49,6 +49,8 @@ CLobbyRules::CLobbyRules( void )
     , minPlayers( 1 )
     , maxPlayers( 0 )
     , allowSpectators( true )
+    , m_maxSpectators( 0 )
+    , m_allowSpectatorsInProgress( true )
     , requireAllReady( true )
     , allowForceStart( false )
     , startByVote( true )
@@ -67,6 +69,8 @@ CLobbyRules::CLobbyRules( const CLobbyRules& src )
     , minPlayers( src.minPlayers )
     , maxPlayers( src.maxPlayers )
     , allowSpectators( src.allowSpectators )
+    , m_maxSpectators( src.m_maxSpectators )
+    , m_allowSpectatorsInProgress( src.m_allowSpectatorsInProgress )
     , requireAllReady( src.requireAllReady )
     , allowForceStart( src.allowForceStart )
     , startByVote( src.startByVote )
@@ -96,6 +100,8 @@ CLobbyRules::operator=( const CLobbyRules& src )
         minPlayers = src.minPlayers;
         maxPlayers = src.maxPlayers;
         allowSpectators = src.allowSpectators;
+        m_maxSpectators = src.m_maxSpectators;
+        m_allowSpectatorsInProgress = src.m_allowSpectatorsInProgress;
         requireAllReady = src.requireAllReady;
         allowForceStart = src.allowForceStart;
         startByVote = src.startByVote;
@@ -145,6 +151,16 @@ CLobbyRules::CheckJoin( const CLobbyState& state, bool asSpectator, CORE::CStrin
         if ( !allowSpectators )
         {
             reason = "The lobby does not allow spectators";
+            return false;
+        }
+        if ( !m_allowSpectatorsInProgress && LOBBYPHASE_OPEN != state.phase && LOBBYPHASE_COUNTDOWN != state.phase )
+        {
+            reason = "Spectators may not join while a session is in progress";
+            return false;
+        }
+        if ( 0 != m_maxSpectators && state.GetSpectatorCount() >= m_maxSpectators )
+        {
+            reason = "The maximum number of spectators has been reached";
             return false;
         }
         return true;
@@ -529,6 +545,11 @@ CLobbyRules::CheckSpectator( const CLobbyState& state, const CORE::CString& memb
         if ( !allowSpectators )
         {
             reason = "The lobby does not allow spectators";
+            return false;
+        }
+        if ( !member->IsSpectator() && 0 != m_maxSpectators && state.GetSpectatorCount() >= m_maxSpectators )
+        {
+            reason = "The maximum number of spectators has been reached";
             return false;
         }
         return true;
@@ -936,6 +957,8 @@ CLobbyRules::SaveConfig( CORE::CDataNode& config ) const
     config.SetAttribute( "minPlayers", minPlayers );
     config.SetAttribute( "maxPlayers", maxPlayers );
     config.SetAttribute( "allowSpectators", allowSpectators );
+    config.SetAttribute( "maxSpectators", m_maxSpectators );
+    config.SetAttribute( "allowSpectatorsInProgress", m_allowSpectatorsInProgress );
     config.SetAttribute( "requireAllReady", requireAllReady );
     config.SetAttribute( "allowForceStart", allowForceStart );
     config.SetAttribute( "startByVote", startByVote );
@@ -955,6 +978,8 @@ CLobbyRules::LoadConfig( const CORE::CDataNode& config )
     minPlayers = config.GetAttributeValueOrChildValueByName( "minPlayers" ).AsUInt32( minPlayers, true );
     maxPlayers = config.GetAttributeValueOrChildValueByName( "maxPlayers" ).AsUInt32( maxPlayers, true );
     allowSpectators = config.GetAttributeValueOrChildValueByName( "allowSpectators" ).AsBool( allowSpectators, true );
+    m_maxSpectators = config.GetAttributeValueOrChildValueByName( "maxSpectators" ).AsUInt32( m_maxSpectators, true );
+    m_allowSpectatorsInProgress = config.GetAttributeValueOrChildValueByName( "allowSpectatorsInProgress" ).AsBool( m_allowSpectatorsInProgress, true );
     requireAllReady = config.GetAttributeValueOrChildValueByName( "requireAllReady" ).AsBool( requireAllReady, true );
     allowForceStart = config.GetAttributeValueOrChildValueByName( "allowForceStart" ).AsBool( allowForceStart, true );
     startByVote = config.GetAttributeValueOrChildValueByName( "startByVote" ).AsBool( startByVote, true );

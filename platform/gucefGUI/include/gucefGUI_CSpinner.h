@@ -53,6 +53,8 @@ namespace GUI {
  *    SpinButtons     where the step buttons are: "Sides" (the default: one down at the left and one up at the
  *                    right, each a quarter of the box), "Left" or "Right" (an up arrow above a down arrow at
  *                    that side of the box), "None"
+ *    SpinButtonVisibility when the step and limit buttons are shown: "Always" (default), "OnFocus",
+ *                    "OnHoverOrFocus", or "Auto" ("OnFocus" with a hardware keyboard, "Always" on touch)
  *    MinMaxButtons   two more buttons that set the value to Max and to Min, beside the step buttons and at
  *                    the outside of them: stacked like the arrows for "Left" and "Right" (and at the right
  *                    for "None"), one at each end for "Sides"
@@ -119,6 +121,15 @@ class GUCEF_GUI_PUBLIC_CPP CSpinner : public CWidget
     /** Drops what was typed, as Escape does: the box shows the value again */
     void CancelTypedText( void );
 
+    /** Whether the step and limit buttons are currently visible according to SpinButtonVisibility */
+    bool AreButtonsVisible( void ) const;
+
+    /** The part currently under the pointer, PART_NONE when not hovering a part */
+    EPart GetHoveredPart( void ) const;
+
+    /** The part currently held down by the pointer, PART_NONE when not pressing a part */
+    EPart GetPressedPart( void ) const;
+
     /** Where a part is in the box, in the coordinates of the box. False when the box does not show the part */
     bool GetPartRect( EPart part, CRect& rect ) const;
 
@@ -158,6 +169,10 @@ class GUCEF_GUI_PUBLIC_CPP CSpinner : public CWidget
     bool TypeText( const CString& text );
 
     bool RemoveLastTyped( void );
+
+    EPart m_hoveredPart;
+    EPart m_pressedPart;
+    bool m_suppressPointerClick;
 
     CSpinner( const CSpinner& src );
     CSpinner& operator=( const CSpinner& src );

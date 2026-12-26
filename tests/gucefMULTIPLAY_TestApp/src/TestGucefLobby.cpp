@@ -2955,7 +2955,7 @@ BuildLinkedProof( const DRN::CDRNAuthContext& context, const MULTIPLAY::CPlayerI
         UInt8 providerSize = (UInt8)( entry.provider.ByteSize() - 1 );
         UInt8 kindSize = (UInt8)( entry.kind.ByteSize() - 1 );
         UInt32 dataSize = entry.data.ByteSize() - 1;
-        UInt8 dataSizeBytes[ 2 ] = { (UInt8)( ( dataSize >> 8 ) & 0xFF ), (UInt8)( dataSize & 0xFF ) };
+        UInt8 dataSizeBytes[ 2 ] = { (UInt8)( dataSize & 0xFF ), (UInt8)( ( dataSize >> 8 ) & 0xFF ) };
         proof.Append( &providerSize, 1, true );
         proof.Append( entry.provider.C_String(), providerSize, true );
         proof.Append( &kindSize, 1, true );

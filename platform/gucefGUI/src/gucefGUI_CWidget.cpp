@@ -226,6 +226,7 @@ CWidget::CWidget( void )
     , m_parentDirty( false )
     , m_childOrderDirty( false )
     , m_rectDirty( false )
+    , m_preservesFocus( false )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -256,6 +257,7 @@ CWidget::CWidget( const CString& widgetTypeName )
     , m_parentDirty( false )
     , m_childOrderDirty( false )
     , m_rectDirty( false )
+    , m_preservesFocus( false )
 {GUCEF_TRACE;
 
     RegisterEvents();
@@ -1729,6 +1731,24 @@ CWidget::IsFocusable( void ) const
 {GUCEF_TRACE;
 
     return GetBoolProperty( EWidgetProperty_Focusable ) && IsEffectivelyVisible() && IsEffectivelyEnabled();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWidget::SetPreservesFocus( bool preservesFocus )
+{GUCEF_TRACE;
+
+    m_preservesFocus = preservesFocus;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWidget::GetPreservesFocus( void ) const
+{GUCEF_TRACE;
+
+    return m_preservesFocus;
 }
 
 /*-------------------------------------------------------------------------*/

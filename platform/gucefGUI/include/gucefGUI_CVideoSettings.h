@@ -92,6 +92,10 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettings : public CORE::CIConfigurable
     
     bool GetFullscreenState( void ) const;
 
+    void SetBorderlessState( const bool isBorderless );
+
+    bool GetBorderlessState( void ) const;
+
     void SetMaximizedState( const bool isMaximized );
 
     bool GetMaximizedState( void ) const;
@@ -226,6 +230,7 @@ class GUCEF_GUI_PUBLIC_CPP CVideoSettings : public CORE::CIConfigurable
     private:
     
     bool m_isFullscreen;
+    bool m_isBorderless;
     bool m_isMaximized;
     bool m_hasVSync;
     UInt32 m_antiAliasingFactor;

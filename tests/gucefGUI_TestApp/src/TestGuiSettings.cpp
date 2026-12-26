@@ -626,7 +626,7 @@ PerformGuiSettingsTests( void )
             ASSERT_TRUE( video->HasChanges() && IsEnabled( &form, "Apply" ) && IsEnabled( video, "Sharpness" ) );
 
             // full screen: the resolutions are those of the display, the one in use stays offered
-            ASSERT_TRUE( PickItem( context, video->GetWidget( "DisplayMode" ), 1 ) );
+            ASSERT_TRUE( PickItem( context, video->GetWidget( "DisplayMode" ), 2 ) );
             ASSERT_TRUE( "Full screen" == ComboboxText( video, "DisplayMode" ) );
             ASSERT_TRUE( "1280 x 960" == ComboboxText( video, "Resolution" ) );
             ASSERT_TRUE( ComboboxHas( video, "Resolution", "1280 x 720" ) && !ComboboxHas( video, "Resolution", "1600 x 900" ) );

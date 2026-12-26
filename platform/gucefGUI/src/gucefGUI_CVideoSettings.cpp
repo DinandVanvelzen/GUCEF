@@ -60,6 +60,7 @@ const CString CVideoSettings::MovieUpscalingConverted = "converted";
 CVideoSettings::CVideoSettings( void )
     : CIConfigurable()                     ,
       m_isFullscreen( false )              ,
+      m_isBorderless( false )              ,
       m_isMaximized( false )               ,
       m_hasVSync( false )                  ,
       m_antiAliasingFactor( 0 )            ,
@@ -86,6 +87,7 @@ CVideoSettings::CVideoSettings( void )
 CVideoSettings::CVideoSettings( const CVideoSettings& src )
     : CIConfigurable()                                 ,
       m_isFullscreen( src.m_isFullscreen )             ,
+      m_isBorderless( src.m_isBorderless )             ,
       m_isMaximized( src.m_isMaximized )               ,
       m_hasVSync( src.m_hasVSync )                     ,
       m_antiAliasingFactor( src.m_antiAliasingFactor ) ,
@@ -119,6 +121,7 @@ CVideoSettings::operator=( const CVideoSettings& src )
     if ( &src != this )
     {
         m_isFullscreen = src.m_isFullscreen;
+        m_isBorderless = src.m_isBorderless;
         m_isMaximized = src.m_isMaximized;
         m_hasVSync = src.m_hasVSync;
         m_antiAliasingFactor = src.m_antiAliasingFactor;
@@ -143,6 +146,8 @@ CVideoSettings::SetFullscreenState( const bool isFullscreen )
 {GUCEF_TRACE;
 
     m_isFullscreen = isFullscreen;
+    if ( m_isFullscreen )
+        m_isBorderless = false;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -152,6 +157,26 @@ CVideoSettings::GetFullscreenState( void ) const
 {GUCEF_TRACE;
 
     return m_isFullscreen;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CVideoSettings::SetBorderlessState( const bool isBorderless )
+{GUCEF_TRACE;
+
+    m_isBorderless = isBorderless;
+    if ( m_isBorderless )
+        m_isFullscreen = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CVideoSettings::GetBorderlessState( void ) const
+{GUCEF_TRACE;
+
+    return m_isBorderless;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -595,6 +620,7 @@ CVideoSettings::SaveConfig( GUCEF::CORE::CDataNode& tree ) const
         return false;
 
     section->SetAttribute( "fullscreen", m_isFullscreen );
+    section->SetAttribute( "borderless", m_isBorderless );
     section->SetAttribute( "maximized", m_isMaximized );
     section->SetAttribute( "vsync", m_hasVSync );
     section->SetAttribute( "width", m_displayMode.widthInPixels );
@@ -649,6 +675,9 @@ CVideoSettings::LoadConfig( const GUCEF::CORE::CDataNode& treeroot )
         return false;
 
     m_isFullscreen = section->GetAttributeValueOrChildValueByName( "fullscreen" ).AsBool( m_isFullscreen, true );
+    m_isBorderless = section->GetAttributeValueOrChildValueByName( "borderless" ).AsBool( m_isBorderless, true );
+    if ( m_isBorderless )
+        m_isFullscreen = false;
     m_isMaximized = section->GetAttributeValueOrChildValueByName( "maximized" ).AsBool( m_isMaximized, true );
     m_hasVSync = section->GetAttributeValueOrChildValueByName( "vsync" ).AsBool( m_hasVSync, true );
     m_displayMode.widthInPixels = section->GetAttributeValueOrChildValueByName( "width" ).AsUInt32( m_displayMode.widthInPixels, true );

@@ -197,24 +197,21 @@ CRichTextViewPainter::Paint( const CRichTextView& view, CGUIContext& context, co
     }
     PopClip( commands );
 
-    // the scroll bar: a track the full height and, when the text does not fit, the thumb inside it
+    // the scroll bar: hidden when all text fits
     const CRect track = view.GetTrackRect();
-    if ( !track.IsEmpty() )
+    if ( view.IsScrollable() && !track.IsEmpty() )
     {
         Fill( commands, track, ColourOr( view, EWidgetProperty_TrackColour, FieldColour ) );
         Fill( commands, CRect( track.left, track.top, 1, track.height ), ColourOr( view, EWidgetProperty_TrackEdgeColour, CColour( 58, 64, 78, 255 ) ) );
-        if ( view.IsScrollable() )
-        {
-            CRect thumb = view.GetThumbRect();
-            thumb = CRect( thumb.left + 2, thumb.top + 2, thumb.width > 4 ? thumb.width - 4 : thumb.width, thumb.height > 4 ? thumb.height - 4 : thumb.height );
-            EWidgetProperty colourName = EWidgetProperty_ThumbColour;
-            if ( view.IsThumbDragged() )
-                colourName = EWidgetProperty_ThumbPressedColour;
-            else
-            if ( view.GetBoolProperty( EWidgetProperty_ThumbHovered ) )
-                colourName = EWidgetProperty_ThumbHoverColour;
-            Fill( commands, thumb, ColourOr( view, colourName, CColour( 96, 106, 134, 255 ) ) );
-        }
+        CRect thumb = view.GetThumbRect();
+        thumb = CRect( thumb.left + 2, thumb.top + 2, thumb.width > 4 ? thumb.width - 4 : thumb.width, thumb.height > 4 ? thumb.height - 4 : thumb.height );
+        EWidgetProperty colourName = EWidgetProperty_ThumbColour;
+        if ( view.IsThumbDragged() )
+            colourName = EWidgetProperty_ThumbPressedColour;
+        else
+        if ( view.GetBoolProperty( EWidgetProperty_ThumbHovered ) )
+            colourName = EWidgetProperty_ThumbHoverColour;
+        Fill( commands, thumb, ColourOr( view, colourName, CColour( 96, 106, 134, 255 ) ) );
     }
 
     if ( view.HasFocus() )

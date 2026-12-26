@@ -320,6 +320,7 @@ const char* const g_propertyNames[ EWidgetProperty_Count ] =
     "Source",
     "Spacing",
     "Speed",
+    "SpinButtonVisibility",
     "SpinButtons",
     "SplitRatio",
     "StatusColours",

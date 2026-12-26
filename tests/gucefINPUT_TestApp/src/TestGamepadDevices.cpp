@@ -496,6 +496,19 @@ PerformGamepadDeviceTests( void )
         ASSERT_FALSE( sample.IsReleasing() );
         ASSERT_TRUE( Near( ( 0.5f - 0.12f ) / ( 0.95f - 0.12f ), sample.GetProcessedX(), 0.001f ) );
         ASSERT_TRUE( Near( 0.12f, sample.GetInnerDeadZone() ) && Near( 0.95f, sample.GetOuterDeadZone() ) );
+
+        // an immediate steady hold in the opposite direction is accepted after the release window
+        response.Reset();
+        response.Process( 0.0f, 1.0f, 0, 1.0f, sample );
+        ASSERT_FALSE( sample.IsReleasing() );
+        response.Process( 0.0f, 0.0f, 16000, 1.0f, sample );
+        ASSERT_TRUE( sample.IsReleasing() );
+        response.Process( 0.0f, -1.0f, 32000, 1.0f, sample );
+        ASSERT_TRUE( sample.IsReleasing() );
+        response.Process( 0.0f, -1.0f, 64000, 1.0f, sample );
+        response.Process( 0.0f, -1.0f, 120000, 1.0f, sample );
+        ASSERT_FALSE( sample.IsReleasing() );
+        ASSERT_TRUE( Near( -1.0f, sample.GetProcessedY() ) );
     }
     catch ( ... )
     {

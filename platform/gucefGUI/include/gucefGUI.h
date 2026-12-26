@@ -1227,6 +1227,81 @@
 #define GUCEF_GUI_CDIAGRAMNODESEARCHFORM_H
 #endif /* GUCEF_GUI_CDIAGRAMNODESEARCHFORM_H ? */
 
+#ifndef GUCEF_GUI_CGUITARGET_H
+#include "gucefGUI_CGuiTarget.h"
+#define GUCEF_GUI_CGUITARGET_H
+#endif /* GUCEF_GUI_CGUITARGET_H ? */
+
+#ifndef GUCEF_GUI_CGUICHOREOGRAPHYSTEP_H
+#include "gucefGUI_CGuiChoreographyStep.h"
+#define GUCEF_GUI_CGUICHOREOGRAPHYSTEP_H
+#endif /* GUCEF_GUI_CGUICHOREOGRAPHYSTEP_H ? */
+
+#ifndef GUCEF_GUI_CGUICHOREOGRAPHY_H
+#include "gucefGUI_CGuiChoreography.h"
+#define GUCEF_GUI_CGUICHOREOGRAPHY_H
+#endif /* GUCEF_GUI_CGUICHOREOGRAPHY_H ? */
+
+#ifndef GUCEF_GUI_CPOINTERMOTIONMODEL_H
+#include "gucefGUI_CPointerMotionModel.h"
+#define GUCEF_GUI_CPOINTERMOTIONMODEL_H
+#endif /* GUCEF_GUI_CPOINTERMOTIONMODEL_H ? */
+
+#ifndef GUCEF_GUI_CFITTSBEZIERMOTIONMODEL_H
+#include "gucefGUI_CFittsBezierMotionModel.h"
+#define GUCEF_GUI_CFITTSBEZIERMOTIONMODEL_H
+#endif /* GUCEF_GUI_CFITTSBEZIERMOTIONMODEL_H ? */
+
+#ifndef GUCEF_GUI_CLINEARMOTIONMODEL_H
+#include "gucefGUI_CLinearMotionModel.h"
+#define GUCEF_GUI_CLINEARMOTIONMODEL_H
+#endif /* GUCEF_GUI_CLINEARMOTIONMODEL_H ? */
+
+#ifndef GUCEF_GUI_CSYNTHETICPOINTER_H
+#include "gucefGUI_CSyntheticPointer.h"
+#define GUCEF_GUI_CSYNTHETICPOINTER_H
+#endif /* GUCEF_GUI_CSYNTHETICPOINTER_H ? */
+
+#ifndef GUCEF_GUI_CSYNTHETICTYPING_H
+#include "gucefGUI_CSyntheticTyping.h"
+#define GUCEF_GUI_CSYNTHETICTYPING_H
+#endif /* GUCEF_GUI_CSYNTHETICTYPING_H ? */
+
+#ifndef GUCEF_GUI_CIGUIINPUTPREVIEW_H
+#include "gucefGUI_CIGuiInputPreview.h"
+#define GUCEF_GUI_CIGUIINPUTPREVIEW_H
+#endif /* GUCEF_GUI_CIGUIINPUTPREVIEW_H ? */
+
+#ifndef GUCEF_GUI_CIGUITARGETLOCATOR_H
+#include "gucefGUI_CIGuiTargetLocator.h"
+#define GUCEF_GUI_CIGUITARGETLOCATOR_H
+#endif /* GUCEF_GUI_CIGUITARGETLOCATOR_H ? */
+
+#ifndef GUCEF_GUI_CWIDGETPATHLOCATOR_H
+#include "gucefGUI_CWidgetPathLocator.h"
+#define GUCEF_GUI_CWIDGETPATHLOCATOR_H
+#endif /* GUCEF_GUI_CWIDGETPATHLOCATOR_H ? */
+
+#ifndef GUCEF_GUI_CIGUIVALUEGESTURE_H
+#include "gucefGUI_CIGuiValueGesture.h"
+#define GUCEF_GUI_CIGUIVALUEGESTURE_H
+#endif /* GUCEF_GUI_CIGUIVALUEGESTURE_H ? */
+
+#ifndef GUCEF_GUI_CIGUIANNOTATIONPRESENTER_H
+#include "gucefGUI_CIGuiAnnotationPresenter.h"
+#define GUCEF_GUI_CIGUIANNOTATIONPRESENTER_H
+#endif /* GUCEF_GUI_CIGUIANNOTATIONPRESENTER_H ? */
+
+#ifndef GUCEF_GUI_CGUIAUTOPILOTSETTINGS_H
+#include "gucefGUI_CGuiAutopilotSettings.h"
+#define GUCEF_GUI_CGUIAUTOPILOTSETTINGS_H
+#endif /* GUCEF_GUI_CGUIAUTOPILOTSETTINGS_H ? */
+
+#ifndef GUCEF_GUI_CGUIAUTOPILOT_H
+#include "gucefGUI_CGuiAutopilot.h"
+#define GUCEF_GUI_CGUIAUTOPILOT_H
+#endif /* GUCEF_GUI_CGUIAUTOPILOT_H ? */
+
 #endif /* __cplusplus ? */
 
 /*-------------------------------------------------------------------------//

@@ -357,7 +357,7 @@ CVideoSettingsForm::BuildLayout( CORE::CDataNode& layout )
         if ( CString( "Combobox" ) == rows[ r ].type )
             CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_DropDownRows, "10" );
         if ( name == "DisplayMode" )
-            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Items, "Window\nFull screen" );
+            CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Items, "Window\nBorderless\nFull screen" );
         else
         if ( name == "VSync" )
             CFormLayout::SetWidgetNodeProperty( *control, EWidgetProperty_Text, "Wait for the vertical blank (vsync)" );
@@ -616,7 +616,7 @@ CVideoSettingsForm::ReadSettings( void )
 
     CCombobox* displayMode = GetWidgetAs< CCombobox >( "DisplayMode" );
     if ( GUCEF_NULL != displayMode )
-        displayMode->SetSelectedIndex( m_settings.GetFullscreenState() ? 1 : 0 );
+        displayMode->SetSelectedIndex( m_settings.GetFullscreenState() ? 2 : ( m_settings.GetBorderlessState() ? 1 : 0 ) );
     FillResolutions( m_settings.GetFullscreenState(), m_settings.GetResolutionWidthInPixels(), m_settings.GetResolutionHeightInPixels() );
     SetWidgetProperty( "VSync", EWidgetProperty_Checked, CORE::BoolToString( m_settings.GetVSyncState() ) );
     CCombobox* presentMode = GetWidgetAs< CCombobox >( "PresentMode" );
@@ -826,7 +826,11 @@ CVideoSettingsForm::GetSettingsFromWidgets( void )
     if ( GUCEF_NULL == GetRootWidget() )
         return settings;
 
-    settings.SetFullscreenState( GetChoice( "DisplayMode" ) == "Full screen" );
+    const CString modeChoice = GetChoice( "DisplayMode" );
+    const bool borderless = ( modeChoice == "Borderless" );
+    const bool fullscreen = ( modeChoice == "Full screen" );
+    settings.SetBorderlessState( borderless );
+    settings.SetFullscreenState( fullscreen );
     CCombobox* resolution = GetWidgetAs< CCombobox >( "Resolution" );
     if ( GUCEF_NULL != resolution )
     {

@@ -278,6 +278,9 @@ COnScreenKeyboardForm::OnPostLayoutLoad( void )
 
     CFormEx::OnPostLayoutLoad();
 
+    if ( GUCEF_NULL != GetRootWidget() )
+        GetRootWidget()->SetPreservesFocus( true );
+
     TEventCallback downCallback( this, &COnScreenKeyboardForm::OnKeyWidgetDown );
     TEventCallback upCallback( this, &COnScreenKeyboardForm::OnKeyWidgetUp );
     for ( UInt32 r=0; r<m_layout.GetRowCount(); ++r )
