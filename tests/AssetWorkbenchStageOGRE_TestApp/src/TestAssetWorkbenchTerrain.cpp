@@ -128,14 +128,14 @@ BuildTestTerrainDefinition( void )
 }
 
 CORE::CString
-BuildTerrainScene( const CORE::CString& terrainResource )
+BuildTerrainScene( const CORE::CString& terrainResource, const CORE::CString& moreUserData = CORE::CString::Empty )
 {
     return "<scene formatVersion=\"1.1\">\n"
            "    <nodes>\n"
            "        <node name=\"Ground\">\n"
            "            <position x=\"10\" y=\"5\" z=\"20\" />\n"
            "            <userData>\n"
-           "                <property type=\"str\" name=\"terrain\" data=\"" + terrainResource + "\" />\n"
+           "                <property type=\"str\" name=\"terrain\" data=\"" + terrainResource + "\" />\n" + moreUserData +
            "            </userData>\n"
            "        </node>\n"
            "    </nodes>\n"
@@ -153,6 +153,7 @@ WriteTerrainFolder( const CORE::CString& dir )
            WriteTestPng( dir + "/level/rock_nh.png", 8, 8 )                                        &&
            WriteTestPng( dir + "/level/blend.png", 9, 9 )                                          &&
            WriteTestFile( dir + "/level/hill.scene", BuildTerrainScene( "level/hill.gupterrain" ) ) &&
+           WriteTestFile( dir + "/level/moved.scene", BuildTerrainScene( "level/hill.gupterrain", "<property type=\"float\" name=\"terrainOffsetX\" data=\"-16\" /><property type=\"float\" name=\"terrainOffsetZ\" data=\"4\" />\n" ) ) &&
            WriteTestFile( dir + "/level/broken.scene", BuildTerrainScene( "level/missing.gupterrain" ) )   &&
            WriteTestFile( dir + "/level/noheights.gupterrain", BuildTestTerrainDefinition().ReplaceSubstr( "level/hill.r16", "level/none.r16" ) ) &&
            WriteTestFile( dir + "/level/noheights.scene", BuildTerrainScene( "level/noheights.gupterrain" ) );
@@ -291,6 +292,11 @@ PerformAssetWorkbenchTerrainTests( void )
         ASSERT_FALSE( scene.IsLoaded() );
         ASSERT_TRUE( 0 == scene.GetTerrainCount() && GUCEF_NULL == OgreSceneOf( scene ).GetTerrainGroup( 0 ) );
         ASSERT_TRUE( scene.Load( group, relative ) && 1 == scene.GetTerrainCount() );
+
+        // the user data of the node moves the terrain from the place of the node: column c at x = -6 + 2c, row r at z = 24 + 2r
+        ASSERT_TRUE( scene.Load( group, "level/moved.scene" ) && 1 == scene.GetTerrainCount() );
+        ASSERT_TRUE( scene.GetBoundingBox( low, high ) );
+        ASSERT_TRUE( Near( -6.0f, low.x, 0.01f ) && Near( 10.0f, high.x, 0.01f ) && Near( 24.0f, low.z, 0.01f ) && Near( 40.0f, high.z, 0.01f ) );
         scene.Unload();
     }
     catch ( const ::GUCEF::TESTFW::STestSkipRequest& )

@@ -32,6 +32,7 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVECTORGFX" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -53,6 +54,7 @@
             <Dependency Name="AssetConverterLib" />
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVECTORGFX" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETWORKBENCHLIB_BUILD_MODULE" />

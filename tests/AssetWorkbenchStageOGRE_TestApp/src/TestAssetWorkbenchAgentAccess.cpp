@@ -80,6 +80,10 @@
 #include "gucefASSETSTORE_CAssetServiceInfo.h"
 #include "gucefASSETSTORE_CAssetServiceOperations.h"
 
+#include "AssetConverterLib_CCanonicalJson.h"
+#include "AssetConverterLib_CPackProject.h"
+#include "AssetWorkbenchLib_CPackProjectSession.h"
+#include "AssetWorkbenchLib_CPackWorkspace.h"
 #include "AssetWorkbenchLib_CWorkbenchAgentAccess.h"
 #include "AssetWorkbenchLib_CWorkbenchAgentActivityForm.h"
 #include "AssetWorkbenchLib_CWorkbenchAgentConfirmForm.h"
@@ -510,7 +514,7 @@ Note( const CORE::CString& tool, const CORE::CDataNode& response )
     else
     if ( 0 != TRig::GetErrorCode( response ) )
     {
-        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchAgentAccess: " << tool << " answered the protocol error " << TRig::GetErrorCode( response ) );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchAgentAccess: " << tool << " answered the protocol error " << TRig::GetErrorCode( response ) << ": " << Attr( response, "error/message" ) );
     }
 }
 
@@ -1736,6 +1740,81 @@ TestAgentCatalogWrites( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestAgentPackProject( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Agent access with a pack project that is open: an agent adds an item, the person sees who did it and undoes it, a change based on an older revision is refused, "
+                           "and the file is written by a save of the person only" )
+    try
+    {
+        AGENT_TEST_NEEDS_WINDOW;
+        CAgentFixture fixture( "agent_packproject" );
+        ASSERT_TRUE( fixture.ready );
+        if ( !fixture.ready )
+            return;
+        // the store of this process, as the application opens it
+        CAssetSourcesSettings store;
+        store.primaryStore.locations[ 0 ].vfsRoot = "avagent/packproject";
+        store.primaryStore.locations[ 0 ].fileSystemPath = MakeCleanTestDir( "agent_packproject_store" );
+        store.primaryStore.database.database = "avagent/packproject/catalogue";
+        ASSERT_TRUE( fixture.shell->InitializeSources( store ) );
+        const CORE::CString projectFile = MakeCleanTestDir( "agent_packproject_files" ) + "/sample.packproject.json";
+        ASSERT_TRUE( fixture.shell->GetPackWorkspace()->CreateProject( projectFile ) );
+        CPackProjectSession& session = *fixture.shell->GetPackProjectSession();
+        ASSERT_TRUE( session.IsOpen() );
+        CORE::CString fileBefore;
+        ASSERT_TRUE( CORE::LoadTextFileAsString( projectFile, fileBefore ) );
+
+        CWorkbenchAgentAccessSettings settings = fixture.Settings( CWorkbenchAgentAccessSettings::TransportTcp, CWorkbenchAgentAccessSettings::ConfirmPublishOnly );
+        settings.SetGroup( "catalog", true );
+        settings.SetGroup( "author", true );
+        ASSERT_TRUE( fixture.access->ApplySettings( settings ) );
+        fixture.Frames( 3 );
+        CAgentTcpClient agent;
+        ASSERT_TRUE( agent.Connect( fixture, "test-pack-agent" ) );
+        CORE::CDataNode response;
+        const CORE::CString project = "\"project\":\"" + CPackProjectSession::ToolRootId + ":sample.packproject.json\"";
+        ASSERT_TRUE( agent.Call( fixture, "packproject_get", "{" + project + "}", response ) && Succeeded( response ) );
+        const CORE::CString revision = Attr( response, "revision" );
+        ASSERT_TRUE( !revision.IsNULLOrEmpty() );
+
+        const CORE::CString change = "{" + project + ",\"revision\":\"" + revision + "\",\"operations\":[{\"action\":\"add\",\"item\":{\"id\":\"made-by-tool\",\"type\":\"image\"}}]";
+        ASSERT_TRUE( agent.Call( fixture, "packproject_items_edit", change + "}", response ) && Succeeded( response ) );
+        const CORE::CString changeToken = Attr( response, "changeToken" );
+        ASSERT_TRUE( GUCEF_NULL == session.GetProject().FindItem( "made-by-tool" ) && !session.CanUndo() );
+
+        const CORE::CString id = agent.SendCall( "packproject_items_edit", change + ",\"apply\":true" + ( changeToken.IsNULLOrEmpty() ? CORE::CString() : ",\"changeToken\":\"" + changeToken + "\"" ) + "}" );
+        ASSERT_TRUE( fixture.WaitForQuestion() );
+        const CORE::CString question = fixture.access->GetConfirmForm()->GetHeading() + " / " + fixture.access->GetConfirmForm()->GetChange();
+        ASSERT_TRUE( question.HasSubstr( "test-pack-agent", true ) >= 0 && question.HasSubstr( "sample.packproject.json", true ) >= 0 );
+        ASSERT_TRUE( fixture.Answer( true ) );
+        ASSERT_TRUE( agent.Await( fixture, id, response ) && Succeeded( response ) );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( GUCEF_NULL != session.GetProject().FindItem( "made-by-tool" ) );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchAgentAccess: the history says: " << session.GetUndoText() << " and the question was: " << question );
+        ASSERT_TRUE( session.CanUndo() && session.GetUndoText().HasSubstr( "test-pack-agent" ) >= 0 );
+        ASSERT_TRUE( session.IsModified() );
+
+        // the revision the agent has is older
+        ASSERT_TRUE( agent.Call( fixture, "packproject_items_edit", change + "}", response ) );
+        ASSERT_TRUE( "change-conflict" == ErrorCode( response ) );
+
+        ASSERT_TRUE( fixture.SetMode( CPackWorkspace::WorkspaceId ) );
+        Picture( fixture, "packproject_edited" );
+        ASSERT_TRUE( session.Undo() );
+        fixture.Frames( 3 );
+        ASSERT_TRUE( GUCEF_NULL == session.GetProject().FindItem( "made-by-tool" ) );
+        ASSERT_TRUE( agent.Call( fixture, "packproject_items", "{" + project + "}", response ) && Succeeded( response ) );
+        ASSERT_TRUE( ASSETCONVERTER::CCanonicalJson::ToJson( response ).HasSubstr( "made-by-tool" ) < 0 );
+        CORE::CString fileAfter;
+        ASSERT_TRUE( CORE::LoadTextFileAsString( projectFile, fileAfter ) && fileBefore == fileAfter );
+    }
+    AGENT_TEST_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestAgentFollowModeAndSettings( void )
 {GUCEF_TRACE;
 
@@ -1930,5 +2009,6 @@ PerformAssetWorkbenchAgentAccessTests( void )
     TestAgentTurnRules();
     TestAgentTurnedOff();
     TestAgentCatalogWrites();
+    TestAgentPackProject();
     TestAgentFollowModeAndSettings();
 }

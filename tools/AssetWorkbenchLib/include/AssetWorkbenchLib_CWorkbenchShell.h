@@ -413,8 +413,11 @@ class CImportWorkspace;
 class CRiggingWorkspace;
 class CAnimatorWorkspace;
 class CEffectsWorkspace;
+class CPackProjectSession;
+class CPackWorkspace;
 class CWorkbenchAnimation;
 class CWorkbenchWeightPaint;
+class CWorkbenchReduction;
 class CWorkbenchAssetPresenter;
 class CWorkbenchChangesController;
 class CChangesPanelForm;
@@ -861,6 +864,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void StopWeightPaint( void );
     /** The weight painting of the workbench; NULL before the shell is made */
     CWorkbenchWeightPaint* GetWeightPaint( void ) const;
+    /** Reducing the triangles of the model that is shown (Edit, Reduce triangles...); NULL before the shell is made */
+    CWorkbenchReduction* GetReduction( void ) const;
     /** Exports the model with its rig edits as a rigged glTF into a folder of this computer */
     bool ExportRiggedGltf( const CORE::CString& folder );
     /** The banner of the 3D view and the Skeleton toggle say the state of the joint edit and of weight painting again */
@@ -1113,6 +1118,20 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     /** The Effects mode (Ctrl+6): effect definitions on the stage, on nothing or on a character */
     CEffectsWorkspace* GetEffectsWorkspace( void ) const;
+
+    /** The Pack Designer (Ctrl+7): the packs of a program and what goes into them; NULL before Initialize() */
+    CPackWorkspace* GetPackWorkspace( void ) const;
+    /** The pack project that is open in it; NULL before Initialize() */
+    CPackProjectSession* GetPackProjectSession( void ) const;
+
+    /** The asset that an action of a menu is about: the file selected in the browser while it is shown, else the asset that is open. Empty for none */
+    CORE::CString GetSubjectAsset( void ) const;
+
+    /** The marks of the pack project in the browser, and the actions on an asset, changed; with 'relist' also which files are listed */
+    void RefreshPackMarks( bool relist );
+
+    /** Lets the operations of the asset store service work on the open pack project: their edits go to the session */
+    void SyncPackProjectTools( void );
 
     /**
      *  The document actions (Ctrl+Z, Ctrl+Y, Ctrl+S): their keys are in the table of the shortcuts, and a key of them goes to the
@@ -1408,6 +1427,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     void OnBrowserSelectionChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserFolderChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserItemActivated( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
+    void OnSourcesRemoteFilesReleasing( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnBrowserItemAction( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPackOpenFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     void OnPackItemsChanged( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
@@ -1616,7 +1636,6 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
 
     private:
 
-
     private:
 
     CAssetMounter& m_mounter;
@@ -1654,6 +1673,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     GUI::CWidget* m_chainFormHost;                  /**< over the 3D view at the right: the chain panel */
     CChainOptionsForm* m_chainForm;
     CWorkbenchAnimation* m_animation;               /**< the animation panel, the rig mapping form and the clip library */
+    CWorkbenchReduction* m_reduction;               /**< the reduction of the triangles of the shown model, and its form */
     CWorkbenchWeightPaint* m_weightPaint;           /**< weight painting: the brush, its panel, the legend, the export */
     UInt32 m_seenStructure;                         /**< the structure revision of the rig edit session the tree and inspector show */
     GUI::CWidget* m_viewportHost;                   /**< the 3D view and the time line below it, which gets the height it asks for */
@@ -1680,6 +1700,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchShell : public CORE::CObservingNoti
     CRiggingWorkspace* m_riggingWorkspace;
     CAnimatorWorkspace* m_animatorWorkspace;
     CEffectsWorkspace* m_effectsWorkspace;
+    CPackProjectSession* m_packSession;
+    CPackWorkspace* m_packWorkspace;
+    const void* m_packToolHook;             /**< the converter hook that has the open pack project, to notice another one */
+    CORE::CString m_packToolFolder;         /**< the folder of the pack project that the operations of the store may work in, empty for none */
     GUCEF::vector< TMenuEntry > m_menuEntries;       /**< the items of the menu bar with their actions */
     GUI::TContextMenuItemVector m_extraItemActions;    /**< what the active workspace adds to the menu of the browser */
     GUI::CWidget* m_jobsOverviewButton;

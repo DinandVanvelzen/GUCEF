@@ -188,6 +188,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#include "AssetWorkbenchLib_CWorkbenchReduction.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
 #include "AssetWorkbenchLib_CWorkbenchStageView.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSTAGEVIEW_H
@@ -272,6 +277,9 @@ CWorkbenchAssetPresenter::CWorkbenchAssetPresenter( CWorkbenchShell& shell )
     , m_lastIndexResult()
     , m_resourceStartPath()
     , m_sourceText()
+    , m_ownSourceText()
+    , m_showsVariant( false )
+    , m_shownIsCooked( false )
     , m_cooked()
     , m_hasCooked( false )
     , m_cookedFor()
@@ -347,6 +355,8 @@ CWorkbenchAssetPresenter::UnloadViews( void )
     // a photo of what goes away is cancelled first: it holds on to the objects of the scene while it renders
     if ( GUCEF_NULL != m_shell.m_photobooth )
         m_shell.m_photobooth->OnSceneUnloading();
+    if ( GUCEF_NULL != m_shell.m_reduction )
+        m_shell.m_reduction->OnViewUnloaded();
 
     m_shell.ClearViewMessage();
     if ( GUCEF_NULL != m_particles )
@@ -382,6 +392,9 @@ CWorkbenchAssetPresenter::UnloadViews( void )
         m_shell.m_sceneBrowser->Refresh();
     m_shell.m_assetContext.ClearShown( false );
     m_sourceText.Clear();
+    m_ownSourceText.Clear();
+    m_showsVariant = false;
+    m_shownIsCooked = false;
     m_hasCooked = false;
     m_cooked = CCookedOutputResolver::SCookedOutput();
     m_cookedFor.Clear();
@@ -1029,6 +1042,62 @@ CWorkbenchAssetPresenter::ShowModel( const CORE::CString& path )
         return false;
     ShowModelFinish();
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchAssetPresenter::ShowModelVariant( const CORE::CString& vfsPath, const CORE::CString& sourceText, const ASSETCONVERTER::CAssetScene* scene )
+{GUCEF_TRACE;
+
+    if ( ASSETKIND_MODEL != m_shell.m_assetContext.GetShownKind() || m_hasPresentation )
+        return false;
+    if ( GUCEF_NULL != m_shell.m_photobooth )
+        m_shell.m_photobooth->OnSceneUnloading();
+    const COrbitController::SCameraState camera = m_shell.m_controller.GetState();
+    if ( !m_showsVariant )
+        m_ownSourceText = m_sourceText;
+    if ( GUCEF_NULL != m_shell.m_timeline )
+        m_shell.m_timeline->ClearClips();
+    m_shell.m_model.Unload();
+    m_shell.m_jointEdit.ReleaseDisplay();
+
+    bool shown = false;
+    if ( !vfsPath.IsNULLOrEmpty() )
+    {
+        // the files of the variant are new: the resource group of their mount is made again to see them
+        m_shell.m_mounter.InvalidateResourceGroup( vfsPath );
+        shown = ShowModelLoad( vfsPath, GUCEF_NULL, scene );
+    }
+    m_showsVariant = shown;
+    m_sourceText = shown ? sourceText : m_ownSourceText;
+    bool ownShown = false;
+    if ( !shown )
+    {
+        bool isScene = false;
+        const CCookedOutputResolver::SCookedOutput cooked = m_cooked;
+        ownShown = m_shownIsCooked ? ShowCooked( cooked, GUCEF_NULL, isScene ) : ShowModelLoad( m_shell.m_assetContext.GetShownPath(), GUCEF_NULL, vfsPath.IsNULLOrEmpty() ? scene : GUCEF_NULL );
+    }
+    if ( shown || ownShown )
+    {
+        ShowModelFinish();
+        m_shell.m_controller.SetTarget( camera.target );
+        m_shell.m_controller.SetAngles( camera.yaw, camera.pitch );
+        m_shell.m_controller.SetDistance( camera.distance );
+        m_shell.m_model.Update( m_shell.m_controller );
+        m_shell.m_stage.ApplyController( m_shell.m_controller );
+    }
+    m_shell.m_stage.MarkDirty();
+    return vfsPath.IsNULLOrEmpty() ? ownShown : shown;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchAssetPresenter::IsCookedShown( void ) const
+{GUCEF_TRACE;
+
+    return m_shownIsCooked;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1804,6 +1873,7 @@ CWorkbenchAssetPresenter::NoteSource( const CORE::CString& vfsPath, const CCooke
 
     m_cooked = cooked;
     m_hasCooked = true;
+    m_shownIsCooked = usedCooked;
     m_cookedFor = vfsPath;
     if ( usedCooked )
     {

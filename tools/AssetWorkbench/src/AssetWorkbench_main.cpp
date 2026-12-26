@@ -72,6 +72,11 @@
 #define GUCEF_OSMAIN_H
 #endif /* GUCEF_OSMAIN_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#include "AssetConverterLib_CAssetConverterGlobal.h"
+#define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHAPP_H
 #include "AssetWorkbenchLib_CWorkbenchApp.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHAPP_H
@@ -166,6 +171,7 @@ GUCEF_OSMAIN_BEGIN
     GUCEF::INPUT::CInputGlobal::Instance();
     GUCEF::COMCORE::CComCoreGlobal::Instance();
     GUCEF::ASSETSTORE::CAssetStoreGlobal::Instance();
+    GUCEF::ASSETCONVERTER::CAssetConverterGlobal::Instance();
 
     GUCEF::ASSETWORKBENCH::CWorkbenchApp workbench( argc, argv );
     if ( !workbench.ParseCommandLine() )

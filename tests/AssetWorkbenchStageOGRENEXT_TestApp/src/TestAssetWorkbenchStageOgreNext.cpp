@@ -1101,6 +1101,7 @@ class CRenderSystems
         AddRenderPluginEntry( *group, "OgreNextPlugin_GucefVFS" );
         AddRenderPluginEntry( *group, "OgreNextCodec_GucefIMAGE" );
         AddRenderPluginEntry( *group, "OgreNextPlugin_ParticleFX" );
+        AddRenderPluginEntry( *group, "OgreNextPlugin_GucefTerrain" );
         CORE::CCoreGlobal::Instance()->GetPluginControl().LoadConfig( config );
 
         PLUGINGLUE::OGRENEXT::COgreNextRootSetup& rootSetup = PLUGINGLUE::OGRENEXT::COgreNextGlobal::Instance()->GetRootSetup();
@@ -4924,6 +4925,169 @@ CountObjectsOfName( const CStageSceneTree& tree, const CORE::CString& name )
 /*-------------------------------------------------------------------------*/
 
 /** A cooked scene: the meshes are named from the folder above the pack, and the document of the cooker beside the scene names a prefab */
+/** A picture of 8 x 8 texels of one colour, as a DDS file without compression */
+bool
+WriteTerrainTestPicture( const CORE::CString& path, UInt8 r, UInt8 g, UInt8 b, UInt8 a )
+{GUCEF_TRACE;
+
+    const UInt32 header[ 32 ] = { 0x20534444, 124, 0x100F, 8, 8, 32, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 32, 0x41, 0, 32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000, 0x1000, 0, 0, 0, 0 };
+    GUCEF::vector< UInt8 > bytes;
+    for ( UInt32 h=0; h<32; ++h )
+        for ( UInt32 i=0; i<4; ++i )
+            bytes.push_back( (UInt8) ( header[ h ] >> ( 8 * i ) ) );
+    for ( UInt32 t=0; t<64; ++t )
+    {
+        bytes.push_back( r );
+        bytes.push_back( g );
+        bytes.push_back( b );
+        bytes.push_back( a );
+    }
+    return WriteResourceTestFile( path, &bytes[ 0 ], (UInt32) bytes.size() );
+}
+
+/** A scene whose node at (10, 5, 20) names a level red terrain of 16 x 16 metres that begins at x = -6 */
+bool
+WriteTerrainTestFiles( const CORE::CString& dir )
+{GUCEF_TRACE;
+
+    GUCEF::vector< UInt8 > heights( 9 * 9 * 2, 0 );
+    return WriteResourceTestFile( dir + "/land/land.r16", &heights[ 0 ], (UInt32) heights.size() ) &&
+           WriteTerrainTestPicture( dir + "/land/red.dds", 255, 0, 0, 0 ) && WriteTerrainTestPicture( dir + "/land/normal.dds", 128, 128, 255, 128 ) &&
+           WriteResourceTestText( dir + "/land/land.gupterrain.json",
+                                  "{ \"format\": \"gupterrain\", \"version\": 1, \"name\": \"Land\", \"spacing\": 2.0, \"pageQuads\": 8, \"pagesX\": 1, \"pagesZ\": 1,\n"
+                                  "  \"heights\": { \"file\": \"land/land.r16\", \"columns\": 9, \"rows\": 9, \"scale\": 0.01, \"bias\": 0.0 },\n"
+                                  "  \"layers\": [ { \"name\": \"Red\", \"albedoSpecular\": \"land/red.dds\", \"normalHeight\": \"land/normal.dds\", \"repeat\": 4.0 } ],\n"
+                                  "  \"pages\": [ { \"x\": 0, \"z\": 0, \"layers\": [ 0 ], \"blend\": [] } ] }\n" ) &&
+           WriteResourceTestText( dir + "/land/land.scene.json",
+                                  "{ \"version\" : 1, \"use_binary_floating_point\" : false,\n"
+                                  "  \"scene_nodes\" : [\n"
+                                  "    { \"is_root_node\" : true, \"node\" : { \"name\" : \"LandRoot\", \"parent_id\" : 0 } },\n"
+                                  "    { \"node\" : { \"name\" : \"Ground\", \"parent_id\" : 0, \"position\" : [ 10.0, 5.0, 20.0 ] } } ] }\n" ) &&
+           WriteResourceTestText( dir + "/land/land.scene.gucef.json",
+                                  "{ \"version\" : 1, \"nodes\" : { \"Ground\" : { \"userData\" : { \"terrain\" : \"land/land.gupterrain.json\", \"terrainOffsetX\" : -16 } } } }" );
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
+TestTerrainOnRealWindow( const char* rendererName, const char* renderSystemPlugin )
+{GUCEF_TRACE;
+
+    const CORE::CString name = CORE::CString( "OgreNext stage scenes on a " ) + rendererName + " window: the terrain that a node names is drawn, is in the bounds of the scene, and its switch leaves it out";
+    GUCEF_TESTFW_TESTCASE( name.C_String() )
+    try
+    {
+        const ERenderWindowMode mode = GetRenderWindowMode();
+        if ( RENDERWINDOWMODE_NONE == mode )
+            GUCEF_TESTFW_SKIP( "no window mode: GUCEF_TEST_RENDER_GPU=0 or no GUCEF_TEST_X11_WINDOWS=1 on a display" );
+
+        const CORE::CString dir = GetResourceTestDir();
+        RemoveResourceTestDir();
+        ASSERT_TRUE( WriteTerrainTestFiles( dir ) );
+        VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+        ASSERT_TRUE( vfs.AddRoot( dir, ResourceTestArchive, false, false, ResourceTestMount ) );
+        ASSERT_TRUE( ASSETWORKBENCHSTAGEOGRENEXT::RegisterOgreNextStageBackend() );
+        bool skipped = false;
+        CORE::CString skipReason;
+        {
+            CRenderSystems systems;
+            if ( !systems.SetUp( rendererName, renderSystemPlugin, mode, skipReason ) )
+                skipped = true;
+            GUI::TWindowContextPtr window;
+            if ( !skipped )
+            {
+                window = MakeRenderWindow( rendererName, mode );
+                if ( window.IsNULL() )
+                {
+                    skipped = true;
+                    skipReason = "the window cannot be made on this system";
+                }
+            }
+            if ( !skipped )
+            {
+                ASSERT_TRUE( AddModulePlugin( "ogrenextstagetest-json", "dstorepluginJSONPARSER" ) );
+                CIWorkbenchStageBackend* backend = Registry().TryGet( "ogrenext" );
+                ASSERT_TRUE( GUCEF_NULL != backend );
+                ASSERT_TRUE( backend->GetResourceLocations().AddLocation( SceneTestGroup, ResourceTestMount, true ) );
+                CIWorkbenchStage* madeStage = backend->CreateStage( "TerrainTest" );
+                ASSERT_TRUE( GUCEF_NULL != madeStage );
+                {
+                    CIWorkbenchStage& stage = *madeStage;
+                    CStageRenderCallback capture( stage );
+                    ASSERT_TRUE( stage.Initialize( 128, 128 ) );
+                    stage.SetBackgroundColour( 0.2f, 0.4f, 0.6f, 1.0f );
+                    stage.SetGridVisible( false );
+                    stage.SetAxesVisible( false );
+                    ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* ogreStage = static_cast< ASSETWORKBENCHSTAGEOGRENEXT::COgreNextWorkbenchStage* >( &stage );
+                    CStageLightRig rig;
+                    rig.name = "Headlight";
+                    rig.ambient[ 0 ] = rig.ambient[ 1 ] = rig.ambient[ 2 ] = 0.0f;
+                    SStageLight light;
+                    light.name = "Head";
+                    light.type = SStageLight::LIGHTTYPE_DIRECTIONAL;
+                    light.space = SStageLight::LIGHTSPACE_CAMERA;
+                    light.azimuthDegrees = 0.0f;
+                    light.elevationDegrees = 0.0f;
+                    light.specularFactor = 0.0f;
+                    light.castShadows = false;
+                    ASSERT_TRUE( rig.AddLight( light ) );
+                    stage.SetLightRig( rig );
+
+                    // the camera looks down on the middle of the terrain
+                    Ogre::SceneNode* const eye = ogreStage->GetCamera()->getParentSceneNode();
+                    eye->setPosition( 2.0f, 30.0f, 28.0f );
+                    eye->setOrientation( Ogre::Quaternion( Ogre::Degree( -90.0f ), Ogre::Vector3::UNIT_X ) );
+                    CIStageScene* scene = stage.CreateScene();
+                    ASSERT_TRUE( GUCEF_NULL != scene );
+                    CORE::CString problem;
+                    ASSERT_TRUE( scene->Load( SceneTestGroup, "land/land.scene.json", problem ) );
+                    const CORE::CString::StringVector& problems = scene->GetTerrainProblems();
+                    for ( size_t p=0; p<problems.size(); ++p )
+                        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "Terrain problem: " << problems[ p ] );
+                    ASSERT_TRUE( 1 == scene->GetTerrainCount() && problems.empty() );
+                    GEOMETRY::CTAxisAlignedBox3D< Float32 > bounds;
+                    ASSERT_TRUE( scene->GetWorldBounds( bounds ) );
+                    ASSERT_TRUE( bounds.min.x > -6.1f && bounds.min.x < -5.9f && bounds.max.x > 9.9f && bounds.max.x < 10.1f && bounds.min.z > 19.9f && bounds.max.z < 36.1f );
+                    scene->Update( 0.1f );
+                    IMAGE::TPixelMapPtr pixels;
+                    ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                    const UInt8* const texels = static_cast< const UInt8* >( pixels->GetDataPtr() );
+                    const UInt8* const middle = texels + ( 64 * pixels->GetWidthInPixels() + 64 ) * pixels->GetNumberOfChannelsPerPixel();
+                    GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "The middle of the terrain is " << (UInt32) middle[ 0 ] << " " << (UInt32) middle[ 1 ] << " " << (UInt32) middle[ 2 ] );
+                    ASSERT_TRUE( middle[ 0 ] > 100 && middle[ 1 ] < 60 && middle[ 2 ] < 60 );
+                    ASSERT_TRUE( PixelIs( pixels, 3, 3, 51, 102, 153, 3 ) );
+                    scene->Unload();
+                    ASSERT_TRUE( 0 == scene->GetTerrainCount() );
+
+                    CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_TERRAINS", "off" );
+                    ASSERT_TRUE( scene->Load( SceneTestGroup, "land/land.scene.json", problem ) && 0 == scene->GetTerrainCount() && scene->GetTerrainProblems().empty() );
+                    CORE::SetEnvOverride( "GUCEF_ASSETWORKBENCH_OGRENEXT_TERRAINS", "" );
+                    ASSERT_TRUE( capture.Capture( *backend, window, pixels ) );
+                    ASSERT_TRUE( PixelIs( pixels, 64, 64, 51, 102, 153, 3 ) );
+                }
+                backend->DestroyStage( madeStage );
+                UnloadPlugin( "ogrenextstagetest-json" );
+            }
+        }
+        ASSETWORKBENCHSTAGEOGRENEXT::UnregisterOgreNextStageBackend();
+        vfs.UnmountArchiveByName( ResourceTestArchive );
+        RemoveResourceTestDir();
+        if ( skipped )
+            GUCEF_TESTFW_SKIP( skipReason.C_String() );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
 static void
 TestSceneWithTheDocumentOfTheCooker( void )
 {GUCEF_TRACE;
@@ -5683,6 +5847,8 @@ PerformAssetWorkbenchStageOgreNextTests( void )
     TestMaterialPreviewOfDatablocks();
     TestScenesOfSceneFormat();
     TestSceneWithTheDocumentOfTheCooker();
+    TestTerrainOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
+    TestTerrainOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );
     TestSceneAndMaterialSwitches();
     TestScenesAndMaterialsOnRealWindow( "OpenGL", "OgreNextRenderSystem_GL3Plus" );
     TestScenesAndMaterialsOnRealWindow( "Vulkan", "OgreNextRenderSystem_Vulkan" );

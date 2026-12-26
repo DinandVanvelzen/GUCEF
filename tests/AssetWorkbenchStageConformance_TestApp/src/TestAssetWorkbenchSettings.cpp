@@ -531,13 +531,13 @@ TestSettingsInput( void )
         ASSERT_TRUE( layer.Open( "Input" ) );
 
         // F9, F10 and F11 of the layouts, F1 of the help, Ctrl+O and Ctrl+Shift+O of the dialogs, Ctrl+, of the settings, the key of the console, F12 and Ctrl+F12 of the
-        // photobooth, Ctrl+Z, Ctrl+Y and Ctrl+S of the rig edits, Ctrl+Shift+P of weight painting, Ctrl+M and Ctrl+J of the drawer
+        // photobooth, Ctrl+Z, Ctrl+Y and Ctrl+S of the rig edits, Ctrl+Shift+P of weight painting, Ctrl+M and Ctrl+J of the drawer, Ctrl+L, Ctrl+Shift+L and Ctrl+Shift+D of the assets for packs
         // a target without effects has no Effects mode: its two actions and its group are not listed
         CORE::CString unavailable;
         const bool withEffects = CWorkbenchCapabilityGate::IsWorkspaceAvailable( &GetTestBackend(), CEffectsWorkspace::WorkspaceId, unavailable );
-        ASSERT_TRUE( 17 + ( withEffects ? 28 : 26 ) == input->GetActionCount() );
+        ASSERT_TRUE( 20 + 12 + ( withEffects ? 28 : 26 ) == input->GetActionCount() );
         // the keys of the modes are a group each, in the map of the mode
-        ASSERT_TRUE( ( withEffects ? 6 : 5 ) == input->GetGroupCount() );
+        ASSERT_TRUE( ( withEffects ? 7 : 6 ) == input->GetGroupCount() );
         CORE::CString groupLines;
         const CORE::CString::StringVector listLines = input->GetListLines();
         for ( size_t i=0; i<listLines.size(); ++i )
@@ -705,7 +705,7 @@ TestConsoleAndCommands( void )
         layer.GetConsole()->SetSlideTimeInMs( 0 );
         CWorkbenchConsoleCommands* commands = layer.GetCommands();
         GUI::CDeveloperConsoleForm* console = layer.GetConsole();
-        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 36 == commands->GetCommandCount() );
+        ASSERT_TRUE( GUCEF_NULL != commands && GUCEF_NULL != console && 38 == commands->GetCommandCount() );
         ASSERT_TRUE( "help" == commands->GetCommandName( 0 ) && "open <path>" == commands->GetCommandUsage( 1 ) );
         fixture.TypeBackquote();
         ASSERT_TRUE( console->IsOpen() );
@@ -812,11 +812,11 @@ TestHelpAndTooltips( void )
         CORE::CString::StringVector problems;
         ASSERT_TRUE( help.Validate( problems ) );
         ASSERT_TRUE( problems.empty() );
-        ASSERT_TRUE( 12 == help.GetCatalogue().GetTopicCount() );
+        ASSERT_TRUE( 13 == help.GetCatalogue().GetTopicCount() );
         const CORE::CString topics[] = { CWorkbenchHelp::TopicOverview, CWorkbenchHelp::TopicOpening, CWorkbenchHelp::TopicViews, CWorkbenchHelp::TopicImporting,
                                          CWorkbenchHelp::TopicSettings, CWorkbenchHelp::TopicConsole, CWorkbenchHelp::TopicShortcuts, CWorkbenchHelp::TopicPhotobooth,
-                                         CWorkbenchHelp::TopicModes, CWorkbenchHelp::TopicCatalog, CWorkbenchHelp::TopicAnimator, CWorkbenchHelp::TopicRigging };
-        for ( UInt32 i=0; i<12; ++i )
+                                         CWorkbenchHelp::TopicModes, CWorkbenchHelp::TopicCatalog, CWorkbenchHelp::TopicAnimator, CWorkbenchHelp::TopicRigging, CWorkbenchHelp::TopicPackDesigner };
+        for ( UInt32 i=0; i<13; ++i )
         {
             GUI::CHelpDocument document;
             ASSERT_TRUE( help.GetSource()->GetTopic( topics[ i ], document ) && !document.brief.IsNULLOrEmpty() && !document.blocks.empty() );

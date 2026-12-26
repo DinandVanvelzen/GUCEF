@@ -77,6 +77,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CSourceModelReader
      */
     static bool Import( const CORE::CString& vfsPath, const CORE::CString& packId, CAssetLoadControl* control, ASSETCONVERTER::CAssetScene& scene, CORE::CString& importerName, CORE::CString& problem );
 
+    /** The name of the importer that Import() reads the file with; false with the reason when there is none */
+    static bool FindImporterName( const CORE::CString& vfsPath, CORE::CString& importerName, CORE::CString& problem );
+
     /** Imports the file and makes one mesh of it, for the cooker of the target; false with the reason, also when that cooker is not loaded */
     static bool Read( const CORE::CString& vfsPath, const CORE::CString& cookTarget, CAssetLoadControl* control, ASSETCONVERTER::CAssetScene& scene, CORE::CString& problem );
 

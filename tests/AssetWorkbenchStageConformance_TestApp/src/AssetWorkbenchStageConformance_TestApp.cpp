@@ -81,10 +81,12 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchSignIn.h"
 #include "TestAssetWorkbenchOpen.h"
 #include "TestAssetWorkbenchLoading.h"
+#include "TestAssetWorkbenchReduction.h"
 #include "TestAssetWorkbenchSettings.h"
 #include "TestAssetWorkbenchServerSettings.h"
 #include "TestAssetWorkbenchModes.h"
 #include "TestAssetWorkbenchLayout.h"
+#include "TestAssetWorkbenchPackDesigner.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -116,10 +118,12 @@ const CSuiteEntry g_suites[] =
     { "SIGNIN", PerformAssetWorkbenchSignInTests },
     { "OPEN", PerformAssetWorkbenchOpenTests },
     { "LOADING", PerformAssetWorkbenchLoadingTests },
+    { "REDUCTION", PerformAssetWorkbenchReductionTests },
     { "SETTINGS", PerformAssetWorkbenchSettingsTests },
     { "SERVERSETTINGS", PerformAssetWorkbenchServerSettingsTests },
     { "MODES", PerformAssetWorkbenchModeTests },
     { "LAYOUT", PerformAssetWorkbenchLayoutTests },
+    { "PACKDESIGNER", PerformAssetWorkbenchPackDesignerTests },
 };
 
 const UInt32 g_suiteCount = sizeof( g_suites ) / sizeof( g_suites[ 0 ] );

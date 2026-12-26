@@ -199,6 +199,11 @@
 #define ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H
 #endif /* ASSETWORKBENCHLIB_CWORKBENCHANIMATION_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#include "AssetWorkbenchLib_CWorkbenchReduction.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
 #include "AssetWorkbenchLib_CWorkbenchWeightPaint.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
@@ -257,6 +262,26 @@
 #include "AssetWorkbenchLib_CAssetHistoryForm.h"
 #define ASSETWORKBENCHLIB_CASSETHISTORYFORM_H
 #endif /* ASSETWORKBENCHLIB_CASSETHISTORYFORM_H ? */
+
+#ifndef GUCEF_ASSETSTORE_CASSETTOOLROOT_H
+#include "gucefASSETSTORE_CAssetToolRoot.h"
+#define GUCEF_ASSETSTORE_CASSETTOOLROOT_H
+#endif /* GUCEF_ASSETSTORE_CASSETTOOLROOT_H ? */
+
+#ifndef ASSETSTORECONVERTERHOOK_CPACKPROJECTHOOKOPERATIONS_H
+#include "AssetStoreConverterHook_CPackProjectHookOperations.h"
+#define ASSETSTORECONVERTERHOOK_CPACKPROJECTHOOKOPERATIONS_H
+#endif /* ASSETSTORECONVERTERHOOK_CPACKPROJECTHOOKOPERATIONS_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#include "AssetWorkbenchLib_CPackProjectSession.h"
+#define ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#endif /* ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPACKWORKSPACE_H
+#include "AssetWorkbenchLib_CPackWorkspace.h"
+#define ASSETWORKBENCHLIB_CPACKWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CPACKWORKSPACE_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHGLOBAL_H
 #include "AssetWorkbenchLib_CWorkbenchGlobal.h"
@@ -336,6 +361,7 @@ const char* const ActionRigAutoWeights = "RigAutoWeights";
 const char* const ActionRigPaint = "RigPaint";
 const char* const ActionRigHeatMap = "RigHeatMap";
 const char* const ActionRigExport = "RigExport";
+const char* const ActionReduceMesh = "ReduceMesh";
 
 const char* const ActionShowInTargetPrefix = "ShowInTarget:";
 const char* const ActionStartTargetPrefix = "StartTarget:";
@@ -469,7 +495,14 @@ const SMenuItem g_menuItemsBeforeTask[] =
     { "Edit/Redo   Ctrl+Y", "RigRedo", false },
     { "Edit/Save   Ctrl+S", "RigSave", false },
     { "Edit/-", "", false },
+    { "Edit/Reduce triangles...", "ReduceMesh", false },
+    { "Edit/-", "", false },
     { "Edit/Copy VFS path", "CopyVfsPath", false },
+    { "Edit/-", "", false },
+    { "Edit/Link to the pack item   Ctrl+L", "pack.asset.link", false },
+    { "Edit/Link to a pack item...   Ctrl+Shift+L", "pack.asset.linkto", false },
+    { "Edit/Add as new pack item", "pack.asset.add", false },
+    { "Edit/Save for a pack later   Ctrl+Shift+D", "pack.asset.save", false },
     { "View/Fold left   F9", "FoldLeftSide", false },
     { "View/Fold right   F10", "FoldRightSide", false },
     { "View/Focus view   F11", "PreviewLayout", false },
@@ -479,6 +512,7 @@ const SMenuItem g_menuItemsBeforeTask[] =
     { "View/Jobs   Ctrl+J", "Drawer:jobs", false },
     { "View/Changes", "Drawer:changes", false },
     { "View/Publish revision...", "Changes:publish", false },
+    { "View/Only assets in the pack project (on or off)", "pack.inproject", false },
     { "View/Developer console", "DeveloperConsole", false },
     { GUCEF_NULL, GUCEF_NULL, false }
 };
@@ -563,7 +597,10 @@ const CWorkbenchShell::TActionInfo g_actions[] =
     { "RigUndo", "Undo in the document of the mode (Animator: the clip; Rigging: the rig)", INPUT::KEYCODE_Z, INPUT::KEYMOD_CTRL },
     { "RigRedo", "Redo in the document of the mode (Animator: the clip; Rigging: the rig)", INPUT::KEYCODE_Y, INPUT::KEYMOD_CTRL },
     { "RigSave", "Save the document of the mode (Animator: the clip; Rigging: the rig edits)", INPUT::KEYCODE_S, INPUT::KEYMOD_CTRL },
-    { "RigPaint", "Paint skin weights (on or off)", INPUT::KEYCODE_P, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT }
+    { "RigPaint", "Paint skin weights (on or off)", INPUT::KEYCODE_P, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT },
+    { "pack.asset.link", "Link the asset to the pack item a source is looked for", INPUT::KEYCODE_L, INPUT::KEYMOD_CTRL },
+    { "pack.asset.linkto", "Link the asset to a pack item", INPUT::KEYCODE_L, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT },
+    { "pack.asset.save", "Save the asset for a pack later", INPUT::KEYCODE_D, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT }
 };
 
 /** The actions with a key of each mode, bound in the map of the mode (CWorkspace::GetShortcuts()); asked only while the mode is shown */
@@ -619,6 +656,22 @@ const CWorkbenchShell::TActionInfo g_effectsActions[] =
     { "effects.restart", "Play the effect from its start", INPUT::KEYCODE_HOME, 0 }
 };
 
+const CWorkbenchShell::TActionInfo g_packActions[] =
+{
+    { "pack.viewtable", "The items as a table", INPUT::KEYCODE_1, INPUT::KEYMOD_ALT },
+    { "pack.viewtree", "The items as the tree of the packs", INPUT::KEYCODE_2, INPUT::KEYMOD_ALT },
+    { "pack.viewflow", "The workflow of the item", INPUT::KEYCODE_3, INPUT::KEYMOD_ALT },
+    { "pack.viewconfiguration", "Pack configuration", INPUT::KEYCODE_4, INPUT::KEYMOD_ALT },
+    { "pack.viewtargets", "Targets and profiles", INPUT::KEYCODE_5, INPUT::KEYMOD_ALT },
+    { "pack.new", "New pack project", INPUT::KEYCODE_N, INPUT::KEYMOD_CTRL },
+    { "pack.additem", "Add an item", INPUT::KEYCODE_INSERT, 0 },
+    { "pack.findsource", "Find a source for the item", INPUT::KEYCODE_F, INPUT::KEYMOD_CTRL },
+    { "pack.filter", "Filter the items", INPUT::KEYCODE_F, INPUT::KEYMOD_CTRL | INPUT::KEYMOD_SHIFT },
+    { "pack.build", "Build: show the plan", INPUT::KEYCODE_F7, 0 },
+    { "pack.startbuild", "Start the build", INPUT::KEYCODE_F7, INPUT::KEYMOD_CTRL },
+    { "pack.replan", "Make the plan again", INPUT::KEYCODE_F5, 0 }
+};
+
 /** The action tables of the modes, by the id of the mode */
 struct SModeActions
 {
@@ -637,7 +690,8 @@ const SModeActions g_modeActions[] =
     { "photobooth", "Photobooth", g_photoboothActions, ASSETWORKBENCH_ACTION_COUNT( g_photoboothActions ) },
     { "animator", "Animator", g_animatorActions, ASSETWORKBENCH_ACTION_COUNT( g_animatorActions ) },
     { "rigging", "Rigging", g_riggingActions, ASSETWORKBENCH_ACTION_COUNT( g_riggingActions ) },
-    { "effects", "Effects", g_effectsActions, ASSETWORKBENCH_ACTION_COUNT( g_effectsActions ) }
+    { "effects", "Effects", g_effectsActions, ASSETWORKBENCH_ACTION_COUNT( g_effectsActions ) },
+    { "pack", "Pack Designer", g_packActions, ASSETWORKBENCH_ACTION_COUNT( g_packActions ) }
 };
 
 /** The help document of each mode, for the root of the mode (F1 where no part of it has a topic of its own) and Help, Help of this mode */
@@ -653,7 +707,8 @@ const SModeHelp g_modeHelp[] =
     { "import", "workbench.importing" },
     { "photobooth", "workbench.photobooth" },
     { "animator", "workbench.animator" },
-    { "rigging", "workbench.rigging" }
+    { "rigging", "workbench.rigging" },
+    { "pack", "workbench.packdesigner" }
 };
 
 const CORE::CString CWorkbenchShell::ActionSettings = "Settings";
@@ -779,6 +834,7 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter, CIWorkbenchStageBacken
     , m_chainForm( GUCEF_NULL )
     , m_animation( GUCEF_NULL )
     , m_weightPaint( GUCEF_NULL )
+    , m_reduction( GUCEF_NULL )
     , m_seenStructure( 0 )
     , m_viewportHost( GUCEF_NULL )
     , m_timelineHost( GUCEF_NULL )
@@ -803,6 +859,10 @@ CWorkbenchShell::CWorkbenchShell( CAssetMounter& mounter, CIWorkbenchStageBacken
     , m_riggingWorkspace( GUCEF_NULL )
     , m_animatorWorkspace( GUCEF_NULL )
     , m_effectsWorkspace( GUCEF_NULL )
+    , m_packSession( GUCEF_NULL )
+    , m_packWorkspace( GUCEF_NULL )
+    , m_packToolHook( GUCEF_NULL )
+    , m_packToolFolder()
     , m_extraItemActions()
     , m_jobsOverviewButton( GUCEF_NULL )
     , m_recentMenu( GUCEF_NULL )
@@ -1011,7 +1071,7 @@ CWorkbenchShell::BuildLayout( void )
     m_formHome->SetVisibility( false );
 
     // the workspaces: the Asset Catalog (Ctrl+1), Import and Conversion (Ctrl+2), Photobooth (Ctrl+3), Animator (Ctrl+4), Rigging (Ctrl+5),
-    // Effects (Ctrl+6).
+    // Effects (Ctrl+6), Pack Designer (Ctrl+7).
     // The window starts in the Catalog; the application switches to the mode of the last session (CWorkbenchApp)
     m_catalogWorkspace = GUCEF_NEW CCatalogWorkspace( *this );
     m_importWorkspace = GUCEF_NEW CImportWorkspace( *this );
@@ -1030,12 +1090,23 @@ CWorkbenchShell::BuildLayout( void )
         m_effectsWorkspace = GUCEF_NEW CEffectsWorkspace( *this );
     else
         GUCEF_SYSTEM_LOG( CORE::LOGLEVEL_NORMAL, "CWorkbenchShell: " << unavailable );
+    m_packSession = GUCEF_NEW CPackProjectSession();
+    m_packSession->SetMounter( &m_mounter );
+    m_packSession->SetJobServices( &m_activity, &m_jobRegistry );
+    m_packWorkspace = GUCEF_NEW CPackWorkspace( *this, *m_packSession );
+    if ( GUCEF_NULL == m_frame->GetBarHost() || !m_packWorkspace->BuildLinkBar( *m_context, *m_frame->GetBarHost() ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The bar of the pack designer cannot be built" );
+        return false;
+    }
+    if ( GUCEF_NULL != m_packs )
+        m_packs->SetPackProject( m_packSession, false );
     GUI::CWorkspaceManager& workspaces = m_frame->GetWorkspaces();
     TEventCallback workspaceChangedCallback( this, &CWorkbenchShell::OnWorkspaceChanged );
     SubscribeTo( &workspaces, GUI::CWorkspaceManager::WorkspaceChangedEvent, workspaceChangedCallback );
     if ( !workspaces.Add( *m_catalogWorkspace ) || !workspaces.Add( *m_importWorkspace ) || !workspaces.Add( *m_photoboothWorkspace ) ||
          ( GUCEF_NULL != m_animatorWorkspace && !workspaces.Add( *m_animatorWorkspace ) ) || ( GUCEF_NULL != m_riggingWorkspace && !workspaces.Add( *m_riggingWorkspace ) ) ||
-         ( GUCEF_NULL != m_effectsWorkspace && !workspaces.Add( *m_effectsWorkspace ) ) )
+         ( GUCEF_NULL != m_effectsWorkspace && !workspaces.Add( *m_effectsWorkspace ) ) || !workspaces.Add( *m_packWorkspace ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The workspaces of the workbench cannot be added" );
         return false;
@@ -1307,6 +1378,9 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_weightPaint = GUCEF_NEW CWorkbenchWeightPaint( *this );
     if ( !m_weightPaint->Build( *m_context, viewportHost, m_packCacheFolder ) )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The weight painting panels cannot be built" );
+    m_reduction = GUCEF_NEW CWorkbenchReduction( *this );
+    if ( !m_reduction->Build( *m_context, viewportHost, m_packCacheFolder ) )
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_IMPORTANT, "CWorkbenchShell: The form that reduces triangles cannot be built" );
     SetDefaultViewPreset( ASSETKIND_PARTICLE, CViewPresetTracker::GetPresetName( CViewPresetTracker::PRESET_FOUR_VIEWS ) );
 
     // the files of the computer are where the workbench starts, with the folder of the user as the first folder; the local and the remote VFS follow
@@ -1464,6 +1538,8 @@ CWorkbenchShell::Initialize( GUI::CGUIContext& context, CAssetCapture* capture, 
     m_rigSession.SetJobRegistry( &m_jobRegistry );
     if ( GUCEF_NULL != m_weightPaint )
         m_weightPaint->GetTool().SetJobRegistry( &m_jobRegistry );
+    if ( GUCEF_NULL != m_reduction )
+        m_reduction->SetJobRegistry( &m_jobRegistry );
     TEventCallback rigSessionCallback( this, &CWorkbenchShell::OnRigSessionEvent );
     SubscribeTo( &m_rigSession, CRigEditSession::LoadedEvent, rigSessionCallback );
     SubscribeTo( &m_rigSession, CRigEditSession::ChangedEvent, rigSessionCallback );
@@ -1576,9 +1652,23 @@ CWorkbenchShell::Shutdown( void )
     m_assetDetails = GUCEF_NULL;
     m_changeSet->SetService( GUCEF_NULL, CWorkbenchChangeSet::LocalServiceKey );
     m_changeSet->Close();
+    // the plan and the build of the pack project end while the store and the mounts are there
+    if ( GUCEF_NULL != m_packs )
+        m_packs->SetPackProject( GUCEF_NULL, false );
+    if ( GUCEF_NULL != m_packSession )
+    {
+        ASSETSTORECONVERTER::CPipelineConverterHook* hook = GUCEF_NULL == m_sources ? GUCEF_NULL : m_sources->GetPipelineHook();
+        if ( GUCEF_NULL != hook )
+            hook->GetPackProjectOperations().SetOpenProjects( GUCEF_NULL );
+        m_packToolHook = GUCEF_NULL;
+        m_packToolFolder.Clear();
+        m_packSession->Shutdown();
+    }
     m_loader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
     m_presenter->m_indexLoader.SetJobRegistry( GUCEF_NULL, CORE::CString::Empty );
     m_activity.Detach();
+    if ( GUCEF_NULL != m_reduction )
+        m_reduction->MoveHome();
     // the frame lets go of the workspace before the workspace goes
     if ( GUCEF_NULL != m_frame )
         m_frame->Shutdown();
@@ -1588,6 +1678,8 @@ CWorkbenchShell::Shutdown( void )
     GUCEF_DELETE m_riggingWorkspace; m_riggingWorkspace = GUCEF_NULL;
     GUCEF_DELETE m_animatorWorkspace; m_animatorWorkspace = GUCEF_NULL;
     GUCEF_DELETE m_effectsWorkspace; m_effectsWorkspace = GUCEF_NULL;
+    GUCEF_DELETE m_packWorkspace; m_packWorkspace = GUCEF_NULL;
+    GUCEF_DELETE m_packSession; m_packSession = GUCEF_NULL;
     m_extraItemActions.clear();
     if ( GUCEF_NULL != m_recentMenu && GUCEF_NULL != m_context )
         m_context->DestroyWidget( m_recentMenu );
@@ -1665,6 +1757,13 @@ CWorkbenchShell::Shutdown( void )
         m_weightPaint->Shutdown();
         GUCEF_DELETE m_weightPaint;
         m_weightPaint = GUCEF_NULL;
+    }
+    if ( GUCEF_NULL != m_reduction )
+    {
+        m_reduction->SetJobRegistry( GUCEF_NULL );
+        m_reduction->Shutdown();
+        GUCEF_DELETE m_reduction;
+        m_reduction = GUCEF_NULL;
     }
     m_jointEdit.Shutdown();
     // the player and its objects go before the scene of the stage (the animator of the model lets go of its target first)
@@ -2731,6 +2830,10 @@ CWorkbenchShell::InitializeSources( const CAssetSourcesSettings& settings )
         m_signIn = GUCEF_NULL;
     }
     InitializeStoreConnection( GUCEF_NULL != m_credentials ? &m_credentials->GetSessionStore() : GUCEF_NULL );
+    TEventCallback releasingCallback( this, &CWorkbenchShell::OnSourcesRemoteFilesReleasing );
+    SubscribeTo( m_sources, CAssetSourcesPane::RemoteFilesReleasingEvent, releasingCallback );
+    if ( GUCEF_NULL != m_credentials )
+        m_packSession->SetCredentialStore( &m_credentials->GetSessionStore() );
     AttachJobs();
     return opened;
 }
@@ -3209,6 +3312,8 @@ CImportWorkspace* CWorkbenchShell::GetImportWorkspace( void ) const { return m_i
 CRiggingWorkspace* CWorkbenchShell::GetRiggingWorkspace( void ) const { return m_riggingWorkspace; }
 CAnimatorWorkspace* CWorkbenchShell::GetAnimatorWorkspace( void ) const { return m_animatorWorkspace; }
 CEffectsWorkspace* CWorkbenchShell::GetEffectsWorkspace( void ) const { return m_effectsWorkspace; }
+CPackWorkspace* CWorkbenchShell::GetPackWorkspace( void ) const { return m_packWorkspace; }
+CPackProjectSession* CWorkbenchShell::GetPackProjectSession( void ) const { return m_packSession; }
 CIStageEffectPreview& CWorkbenchShell::GetEffectPreview( void ) { return *m_effects; }
 bool CWorkbenchShell::HasEffectPreview( void ) const { return GUCEF_NULL != m_effects; }
 CAudioPreview& CWorkbenchShell::GetAudioPreview( void ) { return m_audio; }
@@ -3328,6 +3433,78 @@ CWorkbenchShell::OpenEffect( const CORE::CString& vfsPath )
 }
 GUI::CWidget* CWorkbenchShell::GetRigBanner( void ) const { return m_rigBanner; }
 GUI::CWidget* CWorkbenchShell::GetChainFormHost( void ) const { return m_chainFormHost; }
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::OnSourcesRemoteFilesReleasing( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    // the next update gives the session what the page has by then
+    if ( GUCEF_NULL != m_packSession )
+        m_packSession->SetStore( ASSETSTORE::TAssetStoreServicePtr(), GUCEF_NULL );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
+CWorkbenchShell::GetSubjectAsset( void ) const
+{GUCEF_TRACE;
+
+    // the file that is selected in the browser while the mode shows it, else the asset that is open
+    bool isBrowserShown = GUCEF_NULL != m_browser && IsVfsRootName( m_browser->GetCurrentRootName() );
+    for ( const GUI::CWidget* widget = isBrowserShown ? m_browser->GetRootWidget() : GUCEF_NULL; GUCEF_NULL != widget && isBrowserShown; widget = widget->GetParentWidget() )
+        isBrowserShown = widget->IsVisible();
+    if ( isBrowserShown )
+    {
+        const GUI::CContentBrowserForm::TInt32Vector selection = m_browser->GetSelection();
+        if ( 1 == selection.size() && !m_browser->GetListedItem( (UInt32) selection[ 0 ] ).isDirectory )
+            return CAssetMounter::NormalizePath( m_browser->GetListedItem( (UInt32) selection[ 0 ] ).path );
+    }
+    return m_assetContext.GetShownPath();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::SyncPackProjectTools( void )
+{GUCEF_TRACE;
+
+    ASSETSTORECONVERTER::CPipelineConverterHook* hook = GUCEF_NULL == m_sources ? GUCEF_NULL : m_sources->GetPipelineHook();
+    ASSETSTORE::CAssetToolRoot root;
+    if ( !m_packSession->GetToolRoot( root ) )
+        root.vfsPath.Clear();
+    if ( static_cast< const void* >( hook ) == m_packToolHook && root.vfsPath == m_packToolFolder )
+        return;
+    m_packToolHook = hook;
+    m_packToolFolder = root.vfsPath;
+    if ( GUCEF_NULL == hook )
+        return;
+
+    ASSETSTORECONVERTER::CPipelineOperationSettings settings( hook->GetOperationSettings() );
+    for ( size_t r=settings.roots.size(); r>0; --r )
+        if ( CPackProjectSession::ToolRootId == settings.roots[ r-1 ].id )
+            settings.roots.erase( settings.roots.begin() + ( r-1 ) );
+    if ( !root.vfsPath.IsNULLOrEmpty() )
+        settings.roots.push_back( root );
+    hook->SetOperationSettings( settings );
+    hook->GetPackProjectOperations().SetOpenProjects( root.vfsPath.IsNULLOrEmpty() ? GUCEF_NULL : m_packSession );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchShell::RefreshPackMarks( bool relist )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == m_packs || GUCEF_NULL == m_packWorkspace )
+        return;
+    m_packs->SetPackProject( m_packSession, m_packWorkspace->IsOnlyInProject() );
+    if ( relist && GUCEF_NULL != m_browser )
+        m_browser->RefreshFilter();
+    m_packs->RefreshPackProjectMarks();
+    UpdatePackActions();
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -4755,6 +4932,9 @@ bool
 CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
 {GUCEF_TRACE;
 
+    if ( 0 == actionId.HasSubstr( CPackWorkspace::ActionPrefix, true ) )
+        return GUCEF_NULL != m_packWorkspace && m_packWorkspace->RunPackAction( actionId );
+    else
     if ( ActionFoldLeft == actionId )
         return FoldModePanels( "Left", -1 );
     else
@@ -4872,6 +5052,20 @@ CWorkbenchShell::ExecuteAction( const CORE::CString& actionId )
     else
     if ( ActionRigHeatMap == actionId )
         return GUCEF_NULL != m_weightPaint && m_weightPaint->ToggleHeatMap();
+    else
+    if ( ActionReduceMesh == actionId )
+    {
+        CORE::CString problem;
+        if ( GUCEF_NULL != m_reduction && m_reduction->IsFormShown() )
+        {
+            m_reduction->CloseForm();
+            return true;
+        }
+        if ( GUCEF_NULL != m_reduction && m_reduction->OpenForm( problem ) )
+            return true;
+        m_report->AddEntry( GUI::CReportViewForm::SEVERITY_WARNING, m_assetContext.GetShownPath(), "The triangles cannot be reduced here", problem );
+        return false;
+    }
     else
     if ( ActionRigExport == actionId )
         return GUCEF_NULL != m_weightPaint && m_weightPaint->ShowExportDialog();
@@ -5356,6 +5550,13 @@ CWorkbenchShell::ActivateMenuPath( const CORE::CString& path )
     if ( found.task && GUCEF_NULL != workspaces && workspaces->HandleAction( found.actionId ) )
         done = true;
     else
+    if ( ActionDocumentUndo == found.actionId || ActionDocumentRedo == found.actionId || ActionDocumentSave == found.actionId )
+    {
+        // as the keys of the document: the one of the mode that is shown, and that of the rig in a mode without one
+        GUI::CWorkspace* active = GUCEF_NULL != workspaces ? workspaces->GetActive() : GUCEF_NULL;
+        done = ( GUCEF_NULL != active && active->HandleAction( found.actionId ) ) || ( ( GUCEF_NULL == active || active->GetId() != CPackWorkspace::WorkspaceId ) && ExecuteAction( found.actionId ) );
+    }
+    else
         done = ExecuteAction( found.actionId );
     // what the items of the task menu can do follows what was done
     ShowMenuItems();
@@ -5703,6 +5904,11 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
         m_animation->PlaceForms( ( GUCEF_NULL != toolbar ? (Int32) toolbar->GetRect().height : 0 ) + 8 );
         m_animation->Update();
     }
+    if ( GUCEF_NULL != m_reduction )
+    {
+        GUI::CWidget* toolbar = GUCEF_NULL != m_viewport ? m_viewport->GetWidget( "Toolbar" ) : GUCEF_NULL;
+        m_reduction->Update( ( GUCEF_NULL != toolbar ? (Int32) toolbar->GetRect().height : 0 ) + 8 );
+    }
     m_presenter->m_indexLoader.Update();
     m_presenter->m_folderSummaryLoader.Update();
     m_presenter->m_presentationSummaryLoader.Update();
@@ -5733,6 +5939,16 @@ CWorkbenchShell::Update( UInt32 thumbnailBudgetInMs )
     m_presenter->m_scene.Update();
     if ( GUCEF_NULL != m_effectsWorkspace )
         m_effectsWorkspace->Update();
+    if ( GUCEF_NULL != m_packSession && GUCEF_NULL != m_packWorkspace )
+    {
+        m_packSession->SetStore( GUCEF_NULL != m_sources ? m_sources->GetServicePtr() : ASSETSTORE::TAssetStoreServicePtr(),
+                                 GUCEF_NULL != m_sources ? m_sources->GetRemoteFiles() : GUCEF_NULL );
+        m_packSession->Update();
+        SyncPackProjectTools();
+        m_packWorkspace->Update();
+        if ( GUCEF_NULL != m_frame && m_frame->IsBarVisible() != m_packWorkspace->IsLinkBarWanted() )
+            m_frame->SetBarVisible( !m_frame->IsBarVisible() );
+    }
     if ( GUCEF_NULL != m_handoff )
         m_handoff->Update();
     if ( GUCEF_NULL != m_packs )
@@ -6108,7 +6324,7 @@ GUI::CActivityService& CWorkbenchShell::GetActivityService( void ) { return m_ac
 GUI::CActivityIndicatorForm* CWorkbenchShell::GetActivityIndicator( void ) const { return GUCEF_NULL != m_frame && GUCEF_NULL != m_frame->GetStatusStrip() ? &m_frame->GetStatusStrip()->GetActivityIndicator() : GUCEF_NULL; }
 CAssetLoader& CWorkbenchShell::GetLoader( void ) { return m_loader; }
 bool CWorkbenchShell::IsOpening( void ) const { return m_loader.IsBusy() || m_presenter->m_presentationSummaryLoader.IsBusy(); }
-bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || IsRevealPending() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ); }
+bool CWorkbenchShell::IsBusy( void ) const { return IsOpening() || IsRevealPending() || m_rigSession.IsBusy() || ( GUCEF_NULL != m_animation && m_animation->IsBusy() ) || ( GUCEF_NULL != m_weightPaint && m_weightPaint->IsBusy() ) || ( GUCEF_NULL != m_reduction && m_reduction->IsBusy() ); }
 CWorkbenchAnimation* CWorkbenchShell::GetAnimation( void ) const { return m_animation; }
 CRigEditSession& CWorkbenchShell::GetRigEditSession( void ) { return m_rigSession; }
 TWorkbenchChangeSetPtr CWorkbenchShell::GetChangeSet( void ) const { return m_changeSet; }
@@ -6870,6 +7086,17 @@ CWorkbenchShell::UpdatePackActions( void )
             actions.push_back( GUI::CContextMenuItem::Separator() );
         actions.insert( actions.end(), m_extraItemActions.begin(), m_extraItemActions.end() );
     }
+    // what the pack designer does with an asset, in every workspace
+    if ( GUCEF_NULL != m_packWorkspace && IsVfsRootName( m_browser->GetCurrentRootName() ) )
+    {
+        const GUI::CContentBrowserForm::TInt32Vector selection = m_browser->GetSelection();
+        if ( !selection.empty() )
+        {
+            if ( !actions.empty() )
+                actions.push_back( GUI::CContextMenuItem::Separator() );
+            m_packWorkspace->GetAssetActions( !m_browser->GetListedItem( (UInt32) selection[ 0 ] ).isDirectory, actions );
+        }
+    }
     m_browser->SetItemActions( actions );
 }
 
@@ -6909,6 +7136,15 @@ CWorkbenchShell::OnBrowserItemAction( CORE::CNotifier* notifier, const CORE::CEv
     const CORE::CString::StringVector selected = m_browser->GetSelectedPaths();
     if ( selected.empty() )
         return;
+    if ( GUCEF_NULL != m_packWorkspace && 0 == action->GetData().HasSubstr( CPackWorkspace::ActionPrefix, true ) )
+    {
+        // several assets can be added or saved at once; a link has one
+        const CORE::CString actionId = action->GetData();
+        const bool isForAll = CPackWorkspace::ActionAssetAdd == actionId || CPackWorkspace::ActionAssetSave == actionId;
+        for ( size_t s=0; s<selected.size() && ( isForAll || 0 == s ); ++s )
+            m_packWorkspace->RunAssetAction( actionId, CAssetMounter::NormalizePath( selected[ s ] ) );
+        return;
+    }
     if ( ActionPackOpen == action->GetData() )
         ActivatePack( selected[ 0 ] );
     else
@@ -7360,6 +7596,9 @@ CWorkbenchShell::StartJointEdit( CRigEditSession::EMode mode )
         UpdateRigEditState();
         return false;
     }
+    // the edits are those of the model itself, not of a reduced copy of it
+    if ( GUCEF_NULL != m_reduction )
+        m_reduction->CloseForm();
     // the joints are posed by hand: what plays stops and the skeleton is back in its bind pose
     if ( m_model.GetAnimator().GetSelected() >= 0 && GUCEF_NULL != m_timeline )
         m_timeline->SelectClip( -1 );
@@ -7501,6 +7740,15 @@ CWorkbenchShell::StopWeightPaint( void )
 
     if ( GUCEF_NULL != m_weightPaint )
         m_weightPaint->Stop();
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchReduction*
+CWorkbenchShell::GetReduction( void ) const
+{GUCEF_TRACE;
+
+    return m_reduction;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -8196,6 +8444,8 @@ CWorkbenchShell::RequestQuit( void )
     }
     // the clip being authored: its answer calls ContinueQuit()
     if ( GUCEF_NULL != m_animation && m_animation->AskToSaveClip( CORE::CString::Empty, true ) )
+        return false;
+    if ( GUCEF_NULL != m_packWorkspace && m_packWorkspace->AskToSave( true ) )
         return false;
     return true;
 }

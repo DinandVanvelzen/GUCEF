@@ -62,6 +62,31 @@
 #define GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H
 #endif /* GUCEF_ASSETSTORE_ASSETSERVICEPAGES_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCANONICALJSON_H
+#include "AssetConverterLib_CCanonicalJson.h"
+#define ASSETCONVERTERLIB_CCANONICALJSON_H
+#endif /* ASSETCONVERTERLIB_CCANONICALJSON_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTOPERATIONS_H
+#include "AssetConverterLib_CPackProjectOperations.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTOPERATIONS_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTOPERATIONS_H ? */
+
+#ifndef ASSETCONVERTERLIB_CPACKPROJECTOPERATIONRESULT_H
+#include "AssetConverterLib_CPackProjectOperationResult.h"
+#define ASSETCONVERTERLIB_CPACKPROJECTOPERATIONRESULT_H
+#endif /* ASSETCONVERTERLIB_CPACKPROJECTOPERATIONRESULT_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#include "AssetWorkbenchLib_CPackProjectSession.h"
+#define ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#endif /* ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CPACKWORKSPACE_H
+#include "AssetWorkbenchLib_CPackWorkspace.h"
+#define ASSETWORKBENCHLIB_CPACKWORKSPACE_H
+#endif /* ASSETWORKBENCHLIB_CPACKWORKSPACE_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H
 #include "AssetWorkbenchLib_CRiggingWorkspace.h"
 #define ASSETWORKBENCHLIB_CRIGGINGWORKSPACE_H
@@ -122,6 +147,11 @@
 #include "gucefANIMATION_CProceduralClipGeneratorRegistry.h"
 #define GUCEF_ANIMATION_CPROCEDURALCLIPGENERATORREGISTRY_H
 #endif /* GUCEF_ANIMATION_CPROCEDURALCLIPGENERATORREGISTRY_H ? */
+
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#include "AssetWorkbenchLib_CWorkbenchReduction.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
 
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHWEIGHTPAINT_H
 #include "AssetWorkbenchLib_CWorkbenchWeightPaint.h"
@@ -618,7 +648,7 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
         { "harvest", "harvest [state | start | refresh | show | select <template id or index> | candidate <index, id or name> | preview | accept [<tag>,...] [source=<n>] [threshold=<0..1>] | reject | tags <tag>,... | reset]",
           "the clip harvest of the asset store service: tells the rig templates and the candidates of the selected one, starts the harvest job (Import and Conversion), reads the templates again, shows them (Animator, page Templates), selects a template or a candidate, "
           "plays the candidate on the representative model, or decides on it: accept (baked to role space into the clip library with the tags; a lower threshold accepts a proposed rig mapping that is less sure), reject, set its tags, or reset it to pending", &CWorkbenchConsoleCommands::CommandHarvest },
-        { "mode", "mode [<catalog | import | photobooth | animator | rigging> [<vfs path>] | back | forward | recent [<n>] | layout [reset | save <name> | apply <name> | list | lint [report]] | drawer [messages | jobs | changes | agent | off] | panel <left | right | bottom> [fold | unfold | toggle]]",
+        { "mode", "mode [<catalog | import | photobooth | animator | rigging | effects | pack> [<vfs path>] | back | forward | recent [<n>] | layout [reset | save <name> | apply <name> | list | lint [report]] | drawer [messages | jobs | changes | agent | off] | panel <left | right | bottom> [fold | unfold | toggle]]",
           "tells the mode that is shown, the modes, the asset that is open, the documents with edits that are not saved and the drawer; switches to a mode, with an asset (as the handoff: asks to import or reprocess what is not ready); goes back or forward; "
           "lists the recent assets or opens one; resets, keeps, applies or lists the layouts of the mode or runs its lint; opens the drawer on the page Messages, Jobs or Changes, or closes it; folds or unfolds the panels of the mode at a side", &CWorkbenchConsoleCommands::CommandMode },
         { "redo", "redo <reindex | reanalyse | reimport | reconvert | rethumbnail>", "does a step of the pack work again (the pack of the resource view, or the pack selected in the sources tab) as a job", &CWorkbenchConsoleCommands::CommandRedo },
@@ -656,9 +686,16 @@ CWorkbenchConsoleCommands::GetCommands( UInt32& count )
           "authors a clip: new or a copy, the settings, keys of the posed (rig edit pose) or named bones at the time of the time line, key selection on the time line, delete, move and ease keys, copy and paste a pose, mirror, events, undo, redo, save into the clip library, discard; "
           "lists the clips (clips), makes a draft clip of a procedural generator (generate) or of another clip (retarget), checks a clip for loop pops, joint limits, foot sliding and root drift (check); tab and tracks show the Animator mode with that tab or that filter of the key tracks",
           &CWorkbenchConsoleCommands::CommandAnim },
+        { "reduce", "reduce [<25% | 0.25 | triangles> [<largest deviation>] [foliage=auto|on|off] | original | reduced | save [<folder>] | keep | form | close]",
+          "makes a reduced copy of the model that is shown and shows it in its place (the model itself is not changed), switches between the original and the reduced model, saves the copy as glTF in a new folder "
+          "(in the cache of the workbench without a folder), keeps the reduction in the import settings of a store asset, opens or closes the form; without words it tells the triangle counts",
+          &CWorkbenchConsoleCommands::CommandReduce },
         { "source", "source [cooked | quicklook]", "tells which source the shown model, scene or pack comes from (the cooked Ogre output or the quick look) and what its cooked output is; cooked or quicklook switches the preference", &CWorkbenchConsoleCommands::CommandSource },
         { "convert-target", "convert-target [ogre | ogrenext]", "converts the shown model, scene or pack into the cooked output of a cook target as a job (the target of the main window without an argument), and shows that when it is done", &CWorkbenchConsoleCommands::CommandConvertTarget },
         { "ogre", "ogre [ogre | ogrenext]", "the same command as convert-target", &CWorkbenchConsoleCommands::CommandConvertTarget },
+        { "pack", "pack [open <file> | save | undo | redo | view <table | tree | flow> | find <item> | link <item> [<vfs path>] | run <operation> [<arguments as JSON>]]",
+          "the pack project that is open: tells its state; opens a project file of the disk or the VFS, saves it, undoes or redoes; shows a view of the Pack Designer; looks for the source of an item in the Catalog; "
+          "links the asset that is shown, or the one of the path, to an item; run carries out an operation of the pack projects (packproject_items_edit and the others) and writes its result as JSON", &CWorkbenchConsoleCommands::CommandPack },
         { "server", "server [settings [open] | set <key> <value> | reset <key>]", "the run-time settings of the remote asset store service the workbench is connected to: lists them (open: their page), changes one, or puts one back to the value of the site settings of the server", &CWorkbenchConsoleCommands::CommandServer }
     };
     count = (UInt32) ( sizeof( commands ) / sizeof( commands[ 0 ] ) );
@@ -676,6 +713,7 @@ CWorkbenchConsoleCommands::CWorkbenchConsoleCommands( CWorkbenchShell& shell, GU
     , m_followingPacks( false )
     , m_followingScans( false )
     , m_printSettings( false )
+    , m_packOperation( 0 )
     , m_photoStarted( false )
     , m_followingChanges( false )
     , m_publishStarted( false )
@@ -1774,6 +1812,175 @@ CWorkbenchConsoleCommands::CommandBulk( const CORE::CString& argument )
 /*-------------------------------------------------------------------------*/
 
 bool
+CWorkbenchConsoleCommands::CommandPack( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CPackWorkspace* workspace = m_shell.GetPackWorkspace();
+    CPackProjectSession* session = m_shell.GetPackProjectSession();
+    if ( GUCEF_NULL == workspace || GUCEF_NULL == session || GUCEF_NULL == m_shell.GetFrame() )
+    {
+        m_console.AppendLine( "The Pack Designer is not there yet" );
+        return false;
+    }
+    const CORE::CString text = argument.Trim( true ).Trim( false );
+    const CORE::CString verb = text.SubstrToChar( ' ', true ).Lowercase();
+    const CORE::CString rest = text.Length() > verb.Length() ? text.SubstrFromRange( verb.Length() + 1, text.Length() ).Trim( true ) : CORE::CString::Empty;
+    if ( verb.IsNULLOrEmpty() )
+    {
+        if ( !session->IsOpen() )
+        {
+            m_console.AppendLine( "No pack project is open; " + CORE::UInt32ToString( (UInt32) session->GetUserTray().size() ) + " assets are saved for later" );
+            return true;
+        }
+        CORE::CString::StringVector openItems;
+        session->GetOpenItems( openItems );
+        m_console.AppendLine( "Pack project: " + session->GetProject().GetName() + " (" + ( session->GetProjectDiskPath().IsNULLOrEmpty() ? session->GetProjectPath() : session->GetProjectDiskPath() ) + ")" +
+                              ( session->IsModified() ? ", changes are not saved" : "" ) );
+        m_console.AppendLine( CORE::UInt32ToString( (UInt32) session->GetProject().GetItems().size() ) + " items, " + CORE::UInt32ToString( (UInt32) openItems.size() ) + " without a source" +
+                              ( session->GetLookingFor().IsNULLOrEmpty() ? CORE::CString::Empty : ", a source is looked for: " + session->GetLookingFor() ) );
+        return true;
+    }
+    if ( "open" == verb && !rest.IsNULLOrEmpty() )
+    {
+        // changes that are not saved are never dropped by a command
+        if ( session->IsModified() )
+        {
+            m_console.AppendLine( "The open pack project has changes that are not saved: pack save, or close it in the Pack Designer" );
+            return false;
+        }
+        if ( !workspace->OpenProject( rest, CORE::FileExists( rest ) ) )
+        {
+            m_console.AppendLine( "The pack project " + rest + " cannot be opened" );
+            return false;
+        }
+        m_console.AppendLine( "Opened " + session->GetProject().GetName() );
+        return m_shell.GetFrame()->GetWorkspaces().SwitchTo( CPackWorkspace::WorkspaceId );
+    }
+    if ( "run" == verb && !rest.IsNULLOrEmpty() )
+    {
+        const CORE::CString operation = rest.SubstrToChar( ' ', true );
+        return RunPackOperation( operation, rest.Length() > operation.Length() ? rest.SubstrFromRange( operation.Length() + 1, rest.Length() ).Trim( true ) : CORE::CString::Empty );
+    }
+    if ( !session->IsOpen() )
+    {
+        m_console.AppendLine( "No pack project is open" );
+        return false;
+    }
+    if ( "save" == verb )
+    {
+        const bool isSaved = workspace->SaveProject();
+        m_console.AppendLine( isSaved ? "The pack project is saved" : "The pack project is not saved, the report says why" );
+        return isSaved;
+    }
+    if ( "undo" == verb || "redo" == verb )
+    {
+        const bool isUndo = "undo" == verb;
+        const CORE::CString change = isUndo ? session->GetUndoText() : session->GetRedoText();
+        const bool isDone = isUndo ? session->Undo() : session->Redo();
+        m_console.AppendLine( isDone ? ( isUndo ? "Undone: " : "Redone: " ) + change : CORE::CString( isUndo ? "There is nothing to undo" : "There is nothing to redo" ) );
+        return isDone;
+    }
+    if ( "view" == verb )
+    {
+        const CORE::CString view = rest.Lowercase();
+        const CORE::CString action = "table" == view ? CPackWorkspace::ActionViewTable : "tree" == view ? CPackWorkspace::ActionViewTree :
+                                     "flow" == view ? CPackWorkspace::ActionViewFlow : CORE::CString::Empty;
+        if ( !action.IsNULLOrEmpty() )
+            return m_shell.GetFrame()->GetWorkspaces().SwitchTo( CPackWorkspace::WorkspaceId ) && workspace->RunPackAction( action );
+    }
+    if ( ( "find" == verb || "link" == verb ) && !rest.IsNULLOrEmpty() )
+    {
+        const CORE::CString itemId = "find" == verb ? rest : rest.SubstrToChar( ' ', true );
+        if ( GUCEF_NULL == session->GetProject().FindItem( itemId ) )
+        {
+            m_console.AppendLine( "The pack project has no item " + itemId );
+            return false;
+        }
+        if ( "find" == verb )
+        {
+            workspace->SelectItem( itemId );
+            session->SetLookingFor( itemId );
+            return workspace->RunPackAction( CPackWorkspace::ActionFindSource );
+        }
+        const CORE::CString path = rest.Length() > itemId.Length() ? rest.SubstrFromRange( itemId.Length() + 1, rest.Length() ).Trim( true ) : m_shell.GetSubjectAsset();
+        CORE::CString message;
+        const bool isStarted = !path.IsNULLOrEmpty() && session->LinkShownAsset( path, itemId, message );
+        m_console.AppendLine( path.IsNULLOrEmpty() ? CORE::CString( "Select or open an asset first" ) : isStarted ? "Linking " + path + " to " + itemId : message );
+        return isStarted;
+    }
+    m_console.AppendLine( "pack [open <file> | save | undo | redo | view <table | tree | flow> | find <item> | link <item> [<vfs path>] | run <operation> [<arguments as JSON>]]" );
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::RunPackOperation( const CORE::CString& operation, const CORE::CString& argumentsText )
+{GUCEF_TRACE;
+
+    CPackProjectSession* session = m_shell.GetPackProjectSession();
+    CORE::CDataNode arguments( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+    CORE::CString problem;
+    if ( !argumentsText.IsNULLOrEmpty() && !ASSETCONVERTER::CCanonicalJson::Parse( argumentsText, arguments ) )
+    {
+        m_console.AppendLine( "The arguments are not JSON: " + argumentsText );
+        return false;
+    }
+    if ( ASSETCONVERTER::CPackProjectOperations::Build == operation )
+    {
+        const bool isStarted = session->BeginBuild( arguments, problem );
+        m_console.AppendLine( isStarted ? CORE::CString( "The build is started as a job" ) : problem );
+        return isStarted;
+    }
+    if ( session->IsOpen() && CPackProjectSession::NeedsSources( operation, arguments ) )
+    {
+        if ( 0 != m_packOperation )
+        {
+            m_console.AppendLine( "The operation that was started before still runs" );
+            return false;
+        }
+        TEventCallback finished( this, &CWorkbenchConsoleCommands::OnPackOperationFinished );
+        SubscribeTo( session, CPackProjectSession::OperationFinishedEvent, finished );
+        m_packOperation = session->BeginOperation( operation, arguments, CPackProjectSession::AuthorUser );
+        if ( 0 != m_packOperation )
+            m_console.AppendLine( "Started, the result follows" );
+        return 0 != m_packOperation;
+    }
+    ASSETCONVERTER::CPackProjectOperationResult result;
+    session->RunOperation( operation, arguments, CPackProjectSession::AuthorUser, result );
+    return PrintPackResult( result );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::PrintPackResult( const ASSETCONVERTER::CPackProjectOperationResult& result )
+{GUCEF_TRACE;
+
+    CORE::CDataNode document( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+    if ( result.Serialize( document ) )
+        m_console.AppendLine( ASSETCONVERTER::CCanonicalJson::ToJson( document ) );
+    else
+        m_console.AppendLine( result.IsSuccess() ? CORE::CString( "Done" ) : result.GetCode() + ": " + result.GetMessage() );
+    return result.IsSuccess();
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchConsoleCommands::OnPackOperationFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData )
+{GUCEF_TRACE;
+
+    const CORE::TCloneableUInt32* id = static_cast< const CORE::TCloneableUInt32* >( eventData );
+    if ( GUCEF_NULL == id || 0 == m_packOperation || id->GetData() != m_packOperation || GUCEF_NULL == m_shell.GetPackProjectSession() )
+        return;
+    m_packOperation = 0;
+    PrintPackResult( m_shell.GetPackProjectSession()->GetLastResult() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CWorkbenchConsoleCommands::CommandMode( const CORE::CString& argument )
 {GUCEF_TRACE;
 
@@ -2357,6 +2564,73 @@ CWorkbenchConsoleCommands::CommandThumbnails( const CORE::CString& argument )
         m_shell.SetAutomaticThumbnailsEnabled( argument.Equals( "on", false ) );
     m_console.AppendLine( CORE::CString( "Automatic thumbnails are " ) + ( m_shell.GetAutoThumbnails().IsEnabled() ? "on" : "off" ) + ", " + CORE::UInt32ToString( m_shell.GetAutoThumbnails().GetCount() ) + " are kept" );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchConsoleCommands::CommandReduce( const CORE::CString& argument )
+{GUCEF_TRACE;
+
+    CWorkbenchReduction* reduction = m_shell.GetReduction();
+    if ( GUCEF_NULL == reduction )
+        return false;
+    const CORE::CString::StringVector words = argument.ParseElements( ' ', false );
+    const CORE::CString verb = words.empty() ? CORE::CString::Empty : words[ 0 ].Lowercase();
+    CORE::CString problem;
+    CORE::CString line;
+    bool done = true;
+    if ( verb.IsNULLOrEmpty() )
+        line = reduction->IsBusy() ? CORE::CString( "A reduction is under way" ) : ( reduction->GetProblem().IsNULLOrEmpty() ? reduction->GetReport() : reduction->GetProblem() );
+    else
+    if ( "original" == verb || "reduced" == verb )
+    {
+        done = reduction->ShowReduced( "reduced" == verb, problem );
+        line = reduction->GetReport();
+    }
+    else
+    if ( "save" == verb )
+    {
+        // a folder may have spaces in its name
+        const CORE::CString folder = words.size() > 1 ? argument.CutChars( 4, true ).Trim( true ).Trim( false ) : reduction->GetDefaultSaveFolder();
+        done = reduction->SaveCopy( folder, problem );
+        line = "The reduced model is saved in a new folder of " + folder;
+    }
+    else
+    if ( "keep" == verb )
+    {
+        done = reduction->KeepForAsset( problem );
+        line = "The reduction is in the import settings of the asset: publish the changes, then convert it again";
+    }
+    else
+    if ( "form" == verb )
+    {
+        done = reduction->OpenForm( problem );
+        line = "The form is open";
+    }
+    else
+    if ( "close" == verb )
+    {
+        reduction->CloseForm();
+        line = "The original is shown";
+    }
+    else
+    {
+        CORE::CString foliage;
+        CORE::CString deviation;
+        for ( size_t w=1; w<words.size(); ++w )
+        {
+            if ( 0 == words[ w ].Lowercase().HasSubstr( "foliage=", true ) )
+                foliage = words[ w ].Lowercase().CutChars( 8, true );
+            else
+                deviation = words[ w ];
+        }
+        CORE::CDataNode settings;
+        done = CWorkbenchReduction::MakeSettings( verb, deviation, foliage, settings, problem ) && reduction->Reduce( settings, problem );
+        line = "The reduction started: reduce tells the counts when it is done";
+    }
+    m_console.AppendLine( done ? line : problem );
+    return done;
 }
 
 /*-------------------------------------------------------------------------*/

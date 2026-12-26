@@ -72,6 +72,11 @@
 #define ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CASSETTYPERESOLVER_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#include "AssetWorkbenchLib_CPackProjectSession.h"
+#define ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#endif /* ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H ? */
+
 #include "AssetWorkbenchLib_CWorkbenchPackDecorator.h"
 
 /*-------------------------------------------------------------------------//
@@ -216,6 +221,8 @@ CWorkbenchPackDecorator::CWorkbenchPackDecorator( VFS::CVFS& vfs )
     , m_folderPacks()
     , m_packQueries( 0 )
     , m_packSetRevision( 0 )
+    , m_packProject( GUCEF_NULL )
+    , m_onlyInProject( false )
     , m_modelLifetimeInMs( ModelStateLifetimeInMs )
     , m_entries()
     , m_operations()
@@ -1601,6 +1608,52 @@ CWorkbenchPackDecorator::DecorateItems( const CORE::CString& folderPath, TDecora
         item.badgeText = GetPackBadgeText( info.state );
         item.statusText = GetPackTooltip( info.state, info.remote );
     }
+    if ( GUCEF_NULL == m_packProject )
+        return;
+
+    // what the open pack project has: the label of a file that has no trouble of its own, and always its tooltip
+    for ( size_t i=0; i<items.size(); ++i )
+    {
+        TDecoratedItem& item = items[ i ];
+        const CPackProjectSession::EAssetMark mark = item.isDirectory ? CPackProjectSession::ASSETMARK_NONE : m_packProject->GetAssetMark( item.path );
+        if ( CPackProjectSession::ASSETMARK_NONE == mark )
+            continue;
+        const CORE::CString text = CPackProjectSession::ASSETMARK_LINKED == mark ? "In project" : "Saved";
+        if ( 0 == ( item.flags & ( ITEMFLAG_BUSY | ITEMFLAG_ERROR ) ) )
+            item.badgeText = text;
+        item.statusText = ( CPackProjectSession::ASSETMARK_LINKED == mark ? "Used by the open pack project" : "Saved for later in the pack designer" ) +
+                          ( item.statusText.IsNULLOrEmpty() ? CORE::CString() : "\n" + item.statusText );
+        if ( item.badgeIconName.IsNULLOrEmpty() )
+            item.badgeIconName = BadgeCheck;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchPackDecorator::SetPackProject( const CPackProjectSession* session, bool onlyInProject )
+{GUCEF_TRACE;
+
+    m_packProject = session;
+    m_onlyInProject = onlyInProject;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchPackDecorator::RefreshPackProjectMarks( void )
+{GUCEF_TRACE;
+
+    NotifyObservers( ItemsChangedEvent );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CWorkbenchPackDecorator::IsItemListed( const CORE::CString& path ) const
+{GUCEF_TRACE;
+
+    return !m_onlyInProject || GUCEF_NULL == m_packProject || !m_packProject->IsOpen() || CPackProjectSession::ASSETMARK_LINKED == m_packProject->GetAssetMark( path );
 }
 
 /*-------------------------------------------------------------------------*/

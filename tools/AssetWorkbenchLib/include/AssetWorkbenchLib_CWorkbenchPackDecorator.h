@@ -126,6 +126,8 @@ namespace ASSETWORKBENCH {
  *  (ItemsChangedEvent). An answer is kept per path and revision of the file, until the VFS says the file changed or the operation
  *  on the model ends (Invalidate()). A model that is not in a pack has no badge.
  */
+class CPackProjectSession;
+
 class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIContentItemDecorator
 {
     public:
@@ -333,6 +335,14 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
 
     virtual void DecorateItems( const CORE::CString& folderPath, TDecoratedItemVector& items ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The open pack project, whose assets are marked (not owned, NULL for none); 'onlyInProject' lists no other files */
+    void SetPackProject( const CPackProjectSession* session, bool onlyInProject );
+
+    /** The marks of the pack project changed: the rows ask again */
+    void RefreshPackProjectMarks( void );
+
+    virtual bool IsItemListed( const CORE::CString& path ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual CORE::CString GetSegmentIconName( const CORE::CString& folderPath, const CORE::CString& segmentPath ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
@@ -455,6 +465,8 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchPackDecorator : public GUI::CIConte
     TFolderPackMap m_folderPacks;
     UInt32 m_packQueries;
     UInt32 m_packSetRevision;
+    const CPackProjectSession* m_packProject;
+    bool m_onlyInProject;
     UInt32 m_modelLifetimeInMs;
     TEntryMap m_entries;
     TOperationMap m_operations;

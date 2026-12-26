@@ -21,6 +21,21 @@
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="AssetWorkbenchLib" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVECTORGFX" />
+            <!-- loaded at run time: named here too, so that building the test builds them -->
+            <Dependency Name="dstorepluginJSONPARSER" />
+            <Dependency Name="tablecodecpluginPARQUET" />
+            <Dependency Name="dbpluginVFSTABLES" />
+            <Dependency Name="fontpluginFREETYPE" />
+            <Dependency Name="codecspluginZLIB" />
+            <Dependency Name="codecspluginMONOCYPHER" />
+            <Dependency Name="vfspluginISO9660" />
+            <Dependency Name="vfspluginLIBARCHIVE" />
+            <Dependency Name="vfspluginZIP" />
+            <Dependency Name="vfspluginUNITYPACKAGE" />
+            <Dependency Name="vfspluginDRN" />
+            <Dependency Name="codecspluginZSTD" />
+            <Dependency Name="vfspluginGUPPACK" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -40,6 +55,7 @@
             <Dependency Name="AssetStoreConverterHook" />
             <Dependency Name="AssetWorkbenchLib" />
             <Dependency Name="gucefAUDIO" />
+            <Dependency Name="gucefVECTORGFX" />
         </Linker>
         <Preprocessor>
             <Define String="ASSETWORKBENCHLIB_TESTAPP_BUILD_MODULE" />
@@ -57,6 +73,8 @@
             <RuntimeDependency Name="vfspluginZIP" />
             <RuntimeDependency Name="vfspluginUNITYPACKAGE" />
             <RuntimeDependency Name="vfspluginDRN" />
+            <RuntimeDependency Name="codecspluginZSTD" />
+            <RuntimeDependency Name="vfspluginGUPPACK" />
         </RuntimeDependencies>
     </Module>
 </ModuleInfoEntry>

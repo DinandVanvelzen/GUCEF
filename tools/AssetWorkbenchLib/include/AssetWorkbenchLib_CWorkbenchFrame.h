@@ -136,6 +136,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchFrame : public CORE::CObservingNoti
         DrawerPercent = 30      ,   /**< the part of the height below the top bar the open drawer takes */
         DrawerMinHeight = 240   ,   /**< but at least this, so the lists of its pages show some rows in a low window */
         DeckMinHeight = 200     ,   /**< and the workspace keeps at least this */
+        BarHeight = 30          ,   /**< the height of the bar between the top bar and the workspaces */
         DrawerCloseWidth = 80       /**< the room of Close at the right of the tabs of the drawer */
     };
 
@@ -165,6 +166,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchFrame : public CORE::CObservingNoti
 
     /** The panel of a page of the drawer: where the application builds its content */
     GUI::CWidget* GetDrawerPageHost( TDrawerPage page ) const;
+
+    /** The bar between the top bar and the workspaces: where the application builds what every workspace shows for a while */
+    GUI::CWidget* GetBarHost( void ) const;
+    /** It takes room only while it is shown; hidden after Build() */
+    void SetBarVisible( bool isVisible );
+    bool IsBarVisible( void ) const;
 
     GUI::CWorkspaceManager& GetWorkspaces( void );
     GUI::CWorkspaceSwitcherForm* GetSwitcher( void ) const;
@@ -233,6 +240,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchFrame : public CORE::CObservingNoti
     GUI::CWidget* m_menuBar;
     GUI::CWidget* m_switcherHost;
     GUI::CWidget* m_assetChip;
+    GUI::CWidget* m_bar;
     GUI::CWidget* m_deck;
     GUI::CWidget* m_drawer;
     GUI::CTabControl* m_drawerTabs;
@@ -245,6 +253,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchFrame : public CORE::CObservingNoti
     CORE::CString m_assetText;
     TDrawerPage m_drawerPage;
     bool m_drawerOpen;
+    bool m_barVisible;
     bool m_syncingTabs;
     UInt32 m_topBarHeight;
     UInt32 m_stripHeight;

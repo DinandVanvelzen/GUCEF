@@ -528,7 +528,7 @@ TestCapabilityGateTools( void )
             ASSERT_TRUE( CORE::CString( "the tool " ) + posing[ i ] + " is not available for target ogrenext: it lacks poseEditing" == message );
         }
         // the tools that read or that need no stage capability
-        const char* const open[] = { "session_info", "asset_open", "mode_set", "selection_get", "selection_set", "view_capture", "rig_inspect", "rig_check", "rig_mapping_get", "changes_list", "clip_search", "clip_generate", "clip_retarget", "clip_check", "clip_save" };
+        const char* const open[] = { "session_info", "asset_open", "mode_set", "mesh_reduce", "selection_get", "selection_set", "view_capture", "rig_inspect", "rig_check", "rig_mapping_get", "changes_list", "clip_search", "clip_generate", "clip_retarget", "clip_check", "clip_save" };
         for ( UInt32 i=0; i<sizeof( open ) / sizeof( open[ 0 ] ); ++i )
         {
             ASSERT_TRUE( CWorkbenchCapabilityGate::CheckToolCall( &ogreNext, &registry, open[ i ], noArguments, message ) && message.IsNULLOrEmpty() );

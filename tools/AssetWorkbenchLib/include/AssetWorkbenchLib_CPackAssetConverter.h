@@ -82,6 +82,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
         bool force;                     /**< convert and cook again, also what the cache entry says is current */
         bool mergeStatic;               /**< merge the static geometry of the scene by material for the preview (CPackPreviewPostProcessor, merging form): the scene of a pack with thousands of meshes */
         bool staticPreview;             /**< drop the rig and the levels of detail (CPackPreviewPostProcessor): the portrait of a character */
+        CORE::CDataNode simplify;       /**< the settings of the "SimplifyMeshes" post-processor (ASSETCONVERTER::CMeshSimplifySettings); without attributes the triangles stay */
         SRequest( void );
     };
 
@@ -99,6 +100,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
         CORE::CString::StringVector cookedTargets;      /**< the cook targets whose cooked output is in the cache folder after the request: cooked now or found current */
         CORE::CString::StringVector cookedScenes;       /**< the VFS path of the cooked scene of each of 'cookedTargets', in the same order; 'mainFile' is the one of the cook target of the request */
         CORE::CString::StringVector skippedTargets;     /**< "<target>: <reason>" of each listed target that was not cooked */
+        CORE::CString::StringVector reductions;         /**< "<mesh>: <numbers>" per mesh, what the "SimplifyMeshes" post-processor did; empty for a cache hit */
         SResult( void );
     };
 
@@ -125,6 +127,13 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CPackAssetConverter
 
     /** Converts; on any thread, between Mount() and Unmount(). Stops early when the control says it is cancelled */
     static bool Convert( const SRequest& request, SResult& result, const CAssetLoadControl* control );
+
+    /**
+     *  Copies the glTF of a conversion with its buffer and textures into a folder of the VFS that can be written, on any thread. The files that
+     *  describe the conversion stay behind.
+     *  @param copied receives the files relative to the folder, the glTF first
+     */
+    static bool CopyModel( const SRequest& request, const CORE::CString& destinationVfsFolder, CORE::CString::StringVector& copied, CORE::CString& problem );
 
     private:
 

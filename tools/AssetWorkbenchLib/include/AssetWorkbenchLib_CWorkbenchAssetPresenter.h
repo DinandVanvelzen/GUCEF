@@ -89,6 +89,17 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
      */
     CORE::CFutureResult OpenAssetAsync( const CORE::CString& vfsPath );
 
+    /**
+     *  Shows another file of the model that is shown in its place: a changed copy of it, with the camera as it is; the asset that is
+     *  shown stays the model. 'sourceText' is what the inspector says of it. An empty path shows the model itself again. False when the file cannot be
+     *  shown: the model itself is shown then, when it still can be. 'scene' is what CSourceModelReader::Read() gives for the file that is to be
+     *  shown, or NULL: it is used on a backend that shows source models that way, instead of reading the file here
+     */
+    bool ShowModelVariant( const CORE::CString& vfsPath, const CORE::CString& sourceText, const ASSETCONVERTER::CAssetScene* scene = GUCEF_NULL );
+
+    /** Whether the shown model came from its cooked output */
+    bool IsCookedShown( void ) const;
+
     /** Ends the asset that is being opened: nothing of it is shown, the previous asset stays */
     void CancelOpening( void );
 
@@ -360,6 +371,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAssetPresenter : public CORE::CObse
     ASSETCONVERTER::CPackIndexRunResult m_lastIndexResult;
     CORE::CString m_resourceStartPath;
     CORE::CString m_sourceText;
+    CORE::CString m_ownSourceText;                  /**< the source text of the model itself while a variant of it is shown */
+    bool m_showsVariant;
+    bool m_shownIsCooked;                           /**< the shown model came from its cooked output */
     CCookedOutputResolver::SCookedOutput m_cooked;
     bool m_hasCooked;
     CORE::CString m_cookedFor;

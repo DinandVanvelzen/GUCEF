@@ -148,7 +148,7 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
 
     virtual bool GetSingleSkinnedMesh( CORE::CString& meshName ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** A SceneFormat scene has no terrains: zero */
+    /** The terrains that nodes of the scene name and OgreNextPlugin_GucefTerrain has made */
     virtual UInt32 GetTerrainCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool IsTerrainOnMeshPath( UInt32 index ) const GUCEF_VIRTUAL_OVERRIDE;
@@ -220,7 +220,6 @@ class ASSETWORKBENCHSTAGEOGRENEXT_PUBLIC_CPP COgreNextStageScene : public ASSETW
     ASSETWORKBENCH::CStageSceneTree m_tree;         /**< what GetTree() answers */
     CORE::CString::StringVector m_meshNames;        /**< the meshes of the items, taken out of the mesh manager with the scene */
     CORE::CString m_importerGroup;                  /**< the resource group of the importer for this scene, empty while nothing is loaded */
-    CORE::CString::StringVector m_noProblems;
     PLUGINGLUE::OGRENEXT::COgreNextSceneBinder m_binder;    /**< what the document beside the scene and the files that it names add to it */
     bool m_visible;
     bool m_highlighted;                     /**< the line set "Selection" draws a box */

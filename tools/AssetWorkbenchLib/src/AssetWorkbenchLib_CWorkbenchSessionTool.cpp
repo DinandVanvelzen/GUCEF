@@ -60,6 +60,11 @@
 #define GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H
 #endif /* GUCEF_ASSETSTORE_CPACKSTORAGELAYOUT_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#include "AssetWorkbenchLib_CWorkbenchReduction.h"
+#define ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H
+#endif /* ASSETWORKBENCHLIB_CWORKBENCHREDUCTION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
 #include "AssetWorkbenchLib_CWorkbenchShell.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
@@ -417,7 +422,7 @@ bool
 CWorkbenchSessionTool::RunsAsJob( const CORE::CDataNode& arguments ) const
 {GUCEF_TRACE;
 
-    return "asset_open" == m_name;
+    return "asset_open" == m_name || "mesh_reduce" == m_name;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -436,6 +441,16 @@ CWorkbenchSessionTool::Validate( const CORE::CDataNode& arguments, CORE::CString
             problem = "Give storeAssetId, or storePackId with assetPath";
             return false;
         }
+    }
+    if ( "mesh_reduce" == m_name && HasArgument( arguments, "triangles" ) && HasArgument( arguments, "ratio" ) )
+    {
+        problem = "Give triangles or ratio, not both";
+        return false;
+    }
+    if ( "mesh_reduce" == m_name && HasArgument( arguments, "foliage" ) && !HasArgument( arguments, "triangles" ) && !HasArgument( arguments, "ratio" ) && !HasArgument( arguments, "maxDeviation" ) )
+    {
+        problem = "foliage needs triangles, ratio or maxDeviation";
+        return false;
     }
     if ( "view_capture" == m_name && HasArgument( arguments, "views" ) && HasArgument( arguments, "orbit" ) )
     {
@@ -558,6 +573,8 @@ CWorkbenchSessionTool::Run( CWorkbenchAutomation& automation                    
         return RunSessionInfo( automation, arguments, call, result );
     if ( "asset_open" == m_name )
         return RunAssetOpen( automation, arguments, call, lastTurn, result );
+    if ( "mesh_reduce" == m_name )
+        return RunMeshReduce( automation, arguments, call, lastTurn, result );
     if ( "selection_get" == m_name )
         return RunSelection( automation, arguments, false, result );
     if ( "selection_set" == m_name )
@@ -710,6 +727,8 @@ void
 CWorkbenchSessionTool::CancelRun( CWorkbenchAutomation& automation, SCall& call )
 {GUCEF_TRACE;
 
+    if ( "mesh_reduce" == m_name && GUCEF_NULL != automation.GetShell().GetReduction() )
+        automation.GetShell().GetReduction()->CancelWork();
     if ( "asset_open" != m_name )
         return;
     TWorkbenchStoreAssetOpenPtr opener = m_runtime->GetStoreAssetOpen( call.state.GetAttributeValue( "openId" ).AsString( CORE::CString::Empty, true ) );
@@ -810,6 +829,95 @@ CWorkbenchSessionTool::RunAssetOpen( CWorkbenchAutomation& automation, const COR
         conversion->SetAttribute( "state", opener->GetConversionState() );
         SetTextOrNull( *conversion, "message", opener->GetConversionMessage() );
     }
+    AddSnapshot( automation, document );
+    SetStructured( result, document );
+    return STEP_DONE;
+}
+
+/*-------------------------------------------------------------------------*/
+
+CWorkbenchTool::EStep
+CWorkbenchSessionTool::RunMeshReduce( CWorkbenchAutomation& automation, const CORE::CDataNode& arguments, SCall& call, bool lastTurn, COM::CMcpToolResult& result )
+{GUCEF_TRACE;
+
+    CWorkbenchShell& shell = automation.GetShell();
+    CWorkbenchReduction* reduction = shell.GetReduction();
+    if ( GUCEF_NULL == reduction )
+    {
+        SetToolError( result, "failed", "The workbench has no 3D view yet", true );
+        return STEP_DONE;
+    }
+    // the steps: "" nothing began, "reducing", "saving"
+    CORE::CString step = call.state.GetAttributeValue( "step" ).AsString( CORE::CString::Empty, true );
+    CORE::CString problem;
+    if ( step.IsNULLOrEmpty() )
+    {
+        const bool reduces = HasArgument( arguments, "triangles" ) || HasArgument( arguments, "ratio" ) || HasArgument( arguments, "maxDeviation" );
+        if ( reduces )
+        {
+            CORE::CDataNode settings;
+            const CORE::CString target = HasArgument( arguments, "triangles" ) ? CORE::UInt32ToString( (UInt32) GetFloat64Argument( arguments, "triangles", 0.0 ) ) :
+                                         ( HasArgument( arguments, "ratio" ) ? CORE::DoubleToString( GetFloat64Argument( arguments, "ratio", 0.0 ) ) : CORE::CString::Empty );
+            const CORE::CString deviation = HasArgument( arguments, "maxDeviation" ) ? CORE::DoubleToString( GetFloat64Argument( arguments, "maxDeviation", 0.0 ) ) : CORE::CString::Empty;
+            if ( !CWorkbenchReduction::MakeSettings( target, deviation, GetStringArgument( arguments, "foliage" ), settings, problem ) || !reduction->Reduce( settings, problem ) )
+            {
+                SetToolError( result, reduction->IsBusy() ? "busy" : "invalid-arguments", problem, reduction->IsBusy() );
+                return STEP_DONE;
+            }
+        }
+        else
+        if ( !reduction->HasResult() )
+        {
+            SetToolError( result, "not-found", "There is no reduced model of what is shown: give triangles, ratio or maxDeviation", false );
+            return STEP_DONE;
+        }
+        step = "reducing";
+        call.state.SetAttribute( "step", step );
+        call.state.SetAttribute( "path", shell.GetShownPath() );
+    }
+    if ( call.state.GetAttributeValue( "path" ).AsString( CORE::CString::Empty, true ) != shell.GetShownPath() )
+    {
+        SetToolError( result, "change-conflict", "Another asset was opened meanwhile; call again", true );
+        return STEP_DONE;
+    }
+    for ( UInt32 turn=0; turn<2; ++turn )
+    {
+        if ( reduction->IsBusy() )
+        {
+            SetProgress( call, 0, 1, step );
+            if ( !lastTurn )
+                return STEP_WAIT;
+            reduction->CancelWork();
+            SetToolError( result, "busy", "The model was not reduced in time: call again with a longer waitMs", true );
+            return STEP_DONE;
+        }
+        if ( !reduction->GetProblem().IsNULLOrEmpty() || !reduction->HasResult() )
+        {
+            SetToolError( result, "failed", reduction->GetProblem().IsNULLOrEmpty() ? CORE::CString( "The reduced model is gone" ) : reduction->GetProblem(), false );
+            return STEP_DONE;
+        }
+        if ( "saving" == step || !GetBoolArgument( arguments, "save", false ) )
+            break;
+        if ( !reduction->SaveCopy( reduction->GetDefaultSaveFolder(), problem ) )
+        {
+            SetToolError( result, "failed", problem, false );
+            return STEP_DONE;
+        }
+        step = "saving";
+        call.state.SetAttribute( "step", step );
+    }
+    if ( HasArgument( arguments, "view" ) && !reduction->ShowReduced( "original" != GetStringArgument( arguments, "view" ), problem ) )
+    {
+        SetToolError( result, "failed", problem, false );
+        return STEP_DONE;
+    }
+    SetProgress( call, 1, 1, CORE::CString::Empty );
+    CORE::CDataNode document( CORE::CString::Empty, GUCEF_DATATYPE_OBJECT );
+    document.SetAttribute( "trianglesBefore", reduction->GetOriginalTriangles() );
+    document.SetAttribute( "trianglesAfter", reduction->GetReducedTriangles() );
+    document.SetAttribute( "shown", reduction->IsReducedShown() ? "reduced" : "original" );
+    AddStrings( document, "meshes", reduction->GetReductions(), 16 );
+    SetTextOrNull( document, "savedFile", "saving" == step ? reduction->GetSavedFile() : CORE::CString::Empty );
     AddSnapshot( automation, document );
     SetStructured( result, document );
     return STEP_DONE;

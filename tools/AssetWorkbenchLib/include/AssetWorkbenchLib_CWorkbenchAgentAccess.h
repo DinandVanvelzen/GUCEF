@@ -291,6 +291,10 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAgentAccess : public CORE::CObservi
     bool WriteExposure( CORE::CString& problem );
     /** Mounts the upload folders of the settings; those that cannot be used are left out and named in m_rootProblem */
     void MountUploadRoots( void );
+    /** The mounted upload folders and the folder of the open pack project */
+    ASSETSTORE::TAssetToolRootVector GetToolRoots( void );
+    /** Gives the tools the folder of the pack project when another one is open */
+    void SyncPackProjectRoot( void );
     CORE::CString GetProfileInForce( void ) const;
     void CancelWaiting( const CORE::CString& reason );
     void CompleteRequestWithError( const COM::CMcpRequestContextPtr& context, const CORE::CString& code, const CORE::CString& reason );
@@ -336,6 +340,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchAgentAccess : public CORE::CObservi
     bool m_applied;
     CWorkbenchToolRoots m_roots;                /**< the upload folders while the endpoint is there */
     CORE::CString m_rootProblem;
+    CORE::CString m_packProjectFolder;          /**< of the open pack project as the tools have it, empty for none */
     CWorkbenchAutomation* m_automation;
     CWorkbenchAutomationInbox* m_inbox;
     CWorkbenchMcpHost* m_host;

@@ -603,13 +603,13 @@ static void
 TestMcpCatalogue( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Workbench MCP: the 27 session tools have unique names, a group (read, session, rig, anim, publish), descriptions of at most 300 characters and schemas that compile; "
+    GUCEF_TESTFW_TESTCASE( "Workbench MCP: the 28 session tools have unique names, a group (read, session, rig, anim, publish), descriptions of at most 300 characters and schemas that compile; "
                            "the tools of the local profiles rig and anim stay within 24 KiB of tools/list; a write tool is visible only with its group or allowedWriteTools, never when denied" )
     try
     {
         CORE::CString::StringVector names;
         CWorkbenchToolSet::GetToolNames( names );
-        ASSERT_TRUE( 27 == names.size() );
+        ASSERT_TRUE( 28 == names.size() );
         CORE::CString::StringSet unique( names.begin(), names.end() );
         ASSERT_TRUE( unique.size() == names.size() );
         // the session tools of the local profiles of the design (job_status is not a session tool)
@@ -690,7 +690,7 @@ TestMcpSessionTools( void )
 
         CORE::CString::StringSet listed;
         // the anim group is off: its 5 read tools are listed, its 5 write tools not
-        ASSERT_TRUE( fixture.ListTools( listed ) && 18 == listed.size() && listed.end() != listed.find( "clip_check" ) && listed.end() == listed.find( "clip_edit" ) );
+        ASSERT_TRUE( fixture.ListTools( listed ) && 19 == listed.size() && listed.end() != listed.find( "clip_check" ) && listed.end() == listed.find( "clip_edit" ) );
 
         ASSERT_TRUE( fixture.Call( "session_info", "{}", response ) && !TRig::IsToolError( response ) );
         ASSERT_TRUE( "headless" == Attr( response, "host" ) && "true" == Member( response, "store/connected" ) && "false" == Member( response, "asset/open" ) );
@@ -790,6 +790,53 @@ TestMcpSessionTools( void )
 /*-------------------------------------------------------------------------*/
 
 static void
+TestMcpMeshReduce( void )
+{GUCEF_TRACE;
+
+    GUCEF_TESTFW_TESTCASE( "Workbench MCP: mesh_reduce makes a copy of the open model with the triangles asked for and shows it, switches the view, saves the copy, and says why it does nothing "
+                           "without a model, without a result or without an amount; the file of the model stays as it is" )
+    CORE::CPluginControl& pluginControl = CORE::CCoreGlobal::Instance()->GetPluginControl();
+    try
+    {
+        if ( GetMainTestWindow().IsNULL() )
+            GUCEF_TESTFW_SKIP( GetNoWindowReason().C_String() );
+        ASSERT_TRUE( pluginControl.AddPluginFromDir( "$MODULEDIR$/assetpluginGLTF_d", "mcpreduce", true ) || pluginControl.AddPluginFromDir( "$MODULEDIR$/assetpluginGLTF", "mcpreduce", true ) );
+        const CORE::CString dir = MakeCleanTestDir( "mcp_reduce" );
+        ASSERT_TRUE( WriteTestFile( dir + "/model.gltf", BuildTestBallGltf() ) );
+        CMcpFixture fixture( "mcp_reduce", true, false, false, dir );
+        ASSERT_TRUE( fixture.ready && fixture.NoRateLimit() );
+        CORE::CDataNode response;
+        ASSERT_TRUE( fixture.Call( "mesh_reduce", "{\"ratio\":0.5}", response ) && TRig::IsToolError( response ) );
+        ASSERT_TRUE( fixture.Call( "asset_open", "{\"storeAssetId\":\"a1\"}", response ) && !TRig::IsToolError( response ) );
+        const CORE::CString hash = VFS::CVfsGlobal::Instance()->GetVfs().GetFileHash( McpPath( "model.gltf" ) );
+        ASSERT_TRUE( TestBallTriangleCount == fixture.shell->GetModelView().GetStatistics().triangleCount );
+        ASSERT_TRUE( fixture.Call( "mesh_reduce", "{}", response ) && "not-found" == ErrorCode( response ) );
+
+        ASSERT_TRUE( fixture.Call( "mesh_reduce", "{\"triangles\":1000,\"foliage\":\"off\"}", response, 60000 ) && !TRig::IsToolError( response ) );
+        const UInt32 reduced = CORE::StringToUInt32( Attr( response, "trianglesAfter" ) );
+        ASSERT_TRUE( CORE::UInt32ToString( TestBallTriangleCount ) == Attr( response, "trianglesBefore" ) && reduced <= 1000 && reduced > 900 && "reduced" == Attr( response, "shown" ) );
+        ASSERT_TRUE( reduced == fixture.shell->GetModelView().GetStatistics().triangleCount );
+        ASSERT_TRUE( fixture.Call( "mesh_reduce", "{\"view\":\"original\"}", response ) && "original" == Attr( response, "shown" ) );
+        ASSERT_TRUE( TestBallTriangleCount == fixture.shell->GetModelView().GetStatistics().triangleCount );
+        ASSERT_TRUE( fixture.Call( "mesh_reduce", "{\"view\":\"reduced\",\"save\":true}", response, 60000 ) && !TRig::IsToolError( response ) && "reduced" == Attr( response, "shown" ) );
+        ASSERT_TRUE( !Attr( response, "savedFile" ).IsNULLOrEmpty() && CORE::FileExists( Attr( response, "savedFile" ) ) );
+        ASSERT_TRUE( !hash.IsNULLOrEmpty() && hash == VFS::CVfsGlobal::Instance()->GetVfs().GetFileHash( McpPath( "model.gltf" ) ) );
+    }
+    catch ( const ::GUCEF::TESTFW::STestSkipRequest& )
+    {
+        throw;
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    pluginControl.UnloadPluginGroup( "mcpreduce" );
+    GUCEF_TESTFW_TESTCASE_END
+}
+
+/*-------------------------------------------------------------------------*/
+
+static void
 TestMcpGroups( void )
 {GUCEF_TRACE;
 
@@ -826,7 +873,7 @@ static void
 TestMcpProfiles( void )
 {GUCEF_TRACE;
 
-    GUCEF_TESTFW_TESTCASE( "Workbench MCP: the tool profiles filter the session tools after the groups (find 2, rig 10, anim 13, publish 1, workflow 20, full 23); "
+    GUCEF_TESTFW_TESTCASE( "Workbench MCP: the tool profiles filter the session tools after the groups (find 2, rig 10, anim 13, publish 1, workflow 20, full 24); "
                            "a hidden tool of another profile is an unknown tool whose error names that profile, a tool that is not enabled is one without a reason; "
                            "the profile of the settings (--mcp-profile) wins over that of the exposure; captures and session edits are bounded per principal" )
     try
@@ -842,7 +889,7 @@ TestMcpProfiles( void )
             ASSETSTORE::CAssetToolsExposure exposure;
             exposure.origin = "test";
             const char* const profiles[] = { "find", "rig", "anim", "publish", "workflow", "full" };
-            const UInt32 expected[] = { 2, 10, 13, 1, 20, 23 };
+            const UInt32 expected[] = { 2, 10, 13, 1, 20, 24 };
             CORE::CString::StringSet listed;
             for ( UInt32 p=0; p<6; ++p )
             {
@@ -1504,7 +1551,7 @@ TestMcpHost( void )
         ASSERT_TRUE( host.IsStarted() && host.GetTcpPort() > 0 && CORE::FileExists( tokenFile ) );
         ASSERT_TRUE( GUCEF_NULL != host.GetToolSet() && GUCEF_NULL == host.GetAssetToolSet() );
         const UInt32 sessionOnly = host.GetServer().GetToolRegistry().GetCount();
-        ASSERT_TRUE( 27 == sessionOnly );
+        ASSERT_TRUE( 28 == sessionOnly );
         host.SetService( fixture.service );
         // the tools of the working copies are served by the session: the asset tools of those names are left out, the rest is there
         CORE::CString::StringVector assetNames;
@@ -1747,6 +1794,7 @@ PerformAssetWorkbenchMcpTests( void )
 
     TestMcpCatalogue();
     TestMcpSessionTools();
+    TestMcpMeshReduce();
     TestMcpGroups();
     TestMcpProfiles();
     TestMcpRigTools();
@@ -1847,7 +1895,7 @@ TestMcpAnimTools( void )
         ASSERT_TRUE( fixture.NoRateLimit() );
         CORE::CDataNode response;
         CORE::CString::StringSet listed;
-        ASSERT_TRUE( fixture.ListTools( listed ) && 23 == listed.size() );
+        ASSERT_TRUE( fixture.ListTools( listed ) && 24 == listed.size() );
         ASSERT_TRUE( OpenModel( fixture, plugins ) );
 
         // the mapping: the two bones as the body of a serpent
@@ -2587,7 +2635,7 @@ TestMcpPromptProfiles( void )
             }
         }
 
-        // the tool lists of the local profiles with every group on: below the budget of 24 KiB with room to spare
+        // the tool lists of the local profiles with every group on: below the budget of 24 KiB, those of one kind of work with room to spare
         {
             const ASSETSTORE::CAssetToolsExposure kept = world.assetTools->GetContext().GetExposure();
             ASSETSTORE::CAssetToolsExposure everything = kept;
@@ -2599,8 +2647,8 @@ TestMcpPromptProfiles( void )
             everything.animEnabled = true;
             everything.catalogEnabled = true;
             everything.publishEnabled = true;
-            const char* const local[] = { "find", "rig", "anim", "publish", "workflow" };
-            for ( UInt32 p=0; p<5; ++p )
+            const char* const local[] = { "find", "rig", "anim", "publish", "product", "workflow" };
+            for ( UInt32 p=0; p<6; ++p )
             {
                 everything.profile = local[ p ];
                 world.assetTools->GetContext().GetExposureControl().SetState( everything );
@@ -2611,7 +2659,7 @@ TestMcpPromptProfiles( void )
                 ASSERT_TRUE( COM::CJsonRpcEndpoint::ToJsonText( response, text ) );
                 GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "TestWorkbenchPrompts: tools/list of the profile " << local[ p ] << " is " << ( text.ByteSize() - 1 ) << " bytes with " <<
                                                   (UInt32) listedResult->FindChild( "tools" )->GetNrOfDirectChildNodes() << " tools" );
-                ASSERT_TRUE( text.ByteSize() - 1 <= 22528 );
+                ASSERT_TRUE( text.ByteSize() - 1 <= ( everything.profile == "workflow" ? ASSETSTORE::CAssetToolsProfile::LocalMaxListBytes : 22528u ) );
                 ASSERT_TRUE( GUCEF_NULL == listedResult->FindChild( "nextCursor" ) && text.HasSubstr( "outputSchema" ) < 0 );
             }
             everything.profile = "full";

@@ -230,6 +230,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
     static const CORE::CEvent SignInRequestedEvent;         /**< TCloneableString: the id of the store the person wants to sign in to */
     static const CORE::CEvent SignInSettingsRequestedEvent; /**< TCloneableString: the id of the store whose sign in settings the person wants to see ("Sign in settings") */
     static const CORE::CEvent SessionExpiredEvent;          /**< TCloneableString: the id of the store whose session ended, found out by an action of the library; raised once per sign in, the page asks for a sign in again and retries the action once */
+    static const CORE::CEvent RemoteFilesReleasingEvent;    /**< no data: the files of the remote store (GetRemoteFiles()) go away right after this: what uses them has to stop */
     static const CORE::CEvent ServiceChangedEvent;          /**< no data: the page works on another asset store service now (UseService() or UseLocalService()): what holds the service of the page has to take the new one */
     static const CORE::CEvent RemoteContentChangedEvent;    /**< no data: files or lists of folders of a remote store arrived that the views may show now (the content browser reads its folder again) */
 
@@ -444,6 +445,9 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CAssetSourcesPane : public CORE::CObservingNo
      *  GUCEF_NULL when conversion is switched off in the settings
      */
     ASSETSTORE::CIAssetConverterHook* GetConverterHook( void ) const;
+
+    /** The converter pipeline of the settings; GUCEF_NULL when conversion is switched off or the hook was given with SetConverterHook() */
+    ASSETSTORECONVERTER::CPipelineConverterHook* GetPipelineHook( void ) const;
 
     /** Gives the store another converter hook (not owned, must outlive the page); GUCEF_NULL takes the converter away. For applications with their own converter, and for tests */
     void SetConverterHook( ASSETSTORE::CIAssetConverterHook* hook );

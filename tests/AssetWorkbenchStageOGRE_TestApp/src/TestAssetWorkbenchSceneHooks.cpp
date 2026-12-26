@@ -502,8 +502,8 @@ PerformAssetWorkbenchSceneHooksTests( void )
     {
         TTerrain plain;
         TTerrain holes;
-        TTerrain::SPage page;
-        page.holes = "level/holes.png";
+        TTerrain::CPage page;
+        page.SetHoles( "level/holes.png" );
         holes.pages.push_back( page );
         THooks::SSettings settings;
         ASSERT_TRUE( THooks::BUILTPATH_OGRE == THooks::ChooseTerrainPath( settings, plain, true ) );

@@ -78,6 +78,8 @@ const CWorkbenchToolCatalogue::SEntry g_entries[] =
       "Opens a store asset (storeAssetId from store_search), local or remote, converting a model first if needed, and waits until it is shown." },
     { "mode_set", "session", CWorkbenchToolCatalogue::FAMILY_SESSION, COM::MCP_TOOLEFFECT_ADDITIVE, true, "Switch the mode",
       "Switches the mode of the workbench: catalog, import, photobooth, animator or rigging." },
+    { "mesh_reduce", "session", CWorkbenchToolCatalogue::FAMILY_SESSION, COM::MCP_TOOLEFFECT_ADDITIVE, true, "Reduce triangles",
+      "Makes a copy of the open model with fewer triangles and shows it in its place; the model itself is not changed. Shows either one again, and saves the copy as glTF." },
     { "selection_get", "read", CWorkbenchToolCatalogue::FAMILY_SESSION, COM::MCP_TOOLEFFECT_READ_ONLY, true, "Selection",
       "The joints selected in the skeleton, the selected region of the last rig_check, and the clip and time shown." },
     { "selection_set", "session", CWorkbenchToolCatalogue::FAMILY_SESSION, COM::MCP_TOOLEFFECT_ADDITIVE, true, "Select joints",
@@ -505,6 +507,24 @@ CWorkbenchToolCatalogue::BuildInputSchema( const CORE::CString& name )
         S::AddProperty( schema, "mode", S::Enum( modes ), true );
     }
     else
+    if ( "mesh_reduce" == name )
+    {
+        CORE::CString::StringVector foliage;
+        foliage.push_back( "auto" );
+        foliage.push_back( "on" );
+        foliage.push_back( "off" );
+        CORE::CString::StringVector views;
+        views.push_back( "reduced" );
+        views.push_back( "original" );
+        S::AddProperty( schema, "triangles", S::Integer( 2, 100000000, "The triangles the whole model may have" ) );
+        S::AddProperty( schema, "ratio", S::Number( 0.0001, 0.9999, "The part of the triangles of every mesh that stays" ) );
+        S::AddProperty( schema, "maxDeviation", S::Number( 0.000001, 1.0, "How far the surface may move, as a part of the largest side of a mesh" ) );
+        S::AddProperty( schema, "foliage", S::Enum( foliage, "Whether loose cards of leaves are merged into larger ones; default auto" ) );
+        S::AddProperty( schema, "view", S::Enum( views, "What is shown afterwards; default reduced after a reduction" ) );
+        S::AddProperty( schema, "save", S::Boolean( "Saves the copy in a new folder of the cache of the workbench; the answer has its path" ) );
+        S::AddProperty( schema, "waitMs", S::Integer( 0, 60000, "Default 20000" ) );
+    }
+    else
     if ( "selection_set" == name )
     {
         S::AddProperty( schema, "joints", S::StringList( 64, 256, "Joint names; empty clears the selection" ) );
@@ -750,7 +770,7 @@ CWorkbenchToolCatalogue::BuildOutputSchema( const CORE::CString& name )
     CORE::CDataNode schema = S::Object( "The result", true );
     // the tools that may run as session jobs may answer with the job object of a job that goes on, without the snapshot
     if ( IsWriteTool( name ) )
-        S::AddProperty( schema, "session", Snapshot(), "asset_open" != name && "rig_edit" != name && "clip_retarget" != name && "clip_generate" != name &&
+        S::AddProperty( schema, "session", Snapshot(), "asset_open" != name && "mesh_reduce" != name && "rig_edit" != name && "clip_retarget" != name && "clip_generate" != name &&
                         "revision_publish" != name && "changes_rebase" != name );
     if ( "rig_check" == name || "rig_pose_test" == name || "clip_check" == name )
         S::AddProperty( schema, "findings", S::Array( S::Object( "A finding", true ) ), true );

@@ -142,6 +142,7 @@ CWorkbenchFrame::CWorkbenchFrame( void )
     , m_menuBar( GUCEF_NULL )
     , m_switcherHost( GUCEF_NULL )
     , m_assetChip( GUCEF_NULL )
+    , m_bar( GUCEF_NULL )
     , m_deck( GUCEF_NULL )
     , m_drawer( GUCEF_NULL )
     , m_drawerTabs( GUCEF_NULL )
@@ -153,6 +154,7 @@ CWorkbenchFrame::CWorkbenchFrame( void )
     , m_assetText()
     , m_drawerPage( DRAWERPAGE_MESSAGES )
     , m_drawerOpen( false )
+    , m_barVisible( false )
     , m_syncingTabs( false )
     , m_topBarHeight( (UInt32) TopBarHeight )
     , m_stripHeight( (UInt32) StatusStripHeight )
@@ -193,11 +195,12 @@ CWorkbenchFrame::Build( GUI::CGUIContext& context, GUI::CWidget& root )
     m_switcherHost = MakeFramePanel( context, "SwitcherHost", m_topBar, "0,0,0,0" );
     m_assetChip = context.CreateWidget( "Button", "AssetChip", m_topBar );
     // the room of the workspaces, the drawer and the status strip
+    m_bar = MakeFramePanel( context, "BarHost", &root, "36,44,62,255" );
     m_deck = MakeFramePanel( context, "Deck", &root, "0,0,0,0" );
     m_drawer = MakeFramePanel( context, "Drawer", &root, "30,32,40,255" );
     m_statusHost = MakeFramePanel( context, "StatusHost", &root, "22,24,30,255" );
     if ( GUCEF_NULL == m_topBar || GUCEF_NULL == m_menuHost || GUCEF_NULL == m_switcherHost || GUCEF_NULL == m_assetChip ||
-         GUCEF_NULL == m_deck || GUCEF_NULL == m_drawer || GUCEF_NULL == m_statusHost )
+         GUCEF_NULL == m_bar || GUCEF_NULL == m_deck || GUCEF_NULL == m_drawer || GUCEF_NULL == m_statusHost )
         return false;
     m_assetChip->SetProperty( GUI::EWidgetProperty_TextOverflow, "Ellipsis" );
     m_assetChip->SetProperty( GUI::EWidgetProperty_Text, "Nothing open" );
@@ -232,6 +235,7 @@ CWorkbenchFrame::Build( GUI::CGUIContext& context, GUI::CWidget& root )
     TEventCallback tabCallback( this, &CWorkbenchFrame::OnDrawerTabChanged );
     SubscribeTo( m_drawerTabs, GUI::CTabControl::ActiveTabChangedEvent, tabCallback );
     m_drawer->SetVisibility( false );
+    m_bar->SetVisibility( false );
 
     // the forms of the frame
     m_switcher = GUCEF_NEW GUI::CWorkspaceSwitcherForm( &context );
@@ -269,6 +273,8 @@ CWorkbenchFrame::Shutdown( void )
     m_menuBar = GUCEF_NULL;
     m_switcherHost = GUCEF_NULL;
     m_assetChip = GUCEF_NULL;
+    m_bar = GUCEF_NULL;
+    m_barVisible = false;
     m_deck = GUCEF_NULL;
     m_drawer = GUCEF_NULL;
     m_drawerTabs = GUCEF_NULL;
@@ -309,6 +315,8 @@ CWorkbenchFrame::SetMenuBar( GUI::CWidget* menuBar )
 
 GUI::CWidget* CWorkbenchFrame::GetMenuHost( void ) const { return m_menuHost; }
 GUI::CWidget* CWorkbenchFrame::GetTopBar( void ) const { return m_topBar; }
+GUI::CWidget* CWorkbenchFrame::GetBarHost( void ) const { return m_bar; }
+bool CWorkbenchFrame::IsBarVisible( void ) const { return m_barVisible; }
 GUI::CWidget* CWorkbenchFrame::GetDeckHost( void ) const { return m_deck; }
 GUI::CWidget* CWorkbenchFrame::GetDrawer( void ) const { return m_drawer; }
 GUI::CTabControl* CWorkbenchFrame::GetDrawerTabs( void ) const { return m_drawerTabs; }
@@ -353,6 +361,19 @@ CWorkbenchFrame::GetDrawerPageHost( TDrawerPage page ) const
 {GUCEF_TRACE;
 
     return page < DRAWERPAGE_COUNT ? m_drawerPages[ page ] : GUCEF_NULL;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchFrame::SetBarVisible( bool isVisible )
+{GUCEF_TRACE;
+
+    if ( !IsBuilt() || isVisible == m_barVisible )
+        return;
+    m_barVisible = isVisible;
+    m_bar->SetVisibility( isVisible );
+    Relayout();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -510,15 +531,19 @@ CWorkbenchFrame::Relayout( void )
     m_statusHost->SetProperty( GUI::EWidgetProperty_Position, "0,0 " + Part( "1", -strip ) );
     m_statusHost->SetProperty( GUI::EWidgetProperty_Size, "1,0 " + Part( "0", strip ) );
 
-    m_deck->SetProperty( GUI::EWidgetProperty_Position, "0,0 " + Part( "0", top ) );
+    // the bar is below the top bar and takes its room from the workspaces
+    const Int32 bar = m_barVisible ? (Int32) BarHeight : 0;
+    m_bar->SetProperty( GUI::EWidgetProperty_Position, "0,0 " + Part( "0", top ) );
+    m_bar->SetProperty( GUI::EWidgetProperty_Size, "1,0 " + Part( "0", (Int32) BarHeight ) );
+    m_deck->SetProperty( GUI::EWidgetProperty_Position, "0,0 " + Part( "0", top + bar ) );
     if ( !m_drawerOpen )
     {
-        m_deck->SetProperty( GUI::EWidgetProperty_Size, "1,0 " + Part( "1", -( top + strip ) ) );
+        m_deck->SetProperty( GUI::EWidgetProperty_Size, "1,0 " + Part( "1", -( top + bar + strip ) ) );
     }
     else
     {
         // the room below the top bar: the drawer DrawerPercent of it, at least DrawerMinHeight while the deck keeps DeckMinHeight
-        const Int32 inner = (Int32) m_context->GetLogicalHeight() - top - strip;
+        const Int32 inner = (Int32) m_context->GetLogicalHeight() - top - bar - strip;
         Int32 drawer = inner * (Int32) DrawerPercent / 100;
         if ( drawer < (Int32) DrawerMinHeight )
             drawer = (Int32) DrawerMinHeight;
@@ -526,7 +551,7 @@ CWorkbenchFrame::Relayout( void )
             drawer = inner - (Int32) DeckMinHeight;
         if ( drawer < 0 )
             drawer = 0;
-        m_deck->SetProperty( GUI::EWidgetProperty_Size, "1,0 " + Part( "1", -( top + strip + drawer ) ) );
+        m_deck->SetProperty( GUI::EWidgetProperty_Size, "1,0 " + Part( "1", -( top + bar + strip + drawer ) ) );
         m_drawer->SetProperty( GUI::EWidgetProperty_Position, "0,0 " + Part( "1", -( strip + drawer ) ) );
         m_drawer->SetProperty( GUI::EWidgetProperty_Size, "1,0 " + Part( "0", drawer ) );
     }

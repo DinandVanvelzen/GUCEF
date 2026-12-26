@@ -140,6 +140,11 @@
 #define ASSETCONVERTERLIB_CVFSPATHS_H
 #endif /* ASSETCONVERTERLIB_CVFSPATHS_H ? */
 
+#ifndef ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#include "AssetWorkbenchLib_CPackProjectSession.h"
+#define ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H
+#endif /* ASSETWORKBENCHLIB_CPACKPROJECTSESSION_H ? */
+
 #ifndef ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
 #include "AssetWorkbenchLib_CWorkbenchShell.h"
 #define ASSETWORKBENCHLIB_CWORKBENCHSHELL_H
@@ -480,7 +485,7 @@ CWorkbenchAgentAccess::ApplySettings( const CWorkbenchAgentAccessSettings& newSe
             // the tools let go of the folders before the mounts change; the agents stay connected
             m_host->SetToolRoots( ASSETSTORE::TAssetToolRootVector() );
             MountUploadRoots();
-            m_host->SetToolRoots( m_roots.GetRoots() );
+            m_host->SetToolRoots( GetToolRoots() );
         }
         CORE::CString problem;
         if ( WriteExposure( problem ) )
@@ -526,7 +531,7 @@ CWorkbenchAgentAccess::StartHost( void )
     hostSettings.workerThreads = WorkerThreads;
     hostSettings.tools.exposureFile = GetExposureFile();
     MountUploadRoots();
-    hostSettings.tools.roots = m_roots.GetRoots();
+    hostSettings.tools.roots = GetToolRoots();
     const CORE::CString auditDir = CORE::CombinePath( m_stateDir, "audit/mcp" );
     if ( CORE::DirExists( auditDir ) || CORE::CreateDirs( auditDir ) )
         hostSettings.tools.auditFile = CORE::CombinePath( auditDir, "audit.jsonl" );
@@ -600,6 +605,43 @@ CWorkbenchAgentAccess::MountUploadRoots( void )
     protectedFolders.push_back( m_stateDir );
     m_roots.SetProtectedFolders( protectedFolders );
     m_roots.Mount( m_settings.uploadRoots, m_rootProblem );
+}
+
+/*-------------------------------------------------------------------------*/
+
+ASSETSTORE::TAssetToolRootVector
+CWorkbenchAgentAccess::GetToolRoots( void )
+{GUCEF_TRACE;
+
+    ASSETSTORE::TAssetToolRootVector roots( m_roots.GetRoots() );
+    ASSETSTORE::CAssetToolRoot projectRoot;
+    m_packProjectFolder.Clear();
+    const CPackProjectSession* session = GUCEF_NULL == m_shell ? GUCEF_NULL : m_shell->GetPackProjectSession();
+    if ( GUCEF_NULL != session && session->GetToolRoot( projectRoot ) )
+    {
+        m_packProjectFolder = projectRoot.vfsPath;
+        if ( GUCEF_NULL == ASSETSTORE::CAssetToolRoot::Find( roots, projectRoot.id ) )
+            roots.push_back( projectRoot );
+        else
+            GUCEF_WARNING_LOG( CORE::LOGLEVEL_IMPORTANT, "WorkbenchAgentAccess: An upload folder has the name " << projectRoot.id << ": the tools do not reach the open pack project" );
+    }
+    return roots;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CWorkbenchAgentAccess::SyncPackProjectRoot( void )
+{GUCEF_TRACE;
+
+    CPackProjectSession* session = m_shell->GetPackProjectSession();
+    ASSETSTORE::CAssetToolRoot projectRoot;
+    if ( GUCEF_NULL != session )
+        session->SetAgentName( m_channels.size() > 1 ? CORE::CString::Empty : m_clientName );
+    if ( GUCEF_NULL == session || !session->GetToolRoot( projectRoot ) )
+        projectRoot.vfsPath.Clear();
+    if ( projectRoot.vfsPath != m_packProjectFolder )
+        m_host->SetToolRoots( GetToolRoots() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1521,6 +1563,7 @@ CWorkbenchAgentAccess::Update( void )
             m_localService = localService.IsNULL() ? GUCEF_NULL : localService.GetPointerAlways();
             m_host->AttachStoreConnection( m_shell->GetStoreConnection(), localService );
         }
+        SyncPackProjectRoot();
         SyncOpenAsset();
     }
     UpdateIndicator( false );

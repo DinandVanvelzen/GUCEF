@@ -113,12 +113,12 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchSessionTool : public CWorkbenchTool
 
     virtual bool MakesPictures( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
-    /** asset_open: loading and converting an asset may take long */
+    /** asset_open and mesh_reduce: loading and converting an asset may take long */
     virtual bool RunsAsJob( const CORE::CDataNode& arguments ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool Prepare( const CORE::CDataNode& arguments, SCall& call, CORE::CString& code, CORE::CString& problem ) GUCEF_VIRTUAL_OVERRIDE;
 
-    /** asset_open: the conversion and the fetch it started are stopped */
+    /** asset_open: the conversion and the fetch it started are stopped; mesh_reduce: the reduction is */
     virtual void CancelRun( CWorkbenchAutomation& automation, SCall& call ) GUCEF_VIRTUAL_OVERRIDE;
 
     private:
@@ -127,6 +127,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchSessionTool : public CWorkbenchTool
     EStep RunAssetOpen( CWorkbenchAutomation& automation, const CORE::CDataNode& arguments, SCall& call, bool lastTurn, COM::CMcpToolResult& result );
     EStep BeginAssetOpen( CWorkbenchAutomation& automation, SCall& call, COM::CMcpToolResult& result );
     void RestoreOpenAsset( CWorkbenchAutomation& automation, const SCall& call );
+    EStep RunMeshReduce( CWorkbenchAutomation& automation, const CORE::CDataNode& arguments, SCall& call, bool lastTurn, COM::CMcpToolResult& result );
     EStep RunSelection( CWorkbenchAutomation& automation, const CORE::CDataNode& arguments, bool set, COM::CMcpToolResult& result );
     EStep RunViewCapture( CWorkbenchAutomation& automation, const CORE::CDataNode& arguments, SCall& call, COM::CMcpToolResult& result,
                           ASSETSTORE::CAssetToolContext::TContentTagVector& tags );

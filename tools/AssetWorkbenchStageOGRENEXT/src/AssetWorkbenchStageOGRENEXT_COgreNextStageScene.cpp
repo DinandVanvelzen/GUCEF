@@ -86,6 +86,7 @@
 #include "pluginglueOGRECOMMON_COgreVfsArchive.h"
 #include "pluginglueOGRE_CLevelSequencePlayer.h"
 #include "pluginglueOGRENEXT_CIOgreNextSceneImporter.h"
+#include "pluginglueOGRENEXT_CIOgreNextTerrain.h"
 #include "pluginglueOGRENEXT_COgreNextRenderContextScope.h"
 
 #include "AssetWorkbenchStageOGRENEXT_COgreNextStageBackend.h"
@@ -350,6 +351,18 @@ GetSubtreeBox( Ogre::SceneNode* node )
     return box;
 }
 
+/** The box of a terrain, whose movable objects are not below the nodes of the scene */
+GEOMETRY::CTAxisAlignedBox3D< Float32 >
+GetTerrainBox( const PLUGINGLUE::OGRENEXT::CIOgreNextTerrain& terrain )
+{GUCEF_TRACE;
+
+    Ogre::Vector3 lowest, highest;
+    terrain.GetBounds( lowest, highest );
+    GEOMETRY::CTAxisAlignedBox3D< Float32 > box;
+    ToBox( Ogre::Aabb::newFromExtents( lowest, highest ), box );
+    return box;
+}
+
 void
 CollectObjectBoxes( Ogre::SceneNode* node, GUCEF::vector< GEOMETRY::CTAxisAlignedBox3D< Float32 > >& boxes, CORE::CString::StringVector& names )
 {
@@ -381,7 +394,9 @@ SwitchSceneContent( PLUGINGLUE::OGRENEXT::COgreNextSceneBinder& binder )
         "GUCEF_ASSETWORKBENCH_OGRENEXT_INSTANCES",
         "GUCEF_ASSETWORKBENCH_OGRENEXT_BAKEDLIGHT",
         "GUCEF_ASSETWORKBENCH_OGRENEXT_LIGHTPROFILES",
-        "GUCEF_ASSETWORKBENCH_OGRENEXT_SEQUENCES"
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_SEQUENCES",
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_TERRAINS",
+        "GUCEF_ASSETWORKBENCH_OGRENEXT_VIRTUALTEXTURES"
     };
     for ( UInt32 f=0; f<TBinder::FEATURE_LOOK; ++f )
         binder.Enable( (TBinder::EFeature) f, !COgreNextStageBackend::IsSwitchedOff( switches[ f ] ) );
@@ -411,7 +426,6 @@ COgreNextStageScene::COgreNextStageScene( COgreNextWorkbenchStage& stage )
     , m_tree()
     , m_meshNames()
     , m_importerGroup()
-    , m_noProblems()
     , m_binder()
     , m_visible( true )
     , m_highlighted( false )
@@ -904,6 +918,14 @@ COgreNextStageScene::GetNodeBounds( UInt32 nodeId, GEOMETRY::CTAxisAlignedBox3D<
     // the node of the scene has the static part of the scene below it as well
     if ( 0 == nodeId && GUCEF_NULL != m_staticRoot )
         bounds = bounds.Merged( GetSubtreeBox( m_staticRoot ) );
+    for ( UInt32 t=0; t<m_binder.GetTerrainCount(); ++t )
+    {
+        const Ogre::Node* above = m_binder.GetTerrainNode( t );
+        while ( GUCEF_NULL != above && node != above )
+            above = above->getParent();
+        if ( 0 == nodeId || GUCEF_NULL != above )
+            bounds = bounds.Merged( GetTerrainBox( *m_binder.GetTerrain( t ) ) );
+    }
     return true;
 }
 
@@ -920,6 +942,11 @@ COgreNextStageScene::GetFramingBounds( GEOMETRY::CTAxisAlignedBox3D< Float32 >& 
     CORE::CString::StringVector names;
     CollectObjectBoxes( m_root, boxes, names );
     CollectObjectBoxes( m_staticRoot, boxes, names );
+    for ( UInt32 t=0; t<m_binder.GetTerrainCount(); ++t )
+    {
+        boxes.push_back( GetTerrainBox( *m_binder.GetTerrain( t ) ) );
+        names.push_back( m_binder.GetTerrain( t )->GetName() );
+    }
     UInt32 left = 0;
     if ( !CSceneView::GetFramingBox( boxes, names, 20.0f, bounds, left ) )
         return false;
@@ -1030,7 +1057,7 @@ UInt32
 COgreNextStageScene::GetTerrainCount( void ) const
 {GUCEF_TRACE;
 
-    return 0;
+    return m_binder.GetTerrainCount();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1048,7 +1075,7 @@ const CORE::CString::StringVector&
 COgreNextStageScene::GetTerrainProblems( void ) const
 {GUCEF_TRACE;
 
-    return m_noProblems;
+    return m_binder.GetTerrainProblems();
 }
 
 /*-------------------------------------------------------------------------*/

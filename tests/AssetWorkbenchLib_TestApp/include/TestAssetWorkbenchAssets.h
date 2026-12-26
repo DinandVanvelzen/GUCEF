@@ -45,6 +45,13 @@
  */
 GUCEF::CORE::CString BuildTestGltf( void );
 
+/**
+ *  A smooth ball of radius 1 with normals, one texture coordinate chart and the material "BallMaterial", a glTF 2.0 file with an embedded
+ *  buffer: 64 columns and 32 rows, for what works on models with many triangles
+ */
+GUCEF::CORE::CString BuildTestBallGltf( void );
+static const GUCEF::UInt32 TestBallTriangleCount = 64 * 32 * 2 - 64 * 2;
+
 static const GUCEF::UInt32 TestGltfVertexCount = 24 + 6;
 static const GUCEF::UInt32 TestGltfTriangleCount = 12 + 4;
 static const GUCEF::UInt32 TestGltfSubMeshCount = 2;

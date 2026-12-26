@@ -573,64 +573,7 @@ CRigEditSessionJob::Export( CAssetLoadControl& control )
         m_problem = m_cookResult.problem.IsNULLOrEmpty() ? CORE::CString( "The conversion failed" ) : m_cookResult.problem;
         return false;
     }
-    // the glTF with its buffer and textures: everything of the intermediate that is not a description of the conversion
-    VFS::CVFS::TStringVector files;
-    if ( !vfs.GetFileList( files, intermediate, true, true, CORE::CString::Empty ) )
-    {
-        m_problem = "The converted files cannot be listed";
-        return false;
-    }
-    const CORE::CString prefix = ASSETCONVERTER::CVfsPaths::Normalize( intermediate ) + "/";
-    // the glTF says which files it needs: the pictures that were taken out of the source for the conversion are not among them
-    CORE::CString model;
-    for ( size_t i=0; i<files.size(); ++i )
-    {
-        if ( "gltf" != ASSETCONVERTER::CVfsPaths::ExtensionOf( files[ i ] ).Lowercase() )
-            continue;
-        CORE::CString path = ASSETCONVERTER::CVfsPaths::Normalize( files[ i ] );
-        if ( 0 != path.HasSubstr( prefix, true ) )
-            path = prefix + path;
-        CORE::CDynamicBuffer buffer;
-        if ( vfs.LoadFile( buffer, "/" + path, "rb" ) && buffer.GetDataSize() > 0 )
-        {
-            const char* bytes = static_cast< const char* >( buffer.GetConstBufferPtr() );
-            GUCEF::vector< char > text( bytes, bytes + buffer.GetDataSize() );
-            text.push_back( '\0' );
-            model += CORE::CString( &text[ 0 ], (UInt32) text.size(), true );
-        }
-    }
-    bool hasModel = false;
-    for ( size_t i=0; i<files.size(); ++i )
-    {
-        CORE::CString relative = ASSETCONVERTER::CVfsPaths::Normalize( files[ i ] );
-        if ( 0 == relative.HasSubstr( prefix, true ) )
-            relative = relative.SubstrToIndex( prefix.Length(), false );
-        const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( relative ).Lowercase();
-        if ( relative.IsNULLOrEmpty() || "json" == extension || "tmp" == extension ||
-             ( 0 == relative.HasSubstr( "embedded/", true ) && model.HasSubstr( relative, true ) < 0 ) )
-            continue;
-        const CORE::CString target = ASSETCONVERTER::CVfsPaths::Join( m_exportFolder, relative );
-        if ( relative.HasChar( '/', true ) >= 0 )
-            vfs.CreateDir( "/" + ASSETCONVERTER::CVfsPaths::FolderOf( target ) );
-        if ( !vfs.CopyFileContent( "/" + prefix + relative, "/" + ASSETCONVERTER::CVfsPaths::Normalize( target ), true ) )
-        {
-            m_problem = "The file " + relative + " cannot be written to the export folder";
-            return false;
-        }
-        if ( "gltf" == extension || "glb" == extension )
-        {
-            m_exportedFiles.insert( m_exportedFiles.begin(), relative );
-            hasModel = true;
-        }
-        else
-            m_exportedFiles.push_back( relative );
-    }
-    if ( !hasModel )
-    {
-        m_problem = "The conversion made no glTF file";
-        return false;
-    }
-    return true;
+    return CPackAssetConverter::CopyModel( m_cookRequest, m_exportFolder, m_exportedFiles, m_problem );
 }
 
 /*-------------------------------------------------------------------------*/

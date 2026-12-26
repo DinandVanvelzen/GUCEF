@@ -99,6 +99,16 @@
 #define ASSETCONVERTERLIB_CCOOKSETTINGS_H
 #endif /* ASSETCONVERTERLIB_CCOOKSETTINGS_H ? */
 
+#ifndef ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H
+#include "AssetConverterLib_CImportSettingsBuilder.h"
+#define ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H
+#endif /* ASSETCONVERTERLIB_CIMPORTSETTINGSBUILDER_H ? */
+
+#ifndef ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#include "AssetConverterLib_CSimplifyMeshesPostProcessor.h"
+#define ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H
+#endif /* ASSETCONVERTERLIB_CSIMPLIFYMESHESPOSTPROCESSOR_H ? */
+
 #ifndef ASSETCONVERTERLIB_CTEXTUREENCODER_H
 #include "AssetConverterLib_CTextureEncoder.h"
 #define ASSETCONVERTERLIB_CTEXTUREENCODER_H
@@ -129,6 +139,11 @@
 #define ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H
 #endif /* ASSETWORKBENCHLIB_CCOOKEDOUTPUTRESOLVER_H ? */
 
+#ifndef ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#include "AssetConverterLib_CCookPhaseLock.h"
+#define ASSETCONVERTERLIB_CCOOKPHASELOCK_H
+#endif /* ASSETCONVERTERLIB_CCOOKPHASELOCK_H ? */
+
 #include "AssetWorkbenchLib_CPackAssetConverter.h"
 #include "AssetWorkbenchLib_CPackPreviewPostProcessor.h"
 
@@ -148,7 +163,7 @@ namespace ASSETWORKBENCH {
 //-------------------------------------------------------------------------*/
 
 CPackAssetConverter::SRequest::SRequest( void )
-    : converter(), sourceFolder(), sourceDisk(), assetPath(), cacheFolder(), id(), cookTarget( "ogre" ), cookTargets(), cook( false ), force( false ), mergeStatic( false ), staticPreview( false )
+    : converter(), sourceFolder(), sourceDisk(), assetPath(), cacheFolder(), id(), cookTarget( "ogre" ), cookTargets(), cook( false ), force( false ), mergeStatic( false ), staticPreview( false ), simplify( "simplify", GUCEF_DATATYPE_OBJECT )
 {GUCEF_TRACE;
 
 }
@@ -156,7 +171,7 @@ CPackAssetConverter::SRequest::SRequest( void )
 /*-------------------------------------------------------------------------*/
 
 CPackAssetConverter::SResult::SResult( void )
-    : ok( false ), problem(), mainFile(), sidecarFile(), files(), sidecar(), warningCount( 0 ), errorCount( 0 ), summary(), cookedTargets(), cookedScenes(), skippedTargets()
+    : ok( false ), problem(), mainFile(), sidecarFile(), files(), sidecar(), warningCount( 0 ), errorCount( 0 ), summary(), cookedTargets(), cookedScenes(), skippedTargets(), reductions()
 {GUCEF_TRACE;
 
 }
@@ -343,6 +358,75 @@ ReportControlProgress( void* context, Float32 fraction )
 /*-------------------------------------------------------------------------*/
 
 bool
+CPackAssetConverter::CopyModel( const SRequest& request, const CORE::CString& destinationVfsFolder, CORE::CString::StringVector& copied, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    copied.clear();
+    const CORE::CString intermediate = "/" + GetCacheMountPoint( request ) + "/intermediate";
+    VFS::CVFS& vfs = VFS::CVfsGlobal::Instance()->GetVfs();
+    // the glTF with its buffer and textures: everything of the intermediate that is not a description of the conversion
+    VFS::CVFS::TStringVector files;
+    if ( !vfs.GetFileList( files, intermediate, true, true, CORE::CString::Empty ) )
+    {
+        problem = "The converted files cannot be listed";
+        return false;
+    }
+    const CORE::CString prefix = ASSETCONVERTER::CVfsPaths::Normalize( intermediate ) + "/";
+    // the glTF says which files it needs: the pictures that were taken out of the source for the conversion are not among them
+    CORE::CString model;
+    for ( size_t i=0; i<files.size(); ++i )
+    {
+        if ( "gltf" != ASSETCONVERTER::CVfsPaths::ExtensionOf( files[ i ] ).Lowercase() )
+            continue;
+        CORE::CString path = ASSETCONVERTER::CVfsPaths::Normalize( files[ i ] );
+        if ( 0 != path.HasSubstr( prefix, true ) )
+            path = prefix + path;
+        CORE::CDynamicBuffer buffer;
+        if ( vfs.LoadFile( buffer, "/" + path, "rb" ) && buffer.GetDataSize() > 0 )
+        {
+            const char* bytes = static_cast< const char* >( buffer.GetConstBufferPtr() );
+            GUCEF::vector< char > text( bytes, bytes + buffer.GetDataSize() );
+            text.push_back( '\0' );
+            model += CORE::CString( &text[ 0 ], (UInt32) text.size(), true );
+        }
+    }
+    bool hasModel = false;
+    for ( size_t i=0; i<files.size(); ++i )
+    {
+        CORE::CString relative = ASSETCONVERTER::CVfsPaths::Normalize( files[ i ] );
+        if ( 0 == relative.HasSubstr( prefix, true ) )
+            relative = relative.SubstrToIndex( prefix.Length(), false );
+        const CORE::CString extension = ASSETCONVERTER::CVfsPaths::ExtensionOf( relative ).Lowercase();
+        if ( relative.IsNULLOrEmpty() || "json" == extension || "tmp" == extension ||
+             ( 0 == relative.HasSubstr( "embedded/", true ) && model.HasSubstr( relative, true ) < 0 ) )
+            continue;
+        const CORE::CString target = ASSETCONVERTER::CVfsPaths::Join( destinationVfsFolder, relative );
+        if ( relative.HasChar( '/', true ) >= 0 )
+            vfs.CreateDir( "/" + ASSETCONVERTER::CVfsPaths::FolderOf( target ) );
+        if ( !vfs.CopyFileContent( "/" + prefix + relative, "/" + ASSETCONVERTER::CVfsPaths::Normalize( target ), true ) )
+        {
+            problem = "The file " + relative + " cannot be written to the export folder";
+            return false;
+        }
+        if ( "gltf" == extension || "glb" == extension )
+        {
+            copied.insert( copied.begin(), relative );
+            hasModel = true;
+        }
+        else
+            copied.push_back( relative );
+    }
+    if ( !hasModel )
+    {
+        problem = "The conversion made no glTF file";
+        return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
 CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CAssetLoadControl* control )
 {GUCEF_TRACE;
 
@@ -411,6 +495,13 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
     {
         manifest.source = "/" + GetSourceMountPoint( request );
         manifest.include.push_back( request.assetPath );
+    }
+
+    if ( request.simplify.AttributeBegin() != request.simplify.AttributeEnd() )
+    {
+        manifest.rules.SetNodeType( GUCEF_DATATYPE_OBJECT );
+        CORE::CDataNode* simplify = manifest.rules.AddChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName, GUCEF_DATATYPE_OBJECT );
+        ASSETCONVERTER::CImportSettingsBuilder::Merge( *simplify, request.simplify );
     }
 
     // the portrait of a character: the default post-processors of the importer, then the one that drops the rig
@@ -489,6 +580,9 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
     {
         result.warningCount += entry->GetItemCount( ASSETCONVERTER::REPORTITEM_WARNING );
         result.errorCount = entry->GetItemCount( ASSETCONVERTER::REPORTITEM_ERROR );
+        for ( size_t i=0; i<entry->items.size(); ++i )
+            if ( ASSETCONVERTER::CSimplifyMeshesPostProcessor::TypeName == entry->items[ i ].source )
+                result.reductions.push_back( ( entry->items[ i ].subject.IsNULLOrEmpty() ? CORE::CString::Empty : entry->items[ i ].subject + ": " ) + entry->items[ i ].message );
         for ( size_t f=0; f<entry->files.size(); ++f )
         {
             result.files.push_back( entry->files[ f ].path );
@@ -515,6 +609,14 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
         ASSETCONVERTER::CAssetPipeline::StoreCacheEntry( job, request.cook );
     result.sidecarFile = ASSETCONVERTER::CConversionSidecar::GetPath( manifest.GetIntermediatePath(), request.assetPath );
     ASSETCONVERTER::CCanonicalJson::Load( result.sidecarFile, result.sidecar );
+    const CORE::CDataNode* extras = result.sidecar.FindChild( "extras" );
+    const CORE::CDataNode* reduced = GUCEF_NULL == extras ? GUCEF_NULL : extras->FindChild( ASSETCONVERTER::CSimplifyMeshesPostProcessor::ExtrasName );
+    if ( result.reductions.empty() && GUCEF_NULL != reduced )
+        for ( CORE::CDataNode::const_iterator r = reduced->ConstBegin(); r != reduced->ConstEnd(); ++r )
+        {
+            const CORE::CString mesh = (*r)->GetAttributeValueOrChildValueByName( "mesh" ).AsString();
+            result.reductions.push_back( ( mesh.IsNULLOrEmpty() ? CORE::CString::Empty : mesh + ": " ) + (*r)->GetAttributeValueOrChildValueByName( "result" ).AsString() );
+        }
 
     // effects: each cooker turns the intermediate into the scripts and the scene that its engine reads, in a folder of its own
     if ( request.cook )
@@ -581,7 +683,11 @@ CPackAssetConverter::Convert( const SRequest& request, SResult& result, const CA
                 asset.files.push_back( intermediateFiles[ f ] );
             settings.assets.push_back( asset );
             cookedAny = true;
+            // one cook at a time in the process: a conversion of the asset store can run in another task
+            ASSETCONVERTER::CCookPhaseLock cookLock;
+            cookLock.OnPhase( ASSETCONVERTER::PIPELINEPHASE_COOK );
             const bool cookedWell = cookerList[ t ]->Cook( manifest.GetIntermediatePath(), "/" + GetCookOutputFolder( request, cookTargets[ t ] ), settings, job.report );
+            cookLock.OnPhase( ASSETCONVERTER::PIPELINEPHASE_REPORT );
             if ( !cookedWell )
             {
                 if ( 0 == t )

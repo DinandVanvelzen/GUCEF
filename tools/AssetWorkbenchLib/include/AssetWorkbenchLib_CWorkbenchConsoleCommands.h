@@ -46,6 +46,8 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+namespace GUCEF { namespace ASSETCONVERTER { class CPackProjectOperationResult; } }
+
 namespace GUCEF {
 namespace ASSETWORKBENCH {
 
@@ -81,6 +83,9 @@ namespace ASSETWORKBENCH {
  *                                              the file manager, lists the light rigs
  *      layout <name>                           puts the window in a layout: Browse, Review or Preview
  *      layout lint [on | off | report]         the layout lint of the GUI library (gui.lint, which the console has itself)
+ *      pack [open <file> | save | undo | redo | view <table | tree | flow> | find <item> | link <item> [<vfs path>] | run <operation> [<arguments as JSON>]]
+ *                                              the pack project that is open: tells its state, opens or saves one, shows a view, looks for the source of an
+ *                                              item, links the asset that is shown to one, or runs an operation of the pack projects
  *      server [settings [open] | set <key> <value> | reset <key>]
  *                                              the run-time settings of the remote asset store service the workbench is connected to:
  *                                              lists them (or opens their page), changes one, or puts one back to its site value
@@ -155,6 +160,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandBulk( const CORE::CString& argument );
     bool CommandResourceView( const CORE::CString& argument );
     bool CommandThumbnails( const CORE::CString& argument );
+    bool CommandReduce( const CORE::CString& argument );
     bool CommandSource( const CORE::CString& argument );
     bool CommandConvertTarget( const CORE::CString& argument );
     bool CommandRig( const CORE::CString& argument );
@@ -163,6 +169,11 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool CommandRigPaint( const CORE::CString::StringVector& words );
     bool CommandRigAuthoring( const CORE::CString::StringVector& words );
     bool CommandServer( const CORE::CString& argument );
+    bool CommandPack( const CORE::CString& argument );
+    bool RunPackOperation( const CORE::CString& operation, const CORE::CString& argumentsText );
+    /** Writes the result of an operation of the pack projects as JSON; false when it failed */
+    bool PrintPackResult( const ASSETCONVERTER::CPackProjectOperationResult& result );
+    void OnPackOperationFinished( CORE::CNotifier* notifier, const CORE::CEvent& eventId, CORE::CICloneable* eventData );
     /** The animation of the model: what plays, parameters, root motion, the rig mapping form, the clip library, the placeholder clips */
     bool CommandAnim( const CORE::CString& argument );
     bool CommandAnimMap( const CORE::CString::StringVector& words );
@@ -208,6 +219,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchConsoleCommands : public CORE::CObs
     bool m_followingPacks;                              /**< the answers of the pack opens and closes are printed */
     bool m_followingScans;                              /**< the answers to the requests of storage scans are printed */
     bool m_printSettings;                               /**< the next description of the settings goes to the console */
+    UInt32 m_packOperation;                             /**< the operation on the pack project that the console started, 0 for none: its outcome is printed */
     bool m_photoStarted;                                /**< the console started the photo that is being taken: its outcome is printed */
     bool m_followingChanges;                            /**< the ends of the requests on the changes and revisions are followed */
     bool m_publishStarted;                              /**< the console started the publication that runs: its outcome is printed */

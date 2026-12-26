@@ -80,6 +80,7 @@ class ASSETWORKBENCHLIB_PUBLIC_CPP CWorkbenchHelp
     static const CORE::CString TopicCatalog;        /**< "workbench.catalog" */
     static const CORE::CString TopicAnimator;       /**< "workbench.animator" */
     static const CORE::CString TopicRigging;        /**< "workbench.rigging" */
+    static const CORE::CString TopicPackDesigner;   /**< "workbench.packdesigner" */
 
     CWorkbenchHelp( void );
 

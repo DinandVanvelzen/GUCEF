@@ -371,6 +371,62 @@ WriteTestDds( const CORE::CString& path, UInt32 width, UInt32 height, UInt16 col
 /*-------------------------------------------------------------------------*/
 
 CORE::CString
+BuildTestBallGltf( void )
+{GUCEF_TRACE;
+
+    const UInt32 columns = 64;
+    const UInt32 rows = 32;
+    const Float32 pi = 3.14159265f;
+    GUCEF::vector< Float32 > places;
+    GUCEF::vector< Float32 > uvs;
+    GUCEF::vector< UInt16 > indices;
+    for ( UInt32 r=0; r<=rows; ++r )
+        for ( UInt32 c=0; c<=columns; ++c )
+        {
+            // the last column lies exactly on the first one, the end rows exactly in one point
+            const Float32 around = c == columns ? 0.0f : 2.0f * pi * c / columns;
+            const Float32 ring = 0 == r || rows == r ? 0.0f : sinf( pi * r / rows );
+            places.push_back( ring * cosf( around ) );
+            places.push_back( cosf( pi * r / rows ) );
+            places.push_back( -ring * sinf( around ) );
+            uvs.push_back( (Float32) c / columns );
+            uvs.push_back( (Float32) r / rows );
+        }
+    for ( UInt32 r=0; r<rows; ++r )
+        for ( UInt32 c=0; c<columns; ++c )
+        {
+            const UInt16 a = (UInt16) ( r * ( columns + 1 ) + c );
+            const UInt16 b = (UInt16) ( a + columns + 1 );
+            const UInt16 corners[ 6 ] = { a, b, (UInt16) ( a + 1 ), (UInt16) ( a + 1 ), b, (UInt16) ( b + 1 ) };
+            // the rows at the poles have one triangle per column
+            for ( UInt32 i=( rows - 1 == r ? 0 : ( 0 == r ? 3 : 0 ) ); i<( rows - 1 == r ? 3u : 6u ); ++i )
+                indices.push_back( corners[ i ] );
+        }
+
+    const UInt32 count = ( columns + 1 ) * ( rows + 1 );
+    const UInt32 placeBytes = count * 12;
+    const UInt32 uvBytes = count * 8;
+    const UInt32 indexBytes = (UInt32) indices.size() * 2;
+    GUCEF::vector< UInt8 > bytes( placeBytes + uvBytes + indexBytes );
+    memcpy( &bytes[ 0 ], &places[ 0 ], placeBytes );
+    memcpy( &bytes[ placeBytes ], &uvs[ 0 ], uvBytes );
+    memcpy( &bytes[ placeBytes + uvBytes ], &indices[ 0 ], indexBytes );
+    return "{\"asset\":{\"version\":\"2.0\"},\"scene\":0,\"scenes\":[{\"nodes\":[0]}],\"nodes\":[{\"name\":\"Ball\",\"mesh\":0}],"
+           "\"meshes\":[{\"name\":\"Ball\",\"primitives\":[{\"attributes\":{\"POSITION\":0,\"NORMAL\":0,\"TEXCOORD_0\":1},\"indices\":2,\"material\":0}]}],"
+           "\"materials\":[{\"name\":\"BallMaterial\",\"pbrMetallicRoughness\":{\"baseColorFactor\":[0.8,0.6,0.3,1],\"metallicFactor\":0}}],"
+           "\"accessors\":[{\"bufferView\":0,\"componentType\":5126,\"count\":" + Num( count ) + ",\"type\":\"VEC3\",\"min\":[-1,-1,-1],\"max\":[1,1,1]},"
+           "{\"bufferView\":1,\"componentType\":5126,\"count\":" + Num( count ) + ",\"type\":\"VEC2\"},"
+           "{\"bufferView\":2,\"componentType\":5123,\"count\":" + Num( (UInt32) indices.size() ) + ",\"type\":\"SCALAR\"}],"
+           "\"bufferViews\":[{\"buffer\":0,\"byteOffset\":0,\"byteLength\":" + Num( placeBytes ) + "},"
+           "{\"buffer\":0,\"byteOffset\":" + Num( placeBytes ) + ",\"byteLength\":" + Num( uvBytes ) + "},"
+           "{\"buffer\":0,\"byteOffset\":" + Num( placeBytes + uvBytes ) + ",\"byteLength\":" + Num( indexBytes ) + "}],"
+           "\"buffers\":[{\"byteLength\":" + Num( (UInt32) bytes.size() ) + ",\"uri\":\"data:application/octet-stream;base64," +
+           CORE::Base64Encode( &bytes[ 0 ], (UInt32) bytes.size() ) + "\"}]}";
+}
+
+/*-------------------------------------------------------------------------*/
+
+CORE::CString
 BuildTestScene( const CORE::CString& meshFile )
 {GUCEF_TRACE;
 

@@ -20,6 +20,35 @@
             <Dependency Name="Ogre.CommonInclude" />
             <Dependency Name="AssetWorkbenchLib" />
             <Dependency Name="gucefAUDIO" />
+            <!-- loaded at run time: named here too, so that building the test builds them; those of a newer C++ standard are not, they would raise that of the test, and those of OgreNext are not, their include directories do not go with the ones of Ogre -->
+            <Dependency Name="dstorepluginJSONPARSER" />
+            <Dependency Name="tablecodecpluginPARQUET" />
+            <Dependency Name="dbpluginVFSTABLES" />
+            <Dependency Name="OgreRenderSystem_GL3Plus" />
+            <Dependency Name="OgreRenderSystem_Vulkan" />
+            <Dependency Name="OgrePlugin_GucefVFS" />
+            <Dependency Name="OgreCodec_GucefIMAGE" />
+            <Dependency Name="pluginglueOGRE" />
+            <Dependency Name="guidriverOgre" />
+            <Dependency Name="guidriverImGuiOgre" />
+            <Dependency Name="AssetWorkbenchStageOGRE" />
+            <Dependency Name="assetcookerOGRE" />
+            <Dependency Name="assetpluginGLTF" />
+            <Dependency Name="OgrePlugin_ParticleFX" />
+            <Dependency Name="OgrePlugin_GucefParticleFX" />
+            <Dependency Name="fontpluginFREETYPE" />
+            <Dependency Name="imgpluginFreeImage" />
+            <Dependency Name="imgcompresspluginSQUISH" />
+            <Dependency Name="imgcompresspluginBC7ENC" />
+            <Dependency Name="imgcompresspluginETCPAK" />
+            <Dependency Name="imgcompresspluginASTCENC" />
+            <Dependency Name="codecspluginZLIB" />
+            <Dependency Name="codecspluginMONOCYPHER" />
+            <Dependency Name="vfspluginISO9660" />
+            <Dependency Name="vfspluginLIBARCHIVE" />
+            <Dependency Name="vfspluginZIP" />
+            <Dependency Name="vfspluginUNITYPACKAGE" />
+            <Dependency Name="vfspluginDRN" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -88,12 +117,22 @@
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">
+        <Dependencies>
+            <!-- loaded at run time: named here too, so that building the test builds them -->
+            <Dependency Name="guidriverXWinGL" />
+            <Dependency Name="inputdriverXWINMSG" />
+        </Dependencies>
         <RuntimeDependencies>
             <RuntimeDependency Name="guidriverXWinGL" />
             <RuntimeDependency Name="inputdriverXWINMSG" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="mswin">
+        <Dependencies>
+            <!-- loaded at run time: named here too, so that building the test builds them -->
+            <Dependency Name="guidriverWin32" />
+            <Dependency Name="inputdriverMSWINMSG" />
+        </Dependencies>
         <RuntimeDependencies>
             <RuntimeDependency Name="guidriverWin32" />
             <RuntimeDependency Name="inputdriverMSWINMSG" />

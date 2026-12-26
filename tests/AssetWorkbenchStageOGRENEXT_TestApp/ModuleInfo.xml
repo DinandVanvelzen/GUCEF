@@ -32,6 +32,23 @@
             <Dependency Name="OgreNext.CommonInclude" />
             <Dependency Name="OgreNextMain" />
             <Dependency Name="gucefAUDIO" />
+            <!-- loaded at run time: named here too, so that building the test builds them; those of a newer C++ standard are not, they would raise that of the test -->
+            <Dependency Name="guidriverOgreNext" />
+            <Dependency Name="guidriverImGuiOgreNext" />
+            <Dependency Name="fontpluginFREETYPE" />
+            <Dependency Name="OgreNextRenderSystem_NULL" />
+            <Dependency Name="OgreNextRenderSystem_GL3Plus" />
+            <Dependency Name="OgreNextPlugin_ParticleFX" />
+            <Dependency Name="OgreNextPlugin_GucefTerrain" />
+            <Dependency Name="assetcookerOGRENEXT" />
+            <Dependency Name="assetpluginGLTF" />
+            <Dependency Name="dstorepluginJSONPARSER" />
+            <Dependency Name="imgpluginFreeImage" />
+            <Dependency Name="imgcompresspluginSQUISH" />
+            <Dependency Name="imgcompresspluginBC7ENC" />
+            <Dependency Name="imgcompresspluginETCPAK" />
+            <Dependency Name="imgcompresspluginASTCENC" />
+            <Dependency Name="codecspluginZLIB" />
         </Dependencies>
         <Linker>
             <Dependency Name="gucefMT" />
@@ -75,6 +92,7 @@
             <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
             <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefTerrain" />
             <RuntimeDependency Name="assetcookerOGRENEXT" />
             <RuntimeDependency Name="assetpluginGLTF" />
             <RuntimeDependency Name="dstorepluginJSONPARSER" />
@@ -85,5 +103,11 @@
             <RuntimeDependency Name="imgcompresspluginASTCENC" />
             <RuntimeDependency Name="codecspluginZLIB" />
         </RuntimeDependencies>
+    </Module>
+    <Module Platform="linux">
+        <Dependencies>
+            <!-- loaded at run time: named here too, so that building the test builds them -->
+            <Dependency Name="guidriverXWinGL" />
+        </Dependencies>
     </Module>
 </ModuleInfoEntry>

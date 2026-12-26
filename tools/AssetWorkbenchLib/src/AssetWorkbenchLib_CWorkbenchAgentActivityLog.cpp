@@ -248,6 +248,8 @@ Change( const CORE::CString& tool, const CORE::CDataNode& arguments, CWorkbenchA
         const CORE::CString id = CleanText( arguments, "storeAssetId" );
         return "open the store asset " + ( id.IsNULLOrEmpty() ? CleanText( arguments, "assetPath" ) + " of the pack " + CleanText( arguments, "storePackId" ) : id );
     }
+    if ( "mesh_reduce" == tool )
+        return "reduce the triangles of the open model";
     if ( "mode_set" == tool )
     {
         if ( GUCEF_NULL != entry )

@@ -84,8 +84,10 @@ Each of these environment variables turns its feature off when set to `0`, `fals
 | `GUCEF_ASSETWORKBENCH_OGRENEXT_BAKEDLIGHT` | the baked light of a scene |
 | `GUCEF_ASSETWORKBENCH_OGRENEXT_LIGHTPROFILES` | the light profiles of a scene |
 | `GUCEF_ASSETWORKBENCH_OGRENEXT_SEQUENCES` | the level sequences of a scene |
+| `GUCEF_ASSETWORKBENCH_OGRENEXT_TERRAINS` | the terrains of a scene |
+| `GUCEF_ASSETWORKBENCH_OGRENEXT_VIRTUALTEXTURES` | the virtual texture volumes of a scene |
 
 ## Limits
 
-- The terrain of a scene is not shown: OgreNext has no terrain of its own.
+- The terrains of a scene need the plugin `OgreNextPlugin_GucefTerrain`; without it `GetTerrainProblems()` names them. Their grass is not drawn.
 - The HLSL programs of the gas volume and the bloom are for Direct3D 11, which this plugin is not tested with.

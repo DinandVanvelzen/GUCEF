@@ -167,6 +167,7 @@ const CORE::CEvent CAssetSourcesPane::RemoteOpenFailedEvent = "GUCEF::ASSETWORKB
 const CORE::CEvent CAssetSourcesPane::SignInRequestedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::SignInRequestedEvent";
 const CORE::CEvent CAssetSourcesPane::SignInSettingsRequestedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::SignInSettingsRequestedEvent";
 const CORE::CEvent CAssetSourcesPane::SessionExpiredEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::SessionExpiredEvent";
+const CORE::CEvent CAssetSourcesPane::RemoteFilesReleasingEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::RemoteFilesReleasingEvent";
 const CORE::CEvent CAssetSourcesPane::ServiceChangedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::ServiceChangedEvent";
 const CORE::CEvent CAssetSourcesPane::RemoteContentChangedEvent = "GUCEF::ASSETWORKBENCH::CAssetSourcesPane::RemoteContentChangedEvent";
 const CORE::CString CAssetSourcesPane::PrimaryStoreId = "primary";
@@ -217,6 +218,7 @@ CAssetSourcesPane::RegisterEvents( void )
     SignInRequestedEvent.Initialize();
     SignInSettingsRequestedEvent.Initialize();
     SessionExpiredEvent.Initialize();
+    RemoteFilesReleasingEvent.Initialize();
     ServiceChangedEvent.Initialize();
     RemoteContentChangedEvent.Initialize();
 }
@@ -3048,6 +3050,7 @@ CAssetSourcesPane::StopRemoteFiles( void )
     m_missedPaths.clear();
     if ( GUCEF_NULL != m_remoteFiles )
     {
+        NotifyObservers( RemoteFilesReleasingEvent );
         UnsubscribeFrom( &VFS::CVfsGlobal::Instance()->GetVfs() );
         m_remoteFiles->Close();
         GUCEF_DELETE m_remoteFiles;
@@ -3964,6 +3967,7 @@ const CORE::CString& CAssetSourcesPane::GetSelectedPackId( void ) const { return
 const ASSETSTORE::TAssetStoreServicePtr& CAssetSourcesPane::GetServicePtr( void ) const { return m_servicePtr; }
 const CORE::CString& CAssetSourcesPane::GetSelectedResultKey( void ) const { return m_selectedResultKey; }
 ASSETSTORE::CIAssetConverterHook* CAssetSourcesPane::GetConverterHook( void ) const { return m_hook; }
+ASSETSTORECONVERTER::CPipelineConverterHook* CAssetSourcesPane::GetPipelineHook( void ) const { return m_ownHook; }
 
 /*-------------------------------------------------------------------------*/
 

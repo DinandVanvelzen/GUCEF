@@ -79,6 +79,9 @@ using namespace GUCEF;
 #include "TestAssetWorkbenchTargets.h"
 #include "TestAssetWorkbenchPhotoAnimation.h"
 #include "TestAssetWorkbenchHeadless.h"
+#include "TestPackProjectSession.h"
+#include "TestPackWorkspace.h"
+#include "TestPackFlowDiagram.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -110,6 +113,9 @@ const CSuiteEntry g_suites[] =
     { "TARGETS", PerformAssetWorkbenchTargetTests },
     { "PHOTOANIMATION", PerformAssetWorkbenchPhotoAnimationTests },
     { "HEADLESS", PerformAssetWorkbenchHeadlessTests },
+    { "PACKPROJECTSESSION", PerformPackProjectSessionTests },
+    { "PACKWORKSPACE", PerformPackWorkspaceTests },
+    { "PACKFLOWDIAGRAM", PerformPackFlowDiagramTests },
 };
 
 const UInt32 g_suiteCount = sizeof( g_suites ) / sizeof( g_suites[ 0 ] );

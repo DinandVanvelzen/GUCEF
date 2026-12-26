@@ -87,6 +87,16 @@ namespace {
 
 const char* const SelectionLines = "Selection";
 
+/** A number of the user data of a node; 0 when the node has none with the name */
+Ogre::Real
+GetNodeNumber( const Ogre::SceneNode& node, const char* name )
+{GUCEF_TRACE;
+
+    const Ogre::Any& value = node.getUserObjectBindings().getUserAny( name );
+    const float* const number = value.has_value() ? Ogre::any_cast< float >( &value ) : GUCEF_NULL;
+    return GUCEF_NULL != number ? (Ogre::Real) *number : 0.0f;
+}
+
 /** The material scripts next to the cooked scene of a batch mesh must be parsed before the scene is */
 void
 ParseMaterialsOfBatchMesh( const CORE::CString& resourceGroup, const CORE::CString& meshResource, void* userData )
@@ -701,7 +711,8 @@ COgreStageScene::BuildTerrains( Ogre::SceneNode* node, const CORE::CString& grou
         {
             if ( !IsPlacementOfTerrain( node->_getDerivedOrientation(), node->_getDerivedScale() ) )
                 GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "COgreStageScene: The node " << node->getName() << " rotates or scales its terrain, which an Ogre terrain cannot do: it is built unrotated and unscaled" );
-            const Ogre::Vector3 origin = node->_getDerivedPosition();
+            // a terrain that the cooker has read mirrored does not begin at its node
+            const Ogre::Vector3 origin = node->_getDerivedPosition() + Ogre::Vector3( GetNodeNumber( *node, "terrainOffsetX" ), 0.0f, GetNodeNumber( *node, "terrainOffsetZ" ) );
             GUCEF::vector< UInt16 > samples;
             // the Ogre terrain component or the meshes of CTerrainMeshBuilder, by the settings of the hooks
             const PLUGINGLUE::OGRE::CSceneLoaderHooks::EBuiltPath path = m_hooks.ChooseTerrainPath( definition );

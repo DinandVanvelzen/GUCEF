@@ -1169,7 +1169,7 @@ TestRiggingMode( void )
             return;
 
         // the order of the modes: Catalog, Import, Photobooth, Animator, Rigging (Ctrl+5), and no other
-        ASSERT_TRUE( 4 == workspaces.GetIndexOf( CRiggingWorkspace::WorkspaceId ) && 6 == workspaces.GetCount() );
+        ASSERT_TRUE( 4 == workspaces.GetIndexOf( CRiggingWorkspace::WorkspaceId ) && 7 == workspaces.GetCount() );
 
         // where the forms of the shell are at home
         GUI::CWidget* treeHome = shell.GetSceneBrowser()->GetRootWidget()->GetParentWidget()->GetParentWidget();
@@ -1486,7 +1486,7 @@ TestModeNavigation( void )
         ASSERT_TRUE( "workbench.rigging" == CWorkbenchShell::GetModeHelpTopic( CRiggingWorkspace::WorkspaceId ) && CWorkbenchHelp::TopicOverview == CWorkbenchShell::GetModeHelpTopic( "nonsense" ) );
 
         // the action tables: one per mode, bound in the map of the mode; the same chord in two modes is no conflict
-        ASSERT_TRUE( 6 == CWorkbenchShell::GetModeActionTableCount() );
+        ASSERT_TRUE( 7 == CWorkbenchShell::GetModeActionTableCount() );
         CORE::CString modeId, title;
         UInt32 count = 0;
         for ( UInt32 m=0; m<CWorkbenchShell::GetModeActionTableCount(); ++m )
@@ -1600,7 +1600,7 @@ TestEffectsMode( void )
         ASSERT_TRUE( GUCEF_NULL != effects );
         if ( GUCEF_NULL == effects )
             return;
-        ASSERT_TRUE( 5 == workspaces.GetIndexOf( CEffectsWorkspace::WorkspaceId ) && 6 == workspaces.GetCount() );
+        ASSERT_TRUE( 5 == workspaces.GetIndexOf( CEffectsWorkspace::WorkspaceId ) && 7 == workspaces.GetCount() );
         GUI::CWidget* homeOfView = shell.GetStageView().GetHost();
 
         ASSERT_TRUE( workspaces.SwitchTo( CEffectsWorkspace::WorkspaceId ) );

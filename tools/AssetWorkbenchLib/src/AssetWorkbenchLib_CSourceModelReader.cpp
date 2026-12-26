@@ -312,6 +312,24 @@ MakeLevel( const CAssetScene& scene, size_t level, Int32 skin, ASSETCONVERTER::C
     skinned.subMeshes.insert( skinned.subMeshes.end(), rigid.begin(), rigid.end() );
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The importer of the converter that reads the file; glTF by its own importer first */
+ASSETCONVERTER::TAssetImporterPtr
+FindImporter( const CORE::CString& contextPath, ASSETCONVERTER::CAssetPackContext& context )
+{GUCEF_TRACE;
+
+    GUCEF::vector< ASSETCONVERTER::TAssetImporterPtr > importers;
+    ASSETCONVERTER::CAssetConverterGlobal::Instance()->GetPluginRegistry().GetImporters( importers );
+    for ( size_t i=0; i<importers.size(); ++i )
+        if ( "gltf" == importers[ i ]->GetName() && importers[ i ]->CanImport( contextPath, context ) )
+            return importers[ i ];
+    for ( size_t i=0; i<importers.size(); ++i )
+        if ( importers[ i ]->CanImport( contextPath, context ) )
+            return importers[ i ];
+    return ASSETCONVERTER::TAssetImporterPtr();
+}
+
 }
 
 /*-------------------------------------------------------------------------//
@@ -334,6 +352,41 @@ CSourceModelReader::GetSourceDescription( const CORE::CString& cookTarget )
 {GUCEF_TRACE;
 
     return "quick look: built in memory by the " + CCookedOutputResolver::GetCookTargetEngineName( cookTarget ) + " cooker; not the converted output";
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CSourceModelReader::FindImporterName( const CORE::CString& vfsPath, CORE::CString& importerName, CORE::CString& problem )
+{GUCEF_TRACE;
+
+    if ( GUCEF_NULL == ASSETCONVERTER::CAssetConverterGlobal::Instance() )
+    {
+        problem = "The asset converter is not available";
+        return false;
+    }
+    const CORE::CString source = ASSETCONVERTER::CVfsPaths::Normalize( vfsPath );
+    const CORE::CString name = ASSETCONVERTER::CVfsPaths::NameOf( source );
+    ASSETCONVERTER::CAssetPackManifest manifest;
+    manifest.id = "importer";
+    manifest.title = manifest.id;
+    manifest.source = "/" + ASSETCONVERTER::CVfsPaths::FolderOf( source );
+    manifest.include.push_back( name );
+    ASSETCONVERTER::CAssetPackContext context;
+    CORE::CString missing;
+    if ( !context.Open( manifest ) || !context.AddRequestedFile( name, missing ) )
+    {
+        problem = "The model " + source + " cannot be read";
+        return false;
+    }
+    ASSETCONVERTER::TAssetImporterPtr importer = FindImporter( context.ToVfsPath( name ), context );
+    if ( importer.IsNULL() )
+    {
+        problem = "No importer of the converter reads " + name;
+        return false;
+    }
+    importerName = importer->GetName();
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -374,16 +427,7 @@ CSourceModelReader::Import( const CORE::CString& vfsPath, const CORE::CString& p
     }
     const CORE::CString contextPath = context.ToVfsPath( name );
 
-    // the importer of the converter that reads it; glTF by its own importer first
-    GUCEF::vector< ASSETCONVERTER::TAssetImporterPtr > importers;
-    global->GetPluginRegistry().GetImporters( importers );
-    ASSETCONVERTER::TAssetImporterPtr importer;
-    for ( size_t i=0; i<importers.size() && importer.IsNULL(); ++i )
-        if ( "gltf" == importers[ i ]->GetName() && importers[ i ]->CanImport( contextPath, context ) )
-            importer = importers[ i ];
-    for ( size_t i=0; i<importers.size() && importer.IsNULL(); ++i )
-        if ( importers[ i ]->CanImport( contextPath, context ) )
-            importer = importers[ i ];
+    ASSETCONVERTER::TAssetImporterPtr importer = FindImporter( contextPath, context );
     if ( importer.IsNULL() )
     {
         problem = "No importer of the converter reads " + name;

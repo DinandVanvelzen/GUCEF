@@ -106,8 +106,13 @@
             <RuntimeDependency Name="OgreNextPlugin_GucefVFS" />
             <RuntimeDependency Name="OgreNextCodec_GucefIMAGE" />
             <RuntimeDependency Name="OgreNextPlugin_ParticleFX" />
+            <RuntimeDependency Name="OgreNextPlugin_GucefTerrain" />
             <RuntimeDependency Name="OgreNextRenderSystem_GL3Plus" />
             <RuntimeDependency Name="OgreNextRenderSystem_Vulkan" />
+            <RuntimeDependency Name="dstorepluginPARSIFALXML" />
+            <RuntimeDependency Name="vfspluginGUPPACK" />
+            <RuntimeDependency Name="audiocodecpluginMP3" />
+            <RuntimeDependency Name="videocodecpluginWEBM" />
         </RuntimeDependencies>
     </Module>
     <Module Platform="linux">

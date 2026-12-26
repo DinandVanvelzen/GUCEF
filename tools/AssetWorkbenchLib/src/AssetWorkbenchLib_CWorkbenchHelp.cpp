@@ -56,6 +56,7 @@ const CORE::CString CWorkbenchHelp::TopicModes = "workbench.modes";
 const CORE::CString CWorkbenchHelp::TopicCatalog = "workbench.catalog";
 const CORE::CString CWorkbenchHelp::TopicAnimator = "workbench.animator";
 const CORE::CString CWorkbenchHelp::TopicRigging = "workbench.rigging";
+const CORE::CString CWorkbenchHelp::TopicPackDesigner = "workbench.packdesigner";
 
 // The documents, in the markup of CHelpMarkupParser: one place to read and review the help of the workbench
 namespace {
@@ -65,14 +66,14 @@ const char* const g_document_overview =
     "@title The asset workbench\n"
     "@group Workbench\n"
     "@brief The workbench opens folders, archives and packs of assets, shows their models, textures, materials and scenes, and keeps a catalogue of the packs you add.\n"
-    "@seealso workbench.modes, workbench.catalog, workbench.importing, workbench.photobooth, workbench.animator, workbench.rigging, workbench.opening, workbench.views, workbench.settings, workbench.shortcuts\n"
+    "@seealso workbench.modes, workbench.catalog, workbench.importing, workbench.photobooth, workbench.animator, workbench.rigging, workbench.packdesigner, workbench.opening, workbench.views, workbench.settings, workbench.shortcuts\n"
     "@version 1\n"
     "\n"
     "# What it is for\n"
     "The workbench is a viewer and a catalogue for asset packs. You open a folder, an archive or a single file, look at what is in it in 3D, as a picture or as a material, and decide what to keep.\n"
     "\n"
     "# The window\n"
-    "The window has five modes, one for each kind of work ([[workbench.modes]]): the Asset Catalog (Ctrl+1) to find and look at assets, Import and Conversion (Ctrl+2) to get assets from the stores and convert them, Photobooth (Ctrl+3) to take pictures, Animator (Ctrl+4) for clips and motion, and Rigging (Ctrl+5) for the skeleton and the skin weights.\n"
+    "The window has modes, one for each kind of work ([[workbench.modes]]): the Asset Catalog (Ctrl+1) to find and look at assets, Import and Conversion (Ctrl+2) to get assets from the stores and convert them, Photobooth (Ctrl+3) to take pictures, Animator (Ctrl+4) for clips and motion, Rigging (Ctrl+5) for the skeleton and the skin weights, Effects (Ctrl+6) to see effects play, and the Pack Designer (Ctrl+7) to put assets together into packs. A mode that needs something the engine of the window does not have is left out, and the ones after it move up.\n"
     "- Top: the menus (File, Edit, View, Mode, the menu of the mode, Help), the tabs of the modes and the asset that is open; a click on it lists the assets opened lately.\n"
     "- Bottom: the status strip with what takes time, the jobs that need attention, the remote store and the count of new warnings and errors; a click on a cell opens its page.\n"
     "- The drawer above the status strip, closed until you open it: Messages (the report with the warnings and errors that were found, Ctrl+M) and Jobs (the jobs of the store, downloads included, and the jobs overview, Ctrl+J).\n"
@@ -285,8 +286,8 @@ const char* const g_document_modes =
     "@id workbench.modes\n"
     "@title Modes and navigation\n"
     "@group Workbench\n"
-    "@brief The five modes of the window, how to move between them with the asset, and what happens to what is not saved or not ready.\n"
-    "@seealso workbench.catalog, workbench.importing, workbench.photobooth, workbench.animator, workbench.rigging, workbench.shortcuts\n"
+    "@brief The modes of the window, how to move between them with the asset, and what happens to what is not saved or not ready.\n"
+    "@seealso workbench.catalog, workbench.importing, workbench.photobooth, workbench.animator, workbench.rigging, workbench.packdesigner, workbench.shortcuts\n"
     "@version 1\n"
     "\n"
     "# The modes\n"
@@ -295,9 +296,11 @@ const char* const g_document_modes =
     "Photobooth (Ctrl+3) :: pictures of an asset or of a queue of assets ([[workbench.photobooth]]).\n"
     "Animator (Ctrl+4) :: clips, motion, graphs and clip authoring ([[workbench.animator]]).\n"
     "Rigging (Ctrl+5) :: the skeleton, the rig mapping and the skin weights ([[workbench.rigging]]).\n"
+    "Effects (Ctrl+6) :: the effect definitions of the packs, playing on the ground or on a character.\n"
+    "Pack Designer (Ctrl+7) :: the list of what goes into the packs of a program, where it comes from, how it is made, and the build ([[workbench.packdesigner]]).\n"
     "\n"
     "# Moving between them\n"
-    "The tabs at the top, the Mode menu and Ctrl+1 to Ctrl+5 switch the mode; the asset that is open goes along. Alt+Left goes back to the mode before and its place, Alt+Right forward again. The Catalog keeps its folder, scroll position and selection while you work in another mode. Each mode has its own menu next to the Mode menu (Asset, Jobs, Photo, Clip, Rig).\n"
+    "The tabs at the top, the Mode menu and Ctrl+1 to Ctrl+7 switch the mode; the asset that is open goes along. Alt+Left goes back to the mode before and its place, Alt+Right forward again. The Catalog keeps its folder, scroll position and selection while you work in another mode. Each mode has its own menu next to the Mode menu (Asset, Jobs, Photo, Clip, Rig).\n"
     "\n"
     "# What is not saved\n"
     "Switching modes never asks: rig edits and clips stay in their mode, and its tab shows a *. Opening another asset or quitting asks for each document that is not saved.\n"
@@ -306,7 +309,7 @@ const char* const g_document_modes =
     "An asset that is in an online store and not in the primary store yet is offered for import first: Import and continue imports it and continues in the mode when it is there; Open in Import and Conversion shows it there. An asset whose original is gone and that has no converted file is offered for a reprocessing that downloads the original again. While an asset loads, the mode shows its progress.\n"
     "\n"
     "# In the developer console\n"
-    "mode tells the mode, the asset and what is not saved; mode <catalog|import|photobooth|animator|rigging> [<vfs path>], mode back, mode forward, mode recent [<n>], mode layout [reset|save <name>|apply <name>|list|lint], mode panel <left|right|bottom> [fold|unfold|toggle], mode drawer [messages|jobs|changes|agent|off]. On the command line: --mode <id> with --open <vfs path>.\n";
+    "mode tells the mode, the asset and what is not saved; mode <catalog|import|photobooth|animator|rigging|effects|pack> [<vfs path>], mode back, mode forward, mode recent [<n>], mode layout [reset|save <name>|apply <name>|list|lint], mode panel <left|right|bottom> [fold|unfold|toggle], mode drawer [messages|jobs|changes|agent|off]. On the command line: --mode <id> with --open <vfs path>.\n";
 
 const char* const g_document_catalog =
     "@id workbench.catalog\n"
@@ -368,13 +371,46 @@ const char* const g_document_rigging =
     "# In the developer console\n"
     "rig, rig tool select|addbone|addchain|paint, rig tab joint|tool|weights|mapping, and the rig verbs of the joint edit, the bone tools and the painting.\n";
 
+const char* const g_document_packdesigner =
+    "@id workbench.packdesigner\n"
+    "@title Pack Designer\n"
+    "@group Workbench\n"
+    "@brief Put assets together into packs for each platform: a list of items, their sources, how they are made, and the build.\n"
+    "@seealso workbench.catalog, workbench.modes, workbench.shortcuts\n"
+    "@version 1\n"
+    "\n"
+    "# What a project is\n"
+    "A pack project is a file (*.packproject.json) with the items a program needs, the packs they go into, the targets and their quality variants. An item can be there before its source is: it is open until an asset is linked to it. Start with New project, Open project, or Import shopping list with a table (CSV) of names and paths.\n"
+    "\n"
+    "# The views\n"
+    "Table (Alt+1) :: every item with its pack, path, source and status; edit a cell to change it.\n"
+    "Tree (Alt+2) :: the files of the packs as they will be, with the place of every item and what is in conflict.\n"
+    "Flow (Alt+3) :: the steps that make the selected item for each variant, from its source to the pack. Solid: the result is there. Dashed: the step will run. Thick, with a symbol: it failed or something is missing.\n"
+    "The pack, the variant, the filter and the selection stay the same in every view.\n"
+    "\n"
+    "# Finding sources\n"
+    "Find a source (Ctrl+F) goes to the Catalog; a bar under the menus keeps the item, also in the other modes. Show an asset and choose Link (Ctrl+L): it is linked, traced to its original, and the bar goes on with the next open item. Back to item returns to the row. In every mode the menu of an asset and the Edit menu have Link to item (Ctrl+Shift+L), Add as new item and Save for later (Ctrl+Shift+D). What is saved without a project waits in your settings until a project takes it over.\n"
+    "\n"
+    "# Targets, profiles and packs\n"
+    "Targets and profiles :: which platforms and quality variants there are, and what each does with models, textures, sounds and videos.\n"
+    "Pack configuration :: the codecs, the protection and the keys of a pack. Keys are only named here: the keys themselves are in the store of the credentials of this computer.\n"
+    "\n"
+    "# Build\n"
+    "Build (F7) shows the plan first: what will run, what is reused and what is in the way. Start build (Ctrl+F7) makes the packs as a job; the workflow follows it.\n"
+    "\n"
+    "# Keys\n"
+    "Every change can be undone (Ctrl+Z), also one that a script or an agent made. Ctrl+S saves the project. The keys can be changed in the settings, page Input, group Pack Designer.\n"
+    "\n"
+    "# In the developer console\n"
+    "pack open <file>, pack save, pack undo, pack view table|tree|flow, pack find <item>, pack link <item>, and pack run <operation> <arguments as JSON> for every operation of the pack projects.\n";
+
 const char* const* GetDocumentTexts( UInt32& count )
 {GUCEF_TRACE;
 
     static const char* const texts[] =
     {
         g_document_overview, g_document_opening, g_document_views, g_document_importing, g_document_settings, g_document_console, g_document_shortcuts,
-        g_document_photobooth, g_document_modes, g_document_catalog, g_document_animator, g_document_rigging
+        g_document_photobooth, g_document_modes, g_document_catalog, g_document_animator, g_document_rigging, g_document_packdesigner
     };
     count = (UInt32) ( sizeof( texts ) / sizeof( texts[ 0 ] ) );
     return texts;
