@@ -1066,6 +1066,48 @@ PerformRouteNetworkTests( void )
     catch ( ... ) { ERRORHERE; }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "RelayRoute: a member that hides its address offers no relay it was not told to bind at, and is not found there" )
+    try
+    {
+        CRelayNet net;
+        REQUIRE_TRUE( net.StartRelay( 0, NoDelays ) && net.StartRelay( 1, NoDelays ) && net.StartRelay( 2, NoDelays ) );
+        REQUIRE_TRUE( net.StartMember( 0 ) && net.StartMember( 1 ) );
+        // the relay with number 1 is one the second member named, the first is bound there from an earlier link
+        REQUIRE_TRUE( net.Bind( 0, 0 ) && net.Bind( 2, 0 ) && net.Bind( 0, 1 ) && net.Bind( 1, 1 ) && net.Bind( 2, 1 ) );
+        DRN::CDRNPeerLinkPtr there, back;
+        REQUIRE_TRUE( net.Link( 0, 1, 1, there, back ) );
+        DRN::CDRNEndpoint atNamedRelay = back->GetRemoteEndpoint();
+        there->Close();
+        for ( UInt32 i=0; i<2000 && !( there->IsClosed() && back->IsClosed() ); ++i )
+            PumpFor( 5 );
+        REQUIRE_TRUE( there->IsClosed() && back->IsClosed() );
+
+        DRN::CDRNSessionSettings settings;
+        settings.sessionName = "hidden";
+        settings.relayOnly = true;
+        DRN::CDRNSession* session = net.members[ 0 ]->CreateSession();
+        REQUIRE_TRUE( session->Host( settings ) );
+        REQUIRE_TRUE( net.Link( 1, 0, 0, back, there ) );
+        // the links go over all relays it was told of
+        ASSERT_TRUE( net.WaitForPaths( back, there, 2, 5000 ) );
+        CRelayNet::Traffic( 500, GUCEF_NULL, GUCEF_NULL );
+        ASSERT_TRUE( 2 == CRelayNet::GetChannel( back )->GetReadyPathCount() && 2 == CRelayNet::GetChannel( there )->GetReadyPathCount() );
+
+        for ( UInt32 pass=0; pass<2; ++pass )
+        {
+            DRN::CDRNConnectorPtr connector = net.members[ 1 ]->Connect( DRN::CDRNEndpointList( atNamedRelay ) );
+            UInt64 start = DRN::CDRNClock::NowInMilliseconds();
+            while ( !connector->IsDone() && DRN::CDRNClock::NowInMilliseconds() - start < 5000 )
+                PumpFor( 5 );
+            ASSERT_TRUE( connector->IsDone() && connector->HasSucceeded() == ( 1 == pass ) );
+            // and is there again when it does not hide. What is left of the attempt before would open a link that nobody ends
+            PumpFor( 200 );
+            session->Leave();
+        }
+    }
+    catch ( ... ) { ERRORHERE; }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "RelayRoute: messages that are cut off, name impossible ids or come from the end that does not choose change nothing" )
     try
     {

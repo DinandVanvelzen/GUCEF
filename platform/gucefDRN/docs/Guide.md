@@ -69,6 +69,29 @@ Quantisation reduces the size of numbers: a number of decimals for floats, a num
 
 An unreliable message has to fit in one datagram. Reliable messages are split as needed. Over TCP and WebSocket every lane arrives reliably and in order.
 
+## Choosing the machinery
+
+A machinery is the family of parts a link sends and receives with. The node settings choose it for all links of a node, those it opens and those it accepts: `plan` in code, section `Plan` in a configuration (`machinery`, `preset` and values by name). Without any of them it is `balanced`.
+
+| `machinery` | Made for | Acknowledges after |
+|---|---|---|
+| `balanced` | a reasonable middle for mixed or unknown use; take it unless you know better | 16 packets or 5 ms |
+| `latency` | the shortest time from write to reader, at the cost of bandwidth and processor time: action games, inputs | 2 packets or 1 ms |
+| `throughput` | the most data for the least processor time and overhead, at the cost of latency: distribution of files | 32 packets or 20 ms |
+
+**At present all three are made of the same parts.** They differ in the times of the acknowledgements and in values that no part reads yet (queue allowed in the path, collecting of datagrams, loss probing, redundancy, congestion controller, initial packets, class weights). Choosing one does not yet give what the column "made for" says beyond that. `throughput` asks for 64 packets per acknowledgement; a node takes 32, since a packet acknowledges the last 33.
+
+A preset (`plan.preset`: `action`, `largeworld`, `lockstep`, `turnbased`, `distribution`, `datacenter`, `mobile`) is a machinery with matching values. An application or a plugin can register a machinery of its own under its own name with `CDRNGlobal::GetMachineryFactory()`; the last registration of a name wins.
+
+* The choice is local. Peers with different machineries work together, and nothing about it has to be agreed on.
+* A value of `plan.values` goes over the node settings `ackDelayMs`, `ackEveryPackets`, `minRetransmitTimeoutMs`, `linkTimeoutMs` and `echoIntervalMs`. A node setting that differs from its default goes over the machinery and the preset; one that equals its default counts as not set.
+* The links of a node have the one connection `main`: other connections, or a channel for `main`, are refused.
+* Settings of which no plan can be made (an unknown machinery, preset or controller, values that exclude each other) refuse the node at `Start()`, `Listen()` and `Connect()`, with the reason in the log.
+* Changing the settings affects new links only; links that exist keep their machinery. A node with listeners or links keeps its old settings when no plan can be made of the new ones, and `SetSettings()` returns false.
+* When a node starts, it logs its plan: every value and where it came from.
+
+For a peer that sends much, see the receive limits in [Security.md](Security.md).
+
 ## Settings you meet first
 
 | Setting | Of | Default |

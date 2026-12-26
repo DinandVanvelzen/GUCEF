@@ -50,6 +50,11 @@
 #define GUCEF_DRN_CDRNSECURITYPOLICY_H
 #endif /* GUCEF_DRN_CDRNSECURITYPOLICY_H ? */
 
+#ifndef GUCEF_DRN_CDRNPLANSETTINGS_H
+#include "gucefDRN_CDRNPlanSettings.h"
+#define GUCEF_DRN_CDRNPLANSETTINGS_H
+#endif /* GUCEF_DRN_CDRNPLANSETTINGS_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -101,6 +106,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNNodeSettings : public CORE::CIConfigurable
     CORE::CString staticPrivateKey;         /**< the node's static x25519 key in hex; empty: from staticKeyFile */
     CORE::CString staticKeyFile;            /**< file with the static key in hex, made when it does not exist; empty and no key: a new key per run */
     CDRNRelayRouteSettings relayRoute;      /**< which relay a link uses when both ends are bound at several */
+    CDRNPlanSettings plan;                  /**< the machinery of the node's links: preset, machinery and values, section "Plan". Only the connection "main" and no channel of it: a node's links have one connection. Without any of them "balanced" */
 
     CDRNNodeSettings( void );
     CDRNNodeSettings( const CDRNNodeSettings& src );

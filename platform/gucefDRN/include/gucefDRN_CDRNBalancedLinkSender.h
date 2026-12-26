@@ -35,26 +35,6 @@
 #define GUCEF_DRN_CIDRNLINKSENDER_H
 #endif /* GUCEF_DRN_CIDRNLINKSENDER_H ? */
 
-#ifndef GUCEF_DRN_CDRNLOSSRECOVERY_H
-#include "gucefDRN_CDRNLossRecovery.h"
-#define GUCEF_DRN_CDRNLOSSRECOVERY_H
-#endif /* GUCEF_DRN_CDRNLOSSRECOVERY_H ? */
-
-#ifndef GUCEF_DRN_CDRNPACER_H
-#include "gucefDRN_CDRNPacer.h"
-#define GUCEF_DRN_CDRNPACER_H
-#endif /* GUCEF_DRN_CDRNPACER_H ? */
-
-#ifndef GUCEF_DRN_CDRNSENDGROUPS_H
-#include "gucefDRN_CDRNSendGroups.h"
-#define GUCEF_DRN_CDRNSENDGROUPS_H
-#endif /* GUCEF_DRN_CDRNSENDGROUPS_H ? */
-
-#ifndef GUCEF_DRN_CDRNSENDSCHEDULER_H
-#include "gucefDRN_CDRNSendScheduler.h"
-#define GUCEF_DRN_CDRNSENDSCHEDULER_H
-#endif /* GUCEF_DRN_CDRNSENDSCHEDULER_H ? */
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -71,9 +51,16 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 /**
- *  The sending half of a link of the machinery "balanced". A message has to fit one packet, packets go out as soon as
- *  there is credit, and what is lost goes again in the place of its send class before new messages.
- *  Messages of kind PLAIN leave as MAC. GroupLane is not taken.
+ *  The sending half of a link of the machinery "balanced". Messages are queued, BuildPacket() turns the queue into packets
+ *  that leave at once: within the size of a datagram on datagram channels, one per run of equal packet kind on stream
+ *  channels. On channels whose transport is not reliable the messages of the reliable lanes are kept until they are
+ *  acknowledged, split where they are too large for a datagram, and sent again
+ *
+ *      - when a later packet is acknowledged and theirs is not after the round trip time, or
+ *      - after twice the round trip time without an acknowledgement, at least the minimum of the plan.
+ *
+ *  Nothing limits the rate: it does not have the congestion controller of the plan, does not share a budget, and takes no
+ *  account of the send classes. GetSendAllowance() is always a whole packet.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNBalancedLinkSender : public CIDRNLinkSender
 {
@@ -83,127 +70,148 @@ class GUCEF_DRN_EXPORT_CPP CDRNBalancedLinkSender : public CIDRNLinkSender
 
     virtual ~CDRNBalancedLinkSender();
 
-    virtual bool Reset( UInt64 now, UInt64 linkEpoch, const CDRNLinkPlan& plan, CIDRNLinkReceiver& receiver ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool Reset( UInt64 now, UInt64 linkEpoch, const CDRNLinkPlan& plan, CIDRNLinkReceiver& receiver, const CIDRNLatencyMeter& meter ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void ApplyPlan( const CDRNLinkPlan& plan ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual void SetOperational( bool isOperational ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SetPathBudget( CDRNPathBudget* budget, UInt32 connection ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SetMaxSendRate( UInt64 maxBytesPerSecond ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnTransportQueue( UInt64 now, UInt32 queuedBytes ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual bool QueueMessage( UInt64 now, const CDRNOutgoingMessage& message ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool QueueMessage( const CDRNOutgoingMessage& message ) GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetMaxPayload( UInt8 lane ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetMaxUnfragmentedPayload( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void Commit( UInt64 now ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool HasQueuedOutput( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt64 GetQueuedBytes( UInt32 sendClass ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual UInt64 GetKeptBytes( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetSendAllowance( UInt64 now, UInt32 sendClass ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool Tick( UInt64 now ) GUCEF_VIRTUAL_OVERRIDE;
     virtual bool BuildPacket( UInt64 now, bool force, const UInt8*& packet, UInt32& packetSize, UInt8& packetKind ) GUCEF_VIRTUAL_OVERRIDE;
-    virtual bool OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges ) GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool OnAcknowledged( UInt64 now, const CDRNPacketHeader& header, const CDRNAckRanges* ranges ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnPathChanged( UInt64 now ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void SetMaxPacketSize( UInt32 maxPacketSize ) GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt64 GetNextTime( UInt64 now ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetNextSequence( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual UInt32 GetLastSequence( void ) const GUCEF_VIRTUAL_OVERRIDE;
+    virtual bool WasSentAt( UInt32 sequence, UInt64 sendTime ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetUnackedCount( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt64 GetBytesInFlight( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt64 GetSendRate( UInt64 now ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual UInt32 GetSmoothedRtt( void ) const GUCEF_VIRTUAL_OVERRIDE;
     virtual void AddStats( CDRNLinkStats& stats ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The most bytes a queue of encoded messages holds */
+    static const UInt32 MaxQueueSize = 0x7FFFFFFF;
+
+    /** Whether a message can be added to a queue of encoded messages of this size */
+    static bool FitsInQueue( UInt32 queueSize, UInt64 payloadSize );
+
     private:
 
-    class CMessage
+    class CPendingMessage
     {
         public:
-        UInt32 serial;                  /**< tells the messages apart that use this place one after the other */
+        UInt32 id;
         bool inUse;
-        bool reliable;
-        bool wantsAck;
-        UInt8 lane;
+        bool acked;
+        bool needsSend;
+        UInt64 lastSendTime;
+        UInt32 sendCount;
         UInt8 packetKind;
-        UInt8 sendClass;
+        UInt8 lane;
         UInt32 laneSequence;
-        UInt32 packetSequence;          /**< the packet that carried it last */
         CORE::CDynamicBuffer encoded;
 
-        CMessage( void );
-    };
-
-    /** A message by its place, valid as long as the serial is the same */
-    class CMessageRef
-    {
-        public:
-        UInt32 index;
-        UInt32 serial;
-
-        CMessageRef( void );
-        CMessageRef( UInt32 messageIndex, UInt32 messageSerial );
-    };
-
-    typedef GUCEF::vector< CMessageRef > TMessageRefVector;
-
-    /** First in, first out */
-    class CMessageQueue
-    {
-        public:
-        TMessageRefVector refs;
-        size_t read;
-
-        CMessageQueue( void );
-        bool IsEmpty( void ) const;
-        void Push( const CMessageRef& ref );
-        void Pop( void );
-        void Clear( void );
+        CPendingMessage( void );
     };
 
     class CSentPacket
     {
         public:
         UInt32 sequence;
-        bool awaited;
-        TMessageRefVector messages;
+        bool valid;
+        bool acked;
+        bool lossHandled;
+        UInt64 sendTime;
+        GUCEF::vector< UInt32 > pendingIds;
 
         CSentPacket( void );
     };
 
-    typedef GUCEF::vector< CMessage* > TMessageVector;
+    /** Encoded unreliable messages of one packet kind, datagram channels */
+    class CUnreliableQueue
+    {
+        public:
+        CORE::CDynamicBuffer queue;
+        GUCEF::vector< UInt32 > sizes;
+        UInt32 readIndex;
+        UInt32 readOffset;
+        CUnreliableQueue( void );
+        bool HasMessages( void ) const;
+        void Clear( void );
+    };
+
+    /** The end of a run of messages of one kind in the stream queue */
+    class CStreamRun
+    {
+        public:
+        UInt32 end;
+        UInt8 packetKind;
+    };
+
+    typedef GUCEF::vector< CPendingMessage > TPendingVector;
     typedef GUCEF::vector< CSentPacket > TSentVector;
 
-    void Clear( void );
-    CMessage* GetMessage( const CMessageRef& ref ) const;
-    CMessageQueue* GetNextQueue( UInt32 sendClass );
-    void Release( const CMessageRef& ref );
     UInt32 GetBodyBudget( void ) const;
-    CDRNPathBudget& GetBudget( void );
-    const CDRNPathBudget& GetBudget( void ) const;
-    CSentPacket& GetSentPacket( UInt32 sequence );
-    bool RepairLost( UInt64 now );
-    bool HasSendableOutput( void ) const;
+    static void EncodeMessage( CDRNWireWriter& writer, UInt8 lane, UInt8 msgClass, UInt32 opcode, UInt32 laneSequence,
+                               const void* part1, UInt32 size1, const void* part2, UInt32 size2 );
+    CPendingMessage& AddPending( UInt8 packetKind, UInt8 lane, UInt32 laneSequence );
+    UInt32 GetLaneFloor( UInt8 lane );
+    void ReleaseWithinLaneWindows( void );
+    UInt8 ChooseDatagramKind( void ) const;
+    void GrowPending( void );
+    bool IsAwaitingAck( const CSentPacket& record ) const;
+    void GrowSent( void );
+    void QueueReliableDatagram( const CDRNOutgoingMessage& message, UInt8 packetKind );
+    void FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, UInt64 now, const UInt8*& packet, UInt32& packetSize, UInt8 packetKind );
+    UInt64 GetRetransmitTimeout( void ) const;
+    UInt64 GetLossDelay( void ) const;
+    void AckSentPacket( UInt32 sequence );
+    void AckPending( UInt32 id );
+    void MarkForResend( UInt32 id );
 
-    CDRNLinkPlan m_plan;
-    CIDRNLinkReceiver* m_receiver;
+    CIDRNLinkReceiver* m_receiver;              /**< not owned */
+    const CIDRNLatencyMeter* m_meter;           /**< not owned */
     UInt64 m_linkEpoch;
-    CDRNLossRecovery m_recovery;
-    CDRNPacer m_pacer;
-    CDRNSendScheduler m_scheduler;
-    CDRNSendGroups m_groups[ 2 ];           /**< of lanes 0 and 1 */
-    CDRNPathBudget m_ownBudget;
-    UInt32 m_ownConnection;
-    CDRNPathBudget* m_budget;               /**< not owned, NULL = m_ownBudget */
-    UInt32 m_connection;
-    UInt64 m_maxSendRate;
+    bool m_transportIsReliable;
+    bool m_isOperational;
+    UInt32 m_maxPacketSize;
+    UInt32 m_minRetransmitTimeoutUs;
 
-    TMessageVector m_messages;
-    GUCEF::vector< UInt32 > m_freeMessages;
-    UInt32 m_nextSerial;
-    CMessageQueue m_fresh[ DRN_SENDCLASS_COUNT ];
-    CMessageQueue m_repairs[ DRN_SENDCLASS_COUNT ];
-    UInt64 m_queuedBytes[ DRN_SENDCLASS_COUNT ];
-    UInt32 m_unackedCount;
-    TSentVector m_sent;                     /**< by sequence, the size is a power of 2 */
-    TMessageRefVector m_carried;
     UInt32 m_nextSequence;
-    CORE::CDynamicBuffer m_packet;
-    CORE::CDynamicBuffer m_header;
-    CORE::CDynamicBuffer m_payload;
+    UInt32 m_lastSequence;                      /**< of the last packet that is not PLAIN, 0 = none yet */
+    UInt32 m_nextLaneSequence[ 2 ];
+    UInt32 m_nextFragmentGroup;
+    CORE::CDynamicBuffer m_streamQueue;         /**< stream channels: everything queued, after room for the header */
+    UInt32 m_streamQueueEnd;
+    UInt32 m_streamBodyStart;                   /**< stream channels: where the part not sent yet starts */
+    GUCEF::vector< CStreamRun > m_streamRuns;   /**< stream channels: the runs of equal kind, only while a non AEAD message or more than a packet holds is queued */
+    UInt32 m_streamRunsHead;
+    CUnreliableQueue m_unreliable[ DRN_PACKETKIND_COUNT ];  /**< datagram channels: encoded unreliable messages per packet kind */
+    UInt32 m_needsSendMacCount;                 /**< of m_needsSendCount, the MAC messages */
+    UInt32 m_nextPlainSequence;                 /**< sequence of the next PLAIN packet */
+    TPendingVector m_pending;                   /**< ring of reliable messages kept until acked, indexed by id */
+    UInt32 m_pendingHead;                       /**< id of the oldest message kept */
+    UInt32 m_pendingNext;                       /**< id of the next message */
+    UInt32 m_releaseNext;                       /**< id of the first message still waiting for its lane window, every one before it may be sent */
+    UInt32 m_laneFloorId[ 2 ];                  /**< per reliable lane: no message of the lane before this id is unacknowledged */
+    UInt64 m_pendingBytes;                      /**< encoded size of the messages in the ring */
+    UInt32 m_needsSendCount;
+    UInt32 m_timeoutCount;                      /**< timeouts since a packet was last acknowledged */
+    TSentVector m_sent;                         /**< ring of the packets sent, indexed by sequence, grows while its packets are awaited */
+    GUCEF::vector< UInt32 > m_packetIds;
+    CORE::CDynamicBuffer m_datagram;
+    CORE::CDynamicBuffer m_scratch;
+
     CDRNLinkStats m_stats;
 };
 

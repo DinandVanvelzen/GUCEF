@@ -158,6 +158,19 @@ class GUCEF_DRN_EXPORT_CPP CDRNSecurityPolicy : public CORE::CIConfigurable
     virtual ~CDRNSecurityPolicy();
     CDRNSecurityPolicy& operator=( const CDRNSecurityPolicy& src );
 
+    /**
+     *  Proposes the receive limits for links on which a peer sends up to this many bytes per second, for example
+     *  bulk transfers over a fast line: sets limits.maxBytesPerSecond to it, limits.maxMessagesPerSecond to what that
+     *  is in messages the size of a datagram (at least the default), and the flood threshold, unless it is off, to
+     *  twice that (at least the default). The result depends on the rate only.
+     *
+     *  This changes the policy and with it its hash: every node of the application has to hold the same policy, so
+     *  call it with the same rate wherever the policy is made, whatever machinery a node uses. Nothing calls it by
+     *  itself.
+     *  @return false for a rate of 0, which would take the limits away: nothing changes then
+     */
+    bool SetLimitsForReceiveRate( UInt32 bytesPerSecond );
+
     bool operator==( const CDRNSecurityPolicy& other ) const;
     bool operator!=( const CDRNSecurityPolicy& other ) const;
 

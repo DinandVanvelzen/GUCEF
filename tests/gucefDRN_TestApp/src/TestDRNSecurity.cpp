@@ -55,6 +55,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#include "TestDRNLinkHalves.h"
+#define GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#endif /* GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H ? */
+
 #include "TestDRNTestUtils.h"
 #include "TestDRNSecurity.h"
 
@@ -241,7 +246,7 @@ class CCountingSink : public DRN::CIDRNLinkMessageSink
 /*-------------------------------------------------------------------------*/
 
 static DRN::CDRNLinkReliability::TPacketResult
-Feed( DRN::CDRNLinkReliability& reliability, const CORE::CDynamicBuffer& packet, CCountingSink& sink )
+Feed( DRNTEST::CLinkHalves& reliability, const CORE::CDynamicBuffer& packet, CCountingSink& sink )
 {
     DRN::CDRNPacketHeader header;
     UInt32 lostBefore = 0;
@@ -881,7 +886,7 @@ PerformDRNSecurityTests( void )
     try
     {
         CCountingSink sink;
-        DRN::CDRNLinkReliability receiver;
+        DRNTEST::CLinkHalves receiver;
         receiver.Reset( false, 1200, 1 );
         receiver.SetPreAuthRestricted( true );
         receiver.SetReceiveLimits( 16 * 1024 * 1024, 64, 32 * 1024 * 1024 );
@@ -933,7 +938,7 @@ PerformDRNSecurityTests( void )
         CCountingSink sink;
         CORE::CDynamicBuffer packet;
 
-        DRN::CDRNLinkReliability groups;
+        DRNTEST::CLinkHalves groups;
         groups.Reset( false, 1200, 1 );
         groups.SetReceiveLimits( 1024 * 1024, 2, 2 * 1024 * 1024 );
         MakeFragmentPacket( packet, 1, DRN::DRN_LANE_RELIABLE_UNORDERED, 0, 1, 100000 );
@@ -946,7 +951,7 @@ PerformDRNSecurityTests( void )
         ASSERT_TRUE( DRN::CDRNLinkReliability::LIMIT_FRAGMENT_GROUPS == groups.GetLimitViolation() );
         ASSERT_TRUE( 2 == groups.GetOpenFragmentGroups() );
 
-        DRN::CDRNLinkReliability bytes;
+        DRNTEST::CLinkHalves bytes;
         bytes.Reset( false, 1200, 1 );
         bytes.SetReceiveLimits( 1024 * 1024, 8, 1024 * 1024 );
         MakeFragmentPacket( packet, 1, DRN::DRN_LANE_RELIABLE_UNORDERED, 0, 1, 600 * 1024 );
@@ -956,7 +961,7 @@ PerformDRNSecurityTests( void )
         ASSERT_TRUE( DRN::CDRNLinkReliability::LIMIT_FRAGMENT_BYTES == bytes.GetLimitViolation() );
         ASSERT_TRUE( 600 * 1024 == bytes.GetOpenFragmentBytes() );
 
-        DRN::CDRNLinkReliability size;
+        DRNTEST::CLinkHalves size;
         size.Reset( false, 1200, 1 );
         size.SetReceiveLimits( 1024 * 1024, 8, 4 * 1024 * 1024 );
         MakeFragmentPacket( packet, 1, DRN::DRN_LANE_RELIABLE_ORDERED, 0, 1, 2 * 1024 * 1024 );

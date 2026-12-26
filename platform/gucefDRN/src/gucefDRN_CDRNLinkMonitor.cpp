@@ -113,6 +113,8 @@ CDRNLinkMonitor::Reset( const CDRNPolicyLimits& limits, const CDRNAnomalyThresho
 
     m_messageTokens = (Int64) m_limits.maxMessagesPerSecond;
     m_byteTokens = (Int64) m_limits.maxBytesPerSecond;
+    m_messageRemainder = 0;
+    m_byteRemainder = 0;
     m_lastRefill = nodeNow;
 
     m_secondStart = nodeNow;
@@ -166,6 +168,30 @@ CDRNLinkMonitor::Reset( const CDRNPolicyLimits& limits, const CDRNAnomalyThresho
 /*-------------------------------------------------------------------------*/
 
 void
+CDRNLinkMonitor::RefillBucket( UInt32 perSecond, UInt64 elapsedUs, Int64& tokens, UInt64& remainder )
+{GUCEF_TRACE;
+
+    if ( 0 == perSecond )
+        return;
+
+    // what does not make a whole token counts the next time: packets can come faster than tokens
+    static const UInt64 MaxSeconds = 0x40000000;
+    UInt64 seconds = elapsedUs / OneSecondUs;
+    UInt64 earned = (UInt64) perSecond * ( elapsedUs % OneSecondUs ) + remainder;
+    tokens += (Int64) ( perSecond * ( seconds < MaxSeconds ? seconds : MaxSeconds ) + earned / OneSecondUs );
+    remainder = earned % OneSecondUs;
+
+    // a bucket holds at most one second worth
+    if ( tokens >= (Int64) perSecond )
+    {
+        tokens = (Int64) perSecond;
+        remainder = 0;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
 CDRNLinkMonitor::Refill( UInt64 nodeNow )
 {GUCEF_TRACE;
 
@@ -174,19 +200,8 @@ CDRNLinkMonitor::Refill( UInt64 nodeNow )
     UInt64 elapsed = nodeNow - m_lastRefill;
     m_lastRefill = nodeNow;
 
-    // a bucket holds at most one second worth
-    if ( 0 != m_limits.maxMessagesPerSecond )
-    {
-        Int64 capacity = (Int64) m_limits.maxMessagesPerSecond;
-        Int64 add = elapsed >= OneSecondUs ? capacity : (Int64) ( ( (UInt64) m_limits.maxMessagesPerSecond * elapsed ) / OneSecondUs );
-        m_messageTokens = m_messageTokens + add > capacity ? capacity : m_messageTokens + add;
-    }
-    if ( 0 != m_limits.maxBytesPerSecond )
-    {
-        Int64 capacity = (Int64) m_limits.maxBytesPerSecond;
-        Int64 add = elapsed >= OneSecondUs ? capacity : (Int64) ( ( (UInt64) m_limits.maxBytesPerSecond * elapsed ) / OneSecondUs );
-        m_byteTokens = m_byteTokens + add > capacity ? capacity : m_byteTokens + add;
-    }
+    RefillBucket( m_limits.maxMessagesPerSecond, elapsed, m_messageTokens, m_messageRemainder );
+    RefillBucket( m_limits.maxBytesPerSecond, elapsed, m_byteTokens, m_byteRemainder );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -311,9 +326,11 @@ CDRNLinkMonitor::OnPacketArrival( UInt64 nodeNow, UInt32 bytes, CDRNLinkAnomaly&
     m_bytesThisSecond += bytes;
 
     bool found = false;
-    if ( 0 != m_lastArrival && nodeNow >= m_lastArrival )
+    // a packet that waited has the time of a pass, which can be before that of the packet before it: it counts as at once
+    UInt64 arrival = nodeNow > m_lastArrival ? nodeNow : m_lastArrival;
+    if ( 0 != m_lastArrival )
     {
-        UInt64 interval = nodeNow - m_lastArrival;
+        UInt64 interval = arrival - m_lastArrival;
         if ( interval > m_maxIntervalUs )
             m_maxIntervalUs = interval;
         Int64 deviation = (Int64) interval - m_meanIntervalUs;
@@ -325,14 +342,14 @@ CDRNLinkMonitor::OnPacketArrival( UInt64 nodeNow, UInt32 bytes, CDRNLinkAnomaly&
         if ( 0 != m_thresholds.silenceMs && 0 != m_thresholds.burstPackets && interval >= (UInt64) m_thresholds.silenceMs * 1000 )
         {
             m_burstWatch = true;
-            m_burstWatchStart = nodeNow;
+            m_burstWatchStart = arrival;
             m_burstSilenceUs = interval;
             m_burstCount = 1;
         }
         else
         if ( m_burstWatch )
         {
-            if ( nodeNow - m_burstWatchStart <= (UInt64) m_thresholds.burstWindowMs * 1000 )
+            if ( arrival - m_burstWatchStart <= (UInt64) m_thresholds.burstWindowMs * 1000 )
             {
                 ++m_burstCount;
                 if ( m_burstCount >= m_thresholds.burstPackets )
@@ -354,7 +371,7 @@ CDRNLinkMonitor::OnPacketArrival( UInt64 nodeNow, UInt32 bytes, CDRNLinkAnomaly&
             }
         }
     }
-    m_lastArrival = nodeNow;
+    m_lastArrival = arrival;
 
     if ( !found && 0 != m_thresholds.floodPacketsPerSecond && !m_floodReportedThisSecond && m_packetsThisSecond > m_thresholds.floodPacketsPerSecond )
     {

@@ -886,6 +886,28 @@ class CNeverCondition : public DRN::CIDRNWaitCondition
 
 /*-------------------------------------------------------------------------*/
 
+/** Met when the serving side has handled, and dropped, at least the given number of messages */
+class CPumpDroppedMessages : public CTestCondition
+{
+    public:
+
+    CPumpDroppedMessages( DRN::CDRNSession& server, UInt64 count ) : m_server( server ), m_count( count ) {}
+
+    virtual bool IsMet( void ) GUCEF_VIRTUAL_OVERRIDE
+    {
+        MT::CScopeMutex lock( m_server.GetNode().GetLock() );
+        return m_server.GetResources().GetStats().droppedMessages >= m_count;
+    }
+
+    private:
+
+    CPumpDroppedMessages& operator=( const CPumpDroppedMessages& src );
+    DRN::CDRNSession& m_server;
+    UInt64 m_count;
+};
+
+/*-------------------------------------------------------------------------*/
+
 /** What a pumped node's session is made of: the session of the serving member waits for the clients */
 class CPumpMembership : public CTestCondition
 {
@@ -2753,6 +2775,12 @@ PerformDRNNamespaceTests( void )
 
         // messages that have no answer: no request id, answers sent to a serving side, numbers of nothing
         const UInt32 silent[] = { 24, 25, 28, 31, 64, 100, 9, 12, 15 };
+        UInt64 droppedBeforeSilent = 0;
+        {
+            MT::CScopeMutex lock( fixture.group[ 0 ].GetNode().GetLock() );
+            droppedBeforeSilent = fixture.Server().GetStats().droppedMessages;
+        }
+        UInt32 silentSent = 0;
         for ( UInt32 o=0; o<sizeof( silent ) / sizeof( silent[ 0 ] ); ++o )
         {
             for ( UInt32 round=0; round<40; ++round )
@@ -2770,9 +2798,13 @@ PerformDRNNamespaceTests( void )
                 DRN::CDRNPeerLinkPtr link = fixture.group[ 1 ].GetLinkToMember( fixture.serverPeer );
                 REQUIRE_TRUE( !link.IsNULL() );
                 link->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_RESOURCE, silent[ o ], garbage.GetConstBufferPtr(), garbage.GetDataSize() );
+                ++silentSent;
             }
         }
-        PumpFor( 500 );
+
+        // no answer tells that they arrived: the serving side counting each of them as dropped does
+        CPumpDroppedMessages allSilentHandled( fixture.group[ 0 ], droppedBeforeSilent + silentSent );
+        ASSERT_TRUE( PumpUntil( allSilentHandled, 60000 ) );
 
         // the link is up on both sides, the serving side counted what it could not read, and it still works
         {
@@ -2785,8 +2817,13 @@ PerformDRNNamespaceTests( void )
             DRN::CDRNPeerLinkPtr linkB = fixture.group[ 1 ].GetLinkToMember( fixture.serverPeer );
             ASSERT_TRUE( !linkB.IsNULL() && linkB->IsOperational() );
         }
-        DRN::CDRNResourceTransferStats stats = fixture.Server().GetStats();
+        DRN::CDRNResourceTransferStats stats;
+        {
+            MT::CScopeMutex lock( fixture.group[ 0 ].GetNode().GetLock() );
+            stats = fixture.Server().GetStats();
+        }
         ASSERT_TRUE( stats.namespaceMalformed > 0 && stats.droppedMessages > 0 && stats.namespaceRequestsRefused > 0 );
+        ASSERT_TRUE( stats.droppedMessages == droppedBeforeSilent + silentSent );
         ASSERT_TRUE( 0 == fixture.group[ 0 ].GetNode().GetUnhandledMessageCount() );
         GUCEF::vector< DRN::CDRNNamespaceShareInfo > shares;
         ASSERT_TRUE( client.Shares( shares ).IsOk() && 1 == shares.size() );

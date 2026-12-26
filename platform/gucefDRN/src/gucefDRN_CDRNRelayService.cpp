@@ -127,6 +127,8 @@ CDRNRelayService::CDRNRelayService( CDRNNode& node )
     , m_bindingsByLinkId()
     , m_bindingsOfOwnLinks()
     , m_bindingCount( 0 )
+    , m_newRealmBudget( 0 )
+    , m_newRealmRefill( 0 )
     , m_forwardedBytes( 0 )
     , m_droppedBytes( 0 )
 {GUCEF_TRACE;
@@ -355,7 +357,7 @@ CDRNRelayService::OnBind( CDRNPeerLink* link, CDRNWireReader& reader )
         realm = GUCEF_NEW CRealm();
         realm->name = realmName;
         realm->lastRefill = CDRNClock::NowInMicroseconds();
-        realm->budget = m_node->GetSettings().relayMaxBytesPerSecondPerRealm;
+        realm->budget = TakeNewRealmBudget( realm->lastRefill );
         m_realms[ realmName ] = realm;
     }
     if ( peerId >= FirstAutomaticRelayPeerId )
@@ -421,6 +423,27 @@ CDRNRelayService::OnForward( CDRNPeerLink* link, CDRNWireReader& reader )
         m_forwardedBytes += packetSize;
     else
         m_droppedBytes += packetSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int64
+CDRNRelayService::TakeNewRealmBudget( UInt64 now )
+{GUCEF_TRACE;
+
+    Int64 limit = m_node->GetSettings().relayMaxBytesPerSecondPerRealm;
+    UInt64 elapsed = now > m_newRealmRefill ? now - m_newRealmRefill : 0;
+    if ( 0 == m_newRealmRefill || elapsed >= 1000000 )
+        m_newRealmBudget = limit;
+    else
+        m_newRealmBudget += limit * (Int64) elapsed / 1000000;
+    if ( m_newRealmBudget > limit )
+        m_newRealmBudget = limit;
+    m_newRealmRefill = now;
+    // others can be made at the same time
+    Int64 budget = m_newRealmBudget / 2;
+    m_newRealmBudget -= budget;
+    return budget;
 }
 
 /*-------------------------------------------------------------------------*/

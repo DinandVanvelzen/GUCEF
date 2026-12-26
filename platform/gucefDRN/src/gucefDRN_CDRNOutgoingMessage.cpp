@@ -55,24 +55,6 @@ CDRNOutgoingMessage::CDRNOutgoingMessage( void )
 
 }
 
-/*-------------------------------------------------------------------------*/
-
-CDRNOutgoingMessage::CDRNOutgoingMessage( UInt8 messageLane, UInt8 messageClass, UInt32 messageOpcode, UInt8 messageSendClass, const void* payload, UInt32 payloadSize )
-    : lane( messageLane )
-    , msgClass( messageClass )
-    , opcode( messageOpcode )
-    , packetKind( DRN_PACKETKIND_AEAD )
-    , sendClass( messageSendClass )
-    , group( 0 )
-    , repeat( false )
-    , part1( payload )
-    , size1( payloadSize )
-    , part2( GUCEF_NULL )
-    , size2( 0 )
-{GUCEF_TRACE;
-
-}
-
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //

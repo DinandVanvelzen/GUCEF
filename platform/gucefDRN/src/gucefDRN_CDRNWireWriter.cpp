@@ -60,6 +60,19 @@ CDRNWireWriter::CDRNWireWriter( CORE::CDynamicBuffer& buffer, UInt32 startOffset
 
 /*-------------------------------------------------------------------------*/
 
+UInt32
+CDRNWireWriter::GetGrownSize( UInt32 bufferSize, UInt32 required )
+{GUCEF_TRACE;
+
+    // twice as large each time, the exact size where twice as large is more than 32 bits hold
+    UInt32 newSize = bufferSize < 64 ? 64 : bufferSize;
+    while ( newSize < required )
+        newSize = newSize < 0x80000000 ? newSize * 2 : required;
+    return newSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt8*
 CDRNWireWriter::MakeRoom( UInt32 size )
 {GUCEF_TRACE;
@@ -74,12 +87,7 @@ CDRNWireWriter::MakeRoom( UInt32 size )
     UInt32 required = m_offset + size;
     UInt32 bufferSize = m_buffer->GetBufferSize();
     if ( required > bufferSize )
-    {
-        UInt32 newSize = bufferSize < 64 ? 64 : bufferSize;
-        while ( newSize < required )
-            newSize *= 2;
-        m_buffer->SetBufferSize( newSize, false );
-    }
+        m_buffer->SetBufferSize( GetGrownSize( bufferSize, required ), false );
     UInt8* dest = static_cast< UInt8* >( m_buffer->GetBufferPtr( m_offset ) );
     m_offset = required;
     if ( m_buffer->GetDataSize() < required )

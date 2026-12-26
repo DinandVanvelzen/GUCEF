@@ -41,6 +41,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#include "TestDRNLinkHalves.h"
+#define GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#endif /* GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H ? */
+
 #include "TestDRNTestUtils.h"
 #include "TestDRNGroup.h"
 #include "TestDRNLossyChannel.h"
@@ -683,7 +688,7 @@ PerformDRNItemProtectionTests( void )
     try
     {
         // the link layer alone: forged acks in a PLAIN packet leave what is in flight in flight
-        DRN::CDRNLinkReliability reliability;
+        DRNTEST::CLinkHalves reliability;
         reliability.Reset( false, 1200, 1 );
         CORE::CDynamicBuffer payload;
         MakeCounted( payload, 1, 32 );
@@ -1229,8 +1234,8 @@ PerformDRNItemProtectionTests( void )
     GUCEF_TESTFW_TESTCASE( "Protection: lane 0 messages held back keep their packet kind when the hold back ring grows at the end of the handshake" )
     try
     {
-        DRN::CDRNLinkReliability sender;
-        DRN::CDRNLinkReliability receiver;
+        DRNTEST::CLinkHalves sender;
+        DRNTEST::CLinkHalves receiver;
         sender.Reset( false, 1200, 1 );
         receiver.Reset( false, 1200, 1 );
         receiver.SetPreAuthRestricted( true );
@@ -1306,7 +1311,7 @@ PerformDRNItemProtectionTests( void )
     GUCEF_TESTFW_TESTCASE( "Protection: a forged PLAIN sequence far ahead, or a series of jumps, does not shut out the genuine PLAIN packets" )
     try
     {
-        DRN::CDRNLinkReliability reliability;
+        DRNTEST::CLinkHalves reliability;
         reliability.Reset( false, 1200, 1 );
         CCollectingSink sink;
         UInt32 refused = 0;

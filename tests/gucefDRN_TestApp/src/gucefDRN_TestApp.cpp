@@ -114,6 +114,7 @@
 #include "TestDRNOrderingGroups.h"
 #include "TestDRNRelevance.h"
 #include "TestDRNDatagramSize.h"
+#include "TestDRNNodeMachinery.h"
 #include "TestDRNMalformedInput.h"
 
 /*-------------------------------------------------------------------------//
@@ -177,7 +178,8 @@ static const SDRNTestSuite DRNTestSuites[] =
     { "addresschange"   , PerformDRNAddressChangeTests },
     { "ordergroups"     , PerformDRNOrderingGroupsTests },
     { "relevance"       , PerformDRNRelevanceTests },
-    { "datagramsize"    , PerformDRNDatagramSizeTests }
+    { "datagramsize"    , PerformDRNDatagramSizeTests },
+    { "nodemachinery"   , PerformDRNNodeMachineryTests }
 };
 
 /*-------------------------------------------------------------------------*/

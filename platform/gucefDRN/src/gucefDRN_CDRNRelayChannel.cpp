@@ -622,7 +622,7 @@ CDRNRelayChannel::SyncPaths( bool isNews )
     for ( UInt32 b=0; b<m_client->m_bindings.size(); ++b )
     {
         CDRNRelayBinding* binding = m_client->m_bindings[ b ];
-        if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding->state || binding->realm != m_realm || GUCEF_NULL != FindPathOf( *binding ) )
+        if ( CDRNRelayBinding::BINDINGSTATE_BOUND != binding->state || binding->realm != m_realm || GUCEF_NULL != FindPathOf( *binding ) || !m_client->MayUse( *binding ) )
             continue;
         CPath path;
         path.binding = binding;
@@ -655,7 +655,11 @@ CDRNRelayChannel::SyncPaths( bool isNews )
         path.isTold = true;
         if ( told->ownPeerId != path.remotePeerId )
         {
+            // it stays one of the accepted channels, or an end that names another id each time could make any number of them
+            bool isAccepted = path.isAccepted;
+            path.isAccepted = false;
             CDRNRelayClient::ReleasePath( *this, path );
+            path.isAccepted = isAccepted;
             path.saysUnknown = path.saysUnknown || 0 != path.remotePeerId;
             path.isPrimary = false;
             path.remotePeerId = told->ownPeerId;
@@ -1436,6 +1440,16 @@ CDRNRelayClient::AddClaim( CDRNRelayBinding& binding, CDRNRelayChannel& channel 
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDRNRelayClient::MayUse( const CDRNRelayBinding& binding ) const
+{GUCEF_TRACE;
+
+    // the others were made to reach a member at a relay it named
+    return binding.advertise || binding.isOverLink || !m_node->HasRelayOnlySession();
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNRelayClient::ReleasePath( CDRNRelayChannel& channel, CDRNRelayChannel::CPath& path )
 {GUCEF_TRACE;
@@ -1733,6 +1747,8 @@ CDRNRelayClient::OnForward( CDRNRelayBinding& binding, CDRNWireReader& reader )
     }
     if ( GUCEF_NULL == channel )
     {
+        if ( !MayUse( binding ) )
+            return true;    // to whom it is answered there it would be known whose address the relay sees
         if ( binding.m_acceptedCount >= CDRNRelayBinding::MaxAcceptedChannels )
         {
             if ( !binding.m_acceptLimitReported )

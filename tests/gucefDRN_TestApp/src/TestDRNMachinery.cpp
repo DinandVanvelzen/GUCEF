@@ -41,6 +41,11 @@
 #define GUCEF_DRN_TESTAPP_TESTDRNALLOCATIONCOUNTER_H
 #endif /* GUCEF_DRN_TESTAPP_TESTDRNALLOCATIONCOUNTER_H ? */
 
+#ifndef GUCEF_DRN_TESTAPP_TESTDRNCONTROLLEDMACHINERY_H
+#include "TestDRNControlledMachinery.h"
+#define GUCEF_DRN_TESTAPP_TESTDRNCONTROLLEDMACHINERY_H
+#endif /* GUCEF_DRN_TESTAPP_TESTDRNCONTROLLEDMACHINERY_H ? */
+
 #ifndef GUCEF_DRN_TESTAPP_TESTDRNMACHINERYPEER_H
 #include "TestDRNMachineryPeer.h"
 #define GUCEF_DRN_TESTAPP_TESTDRNMACHINERYPEER_H
@@ -70,7 +75,9 @@ namespace {
 static const UInt32 TickUs = 16000;
 static const UInt32 KeyCount = 200;
 static const UInt32 ReliableKeyCount = 10;
-static const char* const MachineryNames[] = { "balanced", "latency", "throughput" };
+static const char* const MachineryNames[] = { "balanced", "latency", "throughput", "controlled balanced", "controlled latency", "controlled throughput" };
+static const UInt32 MachineryCount = 6;
+static const UInt32 FirstControlledMachinery = 3;     /**< from here on those of the test application */
 
 /*-------------------------------------------------------------------------*/
 
@@ -322,11 +329,12 @@ PerformDRNMachineryTests( void )
 {GUCEF_TRACE;
 
     GUCEF_TESTFW_SUITE_SCOPE( "gucefDRN.Machinery" );
+    RegisterControlledMachineries();
 
     GUCEF_TESTFW_TESTCASE( "The factories make every machinery and congestion controller under its own name" )
     try
     {
-        for ( UInt32 i=0; i<3; ++i )
+        for ( UInt32 i=0; i<MachineryCount; ++i )
         {
             DRN::CIDRNMachineryPtr machinery( DRN::CDRNGlobal::Instance()->GetMachineryFactory().Create( MachineryNames[ i ] ) );
             ASSERT_TRUE( !machinery.IsNULL() && machinery->GetMachineryName() == MachineryNames[ i ] );
@@ -365,15 +373,20 @@ PerformDRNMachineryTests( void )
     GUCEF_TESTFW_TESTCASE( "Every pair of machineries carries messages, files and a grid over a line that loses packets" )
     try
     {
-        for ( UInt32 n=0; n<3; ++n )
+        for ( UInt32 n=0; n<MachineryCount; ++n )
         {
-            for ( UInt32 f=0; f<3; ++f )
+            for ( UInt32 f=0; f<MachineryCount; ++f )
             {
+                // of the pairs that mix those of the module and those of the test application one each is enough
+                bool isControlled = n >= FirstControlledMachinery && f >= FirstControlledMachinery;
+                if ( !isControlled && ( n >= FirstControlledMachinery || f >= FirstControlledMachinery ) && n % 3 != f % 3 )
+                    continue;
                 DRN::TDRNLinkPlanVector nearPlans;
                 DRN::TDRNLinkPlanVector farPlans;
                 ASSERT_TRUE( MakePlans( MachineryNames[ n ], MachineryNames[ f ], 250000, nearPlans ) );
                 ASSERT_TRUE( MakePlans( MachineryNames[ f ], MachineryNames[ n ], 250000, farPlans ) );
-                bool features = 0 == ( n + f ) % 2;
+                bool features = isControlled && 0 == ( n + f ) % 2;    // those of the module have none
+                bool typed = 0 == ( n + f ) % 2;
                 for ( UInt32 i=0; i<2 && features; ++i )
                 {
                     DRN::CDRNPlanBuilder::Negotiate( DRN::DRN_FEATURE_ACK_RANGES, DRN::DRN_PROTOCOL_MINOR_LINK_FEATURES, DRN::DRN_FEATURE_ACK_RANGES, nearPlans[ i ] );
@@ -384,7 +397,7 @@ PerformDRNMachineryTests( void )
                 run.forward.SetSeed( 10 * n + f );
                 run.backward.Configure( 500000, 20000, 64000, 0.02 );
                 run.backward.SetSeed( 100 + 10 * n + f );
-                ASSERT_TRUE( run.Start( nearPlans, farPlans, features ? DRN::DRN_GRIDFORMAT_RUNS : DRN::DRN_GRIDFORMAT_VALUES, features ) );
+                ASSERT_TRUE( run.Start( nearPlans, farPlans, typed ? DRN::DRN_GRIDFORMAT_RUNS : DRN::DRN_GRIDFORMAT_VALUES, typed ) );
                 run.RunUntil( run.now + 6000000 );
                 ASSERT_TRUE( run.Settle( 5000000 ) );
                 ASSERT_TRUE( CheckRun( run ) );
@@ -407,8 +420,8 @@ PerformDRNMachineryTests( void )
         {
             DRN::TDRNLinkPlanVector nearPlans;
             DRN::TDRNLinkPlanVector farPlans;
-            ASSERT_TRUE( MakePlans( "latency", "throughput", rates[ r ], nearPlans ) );
-            ASSERT_TRUE( MakePlans( "latency", "throughput", 250000, farPlans ) );
+            ASSERT_TRUE( MakePlans( "controlled latency", "controlled throughput", rates[ r ], nearPlans ) );
+            ASSERT_TRUE( MakePlans( "controlled latency", "controlled throughput", 250000, farPlans ) );
             CMachineryRun run;
             run.forward.Configure( rates[ r ] * 11 / 10, 20000, 0, 0 );
             run.backward.Configure( 500000, 20000, 0, 0 );
@@ -441,7 +454,7 @@ PerformDRNMachineryTests( void )
     try
     {
         DRN::TDRNLinkPlanVector plans;
-        ASSERT_TRUE( MakePlans( "balanced", "balanced", 250000, plans ) );
+        ASSERT_TRUE( MakePlans( "controlled balanced", "controlled balanced", 250000, plans ) );
         CMachineryRun run;
         run.forward.Configure( 500000, 20000, 0, 0 );
         run.backward.Configure( 500000, 20000, 0, 0 );
@@ -467,7 +480,7 @@ PerformDRNMachineryTests( void )
     try
     {
         DRN::TDRNLinkPlanVector plans;
-        ASSERT_TRUE( MakePlans( "balanced", "balanced", 250000, plans ) );
+        ASSERT_TRUE( MakePlans( "controlled balanced", "controlled balanced", 250000, plans ) );
         CMachineryRun run;
         run.forward.Configure( 500000, 20000, 0, 0.02 );
         run.backward.Configure( 500000, 20000, 0, 0.02 );
@@ -607,13 +620,16 @@ PerformDRNMachineryTests( void )
     try
     {
         DRN::TDRNLinkPlanVector plans;
-        ASSERT_TRUE( MakePlans( "balanced", "balanced", 250000, plans ) );
+        ASSERT_TRUE( MakePlans( "controlled balanced", "controlled balanced", 250000, plans ) );
         CSimulatedBottleneck path;
         CMachineryPeer peer;
         ASSERT_TRUE( peer.Start( 1000, plans[ 0 ], path, 0 ) );
         DRN::CDRNAckRanges ranges;
         ranges.Insert( plans[ 0 ].firstSequence );
-        ASSERT_TRUE( !peer.GetSender().OnAcknowledged( 2000, ranges ) );
+        DRN::CDRNPacketHeader header;
+        ASSERT_TRUE( !peer.GetSender().OnAcknowledged( 2000, header, &ranges ) );
+        header.ackSequence = plans[ 0 ].firstSequence;
+        ASSERT_TRUE( !peer.GetSender().OnAcknowledged( 2000, header, GUCEF_NULL ) );
 
         CMachineryPeer other;
         ASSERT_TRUE( other.Start( 1000, plans[ 0 ], path, 1 ) );
@@ -627,7 +643,8 @@ PerformDRNMachineryTests( void )
             ASSERT_TRUE( target.Start( 1000, plans[ 0 ], path, 2 ) );
             DRN::CDRNPacketHeader header;
             UInt32 lostBefore = 0;
-            DRN::CDRNLinkReliability::TPacketResult result = target.GetReceiver().ProcessPacket( 2000, packet->GetData(), size, DRN::DRN_PACKETKIND_AEAD, target, header, lostBefore );
+            UInt32 refused = 0;
+            DRN::CDRNLinkReliability::TPacketResult result = target.GetReceiver().ProcessPacket( 2000, packet->GetData(), size, DRN::DRN_PACKETKIND_AEAD, target, header, lostBefore, refused );
             // cut right behind the header it is a packet without messages
             ASSERT_TRUE( DRN::CDRNLinkReliability::PACKET_MALFORMED == result || ( DRN::CDRNLinkReliability::PACKET_ACCEPTED == result && 0 == target.GetReceivedCount( 0 ) ) );
         }
@@ -642,7 +659,7 @@ PerformDRNMachineryTests( void )
     try
     {
         DRN::TDRNLinkPlanVector plans;
-        ASSERT_TRUE( MakePlans( "balanced", "balanced", 250000, plans ) );
+        ASSERT_TRUE( MakePlans( "controlled balanced", "controlled balanced", 250000, plans ) );
         CSimulatedRandom random;
         random.Seed( 77 );
         for ( UInt32 f=0; f<2; ++f )
@@ -700,7 +717,8 @@ PerformDRNMachineryTests( void )
             if ( 0 == n % 3 )
                 static_cast< UInt8* >( packet.GetBufferPtr() )[ bodyStart + random.GetNext() % ( writer.GetOffset() - bodyStart ) ] = (UInt8) random.GetNext();
             UInt32 lostBefore = 0;
-            target.GetReceiver().ProcessPacket( now, static_cast< const UInt8* >( packet.GetConstBufferPtr() ), writer.GetOffset(), DRN::DRN_PACKETKIND_AEAD, target, header, lostBefore );
+            UInt32 refusedMessages = 0;
+            target.GetReceiver().ProcessPacket( now, static_cast< const UInt8* >( packet.GetConstBufferPtr() ), writer.GetOffset(), DRN::DRN_PACKETKIND_AEAD, target, header, lostBefore, refusedMessages );
         }
         DRN::CDRNLinkStats stats;
         target.GetReceiver().AddStats( stats );

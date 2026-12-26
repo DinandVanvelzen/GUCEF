@@ -90,12 +90,24 @@ On datagram channels:
 - A receive window of 1024 sequences drops duplicates and packets that are too old.
 - Every packet acknowledges the newest sequence and the 32 before it.
 - An acknowledgement is owed after a packet with a message on a reliable lane. It goes with the next packet, or alone after `ackDelayMs` (5), after `ackEveryPackets` (16) packets, or at once when a packet is missing.
+- Between peers of minor 7 that both announce the feature ACK_RANGES, see [Acknowledgement by ranges](#acknowledgement-by-ranges).
 - Messages of a packet count as lost when a later packet is acknowledged and the packet is older than the smoothed round trip plus 2 ms (50 ms before there is a sample).
 - Without acknowledgement they are sent again after twice the smoothed round trip, at least `minRetransmitTimeoutMs` (50), 200 ms before there is a sample. On an operational link this time doubles while nothing is acknowledged, up to 2 s.
 - A sender has at most 1024 reliable messages per lane beyond the oldest unacknowledged one.
 - An idle link sends ECHO every 250 ms. A link without traffic from the peer for 10 s closes.
 
 Stream channels deliver every message directly.
+
+### Acknowledgement by ranges
+
+(`CDRNBalancedLinkReceiver`, `CDRNAckRanges`) On datagram channels, when both sides have the feature ACK_RANGES:
+
+- Every message except ECHO and ACK_RANGES asks for an acknowledgement, also on the unreliable lanes. It goes with a packet that leaves anyway, or alone when it is due.
+- When the 33 sequences of the header do not reach back to what the peer is known to have been told, the packet starts with ACK_RANGES. It is written at most once per 16 packets received or when an acknowledgement is due, and until the peer acknowledged a packet that told everything. A packet that arrives late is told again. The ranges reach back 1024 sequences and are at most 32; of more, the oldest are left out and their messages may come again.
+- ACK_RANGES is taken on lane 3 of an encrypted packet, once per packet. A malformed one, or a second one, drops the packet. Ranges that name a packet newer than the newest one sent close the link. Older ones that were never sent count for nothing.
+- ACK_WAIT tells the longest time the sender of it waits before it acknowledges, with the time between two of its passes: at the start of the operational link, when it became longer (at most every 100 ms), and when it halved (at most every second). At most 250 ms are believed; without it 5 ms are assumed. A message is not sent again before the smoothed round trip and that time have passed.
+- An acknowledgement leaves at the end of a pass, one for all the pass took; within a pass only for the number of packets or a missing one. It goes with the pass that is nearest to its time: at once when the next pass would come more than half the delay late. A packet that cannot carry it, PLAIN or MAC, does not hold it up.
+- When a connection that goes first shares the path, acknowledgements go after 2 packets or 1 ms. When the way back is slow, packets that only acknowledge take at most a twentieth of it, and at least one goes per 100 ms.
 
 ## Fragments
 
@@ -120,7 +132,15 @@ HELLO carries major and minor. Another major is refused. Each side remembers the
 | 5 | lockstep |
 | 6 | sessions with a leader election, relay-only members, probes and relay routes |
 
-No feature bits are defined; HELLO sends 0. An unknown message class is counted and ignored.
+Minor 7 adds feature bits. The code announces minor 6, and 7 when `CDRNLinkSettings::protocolMinor` says so. A side of minor 6 or lower sends 0 in HELLO and ignores what it gets.
+
+| Feature bit | Name | Means |
+|---|---|---|
+| 0 | ACK_RANGES | takes the LINK messages ACK_RANGES and ACK_WAIT |
+
+A feature is used when both sides announce it, from the moment the peer has authenticated. The announcements are part of the handshake transcript: with encryption or a shared secret a link whose HELLO or CHALLENGE was changed on the way does not become operational. A link with neither has no such protection.
+
+An unknown message class is counted and ignored.
 
 ## Handshake
 
@@ -137,7 +157,7 @@ AUTH (3)       ------------------>              protected
 | Message | Payload |
 |---|---|
 | HELLO | u8 major, u8 minor, varint features, string nodeId, string service, varint linkEpoch, bytes policyHash (32), bytes ephemeralKey (32 or 0), varint count (at most 32), count x string cipher |
-| CHALLENGE | bytes nonce (32), string nodeId, u8 minor, string authMethod, bytes policyHash, bytes ephemeralKey, bytes staticKey (32 or 0), string cipher (empty = none) |
+| CHALLENGE | bytes nonce (32), string nodeId, u8 minor, string authMethod, bytes policyHash, bytes ephemeralKey, bytes staticKey (32 or 0), string cipher (empty = none), varint features (only when both sides have minor 7) |
 | AUTH | string method, bytes proof |
 | WELCOME | varint linkId, varint linkEpoch |
 | REFUSE (5), CLOSE (6) | varint reason, string text |
@@ -146,6 +166,7 @@ AUTH (3)       ------------------>              protected
 | PROBE_REPLY (10) | the 8 bytes |
 | RELAY_PATHS (11) | for the channel: varint count (at most 64), then per relay a `CDRNRelayPathInfo` |
 | RELAY_ROUTE (12) | for the channel: varint number, string relayKey, string address (only for a relay without a key), string realm |
+| ACK_WAIT (20) | varint microseconds, on lane 0 |
 
 9 to 12 are for links of minor 6. No node sends 9 and 10 yet, they are ignored. 11 and 12 go to the channel; the relay channel sends and takes them.
 
@@ -155,6 +176,10 @@ AUTH (3)       ------------------>              protected
 4. The acceptor checks method, proof and ban list and sends WELCOME. The link is operational.
 
 Once keys exist, an unprotected AUTH or WELCOME is ignored. Before a link is operational, only LINK messages (no fragments) on lanes 0 and 3 are taken. Each step has 5 s by default.
+
+Whatever comes before the first packet that opens with the keys could have been sent by anybody. With that packet each side forgets what was received until then: sequences, held back and partial messages, acknowledgements that are owed, packets held back for the receive limits, the measurements of the way and the counts of the limits. Of lane 0 the first message (HELLO or CHALLENGE, which is part of the transcript) stays taken. From then on nothing without the keys is taken except PLAIN items, when the policy allows them.
+
+An initiator that sent its protected AUTH still handles packets without the keys (the acceptor may refuse), but does not acknowledge them. The acknowledgements in the first protected packets of a peer are checked: until a packet of it has a message that only an operational link sends, or acknowledges a protected packet, the acknowledgement counts only when `echoTime` is the send time of the packet that `ackSequence` names.
 
 ### Keys
 
@@ -325,6 +350,8 @@ Every payload starts `varint fromPeer, varint toPeer, varint senderPeer, varint 
 | 4 DONE | 0 | u8 hashOk |
 | 5 CANCEL | 0 | string reason |
 
+A receiver that takes a transfer into a file writes `<target>.drnbulkpart` and keeps in `<target>.drnbulkrecord` which content that is and how much of it is there from the start. The resumeOffset of ACCEPT comes from that record. The target is replaced in one step once the hash is right. A target that already has the offered size and SHA-256 is answered, once it was hashed, with an ACCEPT whose resumeOffset is the size, followed by DONE.
+
 ### RELAY (`CDRNRelayService`, `CDRNRelayClient`)
 
 | Opcode | Lane | Payload |
@@ -376,15 +403,17 @@ The answer is opcode 24: varint requestId, varint kind (the request opcode), var
 
 | Opcode | Payload |
 |---|---|
-| 1 HELLO | varint version (1), varint turnItemId, string contentId, string name, bytes rejoinToken |
+| 1 HELLO | varint version (1; 2 in a session that elects its leader), varint turnItemId, string contentId, string name, bytes rejoinToken |
 | 2 WELCOME | varint turnItemId, varint memberId, bytes rejoinToken (16), settings |
 | 3 REFUSED | varint turnItemId, u8 code, string text |
+| 4 WANT_TURNS | varint firstTurn |
+| 5 TURNS | varint count, count x bytes turn |
 
 The run travels in data streams. Each entry starts with a u8 type.
 
 | Host stream | Fields |
 |---|---|
-| 1 START | settings, varint count, count x member, bytes runData |
+| 1 START | settings, varint count, count x member, bytes runData, [version 2: varint term, u8 everyMember, count x identity] |
 | 2 TURN | varint turn, varint newInputDelay, varint n, n x roster change, varint m, m x (varint member, bytes command) |
 | 3 STALL | varint turn, varint n, n x varint member |
 | 4 DESYNC | varint turn, varint n, n x (varint member, u64 hash) |
@@ -397,12 +426,23 @@ The run travels in data streams. Each entry starts with a u8 type.
 | 4 PROGRESS | varint epoch, varint turn |
 | 5 VOTE | varint aboutMember, u8 goOn |
 | 6 LEAVE | none |
+| 7 RESUMED | varint epoch, varint round of the first hash that follows |
 
 - settings: string contentId; varints maxMembers, ticksPerTurn, tickIntervalUs, inputDelayTurns, minInputDelayTurns, maxInputDelayTurns; u8 flags (1 adapt delay, 2 end on desync); varints adaptWindowMs, hashIntervalTurns, stallEventMs, dropAfterMs, rejoinIntervalMs, maxCommandsPerTurn, maxCommandBytes, maxInputBytes, maxRunDataBytes.
 - member: varint memberId, string name, varint peerId, u8 active, varint epoch, varint activeFromTurn.
-- roster change: u8 kind, varint memberId, u8 reason, varint peerId, varint epoch, varint activeFromTurn.
+- roster change: u8 kind, varint memberId, u8 reason, varint peerId, varint epoch, varint activeFromTurn. Within a turn the returns (CONNECTED, ADDED) come before the drops, each by member id.
+- identity: 32 bytes SHA-256 of the rejoin token of the member, string userId.
 
-The state for a member that joins again goes as a bulk transfer: u8 version, varint nextInputTurn, varint turn, u64 hash, varint inputDelay, varint n, n x bytes turn, bytes state.
+The state for a member that joins again goes as a bulk transfer: u8 version, varint nextInputTurn, varint turn, u64 hash, varint inputDelay, varint n, n x bytes turn, bytes state. In a session that elects its leader the version is 2, and between the version and nextInputTurn come: settings, varint count, count x member, bytes runData, varint term, u8 everyMember, count x identity, varint hostMemberId, 32 bytes digest, varint epoch, u8 active. The digest is the one before `turn`.
+
+A run in a session that elects its leader goes on with a new host. `drn.lockstep` is a user of the leadership of the session:
+
+- **Digest:** 32 bytes, SHA-256 of the START entry. With every sealed turn it becomes SHA-256 of the digest before it and the bytes of the turn. Two members with the same digest have the same turns.
+- **Block of a member (LEADER_TAKE_OVER_ACK):** u8 version (1), u8 inRun, [varint term, varint nextTurn, 32 bytes digest, varint n, n x bytes turn]. The turns are the newest ones that fit.
+- **Choice of the new host:** the highest (term, nextTurn) counts. It adds the turns it lacks; those that did not fit it asks for with WANT_TURNS over the link with that member, who answers with TURNS. When they do not lead to the digest the member gave, the next best counts.
+- **Block of the new host (LEADER_RESUME):** u8 version (1), u8 hasRun, [varint term, varint hostMemberId, varint nextTurn, 32 bytes digest, varint count, count x member].
+- **Streams:** the host of a later term publishes `drn.lockstep.turns.<term>`, the members `drn.lockstep.input.<term>`. The turns that members lack come first, then the new ones. The first entry of a member is RESUMED; its hashes that are not compared yet and its input from nextTurn on follow, as sent before.
+- **A member with turns the new host lacks:** it joins again with its token and gets the state.
 
 ## Limits
 

@@ -118,8 +118,10 @@ class CMachineryPeer : public DRN::CIDRNLinkMessageSink
 
     DRN::CIDRNLinkSenderPtr m_sender;
     DRN::CIDRNLinkReceiverPtr m_receiver;
+    DRN::CDRNLatencyMeter m_meter;
     CSimulatedBottleneck* m_outgoing;
     UInt32 m_flow;
+    UInt64 m_linkEpoch;
     UInt32 m_maxPacketSize;
     UInt64 m_now;
     const char* m_error;

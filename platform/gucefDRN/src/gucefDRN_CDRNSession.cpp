@@ -2163,6 +2163,10 @@ CDRNSession::HandleForwarded( CDRNPeerLink* link, CDRNWireReader& reader )
         return;
     }
 
+    // who is linked with the origin takes its word over that link only: anybody can say that it passes a message on
+    if ( link->GetSessionPeerId() != originPeerId && GUCEF_NULL != GetAnyLink( *origin ) )
+        return;
+
     // it comes once by every member that hears both
     if ( run != origin->forwardRun )
     {

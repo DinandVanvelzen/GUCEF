@@ -60,7 +60,7 @@ namespace DRN {
  *
  *  Integers that are not varints are big endian. Varints are unsigned LEB128, signed values are zig-zag encoded.
  *  Strings are UTF-8 prefixed with their byte length as a varint. The buffer only grows: once it is large enough
- *  writing does not allocate. The logical data size of the buffer follows the furthest byte written.
+ *  writing does not allocate. Offsets have 32 bits: who writes keeps the buffer below 4 GB. The logical data size of the buffer follows the furthest byte written.
  */
 class GUCEF_DRN_EXPORT_CPP CDRNWireWriter
 {
@@ -105,6 +105,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNWireWriter
 
     /** Encodes a varint into dest which must hold 10 bytes, returns the number of bytes written */
     static UInt32 EncodeVarUInt64( UInt64 value, UInt8* dest );
+
+    /** The size a buffer grows to when more bytes are required than it has */
+    static UInt32 GetGrownSize( UInt32 bufferSize, UInt32 required );
 
     static UInt32 ZigZagEncode32( Int32 value ) { return ( (UInt32) value << 1 ) ^ (UInt32) ( value >> 31 ); }
     static UInt64 ZigZagEncode64( Int64 value ) { return ( (UInt64) value << 1 ) ^ (UInt64) ( value >> 63 ); }

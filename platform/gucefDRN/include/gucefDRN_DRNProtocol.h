@@ -215,7 +215,7 @@ enum TDRNMessageClass
 enum TDRNLinkOpcode
 {
     DRN_LINK_HELLO          = 1,    /**< { u8 major, u8 minor, varint features, string nodeId, string service, varint linkEpoch, bytes policyHash, bytes ephemeralKey, varint count, string cipher* } */
-    DRN_LINK_CHALLENGE      = 2,    /**< { bytes nonce, string nodeId, u8 minor, string authMethod, bytes policyHash, bytes ephemeralKey, bytes staticKey, string cipher } */
+    DRN_LINK_CHALLENGE      = 2,    /**< { bytes nonce, string nodeId, u8 minor, string authMethod, bytes policyHash, bytes ephemeralKey, bytes staticKey, string cipher, varint features (both sides minor 7) } */
     DRN_LINK_AUTH           = 3,    /**< { string method, bytes proof }, encrypted when the handshake agreed on a cipher */
     DRN_LINK_WELCOME        = 4,    /**< { varint linkId, varint linkEpoch }, encrypted when the handshake agreed on a cipher */
     DRN_LINK_REFUSE         = 5,    /**< { varint reason, string text } */
@@ -235,7 +235,8 @@ enum TDRNLinkOpcode
     DRN_LINK_PATH_RESPONSE      = 16,   /**< { the 8 bytes of the challenge }, DRN_FEATURE_LINK_MOVE */
     DRN_LINK_CONNECTION         = 17,   /**< { string name of the connection, bytes proof of the member }, DRN_FEATURE_CONNECTIONS */
     DRN_LINK_RECEIVE_ALLOWANCE  = 18,   /**< { varint bytes per second the peer may send, 0 = no limit }, DRN_FEATURE_RECEIVE_ALLOWANCE */
-    DRN_LINK_REPEAT             = 19    /**< { varint packetSequence, u8 index, u8 lane, u8 class, varint opcode, bytes }, DRN_FEATURE_REPEAT */
+    DRN_LINK_REPEAT             = 19,   /**< { varint packetSequence, u8 index, u8 lane, u8 class, varint opcode, bytes }, DRN_FEATURE_REPEAT */
+    DRN_LINK_ACK_WAIT           = 20    /**< { varint microseconds }: the longest wait before the sender of it acknowledges, DRN_FEATURE_ACK_RANGES */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -267,8 +268,8 @@ enum TDRNSessionOpcode
     DRN_SESSION_HAND_OVER           = 20,   /**< leader to all: { varint term, varint version, CDRNLeaderRoster, varint count, CDRNLeadershipBlock* } */
     DRN_SESSION_FORWARDED           = 21,   /**< a message for a member the sender has no link with, passed on by one hop: { varint origin, varint target, u32 run (random, of the origin's session), varint number, varint opcode, bytes payload } */
     DRN_SESSION_CONTACT             = 22,   /**< CDRNMemberContact */
-    DRN_SESSION_MEMBER_VOTE         = 23,   /**< { u8 0, CDRNMemberVoteInfo } or { u8 1, CDRNMemberVoteResult } */
-    DRN_SESSION_MEMBER_VOTE_CAST    = 24,   /**< CDRNMemberVoteCast */
+    DRN_SESSION_MEMBER_VOTE         = 23,   /**< { u8 0, CDRNMemberVoteInfo } or { u8 1, CDRNMemberVoteResult }; a result that is not decided: the leader ends the question */
+    DRN_SESSION_MEMBER_VOTE_CAST    = 24,   /**< CDRNMemberVoteCast; choice 0xFFFFFFFF: the sender holds no result of the question */
     DRN_SESSION_FIGURES             = 25    /**< CDRNLeaderFigures */
 };
 
@@ -348,7 +349,9 @@ enum TDRNLockstepOpcode
 {
     DRN_LOCKSTEP_HELLO          = 1,    /**< member to sequencer: { varint version, varint turnItemId (the turn stream of the run), string contentId, string name, bytes rejoinToken } */
     DRN_LOCKSTEP_WELCOME        = 2,    /**< sequencer to member: { varint turnItemId, varint memberId, bytes rejoinToken, settings } */
-    DRN_LOCKSTEP_REFUSED        = 3     /**< sequencer to member: { varint turnItemId, u8 code (TDRNLockstepRefusal), string text } */
+    DRN_LOCKSTEP_REFUSED        = 3,    /**< sequencer to member: { varint turnItemId, u8 code (TDRNLockstepRefusal), string text } */
+    DRN_LOCKSTEP_WANT_TURNS     = 4,    /**< new host to a member that is further: { varint firstTurn } */
+    DRN_LOCKSTEP_TURNS          = 5     /**< its answer: { varint count, count times bytes turn } */
 };
 
 /*-------------------------------------------------------------------------*/

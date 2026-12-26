@@ -44,8 +44,10 @@ CMachineryPeer::CMachineryPeer( void )
     : DRN::CIDRNLinkMessageSink()
     , m_sender()
     , m_receiver()
+    , m_meter()
     , m_outgoing( GUCEF_NULL )
     , m_flow( 0 )
+    , m_linkEpoch( 0 )
     , m_maxPacketSize( 0 )
     , m_now( 0 )
     , m_error( "" )
@@ -94,8 +96,10 @@ CMachineryPeer::Start( UInt64 now, const DRN::CDRNLinkPlan& plan, CSimulatedBott
     m_flow = flow;
     m_maxPacketSize = plan.maxPacketSize;
     m_now = now;
-    if ( m_sender.IsNULL() || m_receiver.IsNULL() || !m_sender->Reset( now, now, plan, *m_receiver ) )
+    if ( m_sender.IsNULL() || m_receiver.IsNULL() || !m_sender->Reset( now, now, plan, *m_receiver, m_meter ) )
         return false;
+    m_sender->SetOperational( true );
+    m_linkEpoch = now;
     m_receiver->Reset( now, plan, *m_sender );
     return true;
 }
@@ -140,7 +144,7 @@ CMachineryPeer::SendNumbered( UInt64 now, UInt8 lane, UInt8 sendClass, UInt32 si
     for ( UInt32 i=4; i<size; ++i )
         writer.WriteUInt8( (UInt8) ( number * 31 + i ) );
     DRN::CDRNOutgoingMessage message( lane, DRN::DRN_MSGCLASS_APP, DRN::DRN_APP_MESSAGE, sendClass, m_payload.GetConstBufferPtr(), size );
-    if ( number >= MaxNumbered || !m_sender->QueueMessage( now, message ) )
+    if ( number >= MaxNumbered || !m_sender->QueueMessage( message ) )
         return false;
     ++m_nextNumber[ lane ];
     return true;
@@ -253,7 +257,10 @@ CMachineryPeer::Receive( UInt64 now, const CSimulatedPacket& packet )
     m_now = now;
     DRN::CDRNPacketHeader header;
     UInt32 lostBefore = 0;
-    DRN::CDRNLinkReliability::TPacketResult result = m_receiver->ProcessPacket( now, packet.GetData(), packet.GetSize(), packet.packetKind, *this, header, lostBefore );
+    UInt32 refused = 0;
+    DRN::CDRNLinkReliability::TPacketResult result = m_receiver->ProcessPacket( now, packet.GetData(), packet.GetSize(), packet.packetKind, *this, header, lostBefore, refused );
+    if ( DRN::CDRNLinkReliability::PACKET_ACCEPTED == result )
+        m_meter.OnPacketReceived( header, now - m_linkEpoch, lostBefore );
     if ( DRN::CDRNLinkReliability::PACKET_ACCEPTED != result && DRN::CDRNLinkReliability::PACKET_WINDOW_FULL != result )
         SetError( "a packet was refused" );
 }
@@ -307,7 +314,7 @@ CMachineryPeer::WriteDeltas( UInt64 now )
             m_deltaSequence = sequence;
             DRN::CDRNOutgoingMessage message( reliable ? DRN::DRN_LANE_RELIABLE_ORDERED : DRN::DRN_LANE_UNRELIABLE ,
                                               DRN::DRN_MSGCLASS_REPL, DRN::DRN_REPL_GRID_DELTA, sendClass, m_payload.GetConstBufferPtr(), writer.GetOffset() );
-            if ( !m_sender->QueueMessage( now, message ) )
+            if ( !m_sender->QueueMessage( message ) )
                 SetError( "a delta within the allowance was not taken" );
             ++m_deltasSent;
             if ( reliable )
@@ -338,7 +345,7 @@ CMachineryPeer::Pass( UInt64 now )
         DRN::CDRNWireWriter writer( m_payload );
         m_deltasReceived.Write( writer );
         DRN::CDRNOutgoingMessage message( DRN::DRN_LANE_UNRELIABLE, DRN::DRN_MSGCLASS_REPL, DRN::DRN_REPL_GRID_ACK, DRN::DRN_SENDCLASS_CONTROL, m_payload.GetConstBufferPtr(), writer.GetOffset() );
-        m_sender->QueueMessage( now, message );
+        m_sender->QueueMessage( message );
         m_deltaAckDue = false;
     }
     if ( !m_published.IsNULL() )

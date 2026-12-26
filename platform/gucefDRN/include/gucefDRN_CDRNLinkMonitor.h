@@ -167,6 +167,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkMonitor
 
     private:
 
+    static void RefillBucket( UInt32 perSecond, UInt64 elapsedUs, Int64& tokens, UInt64& remainder );
     void Refill( UInt64 nodeNow );
     void RollSecond( UInt64 nodeNow );
 
@@ -176,6 +177,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkMonitor
     // token buckets
     Int64 m_messageTokens;
     Int64 m_byteTokens;
+    UInt64 m_messageRemainder;      /**< earned and less than a token, in millionths */
+    UInt64 m_byteRemainder;
     UInt64 m_lastRefill;
 
     // the current second

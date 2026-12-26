@@ -59,6 +59,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNClock
     /** Monotonic milliseconds since the same origin */
     static UInt64 NowInMilliseconds( void );
 
+    /** Gives a time in microseconds that never goes back */
+    typedef UInt64 (*TTimeSource)( void );
+
+    /**
+     *  For tests that run links or nodes in a time of their own: every clock of the module follows the source
+     *  @param source GUCEF_NULL = the clock of the machine. Set only while no thread uses the module
+     */
+    static void SetTimeSource( TTimeSource source );
+
     private:
 
     CDRNClock( void );

@@ -46,6 +46,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#include "TestDRNLinkHalves.h"
+#define GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#endif /* GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H ? */
+
 #include "TestDRNTestUtils.h"
 #include "TestDRNAllocationCounter.h"
 #include "TestDRNGroup.h"
@@ -219,7 +224,7 @@ typedef CORE::CTEventHandlerFunctor< CEchoAtOnce > TEchoAtOnceCallback;
 
 /*-------------------------------------------------------------------------*/
 
-/** The counters of the messages a CDRNLinkReliability hands over, per reliable lane, in delivery order */
+/** The counters of the messages a CLinkHalves hands over, per reliable lane, in delivery order */
 class CReliabilitySink : public DRN::CIDRNLinkMessageSink
 {
     public:
@@ -268,9 +273,9 @@ CountLaneMessages( const UInt8* packet, UInt32 size, UInt8 lane, UInt32& highest
 
 /*-------------------------------------------------------------------------*/
 
-/** The ack fields of the next packet a CDRNLinkReliability builds, a header only one if it has nothing to send */
+/** The ack fields of the next packet a CLinkHalves builds, a header only one if it has nothing to send */
 static bool
-GetNextAck( DRN::CDRNLinkReliability& reliability, UInt64 now, UInt32& ackSequence, UInt32& ackBits )
+GetNextAck( DRNTEST::CLinkHalves& reliability, UInt64 now, UInt32& ackSequence, UInt32& ackBits )
 {
     const UInt8* packet = GUCEF_NULL;
     UInt32 packetSize = 0;
@@ -347,7 +352,7 @@ class CSimulatedPacket
 /*-------------------------------------------------------------------------*/
 
 /**
- *  Two CDRNLinkReliability at the ends of a path in simulated time, with the rules of CDRNPeerLink and a tick of 5 ms: a
+ *  Two CLinkHalves at the ends of a path in simulated time, with the rules of CDRNPeerLink and a tick of 5 ms: a
  *  burst of reliable messages of 1000 bytes goes one way, a share of the packets of both ways is lost
  */
 static CSimulatedResult
@@ -356,8 +361,8 @@ RunSimulatedBurst( UInt32 messageCount, UInt32 roundTripMs, UInt32 lossPerThousa
     const UInt64 lossDelay = (UInt64) roundTripMs * 1000 + 2000;
     const UInt64 rto = 2 * roundTripMs < 50 ? 50000 : (UInt64) roundTripMs * 2000;
     const UInt64 ackDelay = 5000;
-    DRN::CDRNLinkReliability sender;
-    DRN::CDRNLinkReliability receiver;
+    DRNTEST::CLinkHalves sender;
+    DRNTEST::CLinkHalves receiver;
     sender.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
     receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
     CSimulatedResult result;
@@ -904,8 +909,8 @@ PerformDRNLinkTests( void )
     GUCEF_TESTFW_TESTCASE( "Links: A burst on the reliable lanes three times the receive window, its first packet lost, arrives complete; the sender keeps no more than the window in flight per lane" )
     try
     {
-        DRN::CDRNLinkReliability sender;
-        DRN::CDRNLinkReliability receiver;
+        DRNTEST::CLinkHalves sender;
+        DRNTEST::CLinkHalves receiver;
         DRN::CDRNLinkReliability::TPacketResult result = DRN::CDRNLinkReliability::PACKET_ACCEPTED;
         sender.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
         receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
@@ -985,7 +990,7 @@ PerformDRNLinkTests( void )
     {
         for ( UInt8 lane=DRN::DRN_LANE_RELIABLE_ORDERED; lane<=DRN::DRN_LANE_RELIABLE_UNORDERED; ++lane )
         {
-            DRN::CDRNLinkReliability receiver;
+            DRNTEST::CLinkHalves receiver;
             receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
             CReliabilitySink delivered;
             CORE::CDynamicBuffer packet;
@@ -1074,8 +1079,8 @@ PerformDRNLinkTests( void )
     GUCEF_TESTFW_TESTCASE( "Links: The full windows of both reliable lanes in flight, with other packets after them, are known when their acknowledgements come" )
     try
     {
-        DRN::CDRNLinkReliability sender;
-        DRN::CDRNLinkReliability receiver;
+        DRNTEST::CLinkHalves sender;
+        DRNTEST::CLinkHalves receiver;
         sender.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
         receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
         CReliabilitySink delivered;
@@ -1122,7 +1127,7 @@ PerformDRNLinkTests( void )
     GUCEF_TESTFW_TESTCASE( "Links: An acknowledgement goes out at once when packets are missing, but not more often than every 2 ms" )
     try
     {
-        DRN::CDRNLinkReliability receiver;
+        DRNTEST::CLinkHalves receiver;
         receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
         CReliabilitySink delivered;
         CORE::CDynamicBuffer packet;
@@ -1158,8 +1163,8 @@ PerformDRNLinkTests( void )
     GUCEF_TESTFW_TESTCASE( "Links: The time before a message is sent again doubles while nothing is acknowledged and is short again after that" )
     try
     {
-        DRN::CDRNLinkReliability sender;
-        DRN::CDRNLinkReliability receiver;
+        DRNTEST::CLinkHalves sender;
+        DRNTEST::CLinkHalves receiver;
         sender.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
         receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
         CReliabilitySink delivered;
@@ -1694,7 +1699,7 @@ PerformDRNLinkTests( void )
             else
             {
                 // the stream limit: a stream packet, bounded by the policy's largest message (16 MB by default)
-                ASSERT_TRUE( DRN::DRN_MAX_STREAM_PACKET_SIZE - DRN::DRN_MAX_PACKET_HEADER_SIZE - DRN::DRN_MAX_MESSAGE_HEADER_SIZE == payloadA );
+                ASSERT_TRUE( DRN::DRN_MAX_STREAM_PACKET_SIZE - DRN::DRN_PACKET_PROTECTION_OVERHEAD - DRN::DRN_MAX_PACKET_HEADER_SIZE - DRN::DRN_MAX_MESSAGE_HEADER_SIZE == payloadA );
             }
         }
     }

@@ -1575,7 +1575,7 @@ PerformDRNRpcTransportTests( void )
             ASSERT_TRUE( 16384 == w.f.client->GetTransport()->GetProperties().maxFrameSize );
             DRN::CDRNPeerLinkPtr link = w.group[ 1 ].GetLinkToMember( w.ServerPeer() );
             REQUIRE_TRUE( !link.IsNULL() );
-            ASSERT_TRUE( 16777154 == link->GetMaxUnfragmentedPayload() );
+            ASSERT_TRUE( DRN::DRN_MAX_STREAM_PACKET_SIZE - DRN::DRN_PACKET_PROTECTION_OVERHEAD - DRN::DRN_MAX_PACKET_HEADER_SIZE - DRN::DRN_MAX_MESSAGE_HEADER_SIZE == link->GetMaxUnfragmentedPayload() );
         }
     }
     catch ( ... )

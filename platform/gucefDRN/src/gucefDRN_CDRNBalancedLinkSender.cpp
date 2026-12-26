@@ -22,10 +22,10 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-#ifndef GUCEF_DRN_CDRNGLOBAL_H
-#include "gucefDRN_CDRNGlobal.h"
-#define GUCEF_DRN_CDRNGLOBAL_H
-#endif /* GUCEF_DRN_CDRNGLOBAL_H ? */
+#ifndef GUCEF_CORE_LOGGING_H
+#include "gucefCORE_Logging.h"
+#define GUCEF_CORE_LOGGING_H
+#endif /* GUCEF_CORE_LOGGING_H ? */
 
 #ifndef GUCEF_DRN_CIDRNLINKRECEIVER_H
 #include "gucefDRN_CIDRNLinkReceiver.h"
@@ -50,64 +50,72 @@ namespace DRN {
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
+//      CONSTANTS                                                          //
+//                                                                         //
+//-------------------------------------------------------------------------*/
+
+/** Upper bound of the size of the FRAGMENT header in front of the bytes of a fragment */
+static const UInt32 FragmentHeaderMaxSize = 5 + 5 + 5 + 5 + 5 + 1 + 5;
+
+static const UInt32 InitialSentRingSize = 256;
+
+/** Room for the windows of both reliable lanes in a packet per message, and as much for what goes between and again */
+static const UInt32 MaxSentRingSize = 4 * DRN_RELIABLE_LANE_WINDOW;
+static const UInt32 InitialPendingRingSize = 256;
+
+/** The time before a message is repeated as long as the round trip time was not measured */
+static const UInt64 InitialRetransmitTimeoutUs = 200000;
+
+/** That time doubles up to this while nothing is acknowledged */
+static const UInt64 MaxRetransmitTimeoutUs = 2000000;
+
+/** What the messages in one packet of a stream may take, so that the channel takes the packet with its header and protection */
+static const UInt32 MaxStreamBodySize = DRN_MAX_STREAM_PACKET_SIZE - DRN_MAX_PACKET_HEADER_SIZE - DRN_PACKET_PROTECTION_OVERHEAD;
+
+/** A packet counts as lost this much after the round trip time, when a later one is acknowledged */
+static const UInt64 LossDelayMarginUs = 2000;
+
+/*-------------------------------------------------------------------------//
+//                                                                         //
 //      IMPLEMENTATION                                                     //
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
-static const UInt32 InitialSentCount = 256;
-
-/** Room for the messages of a packet, so that the places of the packets do not grow one after the other */
-static const UInt32 InitialMessagesPerPacket = 8;
-
-/** Most messages fit without their buffer growing */
-static const UInt32 InitialMessageBuffer = 256;
-
-/** The longest time between two passes of a link */
-static const UInt32 PulseUs = 5000;
-
-/** Less room than this is not worth a message of its own */
-static const UInt32 MinAllowance = 64;
-
-/*-------------------------------------------------------------------------*/
-
-CDRNBalancedLinkSender::CMessage::CMessage( void )
-    : serial( 0 )
+CDRNBalancedLinkSender::CPendingMessage::CPendingMessage( void )
+    : id( 0 )
     , inUse( false )
-    , reliable( false )
-    , wantsAck( false )
+    , acked( false )
+    , needsSend( false )
+    , lastSendTime( 0 )
+    , sendCount( 0 )
+    , packetKind( DRN_PACKETKIND_AEAD )
     , lane( 0 )
-    , packetKind( 0 )
-    , sendClass( 0 )
     , laneSequence( 0 )
-    , packetSequence( 0 )
-    , encoded( InitialMessageBuffer, true )
+    , encoded()
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-CDRNBalancedLinkSender::CMessageRef::CMessageRef( void )
-    : index( 0 )
-    , serial( 0 )
+CDRNBalancedLinkSender::CSentPacket::CSentPacket( void )
+    : sequence( 0 )
+    , valid( false )
+    , acked( false )
+    , lossHandled( false )
+    , sendTime( 0 )
+    , pendingIds()
 {GUCEF_TRACE;
 
 }
 
 /*-------------------------------------------------------------------------*/
 
-CDRNBalancedLinkSender::CMessageRef::CMessageRef( UInt32 messageIndex, UInt32 messageSerial )
-    : index( messageIndex )
-    , serial( messageSerial )
-{GUCEF_TRACE;
-
-}
-
-/*-------------------------------------------------------------------------*/
-
-CDRNBalancedLinkSender::CMessageQueue::CMessageQueue( void )
-    : refs()
-    , read( 0 )
+CDRNBalancedLinkSender::CUnreliableQueue::CUnreliableQueue( void )
+    : queue()
+    , sizes()
+    , readIndex( 0 )
+    , readOffset( 0 )
 {GUCEF_TRACE;
 
 }
@@ -115,91 +123,61 @@ CDRNBalancedLinkSender::CMessageQueue::CMessageQueue( void )
 /*-------------------------------------------------------------------------*/
 
 bool
-CDRNBalancedLinkSender::CMessageQueue::IsEmpty( void ) const
+CDRNBalancedLinkSender::CUnreliableQueue::HasMessages( void ) const
 {GUCEF_TRACE;
-
-    return read >= refs.size();
+    return readIndex < sizes.size();
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNBalancedLinkSender::CMessageQueue::Push( const CMessageRef& ref )
+CDRNBalancedLinkSender::CUnreliableQueue::Clear( void )
 {GUCEF_TRACE;
-
-    // what was read makes room before the memory grows
-    if ( refs.size() == refs.capacity() && read > 0 && read >= refs.size() / 2 )
-    {
-        size_t left = refs.size() - read;
-        for ( size_t i=0; i<left; ++i )
-            refs[ i ] = refs[ read + i ];
-        refs.resize( left );
-        read = 0;
-    }
-    refs.push_back( ref );
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CDRNBalancedLinkSender::CMessageQueue::Pop( void )
-{GUCEF_TRACE;
-
-    ++read;
-    if ( IsEmpty() )
-        Clear();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CDRNBalancedLinkSender::CMessageQueue::Clear( void )
-{GUCEF_TRACE;
-
-    refs.clear();
-    read = 0;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CDRNBalancedLinkSender::CSentPacket::CSentPacket( void )
-    : sequence( 0 )
-    , awaited( false )
-    , messages()
-{GUCEF_TRACE;
-
+    queue.SetDataSize( 0 );
+    sizes.clear();
+    readIndex = 0;
+    readOffset = 0;
 }
 
 /*-------------------------------------------------------------------------*/
 
 CDRNBalancedLinkSender::CDRNBalancedLinkSender( void )
     : CIDRNLinkSender()
-    , m_plan()
     , m_receiver( GUCEF_NULL )
+    , m_meter( GUCEF_NULL )
     , m_linkEpoch( 0 )
-    , m_recovery()
-    , m_pacer()
-    , m_scheduler()
-    , m_ownBudget()
-    , m_ownConnection( 0 )
-    , m_budget( GUCEF_NULL )
-    , m_connection( 0 )
-    , m_maxSendRate( DRN_UNLIMITED )
-    , m_messages()
-    , m_freeMessages()
-    , m_nextSerial( 1 )
-    , m_unackedCount( 0 )
-    , m_sent()
-    , m_carried()
+    , m_transportIsReliable( true )
+    , m_isOperational( false )
+    , m_maxPacketSize( 0 )
+    , m_minRetransmitTimeoutUs( 0 )
     , m_nextSequence( 1 )
-    , m_packet()
-    , m_header()
-    , m_payload()
+    , m_lastSequence( 0 )
+    , m_nextFragmentGroup( 1 )
+    , m_streamQueue()
+    , m_streamQueueEnd( DRN_MAX_PACKET_HEADER_SIZE )
+    , m_streamBodyStart( DRN_MAX_PACKET_HEADER_SIZE )
+    , m_streamRuns()
+    , m_streamRunsHead( 0 )
+    , m_needsSendMacCount( 0 )
+    , m_nextPlainSequence( 1 )
+    , m_pending()
+    , m_pendingHead( 0 )
+    , m_pendingNext( 0 )
+    , m_releaseNext( 0 )
+    , m_pendingBytes( 0 )
+    , m_needsSendCount( 0 )
+    , m_timeoutCount( 0 )
+    , m_sent()
+    , m_packetIds()
+    , m_datagram()
+    , m_scratch()
     , m_stats()
 {GUCEF_TRACE;
 
-    for ( UInt32 i=0; i<DRN_SENDCLASS_COUNT; ++i )
-        m_queuedBytes[ i ] = 0;
+    m_nextLaneSequence[ 0 ] = 0;
+    m_nextLaneSequence[ 1 ] = 0;
+    m_laneFloorId[ 0 ] = 0;
+    m_laneFloorId[ 1 ] = 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -207,59 +185,51 @@ CDRNBalancedLinkSender::CDRNBalancedLinkSender( void )
 CDRNBalancedLinkSender::~CDRNBalancedLinkSender()
 {GUCEF_TRACE;
 
-    Clear();
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CDRNBalancedLinkSender::Clear( void )
-{GUCEF_TRACE;
-
-    for ( size_t i=0; i<m_messages.size(); ++i )
-        GUCEF_DELETE m_messages[ i ];
-    m_messages.clear();
-    m_freeMessages.clear();
-    for ( UInt32 i=0; i<DRN_SENDCLASS_COUNT; ++i )
-    {
-        m_fresh[ i ].Clear();
-        m_repairs[ i ].Clear();
-        m_queuedBytes[ i ] = 0;
-    }
-    m_unackedCount = 0;
-    m_sent.clear();
-    m_carried.clear();
 }
 
 /*-------------------------------------------------------------------------*/
 
 bool
-CDRNBalancedLinkSender::Reset( UInt64 now, UInt64 linkEpoch, const CDRNLinkPlan& plan, CIDRNLinkReceiver& receiver )
+CDRNBalancedLinkSender::Reset( UInt64 /* now */, UInt64 linkEpoch, const CDRNLinkPlan& plan, CIDRNLinkReceiver& receiver, const CIDRNLatencyMeter& meter )
 {GUCEF_TRACE;
 
-    CIDRNCongestionControllerPtr controller( CDRNGlobal::Instance()->GetCongestionControllerFactory().Create( plan.controller ) );
-    if ( controller.IsNULL() )
-        return false;
-    controller->Start( now, plan );
-
-    Clear();
     m_receiver = &receiver;
+    m_meter = &meter;
     m_linkEpoch = linkEpoch;
+    m_transportIsReliable = plan.transportIsReliable;
+    m_isOperational = false;
+    m_maxPacketSize = plan.maxPacketSize;
     m_nextSequence = 0 != plan.firstSequence ? plan.firstSequence : 1;
-    m_sent.resize( InitialSentCount );
-    for ( size_t i=0; i<m_sent.size(); ++i )
-        m_sent[ i ].messages.reserve( InitialMessagesPerPacket );
-    m_carried.reserve( InitialMessagesPerPacket );
-    m_recovery.Reset( m_nextSequence, plan.ackDelayUs, plan.minRetransmitTimeoutUs );
-    m_pacer.Reset( now, 0 != plan.maxPacketSize ? plan.maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, plan.initialPackets, PulseUs );
-    m_scheduler.Reset();
-    m_groups[ 0 ].Reset( DRN_RELIABLE_LANE_WINDOW );
-    m_groups[ 1 ].Reset( DRN_RELIABLE_LANE_WINDOW );
-    m_ownBudget.Reset( controller );
-    m_ownConnection = m_ownBudget.AddConnection( plan.priority, plan.maxBytesPerSecond, plan.allowedQueueUs, true );
-    m_budget = GUCEF_NULL;
-    m_connection = m_ownConnection;
-    m_maxSendRate = DRN_UNLIMITED;
+    m_lastSequence = 0;
+    m_nextLaneSequence[ 0 ] = 0;
+    m_nextLaneSequence[ 1 ] = 0;
+    m_nextFragmentGroup = 1;
+
+    m_streamQueue.SetDataSize( 0 );
+    m_streamQueueEnd = DRN_MAX_PACKET_HEADER_SIZE;
+    m_streamBodyStart = DRN_MAX_PACKET_HEADER_SIZE;
+    m_streamRuns.clear();
+    m_streamRunsHead = 0;
+    for ( UInt32 k=0; k<DRN_PACKETKIND_COUNT; ++k )
+        m_unreliable[ k ].Clear();
+    m_needsSendMacCount = 0;
+    m_nextPlainSequence = 1;
+
+    m_pending.clear();
+    if ( !m_transportIsReliable )
+        m_pending.resize( InitialPendingRingSize );
+    m_pendingHead = 0;
+    m_pendingNext = 0;
+    m_releaseNext = 0;
+    m_laneFloorId[ 0 ] = 0;
+    m_laneFloorId[ 1 ] = 0;
+    m_pendingBytes = 0;
+    m_needsSendCount = 0;
+    m_timeoutCount = 0;
+
+    m_sent.clear();
+    m_sent.resize( InitialSentRingSize );
+    m_packetIds.clear();
     m_stats.Clear();
     ApplyPlan( plan );
     return true;
@@ -271,61 +241,43 @@ void
 CDRNBalancedLinkSender::ApplyPlan( const CDRNLinkPlan& plan )
 {GUCEF_TRACE;
 
-    m_plan = plan;
-    m_recovery.SetTimes( plan.ackDelayUs, plan.minRetransmitTimeoutUs );
-    m_pacer.SetLimits( 0 != plan.maxPacketSize ? plan.maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, PulseUs );
-    for ( UInt32 i=0; i<DRN_SENDCLASS_COUNT; ++i )
-        m_scheduler.SetWeight( i, plan.classWeights[ i ] );
-    if ( GUCEF_NULL != m_ownBudget.GetController() )
-        m_ownBudget.GetController()->ApplyPlan( plan );
-    GetBudget().SetConnectionLimits( m_connection, plan.maxBytesPerSecond, plan.allowedQueueUs );
+    m_minRetransmitTimeoutUs = plan.minRetransmitTimeoutUs;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNBalancedLinkSender::SetPathBudget( CDRNPathBudget* budget, UInt32 connection )
+CDRNBalancedLinkSender::SetOperational( bool isOperational )
 {GUCEF_TRACE;
 
-    m_budget = budget;
-    m_connection = GUCEF_NULL != budget ? connection : m_ownConnection;
-}
-
-/*-------------------------------------------------------------------------*/
-
-CDRNPathBudget&
-CDRNBalancedLinkSender::GetBudget( void )
-{GUCEF_TRACE;
-
-    return GUCEF_NULL != m_budget ? *m_budget : m_ownBudget;
-}
-
-/*-------------------------------------------------------------------------*/
-
-const CDRNPathBudget&
-CDRNBalancedLinkSender::GetBudget( void ) const
-{GUCEF_TRACE;
-
-    return GUCEF_NULL != m_budget ? *m_budget : m_ownBudget;
+    m_isOperational = isOperational;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNBalancedLinkSender::SetMaxSendRate( UInt64 maxBytesPerSecond )
+CDRNBalancedLinkSender::SetPathBudget( CDRNPathBudget* /* budget */, UInt32 /* connection */ )
 {GUCEF_TRACE;
 
-    m_maxSendRate = maxBytesPerSecond;
+    // nothing limits the rate
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNBalancedLinkSender::OnTransportQueue( UInt64 now, UInt32 queuedBytes )
+CDRNBalancedLinkSender::SetMaxSendRate( UInt64 /* maxBytesPerSecond */ )
 {GUCEF_TRACE;
 
-    if ( GUCEF_NULL != GetBudget().GetController() )
-        GetBudget().GetController()->OnTransportQueue( now, queuedBytes );
+    // nothing limits the rate
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::OnTransportQueue( UInt64 /* now */, UInt32 /* queuedBytes */ )
+{GUCEF_TRACE;
+
+    // nothing limits the rate
 }
 
 /*-------------------------------------------------------------------------*/
@@ -333,8 +285,352 @@ CDRNBalancedLinkSender::OnTransportQueue( UInt64 now, UInt32 queuedBytes )
 UInt32
 CDRNBalancedLinkSender::GetBodyBudget( void ) const
 {GUCEF_TRACE;
+    if ( m_maxPacketSize <= DRN_MAX_PACKET_HEADER_SIZE + DRN_MAX_MESSAGE_HEADER_SIZE + FragmentHeaderMaxSize + 16 )
+        return 512;
+    return m_maxPacketSize - DRN_MAX_PACKET_HEADER_SIZE;
+}
 
-    return ( 0 != m_plan.maxPacketSize ? m_plan.maxPacketSize : DRN_MAX_STREAM_PACKET_SIZE ) - DRN_MAX_PACKET_HEADER_SIZE;
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::EncodeMessage( CDRNWireWriter& writer   ,
+                                       UInt8 lane               ,
+                                       UInt8 msgClass           ,
+                                       UInt32 opcode            ,
+                                       UInt32 laneSequence      ,
+                                       const void* part1        ,
+                                       UInt32 size1             ,
+                                       const void* part2        ,
+                                       UInt32 size2             )
+{GUCEF_TRACE;
+    writer.WriteUInt8( msgClass );
+    writer.WriteVarUInt32( opcode );
+    writer.WriteUInt8( lane );
+    if ( DRNIsReliableLane( lane ) )
+        writer.WriteVarUInt32( laneSequence );
+    writer.WriteVarUInt32( size1 + size2 );
+    if ( size1 > 0 )
+        writer.WriteBytes( part1, size1 );
+    if ( size2 > 0 )
+        writer.WriteBytes( part2, size2 );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::GrowPending( void )
+{GUCEF_TRACE;
+
+    UInt32 oldSize = (UInt32) m_pending.size();
+    UInt32 newSize = oldSize > 0 ? oldSize * 2 : InitialPendingRingSize;
+    TPendingVector grown( newSize );
+    for ( UInt32 id = m_pendingHead; id != m_pendingNext; ++id )
+    {
+        CPendingMessage& from = m_pending[ id & ( oldSize - 1 ) ];
+        CPendingMessage& to = grown[ id & ( newSize - 1 ) ];
+        to.id = from.id;
+        to.inUse = from.inUse;
+        to.acked = from.acked;
+        to.needsSend = from.needsSend;
+        to.lastSendTime = from.lastSendTime;
+        to.sendCount = from.sendCount;
+        to.packetKind = from.packetKind;
+        to.lane = from.lane;
+        to.laneSequence = from.laneSequence;
+        to.encoded.Swap( from.encoded );
+    }
+    m_pending.swap( grown );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBalancedLinkSender::IsAwaitingAck( const CSentPacket& record ) const
+{GUCEF_TRACE;
+    if ( !record.valid || record.acked || record.lossHandled )
+        return false;
+    for ( UInt32 i=0; i<record.pendingIds.size(); ++i )
+    {
+        UInt32 id = record.pendingIds[ i ];
+        if ( (UInt32) ( id - m_pendingHead ) < (UInt32) ( m_pendingNext - m_pendingHead ) && !m_pending[ id & ( m_pending.size() - 1 ) ].acked )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::GrowSent( void )
+{GUCEF_TRACE;
+
+    UInt32 oldSize = (UInt32) m_sent.size();
+    TSentVector grown( oldSize * 2 );
+    for ( UInt32 i=0; i<oldSize; ++i )
+    {
+        CSentPacket& from = m_sent[ i ];
+        if ( !from.valid )
+            continue;
+        CSentPacket& to = grown[ from.sequence & ( oldSize * 2 - 1 ) ];
+        to.sequence = from.sequence;
+        to.valid = true;
+        to.acked = from.acked;
+        to.lossHandled = from.lossHandled;
+        to.sendTime = from.sendTime;
+        to.pendingIds.swap( from.pendingIds );
+    }
+    m_sent.swap( grown );
+}
+
+/*-------------------------------------------------------------------------*/
+
+CDRNBalancedLinkSender::CPendingMessage&
+CDRNBalancedLinkSender::AddPending( UInt8 packetKind, UInt8 lane, UInt32 laneSequence )
+{GUCEF_TRACE;
+    if ( m_pendingNext - m_pendingHead >= (UInt32) m_pending.size() )
+        GrowPending();
+
+    // it waits for its lane window, ReleaseWithinLaneWindows() makes it due
+    UInt32 id = m_pendingNext++;
+    CPendingMessage& entry = m_pending[ id & ( m_pending.size() - 1 ) ];
+    entry.id = id;
+    entry.inUse = true;
+    entry.acked = false;
+    entry.needsSend = false;
+    entry.lastSendTime = 0;
+    entry.sendCount = 0;
+    entry.packetKind = packetKind;
+    entry.lane = lane;
+    entry.laneSequence = laneSequence;
+    entry.encoded.SetDataSize( 0 );
+    return entry;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNBalancedLinkSender::GetLaneFloor( UInt8 lane )
+{GUCEF_TRACE;
+
+    // the lane sequence of the oldest message of the lane that is not acknowledged, the next lane sequence when there
+    // is none. The search goes on from where it ended before: a message once acknowledged stays so, so it visits
+    // every message once
+    UInt32 mask = (UInt32) m_pending.size() - 1;
+    UInt32 id = m_laneFloorId[ lane ];
+    if ( (UInt32) ( id - m_pendingHead ) > (UInt32) ( m_pendingNext - m_pendingHead ) )
+        id = m_pendingHead;
+    while ( id != m_pendingNext )
+    {
+        const CPendingMessage& entry = m_pending[ id & mask ];
+        if ( !entry.acked && entry.lane == lane )
+            break;
+        ++id;
+    }
+    m_laneFloorId[ lane ] = id;
+    return id != m_pendingNext ? m_pending[ id & mask ].laneSequence : m_nextLaneSequence[ lane ];
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::ReleaseWithinLaneWindows( void )
+{GUCEF_TRACE;
+
+    // a message may go out once its lane sequence is within the window of its lane from the oldest message of the lane
+    // not acknowledged: the receiver takes every lane sequence of that window, so nothing it acknowledges is dropped.
+    // In the order of the queue: a message of one lane that waits holds back the later ones of the other lane, the
+    // oldest one of every lane is always due, so the window always moves on
+    UInt32 mask = (UInt32) m_pending.size() - 1;
+    while ( m_releaseNext != m_pendingNext )
+    {
+        CPendingMessage& entry = m_pending[ m_releaseNext & mask ];
+        if ( (UInt32) ( entry.laneSequence - GetLaneFloor( entry.lane ) ) >= DRN_RELIABLE_LANE_WINDOW )
+            break;
+        entry.needsSend = true;
+        ++m_needsSendCount;
+        if ( DRN_PACKETKIND_MAC == entry.packetKind )
+            ++m_needsSendMacCount;
+        ++m_releaseNext;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::QueueReliableDatagram( const CDRNOutgoingMessage& message, UInt8 packetKind )
+{GUCEF_TRACE;
+    UInt8 lane = message.lane;
+    UInt8 msgClass = message.msgClass;
+    UInt32 opcode = message.opcode;
+    const void* part1 = message.part1;
+    const void* part2 = message.part2;
+    UInt32 size1 = message.size1;
+    UInt32 size2 = message.size2;
+    UInt32 budget = GetBodyBudget();
+    UInt32 payloadSize = size1 + size2;
+    UInt32 encodedSize = CDRNPacketCodec::GetMessageSize( opcode, lane, m_nextLaneSequence[ lane ], payloadSize );
+    if ( encodedSize <= budget )
+    {
+        CPendingMessage& entry = AddPending( packetKind, lane, m_nextLaneSequence[ lane ] );
+        CDRNWireWriter writer( entry.encoded );
+        EncodeMessage( writer, lane, msgClass, opcode, m_nextLaneSequence[ lane ]++, part1, size1, part2, size2 );
+        m_pendingBytes += entry.encoded.GetDataSize();
+        ReleaseWithinLaneWindows();
+        return;
+    }
+
+    // too large for a datagram: FRAGMENT messages on the same lane, joined on arrival
+    const UInt8* payload = static_cast< const UInt8* >( part1 );
+    if ( size2 > 0 )
+    {
+        m_scratch.SetDataSize( 0 );
+        CDRNWireWriter scratchWriter( m_scratch );
+        scratchWriter.WriteBytes( part1, size1 );
+        scratchWriter.WriteBytes( part2, size2 );
+        payload = static_cast< const UInt8* >( m_scratch.GetConstBufferPtr() );
+    }
+
+    UInt32 chunkSize = budget - DRN_MAX_MESSAGE_HEADER_SIZE - FragmentHeaderMaxSize;
+    UInt32 count = ( payloadSize + chunkSize - 1 ) / chunkSize;
+    UInt32 group = m_nextFragmentGroup++;
+    UInt8 header[ FragmentHeaderMaxSize + 8 ];
+    for ( UInt32 i=0; i<count; ++i )
+    {
+        UInt32 offset = i * chunkSize;
+        UInt32 bytes = payloadSize - offset < chunkSize ? payloadSize - offset : chunkSize;
+
+        UInt32 headerSize = 0;
+        headerSize += CDRNWireWriter::EncodeVarUInt64( group, header + headerSize );
+        headerSize += CDRNWireWriter::EncodeVarUInt64( i, header + headerSize );
+        headerSize += CDRNWireWriter::EncodeVarUInt64( count, header + headerSize );
+        headerSize += CDRNWireWriter::EncodeVarUInt64( payloadSize, header + headerSize );
+        headerSize += CDRNWireWriter::EncodeVarUInt64( offset, header + headerSize );
+        header[ headerSize++ ] = msgClass;
+        headerSize += CDRNWireWriter::EncodeVarUInt64( opcode, header + headerSize );
+
+        CPendingMessage& entry = AddPending( packetKind, lane, m_nextLaneSequence[ lane ] );
+        CDRNWireWriter writer( entry.encoded );
+        EncodeMessage( writer, lane, DRN_MSGCLASS_LINK, DRN_LINK_FRAGMENT, m_nextLaneSequence[ lane ]++, header, headerSize, payload + offset, bytes );
+        m_pendingBytes += entry.encoded.GetDataSize();
+    }
+    ++m_stats.fragmentedMessages;
+    ReleaseWithinLaneWindows();
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBalancedLinkSender::FitsInQueue( UInt32 queueSize, UInt64 payloadSize )
+{GUCEF_TRACE;
+
+    return (UInt64) queueSize + payloadSize + DRN_MAX_MESSAGE_HEADER_SIZE <= MaxQueueSize;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBalancedLinkSender::QueueMessage( const CDRNOutgoingMessage& message )
+{GUCEF_TRACE;
+    UInt8 lane = message.lane;
+    UInt8 packetKind = message.packetKind;
+    if ( lane >= DRN_LANE_COUNT )
+        return false;
+
+    // what no receiver takes is not accepted: it would never arrive
+    UInt64 payloadSize = (UInt64) message.size1 + message.size2;
+    if ( payloadSize > CDRNLinkReliability::MaxMessageSize || ( m_transportIsReliable && payloadSize > GetMaxUnfragmentedPayload() ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBalancedLinkSender: Refused a message of " << payloadSize << " bytes on lane " << (UInt32) lane << ", the most is " << GetMaxPayload( lane ) );
+        return false;
+    }
+    if ( m_transportIsReliable && !FitsInQueue( m_streamQueueEnd, payloadSize ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBalancedLinkSender: Refused a message of " << payloadSize << " bytes: " << GetKeptBytes() << " bytes wait already" );
+        return false;
+    }
+    ++m_stats.messagesSent;
+
+    // PLAIN carries lane 3 only: anything else of a public item goes in MAC packets
+    if ( DRN_PACKETKIND_PLAIN == packetKind && DRN_LANE_UNRELIABLE != lane )
+        packetKind = DRN_PACKETKIND_MAC;
+    if ( packetKind >= DRN_PACKETKIND_COUNT )
+        packetKind = DRN_PACKETKIND_AEAD;
+
+    if ( m_transportIsReliable )
+    {
+        if ( m_streamQueue.GetDataSize() < m_streamQueueEnd )
+            m_streamQueue.SetDataSize( m_streamQueueEnd );
+        UInt32 before = m_streamQueueEnd;
+        CDRNWireWriter writer( m_streamQueue, m_streamQueueEnd );
+        UInt32 laneSequence = DRNIsReliableLane( lane ) ? m_nextLaneSequence[ lane ]++ : 0;
+        EncodeMessage( writer, lane, message.msgClass, message.opcode, laneSequence, message.part1, message.size1, message.part2, message.size2 );
+        m_streamQueueEnd = writer.GetOffset();
+
+        // runs of equal kind are only kept while something else than AEAD or more than a packet holds is queued: one
+        // packet per run, in order
+        UInt32 runStart = m_streamRunsHead + 1 < m_streamRuns.size() ? m_streamRuns[ m_streamRuns.size() - 2 ].end : m_streamBodyStart;
+        bool isPacketFull = m_streamQueueEnd - runStart > MaxStreamBodySize;
+        if ( DRN_PACKETKIND_AEAD != packetKind || isPacketFull || m_streamRunsHead < m_streamRuns.size() )
+        {
+            if ( m_streamRunsHead >= m_streamRuns.size() && before > m_streamBodyStart )
+            {
+                CStreamRun aeadRun;
+                aeadRun.end = before;
+                aeadRun.packetKind = DRN_PACKETKIND_AEAD;
+                m_streamRuns.push_back( aeadRun );
+            }
+            if ( m_streamRunsHead < m_streamRuns.size() && m_streamRuns.back().packetKind == packetKind && !isPacketFull )
+            {
+                m_streamRuns.back().end = m_streamQueueEnd;
+            }
+            else
+            {
+                CStreamRun run;
+                run.end = m_streamQueueEnd;
+                run.packetKind = packetKind;
+                m_streamRuns.push_back( run );
+            }
+        }
+        return true;
+    }
+
+    if ( DRNIsReliableLane( lane ) )
+    {
+        QueueReliableDatagram( message, packetKind );
+        return true;
+    }
+
+    // unreliable lanes on a datagram channel: never fragmented, the sender keeps them within the budget
+    UInt32 encodedSize = CDRNPacketCodec::GetMessageSize( message.opcode, lane, 0, message.size1 + message.size2 );
+    if ( encodedSize > GetBodyBudget() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBalancedLinkSender: An unreliable message of " << ( message.size1 + message.size2 ) << " bytes does not fit in a datagram of " << m_maxPacketSize << " bytes" );
+        --m_stats.messagesSent;
+        return false;
+    }
+    CUnreliableQueue& unreliable = m_unreliable[ packetKind ];
+    if ( !FitsInQueue( unreliable.queue.GetDataSize(), payloadSize ) )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNBalancedLinkSender: Refused an unreliable message of " << payloadSize << " bytes: " << unreliable.queue.GetDataSize() << " bytes wait already" );
+        --m_stats.messagesSent;
+        return false;
+    }
+    CDRNWireWriter writer( unreliable.queue, unreliable.queue.GetDataSize() );
+    EncodeMessage( writer, lane, message.msgClass, message.opcode, 0, message.part1, message.size1, message.part2, message.size2 );
+    unreliable.sizes.push_back( encodedSize );
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNBalancedLinkSender::GetMaxPayload( UInt8 lane ) const
+{GUCEF_TRACE;
+
+    // on a datagram channel only the reliable lanes have fragments
+    if ( !m_transportIsReliable && DRNIsReliableLane( lane ) )
+        return CDRNLinkReliability::MaxMessageSize;
+    return GetMaxUnfragmentedPayload();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -342,95 +638,15 @@ CDRNBalancedLinkSender::GetBodyBudget( void ) const
 UInt32
 CDRNBalancedLinkSender::GetMaxUnfragmentedPayload( void ) const
 {GUCEF_TRACE;
-
-    return GetBodyBudget() - DRN_MAX_MESSAGE_HEADER_SIZE;
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CDRNBalancedLinkSender::GetMaxPayload( UInt8 /* lane */ ) const
-{GUCEF_TRACE;
-
-    return GetMaxUnfragmentedPayload();
-}
-
-/*-------------------------------------------------------------------------*/
-
-CDRNBalancedLinkSender::CMessage*
-CDRNBalancedLinkSender::GetMessage( const CMessageRef& ref ) const
-{GUCEF_TRACE;
-
-    CMessage* message = m_messages[ ref.index ];
-    return message->inUse && message->serial == ref.serial ? message : GUCEF_NULL;
-}
-
-/*-------------------------------------------------------------------------*/
-
-void
-CDRNBalancedLinkSender::Release( const CMessageRef& ref )
-{GUCEF_TRACE;
-
-    CMessage* message = GetMessage( ref );
-    if ( GUCEF_NULL == message )
-        return;
-    message->inUse = false;
-    m_freeMessages.push_back( ref.index );
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CDRNBalancedLinkSender::QueueMessage( UInt64 now, const CDRNOutgoingMessage& message )
-{GUCEF_TRACE;
-
-    UInt32 maxPayload = GetMaxPayload( message.lane );
-    if ( message.lane >= DRN_LANE_COUNT || message.sendClass >= DRN_SENDCLASS_COUNT || message.packetKind >= DRN_PACKETKIND_COUNT )
-        return false;
-    if ( message.size1 > maxPayload || message.size2 > maxPayload - message.size1 )
-        return false;
-
-    UInt32 index = 0;
-    if ( m_freeMessages.empty() )
+    if ( m_transportIsReliable )
     {
-        index = (UInt32) m_messages.size();
-        m_messages.push_back( GUCEF_NEW CMessage() );
+        // a stream channel carries every message whole, in a packet of the stream: the stream packet limit bounds a
+        // message, no datagram does. Senders that want small messages (the replicator's message budget) cap this
+        // themselves
+        return MaxStreamBodySize - DRN_MAX_MESSAGE_HEADER_SIZE;
     }
-    else
-    {
-        index = m_freeMessages.back();
-        m_freeMessages.pop_back();
-    }
-
-    CMessage& entry = *m_messages[ index ];
-    entry.serial = m_nextSerial++;
-    entry.inUse = true;
-    entry.lane = message.lane;
-    entry.packetKind = DRN_PACKETKIND_PLAIN == message.packetKind ? (UInt8) DRN_PACKETKIND_MAC : message.packetKind;
-    entry.sendClass = message.sendClass;
-    entry.reliable = DRNIsReliableLane( message.lane ) && !m_plan.transportIsReliable;
-    entry.wantsAck = !m_plan.transportIsReliable && !( DRN_MSGCLASS_LINK == message.msgClass && DRN_LINK_ECHO == message.opcode );
-    entry.laneSequence = DRNIsReliableLane( message.lane ) ? m_groups[ message.lane ].TakeSequence( 0 ) : 0;
-    entry.packetSequence = 0;
-
-    const void* payload = message.part1;
-    if ( 0 != message.size2 )
-    {
-        CDRNWireWriter joined( m_payload );
-        joined.WriteBytes( message.part1, message.size1 );
-        joined.WriteBytes( message.part2, message.size2 );
-        payload = m_payload.GetConstBufferPtr();
-    }
-    entry.encoded.SetDataSize( 0 );
-    CDRNWireWriter writer( entry.encoded );
-    CDRNPacketCodec::WriteMessage( writer, message.msgClass, message.opcode, message.lane, entry.laneSequence, payload, message.size1 + message.size2 );
-
-    m_fresh[ entry.sendClass ].Push( CMessageRef( index, entry.serial ) );
-    m_queuedBytes[ entry.sendClass ] += entry.encoded.GetDataSize();
-    if ( entry.reliable )
-        ++m_unackedCount;
-    GetBudget().SetActive( m_connection, now, true );
-    return true;
+    UInt32 budget = GetBodyBudget();
+    return budget > DRN_MAX_MESSAGE_HEADER_SIZE ? budget - DRN_MAX_MESSAGE_HEADER_SIZE : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -447,108 +663,139 @@ CDRNBalancedLinkSender::Commit( UInt64 /* now */ )
 bool
 CDRNBalancedLinkSender::HasQueuedOutput( void ) const
 {GUCEF_TRACE;
-
-    for ( UInt32 i=0; i<DRN_SENDCLASS_COUNT; ++i )
-        if ( !m_fresh[ i ].IsEmpty() || !m_repairs[ i ].IsEmpty() )
-            return true;
-    return false;
-}
-
-/*-------------------------------------------------------------------------*/
-
-/** As HasQueuedOutput(), without what has to wait for an acknowledgement */
-bool
-CDRNBalancedLinkSender::HasSendableOutput( void ) const
-{GUCEF_TRACE;
-
-    for ( UInt32 i=0; i<DRN_SENDCLASS_COUNT; ++i )
-    {
-        if ( !m_repairs[ i ].IsEmpty() )
-            return true;
-        if ( m_fresh[ i ].IsEmpty() )
-            continue;
-        const CMessage* message = GetMessage( m_fresh[ i ].refs[ m_fresh[ i ].read ] );
-        if ( GUCEF_NULL == message || !message->reliable || m_groups[ message->lane ].MaySend( 0, message->laneSequence ) )
-            return true;
-    }
-    return false;
+    if ( m_transportIsReliable )
+        return m_streamQueueEnd > m_streamBodyStart;
+    return m_needsSendCount > 0 || m_unreliable[ DRN_PACKETKIND_AEAD ].HasMessages() || m_unreliable[ DRN_PACKETKIND_MAC ].HasMessages() ||
+           m_unreliable[ DRN_PACKETKIND_PLAIN ].HasMessages();
 }
 
 /*-------------------------------------------------------------------------*/
 
 UInt64
-CDRNBalancedLinkSender::GetQueuedBytes( UInt32 sendClass ) const
+CDRNBalancedLinkSender::GetQueuedBytes( UInt32 /* sendClass */ ) const
 {GUCEF_TRACE;
 
-    return m_queuedBytes[ sendClass ];
+    if ( m_transportIsReliable )
+        return GetKeptBytes();
+    UInt64 bytes = 0;
+    for ( UInt32 k=0; k<DRN_PACKETKIND_COUNT; ++k )
+        bytes += m_unreliable[ k ].queue.GetDataSize() - m_unreliable[ k ].readOffset;
+    UInt32 mask = (UInt32) m_pending.size() - 1;
+    for ( UInt32 id = m_pendingHead; id != m_pendingNext; ++id )
+    {
+        const CPendingMessage& entry = m_pending[ id & mask ];
+        if ( !entry.acked && 0 == entry.sendCount )
+            bytes += entry.encoded.GetDataSize();
+    }
+    return bytes;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt64
+CDRNBalancedLinkSender::GetKeptBytes( void ) const
+{GUCEF_TRACE;
+
+    // on a datagram channel the reliable messages only: the others leave with the next pass
+    return m_transportIsReliable ? m_streamQueueEnd - m_streamBodyStart : m_pendingBytes;
 }
 
 /*-------------------------------------------------------------------------*/
 
 UInt32
-CDRNBalancedLinkSender::GetSendAllowance( UInt64 now, UInt32 sendClass )
+CDRNBalancedLinkSender::GetSendAllowance( UInt64 /* now */, UInt32 /* sendClass */ )
 {GUCEF_TRACE;
 
-    if ( m_recovery.GetBytesInFlight() >= GetBudget().GetMaxBytesInFlight( m_connection ) )
-        return 0;
-    UInt64 room = m_pacer.GetCredit( now, GetSendRate( now ) );
-    for ( UInt32 i=0; i<=sendClass; ++i )
-    {
-        if ( m_queuedBytes[ i ] >= room )
-            return 0;
-        room -= m_queuedBytes[ i ];
-    }
-    if ( room < MinAllowance )
-        return 0;
-    return room < GetMaxUnfragmentedPayload() ? (UInt32) room : GetMaxUnfragmentedPayload();
+    return GetMaxUnfragmentedPayload();
 }
 
 /*-------------------------------------------------------------------------*/
 
-/** The queue the next message of a class comes from, NULL when none may go now */
-CDRNBalancedLinkSender::CMessageQueue*
-CDRNBalancedLinkSender::GetNextQueue( UInt32 sendClass )
+void
+CDRNBalancedLinkSender::FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, UInt64 now, const UInt8*& packet, UInt32& packetSize, UInt8 packetKind )
 {GUCEF_TRACE;
+    bool plain = DRN_PACKETKIND_PLAIN == packetKind;
+    CDRNPacketHeader header;
+    header.sequence = plain ? m_nextPlainSequence : m_nextSequence;
+    header.sendTime = now - m_linkEpoch;
 
-    CMessageQueue& repairs = m_repairs[ sendClass ];
-    while ( !repairs.IsEmpty() )
+    // a PLAIN packet can be forged by anyone on the path: it acknowledges and echoes nothing
+    if ( !plain )
+        m_receiver->FillHeader( now, header );
+
+    // the header goes right in front of the body, in the room left for it
+    CORE::CDynamicBuffer& buffer = writer.GetBuffer();
+    UInt32 bodyEnd = writer.GetOffset();
+    UInt8 headerBytes[ DRN_MAX_PACKET_HEADER_SIZE ];
+    UInt32 headerSize = 0;
     {
-        if ( GUCEF_NULL != GetMessage( repairs.refs[ repairs.read ] ) )
-            return &repairs;
-        repairs.Pop();      // acknowledged after all
+        UInt8* p = headerBytes;
+        p[ headerSize++ ] = plain ? DRN_PROTOCOL_ID_PUBLIC_PLAIN : DRN_PROTOCOL_ID;
+        headerSize += CDRNWireWriter::EncodeVarUInt64( header.sequence, p + headerSize );
+        headerSize += CDRNWireWriter::EncodeVarUInt64( header.sendTime, p + headerSize );
+        headerSize += CDRNWireWriter::EncodeVarUInt64( header.ackSequence, p + headerSize );
+        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 24 );
+        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 16 );
+        p[ headerSize++ ] = (UInt8) ( header.ackBits >> 8 );
+        p[ headerSize++ ] = (UInt8) header.ackBits;
+        headerSize += CDRNWireWriter::EncodeVarUInt64( header.echoTime, p + headerSize );
+        headerSize += CDRNWireWriter::EncodeVarUInt64( header.echoHold, p + headerSize );
     }
-    CMessageQueue& fresh = m_fresh[ sendClass ];
-    if ( fresh.IsEmpty() )
-        return GUCEF_NULL;
-    const CMessage* message = GetMessage( fresh.refs[ fresh.read ] );
-    if ( message->reliable && !m_groups[ message->lane ].MaySend( 0, message->laneSequence ) )
-        return GUCEF_NULL;
-    return &fresh;
+    UInt32 packetStart = bodyStart - headerSize;
+    buffer.CopyFrom( packetStart, headerSize, headerBytes );
+    packet = static_cast< const UInt8* >( buffer.GetConstBufferPtr( packetStart ) );
+    packetSize = bodyEnd - packetStart;
+
+    if ( plain )
+    {
+        ++m_nextPlainSequence;
+        if ( 0 == m_nextPlainSequence )
+            m_nextPlainSequence = 1;
+        ++m_stats.packetsSent;
+        m_stats.bytesSent += packetSize;
+        return;
+    }
+
+    // a record that is still awaited makes way for nothing: its messages would go again although they arrived
+    if ( !m_packetIds.empty() )
+    {
+        while ( m_sent.size() < MaxSentRingSize && IsAwaitingAck( m_sent[ header.sequence & ( m_sent.size() - 1 ) ] ) )
+            GrowSent();
+    }
+    CSentPacket& record = m_sent[ header.sequence & ( m_sent.size() - 1 ) ];
+    if ( !m_packetIds.empty() || !IsAwaitingAck( record ) )
+    {
+        record.sequence = header.sequence;
+        record.valid = true;
+        record.acked = false;
+        record.lossHandled = false;
+        record.sendTime = now;
+        record.pendingIds.swap( m_packetIds );
+    }
+    m_packetIds.clear();
+
+    m_lastSequence = m_nextSequence++;
+    if ( 0 == m_nextSequence )
+        m_nextSequence = 1;     // 0 means "none" as an ack sequence
+
+    m_receiver->OnAckSent( now );
+    ++m_stats.packetsSent;
+    m_stats.bytesSent += packetSize;
 }
 
 /*-------------------------------------------------------------------------*/
 
-/** The place for a packet that leaves; those that are awaited keep theirs */
-CDRNBalancedLinkSender::CSentPacket&
-CDRNBalancedLinkSender::GetSentPacket( UInt32 sequence )
+UInt8
+CDRNBalancedLinkSender::ChooseDatagramKind( void ) const
 {GUCEF_TRACE;
-
-    while ( m_sent[ sequence & ( (UInt32) m_sent.size() - 1 ) ].awaited )
-    {
-        TSentVector larger;
-        larger.resize( m_sent.size() * 2 );
-        for ( size_t i=0; i<m_sent.size(); ++i )
-        {
-            if ( 0 == m_sent[ i ].sequence )
-                continue;       // never used
-            CSentPacket& target = larger[ m_sent[ i ].sequence & ( (UInt32) larger.size() - 1 ) ];
-            target.sequence = m_sent[ i ].sequence;
-            target.awaited = m_sent[ i ].awaited;
-            target.messages.swap( m_sent[ i ].messages );
-        }
-        m_sent.swap( larger );
-    }
-    return m_sent[ sequence & ( (UInt32) m_sent.size() - 1 ) ];
+    // control and confidential first, then MAC, then PLAIN
+    if ( m_needsSendCount > m_needsSendMacCount || m_unreliable[ DRN_PACKETKIND_AEAD ].HasMessages() )
+        return DRN_PACKETKIND_AEAD;
+    if ( m_needsSendMacCount > 0 || m_unreliable[ DRN_PACKETKIND_MAC ].HasMessages() )
+        return DRN_PACKETKIND_MAC;
+    if ( m_unreliable[ DRN_PACKETKIND_PLAIN ].HasMessages() )
+        return DRN_PACKETKIND_PLAIN;
+    return DRN_PACKETKIND_AEAD;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -556,175 +803,166 @@ CDRNBalancedLinkSender::GetSentPacket( UInt32 sequence )
 bool
 CDRNBalancedLinkSender::BuildPacket( UInt64 now, bool force, const UInt8*& packet, UInt32& packetSize, UInt8& packetKind )
 {GUCEF_TRACE;
-
-    bool mayCarry = m_recovery.GetBytesInFlight() < GetBudget().GetMaxBytesInFlight( m_connection ) && 0 != m_pacer.GetCredit( now, GetSendRate( now ) );
-    if ( !mayCarry && !force )
-        return false;
-
-    // the header goes in front of the body when its size is known
-    CDRNWireWriter writer( m_packet, DRN_MAX_PACKET_HEADER_SIZE );
-    UInt32 bodyEnd = DRN_MAX_PACKET_HEADER_SIZE + GetBodyBudget();
-    UInt8 kind = DRN_PACKETKIND_COUNT;
-    bool wantsAck = false;
-    m_carried.clear();
-    while ( mayCarry )
+    packetKind = DRN_PACKETKIND_AEAD;
+    if ( m_transportIsReliable )
     {
-        UInt32 sendClass = 0;
-        CMessageQueue* queues[ DRN_SENDCLASS_COUNT ];
-        for ( UInt32 i=0; i<DRN_SENDCLASS_COUNT; ++i )
-        {
-            // a packet has messages of one kind only
-            queues[ i ] = GetNextQueue( i );
-            const CMessage* next = GUCEF_NULL != queues[ i ] ? GetMessage( queues[ i ]->refs[ queues[ i ]->read ] ) : GUCEF_NULL;
-            bool fits = GUCEF_NULL != next && ( DRN_PACKETKIND_COUNT == kind || next->packetKind == kind );
-            m_scheduler.SetWaiting( i, fits ? next->encoded.GetDataSize() : 0 );
-        }
-        if ( DRN_PACKETKIND_COUNT != kind && writer.GetOffset() >= bodyEnd )
-            break;
-        UInt32 rangesSize = 0;
-        if ( DRN_PACKETKIND_COUNT == kind )
-        {
-            if ( !m_scheduler.SelectNext( bodyEnd - writer.GetOffset(), sendClass ) )
-                break;
-            kind = GetMessage( queues[ sendClass ]->refs[ queues[ sendClass ]->read ] )->packetKind;
-            UInt32 messageSize = GetMessage( queues[ sendClass ]->refs[ queues[ sendClass ]->read ] )->encoded.GetDataSize();
-            rangesSize = DRN_PACKETKIND_AEAD == kind ? m_receiver->GetAckRangesSize( now ) : 0;
-            if ( 0 != rangesSize && messageSize + rangesSize <= bodyEnd - writer.GetOffset() )
-                m_receiver->WriteAckRanges( now, writer );
-        }
-        else
-        if ( !m_scheduler.SelectNext( bodyEnd - writer.GetOffset(), sendClass ) )
-            break;
-
-        CMessageQueue& queue = *queues[ sendClass ];
-        CMessageRef ref = queue.refs[ queue.read ];
-        CMessage& message = *GetMessage( ref );
-        UInt32 size = message.encoded.GetDataSize();
-        writer.WriteBytes( message.encoded.GetConstBufferPtr(), size );
-        m_scheduler.OnSent( sendClass, size );
-        if ( &queue == &m_fresh[ sendClass ] )
-        {
-            m_queuedBytes[ sendClass ] -= size;
-            ++m_stats.messagesSent;
-        }
-        else
-            ++m_stats.messagesResent;
-        queue.Pop();
-
-        // an older peer acknowledges packets with reliable messages only
-        wantsAck = wantsAck || message.reliable || ( message.wantsAck && m_plan.HasFeature( DRN_FEATURE_ACK_RANGES ) );
-        if ( message.reliable )
-        {
-            message.packetSequence = m_nextSequence;
-            m_carried.push_back( ref );
-        }
-        else
-            Release( ref );
-    }
-    if ( DRN_PACKETKIND_COUNT == kind )
-    {
-        if ( !force )
+        bool hasBody = m_streamQueueEnd > m_streamBodyStart;
+        if ( !hasBody && !force )
             return false;
-        kind = DRN_PACKETKIND_AEAD;
-        UInt32 rangesSize = m_receiver->GetAckRangesSize( now );
-        if ( 0 != rangesSize && rangesSize <= bodyEnd - writer.GetOffset() )
-            m_receiver->WriteAckRanges( now, writer );
-    }
+        if ( m_streamQueue.GetDataSize() < m_streamQueueEnd )
+            m_streamQueue.SetDataSize( m_streamQueueEnd );
 
-    CDRNPacketHeader header;
-    header.sequence = m_nextSequence;
-    header.sendTime = now - m_linkEpoch;
-    m_receiver->FillHeader( now, header );
-    CDRNWireWriter headerWriter( m_header );
-    CDRNPacketCodec::WriteHeader( headerWriter, header );
-    UInt32 headerSize = headerWriter.GetOffset();
-    UInt32 packetStart = DRN_MAX_PACKET_HEADER_SIZE - headerSize;
-    m_packet.CopyFrom( packetStart, headerSize, m_header.GetConstBufferPtr() );
-    packet = static_cast< const UInt8* >( m_packet.GetConstBufferPtr( packetStart ) );
-    packetSize = writer.GetOffset() - packetStart;
-    packetKind = kind;
-
-    bool moreWaits = HasSendableOutput();
-    CSentPacket& sent = GetSentPacket( m_nextSequence );
-    sent.sequence = m_nextSequence;
-    sent.awaited = wantsAck;
-    sent.messages.swap( m_carried );
-    UInt32 flags = wantsAck ? CDRNLossRecovery::PACKETFLAG_WANTS_ACK : CDRNLossRecovery::PACKETFLAG_NONE;
-    if ( !moreWaits )
-        flags |= CDRNLossRecovery::PACKETFLAG_SENDER_LIMITED;
-    m_recovery.OnPacketSent( now, m_nextSequence, packetSize, flags );
-    m_pacer.Take( packetSize );
-    GetBudget().OnPacketSent( m_connection, now, packetSize, m_recovery.GetBytesInFlight(), !moreWaits );
-    ++m_nextSequence;
-    if ( 0 == m_nextSequence )
-        m_nextSequence = 1;     // 0 means "none" as an ack sequence
-    m_receiver->OnAckSent( now );
-    ++m_stats.packetsSent;
-    m_stats.bytesSent += packetSize;
-    return true;
-}
-
-/*-------------------------------------------------------------------------*/
-
-bool
-CDRNBalancedLinkSender::RepairLost( UInt64 now )
-{GUCEF_TRACE;
-
-    bool any = false;
-    UInt32 sequence = 0;
-    while ( m_recovery.TakeLost( now, sequence ) )
-    {
-        any = true;
-        CSentPacket& sent = m_sent[ sequence & ( (UInt32) m_sent.size() - 1 ) ];
-        if ( sent.sequence != sequence )
-            continue;
-        // the messages stay with the packet: it may be acknowledged after all
-        sent.awaited = false;
-        for ( size_t i=0; i<sent.messages.size(); ++i )
+        if ( m_streamRunsHead < m_streamRuns.size() )
         {
-            const CMessage* message = GetMessage( sent.messages[ i ] );
-            if ( GUCEF_NULL != message && message->packetSequence == sequence )
-                m_repairs[ message->sendClass ].Push( sent.messages[ i ] );
+            // one packet per run of equal kind, in queue order: the order of the stream is the order of delivery.
+            // The header of a later run goes in front of it, over the end of the run before, which went out already
+            const CStreamRun run = m_streamRuns[ m_streamRunsHead++ ];
+            packetKind = run.packetKind;
+            CDRNWireWriter writer( m_streamQueue, run.end );
+            FinishPacket( writer, m_streamBodyStart, now, packet, packetSize, packetKind );
+            m_streamBodyStart = run.end;
+            if ( m_streamRunsHead >= m_streamRuns.size() )
+            {
+                m_streamRuns.clear();
+                m_streamRunsHead = 0;
+                if ( m_streamBodyStart >= m_streamQueueEnd )
+                {
+                    m_streamQueueEnd = DRN_MAX_PACKET_HEADER_SIZE;
+                    m_streamBodyStart = DRN_MAX_PACKET_HEADER_SIZE;
+                }
+            }
+            return true;
         }
-    }
-    return any;
-}
 
-/*-------------------------------------------------------------------------*/
-
-bool
-CDRNBalancedLinkSender::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges )
-{GUCEF_TRACE;
-
-    if ( m_plan.transportIsReliable )
+        CDRNWireWriter writer( m_streamQueue, m_streamQueueEnd );
+        FinishPacket( writer, m_streamBodyStart, now, packet, packetSize, DRN_PACKETKIND_AEAD );
+        m_streamQueueEnd = DRN_MAX_PACKET_HEADER_SIZE;
+        m_streamBodyStart = DRN_MAX_PACKET_HEADER_SIZE;
         return true;
-    CDRNDeliverySample sample;
-    if ( !m_recovery.OnAcknowledged( now, ranges, sample ) )
-        return false;
-
-    UInt32 sequence = 0;
-    while ( m_recovery.TakeAcknowledged( sequence ) )
-    {
-        ++m_stats.packetsAcked;
-        CSentPacket& sent = m_sent[ sequence & ( (UInt32) m_sent.size() - 1 ) ];
-        if ( sent.sequence != sequence )
-            continue;
-        sent.awaited = false;
-        for ( size_t i=0; i<sent.messages.size(); ++i )
-        {
-            const CMessage* message = GetMessage( sent.messages[ i ] );
-            if ( GUCEF_NULL == message )
-                continue;
-            m_groups[ message->lane ].OnAcknowledged( 0, message->laneSequence );
-            Release( sent.messages[ i ] );
-            --m_unackedCount;
-        }
-        sent.messages.clear();
     }
-    if ( 0 != sample.packetsAcked || 0 != sample.packetsLost )
-        GetBudget().OnAcknowledged( m_connection, sample );
-    RepairLost( now );
+
+    // a datagram never mixes kinds; while everything is AEAD this is the one kind there is
+    packetKind = ChooseDatagramKind();
+    UInt32 budget = GetBodyBudget();
+    if ( m_datagram.GetDataSize() < DRN_MAX_PACKET_HEADER_SIZE )
+        m_datagram.SetDataSize( DRN_MAX_PACKET_HEADER_SIZE );
+    CDRNWireWriter writer( m_datagram, DRN_MAX_PACKET_HEADER_SIZE );
+    UInt32 bodySize = 0;
+    bool full = false;
+
+    // the ranges of the receiver first, in a packet that leaves anyway: a message that does not fit then has the next one
+    if ( DRN_PACKETKIND_AEAD == packetKind && ( force || HasQueuedOutput() || m_receiver->IsAckOwed() ) )
+    {
+        UInt32 rangesSize = m_receiver->GetAckRangesSize( now );
+        if ( rangesSize > 0 && rangesSize <= budget )
+        {
+            m_receiver->WriteAckRanges( now, writer );
+            bodySize = rangesSize;
+        }
+    }
+
+    // reliable messages that are due go first
+    UInt32 dueOfKind = DRN_PACKETKIND_AEAD == packetKind ? m_needsSendCount - m_needsSendMacCount : ( DRN_PACKETKIND_MAC == packetKind ? m_needsSendMacCount : 0 );
+    if ( dueOfKind > 0 )
+    {
+        UInt32 mask = (UInt32) m_pending.size() - 1;
+        for ( UInt32 id = m_pendingHead; id != m_pendingNext; ++id )
+        {
+            CPendingMessage& entry = m_pending[ id & mask ];
+            if ( !entry.inUse || entry.acked || !entry.needsSend || entry.packetKind != packetKind )
+                continue;
+            UInt32 size = entry.encoded.GetDataSize();
+            if ( bodySize + size > budget )
+            {
+                full = true;
+                break;
+            }
+            writer.WriteBytes( entry.encoded.GetConstBufferPtr(), size );
+            bodySize += size;
+            entry.needsSend = false;
+            --m_needsSendCount;
+            if ( DRN_PACKETKIND_MAC == entry.packetKind )
+                --m_needsSendMacCount;
+            --dueOfKind;
+            if ( entry.sendCount > 0 )
+                ++m_stats.messagesResent;
+            ++entry.sendCount;
+            entry.lastSendTime = now;
+            m_packetIds.push_back( id );
+            if ( 0 == dueOfKind )
+                break;
+        }
+    }
+
+    // then the unreliable ones while there is room
+    if ( !full )
+    {
+        CUnreliableQueue& unreliable = m_unreliable[ packetKind ];
+        while ( unreliable.readIndex < unreliable.sizes.size() )
+        {
+            UInt32 size = unreliable.sizes[ unreliable.readIndex ];
+            if ( bodySize + size > budget )
+                break;
+            writer.WriteBytes( unreliable.queue.GetConstBufferPtr( unreliable.readOffset ), size );
+            bodySize += size;
+            unreliable.readOffset += size;
+            ++unreliable.readIndex;
+        }
+        if ( unreliable.readIndex >= unreliable.sizes.size() )
+            unreliable.Clear();
+    }
+
+    if ( 0 == bodySize && !force && !m_receiver->IsAckOwed() )
+        return false;
+    if ( 0 == bodySize && DRN_PACKETKIND_PLAIN == packetKind )
+        packetKind = DRN_PACKETKIND_AEAD;      // an ack only packet is never PLAIN
+
+    FinishPacket( writer, DRN_MAX_PACKET_HEADER_SIZE, now, packet, packetSize, packetKind );
     return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Twice the round trip time, at least the minimum of the plan; it doubles with every timeout until a packet is acknowledged */
+UInt64
+CDRNBalancedLinkSender::GetRetransmitTimeout( void ) const
+{GUCEF_TRACE;
+
+    CDRNLatencyInfo info;
+    m_meter->GetLatencyInfo( info );
+    UInt64 timeout = InitialRetransmitTimeoutUs;
+    if ( info.sampleCount > 0 )
+    {
+        timeout = 2 * (UInt64) info.smoothedRtt;
+        if ( timeout < m_minRetransmitTimeoutUs )
+            timeout = m_minRetransmitTimeoutUs;
+
+        // a peer that said it may wait longer than usual before it acknowledges
+        UInt64 peerWait = m_receiver->GetPeerAckWait();
+        if ( peerWait > CDRNLinkReliability::DefaultAckWait && timeout < info.smoothedRtt + peerWait )
+            timeout = info.smoothedRtt + peerWait;
+    }
+
+    // the few packets of the handshake and of the closing keep their pace: both have a deadline of their own
+    for ( UInt32 i=0; m_isOperational && i<m_timeoutCount && timeout<MaxRetransmitTimeoutUs; ++i )
+    {
+        timeout *= 2;
+        if ( timeout > MaxRetransmitTimeoutUs )
+            timeout = MaxRetransmitTimeoutUs;
+    }
+    return timeout;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** How long a packet that is not acknowledged while a later one is, may still be on its way */
+UInt64
+CDRNBalancedLinkSender::GetLossDelay( void ) const
+{GUCEF_TRACE;
+
+    CDRNLatencyInfo info;
+    m_meter->GetLatencyInfo( info );
+    return info.sampleCount > 0 ? (UInt64) info.smoothedRtt + LossDelayMarginUs : (UInt64) m_minRetransmitTimeoutUs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -732,32 +970,188 @@ CDRNBalancedLinkSender::OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges 
 bool
 CDRNBalancedLinkSender::Tick( UInt64 now )
 {GUCEF_TRACE;
+    if ( m_transportIsReliable || m_pendingHead == m_pendingNext )
+        return true;
 
-    if ( !m_plan.transportIsReliable )
+    UInt64 rto = GetRetransmitTimeout();
+
+    // only the messages within their lane window were ever sent
+    bool timedOut = false;
+    UInt32 mask = (UInt32) m_pending.size() - 1;
+    for ( UInt32 id = m_pendingHead; id != m_releaseNext; ++id )
     {
-        if ( RepairLost( now ) )
+        CPendingMessage& entry = m_pending[ id & mask ];
+        if ( entry.inUse && !entry.acked && !entry.needsSend && entry.sendCount > 0 && CDRNLinkReliability::GetElapsed( now, entry.lastSendTime ) >= rto )
         {
-            CDRNAckRanges nothing;
-            CDRNDeliverySample sample;
-            m_recovery.OnAcknowledged( now, nothing, sample );
-            GetBudget().OnAcknowledged( m_connection, sample );
+            timedOut = true;
+            entry.needsSend = true;
+            ++m_needsSendCount;
+            if ( DRN_PACKETKIND_MAC == entry.packetKind )
+                ++m_needsSendMacCount;
         }
-        if ( m_recovery.TakePersistentLoss( now ) )
-            GetBudget().OnPersistentLoss( m_connection, now );
     }
-    GetBudget().SetActive( m_connection, now, HasQueuedOutput() );
+    if ( timedOut )
+        ++m_timeoutCount;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNBalancedLinkSender::GetUnackedCount( void ) const
+{GUCEF_TRACE;
+    return m_pendingNext - m_pendingHead;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::AckPending( UInt32 id )
+{GUCEF_TRACE;
+    if ( (UInt32) ( id - m_pendingHead ) >= (UInt32) ( m_pendingNext - m_pendingHead ) )
+        return;
+
+    UInt32 mask = (UInt32) m_pending.size() - 1;
+    CPendingMessage& entry = m_pending[ id & mask ];
+    if ( !entry.inUse || entry.id != id || entry.acked )
+        return;
+    entry.acked = true;
+    if ( entry.needsSend )
+    {
+        entry.needsSend = false;
+        --m_needsSendCount;
+        if ( DRN_PACKETKIND_MAC == entry.packetKind )
+            --m_needsSendMacCount;
+    }
+
+    // let go of the acknowledged messages at the front
+    while ( m_pendingHead != m_pendingNext )
+    {
+        CPendingMessage& front = m_pending[ m_pendingHead & mask ];
+        if ( !front.inUse || !front.acked )
+            break;
+        front.inUse = false;
+        m_pendingBytes -= front.encoded.GetDataSize();
+        front.encoded.SetDataSize( 0 );
+        ++m_pendingHead;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::MarkForResend( UInt32 id )
+{GUCEF_TRACE;
+    if ( (UInt32) ( id - m_pendingHead ) >= (UInt32) ( m_pendingNext - m_pendingHead ) )
+        return;
+
+    CPendingMessage& entry = m_pending[ id & ( m_pending.size() - 1 ) ];
+    if ( entry.inUse && entry.id == id && !entry.acked && !entry.needsSend )
+    {
+        entry.needsSend = true;
+        ++m_needsSendCount;
+        if ( DRN_PACKETKIND_MAC == entry.packetKind )
+            ++m_needsSendMacCount;
+    }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNBalancedLinkSender::AckSentPacket( UInt32 sequence )
+{GUCEF_TRACE;
+    CSentPacket& record = m_sent[ sequence & ( m_sent.size() - 1 ) ];
+    if ( !record.valid || record.sequence != sequence || record.acked )
+        return;
+    record.acked = true;
+    m_timeoutCount = 0;
+    ++m_stats.packetsAcked;
+    for ( UInt32 i=0; i<record.pendingIds.size(); ++i )
+        AckPending( record.pendingIds[ i ] );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBalancedLinkSender::OnAcknowledged( UInt64 now, const CDRNPacketHeader& header, const CDRNAckRanges* ranges )
+{GUCEF_TRACE;
+
+    // a packet that a range names arrived. No more of them count than there are records, whatever the peer says
+    if ( GUCEF_NULL != ranges && !ranges->IsEmpty() )
+    {
+        UInt32 newest = ranges->GetNewest();
+        if ( 0 == m_lastSequence || DRNIsNewerSequence( newest, m_lastSequence ) )
+            return false;
+        UInt32 ringSize = (UInt32) m_sent.size();
+        for ( UInt32 i=0; i<ranges->GetRangeCount(); ++i )
+        {
+            const CDRNAckRanges::CRange& range = ranges->GetRange( i );
+            for ( UInt32 n=0; n<range.length && m_lastSequence - ( range.newest - n ) < ringSize; ++n )
+            {
+                if ( !m_sent[ ( range.newest - n ) & ( ringSize - 1 ) ].acked )
+                    AckSentPacket( range.newest - n );
+            }
+        }
+    }
+
+    UInt32 ackSequence = header.ackSequence;
+    UInt32 ackBits = header.ackBits;
+    if ( 0 == ackSequence )
+    {
+        if ( m_releaseNext != m_pendingNext )
+            ReleaseWithinLaneWindows();
+        return true;
+    }
+
+    // one that was never sent finds no record and is passed over
+    AckSentPacket( ackSequence );
+    UInt32 mask = (UInt32) m_sent.size() - 1;
+    for ( UInt32 n=0; n<32; ++n )
+    {
+        // most of them were acknowledged by the packets before this one
+        if ( 0 != ( ackBits & ( 1u << n ) ) && !m_sent[ ( ackSequence - 1 - n ) & mask ].acked )
+            AckSentPacket( ackSequence - 1 - n );
+    }
+
+    if ( m_transportIsReliable )
+        return true;
+
+    // a packet older than an acknowledged one that is still not acknowledged after the loss delay is lost:
+    // its reliable messages go out again with the next packet
+    UInt64 lossDelay = 0;
+    bool haveLossDelay = false;
+    for ( UInt32 n=0; n<32; ++n )
+    {
+        if ( 0 != ( ackBits & ( 1u << n ) ) )
+            continue;
+        UInt32 sequence = ackSequence - 1 - n;
+        CSentPacket& record = m_sent[ sequence & mask ];
+        if ( !record.valid || record.sequence != sequence || record.acked || record.lossHandled )
+            continue;
+        if ( !haveLossDelay )
+        {
+            lossDelay = GetLossDelay();
+            haveLossDelay = true;
+        }
+        if ( CDRNLinkReliability::GetElapsed( now, record.sendTime ) < lossDelay )
+            continue;
+        record.lossHandled = true;
+        for ( UInt32 i=0; i<record.pendingIds.size(); ++i )
+            MarkForResend( record.pendingIds[ i ] );
+    }
+
+    if ( m_releaseNext != m_pendingNext )
+        ReleaseWithinLaneWindows();
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNBalancedLinkSender::OnPathChanged( UInt64 now )
+CDRNBalancedLinkSender::OnPathChanged( UInt64 /* now */ )
 {GUCEF_TRACE;
 
-    m_recovery.OnPathChanged( now );
-    if ( GUCEF_NULL == m_budget )
-        m_ownBudget.OnPathChanged( now );
+    // all it knows of the path is what the meter of the link says
 }
 
 /*-------------------------------------------------------------------------*/
@@ -766,10 +1160,8 @@ void
 CDRNBalancedLinkSender::SetMaxPacketSize( UInt32 maxPacketSize )
 {GUCEF_TRACE;
 
-    m_plan.maxPacketSize = maxPacketSize;
-    m_pacer.SetLimits( 0 != maxPacketSize ? maxPacketSize : DRN_DEFAULT_DATAGRAM_SIZE, PulseUs );
-    if ( GUCEF_NULL != GetBudget().GetController() )
-        GetBudget().GetController()->SetPacketSize( maxPacketSize );
+    // messages that are queued are not split again: a smaller size works only while there are none
+    m_maxPacketSize = maxPacketSize;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -778,14 +1170,47 @@ UInt64
 CDRNBalancedLinkSender::GetNextTime( UInt64 now ) const
 {GUCEF_TRACE;
 
-    UInt64 next = m_plan.transportIsReliable ? DRN_TIME_NEVER : m_recovery.GetNextTime();
-    if ( HasSendableOutput() && m_recovery.GetBytesInFlight() < GetBudget().GetMaxBytesInFlight( m_connection ) )
+    if ( HasQueuedOutput() )
+        return now;
+    if ( m_transportIsReliable || m_pendingHead == m_pendingNext )
+        return DRN_TIME_NEVER;
+
+    // the message that waits the longest for its acknowledgement
+    UInt64 longest = 0;
+    bool any = false;
+    UInt32 mask = (UInt32) m_pending.size() - 1;
+    for ( UInt32 id = m_pendingHead; id != m_releaseNext; ++id )
     {
-        UInt64 credit = m_pacer.GetNextTime( 1 );
-        if ( credit < next )
-            next = credit;
+        const CPendingMessage& entry = m_pending[ id & mask ];
+        if ( !entry.inUse || entry.acked || 0 == entry.sendCount )
+            continue;
+        UInt64 age = now > entry.lastSendTime ? now - entry.lastSendTime : 0;
+        if ( !any || age > longest )
+            longest = age;
+        any = true;
     }
-    return next > now ? next : now;
+    if ( !any )
+        return DRN_TIME_NEVER;
+    UInt64 timeout = GetRetransmitTimeout();
+    return longest >= timeout ? now : now + ( timeout - longest );
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNBalancedLinkSender::GetLastSequence( void ) const
+{GUCEF_TRACE;
+    return m_lastSequence;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNBalancedLinkSender::WasSentAt( UInt32 sequence, UInt64 sendTime ) const
+{GUCEF_TRACE;
+
+    const CSentPacket& record = m_sent[ sequence & ( m_sent.size() - 1 ) ];
+    return record.valid && record.sequence == sequence && record.sendTime - m_linkEpoch == sendTime;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -793,17 +1218,7 @@ CDRNBalancedLinkSender::GetNextTime( UInt64 now ) const
 UInt32
 CDRNBalancedLinkSender::GetNextSequence( void ) const
 {GUCEF_TRACE;
-
     return m_nextSequence;
-}
-
-/*-------------------------------------------------------------------------*/
-
-UInt32
-CDRNBalancedLinkSender::GetUnackedCount( void ) const
-{GUCEF_TRACE;
-
-    return m_unackedCount;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -812,17 +1227,17 @@ UInt64
 CDRNBalancedLinkSender::GetBytesInFlight( void ) const
 {GUCEF_TRACE;
 
-    return m_recovery.GetBytesInFlight();
+    // it does not tell what is on its way from what waits for its lane window
+    return m_transportIsReliable ? 0 : m_pendingBytes;
 }
 
 /*-------------------------------------------------------------------------*/
 
 UInt64
-CDRNBalancedLinkSender::GetSendRate( UInt64 now ) const
+CDRNBalancedLinkSender::GetSendRate( UInt64 /* now */ ) const
 {GUCEF_TRACE;
 
-    UInt64 rate = GetBudget().GetSendRate( m_connection, now );
-    return rate < m_maxSendRate ? rate : m_maxSendRate;
+    return DRN_UNLIMITED;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -831,7 +1246,11 @@ UInt32
 CDRNBalancedLinkSender::GetSmoothedRtt( void ) const
 {GUCEF_TRACE;
 
-    return m_recovery.GetSmoothedRtt();
+    if ( GUCEF_NULL == m_meter )
+        return 0;
+    CDRNLatencyInfo info;
+    m_meter->GetLatencyInfo( info );
+    return info.sampleCount > 0 ? info.smoothedRtt : 0;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -843,8 +1262,9 @@ CDRNBalancedLinkSender::AddStats( CDRNLinkStats& stats ) const
     stats.packetsSent += m_stats.packetsSent;
     stats.bytesSent += m_stats.bytesSent;
     stats.messagesSent += m_stats.messagesSent;
-    stats.messagesResent += m_stats.messagesResent;
     stats.packetsAcked += m_stats.packetsAcked;
+    stats.messagesResent += m_stats.messagesResent;
+    stats.fragmentedMessages += m_stats.fragmentedMessages;
 }
 
 /*-------------------------------------------------------------------------//

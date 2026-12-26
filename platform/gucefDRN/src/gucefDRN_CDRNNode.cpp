@@ -89,6 +89,11 @@
 #define GUCEF_DRN_CDRNMESHLINKS_H
 #endif /* GUCEF_DRN_CDRNMESHLINKS_H ? */
 
+#ifndef GUCEF_DRN_CDRNPLANBUILDER_H
+#include "gucefDRN_CDRNPlanBuilder.h"
+#define GUCEF_DRN_CDRNPLANBUILDER_H
+#endif /* GUCEF_DRN_CDRNPLANBUILDER_H ? */
+
 #ifndef GUCEF_DRN_CDRNRELAYSERVICE_H
 #include "gucefDRN_CDRNRelayService.h"
 #define GUCEF_DRN_CDRNRELAYSERVICE_H
@@ -164,6 +169,9 @@ static const UInt32 OwnThreadStartTimeoutMs = 10000;
 /** How long stopping waits for the node's own thread before it reports it (and waits again where it has to) */
 static const UInt32 OwnThreadStopTimeoutMs = 10000;
 
+/** The most packets per acknowledgement a machinery or preset can ask of the links of a node */
+static const UInt32 MaxProposedAckEveryPackets = 32;
+
 typedef GUCEF::map< CORE::CString, bool > TPlatformRelayMap;
 
 /** CDRNNode::SetPlatformRelay(): the channel type in lower case, and whether all its links are relayed */
@@ -230,6 +238,10 @@ CDRNNode::CDRNNode( void )
     : CORE::CTSGNotifier( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), true, true )
     , m_settings()
     , m_linkSettings()
+    , m_planDescription()
+    , m_planRefusal()
+    , m_planDirty( true )
+    , m_planLogged( false )
     , m_authenticator()
     , m_channelReaper( CDRNChannelReaper::CreateSharedObj() )
     , m_appPulseGenerator( CORE::CCoreGlobal::Instance()->GetPulseGenerator() )
@@ -283,6 +295,10 @@ CDRNNode::CDRNNode( const CORE::PulseGeneratorPtr& appPulseGenerator )
     : CORE::CTSGNotifier( appPulseGenerator, true, true )
     , m_settings()
     , m_linkSettings()
+    , m_planDescription()
+    , m_planRefusal()
+    , m_planDirty( true )
+    , m_planLogged( false )
     , m_authenticator()
     , m_channelReaper( CDRNChannelReaper::CreateSharedObj() )
     , m_appPulseGenerator( appPulseGenerator )
@@ -446,6 +462,132 @@ CDRNNode::~CDRNNode()
 
 /*-------------------------------------------------------------------------*/
 
+/** Rounded up, so that a time that is set does not become none */
+static UInt32
+UsToMs( UInt64 microseconds )
+{GUCEF_TRACE;
+
+    const UInt64 milliseconds = ( microseconds + 999 ) / 1000;
+    return milliseconds > GUCEF_UINT32MAX ? GUCEF_UINT32MAX : (UInt32) milliseconds;
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** Where neither machinery, preset nor application say anything the link takes the node settings: the plan says the same */
+static void
+TakeNodeValue( CDRNLinkPlan& plan, TDRNPlanValue id, UInt64 value )
+{GUCEF_TRACE;
+
+    if ( plan.values.GetOrigin( id ) < DRN_PLANORIGIN_MACHINERY )
+        plan.values.Set( id, (UInt32) ( value > GUCEF_UINT32MAX ? GUCEF_UINT32MAX : value ), DRN_PLANORIGIN_DEFAULT );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  The plan of the links of a node: that of the connection "main"
+ *  @return false when there is none, refusal says why
+ */
+static bool
+BuildNodeLinkPlan( const CDRNNodeSettings& settings ,
+                   CDRNLinkPlan& plan               ,
+                   CORE::CString& description       ,
+                   CORE::CString& refusal           )
+{GUCEF_TRACE;
+
+    for ( UInt32 i=0; i<settings.plan.connections.size(); ++i )
+    {
+        const CDRNConnectionSettings& connection = settings.plan.connections[ i ];
+        if ( !connection.IsMain() )
+        {
+            refusal = "The node settings declare the connection \"" + connection.name + "\": the links of a node have the one connection \"main\"";
+            return false;
+        }
+        if ( !connection.channel.IsNULLOrEmpty() )
+        {
+            refusal = "The node settings give the connection \"main\" the channel \"" + connection.channel + "\": the endpoint of a link says its channel";
+            return false;
+        }
+    }
+
+    CDRNSessionSettings session;
+    session.securityPolicy = settings.securityPolicy;
+    TDRNLinkPlanVector links;
+    if ( !CDRNPlanBuilder::BuildLinks( session, settings.plan, links, refusal, &settings ) )
+        return false;
+    CDRNLinkPlan& main = links[ 0 ];
+
+    TakeNodeValue( main, DRN_PLANVALUE_ACK_DELAY_US, (UInt64) settings.ackDelayMs * 1000 );
+    TakeNodeValue( main, DRN_PLANVALUE_ACK_EVERY_PACKETS, settings.ackEveryPackets );
+    TakeNodeValue( main, DRN_PLANVALUE_MIN_RETRANSMIT_TIMEOUT_US, (UInt64) settings.minRetransmitTimeoutMs * 1000 );
+
+    // the header of a packet names the last 33 packets: what a machinery or preset proposes stays below that
+    const TDRNPlanValueOrigin everyOrigin = main.values.GetOrigin( DRN_PLANVALUE_ACK_EVERY_PACKETS );
+    const UInt64 every = main.values.GetNumber( DRN_PLANVALUE_ACK_EVERY_PACKETS, 0 );
+    if ( everyOrigin < DRN_PLANORIGIN_BASE_SETTING && everyOrigin >= DRN_PLANORIGIN_MACHINERY && every > MaxProposedAckEveryPackets )
+    {
+        main.values.Set( DRN_PLANVALUE_ACK_EVERY_PACKETS, MaxProposedAckEveryPackets, everyOrigin );
+        main.warnings += "ackEveryPackets " + CORE::ToString( every ) + " of the machinery or preset is taken as " +
+                         CORE::ToString( MaxProposedAckEveryPackets ) + ": a packet acknowledges the last 33\n";
+    }
+    main.ApplyValues();
+
+    description = CDRNPlanBuilder::DescribePlan( links, TDRNGridPlanVector() );
+    plan = main;
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNNode::UpdateLinkPlan( void )
+{GUCEF_TRACE;
+
+    CDRNLinkPlan plan;
+    CORE::CString description;
+    CORE::CString refusal;
+    if ( !BuildNodeLinkPlan( m_settings, plan, description, refusal ) )
+    {
+        // a link without a machinery closes at its start: nothing links with another one than the settings ask for
+        plan = CDRNLinkPlan();
+        plan.machinery.Clear();
+        description.Clear();
+    }
+    if ( description != m_planDescription )
+        m_planLogged = false;
+    m_linkSettings.plan = plan;
+    m_planDescription = description;
+    m_planRefusal = refusal;
+    m_planDirty = false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNNode::PrepareLinkPlan( const CORE::CString& action )
+{GUCEF_TRACE;
+
+    // a machinery, preset or controller can have been registered since
+    if ( !m_planRefusal.IsNULLOrEmpty() )
+    {
+        m_planDirty = true;
+        UpdateLinkSettings();
+    }
+    if ( !m_planRefusal.IsNULLOrEmpty() )
+    {
+        GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Cannot " << action << ": " << m_planRefusal );
+        return false;
+    }
+    if ( !m_planLogged )
+    {
+        m_planLogged = true;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode(" << m_settings.nodeId << "): The links of this node:\n" << m_planDescription );
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNNode::UpdateLinkSettings( void )
 {GUCEF_TRACE;
@@ -476,6 +618,19 @@ CDRNNode::UpdateLinkSettings( void )
     m_linkSettings.haveStaticKey = m_haveStaticKey;
     memcpy( m_linkSettings.staticPrivateKey, m_staticPrivateKey, DRN_HANDSHAKE_KEY_SIZE );
     memcpy( m_linkSettings.staticPublicKey, m_staticPublicKey, DRN_HANDSHAKE_KEY_SIZE );
+
+    // this runs for accepted channels too: the plan is made only when the settings changed
+    if ( m_planDirty )
+        UpdateLinkPlan();
+    if ( m_planRefusal.IsNULLOrEmpty() )
+    {
+        const CDRNLinkPlan& plan = m_linkSettings.plan;
+        m_linkSettings.ackDelayMs = UsToMs( plan.ackDelayUs );
+        m_linkSettings.ackEveryPackets = plan.ackEveryPackets;
+        m_linkSettings.minRetransmitTimeoutMs = UsToMs( plan.minRetransmitTimeoutUs );
+        m_linkSettings.linkTimeoutMs = UsToMs( plan.linkTimeoutUs );
+        m_linkSettings.echoIntervalMs = UsToMs( plan.echoIntervalUs );
+    }
 }
 
 /*-------------------------------------------------------------------------*/
@@ -637,8 +792,21 @@ CDRNNode::SetSettings( const CDRNNodeSettings& settings )
             return false;
         }
 
+        if ( !m_listeners.empty() || !m_links.empty() || !m_connectors.empty() )
+        {
+            CDRNLinkPlan plan;
+            CORE::CString description;
+            CORE::CString refusal;
+            if ( !BuildNodeLinkPlan( settings, plan, description, refusal ) )
+            {
+                GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Kept the settings of the running node: " << refusal );
+                return false;
+            }
+        }
+
         bool keyChange = settings.staticPrivateKey != m_settings.staticPrivateKey || settings.staticKeyFile != m_settings.staticKeyFile;
         m_settings = settings;
+        m_planDirty = true;
         if ( keyChange )
         {
             m_haveStaticKey = false;
@@ -922,6 +1090,15 @@ CDRNNode::Start( void )
         return false;
     }
 
+    {
+        MT::CScopeMutex lock( m_nodeLock );
+        m_planDirty = true;
+        m_planLogged = false;
+        UpdateLinkSettings();
+        if ( !PrepareLinkPlan( "start" ) )
+            return false;
+    }
+
     if ( m_settings.ownThread && m_task.IsNULL() )
     {
         if ( !StartOwnThread() )
@@ -1004,6 +1181,8 @@ CDRNNode::Listen( const CDRNEndpoint& local )
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: Cannot listen on " << local.ToString() << ": " << whyNot );
         return false;
     }
+    if ( !PrepareLinkPlan( "listen on " + local.ToString() ) )
+        return false;
     if ( !m_settings.securityPolicy.IsChannelTypeAllowed( local.GetChannelType() ) )
     {
         GUCEF_ERROR_LOG( CORE::LOGLEVEL_NORMAL, "DRNNode: The security policy does not allow channel type \"" << local.GetChannelType() << "\"" );
@@ -1078,6 +1257,9 @@ CDRNNode::Connect( const CDRNEndpointList& remote, const CDRNAuthSettings* crede
         reachable.Add( isRelayOnly && ResolveOwnRelay( remote.Get( i ), resolved ) ? resolved : remote.Get( i ) );
     }
 
+    // without a plan the links of the connector close at their start and it reports the failure
+    PrepareLinkPlan( "connect" );
+
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
     connector->Initialize( this, reachable, GUCEF_NULL != credentials ? *credentials : m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
     m_connectors.push_back( connector );
@@ -1093,6 +1275,8 @@ CDRNNode::ConnectToService( const CDRNEndpointList& remote, const UInt8* service
 {GUCEF_TRACE;
 
     MT::CScopeMutex lock( m_nodeLock );
+
+    PrepareLinkPlan( "connect to a service" );
 
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
     connector->Initialize( this, remote, m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );

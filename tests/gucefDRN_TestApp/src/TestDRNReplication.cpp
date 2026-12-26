@@ -393,6 +393,22 @@ ReadTestFile( const CORE::CString& path, CORE::CDynamicBuffer& data )
 
 /*-------------------------------------------------------------------------*/
 
+/** Leaves beside the target what a transfer of 'source' leaves that stopped after the first 'size' bytes of 'arrived' */
+static bool
+LeavePartial( const CORE::CString& targetPath, const CORE::CDynamicBuffer& source, const CORE::CDynamicBuffer& arrived, UInt32 size )
+{
+    UInt8 digest[ CORE::CSha256::DigestSize ];
+    CORE::CSha256 sha;
+    sha.Update( source.GetConstBufferPtr(), source.GetDataSize() );
+    sha.Final( digest );
+    DRN::CDRNBulkPartialFile partial;
+    UInt64 resumeOffset = 0;
+    return partial.Open( targetPath, source.GetDataSize(), digest, resumeOffset ) &&
+           partial.Write( 0, arrived.GetConstBufferPtr(), size ) && partial.Keep( size );
+}
+
+/*-------------------------------------------------------------------------*/
+
 static bool
 SameBytes( const CORE::CDynamicBuffer& a, const CORE::CDynamicBuffer& b )
 {
@@ -826,6 +842,8 @@ PerformDRNReplicationTests( void )
                 // waited for the next update (60 per second), the last keys would always be two of those behind
                 const UInt64 updateInterval = 1000000 / 60;
                 UInt64 shortest = 0;
+                UInt64 shortestPeriod = 0;  // from one change that arrived whole to the next one
+                UInt64 lastWhole = 0;
                 for ( UInt32 n=0; n<100; ++n )
                 {
                     ++frame;
@@ -848,12 +866,17 @@ PerformDRNReplicationTests( void )
                         }
                     }
                     REQUIRE_TRUE( arrived == keyCount );
-                    const UInt64 spread = DRN::CDRNClock::NowInMicroseconds() - first;
+                    const UInt64 whole = DRN::CDRNClock::NowInMicroseconds();
+                    const UInt64 spread = whole - first;
                     if ( 0 == n || spread < shortest )
                         shortest = spread;
+                    if ( 1 == n || ( n > 1 && whole - lastWhole < shortestPeriod ) )
+                        shortestPeriod = whole - lastWhole;
+                    lastWhole = whole;
                 }
-                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, keyCount << " keys, 400 bytes per tick: the last key arrives " << shortest << " us after the first one at best" );
+                GUCEF_LOG( CORE::LOGLEVEL_NORMAL, keyCount << " keys, 400 bytes per tick: at best the last key arrives " << shortest << " us after the first one, and a change " << shortestPeriod << " us after the one before" );
                 ASSERT_TRUE( shortest < updateInterval );
+                ASSERT_TRUE( shortestPeriod <= 1000000 / 50 );  // the changes go out at the rate of the grid, not slower
                 continue;
             }
 
@@ -1626,14 +1649,15 @@ PerformDRNReplicationTests( void )
         ASSERT_TRUE( 0 == memcmp( receiver3.incoming->GetSha256(), blobOut->GetSha256(), CORE::CSha256::DigestSize ) );
         ASSERT_TRUE( receiver3.progress > 0 && sender2.progress > 0 );
 
-        // a file whose first part is there already: the rest is sent
+        // a file of which an earlier transfer left the first part: the rest is sent
         CORE::CString workDir = CORE::RelativePath( "$CURWORKDIR$" );
         CORE::CString sourcePath = CORE::CombinePath( workDir, "drn_bulk_source.bin" );
         CORE::CString targetPath = CORE::CombinePath( workDir, "drn_bulk_target.bin" );
         CORE::CDynamicBuffer source;
         FillPattern( source, 100000, 11 );
         REQUIRE_TRUE( WriteTestFile( sourcePath, source, 100000 ) );
-        REQUIRE_TRUE( WriteTestFile( targetPath, source, 40000 ) );
+        CORE::DeleteFile( targetPath );
+        REQUIRE_TRUE( LeavePartial( targetPath, source, source, 40000 ) );
         receiver2.answer = CBulkRecorder::ANSWER_FILE;
         receiver2.targetPath = targetPath;
         CBulkRecorder sender1;
@@ -1646,16 +1670,29 @@ PerformDRNReplicationTests( void )
         CORE::CDynamicBuffer arrived;
         ASSERT_TRUE( ReadTestFile( targetPath, arrived ) && SameBytes( arrived, source ) );
 
+        // the whole file is there already: nothing is sent
+        CBulkRecorder sender1a;
+        DRN::CDRNBulkTransfer* againOut = group[ 0 ].GetBulkTransfers().OfferFile( 2, "level.pak", sourcePath );
+        REQUIRE_TRUE( GUCEF_NULL != againOut );
+        sender1a.Watch( againOut );
+        ASSERT_TRUE( PumpUntil( receiver2.completed, 2, 20000 ) );
+        ASSERT_TRUE( PumpUntil( sender1a.completed, 1, 10000 ) );
+        ASSERT_TRUE( 100000 == againOut->GetResumeOffset() );
+        ASSERT_TRUE( ReadTestFile( targetPath, arrived ) && SameBytes( arrived, source ) );
+
         // a first part that is not the start of the file: the hash tells
         CORE::CDynamicBuffer other;
         FillPattern( other, 40000, 99 );
-        REQUIRE_TRUE( WriteTestFile( targetPath, other, 40000 ) );
+        REQUIRE_TRUE( LeavePartial( targetPath, source, other, 40000 ) );
         DRN::CDRNBulkTransfer* wrongOut = group[ 0 ].GetBulkTransfers().OfferFile( 2, "level.pak", sourcePath );
         REQUIRE_TRUE( GUCEF_NULL != wrongOut );
         sender1.Watch( wrongOut );
         ASSERT_TRUE( PumpUntil( receiver2.failed, 1, 20000 ) );
         ASSERT_TRUE( PumpUntil( sender1.failed, 1, 10000 ) );
         ASSERT_TRUE( DRN::CDRNBulkTransfer::TRANSFERSTATE_FAILED == wrongOut->GetState() );
+        // the file of the application is as it was, and nothing of the wrong part stays
+        ASSERT_TRUE( ReadTestFile( targetPath, arrived ) && SameBytes( arrived, source ) );
+        ASSERT_TRUE( !CORE::FileExists( DRN::CDRNBulkPartialFile::GetPartPath( targetPath ) ) );
 
         // a refusal
         receiver3.answer = CBulkRecorder::ANSWER_REJECT;

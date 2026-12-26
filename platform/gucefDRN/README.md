@@ -147,11 +147,16 @@ A session whose `CDRNSessionSettings::lockstep` is `enabled` keeps its members i
 - **Replays:** `GetLog()` goes to a file and back; `CDRNLockstepLog::Replay()` runs it through a client and compares the hashes.
 - **One run after the other:** `Close()` on every member, then `Open()` again on the same session, in any order.
 - **Limits:** whatever is received is checked against the settings and the hard limits of `CDRNLockstepProtocol`. A member that breaks the protocol is dropped for the rest of the run. What a command means is for the simulation to check.
-- **The host stays:** the sequencer orders all commands, in a peer-to-peer mesh as well, and does not migrate. When it goes, the run ends for everyone; the logs remain.
+- **When the host goes:** the sequencer orders all commands, in a peer-to-peer mesh as well. Without `leaderElection` the run ends for everyone when it goes; the logs remain. With `leaderElection` the run goes on with the new leader of the session, in the same turn, and every command counts once:
+  - No code of the application is involved; `GetHostMemberId()` tells who the host is.
+  - Whoever is missing stays in the run until the members of the session decide. The run drops nobody for it: `Vote()` and `DropMember()` are refused for a missing member and `dropAfterMs` counts only while a member is heard. When the session goes on without it, all members drop it in one turn. When the members choose to end, the run ends with `DRN_LOCKSTEP_END_BY_VOTE`.
+  - A member that comes back takes its place with the token it has, whoever is the host by then.
+  - A host that is heard, but gives no turn and does not say whom it waits for during `leaderStallMs` (15000, 0 is never), is reported to the election.
+  - The host of the run leaves it by handing over the leadership first: `Leave()` and `Close()` of the host end the run.
 
 A simulation has to give the same result on every machine: no floating point that differs between compilers, no order that depends on addresses, no clock, no random numbers but those that are part of the state. `CSessionAgreement` of gucefDRNUTILS names what differs between members before a run starts; its digest can be the `contentId`.
 
-Tests: `gucefDRN_TestApp lockstep lockstepnetwork lockstepsession lockstepsoak`; the last takes minutes (2 to 4 members, in one process and in processes of their own, over links with delay, jitter and loss).
+Tests: `gucefDRN_TestApp lockstep lockstepnetwork lockstepsession lockstepcustody lockstepleaderchange lockstepsoak`; the last takes minutes (2 to 4 members, in one process and in processes of their own, over links with delay, jitter and loss).
 
 ## Timing and bandwidth
 

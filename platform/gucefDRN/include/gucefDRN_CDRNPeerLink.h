@@ -45,6 +45,21 @@
 #define GUCEF_DRN_CDRNLINKRELIABILITY_H
 #endif /* GUCEF_DRN_CDRNLINKRELIABILITY_H ? */
 
+#ifndef GUCEF_DRN_CDRNLINKPLAN_H
+#include "gucefDRN_CDRNLinkPlan.h"
+#define GUCEF_DRN_CDRNLINKPLAN_H
+#endif /* GUCEF_DRN_CDRNLINKPLAN_H ? */
+
+#ifndef GUCEF_DRN_CIDRNLINKSENDER_H
+#include "gucefDRN_CIDRNLinkSender.h"
+#define GUCEF_DRN_CIDRNLINKSENDER_H
+#endif /* GUCEF_DRN_CIDRNLINKSENDER_H ? */
+
+#ifndef GUCEF_DRN_CIDRNLINKRECEIVER_H
+#include "gucefDRN_CIDRNLinkReceiver.h"
+#define GUCEF_DRN_CIDRNLINKRECEIVER_H
+#endif /* GUCEF_DRN_CIDRNLINKRECEIVER_H ? */
+
 #ifndef GUCEF_DRN_CDRNLATENCYMETER_H
 #include "gucefDRN_CDRNLatencyMeter.h"
 #define GUCEF_DRN_CDRNLATENCYMETER_H
@@ -122,6 +137,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkSettings
     TDRNPublicItemProtection publicItemProtection;  /**< of the node's security policy */
     UInt8 protocolMinor;                /**< the minor of protocol 2 announced in HELLO and CHALLENGE (CDRNNodeSettings::protocolMinor) */
 
+    /**
+     *  Names the machinery that makes the sender and the receiver of the link. Of its values the times of the
+     *  acknowledgements and the repeats go before ackDelayMs, ackEveryPackets and minRetransmitTimeoutMs where the
+     *  application set them (DRN_PLANORIGIN_BASE_SETTING and up); what a machinery or a preset proposes does not.
+     *  linkTimeoutMs and echoIntervalMs count, not the members of the plan
+     */
+    CDRNLinkPlan plan;
+
     CDRNLinkSettings( void );
 };
 
@@ -165,9 +188,11 @@ typedef CORE::CTCloneableObj< CDRNLinkMessage > CDRNLinkMessageEventData;
  *  One authenticated link over one channel.
  *
  *  Handshake (every step with a timeout): HELLO, CHALLENGE, AUTH, WELCOME or REFUSE. After WELCOME the link is
- *  operational (LinkOperationalEvent) and carries messages on the four lanes. On channels whose transport is not
- *  reliable the link does the reliability of the reliable lanes itself (CDRNLinkReliability). Latency is measured
- *  from the packet headers (CDRNLatencyMeter) unless the channel supplies a meter.
+ *  operational (LinkOperationalEvent) and carries messages on the four lanes. Queueing, packets, acknowledgements and,
+ *  on channels whose transport is not reliable, the reliability of the reliable lanes are the work of the two halves the
+ *  link gets from the machinery of its plan (CIDRNLinkSender, CIDRNLinkReceiver); the link has the handshake, the
+ *  protection of the packets, its own messages and the channel. Latency is measured from the packet headers
+ *  (CDRNLatencyMeter) unless the channel supplies a meter.
  *
  *  The link is driven by Tick() (the node calls it every pulse): timeouts, resends, echoes, latency events and
  *  flushing the messages queued with Send(). Events are sent from the thread that runs the node.
@@ -213,13 +238,18 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
 
     virtual ~CDRNPeerLink();
 
-    /** Connecting side: connects the channel (if it is not connected yet) and starts the handshake */
+    /**
+     *  Connecting side: connects the channel (if it is not connected yet) and starts the handshake.
+     *  A link starts once. When its start fails it closes, with a reason and LinkClosedEvent before the call returns:
+     *  the caller has to hold the link during the call.
+     *  @return false when the start failed, or when the link started before, which changes nothing
+     */
     bool StartConnect( const CIDRNChannelPtr& channel              ,
                        const CDRNEndpoint& remote                  ,
                        const CDRNLinkSettings& settings            ,
                        const CIDRNAuthenticatorPtr& authenticator  );
 
-    /** Accepting side: waits for the HELLO of the peer on an accepted channel */
+    /** Accepting side: waits for the HELLO of the peer on an accepted channel. A start that fails: as with StartConnect() */
     bool StartAccept( const CIDRNChannelPtr& channel              ,
                       const CDRNLinkSettings& settings            ,
                       const CIDRNAuthenticatorPtr& authenticator  );
@@ -303,7 +333,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     /** Estimates the peer's node clock for a local node clock time, using the clock offset of the link */
     UInt64 GetEstimatedRemoteTime( UInt64 localNodeTime ) const;
 
-    const CDRNLinkStats& GetStats( void ) const;
+    CDRNLinkStats GetStats( void ) const;
 
     /** The sequence the next packet will carry */
     UInt32 GetNextSequence( void ) const;
@@ -325,7 +355,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
 
     /**
      *  The largest message payload that goes out in one packet of the channel, without fragments: the datagram budget
-     *  on datagram channels, the stream limit on stream channels (CDRNLinkReliability::GetMaxUnfragmentedPayload)
+     *  on datagram channels, the stream limit on stream channels: the size of a packet of the
+     *  stream and the largest message of the policy
      */
     UInt32 GetMaxUnfragmentedPayload( void ) const;
 
@@ -438,7 +469,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
 
     virtual bool OnLinkMessage( const CDRNMessageView& message ) GUCEF_VIRTUAL_OVERRIDE;
 
-    bool Start( const CIDRNChannelPtr& channel, const CDRNLinkSettings& settings, const CIDRNAuthenticatorPtr& authenticator );
+    bool Start( const CIDRNChannelPtr& channel, const CDRNEndpoint& remote, bool isInitiator, const CDRNLinkSettings& settings, const CIDRNAuthenticatorPtr& authenticator );
     void OnChannelConnected( void );
     void OnPacket( const CORE::CDynamicBuffer& packet );
     bool HandleLinkMessage( const CDRNMessageView& message );
@@ -446,17 +477,50 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     void CloseNow( TDRNLinkReason reason, const CORE::CString& text );
     void SetState( TLinkState state );
     void FlushImp( bool forceAck );
-    UInt64 GetRetransmitTimeout( void ) const;
+    bool CreateHalves( const CDRNLinkSettings& settings, const CDRNChannelCapabilities& capabilities, CDRNLinkPlan& plan );
+    bool QueueLinkMessage( UInt8 lane, UInt32 opcode, const void* payload, UInt32 payloadSize );
     void SendHello( void );
     void ProcessReceivedPacket( const UInt8* data, UInt32 size, UInt64 now, UInt8 packetKind );
     void RefuseDowngradedPacket( UInt8 packetKind, const CORE::CString& why );
     void DeferPacket( const UInt8* data, UInt32 size, bool wasProtected, UInt8 packetKind );
     void ProcessDeferredPackets( UInt64 now );
+    bool EndReceivePass( UInt64 now );
+    void ForgetUnprotected( UInt64 now );
+    void ChargeMessages( UInt32 bytes );
+    void NegotiateFeatures( UInt32 remoteFeatures );
+    UInt32 GetLocalFeatures( void ) const;
     void ReportLimit( TDRNLinkAnomalyKind kind, Float64 measured, Float64 threshold, const CORE::CString& text, UInt64 now );
     void ReportAnomaly( const CORE::CEvent& eventid, const CDRNLinkAnomaly& anomaly );
     void ExchangeChannelMessages( void );
     UInt64 GetSendBacklogLimit( void ) const;
     static TDRNLinkReason ReadRefuseReason( CDRNWireReader& reader, CORE::CString& text );
+
+    /**
+     *  What the link reads a received packet from and gives its messages to the observers with. An observer can cause that
+     *  another packet arrives while it has a message: that packet has a slot of its own. The slots are kept
+     */
+    class CReceiveSlot
+    {
+        public:
+        CORE::CDynamicBuffer decrypted;
+        CDRNLinkMessageEventData message;
+
+        CReceiveSlot( void );
+    };
+
+    /** While it exists the link takes a packet, or what the receiver collected, in a slot of its own */
+    class CReceiveScope
+    {
+        public:
+        explicit CReceiveScope( CDRNPeerLink& link );
+        ~CReceiveScope();
+        private:
+        CReceiveScope( const CReceiveScope& src );
+        CReceiveScope& operator=( const CReceiveScope& src );
+
+        CDRNPeerLink& m_link;
+        bool m_outerProtected;
+    };
 
     /** A PROBE under way */
     class CProbe
@@ -476,7 +540,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     void CheckRoute( void );
 
     /** What a datagram of the channel holds without the tag of packet protection, 0 for a stream */
-    UInt32 GetDatagramBudget( void ) const;
+    static UInt32 GetDatagramBudget( const CDRNChannelCapabilities& capabilities );
     void SendProbe( UInt64 nodeNow );
     void OnProbe( const CDRNMessageView& message );
     void OnProbeReply( const CDRNMessageView& message );
@@ -491,7 +555,15 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     CDRNChannelReaperPtr m_channelReaper;
     CIDRNAuthenticatorPtr m_authenticator;
     CDRNLinkSettings m_settings;
-    CDRNLinkReliability m_reliability;
+    CIDRNLinkSenderPtr m_sender;        /**< NULL until the link starts, then until its end */
+    CIDRNLinkReceiverPtr m_receiver;    /**< same */
+    bool m_transportIsReliable;         /**< of the channel */
+    CDRNLinkPlan m_plan;                /**< what the halves work with */
+    UInt64 m_deliveredMessages;         /**< what the receiver handed over, that of PLAIN packets apart */
+    UInt64 m_deliveredPlainMessages;
+    UInt64 m_chargedMessages;           /**< of m_deliveredMessages, what counted against the receive limits */
+    UInt64 m_chargedPlainMessages;
+    UInt64 m_rateLimitedPackets;        /**< not given to the receiver because the peer was over a receive limit */
     CDRNLatencyMeter m_ownMeter;
     CIDRNLatencyMeter* m_meter;
     CDRNEndpoint m_remoteEndpoint;
@@ -516,9 +588,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     CDRNSession* m_session;
     UInt32 m_sessionPeerId;
 
-    CDRNLinkMessageEventData m_rxMessage;
     CORE::CDynamicBuffer m_txScratch;
-    CORE::CDynamicBuffer m_cryptBuffer;
+    GUCEF::vector< CReceiveSlot* > m_receiveSlots;
+    UInt32 m_receiveDepth;                                  /**< slots in use: more than one when a packet comes from within a message of another */
 
     CDRNLinkMonitor m_monitor;
     CDRNLinkMonitor m_plainMonitor;                         /**< the receive limits of PLAIN packets, apart from the authenticated traffic */
@@ -528,6 +600,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     UInt64 m_deferredBytes;
     CORE::CDynamicBuffer m_deferredScratch;
     GUCEF::vector< UInt8 > m_deferredProtected;
+    bool m_isProcessingDeferred;                           /**< the packet in m_deferredScratch is being read */
 
     // handshake 2 and packet protection
     CDRNPacketProtection m_protection;
@@ -543,7 +616,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNPeerLink : public CORE::CObservingNotifier       
     bool m_havePeerStaticKey;
     CORE::CString::StringVector m_offeredCiphers;
     bool m_currentPacketProtected;
-    UInt8 m_currentPacketKind;
+    bool m_isPeerProtected;                                /**< a packet with the keys of the link came in: none without them is taken anymore */
     UInt64 m_downgradedPackets;
     UInt64 m_protectionDowngrades;
     UInt64 m_lastDowngradeReport;

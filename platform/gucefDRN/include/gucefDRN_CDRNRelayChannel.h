@@ -420,6 +420,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayClient
     static void AddClaim( CDRNRelayBinding& binding, CDRNRelayChannel& channel );
 
     /** The binding hands nothing to the path any more */
+    /** Whether links may go over the binding: a node that hides its address uses only relays it was told to bind at */
+    bool MayUse( const CDRNRelayBinding& binding ) const;
     static void ReleasePath( CDRNRelayChannel& channel, CDRNRelayChannel::CPath& path );
     static void RemoveFrom( TChannelVector& channels, const CDRNRelayChannel* channel );
     void OfferToClaims( CDRNRelayBinding& binding, UInt32 fromPeerId, const TChannelVector& claims, const UInt8* packet, UInt32 packetSize );

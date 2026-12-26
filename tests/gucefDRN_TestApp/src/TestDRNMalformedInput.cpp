@@ -46,6 +46,11 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#include "TestDRNLinkHalves.h"
+#define GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H
+#endif /* GUCEF_DRN_TESTAPP_TESTDRNLINKHALVES_H ? */
+
 #include "TestDRNAllocationCounter.h"
 #include "TestDRNTestUtils.h"
 #include "TestDRNMemoryChannel.h"
@@ -1409,7 +1414,7 @@ class CRelayBound : public CTestCondition
 
 /*-------------------------------------------------------------------------*/
 
-/** Keeps the last message that a CDRNLinkReliability delivers */
+/** Keeps the last message that a CLinkHalves delivers */
 class CMessageKeeper : public DRN::CIDRNLinkMessageSink
 {
     public:
@@ -1451,7 +1456,7 @@ class CFragmentFeeder
 {
     public:
 
-    DRN::CDRNLinkReliability receiver;
+    DRNTEST::CLinkHalves receiver;
     CMessageKeeper sink;
 
     explicit CFragmentFeeder( UInt32 maxFragmentBytes = 32 * 1024 * 1024 )
@@ -2263,7 +2268,7 @@ RunFragmentTests( void )
                     UInt32 size = messageSizes[ m ];
                     if ( packetSizes[ p ] > 0 && packetSizes[ p ] < 200 && size > 9000 )
                         continue;   // more parts than the window of the lane
-                    DRN::CDRNLinkReliability sender;
+                    DRNTEST::CLinkHalves sender;
                     sender.Reset( false, packetSizes[ p ], 1 );
                     const UInt8* bytes = static_cast< const UInt8* >( message.GetConstBufferPtr() );
                     REQUIRE_TRUE( sender.QueueMessage( DRN::DRN_LANE_RELIABLE_UNORDERED, DRN::DRN_MSGCLASS_APP, 1, bytes, 100, bytes + 100, size - 100 ) );

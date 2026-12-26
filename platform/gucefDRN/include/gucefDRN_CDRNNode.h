@@ -165,12 +165,20 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     /**
      *  Takes the settings. The threading choice can only change while the node has no listeners and no links.
      *  Fails if the authenticator is not one the security policy allows or the node id is empty.
+     *
+     *  The links made from then on get the machinery of the settings (CDRNNodeSettings::plan); links that exist keep
+     *  theirs. Settings of which no plan can be made are taken by a node without listeners, links and connectors,
+     *  which then refuses to start, to listen and to link; a node that has any of these refuses them and keeps
+     *  what it had.
      */
     bool SetSettings( const CDRNNodeSettings& settings );
 
     const CDRNNodeSettings& GetSettings( void ) const;
 
-    /** Listens on the listen endpoints of the settings, fails if the security policy cannot be honoured */
+    /**
+     *  Listens on the listen endpoints of the settings, fails if the security policy cannot be honoured or no plan can be
+     *  made of the settings. The plan is made anew, so that a machinery registered since SetSettings() is found
+     */
     bool Start( void );
 
     /** Closes the sessions, the links and the listeners and stops the thread of the node */
@@ -473,6 +481,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
     static CORE::CString GetPeerHost( const CDRNEndpoint& remote );
 
     void UpdateLinkSettings( void );
+    /** Makes the plan of the links out of the settings, m_planRefusal says why there is none */
+    void UpdateLinkPlan( void );
+    /** Under the node lock. False, with the reason logged, when there is no plan; logs the plan the first time */
+    bool PrepareLinkPlan( const CORE::CString& action );
     CDRNConnectorPtr ConnectToService( const CDRNEndpointList& remote, const UInt8* servicePolicyHash );
     bool EnsureStaticKey( void );
     bool StartOwnThread( void );
@@ -498,6 +510,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNNode : public CORE::CTSGNotifier
 
     CDRNNodeSettings m_settings;
     CDRNLinkSettings m_linkSettings;
+    CORE::CString m_planDescription;                     /**< CDRNPlanBuilder::DescribePlan() of m_linkSettings.plan */
+    CORE::CString m_planRefusal;                         /**< why the settings give no plan, empty when they do */
+    bool m_planDirty;                                    /**< the settings changed since the plan was made */
+    bool m_planLogged;
     CIDRNAuthenticatorPtr m_authenticator;
     CDRNChannelReaperPtr m_channelReaper;
     CORE::PulseGeneratorPtr m_appPulseGenerator;

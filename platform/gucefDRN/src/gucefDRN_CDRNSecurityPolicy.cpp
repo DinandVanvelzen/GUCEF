@@ -79,6 +79,9 @@ static const UInt8 PolicyEncodingVersionPublicItems = 3;
 static const UInt32 DefaultMaxGridKeys = 65536;
 static const UInt32 DefaultMaxRelayRealms = 1024;
 
+/** The message size the proposed limit on messages is made for: that of a datagram */
+static const UInt32 BytesPerProposedMessage = DRN_DEFAULT_DATAGRAM_SIZE;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -392,6 +395,25 @@ CDRNSecurityPolicy::operator=( const CDRNSecurityPolicy& src )
         anomalies = src.anomalies;
     }
     return *this;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNSecurityPolicy::SetLimitsForReceiveRate( UInt32 bytesPerSecond )
+{GUCEF_TRACE;
+
+    if ( 0 == bytesPerSecond )
+        return false;
+
+    const CDRNPolicyLimits defaultLimits;
+    const CDRNAnomalyThresholds defaultThresholds;
+    const UInt32 messages = ( bytesPerSecond - 1 ) / BytesPerProposedMessage + 1;
+    limits.maxBytesPerSecond = bytesPerSecond;
+    limits.maxMessagesPerSecond = messages > defaultLimits.maxMessagesPerSecond ? messages : defaultLimits.maxMessagesPerSecond;
+    if ( 0 != anomalies.floodPacketsPerSecond )
+        anomalies.floodPacketsPerSecond = 2 * messages > defaultThresholds.floodPacketsPerSecond ? 2 * messages : defaultThresholds.floodPacketsPerSecond;
+    return true;
 }
 
 /*-------------------------------------------------------------------------*/

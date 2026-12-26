@@ -57,6 +57,31 @@
 #define GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
 #endif /* GUCEF_DRN_CIDRNSESSIONCOMPONENT_H ? */
 
+#ifndef GUCEF_CORE_CDYNAMICBUFFER_H
+#include "CDynamicBuffer.h"
+#define GUCEF_CORE_CDYNAMICBUFFER_H
+#endif /* GUCEF_CORE_CDYNAMICBUFFER_H ? */
+
+#ifndef GUCEF_CORE_CTSHAREDPTR_H
+#include "CTSharedPtr.h"
+#define GUCEF_CORE_CTSHAREDPTR_H
+#endif /* GUCEF_CORE_CTSHAREDPTR_H ? */
+
+#ifndef GUCEF_DRN_CDRNBULKPARTIALFILE_H
+#include "gucefDRN_CDRNBulkPartialFile.h"
+#define GUCEF_DRN_CDRNBULKPARTIALFILE_H
+#endif /* GUCEF_DRN_CDRNBULKPARTIALFILE_H ? */
+
+#ifndef GUCEF_DRN_CDRNTRANSFERWINDOW_H
+#include "gucefDRN_CDRNTransferWindow.h"
+#define GUCEF_DRN_CDRNTRANSFERWINDOW_H
+#endif /* GUCEF_DRN_CDRNTRANSFERWINDOW_H ? */
+
+#ifndef GUCEF_CORE_CDATETIME_H
+#include "gucefCORE_CDateTime.h"
+#define GUCEF_CORE_CDATETIME_H
+#endif /* GUCEF_CORE_CDATETIME_H ? */
+
 #ifndef GUCEF_CORE_CSHA256_H
 #include "gucefCORE_CSha256.h"
 #define GUCEF_CORE_CSHA256_H
@@ -108,11 +133,21 @@ typedef CORE::CTCloneableObj< CDRNBulkTransferInfo > CDRNBulkTransferEventData;
 
 /*-------------------------------------------------------------------------*/
 
+/** A blob that a transfer and its hash task hold together, without a copy. Nobody changes it while they do */
+typedef CORE::CTSharedPtr< CORE::CDynamicBuffer, MT::CMutex > TDRNBulkDataPtr;
+
+/*-------------------------------------------------------------------------*/
+
 /**
  *  One blob or file going to one member: OFFER {id, name, size, SHA-256}, ACCEPT {resume offset},
  *  CHUNK {offset, bytes} in 16 KB chunks on lane 1, DONE {hash ok} from the receiver once it checked the hash,
  *  CANCEL from either end. Hashing runs on a thread of the pool, so a large blob does not hold up the pulse.
- *  A receiver that accepts into a file it already has part of resumes where that file ends.
+ *  A file is received beside its target (CDRNBulkPartialFile) and renamed over it once the hash is right: until then the
+ *  target stays as it was, whatever ends the transfer or the process. A later transfer of the same content into the same
+ *  target goes on from what arrived. A target that already is the offered content, size and SHA-256, completes the
+ *  transfer without data: it is hashed on a thread of the pool and only read, the sender is answered once that is known.
+ *  The name of a transfer is what the other member says it is: it is never used for a path here, and an application that
+ *  makes a path of it has to check it.
  *  A transfer goes on when the way between the two members changes: another link, or another host that passes it on.
  *  Both ends tell where they are then, and the sender goes on from what the receiver has. Through the host a sender is
  *  never more than WindowThroughHost bytes ahead of the receiver, which tells how far it is (PROGRESS).
@@ -155,7 +190,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransfer : public CDRNApplicationNotifier
         TRANSFERSTATE_FAILED
     };
 
-    /** Receiver: takes the offer into a file, resuming when the file has a part of it already */
+    /**
+     *  Receiver: takes the offer into a file, going on with what an earlier transfer of the same content left beside it
+     *  @return false when another transfer is being received into the file (the offer stays), or when nothing can be
+     *          written there (the transfer failed). For a target of the offered size that is only known once it was
+     *          hashed and turned out to be other content: then the transfer fails later
+     */
     bool Accept( const CORE::CString& targetFilePath );
 
     /**
@@ -204,6 +244,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransfer : public CDRNApplicationNotifier
     CDRNBulkTransfer& operator=( const CDRNBulkTransfer& src );
 
     bool StartHashing( void );
+    /** Receiver into a file: opens the files beside the target and asks for what is not in them */
+    bool StartReceiving( void );
+    /** Receiver into a file: whether the target has the size and, when asked, the time it had when the check began */
+    bool IsTargetOfSize( CORE::CDateTime& modified ) const;
+    void FinishTargetCheck( bool hashed, const UInt8* digest, UInt64 size );
+    void Verify( bool hashed, const UInt8* digest, UInt64 size );
+    /** Receiver into a file: records what is there and lets go of the files */
+    void KeepReceived( void );
     bool TryTakeHash( UInt8* digest, UInt64& size, bool& ok );
     void Tick( UInt64 nodeNow );
     void OnMessage( UInt32 opcode, CDRNWireReader& reader );
@@ -227,8 +275,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransfer : public CDRNApplicationNotifier
     TTransferState m_state;
     bool m_toFile;                          /**< the source (sender) or the target (receiver) is a file */
     CORE::CString m_filePath;
-    CORE::CFileAccess m_file;
-    CORE::CDynamicBuffer m_data;            /**< the source or target in memory */
+    CORE::CFileAccess m_file;               /**< sender: the source file */
+    CDRNBulkPartialFile m_partial;          /**< receiver into a file */
+    bool m_isCheckingTarget;                /**< receiver into a file: the target is being hashed, nothing was asked for yet */
+    CORE::CDateTime m_targetModified;       /**< of the target when that began */
+    TDRNBulkDataPtr m_data;                 /**< the source or target in memory, never NULL */
     UInt8 m_sha256[ CORE::CSha256::DigestSize ];
     UInt64 m_resumeOffset;
     UInt64 m_nextOffset;                    /**< sender: the next chunk */
@@ -274,8 +325,21 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
     /** Offers a file to a member */
     CDRNBulkTransfer* OfferFile( UInt32 toPeerId, const CORE::CString& name, const CORE::CString& filePath );
 
-    /** Offers a blob to a member, the data is copied */
+    /** Offers a blob to a member, the data is copied once */
     CDRNBulkTransfer* OfferData( UInt32 toPeerId, const CORE::CString& name, const CORE::CDynamicBuffer& data );
+
+    /**
+     *  Offers a blob to a member without copying it: the transfer holds the buffer, which may not change until the
+     *  transfer is released. The same buffer can be offered to several members. To hand over a buffer of its own without
+     *  a copy an application swaps it into a new one (CDynamicBuffer::Swap())
+     */
+    CDRNBulkTransfer* OfferData( UInt32 toPeerId, const CORE::CString& name, const TDRNBulkDataPtr& data );
+
+    /**
+     *  What says how many chunks may be under way on a link, see CDRNTransferWindow
+     *  @param window not owned, outlives its use here; NULL = the own one again
+     */
+    void SetTransferWindow( const CDRNTransferWindow* window );
 
     /** An incoming transfer by sender and id, as told by IncomingTransferEvent */
     CDRNBulkTransfer* GetIncoming( UInt32 fromPeerId, UInt32 transferId ) const;
@@ -317,9 +381,13 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
     CDRNBulkTransferManager& operator=( const CDRNBulkTransferManager& src );
 
     CDRNBulkTransfer* AddOutgoing( UInt32 toPeerId, const CORE::CString& name );
+    bool IsReceivingInto( const CORE::CString& filePath ) const;
+    /** Tells a sender that everything is there, also one that did not hear where to begin */
+    void SendCompleted( UInt32 toPeerId, UInt32 transferId, UInt64 size );
+    UInt32 GetMaxUnackedChunks( UInt32 toPeerId, UInt64& sendAllowance ) const;
     CDRNBulkTransfer* FindTransfer( UInt32 peerId, UInt32 transferId, bool incoming ) const;
     bool Send( UInt32 toPeerId, UInt8 lane, UInt32 opcode, UInt32 senderPeerId, UInt32 transferId, const void* body, UInt32 bodySize );
-    bool CanSendChunk( UInt32 toPeerId ) const;
+    bool CanSendChunk( UInt32 toPeerId, UInt32 maxUnacked ) const;
 
     /** The link with a member, or the one with the host that passes messages on. NULL when there is none */
     CDRNPeerLinkPtr GetRouteTo( UInt32 peerId ) const;
@@ -337,6 +405,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNBulkTransferManager : public CDRNApplicationNotif
     TCompletedVector m_completed;       /**< the last ones: their sender may not have heard of it */
     TStoppedMap m_stopped;              /**< host: nothing more of these is passed on */
     CORE::CDynamicBuffer m_txBuffer;
+    CDRNTransferWindow m_ownWindow;
+    const CDRNTransferWindow* m_window;
 };
 
 /*-------------------------------------------------------------------------*/
@@ -348,7 +418,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNHashTaskData : public CORE::CICloneable
 
     bool fromFile;
     CORE::CString filePath;
-    CORE::CDynamicBuffer data;
+    TDRNBulkDataPtr data;
+    bool sync;                  /**< a received file: hand it to storage as well, it takes the place of another one */
     UInt8 digest[ CORE::CSha256::DigestSize ];
     UInt64 size;
     bool succeeded;

@@ -50,6 +50,11 @@
 #define GUCEF_DRN_CDRNLINKPLAN_H
 #endif /* GUCEF_DRN_CDRNLINKPLAN_H ? */
 
+#ifndef GUCEF_DRN_CIDRNLATENCYMETER_H
+#include "gucefDRN_CIDRNLatencyMeter.h"
+#define GUCEF_DRN_CIDRNLATENCYMETER_H
+#endif /* GUCEF_DRN_CIDRNLATENCYMETER_H ? */
+
 #ifndef GUCEF_DRN_CDRNLINKRELIABILITY_H
 #include "gucefDRN_CDRNLinkReliability.h"
 #define GUCEF_DRN_CDRNLINKRELIABILITY_H
@@ -95,8 +100,10 @@ class CIDRNLinkReceiver;
  *      while ( BuildPacket( now, false, ... ) ) protect the packet and hand it to the channel
  *
  *  and in between grids and streams ask GetSendAllowance() and queue what fits, so that their values are written as late
- *  as possible. The next pass is due at GetNextTime(). Every call gets the time in microseconds of CDRNClock; packets
- *  carry the time of the link clock, which is that time minus the link epoch.
+ *  as possible. The next pass is due at GetNextTime(). Times are microseconds of CDRNClock; packets carry the time of the
+ *  link clock, which is that time minus the link epoch.
+ *
+ *  The link has the halves before the peer authenticated: the handshake goes through them too, see SetOperational().
  *
  *  No clock, thread, lock or socket; one thread at a time. After warming up nothing allocates.
  */
@@ -113,12 +120,21 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
      *  @param linkEpoch the time at which the link clock starts
      *  @param plan with the members the link sets: transportIsReliable, maxPacketSize, firstSequence and what is known of the path
      *  @param receiver the other half: gives the acknowledgements every packet carries. Not owned, outlives the use of the sender
-     *  @return false when the plan names a congestion controller that does not exist
+     *  @param meter what the link measures of the path, by its own meter or that of the channel: for a sender that does not
+     *         measure itself. Not owned, outlives the use of the sender
+     *  @return false when the plan cannot be carried out: it names a congestion controller that does not exist
      */
-    virtual bool Reset( UInt64 now, UInt64 linkEpoch, const CDRNLinkPlan& plan, CIDRNLinkReceiver& receiver ) = 0;
+    virtual bool Reset( UInt64 now, UInt64 linkEpoch, const CDRNLinkPlan& plan, CIDRNLinkReceiver& receiver, const CIDRNLatencyMeter& meter ) = 0;
 
     /** Values of the plan changed while running, or the peer's features became known. Called between two passes */
     virtual void ApplyPlan( const CDRNLinkPlan& plan ) = 0;
+
+    /**
+     *  Whether the link carries the messages of others. Before that, and again while it closes, it has the few packets of
+     *  the handshake or the closing only, which have a deadline of their own: the time after which they are repeated does
+     *  not grow then. false after Reset()
+     */
+    virtual void SetOperational( bool isOperational ) = 0;
 
     /**
      *  Shares a path with other connections: called after Reset(), without it the sender has a budget of its own.
@@ -135,10 +151,14 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
 
     // messages
 
-    /** @return false when it was not taken: it is larger than GetMaxPayload(), or the lane or packet kind is not possible here */
-    virtual bool QueueMessage( UInt64 now, const CDRNOutgoingMessage& message ) = 0;
+    /**
+     *  Without a time: messages are queued from places that have none, and reading the clock for each would cost more than
+     *  queueing it. What is queued counts from the next call that has a time.
+     *  @return false when it was not taken: it is larger than GetMaxPayload(), or the lane or packet kind is not possible here
+     */
+    virtual bool QueueMessage( const CDRNOutgoingMessage& message ) = 0;
 
-    /** The largest payload that is taken on a lane; larger ones than GetMaxUnfragmentedPayload() are split */
+    /** The largest payload that is taken on a lane, never more than CDRNLinkReliability::MaxMessageSize; larger ones than GetMaxUnfragmentedPayload() are split */
     virtual UInt32 GetMaxPayload( UInt8 lane ) const = 0;
 
     /** The largest payload that goes out in one packet */
@@ -150,8 +170,17 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
     /** Something waits to be sent, whether or not it may go now */
     virtual bool HasQueuedOutput( void ) const = 0;
 
-    /** Bytes of messages of a send class that wait to be sent for the first time */
+    /**
+     *  Bytes of messages of a send class that wait to be sent for the first time. A sender that does not tell the classes
+     *  apart gives all that waits, whatever the class
+     */
     virtual UInt64 GetQueuedBytes( UInt32 sendClass ) const = 0;
+
+    /**
+     *  Bytes of all messages that are kept: waiting for the channel, or for an acknowledgement. The link closes when a peer
+     *  that takes too little makes this too much. Called with every message
+     */
+    virtual UInt64 GetKeptBytes( void ) const = 0;
 
     /** The payload that a message of this send class queued now may have to leave in this pass, 0 = better wait */
     virtual UInt32 GetSendAllowance( UInt64 now, UInt32 sendClass ) = 0;
@@ -174,15 +203,17 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
     virtual bool BuildPacket( UInt64 now, bool force, const UInt8*& packet, UInt32& packetSize, UInt8& packetKind ) = 0;
 
     /**
-     *  The receiver gives what the peer acknowledged, once per packet
+     *  The receiver gives what the peer acknowledged, once per packet that acknowledges something
+     *  @param header of the packet of the peer: ackSequence and ackBits name what arrived there, echoHold how long the peer waited
+     *  @param ranges what the message DRN_LINK_ACK_RANGES of the packet names, GUCEF_NULL = the header says it all
      *  @return false when it names a packet that was never sent: the link closes with DRN_LINKREASON_PROTOCOL_ERROR
      */
-    virtual bool OnAcknowledged( UInt64 now, const CDRNAckRanges& ranges ) = 0;
+    virtual bool OnAcknowledged( UInt64 now, const CDRNPacketHeader& header, const CDRNAckRanges* ranges ) = 0;
 
     /** Another path from here on: relay to direct, other relay, new address */
     virtual void OnPathChanged( UInt64 now ) = 0;
 
-    /** The size of a datagram that works on the path changed */
+    /** The size of a datagram that works on the path changed, 0 for a stream */
     virtual void SetMaxPacketSize( UInt32 maxPacketSize ) = 0;
 
     /** When Tick() or BuildPacket() have something to do at the latest, DRN_TIME_NEVER = not before something is queued or arrives */
@@ -192,6 +223,15 @@ class GUCEF_DRN_EXPORT_CPP CIDRNLinkSender
 
     /** The sequence of the next packet */
     virtual UInt32 GetNextSequence( void ) const = 0;
+
+    /** The sequence of the last packet BuildPacket() gave that is not PLAIN, 0 = none yet */
+    virtual UInt32 GetLastSequence( void ) const = 0;
+
+    /**
+     *  For the receiver: whether the packet with this sequence left at this time of the link clock, the sendTime of its header.
+     *  False when it was not sent or is not remembered
+     */
+    virtual bool WasSentAt( UInt32 sequence, UInt64 sendTime ) const = 0;
 
     /** Reliable messages queued and not acknowledged yet */
     virtual UInt32 GetUnackedCount( void ) const = 0;

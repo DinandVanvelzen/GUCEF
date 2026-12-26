@@ -50,6 +50,7 @@ namespace DRN {
 //-------------------------------------------------------------------------*/
 
 static const UInt64 g_originTicks = MT::PrecisionTickCount();
+static CDRNClock::TTimeSource g_timeSource = GUCEF_NULL;
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -60,6 +61,9 @@ static const UInt64 g_originTicks = MT::PrecisionTickCount();
 UInt64
 CDRNClock::NowInMicroseconds( void )
 {GUCEF_TRACE;
+
+    if ( GUCEF_NULL != g_timeSource )
+        return g_timeSource();
 
     static const UInt64 resolution = MT::PrecisionTimerResolution();
     UInt64 ticks = MT::PrecisionTickCount() - g_originTicks;
@@ -77,6 +81,15 @@ CDRNClock::NowInMilliseconds( void )
 {GUCEF_TRACE;
 
     return NowInMicroseconds() / 1000;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNClock::SetTimeSource( TTimeSource source )
+{GUCEF_TRACE;
+
+    g_timeSource = source;
 }
 
 /*-------------------------------------------------------------------------//

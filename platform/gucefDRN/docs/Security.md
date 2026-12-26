@@ -98,6 +98,8 @@ Resources of a resource provider are not readable unless your program shares the
 
 Both ends of a link must have the same policy, limits included: the handshake compares a hash of it.
 
+The default limit of 20000 messages per second is about 24 MB/s in messages the size of a datagram. Where a peer is to send more, `CDRNSecurityPolicy::SetLimitsForReceiveRate( bytesPerSecond )` sets the limit on bytes to the rate, the limit on messages to the rate divided by 1200, and the flood threshold to twice that, none below its default. Call it with the same rate everywhere the policy of the application is made: a node with other limits is refused. No machinery changes the limits by itself, so nodes with different machineries can join each other.
+
 The policy in the session settings only restricts which links may be used in that session (channel types, relay only, authenticators). Encryption, ciphers and limits come from the node's policy.
 
 `statelessCookies` makes a UDP listener answer an unknown address with a cookie before it keeps any state for it. TCP and WebSocket rely on their own connection setup.

@@ -29,6 +29,11 @@
 
 #include "gucefDRN_CDRNLatencyMeter.h"
 
+#ifndef GUCEF_DRN_CDRNLINKRELIABILITY_H
+#include "gucefDRN_CDRNLinkReliability.h"
+#define GUCEF_DRN_CDRNLINKRELIABILITY_H
+#endif /* GUCEF_DRN_CDRNLINKRELIABILITY_H ? */
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      NAMESPACE                                                          //
@@ -132,7 +137,7 @@ CDRNLatencyMeter::CorrectLossHistory( UInt32 sequence )
 {GUCEF_TRACE;
 
     // the history has an entry per sequence, the newest one last
-    UInt32 age = m_highestSequence - sequence;
+    UInt32 age = CDRNSequenceWindow::GetDistance( m_highestSequence, sequence );
     if ( age >= m_lossHistoryFill )
         return;
     UInt32 index = ( m_lossHistoryNext + LossHistorySize - 1 - age ) % LossHistorySize;
@@ -222,7 +227,7 @@ CDRNLatencyMeter::AddRttSample( UInt64 rtt, UInt64 peerSendTime, UInt64 localRec
     UInt32 minRtt = rtt32;
     for ( UInt32 i=0; i<MinRttBucketCount; ++i )
     {
-        if ( GUCEF_UINT64MAX != m_minRttBucketSecond[ i ] && second - m_minRttBucketSecond[ i ] < MinRttBucketCount )
+        if ( GUCEF_UINT64MAX != m_minRttBucketSecond[ i ] && CDRNLinkReliability::GetElapsed( second, m_minRttBucketSecond[ i ] ) < MinRttBucketCount )
         {
             if ( m_minRttBucketValue[ i ] < minRtt )
                 minRtt = m_minRttBucketValue[ i ];

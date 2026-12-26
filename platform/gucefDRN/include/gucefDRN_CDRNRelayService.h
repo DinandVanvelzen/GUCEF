@@ -143,6 +143,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
 
     void OnBind( CDRNPeerLink* link, CDRNWireReader& reader );
     void OnForward( CDRNPeerLink* link, CDRNWireReader& reader );
+    /** The bytes a realm that is made now can forward at once, with a limit per realm */
+    Int64 TakeNewRealmBudget( UInt64 now );
     void Unbind( CDRNPeerLink* link );
 
     /** The place of a peer id in the bindings of a realm, or where it would come */
@@ -169,6 +171,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNRelayService
     TBindingVector m_bindingsByLinkId;  /**< of the links that peers made: this node gave those their ids */
     TBindingVector m_bindingsOfOwnLinks;    /**< of the links that this node made */
     UInt32 m_bindingCount;
+    Int64 m_newRealmBudget;             /**< bytes new realms can start with, together: one that is made again and again gets no more */
+    UInt64 m_newRealmRefill;
     UInt64 m_forwardedBytes;
     UInt64 m_droppedBytes;
     UInt8 m_header[ 8 ];
