@@ -103,7 +103,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGridSettings : public CORE::CIConfigurable
     bool reliable;                          /**< deltas on lane 0 instead of lane 3 */
     TVariantVector reliableKeys;            /**< keys whose changes always go reliable */
     UInt32 sendRateHz;                      /**< deltas per second, 0 = every tick */
-    UInt32 maxBytesPerTick;                 /**< budget of the deltas of one tick to one subscriber, 0 = no limit */
+    UInt32 maxBytesPerTick;                 /**< budget of the deltas of one tick to one subscriber, 0 = no limit. What does not fit goes in the next ticks: maxBytesPerSecond limits the bandwidth */
+    UInt32 maxBytesPerSecond;               /**< what the deltas to one subscriber may use on average, 0 = no limit. The first whole state of a subscriber is not held back. Not part of the announcement: it holds for the member that sets it */
     bool deltaAgainstAck;                   /**< deltas hold every change since the acknowledged state */
     UInt32 capacity;                        /**< keys preallocated */
     CDRNQuantisation defaultQuantisation;   /**< for keys without a quantisation of their own */

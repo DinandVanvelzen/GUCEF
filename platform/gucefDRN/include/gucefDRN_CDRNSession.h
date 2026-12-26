@@ -79,6 +79,7 @@ class CDRNNode;
 class CDRNReplicator;
 class CDRNBulkTransferManager;
 class CDRNResourceSessionComponent;
+class CDRNLockstep;
 class CDRNDataGrid;
 class CDRNDataStream;
 class CDRNDataGridSettings;
@@ -134,7 +135,10 @@ typedef CORE::CTCloneableObj< CDRNAppMessage > CDRNAppMessageEventData;
  *
  *  Joining: JOIN, answered by JOINED and MEMBER_LIST; the others learn about the new member with MEMBER_ADDED.
  *  In PEER_TO_PEER the host sends the joiner a CONNECT_TO for every other member and the joiner links to each.
- *  Until such a direct link exists, messages for that member travel through the sequencer.
+ *  Until such a direct link exists, messages for that member travel through the sequencer. A link that cannot be made
+ *  or is lost is tried again by the member that was told to make it (CDRNSessionSettings::directLinkRetryMs).
+ *  Only the sequencer's word counts for who is a member. A member that links with another one proves its peer id with
+ *  a ticket the sequencer gave to both; the place of a member of an older node, which has none, is taken once.
  *
  *  Events are delivered on the application's pulse generator (see CDRNNode). Created by CDRNNode::CreateSession().
  */
@@ -165,7 +169,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
         SESSIONSTATE_CLOSED
     };
 
-    /** Starts the session with this node as its host / sequencer. The node should be listening. */
+    /**
+     *  Starts the session with this node as its host / sequencer. The node should be listening.
+     *  Host() and Join() close the lockstep run of the session before (CDRNLockstep::Close()), so neither works from
+     *  within CDRNLockstep::Update().
+     */
     bool Host( const CDRNSessionSettings& settings );
 
     /** Joins the session settings.sessionName hosted at one of the given endpoints, the host decides the topology */
@@ -229,6 +237,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     /** Resources served through providers and fetched or read from members (protocol 2.2) */
     CDRNResourceSessionComponent& GetResources( void ) const;
 
+    /** Keeps the members in step when the settings of the session say so (CDRNSessionSettings::lockstep), protocol 2.5 */
+    CDRNLockstep& GetLockstep( void ) const;
+
     /** Called by the node's pulse: flushes what is due, checks the join timeout */
     void Tick( UInt64 nodeNow );
 
@@ -276,8 +287,28 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
         CDRNConnectorPtr connector;     /**< peer to peer: connecting to the member */
         bool known;                     /**< announced by the sequencer (or the sequencer itself) */
         bool isLocal;
+        bool provesPeerId;              /**< sequencer: the member said DRN_JOIN_FLAG_MESH_PROOF */
+        CORE::CDynamicBuffer ticket;    /**< peer to peer: what proves the peer id between the member and this one, empty without */
+        CDRNPeerLinkPtr pendingLink;    /**< peer to peer: made from here, the member did not answer the JOIN yet */
+        UInt64 pendingDeadline;
+        bool connectsFromHere;          /**< peer to peer: the sequencer told this member to make the link */
+        UInt64 nextConnect;             /**< when to try again */
+        UInt32 failedConnects;          /**< attempts in a row that gave no lasting link */
+        UInt64 linkedSince;
 
         CMember( void );
+    };
+
+    /** A mesh JOIN with the peer id of a member the sequencer did not announce yet */
+    class CHeldJoin
+    {
+        public:
+        CDRNPeerLinkPtr link;
+        UInt32 peerId;
+        CORE::CDynamicBuffer proof;
+        UInt64 deadline;
+
+        CHeldJoin( void );
     };
 
     class CInternalObserver : public CORE::CObserver
@@ -292,6 +323,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     friend class CInternalObserver;
 
     typedef GUCEF::vector< CMember* > TMemberVector;
+    typedef GUCEF::vector< CHeldJoin > THeldJoinVector;
 
     explicit CDRNSession( CDRNNode& node );
     virtual ~CDRNSession();
@@ -322,10 +354,23 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     void BindLink( CDRNPeerLink* link, CMember* member );
     void SendJoinedReply( CDRNPeerLink* link, UInt32 result, const CORE::CString& reason, UInt32 peerId, UInt32 flags );
     void SendMemberList( CDRNPeerLink* link );
-    void SendMemberAdded( CDRNPeerLink* link, const CMember& member );
+    void SendMemberAdded( CDRNPeerLink* link, const CMember& member, const CORE::CDynamicBuffer& ticket );
     void SendMemberRemoved( CDRNPeerLink* link, UInt32 peerId, UInt32 reason );
-    void SendConnectTo( CDRNPeerLink* link, const CMember& member );
-    void SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags );
+    void SendConnectTo( CDRNPeerLink* link, const CMember& member, const CORE::CDynamicBuffer& ticket );
+    void SendJoin( CDRNPeerLink* link, UInt32 peerId, UInt32 flags, const CORE::CDynamicBuffer& ticket );
+
+    // peer to peer: the links between members
+    void OnMeshJoin( CDRNPeerLink* link, UInt32 peerId, const CORE::CDynamicBuffer& proof );
+    void AnswerMeshJoin( CDRNPeerLink* link, CMember& member, const CORE::CDynamicBuffer& proof );
+    void AnswerHeldJoins( CMember& member );
+    void CheckHeldJoins( UInt64 nodeNow );
+    void ConnectToMember( CMember& member );
+    void RetryLater( CMember& member );
+    void DropPendingLink( CMember& member, const CORE::CString& why );
+    void CheckDirectLinks( UInt64 nodeNow );
+    void OnDirectLinkGone( CMember& member );
+    static bool MakeMeshProof( const CDRNPeerLink& link, const CORE::CDynamicBuffer& ticket, UInt8* proof );
+    static void ReadTicket( CDRNWireReader& reader, CORE::CDynamicBuffer& ticket );
     bool SendAppEnvelope( CDRNPeerLink* link, UInt32 fromPeer, UInt32 toPeer, UInt8 flags, UInt8 lane, const void* data, UInt32 dataSize );
     void DeliverAppMessage( UInt32 fromPeer, UInt32 toPeer, UInt8 lane, const UInt8* data, UInt32 dataSize );
     void CloseSession( UInt32 reason, bool notify );
@@ -357,10 +402,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNSession : public CDRNApplicationNotifier
     CDRNPeerLinkPtr m_sequencerLink;
     TMemberVector m_members;            /**< indexed by peer id */
     UInt32 m_memberCount;
+    THeldJoinVector m_heldJoins;
     CIDRNSessionComponent* m_components[ DRN_MSGCLASS_COUNT ];
     CDRNReplicator* m_replicator;
     CDRNBulkTransferManager* m_bulkTransfers;
     CDRNResourceSessionComponent* m_resources;
+    CDRNLockstep* m_lockstep;
     CDRNDataGrid* m_latencyGrid;
     UInt64 m_nextLatencyPublish;
     CORE::CDynamicBuffer m_txBuffer;

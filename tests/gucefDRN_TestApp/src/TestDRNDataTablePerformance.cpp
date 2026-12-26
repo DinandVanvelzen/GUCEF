@@ -74,9 +74,9 @@ static const UInt32 BenchmarkPairedRounds = 9;
 /**
  *  The bounds of the guard.
  *  A table scanning the whole grid without a pause competes for the lock of the node with the operations measured:
- *  that is wall time, the operations wait for the lock. They take up to about 240 percent of the time of the same
- *  operations without the scan (the reads of the publisher, which take the lock themselves, are the worst; the work
- *  of the delta stays within about 110 percent). The runs with and without the scan
+ *  that is wall time, the operations wait for the lock. A scan takes the lock once for a chunk of rows and copies
+ *  them, so the operations take about 115 to 120 percent of the time of the same operations without the scan; a scan
+ *  that takes the lock for every field of a row makes them take 400 percent. The runs with and without the scan
  *  are measured in pairs right after each other, so both see the same machine; on a machine busy with other work the
  *  scanning thread is also put aside while it holds the lock, which the operations then wait out: the bound grows with
  *  how much the machine stretched the wall time of the runs without the scan beyond their CPU time.

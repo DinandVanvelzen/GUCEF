@@ -40,6 +40,11 @@
 #define GUCEF_DRN_CDRNENDPOINTLIST_H
 #endif /* GUCEF_DRN_CDRNENDPOINTLIST_H ? */
 
+#ifndef GUCEF_DRN_CDRNLOCKSTEPSETTINGS_H
+#include "gucefDRN_CDRNLockstepSettings.h"
+#define GUCEF_DRN_CDRNLOCKSTEPSETTINGS_H
+#endif /* GUCEF_DRN_CDRNLOCKSTEPSETTINGS_H ? */
+
 #ifndef GUCEF_DRN_CDRNSECURITYPOLICY_H
 #include "gucefDRN_CDRNSecurityPolicy.h"
 #define GUCEF_DRN_CDRNSECURITYPOLICY_H
@@ -75,10 +80,14 @@ class GUCEF_DRN_EXPORT_CPP CDRNSessionSettings : public CORE::CIConfigurable
     UInt32 maxMembers;                      /**< 0 = no limit */
     CDRNEndpointList advertisedEndpoints;   /**< where other members can reach this one, empty = the node's advertised endpoints */
     UInt32 joinTimeoutMs;                   /**< default 10000 */
+    UInt32 directLinkRetryMs;               /**< PEER_TO_PEER: a link with another member that failed or was lost is tried again after this long, twice as long after every attempt that fails; default 1000, 0 = not at all */
+    UInt32 directLinkRetryMaxMs;            /**< PEER_TO_PEER: the longest time between two attempts, default 30000 */
     UInt32 maxBytesPerTickPerLink;          /**< what the grids and streams may send over one link in one tick, 0 = no limit */
+    UInt32 maxBytesPerSecondPerLink;        /**< what the grids and streams may send over one link on average, 0 = no limit */
     bool publishLatency;                    /**< the sequencer publishes the round trip time to every member in the grid "drn.latency" */
     UInt32 latencyPublishIntervalMs;        /**< default 1000 */
     CDRNSecurityPolicy securityPolicy;      /**< the game's policy for the session: relay only, encryption, who may join over what */
+    CDRNLockstepSettings lockstep;          /**< the members stay in step when enabled (CDRNSession::GetLockstep()); a joining member takes from the host whether they do */
 
     CDRNSessionSettings( void );
     CDRNSessionSettings( const CDRNSessionSettings& src );

@@ -40,7 +40,7 @@
  *  This is the main include header for the gucefDRNUTILS library, part of the GUCEF platform: ready made components,
  *  served to remote operators through DRN, that view and control the job schedulers and the task manager of a node
  *  (RPC contracts gucef.drnutils.scheduler and gucef.drnutils.tasks, DRN published tables, access rules, audit,
- *  client facades).
+ *  client facades), and a check over the members of any DRN session that they agree on a set of values.
  */
 #ifdef __cplusplus
 
@@ -57,6 +57,9 @@
 #include "gucefDRNUTILS_CDrnUtilsAccessRules.h"
 #include "gucefDRNUTILS_CDrnUtilsGridAccessRules.h"
 #include "gucefDRNUTILS_CDrnUtilsDigest.h"
+#include "gucefDRNUTILS_CSessionAgreementDifference.h"
+#include "gucefDRNUTILS_CSessionAgreementMember.h"
+#include "gucefDRNUTILS_CSessionAgreement.h"
 #include "gucefDRNUTILS_CJobsTableSchema.h"
 #include "gucefDRNUTILS_CLanesTableSchema.h"
 #include "gucefDRNUTILS_CRunsTableSchema.h"

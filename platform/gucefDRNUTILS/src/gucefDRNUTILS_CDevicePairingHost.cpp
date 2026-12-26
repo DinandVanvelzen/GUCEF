@@ -326,10 +326,10 @@ CDevicePairingHost::StartNode( const CORE::CString& authSecretHex, CORE::CString
         return false;
     }
     m_node->SetBanList( &m_addressFilter );
+
+    // a refused link also closes, with the same reason when the other side goes without a word: one event counts only
     TEventCallback onRefused( this, &CDevicePairingHost::OnLinkRefused );
     SubscribeTo( m_node, DRN::CDRNNode::LinkRefusedEvent, onRefused );
-    TEventCallback onClosed( this, &CDevicePairingHost::OnLinkRefused );
-    SubscribeTo( m_node, DRN::CDRNNode::LinkClosedEvent, onClosed );
     CORE::CString host = settings.bindAddress.IsNULLOrEmpty() ? CORE::CString( "0.0.0.0" ) : settings.bindAddress;
     DRN::CDRNEndpoint endpoint( "tcp://" + host + ":" + CORE::ToString( settings.pairingPort ) );
     if ( !settings.bindAddress.IsNULLOrEmpty() )

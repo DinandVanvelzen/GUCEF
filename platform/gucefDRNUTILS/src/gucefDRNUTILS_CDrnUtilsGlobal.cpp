@@ -59,6 +59,11 @@
 #define GUCEF_DRNUTILS_CSCHEDULERCLIENT_H
 #endif /* GUCEF_DRNUTILS_CSCHEDULERCLIENT_H ? */
 
+#ifndef GUCEF_DRNUTILS_CSESSIONAGREEMENT_H
+#include "gucefDRNUTILS_CSessionAgreement.h"
+#define GUCEF_DRNUTILS_CSESSIONAGREEMENT_H
+#endif /* GUCEF_DRNUTILS_CSESSIONAGREEMENT_H ? */
+
 #ifndef GUCEF_DRNUTILS_CTASKMANAGERCLIENT_H
 #include "gucefDRNUTILS_CTaskManagerClient.h"
 #define GUCEF_DRNUTILS_CTASKMANAGERCLIENT_H
@@ -176,6 +181,7 @@ CDrnUtilsGlobal::Initialize( void )
     CTaskManagerSamplerTask::RegisterEvents();
     CRemoteServiceConnection::RegisterEvents();
     CDevicePairingClient::RegisterEvents();
+    CSessionAgreement::RegisterEvents();
 
     // the built-in contracts, so that endpoints can bind them without the JSON codec
     COMCORE::CRpcContractRegistry& registry = COMCORE::CComCoreGlobal::Instance()->GetRpcContractRegistry();

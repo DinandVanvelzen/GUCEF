@@ -66,6 +66,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( void )
     , reliableKeys()
     , sendRateHz( 20 )
     , maxBytesPerTick( 0 )
+    , maxBytesPerSecond( 0 )
     , deltaAgainstAck( true )
     , capacity( 64 )
     , defaultQuantisation()
@@ -91,6 +92,7 @@ CDRNDataGridSettings::CDRNDataGridSettings( const CDRNDataGridSettings& src )
     , reliableKeys( src.reliableKeys )
     , sendRateHz( src.sendRateHz )
     , maxBytesPerTick( src.maxBytesPerTick )
+    , maxBytesPerSecond( src.maxBytesPerSecond )
     , deltaAgainstAck( src.deltaAgainstAck )
     , capacity( src.capacity )
     , defaultQuantisation( src.defaultQuantisation )
@@ -128,6 +130,7 @@ CDRNDataGridSettings::operator=( const CDRNDataGridSettings& src )
         reliableKeys = src.reliableKeys;
         sendRateHz = src.sendRateHz;
         maxBytesPerTick = src.maxBytesPerTick;
+        maxBytesPerSecond = src.maxBytesPerSecond;
         deltaAgainstAck = src.deltaAgainstAck;
         capacity = src.capacity;
         defaultQuantisation = src.defaultQuantisation;
@@ -259,6 +262,7 @@ CDRNDataGridSettings::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = cfg.SetAttribute( "reliable", reliable ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "sendRateHz", sendRateHz ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "maxBytesPerTick", maxBytesPerTick ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxBytesPerSecond", maxBytesPerSecond ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "deltaAgainstAck", deltaAgainstAck ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "capacity", capacity ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "floatPrecision", defaultQuantisation.floatPrecision ) && totalSuccess;
@@ -304,6 +308,7 @@ CDRNDataGridSettings::LoadConfig( const CORE::CDataNode& cfg )
     reliable = cfg.GetAttributeValueOrChildValueByName( "reliable" ).AsBool( reliable, true );
     sendRateHz = cfg.GetAttributeValueOrChildValueByName( "sendRateHz" ).AsUInt32( sendRateHz, true );
     maxBytesPerTick = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerTick" ).AsUInt32( maxBytesPerTick, true );
+    maxBytesPerSecond = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerSecond" ).AsUInt32( maxBytesPerSecond, true );
     deltaAgainstAck = cfg.GetAttributeValueOrChildValueByName( "deltaAgainstAck" ).AsBool( deltaAgainstAck, true );
     capacity = cfg.GetAttributeValueOrChildValueByName( "capacity" ).AsUInt32( capacity, true );
     defaultQuantisation.floatPrecision = cfg.GetAttributeValueOrChildValueByName( "floatPrecision" ).AsInt32( defaultQuantisation.floatPrecision, true );

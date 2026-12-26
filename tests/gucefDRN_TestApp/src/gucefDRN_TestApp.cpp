@@ -70,6 +70,7 @@
 #include "TestDRNLimits.h"
 #include "TestDRNRpcTransport.h"
 #include "TestDRNLockOrder.h"
+#include "TestDRNLockstep.h"
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -104,6 +105,17 @@ GUCEF_OSMAIN_BEGIN
 
     try
     {
+        // as a child process of the tests the test app is one member of a lockstep run and nothing else, without a log
+        if ( argc > 2 && 0 == strcmp( argv[ 1 ], GUCEF_DRN_TESTAPP_LOCKSTEPMEMBER_ONLY_ARG ) )
+        {
+            DRN::CDRNGlobal::Instance();
+            DRNTEST::EnsureCryptoCodecPluginLoaded();
+            RegisterLossyChannelFactories();
+            int memberResult = RunDRNLockstepMemberOnly( argc - 2, argv + 2 );
+            UnregisterLossyChannelFactories();
+            return memberResult;
+        }
+
         CORE::CString logFilename = CORE::RelativePath( "$CURWORKDIR$" );
         CORE::AppendToPath( logFilename, "gucefDRN_TestApp_Log.txt" );
         CORE::CFileAccess logFileAccess( logFilename, "w" );
@@ -122,12 +134,14 @@ GUCEF_OSMAIN_BEGIN
         RegisterLossyChannelFactories();
         RegisterMemoryChannelFactories();
 
+        SetDRNLockstepMemberExecutable( argv[ 0 ] );
+
         GUCEF_TESTFW_INIT( "gucefDRN_TestApp" );
         GUCEF_TESTFW_SET_CALLBACK( DRNTestEventCallback, GUCEF_NULL );
 
-        // the suites to run can be named on the command line: wire, links, handshake, sessions, replication, relay, security, encryption, protection, tables, tableperf, rpc, rpcperf, rpcthreads, lockorder, resources, namespace, limits (default all)
+        // the suites to run can be named on the command line: wire, links, handshake, sessions, replication, relay, security, encryption, protection, tables, tableperf, rpc, rpcperf, rpcthreads, lockorder, resources, namespace, limits, lockstep, lockstepnetwork, lockstepsession, lockstepsoak (default all)
         bool runAll = argc < 2;
-        bool runWire = runAll, runLinks = runAll, runHandshake = runAll, runSessions = runAll, runReplication = runAll, runRelay = runAll, runSecurity = runAll, runEncryption = runAll, runProtection = runAll, runTables = runAll, runTablePerformance = runAll, runRpc = runAll, runRpcPerf = runAll, runRpcThreads = runAll, runLockOrder = runAll, runResources = runAll, runNamespace = runAll, runLimits = runAll;
+        bool runWire = runAll, runLinks = runAll, runHandshake = runAll, runSessions = runAll, runReplication = runAll, runRelay = runAll, runSecurity = runAll, runEncryption = runAll, runProtection = runAll, runTables = runAll, runTablePerformance = runAll, runRpc = runAll, runRpcPerf = runAll, runRpcThreads = runAll, runLockOrder = runAll, runResources = runAll, runNamespace = runAll, runLimits = runAll, runLockstep = runAll, runLockstepNetwork = runAll, runLockstepSession = runAll, runLockstepSoak = runAll;
         for ( int i=1; i<argc; ++i )
         {
             CORE::CString arg = argv[ i ];
@@ -149,6 +163,10 @@ GUCEF_OSMAIN_BEGIN
             runResources = runResources || arg == "resources";
             runNamespace = runNamespace || arg == "namespace";
             runLimits = runLimits || arg == "limits";
+            runLockstep = runLockstep || arg == "lockstep";
+            runLockstepNetwork = runLockstepNetwork || arg == "lockstepnetwork";
+            runLockstepSession = runLockstepSession || arg == "lockstepsession";
+            runLockstepSoak = runLockstepSoak || arg == "lockstepsoak";
         }
 
         if ( runWire )
@@ -193,6 +211,14 @@ GUCEF_OSMAIN_BEGIN
             PerformDRNNamespaceTests();
         if ( runLimits )
             PerformDRNLimitTests();
+        if ( runLockstep )
+            PerformDRNLockstepTests();
+        if ( runLockstepNetwork )
+            PerformDRNLockstepNetworkTests();
+        if ( runLockstepSession )
+            PerformDRNLockstepSessionTests();
+        if ( runLockstepSoak )
+            PerformDRNLockstepSoakTests();
 
         CORE::CLogStreamScope::FlushLogs();
 

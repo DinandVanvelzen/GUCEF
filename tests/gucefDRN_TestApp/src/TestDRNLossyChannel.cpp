@@ -119,6 +119,8 @@ CDRNLossySettings::CDRNLossySettings( void )
     , reorderRate( 0 )
     , delayMs( 0 )
     , jitterMs( 0 )
+    , bytesPerSecond( 0 )
+    , queueBytes( 0 )
     , clockRate( 1.0 )
     , holdAfterMs( 0 )
     , holdForMs( 0 )
@@ -142,6 +144,8 @@ CDRNLossySettings::FromParams( const CORE::CValueList& params )
     reorderRate = params.GetValueAlways( "reorder", CORE::CVariant( 0.0 ) ).AsFloat64( 0.0 );
     delayMs = params.GetValueAlways( "delay", CORE::CVariant( (UInt32) 0 ) ).AsUInt32( 0 );
     jitterMs = params.GetValueAlways( "jitter", CORE::CVariant( (UInt32) 0 ) ).AsUInt32( 0 );
+    bytesPerSecond = params.GetValueAlways( "rate", CORE::CVariant( (UInt32) 0 ) ).AsUInt32( 0 );
+    queueBytes = params.GetValueAlways( "queue", CORE::CVariant( (UInt32) 0 ) ).AsUInt32( 0 );
     clockRate = params.GetValueAlways( "warp", CORE::CVariant( 1.0 ) ).AsFloat64( 1.0 );
     holdAfterMs = params.GetValueAlways( "holdAfter", CORE::CVariant( (UInt32) 0 ) ).AsUInt32( 0 );
     holdForMs = params.GetValueAlways( "holdFor", CORE::CVariant( (UInt32) 0 ) ).AsUInt32( 0 );
@@ -158,7 +162,7 @@ CDRNLossySettings::FromParams( const CORE::CValueList& params )
 bool
 CDRNLossySettings::MakesUnreliable( void ) const
 {
-    return lossRate > 0 || duplicateRate > 0 || reorderRate > 0 || jitterMs > 0;
+    return lossRate > 0 || duplicateRate > 0 || reorderRate > 0 || jitterMs > 0 || ( bytesPerSecond > 0 && queueBytes > 0 );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -172,6 +176,8 @@ CDRNLossyChannel::CDRNLossyChannel( const CORE::CString& innerType )
     , m_pulseGenerator()
     , m_delayed()
     , m_dropped( 0 )
+    , m_queueDropped( 0 )
+    , m_pathFreeTime( 0 )
     , m_duplicated( 0 )
     , m_holdStart( 0 )
     , m_holdEnd( 0 )
@@ -201,6 +207,8 @@ CDRNLossyChannel::CDRNLossyChannel( const DRN::CIDRNChannelPtr& inner, const CDR
     , m_pulseGenerator( inner->GetPulseGenerator() )
     , m_delayed()
     , m_dropped( 0 )
+    , m_queueDropped( 0 )
+    , m_pathFreeTime( 0 )
     , m_duplicated( 0 )
     , m_holdStart( 0 )
     , m_holdEnd( 0 )
@@ -467,7 +475,7 @@ CDRNLossyChannel::SendPacket( const void* data, UInt32 size )
         ++m_duplicated;
     }
 
-    bool needsDelay = m_settings.delayMs > 0 || m_settings.jitterMs > 0 || m_settings.reorderRate > 0;
+    bool needsDelay = m_settings.delayMs > 0 || m_settings.jitterMs > 0 || m_settings.reorderRate > 0 || m_settings.bytesPerSecond > 0;
     if ( !needsDelay )
     {
         bool sent = true;
@@ -480,6 +488,20 @@ CDRNLossyChannel::SendPacket( const void* data, UInt32 size )
     for ( UInt32 i=0; i<copies; ++i )
     {
         UInt64 delayUs = (UInt64) m_settings.delayMs * 1000;
+        if ( m_settings.bytesPerSecond > 0 )
+        {
+            if ( m_pathFreeTime < now )
+                m_pathFreeTime = now;
+            UInt64 waitingBytes = ( m_pathFreeTime - now ) * m_settings.bytesPerSecond / 1000000;
+            if ( m_settings.queueBytes > 0 && waitingBytes + size > m_settings.queueBytes )
+            {
+                ++m_dropped;
+                ++m_queueDropped;
+                continue;
+            }
+            m_pathFreeTime += (UInt64) size * 1000000 / m_settings.bytesPerSecond;
+            delayUs += m_pathFreeTime - now;
+        }
         if ( m_settings.jitterMs > 0 )
             delayUs += (UInt64) ( RandomUnit() * m_settings.jitterMs * 1000 );
         if ( m_settings.reorderRate > 0 && RandomUnit() < m_settings.reorderRate )
@@ -503,22 +525,35 @@ CDRNLossyChannel::SendDue( bool all )
         return;
 
     UInt64 now = DRN::CDRNClock::NowInMicroseconds();
-    for ( UInt32 i=0; i<m_delayed.size(); )
-    {
+    UInt32 dueCount = 0;
+    for ( UInt32 i=0; i<m_delayed.size(); ++i )
         if ( all || m_delayed[ i ].dueTime <= now )
+            ++dueCount;
+    if ( 0 == dueCount )
+        return;
+
+    // taken out first, without copying the packets: sending one can queue others
+    GUCEF::vector< CDelayedPacket > due( dueCount );
+    UInt32 taken = 0;
+    UInt32 kept = 0;
+    for ( UInt32 i=0; i<m_delayed.size(); ++i )
+    {
+        CDelayedPacket& packet = m_delayed[ i ];
+        if ( all || packet.dueTime <= now )
         {
-            CDelayedPacket packet = m_delayed[ i ];
-            m_delayed.erase( m_delayed.begin() + i );
-            if ( m_inner->IsConnected() )
-                m_inner->SendPacket( packet.data.GetConstBufferPtr(), packet.data.GetDataSize() );
-            if ( m_inner.IsNULL() )
-                return;
+            due[ taken++ ].data.Swap( packet.data );
+            continue;
         }
-        else
+        if ( kept != i )
         {
-            ++i;
+            m_delayed[ kept ].dueTime = packet.dueTime;
+            m_delayed[ kept ].data.Swap( packet.data );
         }
+        ++kept;
     }
+    m_delayed.resize( kept );
+    for ( UInt32 i=0; i<due.size() && !m_inner.IsNULL() && m_inner->IsConnected(); ++i )
+        m_inner->SendPacket( due[ i ].data.GetConstBufferPtr(), due[ i ].data.GetDataSize() );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -572,6 +607,14 @@ UInt32
 CDRNLossyChannel::GetDroppedCount( void ) const
 {
     return m_dropped;
+}
+
+/*-------------------------------------------------------------------------*/
+
+UInt32
+CDRNLossyChannel::GetQueueDroppedCount( void ) const
+{
+    return m_queueDropped;
 }
 
 /*-------------------------------------------------------------------------*/

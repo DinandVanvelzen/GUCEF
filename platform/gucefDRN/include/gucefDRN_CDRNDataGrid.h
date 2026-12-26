@@ -25,6 +25,11 @@
 //                                                                         //
 //-------------------------------------------------------------------------*/
 
+#ifndef GUCEF_DRN_CDRNBYTETOKENS_H
+#include "gucefDRN_CDRNByteTokens.h"
+#define GUCEF_DRN_CDRNBYTETOKENS_H
+#endif /* GUCEF_DRN_CDRNBYTETOKENS_H ? */
+
 #ifndef GUCEF_DRN_CDRNDATAITEM_H
 #include "gucefDRN_CDRNDataItem.h"
 #define GUCEF_DRN_CDRNDATAITEM_H
@@ -44,6 +49,11 @@
 #include "gucefDRN_CIDRNWriteValidator.h"
 #define GUCEF_DRN_CIDRNWRITEVALIDATOR_H
 #endif /* GUCEF_DRN_CIDRNWRITEVALIDATOR_H ? */
+
+#ifndef GUCEF_DRN_CDRNDATAGRIDROW_H
+#include "gucefDRN_CDRNDataGridRow.h"
+#define GUCEF_DRN_CDRNDATAGRIDROW_H
+#endif /* GUCEF_DRN_CDRNDATAGRIDROW_H ? */
 
 /*-------------------------------------------------------------------------//
 //                                                                         //
@@ -96,6 +106,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNVoteInfo
 typedef CORE::CTCloneableObj< CDRNVoteInfo > CDRNVoteEventData;
 
 typedef GUCEF::vector< UInt32 >                     TDRNKeyIndexVector;
+typedef GUCEF::vector< CDRNDataGridRow >            TDRNDataGridRowVector;
 typedef CORE::CTCloneableObj< TDRNKeyIndexVector >  CDRNGridUpdatedEventData;
 
 /*-------------------------------------------------------------------------*/
@@ -166,6 +177,21 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     UInt32 GetKeyCount( void ) const;
 
     void GetKeys( GUCEF::vector< CORE::CVariant >& keys ) const;
+
+    /** The key indices are below this */
+    UInt32 GetKeyIndexCount( void ) const;
+
+    /**
+     *  Copies the rows of indexCount key indices from firstIndex on, in one hold of the lock: all of them are of the
+     *  update tick given back. Keys that were never written are left out, removed ones as well unless asked for.
+     *  The vector only grows, so that it can be used again without allocations: the first rowCount of it are the rows.
+     *
+     *  @return whether there are key indices after these
+     */
+    bool GetRows( UInt32 firstIndex, UInt32 indexCount, bool includeRemoved, TDRNDataGridRowVector& rows, UInt32& rowCount, UInt32& updateTick ) const;
+
+    /** The same for the keys given, from firstKey on, until maxRowCount rows are copied or no key is left. Gives back the first key not looked at */
+    UInt32 GetRowsOfKeys( const GUCEF::vector< CORE::CVariant >& keys, UInt32 firstKey, UInt32 maxRowCount, bool includeRemoved, TDRNDataGridRowVector& rows, UInt32& rowCount, UInt32& updateTick ) const;
 
     UInt32 GetRevision( UInt32 index ) const;
 
@@ -269,6 +295,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
         UInt32 sentSeq;                 /**< the delta that carried it */
         UInt32 ackedChange;             /**< the newest change the subscriber is known to have */
         bool defined;                   /**< KEY_DEFINE was sent */
+        bool isDue;                     /**< belongs to the update being sent: it did not fit yet or its delta was lost */
 
         CKeyState( void );
     };
@@ -282,6 +309,10 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
         UInt32 lastReliableSeq;
         bool hasUnacked;
         UInt64 unackedSince;
+        UInt32 nextReliableKey;         /**< where the next pass starts, so that every key gets its turn under a budget */
+        UInt32 nextUnreliableKey;
+        bool unreliableFirst;           /**< the reliable keys did not all fit in the last pass */
+        CDRNByteTokens tokens;
         GUCEF::vector< CKeyState > keys;
 
         CSubscriber( void );
@@ -316,9 +347,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     void EnsureSlotCount( UInt32 count );
     CSubscriber* FindSubscriber( UInt32 peerId ) const;
     void SendSnapshot( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessionTime );
-    bool SendDeltas( CSubscriber& subscriber, UInt64 nodeNow, UInt64 sessionTime );
+    bool SendDeltas( CSubscriber& subscriber, bool isNewUpdate, UInt64 nodeNow, UInt64 sessionTime );
+    bool SendChangedKeys( CSubscriber& subscriber, const TDRNKeyIndexVector& indices, bool reliable, UInt32& nextKey, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget );
+    void SendAck( void );
     void SendKeyDefines( CSubscriber& subscriber, const TDRNKeyIndexVector& indices );
-    UInt32 SendDeltaMessages( CSubscriber& subscriber, const TDRNKeyIndexVector& indices, bool reliable, bool snapshot, UInt32 snapshotSeq, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget );
+    UInt32 SendDeltaMessages( CSubscriber& subscriber, const TDRNKeyIndexVector& indices, bool reliable, bool snapshot, UInt32 snapshotSeq, UInt32 first, UInt64 nodeNow, UInt64 sessionTime, UInt32& budget );
     void SendBoundary( UInt32 peerId, UInt32 opcode, UInt32 seq );
     UInt64 GetResendTimeout( UInt32 peerId ) const;
     void OnAck( CSubscriber& subscriber, UInt32 ackSeq, UInt32 ackBits, UInt64 nodeNow );
@@ -331,6 +364,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     void OnVoteStart( CDRNWireReader& reader );
     void OnVoteCast( UInt32 fromPeerId, CDRNWireReader& reader );
     void OnVoteEnd( CDRNWireReader& reader );
+    /** A row as the application sees it; false for a key that was never written, or removed and not asked for. The caller holds the lock and gives a known index */
+    bool CopyRow( UInt32 index, bool includeRemoved, CDRNDataGridRow& row ) const;
+
     bool ApplyWrite( UInt32 index, const CORE::CVariant& value, bool remove, UInt32 writerPeerId );
     bool Propose( const CORE::CVariant& key, const CORE::CVariant& value, bool remove );
     void SendProposeResult( UInt32 proposerPeerId, UInt32 proposalId, bool accepted, UInt32 voteOutcome, const CORE::CString& reason );
@@ -363,6 +399,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNDataGrid : public CDRNDataItem
     // receiving
     CDRNSequenceWindow m_ackWindow;
     bool m_ackDue;
+    UInt32 m_deltasSinceAck;
     UInt32 m_startSeq;
     UInt32 m_highestSeqSeen;
     bool m_anySeqSeen;

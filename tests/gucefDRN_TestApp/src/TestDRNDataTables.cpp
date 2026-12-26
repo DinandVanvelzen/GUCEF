@@ -1229,6 +1229,88 @@ PerformDRNDataTableTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Tables: The rows of a grid are copied in parts and by key, also while keys come and go and texts change on another thread" )
+    try
+    {
+        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "dt-rows", "mem" );
+        REQUIRE_TRUE( group.Start( 1 ) );
+        DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( TypedGrid( "rows", DRN::DRN_AUTHORITY_OWNER, CORE::DATATABLE_TYPE_UINT32, CORE::DATATABLE_TYPE_UTF8 ) );
+        REQUIRE_TRUE( GUCEF_NULL != grid );
+        DRN::TDRNDataGridRowVector rows;
+        UInt32 rowCount = 1;
+        UInt32 tick = 0;
+        ASSERT_TRUE( !grid->GetRows( 0, 10, true, rows, rowCount, tick ) && 0 == rowCount && 0 == grid->GetKeyIndexCount() );
+
+        // the grid grows below the scans, every third key is removed again
+        DRN::CDRNDataGridTableSettings chunked = TypedTable( CORE::DATATABLE_TYPE_UINT32, CORE::DATATABLE_TYPE_UTF8 );
+        chunked.scanChunkKeyCount = 7;
+        DRN::CDRNDataGridTable table( group[ 0 ], *grid );
+        DRN::CDRNDataGridTable chunkedTable( group[ 0 ], *grid, chunked );
+        CTableScanThread scanner( false );
+        scanner.AddTable( &table );
+        scanner.AddTable( &chunkedTable );
+        REQUIRE_TRUE( scanner.Start() );
+        const UInt32 keyCount = 3000;
+        for ( UInt32 k=0; k<keyCount; ++k )
+        {
+            const CORE::CString text = "a text that is too long to be kept in the variant itself, of key " + CORE::ToString( k );
+            ASSERT_TRUE( grid->SetValue( CORE::CVariant( k ), CORE::CVariant( text ) ) );
+            if ( 2 == k % 3 )
+                ASSERT_TRUE( grid->RemoveKey( CORE::CVariant( k ) ) );
+            if ( k >= 100 )
+                ASSERT_TRUE( grid->SetValue( CORE::CVariant( (UInt32) 0 ), CORE::CVariant( text ) ) );
+        }
+        for ( UInt32 i=0; i<5000 && scanner.scans.Load() < 4; ++i )
+            MT::ThreadDelay( 1 );
+        scanner.Stop();
+        ASSERT_TRUE( 0 == scanner.failures.Load() && scanner.scans.Load() >= 4 );
+
+        // in parts of 1000 indices: every key once, in order, the removed ones when asked for
+        ASSERT_TRUE( keyCount == grid->GetKeyIndexCount() );
+        for ( UInt32 round=0; round<2; ++round )
+        {
+            const bool includeRemoved = 1 == round;
+            UInt32 total = 0;
+            UInt32 next = 0;
+            bool more = true;
+            for ( UInt32 index=0; more; index+=1000 )
+            {
+                more = grid->GetRows( index, 1000, includeRemoved, rows, rowCount, tick );
+                ASSERT_TRUE( more == ( index + 1000 < keyCount ) && rowCount <= rows.size() );
+                for ( UInt32 i=0; i<rowCount; ++i )
+                {
+                    if ( !includeRemoved && 2 == next % 3 )
+                        ++next;
+                    ASSERT_TRUE( next == rows[ i ].GetKey().AsUInt32() && rows[ i ].HasValue() == ( 2 != next % 3 ) && rows[ i ].GetRevision() > 0 );
+                    ASSERT_TRUE( 1 == rows[ i ].GetLastWriter() );
+                    if ( rows[ i ].HasValue() && next > 0 )
+                        ASSERT_TRUE( rows[ i ].GetValue().AsString().EndsWith( " of key " + CORE::ToString( next ) ) );
+                    ++next;
+                }
+                total += rowCount;
+            }
+            ASSERT_TRUE( ( includeRemoved ? keyCount : keyCount / 3 * 2 ) == total );
+        }
+        ASSERT_TRUE( !grid->GetRows( GUCEF_UINT32MAX, GUCEF_UINT32MAX, true, rows, rowCount, tick ) && 0 == rowCount );
+        ASSERT_TRUE( !grid->GetRows( 2998, GUCEF_UINT32MAX, true, rows, rowCount, tick ) && 2 == rowCount );
+
+        // by key: one that is not there and a removed one are passed over, and the rest is for the next call
+        TRow keys;
+        keys.push_back( CORE::CVariant( (UInt32) 7 ) );
+        keys.push_back( CORE::CVariant( keyCount + 5 ) );
+        keys.push_back( CORE::CVariant( (UInt32) 2 ) );
+        keys.push_back( CORE::CVariant( (UInt32) 4 ) );
+        keys.push_back( CORE::CVariant( (UInt32) 9 ) );
+        ASSERT_TRUE( 4 == grid->GetRowsOfKeys( keys, 0, 2, false, rows, rowCount, tick ) && 2 == rowCount );
+        ASSERT_TRUE( 7 == rows[ 0 ].GetKey().AsUInt32() && 4 == rows[ 1 ].GetKey().AsUInt32() );
+        ASSERT_TRUE( 5 == grid->GetRowsOfKeys( keys, 4, 2, false, rows, rowCount, tick ) && 1 == rowCount && 9 == rows[ 0 ].GetKey().AsUInt32() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Database: the drn backend is registered, finds the session by name, lists, opens, creates and drops grid tables" )
     try
     {

@@ -38,7 +38,9 @@
 
 /**
  *  How a CDRNLossyChannel mistreats the packets it sends.
- *  Endpoint parameters: loss, dup, reorder (0..1), delay, jitter (ms), and to play a cheater:
+ *  Endpoint parameters: loss, dup, reorder (0..1), delay, jitter (ms),
+ *  rate (bytes per second: a path of that capacity, a packet waits for the ones before it) and queue (the bytes that
+ *  may wait for it, a packet on top of them is dropped; 0 = no limit), and to play a cheater:
  *  warp (the sendTime of every packet multiplied, a clock running at that speed), holdAfter and holdFor (ms: a lag
  *  switch that holds every packet from holdAfter after connecting for holdFor and then lets them go at once),
  *  tamper (0..1: share of protected packets with a byte of the tag changed), downgrade (1: HELLO offers only its
@@ -56,6 +58,8 @@ class CDRNLossySettings
     GUCEF::Float64 reorderRate;         /**< share of packets held back for up to 20 ms extra */
     GUCEF::UInt32 delayMs;
     GUCEF::UInt32 jitterMs;
+    GUCEF::UInt32 bytesPerSecond;       /**< 0 = no limit */
+    GUCEF::UInt32 queueBytes;
     GUCEF::Float64 clockRate;
     GUCEF::UInt32 holdAfterMs;
     GUCEF::UInt32 holdForMs;
@@ -105,6 +109,10 @@ class CDRNLossyChannel : public GUCEF::DRN::CIDRNChannel
     virtual GUCEF::CORE::PulseGeneratorPtr GetPulseGenerator( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
     GUCEF::UInt32 GetDroppedCount( void ) const;
+
+    /** Of the dropped ones, those that found the queue of the path full */
+    GUCEF::UInt32 GetQueueDroppedCount( void ) const;
+
     GUCEF::UInt32 GetDuplicatedCount( void ) const;
     GUCEF::UInt32 GetTamperedCount( void ) const;
     GUCEF::UInt32 GetMaxSentPacketSize( void ) const;
@@ -148,6 +156,8 @@ class CDRNLossyChannel : public GUCEF::DRN::CIDRNChannel
     GUCEF::CORE::PulseGeneratorPtr m_pulseGenerator;
     GUCEF::vector< CDelayedPacket > m_delayed;
     GUCEF::UInt32 m_dropped;
+    GUCEF::UInt32 m_queueDropped;
+    GUCEF::UInt64 m_pathFreeTime;       /**< when the path has sent everything that waits for it */
     GUCEF::UInt32 m_duplicated;
     GUCEF::UInt64 m_holdStart;
     GUCEF::UInt64 m_holdEnd;

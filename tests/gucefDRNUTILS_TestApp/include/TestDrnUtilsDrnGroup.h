@@ -116,11 +116,12 @@ class CDrnUtilsGroup
     GUCEF::vector< DRN::CDRNSession* > sessions;
     GUCEF::vector< DRN::CDRNEndpoint > endpoints;
     DRN::CDRNNodeSettings nodeSettings;
+    DRN::CDRNSessionSettings hostSettings;      /**< of the first member, the name is set by Start() */
     CORE::CString name;
     DRN::CDRNSession* registered;
 
     explicit CDrnUtilsGroup( const CORE::CString& sessionName )
-        : nodes(), sessions(), endpoints(), nodeSettings(), name( sessionName ), registered( GUCEF_NULL )
+        : nodes(), sessions(), endpoints(), nodeSettings(), hostSettings(), name( sessionName ), registered( GUCEF_NULL )
     {
         nodeSettings.echoIntervalMs = 50;
         nodeSettings.pulseIntervalMs = 1;
@@ -149,9 +150,8 @@ class CDrnUtilsGroup
     {
         if ( !AddNode() )
             return false;
-        DRN::CDRNSessionSettings settings;
-        settings.sessionName = name;
-        if ( !sessions[ 0 ]->Host( settings ) )
+        hostSettings.sessionName = name;
+        if ( !sessions[ 0 ]->Host( hostSettings ) )
             return false;
         for ( UInt32 i=1; i<members; ++i )
         {

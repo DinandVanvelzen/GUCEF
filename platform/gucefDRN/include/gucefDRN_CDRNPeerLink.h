@@ -100,6 +100,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkSettings
     UInt32 echoIntervalMs;              /**< an ECHO goes out when nothing else was sent for this long */
     UInt32 latencyUpdateIntervalMs;     /**< interval of LatencyUpdateEvent */
     UInt32 ackDelayMs;                  /**< datagram channels: longest wait before an ack-only packet */
+    UInt32 ackEveryPackets;             /**< datagram channels: packets after which one goes out at once, 0 = only after ackDelayMs */
+    UInt32 minRetransmitTimeoutMs;      /**< datagram channels: shortest time without an acknowledgement before a reliable message goes again */
     UInt32 closeGraceMs;                /**< time for the last packets (CLOSE, REFUSE) to leave before the channel closes */
     UInt32 firstSequence;               /**< sequence of the first packet, never 0 */
     UInt32 linkId;                      /**< id the accepting node gives the link, sent in WELCOME */

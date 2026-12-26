@@ -64,10 +64,14 @@ CDRNSessionSettings::CDRNSessionSettings( void )
     , maxMembers( 0 )
     , advertisedEndpoints()
     , joinTimeoutMs( 10000 )
+    , directLinkRetryMs( 1000 )
+    , directLinkRetryMaxMs( 30000 )
     , maxBytesPerTickPerLink( 0 )
+    , maxBytesPerSecondPerLink( 0 )
     , publishLatency( false )
     , latencyPublishIntervalMs( 1000 )
     , securityPolicy()
+    , lockstep()
 {GUCEF_TRACE;
 
 }
@@ -81,10 +85,14 @@ CDRNSessionSettings::CDRNSessionSettings( const CDRNSessionSettings& src )
     , maxMembers( src.maxMembers )
     , advertisedEndpoints( src.advertisedEndpoints )
     , joinTimeoutMs( src.joinTimeoutMs )
+    , directLinkRetryMs( src.directLinkRetryMs )
+    , directLinkRetryMaxMs( src.directLinkRetryMaxMs )
     , maxBytesPerTickPerLink( src.maxBytesPerTickPerLink )
+    , maxBytesPerSecondPerLink( src.maxBytesPerSecondPerLink )
     , publishLatency( src.publishLatency )
     , latencyPublishIntervalMs( src.latencyPublishIntervalMs )
     , securityPolicy( src.securityPolicy )
+    , lockstep( src.lockstep )
 {GUCEF_TRACE;
 
 }
@@ -110,10 +118,14 @@ CDRNSessionSettings::operator=( const CDRNSessionSettings& src )
         maxMembers = src.maxMembers;
         advertisedEndpoints = src.advertisedEndpoints;
         joinTimeoutMs = src.joinTimeoutMs;
+        directLinkRetryMs = src.directLinkRetryMs;
+        directLinkRetryMaxMs = src.directLinkRetryMaxMs;
         maxBytesPerTickPerLink = src.maxBytesPerTickPerLink;
+        maxBytesPerSecondPerLink = src.maxBytesPerSecondPerLink;
         publishLatency = src.publishLatency;
         latencyPublishIntervalMs = src.latencyPublishIntervalMs;
         securityPolicy = src.securityPolicy;
+        lockstep = src.lockstep;
     }
     return *this;
 }
@@ -152,13 +164,18 @@ CDRNSessionSettings::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = cfg.SetAttribute( "topology", TopologyToString( topology ) ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "maxMembers", maxMembers ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "joinTimeoutMs", joinTimeoutMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "directLinkRetryMs", directLinkRetryMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "directLinkRetryMaxMs", directLinkRetryMaxMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "maxBytesPerTickPerLink", maxBytesPerTickPerLink ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "maxBytesPerSecondPerLink", maxBytesPerSecondPerLink ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "publishLatency", publishLatency ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "latencyPublishIntervalMs", latencyPublishIntervalMs ) && totalSuccess;
     CORE::CDataNode* endpointsNode = cfg.FindOrAddChild( "AdvertisedEndpoints" );
     totalSuccess = GUCEF_NULL != endpointsNode && advertisedEndpoints.SaveConfig( *endpointsNode ) && totalSuccess;
     CORE::CDataNode* policyNode = cfg.FindOrAddChild( "SecurityPolicy" );
     totalSuccess = GUCEF_NULL != policyNode && securityPolicy.SaveConfig( *policyNode ) && totalSuccess;
+    CORE::CDataNode* lockstepNode = cfg.FindOrAddChild( "Lockstep" );
+    totalSuccess = GUCEF_NULL != lockstepNode && lockstep.SaveConfig( *lockstepNode ) && totalSuccess;
     return totalSuccess;
 }
 
@@ -172,7 +189,10 @@ CDRNSessionSettings::LoadConfig( const CORE::CDataNode& cfg )
     topology = StringToTopology( cfg.GetAttributeValueOrChildValueByName( "topology" ).AsString( TopologyToString( topology ), true ), topology );
     maxMembers = cfg.GetAttributeValueOrChildValueByName( "maxMembers" ).AsUInt32( maxMembers, true );
     joinTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "joinTimeoutMs" ).AsUInt32( joinTimeoutMs, true );
+    directLinkRetryMs = cfg.GetAttributeValueOrChildValueByName( "directLinkRetryMs" ).AsUInt32( directLinkRetryMs, true );
+    directLinkRetryMaxMs = cfg.GetAttributeValueOrChildValueByName( "directLinkRetryMaxMs" ).AsUInt32( directLinkRetryMaxMs, true );
     maxBytesPerTickPerLink = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerTickPerLink" ).AsUInt32( maxBytesPerTickPerLink, true );
+    maxBytesPerSecondPerLink = cfg.GetAttributeValueOrChildValueByName( "maxBytesPerSecondPerLink" ).AsUInt32( maxBytesPerSecondPerLink, true );
     publishLatency = cfg.GetAttributeValueOrChildValueByName( "publishLatency" ).AsBool( publishLatency, true );
     latencyPublishIntervalMs = cfg.GetAttributeValueOrChildValueByName( "latencyPublishIntervalMs" ).AsUInt32( latencyPublishIntervalMs, true );
     const CORE::CDataNode* endpointsNode = cfg.FindChild( "AdvertisedEndpoints" );
@@ -181,7 +201,8 @@ CDRNSessionSettings::LoadConfig( const CORE::CDataNode& cfg )
     const CORE::CDataNode* policyNode = cfg.FindChild( "SecurityPolicy" );
     if ( GUCEF_NULL != policyNode )
         securityPolicy.LoadConfig( *policyNode );
-    return true;
+    const CORE::CDataNode* lockstepNode = cfg.FindChild( "Lockstep" );
+    return GUCEF_NULL == lockstepNode || lockstep.LoadConfig( *lockstepNode );
 }
 
 /*-------------------------------------------------------------------------*/

@@ -49,7 +49,10 @@ namespace DRN {
 /** Upper bound of the size of the FRAGMENT header in front of the bytes of a fragment */
 static const UInt32 FragmentHeaderMaxSize = 5 + 5 + 5 + 5 + 5 + 1 + 5;
 
-static const UInt32 SentRingSize = DRN_RECEIVE_WINDOW_SIZE;
+static const UInt32 InitialSentRingSize = 256;
+
+/** Room for the windows of both reliable lanes in a packet per message, and as much for what goes between and again */
+static const UInt32 MaxSentRingSize = 4 * DRN_RELIABLE_LANE_WINDOW;
 static const UInt32 HeldRingSize = DRN_RELIABLE_LANE_WINDOW;
 static const UInt32 InitialPendingRingSize = 256;
 
@@ -326,6 +329,7 @@ CDRNLinkReliability::CDRNLinkReliability( void )
     , m_pendingNext( 0 )
     , m_releaseNext( 0 )
     , m_needsSendCount( 0 )
+    , m_timeoutCount( 0 )
     , m_sent()
     , m_packetIds()
     , m_datagram()
@@ -336,6 +340,9 @@ CDRNLinkReliability::CDRNLinkReliability( void )
     , m_highestReceivedLocalTime( 0 )
     , m_ackOwed( false )
     , m_ackOwedSince( 0 )
+    , m_packetsSinceAck( 0 )
+    , m_gapUnacked( false )
+    , m_lastGapAckTime( 0 )
     , m_lane2Any( false )
     , m_lane2Newest( 0 )
     , m_lane0Expected( 0 )
@@ -418,9 +425,10 @@ CDRNLinkReliability::Reset( bool transportIsReliable, UInt32 maxPacketSize, UInt
     m_laneFloorId[ 0 ] = 0;
     m_laneFloorId[ 1 ] = 0;
     m_needsSendCount = 0;
+    m_timeoutCount = 0;
 
     m_sent.clear();
-    m_sent.resize( SentRingSize );
+    m_sent.resize( InitialSentRingSize );
     m_packetIds.clear();
 
     m_receiveWindow.Reset();
@@ -428,6 +436,9 @@ CDRNLinkReliability::Reset( bool transportIsReliable, UInt32 maxPacketSize, UInt
     m_highestReceivedLocalTime = 0;
     m_ackOwed = false;
     m_ackOwedSince = 0;
+    m_packetsSinceAck = 0;
+    m_gapUnacked = false;
+    m_lastGapAckTime = 0;
     m_lane2Any = false;
     m_lane2Newest = 0;
     m_lane0Expected = 0;
@@ -597,6 +608,46 @@ CDRNLinkReliability::GrowPending( void )
         to.encoded.Swap( from.encoded );
     }
     m_pending.swap( grown );
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNLinkReliability::IsAwaitingAck( const CSentPacket& record ) const
+{GUCEF_TRACE;
+    if ( !record.valid || record.acked || record.lossHandled )
+        return false;
+    for ( UInt32 i=0; i<record.pendingIds.size(); ++i )
+    {
+        UInt32 id = record.pendingIds[ i ];
+        if ( (UInt32) ( id - m_pendingHead ) < (UInt32) ( m_pendingNext - m_pendingHead ) && !m_pending[ id & ( m_pending.size() - 1 ) ].acked )
+            return true;
+    }
+    return false;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNLinkReliability::GrowSent( void )
+{GUCEF_TRACE;
+
+    UInt32 oldSize = (UInt32) m_sent.size();
+    TSentVector grown( oldSize * 2 );
+    for ( UInt32 i=0; i<oldSize; ++i )
+    {
+        CSentPacket& from = m_sent[ i ];
+        if ( !from.valid )
+            continue;
+        CSentPacket& to = grown[ from.sequence & ( oldSize * 2 - 1 ) ];
+        to.sequence = from.sequence;
+        to.valid = true;
+        to.acked = from.acked;
+        to.lossHandled = from.lossHandled;
+        to.sendTime = from.sendTime;
+        to.pendingIds.swap( from.pendingIds );
+    }
+    m_sent.swap( grown );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -842,6 +893,22 @@ CDRNLinkReliability::GetAckOwedSince( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+bool
+CDRNLinkReliability::IsAckDue( UInt64 now, UInt64 ackDelay, UInt32 ackEveryPackets ) const
+{GUCEF_TRACE;
+    if ( m_transportIsReliable )
+        return false;
+    if ( m_gapUnacked && now - m_lastGapAckTime >= GapAckInterval )
+        return true;
+    if ( !m_ackOwed )
+        return false;
+    if ( 0 != ackEveryPackets && m_packetsSinceAck >= ackEveryPackets )
+        return true;
+    return now - m_ackOwedSince >= ackDelay;
+}
+
+/*-------------------------------------------------------------------------*/
+
 void
 CDRNLinkReliability::FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, UInt64 now, const UInt8*& packet, UInt32& packetSize, UInt8 packetKind )
 {GUCEF_TRACE;
@@ -892,13 +959,22 @@ CDRNLinkReliability::FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, UIn
         return;
     }
 
-    CSentPacket& record = m_sent[ header.sequence & ( SentRingSize - 1 ) ];
-    record.sequence = header.sequence;
-    record.valid = true;
-    record.acked = false;
-    record.lossHandled = false;
-    record.sendTime = now;
-    record.pendingIds.swap( m_packetIds );
+    // a record that is still awaited makes way for nothing: its messages would go again although they arrived
+    if ( !m_packetIds.empty() )
+    {
+        while ( m_sent.size() < MaxSentRingSize && IsAwaitingAck( m_sent[ header.sequence & ( m_sent.size() - 1 ) ] ) )
+            GrowSent();
+    }
+    CSentPacket& record = m_sent[ header.sequence & ( m_sent.size() - 1 ) ];
+    if ( !m_packetIds.empty() || !IsAwaitingAck( record ) )
+    {
+        record.sequence = header.sequence;
+        record.valid = true;
+        record.acked = false;
+        record.lossHandled = false;
+        record.sendTime = now;
+        record.pendingIds.swap( m_packetIds );
+    }
     m_packetIds.clear();
 
     ++m_nextSequence;
@@ -906,6 +982,12 @@ CDRNLinkReliability::FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, UIn
         m_nextSequence = 1;     // 0 means "none" as an ack sequence
 
     m_ackOwed = false;
+    m_packetsSinceAck = 0;
+    if ( m_gapUnacked )
+    {
+        m_gapUnacked = false;
+        m_lastGapAckTime = now;
+    }
     ++m_stats.packetsSent;
     m_stats.bytesSent += packetSize;
 }
@@ -1049,24 +1131,35 @@ CDRNLinkReliability::BuildPacket( UInt64 now, bool force, const UInt8*& packet, 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNLinkReliability::CheckRetransmits( UInt64 now, UInt64 rto )
+CDRNLinkReliability::CheckRetransmits( UInt64 now, UInt64 rto, UInt64 maxRto )
 {GUCEF_TRACE;
     if ( m_transportIsReliable || m_pendingHead == m_pendingNext )
         return;
 
+    for ( UInt32 i=0; i<m_timeoutCount && rto<maxRto; ++i )
+    {
+        rto *= 2;
+        if ( rto > maxRto )
+            rto = maxRto;
+    }
+
     // only the messages within their lane window were ever sent
+    bool timedOut = false;
     UInt32 mask = (UInt32) m_pending.size() - 1;
     for ( UInt32 id = m_pendingHead; id != m_releaseNext; ++id )
     {
         CPendingMessage& entry = m_pending[ id & mask ];
         if ( entry.inUse && !entry.acked && !entry.needsSend && entry.sendCount > 0 && now - entry.lastSendTime >= rto )
         {
+            timedOut = true;
             entry.needsSend = true;
             ++m_needsSendCount;
             if ( DRN_PACKETKIND_MAC == entry.packetKind )
                 ++m_needsSendMacCount;
         }
     }
+    if ( timedOut )
+        ++m_timeoutCount;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1143,10 +1236,11 @@ CDRNLinkReliability::MarkForResend( UInt32 id )
 void
 CDRNLinkReliability::AckSentPacket( UInt32 sequence )
 {GUCEF_TRACE;
-    CSentPacket& record = m_sent[ sequence & ( SentRingSize - 1 ) ];
+    CSentPacket& record = m_sent[ sequence & ( m_sent.size() - 1 ) ];
     if ( !record.valid || record.sequence != sequence || record.acked )
         return;
     record.acked = true;
+    m_timeoutCount = 0;
     ++m_stats.packetsAcked;
     for ( UInt32 i=0; i<record.pendingIds.size(); ++i )
         AckPending( record.pendingIds[ i ] );
@@ -1177,7 +1271,7 @@ CDRNLinkReliability::ProcessAcks( const CDRNPacketHeader& header, UInt64 now, UI
         if ( 0 != ( header.ackBits & ( 1u << n ) ) )
             continue;
         UInt32 sequence = header.ackSequence - 1 - n;
-        CSentPacket& record = m_sent[ sequence & ( SentRingSize - 1 ) ];
+        CSentPacket& record = m_sent[ sequence & ( m_sent.size() - 1 ) ];
         if ( !record.valid || record.sequence != sequence || record.acked || record.lossHandled )
             continue;
         if ( now - record.sendTime < lossDelay )
@@ -1435,6 +1529,8 @@ CDRNLinkReliability::ProcessPacket( const UInt8* data            ,
         m_highestReceivedLocalTime = now;
         lostBefore = gap;
         m_stats.packetsLost += gap;
+        if ( gap > 0 )
+            m_gapUnacked = true;
     }
     ++m_stats.packetsReceived;
     m_stats.bytesReceived += size;
@@ -1509,6 +1605,8 @@ CDRNLinkReliability::ProcessPacket( const UInt8* data            ,
             break;
         }
     }
+    if ( m_ackOwed )
+        ++m_packetsSinceAck;
     return PACKET_ACCEPTED;
 }
 

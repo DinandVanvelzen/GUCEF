@@ -64,6 +64,11 @@
 #define GUCEF_WEB_CWEBGLOBAL_H
 #endif /* GUCEF_WEB_CWEBGLOBAL_H ? */
 
+#ifndef GUCEF_DRN_CDRNLOCKSTEP_H
+#include "gucefDRN_CDRNLockstep.h"
+#define GUCEF_DRN_CDRNLOCKSTEP_H
+#endif /* GUCEF_DRN_CDRNLOCKSTEP_H ? */
+
 #ifndef GUCEF_DRN_CDRNTCPCHANNEL_H
 #include "gucefDRN_CDRNTcpChannel.h"
 #define GUCEF_DRN_CDRNTCPCHANNEL_H
@@ -255,6 +260,7 @@ CDRNGlobal::Initialize( void )
     CDRNBulkTransfer::RegisterEvents();
     CDRNBulkTransferManager::RegisterEvents();
     CDRNResourceTransfer::RegisterEvents();
+    CDRNLockstep::RegisterEvents();
 
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CDRNHashTaskConsumer::TaskType, &g_hashTaskConsumerFactory );
     CORE::CCoreGlobal::Instance()->GetTaskManager().RegisterTaskConsumerFactory( CDRNResourceIoTaskConsumer::TaskType, &g_resourceIoTaskConsumerFactory );

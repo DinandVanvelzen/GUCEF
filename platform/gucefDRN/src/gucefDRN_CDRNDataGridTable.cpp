@@ -97,50 +97,8 @@ static const UInt32 RemovedColumn = 5;
 static const UInt32 InterestAll = 1;
 static const UInt32 InterestRows = 2;
 
-/** A run of this many unused key indices ends a scan of the grid */
-static const UInt32 ScanGapKeyCount = 4096;
-
 /** How often the pending writes are checked for their timeout */
 static const UInt32 WriteTimerIntervalMs = 100;
-
-/*-------------------------------------------------------------------------*/
-
-/** A key, a value and the bookkeeping of a key, copied from the grid while its lock is held */
-class CRowCopy
-{
-    public:
-
-    CORE::CVariant key;
-    CORE::CVariant value;
-    bool hasValue;
-    UInt32 revision;
-    UInt32 writer;
-    UInt64 sendTime;
-
-    CRowCopy( void ) : key(), value(), hasValue( false ), revision( 0 ), writer( 0 ), sendTime( 0 ) {}
-};
-
-typedef GUCEF::vector< CRowCopy >   TRowCopyVector;
-
-/*-------------------------------------------------------------------------*/
-
-/** Copies the key at the index with its value and bookkeeping; false for an index that has no key or a key that was never written */
-static bool
-CopyRow( const CDRNDataGrid& grid, UInt32 index, bool includeRemoved, CRowCopy& row )
-{
-    row.key = grid.GetKeyByIndex( index );
-    if ( !row.key.IsInitialized() )
-        return false;
-    row.revision = grid.GetRevision( index );
-    if ( 0 == row.revision )
-        return false;
-    row.hasValue = grid.GetValueByIndex( index, row.value );
-    if ( !row.hasValue && !includeRemoved )
-        return false;
-    row.writer = grid.GetLastWriter( index );
-    row.sendTime = grid.GetLastChangeSendTime( index );
-    return true;
-}
 
 /*-------------------------------------------------------------------------*/
 
@@ -634,7 +592,6 @@ CDRNDataGridTable::TakeSnapshot( const CORE::CDataTableQuery& query, CORE::CMemo
         return Fail( CORE::DATATABLE_STATUS_INVALID_ARGUMENT, "The copy of the grid cannot be stored: " + copy->GetLastErrorMessage() );
 
     CORE::CDataTableBatchBuilder builder( m_scanSchema, *m_pool );
-    MT::CMutex& nodeLock = session->GetNode().GetLock();
     const UInt32 chunkSize = 0 == m_settings.scanChunkKeyCount ? GUCEF_UINT32MAX : m_settings.scanChunkKeyCount;
     UInt64 mismatchedValues = 0;
     UInt64 mismatchedKeys = 0;
@@ -642,63 +599,36 @@ CDRNDataGridTable::TakeSnapshot( const CORE::CDataTableQuery& query, CORE::CMemo
     UInt32 lastTick = 0;
     bool haveTick = false;
     CORE::TDataTableStatus status = CORE::DATATABLE_STATUS_OK;
-    TRowCopyVector rows;
-    UInt32 index = 0;
-    UInt32 emptyRun = 0;
-    UInt32 lookupPosition = 0;
+    TDRNDataGridRowVector rows;
+    if ( !lookup )
+    {
+        // made without the lock
+        const UInt32 indexCount = grid->GetKeyIndexCount();
+        rows.resize( indexCount < chunkSize ? indexCount : chunkSize );
+    }
+    UInt32 position = 0;
     bool more = true;
     while ( more && CORE::DATATABLE_STATUS_OK == status )
     {
-        // the lock is held while the keys of one chunk are copied, and not longer
+        // the grid holds the lock while it copies the keys of one chunk, and not longer
         UInt32 copied = 0;
+        UInt32 tick = 0;
+        if ( lookup )
         {
-            MT::CScopeMutex lock( nodeLock );
-            const UInt32 tick = grid->GetUpdateTick();
-            if ( !haveTick )
-            {
-                firstTick = tick;
-                haveTick = true;
-            }
-            lastTick = tick;
-
-            if ( lookup )
-            {
-                for ( ; lookupPosition < (UInt32) lookupKeys.size() && copied < chunkSize; ++lookupPosition )
-                {
-                    const UInt32 keyIndex = grid->GetKeyIndex( lookupKeys[ lookupPosition ] );
-                    if ( CDRNDataGrid::InvalidKeyIndex == keyIndex )
-                        continue;
-                    if ( copied == (UInt32) rows.size() )
-                        rows.push_back( CRowCopy() );
-                    if ( CopyRow( *grid, keyIndex, m_settings.includeRemoved, rows[ copied ] ) )
-                        ++copied;
-                }
-                more = lookupPosition < (UInt32) lookupKeys.size();
-            }
-            else
-            {
-                UInt32 visited = 0;
-                while ( visited < chunkSize && emptyRun < ScanGapKeyCount && GUCEF_UINT32MAX != index )
-                {
-                    if ( copied == (UInt32) rows.size() )
-                        rows.push_back( CRowCopy() );
-                    CRowCopy& row = rows[ copied ];
-                    if ( CopyRow( *grid, index, m_settings.includeRemoved, row ) )
-                    {
-                        ++copied;
-                        emptyRun = 0;
-                    }
-                    else
-                    if ( row.key.IsInitialized() )
-                        emptyRun = 0;           // a key that was never written or was removed is not a gap
-                    else
-                        ++emptyRun;
-                    ++visited;
-                    ++index;
-                }
-                more = emptyRun < ScanGapKeyCount && GUCEF_UINT32MAX != index;
-            }
+            position = grid->GetRowsOfKeys( lookupKeys, position, chunkSize, m_settings.includeRemoved, rows, copied, tick );
+            more = position < (UInt32) lookupKeys.size();
         }
+        else
+        {
+            more = grid->GetRows( position, chunkSize, m_settings.includeRemoved, rows, copied, tick );
+            position += chunkSize;
+        }
+        if ( !haveTick )
+        {
+            firstTick = tick;
+            haveTick = true;
+        }
+        lastTick = tick;
 
         // the game thread gets its turn before the next chunk is taken
         if ( more )
@@ -707,14 +637,14 @@ CDRNDataGridTable::TakeSnapshot( const CORE::CDataTableQuery& query, CORE::CMemo
         // the rows become columns without the lock
         for ( UInt32 r=0; r<copied; ++r )
         {
-            const CRowCopy& row = rows[ r ];
-            if ( !AppendRow( builder, row.key, row.hasValue, row.value, mismatchedValues, mismatchedKeys ) )
+            const CDRNDataGridRow& row = rows[ r ];
+            if ( !AppendRow( builder, row.GetKey(), row.HasValue(), row.GetValue(), mismatchedValues, mismatchedKeys ) )
                 continue;
-            builder.GetColumn( RevisionColumn ).AppendUInt64( row.revision );
-            builder.GetColumn( LastWriterColumn ).AppendUInt64( row.writer );
-            builder.GetColumn( LastChangeColumn ).AppendUInt64( row.sendTime );
+            builder.GetColumn( RevisionColumn ).AppendUInt64( row.GetRevision() );
+            builder.GetColumn( LastWriterColumn ).AppendUInt64( row.GetLastWriter() );
+            builder.GetColumn( LastChangeColumn ).AppendUInt64( row.GetLastChangeSendTime() );
             if ( m_settings.includeRemoved )
-                builder.GetColumn( RemovedColumn ).AppendBool( !row.hasValue );
+                builder.GetColumn( RemovedColumn ).AppendBool( !row.HasValue() );
         }
         status = FlushBatch( builder, *copy );
     }

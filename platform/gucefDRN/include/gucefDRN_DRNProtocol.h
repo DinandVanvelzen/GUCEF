@@ -62,7 +62,7 @@ static const UInt8 DRN_PROTOCOL_ID_MAC_1            = 0xD7;
 static const UInt8 DRN_PROTOCOL_ID_PUBLIC_PLAIN     = 0xD8;
 
 static const UInt8 DRN_PROTOCOL_VERSION_MAJOR       = 2;
-static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 4;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE) */
+static const UInt8 DRN_PROTOCOL_VERSION_MINOR       = 5;   /**< 1: the RPC message class (DRN_MSGCLASS_RPC); 2: resource transfers (DRN_MSGCLASS_RESOURCE); 3: namespace operations of the resource class (DRN_RES_NS_*); 4: opening an archive file as a folder (DRN_RES_NS_OPEN_ARCHIVE, DRN_RES_NS_CLOSE_ARCHIVE); 5: lockstep sessions (DRN_MSGCLASS_LOCKSTEP, DRN_JOIN_FLAG_LOCKSTEP) */
 
 /** The first minor of protocol 2 whose nodes take DRN_MSGCLASS_RPC */
 static const UInt8 DRN_PROTOCOL_MINOR_RPC           = 1;
@@ -75,6 +75,9 @@ static const UInt8 DRN_PROTOCOL_MINOR_NAMESPACE     = 3;
 
 /** The first minor of protocol 2 whose nodes take DRN_RES_NS_OPEN_ARCHIVE and DRN_RES_NS_CLOSE_ARCHIVE */
 static const UInt8 DRN_PROTOCOL_MINOR_OPEN_ARCHIVE  = 4;
+
+/** The first minor of protocol 2 whose nodes take DRN_MSGCLASS_LOCKSTEP */
+static const UInt8 DRN_PROTOCOL_MINOR_LOCKSTEP      = 5;
 
 /** Feature bits announced in HELLO, none are defined for protocol 2.0 */
 static const UInt32 DRN_FEATURE_NONE                = 0;
@@ -174,6 +177,7 @@ enum TDRNMessageClass
     DRN_MSGCLASS_APP        = 7,
     DRN_MSGCLASS_RPC        = 8,    /**< frames of the GUCEF RPC protocol (CDRNRpcSessionComponent), protocol 2.1 */
     DRN_MSGCLASS_RESOURCE   = 9,    /**< resource transfers (CDRNResourceSessionComponent), protocol 2.2 */
+    DRN_MSGCLASS_LOCKSTEP   = 10,   /**< who is part of a lockstep run (CDRNLockstep), protocol 2.5; the run itself goes over streams */
 
     DRN_MSGCLASS_COUNT
 };
@@ -196,13 +200,13 @@ enum TDRNLinkOpcode
 
 enum TDRNSessionOpcode
 {
-    DRN_SESSION_JOIN            = 1,    /**< { string session, varint peerId (0 = new member), varint flags, string nodeId, string endpoints } */
+    DRN_SESSION_JOIN            = 1,    /**< { string session, varint peerId (0 = new member), varint flags, string nodeId, string endpoints, bytes proof (only with a ticket for the member linked to, see DRN_JOIN_FLAG_MESH_PROOF) } */
     DRN_SESSION_JOINED          = 2,    /**< { varint result, string reason, varint peerId, varint flags, u8 topology, varint sequencerPeerId, varint sessionEpoch } */
     DRN_SESSION_LEAVE           = 3,    /**< { varint peerId, varint reason } */
-    DRN_SESSION_MEMBER_ADDED    = 4,    /**< { varint peerId, string nodeId, string endpoints } */
+    DRN_SESSION_MEMBER_ADDED    = 4,    /**< { varint peerId, string nodeId, string endpoints, bytes ticket (only when the member will prove itself with it) } */
     DRN_SESSION_MEMBER_REMOVED  = 5,    /**< { varint peerId, varint reason } */
     DRN_SESSION_MEMBER_LIST     = 6,    /**< { varint count, ( varint peerId, string nodeId, string endpoints )* } */
-    DRN_SESSION_CONNECT_TO      = 7     /**< { varint peerId, string endpoints } */
+    DRN_SESSION_CONNECT_TO      = 7     /**< { varint peerId, string endpoints, bytes ticket (only to a member that said DRN_JOIN_FLAG_MESH_PROOF) } */
 };
 
 /*-------------------------------------------------------------------------*/
@@ -263,6 +267,16 @@ enum TDRNAppOpcode
 /** Flags of an APP message */
 static const UInt8 DRN_APP_FLAG_FORWARD = 0x01;   /**< the receiving sequencer passes the message on to its addressee(s) */
 static const UInt8 DRN_APP_FLAG_TO_ALL  = 0x02;   /**< sent to all members, routed to this one member through the sequencer */
+
+/*-------------------------------------------------------------------------*/
+
+/** Lockstep messages (DRN_MSGCLASS_LOCKSTEP, lane 0, between a member and the sequencer) */
+enum TDRNLockstepOpcode
+{
+    DRN_LOCKSTEP_HELLO          = 1,    /**< member to sequencer: { varint version, varint turnItemId (the turn stream of the run), string contentId, string name, bytes rejoinToken } */
+    DRN_LOCKSTEP_WELCOME        = 2,    /**< sequencer to member: { varint turnItemId, varint memberId, bytes rejoinToken, settings } */
+    DRN_LOCKSTEP_REFUSED        = 3     /**< sequencer to member: { varint turnItemId, u8 code (TDRNLockstepRefusal), string text } */
+};
 
 /*-------------------------------------------------------------------------*/
 
@@ -463,6 +477,18 @@ enum TDRNJoinResult
 
 /** Flags of JOIN / JOINED */
 static const UInt32 DRN_JOIN_FLAG_MESH = 0x01;    /**< peer to peer: a member links to another member */
+static const UInt32 DRN_JOIN_FLAG_LOCKSTEP = 0x02; /**< JOINED of the host: the session is a lockstep session (CDRNSessionSettings::lockstep), protocol 2.5 */
+/**
+ *  JOIN of a new member to the host: it can prove its peer id to the members it links with. The host then gives both
+ *  members of such a pair the same random ticket, with CONNECT_TO and MEMBER_ADDED. The proof in the mesh JOIN is
+ *  HKDF-SHA256( salt = transcript hash of the link, key = ticket, info = "DRN mesh join" ): it holds for that link only
+ */
+static const UInt32 DRN_JOIN_FLAG_MESH_PROOF = 0x08;
+
+static const UInt32 DRN_MESH_TICKET_SIZE = 32;  /**< bytes of a ticket, and of a proof */
+
+/** Members are kept in tables with the peer id as index: a higher one is not accepted from anybody */
+static const UInt32 DRN_MAX_PEER_ID = 16 * 1024 * 1024;
 
 /** Reasons a member left */
 enum TDRNLeaveReason

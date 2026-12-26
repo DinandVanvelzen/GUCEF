@@ -430,13 +430,72 @@ PerformDRNWireTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Wire: A limit of bytes per second holds on average, lets whole messages through and does not save up more than its share" )
+    try
+    {
+        // 30000 bytes per second at ticks of 5 ms, always more to send than allowed, in messages of up to 1200 bytes
+        DRN::CDRNByteTokens tokens;
+        UInt64 now = 5000000;
+        UInt64 sent = 0;
+        UInt32 smallest = GUCEF_UINT32MAX;
+        for ( UInt32 tick=0; tick<2000; ++tick, now+=5000 )
+        {
+            UInt32 allowed = tokens.Refill( now, 30000, 1200 );
+            while ( allowed > 0 )
+            {
+                UInt32 message = allowed < 1200 ? allowed : 1200;
+                smallest = message < smallest ? message : smallest;
+                tokens.Take( message );
+                sent += message;
+                allowed -= message;
+                if ( allowed < 1200 )
+                    break;
+            }
+        }
+        // ten seconds, and what was saved up at the start: a tenth of a second
+        ASSERT_TRUE( sent >= 300000 && sent <= 300000 + 3000 + 1200 );
+        ASSERT_TRUE( 1200 == smallest );
+
+        // a pause saves up a tenth of a second, a slower sender what it needs for one of its intervals
+        now += 60000000;
+        ASSERT_TRUE( 3000 == tokens.Refill( now, 30000, 1200 ) );
+        ASSERT_TRUE( 6000 == DRN::CDRNByteTokens().Refill( now, 30000, 1200, 5 ) );
+
+        // something large that was not held back is paid off within a tenth of a second
+        tokens.Take( 1000000 );
+        ASSERT_TRUE( 0 == tokens.Refill( now + 99000, 30000, 1200 ) );
+        ASSERT_TRUE( 1200 == tokens.Refill( now + 101000, 30000, 1200 ) );
+
+        // rates that do not come out in whole bytes per tick lose nothing
+        DRN::CDRNByteTokens slow;
+        now = 1000000;
+        slow.Refill( now, 333, 100 );
+        slow.Take( 200 );
+        UInt32 ticks = 0;
+        while ( 0 == slow.Refill( now, 333, 100 ) && ticks < 1000 )
+        {
+            now += 1000;
+            ++ticks;
+        }
+        ASSERT_TRUE( ticks >= 300 && ticks <= 305 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Wire: Node and session settings round trip through a data node" )
     try
     {
         DRN::CDRNNodeSettings settings;
         settings.serviceName = "game";
         settings.listenEndpoints.FromString( "udp://0.0.0.0:5000;ws://0.0.0.0:5001/drn" );
+        ASSERT_TRUE( 5 == settings.ackDelayMs && 16 == settings.ackEveryPackets && 50 == settings.minRetransmitTimeoutMs );
         settings.echoIntervalMs = 77;
+        settings.ackDelayMs = 3;
+        settings.ackEveryPackets = 8;
+        settings.minRetransmitTimeoutMs = 30;
         settings.ownThread = true;
         settings.firstSequence = 12345;
         settings.auth.authenticatorType = "shared-secret";
@@ -449,6 +508,11 @@ PerformDRNWireTests( void )
         ASSERT_TRUE( loaded.nodeId == settings.nodeId && loaded.serviceName == "game" );
         ASSERT_TRUE( loaded.listenEndpoints == settings.listenEndpoints );
         ASSERT_TRUE( 77 == loaded.echoIntervalMs && loaded.ownThread && 12345 == loaded.firstSequence );
+        ASSERT_TRUE( 3 == loaded.ackDelayMs && 8 == loaded.ackEveryPackets && 30 == loaded.minRetransmitTimeoutMs );
+        DRN::CDRNNodeSettings copied( loaded );
+        ASSERT_TRUE( 8 == copied.ackEveryPackets && 30 == copied.minRetransmitTimeoutMs );
+        copied = DRN::CDRNNodeSettings();
+        ASSERT_TRUE( 16 == copied.ackEveryPackets && 50 == copied.minRetransmitTimeoutMs );
         ASSERT_TRUE( loaded.auth.authenticatorType == "shared-secret" );
         ASSERT_FALSE( loaded.auth.CreateAuthenticator().IsNULL() );
 
@@ -456,11 +520,18 @@ PerformDRNWireTests( void )
         sessionSettings.sessionName = "lobby";
         sessionSettings.topology = DRN::DRN_TOPOLOGY_PEER_TO_PEER;
         sessionSettings.maxMembers = 16;
+        sessionSettings.maxBytesPerTickPerLink = 1500;
+        sessionSettings.maxBytesPerSecondPerLink = 64000;
         CORE::CDataNode sessionNode( "DRNSessionSettings" );
         ASSERT_TRUE( sessionSettings.SaveConfig( sessionNode ) );
         DRN::CDRNSessionSettings loadedSession;
         ASSERT_TRUE( loadedSession.LoadConfig( sessionNode ) );
         ASSERT_TRUE( loadedSession.sessionName == "lobby" && DRN::DRN_TOPOLOGY_PEER_TO_PEER == loadedSession.topology && 16 == loadedSession.maxMembers );
+        ASSERT_TRUE( 1500 == loadedSession.maxBytesPerTickPerLink && 64000 == loadedSession.maxBytesPerSecondPerLink );
+        DRN::CDRNSessionSettings copiedSession( loadedSession );
+        ASSERT_TRUE( 64000 == copiedSession.maxBytesPerSecondPerLink );
+        copiedSession = DRN::CDRNSessionSettings();
+        ASSERT_TRUE( 0 == copiedSession.maxBytesPerSecondPerLink );
     }
     catch ( ... )
     {

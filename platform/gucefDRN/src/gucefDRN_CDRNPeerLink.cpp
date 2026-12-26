@@ -88,7 +88,9 @@ const CORE::CEvent CDRNPeerLink::ProtectionAnomalyEvent = "GUCEF::DRN::CDRNPeerL
 
 /** RTO before the first RTT sample */
 static const UInt64 InitialRetransmitTimeoutUs = 200000;
-static const UInt64 MinRetransmitTimeoutUs = 50000;
+
+/** The timeout doubles up to this while nothing is acknowledged */
+static const UInt64 MaxRetransmitTimeoutUs = 2000000;
 
 /** What the transcript hash and the keys of handshake 2 are labelled with */
 static const char TranscriptLabel[] = "DRN handshake 2";
@@ -108,6 +110,8 @@ CDRNLinkSettings::CDRNLinkSettings( void )
     , echoIntervalMs( 250 )
     , latencyUpdateIntervalMs( 1000 )
     , ackDelayMs( 5 )
+    , ackEveryPackets( 16 )
+    , minRetransmitTimeoutMs( 50 )
     , closeGraceMs( 100 )
     , firstSequence( 1 )
     , linkId( 0 )
@@ -754,7 +758,8 @@ CDRNPeerLink::GetRetransmitTimeout( void ) const
     if ( 0 == info.sampleCount )
         return InitialRetransmitTimeoutUs;
     UInt64 rto = 2 * (UInt64) info.smoothedRtt;
-    return rto < MinRetransmitTimeoutUs ? MinRetransmitTimeoutUs : rto;
+    UInt64 minimum = (UInt64) m_settings.minRetransmitTimeoutMs * 1000;
+    return rto < minimum ? minimum : rto;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -806,7 +811,8 @@ CDRNPeerLink::Tick( UInt64 nodeNow )
     }
 
     UInt64 linkNow = nodeNow - m_linkEpoch;
-    m_reliability.CheckRetransmits( linkNow, GetRetransmitTimeout() );
+    // the few packets of the handshake keep their pace: it has a deadline of its own
+    m_reliability.CheckRetransmits( linkNow, GetRetransmitTimeout(), LINKSTATE_OPERATIONAL == m_state ? MaxRetransmitTimeoutUs : 0 );
 
     if ( LINKSTATE_OPERATIONAL == m_state )
     {
@@ -827,8 +833,7 @@ CDRNPeerLink::Tick( UInt64 nodeNow )
         }
     }
 
-    bool ackDue = m_reliability.IsAckOwed() && linkNow - m_reliability.GetAckOwedSince() >= (UInt64) m_settings.ackDelayMs * 1000;
-    FlushImp( ackDue );
+    FlushImp( m_reliability.IsAckDue( linkNow, (UInt64) m_settings.ackDelayMs * 1000, m_settings.ackEveryPackets ) );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1081,7 +1086,7 @@ CDRNPeerLink::ProcessReceivedPacket( const UInt8* data, UInt32 size, UInt64 now,
 
     CDRNLatencyInfo info;
     m_meter->GetLatencyInfo( info );
-    UInt64 lossDelay = info.sampleCount > 0 ? (UInt64) info.smoothedRtt + 2000 : MinRetransmitTimeoutUs;
+    UInt64 lossDelay = info.sampleCount > 0 ? (UInt64) info.smoothedRtt + 2000 : (UInt64) m_settings.minRetransmitTimeoutMs * 1000;
 
     CDRNPacketHeader header;
     UInt32 lostBefore = 0;
@@ -1153,6 +1158,10 @@ CDRNPeerLink::ProcessReceivedPacket( const UInt8* data, UInt32 size, UInt64 now,
             CDRNLinkAnomaly clock;
             if ( m_monitor.OnPacketTimed( now, linkNow, header.sendTime, clock ) )
                 ReportAnomaly( ClockAnomalyEvent, clock );
+
+            // an acknowledgement covers a limited number of packets: within a burst it cannot wait for the tick
+            if ( LINKSTATE_OPERATIONAL == m_state && m_reliability.IsAckDue( linkNow, (UInt64) m_settings.ackDelayMs * 1000, m_settings.ackEveryPackets ) )
+                FlushImp( true );
             return;
         }
         default:

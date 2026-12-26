@@ -36,6 +36,11 @@
 #define GUCEF_DRN_H
 #endif /* GUCEF_DRN_H ? */
 
+#ifndef GUCEF_COMCORE_CUDPSOCKET_H
+#include "CUDPSocket.h"
+#define GUCEF_COMCORE_CUDPSOCKET_H
+#endif /* GUCEF_COMCORE_CUDPSOCKET_H ? */
+
 #ifndef GUCEF_TEST_FRAMEWORK_H
 #include "gucef_test_framework.h"
 #define GUCEF_TEST_FRAMEWORK_H
@@ -44,6 +49,7 @@
 #include "TestDRNTestUtils.h"
 #include "TestDRNAllocationCounter.h"
 #include "TestDRNGroup.h"
+#include "TestDRNLossyChannel.h"
 #include "TestDRNMemoryChannel.h"
 #include "TestDRNLinks.h"
 
@@ -294,6 +300,141 @@ MakeReliablePacket( CORE::CDynamicBuffer& packet, UInt32 sequence, UInt8 lane, U
     header.sendTime = 1000 * sequence;
     DRN::CDRNPacketCodec::WriteHeader( writer, header );
     DRN::CDRNPacketCodec::WriteMessage( writer, DRN::DRN_MSGCLASS_APP, TestOpcode, lane, laneSequence, payload.GetConstBufferPtr(), payload.GetDataSize() );
+}
+
+/*-------------------------------------------------------------------------*/
+
+/** What a CSimulatedPath did */
+class CSimulatedResult
+{
+    public:
+    UInt32 delivered;
+    bool inOrder;
+    UInt64 messagesResent;
+    UInt32 messagesLost;        /**< in the packets of the sender the path dropped */
+    UInt32 ackPackets;
+    UInt32 durationMs;          /**< until everything was acknowledged */
+    CSimulatedResult( void ) : delivered( 0 ), inOrder( false ), messagesResent( 0 ), messagesLost( 0 ), ackPackets( 0 ), durationMs( 0 ) {}
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** The pseudo random numbers of a simulated path, the same ones every run */
+class CSimulatedChance
+{
+    public:
+    explicit CSimulatedChance( UInt32 seed ) : m_state( seed ) {}
+    bool Happens( UInt32 perThousand )
+    {
+        m_state = m_state * 1664525u + 1013904223u;
+        return ( m_state >> 8 ) % 1000 < perThousand;
+    }
+    private:
+    UInt32 m_state;
+};
+
+/*-------------------------------------------------------------------------*/
+
+/** A packet on a simulated path */
+class CSimulatedPacket
+{
+    public:
+    UInt64 arrival;
+    CORE::CDynamicBuffer data;
+    CSimulatedPacket( void ) : arrival( 0 ), data() {}
+};
+
+/*-------------------------------------------------------------------------*/
+
+/**
+ *  Two CDRNLinkReliability at the ends of a path in simulated time, with the rules of CDRNPeerLink and a tick of 5 ms: a
+ *  burst of reliable messages of 1000 bytes goes one way, a share of the packets of both ways is lost
+ */
+static CSimulatedResult
+RunSimulatedBurst( UInt32 messageCount, UInt32 roundTripMs, UInt32 lossPerThousand, UInt32 ackEveryPackets )
+{
+    const UInt64 lossDelay = (UInt64) roundTripMs * 1000 + 2000;
+    const UInt64 rto = 2 * roundTripMs < 50 ? 50000 : (UInt64) roundTripMs * 2000;
+    const UInt64 ackDelay = 5000;
+    DRN::CDRNLinkReliability sender;
+    DRN::CDRNLinkReliability receiver;
+    sender.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
+    receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
+    CSimulatedResult result;
+    CSimulatedChance chance( 4711 );
+    CReliabilitySink delivered;
+    CReliabilitySink none;
+    CORE::CDynamicBuffer payload;
+    for ( UInt32 i=0; i<messageCount; ++i )
+    {
+        MakeCountedPayload( payload, i, 1000 );
+        sender.QueueMessage( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, payload.GetConstBufferPtr(), payload.GetDataSize(), GUCEF_NULL, 0 );
+    }
+
+    GUCEF::vector< CSimulatedPacket > toReceiver;
+    GUCEF::vector< CSimulatedPacket > toSender;
+    UInt32 receiverNext = 0;
+    UInt32 senderNext = 0;
+    const UInt8* packet = GUCEF_NULL;
+    UInt32 packetSize = 0;
+    DRN::CDRNPacketHeader header;
+    UInt32 lostBefore = 0;
+    const UInt64 start = 1000000;
+    UInt64 now = start;
+    for ( ; now<start+60000000; now+=5000 )
+    {
+        for ( ; receiverNext<toReceiver.size() && toReceiver[ receiverNext ].arrival<=now; ++receiverNext )
+        {
+            const CORE::CDynamicBuffer& data = toReceiver[ receiverNext ].data;
+            receiver.ProcessPacket( static_cast< const UInt8* >( data.GetConstBufferPtr() ), data.GetDataSize(), now, lossDelay, delivered, header, lostBefore );
+            if ( receiver.IsAckDue( now, ackDelay, ackEveryPackets ) && receiver.BuildPacket( now, true, packet, packetSize ) )
+            {
+                ++result.ackPackets;
+                if ( !chance.Happens( lossPerThousand ) )
+                {
+                    toSender.push_back( CSimulatedPacket() );
+                    toSender.back().arrival = now + roundTripMs * 500;
+                    toSender.back().data.CopyFrom( packetSize, packet );
+                }
+            }
+        }
+        for ( ; senderNext<toSender.size() && toSender[ senderNext ].arrival<=now; ++senderNext )
+        {
+            const CORE::CDynamicBuffer& data = toSender[ senderNext ].data;
+            sender.ProcessPacket( static_cast< const UInt8* >( data.GetConstBufferPtr() ), data.GetDataSize(), now, lossDelay, none, header, lostBefore );
+        }
+        if ( 0 == sender.GetUnackedCount() )
+            break;
+
+        sender.CheckRetransmits( now, rto, 2000000 );
+        while ( sender.BuildPacket( now, false, packet, packetSize ) )
+        {
+            if ( chance.Happens( lossPerThousand ) )
+            {
+                UInt32 highest = 0;
+                result.messagesLost += CountLaneMessages( packet, packetSize, DRN::DRN_LANE_RELIABLE_ORDERED, highest );
+                continue;
+            }
+            toReceiver.push_back( CSimulatedPacket() );
+            toReceiver.back().arrival = now + roundTripMs * 500;
+            toReceiver.back().data.CopyFrom( packetSize, packet );
+        }
+        if ( receiver.BuildPacket( now, receiver.IsAckDue( now, ackDelay, ackEveryPackets ), packet, packetSize ) )
+        {
+            ++result.ackPackets;
+            if ( !chance.Happens( lossPerThousand ) )
+            {
+                toSender.push_back( CSimulatedPacket() );
+                toSender.back().arrival = now + roundTripMs * 500;
+                toSender.back().data.CopyFrom( packetSize, packet );
+            }
+        }
+    }
+    result.delivered = (UInt32) delivered.lane0.size();
+    result.inOrder = IsSequence( delivered.lane0, messageCount );
+    result.messagesResent = sender.GetStats().messagesResent;
+    result.durationMs = (UInt32) ( ( now - start ) / 1000 );
+    return result;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -895,6 +1036,244 @@ PerformDRNLinkTests( void )
     }
     GUCEF_TESTFW_TESTCASE_END
 
+    GUCEF_TESTFW_TESTCASE( "Links: A burst is acknowledged while it arrives: nothing is sent again without loss, with loss little more than what was lost" )
+    try
+    {
+        const UInt32 counts[] = { 20, 100, 1000, 5000 };
+        for ( UInt32 i=0; i<4; ++i )
+        {
+            CSimulatedResult result = RunSimulatedBurst( counts[ i ], 60, 0, 16 );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Simulated burst of " << counts[ i ] << " messages, no loss: " << result.messagesResent << " sent again, " <<
+                       result.ackPackets << " acks, " << result.durationMs << " ms" );
+            ASSERT_TRUE( result.inOrder );
+            ASSERT_TRUE( 0 == result.messagesResent );
+            ASSERT_TRUE( result.ackPackets <= counts[ i ] / 16 + 10 );
+        }
+
+        for ( UInt32 loss=20; loss<=50; loss+=30 )
+        {
+            CSimulatedResult result = RunSimulatedBurst( 5000, 60, loss, 16 );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Simulated burst of 5000 messages, " << loss << " of 1000 packets lost: " << result.messagesLost << " messages lost, " <<
+                       result.messagesResent << " sent again, " << result.ackPackets << " acks, " << result.durationMs << " ms" );
+            ASSERT_TRUE( result.inOrder );
+            ASSERT_TRUE( result.messagesLost > 0 && result.messagesResent >= result.messagesLost );
+            ASSERT_TRUE( result.messagesResent * 2 <= result.messagesLost * 3 );
+        }
+
+        // the setting is what does it
+        CSimulatedResult without = RunSimulatedBurst( 1000, 60, 0, 0 );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Simulated burst of 1000 messages, no loss, acknowledged once per tick: " << without.messagesResent << " sent again" );
+        ASSERT_TRUE( without.inOrder && without.messagesResent > 1000 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Links: The full windows of both reliable lanes in flight, with other packets after them, are known when their acknowledgements come" )
+    try
+    {
+        DRN::CDRNLinkReliability sender;
+        DRN::CDRNLinkReliability receiver;
+        sender.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
+        receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
+        CReliabilitySink delivered;
+        CReliabilitySink none;
+        CORE::CDynamicBuffer payload;
+        for ( UInt32 i=0; i<DRN::DRN_RELIABLE_LANE_WINDOW; ++i )
+        {
+            MakeCountedPayload( payload, i, 1000 );
+            REQUIRE_TRUE( sender.QueueMessage( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, payload.GetConstBufferPtr(), payload.GetDataSize(), GUCEF_NULL, 0 ) );
+            REQUIRE_TRUE( sender.QueueMessage( DRN::DRN_LANE_RELIABLE_UNORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, payload.GetConstBufferPtr(), payload.GetDataSize(), GUCEF_NULL, 0 ) );
+        }
+        const UInt64 now = 1000000;
+        GUCEF::vector< CORE::CDynamicBuffer > packets;
+        const UInt8* packet = GUCEF_NULL;
+        UInt32 packetSize = 0;
+        while ( sender.BuildPacket( now, false, packet, packetSize ) )
+        {
+            packets.push_back( CORE::CDynamicBuffer() );
+            packets.back().CopyFrom( packetSize, packet );
+        }
+        ASSERT_TRUE( 2 * DRN::DRN_RELIABLE_LANE_WINDOW == packets.size() );
+
+        // packets that carry nothing reliable, more than any ring holds
+        for ( UInt32 i=0; i<10000; ++i )
+            ASSERT_TRUE( sender.BuildPacket( now + 1, true, packet, packetSize ) );
+
+        DRN::CDRNPacketHeader header;
+        UInt32 lostBefore = 0;
+        for ( UInt32 p=0; p<packets.size(); ++p )
+        {
+            receiver.ProcessPacket( static_cast< const UInt8* >( packets[ p ].GetConstBufferPtr() ), packets[ p ].GetDataSize(), now + 30000, 62000, delivered, header, lostBefore );
+            if ( receiver.IsAckDue( now + 30000, 5000, 16 ) && receiver.BuildPacket( now + 30000, true, packet, packetSize ) )
+                sender.ProcessPacket( packet, packetSize, now + 60000, 62000, none, header, lostBefore );
+        }
+        ASSERT_TRUE( IsSequence( delivered.lane0, DRN::DRN_RELIABLE_LANE_WINDOW ) );
+        ASSERT_TRUE( 0 == sender.GetUnackedCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Links: An acknowledgement goes out at once when packets are missing, but not more often than every 2 ms" )
+    try
+    {
+        DRN::CDRNLinkReliability receiver;
+        receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
+        CReliabilitySink delivered;
+        CORE::CDynamicBuffer packet;
+        DRN::CDRNPacketHeader header;
+        UInt32 lostBefore = 0;
+        const UInt8* ack = GUCEF_NULL;
+        UInt32 ackSize = 0;
+        const UInt64 ackDelay = 5000;
+
+        MakeReliablePacket( packet, 1, DRN::DRN_LANE_RELIABLE_UNORDERED, 0, 0 );
+        receiver.ProcessPacket( static_cast< const UInt8* >( packet.GetConstBufferPtr() ), packet.GetDataSize(), 100000, 50000, delivered, header, lostBefore );
+        ASSERT_TRUE( receiver.IsAckOwed() && !receiver.IsAckDue( 100000, ackDelay, 16 ) && !receiver.IsAckDue( 104999, ackDelay, 16 ) );
+        ASSERT_TRUE( receiver.IsAckDue( 105000, ackDelay, 16 ) );
+
+        // 2 is missing
+        MakeReliablePacket( packet, 3, DRN::DRN_LANE_RELIABLE_UNORDERED, 2, 2 );
+        receiver.ProcessPacket( static_cast< const UInt8* >( packet.GetConstBufferPtr() ), packet.GetDataSize(), 101000, 50000, delivered, header, lostBefore );
+        ASSERT_TRUE( 1 == lostBefore && receiver.IsAckDue( 101000, ackDelay, 16 ) );
+        ASSERT_TRUE( receiver.BuildPacket( 101000, true, ack, ackSize ) );
+        ASSERT_FALSE( receiver.IsAckOwed() || receiver.IsAckDue( 110000, ackDelay, 16 ) );
+
+        // 4 is missing right after: 2 ms later
+        MakeReliablePacket( packet, 5, DRN::DRN_LANE_RELIABLE_UNORDERED, 4, 4 );
+        receiver.ProcessPacket( static_cast< const UInt8* >( packet.GetConstBufferPtr() ), packet.GetDataSize(), 102000, 50000, delivered, header, lostBefore );
+        ASSERT_TRUE( 1 == lostBefore && !receiver.IsAckDue( 102000, ackDelay, 16 ) && receiver.IsAckDue( 103000, ackDelay, 16 ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Links: The time before a message is sent again doubles while nothing is acknowledged and is short again after that" )
+    try
+    {
+        DRN::CDRNLinkReliability sender;
+        DRN::CDRNLinkReliability receiver;
+        sender.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
+        receiver.Reset( false, DRN::DRN_DEFAULT_DATAGRAM_SIZE, 1 );
+        CReliabilitySink delivered;
+        CORE::CDynamicBuffer payload;
+        CORE::CDynamicBuffer lastPacket;
+        MakeCountedPayload( payload, 0, 16 );
+        ASSERT_TRUE( sender.QueueMessage( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, payload.GetConstBufferPtr(), payload.GetDataSize(), GUCEF_NULL, 0 ) );
+
+        const UInt32 expected[] = { 50, 100, 200, 400, 800, 1600, 2000, 2000 };
+        GUCEF::vector< UInt32 > intervals;
+        const UInt8* packet = GUCEF_NULL;
+        UInt32 packetSize = 0;
+        UInt64 now = 1000000;
+        UInt64 lastSend = 0;
+        for ( ; intervals.size()<8 && now<20000000; now+=1000 )
+        {
+            sender.CheckRetransmits( now, 50000, 2000000 );
+            if ( !sender.BuildPacket( now, false, packet, packetSize ) )
+                continue;
+            if ( 0 != lastSend )
+                intervals.push_back( (UInt32) ( ( now - lastSend ) / 1000 ) );
+            lastSend = now;
+            lastPacket.CopyFrom( packetSize, packet );
+        }
+        bool asExpected = 8 == intervals.size();
+        for ( UInt32 i=0; asExpected && i<8; ++i )
+            asExpected = expected[ i ] == intervals[ i ];
+        ASSERT_TRUE( asExpected );
+
+        // the path is back: an acknowledgement, and the next message waits the short time again
+        DRN::CDRNPacketHeader header;
+        UInt32 lostBefore = 0;
+        receiver.ProcessPacket( static_cast< const UInt8* >( lastPacket.GetConstBufferPtr() ), lastPacket.GetDataSize(), now, 50000, delivered, header, lostBefore );
+        REQUIRE_TRUE( receiver.BuildPacket( now, true, packet, packetSize ) );
+        sender.ProcessPacket( packet, packetSize, now, 50000, delivered, header, lostBefore );
+        ASSERT_TRUE( 0 == sender.GetUnackedCount() );
+        ASSERT_TRUE( sender.QueueMessage( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, payload.GetConstBufferPtr(), payload.GetDataSize(), GUCEF_NULL, 0 ) );
+        ASSERT_TRUE( sender.BuildPacket( now, false, packet, packetSize ) );
+        sender.CheckRetransmits( now + 49000, 50000, 2000000 );
+        ASSERT_FALSE( sender.BuildPacket( now + 49000, false, packet, packetSize ) );
+        sender.CheckRetransmits( now + 50000, 50000, 2000000 );
+        ASSERT_TRUE( sender.BuildPacket( now + 50000, false, packet, packetSize ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Links: A burst of a megabyte over a path that loses nothing is sent once" )
+    try
+    {
+        // the channel is a stream underneath, so nothing is lost; with reorder set the link does its own reliability
+        CLinkedPair pair;
+        REQUIRE_TRUE( SetupPair( pair, "lossy-tcp", "?reorder=0.000000001&delay=30", TestNodeSettings() ) );
+        PumpFor( 200 );
+        REQUIRE_TRUE( !pair.linkA->GetChannel()->GetCapabilities().isReliable );
+        UInt64 resentBefore = pair.linkA->GetStats().messagesResent;
+        CORE::CDynamicBuffer payload;
+        for ( UInt32 i=0; i<1000; ++i )
+        {
+            MakeCountedPayload( payload, i, 1000 );
+            ASSERT_TRUE( pair.linkA->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, payload ) );
+        }
+        pair.linkA->Flush();
+        CLaneCountCondition lane0( pair.recorderB, DRN::DRN_LANE_RELIABLE_ORDERED, 1000 );
+        ASSERT_TRUE( PumpUntil( lane0, 20000 ) );
+        PumpFor( 300 );
+        GUCEF::vector< UInt32 > counters;
+        GetLaneCounters( pair.recorderB, DRN::DRN_LANE_RELIABLE_ORDERED, counters );
+        ASSERT_TRUE( IsSequence( counters, 1000 ) );
+        UInt64 resent = pair.linkA->GetStats().messagesResent - resentBefore;
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Burst of 1000 messages over a path without loss: " << resent << " sent again, " << pair.linkB->GetStats().packetsSent << " packets of the receiver, " << pair.linkB->GetStats().duplicateMessages << " messages received twice" );
+        ASSERT_TRUE( 0 == resent );
+        ASSERT_TRUE( 0 == pair.linkA->GetUnackedCount() );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Links: Reliable messages arrive complete over a path of limited capacity with a short queue" )
+    try
+    {
+        // 250 KB per second with room for 20 KB: a burst of 200 KB overflows the queue
+        CLinkedPair pair;
+        REQUIRE_TRUE( SetupPair( pair, "lossy-tcp", "?rate=250000&queue=20000&delay=5", TestNodeSettings() ) );
+        CORE::CDynamicBuffer payload;
+        for ( UInt32 i=0; i<200; ++i )
+        {
+            MakeCountedPayload( payload, i, 1000 );
+            ASSERT_TRUE( pair.linkA->Send( DRN::DRN_LANE_RELIABLE_ORDERED, DRN::DRN_MSGCLASS_APP, TestOpcode, payload ) );
+        }
+        UInt64 start = DRN::CDRNClock::NowInMicroseconds();
+        pair.linkA->Flush();
+        CLaneCountCondition lane0( pair.recorderB, DRN::DRN_LANE_RELIABLE_ORDERED, 200 );
+        ASSERT_TRUE( PumpUntil( lane0, 30000 ) );
+        UInt64 elapsedMs = ( DRN::CDRNClock::NowInMicroseconds() - start ) / 1000;
+        GUCEF::vector< UInt32 > counters;
+        GetLaneCounters( pair.recorderB, DRN::DRN_LANE_RELIABLE_ORDERED, counters );
+        ASSERT_TRUE( IsSequence( counters, 200 ) );
+        CDRNLossyChannel* channel = static_cast< CDRNLossyChannel* >( pair.linkA->GetChannel().GetPointerAlways() );
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "200 KB over 250 KB/s with a queue of 20 KB: " << elapsedMs << " ms, " << channel->GetQueueDroppedCount() << " packets found the queue full, " <<
+                   pair.linkA->GetStats().messagesResent << " messages sent again" );
+        ASSERT_TRUE( channel->GetQueueDroppedCount() > 0 );
+        ASSERT_TRUE( elapsedMs >= 700 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
     GUCEF_TESTFW_TESTCASE( "Links: A burst of reliable messages far beyond the receive window arrives complete over lossy-udp, in order on lane 0" )
     try
     {
@@ -1059,6 +1438,100 @@ PerformDRNLinkTests( void )
         ASSERT_TRUE( 2 == connector->GetAttemptCount() );
         ASSERT_TRUE( connector->GetCurrentEndpoint().GetChannelType() == "tcp" );
         ASSERT_FALSE( connector->GetLink().IsNULL() );
+        recorderA.links.clear();
+        connector.Unlink();
+        nodeA.Stop();
+        nodeB.Stop();
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Links: Endpoints nobody answers at do not hold up the one that answers" )
+    try
+    {
+        // ports that take the packets and stay silent, as an address that cannot be reached does
+        const UInt32 silentCount = 6;
+        COMCORE::CUDPSocket* silent[ silentCount ];
+        DRN::CDRNEndpointList endpoints;
+        for ( UInt32 i=0; i<silentCount; ++i )
+        {
+            UInt16 silentPort = NextTestPort();
+            silent[ i ] = GUCEF_NEW COMCORE::CUDPSocket( CORE::CCoreGlobal::Instance()->GetPulseGenerator(), false );
+            ASSERT_TRUE( silent[ i ]->Open( silentPort ) );
+            endpoints.Add( LoopbackEndpoint( "udp", silentPort ) );
+        }
+
+        DRN::CDRNNode nodeA;
+        DRN::CDRNNode nodeB;
+        ASSERT_TRUE( nodeA.SetSettings( TestNodeSettings() ) && nodeB.SetSettings( TestNodeSettings() ) );
+        CLinkRecorder recorderA;
+        CLinkRecorder recorderB;
+        recorderA.WatchNode( nodeA );
+        recorderB.WatchNode( nodeB );
+        UInt16 goodPort = NextTestPort();
+        ASSERT_TRUE( nodeB.Listen( LoopbackEndpoint( "udp", goodPort ) ) );
+        endpoints.Add( LoopbackEndpoint( "udp", goodPort ) );
+
+        // one after the other they take 2 s each, which is longer than a session waits for its join (10 s)
+        DRN::CDRNConnectorPtr connector = nodeA.Connect( endpoints );
+        const bool connected = PumpUntil( recorderA.operationalCount, 1, 6000 );
+        ASSERT_TRUE( connected );
+        if ( connected )
+        {
+            ASSERT_TRUE( connector->IsDone() && connector->HasSucceeded() );
+            ASSERT_TRUE( endpoints.GetCount() == connector->GetAttemptCount() );
+            ASSERT_TRUE( goodPort == connector->GetCurrentEndpoint().GetPort() );
+
+            // the abandoned attempts are gone and leave the link alone
+            PumpFor( 2500 );
+            ASSERT_TRUE( 1 == nodeA.GetLinkCount() && 1 == nodeB.GetLinkCount() );
+            ASSERT_TRUE( 1 == recorderA.operationalCount && 1 == recorderB.operationalCount );
+            ASSERT_TRUE( !connector->GetLink().IsNULL() && connector->GetLink()->IsOperational() );
+        }
+        recorderA.links.clear();
+        recorderB.links.clear();
+        connector.Unlink();
+        nodeA.Stop();
+        nodeB.Stop();
+        for ( UInt32 i=0; i<silentCount; ++i )
+            GUCEF_DELETE silent[ i ];
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Links: One link comes out of two endpoints of one peer that answers slowly" )
+    try
+    {
+        // a round trip longer than the wait between two attempts: both endpoints are tried, one link is kept
+        DRN::CDRNNodeSettings settings = TestNodeSettings();
+        settings.linkTimeoutMs = 1500;
+        DRN::CDRNNode nodeA;
+        DRN::CDRNNode nodeB;
+        ASSERT_TRUE( nodeA.SetSettings( settings ) && nodeB.SetSettings( settings ) );
+        CLinkRecorder recorderA;
+        recorderA.WatchNode( nodeA );
+        UInt16 slowPort = NextTestPort();
+        UInt16 otherPort = NextTestPort();
+        ASSERT_TRUE( nodeB.Listen( LoopbackEndpoint( "lossy-udp", slowPort, "?delay=150" ) ) && nodeB.Listen( LoopbackEndpoint( "lossy-udp", otherPort, "?delay=150" ) ) );
+        DRN::CDRNEndpointList endpoints;
+        endpoints.Add( LoopbackEndpoint( "lossy-udp", slowPort, "?delay=150" ) );
+        endpoints.Add( LoopbackEndpoint( "lossy-udp", otherPort, "?delay=150" ) );
+        DRN::CDRNConnectorPtr connector = nodeA.Connect( endpoints );
+        ASSERT_TRUE( PumpUntil( recorderA.operationalCount, 1, 5000 ) );
+        ASSERT_TRUE( connector->IsDone() && connector->HasSucceeded() );
+        ASSERT_TRUE( 1 == nodeA.GetLinkCount( true ) );
+        // the attempt that was given up goes at the other end too, with its timeout when the goodbye is lost
+        for ( UInt32 waited=0; waited<5000 && ( 1 != nodeA.GetLinkCount() || 1 != nodeB.GetLinkCount() ); waited+=50 )
+            PumpFor( 50 );
+        ASSERT_TRUE( 1 == nodeA.GetLinkCount() && 1 == nodeB.GetLinkCount() );
+        ASSERT_TRUE( 1 == recorderA.operationalCount );
+        ASSERT_TRUE( !connector->GetLink().IsNULL() && connector->GetLink()->IsOperational() );
         recorderA.links.clear();
         connector.Unlink();
         nodeA.Stop();

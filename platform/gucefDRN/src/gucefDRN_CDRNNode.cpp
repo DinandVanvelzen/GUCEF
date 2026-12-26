@@ -430,6 +430,8 @@ CDRNNode::UpdateLinkSettings( void )
     m_linkSettings.echoIntervalMs = m_settings.echoIntervalMs;
     m_linkSettings.latencyUpdateIntervalMs = m_settings.latencyUpdateIntervalMs;
     m_linkSettings.ackDelayMs = m_settings.ackDelayMs;
+    m_linkSettings.ackEveryPackets = m_settings.ackEveryPackets;
+    m_linkSettings.minRetransmitTimeoutMs = m_settings.minRetransmitTimeoutMs;
     m_linkSettings.firstSequence = 0 != m_settings.firstSequence ? m_settings.firstSequence : 1;
     m_linkSettings.protocolMinor = m_settings.protocolMinor;
     m_linkSettings.limits = m_settings.securityPolicy.limits;
@@ -1037,7 +1039,7 @@ CDRNNode::Connect( const CDRNEndpointList& remote, const CDRNAuthSettings* crede
     MT::CScopeMutex lock( m_nodeLock );
 
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
-    connector->Initialize( this, remote, GUCEF_NULL != credentials ? *credentials : m_settings.auth, m_settings.connectTimeoutMs );
+    connector->Initialize( this, remote, GUCEF_NULL != credentials ? *credentials : m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
     m_connectors.push_back( connector );
     UpdatePulseInterval( false );
     connector->Start();
@@ -1053,7 +1055,7 @@ CDRNNode::ConnectToService( const CDRNEndpointList& remote, const UInt8* service
     MT::CScopeMutex lock( m_nodeLock );
 
     CDRNConnectorPtr connector = CDRNConnector::CreateSharedObj();
-    connector->Initialize( this, remote, m_settings.auth, m_settings.connectTimeoutMs );
+    connector->Initialize( this, remote, m_settings.auth, m_settings.connectTimeoutMs, m_settings.connectAttemptDelayMs );
     connector->SetServicePolicyHash( servicePolicyHash );
     m_connectors.push_back( connector );
     UpdatePulseInterval( false );
@@ -1495,6 +1497,7 @@ CDRNNode::OnLinkMessage( CDRNPeerLink* link, const CDRNLinkMessage& message )
         case DRN_MSGCLASS_BULK:
         case DRN_MSGCLASS_RPC:
         case DRN_MSGCLASS_RESOURCE:
+        case DRN_MSGCLASS_LOCKSTEP:
         {
             CDRNSession* session = link->GetSession();
             if ( GUCEF_NULL != session )

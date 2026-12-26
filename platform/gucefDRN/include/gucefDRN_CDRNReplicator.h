@@ -30,6 +30,11 @@
 #define GUCEF_DRN_CIDRNSESSIONCOMPONENT_H
 #endif /* GUCEF_DRN_CIDRNSESSIONCOMPONENT_H ? */
 
+#ifndef GUCEF_DRN_CDRNBYTETOKENS_H
+#include "gucefDRN_CDRNByteTokens.h"
+#define GUCEF_DRN_CDRNBYTETOKENS_H
+#endif /* GUCEF_DRN_CDRNBYTETOKENS_H ? */
+
 #ifndef GUCEF_DRN_CDRNDATAGRID_H
 #include "gucefDRN_CDRNDataGrid.h"
 #define GUCEF_DRN_CDRNDATAGRID_H
@@ -154,6 +159,12 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     virtual void OnMemberLeft( CDRNSession& session, UInt32 peerId ) GUCEF_VIRTUAL_OVERRIDE;
     virtual void OnSessionClosed( CDRNSession& session ) GUCEF_VIRTUAL_OVERRIDE;
 
+    /**
+     *  A member that is no sequencer lost its direct link with another member, or got another link in its place: what
+     *  went over it is taken up again, through the sequencer or the new link. Both members do so.
+     */
+    void OnDirectLinkLost( UInt32 peerId );
+
     /** The component of the STREAM message class */
     CIDRNSessionComponent* GetStreamComponent( void );
 
@@ -205,6 +216,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     typedef GUCEF::vector< TOwnerItemMap > TItemTable;
     typedef GUCEF::vector< CAppSubscription > TAppSubscriptionVector;
     typedef GUCEF::vector< UInt32 > TUInt32Vector;
+    typedef GUCEF::vector< CDRNByteTokens > TByteTokensVector;
 
     CDRNReplicator( const CDRNReplicator& src );
     CDRNReplicator& operator=( const CDRNReplicator& src );
@@ -231,6 +243,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     void ApplySubscribeOptions( CDRNDataItem& item, const CDRNSubscribeOptions& options );
     void EmitItemEvent( const CORE::CEvent& eventid, const CDRNDataItem& item );
     void RemoveSubscriberEverywhere( UInt32 peerId );
+    void RenewSubscriptionsAt( UInt32 upstreamPeerId );
     void RetireAll( void );
 
     CDRNSession* m_session;
@@ -241,6 +254,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNReplicator : public CIDRNSessionComponent
     TItemVector m_dueItems;
     TAppSubscriptionVector m_appSubscriptions;
     TUInt32Vector m_linkBudgets;                /**< per peer id, this tick */
+    TByteTokensVector m_linkTokens;             /**< per peer id, with a limit per second */
     UInt32 m_nextItemId;
     UInt64 m_tickSessionTime;
     CORE::CDynamicBuffer m_txBuffer;

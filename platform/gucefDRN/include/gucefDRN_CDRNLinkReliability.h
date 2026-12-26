@@ -176,6 +176,16 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     UInt64 GetAckOwedSince( void ) const;
 
     /**
+     *  Datagram channels: whether a packet has to go out for its acknowledgement alone. That is so when one is owed for
+     *  ackDelay or for ackEveryPackets packets (0 = no such limit), and when packets of the peer are missing, so that
+     *  it learns of the loss at once (at most once per GapAckInterval).
+     */
+    bool IsAckDue( UInt64 now, UInt64 ackDelay, UInt32 ackEveryPackets ) const;
+
+    /** Microseconds between two acknowledgements sent for missing packets */
+    static const UInt32 GapAckInterval = 2000;
+
+    /**
      *  Builds the next packet out of the queue
      *  @param force build a packet even if there is nothing to carry (header only: acks, times)
      *  @return false if there was nothing to send, otherwise packet and packetSize describe it until the next call
@@ -189,8 +199,11 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
      */
     bool BuildPacket( UInt64 now, bool force, const UInt8*& packet, UInt32& packetSize, UInt8& packetKind );
 
-    /** Marks reliable messages that have not been acknowledged within rto for sending again */
-    void CheckRetransmits( UInt64 now, UInt64 rto );
+    /**
+     *  Marks reliable messages that have not been acknowledged within rto for sending again
+     *  @param maxRto the time doubles with every timeout up to this, until a packet is acknowledged; 0 = it stays rto
+     */
+    void CheckRetransmits( UInt64 now, UInt64 rto, UInt64 maxRto = 0 );
 
     /** Reliable messages queued and not yet acknowledged: sent, or waiting for the lane window (DRN_RELIABLE_LANE_WINDOW) */
     UInt32 GetUnackedCount( void ) const;
@@ -384,6 +397,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     void ReleaseWithinLaneWindows( void );
     UInt8 ChooseDatagramKind( void ) const;
     void GrowPending( void );
+    bool IsAwaitingAck( const CSentPacket& record ) const;
+    void GrowSent( void );
     bool QueueReliableDatagram( UInt8 lane, UInt8 msgClass, UInt32 opcode, const void* part1, UInt32 size1, const void* part2, UInt32 size2, UInt8 packetKind );
     void FinishPacket( CDRNWireWriter& writer, UInt32 bodyStart, UInt64 now, const UInt8*& packet, UInt32& packetSize, UInt8 packetKind );
     void AckSentPacket( UInt32 sequence );
@@ -419,7 +434,8 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     UInt32 m_releaseNext;                       /**< id of the first message still waiting for its lane window, every one before it may be sent */
     UInt32 m_laneFloorId[ 2 ];                  /**< per reliable lane: no message of the lane before this id is unacknowledged */
     UInt32 m_needsSendCount;
-    TSentVector m_sent;                         /**< ring of the packets sent, indexed by sequence */
+    UInt32 m_timeoutCount;                      /**< timeouts since a packet was last acknowledged */
+    TSentVector m_sent;                         /**< ring of the packets sent, indexed by sequence, grows while its packets are awaited */
     GUCEF::vector< UInt32 > m_packetIds;
     CORE::CDynamicBuffer m_datagram;
     CORE::CDynamicBuffer m_scratch;
@@ -431,6 +447,9 @@ class GUCEF_DRN_EXPORT_CPP CDRNLinkReliability
     UInt64 m_highestReceivedLocalTime;
     bool m_ackOwed;
     UInt64 m_ackOwedSince;
+    UInt32 m_packetsSinceAck;                   /**< packets taken while an acknowledgement is owed */
+    bool m_gapUnacked;                          /**< packets of the peer are missing and no packet went out since */
+    UInt64 m_lastGapAckTime;
     bool m_lane2Any;
     UInt32 m_lane2Newest;
     UInt32 m_lane0Expected;

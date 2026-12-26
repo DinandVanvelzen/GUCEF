@@ -82,6 +82,11 @@
 #define GUCEF_TESTDRNUTILSSKELETON_H
 #endif /* GUCEF_TESTDRNUTILSSKELETON_H ? */
 
+#ifndef GUCEF_TESTDRNUTILSAGREEMENT_H
+#include "TestDrnUtilsAgreement.h"
+#define GUCEF_TESTDRNUTILSAGREEMENT_H
+#endif /* GUCEF_TESTDRNUTILSAGREEMENT_H ? */
+
 #ifndef GUCEF_TESTDRNUTILSREMOTEKIT_H
 #include "TestDrnUtilsRemoteKit.h"
 #define GUCEF_TESTDRNUTILSREMOTEKIT_H
@@ -131,7 +136,7 @@ DrnUtilsTestEventCallback( GUCEF::TESTFW::ETestEvent eventType ,
 
 /**
  *  Whether a suite runs: GUCEF_DRNUTILS_TEST_SUITES, a comma separated list of suite names (Skeleton, SchedulerHost,
- *  TaskManagerHost, Tables, Drn, RemoteKit, RemoteService, RemoteOffer, LanDiscovery, RemoteShare, RemoteShareHost, Soak), selects suites; unset or empty runs every suite
+ *  TaskManagerHost, Tables, Drn, SessionAgreement, RemoteKit, RemoteService, RemoteOffer, LanDiscovery, RemoteShare, RemoteShareHost, Soak), selects suites; unset or empty runs every suite
  */
 static bool
 IsSuiteSelected( const char* suiteName )
@@ -202,6 +207,8 @@ GUCEF_OSMAIN_BEGIN
                 PerformDrnUtilsTablesTests();
             if ( IsSuiteSelected( "Drn" ) )
                 PerformDrnUtilsDrnTests( argc > 0 && GUCEF_NULL != argv[ 0 ] && GUCEF_NULL != strchr( argv[ 0 ], '/' ) ? argv[ 0 ] : "" );
+            if ( IsSuiteSelected( "SessionAgreement" ) )
+                PerformDrnUtilsAgreementTests();
             if ( IsSuiteSelected( "RemoteKit" ) )
                 PerformDrnUtilsRemoteKitTests();
             if ( IsSuiteSelected( "RemoteService" ) )

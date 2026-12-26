@@ -1,0 +1,448 @@
+# gucefDRN wire protocol
+
+Protocol version: major 2, minor 5. This describes what the code does. The names in parentheses are the classes a part comes from. Identifiers and numbers are in `gucefDRN_DRNProtocol.h`.
+
+## Encoding
+
+(`CDRNWireWriter`, `CDRNWireReader`)
+
+| Notation | Bytes |
+|---|---|
+| `u8`, `u16`, `u32`, `u64` | unsigned, big endian |
+| `f32`, `f64` | IEEE 754, big endian |
+| `varint` | unsigned, 7 bits per byte, least significant first, top bit set on every byte but the last |
+| `zigzag` | signed: `(n << 1) ^ (n >> 63)` as a varint |
+| `bytes` | varint length, then that many bytes |
+| `string` | `bytes` holding UTF-8, no terminator |
+| `rest` | all bytes up to the end of the message payload, no length |
+
+## Channels
+
+| Channel | Kind | Framing |
+|---|---|---|
+| UDP | datagram | one packet per datagram, 1200 bytes by default |
+| TCP | reliable stream | bytes `0x47 0x44`, varint size, packet (`CDRNStreamFramer`) |
+| WebSocket | reliable stream | one packet per binary message |
+| relay | datagram | packets inside RELAY messages over another link |
+
+IPv4 only.
+
+## UDP cookie
+
+(`CDRNUdpChannelListener`, `CDRNUdpChannel`) On by default (`statelessCookies`). A listener that receives a datagram of at least 22 bytes starting with `0xD1` from an unknown address keeps no state and answers:
+
+```
+HELLO_RETRY : u8 0xD2, u8 version = 1, u32 window, 16 bytes cookie
+```
+
+The sender then puts the echo in front of its packets until it hears from the listener:
+
+```
+COOKIE_ECHO : u8 0xD3, u8 version = 1, u32 window, 16 bytes cookie, packet (starting 0xD1)
+```
+
+`window` is the listener's millisecond clock divided by 10000. The cookie is the first 16 bytes of HMAC-SHA256 over `u32 address, u16 port, u32 window` with a secret the listener draws when it starts listening. The current and the previous window are accepted.
+
+## Packet
+
+(`CDRNPacketCodec`)
+
+| Field | Type | Meaning |
+|---|---|---|
+| protocol byte | u8 | packet kind, below |
+| sequence | varint | per link and direction, starts at 1, wraps at 2^32, 0 is skipped |
+| send time | varint | microseconds since the sender's link started |
+| ack sequence | varint | highest sequence received, 0 = none |
+| ack bits | u32 | bit n set: sequence `ack - 1 - n` was received |
+| echo time | varint | send time of the packet with the ack sequence |
+| echo hold | varint | microseconds between receiving it and sending this one |
+
+The header is at most 45 bytes. Messages follow it up to the end of the packet:
+
+| Field | Type |
+|---|---|
+| class | u8 |
+| opcode | varint |
+| lane | u8, 0 to 3 |
+| lane sequence | varint, only on lanes 0 and 1, **starts at 0** per lane and direction |
+| payload | bytes |
+
+| Protocol byte | Packet kind |
+|---|---|
+| `0xD1` | unprotected |
+| `0xD4`, `0xD5` | encrypted and authenticated, key phase 0 or 1 |
+| `0xD6`, `0xD7` | authenticated, body readable, key phase 0 or 1 |
+| `0xD8` | unprotected public data |
+
+## Lanes, acknowledgement, resending
+
+(`CDRNLinkReliability`, `CDRNPeerLink`)
+
+| Lane | Delivery |
+|---|---|
+| 0 | reliable, ordered |
+| 1 | reliable, unordered |
+| 2 | unreliable, older packets are ignored |
+| 3 | unreliable |
+
+On datagram channels:
+
+- A receive window of 1024 sequences drops duplicates and packets that are too old.
+- Every packet acknowledges the newest sequence and the 32 before it.
+- An acknowledgement is owed after a packet with a message on a reliable lane. It goes with the next packet, or alone after `ackDelayMs` (5), after `ackEveryPackets` (16) packets, or at once when a packet is missing.
+- Messages of a packet count as lost when a later packet is acknowledged and the packet is older than the smoothed round trip plus 2 ms (50 ms before there is a sample).
+- Without acknowledgement they are sent again after twice the smoothed round trip, at least `minRetransmitTimeoutMs` (50), 200 ms before there is a sample. On an operational link this time doubles while nothing is acknowledged, up to 2 s.
+- A sender has at most 1024 reliable messages per lane beyond the oldest unacknowledged one.
+- An idle link sends ECHO every 250 ms. A link without traffic from the peer for 10 s closes.
+
+Stream channels deliver every message directly.
+
+## Fragments
+
+A reliable message that does not fit a datagram is sent as messages of class LINK, opcode FRAGMENT (8), on the same lane, each with its own lane sequence:
+
+```
+varint group, varint index, varint count, varint totalSize, varint offset, u8 class, varint opcode, rest data
+```
+
+The receiver joins them when all `count` parts are there. `totalSize` is limited to 16 MiB and to the policy's message size. Unreliable messages are not fragmented.
+
+## Versions
+
+HELLO carries major and minor. Another major is refused. Each side remembers the other's minor and does not use what the other lacks:
+
+| Minor | Adds |
+|---|---|
+| 1 | RPC class |
+| 2 | resource transfers |
+| 3 | namespace operations |
+| 4 | opening an archive as a folder |
+| 5 | lockstep |
+
+No feature bits are defined; HELLO sends 0. An unknown message class is counted and ignored.
+
+## Handshake
+
+(`CDRNPeerLink`) The side that opens the link is the initiator, the other the acceptor. All handshake messages have class LINK (1) on lane 0.
+
+```
+initiator                          acceptor
+HELLO (1)      ------------------>
+               <------------------ CHALLENGE (2)
+AUTH (3)       ------------------>              protected
+               <------------------ WELCOME (4)  protected
+```
+
+| Message | Payload |
+|---|---|
+| HELLO | u8 major, u8 minor, varint features, string nodeId, string service, varint linkEpoch, bytes policyHash (32), bytes ephemeralKey (32 or 0), varint count (at most 32), count x string cipher |
+| CHALLENGE | bytes nonce (32), string nodeId, u8 minor, string authMethod, bytes policyHash, bytes ephemeralKey, bytes staticKey (32 or 0), string cipher (empty = none) |
+| AUTH | string method, bytes proof |
+| WELCOME | varint linkId, varint linkEpoch |
+| REFUSE (5), CLOSE (6) | varint reason, string text |
+| ECHO (7) | empty |
+
+1. The initiator sends HELLO with a fresh x25519 key and the ciphers it can use.
+2. The acceptor checks major version, service name and policy hash. It takes the first cipher of **its own** list that was offered. With `requireEncryption` it refuses when there is none. It answers with a random nonce, a fresh key and its static key.
+3. The initiator checks the policy hash, that the cipher was offered, and the pinned key if it has one. It derives the keys and sends AUTH protected.
+4. The acceptor checks method, proof and ban list and sends WELCOME. The link is operational.
+
+Once keys exist, an unprotected AUTH or WELCOME is ignored. Before a link is operational, only LINK messages (no fragments) on lanes 0 and 3 are taken. Each step has 5 s by default.
+
+### Keys
+
+(`CDRNPeerLink`, `CDRNCrypto`)
+
+```
+transcript = SHA-256( "DRN handshake 2" || u32 size(HELLO) || HELLO || u32 size(CHALLENGE) || CHALLENGE )
+ikm        = X25519(initiator ephemeral, acceptor ephemeral) || X25519(initiator ephemeral, acceptor static)
+keys       = HKDF-SHA256( salt = transcript, ikm, info = "DRN 2 keys " + cipher, 64 bytes )
+initiator to acceptor = keys[0..31],  acceptor to initiator = keys[32..63]
+```
+
+HELLO and CHALLENGE are the message payloads. Strings have no terminator. `cipher` is the lower case name, one of `xchacha20-poly1305`, `chacha20-poly1305`, `aes-256-gcm`. An all-zero X25519 result is rejected.
+
+### Policy hash
+
+(`CDRNSecurityPolicy`) SHA-256 over:
+
+```
+string "DRNSecurityPolicy"
+u8 version                 2, or 3 with allowPublicItems
+u8 requireEncryption, u8 requireSignedTokens, u8 requireTokenPolicyHash, u8 relayOnly, u8 statelessCookies
+varint n, n x string       ciphers in order, lower case
+varint n, n x string       allowed channel types, sorted
+varint n, n x string       allowed authenticators, sorted
+varint x 9                 maxMessageSize, maxPreAuthPacketSize, maxMessagesPerSecond, maxBytesPerSecond,
+                           sustainedLimitSeconds, maxPendingHandshakes, maxHandshakesPerAddressPerMinute,
+                           maxFragmentGroups, maxFragmentBytes
+varint x 7                 clockDriftPercent, clockWindowMs, clockSustainMs, silenceMs, burstPackets,
+                           burstWindowMs, floodPacketsPerSecond
+with allowPublicItems:     u8 1, u8 publicItemProtection
+with denied ciphers:       u8 2, varint n, n x string (sorted)
+```
+
+### Authentication proofs
+
+The method name is `anonymous` (empty proof) by default.
+
+- Shared secret (`CDRNSharedSecretAuthenticator`): HMAC-SHA256 keyed with the secret over `nonce || transcript || L(service) || L(initiator nodeId) || L(acceptor nodeId)`, where `L(s)` is `u32 length` then the UTF-8 bytes.
+- Token (`CDRNTokenAuthenticator`): the proof is the decoded token.
+  - HMAC: `u8 3, string session, string userId, string role, varint expiry (Unix seconds), bytes policyHash, 32 bytes HMAC`. Version `u8 1` has no policyHash.
+  - Signed: `u8 2, string session, string userId, string role, varint expiry, bytes userPublicKey, bytes policyHash, 64 bytes ed25519 signature`.
+
+## Packet protection
+
+(`CDRNPacketProtection`) AEAD with a 32 byte key and a 16 byte tag.
+
+| Kind | On the wire | Additional data | Encrypted |
+|---|---|---|---|
+| AEAD | header with byte `0xD4/0xD5`, ciphertext, tag | the header as sent | the messages |
+| MAC | the whole packet with byte `0xD6/0xD7`, tag | header and messages as sent | nothing (empty plaintext) |
+
+Opening a packet restores the first byte to `0xD1`.
+
+**Nonce**, 12 bytes (24 for xchacha20-poly1305): byte 0 is the direction (0 initiator to acceptor, 1 the reverse), the last 8 bytes are the full sequence big endian, all other bytes are 0. The full sequence is `(wraps << 32) | header sequence`. The receiver takes the value closest to the highest it has seen.
+
+**Key change**: after 2^31 packets or 64 GiB sent, a sender takes `HKDF-SHA256(salt = empty, ikm = current key, info = "DRN 2 rekey", 32)` and flips the key phase in the protocol byte. The receiver tries the current, the previous and the next key.
+
+Once a link is operational and has keys, unprotected `0xD1` packets are dropped (a stream channel closes).
+
+**Public data** (only with `allowPublicItems`, only on an operational protected link): MAC packets may carry classes REPL, STREAM and RPC. `0xD8` packets (only with `publicItemProtection` NONE) may carry REPL and STREAM on lane 3. They have their own sequence space from 1 and acknowledge nothing.
+
+## Message classes
+
+| Class | Number |
+|---|---|
+| LINK | 1 |
+| SESSION | 2 |
+| REPL | 3 |
+| STREAM | 4 |
+| BULK | 5 |
+| RELAY | 6 |
+| APP | 7 |
+| RPC | 8 |
+| RESOURCE | 9 |
+| LOCKSTEP | 10 |
+
+### SESSION (`CDRNSession`), lane 0
+
+| Opcode | Payload |
+|---|---|
+| 1 JOIN | string session, varint peerId (0 = new), varint flags, string nodeId, string endpoints, [bytes proof] |
+| 2 JOINED | varint result, string reason, varint peerId, varint flags, u8 topology, varint sequencerPeerId, varint sessionEpoch. A node without the session sends only result and reason |
+| 3 LEAVE | varint peerId, varint reason |
+| 4 MEMBER_ADDED | varint peerId, string nodeId, string endpoints, [bytes ticket] |
+| 5 MEMBER_REMOVED | varint peerId, varint reason |
+| 6 MEMBER_LIST | varint count, count x (varint peerId, string nodeId, string endpoints) |
+| 7 CONNECT_TO | varint peerId, string endpoints, [bytes ticket] |
+
+- Results: 0 OK, 1 no such session, 2 full, 3 denied, 4 not hosting. Topology: 0 client-server, 1 peer-to-peer. Reasons: 0 left, 1 link lost, 2 session closed.
+- Flags: `0x01` mesh, `0x02` lockstep (in JOINED), `0x08` mesh proof. The host is peer 1. Peer ids are at most 2^24.
+- Member lists and CONNECT_TO count only from the sequencer. The mesh proof is `HKDF-SHA256(salt = transcript of that link, ikm = ticket, info = "DRN mesh join", 32)`.
+
+### REPL (`CDRNReplicator`, `CDRNDataGrid`, `CDRNDataStream`)
+
+Every REPL and STREAM payload starts with `varint ownerPeerId, varint itemId`. The fields below follow. Lane 0 unless stated.
+
+| Opcode | Payload |
+|---|---|
+| 1 ANNOUNCE | string name, u8 kind, settings |
+| 2 REMOVED | none |
+| 3 SUBSCRIBE | varint flags, parameters |
+| 4 UNSUBSCRIBE | none |
+| 5 SNAPSHOT_BEGIN | grid: varint seq. Stream: varint start, varint epoch |
+| 6 SNAPSHOT_END | grid: varint seq. Stream: varint nextSeq |
+| 7 KEY_DEFINE | u16 count, count x (varint index, u8 flags (`0x01` reliable), zigzag floatPrecision (-1 = full), varint intBits, value key) |
+| 8 GRID_DELTA | varint seq, u8 flags, [varint baseSeq], varint sessionTime (µs), u16 count, entries |
+| 9 GRID_ACK (lane 3) | varint highestSeq, u32 ackBits |
+| 10 PROPOSE | varint proposalId, value key, value or removed marker |
+| 11 PROPOSE_RESULT | varint proposalId, u8 accepted, varint voteOutcome, string reason |
+| 12 VOTE_START | varint voteId, varint proposer, value key, value or removed marker, varint timeoutMs |
+| 13 VOTE_CAST | varint voteId, u8 yes |
+| 14 VOTE_END | varint voteId, varint outcome |
+
+- Grid announce settings: u8 authority (0 host, 1 owner, 2 vote), u8 flags (`0x01` reliable, `0x02` delta against ack, `0x04` snapshot, `0x08` public), varint sendRateHz, varint maxBytesPerTick, varint capacity, f32 priority. Subscribe parameters: u32 startSeq.
+- Stream announce settings: varint backlogLimit, varint retainedHistory, f32 priority, u8 flags (`0x01` public), varint epoch. Subscribe parameters: varint fromSeq, varint window.
+- GRID_DELTA flags: `0x01` reliable (lane 0, else lane 3), `0x02` snapshot, `0x04` revisions, `0x08` no ack. `baseSeq` is present when reliable and not snapshot. An entry is varint index, [varint revision, varint writerPeer when revisions], value. A replica that misses the base subscribes again.
+- A replica sends GRID_ACK for unreliable deltas, at the latest after 16 of them. Unacknowledged keys are sent again.
+
+#### Values
+
+(`CDRNVariantCodec`) A u8 type tag (the GUCEF data type id), then the value. The ids are those of little-endian builds.
+
+| Tag | Type | Bytes |
+|---|---|---|
+| 1, 3, 7, 11 | uint8, uint16, uint32, uint64 | varint |
+| 2, 5, 9, 13 | int8, int16, int32, int64 | zigzag |
+| 15, 17 | float32, float64 | f32, f64 |
+| 30 | boolean | u8 |
+| 21, 22 | ASCII, UTF-8 string | bytes |
+| 40 | binary | bytes |
+| 0, 244, 245, 247 | unknown, nil, null, void | none |
+| 228, 229 | quantised float32, float64 | u8 precision, zigzag (value x 10^precision) |
+| 230 | other type | u8 type id, string |
+| 231 | removed key | none |
+
+### STREAM (`CDRNDataStream`), lane 0
+
+| Opcode | Payload after the item reference |
+|---|---|
+| 1 ENTRIES | varint seq of the first, u16 count, count x bytes |
+| 2 CREDIT | varint creditSeq |
+
+### BULK (`CDRNBulkTransfer`)
+
+Every payload starts `varint fromPeer, varint toPeer, varint senderPeer, varint transferId`. The sequencer passes messages on between members.
+
+| Opcode | Lane | Body |
+|---|---|---|
+| 1 OFFER | 0 | string name, varint size, 32 bytes SHA-256 |
+| 2 ACCEPT | 0 | varint resumeOffset |
+| 3 CHUNK | 1 | varint offset, rest data (16 KiB per chunk) |
+| 4 DONE | 0 | u8 hashOk |
+| 5 CANCEL | 0 | string reason |
+
+### RELAY (`CDRNRelayService`, `CDRNRelayClient`)
+
+| Opcode | Lane | Payload |
+|---|---|---|
+| 1 BIND request | 0 | string realm, varint requestedPeerId (0 = any, else at most 0x7FFF), string token |
+| 1 BIND reply | 0 | varint result (0 ok, 1 id taken, 2 refused, 3 no service), varint peerId, string realm |
+| 2 FORWARD | 3 from the client | varint peerId (the destination to the relay, the source from it), rest packet |
+| 3 UNBIND | | empty |
+
+The forwarded packet belongs to a link between the two nodes, with its own handshake and protection.
+
+### APP (`CDRNSession`), any lane
+
+`1 MESSAGE`: varint fromPeer, varint toPeer (0 = all), u8 flags (`0x01` forward, `0x02` to all), rest data. The sequencer forwards, and accepts `fromPeer` only if it is the sender's own id.
+
+### RPC (`CDRNRpcSessionComponent`), lane 0, direct links only
+
+Opcode 0 OPEN: varint channel. Otherwise opcode = `(channel << 1) | 1 if from the side that accepted the channel`, payload one RPC frame. An empty payload closes the channel.
+
+### RESOURCE (`CDRNResourceSessionComponent`), direct links only
+
+R requests, S serves. Lane 0 except DATA.
+
+| Opcode | Payload |
+|---|---|
+| 1 OPEN | varint handle, string provider, string name, varint flags (`0x01` tree), string expectedRevision |
+| 2 READ | varint handle, varint readId, varint firstChunk, varint chunkCount, varint credit |
+| 3 CREDIT | varint handle, varint readId, varint chunks |
+| 4 CANCEL | varint handle, varint readId |
+| 5 CLOSE | varint handle |
+| 6 INFO | varint handle, varint status, string message; when status is OK: varint size, varint modifiedUtcMs, string revision, varint chunkSize (65536), u8 digests (`0x01` SHA-256, `0x02` tree), [32 bytes sha256], [32 bytes treeRoot] |
+| 7 DATA (lane 1) | varint handle, varint readId, varint chunk, u8 pathLength (at most 64), pathLength x 32 bytes, rest data |
+| 8 READ_END | varint handle, varint readId, varint status, string message |
+
+Namespace requests start with `varint requestId`:
+
+| Opcode | Rest of the request | Body of an OK answer |
+|---|---|---|
+| 16 HELLO | varint maxVersion, varint clientCaps | varint version, capabilities, maxStatPaths, maxPageEntries, maxAnswerBytes, listingLifetimeMs, [bytes limits: varint field count, then varints maxOpenHandles, maxActiveReads, maxNamespaceRequests, maxNamespaceListings, maxUploadBytesPerSecond] |
+| 17 SHARES | | varint count, count x (string name, varint capabilities, varint flags, varint maxStatPaths, varint maxPageEntries) |
+| 18 STAT | string share, varint count, count x (string path, string ifRevisionNot) | varint count, count x (varint status, [entry when OK]) |
+| 19 LIST | string share, string dir, bytes cursor, varint maxEntries, string ifRevisionNot | string dirRevision, string nextCursor, varint count, count x (string name, entry) |
+| 48 OPEN_ARCHIVE | string share, string path, string expectedRevision | entry |
+| 49 CLOSE_ARCHIVE | string share, string path | entry |
+
+The answer is opcode 24: varint requestId, varint kind (the request opcode), varint status, string message, body. An entry is u8 kind (1 file, 2 directory), varint size, varint modifiedUtcMs, varint flags, string revision, [32 bytes sha256 when flag `0x01`]. Opcodes 32 to 47 are for changes and are answered READ_ONLY. Status codes are `TDRNResourceStatus`.
+
+### LOCKSTEP (`CDRNLockstep`), lane 0
+
+| Opcode | Payload |
+|---|---|
+| 1 HELLO | varint version (1), varint turnItemId, string contentId, string name, bytes rejoinToken |
+| 2 WELCOME | varint turnItemId, varint memberId, bytes rejoinToken (16), settings |
+| 3 REFUSED | varint turnItemId, u8 code, string text |
+
+The run travels in data streams. Each entry starts with a u8 type.
+
+| Host stream | Fields |
+|---|---|
+| 1 START | settings, varint count, count x member, bytes runData |
+| 2 TURN | varint turn, varint newInputDelay, varint n, n x roster change, varint m, m x (varint member, bytes command) |
+| 3 STALL | varint turn, varint n, n x varint member |
+| 4 DESYNC | varint turn, varint n, n x (varint member, u64 hash) |
+| 5 END | u8 reason |
+
+| Member stream | Fields |
+|---|---|
+| 1 COMMANDS | varint epoch, varint turn, varint n, n x bytes command |
+| 2 HASH, 3 LOADED | varint epoch, varint turn, u64 hash |
+| 4 PROGRESS | varint epoch, varint turn |
+| 5 VOTE | varint aboutMember, u8 goOn |
+| 6 LEAVE | none |
+
+- settings: string contentId; varints maxMembers, ticksPerTurn, tickIntervalUs, inputDelayTurns, minInputDelayTurns, maxInputDelayTurns; u8 flags (1 adapt delay, 2 end on desync); varints adaptWindowMs, hashIntervalTurns, stallEventMs, dropAfterMs, rejoinIntervalMs, maxCommandsPerTurn, maxCommandBytes, maxInputBytes, maxRunDataBytes.
+- member: varint memberId, string name, varint peerId, u8 active, varint epoch, varint activeFromTurn.
+- roster change: u8 kind, varint memberId, u8 reason, varint peerId, varint epoch, varint activeFromTurn.
+
+The state for a member that joins again goes as a bulk transfer: u8 version, varint nextInputTurn, varint turn, u64 hash, varint inputDelay, varint n, n x bytes turn, bytes state.
+
+## Limits
+
+| Limit | Value |
+|---|---|
+| stream packet | 16 MiB |
+| message (policy default) | 16 MiB |
+| packet before authentication | 16 KiB |
+| receive window | 1024 packets |
+| reliable window per lane | 1024 messages |
+| peer id | 2^24 |
+
+The policy limits are listed in [Security](Security.md).
+
+## Test vectors
+
+Fixed inputs, run through the classes of the module. Cipher `xchacha20-poly1305`. HELLO: nodeId `sensor-1`, service `drn`, linkEpoch 1000000. CHALLENGE: nonce bytes `61` to `80`, nodeId `collector`, method `anonymous`. The packet: sequence 2, send time 5000, ack 1, ack bits 0, echo time 4000, echo hold 250, one AUTH message on lane 0 with lane sequence 1, method `anonymous`, empty proof. Direction initiator to acceptor, first key.
+
+```
+initiator ephemeral private key
+  0102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f20
+initiator ephemeral public key
+  07a37cbc142093c8b755dc1b10e86cb426374ad16aa853ed0bdfc0b2b86d1c7c
+acceptor ephemeral private key
+  2122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f40
+acceptor ephemeral public key
+  5869aff450549732cbaaed5e5df9b30a6da31cb0e5742bad5ad4a1a768f1a67b
+acceptor static private key
+  4142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f60
+acceptor static public key
+  64b101b1d0be5a8704bd078f9895001fc03e8e9f9522f188dd128d9846d48466
+policy hash (default policy)
+  c28b6ad2847cd5499be366e05652dc0170386bc495be5295b82a290fb5abd8d4
+HELLO payload
+  0205000873656e736f722d310364726ec0843d20c28b6ad2847cd5499be366e0
+  5652dc0170386bc495be5295b82a290fb5abd8d42007a37cbc142093c8b755dc
+  1b10e86cb426374ad16aa853ed0bdfc0b2b86d1c7c0112786368616368613230
+  2d706f6c7931333035
+CHALLENGE payload
+  206162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f
+  8009636f6c6c6563746f720509616e6f6e796d6f757320c28b6ad2847cd5499b
+  e366e05652dc0170386bc495be5295b82a290fb5abd8d4205869aff450549732
+  cbaaed5e5df9b30a6da31cb0e5742bad5ad4a1a768f1a67b2064b101b1d0be5a
+  8704bd078f9895001fc03e8e9f9522f188dd128d9846d4846612786368616368
+  6132302d706f6c7931333035
+transcript hash
+  aaa40a8708e3ecfd5363c052ace30048285edc02529f6d68b775d20b3cd61faf
+input key material
+  a84dc7c3c8f058b1b2dc4cd1e9b5dc0a7987f88b6a9564cde3391fc421159e77
+  26c2c17fdb82161cb21ad16e721315355b64d1763119b10bfc962530dc7cc163
+key, initiator to acceptor
+  f0babd638569ba690819f5f81b3f4646e1010268a30a5440649092072b916f99
+key, acceptor to initiator
+  a3af892a18823fcff55d184b4c0f660e0e0ef9c5cc4844eefa7ab9d42892673f
+next key, initiator to acceptor (key phase 1)
+  db2d7661da11764a0d06dd6da02df7df6d70e2d79499e1d0adc3789b89ec7f85
+plain packet: AUTH, sequence 2
+  d10288270100000000a01ffa01010300010b09616e6f6e796d6f757300
+protected (AEAD) packet
+  d40288270100000000a01ffa01efe1c500f27d918ddafc3daad49d9a69f86202
+  c3263980e4ad671cb21773aca4
+the same as a MAC packet
+  d60288270100000000a01ffa01010300010b09616e6f6e796d6f7573000346e6
+  e6f751384b52e3714a96618562
+```

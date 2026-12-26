@@ -121,6 +121,7 @@ CDRNReplicator::CDRNReplicator( CDRNSession& session )
     , m_dueItems()
     , m_appSubscriptions()
     , m_linkBudgets()
+    , m_linkTokens()
     , m_nextItemId( 1 )
     , m_tickSessionTime( 0 )
     , m_txBuffer()
@@ -267,6 +268,8 @@ CDRNReplicator::ConsumeLinkBudget( UInt32 peerId, UInt32 bytes )
         return;
     UInt32& budget = m_linkBudgets[ peerId ];
     budget = bytes >= budget ? 0 : budget - bytes;
+    if ( peerId < m_linkTokens.size() )
+        m_linkTokens[ peerId ].Take( bytes );
 }
 
 /*-------------------------------------------------------------------------*/
@@ -1004,7 +1007,7 @@ CDRNReplicator::HandleAnnounce( UInt32 fromPeerId, UInt32 ownerPeerId, UInt32 it
     UInt8 kind = 0;
     if ( !reader.ReadString( name ) || !reader.ReadUInt8( kind ) )
         return;
-    if ( ownerPeerId == m_session->m_localPeerId || 0 == ownerPeerId || 0 == itemId )
+    if ( ownerPeerId == m_session->m_localPeerId || 0 == ownerPeerId || ownerPeerId > DRN_MAX_PEER_ID || 0 == itemId )
         return;
     // the owner announces its items, the sequencer passes announcements on
     if ( fromPeerId != ownerPeerId && fromPeerId != m_session->m_sequencerPeerId )
@@ -1144,6 +1147,22 @@ CDRNReplicator::OnSessionTick( CDRNSession& session, UInt64 nodeNow )
         m_linkBudgets.resize( memberSlots, limit );
     for ( UInt32 i=0; i<m_linkBudgets.size(); ++i )
         m_linkBudgets[ i ] = limit;
+    UInt32 bytesPerSecond = session.GetSettings().maxBytesPerSecondPerLink;
+    if ( 0 == bytesPerSecond )
+        m_linkTokens.clear();
+    else
+    {
+        if ( m_linkTokens.size() < m_linkBudgets.size() )
+            m_linkTokens.resize( m_linkBudgets.size() );
+        for ( UInt32 i=0; i<m_linkBudgets.size(); ++i )
+        {
+            if ( GUCEF_NULL == GetLinkToPeer( i ) )
+                continue;
+            UInt32 allowed = m_linkTokens[ i ].Refill( nodeNow, bytesPerSecond, GetMessageBudget( i ) );
+            if ( allowed < m_linkBudgets[ i ] )
+                m_linkBudgets[ i ] = allowed;
+        }
+    }
 
     // replicas whose upstream went away subscribe again, through the sequencer if need be
     m_dueItems.clear();
@@ -1227,16 +1246,36 @@ CDRNReplicator::OnMemberLeft( CDRNSession& /* session */, UInt32 peerId )
             MarkRemoved( *item );
     }
     RemoveSubscriberEverywhere( peerId );
+    RenewSubscriptionsAt( peerId );
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::RenewSubscriptionsAt( UInt32 upstreamPeerId )
+{GUCEF_TRACE;
+
     for ( UInt32 i=0; i<m_itemList.size(); ++i )
     {
         CDRNDataItem* item = m_itemList[ i ];
-        if ( !item->m_isOrigin && !item->m_removed && item->m_subscribeSent && item->m_upstreamPeerId == peerId )
+        if ( !item->m_isOrigin && !item->m_removed && item->m_subscribeSent && item->m_upstreamPeerId == upstreamPeerId )
         {
             item->m_subscribeSent = false;
             item->OnResubscribe();
             UpdateUpstream( *item );
         }
     }
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNReplicator::OnDirectLinkLost( UInt32 peerId )
+{GUCEF_TRACE;
+
+    // as a subscriber that takes nothing it would hold up the streams here
+    RemoveSubscriberEverywhere( peerId );
+    RenewSubscriptionsAt( peerId );
 }
 
 /*-------------------------------------------------------------------------*/

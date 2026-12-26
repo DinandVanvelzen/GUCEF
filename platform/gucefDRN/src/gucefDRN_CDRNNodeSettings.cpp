@@ -76,7 +76,10 @@ CDRNNodeSettings::CDRNNodeSettings( void )
     , handshakeTimeoutMs( 5000 )
     , linkTimeoutMs( 10000 )
     , connectTimeoutMs( 2000 )
+    , connectAttemptDelayMs( 250 )
     , ackDelayMs( 5 )
+    , ackEveryPackets( 16 )
+    , minRetransmitTimeoutMs( 50 )
     , pulseIntervalMs( 5 )
     , idlePulseIntervalMs( 1000 )
     , ownThread( false )
@@ -106,7 +109,10 @@ CDRNNodeSettings::CDRNNodeSettings( const CDRNNodeSettings& src )
     , handshakeTimeoutMs( src.handshakeTimeoutMs )
     , linkTimeoutMs( src.linkTimeoutMs )
     , connectTimeoutMs( src.connectTimeoutMs )
+    , connectAttemptDelayMs( src.connectAttemptDelayMs )
     , ackDelayMs( src.ackDelayMs )
+    , ackEveryPackets( src.ackEveryPackets )
+    , minRetransmitTimeoutMs( src.minRetransmitTimeoutMs )
     , pulseIntervalMs( src.pulseIntervalMs )
     , idlePulseIntervalMs( src.idlePulseIntervalMs )
     , ownThread( src.ownThread )
@@ -148,7 +154,10 @@ CDRNNodeSettings::operator=( const CDRNNodeSettings& src )
         handshakeTimeoutMs = src.handshakeTimeoutMs;
         linkTimeoutMs = src.linkTimeoutMs;
         connectTimeoutMs = src.connectTimeoutMs;
+        connectAttemptDelayMs = src.connectAttemptDelayMs;
         ackDelayMs = src.ackDelayMs;
+        ackEveryPackets = src.ackEveryPackets;
+        minRetransmitTimeoutMs = src.minRetransmitTimeoutMs;
         pulseIntervalMs = src.pulseIntervalMs;
         idlePulseIntervalMs = src.idlePulseIntervalMs;
         ownThread = src.ownThread;
@@ -195,7 +204,10 @@ CDRNNodeSettings::SaveConfig( CORE::CDataNode& cfg ) const
     totalSuccess = cfg.SetAttribute( "handshakeTimeoutMs", handshakeTimeoutMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "linkTimeoutMs", linkTimeoutMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "connectTimeoutMs", connectTimeoutMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "connectAttemptDelayMs", connectAttemptDelayMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "ackDelayMs", ackDelayMs ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "ackEveryPackets", ackEveryPackets ) && totalSuccess;
+    totalSuccess = cfg.SetAttribute( "minRetransmitTimeoutMs", minRetransmitTimeoutMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "pulseIntervalMs", pulseIntervalMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "idlePulseIntervalMs", idlePulseIntervalMs ) && totalSuccess;
     totalSuccess = cfg.SetAttribute( "ownThread", ownThread ) && totalSuccess;
@@ -230,7 +242,10 @@ CDRNNodeSettings::LoadConfig( const CORE::CDataNode& cfg )
     handshakeTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "handshakeTimeoutMs" ).AsUInt32( handshakeTimeoutMs, true );
     linkTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "linkTimeoutMs" ).AsUInt32( linkTimeoutMs, true );
     connectTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "connectTimeoutMs" ).AsUInt32( connectTimeoutMs, true );
+    connectAttemptDelayMs = cfg.GetAttributeValueOrChildValueByName( "connectAttemptDelayMs" ).AsUInt32( connectAttemptDelayMs, true );
     ackDelayMs = cfg.GetAttributeValueOrChildValueByName( "ackDelayMs" ).AsUInt32( ackDelayMs, true );
+    ackEveryPackets = cfg.GetAttributeValueOrChildValueByName( "ackEveryPackets" ).AsUInt32( ackEveryPackets, true );
+    minRetransmitTimeoutMs = cfg.GetAttributeValueOrChildValueByName( "minRetransmitTimeoutMs" ).AsUInt32( minRetransmitTimeoutMs, true );
     pulseIntervalMs = cfg.GetAttributeValueOrChildValueByName( "pulseIntervalMs" ).AsUInt32( pulseIntervalMs, true );
     idlePulseIntervalMs = cfg.GetAttributeValueOrChildValueByName( "idlePulseIntervalMs" ).AsUInt32( idlePulseIntervalMs, true );
     ownThread = cfg.GetAttributeValueOrChildValueByName( "ownThread" ).AsBool( ownThread, true );

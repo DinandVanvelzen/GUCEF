@@ -88,12 +88,14 @@ CDRNConnector::CDRNConnector( void )
     , m_authenticatorType()
     , m_authenticator()
     , m_timeoutMs( 2000 )
+    , m_attemptDelayMs( 250 )
     , m_haveServicePolicy( false )
     , m_nextIndex( 0 )
     , m_attempts( 0 )
     , m_currentEndpoint()
-    , m_candidate()
-    , m_deadline( 0 )
+    , m_candidates()
+    , m_link()
+    , m_nextStart( 0 )
     , m_done( false )
     , m_succeeded( false )
     , m_trying( false )
@@ -110,14 +112,14 @@ CDRNConnector::~CDRNConnector()
 {GUCEF_TRACE;
 
     SignalUpcomingObserverDestruction();
-    if ( !m_candidate.IsNULL() )
-        UnsubscribeFrom( m_candidate.GetPointerAlways() );
+    for ( size_t i=0; i<m_candidates.size(); ++i )
+        UnsubscribeFrom( m_candidates[ i ].link.GetPointerAlways() );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNConnector::Initialize( CDRNNode* node, const CDRNEndpointList& endpoints, const CDRNAuthSettings& auth, UInt32 timeoutPerCandidateMs )
+CDRNConnector::Initialize( CDRNNode* node, const CDRNEndpointList& endpoints, const CDRNAuthSettings& auth, UInt32 timeoutPerCandidateMs, UInt32 attemptDelayMs )
 {GUCEF_TRACE;
 
     m_node = node;
@@ -133,6 +135,7 @@ CDRNConnector::Initialize( CDRNNode* node, const CDRNEndpointList& endpoints, co
     m_authenticatorType = auth.authenticatorType;
     m_authenticator = auth.CreateAuthenticator();
     m_timeoutMs = timeoutPerCandidateMs;
+    m_attemptDelayMs = attemptDelayMs;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -171,84 +174,129 @@ CDRNConnector::Start( void )
         Fail( DRN_LINKREASON_POLICY, "the security policy does not allow the authenticator \"" + m_authenticatorType + "\"" );
         return false;
     }
-    TryNext();
+    StartNext();
     return true;
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNConnector::DropCandidate( void )
+CDRNConnector::ReleaseLink( CDRNPeerLinkPtr link )
 {GUCEF_TRACE;
 
-    if ( m_candidate.IsNULL() )
-        return;
-    CDRNPeerLinkPtr candidate = m_candidate;
-    m_candidate.Unlink();
-    UnsubscribeFrom( candidate.GetPointerAlways() );
-    if ( !candidate->IsClosed() )
-        candidate->Close( DRN_LINKREASON_CONNECT_FAILED, "connect attempt abandoned" );
+    UnsubscribeFrom( link.GetPointerAlways() );
+    if ( !link->IsClosed() )
+        link->Close( DRN_LINKREASON_CONNECT_FAILED, "connect attempt abandoned" );
 }
 
 /*-------------------------------------------------------------------------*/
 
 void
-CDRNConnector::TryNext( void )
+CDRNConnector::DropCandidates( void )
 {GUCEF_TRACE;
 
-    DropCandidate();
-    m_trying = true;
-    while ( !m_done && m_nextIndex < m_endpoints.GetCount() )
+    TCandidateVector candidates;
+    candidates.swap( m_candidates );
+    for ( size_t i=0; i<candidates.size(); ++i )
+        ReleaseLink( candidates[ i ].link );
+}
+
+/*-------------------------------------------------------------------------*/
+
+Int32
+CDRNConnector::FindCandidate( const CORE::CNotifier* link ) const
+{GUCEF_TRACE;
+
+    for ( size_t i=0; i<m_candidates.size(); ++i )
+        if ( link == static_cast< const CORE::CNotifier* >( m_candidates[ i ].link.GetPointerAlways() ) )
+            return (Int32) i;
+    return -1;
+}
+
+/*-------------------------------------------------------------------------*/
+
+bool
+CDRNConnector::CanStartNext( void ) const
+{GUCEF_TRACE;
+
+    if ( m_nextIndex >= m_endpoints.GetCount() )
+        return false;
+    const bool nextIsRelay = m_endpoints.Get( m_nextIndex ).GetChannelType() == CDRNEndpoint::ChannelTypeRelay;
+    for ( size_t i=0; i<m_candidates.size(); ++i )
     {
-        m_currentEndpoint = m_endpoints.Get( m_nextIndex++ );
+        if ( CDRNPeerLink::LINKSTATE_AUTH_SENT == m_candidates[ i ].link->GetState() )
+            return false;
+        if ( nextIsRelay && m_candidates[ i ].endpoint.GetChannelType() != CDRNEndpoint::ChannelTypeRelay )
+            return false;
+    }
+    return true;
+}
+
+/*-------------------------------------------------------------------------*/
+
+void
+CDRNConnector::StartNext( void )
+{GUCEF_TRACE;
+
+    m_trying = true;
+    while ( !m_done && CanStartNext() )
+    {
+        const CDRNEndpoint endpoint = m_endpoints.Get( m_nextIndex++ );
+        m_currentEndpoint = endpoint;
         ++m_attempts;
 
-        if ( !m_node->GetSettings().securityPolicy.IsChannelTypeAllowed( m_currentEndpoint.GetChannelType() ) )
+        if ( !m_node->GetSettings().securityPolicy.IsChannelTypeAllowed( endpoint.GetChannelType() ) )
         {
             m_lastReason = DRN_LINKREASON_POLICY;
-            m_lastText = "the security policy does not allow channel type \"" + m_currentEndpoint.GetChannelType() + "\"";
+            m_lastText = "the security policy does not allow channel type \"" + endpoint.GetChannelType() + "\"";
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNConnector: " << m_lastText );
             continue;
         }
 
-        CIDRNChannelPtr channel = m_node->CreateChannel( m_currentEndpoint );
+        CIDRNChannelPtr channel = m_node->CreateChannel( endpoint );
         if ( channel.IsNULL() )
         {
             m_lastReason = DRN_LINKREASON_CONNECT_FAILED;
-            m_lastText = "unknown channel type \"" + m_currentEndpoint.GetChannelType() + "\"";
+            m_lastText = "unknown channel type \"" + endpoint.GetChannelType() + "\"";
             GUCEF_WARNING_LOG( CORE::LOGLEVEL_NORMAL, "DRNConnector: " << m_lastText );
             continue;
         }
         channel->SetPulseGenerator( m_node->GetWorkPulseGenerator() );
         channel->SetDrivingPulseGenerator( m_node->GetPulseGenerator() );
 
-        m_candidate = m_node->CreateLink();
-        SubscribeTo( m_candidate.GetPointerAlways() );
-        m_deadline = CDRNClock::NowInMicroseconds() + (UInt64) m_timeoutMs * 1000;
+        const UInt64 now = CDRNClock::NowInMicroseconds();
+        m_nextStart = now + (UInt64) m_attemptDelayMs * 1000;
+        CCandidate candidate;
+        candidate.endpoint = endpoint;
+        candidate.link = m_node->CreateLink();
+        candidate.deadline = now + (UInt64) m_timeoutMs * 1000;
+        SubscribeTo( candidate.link.GetPointerAlways() );
+        m_candidates.push_back( candidate );
 
-        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNConnector: Trying " << m_currentEndpoint.ToString() );
-        CDRNPeerLinkPtr candidate = m_candidate;
+        GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNConnector: Trying " << endpoint.ToString() );
         if ( m_haveServicePolicy )
         {
             CDRNLinkSettings settings = m_node->GetLinkSettings();
             memcpy( settings.policyHash, m_servicePolicyHash, DRN_HANDSHAKE_HASH_SIZE );
-            candidate->StartConnect( channel, m_currentEndpoint, settings, m_authenticator );
+            candidate.link->StartConnect( channel, endpoint, settings, m_authenticator );
         }
         else
         {
-            candidate->StartConnect( channel, m_currentEndpoint, m_node->GetLinkSettings(), m_authenticator );
+            candidate.link->StartConnect( channel, endpoint, m_node->GetLinkSettings(), m_authenticator );
         }
         if ( m_done )
             break;
-        if ( !m_candidate.IsNULL() && !m_candidate->IsClosed() )
+        const Int32 index = FindCandidate( candidate.link.GetPointerAlways() );
+        if ( index >= 0 && !candidate.link->IsClosed() )
+            break;      // this one is on its way
+        if ( index >= 0 )
         {
-            m_trying = false;
-            return;     // waiting for this one
+            m_candidates.erase( m_candidates.begin() + index );
+            ReleaseLink( candidate.link );
         }
-        DropCandidate();
     }
     m_trying = false;
-    if ( !m_done )
+    if ( !m_done && m_candidates.empty() )
         Fail( m_lastReason, m_lastText );
 }
 
@@ -262,7 +310,7 @@ CDRNConnector::Fail( TDRNLinkReason reason, const CORE::CString& text )
         return;
     m_done = true;
     m_succeeded = false;
-    DropCandidate();
+    DropCandidates();
 
     GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNConnector: Failed to connect: " << text );
     CDRNLinkClosedEventData eventData;
@@ -280,7 +328,7 @@ CDRNConnector::Cancel( void )
     if ( m_done )
         return;
     m_done = true;
-    DropCandidate();
+    DropCandidates();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -289,14 +337,26 @@ void
 CDRNConnector::Tick( UInt64 nodeNow )
 {GUCEF_TRACE;
 
-    if ( m_done || m_trying || m_candidate.IsNULL() )
+    if ( m_done || m_trying || m_candidates.empty() )
         return;
-    if ( nodeNow >= m_deadline && !m_candidate->IsOperational() )
+
+    bool dropped = false;
+    for ( size_t i=0; i<m_candidates.size(); )
     {
+        if ( nodeNow < m_candidates[ i ].deadline )
+        {
+            ++i;
+            continue;
+        }
+        const CCandidate candidate = m_candidates[ i ];
+        m_candidates.erase( m_candidates.begin() + i );
         m_lastReason = DRN_LINKREASON_HANDSHAKE_TIMEOUT;
-        m_lastText = "no link with " + m_currentEndpoint.ToString() + " in time";
-        TryNext();
+        m_lastText = "no link with " + candidate.endpoint.ToString() + " in time";
+        ReleaseLink( candidate.link );
+        dropped = true;
     }
+    if ( dropped || nodeNow >= m_nextStart )
+        StartNext();
 }
 
 /*-------------------------------------------------------------------------*/
@@ -323,7 +383,7 @@ CDRNPeerLinkPtr
 CDRNConnector::GetLink( void ) const
 {GUCEF_TRACE;
 
-    return m_succeeded ? m_candidate : CDRNPeerLinkPtr();
+    return m_link;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -362,23 +422,43 @@ CDRNConnector::OnNotify( CORE::CNotifier* notifier                 ,
                          CORE::CICloneable* eventdata /* = NULL */ )
 {GUCEF_TRACE;
 
-    if ( m_candidate.IsNULL() || notifier != m_candidate.GetPointerAlways() || m_done )
+    if ( m_done )
+        return;
+    const Int32 index = FindCandidate( notifier );
+    if ( index < 0 )
         return;
 
     if ( CDRNPeerLink::LinkOperationalEvent == eventid )
     {
+        CCandidate winner = m_candidates[ index ];
         m_done = true;
         m_succeeded = true;
-        UnsubscribeFrom( m_candidate.GetPointerAlways() );
+        m_link = winner.link;
+        m_currentEndpoint = winner.endpoint;
+        m_candidates.erase( m_candidates.begin() + index );
+        UnsubscribeFrom( winner.link.GetPointerAlways() );
+        DropCandidates();
         GUCEF_LOG( CORE::LOGLEVEL_BELOW_NORMAL, "DRNConnector: Connected to " << m_currentEndpoint.ToString() );
-        CDRNPeerLinkEventData eventData( m_candidate );
+        CDRNPeerLinkEventData eventData( m_link );
         NotifyObservers( ConnectedEvent, &eventData );
     }
     else
     if ( CDRNPeerLink::LinkRefusedEvent == eventid )
     {
+        // The other endpoints lead to the same peer. An attempt that it is answering already can still succeed: a proof
+        // that is good for one use is refused the second time
         const CDRNLinkClosedInfo& info = static_cast< CDRNLinkClosedEventData* >( eventdata )->GetData();
-        Fail( info.reason, info.text );
+        m_nextIndex = m_endpoints.GetCount();
+        m_lastReason = info.reason;
+        m_lastText = info.text;
+        CCandidate refused = m_candidates[ index ];
+        m_candidates.erase( m_candidates.begin() + index );
+        UnsubscribeFrom( refused.link.GetPointerAlways() );
+        bool isAnswering = false;
+        for ( size_t i=0; i<m_candidates.size() && !isAnswering; ++i )
+            isAnswering = CDRNPeerLink::LINKSTATE_AUTH_SENT == m_candidates[ i ].link->GetState();
+        if ( !isAnswering )
+            Fail( m_lastReason, m_lastText );
     }
     else
     if ( CDRNPeerLink::LinkClosedEvent == eventid )
@@ -386,8 +466,11 @@ CDRNConnector::OnNotify( CORE::CNotifier* notifier                 ,
         const CDRNLinkClosedInfo& info = static_cast< CDRNLinkClosedEventData* >( eventdata )->GetData();
         m_lastReason = info.reason;
         m_lastText = info.text;
+        CCandidate closed = m_candidates[ index ];
+        m_candidates.erase( m_candidates.begin() + index );
+        UnsubscribeFrom( closed.link.GetPointerAlways() );
         if ( !m_trying )
-            TryNext();
+            StartNext();
     }
 }
 

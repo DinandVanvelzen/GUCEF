@@ -53,8 +53,11 @@ namespace DRN {
 class CDRNNode;
 
 /**
- *  Tries the endpoints of a list in priority order, relay endpoints last: the next one when a candidate failed or has
- *  not become operational (WELCOME) within the timeout, and keeps the first link that is operational.
+ *  Tries the endpoints of a list in priority order and keeps the first link that is operational (WELCOME).
+ *  The next endpoint starts when a candidate failed or when none has answered within the attempt delay; the earlier
+ *  candidates go on beside it, each up to its own timeout. An endpoint nobody answers at so costs the attempt delay and
+ *  not the timeout. While a peer is answering a candidate (it is past the challenge) no further one starts, and relay
+ *  endpoints start when no direct candidate is left.
  *  A refusal by the peer ends the attempt: the other endpoints lead to the same peer.
  *  Created by CDRNNode::Connect(), driven by the node's pulse; events are sent from the node's thread.
  */
@@ -74,7 +77,7 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier      
 
     virtual ~CDRNConnector();
 
-    void Initialize( CDRNNode* node, const CDRNEndpointList& endpoints, const CDRNAuthSettings& auth, UInt32 timeoutPerCandidateMs );
+    void Initialize( CDRNNode* node, const CDRNEndpointList& endpoints, const CDRNAuthSettings& auth, UInt32 timeoutPerCandidateMs, UInt32 attemptDelayMs );
 
     /**
      *  The links of this connector run under the security policy with this hash, the one the acceptor advertised,
@@ -113,22 +116,58 @@ class GUCEF_DRN_EXPORT_CPP CDRNConnector : public CORE::CObservingNotifier      
     CDRNConnector( const CDRNConnector& src );
     CDRNConnector& operator=( const CDRNConnector& src );
 
-    void TryNext( void );
+    /** An endpoint that is being tried */
+    class CCandidate
+    {
+        public:
+
+        CCandidate( void ) : endpoint(), link(), deadline( 0 ) {}
+        CCandidate( const CCandidate& src ) : endpoint( src.endpoint ), link( src.link ), deadline( src.deadline ) {}
+        ~CCandidate() {}
+        CCandidate& operator=( const CCandidate& src )
+        {
+            if ( this != &src )
+            {
+                endpoint = src.endpoint;
+                link = src.link;
+                deadline = src.deadline;
+            }
+            return *this;
+        }
+
+        CDRNEndpoint endpoint;
+        CDRNPeerLinkPtr link;
+        UInt64 deadline;
+    };
+
+    typedef GUCEF::vector< CCandidate > TCandidateVector;
+
+    /** Starts the next endpoint that can be started; fails when none is left and no candidate is alive */
+    void StartNext( void );
+
+    /** Whether the next endpoint may start beside the candidates that are alive */
+    bool CanStartNext( void ) const;
+
+    Int32 FindCandidate( const CORE::CNotifier* link ) const;
+
+    void ReleaseLink( CDRNPeerLinkPtr link );
     void Fail( TDRNLinkReason reason, const CORE::CString& text );
-    void DropCandidate( void );
+    void DropCandidates( void );
 
     CDRNNode* m_node;
     CDRNEndpointList m_endpoints;
     CORE::CString m_authenticatorType;
     CIDRNAuthenticatorPtr m_authenticator;
     UInt32 m_timeoutMs;
+    UInt32 m_attemptDelayMs;
     bool m_haveServicePolicy;
     UInt8 m_servicePolicyHash[ DRN_HANDSHAKE_HASH_SIZE ];
     UInt32 m_nextIndex;
     UInt32 m_attempts;
     CDRNEndpoint m_currentEndpoint;
-    CDRNPeerLinkPtr m_candidate;
-    UInt64 m_deadline;
+    TCandidateVector m_candidates;
+    CDRNPeerLinkPtr m_link;
+    UInt64 m_nextStart;
     bool m_done;
     bool m_succeeded;
     bool m_trying;

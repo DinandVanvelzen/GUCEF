@@ -503,6 +503,7 @@ PerformDRNReplicationTests( void )
         settings.sendRateHz = 60;
         settings.capacity = playerCount * 3;
         settings.maxBytesPerTick = budget;
+        settings.maxBytesPerSecond = 60 * budget;
         settings.defaultQuantisation = DRN::CDRNQuantisation( 2, 0 );
         DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
         REQUIRE_TRUE( GUCEF_NULL != grid );
@@ -528,7 +529,8 @@ PerformDRNReplicationTests( void )
         }
         UInt64 elapsed = NowMs() - start;
         UInt64 bytes = grid->GetBytesSent() - bytesBefore;
-        UInt64 allowed = ( elapsed * 60 / 1000 + 2 ) * budget;
+        // a tenth of a second may be saved up, and the last message may go over
+        UInt64 allowed = elapsed * 60 * budget / 1000 + 6 * budget + budget;
         ASSERT_TRUE( bytes > 0 && bytes <= allowed );
         GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "64 players at 60 Hz: " << frame << " frames in " << elapsed << " ms, " << bytes << " bytes (" << ( bytes * 1000 / ( elapsed > 0 ? elapsed : 1 ) ) << " bytes/s), allowed " << allowed );
 
@@ -549,6 +551,255 @@ PerformDRNReplicationTests( void )
             }
         }
         ASSERT_TRUE( converged );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Grids: A budget that takes several passes costs no updates, and every key gets its turn when it is too small" )
+    try
+    {
+        // 192 keys need three passes, which fit between two updates; 2000 keys need far more than there is time for
+        const UInt32 keyCounts[] = { 192, 2000 };
+        for ( UInt32 part=0; part<2; ++part )
+        {
+            CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "passes", "udp" );
+            REQUIRE_TRUE( group.Start( 2 ) );
+            const UInt32 keyCount = keyCounts[ part ];
+            DRN::CDRNDataGridSettings settings;
+            settings.name = "passes";
+            settings.authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.sendRateHz = 60;
+            settings.capacity = keyCount;
+            settings.maxBytesPerTick = 400;
+            DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
+            REQUIRE_TRUE( GUCEF_NULL != grid );
+            GUCEF::vector< UInt32 > indices;
+            for ( UInt32 i=0; i<keyCount; ++i )
+            {
+                indices.push_back( grid->GetOrAddKeyIndex( CORE::CVariant( i ) ) );
+                grid->SetValueByIndex( indices[ i ], CORE::CVariant( (UInt32) 1 ) );
+            }
+            group[ 1 ].Subscribe( "passes" );
+            CGridCondition subscribed;
+            subscribed.Expect( group[ 1 ], "passes", 1, CORE::CVariant( keyCount - 1 ), CORE::CVariant( (UInt32) 1 ) );
+            REQUIRE_TRUE( PumpUntil( subscribed, 10000 ) );
+            DRN::CDRNDataGrid* replica = group[ 1 ].FindGrid( "passes" );
+            REQUIRE_TRUE( GUCEF_NULL != replica );
+
+            GUCEF::vector< UInt32 > last( keyCount, 1 );
+            GUCEF::vector< UInt32 > updates( keyCount, 0 );
+            GUCEF::vector< UInt64 > lastTime( keyCount, 0 );
+            UInt64 longestWait = 0;
+            UInt32 frame = 100000;
+            UInt64 start = NowMs();
+            while ( NowMs() - start < 3000 )
+            {
+                ++frame;
+                for ( UInt32 i=0; i<keyCount; ++i )
+                    grid->SetValueByIndex( indices[ i ], CORE::CVariant( frame ) );
+                UInt64 frameStart = NowMs();
+                while ( NowMs() - frameStart < 16 )
+                {
+                    PumpFor( 1 );
+                    UInt64 seen = NowMs();
+                    for ( UInt32 i=0; i<keyCount; ++i )
+                    {
+                        CORE::CVariant value;
+                        if ( !replica->GetValueByIndex( indices[ i ], value ) || value.AsUInt32() == last[ i ] )
+                            continue;
+                        last[ i ] = value.AsUInt32();
+                        ++updates[ i ];
+                        if ( 0 != lastTime[ i ] && seen - lastTime[ i ] > longestWait )
+                            longestWait = seen - lastTime[ i ];
+                        lastTime[ i ] = seen;
+                    }
+                }
+            }
+            UInt64 elapsed = NowMs() - start;
+            UInt32 fewest = GUCEF_UINT32MAX;
+            UInt32 most = 0;
+            UInt64 sum = 0;
+            for ( UInt32 i=0; i<keyCount; ++i )
+            {
+                fewest = updates[ i ] < fewest ? updates[ i ] : fewest;
+                most = updates[ i ] > most ? updates[ i ] : most;
+                sum += updates[ i ];
+            }
+            UInt64 round = elapsed * keyCount / ( sum > 0 ? sum : 1 );
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, keyCount << " keys, 400 bytes per tick, " << ( frame - 100000 ) << " changes in " << elapsed << " ms: updates per key " <<
+                       fewest << " to " << most << ", a round takes " << round << " ms, longest wait " << longestWait << " ms" );
+            if ( 0 == part )
+            {
+                // the changes come at most 62 times per second
+                ASSERT_TRUE( fewest * 1000 >= elapsed * 50 );
+            }
+            else
+            {
+                ASSERT_TRUE( fewest >= 2 && most <= fewest + 2 );
+                ASSERT_TRUE( longestWait * 2 <= round * 3 );
+            }
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grids: One change of 30000 keys over a path that loses nothing is sent once" )
+    try
+    {
+        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "wide", "lossy-tcp", "?reorder=0.000000001&delay=20" );
+        REQUIRE_TRUE( group.Start( 2 ) );
+        const UInt32 keyCount = 30000;
+        DRN::CDRNDataGridSettings settings;
+        settings.name = "wide";
+        settings.authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.capacity = keyCount;
+        DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
+        REQUIRE_TRUE( GUCEF_NULL != grid );
+        for ( UInt32 i=0; i<keyCount; ++i )
+            grid->SetValue( CORE::CVariant( i ), CORE::CVariant( (UInt32) 1 ) );
+        group[ 1 ].Subscribe( "wide" );
+        CGridCondition subscribed;
+        subscribed.Expect( group[ 1 ], "wide", 1, CORE::CVariant( keyCount - 1 ), CORE::CVariant( (UInt32) 1 ) );
+        REQUIRE_TRUE( PumpUntil( subscribed, 20000 ) );
+        PumpFor( 200 );
+
+        // without a budget the first pass carries every key
+        UInt64 before = grid->GetBytesSent();
+        for ( UInt32 i=0; i<keyCount; ++i )
+            grid->SetValue( CORE::CVariant( i ), CORE::CVariant( (UInt32) 777777 ) );
+        UInt64 start = NowMs();
+        while ( grid->GetBytesSent() == before && NowMs() - start < 5000 )
+            PumpFor( 1 );
+        UInt64 onePass = grid->GetBytesSent() - before;
+        PumpFor( 1500 );
+        UInt64 all = grid->GetBytesSent() - before;
+        DRN::CDRNDataGrid* replica = group[ 1 ].FindGrid( "wide" );
+        REQUIRE_TRUE( GUCEF_NULL != replica );
+        UInt32 arrived = 0;
+        for ( UInt32 i=0; i<keyCount; ++i )
+        {
+            CORE::CVariant value;
+            if ( replica->GetValue( CORE::CVariant( i ), value ) && 777777 == value.AsUInt32() )
+                ++arrived;
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "One change of " << keyCount << " keys: " << onePass << " bytes in the first pass, " << all << " in all, " << arrived << " arrived" );
+        ASSERT_TRUE( keyCount == arrived );
+        ASSERT_TRUE( onePass > keyCount * 5 && all * 10 <= onePass * 11 );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_LONG_TESTCASE( "Grids: A limit of bytes per second, of a grid or of a link, is used and kept, and the newest values arrive" )
+    try
+    {
+        for ( UInt32 part=0; part<2; ++part )
+        {
+            CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "bandwidth", "udp" );
+            const UInt32 limit = 40000;
+            const UInt32 keyCount = 1000;
+            DRN::CDRNDataGridSettings settings;
+            settings.name = "bandwidth";
+            settings.authority = DRN::DRN_AUTHORITY_OWNER;
+            settings.sendRateHz = 60;
+            settings.capacity = keyCount;
+            if ( 0 == part )
+                settings.maxBytesPerSecond = limit;
+            else
+                group.sessionSettings.maxBytesPerSecondPerLink = limit;
+            REQUIRE_TRUE( group.Start( 2 ) );
+            DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
+            REQUIRE_TRUE( GUCEF_NULL != grid );
+            for ( UInt32 i=0; i<keyCount; ++i )
+                grid->SetValue( CORE::CVariant( i ), CORE::CVariant( (UInt32) 1 ) );
+            group[ 1 ].Subscribe( "bandwidth" );
+            CGridCondition subscribed;
+            subscribed.Expect( group[ 1 ], "bandwidth", 1, CORE::CVariant( keyCount - 1 ), CORE::CVariant( (UInt32) 1 ) );
+            REQUIRE_TRUE( PumpUntil( subscribed, 10000 ) );
+            PumpFor( 300 );
+
+            UInt64 bytesBefore = grid->GetBytesSent();
+            UInt64 deltasBefore = grid->GetDeltasSent();
+            UInt64 start = NowMs();
+            UInt32 frame = 100000;
+            while ( NowMs() - start < 2000 )
+            {
+                ++frame;
+                for ( UInt32 i=0; i<keyCount; ++i )
+                    grid->SetValue( CORE::CVariant( i ), CORE::CVariant( frame ) );
+                PumpFor( 16 );
+            }
+            UInt64 elapsed = NowMs() - start;
+            UInt64 bytes = grid->GetBytesSent() - bytesBefore;
+            UInt64 deltas = grid->GetDeltasSent() - deltasBefore;
+            GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "Limit of " << limit << " bytes per second of a " << ( 0 == part ? "grid" : "link" ) << ": " << bytes << " bytes in " << elapsed << " ms, " << deltas << " deltas" );
+            ASSERT_TRUE( bytes <= limit * elapsed / 1000 + limit / 10 + 1500 );
+            ASSERT_TRUE( bytes * 10 >= limit * elapsed / 1000 * 9 );
+            ASSERT_TRUE( deltas > 0 && bytes / deltas > 800 );      // whole messages, not tiny ones
+            CGridCondition newest;
+            for ( UInt32 i=0; i<keyCount; i+=37 )
+                newest.Expect( group[ 1 ], "bandwidth", 1, CORE::CVariant( i ), CORE::CVariant( frame ) );
+            ASSERT_TRUE( PumpUntil( newest, 5000 ) );
+        }
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "Grids: Reliable keys that use up the whole budget do not keep the others from being sent" )
+    try
+    {
+        CGroup group( DRN::DRN_TOPOLOGY_CLIENT_SERVER, "turns", "udp" );
+        REQUIRE_TRUE( group.Start( 2 ) );
+        const UInt32 keyCount = 1000;     // far more than fits between two frames
+        DRN::CDRNDataGridSettings settings;
+        settings.name = "turns";
+        settings.authority = DRN::DRN_AUTHORITY_OWNER;
+        settings.sendRateHz = 0;
+        settings.capacity = keyCount + 1;
+        settings.maxBytesPerTick = 300;
+        for ( UInt32 i=0; i<keyCount; ++i )
+            settings.reliableKeys.push_back( CORE::CVariant( i ) );
+        DRN::CDRNDataGrid* grid = group[ 0 ].CreateGrid( settings );
+        REQUIRE_TRUE( GUCEF_NULL != grid );
+        for ( UInt32 i=0; i<=keyCount; ++i )
+            grid->SetValue( CORE::CVariant( i ), CORE::CVariant( (UInt32) 1 ) );
+        group[ 1 ].Subscribe( "turns" );
+        CGridCondition subscribed;
+        subscribed.Expect( group[ 1 ], "turns", 1, CORE::CVariant( keyCount ), CORE::CVariant( (UInt32) 1 ) );
+        REQUIRE_TRUE( PumpUntil( subscribed, 10000 ) );
+        DRN::CDRNDataGrid* replica = group[ 1 ].FindGrid( "turns" );
+        REQUIRE_TRUE( GUCEF_NULL != replica );
+
+        UInt32 frame = 1;
+        UInt32 updates = 0;
+        UInt32 last = 1;
+        UInt64 start = NowMs();
+        while ( NowMs() - start < 1000 )
+        {
+            ++frame;
+            for ( UInt32 i=0; i<=keyCount; ++i )
+                grid->SetValue( CORE::CVariant( i ), CORE::CVariant( frame ) );
+            PumpFor( 5 );
+            CORE::CVariant value;
+            if ( replica->GetValue( CORE::CVariant( keyCount ), value ) && value.AsUInt32() != last )
+            {
+                last = value.AsUInt32();
+                ++updates;
+            }
+        }
+        GUCEF_LOG( CORE::LOGLEVEL_NORMAL, "The one key that is not reliable got " << updates << " updates in " << ( frame - 1 ) << " frames" );
+        ASSERT_TRUE( updates >= 20 );
     }
     catch ( ... )
     {
@@ -684,6 +935,7 @@ PerformDRNReplicationTests( void )
         settings.reliableKeys.push_back( CORE::CVariant( "score" ) );
         settings.sendRateHz = 33;
         settings.maxBytesPerTick = 777;
+        settings.maxBytesPerSecond = 55555;
         settings.deltaAgainstAck = false;
         settings.capacity = 12;
         settings.notify = DRN::DRN_NOTIFY_POLL;
@@ -701,7 +953,7 @@ PerformDRNReplicationTests( void )
         ASSERT_TRUE( loaded.LoadConfig( settingsNode ) );
         ASSERT_TRUE( loaded.name == "source" && loaded.authority == DRN::DRN_AUTHORITY_PROPOSAL_VOTE && loaded.reliable );
         ASSERT_TRUE( loaded.IsReliableKey( CORE::CVariant( "score" ) ) && !loaded.IsReliableKey( CORE::CVariant( "x" ) ) );
-        ASSERT_TRUE( loaded.sendRateHz == 33 && loaded.maxBytesPerTick == 777 && !loaded.deltaAgainstAck && loaded.capacity == 12 );
+        ASSERT_TRUE( loaded.sendRateHz == 33 && loaded.maxBytesPerTick == 777 && loaded.maxBytesPerSecond == 55555 && !loaded.deltaAgainstAck && loaded.capacity == 12 );
         ASSERT_TRUE( loaded.notify == DRN::DRN_NOTIFY_POLL && loaded.priority == 2.5f && !loaded.snapshotOnSubscribe );
         ASSERT_TRUE( 2 == loaded.GetQuantisation( CORE::CVariant( "x" ) ).floatPrecision && -1 == loaded.GetQuantisation( CORE::CVariant( "y" ) ).floatPrecision );
         ASSERT_TRUE( loaded.votePolicy.rule == DRN::CDRNVotePolicy::VOTERULE_QUORUM && loaded.votePolicy.quorumFraction == 0.75f );
