@@ -73,6 +73,7 @@ LOCAL_C_INCLUDES := \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/include \
   $(MY_MODULE_PATH)/../../../platform/gucefMATH/src \
   $(MY_MODULE_PATH)/../../../platform/gucefMT/include \
+  $(MY_MODULE_PATH)/../../../platform/gucefSCENE/include \
   $(MY_MODULE_PATH)/../../../platform/gucefSFX/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/include \
   $(MY_MODULE_PATH)/../../../platform/gucefVECTORGFX/src \
@@ -102,6 +103,7 @@ LOCAL_SHARED_LIBRARIES := \
   gucefMATERIAL \
   gucefMATH \
   gucefMT \
+  gucefSCENE \
   gucefSFX \
   gucefVFS \
   pluginglueOGRE

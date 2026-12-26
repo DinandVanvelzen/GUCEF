@@ -129,25 +129,6 @@ set( SOURCE_FILES
   src/utils/utils.utils.c
 )
 
-GUCEF_add_cpu_sources( SOURCE_FILES ONLY mips FILES
-  src/dsp/dsp.alpha_processing_mips_dsp_r2.c
-  src/dsp/dsp.argb_mips_dsp_r2.c
-  src/dsp/dsp.cost_mips32.c
-  src/dsp/dsp.cost_mips_dsp_r2.c
-  src/dsp/dsp.dec_mips32.c
-  src/dsp/dsp.dec_mips_dsp_r2.c
-  src/dsp/dsp.enc_mips32.c
-  src/dsp/dsp.enc_mips_dsp_r2.c
-  src/dsp/dsp.filters_mips_dsp_r2.c
-  src/dsp/dsp.lossless_mips32.c
-  src/dsp/dsp.lossless_mips_dsp_r2.c
-  src/dsp/dsp.rescaler_mips32.c
-  src/dsp/dsp.rescaler_mips_dsp_r2.c
-  src/dsp/dsp.upsampling_mips_dsp_r2.c
-  src/dsp/dsp.yuv_mips32.c
-  src/dsp/dsp.yuv_mips_dsp_r2.c
-)
-
 # Make sure the PLATFORM_HEADER_FILES variable is always defined
  set( PLATFORM_HEADER_FILES "" )
 

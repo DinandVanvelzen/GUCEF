@@ -4822,8 +4822,7 @@ configuration( { "WIN32" } )
       "src/WIN32/OgreErrorDialog.cpp",
       "src/WIN32/OgreFileSystemLayer.cpp",
       "src/WIN32/OgreOptimisedUtilDirectXMath.cpp",
-      "src/WIN32/OgreTimer.cpp",
-      "src/WIN32/OgreWin32Resources.rc"
+      "src/WIN32/OgreTimer.cpp"
     } )
 
 
@@ -5554,8 +5553,7 @@ configuration( { "WIN64" } )
       "src/WIN32/OgreErrorDialog.cpp",
       "src/WIN32/OgreFileSystemLayer.cpp",
       "src/WIN32/OgreOptimisedUtilDirectXMath.cpp",
-      "src/WIN32/OgreTimer.cpp",
-      "src/WIN32/OgreWin32Resources.rc"
+      "src/WIN32/OgreTimer.cpp"
     } )
 
 

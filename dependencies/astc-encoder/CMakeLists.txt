@@ -77,7 +77,7 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clan
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-O3;-ffp-contract=off;-fno-math-errno;-fvisibility=hidden;-fvisibility-inlines-hidden> )
 endif()
 if ( MSVC )
-  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/fp:precise> )
+  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise )
 endif()
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 5.7.1.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 5.7.1.0 )

@@ -967,7 +967,7 @@ if ( OSX )
   GUCEF_dependency_include_directories( OgreNextPlugin_GucefVFS ../../plugins/OGRENEXT/OgreNextPlugin_GucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON ../../plugins/SHARED/pluginglueOGRECOMMON/include )
-  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../plugins/SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../plugins/SHARED/pluginglueOGRENEXT/include ../../plugins/SHARED/pluginglueOGRENEXT/src/osx )
   include_directories( include include/common )
 endif( OSX )
 

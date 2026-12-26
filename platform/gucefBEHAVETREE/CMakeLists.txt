@@ -15,16 +15,19 @@ set( HEADER_FILES
   include/gucefBEHAVETREE.h
   include/gucefBEHAVETREE_CBehaveBuiltInTasks.h
   include/gucefBEHAVETREE_CBehaveConfigSupport.h
+  include/gucefBEHAVETREE_CBehaveCrowdManager.h
   include/gucefBEHAVETREE_CBehaveDocumentFile.h
   include/gucefBEHAVETREE_CBehaveEnumNames.h
   include/gucefBEHAVETREE_CBehaveEnvQueryService.h
   include/gucefBEHAVETREE_CBehaveEnvQueryTask.h
   include/gucefBEHAVETREE_CBehaveMoveHandle.h
   include/gucefBEHAVETREE_CBehaveMoveRequest.h
+  include/gucefBEHAVETREE_CBehavePathFollower.h
   include/gucefBEHAVETREE_CBehavePropertyDescriptor.h
   include/gucefBEHAVETREE_CBehaveSourceConverter.h
   include/gucefBEHAVETREE_CBehaveSourceField.h
   include/gucefBEHAVETREE_CBehaveSourceNode.h
+  include/gucefBEHAVETREE_CBehaveSteering.h
   include/gucefBEHAVETREE_CBehaveTaskRegistry.h
   include/gucefBEHAVETREE_CBehaveTreeImport.h
   include/gucefBEHAVETREE_CBehaveTypeCatalogue.h
@@ -60,6 +63,7 @@ set( HEADER_FILES
   include/gucefBEHAVETREE_CIExternalDecoratorHandler.h
   include/gucefBEHAVETREE_CIExternalServiceHandler.h
   include/gucefBEHAVETREE_CIExternalTaskHandler.h
+  include/gucefBEHAVETREE_CIPathfinder.h
   include/gucefBEHAVETREE_CModule.h
   include/gucefBEHAVETREE_ETypes.h
   include/gucefBEHAVETREE_config.h
@@ -70,16 +74,19 @@ set( SOURCE_FILES
   src/gucefBEHAVETREE.cpp
   src/gucefBEHAVETREE_CBehaveBuiltInTasks.cpp
   src/gucefBEHAVETREE_CBehaveConfigSupport.cpp
+  src/gucefBEHAVETREE_CBehaveCrowdManager.cpp
   src/gucefBEHAVETREE_CBehaveDocumentFile.cpp
   src/gucefBEHAVETREE_CBehaveEnumNames.cpp
   src/gucefBEHAVETREE_CBehaveEnvQueryService.cpp
   src/gucefBEHAVETREE_CBehaveEnvQueryTask.cpp
   src/gucefBEHAVETREE_CBehaveMoveHandle.cpp
   src/gucefBEHAVETREE_CBehaveMoveRequest.cpp
+  src/gucefBEHAVETREE_CBehavePathFollower.cpp
   src/gucefBEHAVETREE_CBehavePropertyDescriptor.cpp
   src/gucefBEHAVETREE_CBehaveSourceConverter.cpp
   src/gucefBEHAVETREE_CBehaveSourceField.cpp
   src/gucefBEHAVETREE_CBehaveSourceNode.cpp
+  src/gucefBEHAVETREE_CBehaveSteering.cpp
   src/gucefBEHAVETREE_CBehaveTaskRegistry.cpp
   src/gucefBEHAVETREE_CBehaveTreeImport.cpp
   src/gucefBEHAVETREE_CBehaveTypeCatalogue.cpp
@@ -130,7 +137,7 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clan
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-ffp-contract=off> )
 endif()
 if ( MSVC )
-  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/fp:precise> )
+  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise )
 endif()
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )

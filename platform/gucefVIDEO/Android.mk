@@ -23,11 +23,17 @@ LOCAL_MODULE_FILENAME := libgucefVIDEO
 
 LOCAL_SRC_FILES := \
   src/CGUCEFVIDEOModule.cpp \
+  src/gucefVIDEO_CFittedVideoSource.cpp \
   src/gucefVIDEO_CIVideoCodec.cpp \
+  src/gucefVIDEO_CImageVideoSource.cpp \
   src/gucefVIDEO_CVideoCodecCPlugin.cpp \
   src/gucefVIDEO_CVideoCodecCPluginCodec.cpp \
+  src/gucefVIDEO_CVideoCodecCapabilities.cpp \
   src/gucefVIDEO_CVideoCodecPluginManager.cpp \
   src/gucefVIDEO_CVideoCodecRegistry.cpp \
+  src/gucefVIDEO_CVideoConversionResult.cpp \
+  src/gucefVIDEO_CVideoConversionSettings.cpp \
+  src/gucefVIDEO_CVideoConverter.cpp \
   src/gucefVIDEO_CVideoDemuxer.cpp \
   src/gucefVIDEO_CVideoFormat.cpp \
   src/gucefVIDEO_CVideoFrame.cpp \

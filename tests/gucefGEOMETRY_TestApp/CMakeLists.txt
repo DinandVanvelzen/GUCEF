@@ -47,6 +47,7 @@ set( HEADER_FILES
   include/TestMeshGeodesicDistance.h
   include/TestMeshReference.h
   include/TestOverlaps.h
+  include/TestPathfinding.h
   include/TestPlaneBoundedVolume.h
   include/TestPointInPolygon.h
   include/TestPolygonBooleans.h
@@ -109,6 +110,7 @@ set( SOURCE_FILES
   src/TestMeshBvh.cpp
   src/TestMeshGeodesicDistance.cpp
   src/TestOverlaps.cpp
+  src/TestPathfinding.cpp
   src/TestPlaneBoundedVolume.cpp
   src/TestPointInPolygon.cpp
   src/TestPolygonBooleans.cpp
@@ -158,7 +160,7 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clan
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-ffp-contract=off> )
 endif()
 if ( MSVC )
-  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/fp:precise> )
+  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise )
 endif()
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )

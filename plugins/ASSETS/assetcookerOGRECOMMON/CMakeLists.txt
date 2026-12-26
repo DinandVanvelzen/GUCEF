@@ -24,6 +24,7 @@ set( HEADER_FILES
   include/assetcookerOGRECOMMON_CDataObjectCookStepRegistry.h
   include/assetcookerOGRECOMMON_CDataObjectCookSteps.h
   include/assetcookerOGRECOMMON_CFoliageCook.h
+  include/assetcookerOGRECOMMON_CGupSceneWriter.h
   include/assetcookerOGRECOMMON_CHairCook.h
   include/assetcookerOGRECOMMON_CHiddenFaceNames.h
   include/assetcookerOGRECOMMON_CIBakedLightingPageCook.h
@@ -82,6 +83,7 @@ set( SOURCE_FILES
   src/assetcookerOGRECOMMON_CDataObjectCookStepRegistry.cpp
   src/assetcookerOGRECOMMON_CDataObjectCookSteps.cpp
   src/assetcookerOGRECOMMON_CFoliageCook.cpp
+  src/assetcookerOGRECOMMON_CGupSceneWriter.cpp
   src/assetcookerOGRECOMMON_CHairCook.cpp
   src/assetcookerOGRECOMMON_CHiddenFaceNames.cpp
   src/assetcookerOGRECOMMON_CIDataObjectCookStep.cpp
@@ -142,8 +144,8 @@ endif()
 
 set( MODULE_NAME "assetcookerOGRECOMMON" )
 add_library( ${MODULE_NAME} STATIC ${ALL_FILES} )
-add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
-target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefSFX gucefVFS )
+add_dependencies( ${MODULE_NAME} AssetConverterLib gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefSCENE gucefSFX gucefVFS )
+target_link_libraries( ${MODULE_NAME} PUBLIC AssetConverterLib gucefANIMATION gucefAUDIO gucefBEHAVETREE gucefCORE gucefGEOMETRY gucefIMAGE gucefINPUT gucefMATERIAL gucefMATH gucefMT gucefSCENE gucefSFX gucefVFS )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY COMPILE_DEFINITIONS "MODULE_CONSENSUS_NAME=assetcookerOGRECOMMON;MODULE_NAME=assetcookerOGRECOMMON;MODULE_SEMVER=0_1_0_0" )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )
@@ -163,6 +165,7 @@ GUCEF_dependency_include_directories( gucefLIGHTBAKE ../../../platform/gucefLIGH
 GUCEF_dependency_include_directories( gucefMATERIAL ../../../platform/gucefMATERIAL/include )
 GUCEF_dependency_include_directories( gucefMATH ../../../platform/gucefMATH/include ../../../platform/gucefMATH/src )
 GUCEF_dependency_include_directories( gucefMT ../../../platform/gucefMT/include )
+GUCEF_dependency_include_directories( gucefSCENE ../../../platform/gucefSCENE/include )
 GUCEF_dependency_include_directories( gucefSFX ../../../platform/gucefSFX/include )
 GUCEF_dependency_include_directories( gucefVECTORGFX ../../../platform/gucefVECTORGFX/include ../../../platform/gucefVECTORGFX/src )
 GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )

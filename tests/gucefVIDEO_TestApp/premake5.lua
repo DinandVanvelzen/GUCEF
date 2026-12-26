@@ -48,6 +48,7 @@ defines( { "GUCEF_VIDEO_TESTAPP_BUILD_MODULE", "MODULE_CONSENSUS_NAME=gucefVIDEO
 configuration( {} )
 vpaths { ["Headers"] = { "**.h", "**.hpp", "**.hxx" } }
 files( {
+  "include/TestVideoConverter.h",
   "include/TestVideoFormat.h",
   "include/TestVideoPlayback.h",
   "include/TestVideoSmacker.h",
@@ -59,6 +60,7 @@ files( {
 configuration( {} )
 vpaths { ["Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
 files( {
+  "src/TestVideoConverter.cpp",
   "src/TestVideoFormat.cpp",
   "src/TestVideoPlayback.cpp",
   "src/TestVideoSmacker.cpp",

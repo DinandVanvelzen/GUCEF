@@ -18,6 +18,7 @@ if (LINUX32)
     include/TestBehaveBehaviorTreeDefinition.h
     include/TestBehaveBehaviorTreeRuntime.h
     include/TestBehaveBlackboard.h
+    include/TestBehaveCrowdAndSteering.h
     include/TestBehaveEnvQuery.h
     include/TestBehaveModule.h
     include/TestBehaveSupport.h
@@ -30,6 +31,7 @@ if (LINUX32)
     src/TestBehaveBehaviorTreeDefinition.cpp
     src/TestBehaveBehaviorTreeRuntime.cpp
     src/TestBehaveBlackboard.cpp
+    src/TestBehaveCrowdAndSteering.cpp
     src/TestBehaveEnvQuery.cpp
     src/TestBehaveModule.cpp
     src/TestBehaveSupport.cpp
@@ -44,6 +46,7 @@ elseif (LINUX64)
     include/TestBehaveBehaviorTreeDefinition.h
     include/TestBehaveBehaviorTreeRuntime.h
     include/TestBehaveBlackboard.h
+    include/TestBehaveCrowdAndSteering.h
     include/TestBehaveEnvQuery.h
     include/TestBehaveModule.h
     include/TestBehaveSupport.h
@@ -56,6 +59,7 @@ elseif (LINUX64)
     src/TestBehaveBehaviorTreeDefinition.cpp
     src/TestBehaveBehaviorTreeRuntime.cpp
     src/TestBehaveBlackboard.cpp
+    src/TestBehaveCrowdAndSteering.cpp
     src/TestBehaveEnvQuery.cpp
     src/TestBehaveModule.cpp
     src/TestBehaveSupport.cpp
@@ -70,6 +74,7 @@ elseif (WIN32)
     include/TestBehaveBehaviorTreeDefinition.h
     include/TestBehaveBehaviorTreeRuntime.h
     include/TestBehaveBlackboard.h
+    include/TestBehaveCrowdAndSteering.h
     include/TestBehaveEnvQuery.h
     include/TestBehaveModule.h
     include/TestBehaveSupport.h
@@ -82,6 +87,7 @@ elseif (WIN32)
     src/TestBehaveBehaviorTreeDefinition.cpp
     src/TestBehaveBehaviorTreeRuntime.cpp
     src/TestBehaveBlackboard.cpp
+    src/TestBehaveCrowdAndSteering.cpp
     src/TestBehaveEnvQuery.cpp
     src/TestBehaveModule.cpp
     src/TestBehaveSupport.cpp
@@ -96,6 +102,7 @@ elseif (WIN64)
     include/TestBehaveBehaviorTreeDefinition.h
     include/TestBehaveBehaviorTreeRuntime.h
     include/TestBehaveBlackboard.h
+    include/TestBehaveCrowdAndSteering.h
     include/TestBehaveEnvQuery.h
     include/TestBehaveModule.h
     include/TestBehaveSupport.h
@@ -108,6 +115,7 @@ elseif (WIN64)
     src/TestBehaveBehaviorTreeDefinition.cpp
     src/TestBehaveBehaviorTreeRuntime.cpp
     src/TestBehaveBlackboard.cpp
+    src/TestBehaveCrowdAndSteering.cpp
     src/TestBehaveEnvQuery.cpp
     src/TestBehaveModule.cpp
     src/TestBehaveSupport.cpp

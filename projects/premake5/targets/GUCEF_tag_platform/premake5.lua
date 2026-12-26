@@ -51,6 +51,7 @@ filter "ALL"
   include( "platform/gucefMT" )
   include( "platform/gucefMULTIPLAY" )
   include( "platform/gucefPATCHER" )
+  include( "platform/gucefPHYSICS" )
   include( "platform/gucefPRODMAN" )
   include( "platform/gucefPRODMANGUI" )
   include( "platform/gucefPUBSUB" )

@@ -95,7 +95,6 @@ LOCAL_SRC_FILES := \
   lib/if2ip.c \
   lib/imap.c \
   lib/ldap.c \
-  lib/libcurl.rc \
   lib/llist.c \
   lib/macos.c \
   lib/md4.c \

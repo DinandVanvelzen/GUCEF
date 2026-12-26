@@ -126,8 +126,7 @@ configuration( { "LINUX64" } )
 configuration( { "WIN32" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "src/AssetWorkbench_main.cpp",
-      "src/mswin/AssetWorkbench.rc"
+      "src/AssetWorkbench_main.cpp"
     } )
 
 
@@ -135,8 +134,7 @@ configuration( { "WIN32" } )
 configuration( { "WIN64" } )
     vpaths { ["Platform Source"] = { "**.c", "**.cpp", "**.cs", "**.asm" } }
     files( {
-      "src/AssetWorkbench_main.cpp",
-      "src/mswin/AssetWorkbench.rc"
+      "src/AssetWorkbench_main.cpp"
     } )
 
 

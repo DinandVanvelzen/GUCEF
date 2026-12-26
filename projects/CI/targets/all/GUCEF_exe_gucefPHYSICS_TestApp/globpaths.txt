@@ -1,0 +1,8 @@
+common/include/*
+common/test/include/*
+platform/gucefCORE/*
+platform/gucefGEOMETRY/*
+platform/gucefMATH/*
+platform/gucefMT/*
+platform/gucefPHYSICS/*
+tests/gucefPHYSICS_TestApp/*

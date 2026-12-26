@@ -12,6 +12,7 @@
 # Configuration for module: gucefVIDEO_TestApp
 
 set( HEADER_FILES 
+  include/TestVideoConverter.h
   include/TestVideoFormat.h
   include/TestVideoPlayback.h
   include/TestVideoSmacker.h
@@ -19,6 +20,7 @@ set( HEADER_FILES
 )
 
 set( SOURCE_FILES 
+  src/TestVideoConverter.cpp
   src/TestVideoFormat.cpp
   src/TestVideoPlayback.cpp
   src/TestVideoSmacker.cpp

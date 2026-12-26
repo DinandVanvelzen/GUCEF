@@ -20,6 +20,7 @@ set( HEADER_FILES
   include/gucefGEOMETRY_CDebugDrawList.h
   include/gucefGEOMETRY_CGeometryGlobal.h
   include/gucefGEOMETRY_CModule.h
+  include/gucefGEOMETRY_CPathGrid2D.h
   include/gucefGEOMETRY_CQuickHull3DCore.h
   include/gucefGEOMETRY_CSteppedSurfaceCell.h
   include/gucefGEOMETRY_CSteppedSurfaceCellIndex.h
@@ -110,6 +111,7 @@ set( HEADER_FILES
   include/gucefGEOMETRY_CTTubeCentreLineFitter.h
   include/gucefGEOMETRY_CTUniformGrid2D.h
   include/gucefGEOMETRY_CTUniformGrid3D.h
+  include/gucefGEOMETRY_CWalkableMesh.h
   include/gucefGEOMETRY_CapsuleQueries.h
   include/gucefGEOMETRY_ConvexDecomposition2D.h
   include/gucefGEOMETRY_ConvexHull2D.h
@@ -158,6 +160,7 @@ set( SOURCE_FILES
   src/gucefGEOMETRY_CDebugDrawList.cpp
   src/gucefGEOMETRY_CGeometryGlobal.cpp
   src/gucefGEOMETRY_CModule.cpp
+  src/gucefGEOMETRY_CPathGrid2D.cpp
   src/gucefGEOMETRY_CSteppedSurfaceMesh.cpp
   src/gucefGEOMETRY_CSteppedSurfaceMeshPart.cpp
   src/gucefGEOMETRY_CSteppedSurfaceMesher.cpp
@@ -171,6 +174,7 @@ set( SOURCE_FILES
   src/gucefGEOMETRY_CTPolygonOffsetter.cpp
   src/gucefGEOMETRY_CTPredicates.cpp
   src/gucefGEOMETRY_CTQuickHull3D.cpp
+  src/gucefGEOMETRY_CWalkableMesh.cpp
   src/gucefGEOMETRY_ConvexQueryInstantiations.cpp
   src/gucefGEOMETRY_GeoSpaceInstantiations.cpp
   src/gucefGEOMETRY_IntegerRangeInstantiations.cpp
@@ -201,7 +205,7 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clan
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-ffp-contract=off> )
 endif()
 if ( MSVC )
-  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/fp:precise> )
+  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise )
 endif()
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY VERSION 0.1.0.0 )
 set_property( TARGET ${MODULE_NAME} APPEND_STRING PROPERTY SOVERSION 0.1.0.0 )

@@ -92,7 +92,7 @@ configuration( {} )
 includedirs( { "../../../include" } )
 
 configuration( { "WIN32" } )
-includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include" } )
+includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "..\..\..\..\..\external\nuget-org\Microsoft.DXSDK.D3DX\nuget-packages\microsoft.dxsdk.d3dx\9.29.952.8\build\native\include" } )
 
 configuration( { "WIN64" } )
-includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "../../../../../external/nuget-org/Microsoft.DXSDK.D3DX/nuget-packages/microsoft.dxsdk.d3dx/9.29.952.8/build/native/include" } )
+includedirs( { "#$#ENVVAR:DXSDK_DIR#$#\Include", "..\..\..\..\..\external\nuget-org\Microsoft.DXSDK.D3DX\nuget-packages\microsoft.dxsdk.d3dx\9.29.952.8\build\native\include" } )

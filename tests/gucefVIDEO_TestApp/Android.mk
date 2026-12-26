@@ -21,6 +21,7 @@ LOCAL_MODULE := gucefVIDEO_TestApp
 @echo Module name: $(LOCAL_MODULE)
 
 LOCAL_SRC_FILES := \
+  src/TestVideoConverter.cpp \
   src/TestVideoFormat.cpp \
   src/TestVideoPlayback.cpp \
   src/TestVideoSmacker.cpp \

@@ -124,7 +124,7 @@ if ( CMAKE_CXX_COMPILER_ID STREQUAL "GNU" OR CMAKE_CXX_COMPILER_ID MATCHES "Clan
   target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-ffp-contract=off> )
 endif()
 if ( MSVC )
-  target_compile_options( ${MODULE_NAME} PRIVATE $<$<COMPILE_LANGUAGE:C,CXX>:/fp:precise> )
+  target_compile_options( ${MODULE_NAME} PRIVATE /fp:precise )
 endif()
 
 GUCEF_dependency_include_directories( gucefHeaders ../../common/include )

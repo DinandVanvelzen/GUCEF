@@ -503,7 +503,7 @@ if ( OSX )
   GUCEF_dependency_include_directories( gucefVFS ../../../platform/gucefVFS/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../SHARED/pluginglueOGRE/include/ )
   GUCEF_dependency_include_directories( pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON ../../SHARED/pluginglueOGRECOMMON/include )
-  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../SHARED/pluginglueOGRENEXT/include ../../SHARED/pluginglueOGRENEXT/src/osx )
   include_directories( include )
 endif( OSX )
 

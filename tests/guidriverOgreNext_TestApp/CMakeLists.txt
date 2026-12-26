@@ -312,7 +312,7 @@ if ( OSX )
   GUCEF_dependency_include_directories( gucefWEB ../../platform/gucefWEB/include )
   GUCEF_dependency_include_directories( guidriverOgreNext ../../plugins/GUI/guidriverOgreNext/include )
   GUCEF_dependency_include_directories( pluginglueOGRE ../../plugins/SHARED/pluginglueOGRE/include/ )
-  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../plugins/SHARED/pluginglueOGRENEXT/include )
+  GUCEF_dependency_include_directories( pluginglueOGRENEXT ../../plugins/SHARED/pluginglueOGRENEXT/include ../../plugins/SHARED/pluginglueOGRENEXT/src/osx )
   include_directories( include )
 endif( OSX )
 
