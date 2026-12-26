@@ -446,7 +446,8 @@ namespace Ogre
                 SetupMetalWindowListeners( this, window );
                 [window orderFront:nil];
             }
-            else { mIsExternal = true; }
+        }
+        else { mIsExternal = true; }
 
             if( !mMetalView )
             {

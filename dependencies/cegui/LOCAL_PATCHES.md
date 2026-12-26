@@ -27,3 +27,7 @@ only) with their sections of `datafiles/fonts/Legal.txt`, and the parts of the r
 What is set by the build instead of by an edit: `NOMINMAX` for the Direct3D and OpenGL renderer modules on Windows, the
 default symbol visibility for GCC and clang (`ModuleInfo.xml`), and the exclusion of `minibidi.cpp` and
 `MinizipResourceProvider.cpp` (`cegui/src/ProjectGenInstructions.xml`).
+
+6. **Symbol export with hidden visibility** (`cegui/include/CEGUI/Base.h`, `CEGUIEXPORT`): `__attribute__((visibility("default")))` on GCC
+   and clang, where it was empty outside Windows. A library built with `-fvisibility=hidden` that links CEGUI then finds its symbols.
+   Marker: `// DV edit: GUCEF builds GCC and clang libraries with -fvisibility=hidden, so what the library exports is marked`

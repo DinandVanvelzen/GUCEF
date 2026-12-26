@@ -157,7 +157,15 @@ PCRE_EXP_DATA_DEFN only if they are not already set. */
 #      define PCRE_EXP_DATA_DEFN
 #    endif
 #  else
-#    ifdef __cplusplus
+/* GCC and clang libraries built with -fvisibility=hidden export only what is marked: the public
+functions are marked here. */
+#    if defined(__GNUC__) || defined(__clang__)
+#      ifdef __cplusplus
+#        define PCRE_EXP_DECL       extern "C" __attribute__((visibility("default")))
+#      else
+#        define PCRE_EXP_DECL       extern __attribute__((visibility("default")))
+#      endif
+#    elif defined(__cplusplus)
 #      define PCRE_EXP_DECL       extern "C"
 #    else
 #      define PCRE_EXP_DECL       extern

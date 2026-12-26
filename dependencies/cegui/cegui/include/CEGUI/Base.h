@@ -52,6 +52,10 @@
 #       define CEGUIEXPORT __declspec(dllimport)
 #   endif
 #       define CEGUIPRIVATE
+#elif defined(__GNUC__) || defined(__clang__)
+// DV edit: GUCEF builds GCC and clang libraries with -fvisibility=hidden, so what the library exports is marked
+#       define CEGUIEXPORT __attribute__((visibility("default")))
+#       define CEGUIPRIVATE
 #else
 #       define CEGUIEXPORT
 #       define CEGUIPRIVATE
