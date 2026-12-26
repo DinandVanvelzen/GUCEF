@@ -176,6 +176,8 @@ class CPackageCueServices : public CIUnrealSoundCueServices
         }
         if ( !note.IsNULLOrEmpty() && GUCEF_NULL != m_report )
             m_report->AddApproximation( SourceName, objectPath, note );
+        if ( GUCEF_NULL != m_report )
+            m_report->AddOutputFile( clip, CORE::CString::StringVector() );
         wave = SWave();
         wave.clip = clip;
         wave.volume = source.volume;
@@ -1518,6 +1520,8 @@ CUnrealSoundConverter::ConvertSoundWave( const CUnrealObjectPathResolver* resolv
         return false;
     if ( !note.IsNULLOrEmpty() && GUCEF_NULL != report )
         report->AddApproximation( SourceName, source.name, note );
+    if ( GUCEF_NULL != report )
+        report->AddOutputFile( vfsPath, CORE::CString::StringVector() );
 
     effect = ASSETCONVERTER::CAssetAudioEffect();
     effect.name = source.name;

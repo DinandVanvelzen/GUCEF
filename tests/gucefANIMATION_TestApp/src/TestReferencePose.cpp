@@ -139,6 +139,30 @@ MapBody( const CSkeletonDefinition& skeleton, const TTestRoleMap& bones, CRigMap
     }
 }
 
+/*-------------------------------------------------------------------------*/
+
+/** The same skeleton, turned half a turn about +Y as a whole: it faces -Z and its left side is at -X */
+static bool
+TurnAround( const CSkeletonDefinition& skeleton, CSkeletonDefinition& turned )
+{
+    const MATH::TFloat32Quaternion halfTurn = MATH::TFloat32Quaternion::FromXYZW( 0.0f, 1.0f, 0.0f, 0.0f );
+    CSkeletonDefinitionBuilder builder;
+    builder.SetId( "test/turned" );
+    for ( UInt32 b=0; b<skeleton.GetBoneCount(); ++b )
+    {
+        const CSkeletonDefinition::SBone& bone = skeleton.GetBone( b );
+        MATH::TFloat32Transform3D local = bone.bindLocal;
+        if ( bone.parent < 0 )
+        {
+            MATH::TFloat32Transform3D turn;
+            turn.rotation = halfTurn;
+            local = MATH::TFloat32Transform3D::Combine( turn, local );
+        }
+        builder.AddBone( bone.name, bone.parent, local );
+    }
+    return builder.Build( turned );
+}
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      TESTS                                                              //
@@ -208,6 +232,79 @@ PerformReferencePoseTests( void )
         // the hips and the head have no direction to correct
         ASSERT_TRUE( mapping.referenceCorrections.find( bones[ "Hips" ] ) == mapping.referenceCorrections.end() );
         ASSERT_TRUE( mapping.referenceCorrections.find( bones[ "Head" ] ) == mapping.referenceCorrections.end() );
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ReferencePose: A body that faces -Z gets the corrections of the same body that faces +Z" )
+    try
+    {
+        const CRigProfileRegistry registry;
+        const CReferencePoseSolver solver;
+        STestBodyOptions options;
+        options.generic = false;
+        options.armDrop = 40.0f;
+        options.handRoll = 50.0f;
+        options.turnedFrames = true;
+        CTestRig rig;
+        TTestRoleMap bones;
+        AddTestBody( rig, options, bones );
+        CSkeletonDefinition skeleton;
+        CSkeletonDefinition turned;
+        ASSERT_TRUE( rig.Build( skeleton ) && TurnAround( skeleton, turned ) );
+
+        CSkeletonTopologyAnalyzer::SAnalysis analysis;
+        ASSERT_TRUE( CSkeletonTopologyAnalyzer().Analyze( skeleton, analysis ) );
+        ASSERT_TRUE( analysis.axesFromConvention && analysis.forward.z > 0.99f && analysis.left.x > 0.99f );
+        ASSERT_TRUE( CSkeletonTopologyAnalyzer().Analyze( turned, analysis ) );
+        ASSERT_TRUE( !analysis.axesFromConvention && analysis.forward.z < -0.99f && analysis.left.x < -0.99f && analysis.up.y > 0.99f );
+        ASSERT_TRUE( ROLESIDE_LEFT == analysis.sides[ turned.FindBone( bones[ "LeftHand" ] ) ] );
+
+        CRigMapping mapping;
+        MapBody( skeleton, bones, mapping );
+        CRigMapping turnedMapping;
+        MapBody( turned, bones, turnedMapping );
+        ASSERT_TRUE( solver.Solve( skeleton, registry, mapping ) && solver.Solve( turned, registry, turnedMapping ) );
+        // the corrections are in the frames of the bones, which turned along
+        ASSERT_TRUE( !mapping.referenceCorrections.empty() && mapping.referenceCorrections.size() == turnedMapping.referenceCorrections.size() );
+        CRigMapping::TCorrectionMap::const_iterator i = mapping.referenceCorrections.begin();
+        while ( i != mapping.referenceCorrections.end() )
+        {
+            CRigMapping::TCorrectionMap::const_iterator t = turnedMapping.referenceCorrections.find( (*i).first );
+            ASSERT_TRUE( t != turnedMapping.referenceCorrections.end() );
+            const MATH::TFloat32Quaternion& q = (*i).second;
+            const MATH::TFloat32Quaternion& r = (*t).second;
+            ASSERT_TRUE( fabsf( q.x * r.x + q.y * r.y + q.z * r.z + q.w * r.w ) > 0.99999f );
+            ++i;
+        }
+    }
+    catch( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "ReferencePose: A tail on the ground does not turn a body without toes around" )
+    try
+    {
+        const MATH::TFloat32Quaternion none;
+        CTestRig rig;
+        rig.AddAt( "hips", "", TVector( 0.0f, 1.0f, 0.0f ), none );
+        rig.AddAt( "chest", "hips", TVector( 0.0f, 1.5f, 0.0f ), none );
+        rig.AddAt( "arm_a", "chest", TVector( 0.6f, 1.5f, 0.0f ), none );
+        rig.AddAt( "arm_b", "chest", TVector( -0.6f, 1.5f, 0.0f ), none );
+        rig.AddAt( "leg_a", "hips", TVector( 0.2f, 0.0f, 0.0f ), none );
+        rig.AddAt( "leg_b", "hips", TVector( -0.2f, 0.0f, 0.0f ), none );
+        rig.AddAt( "tail_a", "hips", TVector( 0.0f, 0.1f, -0.5f ), none );
+        rig.AddAt( "tail_b", "tail_a", TVector( 0.0f, 0.0f, -1.5f ), none );
+        CSkeletonDefinition skeleton;
+        ASSERT_TRUE( rig.Build( skeleton ) );
+        CSkeletonTopologyAnalyzer::SAnalysis analysis;
+        ASSERT_TRUE( CSkeletonTopologyAnalyzer().Analyze( skeleton, analysis ) );
+        ASSERT_TRUE( analysis.axesFromConvention && analysis.forward.z > 0.99f && analysis.left.x > 0.99f );
     }
     catch( ... )
     {

@@ -126,12 +126,25 @@ enum ETextureName
     TEXTURENAME_NORMAL              ,
     TEXTURENAME_EMISSIVE            ,
     TEXTURENAME_ORM                 ,   /**< occlusion, roughness and metallic in red, green and blue */
-    TEXTURENAME_RMA                 ,   /**< roughness, metallic, occlusion */
-    TEXTURENAME_MRA                 ,   /**< metallic, roughness, occlusion */
+    TEXTURENAME_RMA                 ,   /**< roughness, metallic, occlusion; also written RMO */
+    TEXTURENAME_MRA                 ,   /**< metallic, roughness, occlusion; also written MRO */
+    TEXTURENAME_OMR                 ,   /**< occlusion, metallic, roughness; also written AMR */
+    TEXTURENAME_ROM                 ,   /**< roughness, occlusion, metallic; also written RAM */
+    TEXTURENAME_MOR                 ,   /**< metallic, occlusion, roughness; also written MAR */
     TEXTURENAME_ROUGHNESS           ,
     TEXTURENAME_METALLIC            ,
     TEXTURENAME_OCCLUSION
 };
+
+/*-------------------------------------------------------------------------*/
+
+/** Whether the texture holds the occlusion, the roughness and the metallic, in any order */
+static bool
+IsPackedName( ETextureName kind )
+{GUCEF_TRACE;
+
+    return TEXTURENAME_ORM == kind || TEXTURENAME_RMA == kind || TEXTURENAME_MRA == kind || TEXTURENAME_OMR == kind || TEXTURENAME_ROM == kind || TEXTURENAME_MOR == kind;
+}
 
 /*-------------------------------------------------------------------------*/
 
@@ -172,8 +185,9 @@ TextureNameOf( const CORE::CString& parameter )
     if ( HasOneOf( name, normals ) ) return isMask ? TEXTURENAME_UNKNOWN : TEXTURENAME_NORMAL;
     if ( name.HasSubstr( "orm" ) == 0 || name.HasSubstr( "aorm" ) == 0 || name.HasSubstr( "occlusionroughnessmetallic" ) >= 0 ||
          ( name.HasSubstr( "arm" ) == 0 && name.HasSubstr( "armo" ) != 0 ) ) return TEXTURENAME_ORM;
-    if ( name.HasSubstr( "rma" ) == 0 ) return TEXTURENAME_RMA;
-    if ( name.HasSubstr( "mra" ) == 0 ) return TEXTURENAME_MRA;
+    if ( name.HasSubstr( "rma" ) == 0 || name.HasSubstr( "rmo" ) == 0 ) return TEXTURENAME_RMA;
+    if ( name.HasSubstr( "mra" ) == 0 || name.HasSubstr( "mro" ) == 0 ) return TEXTURENAME_MRA;
+    if ( name.HasSubstr( "omr" ) == 0 || name.HasSubstr( "amr" ) == 0 ) return TEXTURENAME_OMR;
     if ( HasOneOf( name, emissives ) ) return TEXTURENAME_EMISSIVE;
     if ( HasOneOf( name, colours ) ) return isMask ? TEXTURENAME_UNKNOWN : TEXTURENAME_BASECOLOUR;
     // short names tell something only when they are the whole name
@@ -185,6 +199,9 @@ TextureNameOf( const CORE::CString& parameter )
             whole = name.SubstrToIndex( (UInt32) at, true );
     }
     if ( "color" == whole || "colour" == whole || "base" == whole || "main" == whole ) return TEXTURENAME_BASECOLOUR;
+    // these orders are the start of other words: ramp, marble
+    if ( "rom" == whole || "ram" == whole ) return TEXTURENAME_ROM;
+    if ( "mor" == whole || "mar" == whole ) return TEXTURENAME_MOR;
     if ( "roughness" == whole ) return TEXTURENAME_ROUGHNESS;
     if ( "metallic" == whole || "metalness" == whole ) return TEXTURENAME_METALLIC;
     if ( "ao" == whole || "ambientocclusion" == whole || "occlusion" == whole ) return TEXTURENAME_OCCLUSION;
@@ -269,7 +286,7 @@ TextureNameOfObject( const CUnrealResolvedMaterial& resolved, const CORE::CStrin
         if ( !SplitObjectName( (*t).second, otherStem, otherSuffix ) || otherStem != stem )
             continue;
         const ETextureName other = TextureNameOf( otherSuffix );
-        if ( "n" == otherSuffix || TEXTURENAME_NORMAL == other || TEXTURENAME_ORM == other || TEXTURENAME_RMA == other || TEXTURENAME_MRA == other )
+        if ( "n" == otherSuffix || TEXTURENAME_NORMAL == other || IsPackedName( other ) )
             return TEXTURENAME_BASECOLOUR;
     }
     return TEXTURENAME_UNKNOWN;
@@ -316,7 +333,7 @@ ProbeOutput( CUnrealMaterialSlotProbe& probe, const CUnrealResolvedMaterial& res
     for ( CUnrealResolvedMaterial::TTextureMap::const_iterator t = resolved.textures.begin(); t != resolved.textures.end(); ++t )
     {
         const ETextureName kind = TextureNameOf( (*t).first );
-        if ( kind == name || ( isMetalRoughness && ( TEXTURENAME_ORM == kind || TEXTURENAME_RMA == kind || TEXTURENAME_MRA == kind ) ) )
+        if ( kind == name || ( isMetalRoughness && IsPackedName( kind ) ) )
             preferred.insert( (*t).second );
     }
     return probe.Probe( output, preferred );
@@ -365,15 +382,16 @@ FindSlots( const CUnrealResolvedMaterial& resolved, bool readGraph, const CORE::
         slots.emissive = CUnrealMaterialSlot::Of( texture, -1, 1.0f );
 
     // the packed maps by the order of their channels, else a map of its own
-    static const ETextureName packedNames[ 3 ] = { TEXTURENAME_ORM, TEXTURENAME_RMA, TEXTURENAME_MRA };
-    static const Int32 channels[ 3 ][ 3 ] = { { 1, 2, 0 }, { 0, 1, 2 }, { 1, 0, 2 } };     // of the roughness, the metallic and the occlusion
+    static const ETextureName packedNames[ 6 ] = { TEXTURENAME_ORM, TEXTURENAME_RMA, TEXTURENAME_MRA, TEXTURENAME_OMR, TEXTURENAME_ROM, TEXTURENAME_MOR };
+    // of the roughness, the metallic and the occlusion
+    static const Int32 channels[ 6 ][ 3 ] = { { 1, 2, 0 }, { 0, 1, 2 }, { 1, 0, 2 }, { 2, 1, 0 }, { 0, 2, 1 }, { 2, 0, 1 } };
     static const ETextureName ownNames[ 3 ] = { TEXTURENAME_ROUGHNESS, TEXTURENAME_METALLIC, TEXTURENAME_OCCLUSION };
     CUnrealMaterialSlot* const targets[ 3 ] = { &slots.roughness, &slots.metallic, &slots.occlusion };
     for ( UInt32 o=0; o<3; ++o )
     {
         if ( targets[ o ]->IsKnown() )
             continue;
-        for ( UInt32 p=0; p<3 && !targets[ o ]->IsKnown(); ++p )
+        for ( UInt32 p=0; p<6 && !targets[ o ]->IsKnown(); ++p )
             if ( !( texture = TextureOfName( resolved, packedNames[ p ] ) ).IsNULLOrEmpty() )
                 *targets[ o ] = CUnrealMaterialSlot::Of( texture, channels[ p ][ o ], 1.0f );
         if ( !targets[ o ]->IsKnown() && !( texture = TextureOfName( resolved, ownNames[ o ] ) ).IsNULLOrEmpty() )

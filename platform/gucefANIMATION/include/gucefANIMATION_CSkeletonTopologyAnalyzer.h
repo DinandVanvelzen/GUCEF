@@ -67,7 +67,9 @@ class CSkeletonDefinition;
  *
  *  Axes: the scene convention of the settings (default +Y up, +Z forward, left = up x forward) is kept unless the bones
  *  are clearly symmetric across another plane; then the left axis is the normal of that plane, up the remaining axis
- *  closest to the convention and forward the one that leaves the low end joints (toes) pointing forward.
+ *  closest to the convention and forward the one that leaves the low end joints (toes) pointing forward. When the low end
+ *  joints of the pairs clearly point against the forward of the convention the body faces the other way: forward and left
+ *  turn around.
  *
  *  Symmetric pairs: two bones at the same depth whose parents are the same bone or a pair themselves, on opposite sides
  *  of the middle plane, whose positions mirror within a tolerance relative to the size of the skeleton; the closest
@@ -135,7 +137,7 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonTopologyAnalyzer
         Float32 height;                     /**< the extent along 'up' */
         Float32 size;                       /**< the largest extent of the bounds along an axis of the model */
         UInt32 symmetricPairs;
-        bool axesFromConvention;            /**< false when the symmetry overruled the scene convention */
+        bool axesFromConvention;            /**< false when the symmetry or the toes overruled the scene convention */
         bool hasGeometry;                   /**< the joints span at least a plane */
 
         SAnalysis( void );
@@ -171,6 +173,12 @@ class GUCEF_ANIMATION_PUBLIC_CPP CSkeletonTopologyAnalyzer
     private:
 
     UInt32 FindPairs( SAnalysis& analysis, const MATH::TFloat32Vector3D& lateral, Float32 middle, bool keep ) const;
+
+    /** How far the end joints near the ground lie before their parents along 'forward', summed; with 'pairedOnly' those with a counterpart only */
+    static Float32 GetLowEndPointing( const SAnalysis& analysis              ,
+                                      const MATH::TFloat32Vector3D& up       ,
+                                      const MATH::TFloat32Vector3D& forward  ,
+                                      const TInt32Vector* pairedOnly         );
 
     private:
 

@@ -1910,6 +1910,13 @@ PerformUnrealLevelConverterTests( void )
         ASSERT_TRUE( ASSETCONVERTER::SOUNDEMITTERTRIGGER_START == scene.soundEmitters[ 0 ].trigger );
         ASSERT_TRUE( 1 == CountReportItems( report, REPORTITEM_INFO, "1 sound emitters" ) );
         ASSERT_TRUE( 0 == CountReportItems( report, REPORTITEM_ERROR, "" ) );
+        // the audio file is one of the files of the asset: what copies a conversion takes it along
+        bool isListed = false;
+        const CORE::CString& clip = scene.audioEffects[ 0 ].definition.variations[ 0 ].clip;
+        for ( size_t e=0; e<report.GetEntries().size(); ++e )
+            for ( size_t f=0; f<report.GetEntries()[ e ].files.size(); ++f )
+                isListed = isListed || report.GetEntries()[ e ].files[ f ].path == clip;
+        ASSERT_TRUE( !clip.IsNULLOrEmpty() && isListed );
     }
     catch ( ... )
     {

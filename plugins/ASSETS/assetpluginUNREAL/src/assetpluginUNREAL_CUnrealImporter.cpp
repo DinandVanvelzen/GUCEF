@@ -444,6 +444,18 @@ CUnrealImporter::GetName( void ) const
 
 /*-------------------------------------------------------------------------*/
 
+void
+CUnrealImporter::GetMissingTools( CORE::CString::StringVector& names ) const
+{GUCEF_TRACE;
+
+    names.clear();
+    CORE::CString path;
+    if ( !CUnrealCapabilities::FindOodleTool( path ) )
+        names.push_back( "ooz_extract" );
+}
+
+/*-------------------------------------------------------------------------*/
+
 UInt32
 CUnrealImporter::GetVersion( void ) const
 {GUCEF_TRACE;
@@ -471,7 +483,9 @@ CUnrealImporter::GetVersion( void ) const
     // 18: PNG sources of BGRA pixels are written with red first
     // 19: the static switches of material instances of the engine versions 4 to 5.1
     // 20: half float texture sources are half float DDS files only where the engine keeps floats, else 8 bit PNG files
-    return 20;
+    // 21: packed textures with the occlusion, roughness and metallic in any order are told by their names, packages that hold only a
+    //     parameter collection, a curve or a profile
+    return 21;
 }
 
 /*-------------------------------------------------------------------------*/
@@ -2268,7 +2282,8 @@ CUnrealImporter::Import( const CORE::CString& vfsPath, ASSETCONVERTER::CAssetPac
     CUnrealDataExporter::ResolveEnumDisplays( out.dataObjects );
     CUnrealSoundConcurrencyConverter::ReportUsage( out, report );
     if ( state.meshCount > 0 || !out.dataObjects.empty() || state.textureCount > 0 || state.soundCount > 0 || !out.particleSystems.empty() || !out.soundEmitters.empty() || !out.animations.empty() || !out.animationGraphs.empty() || !out.rigDocuments.empty() ||
-         !out.foliageTypes.empty() || !out.grassTypes.empty() || !out.terrains.empty() || !out.nodes.empty() || GUCEF_NULL != out.extras.FindChild( "proceduralFoliageSpawner" ) ||
+         !out.foliageTypes.empty() || !out.grassTypes.empty() || !out.terrains.empty() || !out.nodes.empty() ||
+         !out.parameterCollections.empty() || !out.curves.empty() || !out.subsurfaceProfiles.empty() || !out.lightProfiles.empty() || GUCEF_NULL != out.extras.FindChild( "proceduralFoliageSpawner" ) ||
          GUCEF_NULL != out.extras.FindChild( "dataflowGraphs" ) )
         return true;
 

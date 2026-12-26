@@ -2833,7 +2833,7 @@ PerformUnrealMaterialLoweringTests( void )
             { "Emission", "emissiveTexture" }, { "Emmisive Map", "emissiveTexture" }, { "AORM", "occlusionTexture and metallicRoughnessTexture" },
             { "ARM_Tex", "occlusionTexture and metallicRoughnessTexture" }, { "ORM", "occlusionTexture and metallicRoughnessTexture" },
             { "Occlusion_Roughness_Metallic", "occlusionTexture and metallicRoughnessTexture" }, { "Ambient Occlusion", "occlusionTexture" },
-            { "Height", "" }, { "Armour Mask", "" }, { "Detail Mask", "" },
+            { "Height", "" }, { "Ramp Texture", "" }, { "Marble", "" }, { "Armour Mask", "" }, { "Detail Mask", "" },
             { "Albedo Tint Mask ", "" }, { "Base Color Masks", "" }, { "Normal_Mask", "" } };
         for ( size_t i=0; i<sizeof( expected ) / sizeof( expected[ 0 ] ); ++i )
         {
@@ -2906,6 +2906,35 @@ PerformUnrealMaterialLoweringTests( void )
         ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 1, "/Game/T_Rma.T_Rma", 0, 1.0f, 0.0f ) );
         ASSERT_TRUE( IsBuiltFrom( material, "metallicRoughnessTexture", 2, "/Game/T_Rma.T_Rma", 1, 1.0f, 0.0f ) );
         ASSERT_TRUE( IsBuiltFrom( material, "occlusionTexture", 0, "/Game/T_Rma.T_Rma", 2, 1.0f, 0.0f ) );
+        class CPackedOrder
+        {
+            public:
+            const char* parameter;
+            UInt32 roughness;
+            UInt32 metallic;
+            UInt32 occlusion;
+        };
+        static const CPackedOrder orders[] = { { "RMO", 0, 1, 2 }, { "MRA", 1, 0, 2 }, { "MRO_Map", 1, 0, 2 }, { "OMR", 2, 1, 0 }, { "AMR", 2, 1, 0 }, { "ROM", 0, 2, 1 }, { "RAM Texture", 0, 2, 1 }, { "MOR", 2, 0, 1 }, { "MAR", 2, 0, 1 } };
+        for ( size_t i=0; i<sizeof( orders ) / sizeof( orders[ 0 ] ); ++i )
+        {
+            other.textures.clear();
+            other.textures[ orders[ i ].parameter ] = "/Game/T_Packed.T_Packed";
+            CAssetMaterial packed;
+            CUnrealMaterialMapper::Map( other, "MI_Packed", packed, report );
+            ASSERT_TRUE( IsBuiltFrom( packed, "metallicRoughnessTexture", 1, "/Game/T_Packed.T_Packed", orders[ i ].roughness, 1.0f, 0.0f ) );
+            ASSERT_TRUE( IsBuiltFrom( packed, "metallicRoughnessTexture", 2, "/Game/T_Packed.T_Packed", orders[ i ].metallic, 1.0f, 0.0f ) );
+            // the occlusion is read from red: a texture that has it there is the occlusion texture as it is
+            ASSERT_TRUE( 0 == orders[ i ].occlusion ? "occlusionTexture" == SlotOf( packed, orders[ i ].parameter ) :
+                                                      IsBuiltFrom( packed, "occlusionTexture", 0, "/Game/T_Packed.T_Packed", orders[ i ].occlusion, 1.0f, 0.0f ) );
+        }
+        // the object tells it too: T_Panel_RMO, next to a colour of the same name
+        other.textures.clear();
+        other.textures[ "Layer_X Texture" ] = "/Game/T_Panel_BC.T_Panel_BC";
+        other.textures[ "Layer_Y Texture" ] = "/Game/T_Panel_RMO.T_Panel_RMO";
+        CAssetMaterial panel;
+        CUnrealMaterialMapper::Map( other, "MI_Panel", panel, report );
+        ASSERT_TRUE( "baseColorTexture" == SlotOf( panel, "Layer_X Texture" ) );
+        ASSERT_TRUE( IsBuiltFrom( panel, "metallicRoughnessTexture", 2, "/Game/T_Panel_RMO.T_Panel_RMO", 1, 1.0f, 0.0f ) );
         other.textures.clear();
         other.textures[ "Roughness_Map" ] = "/Game/T_R.T_R";
         other.textures[ "Metallic_Map" ] = "/Game/T_M.T_M";

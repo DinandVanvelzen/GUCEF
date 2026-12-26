@@ -77,6 +77,11 @@
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAPABILITIES_H
 #endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALCAPABILITIES_H ? */
 
+#ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALIMPORTER_H
+#include "assetpluginUNREAL_CUnrealImporter.h"
+#define GUCEF_ASSETPLUGIN_UNREAL_CUNREALIMPORTER_H
+#endif /* GUCEF_ASSETPLUGIN_UNREAL_CUNREALIMPORTER_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALPNGWRITER_H
 #include "assetpluginUNREAL_CUnrealPngWriter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALPNGWRITER_H
@@ -315,6 +320,10 @@ PerformUnrealOodleTests( void )
         CORE::CString error;
         Int32 code = 7;
         ASSERT_TRUE( !provider.DecodeBlock( &byte, 1, 1, &byte, error, code ) && error.HasSubstr( "tool not found" ) >= 0 && 0 == provider.GetStartCount() );
+        // what is imported without the tool has that in its cache key
+        CORE::CString::StringVector missingTools;
+        CUnrealImporter().GetMissingTools( missingTools );
+        ASSERT_TRUE( 1 == missingTools.size() && "ooz_extract" == missingTools[ 0 ] );
         CUnrealCapabilities::ResetNotedState();
         CUnrealCapabilities::NoteOodleStatusOnce();
         CUnrealCapabilities::NoteOodleStatusOnce();
@@ -324,6 +333,8 @@ PerformUnrealOodleTests( void )
         {
             SetEnvVar( CUnrealCapabilities::OodleToolPathVariable, tool );
             ASSERT_TRUE( CUnrealCapabilities::FindOodleTool( path ) && tool == path && ( "oodle: available (" + tool + ")" ) == CUnrealCapabilities::GetOodleStatus() );
+            CUnrealImporter().GetMissingTools( missingTools );
+            ASSERT_TRUE( missingTools.empty() );
         }
         if ( savedValue.IsNULLOrEmpty() ) UnsetEnvVar( CUnrealCapabilities::OodleToolPathVariable ); else SetEnvVar( CUnrealCapabilities::OodleToolPathVariable, savedValue );
     }

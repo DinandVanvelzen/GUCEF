@@ -29,6 +29,16 @@
 #define GUCEF_TEST_FRAMEWORK_H
 #endif /* GUCEF_TEST_FRAMEWORK_H ? */
 
+#ifndef ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#include "AssetConverterLib_CAssetConverterGlobal.h"
+#define ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H
+#endif /* ASSETCONVERTERLIB_CASSETCONVERTERGLOBAL_H ? */
+
+#ifndef ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
+#include "AssetConverterLib_CAssetPackContext.h"
+#define ASSETCONVERTERLIB_CASSETPACKCONTEXT_H
+#endif /* ASSETCONVERTERLIB_CASSETPACKCONTEXT_H ? */
+
 #ifndef GUCEF_ASSETPLUGIN_UNREAL_CUNREALCURVECONVERTER_H
 #include "assetpluginUNREAL_CUnrealCurveConverter.h"
 #define GUCEF_ASSETPLUGIN_UNREAL_CUNREALCURVECONVERTER_H
@@ -692,6 +702,42 @@ PerformUnrealMaterialAssetsTests( void )
         CConversionReport report;
         ASSERT_TRUE( 1 == CUnrealParameterCollectionConverter::AddCollectionsOfGraph( graph, resolver, scene, report ) );
         ASSERT_TRUE( 0 == CUnrealParameterCollectionConverter::FindCollection( scene, "/Game/Fx/MPC_Test.MPC_Test" ) );
+    }
+    catch ( ... )
+    {
+        ERRORHERE;
+    }
+    GUCEF_TESTFW_TESTCASE_END
+
+    GUCEF_TESTFW_TESTCASE( "MaterialAssets: packages that hold only a parameter collection, a curve or a subsurface profile are imported, not failed" )
+    try
+    {
+        TAssetImporterPtr importer;
+        ASSERT_TRUE( CAssetConverterGlobal::Instance()->GetPluginRegistry().TryGetImporter( "unreal", importer ) );
+        GUCEF::vector< UInt8 > bytes;
+        BuildCollectionPackage( bytes );
+        ASSERT_TRUE( WriteWorkFile( "materialassets/MPC_Alone.uasset", bytes ) );
+        CAssetPackContext context;
+        CAssetScene collectionScene;
+        CConversionReport report;
+        ASSERT_TRUE( importer->Import( WorkVfsPath( "materialassets/MPC_Alone.uasset" ), context, collectionScene, report ) );
+        ASSERT_TRUE( 1 == collectionScene.parameterCollections.size() );
+
+        GUCEF::vector< CCurveSpec > curves( 1, CCurveSpec( -1 ) );
+        curves[ 0 ].keys.push_back( CKeySpec( 0, 0.0f, 1.0f, 0.0f, 0.0f ) );
+        bytes.clear();
+        BuildCurvePackage( -8, 522, 1009, "CurveFloat", "C_Alone", curves, 0.0f, bytes );
+        ASSERT_TRUE( WriteWorkFile( "materialassets/C_Alone.uasset", bytes ) );
+        CAssetScene curveScene;
+        ASSERT_TRUE( importer->Import( WorkVfsPath( "materialassets/C_Alone.uasset" ), context, curveScene, report ) );
+        ASSERT_TRUE( 1 == curveScene.curves.size() );
+
+        bytes.clear();
+        BuildProfilePackage( bytes, true, true, 1.0f );
+        ASSERT_TRUE( WriteWorkFile( "materialassets/SSP_Alone.uasset", bytes ) );
+        CAssetScene profileScene;
+        ASSERT_TRUE( importer->Import( WorkVfsPath( "materialassets/SSP_Alone.uasset" ), context, profileScene, report ) );
+        ASSERT_TRUE( 1 == profileScene.subsurfaceProfiles.size() );
     }
     catch ( ... )
     {

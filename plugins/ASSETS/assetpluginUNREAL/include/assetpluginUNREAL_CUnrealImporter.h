@@ -72,6 +72,9 @@ class GUCEF_ASSETPLUGIN_UNREAL_EXPORT_CPP CUnrealImporter : public ASSETCONVERTE
 
     virtual UInt32 GetVersion( void ) const GUCEF_VIRTUAL_OVERRIDE;
 
+    /** The Oodle tool when it is not there (see CUnrealCapabilities) */
+    virtual void GetMissingTools( CORE::CString::StringVector& names ) const GUCEF_VIRTUAL_OVERRIDE;
+
     virtual void GetFileKinds( ASSETCONVERTER::TAssetFileKindVector& kinds ) const GUCEF_VIRTUAL_OVERRIDE;
 
     virtual bool RecognisePack( const ASSETCONVERTER::CAssetPackListing& listing, ASSETCONVERTER::CAssetPackProfile& profile ) const GUCEF_VIRTUAL_OVERRIDE;

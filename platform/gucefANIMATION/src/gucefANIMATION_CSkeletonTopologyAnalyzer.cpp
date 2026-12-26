@@ -62,6 +62,9 @@ static const UInt32 AxisOverruleFactor = 2;
 /* end joints below this share of the height tell where forward is */
 static const Float32 LowLeafShare = 0.2f;
 
+/* paired low end joints that point backward by more than this share of the size turn the convention's forward around */
+static const Float32 BackwardShare = 0.02f;
+
 /*-------------------------------------------------------------------------//
 //                                                                         //
 //      UTILITIES                                                          //
@@ -398,6 +401,36 @@ CSkeletonTopologyAnalyzer::FindPairs( SAnalysis& analysis, const MATH::TFloat32V
 
 /*-------------------------------------------------------------------------*/
 
+Float32
+CSkeletonTopologyAnalyzer::GetLowEndPointing( const SAnalysis& analysis              ,
+                                              const MATH::TFloat32Vector3D& up       ,
+                                              const MATH::TFloat32Vector3D& forward  ,
+                                              const TInt32Vector* pairedOnly         )
+{GUCEF_TRACE;
+
+    Float32 lowest = analysis.positions[ 0 ].Dot( up );
+    Float32 highest = lowest;
+    for ( size_t b=1; b<analysis.positions.size(); ++b )
+    {
+        const Float32 h = analysis.positions[ b ].Dot( up );
+        lowest = h < lowest ? h : lowest;
+        highest = h > highest ? h : highest;
+    }
+    Float32 pointing = 0.0f;
+    for ( size_t i=0; i<analysis.leaves.size(); ++i )
+    {
+        const UInt32 leaf = analysis.leaves[ i ];
+        const Int32 parent = analysis.parents[ leaf ];
+        if ( parent < 0 || ( GUCEF_NULL != pairedOnly && (*pairedOnly)[ leaf ] < 0 ) )
+            continue;
+        if ( analysis.positions[ leaf ].Dot( up ) - lowest <= LowLeafShare * ( highest - lowest ) )
+            pointing += ( analysis.positions[ leaf ] - analysis.positions[ parent ] ).Dot( forward );
+    }
+    return pointing;
+}
+
+/*-------------------------------------------------------------------------*/
+
 bool
 CSkeletonTopologyAnalyzer::Analyze( const CSkeletonDefinition& skeleton, SAnalysis& analysis ) const
 {GUCEF_TRACE;
@@ -502,27 +535,21 @@ CSkeletonTopologyAnalyzer::Analyze( const CSkeletonDefinition& skeleton, SAnalys
             }
             forward = UnitOr( lateral.Cross( up ), up.GetAnyPerpendicular() );
 
-            // low end joints such as toes point forward
-            Float32 lowest = analysis.positions[ 0 ].Dot( up );
-            Float32 highest = lowest;
-            for ( UInt32 b=1; b<boneCount; ++b )
-            {
-                const Float32 h = analysis.positions[ b ].Dot( up );
-                lowest = h < lowest ? h : lowest;
-                highest = h > highest ? h : highest;
-            }
-            Float32 pointing = 0.0f;
-            for ( size_t i=0; i<analysis.leaves.size(); ++i )
-            {
-                const UInt32 leaf = analysis.leaves[ i ];
-                const Int32 parent = analysis.parents[ leaf ];
-                if ( parent >= 0 && analysis.positions[ leaf ].Dot( up ) - lowest <= LowLeafShare * ( highest - lowest ) )
-                    pointing += ( analysis.positions[ leaf ] - analysis.positions[ parent ] ).Dot( forward );
-            }
-            if ( pointing < 0.0f )
+            if ( GetLowEndPointing( analysis, up, forward, GUCEF_NULL ) < 0.0f )
                 forward = -forward;
             left = up.Cross( forward );
             analysis.axesFromConvention = false;
+        }
+        else
+        {
+            // the sides are where the convention has them, but the body can face the other way; a tail on the ground has no counterpart and does not count
+            FindPairs( analysis, left, MedianAlong( analysis.positions, left ), true );
+            if ( GetLowEndPointing( analysis, up, forward, &analysis.mirrors ) < -BackwardShare * analysis.size )
+            {
+                forward = -forward;
+                left = up.Cross( forward );
+                analysis.axesFromConvention = false;
+            }
         }
     }
     analysis.up = up;
